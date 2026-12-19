@@ -5,8 +5,8 @@
 // there since the workbench wrote it. A changed file stops the write until the user says keep the
 // game's or replace. What the level holds that does not go (a sprite whose slot is not approved, a
 // layer without a picture) is listed under it. The server plans and writes (features/catalog/exports/level.py).
-// One column, as big as its fields (desktop look canvas 2026-12-04, G): the engine as chips with
-// one hint, the folder, the live link; the files folded under *what will be written*.
+// A form of rows (approved 2026-12-19, "Dialogs, one set", L2): the engine as chips with its hint,
+// the folder across its row, the live link; the files folded under *what will be written*.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
@@ -19,9 +19,10 @@ import { useAction } from "../../ui/action.js";
 import { checkedOf, Switch } from "../../ui/toggles.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { MoreFold } from "../../ui/fold_section.js";
-import { Captioned } from "../../ui/fields.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
+import { FormRow, FormRows } from "../../ui/form_rows.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { FolderField, useFolder } from "../../shared/folder_browser.js";
 import { ConflictChoice } from "../../shared/exportdialog.js";
@@ -90,31 +91,31 @@ function useExportPlan(areaId: string, folder: string, engine: Engine) {
 
 type EngineProps = { engine: Engine; choices: EngineChoice[]; onEngine: (engine: Engine) => void };
 
-// The engine as chips, the chosen one's hint saying what it writes.
-function EngineChips({ engine, choices, onEngine }: EngineProps): JSX.Element {
+// The engine as chips, its hint saying what the chosen one writes.
+function EngineRow({ engine, choices, onEngine }: EngineProps): JSX.Element {
   return (
-    <Captioned label={t("engine")}>
+    <FormRow label={t("engine")} hint={WORDS[engine].what}>
       {/* a chip's value is one of the engines the server listed */}
       <ChipGroup className="handoff-choices" label={t("engine")} options={choices.map(([id, label]): [Engine, string] => [id as Engine, label])} value={engine} onChange={(id) => onEngine(id as Engine)} />
-      <span class="hint">{WORDS[engine].what}</span>
-    </Captioned>
+    </FormRow>
   );
 }
 
 type SideProps = EngineProps & { folder: ReturnType<typeof useFolder>; words: EngineWords; plan: Plan | null; problem: string; isLive: boolean; onLive: (isOn: boolean) => void };
 
-// The engine, the game's folder (its hint the file the level becomes, once there is a plan), and
-// the live link, which waits for a folder.
-function ExportSide({ folder, words, plan, problem, isLive, onLive, ...engine }: SideProps): JSX.Element {
+// The engine, the game's folder (across the row, its hint the file the level becomes once there is
+// a plan), and the live link, which waits for a folder.
+function ExportRows({ folder, words, plan, problem, isLive, onLive, ...engine }: SideProps): JSX.Element {
   const hint = plan ? <>{words.primary}: <span class="mono">{plan.scene}</span></> : null;
   return (
     <>
-      <EngineChips {...engine} />
-      <FolderField folder={folder} label={t("game folder")} hint={hint} />
-      {problem && plan === null && folder.path.trim() && <p class="hint warn">{problem}</p>}
-      <Captioned label={t("live link")}>
+      <EngineRow {...engine} />
+      <FormRow label={t("game folder")} hint={hint} wide error={problem && plan === null && folder.path.trim() ? problem : null}>
+        <FolderField folder={folder} name={t("game folder")} />
+      </FormRow>
+      <FormRow label={t("live link")}>
         <Switch label={t("write every save into the game")} checked={isLive} disabled={!plan && !isLive} onChange={(e) => onLive(checkedOf(e))} />
-      </Captioned>
+      </FormRow>
     </>
   );
 }
@@ -181,18 +182,14 @@ export function LevelExportDialog({ areaId, level, onExport, onClose }: LevelExp
     onDone: (saved) => onExport(saved.export),
   });
   return (
-    <Dialog size="form" label={t("export level")} locked={isBusy} onClose={onClose}>
+    <Dialog size="rows" label={t("export level")} locked={isBusy} onClose={onClose}>
       <DialogHeader title={t("export level")} onClose={onClose} />
-      <div class="dialog-body form-col">
-        <ExportSide engine={engine} choices={choices} onEngine={setEngine} folder={where} words={words} plan={plan} problem={problem} isLive={isLive} onLive={setLive} />
+      <FormRows>
+        <ExportRows engine={engine} choices={choices} onEngine={setEngine} folder={where} words={words} plan={plan} problem={problem} isLive={isLive} onLive={setLive} />
         <ExportFiles plan={plan} problem={problem} words={words} conflicts={conflicts} onConflicts={setConflicts} refused={refused} />
-      </div>
-      <div class="dialog-footer">
-        <span class="hint grow">{words.foot}</span>
-        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={isBusy || !plan || writes === 0} aria-busy={isBusy} onClick={go}>
-          {plan && writes === 0 ? t("nothing to write") : tn(writes, "export {n} file", "export {n} files")}</button>
-      </div>
+      </FormRows>
+      <DialogFoot outcome={words.foot} onCancel={onClose} disabled={!plan || writes === 0} busy={isBusy} onCommit={go}
+        commit={plan && writes === 0 ? t("nothing to write") : tn(writes, "export {n} file", "export {n} files")} />
     </Dialog>
   );
 }

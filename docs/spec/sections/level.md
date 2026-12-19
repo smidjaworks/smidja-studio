@@ -103,13 +103,13 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   a step across the edge much bigger than the steps just inside either tile is a seam, outlined amber
   on the selected layer (on every layer when none is) and counted in the inspector. A tileset whose
   pixels cannot be read is painted without the check.
-- **Export level** (`panels/level/export.tsx`, a `form` dialog in one column, as the catalog game
-  export (desktop look canvas 2026-12-04, G)): its head is the plain title *export level*; the first
-  field, *engine*, is chips (Godot, Tiled, JSON, from `/levels/engines.json`; the level's
-  remembered one chosen) with one hint on what the chosen one writes; the game folder
-  (`FolderField`; the level's own, else the catalog game export's; Godot's holds project.godot,
+- **Export level** (`panels/level/export.tsx`, a form of rows, `FormRows` in a `rows` dialog, 680
+  wide (approved 2026-12-19, "Dialogs, one set", L2)): its head is the plain title *export level*;
+  the first row, *engine*, is chips (Godot, Tiled, JSON, from `/levels/engines.json`; the level's
+  remembered one chosen), its hint what the chosen one writes; the *game folder* row across the
+  dialog (`FolderField`; the level's own, else the catalog game export's; Godot's holds project.godot,
   the others take any folder), its hint the file it makes (the scene, the map, the level file) once
-  planned; the **live link** (`Switch`, off until the folder is taken); with no folder, *needs the
+  planned, a refused plan under it; the **live link** row (`Switch`, off until the folder is taken); with no folder, *needs the
   game's folder*; and, folded, *what will be written* (its line the counts): a row per file (path, size, *new*, *update*, *unchanged*, *changed in Godot* / *changed
   since written*), that file first. Changed files are said so with a `Segmented` *keep Godot's* (*keep
   the game's*) / *replace* captioned *files changed since the workbench wrote them*
