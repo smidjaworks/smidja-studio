@@ -63,7 +63,7 @@ def _the_found_box(dialog) -> tuple[int, int, int, int]:
 def _crop_every_frame_to_it(page, dialog, box):
     """The set takes the box size: three frames at it, the set's v2, v1 kept."""
     x, y, w, h = box
-    dialog.get_by_role("button", name="the set takes the box size").click()
+    dialog.get_by_role("button", name="box size", exact=True).click()
     expect(dialog.get_by_text("3 frames · a new version, v1 stays as it is")).to_be_visible()
     with page.expect_response("**/build/frames/derive") as made:
         dialog.get_by_role("button", name="crop 3 frames · save v2").click()
@@ -93,10 +93,12 @@ def test_the_size_tab_opens_crop(workbench, page, tmp_path):
     expect(dialog.get_by_role("button", name="every frame (3)")).to_have_attribute(
         "aria-pressed", "true"
     )
-    expect(dialog.get_by_role("button", name="scale back to 192×192")).to_have_attribute(
+    expect(dialog.get_by_role("button", name="scale back", exact=True)).to_have_attribute(
         "aria-pressed", "true"
     )
+    # The chosen one is said in full under the three short words.
+    expect(dialog.get_by_text(re.compile(r"^the crop is scaled back to 192×192"))).to_be_visible()
     dialog.get_by_role("button", name="this frame").click()
-    keep = dialog.get_by_role("button", name="the set takes the box size")
+    keep = dialog.get_by_role("button", name="box size", exact=True)
     expect(keep).to_be_disabled()
     expect(dialog.get_by_text("1 frame · a new version, v1 stays as it is")).to_be_visible()

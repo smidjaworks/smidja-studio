@@ -177,7 +177,7 @@ The frame is shown large with the box over it. Drag the box to move it, drag a c
 
 Under **crop**, choose **this frame**, the frames you checked, or **every frame**. One frame gets its own box. Several frames get one box that holds each of them, so they still line up. **room around it** is how many pixels to keep around the character, and **box** shows the box as width × height at x, y. You can type a box there too.
 
-**after the crop** decides the frames' size. **scale back to** the set's size, the default, enlarges the cut so the character fills the frame. **centre in** keeps the pixels as they are and puts the cut in the middle of a frame of the set's size. **the set takes the box size** makes the frames as big as the box. It is only offered when every frame is cropped, because the frames of a set all have one size.
+**after the crop** decides the frames' size, and the line under it says what the one you chose will do. **scale back**, the default, enlarges the cut to the set's size so the character fills the frame. **centre** keeps the pixels as they are and puts the cut in the middle of a frame of the set's size. **box size** makes the frames as big as the box. It is only offered when every frame is cropped, because the frames of a set all have one size.
 
 **crop 3 frames · save v8** saves the cropped frames as the set's next version, and the version before stays as it was. Your hand work is cut with the frames, and the anchors move with them. The **…** beside the button has the same choices as the other saves, among them **save as a new set…**.
 
