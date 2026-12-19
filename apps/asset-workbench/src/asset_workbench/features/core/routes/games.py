@@ -55,8 +55,6 @@ class CopyBody(BaseModel):
     ids: list[str]
 
 
-
-
 @router.post("/library/copy")
 def copy_library(
     body: CopyBody,
