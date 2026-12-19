@@ -5,11 +5,13 @@
 import type { JSX } from "preact";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
+import { FormNote, FormRow, FormRows } from "../ui/form_rows.js";
 import { Segmented } from "../ui/toggles.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { useAction } from "../ui/action.js";
-import { IfTaken, SetNameField, takenLine, useSetName } from "./replace_set.js";
+import { IfTakenRow, SetNameRow, takenLine, useSetName } from "./replace_set.js";
 import type { SetMode } from "./replace_set.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
@@ -31,6 +33,8 @@ type MirrorSheetProps = {
 };
 
 // `set` is the set mirrored (the open one, or any of the game's), `taken` the names already used, `onDone(result)` the opened copy.
+// A form of three rows (approved 2026-12-19, D8): flip, the new set's name, what a taken name does;
+// the foot says a new set is made and the first stays.
 export function MirrorSheet({ set, taken, onClose, onDone }: MirrorSheetProps): JSX.Element {
   const [flip, setFlip] = usePref<Flip>("mirror.flip", "horizontal", { valid: (f) => FLIPS.some(([id]) => id === f) });
   // A name typed by hand stays; the suggested one follows the flip.
@@ -39,23 +43,20 @@ export function MirrorSheet({ set, taken, onClose, onDone }: MirrorSheetProps): 
   const { clean, sent } = setName;
   // The chips are the answer to a taken name (replace_set.tsx): nothing is asked again.
   const make = () => run(() => api.build.mirror({ name: clean, flip, mode: sent, source: set }), { onDone });
-
   return (
-    <Dialog label={t("mirrored copy")} locked={busy} onClose={onClose}>
-      <DialogHeader title={t("a mirrored copy of {set}", { set })} onClose={onClose} />
-      <div class="dialog-body mirror-body">
-        <Segmented label={t("flip")} value={flip} onChange={(id: Flip) => setFlip(id)}
-          options={FLIPS.map(([id, label]) => [id, tw(label)])} />
-        <SetNameField set={setName} label={t("new frame set")} title={t("the mirrored copy's name")} />
-        <IfTaken name={clean} isTaken={setName.isTaken} mode={setName.mode} onMode={setName.setMode} />
-        <p class="hint">{t("Every frame is flipped and keeps its render, seed, prompt and marks. The copy opens with picks, cutouts and sheets of its own; {set} is left as it is.", { set })}</p>
+    <Dialog size="rows" label={t("mirrored copy")} locked={busy} onClose={onClose}>
+      <DialogHeader title={t("mirror {set}", { set })} onClose={onClose} />
+      <FormRows>
+        <FormRow label={t("flip")}>
+          <Segmented label={t("flip")} value={flip} onChange={(id: Flip) => setFlip(id)} options={FLIPS.map(([id, label]) => [id, tw(label)])} />
+        </FormRow>
+        <SetNameRow set={setName} label={t("new frame set")} title={t("the mirrored copy's name")} />
+        <IfTakenRow set={setName} />
+        <FormNote>{t("Every frame is flipped and keeps its render, seed, prompt and marks. The copy opens with picks, cutouts and sheets of its own; {set} is left as it is.", { set })}</FormNote>
         <DialogError error={problem} />
-      </div>
-      <div class="dialog-footer">
-        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy || !clean || setName.needsChoice} aria-busy={busy}
-          title={takenLine(setName)} onClick={make}>{busy ? t("mirroring…") : makeLabel(clean, sent)}</button>
-      </div>
+      </FormRows>
+      <DialogFoot outcome={takenLine(setName) || t("a new set · {set} stays as it is", { set })} onCancel={onClose}
+        commit={makeLabel(clean, sent)} disabled={!clean || setName.needsChoice} busy={busy} busyLabel={t("mirroring…")} onCommit={make} />
     </Dialog>
   );
 }

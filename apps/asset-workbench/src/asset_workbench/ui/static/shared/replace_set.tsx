@@ -12,6 +12,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { ChipGroup } from "../ui/chip.js";
 import { Captioned, TextField } from "../ui/fields.js";
 import { useBanner } from "../ui/banner.js";
+import { FormRow } from "../ui/form_rows.js";
 import { useAnswer } from "../lib/hooks.js";
 import * as api from "../lib/api.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
@@ -34,15 +35,39 @@ function goesLine(found: Footprint): string {
 type IfTakenProps = { name: string; isTaken: boolean; mode: SetMode; onMode: (mode: SetMode) => void };
 
 // The chips, and under them what a replace drops (read for a taken name once replace is chosen).
-export function IfTaken({ name, isTaken, mode, onMode }: IfTakenProps): JSX.Element {
+export function IfTaken(props: IfTakenProps): JSX.Element {
+  return <Captioned label={t("if the name is taken")}><IfTakenChips {...props} /></Captioned>;
+}
+
+// The same without its caption, for a form's row that says "if the name is taken" on its left.
+export function IfTakenChips({ name, isTaken, mode, onMode }: IfTakenProps): JSX.Element {
   const isReplacing = isTaken && mode === "replace";
   const [found] = useAnswer(() => (isReplacing ? api.build.footprint(name) : null), [isReplacing, name], { empty: null });
   const goes = isReplacing && found ? goesLine(found) : "";
   return (
-    <Captioned label={t("if the name is taken")}>
+    <>
       <ModeChips mode={mode} onMode={onMode} />
       {goes && <span class="hint warn if-taken-goes">{goes}</span>}
-    </Captioned>
+    </>
+  );
+}
+
+// The two as a form's rows (ui/form_rows.tsx): the name with "free" or "taken" as its hint, and
+// what a taken name does.
+export function SetNameRow({ set, label, title, maxLength }: SetNameFieldProps): JSX.Element {
+  return (
+    <FormRow label={label} hint={<TakenHint set={set} />}>
+      <TextField bare label={label} title={title} value={set.name} maxLength={maxLength}
+        onInput={(event) => set.type(event.currentTarget.value)} />
+    </FormRow>
+  );
+}
+
+export function IfTakenRow({ set }: { set: SetNameState }): JSX.Element {
+  return (
+    <FormRow label={t("if the name is taken")}>
+      <IfTakenChips name={set.clean} isTaken={set.isTaken} mode={set.mode} onMode={set.setMode} />
+    </FormRow>
   );
 }
 

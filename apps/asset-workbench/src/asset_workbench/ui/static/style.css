@@ -1250,6 +1250,9 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .form-rows .set-row-control > .fseg { flex: 1; }
 .form-rows .set-row-control > .select.text { flex: 1; min-width: 0; width: 100%; box-sizing: border-box; }
 .form-rows .form-note { margin: 12px 0 0; }
+/* "if the name is taken" as a row (shared/replace_set.tsx): what a replace drops goes under the chips. */
+.form-rows .set-row-control:has(> .if-taken-goes) { flex-wrap: wrap; }
+.form-rows .set-row-control > .if-taken-goes { flex-basis: 100%; text-align: right; }
 /* A list in a wide row scrolls on its own, its head held (D3's versions). */
 .form-rows-list { width: 100%; max-height: 330px; overflow: auto; border: 1px solid var(--border-strong); border-radius: 6px; }
 .form-rows-list thead th { position: sticky; top: 0; z-index: 1; background: var(--bg-panel-raised); }
@@ -3819,8 +3822,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .key-hints.cmp-keys { position: static; margin: 0; }
 
 /* The mirrored-copy sheet (stages/build/mirror.tsx). */
-.mirror-body { display: flex; flex-direction: column; gap: 14px; }
-.mirror-body .fseg { align-self: flex-start; }
 
 /* Edit with Qwen (stages/build/frame_edit.tsx): the frame that goes in beside the form, then the results. */
 /* The picture's column grows with the dialog: about 300 in a medium one, about 400 in a large one. */

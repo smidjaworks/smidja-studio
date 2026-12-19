@@ -76,7 +76,10 @@ whichever is open.
   2026-12-04, G): *from* a video or a folder of images as chips with one hint, the path with its
   list shut until *choose…* (a video is clicked there and named under the path), the set's name,
   a video's start, end and max frames in one row, and new / add / replace under *more*, held open
-  while the name is taken), `shared/mirror_sheet.tsx` (flip left-right or upside down, into a set of its own),
+  while the name is taken), `shared/mirror_sheet.tsx` (*mirror <set>*: flip left-right or upside down,
+  into a set of its own; a form of three rows, approved 2026-12-19 D8: flip, the new set's name with
+  *free* or *taken* as its hint, *if the name is taken*; the foot says *a new set · <set> stays as it
+  is* and the yes is *make <name>*),
   `frame_edit.tsx` (edit with a pipeline…, below),
   `shared/removeset.tsx` (says what goes, from the footprint routes, before a red delete; the
   frame sets chip uses it too), `normalise.tsx` (see
@@ -123,7 +126,8 @@ whichever is open.
   them: edit's hand work (`.edit/`), `anchors.json`. Wherever a set is made (the import sheet,
   build sprites, the mirrored copy, frame edit's results) the mode is one `ChipGroup` captioned
   *if the name is taken*, *add to it · replace it · new name* (`IfTaken`, `shared/replace_set.tsx`,
-  dialog consistency canvas 2026-11-18, 3A), always in the same place, *new name* chosen to begin
+  dialog consistency canvas 2026-11-18, 3A; in a form of rows the two are `SetNameRow` and
+  `IfTakenRow`), always in the same place, *new name* chosen to begin
   with; it is sent only while the name is taken (else `new`), and the yes waits while a taken name
   is on *new name*. Once *replace it* is chosen on a taken name, a warn line under the chips says
   what goes (*Replacing <set> drops what was made of its frames: N versions, N cutouts, hand work on
