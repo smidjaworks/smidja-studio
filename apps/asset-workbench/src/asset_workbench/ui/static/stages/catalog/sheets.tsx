@@ -1,7 +1,7 @@
 // A character's sheets: one card per anim type it requires (or has rows for), one line per
 // direction, each showing the animation playing and what it points at: a sheet and which of its
 // animations (`fox-run.png › idle`). Saving that animation on the sheet page links it by itself, or
-// it is assigned by hand: "assign animation…" on a line with none, "change" on the others, each a
+// it is assigned by hand: "assign a sheet…" on a line with none, "change" on the others, each a
 // menu of the newest sheets' animations (shared/assign_menu.tsx). A slot from before sheets named animations shows its animation file.
 // A variation's view (variations canvas 2026-11-17) shows its own cards as these, a type it follows
 // as the base's card, faded, and one it does not need as a slim row (sheets_variation.tsx); *the
@@ -49,7 +49,7 @@ function FileLine({ slot, row, byId, show, onAssign }: FileLineProps): JSX.Eleme
     const isBroken = (row?.anim_ref && row.anim_ok === false) || (row?.sheet_ref && row.sheet_ok === false);
     return (
       <EmptySlot small className="cat-sheet-line" icon={IconFilm}
-        action={onAssign && <button type="button" class="btn tonal small" aria-haspopup="menu" onClick={(event) => onAssign(slot.direction, underButton(event))}>{t("assign animation…")}</button>}>{direction}
+        action={onAssign && <button type="button" class="btn tonal small" aria-haspopup="menu" onClick={(event) => onAssign(slot.direction, underButton(event))}>{t("assign a sheet…")}</button>}>{direction}
         · {isBroken ? t("its file is gone") : t("no sheet yet")}</EmptySlot>
     );
   }

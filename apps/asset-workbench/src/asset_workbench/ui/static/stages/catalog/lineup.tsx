@@ -104,7 +104,7 @@ export function LineupTab({ data, matrix, act, open, onOpenSet }: LineupTabProps
   return (
     <div class="cat-page cat-frame cat-lineup">
       {playable.length === 0
-        ? <><EmptyState inline icon={IconFilm} title={t("no animation files yet")}>{t("Save one from animate, or assign one from assets or a character's reel.")}</EmptyState></>
+        ? <EmptyState className="cat-empty" icon={IconFilm} title={t("no animation files yet")}>{t("Save one from animate, or assign one from assets or a character's reel.")}</EmptyState>
         : body}
       {dialog}
       {playing && <SlotPlayer data={data} character={playing.character} typeId={playing.typeId} direction={playing.direction}

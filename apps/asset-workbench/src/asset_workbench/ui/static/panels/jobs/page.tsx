@@ -23,8 +23,8 @@ import { StatTiles } from "../../ui/stat_tiles.js";
 import { Segmented } from "../../ui/toggles.js";
 import { endedRows } from "./ended_rows.js";
 import type { JobsShown } from "./ended_rows.js";
-import { tabOf } from "./facts.js";
-import type { PageRow } from "./facts.js";
+import { entryOf, tabOf } from "./facts.js";
+import type { AgainLine, PageRow } from "./facts.js";
 import { JobPane } from "./pane.js";
 import type { JobRow } from "./rows.js";
 import { stateOf, stateTiles } from "./states.js";
@@ -57,29 +57,44 @@ function JobsPageHead({ counts, shown, backLabel, onShown, onBack }: HeadProps):
   );
 }
 
-// A row with what the page adds: its line entry, and a render's way to its tab in generate.
-function pageRowOf(row: JobRow, entry: RenderEntry | null, onOpenGenerate: (tab: string) => void): PageRow {
-  const tab = tabOf({ row, entry, more: [] });
-  return { row, entry, more: tab ? [{ label: t("open in generate →"), onClick: () => onOpenGenerate(tab) }] : [] };
+// Where a row's buttons lead: a render's tab in generate, the asset a render asked again is one
+// more of; and a pipeline's title, for what one asked again renders.
+export type RowWays = { onOpenGenerate: (tab: string) => void; onOpenAsset: (library: string) => void; pipelineOf: (workflow: string) => string };
+
+// What a render asked again renders, its pipeline by its title; null for any other row.
+function againLineOf(page: PageRow, ways: RowWays): AgainLine | null {
+  const again = entryOf(page)?.again;
+  return again ? { pipeline: again.pipeline ? ways.pipelineOf(again.pipeline) : "", words: again.words, library: again.library } : null;
+}
+
+// A row with what the page adds: its line entry, and its way back: a render asked again leads to
+// its picture in assets (TODO canvas 2026-12-19, 4), any other render to its tab in generate.
+function pageRowOf(row: JobRow, entry: RenderEntry | null, ways: RowWays): PageRow {
+  const bare: PageRow = { row, entry, more: [] };
+  const again = againLineOf(bare, ways);
+  const library = again?.library;
+  if (again) return { ...bare, again, more: library ? [{ label: t("its picture in assets →"), onClick: () => ways.onOpenAsset(library) }] : [] };
+  const tab = tabOf(bare);
+  return { ...bare, more: tab ? [{ label: t("open in generate →"), onClick: () => ways.onOpenGenerate(tab) }] : [] };
 }
 
 // The ended renders `which` asks for, but those a row of now already stands for (a tracked render
 // that ended keeps its own row until it is dismissed).
-function endedOf(line: RenderLine | null, which: JobsShown, now: PageRow[], onOpenGenerate: (tab: string) => void): PageRow[] {
+function endedOf(line: RenderLine | null, which: JobsShown, now: PageRow[], ways: RowWays): PageRow[] {
   const listed = new Set(now.map(({ row }) => row.key));
-  return endedRows(line, which).filter(({ entry }) => !listed.has(entry.id)).map(({ row, entry }) => pageRowOf(row, entry, onOpenGenerate));
+  return endedRows(line, which).filter(({ entry }) => !listed.has(entry.id)).map(({ row, entry }) => pageRowOf(row, entry, ways));
 }
 
 type View = { now: PageRow[]; ended: PageRow[]; counted: JobRow[] };
 
 // What the page lists: what runs and waits now unless only what ended today is shown, what ended
 // as *show* says (today's too while a tile of the ended ones is picked), each of the picked state.
-function useView(rows: JobRow[], shown: JobsShown, state: JobsState | null, onOpenGenerate: (tab: string) => void): View {
+function useView(rows: JobRow[], shown: JobsShown, state: JobsState | null, ways: RowWays): View {
   const { line } = useContext(JobContext);
-  const all = rows.map((row) => pageRowOf(row, null, onOpenGenerate));
-  const today = endedOf(line, "today", all, onOpenGenerate);
+  const all = rows.map((row) => pageRowOf(row, null, ways));
+  const today = endedOf(line, "today", all, ways);
   const isEndedPicked = state === "failed" || state === "done";
-  const ended = shown === "now" ? (isEndedPicked ? today : []) : endedOf(line, shown, all, onOpenGenerate);
+  const ended = shown === "now" ? (isEndedPicked ? today : []) : endedOf(line, shown, all, ways);
   const isOfState = ({ row }: PageRow): boolean => state === null || stateOf(row) === state;
   return { now: (shown === "today" ? [] : all).filter(isOfState), ended: ended.filter(isOfState), counted: [...all, ...today].map(({ row }) => row) };
 }
@@ -90,13 +105,13 @@ const EmptyRing = ({ size }: { size?: IconSize }) => <IconRing className="jobs-r
 const emptyTitle = (shown: JobsShown, state: JobsState | null): string =>
   (state ? t("no job is in this state") : shown === "today" ? t("nothing has ended today") : t("nothing is running"));
 
-type JobsPageProps = { rows: JobRow[]; counts: PillCounts; backLabel: string | null; onBack: () => void; onOpenGenerate: (tab: string) => void };
+type JobsPageProps = { rows: JobRow[]; counts: PillCounts; backLabel: string | null; onBack: () => void; ways: RowWays };
 
-export function JobsPage({ rows, counts, backLabel, onBack, onOpenGenerate }: JobsPageProps): JSX.Element {
+export function JobsPage({ rows, counts, backLabel, onBack, ways }: JobsPageProps): JSX.Element {
   const [shown, setShown] = useState<JobsShown>("now");
   const [state, setState] = useState<JobsState | null>(null);
   const asked = useHashParam("job");
-  const view = useView(rows, shown, state, onOpenGenerate);
+  const view = useView(rows, shown, state, ways);
   const listed = [...view.now, ...view.ended];
   const picked = listed.find(({ row }) => row.key === asked) ?? listed[0] ?? null;
   return (

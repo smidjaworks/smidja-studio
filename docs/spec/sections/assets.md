@@ -272,19 +272,32 @@ step and the library place of before are this one place.
     shows and a bar runs along its foot; clicking the waveform seeks. Playing never selects or
     opens the tile.
   - Viewer: the player (waveform as seek bar with the time under the pointer, play, time, loop,
-    speed, mute; loop, speed and mute are remembered; arrows step 5 s), and under it the song:
+    speed, `VolumeControl`; loop and speed are remembered, the volume and mute are every player's,
+    below; arrows step settings › sound's seek, 5 s), and under it the song, the two in one 720
+    reading width centred (TODO canvas 2026-12-19, t12b):
     the caption and its sections, and for a sung track the lyrics a block per section, each
     copyable. The panel keeps tags, keep and the parameters (no negative prompt or size).
 - **One thing heard at a time** (`lib/now_playing.ts`), page-wide: every track and clip player
   registers there (a track's tile, row and board card, the viewer's track and clip, a clip in
   compare, review or assign). Starting one with its sound on, or turning its sound on while it
   plays, pauses whatever else was heard. A muted clip (a tile's hover preview, a viewer clip with
-  mute on) is not heard: it stops nothing and nothing stops it. A player that goes is paused, so
-  closing the viewer stops its clip or track.
+  mute on), or one at volume 0, is not heard: it stops nothing and nothing stops it. A player that
+  goes is paused, so closing the viewer stops its clip or track.
+- **One volume** (`lib/sound.ts`, TODO canvas 2026-12-19, t12a-t12c): every clip and track plays at
+  one volume (0 to 100, 100 at first) and one mute, global prefs `sound.volume` and `sound.muted`:
+  the viewer's clip and track players (`VolumeControl`, `ui/volume.tsx`), a track's tile and row,
+  the board's sound note and character card, the catalog's sounds, and a clip in compare, review
+  or assign as it opens. A change in one player, or in settings › sound, redraws every player shown.
+  With *a clip opens muted* (`sound.clip_opens_muted`) on, a viewer clip opens muted and its mute
+  is its own: unmuting it neither changes the shared mute nor carries to the next clip. With
+  *hover previews play sound* (`sound.hover_sound`, off at first) on, a tile's hover preview plays
+  aloud at the shared volume, unless the shared mute is on or anything registered is heard
+  (`isAnythingHeard`); heard, it is registered, so a track started over it pauses it.
 - **Clips** (`shared/clip_player.tsx`, players canvas 2026-10-23, V3 + V2). The viewer plays a
   clip in the app's own player, a panel under the picture like a track's (`shared/player_keys.ts`
   lets the player on the stage take its keys before the viewer's).
-  - Opening a clip (or stepping to one) plays it at once, with sound as mute says. A browser that
+  - Opening a clip (or stepping to one) plays it at once, at the shared volume and mute (or muted,
+    when a clip opens muted, above). A browser that
     will not start it with sound gets it muted instead, mute lit to turn the sound on (that clip
     only; the remembered mute is untouched), never an error. Under prefers-reduced-motion it waits
     for play, as a tile's hover preview does. Elsewhere (compare, review, assign) a clip is the
@@ -297,9 +310,12 @@ step and the library place of before are this one place.
     asked for only when the frame pointed at changes, one at a time, and the one before stays
     shown while the next loads. A library file without that info has no range, and its preview
     says only the time. The keyboard never shows a preview.
-  - Controls: first, previous frame (`,`), play (space), next frame (`.`), last; *frame N / M*
-    with the time and fps; speed ¼ ½ 1 2×, loop (`l`), mute, zoom fit / 1:1 / 2× (pixelated),
-    full screen. Speed, loop, mute and zoom are remembered.
+  - The player is as wide as the clip is shown (measured, it follows the viewer and the zoom), at
+    least 640 and never wider than the stage, centred under the clip (TODO canvas 2026-12-19, t12a).
+  - Controls, on one line: first, previous frame (`,`), play (space), next frame (`.`), last;
+    *frame N / M* with the time and fps; speed ¼ ½ 1 2×, loop (`l`), `VolumeControl`. Zoom fit /
+    1:1 / 2× (pixelated) and full screen sit on the clip's top-right corner (`ClipCorner`). Speed,
+    loop and zoom are remembered; the volume and mute are every player's.
   - *decode frames…* (TODO canvas 2026-12-19, item 5: one entry in place of *pick frames from
     a – b…* and *every frame as a set…*, which both decoded through the same route) closes the
     viewer and opens the decode frames dialog ([build](build.md), *Sheets*) with the range's start
@@ -350,7 +366,9 @@ step and the library place of before are this one place.
   words, the pickers' grid (`ImageTile pick`, number and seed) with its S M L switch (`TileSize`,
   remembered as `handoff`), scrolling on its own; on the right a 320 column in the order it is
   decided: the name (*free* / *taken*), *if the name is taken* (add to it · replace it · new
-  name), *order*, *do they match* (`MatchField`, at most 32 images a check, `CHECK_MAX`), *then
+  name), *order*, *do they match* (`MatchField`: every frame, read in even batches of at most 32, `CHECK_MAX`, one
+  after another, the field and the foot saying *batch 2 of 3*; each batch is compared within
+  itself; the game's default describe pipeline reads them, no picker), *then
   open*. After the check the frames that differ are marked where they stand (a warm border and
   *differs*), and *all N · differ N* beside the count shows only them, each with why and *leave
   out*; a frame left out can be put back from the bar. The foot says where the frames go (*N frames
@@ -378,8 +396,9 @@ step and the library place of before are this one place.
   layout's bar say *described 64 of 150 (batch 3 of 5)*), stoppable between pictures, and grouped
   together once all are described; a stopped run's descriptions are kept, so the next run
   describes only the rest. *Add to the looks* takes the same numbers from one picture up. The pick
-  page's and the hand-off sheet's likeness checks stay at 32 (`MAX_FRAMES`): they find the odd
-  ones out against the rest in one message, which batches would split. Groups are stored in
+  page's likeness check stays at 32 (`MAX_FRAMES`): it finds the odd ones out against the rest in
+  one message, which batches would split. The hand-off sheet's check asks the server 32 at most at
+  a time too, but the page sends every frame in batches until all are read (Q16, 2026-12-19). Groups are stored in
   `looks.json` (who is in each, its summary, name and id; its tags are the catalog's rows,
   `look_tags`, so renaming or removing a tag reaches a look with no file written), can be
   renamed (the group's tag chip is an `InlineName`: Enter keeps, Esc or leaving gives up) or merged, and tag their renders (`look-a` unless renamed) so a look filters in any
@@ -501,6 +520,17 @@ step and the library place of before are this one place.
   *undo*: off the line while it waits, stopped while it renders; made already, it says that instead.
   Off, with the why, when no pipeline made the row (`whyNotAgain`); a picture gone since is refused
   by the server, in a toast.
+- **Again, with other words** (TODO canvas 2026-12-19, 1; `shared/again_words.tsx`): for one row a
+  pipeline made with words it recorded (a picture, a clip, a track's caption), the details pane holds
+  its prompt in a field (`.again-words`, in place of the prompt under its title): *prompt* with
+  *change it to render other words*, the field, then tonal *again, new seed* (the same as **R**) and
+  filled *render these words →*, on while the words differ from its own (ctrl+Enter in the field
+  does the same). Under them what stays: its pipeline by its title and *same start picture and size*
+  (made from a picture) or *same settings and size*. The render is `POST /generate/again` with
+  `prompt`; the toast says *… again, with other words*, with *undo* as above. The selection bar's
+  *again…* (dice, first of the verbs, one selected row that can be asked again) opens the pane and
+  puts the cursor at the end of its words; a row with no words to change is asked again with a new
+  seed at once.
 - **Render options** (gaps canvas 2026-11-15, 5A; `shared/render_options.tsx`): edit… (either
   way its words are), change view, make moves and a frame set's edit ask for the same knobs the same
   way, in one fold under their own fields: seeds as buttons (1, 2, 4, 8; *seeds each* where a
@@ -576,9 +606,20 @@ step and the library place of before are this one place.
     the row marked new and a toast, *a variant is row NN: its picture as the source, its prompt
     as the words. Change them, then render.*, whose **render it** renders that row. Nothing was
     put on the line from the dialog, so its session is let go.
-  - **more like this** (the viewer's tab and a prompt group's button) hands the prompt to the
-    active tab's prompts step as before, and now the picture too, as the row's source, when that
-    tab's pipeline is an image pipeline that takes a picture; the words alone otherwise.
+  - **more like this** (TODO canvas 2026-12-19, 11: the viewer's tab, a prompt group's button, and
+    *more like this…* on the asset menu beside *again, new seed*, every row with an icon) hands the
+    words to the prompts step of the pipeline that made the asset (`params.workflow`;
+    `app/variant_generate.ts`, `sendMoreLike`): the active tab when it is on that pipeline, else an
+    open tab on it, else a new tab on it (`POST /generate/tabs`, `blank` with its `pipeline`). A
+    pipeline no longer in the game lands in a tab of the same kind (image, video, audio; the active
+    one first), else the active tab, and the toast says so. Only the words go (a track's lyrics
+    too), never the seed or the settings; the picture goes as the row's source only when the
+    landing pipeline takes one (`canEdit`). Pictures, clips and tracks alike. With several
+    selected, the menu's *more like these N…* adds one row each, one tab per pipeline: the active
+    tab's group is shown, the others are written into their tabs first (a new tab with
+    `prompts`, an open one by `PUT /generate/tabs/active` and `POST /prompts/edit`), and a toast
+    counts them. An asset without recorded words is left out, saying why. The viewer's tab says
+    where the row goes: *goes to* with the pipeline and the tab (`goesTo`).
 - **Hand-offs**:
   - *Build sprites* (`shared/handoff.tsx`): copies chosen renders into a frame set (name, order
     given / prompt / seed, new / add / replace) and opens the build half on it. *Check they match*
@@ -692,7 +733,8 @@ step and the library place of before are this one place.
     click on the tile or its enlarge button opens it in the viewer (`RenderLightbox`), Space
     picks and Enter enlarges, and a column with two or more renders has *compare N…* in its
     head (`RunCompare`: the compare view on up to four of them, which only shows there). A
-    tile that holds a clip plays it in place while pointed at or focused, muted and looping,
+    tile that holds a clip plays it in place while pointed at or focused, looping and muted (aloud
+    only as settings › sound allows, *One volume* above),
     with a line at its foot and a readout (`1.2 / 3.0 s`); the `<video>` exists only while it
     plays, and under reduced motion a play mark plays it on a click instead
     (`shared/clip_hover.tsx`, which the assets' own clip tiles and the render lists use too,

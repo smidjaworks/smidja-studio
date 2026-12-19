@@ -29,17 +29,27 @@ none filled), line-up and relations. Characters: the list and the detail, its fi
 Backgrounds (`background_areas.tsx`): the areas in the list (kind, approved/total), the chosen
 area's head (*+ background*, ⋯), its layers in the one table (`DataTable`, a click opens the
 background's drawer) and its form as FormRows (name, kind, a layer preset, notes; *save* shows when
-the form holds a change). The matrix of every area against every layer is coverage's *backgrounds*.
+the form holds a change). An area's kind is said in the board's words wherever it shows (`areaKindLabel`,
+`state.ts`; ok-a1, ok-k4): the schema's `level` / `biome` / `screen` read *level* / *area* / *menu*. The
+matrix of every area against every layer is coverage's *backgrounds*; an area's name there opens it.
 A new character or area is a row of its own at the top of the list (*+*, *new …*, *not added yet*),
 chosen, its form in the detail with *cancel* and *add*; once added the head says *save*.
+The catalog's words (TODO canvas 2026-12-19, ok-catalog-words): *+ noun* adds (*+ pictures*, *+ sound ▾*);
+dots mean a dialog or picker opens (*choose a portrait…*, *assign a sheet…*, *hand-off…*), a caret a
+menu; an arrow means the catalog is left, always naming the place (*open in story →*, *open on the
+board →*, *open in the scene →*, *open in the editor →*); *add* while a thing is new, *save* once it
+exists; *render* for what goes to ComfyUI (*render 2*, *render the 1 missing*), *make ▾* only for the
+menu that creates things. A row that opens on a click has no *edit* of its own.
 *remove…* lives in the head's ⋯ (`RemoveInMore`, `fields.tsx`), never beside save. Assets: *all
 assets* then the types in the list (the short row, `.cat-item.small`, with each one's count), the
 detail's head with ⋯ (*add a type…*, *edit this type…*), the assets in the one table (`DataTable`)
 and, with none at all, the one empty state centred in the detail (`.cat-empty`, a tonal *+ asset*).
-A character's sounds are the one table too. Setup: its lists in the list (`SETUP_LISTS`, each with
-its count; backup last), the chosen one in the detail. Still as before inside the frame: each setup
-list's rows (`EditableList`; the table with rows edited in place and ⋯, ok-a2, is not built), the
-asset drawer, and a character's other views; the words table (ok-catalog-words) is not applied yet.
+A character's sounds are the one table too, and so are gaps (each owner's head a group head
+across it) and the line-up's height check; an empty gaps or line-up tab shows the one empty state
+centred (`.cat-empty`). Setup: its lists in the list (`SETUP_LISTS`, each with
+its count; backup last), the chosen one in the detail as the one table with small rows (`SetupTable`,
+`setup_table.tsx`; ok-k6, ok-a2). Still as before inside the frame: the asset drawer, and a
+character's other views.
 
 Tabs:
 - **Coverage** (`coverage.tsx`): the matrix, characters down the side and animations across the
@@ -120,7 +130,7 @@ Tabs:
   The references strip shows only the gallery's references (role reference), with *gallery →*
   on its head opening the gallery view.
   A reference is written at once too, so its trash button asks first (the picture itself stays).
-  *Add references…* (canvas B2, `references_dialog.tsx`, `ReferencesDialog`) is the shared picker
+  *+ pictures* (canvas B2, `references_dialog.tsx`, `ReferencesDialog`) is the shared picker
   in three columns: where to look on the left (for the character: its board's pictures and the
   references it has; then renders, library, frame sets, every board's pictures and a file from
   disk, which is kept as a board picture), the pictures in the middle (click picks, shift-click a
@@ -139,7 +149,7 @@ Tabs:
   *From the board* (canvas A1, `FromBoard`) lists the boards it came from (`character_boards`,
   alembic 0017): the board's name, the things it was made of as chips (or *the whole board*), *open
   on the board →* (the board place opens that board with them selected and framed, `showOnBoard`)
-  and × to unlink; *link a board…* links one of the open game's boards, whole. A character made
+  and a ⋯ whose *remove…* unlinks it after asking; *link a board…* links one of the open game's boards, whole. A character made
   on the board is linked to it and to the group or things it was made of. A board removed, gone or
   of another game shows as such; `/catalog.json` names the open game's (`here`, `name`, `removed`,
   `things`).
@@ -175,14 +185,14 @@ Tabs:
     direction with the file it plays (*play*) or its sheet (*sheet*), what it points at
     (`fox-run.png › idle`: the sheet and which of its animations; a slot from before names shows
     its file names) and status. A named animation the sheet no longer carries says so. A line
-    with no file offers *assign animation…*, one with a file *change*, each a menu under the button
+    with no file offers *assign a sheet…*, one with a file *change*, each a menu under the button
   (`shared/assign_menu.tsx`, as on the reel, the sides and the line-up); *+ assign to any anim type* adds an extra one.
   - **story** (`story_view.tsx`, `story_said.tsx`; make from canvas 2026-11-15, 6B): where the
     story names the character, read with the story's own rows (`shared/story_rows.tsx`) and
     filtered to it; nothing is edited here. The tab's count is its quests plus its dialogs, read
     when the character is chosen (`GET /story/character.json?character=`,
     `features/catalog/story_character.py`). On top the counts as chips (*n quests*, *n of m
-    steps*, *n dialogs*, *n lines*, a warn chip *n lines owe a portrait*) and *open the story →*.
+    steps*, *n dialogs*, *n lines*, a warn chip *n lines owe a portrait*) and *open in story →*.
     On the left a `.story-card` per quest with a step that names it: the name, its status
     (`QuestStatus`), its kind and act, *open the quest →* (`#/story?quest=`), and the quest's
     steps table without the owed column (`.story-steps.brief`), every step of the quest, the ones
@@ -200,7 +210,7 @@ Tabs:
     card from the first frame while the card is pointed at or focused, back to the first frame
     when let go; at the drawer's top in a player with the shared `Transport` and its `n / N`, the
     cue ruler under it marking where the file is now, *view…* (the full `AnimPlayer` over the
-    drawer: onion, zoom, speed; Escape closes it, not the drawer) and *open in scene →*: compose
+    drawer: onion, zoom, speed; Escape closes it, not the drawer) and *open in the scene →*: compose
     on the set the file was composed in, with the sheet animation it rides as the base (the
     library entry's provenance `set` and `animation`), else the scene step of its first layer
     that is a slot, else disabled with why. A scene with no file has no player. Scenes are no
@@ -219,10 +229,10 @@ Tabs:
     `PlayBar` (play and step, speed, zoom with *fit*, behind) runs every sprite on one clock, and
     its row ends in what is off (*2 off: run stands 46 px, …*). A direction with no file shows
     the opposite one mirrored and dimmed (*mirror a missing side*), read *left, mirrored*; a
-    required type not made in it is a dashed `EmptySlot` *not made* offering *assign animation…*
+    required type not made in it is a dashed `EmptySlot` *not made* offering *assign a sheet…*
     (one with a slot and no file says *nothing linked*); a type with neither does not show. A click
-    opens the player; the sprite's context menu has *open the player*, *open in scene →*, *open
-    the slot* and *assign another file…*, and *open in scene →* is also a text button under the
+    opens the player; the sprite's context menu has *open the player*, *open in the scene →*, *open
+    the slot* and *assign another file…*, and *open in the scene →* is also a text button under the
     name on hover or focus. **Open in scene** opens the set the slot's sheet was saved from (the
     library sheet's lineage, else the slot's frame set; in its own project) on compose's scene
     step with the slot's sheet animation as the base (`openFrameSet` with `base`, which `PUT
@@ -249,7 +259,7 @@ Tabs:
     floor (a side view); from above, four stand in a cross and eight in a 3 by 3 square
     (top-down) or round a 5 by 5 diamond (isometric), the ground drawn dashed behind them; no
     view set reads as top-down. A side with no file shows the opposite one mirrored and dimmed
-    (*mirror a missing side*); a missing one is an `EmptySlot` with *assign animation…*. The bar
+    (*mirror a missing side*); a missing one is an `EmptySlot` with *assign a sheet…*. The bar
     says *N sides missing* and *make the missing sides…* opens the cell, whose drawer makes them
     (*Make N more*). Beside it, a line per side: made, *right, mirrored* or missing. A click
     opens the player. Its words are in `cs/catalog_sides.js`.
@@ -261,20 +271,20 @@ Tabs:
     same words, canvas, pipeline and sheet (`stages/build/use_moves.ts`, `moves_ask.tsx`
     `clipBody`). A row a move: its name (loops or once, its length), what happens, its clips
     (pointed at, one plays; a click makes it the move's) with *rendering* tiles for what is on its
-    way, and *N more*, *make N* or *stop*; the rest of the game's animation types are *+ name*
+    way, and *N more*, *render N* or *stop*; the rest of the game's animation types are *+ name*
     under them, and *+ your own…* adds one to the game. The clip a move uses is the one chosen,
     else the newest once nothing is coming. The pane has the move clicked: its clip playing, *take
     n of m* and whether it goes on the sheet, its seam and loop, *what happens*, its length, the way
     the portrait faces, *what is sent…*, *leave off the sheet*, *open it*, and for one with no clip
     *leave this move out*; with none clicked, what every move shares. The bar: *N on the sheet*,
-    *not made yet: …*, the pipeline and the clips of each move, *make the N missing* and *build the
+    *not made yet: …*, the pipeline and the clips of each move, *render the N missing* and *build the
     sheet →*, which shows the sheet step in the place of the rows, with *← the moves* back. A clip
     rendered in another project cannot go on the sheet. It is a session of the character's own
     (`character_moves:<id>:<portrait>`, apart from the picture's page): the moves it owes start
     listed, each marked *the game needs it*, and the sheet's moves are its own. The open project
     is read from `/state.json`; a built sheet opens in the build half as *make moves…*'s does
     (`useOpenSheet`). A clip opens its page in assets. A portrait that is not a picture in assets
-    shows *<name> has no portrait in assets* with *choose a portrait*, which goes to details.
+    shows *<name> has no portrait in assets* with *choose a portrait…*, which goes to details.
   - **relations** (`relations_view.tsx`, canvas 2026-11-17 R2; the count is its ties): on the
     left *<name>'s ties* with *relate to…*, which opens an inline form (`relation_forms.tsx`
     `RelateForm` with the first end fixed): *to* (a `SelectBox` of the other characters), *<name>
@@ -301,7 +311,7 @@ Tabs:
   row per action (its animations, required or made, then its voice lines), *all* or *missing N*,
   each with its sounds, where they start and *+ sound*; *a voice line* names a new one with its first
   sound. A sound picked or removed there is kept at once and a toast says so (*added 1 sound to
-  idle*); it has no save of its own (ok-a4). *all* / *missing* is remembered (`catalog.sounds.show`). *add a sound ▾* (`sound_parts.tsx`) is *choose files…* (`POST
+  idle*); it has no save of its own (ok-a4). *all* / *missing* is remembered (`catalog.sounds.show`). *+ sound ▾* (`sound_parts.tsx`) is *choose files…* (`POST
   /library/sounds`: .wav, .ogg, .mp3, .flac into the library as tracks, copied into the game's
   references first; a sound is one by its bytes that the waveform's reader reads, as import
   takes them, `uploads.SOUND_FILES`, so a text file named `.wav` is `library.not_sound`), *choose from assets…* (its tracks, each to play and tick) and
@@ -325,18 +335,19 @@ Tabs:
     pixel, centred, sorted by the order, names under them. *True scale* draws every file at one
     zoom with a ruler in its pixels, the heights in a gutter left of the sprites; *same height* scales each to the tallest. A character with a
     set standing height has a dashed line at that height across its sprite and a bracket from its
-    measured top with the signed difference in px (*−20*), in warn when off. On the right a table
-    (`disk-table`): character (with *left, mirrored*, *only left*, *no walk yet* under it), stands
+    measured top with the signed difference in px (*−20*), in warn when off. On the right the one table
+    (`DataTable`, `.lineup-table`): character (with *left, mirrored*, *only left*, *no walk yet* under it), stands
     (the measured opaque px), set (or *not set*), fps, frames, and *set from file*, which saves the
     measured height as the character's `standing_height` through `characters/save`; a note says
     the middle pace and what stands and set are. A character with no file is an `EmptySlot` on the
-    floor offering *assign…*.
+    floor offering *assign…*. With no animation file at all the tab is the one empty state, centred.
   - *every animation*: a floor per anim type the cast requires or has (the matrix's columns), the
     cast's names across the top (role, and the set height), sorted by the order (by height, the
     tallest of its animations). Each cell is the character's sprite for that type facing the way,
     all at one zoom, with *N px · fps* in its corner (warn when off); where there is none, a
     dashed `EmptySlot` saying *required* or *not in template*. A row's head says *k of n* made (n:
     the cast characters it is required of or made for; danger at none). The anim type picker hides.
+    A cast that requires no animation shows the one empty state (*no animation required yet*).
   A click on a sprite opens the player; on an empty cell of *every animation*, the slot's drawer.
 - **Relations** (`relations.tsx`, TODO canvas 2026-11-17, R1; the model in [catalog](../catalog.md#relationships)):
   who is whose mother, sister, rival or mentor, the characters on one map, worked like a board
@@ -415,7 +426,9 @@ Tabs:
   (approved 2026-12-19, D24; `TwoPane`): *start from* heads the left, the pictures that go in on the
   stage under it (from her picture, the pipeline's pictures with their node names, a reference a
   slot with its switch, `SlotStage` as edit with a pipeline has it; from items, her picture and the
-  item's); name and prompt lead the 320 column, the pipeline and its options close it; the
+  item's, each with its caption and the node it goes into, as the board shows: *picture 1 · her
+  picture* / *Load Image · 470*, *picture 2 · the item, lantern* / *Load Image · 475*, the item's
+  node the first reference left with nothing, `lookSlots`); name and prompt lead the 320 column, the pipeline and its options close it; the
   foot is `DialogFoot`. *start from* chooses *her picture* (her portrait
   through the edit pipeline, her own prompt in the box to change, presets *fire form*, *spirit
   form*, *crystal form*, *winter coat*, *battle-worn*, *younger* that add their words,
@@ -440,16 +453,27 @@ Tabs:
   layer, *who holds it* (a chip each, a variation by its full name) and *give it to…* any
   character or variation (`item_fields.tsx`, `POST /catalog/characters/items/save`).
 - **Gaps** (`gaps.tsx`): every slot, background and asset not approved, grouped by who it is for,
-  blockers first; each group has a ring, directions in compass order, slots of one animation with one
+  blockers first, in the one table (`DataTable`, `.cat-gaps`): each owner's head is a group head
+  across it (avatar, name, *N to do*, *N must*, a ring, a chevron) that folds its lines (*collapse
+  all* / *expand all* in the toolbar), and a click on a line opens its drawer; directions in compass order, slots of one animation with one
   status folded into one line (`left, right`, `all 8`); a line with linked slots says `next: cutout`.
   A variation's own slots are a group of their own ("Fox · Fire"), in its base's scope too.
-  The same list is the **hand-off for an artist**: Markdown or CSV (`GET /catalog/export?format=,
+  With nothing to list, the one empty state centred: *nothing to track yet* or *nothing is missing*.
+  The same list is the hand-off for an artist (*hand-off…*, the dialog titled *hand-off*): Markdown or CSV (`GET /catalog/export?format=,
   group=, include=, scope=`), chosen as two chips captioned *format*, the chosen one's hint on
   what the file is (a page with a table per group; a row per missing thing, for a spreadsheet),
   above group by, include and scope (desktop look canvas 2026-12-04, G).
 - **Setup** (`setup.tsx`): the lists the rest is built from (animation types, requirement
   templates, layer presets, item slots in `setup_slots.tsx`), auto-tag rules (`tag_rules.tsx`), and a backup of the whole catalog
-  (dump / restore).
+  (dump / restore). Each list (TODO canvas 2026-12-19, ok-k6, ok-a2) is a head (its name, what it is
+  for and its count, a tonal *+ noun*) over the one table (`SetupTable` on `DataTable`, small rows;
+  animation types: name, group, plays, frames, fps). A click on a row opens it in the row
+  (`DataTable`'s `replace`): an animation type's values become controls in their own cells, the
+  other lists' forms span the row; a foot under it says *cancel* and *save*. *+ noun* opens an
+  empty one at the top (`lead`), whose foot says *add*. Nothing is written until that save. A row's
+  ⋯ holds *move up* and *move down* (animation types, the order every character's list follows)
+  and *remove…* (red), which asks with the shared remove dialog, saying what still uses it
+  (`RemoveAsk`, `fields.tsx`); remove is never in the form.
 
 Drawers (each a `ui/drawer.tsx` `Drawer`): `cell_drawer.tsx` edits one animation of one owner for the directions picked on a compass
 (what is typed applies to the picked directions; nothing is written until save), with a stage strip,
@@ -514,7 +538,7 @@ Where the browser cannot decode, a sprite is the file in an `<img>`, on its own 
 reel or line-up sprite opens the **player** (`shared/anim_player.tsx`, wrapped for a slot by
 `slot_player.tsx`): one file big, frame by frame, onion skin, pixel grid, there and back, a strip of
 the frames with their ms that scrolls to keep the one shown in view, *try a speed* (preview only), the character's other animations and
-directions, and *open the slot*, *assign another file…*, *open in scene →* (as the reel's, disabled
+directions, and *open the slot*, *assign another file…*, *open in the scene →* (as the reel's, disabled
 for a slot that is only an animation file), *open its animations* (animate). It is built on
 `shared/viewer_shell.tsx`, as the lightbox and the frame set viewer are.
 
@@ -544,7 +568,8 @@ assign*. *make another on this sheet →* (drawn on E2) is not built.
 Packs the catalog's approved animations into the game's folder. D11 (approved 2026-12-19): a
 `tool` dialog (1120) in two panes. On the left, tabs *what will be written N* and *assets.json*.
 The first is the list, scrolling on its own: its bar is *which sheets* (approved, + to review, all)
-as a `Segmented`, *N ready · M held back*, and *hold back sets whose height drifts* at its end; then
+as a `Segmented`, each choice with how many sheets it would list (the plan's `which_counts`, counted
+with the other options as they are, a followed type's copy a row only with *write what one follows*), *N ready · M held back*, and *hold back sets whose height drifts* at its end; then
 a row per sheet (tick, portrait, id, files, size, *in the game*, a state badge) and the first sheet
 held back with how to export it anyway. *in the game* is the plan's `write` for the row: *new*,
 *update* or *changed*, empty until a folder is chosen. With no row the empty state stands where the

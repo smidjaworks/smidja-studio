@@ -247,12 +247,16 @@ function GameMain({ exporting }: { exporting: Exporting }): JSX.Element {
   );
 }
 
-// The list's filter: which sheets, how many are ready and held back, and the drift hold.
+// The "which sheets" choices, each with how many sheets it would list once the plan has said.
+const whichChoices = (plan: Plan | null): Segment[] => WHICH.map(([id, label]) => [id, plan
+  ? <>{tw(label)} <span class="mono">{plan.which_counts[id as keyof Plan["which_counts"]]}</span></> : tw(label)]);
+
+// The list's filter: which sheets, with their counts, how many are ready and held back, and the drift hold.
 function WhichBar({ exporting }: { exporting: Exporting }): JSX.Element {
   const { options, set, plan } = exporting;
   return (
     <PaneBar>
-      <Segmented label={t("which sheets")} value={options.which} options={inWords(WHICH)} onChange={(which) => set({ which })} />
+      <Segmented label={t("which sheets")} value={options.which} options={whichChoices(plan)} onChange={(which) => set({ which })} />
       <span class="hint">{plan && plan.rows.length > 0 ? readyLine(plan) : ""}</span>
       <span class="grow"></span>
       <Check label={t("hold back sets whose height drifts")} checked={options.hold_drift}

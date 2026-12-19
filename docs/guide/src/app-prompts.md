@@ -89,7 +89,7 @@ Refine improves a prompt by looking at what it renders. Say what you want, and e
 
 Refine loops run in the app, so they survive a reload of the page or a switch to another game. A round cut off by a restart comes back as interrupted, to resume without rendering again or to discard. Refine does not apply to songs, since nothing describes a track.
 
-A prompt sent here from the assets, by **more like this** or by a variant opened in generate, is added after the rows you have as one of your own, and a message says so. When the tab's pipeline starts from a picture, the row carries the picture, and the message has a **render it** button for about 15 seconds. After that you render the row as any other.
+A prompt sent here from the assets, by **more like this** or by a variant opened in generate, is added after the rows you have as one of your own, and a message says so. One from **more like this** is marked **from assets**, with its seed and the pipeline that made it beside the mark. When the tab's pipeline starts from a picture, the row carries the picture, and the message has a **render it** button for about 15 seconds. After that you render the row as any other.
 
 ## Saved prompts
 

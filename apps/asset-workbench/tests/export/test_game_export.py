@@ -9,20 +9,23 @@ from catalog.test_catalog_routes import _built_slot, _walker_set, enemy
 from conftest import post_json, save_animation
 
 
-def _linked_enemy(wb, tmp_path):
-    """Moss Imp, 40 px tall: idle links an even set, attack a set with one frame 50% taller; both approved."""
+def _linked_enemy(wb, tmp_path, statuses=("approved", "approved")):
+    """Moss Imp, 40 px tall: idle links an even set, attack a set with one frame 50% taller; both
+    approved unless `statuses` (idle's, attack's) say otherwise."""
     _walker_set(wb, tmp_path, [40, 40, 40], name="idle-set")
     _walker_set(wb, tmp_path, [40, 60, 40], name="attack-set")
     template, character, t = enemy(wb, directions=1)
     post_json(wb.base, "/catalog/characters/save", {"id": character, "standing_height": 40})
-    for anim, ref in (("idle", "idle-set"), ("attack", "attack-set")):
+    for (anim, ref), status in zip(
+        (("idle", "idle-set"), ("attack", "attack-set")), statuses, strict=True
+    ):
         post_json(
             wb.base,
             "/catalog/animations/save",
             {
                 "character_id": character,
                 "anim_type_id": t[anim],
-                "status": "approved",
+                "status": status,
                 "source": {"kind": "frameset", "ref": ref, "project": str(wb.project)},
             },
         )
@@ -66,6 +69,16 @@ def test_the_export_plan_lists_a_sheet_per_approved_animation_and_holds_back_the
     assert list(json.loads(plan["manifest"])["moss_imp"]) == ["idle"]
     _, loose = post_json(workbench.base, "/catalog/export/game/plan", {"hold_drift": False})
     assert all(r["on"] for r in loose["rows"])
+
+
+def test_the_export_plan_counts_the_sheets_each_which_would_list(workbench, tmp_path):
+    _linked_enemy(workbench, tmp_path, statuses=("approved", "needs_review"))
+
+    _, plan = post_json(workbench.base, "/catalog/export/game/plan", {"which": "approved"})
+
+    assert list(_rows(plan)) == ["moss_imp/idle"]
+    # The count on each of the dialog's "which sheets" choices, whichever is chosen.
+    assert plan["which_counts"] == {"approved": 1, "review": 2, "all": 2}
 
 
 def test_an_export_writes_each_ticked_sheet_with_its_atlas_and_engine_file_and_keeps_assets_json(

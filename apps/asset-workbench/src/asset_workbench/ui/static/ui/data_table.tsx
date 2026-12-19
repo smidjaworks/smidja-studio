@@ -17,7 +17,12 @@
 // does), a double-click `onOpen`. `check` adds the check column (and the heading's tick for
 // every row, `check.all`). `size` (s, m, l) is the row's height, as a picture cell (`.dt-pic`)
 // is drawn: 22, 32 or 64 px. No rows draws `empty` instead (an EmptyState or a NoMatch).
+//
+// A row edited in place (setup's lists, TODO canvas 2026-12-19, ok-a2): `replace(row)` answers the
+// rows drawn instead of that row (its form and its foot), else null; `lead` is drawn the same way
+// before every group's rows (a new one being added), and keeps the table up while there are none.
 
+import { Fragment } from "preact";
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { Check } from "./toggles.js";
 import { IconChevronDown, IconChevronUp } from "./icons.js";
@@ -70,6 +75,8 @@ type DataTableProps<R> = {
   boxRef?: RefObject<HTMLDivElement | null>;
   empty?: ComponentChildren;
   className?: string;
+  replace?: ((row: R) => ComponentChildren | null) | null;
+  lead?: ComponentChildren;
 };
 
 type HeadingProps<R> = { column: Column<R>; sort: TableSort; onSort?: ((column: string) => void) | null };
@@ -120,15 +127,22 @@ function spanOf<R>(props: DataTableProps<R>): number {
   return props.columns.length + (props.check ? 1 : 0) + (props.actions ? 1 : 0);
 }
 
+// A row, or what `replace` draws in its place.
+function RowOrOwn<R>({ props, row }: { props: DataTableProps<R>; row: R }): JSX.Element {
+  const own = props.replace ? props.replace(row) : null;
+  return own != null ? <>{own}</> : <Row props={props} row={row} />;
+}
+
 export function DataTable<R>(props: DataTableProps<R>): JSX.Element {
-  const { label, groups, keyOf, size = "m", boxRef, empty = null, className = "" } = props;
-  if (!groups.some((group) => group.rows.length > 0 || group.head)) return <>{empty}</>;
+  const { label, groups, keyOf, size = "m", boxRef, empty = null, className = "", lead = null } = props;
+  if (!lead && !groups.some((group) => group.rows.length > 0 || group.head)) return <>{empty}</>;
   return <div ref={boxRef} class={"dtable-box" + (className ? " " + className : "")}>
     <table class={"dtable dt-" + size} aria-label={label}>
       <HeadRow props={props} />
       {groups.map((group) => <tbody key={group.key} class={"dt-group" + (group.className ? " " + group.className : "")}>
         {group.head && <tr class="dt-head-row"><th scope="rowgroup" colSpan={spanOf(props)}>{group.head}</th></tr>}
-        {group.rows.map((row) => <Row key={keyOf(row)} props={props} row={row} />)}
+        {lead && group === groups[0] && <Fragment key="lead">{lead}</Fragment>}
+        {group.rows.map((row) => <RowOrOwn key={keyOf(row)} props={props} row={row} />)}
       </tbody>)}
     </table>
   </div>;

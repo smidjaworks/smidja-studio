@@ -71,10 +71,18 @@ def test_remove_older_versions_ticks_what_can_go_and_locks_the_rest_with_why(
     expect(dialog.get_by_role("checkbox", name="v4")).to_have_count(0)
     expect(dialog.get_by_role("checkbox", name="v1")).to_have_count(0)
     expect(dialog.locator(".version-row").first).to_contain_text("v4")
-    expect(dialog.locator(".version-row.kept", has_text="v4")).to_contain_text("kept: the current")
+    # The board's words beside the lock (edit's versions tab keeps its own "kept: …").
+    expect(dialog.locator(".version-row.kept", has_text="v4")).to_contain_text("the current")
+    expect(dialog.locator(".version-row.kept", has_text="v4")).not_to_contain_text("kept:")
     expect(dialog.locator(".version-row.kept", has_text="v1")).to_contain_text(
-        "kept: the set's own frames"
+        "the set's own frames"
     )
+    # The "?" beside "versions" opens the guide's help line on removing versions.
+    dialog.get_by_role("button", name="about versions").click()
+    expect(page.get_by_role("dialog", name="versions")).to_contain_text(
+        "a locked one stays, with the reason"
+    )
+    page.keyboard.press("Escape")
     # "keep newest" opens at 1; raised, it leaves the newest that can go unticked.
     keep = dialog.get_by_label("keep newest")
     expect(keep).to_have_value("1")

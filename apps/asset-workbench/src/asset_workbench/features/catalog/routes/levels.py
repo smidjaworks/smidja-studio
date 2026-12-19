@@ -289,7 +289,7 @@ def mend(
 
 def _workflows(comfy: ComfyService, registry: Registry) -> list[dict]:
     """Picture workflows that take a picture, those named for layers first."""
-    studio = registry.active()
+    studio = registry.current()
     found = [
         w
         for w in comfy.workflows(studio.folder if studio else None)

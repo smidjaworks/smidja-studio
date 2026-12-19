@@ -1,6 +1,6 @@
 # ADR 0009: a window per game; every request names its game
 
-- **Status:** proposed (2026-12-19)
+- **Status:** accepted (2026-12-19; the open questions answered as advised, below)
 - **Deciders:** ppincak
 - **Touches:** `apps/asset-workbench` (the server's notion of the open game, a new middleware, the
   page's addresses, the game tabs), `apps/desktop-shell` (a window per game and a games window),
@@ -134,9 +134,15 @@ Each step is a branch of its own, green before the next, and the app works after
 1. **The prefix on the server.** `web/game_scope.py` reads `/games/<id>/` and sets the request's
    studio; `request_studio` takes it, falling back to `registry.active()` without one. Nothing
    in the page changes. Tests: a prefixed and an unprefixed read and write, two games in turn.
+   *Done 2026-12-19 (branch `game-prefix`); `games.py`'s three reads went, and the page's
+   copy-from-another-game reads that game's own routes under its prefix.*
 2. **Off `registry.active()`.** Every reader listed above takes the request's game; the catalog's
    file and lineage are asked by folder; the sync bus names its game and the stream filters by
    it. A test holds that nothing outside `services/registry.py` asks `active()`.
+   *Done in part 2026-12-19 (branch `game-prefix`): every reader listed takes the request's game
+   (`Registry.current()`, a context variable `GameScope` sets) and the test holds it; still open:
+   `GameDatabase` and lineage keep a callable (now of the request's folder) rather than being
+   asked by folder, and the sync bus does not yet name its game.*
 3. **The page names its game.** The page is served at `/games/<id>/` and reads its game from its
    own address; `lib/api.ts` builds every game route's address with it, `EventSource`s and
    image and download addresses included; the server writes its answers' addresses through one
@@ -191,24 +197,21 @@ Step 8 of the plan (the top bar, `ok-b2`) comes after step 5: it assumes one gam
   `docs/spec/sync.md`, `docs/spec/mcp.md`, `docs/spec/errors.md`, `docs/guide/src/` (opening a
   game, the window), `docs/next-steps.md`, this record and `docs/adr/README.md`
 
-## Open questions for the user
+## Answered (2026-12-19)
 
-1. **A second game: this window or a new one?** From a game's title-bar menu, *other games* could
-   open the game in a new window (as `w2`'s cards say, and IntelliJ asks) or replace this one
-   (VS Code's default). Advised: a new window, and *show its window* when it has one; no
-   question asked each time.
-2. **What closing the last window does.** Today closing hides the window into the tray and the
-   server goes on (ADR 0008). With several windows: closing a game's window closes it; when it
-   is the last game's window, either (a) the games window shows, (b) everything hides into the
-   tray as today, or (c) the app quits (asking first when something runs). Advised: (b) while a
-   render or recipe runs, else (a). And does closing the games window with no game open quit?
-3. **What a browser gets.** Advised: the same pages, a game per tab, other games opening in a new
-   tab. Alternatives: other games open in this tab; or the browser stays one game at a time.
-4. **Which game the MCP relay talks to.** `workbench-mcp` has no window. Advised: `--game <id>`;
-   without it, the one game open in a window, and with several it refuses and names them.
-5. **A game opened twice.** Two windows on one game (two browser tabs on one address) share the
-   game's open set, tabs and boards, as two tabs do today. Advised: allowed in a browser, and the
-   shell shows the existing window rather than making a second.
+The user took every advised answer (TODO canvas 2026-12-19, page "Open questions", Q21, Q22).
+
+1. **A second game** opens in a new window; when it already has one, that window shows. No
+   question each time.
+2. **Closing the last game's window** hides everything into the tray while a render or recipe
+   runs, and otherwise shows the games window. Closing the games window with no game open quits.
+3. **A browser** gets the same pages, a game per tab; another game opens in a new tab.
+4. **The MCP relay** takes `--game <id>`; without it, the one game open in a window, and with
+   several it refuses and names them.
+5. **A game opened twice**: allowed in a browser (two tabs share the game); the shell shows the
+   existing window rather than making a second.
+6. **The top bar** (board `ok-b2`, step 8): the game's menu opens from the centre's *game ›*;
+   ctrl K stays and opens the palette.
 
 ## Costs
 

@@ -984,17 +984,15 @@ def probe_catalog_ties_and_games(s: Session, root: Path, ctx: Shared) -> None:
 
     (root / "other").mkdir()
     other = s.call("POST", "/projects/add", body={"path": str(root / "other")})
-    s.call("GET", "/games/{game_id}/library.json", f"/games/{other['id']}/library.json?q=fox")
-    s.call(
-        "GET", "/games/{game_id}/library.json", f"/games/{entry['id']}/library.json"
-    )  # 400: the open game
-    s.call(
-        "GET",
-        "/games/{game_id}/library/thumb/{entry_id}",
-        f"/games/{other['id']}/library/thumb/nobody",
-    )  # 404
+    # Another game's routes under its prefix (/games/<id>/, the server's GameScope): answered as
+    # the unprefixed route is, for that game.
+    prefix = f"/games/{other['id']}"
+    s.call("GET", "/library.json", f"{prefix}/library.json?q=fox&sort=newest&limit=120")
+    s.call("GET", "/library/thumb/{entry_id}", f"{prefix}/library/thumb/nobody")  # 404
+    s.call("GET", "/library.json", "/games/nobody/library.json")  # 404: not a listed game
     s.call("POST", "/library/copy", body={"game": other["id"], "ids": []})
-    s.call("GET", "/games/{game_id}/prompts.json", f"/games/{other['id']}/prompts.json")
+    s.call("POST", "/library/copy", body={"game": entry["id"], "ids": []})  # 400: the open game
+    s.call("GET", "/prompt-library.json", f"{prefix}/prompt-library.json?limit=200")
     s.call("POST", "/prompt-library/copy", body={"game": other["id"], "ids": []})
     s.call("POST", "/prompt-library/copy", body={"game": "nobody", "ids": []})  # 404
 

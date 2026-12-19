@@ -1,5 +1,5 @@
 // The parts a character's sounds are edited with, in an animation's drawer (S1 of the TODO canvas
-// 2026-11-06) and on the character's sounds view (S2): "add a sound ▾" (files from disk into
+// 2026-11-06) and on the character's sounds view (S2): "+ sound ▾" (files from disk into
 // the library, tracks from the library, or generate…, which opens a generate tab with the
 // action's sound prompt), the library's tracks to tick, and one sound as a row.
 
@@ -33,12 +33,12 @@ type SoundAddProps = {
   label?: ComponentChildren;
 };
 
-// "add a sound ▾": choose files…, choose from assets…, generate….
+// "+ sound ▾": choose files…, choose from assets…, generate….
 export function SoundAdd(props: SoundAddProps): JSX.Element {
   const add = useSoundAdd(props);
   return (
     <>
-      <MenuButton label={props.label ?? t("add a sound")} caret items={add.items} onPick={add.pick} />
+      <MenuButton label={props.label ?? t("+ sound")} caret items={add.items} onPick={add.pick} />
       {add.fileInput}
       {add.isPicking && <TrackPickDialog onClose={() => add.setPicking(false)}
         onPick={(ids) => { add.setPicking(false); props.onAdd(ids); }} />}

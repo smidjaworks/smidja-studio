@@ -55,7 +55,7 @@ function TypeForm({ data, item, parentId, act, onDone }: TypeFormProps): JSX.Ele
           onChange={(e) => setDraft({ ...draft, parent_id: e.currentTarget.value })} /></Field>
       <Field label={t("a new asset starts as")}>
         <SelectBox label={t("default status")} value={draft.default_status} options={STATUS_OPTIONS} onChange={(e) => setDraft({ ...draft, default_status: e.currentTarget.value })} /></Field>
-      <FormActions canSave={!!draft.name.trim()} saveLabel={item.id ? t("save") : t("add type")} onSave={save} onCancel={onDone}>
+      <FormActions canSave={!!draft.name.trim()} saveLabel={item.id ? t("save") : t("add")} onSave={save} onCancel={onDone}>
         {item.id && <ConfirmButton what={t("this asset type")} kind={t("asset type")} onConfirm={remove} used={usedBy([
           counted(data.assets.filter((a) => within(data.asset_types, item.id as string).has(a.type_id)).length, (n) => tn(n, "{n} asset", "{n} assets")),
         ])} />}

@@ -35,7 +35,7 @@ import { EditFields, EditInput, EditSent, EditText, PipelineField, bodyOf, lookB
 import type { EditForm } from "../../shared/edit_pictures.js";
 import type { EditPicture } from "../../shared/edit_modes.js";
 import { openRecolour } from "../../shared/recolour_open.js";
-import { SlotStage } from "../../shared/edit_slots.js";
+import { SlotFigure, SlotStage, lookSlots } from "../../shared/edit_slots.js";
 import { Thumb } from "../../shared/thumb.js";
 import * as api from "../../lib/api.js";
 import { t, tw } from "../../lib/i18n.js";
@@ -152,7 +152,7 @@ function RenderAsk(props: PartProps & { her: EditPicture }): JSX.Element {
   return (
     <>
       <TwoPane main={<><StartBar choices={choices} />{isItems
-        ? <DialogStage><EditInput pictures={pictures} one={pictures.length === 1 ? her : null} send={form.knobs.send} /></DialogStage>
+        ? <ItemsStage form={form} her={her} item={choices.item} />
         : <HerStage form={form} her={her} />}</>} side={side} />
       <DialogFoot outcome={form.mode.kept()} onCancel={props.onClose} commit={form.mode.go(form.total)} onCommit={begin}
         disabled={!isReady} busy={action.busy} title={isReady ? "" : form.mode.notReady()} />
@@ -167,6 +167,25 @@ function HerStage({ form, her }: { form: EditForm; her: EditPicture | null }): J
     <>
       <SlotStage state={form.pictureSlots} picture={() => <div class="fedit-pic">
         {her && <Thumb className="fedit-big" src={her.thumb} alt={her.label || t("her picture")} lazy={false} />}</div>} />
+      <span class="hint">{t("the renders stay as they are; what comes back is new")}</span>
+    </>
+  );
+}
+
+// Her and the item through a pipeline (D24 from items): each picture with what it is and, under
+// it, the node it goes into, as the board shows ("picture 2 · the item, lantern / Load Image · 475").
+function ItemsStage({ form, her, item }: { form: EditForm; her: EditPicture; item: ItemPicture | null }): JSX.Element {
+  const slots = lookSlots(form.pictureSlots);
+  return (
+    <>
+      <DialogStage>
+        <SlotFigure main slot={slots.main} caption={t("picture {n} · {what}", { n: 1, what: t("her picture") })}>
+          <div class="fedit-pic"><Thumb className="fedit-big" src={her.thumb} alt={her.label || t("her picture")} lazy={false} /></div>
+        </SlotFigure>
+        {item && <SlotFigure main={false} slot={slots.item} caption={t("picture {n} · the item, {name}", { n: 2, name: item.asset.name })}>
+          <div class="fedit-pic"><Thumb className="fedit-big" src={item.picture.thumb} alt={item.asset.name} lazy={false} /></div>
+        </SlotFigure>}
+      </DialogStage>
       <span class="hint">{t("the renders stay as they are; what comes back is new")}</span>
     </>
   );

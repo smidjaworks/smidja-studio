@@ -74,6 +74,38 @@ def test_an_edit_is_made_of_the_same_picture_and_keeps_who_asked(workbench, tmp_
     assert {"rotate", "back"} <= set(made["tags"])
 
 
+def test_its_job_is_filed_beside_its_asset_and_says_what_it_renders(workbench):
+    # TODO canvas 2026-12-19, 4: asked while another tab is open, it is filed in the tab of the
+    # prompt it is under, and its entry says its pipeline, words and asset for the jobs page.
+    first = render(workbench, count=1)[0]
+    assert post_json(workbench.base, "/generate/tabs", {"start": "blank"})[0] == 200
+
+    status, answer = post_json(
+        workbench.base,
+        "/generate/again",
+        {"render": first["id"], "seed": 3, "prompt": "a red deer"},
+    )
+
+    assert status == 200, answer
+    entry = answer["render"]
+    assert entry["tab"] == (first.get("tab") or "1")
+    assert entry["again"] == {
+        "pipeline": first["params"]["made_with"]["workflow"],
+        "words": "a red deer",
+        "library": None,
+        "render": first["id"],
+    }
+    listed = next(
+        e for e in get_json(workbench.base, "/renders")["entries"] if e["id"] == entry["id"]
+    )
+    assert listed["again"]["words"] == "a red deer"
+
+
+def test_a_plain_render_is_no_again(workbench):
+    render(workbench, count=1)
+    assert all("again" not in e for e in get_json(workbench.base, "/renders")["entries"])
+
+
 def test_a_kept_copy_is_asked_again_too(workbench):
     first = render(workbench, count=1, size="640x512")[0]
     keep = {"ids": [first["id"]], "state": "kept"}
@@ -83,6 +115,9 @@ def test_a_kept_copy_is_asked_again_too(workbench):
     made = _again(workbench, library=entry["id"], seed=5)
 
     assert made["params"]["made_with"]["size"] == "640x512" and made["prompt"] == first["prompt"]
+    # Its job leads back to the kept copy it is one more of.
+    asked = [e for e in get_json(workbench.base, "/renders")["entries"] if "again" in e]
+    assert asked[-1]["again"]["library"] == entry["id"]
 
 
 def test_what_cannot_be_asked_again_says_why(workbench, tmp_path):

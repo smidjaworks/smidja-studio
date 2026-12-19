@@ -166,7 +166,7 @@
 <li>pause and resume the whole line, or pause, resume or stop a single prompt while the others go on.</li>
 </ul>
 <p>The renders wait for review in the <a href="app-assets.html">Assets</a>. <strong>review N →</strong> beside <em>this run</em> opens the review of just this run's renders; when none of them wait any more it reads <strong>review in assets →</strong> and shows the tab's.</p>
-<p>In the assets, <strong>more like this</strong> on a picture puts its prompt back on the prompts step, to render again from there. When the tab's pipeline starts from a picture, the picture goes along as the row's source.</p>
+<p>In the assets, <strong>more like this</strong> on a picture, a clip or a track puts its prompt back on the prompts step of the pipeline that made it, to render again from there: in a tab already on that pipeline, or a new one. When the pipeline starts from a picture, the picture goes along as the row's source.</p>
 <h3 id="when-a-run-is-interrupted">When a run is interrupted</h3>
 <p>Renders run in the app, not in the page, so reloading the page or switching to another game loses nothing.</p>
 <p>If the app itself is restarted while renders wait, nothing starts by itself afterwards. The line opens paused, and a render that was cut off says <em>cut off by a restart</em> and keeps the pictures it had made. <strong>resume</strong> continues with exactly the renders still to make. A tab with such a render cannot be closed until it is resumed or taken off the line.</p>

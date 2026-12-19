@@ -1,6 +1,6 @@
 // A character's *story* view (make from canvas 2026-11-15, 6B): where the story names it, read
 // with the story's own rows (shared/story_rows.tsx), filtered to this character. On top the
-// counts as chips and *open the story →*; on the left a card per quest with a step that names it,
+// counts as chips and *open in story →*; on the left a card per quest with a step that names it,
 // the quest's steps table with the steps it is not in dimmed; on the right what it says
 // (story_said.tsx). Every card and row is one click from its place in the story (`#/story?quest=`,
 // `?dialog=`). Nothing is edited here: the story place is where the story is written.
@@ -39,7 +39,7 @@ function Facts({ story }: { story: CharacterStory }): JSX.Element {
       {counts.owed > 0 && <span class="chip warn" title={t("{name} has no portrait yet: link one in details", { name: character.name })}>
         {tn(counts.owed, "{n} line owes a portrait", "{n} lines owe a portrait")}</span>}
       <span class="grow"></span>
-      <OpenInStory label={t("open the story")} />
+      <OpenInStory label={t("open in story")} />
     </div>
   );
 }
@@ -88,7 +88,7 @@ export function StoryView({ story }: { story: CharacterStory | null }): JSX.Elem
   if (story.counts.places === 0) {
     return (
       <EmptyState inline icon={IconStory} title={t("{name} is not in the story yet", { name: story.character.name })}
-        action={<OpenInStory label={t("open the story")} />}>
+        action={<OpenInStory label={t("open in story")} />}>
         {t("Name it in a step's who, or write it a line in a dialog; the quests and the lines show here.")}
       </EmptyState>
     );

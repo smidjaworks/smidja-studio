@@ -402,6 +402,19 @@ export default {
   "open the palette": "otevřít paletu",
   "search the settings": "hledat v nastavení",
 
+  // ---- settings › sound and the players' volume (lib/sound.ts, ui/volume.tsx) -----------------
+  "volume": "hlasitost",
+  "previews": "náhledy",
+  "how clips and tracks sound, in every game": "jak znějí klipy a stopy, v každé hře",
+  "where a clip or a track starts; the slider in a player changes it too": "s jakou hlasitostí klip nebo stopa začne; mění ji i posuvník v přehrávači",
+  "a clip opens muted": "klip se otevře ztlumený",
+  "on: every clip opens muted, and unmuting one does not carry to the next": "zapnuto: každý klip se otevře ztlumený a zrušené ztlumení jednoho nepřejde na další",
+  "hover previews play sound": "náhledy pod ukazatelem hrají zvuk",
+  "a clip pointed at in a grid plays aloud, at the volume above; silent while something else plays": "klip, na který ukážeš v mřížce, hraje nahlas, s hlasitostí výše; mlčí, dokud hraje něco jiného",
+  "reset the sound?": "obnovit zvuk?",
+  "The volume, mute, both switches and the seek go back to their defaults.": "Hlasitost, ztlumení, oba přepínače a posun se vrátí na výchozí.",
+  "reset the sound": "obnovit zvuk",
+
   // ---- settings › behaviour (the knobs, lib/knobs.js) ---------------------------------------
   "behaviour": "chování",
   "how the places behave: sizes, steps and delays, for every game": "jak se místa chovají: velikosti, kroky a prodlevy, pro každou hru",

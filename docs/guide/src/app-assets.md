@@ -53,7 +53,7 @@ A tile is its picture, one line under it (what it says and **keep**) and its tag
 
 A tile may carry a *busy bg* warning. It means the picture's border is not one flat colour, so removing the background later will leave some of it behind.
 
-A clip's tile plays the clip in place while you point at it, muted and looping, with how far it is at the tile's foot. The file is loaded only then. If your system asks for reduced motion, it plays from the play mark on the tile instead. An animation's tile shows its first frame and plays the same way while you point at it.
+A clip's tile plays the clip in place while you point at it, looping and muted (unless you let previews play sound in settings › **sound**), with how far it is at the tile's foot. The file is loaded only then. If your system asks for reduced motion, it plays from the play mark on the tile instead. An animation's tile shows its first frame and plays the same way while you point at it.
 
 A long list draws only the pictures near what you see. The rest fill in as you scroll to them.
 
@@ -126,7 +126,7 @@ The pane at the right says everything known about it:
 - **details**: its file (size, file size, kind, when it was saved), its tags, its prompt and the parameters it was made with. A long prompt stops after six lines; **show all** under it opens the rest, and **show less** folds it again.
 - **history**: what it was made from and what was made from it (see [History](#history)).
 - **made from**: the chain back alone.
-- **more like this**: hands its prompt to generate, to make more.
+- **more like this**: hands its prompt to generate, to make more. It says where the prompt goes: the pipeline that made it, and the tab.
 
 The eye at the top hides the sections you do not want to see. A section with nothing to say is left out. **open in** sends a copy of the file to another program, such as Aseprite or Photoshop. Only the programs that open that kind of file are offered. The **⋯** menu has **open full file**, **add to the catalog…**, **drop** or **restore**, **assign to catalog…** and **remove…**.
 
@@ -178,9 +178,9 @@ While this is your only game, the button is off and says **no other game yet**.
 
 ### Clips
 
-A clip starts playing as it opens. If your system asks for reduced motion, it waits for play. If the browser will not start it with sound, it plays muted with mute lit: press it to hear the clip.
+A clip starts playing as it opens, at the volume every player shares, or muted if settings › **sound** says a clip opens muted. If your system asks for reduced motion, it waits for play. If the browser will not start it with sound, it plays muted with mute lit: press it to hear the clip.
 
-The player steps frame by frame (**,** and **.**), plays at a quarter, half, normal or double speed, loops, and zooms. Point at the seek bar to see that frame above it, with its number and time. Drag the bar's two ends to set a range (or press **[** and **]** at the frame shown); loop then plays the range.
+The player sits under the clip, as wide as the clip (never narrower than a comfortable row of controls). It steps frame by frame (**,** and **.**), plays at a quarter, half, normal or double speed, loops, and has a volume slider beside mute. Zoom and full screen sit on the clip's top-right corner. Point at the seek bar to see that frame above it, with its number and time. Drag the bar's two ends to set a range (or press **[** and **]** at the frame shown); loop then plays the range.
 
 From a clip you can:
 
@@ -193,15 +193,15 @@ When you tick **on to a sheet** in that dialog, it goes on past the frames. It p
 
 ### Tracks
 
-A track's tile is its waveform, marked *sung* or *instrumental*, with its length. Point at it for a play button, or press **p** to play the track under the cursor. Click the waveform to jump to that point. Opened, it plays the track and shows the song's caption and lyrics.
+A track's tile is its waveform, marked *sung* or *instrumental*, with its length. Point at it for a play button, or press **p** to play the track under the cursor. Click the waveform to jump to that point. Opened, it plays the track and shows the song's caption and lyrics, in one column of reading width. The track player has the same volume slider as the clip player: there is one volume for every clip and track, set in either or in settings › **sound** (see [Sound](app-shell.md#sound)).
 
 ### One thing heard at a time
 
-Starting a track, or a clip with its sound on, pauses whatever was playing before, and going back stops what it played. A clip playing muted under the pointer does not stop a track.
+Starting a track, or a clip with its sound on, pauses whatever was playing before, and going back stops what it played. A clip playing muted under the pointer does not stop a track. If you let previews play sound in settings › **sound**, a preview stays silent while anything else is heard.
 
 ## Sending work on
 
-- **build sprites →** copies the chosen renders into a frame set, the frames a sprite sheet is built from, and opens it in pick, edit or the sheet, as you choose. The selection bar asks for the set's name and where to go next, then **build the set**. The frames come in the order you selected the pictures, and each picture shows its number while the bar is open; select another to add it at the end. If the name is already a set's, the bar asks whether to add to it, replace it or pick a new name. **other ways…** opens a dialog with more: the frames as they will arrive fill the left side as tiles (**S**, **M** or **L**), and the choices stand on the right: the name, what to do if it is taken, another order, and **check they match**, which asks the describe pipeline whether the pictures all show the same character. A frame that differs is marked where it stands; **differ** beside the count shows only those, each with the reason and **leave out**. The check reads at most 32 pictures at a time. A frame set is made of pictures, so clips chosen among pictures are left out, and a message says so. One clip chosen by itself opens the pick dialog on its frames instead (see [Pick](app-pick.md)).
+- **build sprites →** copies the chosen renders into a frame set, the frames a sprite sheet is built from, and opens it in pick, edit or the sheet, as you choose. The selection bar asks for the set's name and where to go next, then **build the set**. The frames come in the order you selected the pictures, and each picture shows its number while the bar is open; select another to add it at the end. If the name is already a set's, the bar asks whether to add to it, replace it or pick a new name. **other ways…** opens a dialog with more: the frames as they will arrive fill the left side as tiles (**S**, **M** or **L**), and the choices stand on the right: the name, what to do if it is taken, another order, and **check they match**, which asks your game's describe pipeline whether the pictures all show the same character. A frame that differs is marked where it stands; **differ** beside the count shows only those, each with the reason and **leave out**. The check reads every picture, 32 at most at a time, one batch after another; the bottom of the dialog says which batch it is on, and each batch is compared within itself. A frame set is made of pictures, so clips chosen among pictures are left out, and a message says so. One clip chosen by itself opens the pick dialog on its frames instead (see [Pick](app-pick.md)).
 - **add to the catalog…** makes a character, an asset or a background from the pictures (see [Catalog](app-catalog.md)). A character takes every picture: one is the portrait and the rest are its references. An asset or a background takes one. **Describe from the portrait** fills in the description for you. The catalog then opens on what was made.
 - **assign to catalog…**, on a kept sheet or animation, puts it on a catalog character's animation.
 - **export** opens a menu of three ways out. **download a zip** saves the files at once, with a list of each one's prompt, seed, star and tags. **copy to a folder…** writes the same files into a folder on this computer: in the desktop app your system's own folder window opens to choose it; in a browser you type or paste the folder's path. **contact sheet…** is the one way that asks first: how many columns, how big each picture, and what goes under each (prompt and seed, the seed only, or nothing). It downloads one picture with all of them in a grid; clips and tracks are left out, and the list of prompts and seeds is kept inside the picture. To make a frame set of them, use **build sprites →** beside it.
@@ -219,6 +219,20 @@ When a render is nearly right, ask for it once more. Press **R** on it, or right
 Nothing is asked. One more goes on the render line at once, with the same words, pictures, pipeline and settings and a new random seed, and its tile appears beside the first. Until it is done, that tile shows the first picture dimmed, with how far the render is over it; press **stop** on it, or **undo** in the note, if you did not mean it.
 
 Two things can stand in the way. A picture from your disk, a recoloured copy or a turned one was not made by a pipeline, so the entry is greyed and says so. And if a picture the render was made from has been removed, a note tells you. Renders from before Smidja Studio kept their settings can still be asked again, with the size and settings the pipeline has saved.
+
+### Again, with other words
+
+Sometimes the seed is fine and the words are not. Click the render: the details pane at the right shows its prompt in a box. Change the words and click **render these words →**. One more goes on the render line with your words, and everything else as it was: the same pipeline, the same start picture and the same size. The button stays grey until the words differ from the ones it was made with. **again, new seed** beside it asks for it with its own words.
+
+With one render selected, **again…** in the bar at the bottom does the same: the details pane opens with the cursor in the words.
+
+On the jobs page, a render asked again says its pipeline and its words, and **its picture in assets →** takes you back to the render it is one more of.
+
+### More like this
+
+To make more of something you like with new words, right-click it and choose **more like this…**, just under **again, new seed**. Its prompt goes to the prompts step of the pipeline that made it, as a new row you can change before you render. If a generate tab is already on that pipeline, the row goes there; otherwise a new tab opens on it. Only the words go: the seed and the settings stay behind, so what comes out is new. When the pipeline starts from a picture, the picture goes along too.
+
+The prompts step opens with the row marked **from assets**, and a message says which row it is, with **render it** to render it at once. It works for pictures, clips and tracks. With several selected, the menu says **more like these N…**: each gets a row, in a tab on its own pipeline. If the pipeline that made it is no longer in the game, the row goes to a tab of the same kind, and the message says so.
 
 ### Turn, flip or crop
 

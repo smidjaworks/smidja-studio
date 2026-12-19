@@ -28,7 +28,7 @@ class PreferencesBody(BaseModel):
 
 
 def _payload(shared: Preferences, registry: Registry) -> dict:
-    studio = registry.active()
+    studio = registry.current()
     return {
         "global": shared.get(),
         "project": studio.preferences.get() if studio is not None else None,
@@ -50,7 +50,7 @@ def change(
 ) -> dict:
     check(body.values)
     shared.update(body.values)
-    studio = registry.active()
+    studio = registry.current()
     if body.scope == "both" and studio is not None:
         studio.preferences.update(body.values)
     return _payload(shared, registry)

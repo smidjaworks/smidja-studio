@@ -19,6 +19,7 @@ import { DialogError } from "../ui/dialog_error.js";
 import { DialogFoot } from "../ui/dialog_foot.js";
 import { FormRow, FormRows } from "../ui/form_rows.js";
 import { IconLock } from "../ui/icons.js";
+import { HelpTip } from "../ui/help_tip.js";
 import { useAction } from "../ui/action.js";
 import { agoText, bytesText } from "../lib/format.js";
 import { useAnswer } from "../lib/hooks.js";
@@ -44,7 +45,7 @@ const versionsOf = (set: VersionedSetRef): Promise<Versions> =>
 const forgetIn = (set: VersionedSetRef, numbers: number[]): Promise<Versions> =>
   (set.project ? api.framesets.forgetVersions(set.project, set.name, numbers) : api.build.forgetVersions(numbers));
 
-// Why a version stays, in words.
+// Why a version stays, in words, as edit's versions tab and a save's note say it ("kept: …").
 export function keptText(kept: Kept): string {
   const name = kept.name || "";
   if (kept.why === "first") return t("kept: the set's own frames");
@@ -54,6 +55,18 @@ export function keptText(kept: Kept): string {
   if (kept.why === "sheet") return t("kept: sheet {name} uses it", { name });
   if (kept.why === "link") return t("kept: {name} links it", { name });
   return t("kept: {name} in assets was made from it", { name });
+}
+
+// Why a version stays, as the dialog's locked row says it beside the lock ("the current").
+function heldText(kept: Kept): string {
+  const name = kept.name || "";
+  if (kept.why === "first") return t("the set's own frames");
+  if (kept.why === "current") return t("the current");
+  if (kept.why === "edit") return t("edit works on it");
+  if (kept.why === "pick") return t("the current pick was made from it");
+  if (kept.why === "sheet") return t("sheet {name} uses it", { name });
+  if (kept.why === "link") return t("{name} links it", { name });
+  return t("{name} in assets was made from it", { name });
 }
 
 // The versions with their words, newest first, as the space lists them.
@@ -90,7 +103,7 @@ function VersionRow({ row, isTicked, onToggle }: VersionRowProps): JSX.Element {
       <td class="version-row-box">{row.kept ? <span class="version-lock"><IconLock size="sm" /></span>
         : <Check checked={isTicked} ariaLabel={versionLabel(row.n)} onChange={onToggle} />}</td>
       <td class="version-row-what">{label}</td>
-      {row.kept ? <td colspan={2} class="hint version-row-why">{keptText(row.kept)}</td>
+      {row.kept ? <td colspan={2} class="hint version-row-why">{heldText(row.kept)}</td>
         : <><td class="num hint">{agoText(row.at, { short: true })}</td><td class="num">{bytesText(row.bytes)}</td></>}
     </tr>
   );
@@ -143,7 +156,7 @@ export function RemoveVersionsDialog({ set, only = null, ticked: picked = null, 
       <FormRows>
         {only === null && picked === null && <FormRow label={t("keep newest")} hint={t("the older ones go, unless something still uses them")} narrow>
           <span class="set-knob"><NumberField label={t("keep newest")} value={keep} min={0} max={99} onInput={handleKeep} /></span></FormRow>}
-        <FormRow label={t("versions")} hint={rows && tn(chosen.length, "{n} of {of} goes", "{n} of {of} go", { of: rows.length })} wide>
+        <FormRow label={<>{t("versions")}<HelpTip title={t("versions")} guide={{ page: "app-build", anchor: "removing-versions" }} /></>} hint={rows && tn(chosen.length, "{n} of {of} goes", "{n} of {of} go", { of: rows.length })} wide>
           {rows === null ? <p class="hint">{t("counting…")}</p> : <TickList rows={rows} ticked={ticked} onToggle={toggle} />}
         </FormRow>
         <DialogError error={problem} />

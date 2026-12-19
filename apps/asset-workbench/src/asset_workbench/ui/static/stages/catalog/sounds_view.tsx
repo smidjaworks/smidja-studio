@@ -77,7 +77,7 @@ function soundColumns(props: RowProps): Column<ActionRow>[] {
   return [
     { id: "action", label: t("action"), width: "180px", cell: (row) => <b class="snd-action">{row.name}</b> },
     { id: "sounds", label: t("sounds"), cell: (row) => <SoundsCell row={row} {...props} /> },
-    { id: "add", label: "", name: t("add a sound"), width: "110px", cell: (row) => <AddCell row={row} {...props} /> },
+    { id: "add", label: "", name: t("+ sound"), width: "110px", cell: (row) => <AddCell row={row} {...props} /> },
   ];
 }
 
@@ -118,7 +118,7 @@ function NewVoice({ character, sounds, act, onSoundTab, keep }: RowProps): JSX.E
     <div class="cat-row snd-voice">
       <TextField label={t("a voice line")} placeholder={t("greet, win, lose…")} value={name} onInput={(event) => setName(event.currentTarget.value)} />
       {voice && !isTaken
-        ? <SoundAdd label={t("add its first sound")} action={action} characterId={character.id} act={act} onSoundTab={onSoundTab}
+        ? <SoundAdd action={action} characterId={character.id} act={act} onSoundTab={onSoundTab}
             onAdd={(ids) => { keep((now) => [...now, ...soundsFor(action, ids)], t("added the voice line {name}", { name: voice })); setName(""); }} />
         : <span class="hint">{isTaken ? t("{name} is a voice line already", { name: voice }) : t("lines that belong to the character, not to one animation")}</span>}
     </div>

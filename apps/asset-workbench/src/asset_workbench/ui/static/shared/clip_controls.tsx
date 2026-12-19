@@ -1,5 +1,6 @@
 // The parts of a clip's player under the stage (clip_player.tsx): the seek bar with its range and
-// the frame pointed at shown above it, the row of controls, and the range row with its ways on.
+// the frame pointed at shown above it, the row of controls, the range row with its ways on, and
+// zoom and full screen on the clip's top-right corner.
 // The clip's state and transport are clip_player.tsx's; these only draw it and say what was pressed.
 
 import type { JSX } from "preact";
@@ -7,9 +8,10 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { clamp, playText } from "../lib/format.js";
 import { Segmented } from "../ui/toggles.js";
+import { VolumeControl } from "../ui/volume.js";
 import { t, tn } from "../lib/i18n.js";
-import { IconFirst, IconFullscreen, IconLast, IconMute, IconPause, IconPlay, IconRepeat, IconStepBack,
-  IconStepForward, IconVolume } from "../ui/icons.js";
+import { IconFirst, IconFullscreen, IconLast, IconPause, IconPlay, IconRepeat, IconStepBack,
+  IconStepForward } from "../ui/icons.js";
 
 // Half the hover preview's width (`.clip-seek-preview` in style.css): how near an end it may go.
 const PREVIEW_HALF = 84;
@@ -37,7 +39,7 @@ export type ClipFrames = {
   isWhole: boolean;
 };
 
-// What the person set for every clip: loop, speed, mute and zoom.
+// What the person set for every clip: loop, speed, mute, volume (0 to 100) and zoom.
 export type ClipPrefs = {
   loop: boolean;
   setLoop: (loop: boolean) => void;
@@ -45,6 +47,8 @@ export type ClipPrefs = {
   setSpeed: (speed: number) => void;
   muted: boolean;
   setMuted: (muted: boolean) => void;
+  volume: number;
+  setVolume: (volume: number) => void;
   zoom: string;
   setZoom: (zoom: string) => void;
 };
@@ -203,35 +207,44 @@ function ClipPlayButtons({ clip, isPlaying, time, seconds, onToggle, onGoFrame }
   );
 }
 
-type OptionsProps = { prefs: ClipPrefs; isWhole: boolean; onFullScreen: () => void };
+type OptionsProps = { prefs: ClipPrefs; isWhole: boolean };
 
-// Speed, loop, mute, zoom and full screen.
-function ClipOptions({ prefs, isWhole, onFullScreen }: OptionsProps): JSX.Element {
-  const { loop, setLoop, speed, setSpeed, muted, setMuted, zoom, setZoom } = prefs;
+// Speed, loop and the volume.
+function ClipOptions({ prefs, isWhole }: OptionsProps): JSX.Element {
+  const { loop, setLoop, speed, setSpeed, muted, setMuted, volume, setVolume } = prefs;
   return (
     <>
       <Segmented label={t("speed")} value={speed} onChange={setSpeed} options={SPEEDS} />
       <button type="button" class={"icon-btn" + (loop ? " on" : "")} aria-pressed={loop} aria-label={t("loop")}
         title={isWhole ? t("loop (l)") : t("loop the range (l)")} onClick={() => setLoop(!loop)}><IconRepeat size="md" /></button>
-      <button type="button" class={"icon-btn" + (muted ? " on" : "")} aria-pressed={muted} aria-label={t("mute")}
-        title={muted ? t("unmute") : t("mute")} onClick={() => setMuted(!muted)}>
-        {muted ? <IconMute size="md" /> : <IconVolume size="md" />}</button>
-      <Segmented label={t("zoom")} value={zoom} onChange={setZoom} options={ZOOMS} />
-      <button type="button" class="icon-btn" aria-label={t("full screen")} title={t("full screen")} onClick={onFullScreen}>
-        <IconFullscreen size="md" /></button>
+      <VolumeControl volume={volume} muted={muted} onVolume={setVolume} onMuted={setMuted} />
     </>
   );
 }
 
-type ControlsProps = PlayButtonsProps & Omit<OptionsProps, "isWhole">;
+type ControlsProps = PlayButtonsProps & { prefs: ClipPrefs };
 
-export function ClipControls({ prefs, onFullScreen, ...play }: ControlsProps): JSX.Element {
+export function ClipControls({ prefs, ...play }: ControlsProps): JSX.Element {
   return (
     <div class="clip-controls">
       <ClipPlayButtons {...play} />
       <span class="grow"></span>
-      <ClipOptions prefs={prefs} isWhole={play.clip.isWhole} onFullScreen={onFullScreen} />
+      <ClipOptions prefs={prefs} isWhole={play.clip.isWhole} />
     </div>
+  );
+}
+
+type CornerProps = { prefs: ClipPrefs; onFullScreen: () => void };
+
+// Zoom and full screen, on the clip's top-right corner (t12a): the controls under a narrow clip
+// keep to one line.
+export function ClipCorner({ prefs, onFullScreen }: CornerProps): JSX.Element {
+  return (
+    <span class="clip-corner">
+      <Segmented label={t("zoom")} value={prefs.zoom} onChange={prefs.setZoom} options={ZOOMS} />
+      <button type="button" class="icon-btn" aria-label={t("full screen")} title={t("full screen")} onClick={onFullScreen}>
+        <IconFullscreen size="md" /></button>
+    </span>
   );
 }
 

@@ -14,10 +14,22 @@ info:
     of a `.json` path, and most changes are `POST` of a body to a verb. Where a
     route came from the code, its `operationId` names what it does.
 
-    ## The open project
+    ## The open project, and the game prefix
 
-    Most routes answer for one project, the one `POST /projects/open` made active.
-    With none open they refuse with 409 `no project open`. The build stages also
+    Most routes answer for one project (a game). A request names it with a path
+    prefix: `/games/{id}/<route>` is `<route>` answered for the listed game `{id}`,
+    for example `GET /games/fox/library.json` is the library of the game `fox`.
+    The game is opened for it when it is listed but not open, without moving any
+    other window. Every game route below takes the prefix; it is said once here
+    rather than repeated on 400 paths. A game that is not listed answers 404
+    `project.missing`, one whose folder is gone 404 `project.folder_gone`.
+
+    A request without the prefix is answered for the open game, the one
+    `POST /projects/open` made active last, as before (the page, the MCP relay and
+    scripts send none yet). The routes that belong to no game never take it:
+    `/health`, `/busy`, `/quit`, `/projects*`, `/settings*`, `/features*`, the
+    providers and connections, `/checks*`, `/audit*`, the guide and the static files.
+    With no game open, an unprefixed game route refuses with 409 `no project open`. The build stages also
     need an open frame set (`POST /build/frames/open`), and refuse with 409 `no frame
     set is open` without one.
 
@@ -44,10 +56,11 @@ info:
 
     ## Two windows
 
-    The server has one open game. A page says which game it shows with every request
-    that changes something: `X-Game: <id>`, the `active` of `GET /projects.json`. When
-    another window has opened another game since, the request is refused before it
-    changes anything: 409, code `project.changed`. It can come from any POST, PUT,
+    Without the prefix, the server answers for its one open game. A page says which
+    game it shows with every request that changes something: `X-Game: <id>`, the
+    `active` of `GET /projects.json`. When another window has opened another game
+    since (or the prefix names another game than `X-Game`), the request is refused
+    before it changes anything: 409, code `project.changed`. It can come from any POST, PUT,
     PATCH or DELETE but `/projects/open`, `/projects/add`, `/projects/remove` and
     `/quit`, and is not repeated on each operation. A request that sends no `X-Game`
     is not checked.
@@ -83,7 +96,7 @@ tags:
   - name: Sources
     description: The footage folders the open game reads frames from, beside its own folder.
   - name: Games
-    description: Splitting the shared catalog into games once, and reading another game's library and prompts to copy from.
+    description: Splitting the shared catalog into games once, and copying another game's library entries and prompts (read under its prefix, `/games/{id}/library.json`, `/games/{id}/prompt-library.json`).
   - name: Settings
     description: The workbench's settings, the prompt writer's LLM keys (kept in the OS keyring), and the choices the page remembers.
   - name: Editors
@@ -199,12 +212,6 @@ paths:
     $ref: ./paths/sources@add.yaml
   /sources/remove:
     $ref: ./paths/sources@remove.yaml
-  /games/{game_id}/library.json:
-    $ref: ./paths/games@{game_id}@library.json.yaml
-  /games/{game_id}/library/thumb/{entry_id}:
-    $ref: ./paths/games@{game_id}@library@thumb@{entry_id}.yaml
-  /games/{game_id}/prompts.json:
-    $ref: ./paths/games@{game_id}@prompts.json.yaml
   /projects/{entry_id}/preview/{index}:
     $ref: ./paths/projects@{entry_id}@preview@{index}.yaml
   /projects/add:

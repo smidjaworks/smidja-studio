@@ -1,10 +1,11 @@
 // What is still to do, the ones that block you first: every slot, background and asset that is not
-// approved, grouped by who it is for. A group's header says how much is left and carries a ring; its
-// lines keep the same columns in every group, with directions in compass order. Slots of one animation
+// approved, grouped by who it is for, in the one table (`DataTable`): a group's head across it says
+// how much is left, carries a ring and folds its lines; the lines keep the same columns in every
+// group, with directions in compass order. With none, the one empty state, centred. Slots of one animation
 // that share a status fold into one line ("left, right", or "all 8"). The same list is what the hand-off
 // for an artist is made from.
 
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { useBanner } from "../../ui/banner.js";
@@ -15,6 +16,8 @@ import { Avatar, PRIORITIES, Ring, STATUSES, StatusTag, directionText, nextStage
 import type { StageInfo } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
+import { DataTable } from "../../ui/data_table.js";
+import type { Column, TableGroup } from "../../ui/data_table.js";
 import { ExportCatalog, scopeOptions } from "./gaps_export.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { toggled, toggledIn } from "../../lib/collections.js";
@@ -104,22 +107,18 @@ export function GapsTab({ data, matrix, open }: GapsTabProps): JSX.Element {
   const nextOf = (line: GapLine) => nextStage(stagesOf((line.animationIds || []).map((id) => rowOf.get(id)).filter((row): row is CatalogAnimation => !!row)));
   const isAllFolded = groups.length > 0 && groups.every((g) => folded.has(g.key));
   const isEmpty = data.characters.length + data.backgrounds.length + data.assets.length === 0;
+  const headOf = (group: GapGroup) => <GapHead group={group} percent={percentOf(group, data, matrix)} isOpen={!folded.has(group.key)}
+    onToggle={() => setFolded((now) => toggled(now, group.key))} />;
   return (
     <div class="cat-page cat-frame">
       <GapsHead data={data} gaps={gaps} isFoldable={groups.length > 0} isAllFolded={isAllFolded}
         onFoldAll={() => setFolded(isAllFolded ? new Set() : new Set(groups.map((g) => g.key)))} onExport={() => setExporting(true)} />
       {listing === null ? <Loading>{t("reading the gaps…")}</Loading>
-        : groups.length === 0
-        ? <EmptyState icon={isEmpty ? IconChecklist : IconCheck} title={isEmpty ? t("nothing to track yet") : t("nothing is missing")}>{isEmpty
-            ? t("Add characters, backgrounds or assets and what they need shows up here.")
-            : t("Everything in this scope is approved.")}</EmptyState>
-        : (
-          <div class="cat-list-box">
-            <div class="cat-gi head"><span>{t("what")}</span><span>{t("directions")}</span><span>{t("status")}</span><span>{t("priority")}</span><span>{t("notes")}</span></div>
-            {groups.map((group) => <GapSection key={group.key} group={group} percent={percentOf(group, data, matrix)} isOpen={!folded.has(group.key)}
-              nextOf={nextOf} onToggle={() => setFolded((now) => toggled(now, group.key))} onEdit={(line) => open(drawerOf(line))} />)}
-          </div>
-        )}
+        : <DataTable label={t("gaps")} className="cat-gaps" columns={gapColumns(nextOf)} groups={tableGroups(groups, folded, headOf)}
+            keyOf={(row) => row.key} atOf={(row) => row.at} onRowClick={(_event, row) => open(drawerOf(row.line))}
+            empty={<EmptyState className="cat-empty" icon={isEmpty ? IconChecklist : IconCheck} title={isEmpty ? t("nothing to track yet") : t("nothing is missing")}>{isEmpty
+              ? t("Add characters, backgrounds or assets and what they need shows up here.")
+              : t("Everything in this scope is approved.")}</EmptyState>} />}
       {isExporting && <ExportCatalog data={data} scope={gaps.scope} onClose={() => setExporting(false)} />}
     </div>
   );
@@ -153,39 +152,43 @@ function GapsHead({ data, gaps, isFoldable, isAllFolded, onFoldAll, onExport }: 
   );
 }
 
-type GapSectionProps = {
-  group: GapGroup;
-  percent: number;
-  isOpen: boolean;
-  nextOf: (line: GapLine) => StageInfo | null;
-  onToggle: () => void;
-  onEdit: (line: GapLine) => void;
-};
+// A line of the table: the folded line, its key and its place in the order the cursor walks.
+type GapRow = { line: GapLine; key: string; at: number };
 
-// One owner's lines under a header that folds them.
-function GapSection({ group, percent, isOpen, nextOf, onToggle, onEdit }: GapSectionProps): JSX.Element {
+// The table's groups: each owner under its head, its lines hidden while it is folded.
+function tableGroups(groups: ReadonlyArray<GapGroup>, folded: Set<string>, headOf: (group: GapGroup) => ComponentChildren): TableGroup<GapRow>[] {
+  let at = 0;
+  return groups.map((group) => ({ key: group.key, head: headOf(group),
+    rows: folded.has(group.key) ? [] : group.lines.map((line, i) => ({ line, key: group.key + "|" + i, at: at++ })) }));
+}
+
+// The table's columns, the same in every group: what (and the next step of its linked set),
+// directions, status, priority, notes.
+function gapColumns(nextOf: (line: GapLine) => StageInfo | null): Column<GapRow>[] {
+  return [
+    { id: "what", label: t("what"), cell: ({ line }) => {
+      const next = nextOf(line);
+      return <><b>{line.what}</b>{next && <> <span class="hint">{t("next: {step}", { step: next.label })}</span></>}</>;
+    } },
+    { id: "directions", label: t("directions"), width: "220px", cell: ({ line }) => <span class="hint">{line.directionText}</span> },
+    { id: "status", label: t("status"), width: "130px", cell: ({ line }) => <StatusTag status={line.status} /> },
+    { id: "priority", label: t("priority"), width: "90px", cell: ({ line }) => <span class={"pri " + line.priority}>{line.priority}</span> },
+    { id: "notes", label: t("notes"), cell: ({ line }) => <span class="hint dt-text">{line.notes}</span> },
+  ];
+}
+
+type GapHeadProps = { group: GapGroup; percent: number; isOpen: boolean; onToggle: () => void };
+
+// An owner's head across the table: who, how much is left, its ring, and the fold.
+function GapHead({ group, percent, isOpen, onToggle }: GapHeadProps): JSX.Element {
   const must = group.lines.filter((l) => l.priority === "must").length;
   return (
-    <section>
-      <button type="button" class="cat-gh" aria-expanded={isOpen} onClick={onToggle}>
-        <Avatar name={group.name} size="s" />
-        <span class="who"><b>{group.name}</b> <span class="hint">{group.detail}</span></span>
-        <span class="sum"><span>{t("{n} to do", { n: group.lines.length })}</span>{must > 0 && <span class="pri must">{t("{n} must", { n: must })}</span>}</span>
-        <Ring percent={percent} />
-        <span class={"chev" + (isOpen ? " open" : "")}><IconChevronDown size="md" /></span>
-      </button>
-      {isOpen && group.lines.map((line, i) => {
-        const next = nextOf(line);
-        return (
-          <button type="button" key={i} class="cat-gi" onClick={() => onEdit(line)}>
-            <span><b>{line.what}</b>{next && <> <span class="hint">{t("next: {step}", { step: next.label })}</span></>}</span>
-            <span class="hint">{line.directionText}</span>
-            <StatusTag status={line.status} />
-            <span><span class={"pri " + line.priority}>{line.priority}</span></span>
-            <span class="hint">{line.notes}</span>
-          </button>
-        );
-      })}
-    </section>
+    <button type="button" class="cat-group-head" aria-expanded={isOpen} onClick={onToggle}>
+      <Avatar name={group.name} size="s" />
+      <span class="who grow"><b>{group.name}</b> <span class="hint">{group.detail}</span></span>
+      <span class="sum"><span>{t("{n} to do", { n: group.lines.length })}</span>{must > 0 && <span class="pri must">{t("{n} must", { n: must })}</span>}</span>
+      <Ring percent={percent} />
+      <span class={"chev" + (isOpen ? " open" : "")}><IconChevronDown size="md" /></span>
+    </button>
   );
 }

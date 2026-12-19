@@ -8,6 +8,7 @@ import { isPlace } from "../lib/route.js";
 import { AssetsView } from "../stages/assets/assets.js";
 import { kindsOn } from "../stages/assets/import_model.js";
 import { CatalogView } from "../stages/catalog/catalog.js";
+import { pipelineTitle } from "../stages/generate_tabs.js";
 import { PromptsPlace } from "../panels/prompts_place.js";
 import { GamePlace } from "../panels/game.js";
 import { LevelsPlace } from "../panels/level/levels.js";
@@ -19,7 +20,7 @@ import { GuideView } from "../panels/guide_place.js";
 import { ProjectsView } from "./step_views.js";
 import type { GenerateTabsAnswer } from "./generate_tabs.js";
 import type { Shell } from "./shell.js";
-import { sendVariant } from "./variant_generate.js";
+import { goesTo, sendMoreLike } from "./variant_generate.js";
 
 type PlaceViewProps = { shell: Shell; gameLabel: string | null };
 type PlaceViewDraw = (props: PlaceViewProps) => JSX.Element;
@@ -49,7 +50,7 @@ function AssetsPlaceView({ shell, gameLabel }: PlaceViewProps): JSX.Element {
       tabNames={tabs.names} workflows={tabs.workflows} onChanged={shell.review.bumpAssets} onBuilt={builtFromAssets(actions)}
       onCatalog={isPlace("catalog") ? actions.madeInCatalog : null}
       onRecipes={isPlace("recipes") ? () => actions.goPlace("recipes") : null}
-      onToPrompts={(row) => { sendVariant(shell, row, true); }}
+      onToPrompts={(rows) => { void sendMoreLike(shell, rows); }} moreTo={(row) => goesTo(shell, row)}
       onOpenSet={(opened) => actions.openFrameSet(opened, opened.sheet ? "pack" : "edit")}
       importing={{ kinds: kindsOn(settings), listFirst: !!settings?.import_list_first }} />
   );
@@ -78,14 +79,17 @@ function CatalogPlaceView({ shell }: PlaceViewProps): JSX.Element {
 }
 
 // The jobs page (#/jobs, no place of the rail): its render's *open in generate →* opens the tab
-// it was asked in, on its render step.
+// it was asked in, on its render step; a render asked again's *its picture in assets →* opens the
+// assets on the asset it is one more of.
 function JobsView({ shell }: PlaceViewProps): JSX.Element {
   const { core, generateTabs: tabs, jobsPage } = shell;
   const openGenerate = (tab: string): void => {
     api.generate.openTab(tab).then((answer) => { core.place.setPlace("projects"); tabs.takeTabs(answer, "generate"); }).catch(tabs.handleError);
   };
+  const openInAssets = (library: string): void => { location.hash = `#/assets?state=all&item=${encodeURIComponent(library)}`; };
+  const ways = { onOpenGenerate: openGenerate, onOpenAsset: openInAssets, pipelineOf: (workflow: string) => pipelineTitle(tabs.workflows, workflow) };
   return <JobsPage rows={shell.jobs.rows} counts={shell.jobs.counts} backLabel={jobsPage.backLabel}
-    onBack={jobsPage.back} onOpenGenerate={openGenerate} />;
+    onBack={jobsPage.back} ways={ways} />;
 }
 
 const PLACE_VIEWS: Record<string, PlaceViewDraw> = {

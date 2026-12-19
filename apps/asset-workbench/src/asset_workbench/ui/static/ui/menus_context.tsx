@@ -147,7 +147,7 @@ type ContextRowProps = {
 // One row of the menu or of a submenu.
 function ContextRow({ item, isLit, isSubOpen, onHover, onPick }: ContextRowProps): JSX.Element {
   return (
-    <div data-item={item.id} role="menuitem" aria-disabled={!!item.disabled}
+    <div data-item={item.id} role="menuitem" aria-disabled={!!item.disabled} title={item.title}
       aria-haspopup={item.items ? "menu" : undefined} aria-expanded={item.items ? isSubOpen : undefined}
       class={"dd-opt" + (item.desc ? " two" : "") + (isLit ? " dd-hi" : "") + (item.danger ? " danger" : "") + (item.disabled ? " off" : "")}
       onMouseMove={() => !item.disabled && onHover()}

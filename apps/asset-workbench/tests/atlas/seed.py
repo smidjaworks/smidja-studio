@@ -14,6 +14,7 @@ from conftest import (
     SAMPLES,
     FakeComfyClient,
     MediaComfyClient,
+    TrackComfyClient,
     get_json,
     post_json,
     put_json,
@@ -50,8 +51,8 @@ class FoxComfy(FakeComfyClient):
 
 def fill(workbench, page: Page) -> dict[str, str]:
     """Renders, the frame set deer-walk (several versions) with its sheet and animation, Moss Imp
-    and Old Tinker tied in the catalog, two boards, a quest, a level, two clips; recipes on.
-    Answers the ids the states' routes name: {area}, {quest}, {item}."""
+    and Old Tinker tied in the catalog, two boards, a quest, a level, a track, two clips; recipes
+    on. Answers the ids the states' routes name: {area}, {quest}, {item}, {track}."""
     workbench.fakes.comfy = FoxComfy
     _cut_set(workbench.base)  # first: building deer-walk then makes that the current set
     built(workbench)
@@ -65,6 +66,7 @@ def fill(workbench, page: Page) -> dict[str, str]:
     _cast(workbench.base)
     _level(workbench, page)  # first: it makes the area the quest's step is in
     _quest(workbench, page)
+    _track(workbench)
     _clips(workbench)
     return ids(workbench.base)
 
@@ -114,6 +116,7 @@ def ids(base: str) -> dict[str, str]:
         "area": str(catalog["areas"][0]["id"]),
         "quest": str(quests[0]["id"]),
         "item": str(images[0]["id"]),
+        "track": str(next(image["id"] for image in images if image.get("media") == "audio")),
     }
 
 
@@ -157,6 +160,14 @@ def _cast(base: str) -> None:
         {"from_id": named["Old Tinker"], "to_id": named["Moss Imp"], "kind": "mentor",
          "label": "", "mutual": False},
     )  # fmt: skip
+
+
+def _track(workbench) -> None:
+    """One track, for the viewer's track player; before the clips, so they stay the newest."""
+    workbench.fakes.comfy = TrackComfyClient
+    seed_prompts(workbench, 1, "a cosy forest tavern theme, lute and soft flute")
+    post_json(workbench.base, "/generate/queue", {"workflow": "flux.json", "images_per_prompt": 1})
+    workbench.fakes.comfy = FoxComfy
 
 
 def _clips(workbench) -> None:

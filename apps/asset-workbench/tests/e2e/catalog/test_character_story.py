@@ -116,7 +116,7 @@ def test_a_character_nowhere_in_the_story_says_so(workbench, page):
     _open_story_view(page, workbench.base, "Loner")
     expect(page.locator(".cat-views")).to_contain_text("story 0")
     expect(page.get_by_text("Loner is not in the story yet")).to_be_visible()
-    page.get_by_role("button", name=re.compile("open the story")).click()
+    page.get_by_role("button", name=re.compile("open in story")).click()
     expect(page).to_have_url(re.compile(r"#/story$"))
 
 

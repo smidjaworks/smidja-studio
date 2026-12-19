@@ -31,7 +31,7 @@ def test_several_library_pictures_are_added_at_once_and_one_starred_becomes_the_
     open_characters(workbench, page)
     open_fold(page, "references")
 
-    page.get_by_role("button", name="add references…").click()
+    page.get_by_role("button", name="+ pictures").click()
     dialog = page.get_by_role("dialog", name="choose references")
     side = dialog.get_by_role("tablist", name="where the pictures are")
     expect(side.get_by_role("tab")).to_contain_text(
@@ -47,7 +47,7 @@ def test_several_library_pictures_are_added_at_once_and_one_starred_becomes_the_
     picked = dialog.locator(".pkr-picked-list li")
     expect(picked).to_have_count(2)
     picked.nth(1).get_by_role("button", name="make it the portrait").click()
-    dialog.get_by_role("button", name="add 2 references").click()
+    dialog.get_by_role("button", name="add 2 pictures").click()
 
     expect(dialog).to_have_count(0)
     expect(page.locator(".cat-ref")).to_have_count(3)
@@ -67,7 +67,7 @@ def test_a_track_render_is_not_offered_as_a_reference(workbench, page):
     open_characters(workbench, page)
     open_fold(page, "references")
 
-    page.get_by_role("button", name="add references…").click()
+    page.get_by_role("button", name="+ pictures").click()
     dialog = page.get_by_role("dialog", name="choose references")
     dialog.get_by_role("tab", name="renders").click()
     expect(dialog.locator(".pkr-grid .ptile-pick")).to_have_count(len(pictures))
@@ -103,13 +103,13 @@ def test_its_board_comes_first_and_a_board_picture_is_kept_in_the_library(workbe
     open_characters(workbench, page)
     open_fold(page, "references")
 
-    page.get_by_role("button", name="add references…").click()
+    page.get_by_role("button", name="+ pictures").click()
     dialog = page.get_by_role("dialog", name="choose references")
     expect(dialog.get_by_role("tab", name="its board: ideas")).to_have_attribute(
         "aria-selected", "true"
     )
     dialog.locator(".pkr-grid .ptile-pick").first.click()
-    dialog.get_by_role("button", name="add 1 reference").click()
+    dialog.get_by_role("button", name="add 1 picture").click()
 
     expect(page.locator(".cat-ref")).to_have_count(1)
     assert len(get_json(workbench.base, "/library.json")["entries"]) == before + 1

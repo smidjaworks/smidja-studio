@@ -215,7 +215,7 @@ function PortraitTile({ value, look, subject, onChoose, onView }: PortraitTilePr
     return (
       <button type="button" class="pt none" onClick={onChoose}>
         <span class="pt-glyph"><IconImage size={28} /></span>
-        <span>{t("no portrait yet")}</span><span class="btn filled small">{t("choose a portrait")}</span></button>
+        <span>{t("no portrait yet")}</span><span class="btn filled small">{t("choose a portrait…")}</span></button>
     );
   }
   if (look.isGone) {

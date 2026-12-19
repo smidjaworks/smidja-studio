@@ -29,7 +29,7 @@ _THUMB_NAME = re.compile(r"^[0-9a-f]{20}\.(jpg|png)$")
 
 
 class LineageService:
-    """Reads the open game's history for the routes."""
+    """Reads the history for the routes; an item named without its project is the request's game's."""
 
     def __init__(self, registry: Registry, gallery: GalleryService) -> None:
         self._registry = registry
@@ -42,7 +42,7 @@ class LineageService:
         """The item a request names. A render or frame set with no project is the open project's;
         a frame set named by its name is keyed by its row's id (ADR 0007)."""
         if kind != "library" and not project:
-            studio = self._registry.active()
+            studio = self._registry.current()
             if studio is None:
                 raise Invalid(
                     "lineage.no_project", "open a project, or say which project the item is in"
@@ -127,7 +127,7 @@ class LineageService:
         if key not in states:
             states[key] = self._state(node)
         project = node.get("project")
-        active = self._registry.active()
+        active = self._registry.current()
         return {
             "key": key,
             "kind": node["kind"],

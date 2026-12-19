@@ -183,10 +183,11 @@ whichever is open.
   stay unticked; not on the × or edit's versions tab), then one list, newest first, scrolling
   inside the dialog with its head held: a tick, the version with its mark and what made it, when,
   its size, every one that can go ticked (the ×: only its own), the ones that stay a locked row in
-  their place with why (*kept: the
-  current*, *kept: the set's own frames*, *kept: edit works on it*, *kept: the current pick was
-  made from it*, *kept: sheet <name> uses it*, *kept: <name> links it*, *kept: <name> in assets
-  was made from it*); the foot says what the ticked ones free and *cannot be undone*, then
+  their place with why beside the lock, in the board's words (*the current*, *the set's own
+  frames*, *edit works on it*, *the current pick was made from it*, *sheet <name> uses it*,
+  *<name> links it*, *<name> in assets was made from it*; edit's versions tab and a save's note keep
+  `keptText`'s *kept: …*). *versions* has a `HelpTip`, the guide's help line on removing versions
+  (`app-build#removing-versions`); the foot says what the ticked ones free and *cannot be undone*, then
   *cancel* and the red *remove N versions*. The disk place's prune clears the
   older versions of every set, keeping each set's newest few ([disk](disk.md)), and a
   version whose folder is gone drops out of the list. A set from before versions is read in once

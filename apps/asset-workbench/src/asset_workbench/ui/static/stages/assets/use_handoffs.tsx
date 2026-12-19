@@ -32,14 +32,23 @@ import type { Viewer } from "./use_viewer.js";
 export type RenderRow = Omit<Entry, "id"> & { id: string; src: string; range?: ClipBuildRange };
 export const asRender = (item: Entry): RenderRow => ({ ...item, id: item.render_id || "", src: api.library.imageUrl(item.id) });
 
-export type MoreLike = { label: string; prompt: string; own?: string; picture?: { render?: string; library?: string; name?: string } | null };
+// One asset's "more like this": its label and words (a track's lyrics too), its picture, the
+// pipeline that made it (`workflow`), what it is (`media`) and its seed as said.
+export type MoreLike = {
+  label: string; prompt: string; own?: string; lyrics?: string; picture?: { render?: string; library?: string; name?: string } | null;
+  workflow?: string | null; media?: string | null; seed?: string;
+};
+// Where its row will land: the pipeline, and the tab (the viewer's "more like this" tab says it).
+export type MoreTo = { pipeline: string; tab: string };
 
 export type AssetsWays = {
   onBuilt?: ((result: { name: string; notes?: string[] }, then: string) => void) | null;
   // `view`: the character's view the catalog opens on; `isNew` false: nothing was made, it is shown.
   onCatalog?: ((made: { kind: string; id: string; name: string; view?: "sides" | "moves"; isNew?: boolean }) => void) | null;
-  // "more like this": the prompt, and the picture when it is one, handed to the prompts step.
-  onToPrompts?: ((row: MoreLike) => void) | null;
+  // "more like this": one row per asset, each to the prompts step of the pipeline that made it.
+  onToPrompts?: ((rows: MoreLike[]) => void) | null;
+  // Where one asset's row would land, as the viewer says it.
+  moreTo?: ((row: MoreLike) => MoreTo) | null;
   // A frame set of the *frame sets* chip opened in edit.
   onOpenSet?: ((opened: { project_path: string; set: string; sheet?: string }) => void) | null;
 };
@@ -170,13 +179,12 @@ export function useHandoffs(list: AssetsList, viewer: Viewer, states: States, wa
   const takes = useTakes(list, dialogs, pickClip);
   const exports = useExports(list, takes.only);
   const exportAs = useExportWays(exports, dialogs);
-  const moreLike = (item: Entry) => {
-    if (!item.prompt) { list.showBanner.error(t("this image has no recorded prompt to render again")); return; }
-    // The picture goes along as the row's source, for a tab whose pipeline takes one.
-    const { render, library, name } = pictureSource(item, list.isHere(item));
-    ways.onToPrompts?.({ label: t("More like seed {seed}", { seed: item.seed ?? "" }), prompt: item.prompt, own: item.prompt,
-      picture: isPicture(item) ? { render, library, name } : null });
+  // One row per asset with words; those without are left out, saying why.
+  const moreLike = (chosen: Entry | Entry[]) => {
+    const rows = takes.only([chosen].flat(), (item) => !!item.prompt, t("no recorded prompt to make more of"));
+    if (rows.length) ways.onToPrompts?.(rows.map((item) => moreLikeOf(item, list.isHere(item))));
   };
+  const moreTo = (item: Entry) => (ways.moreTo && item.prompt ? ways.moreTo(moreLikeOf(item, list.isHere(item))) : null);
   const toCatalog = ways.onCatalog ? takes.toCatalog : null;
   // The rows as the make list reads them, and a row's keep lines.
   const subjectsOf = (chosen: Entry[]): MakeSubject[] => chosen.map((item) => makeSubject(item, list.isHere(item)));
@@ -197,16 +205,28 @@ export function useHandoffs(list: AssetsList, viewer: Viewer, states: States, wa
   const colours = (subject: MakeSubject) => rowsOf([subject]).slice(0, 1).forEach((item) => viewer.openView(item, "colours"));
   const madeContext: MakeContext = { edit: ask, colours, plain: true };
   // One more of a row, asked as it was: from the menu, its key and the viewer.
-  const againOf = (item: Entry): MakeAgain => ({ why: whyNotAgain(item), open: () => { again(item); } });
+  const againOf = (item: Entry): MakeAgain => ({ why: whyNotAgain(item), open: () => { again(item); }, words: (prompt) => { again(item, prompt); } });
   // What a tile's menu says the rows can become (asset_menu.tsx).
   const makesFor = (chosen: Entry[]): ItemAction[] => [
     ...(ways.onBuilt ? clipMenu(chosen.filter(list.isHere), dialogs) : []),
     ...makeActions(subjectsOf(chosen), madeContext, list.fail)];
-  return { ...dialogs, ...takes, ...exports, exportAs, pickClip, moreLike, makesFor, keepFor, subjectsOf, againOf, madeContext, canCatalog: !!toCatalog, canBuild: !!ways.onBuilt,
+  return { ...dialogs, ...takes, ...exports, exportAs, pickClip, moreLike, moreTo, canMoreLike: !!ways.onToPrompts, makesFor, keepFor, subjectsOf, againOf, madeContext, canCatalog: !!toCatalog, canBuild: !!ways.onBuilt,
     toCompare: (chosen: Entry[]) => dialogs.open("comparing", chosen.map((item) => item.id)) };
 }
 
 export type Handoffs = ReturnType<typeof useHandoffs>;
+
+// An asset's "more like this": its words, and the picture as the row's source for a pipeline that
+// takes one. Its seed and settings stay behind: another seed is what "more like" is.
+function moreLikeOf(item: Entry, isHere: boolean): MoreLike {
+  const { render, library, name } = pictureSource(item, isHere);
+  const params = item.params || {};
+  const sung = (item as { lyrics?: unknown }).lyrics;
+  const lyrics = typeof sung === "string" && sung ? sung : undefined;
+  const seed = item.seed != null ? t("seed {seed}", { seed: item.seed }) : undefined;
+  return { label: t("More like seed {seed}", { seed: item.seed ?? "" }), prompt: item.prompt || "", own: item.prompt || "", lyrics,
+    picture: isPicture(item) ? { render, library, name } : null, workflow: (params.workflow as string | undefined) ?? null, media: mediaOf(item), seed };
+}
 
 // One clip of this project's: decode frames… (TODO canvas 2026-12-19, item 5), one entry in place
 // of pick frames… and every frame as a set…; its dialog asks which frames the pick starts with.

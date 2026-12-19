@@ -275,6 +275,13 @@ per setup, shown on every generate step.
   filed in the tab and under the prompt of the render it is asked from, or under none when that is
   no longer held here. Refused with `again.not_made`, `again.picture_gone` or `again.no_words`. The
   page's dialog is assets' ([assets](assets.md)).
+  Its job on the line is filed beside the asset (TODO canvas 2026-12-19, 4; `filed_again`, the
+  line's `submit(..., filed=)`): its entry's `tab` is the tab of the prompt the item is filed under,
+  null for an edit or an asset under no prompt, never the tab open when it was asked; so generate's
+  *also in the line* and its tab's status do not count it as that tab's. The entry's `again` says
+  what it renders: `pipeline` (the workflow), `words` (the prompt, an edit's instruction) and the
+  asset, `library` or `render`; the jobs page's row says them and leads back there
+  ([shell](shell.md)).
 - Progress is watched through the progress board (`GET /progress/{id}`, `X-Progress-Id`). Every
   part of a render says what its pipeline makes (`media`) from the start, so the count reads
   *clip 2 / 3* or *track 2 / 3* for a video or an audio pipeline, *image 2 / 3* otherwise.

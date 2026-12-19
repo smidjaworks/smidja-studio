@@ -129,7 +129,7 @@ def test_another_games_prompts_are_saved_in_the_open_ones_library(bare_workbench
     post_json(bare_workbench.base, "/projects/open", {"id": ids["fox"]})
     assert get_json(bare_workbench.base, "/prompt-library.json")["entries"] == []
 
-    (prompt,) = get_json(bare_workbench.base, f"/games/{ids['deer']}/prompts.json")["entries"]
+    (prompt,) = get_json(bare_workbench.base, f"/games/{ids['deer']}/prompt-library.json")["entries"]
     status, _ = post_json(
         bare_workbench.base, "/prompt-library/copy", {"game": ids["deer"], "ids": [prompt["id"]]}
     )

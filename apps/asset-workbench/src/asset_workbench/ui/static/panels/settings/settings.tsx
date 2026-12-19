@@ -24,10 +24,12 @@ import { isTyping, useKeys } from "../../lib/keys.js";
 import { ConfirmDialog } from "../../shared/confirm.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { defineKeys, handle, resetAllKeys } from "../../lib/keymap.js";
-import { resetAllKnobs } from "../../lib/knobs.js";
+import { resetAllKnobs, setKnob } from "../../lib/knobs.js";
+import { resetSound } from "../../lib/sound.js";
 import { downWord } from "../../state/comfy.js";
 import { offered } from "../../state/updates.js";
 import { t, tw, w } from "../../lib/i18n.js";
+import { SOUND_KNOBS } from "./sections.js";
 import type { SettingsAnswer } from "./sections.js";
 import type { SettingsFormState } from "./form.js";
 import { useSettingsState } from "./state.js";
@@ -83,8 +85,15 @@ function SettingsSearch({ state }: { state: SettingsState }): JSX.Element {
   );
 }
 
-// What the dialog asks before it acts, over it: removing a stored key, resetting every key or knob
-// (removing a saved host or connection, or its provider's key, is asked by its list).
+// settings › sound's reset all: the volume, mute and switches, and the players' knobs.
+function resetAllSound(state: SettingsState): void {
+  resetSound();
+  const players = state.knobScopes.find((scope) => scope.id === SOUND_KNOBS);
+  Object.keys(players?.knobs ?? {}).forEach((id) => setKnob(SOUND_KNOBS, id, null));
+}
+
+// What the dialog asks before it acts, over it: removing a stored key, resetting every key, knob
+// or sound setting (removing a saved host or connection, or its provider's key, is asked by its list).
 function SettingsAsks({ state }: { state: SettingsState }): JSX.Element {
   const { resetting, setResetting } = state;
   return (
@@ -100,6 +109,8 @@ function SettingsAsks({ state }: { state: SettingsState }): JSX.Element {
         action={t("reset every key")} onConfirm={() => resetAllKeys()} onClose={() => setResetting(null)} />}
       {resetting === "knobs" && <ConfirmDialog title={t("reset every knob?")} body={t("Every size, step and delay goes back to its default, in every place.")}
         action={t("reset every knob")} onConfirm={() => resetAllKnobs()} onClose={() => setResetting(null)} />}
+      {resetting === "sound" && <ConfirmDialog title={t("reset the sound?")} body={t("The volume, mute, both switches and the seek go back to their defaults.")}
+        action={t("reset the sound")} onConfirm={() => resetAllSound(state)} onClose={() => setResetting(null)} />}
     </>
   );
 }

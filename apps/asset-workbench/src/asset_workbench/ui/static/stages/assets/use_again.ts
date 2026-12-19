@@ -1,6 +1,7 @@
 // Again, new seed (in the window canvas 2026-12-16, row b): one key and no question. One more of the
 // asset goes on the line at once, asked as it was with another seed (POST /generate/again), its tile
-// beside the first; the note that says so can take it back.
+// beside the first; the note that says so can take it back. With `prompt` (TODO canvas 2026-12-19,
+// 1: again, with other words) it is asked with those words instead of its own.
 
 import * as api from "../../lib/api.js";
 import { t } from "../../lib/i18n.js";
@@ -17,12 +18,13 @@ export async function takeBack(id: string, list: AssetsList): Promise<void> {
   if (!(await stopAsk(id))) list.showBanner.info(t("it had rendered already; it waits to review"));
 }
 
-export function useAgain(list: AssetsList): (item: Entry) => Promise<void> {
-  return async (item) => {
+export function useAgain(list: AssetsList): (item: Entry, prompt?: string) => Promise<void> {
+  return async (item, prompt) => {
     try {
-      const { render } = await api.generate.again({ library: item.id, seed: randomSeed() });
-      noteAsk({ id: render.id, sources: [item.id], total: 1, label: t("again · new seed") });
-      list.showBanner.info(t("{what} again, with a new seed", { what: assetWhat(item) }), { ms: UNDO_MS,
+      const { render } = await api.generate.again({ library: item.id, seed: randomSeed(), ...(prompt ? { prompt } : {}) });
+      noteAsk({ id: render.id, sources: [item.id], total: 1, label: prompt ? t("again, with other words") : t("again · new seed") });
+      const said = prompt ? t("{what} again, with other words", { what: assetWhat(item) }) : t("{what} again, with a new seed", { what: assetWhat(item) });
+      list.showBanner.info(said, { ms: UNDO_MS,
         action: { label: t("undo"), onClick: () => { takeBack(render.id, list).catch(list.fail); } } });
     } catch (error) { list.fail(error); }
   };

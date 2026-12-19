@@ -103,6 +103,36 @@ def test_fewer_than_three_renders_cannot_be_checked_and_say_why(workbench, page)
     expect(check).to_contain_text("there must be at least 3 images to compare")
 
 
+def test_more_than_32_renders_are_checked_in_even_batches_until_all_are_read(workbench, page):
+    _rendered_many(workbench, 5)
+    workbench.fakes.llm = _SaysTheSecondIsOdd
+    open_assets(page, workbench)
+    page.locator(".gallery-tile").first.locator(".thumb img").click()
+    page.keyboard.press("Control+a")
+    page.get_by_role("button", name=re.compile("build sprites")).click()
+    page.get_by_role("group", name="a frame set from the selection").get_by_role(
+        "button", name="other ways…"
+    ).click()
+    sheet = page.get_by_role("dialog", name="build sprites")
+    check = sheet.get_by_role("region", name="do they match")
+    # No describe pipeline to choose: the game's default one reads them.
+    expect(check.get_by_role("combobox")).to_have_count(0)
+
+    asked: list[list[str]] = []
+    page.on(
+        "request",
+        lambda r: (
+            asked.append(json.loads(r.post_data)["ids"])
+            if r.url.endswith("/generate/likeness")
+            else None
+        ),
+    )
+    check.get_by_role("button", name="check they match").click()
+    expect(check.locator(".lk-summary")).to_contain_text("38 of 40 look like the same character")
+    assert [len(ids) for ids in asked] == [20, 20]
+    assert len({i for ids in asked for i in ids}) == 40
+
+
 def test_the_gallery_groups_renders_by_look_keeps_a_group_merges_and_remembers(workbench, page):
     ids = _rendered(workbench)
     workbench.fakes.llm = _TwoLooks

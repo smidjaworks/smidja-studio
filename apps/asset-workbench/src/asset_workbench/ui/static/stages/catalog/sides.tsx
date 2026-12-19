@@ -162,7 +162,7 @@ function SideCell({ side, anim, size, clock, label, place, onPlay, onAssign }: S
   const body = side.isEmpty
     ? <EmptySlot className="sides-empty" icon={IconFilm} style={{ height: `${Math.min(96, high - 8)}px` }}
         action={<button type="button" class="btn tonal small"
-          aria-haspopup="menu" onClick={(event) => onAssign(side.direction, underButton(event))}>{t("assign animation…")}</button>}>
+          aria-haspopup="menu" onClick={(event) => onAssign(side.direction, underButton(event))}>{t("assign a sheet…")}</button>}>
         {side.isRequired ? t("not made") : t("nothing linked")}</EmptySlot>
     : <button type="button" class="sides-sprite" aria-label={label}
         title={t("{name}: open the player", { name: label })} style={{ marginBottom: `${-under}px` }}

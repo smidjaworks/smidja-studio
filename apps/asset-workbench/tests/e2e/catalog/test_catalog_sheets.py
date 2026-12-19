@@ -85,7 +85,7 @@ def test_an_empty_card_assigns_an_animation_from_its_menu_and_change_ticks_it(wo
     goblin, kinds = built(workbench)
     open_view(workbench, page, "sheets")
     card = page.locator(".cat-sheet-card").filter(has_text="attack")
-    button = card.get_by_role("button", name="assign animation…")
+    button = card.get_by_role("button", name="assign a sheet…")
     button.click()
 
     # The button says who, which anim type and which direction: a pick is all that is left.
@@ -115,7 +115,7 @@ def test_the_menus_all_sheets_assigns_in_the_dialog_and_the_card_shows_it(workbe
     open_view(workbench, page, "sheets")
 
     page.locator(".cat-sheet-card").filter(has_text="attack").get_by_role(
-        "button", name="assign animation…"
+        "button", name="assign a sheet…"
     ).click()
     page.get_by_role("menuitem", name="all sheets…").click()
     dialog = page.get_by_role("dialog", name="assign to the catalog")
@@ -239,7 +239,7 @@ def test_a_sheet_assigned_by_hand_plays_in_the_reel(workbench, page):
     empty = reel.locator(".reel-empty")
     expect(empty).to_have_count(1)
     expect(empty).to_contain_text("not made")
-    empty.get_by_role("button", name="assign animation…").click()
+    empty.get_by_role("button", name="assign a sheet…").click()
     page.get_by_role("menuitem", name=re.compile("^anim")).click()
     expect(reel.locator(".reel-empty")).to_have_count(0)
 

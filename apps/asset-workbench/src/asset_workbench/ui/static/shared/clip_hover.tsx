@@ -1,5 +1,6 @@
 // A clip that plays where its still is (todo canvas 2026-11-15, 3A): pointing at a tile that holds
-// a clip, or focusing it, plays the clip over the still, muted and looping, with a thin line at
+// a clip, or focusing it, plays the clip over the still, looping and muted (with its sound only
+// when settings › sound says hover previews play sound and nothing else is heard), with a thin line at
 // the tile's foot for how far it is and a small readout ("1.2 / 3.0 s"); leaving shows the still
 // again. The <video> exists only while it plays, so a grid of clips loads none of them. Under
 // prefers-reduced-motion nothing plays by itself: a play mark sits on the still and plays on a
@@ -17,13 +18,17 @@ import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { IconPause, IconPlay } from "../ui/icons.js";
 import { percentOf } from "../lib/format.js";
+import { isAnythingHeard, register } from "../lib/now_playing.js";
+import { gainOf, sound } from "../lib/sound.js";
 import { t } from "../lib/i18n.js";
 
 // A pointer passing over a tile on its way elsewhere starts nothing.
 const WAIT_MS = 120;
 
 // Whether the person asked for less motion: then no clip plays by itself (here, or opened in the
-// viewer, clip_player.tsx). Hover previews are muted and so never in lib/now_playing.ts's way.
+// viewer, clip_player.tsx). A hover preview is muted unless settings › sound lets it play its sound,
+// and even then it stays silent while anything else is heard; heard, it is registered with
+// lib/now_playing.ts, so a track started over it pauses it.
 export const isStill = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -31,6 +36,33 @@ export const isStill = (): boolean =>
 export function clipTimeText(time: number, length: number): string {
   const known = Number.isFinite(length) && length > 0;
   return t("{at} / {length} s", { at: (known ? Math.min(time, length) : time).toFixed(1), length: known ? length.toFixed(1) : "–" });
+}
+
+// Whether a hover preview may be heard now: settings › sound lets it, it is not muted there, and
+// nothing else is being heard.
+function mayHearHover(): boolean {
+  const { hoverSound, muted, volume } = sound();
+  return hoverSound && !muted && volume > 0 && !isAnythingHeard();
+}
+
+// Sets a hover preview's sound as it starts: muted, or at the shared volume and registered, so
+// one thing is heard at a time. Gives back what lets it go.
+function hearHover(element: HTMLVideoElement): () => void {
+  const isHeard = mayHearHover();
+  element.muted = !isHeard;
+  if (!isHeard) return () => {};
+  element.volume = gainOf(sound().volume);
+  return register(element);
+}
+
+// Plays it; a browser that will not start it with sound gets it muted, and one that cannot play
+// it at all leaves it on its first frame.
+function playHover(element: HTMLVideoElement): void {
+  element.play().catch((error: Error) => {
+    if (error.name !== "NotAllowedError" || element.muted) return;
+    element.muted = true;
+    element.play().catch(() => {});
+  });
 }
 
 // The clip over its still, the line at the tile's foot and the readout.
@@ -45,11 +77,12 @@ function ClipHoverLayer({ src, label }: { src: string; label: string }): JSX.Ele
       setClock({ time: element.currentTime, length: element.duration });
       request = requestAnimationFrame(tick);
     };
-    element.muted = true;
-    element.play().catch(() => {}); // a clip the browser cannot play stays on its first frame
+    const release = hearHover(element);
+    playHover(element);
     request = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(request);
+      release();
       // Let go of the file: a clip left half-loaded would go on downloading.
       element.pause();
       element.removeAttribute("src");

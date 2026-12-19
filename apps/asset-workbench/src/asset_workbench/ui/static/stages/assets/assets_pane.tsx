@@ -1,7 +1,8 @@
 // What the assets put in the details pane (ui/details_pane.tsx; desktop look canvas 2026-12-04, L1
 // and L3), beside the tiles or the table alike. One asset in focus (the cursor's, else the one
 // selected): its picture, prompt, facts, star and keep, its tags as the viewer edits them, and
-// details ↵ (the viewer), open in…, and show in Explorer while the page is the desktop window.
+// details ↵ (the viewer), open in…, and show in Explorer while the page is the desktop window. One a
+// pipeline made has its prompt in a field, to ask it again with other words (shared/again_words.tsx).
 // Several selected: what they share, a strip of three, each fact said once with (all) or counted,
 // the tags on all and on some; what is done with them is the selection bar's.
 
@@ -18,6 +19,8 @@ import { StarButton } from "../../shared/star_button.js";
 import { KeepButton } from "../../shared/lightbox_details.js";
 import { TagEditor } from "../../shared/tag_editor.js";
 import { OpenIn } from "../../shared/open_in.js";
+import { AgainWords } from "../../shared/again_words.js";
+import type { MakeAgain } from "../../shared/make_list.js";
 import { tagsOf } from "../../shared/filter_bar.js";
 import { mediaOf } from "../../shared/pipeline_kind.js";
 import { assetWhat } from "../../shared/asset_tile.js";
@@ -63,15 +66,26 @@ function useReveal() {
   return (item: Entry) => api.editors.reveal({ kind: "library", id: item.id }).catch((error) => showBanner.error(error));
 }
 
-type OneProps = ColumnContext & { item: Entry; at: number; states: States; open: boolean; onFold: () => void; onDetails: (at: number) => void };
+// Its prompt to change and render again, for one a pipeline made with words it recorded; else null.
+function againWordsOf(item: Entry, workflows: ColumnContext["workflows"], againOf: AssetsPaneProps["againOf"]): JSX.Element | null {
+  const again = againOf?.(item);
+  if (!again || again.why || !item.prompt) return null;
+  const params = item.params || {};
+  const made = params.made_with as { picture?: unknown } | null | undefined;
+  const workflow = typeof params.workflow === "string" ? params.workflow : "";
+  return <AgainWords key={item.id} prompt={item.prompt} pipeline={workflow ? pipelineTitle(workflows, workflow) : ""} isFromPicture={!!made?.picture} again={again} />;
+}
 
-function OneAsset({ item, at, list, states, tabNames, workflows, open, onFold, onDetails }: OneProps): JSX.Element {
+type OneProps = ColumnContext & { item: Entry; at: number; states: States; open: boolean; onFold: () => void; onDetails: (at: number) => void; againOf?: AssetsPaneProps["againOf"] };
+
+function OneAsset({ item, at, list, states, tabNames, workflows, open, onFold, onDetails, againOf }: OneProps): JSX.Element {
   const reveal = useReveal();
   const known = [...new Set([...list.counts.tags.map(([tag]) => tag), ...list.all.flatMap(tagsOf)])];
   const facts: Fact[] = factParts({ tabNames, workflows }).map(([term, said, mono]) => [term, said(item) || null, { mono }]);
   facts.push([t("file"), folderName(item.file), { mono: true, wide: true, title: item.file }]);
-  return <DetailsPane label={t("details pane")} open={open} onFold={onFold} foldKey="i"
-    pictures={[picture(item)]} title={item.label || assetWhat(item)} hint={item.prompt && item.prompt !== item.label ? item.prompt : null} facts={facts}
+  const words = againWordsOf(item, workflows, againOf);
+  return <DetailsPane label={t("details pane")} open={open} onFold={onFold} foldKey="i" more={words}
+    pictures={[picture(item)]} title={item.label || assetWhat(item)} hint={!words && item.prompt && item.prompt !== item.label ? item.prompt : null} facts={facts}
     marks={<><StarButton inline on={!!item.starred} label={assetWhat(item)} onClick={() => list.marked.apply([item.id], { starred: !item.starred })} />
       <KeepButton isKept={item.state === "kept"} onKeep={() => states.toggleKeep(item)} /></>}
     tags={<TagEditor key={item.id} tags={tagsOf(item)} suggestions={known} suggest={mediaOf(item) === "image" ? { library_id: item.id } : null}
@@ -106,7 +120,8 @@ function ManyAssets({ items, tabNames, workflows, open, onFold }: ManyProps): JS
     tags={<SharedTags items={items} />} note={t("act on them in the bar below")} />;
 }
 
-type AssetsPaneProps = ColumnContext & { cursor: number | null; states: States; onDetails: (at: number) => void };
+// `againOf` says whether a row can be asked again and what asks it (stages/assets/use_handoffs.tsx).
+type AssetsPaneProps = ColumnContext & { cursor: number | null; states: States; onDetails: (at: number) => void; againOf?: ((item: Entry) => MakeAgain) | null };
 
 export function AssetsPane(props: AssetsPaneProps): JSX.Element {
   const { list, cursor } = props;

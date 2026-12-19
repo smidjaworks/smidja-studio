@@ -45,7 +45,7 @@ mix `--accent-warn`; code wells take `--bg-panel-raised`; light theme's brand te
 
 | radius                          | rules         | do                                                                                                                                                                      |
 | ------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 10px, 12px                      | aw 19, bw 1   | a chip or tag drawn round with a fixed radius (`.fchip`, `.tag-chip`, `.cmp-tag`) is a pill: 999px; a panel (`.cat-list-box`, `.anim-stage`, `.pt`, `.clip-panel`) is 8 |
+| 10px, 12px                      | aw 18, bw 1   | a chip or tag drawn round with a fixed radius (`.fchip`, `.tag-chip`, `.cmp-tag`) is a pill: 999px; a panel (`.anim-stage`, `.pt`, `.clip-panel`) is 8                  |
 | 13px, 14px                      | aw 8          | 14 is the empty glyph's square, keep; the rest take their role's radius                                                                                                 |
 | 9px, 7px                        | aw 8, bw 1    | an inner radius is the outer minus the border (8 − 1 = 7, right); 9 → 8                                                                                                 |
 | `4px`, `8px`, `6px` written out | aw 92, bw 22  | `--radius-sm` / `--radius-md` where it is the token's role; 4 is an inner radius and stays; an 8 on a 16px count (`.rail-count`): 999px                                 |

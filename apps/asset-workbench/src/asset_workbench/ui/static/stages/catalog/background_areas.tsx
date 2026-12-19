@@ -13,7 +13,7 @@ import { FormRow, FormRows } from "../../ui/form_rows.js";
 import { DataTable, oneGroup } from "../../ui/data_table.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconLayers, IconPlus } from "../../ui/icons.js";
-import { Avatar, StatusTag } from "../../shared/catalog_status.js";
+import { AREA_KIND_WORDS, Avatar, StatusTag, areaKindLabel } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
 import { sizeText } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
@@ -25,7 +25,7 @@ type Area = Schema<"Area">;
 type Background = Schema<"Background">;
 type AreaDraft = { name: string; kind: Area["kind"]; notes: string; preset: string };
 
-const AREA_KINDS: [Area["kind"], string][] = [["level", t("level")], ["biome", t("biome")], ["screen", t("screen")]];
+const AREA_KINDS = (): [Area["kind"], string][] => AREA_KIND_WORDS.map(([kind]) => [kind, areaKindLabel(kind)]);
 
 export const mineOf = (data: CatalogData, areaId: string): Background[] =>
   data.backgrounds.filter((b) => b.area_id === areaId).sort((a, b) => a.depth - b.depth);
@@ -43,7 +43,7 @@ export function AreaList({ data, shown, chosen, onChoose }: AreaListProps): JSX.
         return (
           <button type="button" key={area.id} class={"cat-item" + (area.id === chosen ? " on" : "")} aria-pressed={area.id === chosen} onClick={() => onChoose(area.id)}>
             <Avatar name={area.name} />
-            <span class="grow"><b>{area.name}</b><span class="hint">{area.kind}</span></span>
+            <span class="grow"><b>{area.name}</b><span class="hint">{areaKindLabel(area.kind)}</span></span>
             <span class="hint mono">{approvedOf(mine)}/{mine.length}</span>
           </button>
         );
@@ -63,7 +63,7 @@ export function AreaDetail({ data, area, act, open, onDone, onCancel }: AreaDeta
       <div class="cat-head"><div class="cat-row head">
         {area ? <Avatar name={area.name} size="l" /> : <span class="av l" aria-hidden="true">+</span>}
         <div class="grow"><h2>{area ? area.name : t("new area")}</h2>
-          <div class="hint">{area ? `${area.kind} · ${t("{n} of {count} approved", { n: approvedOf(mine), count: mine.length })}` : t("not added yet")}</div></div>
+          <div class="hint">{area ? `${areaKindLabel(area.kind)} · ${t("{n} of {count} approved", { n: approvedOf(mine), count: mine.length })}` : t("not added yet")}</div></div>
         {area && <button type="button" class="btn tonal small" onClick={() => open({ kind: "background", id: null, areaId: area.id })}><IconPlus size="sm" /> {t("background")}</button>}
         {area && <RemoveInMore removal={{ kind: "area", id: area.id, name: area.name }} onConfirm={form.remove} />}
         {!area && onCancel && <button type="button" class="btn text" onClick={onCancel}>{t("cancel")}</button>}
@@ -102,7 +102,7 @@ function AreaRows({ data, draft, set, isNew }: AreaRowsProps): JSX.Element {
   return (
     <div class="cat-detail-cols one"><FormRows label={t("area")}>
       <FormRow label={t("name")}><TextField bare label={t("name")} placeholder={t("Whispering Woods")} value={draft.name} onInput={(e) => set({ name: e.currentTarget.value })} /></FormRow>
-      <FormRow label={t("kind")}><Segmented label={t("kind")} value={draft.kind} onChange={(kind) => set({ kind })} options={AREA_KINDS} /></FormRow>
+      <FormRow label={t("kind")}><Segmented label={t("kind")} value={draft.kind} onChange={(kind) => set({ kind })} options={AREA_KINDS()} /></FormRow>
       {presets.length > 0 && <FormRow label={t("layers")} hint={isNew ? t("a preset makes one background for each of its layers") : t("one to draw per layer; layers it already has are left alone")}>
         <SelectBox label={t("layer preset")} placeholder={t("choose a preset…")} value={draft.preset} options={presets} onChange={(e) => set({ preset: e.currentTarget.value })} /></FormRow>}
       <FormRow label={t("notes")} wide><TextArea bare className="notes-box" rows={2} label={t("notes")} value={draft.notes} onInput={(e) => set({ notes: e.currentTarget.value })} /></FormRow>

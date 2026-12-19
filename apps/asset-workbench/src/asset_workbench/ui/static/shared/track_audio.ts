@@ -1,5 +1,6 @@
 // A track's sound and waveform, for track_player.tsx to draw. An <audio> element's state, with
-// what the person set for every track (loop, speed, mute); one thing is heard at a time, page-wide
+// what the person set for every track (loop, speed) and the volume and mute every player shares
+// (lib/sound.ts: the viewer's, a tile's, a board's sound note, the catalog's sounds); one thing is heard at a time, page-wide
 // (lib/now_playing.ts). The waveform's peaks are asked of the server (`GET /generate/peaks/{id}`,
 // `/library/peaks/{id}`), or decoded in the browser for a file with no such route.
 //
@@ -8,6 +9,7 @@
 import type { RefObject } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { usePref } from "../lib/prefs.js";
+import { gainOf, setSound, useSound } from "../lib/sound.js";
 import { clamp } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { useNowPlaying } from "../lib/now_playing.js";
@@ -56,21 +58,24 @@ const isBoolean = (value: unknown) => typeof value === "boolean";
 function useAudioPrefs(ref: AudioRef) {
   const [loop, setLoop] = usePref("track.loop", false, { valid: isBoolean });
   const [speed, setSpeed] = usePref("track.speed", 1, { valid: (value: unknown) => SPEEDS.includes(value as number) });
-  const [muted, setMuted] = usePref("track.muted", false, { valid: isBoolean });
+  const { volume, muted } = useSound();
   useEffect(() => {
     const audio = ref.current;
     if (!audio) return;
     audio.loop = loop;
     audio.playbackRate = speed;
+    audio.volume = gainOf(volume);
     audio.muted = muted;
-  }, [loop, speed, muted]);
+  }, [loop, speed, muted, volume]);
   const nextSpeed = () => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]);
-  return { loop, setLoop, speed, nextSpeed, muted, setMuted };
+  const setMuted = (isMuted: boolean) => setSound({ muted: isMuted });
+  const setVolume = (next: number) => setSound({ volume: next });
+  return { loop, setLoop, speed, nextSpeed, muted, setMuted, volume, setVolume };
 }
 
 export type Audio = ReturnType<typeof useAudio>;
 
-// An <audio> element's state, and what the person set for every track (loop, speed, mute).
+// An <audio> element's state, and what the person set for every track (loop, speed, volume, mute).
 export function useAudio(ref: AudioRef) {
   const state = useAudioState(ref);
   const prefs = useAudioPrefs(ref);

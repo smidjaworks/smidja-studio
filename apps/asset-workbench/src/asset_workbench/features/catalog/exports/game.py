@@ -37,7 +37,7 @@ import json
 import re
 import tempfile
 from collections import defaultdict
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from typing import Literal, NotRequired, TypedDict, cast
 
@@ -213,11 +213,20 @@ class ExportRow(TypedDict):
     followed_by: NotRequired[list[Follower]]
 
 
+class WhichCounts(TypedDict):
+    """How many sheets each ``which`` would list, the other options as sent."""
+
+    approved: int
+    review: int
+    all: int
+
+
 class Planned(TypedDict):
     rows: list[ExportRow]
     manifest: str
     engine: str
     counts: dict[str, int]
+    which_counts: WhichCounts
 
 
 class Skipped(TypedDict):
@@ -509,15 +518,10 @@ def plan(
         rows.append(row)
         return row
 
-    for animation in snapshot["animations"]:
-        if not _exported(animation, opts):
-            continue
-        who = kin.get(animation.get("character_id") or "")
-        if who is not None and not _written(who, animation, opts):
-            continue
+    for animation, who, followers in _sheets(snapshot, opts, kin):
         _owner_name, entity = _owner(snapshot, animation)
         row = add(animation, who, entity)
-        for variation_id in _following(who, animation, opts):
+        for variation_id in followers:
             follower = kin[variation_id]
             if opts["write_followed"]:
                 add(animation, follower, characters[variation_id], following=variation_id)
@@ -536,7 +540,37 @@ def plan(
         "manifest": manifest_text(_manifest({}, chosen, opts)),
         "engine": opts["engine"],
         "counts": counts,
+        "which_counts": _which_counts(snapshot, opts, kin),
     }
+
+
+def _sheets(
+    snapshot: Snapshot, opts: Options, kin: dict[str, Place]
+) -> Iterator[tuple[AnimationRow, Place | None, list[str]]]:
+    """The animations an export with these options writes, each with its place in its family and
+    the variations that follow it."""
+    for animation in snapshot["animations"]:
+        if not _exported(animation, opts):
+            continue
+        who = kin.get(animation.get("character_id") or "")
+        if who is not None and not _written(who, animation, opts):
+            continue
+        yield animation, who, _following(who, animation, opts)
+
+
+def _which_counts(snapshot: Snapshot, opts: Options, kin: dict[str, Place]) -> WhichCounts:
+    """How many rows each ``which`` would list, the other options as they are: the count on each
+    of the dialog's choices. A follower is a row of its own only with ``write_followed``."""
+
+    def rows_at(which: str) -> int:
+        at = opts.copy()
+        at["which"] = which
+        return sum(
+            1 + (len(followers) if opts["write_followed"] else 0)
+            for _animation, _who, followers in _sheets(snapshot, at, kin)
+        )
+
+    return {"approved": rows_at("approved"), "review": rows_at("review"), "all": rows_at("all")}
 
 
 def _said(entity: Owner | None, who: Place | None) -> str:

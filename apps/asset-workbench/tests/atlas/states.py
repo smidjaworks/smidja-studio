@@ -62,7 +62,7 @@ def s(
 NAV = json.loads((SRC / "ui/static/lib/nav.json").read_text("utf-8"))
 PLACES = [(entry["id"], entry["path"]) for entry in NAV]
 SETTINGS = [
-    "connections", "comfyui", "llm", "model_prompts", "models", "library", "gallery",
+    "connections", "comfyui", "llm", "model_prompts", "models", "library", "gallery", "sound",
     "programs", "appearance", "palettes", "features", "keys", "behaviour", "log", "updates",
     "about",
 ]  # fmt: skip
@@ -267,6 +267,12 @@ ASSETS = [
       segment("layout", "by character")),
     s("assets-clip-viewer", "assets", "a clip", f"{ASSETS_ALL}&kind=clip",
       click(".gallery-tile .thumb img")),
+    # The players as item 12 sized them (TODO canvas 2026-12-19, t12a, t12b): the clip's player as
+    # wide as the clip with zoom on its corner, the track's player and song in one reading width.
+    s("assets-clip-player", "assets", "a clip in the viewer: its player and volume", f"{ASSETS_ALL}&kind=clip",
+      chain(click(".gallery-tile .thumb img"), wait(".clip-player .volume-ctl"))),
+    s("assets-track-viewer", "assets", "a track in the viewer", f"{ASSETS_ALL}&item={{track}}",
+      wait(".track-player .volume-ctl")),
     # The details pane and the details view (desktop look canvas 2026-12-04, row L). The view is
     # remembered, so these come last: what follows opens the picture editor, which has no view.
     s("assets-pane", "assets", "the details pane", ASSETS_ALL, chain(click(".stage-title"), key("ArrowRight"))),
@@ -419,11 +425,11 @@ CATALOG = [
     s("catalog-export-menu", "catalog", "export", "#/catalog/coverage", button("export", exact=True)),
     s("catalog-game-export", "catalog", "export game assets", "#/catalog/coverage",
       chain(button("export", exact=True), item(re.compile("^game assets")))),
-    s("catalog-hand-off", "catalog", "hand-off for the artist", "#/catalog/gaps", button("export hand-off")),
+    s("catalog-hand-off", "catalog", "hand-off for the artist", "#/catalog/gaps", button("hand-off…")),
     s("catalog-assign-menu", "catalog", "assign an animation", CHAR,
-      chain(view("sheets"), lambda page: page.locator(".cat-sheet-card").first.click(), button(re.compile("^assign animation")))),
+      chain(view("sheets"), lambda page: page.locator(".cat-sheet-card").first.click(), button(re.compile("^assign a sheet")))),
     s("catalog-assign", "catalog", "assign to the catalog", CHAR,
-      chain(view("sheets"), lambda page: page.locator(".cat-sheet-card").first.click(), button(re.compile("^assign animation")),
+      chain(view("sheets"), lambda page: page.locator(".cat-sheet-card").first.click(), button(re.compile("^assign a sheet")),
             item(re.compile("^all sheets")))),
     s("catalog-relation-menu", "catalog", "a tie's menu", "#/catalog/relations", rclick(".rel-page .rel-chip")),
     s("catalog-card-menu", "catalog", "a character's menu", "#/catalog/relations", rclick(".rel-page .rel-node", has_text="Old Tinker")),

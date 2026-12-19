@@ -15,7 +15,7 @@ import { DetectAll, ProgramsSection } from "../editors.js";
 import { t, tw } from "../../lib/i18n.js";
 import { SettingLine } from "./controls.js";
 import { KeyRow, KnobRow } from "./key_rows.js";
-import { sectionName } from "./sections.js";
+import { SOUND_KNOBS, knobSection, sectionName } from "./sections.js";
 import type { FoundRow } from "./sections.js";
 import { RowGroup, SectionHead, rowsOf } from "./section_parts.js";
 import type { PageProps } from "./section_parts.js";
@@ -63,13 +63,29 @@ function BehaviourPage({ state, section }: PageProps): JSX.Element {
   return (
     <>
       <SectionHead section={section} tools={<button type="button" class="btn small text" onClick={() => state.setResetting("knobs")}>{t("reset all…")}</button>} />
-      {state.knobScopes.map((scope) => <SettingGroup key={scope.id} label={tw(scope.name)} title={tw(scope.name)}>
+      {state.knobScopes.filter((scope) => scope.id !== SOUND_KNOBS).map((scope) => <SettingGroup key={scope.id} label={tw(scope.name)} title={tw(scope.name)}>
         {Object.entries(scope.knobs).map(([id, knob]) => <KnobRow key={scope.id + "." + id} scope={scope} id={id} knob={knob} />)}
       </SettingGroup>)}
     </>
   );
 }
 
+// Sound (TODO canvas 2026-12-19, t12c): the players group (the volume, whether a clip opens muted,
+// and the players' seek, a knob moved here from behaviour), then the previews group.
+function SoundPage({ state, section }: PageProps): JSX.Element {
+  const rows = rowsOf(state, section.id);
+  const players = state.knobScopes.find((scope) => scope.id === SOUND_KNOBS);
+  return (
+    <>
+      <SectionHead section={section} tools={<button type="button" class="btn small text" onClick={() => state.setResetting("sound")}>{t("reset all…")}</button>} />
+      <SettingGroup label={t("players")} title={t("players")}>
+        {rows.filter((row) => row.group === "players").map((row) => <SettingLine key={row.id} state={state} id={row.id} />)}
+        {players && Object.entries(players.knobs).map(([id, knob]) => <KnobRow key={id} scope={players} id={id} knob={knob} />)}
+      </SettingGroup>
+      <RowGroup state={state} label={t("previews")} titled rows={rows.filter((row) => row.group === "previews")} />
+    </>
+  );
+}
 
 export function SectionPage({ state, section }: PageProps): JSX.Element {
   switch (section.id) {
@@ -82,6 +98,7 @@ export function SectionPage({ state, section }: PageProps): JSX.Element {
     case "palettes": return <PalettesSection head={(tools) => <SectionHead section={section} tools={tools} />} />;
     case "keys": return <KeysPage state={state} section={section} />;
     case "behaviour": return <BehaviourPage state={state} section={section} />;
+    case "sound": return <SoundPage state={state} section={section} />;
     case "connections": return <ConnectionsPage state={state} section={section} />;
     case "models": return <ModelsPage section={section} />;
     case "comfyui": return <ComfyPage state={state} section={section} />;
@@ -94,7 +111,7 @@ export function SectionPage({ state, section }: PageProps): JSX.Element {
 // One row a search found, drawn as its section draws it, under a crumb naming where it lives.
 function FoundLine({ state, row }: { state: SettingsState; row: FoundRow }): JSX.Element {
   if ("scope" in row) return <KeyRow scope={row.scope} scopes={state.scopes} id={row.action} binding={row.binding} crumb={`${sectionName("keys")} › ${tw(row.scope.name)}`} />;
-  if ("knobScope" in row) return <KnobRow scope={row.knobScope} id={row.knob} knob={row.def} crumb={`${sectionName("behaviour")} › ${tw(row.knobScope.name)}`} />;
+  if ("knobScope" in row) return <KnobRow scope={row.knobScope} id={row.knob} knob={row.def} crumb={`${sectionName(knobSection(row.knobScope.id))} › ${tw(row.knobScope.name)}`} />;
   if ("feature" in row) return <FeatureRow feature={row.feature} crumb={sectionName("features")} />;
   return <SettingLine state={state} id={row.id} crumb={sectionName(row.section)} />;
 }

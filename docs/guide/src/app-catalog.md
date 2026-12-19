@@ -30,7 +30,7 @@ Click a cell to open it. The drawer that slides in edits that animation for the 
 
 When you save a sheet or an animation from a frame set, the animations linked to that set get the new file by themselves, where they had none. A link you set by hand stays, and the status is not moved.
 
-The **export** menu on this tab holds the two ways to hand the catalog on: **hand-off markdown…** (see [Gaps](#gaps)) and **game assets…** (see [Game export](#game-export)).
+The **export** menu on this tab holds the two ways to hand the catalog on: **hand-off…** (see [Gaps](#gaps)) and **game assets…** (see [Game export](#game-export)).
 
 ## Characters
 
@@ -62,22 +62,22 @@ A saved character has a row of views under its name:
 
 - **details**: the form above.
 - **gallery**: every picture the character keeps, described under [The gallery](#the-gallery).
-- **sheets**: each animation and direction, with the sheet or file it plays and its status. A line with no file offers **assign animation…**: a menu of the animations on your newest sheets, where one click assigns it. **change** does the same on a line that has one already.
-- **scenes**: several sprites animated together, with sounds along the way, such as a sword swing. A card plays its animation while you point at it. Open it for a player that steps frame by frame, **view…** for the full player, and **open in scene →** to open its frame set in the layers place. You add a scene by name and then choose its file, an animation from your assets.
+- **sheets**: each animation and direction, with the sheet or file it plays and its status. A line with no file offers **assign a sheet…**: a menu of the animations on your newest sheets, where one click assigns it. **change** does the same on a line that has one already.
+- **scenes**: several sprites animated together, with sounds along the way, such as a sword swing. A card plays its animation while you point at it. Open it for a player that steps frame by frame, **view…** for the full player, and **open in the scene →** to open its frame set in the layers place. You add a scene by name and then choose its file, an animation from your assets.
 - **story**: where the story names the character. You see each quest it is in with all of the quest's steps, the ones it is not in dimmed, and what it says, by dialog or by expression. Nothing is edited here: **open the quest**, **open the dialog** and a click on a line go to that place in the [Story](app-story.md).
 - **reel**: every animation side by side on one floor at one scale, playing together, one strip for each direction. An animation whose height is off from the standing height is marked. This is checked on looping animations such as idle, walk and run; a jump or an attack is meant to differ.
-- **sides**: its portrait from every side (see [Sides from the portrait](#sides-from-the-portrait)), or, under **its animations**, one animation from every direction the character faces, each placed where it faces: on one floor for a side view, in a square for top-down, round a diamond for isometric. A side with no file shows the opposite one mirrored, or offers **assign animation…**, and **make the missing sides…** opens the cell that makes them.
-- **moves**: the character's moves, made from its portrait (see [Moves from the portrait](#moves-from-the-portrait)), with how many of the moves the game needs are done. Each move is a row with its clips; the ones the game still needs are listed from the start and marked **the game needs it**. **make the N missing** renders a clip of each, and **build the sheet →** puts the chosen clips on one sheet that belongs to the character. Click a move's name to change what happens in it or how long it lasts. A character needs a portrait from your assets first; without one, the tab says so and **choose a portrait** takes you to its details.
+- **sides**: its portrait from every side (see [Sides from the portrait](#sides-from-the-portrait)), or, under **its animations**, one animation from every direction the character faces, each placed where it faces: on one floor for a side view, in a square for top-down, round a diamond for isometric. A side with no file shows the opposite one mirrored, or offers **assign a sheet…**, and **make the missing sides…** opens the cell that makes them.
+- **moves**: the character's moves, made from its portrait (see [Moves from the portrait](#moves-from-the-portrait)), with how many of the moves the game needs are done. Each move is a row with its clips; the ones the game still needs are listed from the start and marked **the game needs it**. **render the N missing** renders a clip of each, and **build the sheet →** puts the chosen clips on one sheet that belongs to the character. Click a move's name to change what happens in it or how long it lasts. A character needs a portrait from your assets first; without one, the tab says so and **choose a portrait…** takes you to its details.
 - **relations**: the character's ties to the others, grouped by kind, with a small map of them. See [Relationships](#relationships).
 - **sounds**: one row for each action, meaning each animation and each voice line (*greet*, *win*), with its sounds. **missing** shows only the actions with no sound yet.
 
-Click a sprite in the reel or the line-up for a player: one animation large, frame by frame, with onion skin (the frames before and after shown faintly) and the pixel grid. From there you can open the cell, assign another file, or **open in scene →** to open it in layers.
+Click a sprite in the reel or the line-up for a player: one animation large, frame by frame, with onion skin (the frames before and after shown faintly) and the pixel grid. From there you can open the cell, assign another file, or **open in the scene →** to open it in layers.
 
 ### The gallery
 
 The gallery holds every picture the character keeps, and each one is a **reference**, **promotional** art or **concept** art. The difference matters: only references are used when new pictures of the character are made (when you generate with a character, or from its card on a board). Promotional and concept art is never sent to a render.
 
-Filter chips show one kind at a time. Drop pictures on the gallery, or use **add pictures…**; they are added as the kind the filter shows, or as references when it shows all. **S · M · L** sets how big the pictures are.
+Filter chips show one kind at a time. Drop pictures on the gallery, or use **+ pictures**; they are added as the kind the filter shows, or as references when it shows all. **S · M · L** sets how big the pictures are.
 
 Click a picture to see it large beside the grid. There you can give it a caption, say what it is, make it the portrait with **use as portrait**, show it with **open in assets →**, or **take out of the gallery…**, which removes it from the character only: the picture stays in your assets.
 
@@ -89,7 +89,7 @@ The **references** section in the details shows the gallery's references only, a
 
 ### References and the portrait
 
-**add references…** opens a picker with the places to look on the left (the character's board, your renders, the assets, frame sets, every board's pictures, or a file from disk), the pictures in the middle and what you picked on the right, in order. A star there makes one the new portrait.
+**+ pictures** opens a picker with the places to look on the left (the character's board, your renders, the assets, frame sets, every board's pictures, or a file from disk), the pictures in the middle and what you picked on the right, in order. A star there makes one the new portrait.
 
 ### Sides from the portrait
 
@@ -109,7 +109,7 @@ The **moves** tab gives the portrait a row for each move: the ones the game need
 2. Click a move's name to change it. The pane beside has **what happens**, in a few plain words, its length, and the way the portrait faces. **what is sent…** shows the whole text the clip is asked with.
 3. Click **what every move shares** at the top for the things they have in common: the canvas (see [The clip's canvas](app-assets.md#the-clip-s-canvas)), words about the character, and the ticks that keep the camera and the background still.
 4. The button in the bar with the pipeline's name opens how the clips render: which image-to-video pipeline, how many clips of each move, and from which seed.
-5. Press **make the 5 missing**. The clips land in their rows. You can go on working; **stop** at the end of a row stops that move.
+5. Press **render the 5 missing**. The clips land in their rows. You can go on working; **stop** at the end of a row stops that move.
 
 Point at a clip to play it, or click it to see it playing in the pane. The clip with the blue border is the one the move uses: the newest, until you click another. **2 more** asks for more of the same move. If a looping move jumps when it starts over, **find the loop in it** ends it where the first pose comes back. **leave off the sheet** keeps a move's clips but leaves it out of the sheet.
 
@@ -138,7 +138,7 @@ For the rendered ones the steps are: render the views, tick the one to use for e
 
 ### Assigning a finished sheet
 
-**Assign to the catalog** puts a kept sheet's animation on a character's animation for the directions you choose. You open it from a sheet's menu in the assets, from the sheet page, or with **all sheets…** in the **assign animation…** menu. Choose the sheet, which of its animations, the character, the animation and the directions, then **assign**. When a direction already points at another file the dialog names it, and the button becomes **replace and assign**. Assigning does not change the status.
+**Assign to the catalog** puts a kept sheet's animation on a character's animation for the directions you choose. You open it from a sheet's menu in the assets, from the sheet page, or with **all sheets…** in the **assign a sheet…** menu. Choose the sheet, which of its animations, the character, the animation and the directions, then **assign**. When a direction already points at another file the dialog names it, and the button becomes **replace and assign**. Assigning does not change the status.
 
 A new character, asset or background can also be made straight from pictures in the [Assets](app-assets.md) with **add to the catalog…**, or from the idea board.
 
@@ -221,7 +221,7 @@ For the other ways to start, press **other ways…** in the bar. It opens a dial
 
 - **her picture** renders the base's portrait through an edit pipeline. The base's own prompt is in the box for you to change, and presets such as *fire form* or *winter coat* add their words.
 - **a picture I have** uses a picture you already kept. Nothing is rendered.
-- **items** renders the portrait together with an item's picture.
+- **items** renders the portrait together with an item's picture. Both stand on the left, each with what it is and, under it, the pipeline's picture slot it goes into.
 - **a recolour** opens recolour on the portrait, which makes the variation, named by the look you save.
 
 Give it a **name**, and in **its own from the start** tick the animations it will have of its own. The rest follow the base. Under them are the prompt, the pipeline and its render options. **render** (with how many pictures) makes the variation at once and puts its render on the line. You can close the dialog. When the render lands, its first picture becomes the variation's portrait, and all of them wait in the assets for review.
@@ -254,7 +254,7 @@ Every character has an **items** section in its details, with a row for each slo
 
 ## Backgrounds
 
-**backgrounds** says what each area needs, layer by layer. An area is a level, a biome or a screen of the game. The areas are listed on the left; pick one to see its layers in a table, front to back, with the area's own details under them. Click a layer to open it. To see every area against every layer at once, open **coverage** and switch it to **backgrounds**.
+**backgrounds** says what each area needs, layer by layer. An area is a level, an area of the world or a menu of the game; its **kind** says which. The areas are listed on the left; pick one to see its layers in a table, front to back, with the area's own details under them. Click a layer to open it. To see every area against every layer at once, open **coverage** and switch it to **backgrounds**.
 
 **+ area** puts a new row at the top of the list and its form on the right: give it a name and a kind, pick a layer preset if you like, and press **add**.
 
@@ -272,7 +272,7 @@ Do not confuse this tab with the [Assets](app-assets.md) place in the rail. That
 
 **gaps** lists everything that is not approved yet, grouped by who it is for, with what blocks you first. Directions of one animation that share a status fold into one line, and a line whose frame set is under way says what its next step is.
 
-The same list is the hand-off for an artist. **export hand-off…** writes it as Markdown, a page to read with a table for each group, or as CSV, a row for each missing thing for a spreadsheet. You choose how it is grouped, whether it holds the gaps only or everything, and how much of the catalog it covers.
+The same list is the hand-off for an artist. **hand-off…** writes it as Markdown, a page to read with a table for each group, or as CSV, a row for each missing thing for a spreadsheet. You choose how it is grouped, whether it holds the gaps only or everything, and how much of the catalog it covers.
 
 ## Setup
 
@@ -284,6 +284,8 @@ The same list is the hand-off for an artist. **export hand-off…** writes it as
 - **item slots**: where items are held or worn.
 - **auto-tag rules**: see [Auto-tag rules](#auto-tag-rules).
 - **backup**: **download a backup** saves the whole catalog as one file. **restore from a backup…** replaces everything in this catalog with the file, so what is here now is lost.
+
+Pick a list on the left and it fills the rest of the page as a table. To change a row, click it: it opens right there, with **cancel** and **save** under it. Nothing changes until you save. To add one, use the **+** button above the table: an empty row opens at the top, and **add** keeps it. Each row's **⋯** menu holds **remove…**, which asks first and says what still uses it, and for animation types **move up** and **move down**, the order every character's list follows.
 
 ## Game export
 
@@ -300,7 +302,7 @@ On the right you choose:
 
 Under **more** is the **id pattern**: the name the game loads each sheet by, and the path it is written to. It is built from four placeholders, `{character}`, `{variation}`, `{animation}` and `{direction}`, and starts as `{character}/{variation}/{animation}_{direction}`, which gives *snow_fox/fire/walk_down*. `{variation}` is empty for a character that has none. The variations are there too (see below).
 
-On the left, **what will be written** lists exactly what goes, a row for each sheet. Above the list, **which sheets** chooses the approved ones only, those to review as well (**+ to review**), or **all**, with a count of how many are ready and how many are held back, and beside it whether to **hold back sets whose height drifts**. Once the game folder is chosen, the **in the game** column says whether each sheet is new there, an update of what was exported last, or changed in the game. The second tab, **assets.json**, shows the manifest it writes. A sheet is held back, unticked, with the reason beside it, when the height of its frames drifts from the character's or its frame set is gone. You can tick it to export it anyway. A file you changed in the game since it was exported is kept, unless you choose **replace**. A sheet that has not changed is not written again.
+On the left, **what will be written** lists exactly what goes, a row for each sheet. Above the list, **which sheets** chooses the approved ones only, those to review as well (**+ to review**), or **all**, each with the number of sheets it would list, then a count of how many are ready and how many are held back, and beside it whether to **hold back sets whose height drifts**. Once the game folder is chosen, the **in the game** column says whether each sheet is new there, an update of what was exported last, or changed in the game. The second tab, **assets.json**, shows the manifest it writes. A sheet is held back, unticked, with the reason beside it, when the height of its frames drifts from the character's or its frame set is gone. You can tick it to export it anyway. A file you changed in the game since it was exported is kept, unless you choose **replace**. A sheet that has not changed is not written again.
 
 If the list is empty, the usual reason is that no animation made from a frame set is approved yet. A status is set by hand, so approve the animations you want first, or widen **which sheets**.
 

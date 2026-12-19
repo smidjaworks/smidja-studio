@@ -28,6 +28,7 @@ import type { Language } from "../../lib/i18n.js";
 import { setLanguage } from "../../lib/language.js";
 import { downWord } from "../../state/comfy.js";
 import { ForgesControl } from "./forges.js";
+import { SOUND_ROWS, SoundControl } from "./sound_rows.js";
 import { searchKeyHeld } from "./services.js";
 import type { ComfyKeyState, SearchKeyState, SearchState, Test } from "./services.js";
 import type { SettingRowDef } from "./sections.js";
@@ -247,6 +248,8 @@ function SelectionTilesChoice(): JSX.Element {
 // literal, as every "?" does.
 function RowHelp({ id, label }: { id: string; label: string }): JSX.Element | null {
   if (id === "selection_tiles") return <HelpTip title={label} guide={{ page: "app-shell", anchor: "selection-tiles" }} />;
+  if (id === "clip_opens_muted") return <HelpTip title={label} guide={{ page: "app-shell", anchor: "a-clip-opens-muted" }} />;
+  if (id === "hover_sound") return <HelpTip title={label} guide={{ page: "app-shell", anchor: "hover-previews-play-sound" }} />;
   return null;
 }
 
@@ -290,7 +293,9 @@ function OwnControl({ state, row }: ControlProps): JSX.Element | null {
         onChange={(e) => setLanguage(e.currentTarget.value as Language)} />; // the options are the languages
     case "check_now": return <CheckNow state={state} />;
     case "selection_tiles": return <SelectionTilesChoice />;
-    default: return <KindControl state={state} row={row} />;
+    default:
+      if (SOUND_ROWS.includes(row.id)) return <SoundControl id={row.id} />;
+      return <KindControl state={state} row={row} />;
   }
 }
 

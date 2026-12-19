@@ -6,7 +6,7 @@
 
 import type { JSX } from "preact";
 import { ContextMenu } from "../../ui/menus.js";
-import { IconCheck, IconColumns, IconDice, IconDownload, IconExpand, IconExternal, IconLayers, IconRuler, IconStar, IconTrash, IconUndo, IconX } from "../../ui/icons.js";
+import { IconCheck, IconColumns, IconDice, IconDownload, IconExpand, IconExternal, IconLayers, IconRuler, IconSparkles, IconStar, IconTrash, IconUndo, IconX } from "../../ui/icons.js";
 import { firstKeyOf } from "../../lib/keymap.js";
 import { t, tn } from "../../lib/i18n.js";
 import { assetWhat } from "../../shared/asset_tile.js";
@@ -42,20 +42,34 @@ function programRows({ offered, last }: Programs): MenuItem[] {
   return offered.map((row) => ({ id: "open-in:" + row.id, label: row.name, on: row.id === last?.id }));
 }
 
-// The same asset once more, with another seed.
-function againRows([item]: Entry[], { handoffs }: Place): Row[] {
-  const { why, open } = handoffs.againOf(item);
+// The same asset once more, with another seed; and its words to the prompts step of the pipeline
+// that made it (TODO canvas 2026-12-19, 11a).
+function againRows([item]: Entry[], place: Place): Row[] {
+  const { why, open } = place.handoffs.againOf(item);
   return [{ id: "again", label: t("again, new seed"), key: firstKeyOf("assets", "again"), icon: <IconDice size="md" />,
-    disabled: !!why, desc: why ?? undefined, onPick: open }];
+    disabled: !!why, desc: why ?? undefined, onPick: open }, ...moreRows([item], place)];
+}
+
+// "more like this…": one prompt row per asset, each in a tab on the pipeline that made it.
+function moreRows(chosen: Entry[], { handoffs }: Place): Row[] {
+  if (!handoffs.canMoreLike) return [];
+  const isWordless = chosen.every((item) => !item.prompt);
+  const to = chosen.length === 1 ? handoffs.moreTo(chosen[0]) : null;
+  return [{ id: "more", label: chosen.length === 1 ? t("more like this…") : t("more like these {n}…", { n: chosen.length }),
+    icon: <IconSparkles size="md" />, disabled: isWordless, desc: isWordless ? t("no recorded prompt to make more of") : undefined,
+    title: to ? t("its prompt to the prompts step of {pipeline}, the pipeline that made it", { pipeline: to.pipeline })
+      : t("a prompt row for each, in a tab on the pipeline that made it"), onPick: () => handoffs.moreLike(chosen) }];
 }
 
 // Several: what takes them together.
-function togetherRows(chosen: Entry[], { handoffs }: Place): Row[] {
+function togetherRows(chosen: Entry[], place: Place): Row[] {
+  const { handoffs } = place;
   const isTooMany = chosen.length > COMPARED;
   return [
     { id: "compare", label: t("compare {n}", { n: chosen.length }), icon: <IconColumns size="md" />, disabled: isTooMany,
       desc: isTooMany ? t("compare takes 2 to 4 renders") : undefined, onPick: () => handoffs.toCompare(chosen) },
     { id: "match", label: t("match size to one picture…"), icon: <IconRuler size="md" />, onPick: () => handoffs.toMatch(chosen) },
+    ...moreRows(chosen, place),
     ...(handoffs.canBuild ? [{ id: "build", label: t("build sprites →"), icon: <IconLayers size="md" />, onPick: () => { handoffs.toBuild(chosen); } }] : []),
   ];
 }
