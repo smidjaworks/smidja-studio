@@ -77,8 +77,8 @@ own names (`aborted`, `interrupted`, `parked`, `needs_review`, `todo`, `begun`) 
   **scene** is the catalog's entity. Words of the page that still say *scene* for layers (*open in
   scene →*, the palette's *open in scene*) are left until the place's words are next touched.
 - **frame places.** Edit, sheet and layers together are *the frame places*; *step* is for
-  generate's stepper. Pick is something done to a set (*pick again…*, *pick frames from…*), not a
-  place.
+  generate's stepper. Pick is something done to a set (*pick again…*, or a clip's *decode
+  frames…* leading there), not a place.
 
 ## Web search
 

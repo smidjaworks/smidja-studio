@@ -61,7 +61,7 @@ A game is a folder: open one from **+ open**, under the title bar with the game 
 1. `0:00` `→ generate` **A tab for the clip.** Click **new tab** and choose the picture-to-video pipeline. It opens beside the other tabs, in the same game.
 2. `0:07` `→ generate` **Start from a render.** Click **choose pictures…** and choose her picture as the clip's first frame. Under **what moves**, say what happens: here, a side-on walk as in a platformer. The LLM writes the clip prompt from the prompt that made the picture.
 3. `0:16` `→ generate` **Render the clip.** On **render**, type a seed and click **render 1 clip**. It is one clip, a few seconds long, and it takes a few minutes.
-4. `0:32` `→ assets` **Take its frames.** Open the clip in the assets and click **every frame as a set…**. Name the frame set and click **import**: every frame of the clip goes into it, and it opens for picking.
+4. `0:32` `→ assets` **Take its frames.** Open the clip in the assets and click **decode frames…**. Name the frame set and click **decode · go on to pick →**: the clip's frames go into it, and it opens for picking.
 5. `0:53` `→ edit` **Let pick choose.** Pick groups the frames into runs and keeps one frame of each. A smooth clip makes long runs, so click the line that starts with **runs**, set **compare** to **first** and lower **t**: finer runs keep a frame every few steps of the walk. See [Pick](app-pick.md).
 6. `1:02` `→ edit` **Drop what is not the walk.** Click a picked frame to unpick it: here her front pose, before she turns. The tray plays the picks as a loop. Click **save 14 picks →**: the picks become the set's next version, and edit opens on them.
 

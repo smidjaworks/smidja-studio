@@ -9,6 +9,8 @@
 // named over the rows, or *from* and the path (typed, or chosen in the system's window in the
 // desktop window) across its row; the name with free or taken as its hint, a video's range, at
 // most so many frames, *then*; what a taken name does under *more*, held open while the name is taken.
+// For a clip it is decode frames (TODO canvas 2026-12-19, item 5; clip_decode.tsx): the clip's
+// facts over the rows, *start the pick with*, and the frames it keeps in the foot.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
@@ -24,7 +26,6 @@ import { usePref } from "../../lib/prefs.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { FolderField, useFolder } from "../../shared/folder_browser.js";
 import type { Folder } from "../../shared/folder_browser.js";
-import { Thumb, renderRef } from "../../shared/thumb.js";
 import { ProgressBar } from "../../shared/jobpanel.js";
 import { useAction } from "../../ui/action.js";
 import { folderName } from "../../lib/format.js";
@@ -35,6 +36,8 @@ import { IfTaken, SetNameRow, takenLine, useSetName } from "../../shared/replace
 import type { SetNameState } from "../../shared/replace_set.js";
 import { MoreFold } from "../../ui/fold_section.js";
 import { ClipLane } from "./clip_lane.js";
+import { ClipFrom, DecodeOutcome, PickStartRow, framesOut, useClipFacts, usePickStart } from "./clip_decode.js";
+import type { PickStart } from "./clip_decode.js";
 
 type Source = "folder" | "video";
 
@@ -85,14 +88,16 @@ function useImportFields(render: ImportRender | null) {
   const [cap, setCap] = usePref("import.max_frames", "", { valid: (value) => typeof value === "string" });
   // A clip may run on to a sheet once extracted (canvas C7); remembered.
   const [lane, setLane] = usePref("import.lane", false, { valid: (value) => typeof value === "boolean" });
-  return { start, setStart, end, setEnd, cap, setCap, lane, setLane };
+  const [pickStart, setPickStart] = usePickStart();
+  return { start, setStart, end, setEnd, cap, setCap, lane, setLane, pickStart, setPickStart };
 }
 
 type Fields = ReturnType<typeof useImportFields>;
 
 type ImportSheetProps = {
   source?: Source; sets?: Set<string> | null; render?: ImportRender | null;
-  onDone: (result: FrameSet, step?: string) => void; onClose: () => void;
+  // `start`: which frames the pick opens on, for a clip decoded on to pick.
+  onDone: (result: FrameSet, step?: string, start?: PickStart) => void; onClose: () => void;
 };
 
 // The import asked and run; a clip with the lane on is held to run the lane on.
@@ -101,6 +106,7 @@ function useImport({ source: first = "folder", sets: given, render = null, onDon
   const track = useProgress();
   const [source, setSource] = useState<Source>(render ? "video" : first);
   const fields = useImportFields(render);
+  const facts = useClipFacts(render ? render.id : "");
   const [made, setMade] = useState<FrameSet | null>(null);
   const { busy, problem, run: act } = useAction({ inline: true });
   const folder = useSourceFolder(source);
@@ -115,14 +121,15 @@ function useImport({ source: first = "folder", sets: given, render = null, onDon
       ...(render ? { render_id: render.id } : { path: target }),
     };
     act(() => (source === "video"
-      ? track(t("decoding video"), (id: string) => api.build.importFrames(body, id), { stage: "import" })
+      ? track(render ? t("decoding the clip") : t("decoding video"), (id: string) => api.build.importFrames(body, id), { stage: "import" })
       : api.build.importFrames(body)), {
       onDone: (result: Answer<"importFrameSet">) => ("cancelled" in result ? showBanner(t("stopped: nothing was added"))
-        : render && fields.lane ? setMade(result) : onDone(result)),
+        : render && fields.lane ? setMade(result) : onDone(result, "pick", fields.pickStart)),
     });
   };
   // The chips are the answer to a taken name (shared/replace_set.tsx): nothing is asked again.
-  return { source, setSource, setName, fields, made, busy, problem, folder, target, clean, run };
+  const frames = render ? framesOut(facts, number(fields.start), number(fields.end), number(fields.cap)) : null;
+  return { source, setSource, setName, fields, facts, frames, made, busy, problem, folder, target, clean, run };
 }
 
 export function ImportSheet(props: ImportSheetProps): JSX.Element {
@@ -144,36 +151,39 @@ export function ImportSheet(props: ImportSheetProps): JSX.Element {
   const isRunning = !!(job && job.running);
   // While a video decodes, the foot's way out stops it (the dialog is held until it ends).
   const stopLabel = isRunning && job ? (job.cancelling ? t("stopping…") : t("stop")) : undefined;
+  const title = render ? t("decode frames") : t("import frames");
   return (
-    <Dialog size="rows" label={t("import frames")} locked={busy} onClose={onClose}>
-      <DialogHeader title={render ? t("extract frames from the clip") : t("import frames")} onClose={onClose} />
+    <Dialog size="rows" label={title} locked={busy} onClose={onClose}>
+      <DialogHeader title={title} onClose={onClose} />
       <FormRows>
-        {render ? <ClipFrom render={render} /> : <SourceFrom state={state} />}
+        {render ? <ClipFrom clip={render} facts={state.facts} /> : <SourceFrom state={state} />}
         <ImportFields state={state} render={render} />
         <DialogError error={state.problem} />
       </FormRows>
-      {isRunning && job && <ImportJob job={job} />}
-      <DialogFoot outcome={isRunning ? t("nothing is added to the game until the decode finishes") : takenLine(setName)}
+      {isRunning && job && <ImportJob job={job} expected={state.frames} />}
+      <DialogFoot outcome={isRunning ? t("nothing is added if you stop") : footOutcome(state, !!render)}
         onCancel={isRunning ? cancel : onClose} cancelLabel={stopLabel} disabled={isBlocked || busy} busy={busy && !isRunning} onCommit={state.run}
-        commit={busy ? t("importing…") : render && fields.lane ? t("extract and run on") : t("import")} />
+        commit={commitWords(busy, render, fields.lane)} />
     </Dialog>
   );
 }
 
-type ImportState = ReturnType<typeof useImport>;
-
-// Extracting a rendered clip: the clip over the rows, its prompt and seed.
-function ClipFrom({ render }: { render: ImportRender }): JSX.Element {
-  return (
-    <div class="import-clip" aria-label={t("from the clip")} role="group">
-      <Thumb item={renderRef(render.id)} lazy={false} />
-      <div class="handoff-frame-text">
-        <b title={render.prompt || undefined}>{render.prompt || t("no prompt recorded")}</b>
-        {render.seed != null && <span class="mono hint">{t("seed {seed}", { seed: render.seed })}</span>}
-      </div>
-    </div>
-  );
+// The commit names what it does: a clip decodes and goes on (to pick, or on to a sheet).
+function commitWords(busy: boolean, render: ImportRender | null, isLane: boolean): string {
+  if (busy) return render ? t("decoding…") : t("importing…");
+  if (!render) return t("import");
+  return isLane ? t("decode · on to a sheet →") : t("decode · go on to pick →");
 }
+
+// The foot's words: a taken name to answer first, else for a clip how many frames go where.
+function footOutcome(state: ImportState, isClip: boolean): JSX.Element | string {
+  const taken = takenLine(state.setName);
+  if (taken || !isClip || !state.clean) return taken;
+  const { fields } = state;
+  return <DecodeOutcome frames={state.frames} name={state.clean} start={fields.pickStart} isLane={fields.lane} />;
+}
+
+type ImportState = ReturnType<typeof useImport>;
 
 // Importing files: a folder or a video, its path typed or chosen in the system's window.
 function SourceFrom({ state }: { state: ImportState }): JSX.Element {
@@ -201,8 +211,9 @@ function ImportFields({ state, render }: ImportFieldsProps): JSX.Element {
     <>
       <SetNameRow set={setName} label={t("frame set name")} />
       {source === "video" && <RangeRows fields={fields} isClip={!!render} />}
-      {render && <FormRow label={t("then")}>
-        <Check label={t("on to a sheet: pick, remove background, pack")} checked={fields.lane}
+      {render && <PickStartRow start={fields.pickStart} onStart={fields.setPickStart} />}
+      {render && <FormRow label={t("then")} hint={t("straight on to a sheet: pick, remove background, pack")}>
+        <Check label={t("on to a sheet")} checked={fields.lane}
           title={t("each step with the knobs it was last left on; it stops at the first one that needs you")}
           // Check's change event comes from its checkbox input
           onChange={(e) => fields.setLane((e.currentTarget as HTMLInputElement).checked)} />
@@ -241,14 +252,16 @@ function RangeRows({ fields, isClip }: { fields: Fields; isClip: boolean }): JSX
   );
 }
 
-// The decode under way: its label, time and frames kept.
-function ImportJob({ job }: { job: TrackedJob }): JSX.Element {
+// The decode under way: its label, time and frames kept, of how many when the clip's facts said.
+function ImportJob({ job, expected }: { job: TrackedJob; expected: number | null }): JSX.Element {
+  const kept = expected ? t("{done} of {total} frames kept", { done: job.done, total: expected })
+    : job.total ? t("{done} of up to {total} frames kept", { done: job.done, total: job.total }) : t("{done} frames kept", { done: job.done });
   return (
     <div class="import-job" role="status">
       <div class="import-job-row"><span class="jdot"></span><b>{job.label}</b><span class="grow"></span>
         <span class="mono">{clock(job.elapsed_ms)}</span></div>
       <ProgressBar job={job} />
-      <div class="import-job-row hint"><span>{job.total ? t("{done} of up to {total} frames kept", { done: job.done, total: job.total }) : t("{done} frames kept", { done: job.done })}</span></div>
+      <div class="import-job-row hint"><span>{kept}</span></div>
     </div>
   );
 }

@@ -229,13 +229,11 @@ type ClipStageProps = {
   item: ClipItem;
   src: string;
   onBuild?: ((item: ClipItem, range: ClipBuildRange) => void) | null;
-  // Every frame of the range taken as a set (the import sheet, its lane), no picking.
-  onImport?: ((item: ClipItem, range: ClipBuildRange) => void) | null;
   onSaved?: SavedHandler | null;
   onError?: ((error: Error) => void) | null;
 };
 
-export function ClipStage({ item, src, onBuild, onImport, onSaved, onError }: ClipStageProps): JSX.Element {
+export function ClipStage({ item, src, onBuild, onSaved, onError }: ClipStageProps): JSX.Element {
   const video = useRef<HTMLVideoElement | null>(null);
   const view = useRef<HTMLDivElement | null>(null);
   const prefs = useClipPrefs();
@@ -257,7 +255,6 @@ export function ClipStage({ item, src, onBuild, onImport, onSaved, onError }: Cl
   // last frame takes it and leaves the next one out.
   const range: ClipBuildRange = { start: rangeStart / fps, end: (rangeEnd + 0.5) / fps, label: isWhole ? "" : `${rangeStart + 1} – ${rangeEnd + 1}` };
   const build = onBuild && (() => onBuild(item, range));
-  const takeAll = onImport && (() => onImport(item, range));
   const fullScreen = () => view.current && view.current.requestFullscreen && view.current.requestFullscreen();
 
   return (
@@ -271,7 +268,7 @@ export function ClipStage({ item, src, onBuild, onImport, onSaved, onError }: Cl
         <ClipControls clip={clip} isPlaying={isPlaying} time={time} seconds={seconds} onToggle={seek.toggle}
           onGoFrame={seek.goFrame} prefs={prefs} onFullScreen={fullScreen} />
         {frames > 0 && <ClipRangeRow clip={clip} isSaving={isSaving} onWhole={() => setRange(null)}
-          onSave={onSaved ? save : null} onBuild={build || null} onImport={takeAll || null} />}
+          onSave={onSaved ? save : null} onBuild={build || null} />}
       </section>
     </div>
   );

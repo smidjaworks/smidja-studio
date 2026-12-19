@@ -2,7 +2,7 @@
 
 Picking is choosing which frames of a set to keep. A video clip gives many frames that look almost the same, and an animation needs only the ones that differ, so the first thing you do with a new set is thin it out.
 
-Pick is not a place on the rail. You reach it in two ways. On a clip in the [Assets](app-assets.md), **pick frames…** reads the clip's frames into a new frame set (a named group of frames, see [Build](app-build.md)) and opens Pick on it. On [Edit](app-edit.md), **this set ▾ › pick again…** opens it on the set that is open, so you can change your mind later. To see it done, watch [Make her walk](guide.md#make-her-walk) in the guide.
+Pick is not a place on the rail. You reach it in two ways. On a clip in the [Assets](app-assets.md), **decode frames…** reads the clip's frames into a new frame set (a named group of frames, see [Build](app-build.md)) and opens Pick on it. On [Edit](app-edit.md), **this set ▾ › pick again…** opens it on the set that is open, so you can change your mind later. To see it done, watch [Make her walk](guide.md#make-her-walk) in the guide.
 
 ## Choosing frames
 
@@ -87,7 +87,7 @@ The save button is in the tray, and it says how many picks it saves.
 
 ## A set just made from a clip
 
-When you come here from a clip's **pick frames…**, a line at the top says which set was made, from which part of the clip, and how many frames it holds. It offers:
+When you come here from a clip's **decode frames…**, a line at the top says which set was made, from which part of the clip, and how many frames it holds. It offers:
 
 - **change the range…** takes the set away and opens the clip's player again, so you can set a different range and pick frames from it.
 - **remove** takes the set away and brings you back to the assets as you left them.

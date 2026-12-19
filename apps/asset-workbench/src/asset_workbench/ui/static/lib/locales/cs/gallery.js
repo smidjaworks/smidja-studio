@@ -328,12 +328,10 @@ export default {
   "It is still used. What uses it is left with a missing picture or sound:": "Stále se používá. To, co ho používá, zůstane s chybějícím obrázkem nebo zvukem:",
   "Some are still used. What uses them is left with a missing picture or sound:": "Některé se stále používají. To, co je používá, zůstane s chybějícím obrázkem nebo zvukem:",
   "What uses them could not be read: a catalog slot, a board or a level may be left with a missing picture or sound.": "Nepodařilo se přečíst, co je používá: místo v katalogu, nástěnka nebo úroveň může zůstat s chybějícím obrázkem nebo zvukem.",
-  // a clip's menu (stages/assets/use_handoffs.tsx); pick frames… opens the pick step (pick_from_clip.ts)
+  // a clip's menu (stages/assets/use_handoffs.tsx): decode frames… opens its dialog (stages/build/framesource.tsx)
   "make from this clip": "vyrobit z tohoto klipu",
-  "pick frames…": "vybrat snímky…",
-  "choose the frames worth keeping; they become a frame set": "vyber snímky, které stojí za to; stanou se sadou snímků",
-  "every frame as a set…": "každý snímek jako sada…",
-  "the clip's frames as they are, no picking": "snímky klipu tak, jak jsou, bez vybírání",
+  "decode frames…": "rozložit na snímky…",
+  "the clip's frames into a frame set, then on to pick": "snímky klipu do sady snímků, pak dál k výběru",
   // ---- selecting and the right-click menu (stages/assets/use_grid.ts, asset_menu.tsx) ----
   "click": "kliknutí",
   "select one": "vybrat jeden",

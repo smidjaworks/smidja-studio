@@ -2,11 +2,13 @@
 
 ## Purpose
 Pick is an action on a frame set, not a place of the rail: the edit place's set bar has *this set
-› pick again…* (the step `pick`, shown in the edit place), and a clip's *pick frames from…* makes
+› pick again…* (the step `pick`, shown in the edit place), and a clip's *decode frames…* makes
 a set of the clip's frames and opens the step on it, under the clip band ([assets](assets.md),
 [build](build.md)). The frames arrive measured; the selection leaves
 as a list of indices. It opens with the suggested frames picked (`pick-frames`' grouping), and
-while the person has not changed the picks by hand they follow the knobs. A save makes the set's
+while the person has not changed the picks by hand they follow the knobs. A set just decoded with
+*start the pick with · every frame* (the clip band's note, `isEvery`) opens with every frame
+picked instead, held as picks by hand, so *back to suggestions* is offered. A save makes the set's
 next version ([build](build.md), *Versions*), which every frame place reads from then on.
 
 ## What the person sees

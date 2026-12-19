@@ -1,8 +1,10 @@
-// Pick frames… on a clip (pick from a clip canvas 2026-11-22, P1): the clip, or the range its
-// player handed over, is decoded into a new frame set under a free name (the clip's prompt, then
-// -2, -3…), and the pick step opens on it, as every frame as a set… does. The note the pick step's
-// band reads (shared/clip_pick.ts) says what was made, the sets made from the same clip before,
-// and the ways back: to the assets as they were, or with the clip open to set its range again.
+// A clip's frames decoded for the pick (pick from a clip canvas 2026-11-22, P1): the clip, or the
+// range its player handed over, is decoded into a new frame set under a free name (the clip's
+// prompt, then -2, -3…), and the pick step opens on it. Build sprites on one clip does it at once;
+// decode frames… asks first (stages/build/framesource.tsx) and holds the same note (`holdDecoded`).
+// The note the pick step's band reads (shared/clip_pick.ts) says what was made, the sets made from
+// the same clip before, and the ways back: to the assets as they were, or with the clip open to set
+// its range again.
 
 import { useRef } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
@@ -23,8 +25,17 @@ type FrameSetSummary = Schema<"FrameSetSummary">;
 // The clip: the render decoded, and its entry here, which opens it in the viewer again.
 export type ClipToPick = { render: ImportRender; entry: string };
 
-// The clip decoded into a new set, and the names of the sets made from it before (by the rendered
-// clip their rows name, else by the clip file's name); null when the decode was stopped.
+// The names of the sets made from the same clip before the one just made (by the rendered clip
+// their rows name, else by the clip file's name).
+async function earlierOf(name: string): Promise<string[]> {
+  const sets = (await api.build.sets()).sets;
+  const made = sets.find((set) => set.name === name);
+  const sameClip = (set: FrameSetSummary) => (made?.source_render_id ? set.source_render_id === made.source_render_id
+    : !!made?.origin && set.origin === made.origin);
+  return sets.filter((set) => set.name !== name && sameClip(set)).map((set) => set.name);
+}
+
+// The clip decoded into a new set, and the sets made from it before; null when the decode was stopped.
 async function readClip(render: ImportRender, track: Track): Promise<{ made: FrameSet; earlier: string[] } | null> {
   const before = (await api.build.sets()).sets;
   const name = freeName(clipName(render), new Set(before.map((set) => set.name)));
@@ -33,12 +44,7 @@ async function readClip(render: ImportRender, track: Track): Promise<{ made: Fra
     start: range ? range.start ?? null : null, end: range ? range.end ?? null : null };
   const result = await track(t("decoding video"), (id: string) => api.build.importFrames(body, id), { stage: "import" });
   if ("cancelled" in result) return null;
-  const sets = (await api.build.sets()).sets;
-  const made = sets.find((set) => set.name === result.name);
-  const sameClip = (set: FrameSetSummary) => (made?.source_render_id ? set.source_render_id === made.source_render_id
-    : !!made?.origin && set.origin === made.origin);
-  const earlier = sets.filter((set) => set.name !== result.name && sameClip(set)).map((set) => set.name);
-  return { made: result, earlier };
+  return { made: result, earlier: await earlierOf(result.name) };
 }
 
 // What the band is told: the set, its range, and where its ways back go (the address as it is now).
@@ -49,6 +55,14 @@ function noteOf(clip: ClipToPick, made: FrameSet, earlier: string[], params: Rec
     back: { place: "assets", params },
     again: { place: "assets", params: { ...params, state: params.state || "all", item: clip.entry } },
   };
+}
+
+// A set the decode frames dialog made of a clip (TODO canvas 2026-12-19, item 5): the band's note
+// held before the pick step opens, which starts on every frame when the dialog said so.
+export async function holdDecoded(clip: ClipToPick, made: FrameSet, isEvery: boolean): Promise<void> {
+  const params = hashParams();
+  const earlier = await earlierOf(made.name).catch(() => []);
+  holdClipPick({ ...noteOf(clip, made, earlier, params), isEvery });
 }
 
 // Picks a clip's frames: one decode at a time; a stop says nothing was added.

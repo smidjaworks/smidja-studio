@@ -1,4 +1,4 @@
-"""Clip to sheet, one lane (canvas C7): from the clip player's build sprites, "on to a sheet"
+"""Clip to sheet, one lane (canvas C7): from the clip player's decode frames…, "on to a sheet"
 extracts the range, picks the frames that stand out, removes the background and packs the sheet
 with the knobs each step was left on, and opens the step it ended on, or the one it stopped at."""
 
@@ -19,11 +19,11 @@ def _run_on(page, workbench):
         player.get_by_role("button", name="next frame").click()
     player.get_by_role("slider", name="frame").focus()
     page.keyboard.press("]")
-    player.get_by_role("button", name="every frame as a set…").click()
+    player.get_by_role("button", name="decode frames…").click()
 
-    sheet = page.get_by_role("dialog", name="import frames")
-    sheet.get_by_role("checkbox", name="on to a sheet: pick, remove background, pack").check()
-    sheet.get_by_role("button", name="extract and run on").click()
+    sheet = page.get_by_role("dialog", name="decode frames")
+    sheet.get_by_role("checkbox", name="on to a sheet").check()
+    sheet.get_by_role("button", name="decode · on to a sheet →").click()
 
     lane = page.get_by_role("dialog", name="clip to sheet")
     steps = lane.get_by_role("list", name="clip to sheet").get_by_role("listitem")

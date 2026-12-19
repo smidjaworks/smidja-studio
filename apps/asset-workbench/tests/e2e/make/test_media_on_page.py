@@ -164,14 +164,19 @@ def test_picking_a_clip_again_offers_a_new_version_of_the_set_made_from_it(workb
     assert get_json(workbench.base, "/build/versions.json")["current"] == 3
 
 
-def test_every_frame_as_a_set_on_a_clips_menu_opens_the_import(workbench, page):
+def test_decode_frames_on_a_clips_menu_opens_its_dialog(workbench, page):
+    """One entry, decode frames…, in place of pick frames… and every frame as a set… (TODO canvas
+    2026-12-19, item 5)."""
     _render(workbench, MediaComfyClient)
     open_assets(page, workbench)
     page.locator(".gallery-tile").first.click(button="right")
-    page.get_by_role("menuitem", name=re.compile("^every frame as a set")).click()
+    expect(
+        page.get_by_role("menuitem", name=re.compile("^(pick frames|every frame as)"))
+    ).to_have_count(0)
+    page.get_by_role("menuitem", name=re.compile("^decode frames")).click()
 
-    sheet = page.get_by_role("dialog", name="import frames")
-    expect(sheet).to_contain_text("extract frames from the clip")
+    sheet = page.get_by_role("dialog", name="decode frames")
+    expect(sheet.get_by_role("group", name="from the clip")).to_be_visible()
 
 
 def test_clips_chosen_together_are_left_out_with_a_word_on_why(workbench, page):
