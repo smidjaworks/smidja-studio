@@ -68,11 +68,12 @@ def get_lineage(request: Request) -> LineageService:
 
 
 def request_studio(request: Request) -> Studio | None:
-    """The project this request works on, looked up once: its catalog and its studio both
-    come from here, so a switch in another tab mid-request cannot pair one game's catalog
-    with another's files."""
+    """The project this request works on, looked up once: the one its address names
+    (``/games/<id>/…``, web/game_scope.py, which sets it), else the active one. Its catalog and
+    its studio both come from here, so a switch in another tab mid-request cannot pair one
+    game's catalog with another's files."""
     if not hasattr(request.state, "studio"):
-        request.state.studio = request.app.state.registry.active()
+        request.state.studio = request.app.state.registry.current()
     return request.state.studio
 
 

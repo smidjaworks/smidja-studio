@@ -52,7 +52,7 @@ def game_set(registry: Registry, name: str) -> tuple[KnownFolder, ListedSet] | N
     """The set called ``name`` among the known projects, the open one's first, with the
     ``known`` entry it is in: a set the open game works with, wherever its frames are (its own
     folder, a footage folder)."""
-    known = sorted(registry.known(), key=lambda project: project["id"] != registry.active_id)
+    known = sorted(registry.known(), key=lambda project: project["id"] != registry.current_id())
     for project in known:
         held = set_named(project, name)
         if held is not None:
@@ -329,7 +329,7 @@ def links_into(snapshot: dict, project: str) -> int:
 def game_set_users(registry: Registry, name: str) -> list[str]:
     """What links to the set called ``name`` of the open game, wherever its frames are (its own
     folder first, then a footage folder); nothing when no known folder has it."""
-    known = sorted(registry.known(), key=lambda project: project["id"] != registry.active_id)
+    known = sorted(registry.known(), key=lambda project: project["id"] != registry.current_id())
     holder = next((p for p in known if set_named(p, name) is not None), None)
     return set_users(registry)(holder, name) if holder else []
 

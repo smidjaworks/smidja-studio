@@ -43,11 +43,11 @@ router = APIRouter(prefix="/framesets")
 @router.get("/overview.json")
 def overview(project: str | None = None, registry: Registry = Depends(get_registry)) -> dict:
     """Each known project's sets with their size on disk and the catalog entries that use them;
-    ``project`` (a folder) narrows it to one. ``active`` is the open project's open set. What
+    ``project`` (a folder) narrows it to one. ``active`` is the request's game's open set. What
     uses a set is read from the catalogs of the games reading it, whichever game is open."""
     users = set_users(registry)
     shown = [known_project(registry, project)] if project else registry.known()
-    studio = registry.active()
+    studio = registry.current()
     out = []
     for p in shown:
         sets = []
@@ -86,7 +86,7 @@ def overview(project: str | None = None, registry: Registry = Depends(get_regist
     return {
         "projects": out,
         "active": {
-            "id": registry.active_id,
+            "id": registry.current_id(),
             "project": str(studio.folder),
             "set": studio.active_set,
         }

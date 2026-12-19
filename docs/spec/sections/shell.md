@@ -836,8 +836,20 @@ another branch.
   server answers, then gives way to *answers again*. A × keeps it shut until the next time.
 
 ## State
-- **One open game, many windows.** The server has one open game (`Registry.active_id`) and every
-  route answers for it. A window keeps the id of the game it shows (`lib/api.ts`: what
+- **A request names its game** (ADR 0009, steps 1-2). `/games/<id>/<route>` is `<route>`
+  answered for the listed game `<id>`: `web/game_scope.py` finds its studio (opening it when it
+  is listed but not open, without making it the open one; `project.missing` otherwise), serves
+  the request on it (`Registry.serving`) and strips the prefix, so the routes keep their paths.
+  Every reader of "the game" asks the request's (`Registry.current()`, `request_studio`): the
+  catalog's file and the history (`server.py`), the preferences' game half, the levels'
+  workflows, the frame sets' overview, the catalog links' order, lineage, `Registry.known()`, the
+  game the audit trail records; only the registry itself asks `active()`. A request without the
+  prefix is answered for the open game, as below; the page sends none yet. Another game's
+  library and saved prompts, to copy from, are read under its prefix
+  (`/games/<id>/library.json`, `/games/<id>/prompt-library.json`, `…/library/thumb/<entry>`).
+  The routes of no game (`NO_GAME` beside the middleware) never need it.
+- **One open game, many windows.** Without a prefix, the server answers for one open game
+  (`Registry.active_id`). A window keeps the id of the game it shows (`lib/api.ts`: what
   `GET /projects.json` said was `active` when the page first read it, then whichever game the page
   opened itself) and names it on every request that changes something (`X-Game`, through
   `api.send`; the build pages' writes too). When another window has opened another game, the
@@ -949,8 +961,8 @@ until the API's `events.yaml` is regenerated from it.
 
 ## Routes
 `features/core/routes/`: `projects.py` (list, closed, summaries, activity, add, remove, open, the merge into
-games), `sources.py` (the open game's footage folders), `games.py` (another game's library and
-prompts, to copy from), `state.py`, `events.py`, `progress.py`, `settings.py`, `checks.py`
+games), `sources.py` (the open game's footage folders), `games.py` (copying another game's library
+entries and prompts; the reading is under its prefix), `state.py`, `events.py`, `progress.py`, `settings.py`, `checks.py`
 (`GET /checks`, `POST /checks/{id}/run`, `PUT /checks/{id}`: settings › connections' checks), `features.py`
 (`GET /features.json`, `POST /features`: settings › features), `about.py` (`GET /about`, `POST
 /about/open`: settings › about the app), `preferences.py`, `editors.py`,

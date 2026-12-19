@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from typing import TypedDict, cast
 
@@ -27,11 +29,16 @@ class KnownFolder(TypedDict):
     game: str
 
 
+# The game the request being served names (``/games/<id>/…``, web/game_scope.py), as its id and
+# studio; None for a request that names none, which is served on the active game (ADR 0009).
+_REQUESTED: ContextVar[tuple[str, Studio] | None] = ContextVar("requested_game", default=None)
+
+
 class Registry:
     """Open studios, keyed by project id, over the persisted projects list.
 
-    A studio is cheap to build, but there is still only ever one active
-    project at a time -- this is a single-user localhost app.
+    A request is served on its game: the one its address names (``serving``), else the active
+    one, the last opened (``current``). Nothing outside this class asks ``active()`` (ADR 0009).
     """
 
     # How many closed projects the tabs' open menu offers to bring back.
@@ -61,6 +68,38 @@ class Registry:
         if self.active_id is None:
             return None
         return self._open.get(self.active_id)
+
+    def current(self) -> Studio | None:
+        """The studio of the game the request being served is for: the one its address names,
+        or the active one for a request that names none (and for work outside a request)."""
+        requested = _REQUESTED.get()
+        return requested[1] if requested is not None else self.active()
+
+    def current_id(self) -> str | None:
+        """The id of the game ``current`` answers, or None with none open."""
+        requested = _REQUESTED.get()
+        return requested[0] if requested is not None else self.active_id
+
+    @contextmanager
+    def serving(self, entry_id: str, studio: Studio) -> Iterator[None]:
+        """Serve what runs inside on the game ``entry_id`` (web/game_scope.py, for a request)."""
+        token = _REQUESTED.set((entry_id, studio))
+        try:
+            yield
+        finally:
+            _REQUESTED.reset(token)
+
+    def reach(self, entry_id: str) -> Studio:
+        """The studio of the game ``entry_id``, opened when it is listed but not open, without
+        making it the active one. ``project.missing`` or ``project.folder_gone`` otherwise."""
+        with self._lock:
+            studio = self._open.get(entry_id)
+        if studio is not None:
+            return studio
+        studio = self._open_entry(entry_id, activate=False)
+        for listener in self._on_open:
+            listener(studio)
+        return studio
 
     def studio_at(self, path: str) -> Studio | None:
         """The open studio for a project folder, or None when that project is not open."""
@@ -108,7 +147,7 @@ class Registry:
         return next((e for e in self.entries() if e["id"] == entry_id), None)
 
     def known(self) -> list[KnownFolder]:
-        """The folders the open game reads: its own, then each footage folder (see ``sources``),
+        """The folders the request's game reads (``current``): its own, then each footage folder (see ``sources``),
         or with no game open every game's. Each as ``{id, label, path, frames, output_root}``, and
         ``game`` naming the game's folder; the catalog, frame sets and disk read sets from them."""
         with self._lock:
@@ -137,7 +176,7 @@ class Registry:
                             "output_root": str(studio.output_root),
                         }
                     )
-            active = self.active()
+            active = self.current()
             if active is not None:
                 games = [
                     g for g in games if Path(g["path"]).resolve() == Path(active.folder).resolve()
@@ -310,7 +349,7 @@ class Registry:
             listener(studio)
         return studio
 
-    def _open_entry(self, entry_id: str) -> Studio:
+    def _open_entry(self, entry_id: str, *, activate: bool = True) -> Studio:
         with self._lock:
             entries = projects.load(self.projects_path)
             entry = next((e for e in entries if e["id"] == entry_id), None)
@@ -336,7 +375,8 @@ class Registry:
                 self._open[entry_id] = twin
             projects.touch(entry)
             projects.save(entries, self.projects_path)
-            self.active_id = entry_id
+            if activate:
+                self.active_id = entry_id
             return self._open[entry_id]
 
     @staticmethod
@@ -353,9 +393,10 @@ class Registry:
         return Studio(work, output, frames, game_folder=folder)
 
     def project_identity(self, folder_name: str) -> tuple[str | None, str]:
-        """The active entry's id/label, or a fallback for an unlisted folder."""
+        """The request's game's id/label (``current_id``), or a fallback for an unlisted folder."""
+        current = self.current_id()
         matched = next(
-            (e for e in projects.load(self.projects_path) if e["id"] == self.active_id),
+            (e for e in projects.load(self.projects_path) if e["id"] == current),
             None,
         )
         if matched is None:

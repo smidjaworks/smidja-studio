@@ -134,9 +134,15 @@ Each step is a branch of its own, green before the next, and the app works after
 1. **The prefix on the server.** `web/game_scope.py` reads `/games/<id>/` and sets the request's
    studio; `request_studio` takes it, falling back to `registry.active()` without one. Nothing
    in the page changes. Tests: a prefixed and an unprefixed read and write, two games in turn.
+   *Done 2026-12-19 (branch `game-prefix`); `games.py`'s three reads went, and the page's
+   copy-from-another-game reads that game's own routes under its prefix.*
 2. **Off `registry.active()`.** Every reader listed above takes the request's game; the catalog's
    file and lineage are asked by folder; the sync bus names its game and the stream filters by
    it. A test holds that nothing outside `services/registry.py` asks `active()`.
+   *Done in part 2026-12-19 (branch `game-prefix`): every reader listed takes the request's game
+   (`Registry.current()`, a context variable `GameScope` sets) and the test holds it; still open:
+   `GameDatabase` and lineage keep a callable (now of the request's folder) rather than being
+   asked by folder, and the sync bus does not yet name its game.*
 3. **The page names its game.** The page is served at `/games/<id>/` and reads its game from its
    own address; `lib/api.ts` builds every game route's address with it, `EventSource`s and
    image and download addresses included; the server writes its answers' addresses through one

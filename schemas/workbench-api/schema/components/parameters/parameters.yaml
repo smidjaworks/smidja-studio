@@ -79,14 +79,6 @@ ProjectId:
   schema:
     type: string
 
-GameId:
-  name: game_id
-  in: path
-  required: true
-  description: A saved game's id; not the open one.
-  schema:
-    type: string
-
 FrameIndex:
   name: index
   in: path

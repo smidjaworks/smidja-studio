@@ -86,12 +86,14 @@ def studio_server(
     # studios' activity logs (activity_days.default_db) use it too, spans every game.
     home_db = shared_catalog(home / CATALOG_FILENAME)
 
-    def active_folder() -> Path | None:
-        studio = registry.active()
+    def request_folder() -> Path | None:
+        # The folder of the request's game (the one its address names, else the open one):
+        # the catalog's file and the history are that game's (ADR 0009).
+        studio = registry.current()
         return None if studio is None else studio.folder
 
-    catalog_db = GameDatabase(active_folder, home_db)
-    lineage.use_games(active_folder)
+    catalog_db = GameDatabase(request_folder, home_db)
+    lineage.use_games(request_folder)
     gallery_service = GalleryService(catalog_db)
 
     def tag_rules() -> list[dict]:
@@ -120,14 +122,15 @@ def studio_server(
     backfill = SizeBackfill()
 
     def fill_sizes(studio: Studio) -> None:
-        # The folder as the open game's catalog is found by (active_folder), so both share it.
+        # The folder as the game's catalog is found by (request_folder), so both share it.
         key = studio.folder.resolve()
         backfill.start(f"library {key}", gallery_service.pinned(studio.folder).fill_sizes)
         backfill.start(f"renders {key}", studio.generate.fill_sizes)
 
     registry.when_opened(fill_sizes)
-    if registry.active() is not None:
-        fill_sizes(registry.active())
+    started = registry.current()  # outside any request: the game opened on the command line
+    if started is not None:
+        fill_sizes(started)
     else:
         backfill.start("library home", gallery_service.pinned(None).fill_sizes)
     app.state.size_backfill = backfill
