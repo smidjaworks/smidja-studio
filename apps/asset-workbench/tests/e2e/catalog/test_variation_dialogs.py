@@ -153,7 +153,7 @@ def test_a_variation_from_a_picture_i_have_renders_nothing(workbench, page):
     go = dialog.get_by_role("button", name="make the variation")
     expect(go).to_be_disabled()  # no name yet
     dialog.get_by_label("name", exact=True).fill("Court robe")
-    dialog.get_by_role("button", name=re.compile("choose a portrait$")).click()
+    dialog.get_by_role("button", name=re.compile("choose a portrait…$")).click()
     picker = page.get_by_role("dialog", name="choose a file to link")
     picker.locator(".ptile").nth(1).locator(".ptile-pick").click()
     picker.get_by_role("button", name="use as portrait").click()

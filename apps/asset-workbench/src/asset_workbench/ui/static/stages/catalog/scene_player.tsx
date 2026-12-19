@@ -1,6 +1,6 @@
 // A scene's composed file playing (catalog canvas C1): on its card while pointed at or focused,
 // and at the top of its drawer with the shared Transport, "view…" (the full player: onion, zoom,
-// speed) and "open in scene →" (compose on the set it was made on, with its base). The frames
+// speed) and "open in the scene →" (compose on the set it was made on, with its base). The frames
 // are read and drawn by shared/anim_play.tsx, the loop is lib/player.ts's.
 
 import type { JSX } from "preact";
@@ -28,7 +28,7 @@ export function sceneFileOf(scene: Scene, byId: LibraryById): LibraryEntry | nul
   return source && source.kind === "library" && source.ok !== false ? byId.get(source.ref) || null : null;
 }
 
-// Where "open in scene →" goes: the set the composed file was saved in, on the sheet animation it
+// Where "open in the scene →" goes: the set the composed file was saved in, on the sheet animation it
 // rides; for a scene with no file yet, the scene step of its first layer that is a slot.
 export function sceneWayOf(scene: Scene, data: CatalogData, byId: LibraryById): SceneWay {
   const made = sceneFileOf(scene, byId)?.provenance;
@@ -90,7 +90,7 @@ export function ScenePlayer({ scene, file, way, onView, onOpenScene }: ScenePlay
         <button type="button" class="btn tonal small" onClick={onView}>{t("view…")}</button>
         <span class="grow"></span>
         {onOpenScene && <button type="button" class="btn text small" disabled={!way.lineage}
-          title={way.lineage ? t("open the set it was composed in, in the scene step") : way.why} onClick={onOpenScene}>{t("open in scene →")}</button>}
+          title={way.lineage ? t("open the set it was composed in, in the scene step") : way.why} onClick={onOpenScene}>{t("open in the scene →")}</button>}
       </div>
       {anim && scene.length_ms && scene.cues.length > 0 && <CueRuler cues={scene.cues} length={scene.length_ms} at={msBefore(anim, player.at)} />}
     </div>

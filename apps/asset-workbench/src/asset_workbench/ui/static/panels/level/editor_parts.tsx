@@ -17,6 +17,7 @@ import { PlayPanel, findings } from "./play.js";
 import { LayerInspector, LevelInspector, MarkerInspector, PropInspector, SpriteInspector } from "./inspectors.js";
 import { TileInspector } from "./tile_inspector.js";
 import { engineLabel } from "./export.js";
+import { areaKindLabel } from "../../shared/catalog_status.js";
 import type { Layer, Level, Marker, Prop, Sprite } from "./model.js";
 import type { EditorMode } from "./editor_keys.js";
 import type { EditorState } from "./editor_state.js";
@@ -59,7 +60,7 @@ export function EditorHead({ editor, level, onBack }: HeadProps): JSX.Element {
     <div class="lv-head">
       <button type="button" class="btn text small" onClick={onBack}><IconChevronLeft size="md" /> {t("levels")}</button>
       <h1 class="lv-title">{area.name}</h1>
-      <span class="hint">{tw(area.kind)} · {sizeText(level.w, level.h)} · {tn(Math.ceil(level.w / level.view_w), "{n} screen", "{n} screens")} · {t("{n} px tiles", { n: level.tile })}</span>
+      <span class="hint">{areaKindLabel(area.kind)} · {sizeText(level.w, level.h)} · {tn(Math.ceil(level.w / level.view_w), "{n} screen", "{n} screens")} · {t("{n} px tiles", { n: level.tile })}</span>
       <span class={"hint lv-saved" + (doc.saved === "not saved" ? " warn" : "")} role="status">{tw(SAVED_WORDS[doc.saved])}</span>
       <Segmented label={t("mode")} value={ui.mode} options={MODES} onChange={handleMode} />
       <LiveButton editor={editor} level={level} />

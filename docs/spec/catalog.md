@@ -956,7 +956,7 @@ control is 36px with its label above; directions read in compass order (clockwis
 | `scenes.tsx`             | a character's scenes: slots animated together, with sound cues                                                         |
 | `sounds_view.tsx`        | a character's sounds: one row per action, its sounds and where they start, add…                                        |
 | `cell_sounds.tsx`        | an animation's sounds in its drawer: the frames with a tick where one starts                                           |
-| `sound_parts.tsx`        | add a sound (files, library, generate…), the library's tracks to tick, a sound's row                                   |
+| `sound_parts.tsx`        | + sound (files, library, generate…), the library's tracks to tick, a sound's row                                   |
 | `sounds_model.ts`        | a character's sounds as the page holds them: the draft list, adding files                                              |
 | `tag_rules.tsx`          | the auto-tag rules and *run on the library*                                                                            |
 | `game_export.tsx`        | export game assets: where and how, and exactly what would be written                                                   |

@@ -71,7 +71,7 @@ export function MovesBar({ host, item, works }: { host: PictureHost; item: Entry
         <Chip expanded={isHowOpen} title={t("how it renders")} onClick={() => setHowOpen(!isHowOpen)}>{pipelineOf(works)} · {moves.knobs.seeds} <IconChevronDown size="sm" /></Chip>
         {isDown && <AskDown />}
         {missing.length > 0 && <button type="button" class={"btn " + (picked.length ? "tonal" : "filled")} disabled={isDown || acts.isBusy || !missing.every(({ id }) => ask.canAsk(id))}
-          onClick={make}>{tn(missing.length, "make the {n} missing", "make the {n} missing")}</button>}
+          onClick={make}>{tn(missing.length, "render the {n} missing", "render the {n} missing")}</button>}
         <button type="button" class={"btn " + (picked.length || !missing.length ? "filled" : "text")} disabled={!picked.length && !isGoing} onClick={build}>{isGoing ? t("the sheet →") : t("build the sheet →")}</button>
       </AskFrame>
     </>

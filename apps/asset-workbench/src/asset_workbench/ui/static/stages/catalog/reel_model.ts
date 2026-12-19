@@ -10,7 +10,7 @@ import { playsOf, slotOf } from "./slot_player.js";
 import type { CatalogAnimation, CatalogData, Character, CoverageMatrix } from "./state.js";
 
 export const ROOM = 160; // px the tallest sprite may stand at "fit"
-export const FLOOR = 64; // px under the floor line: the name, the readout and *open in scene*
+export const FLOOR = 64; // px under the floor line: the name, the readout and *open in the scene →*
 export const EMPTY = 112; // px an empty slot stands at most
 const NARROW = 124; // px a column is at the least (an empty slot and its button fit)
 

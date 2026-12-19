@@ -4,7 +4,7 @@
 // marks the set standing height; an animation more than a tenth off it says so. All play on one
 // clock; paused, a step moves every sprite a frame. A direction with no file can show the opposite
 // one mirrored (left for right); a required one not made is an empty slot to assign. A click opens
-// the player; *open in scene* takes the animation to compose's scene step as its base. The layout
+// the player; *open in the scene →* takes the animation to compose's scene step as its base. The layout
 // is worked out in reel_model.ts.
 
 import type { JSX } from "preact";
@@ -59,7 +59,7 @@ function useReelMenu(character: Character, act: Act, open: (drawer: CatalogDrawe
     const scene = sceneOf(shown.slot, byId);
     return [
       { id: "play", label: t("open the player"), icon: <IconPlay size="md" /> },
-      ...(onOpenSet ? [{ id: "scene", label: t("open in scene →"), icon: <IconLayers size="md" />, disabled: !scene.lineage, desc: scene.why || "" }] : []),
+      ...(onOpenSet ? [{ id: "scene", label: t("open in the scene →"), icon: <IconLayers size="md" />, disabled: !scene.lineage, desc: scene.why || "" }] : []),
       "divider",
       { id: "slot", label: t("open the slot"), icon: <IconArrowRight size="md" /> },
       { id: "assign", label: t("assign another file…"), icon: <IconFolder size="md" /> },
@@ -174,7 +174,7 @@ function ReelSprite({ shown, label, anim, layout, clock, standing, scene, onPlay
               title={isWarn ? t("set to stand {n} px", { n: standing }) : undefined}>{animReadout(anim)}</span>}
         {scene && onScene && <button type="button" class="btn text small reel-scene" disabled={!scene.lineage}
           title={scene.lineage ? t("open its sheet's set in the scene step, with this animation as the base") : scene.why}
-          onClick={() => onScene(scene)}>{t("open in scene →")}</button>}
+          onClick={() => onScene(scene)}>{t("open in the scene →")}</button>}
       </div>
     </div>
   );
@@ -187,7 +187,7 @@ function ReelEmpty({ shown, width, high, onAssign }: ReelEmptyProps): JSX.Elemen
   return (
     <div class="reel-col" style={{ width: `${width}px` }}>
       <EmptySlot className="reel-empty" icon={IconFilm} style={{ height: `${Math.min(EMPTY, high - 12)}px` }}
-        action={<button type="button" class="btn tonal small" aria-haspopup="menu" onClick={(event) => onAssign(underButton(event))}>{t("assign animation…")}</button>}>
+        action={<button type="button" class="btn tonal small" aria-haspopup="menu" onClick={(event) => onAssign(underButton(event))}>{t("assign a sheet…")}</button>}>
         {shown.isRequired ? t("not made") : t("nothing linked")}</EmptySlot>
       <div class="reel-say" style={{ height: `${FLOOR}px` }}>
         <b>{shown.type.name}</b>

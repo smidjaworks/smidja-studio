@@ -113,7 +113,7 @@ def test_the_picker_lists_the_starred_first_and_links_only_when_use_is_pressed(w
     fox_girl(workbench)
     open_characters(workbench, page)
 
-    page.get_by_role("button", name="choose a portrait").click()
+    page.get_by_role("button", name="choose a portrait…").click()
     dialog = page.get_by_role("dialog", name="choose a file to link")
     expect(dialog).to_contain_text("choose a portrait for Fox Girl")
     grid = dialog.locator(".ptile")
@@ -144,7 +144,7 @@ def test_starred_only_narrows_the_picker_and_the_viewer_inside_it_can_use_a_pict
     library_of_three(workbench, starred=(0, 1))
     fox_girl(workbench)
     open_characters(workbench, page)
-    page.get_by_role("button", name="choose a portrait").click()
+    page.get_by_role("button", name="choose a portrait…").click()
     dialog = page.get_by_role("dialog", name="choose a file to link")
 
     dialog.get_by_role("group", name="show").get_by_role(
@@ -166,7 +166,7 @@ def test_escape_in_the_viewer_closes_only_the_viewer_not_the_picker(workbench, p
     library_of_three(workbench)
     fox_girl(workbench)
     open_characters(workbench, page)
-    page.get_by_role("button", name="choose a portrait").click()
+    page.get_by_role("button", name="choose a portrait…").click()
     dialog = page.get_by_role("dialog", name="choose a file to link")
     dialog.locator(".ptile").first.hover()
     dialog.locator(".ptile").first.get_by_role("button", name="enlarge").click()
@@ -193,4 +193,4 @@ def test_a_portrait_whose_file_is_gone_is_shown_as_such(workbench, page):
     expect(page.locator(".pt.broken")).to_contain_text("the file is gone")
     expect(page.locator(".pt-cap")).to_contain_text("(missing)")
     page.get_by_role("button", name="clear").click()
-    expect(page.get_by_role("button", name="choose a portrait")).to_be_visible()
+    expect(page.get_by_role("button", name="choose a portrait…")).to_be_visible()

@@ -9,7 +9,7 @@ import { useState } from "../../vendor/hooks.module.js";
 import { Segmented } from "../../ui/toggles.js";
 import { AreaDetail, AreaList, approvedOf, mineOf } from "./background_areas.js";
 import { CatAdd, CatFrame, CatSearch, matches } from "./frame.js";
-import { Avatar, Ring, STATUSES, StatusTag, statusMeta } from "../../shared/catalog_status.js";
+import { Avatar, Ring, STATUSES, StatusTag, areaKindLabel, statusMeta } from "../../shared/catalog_status.js";
 import { sizeText } from "../../lib/format.js";
 import type { CatalogContext, CatalogData, CatalogDrawer } from "./state.js";
 import { t, tn } from "../../lib/i18n.js";
@@ -86,8 +86,8 @@ function AreaRow({ area, mine, names, grid, open, onEdit }: AreaRowProps): JSX.E
     <div class="cat-r" role="row" style={grid}>
       <div class="cat-who" role="rowheader">
         <Avatar name={area.name} />
-        <div><b>{area.name}</b>
-          <small>{area.kind} · <button type="button" class="cat-link-btn" aria-label={t("edit {name}", { name: area.name })} onClick={() => onEdit(area.id)}>{t("edit")}</button></small></div>
+        <div><b><button type="button" class="cat-link-btn" title={t("open {name}", { name: area.name })} onClick={() => onEdit(area.id)}>{area.name}</button></b>
+          <small>{areaKindLabel(area.kind)}</small></div>
       </div>
       {names.map((name) => <AreaCell key={name} area={area} name={name} cell={mine.filter((b) => b.name === name)} open={open} />)}
       {names.length === 0 && <div></div>}

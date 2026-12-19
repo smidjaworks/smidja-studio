@@ -7,7 +7,7 @@ the way out is *make a set of it…*, no longer a composed animation file or a c
 **Names.** The place is *layers*, and specs and the guide call it and its step that. Its step's id
 is `compose` (the stage, its routes, `compose.json`), and the address and the code name the step
 *scene* (`#/projects/layers/scene`, `app/steps.ts`), as some of the page's words still do (*a
-scene is made on a sheet*, the catalog's *open in scene →*). *Scene* in prose is the catalog's
+scene is made on a sheet*, the catalog's *open in the scene →*). *Scene* in prose is the catalog's
 entity alone ([catalog](catalog.md), *scenes*), which layers no longer makes.
 
 ## Purpose
@@ -26,7 +26,7 @@ item's `grip` is its grip and the slot's layer says in front or behind. Compose 
 items yet; an attachment is not composed or exported per frame (docs/next-steps.md).
 
 ## What the person sees
-- **Opened from the catalog with a base**: the catalog's *open in scene →* (a reel sprite's menu
+- **Opened from the catalog with a base**: the catalog's *open in the scene →* (a reel sprite's menu
   and hover action, the slot player) opens the set the slot's sheet was saved from, in its project,
   and lands here with the slot's sheet animation as the base. The host chooses it as the header
   would, with `PUT /compose/layers` (the layers and holds as they were, `base` the animation)

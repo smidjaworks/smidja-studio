@@ -16,7 +16,7 @@ Everything is attached to the **base**: one of the sheet's animations, with its 
 
 The timing belongs to the base animation and cannot be changed here. **change it on the sheet →** takes you to where it is set (see [Animate](app-animate.md)). Only when the sheet has no animation yet is the base simply every frame of the sheet, and then you set its speed here. **make an animation on the sheet →** is the better way on from there.
 
-The [Catalog](app-catalog.md) can bring you here directly: **open in scene →** on a character's animation opens the right set with that animation as the base (the *scene* in that button is this place).
+The [Catalog](app-catalog.md) can bring you here directly: **open in the scene →** on a character's animation opens the right set with that animation as the base (the *scene* in that button is this place).
 
 ## Adding a layer
 

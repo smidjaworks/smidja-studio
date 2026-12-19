@@ -149,7 +149,7 @@ function SlotActions({ slot, scene, onOpenSlot, onAssign, onOpenSet, onClose }: 
       <span class="grow"></span>
       {onOpenSet && <button type="button" class="btn tonal" disabled={!scene.lineage}
         title={scene.lineage ? t("open its sheet's set in the scene step, with this animation as the base") : scene.why}
-        onClick={() => { onClose(); if (scene.lineage) onOpenSet(scene.lineage, "compose"); }}>{t("open in scene →")}</button>}
+        onClick={() => { onClose(); if (scene.lineage) onOpenSet(scene.lineage, "compose"); }}>{t("open in the scene →")}</button>}
       {source && onOpenSet && source.ok !== false && <button type="button" class="btn filled"
         onClick={() => { onClose(); onOpenSet({ project_path: source.project, set: source.ref }, "animate"); }}>{t("open its animations")}</button>}
     </>
