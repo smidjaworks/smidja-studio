@@ -4,6 +4,7 @@
   "app-assets#snap-to-its-colours": "Every result is moved to the source picture's colours, so it keeps them exactly, at the cost of smooth shading.",
   "app-assets#start-from-its-seed": "The first result starts from the seed the picture was made with, and the others follow it, so the results stay closest to the picture.",
   "app-assets#the-clip-s-canvas": "Each clip is rendered at the canvas's size. Give the character room to reach or jump; the picture is never scaled or cut.",
+  "app-build#removing-versions": "Which of the set's versions go: the ticked ones are removed with their frames, and a locked one stays, with the reason, because something still uses it.",
   "app-edit#band": "Band takes the sprite's edge: every visible pixel up to width steps from the see-through ones. Use it to erase, darken or recolour the whole outline at once.",
   "app-edit#mismatch": "Mismatch takes the edge pixels that look unlike the pixels just inside them: the pale fringe or halo a background removal leaves. Erase them and the edge is clean.",
   "app-edit#outside": "Outside takes the see-through pixels around the sprite, up to width steps away. Fill them with a colour to draw a new outline.",
