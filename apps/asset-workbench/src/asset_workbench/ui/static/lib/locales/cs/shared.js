@@ -194,6 +194,8 @@ export default {
   "batch {at} of {of}": "dávka {at} z {of}",
   "choose an image file": "vybrat soubor obrázku",
   "from disk…": "z disku…",
+  "drop to add it from disk": "pusť a přidá se z disku",
+  "drop to add them from disk": "pusť a přidají se z disku",
   "choose another": "vybrat jiný",
   "choose image files": "vybrat soubory obrázků",
   "choose pictures…": "vybrat obrázky…",

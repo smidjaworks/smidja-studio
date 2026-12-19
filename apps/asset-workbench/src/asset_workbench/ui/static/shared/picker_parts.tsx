@@ -18,6 +18,7 @@ import { FilterBar, FilterNoMatch, NO_FILTER } from "./filter_bar.js";
 import { TABS, nameOf, tileLabel, wordsOf } from "./picker_model.js";
 import type { CustomPlace, PickerGroup, PickerItem, PlaceId } from "./picker_model.js";
 import { Disk } from "./picker_disk.js";
+import { DropVeil } from "../ui/drop_veil.js";
 import { useFileInput } from "../ui/file_input.js";
 import { useProgressive } from "../lib/hooks.js";
 import { t, tw } from "../lib/i18n.js";
@@ -59,6 +60,8 @@ export type PickerView = {
   counted: (id: string) => string;
   handleClick: (item: PickerItem, event: MouseEvent) => void;
   enlarge: (item: PickerItem) => void;
+  // Files are dragged over the left pane of a two-pane picker that takes a file from disk.
+  isDropOver: boolean;
 };
 
 // The body's own props, as the parts read them.
@@ -228,7 +231,11 @@ export function PickerMain({ picker, options }: PickerPartProps): JSX.Element {
       </>}
       {picker.lead.length > 0 && <PickerRecent picker={picker} onUse={options.onUse} />}
       <div class="pkr-main">
-        <div class="pkr-scroll"><PickerGrid picker={picker} options={options} /></div>
+        <div class="pkr-scroll">
+          {picker.isDropOver && <DropVeil title={picker.multi ? t("drop to add them from disk") : t("drop to add it from disk")}
+            hint={t("A file from disk is used once and is not remembered.")} />}
+          <PickerGrid picker={picker} options={options} />
+        </div>
         {!options.lines && (options.detail === undefined || options.detail) && <PickDetail img={picker.pointed.shown} />}
       </div>
     </>
