@@ -9,7 +9,6 @@
 /** @type {Record<string, import("../../i18n.js").Words>} */
 export default {
   // ---- the make list and the dialog ------------------------------------------------
-  "a variant…": "varianta…",
   "a variant of {what}": "varianta: {what}",
   // ---- what the words are (shared/edit_words.tsx) ----------------------------------
   "what you write": "co píšeš",

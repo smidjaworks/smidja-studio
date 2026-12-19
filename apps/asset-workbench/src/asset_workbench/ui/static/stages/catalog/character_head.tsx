@@ -1,5 +1,5 @@
 // A character form's head (variations canvas 2026-11-17, S1): on the first line its portrait, its
-// name and facts, make ▾, remove, *not saved* and add or save; under it the family strip
+// name and facts, make ▾ (a variation, described or by hand), remove, *not saved* and add or save; under it the family strip
 // (family_strip.tsx) when it has variations or is one; then the view switch on a line of its own,
 // so a long name never wraps a word a line beside ten views. A variation's name reads under its
 // base's ("Snow Fox Noble · Fire form").
@@ -54,7 +54,7 @@ export type CharacterHeadProps = {
   story: CharacterStory | null;
   view: View;
   onView: (view: View) => void;
-  onVariant: (id: string) => void;
+  onFillIn: (id: string) => void;
   onNewVariation: (base: Character) => void;
   onChoose: (id: string) => void;
   isSaving: boolean;
@@ -74,16 +74,19 @@ function Unsaved({ onRevert }: { onRevert: () => void }): JSX.Element {
   );
 }
 
-type MakeMenuProps = { data: CatalogData; live: Character; onVariant: (id: string) => void; onNewVariation: (base: Character) => void };
+type MakeMenuProps = { data: CatalogData; live: Character; onFillIn: (id: string) => void; onNewVariation: (base: Character) => void };
 
-// make ▾: a variation of the base (of her base, on a variation), or a variant (a character of its own).
-function MakeMenu({ data, live, onVariant, onNewVariation }: MakeMenuProps): JSX.Element {
+// make ▾: one thing, a variation of the base (of her base, on a variation), two ways in: described in
+// a sentence (the bar at the catalog's foot), or filled in by hand (an empty form that follows the base).
+function MakeMenu({ data, live, onFillIn, onNewVariation }: MakeMenuProps): JSX.Element {
   const { base } = familyOf(data, live);
-  const variation = { id: "variation", label: live.variant_of ? t("a variation of {name}…", { name: base.name }) : t("a variation…"),
-    desc: t("another outfit or form: its own picture and sheets") };
-  const items = [variation, ...(live.variant_of ? [] : [{ id: "variant", label: t("a variant…"), desc: t("a different body or palette: a character of its own") }])];
-  return <MenuButton label={tc("catalog", "make")} name={t("make a variation or a variant")} caret items={items}
-    onPick={(id) => (id === "variation" ? onNewVariation(base) : onVariant(live.id))} />;
+  const group = t("a variation of {name}", { name: base.name });
+  const items = [
+    { id: "describe", group, label: t("describe it…"), desc: t("one sentence; its picture is rendered from the portrait") },
+    { id: "by-hand", group, label: t("fill it in by hand…"), desc: t("an empty form that follows {name}", { name: base.name }) },
+  ];
+  return <MenuButton label={tc("catalog", "make")} name={t("make a variation")} caret items={items}
+    onPick={(id) => (id === "describe" ? onNewVariation(base) : onFillIn(base.id))} />;
 }
 
 // The line under the name: a variation's base and what it owns; a base's role, directions, how much
@@ -101,7 +104,7 @@ function headHint(data: CatalogData, matrix: CoverageMatrix, draft: CharacterDra
 
 // Its name; a variation's under its base's.
 function HeadName({ data, draft, live }: Pick<CharacterHeadProps, "data" | "draft" | "live">): JSX.Element {
-  if (!draft.id) return <h2>{draft.variant_of ? t("New variant") : t("New character")}</h2>;
+  if (!draft.id) return <h2>{draft.variant_of ? t("New variation") : t("New character")}</h2>;
   const base = live && live.variant_of ? familyOf(data, live).base : null;
   return <h2>{base && <span class="cat-head-base">{base.name} · </span>}{draft.name || t("Character")}</h2>;
 }
@@ -114,7 +117,7 @@ function HeadPicture({ draft }: { draft: CharacterDraft }): JSX.Element {
 }
 
 export function CharacterHead(props: CharacterHeadProps): JSX.Element {
-  const { data, matrix, draft, live, story, view, onView, onVariant, onNewVariation, onChoose, isSaving, isUnsaved, onRevert, onSave, onRemove } = props;
+  const { data, matrix, draft, live, story, view, onView, onFillIn, onNewVariation, onChoose, isSaving, isUnsaved, onRevert, onSave, onRemove } = props;
   const isFresh = !draft.id;
   return (
     <div class="cat-head">
@@ -122,7 +125,7 @@ export function CharacterHead(props: CharacterHeadProps): JSX.Element {
         {!isFresh && <HeadPicture draft={draft} />}
         <div class="grow"><HeadName data={data} draft={draft} live={live} />
           {!isFresh && <div class="hint">{headHint(data, matrix, draft, live)}</div>}</div>
-        {live && <MakeMenu data={data} live={live} onVariant={onVariant} onNewVariation={onNewVariation} />}
+        {live && <MakeMenu data={data} live={live} onFillIn={onFillIn} onNewVariation={onNewVariation} />}
         {draft.id && <ConfirmButton kind={t("character")} removal={{ kind: "character", id: draft.id, name: draft.name }} onConfirm={onRemove} />}
         {isUnsaved && <Unsaved onRevert={onRevert} />}
         <button type="button" class="btn filled" disabled={!draft.name.trim() || isSaving} aria-busy={isSaving} onClick={onSave}>{isFresh ? t("add") : t("save")}</button>

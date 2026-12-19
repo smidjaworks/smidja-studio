@@ -3190,10 +3190,11 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 /* The bar under the editor's frame with AI (stages/build/edit/redraw/bar.tsx): its settings open over the frame. */
 .ask-dock { flex: none; position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px; background: var(--bg-bar); border-top: 1px solid var(--border-subtle); }
 .ask-dock > .ask { box-shadow: none; }
-/* A bar over a page that scrolls (the character's new variation, variation_bar.tsx): it stays at the
-   foot of the view, over the form's column, and takes no room of its own. */
-.ask-float { grid-column: 2; position: sticky; bottom: 12px; z-index: 5; display: flex; flex-direction: column; align-items: center;
+/* A bar over a page that scrolls (the character's new variation, variation_bar.tsx): docked at the
+   foot of the catalog's view, over the page, as the ask bar sits in assets; it takes no room of its own. */
+.ask-float { position: absolute; left: 24px; right: 24px; bottom: 12px; z-index: 5; display: flex; flex-direction: column; align-items: center;
   gap: 8px; pointer-events: none; }
+.cat-view:has(> .ask-float) > .cat-body { padding-bottom: 96px; }
 .ask-float > .ask, .ask-float > .ask-how { pointer-events: auto; animation: bulk-rise .14s ease-out; }
 .ask-dock > .ask-how { position: absolute; bottom: calc(100% + 8px); z-index: 3; max-width: calc(100% - 24px); }
 .ask .way { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0 4px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }

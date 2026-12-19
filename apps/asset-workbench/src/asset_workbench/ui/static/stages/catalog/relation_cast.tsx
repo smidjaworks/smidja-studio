@@ -17,7 +17,7 @@ type RowProps = { character: Character; isOn: boolean; onPut: (isOn: boolean) =>
 
 function CastRow({ character, isOn, onPut }: RowProps): JSX.Element {
   const { byId } = useLibrary();
-  const role = character.variant_of ? t("variant") : character.role;
+  const role = character.variant_of ? t("variation") : character.role;
   const drag = (e: DragEvent) => { e.dataTransfer?.setData(CAST_DRAG, character.id); if (e.dataTransfer) e.dataTransfer.effectAllowed = "copy"; };
   return (
     <ListRow lead={<Avatar name={character.name} size="s" src={linkThumb(character.portrait, byId, 96)} />} name={character.name}

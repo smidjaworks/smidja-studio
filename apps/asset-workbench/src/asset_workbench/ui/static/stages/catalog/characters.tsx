@@ -30,9 +30,7 @@ import { CharacterHead } from "./character_head.js";
 import type { View } from "./character_head.js";
 import { CharacterList } from "./character_list.js";
 import { rowOf } from "./variation_model.js";
-import { openNewVariation } from "./new_variation.js";
-import { VariationBar } from "./variation_bar.js";
-import type { Act, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenBoard, OpenSet, OpenSoundTab } from "./state.js";
+import type { Act, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenBoard, OpenSet, OpenSoundTab, VariationAsk } from "./state.js";
 import { t } from "../../lib/i18n.js";
 
 // Set by the gallery's "make character", so the catalog opens on the character just made; `view`,
@@ -69,7 +67,7 @@ type CharacterFormProps = CatalogWays & FormStart & {
   matrix: CoverageMatrix;
   act: Act;
   onSaved: (id: string | null) => void;
-  onVariant: (id: string) => void;
+  onFillIn: (id: string) => void;
   onNewVariation: (base: Character) => void;
   view: View;
   onView: (view: View) => void;
@@ -85,7 +83,7 @@ function CharacterForm(props: CharacterFormProps): JSX.Element {
   const shown = live && view !== "details" ? { character: live, view } : null;
   return (
     <div class="panel cat-form" aria-busy={form.isSaving ? "true" : undefined}>
-      <CharacterHead data={data} matrix={matrix} draft={draft} live={live} story={story} view={view} onView={onView} onVariant={props.onVariant}
+      <CharacterHead data={data} matrix={matrix} draft={draft} live={live} story={story} view={view} onView={onView} onFillIn={props.onFillIn}
         onNewVariation={props.onNewVariation} onChoose={onChoose}
         isSaving={form.isSaving} isUnsaved={form.isUnsaved} onRevert={form.revert} onSave={form.save} onRemove={form.remove} />
       {shown
@@ -121,21 +119,9 @@ function CharacterView({ data, matrix, character, story, view, act, open, onOpen
   return <SidesTab data={data} matrix={matrix} character={character} act={act} open={open} onOpenSet={onOpenSet} onDetails={onDetails} />;
 }
 
-// make ▾ › a variation…, the strip's and the list's "+ a variation…": the bar at the page's foot
-// (variation_bar.tsx), or from it the dialog with the other ways (new_variation.tsx, drawn by the
-// shell); the variation made is chosen here.
-function useVariationAsk(choose: (id: string) => void, act: Act) {
-  const [base, setBase] = useState<Character | null>(null);
-  // Chosen once the catalog is read again, so the list and the form know it.
-  const onMade = (made: { id: string }) => { void act(Promise.resolve(made)).then(() => choose(made.id)); };
-  const bar = base && <div class="ask-float"><VariationBar key={base.id} base={base} onBack={() => setBase(null)} onMade={onMade}
-    onOtherWays={() => { setBase(null); openNewVariation(base, { onMade }); }} /></div>;
-  return { ask: setBase, bar };
-}
+type CharactersTabProps = CatalogWays & { data: CatalogData; matrix: CoverageMatrix; act: Act; askVariation: (ask: VariationAsk | null) => void };
 
-type CharactersTabProps = CatalogWays & { data: CatalogData; matrix: CoverageMatrix; act: Act };
-
-export function CharactersTab({ data, matrix, act, open, onOpenSet, onOpenBoard, onSoundTab, onGo }: CharactersTabProps): JSX.Element {
+export function CharactersTab({ data, matrix, act, open, askVariation, onOpenSet, onOpenBoard, onSoundTab, onGo }: CharactersTabProps): JSX.Element {
   const [chosen, setChosen] = useState<string>(() => {
     const asked = wanted;
     const first = asked !== null && data.characters.some((c) => c.id === asked) ? asked : data.characters[0]?.id ?? "new";
@@ -149,8 +135,8 @@ export function CharactersTab({ data, matrix, act, open, onOpenSet, onOpenBoard,
   const selected = data.characters.find((c) => c.id === chosen);
   const start = selected ? draftOf(selected) : blank(variantOf);
   const choose = (id: string) => { setVariantOf(""); setChosen(id); };
-  const variation = useVariationAsk(choose, act);
-  const onNewVariation = variation.ask;
+  // make ▾ › describe it…, the strip's and the list's "+ a variation…": the bar docked at the catalog's foot.
+  const onNewVariation = (base: Character) => askVariation({ base, onMade: choose });
 
   return (
     <div class="cat-page cat-split">
@@ -160,8 +146,7 @@ export function CharactersTab({ data, matrix, act, open, onOpenSet, onOpenBoard,
         open={open} onOpenSet={onOpenSet} onOpenBoard={onOpenBoard} onSoundTab={onSoundTab} onGo={onGo} onChoose={choose}
         view={view} onView={setView}
         onSaved={(id) => choose(id || data.characters.find((c) => c.id !== chosen)?.id || "new")}
-        onVariant={(id) => { setVariantOf(id); setChosen("new"); }} onNewVariation={onNewVariation} />
-      {variation.bar}
+        onFillIn={(id) => { setVariantOf(id); setChosen("new"); }} onNewVariation={onNewVariation} />
     </div>
   );
 }

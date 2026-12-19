@@ -123,3 +123,21 @@ def test_coverage_folds_a_bases_variations_out_under_it(workbench, page):
 
     page.get_by_role("button", name="Moss Imp", exact=True).click()
     expect(page.locator(".cat-r.variant")).to_have_count(0)
+
+
+def test_make_offers_a_variation_two_ways_and_by_hand_opens_a_form_under_the_base(workbench, page):
+    """make ▾ is one thing, a variation, two ways in (TODO canvas 2026-12-19, item 10); "variant" is
+    gone from the page's words, the field saved stays variant_of."""
+    a_variation(workbench)
+    open_catalog(workbench, page, "characters")
+    page.locator(".cat-item").filter(has_text="Fire form").click()
+
+    page.get_by_role("button", name="make a variation").click()
+    menu = page.get_by_role("menu")
+    expect(menu).to_contain_text("a variation of Moss Imp")
+    expect(menu.get_by_role("menuitem")).to_have_count(2)
+    expect(menu).not_to_contain_text("variant")
+    menu.get_by_role("menuitem", name=re.compile("^fill it in by hand…")).click()
+
+    expect(page.locator(".cat-form h2")).to_have_text("New variation")
+    expect(page.get_by_role("combobox", name="variation of")).to_contain_text("Moss Imp")

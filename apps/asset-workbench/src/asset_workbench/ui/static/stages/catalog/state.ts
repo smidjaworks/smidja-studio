@@ -49,7 +49,12 @@ export type CatalogContext = {
   onUseProject?: UseProject;
   onOpenBoard?: OpenBoard;
   onSoundTab?: OpenSoundTab;
+  // make ▾ › describe it…: the variation bar, docked at the foot of the catalog (catalog.tsx).
+  askVariation: (ask: VariationAsk | null) => void;
 };
+
+// A variation asked of a base in the docked bar, and who hears the one made.
+export type VariationAsk = { base: Character; onMade: (id: string) => void };
 
 // A number for a form field ("" for none), and back (null for an empty field).
 export const text = (value: number | string | null | undefined): string => (value == null ? "" : String(value));

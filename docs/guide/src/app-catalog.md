@@ -211,11 +211,11 @@ In the character list a variation stands under its base with its own picture and
 
 Another person, such as a sister or a rival, is not a variation. Make a character of their own with **+ character** and relate the two.
 
-Between the two stands a **variant**: a different body or palette of the same idea, such as a larger brute of an enemy or its red cousin, that shares nothing with the first one from then on. **make ▾** in a base character's head has **a variant…** for it. It opens the form for a new character with **variant of** already set to the one you came from, and what you save is a character of its own, with its own template, directions, sheets and status. Choose a variation when the new form should follow its base and be exported under it; choose a variant when it should stand alone and only remember where it came from.
+To make a variation without rendering anything, choose **make ▾** and then **fill it in by hand…**. It opens an empty form with **variation of** already set to the base; fill it in and press **add**.
 
 ### Making a variation
 
-Choose **make ▾** in the character's head and then **a variation…**, or use **+ a variation…** in the list or the family strip. A bar comes up at the foot of the page with the character's picture. Finish the sentence it starts, for example *Moss Imp, but made of embers*, and press **render**. The variation is made at once, named after the first words you typed (rename it in its details), and the character's picture goes through an edit pipeline with your words. The chip beside the button sets how it renders. When the render lands, its first picture becomes the variation's portrait.
+Choose **make ▾** in the character's head and then **describe it…**, or use **+ a variation…** in the list or the family strip. A bar comes up at the foot of the catalog with the character's picture. Finish the sentence it starts, for example *Moss Imp, but made of embers*, and press **render**. The variation is made at once, named after the first words you typed (rename it in its details), and the character's picture goes through an edit pipeline with your words. The chip beside the button sets how it renders. When the render lands, its first picture becomes the variation's portrait.
 
 For the other ways to start, press **other ways…** in the bar. It opens a dialog where **start from** says where the variation's picture comes from:
 

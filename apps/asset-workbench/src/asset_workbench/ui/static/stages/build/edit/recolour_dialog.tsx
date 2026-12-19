@@ -115,9 +115,9 @@ function MakeOptionChecks({ ask, plan }: OptionsProps): JSX.Element {
       <Check label={t("pack the sheets too")} disabled={!sheets} checked={options.pack && sheets > 0}
         title={sheets ? t("each new set is packed as its source's sheet was, its animations with it") : t("none of these sets has a saved sheet")}
         onChange={(event) => setOptions({ ...options, pack: checkedOf(event) })} />
-      <Check label={character ? t("a variant in the catalog: {name}", { name: `${character.name} · ${name.trim() || "…"}` }) : t("a variant in the catalog")}
+      <Check label={character ? t("a variation in the catalog: {name}", { name: `${character.name} · ${name.trim() || "…"}` }) : t("a variation in the catalog")}
         disabled={!character} checked={options.variant && !!character}
-        title={character ? t("a character made as a variant of {name}, its animations pointing at the new sets", { name: character.name }) : t("no catalog character uses these sets")}
+        title={character ? t("a character made as a variation of {name}, its animations pointing at the new sets", { name: character.name }) : t("no catalog character uses these sets")}
         onChange={(event) => setOptions({ ...options, variant: checkedOf(event) })} />
     </div>
   );
