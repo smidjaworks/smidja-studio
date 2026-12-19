@@ -44,7 +44,9 @@ def test_removing_a_character_says_its_scenes_go_and_the_story_is_left_without_i
     open_catalog(workbench, page, "characters")
     page.locator(".cat-item").filter(has_text="Old Tinker").click()
 
-    page.get_by_role("button", name="remove…").click()
+    # remove… lives in the head's ⋯, never beside save (TODO canvas 2026-12-19, ok-a3).
+    page.get_by_role("button", name="more for Old Tinker").click()
+    page.get_by_role("menuitem", name="remove…").click()
     question = page.get_by_role("alertdialog", name="remove Old Tinker?")
 
     goes = question.get_by_role("table", name="what goes with it")

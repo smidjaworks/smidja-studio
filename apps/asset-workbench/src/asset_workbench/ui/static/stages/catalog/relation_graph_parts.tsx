@@ -71,7 +71,7 @@ export function CharacterNode({ character, place, isOn, isMoving, zoom, onDown, 
       onContextMenu={menuOn(onMenu, character.id)}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }}>
       <Avatar name={character.name} size="s" src={linkThumb(character.portrait, byId, 96)} />
-      <span class="rel-node-name"><b>{character.name}</b><span class="hint">{character.variant_of ? t("variant") : character.role}</span></span>
+      <span class="rel-node-name"><b>{character.name}</b><span class="hint">{character.variant_of ? t("variation") : character.role}</span></span>
       {onRelate && <RelateDot at={{ x: NODE_W, y: NODE_H / 2 }} zoom={zoom} title={t("drag to another character to relate them")} onDown={onRelate} />}
     </div>
   );

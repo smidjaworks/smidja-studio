@@ -18,7 +18,7 @@ You set a status by hand. Building a sheet does not move it, because only you kn
 
 A character's animations are counted per direction. A character that faces four ways needs its walk four times, and the catalog calls each of those a slot: one animation, in one direction, for one character. What a character needs comes from its **template**, a named set of animations such as *Basic Enemy*, which you can then adjust for that character.
 
-The row of tabs at the top goes through the catalog's parts: **coverage**, **characters**, **line-up**, **relations**, **backgrounds**, **assets**, **gaps** and **setup**. The **to do** chip beside them counts what is not approved and opens the gaps.
+The row of tabs at the top goes through the catalog's parts in three groups: the things the game needs (**characters**, **backgrounds** and **assets**), the views over them (**coverage**, **gaps**, **line-up** and **relations**), and **setup**. Each tab has one bar of tools under the tabs: its search and filters on the left, and the way to add on the right. The **to do** chip beside them counts what is not approved and opens the gaps.
 
 ## Coverage
 
@@ -34,7 +34,7 @@ The **export** menu on this tab holds the two ways to hand the catalog on: **han
 
 ## Characters
 
-**characters** lists every character on the left and shows the one you pick on the right. **+ character** adds one.
+**characters** lists every character on the left and shows the one you pick on the right. Type in **find a character**, or pick a role, to list fewer. **+ character** adds one: a new row stands at the top of the list and its form on the right; fill it in and press **add**.
 
 ### Details
 
@@ -54,7 +54,7 @@ Under the form, five sections fold to one line each; click a section's title to 
 - **frame sets**: the frame sets that belong to the character, and on a character with variations each variation's sets under its name. A click on a set opens it in the frame places, and **in assets →** shows every set of the game, where **by character** draws the same tree (see [Frame sets](app-framesets.md)). A set is given to a character with **belongs to…** on it.
 - **from the board**: the idea boards the character came from. A character made on the [idea board](app-board.md) links back to it, with **open on the board →**, and **link a board…** links another.
 
-**remove…** first counts what goes with the character (its animation slots, scenes, the items it holds and its sounds) and what is left without it (story steps, dialog lines, sprites placed in levels, cards on boards). Removing an area counts its level and what was placed in it the same way, here and in the levels.
+**remove…** is in the **⋯** menu beside **save**. It first counts what goes with the character (its animation slots, scenes, the items it holds and its sounds) and what is left without it (story steps, dialog lines, sprites placed in levels, cards on boards). Removing an area counts its level and what was placed in it the same way, here and in the levels.
 
 ### A character's views
 
@@ -211,11 +211,11 @@ In the character list a variation stands under its base with its own picture and
 
 Another person, such as a sister or a rival, is not a variation. Make a character of their own with **+ character** and relate the two.
 
-Between the two stands a **variant**: a different body or palette of the same idea, such as a larger brute of an enemy or its red cousin, that shares nothing with the first one from then on. **make ▾** in a base character's head has **a variant…** for it. It opens the form for a new character with **variant of** already set to the one you came from, and what you save is a character of its own, with its own template, directions, sheets and status. Choose a variation when the new form should follow its base and be exported under it; choose a variant when it should stand alone and only remember where it came from.
+To make a variation without rendering anything, choose **make ▾** and then **fill it in by hand…**. It opens an empty form with **variation of** already set to the base; fill it in and press **add**.
 
 ### Making a variation
 
-Choose **make ▾** in the character's head and then **a variation…**, or use **+ a variation…** in the list or the family strip. A bar comes up at the foot of the page with the character's picture. Finish the sentence it starts, for example *Moss Imp, but made of embers*, and press **render**. The variation is made at once, named after the first words you typed (rename it in its details), and the character's picture goes through an edit pipeline with your words. The chip beside the button sets how it renders. When the render lands, its first picture becomes the variation's portrait.
+Choose **make ▾** in the character's head and then **describe it…**, or use **+ a variation…** in the list or the family strip. A bar comes up at the foot of the catalog with the character's picture. Finish the sentence it starts, for example *Moss Imp, but made of embers*, and press **render**. The variation is made at once, named after the first words you typed (rename it in its details), and the character's picture goes through an edit pipeline with your words. The chip beside the button sets how it renders. When the render lands, its first picture becomes the variation's portrait.
 
 For the other ways to start, press **other ways…** in the bar. It opens a dialog where **start from** says where the variation's picture comes from:
 

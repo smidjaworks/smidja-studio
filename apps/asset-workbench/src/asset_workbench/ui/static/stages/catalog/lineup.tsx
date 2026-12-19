@@ -22,7 +22,6 @@ import { fitZoom, standsOf, useAnims, usePlayback } from "../../shared/anim_play
 import type { Anim, AnimState } from "../../shared/anim_play.js";
 import { useAssign } from "../../shared/assign_dialog.js";
 import { SlotPlayer, playsOf } from "./slot_player.js";
-import { PageHead } from "../../ui/page_head.js";
 import { FACINGS, ORDERS, ROOM, ROW_ROOM, VIEWS, isOneOf, ordered, pick } from "./lineup_model.js";
 import type { GridRow, Member } from "./lineup_model.js";
 import { HeightCheck } from "./lineup_check.js";
@@ -103,10 +102,9 @@ export function LineupTab({ data, matrix, act, open, onOpenSet }: LineupTabProps
         assign={assign} tools={tools} extra={extra} />;
 
   return (
-    <div class="cat-page cat-lineup">
+    <div class="cat-page cat-frame cat-lineup">
       {playable.length === 0
-        ? <><PageHead title={t("line-up")} hint={t("does every character stand as tall as it should, and move at the same pace")} />
-          <EmptyState inline icon={IconFilm} title={t("no animation files yet")}>{t("Save one from animate, or assign one from assets or a character's reel.")}</EmptyState></>
+        ? <><EmptyState inline icon={IconFilm} title={t("no animation files yet")}>{t("Save one from animate, or assign one from assets or a character's reel.")}</EmptyState></>
         : body}
       {dialog}
       {playing && <SlotPlayer data={data} character={playing.character} typeId={playing.typeId} direction={playing.direction}

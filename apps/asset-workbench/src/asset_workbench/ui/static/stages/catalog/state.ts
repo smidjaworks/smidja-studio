@@ -49,7 +49,12 @@ export type CatalogContext = {
   onUseProject?: UseProject;
   onOpenBoard?: OpenBoard;
   onSoundTab?: OpenSoundTab;
+  // make ▾ › describe it…: the variation bar, docked at the foot of the catalog (catalog.tsx).
+  askVariation: (ask: VariationAsk | null) => void;
 };
+
+// A variation asked of a base in the docked bar, and who hears the one made.
+export type VariationAsk = { base: Character; onMade: (id: string) => void };
 
 // A number for a form field ("" for none), and back (null for an empty field).
 export const text = (value: number | string | null | undefined): string => (value == null ? "" : String(value));
@@ -63,16 +68,15 @@ export const wholeField = (value: number | string | null | undefined): number =>
 // A shared preference: the tab shown is the same in every game.
 const TAB_PREF = "catalog.tab";
 
-export const TABS: ReadonlyArray<readonly [id: string, name: string]> = [
-  ["coverage", w("coverage")],
-  ["characters", w("characters")],
-  ["lineup", w("line-up")],
-  ["relations", w("relations")],
-  ["backgrounds", w("backgrounds")],
-  ["assets", w("assets")],
-  ["gaps", w("gaps")],
-  ["setup", w("setup")],
+// The tabs in three groups (TODO canvas 2026-12-19, approved 13): the things the game needs, the
+// views over them, and the setup they draw from.
+export const TAB_GROUPS: ReadonlyArray<ReadonlyArray<readonly [id: string, name: string]>> = [
+  [["characters", w("characters")], ["backgrounds", w("backgrounds")], ["assets", w("assets")]],
+  [["coverage", w("coverage")], ["gaps", w("gaps")], ["lineup", w("line-up")], ["relations", w("relations")]],
+  [["setup", w("setup")]],
 ];
+
+export const TABS: ReadonlyArray<readonly [id: string, name: string]> = TAB_GROUPS.flat();
 
 const stored = (): string => pref(TAB_PREF, "coverage", (value) => TABS.some(([id]) => id === value));
 

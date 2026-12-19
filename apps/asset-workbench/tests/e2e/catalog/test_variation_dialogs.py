@@ -1,6 +1,6 @@
 """A character's variations, made and exported (variations canvas 2026-11-17, N1 + N2).
 
-catalog › make › a variation… opens a bar at the page's foot that takes one sentence (dialog review
+catalog › make › describe it… opens a bar docked at the catalog's foot that takes one sentence (dialog review
 2026-12-17); its *other ways…* opens the variant dialog aimed at a new variation: from her picture
 it makes the variation (owning the types ticked) and puts the edit on the line, and the server
 gives it the first picture as the render lands; from a picture already kept nothing is rendered.
@@ -33,8 +33,8 @@ def _imp_with_portrait(workbench, entry):
 
 
 def _variation_bar(page):
-    page.get_by_role("button", name="make a variation or a variant").click()
-    page.get_by_role("menuitem", name=re.compile("^a variation…")).click()
+    page.get_by_role("button", name="make a variation").click()
+    page.get_by_role("menuitem", name=re.compile("^describe it…")).click()
     return page.get_by_role("group", name="a new variation")
 
 

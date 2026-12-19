@@ -12,7 +12,26 @@ a place in the rail. With no game open it reads and writes the home's file.
 ## What the person sees
 A row of tabs with counts where a project's steps would be (`row.tsx`; `CatalogTabs`), and a `to do`
 chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in the address
-(`#/catalog/<tab>`). Tabs, in order (`state.ts`, `TABS`):
+(`#/catalog/<tab>`). Tabs, in three groups with a thin rule between them (`state.ts`, `TAB_GROUPS`;
+`Tabs` draws `"|"` as `.tabstrip-sep`): the things (characters, backgrounds, assets), the views
+(coverage, gaps, line-up, relations), setup.
+
+**The frame** (TODO canvas 2026-12-19, approved 13 and 14; `frame.tsx`). Every tab is one toolbar
+(`.cat-tools`: search and filters on the left, one tonal action on the right, no title row and no
+sentence: what a tab is for is said by the guide's ?) over what it shows (`CatFrame`,
+`.cat-page.cat-frame`). A thing tab shows a 280 list beside the detail (`.cat-split`): the detail
+has no box, a rule on its left (`.cat-detail`), and one head. A view tab shows its view at the full
+width. Built so far: the toolbars of characters (*find a character*, the role, *+ character*),
+assets (*find an asset*, *+ asset*), backgrounds (*+ area*), coverage, gaps (*collapse all* and
+*hand-off…*, none filled), line-up and relations; the characters' list and detail. A new character
+is a row of its own at the top of the list (*+*, *New character*, *not added yet*), chosen, its
+form in the detail with *cancel* and *add*; once added the head says *save*. *remove…* lives in the
+head's ⋯ (`RemoveInMore`, `fields.tsx`), never beside save. Still as before inside the frame:
+setup's sections, backgrounds' matrix (the areas list and coverage's *characters / backgrounds*
+switch are drawn, ok-k4 and ok-k7, not built), the asset detail, the forms' fields (they become
+FormRows, the shared rows of the dialogs, when that part lands) and a character's other views.
+
+Tabs:
 - **Coverage** (`coverage.tsx`): the matrix, characters down the side and animations across the
   top. Every row is the same height and every cell the same size with its direction squares always
   drawn, so a one-direction boss lines up with an eight-direction player. A cell is the lowest status
@@ -40,17 +59,19 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   `variation_label`, else *the base*) and one per variation (its portrait, its name, what it owns
   and follows), then *+ a variation…*; a chip opens that character as the list does, so every
   view below shows the one picked. The views are on a line of their own under that, so a long
-  name never wraps. *make ▾* offers *a variation…* (on a variation *a variation of <base>…*) and,
-  on a base, *a variant…*; *a variation…* and both *+ a variation…* call `onNewVariation(base)`
-  (`useVariationAsk` in `characters.tsx`; the variation made is chosen), which opens the variation
-  bar at the page's foot (below), and from its *other ways…* the new-variation dialog (N1,
-  `new_variation.tsx`).
+  name never wraps. *make ▾* offers one thing, a variation of the base (on a variation, of its base;
+  TODO canvas 2026-12-19, item 10), two ways in, under the group *a variation of <base>*:
+  *describe it…* and both *+ a variation…* call `onNewVariation(base)`, which opens the variation
+  bar docked at the catalog's foot (below; `askVariation` on the catalog's context, the bar drawn by
+  `catalog.tsx`; the variation made is chosen), and from its *other ways…* the new-variation dialog
+  (N1, `new_variation.tsx`); *fill it in by hand…* opens an empty form, *New variation*, with
+  *variation of* set to the base. The page says *variation* only; the saved field stays `variant_of`.
   A name another base has (for a variation, another of its base's variations), in any case and
   spaces folded, is refused when a character is made, renamed or moved to another base, or a
   variation made (`catalog.name_taken`; the repository's `refuse_name_taken`, so the form, the
   dialogs and the agent tools all meet it). Two named alike from before stay savable as they are.
   A base with variations names itself among them in details (*called among its variations*,
-  `variation_label`, saved with the form) in place of *variant of*.
+  `variation_label`, saved with the form) in place of *variation of*.
   A variation's details (`variation_details.tsx`, C1) are two halves: *its own* (portrait and its
   *make ▾*, name, *what is different* (its description), tags, references, items, notes, the
   boards it came from), edited as a base's are; and *follows the base* (role, directions,
@@ -63,7 +84,7 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   change written at once (`POST /catalog/characters/items/save`).
   A character's other details: name, description, role,
   directions (1, 2, 4, 8; the ones that fit how the game is seen, see [game](game.md): 1 or 2 for
-  a side view, 1, 4 or 8 from above, and always the character's own), template, variant of,
+  a side view, 1, 4 or 8 from above, and always the character's own), template, variation of,
   standing height, artist, licence, tags, portrait,
   references. Template and requirement changes are written at once; the other fields by *save*.
   Beside the standing height, in a row as tall as its box (level with the box, not with its
@@ -366,8 +387,9 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   own* and *not needed*. Not remembered. The reel, sides, sounds and line-up read a variation's
   row of the matrix and play the base's rows for a type it follows (`ownerOfType`,
   `variation_model.ts`).
-- **The variation bar** (`variation_bar.tsx`, dialog review 2026-12-17): an ask bar floating at the
-  foot of the character page (`.ask-float`), with her portrait and one line of words, *<base>, but…*.
+- **The variation bar** (`variation_bar.tsx`, dialog review 2026-12-17): an ask bar docked at the
+  foot of the catalog's view (`VariationDock`, `.ask-float` in `.cat-view` under `.cat-body`, over
+  the page as the ask bar sits in assets; it closes when another tab is chosen), with her portrait and one line of words, *<base>, but…*.
   *render N* makes the variation (named from the words' first part, three words at most,
   `nameFrom`; renamed in its details; it owns nothing from the start), then puts the edit of her
   portrait on the line as a change the pipeline's enhancer writes a prompt from (`BAR_MODE`, not her
@@ -375,9 +397,8 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   renders (`AskHow`); ComfyUI down says so where the chip was. With no portrait on the base the bar
   says so and offers only *other ways…*, the dialog below, which has the other ways to start and
   what it owns.
-- **A new variation** (`new_variation.tsx`, variations canvas 2026-11-17, N1): the head's *make ▾*
-  offers *a variation…* (on a variation, *a variation of <base>…*, made under the base), and the
-  variation bar its *other ways…*. It is the
+- **A new variation** (`new_variation.tsx`, variations canvas 2026-11-17, N1): the variation bar's
+  *other ways…* opens it (made under the base). It is the
   variant dialog aimed at a variation (the parts of `shared/edit_pictures.tsx`), a dialog session
   drawn by the shell: *a new variation · <base>*. *start from* chooses *her picture* (her portrait
   through the edit pipeline, her own prompt in the box to change, presets *fire form*, *spirit
@@ -385,7 +406,7 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   `model_prompts/variation/`, and name an unnamed variation), *a picture I have* (a kept picture
   chosen with the portrait picker becomes its portrait; nothing is rendered), *items* (her portrait
   and an item's picture as one set, the look instruction) or *a recolour* (recolour opens on her
-  portrait with *a variant in the catalog* ticked; it makes the variation, named by the look; one kept from before as "<character> · <look>"
+  portrait with *a variation in the catalog* ticked; it makes the variation, named by the look; one kept from before as "<character> · <look>"
   is filled in and answered by that name). A
   *name* and *its own from the start* (chips of the base's required types; each ticked gets planned
   rows in every direction, the rest follow the base) go with the first three, and a line says a

@@ -3192,10 +3192,11 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 /* The bar under the editor's frame with AI (stages/build/edit/redraw/bar.tsx): its settings open over the frame. */
 .ask-dock { flex: none; position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px; background: var(--bg-bar); border-top: 1px solid var(--border-subtle); }
 .ask-dock > .ask { box-shadow: none; }
-/* A bar over a page that scrolls (the character's new variation, variation_bar.tsx): it stays at the
-   foot of the view, over the form's column, and takes no room of its own. */
-.ask-float { grid-column: 2; position: sticky; bottom: 12px; z-index: 5; display: flex; flex-direction: column; align-items: center;
+/* A bar over a page that scrolls (the character's new variation, variation_bar.tsx): docked at the
+   foot of the catalog's view, over the page, as the ask bar sits in assets; it takes no room of its own. */
+.ask-float { position: absolute; left: 24px; right: 24px; bottom: 12px; z-index: 5; display: flex; flex-direction: column; align-items: center;
   gap: 8px; pointer-events: none; }
+.cat-view:has(> .ask-float) > .cat-body { padding-bottom: 96px; }
 .ask-float > .ask, .ask-float > .ask-how { pointer-events: auto; animation: bulk-rise .14s ease-out; }
 .ask-dock > .ask-how { position: absolute; bottom: calc(100% + 8px); z-index: 3; max-width: calc(100% - 24px); }
 .ask .way { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0 4px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
@@ -4257,8 +4258,17 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .pk-chosen b { font-size: 12.5px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pk-keys { white-space: nowrap; }
 
+/* The catalog's frame (TODO canvas 2026-12-19, approved 13, ok-k1 to ok-k10): one toolbar a tab
+   (search and filters left, one tonal action right, no title row), then a thing tab's 280 list
+   beside the detail with its one head, or a view tab's view at full width. */
+.cat-page.cat-frame { padding: 16px 24px 24px; gap: 14px; max-width: 1600px; box-sizing: border-box; }
+.cat-tools { display: flex; align-items: center; gap: 10px; min-height: 36px; flex-wrap: nowrap; }
+.cat-tools .cat-search { width: 220px; flex: none; }
+.cat-tools > .hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-split > .panel { padding: 0; overflow: hidden; }
+.tabstrip-sep { align-self: center; width: 1px; height: 18px; margin: 0 10px; background: var(--border-strong); flex: none; }
 /* Characters and assets: a list beside a form or a table. */
-.cat-split { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.cat-split { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; align-items: start; }
 .cat-list, .cat-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .cat-item { display: flex; align-items: center; gap: 12px; width: 100%; height: 60px; padding: 0 14px; text-align: left; font: inherit; color: var(--text-body);
   background: none; border: none; border-top: 1px solid var(--border-subtle); cursor: pointer; }
@@ -4269,6 +4279,10 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .cat-item b { display: block; color: var(--text-primary); font-size: 13px; line-height: 1.25; }
 .cat-item .hint { display: block; line-height: 1.25; }
 .cat-form { padding: 20px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+/* A thing's detail beside the list: no box of its own, a rule on its left; its head is the one head. */
+.cat-detail { padding: 4px 0 0 24px; border-left: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 16px;
+  min-width: 0; min-height: calc(100vh - 262px); box-sizing: border-box; }
+.cat-detail > .cat-head > .cat-row.head { min-height: 52px; margin: 0; }
 .cat-section { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
 
 /* A character's items (stages/catalog/items_section.tsx, item_parts.tsx, item_fields.tsx): a SlotRow

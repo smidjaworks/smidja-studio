@@ -19,7 +19,6 @@ import { linkThumb, useLibrary } from "./portrait.js";
 import type { LibraryById } from "./portrait.js";
 import { Chip } from "../../ui/chip.js";
 import { EmptyState, GoTo, NoMatch } from "../../ui/empty.js";
-import { PageHead } from "../../ui/page_head.js";
 import type { AnimType, CatalogAnimation, CatalogContext, CatalogDrawer, Character, CoverageMatrix } from "./state.js";
 import { usePref } from "../../lib/prefs.js";
 import { FollowsMark } from "./variation_parts.js";
@@ -61,8 +60,8 @@ export function CoverageTab({ data, matrix, open, onGo }: CoverageTabProps): JSX
     );
   }
   return (
-    <div class="cat-page">
-      <PageHead title={t("coverage")} hint={t("which animations each character has, and which it lacks")}>
+    <div class="cat-page cat-frame">
+      <div class="cat-tools">
         <Segmented label={t("role")} value={role} onChange={setRole} options={[["all", t("all")], ...ROLES.map((name) => [name, tw(name)])] as [string, string][]} />
         <Chip on={isMustOnly} onClick={() => setMustOnly(!isMustOnly)}>{t("must only")}</Chip>
         <Chip on={isHidingDone} onClick={() => setHidingDone(!isHidingDone)}>{t("hide complete")}</Chip>
@@ -76,7 +75,7 @@ export function CoverageTab({ data, matrix, open, onGo }: CoverageTabProps): JSX
             { id: "game", label: t("game assets…"), desc: t("approved sheets, into the game's folder") },
           ]}
           onPick={setExporting} />
-      </PageHead>
+      </div>
       {matrix.anim_types.length === 0
         ? <EmptyState inline needs title={t("needs a template")} action={<GoTo href="#/catalog/characters">{t("characters")}</GoTo>}>{t("Give a character a template, or any animation, in characters.")}</EmptyState>
         : <Matrix matrix={matrix} rows={rows} characters={characters} slotRows={new Map(data.animations.map((a) => [a.id, a]))} byId={byId} open={open} isShowingVariations={fold === "shown"}

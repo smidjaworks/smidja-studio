@@ -1,12 +1,14 @@
 // The characters tab's list (variations canvas 2026-11-17, S2): each base, its variations under it
 // (indented, each with its own portrait, what it owns and its own ring) and "+ a variation…" under
-// a family, then any variation whose base is gone; + character on the head. A row carries a dot
-// while its form holds something unsaved.
+// a family, then any variation whose base is gone. A row carries a dot while its form holds
+// something unsaved. It stands in the catalog's frame (frame.tsx): + character is the toolbar's, and
+// what the toolbar's search and role leave out is not listed; a new character is a row of its own
+// at the top, chosen, while its form is open (TODO canvas 2026-12-19, ok-a1).
 
 import type { JSX } from "preact";
 import { Fragment } from "preact";
 import { IconChecklist, IconPlus } from "../../ui/icons.js";
-import { EmptyState } from "../../ui/empty.js";
+import { EmptyState, NoMatch } from "../../ui/empty.js";
 import { Avatar, Ring } from "../../shared/catalog_status.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import type { LibraryById } from "./portrait.js";
@@ -21,25 +23,43 @@ type CharacterListProps = {
   chosen: string;
   onChoose: (id: string) => void;
   onNewVariation: (base: Character) => void;
+  isShown: (character: Character) => boolean;
+  newName: string;
+  onClear: () => void;
 };
 
-export function CharacterList({ data, matrix, chosen, onChoose, onNewVariation }: CharacterListProps): JSX.Element {
+export function CharacterList({ data, matrix, chosen, onChoose, onNewVariation, isShown, newName, onClear }: CharacterListProps): JSX.Element {
   const { byId } = useLibrary();
-  const order = castOrder(data.characters);
+  const order = castOrder(data.characters).filter(isShown);
   const isLastOfFamily = (at: number) => {
     const base = order[at].variant_of || order[at].id;
     return order[at].variant_of !== null && (order[at + 1]?.variant_of ?? null) !== base && data.characters.some((c) => c.id === base);
   };
   return (
     <div class="cat-list">
-      <div class="cat-row"><h2>{t("characters")}</h2><span class="grow"></span>
-        <button type="button" class="btn tonal" onClick={() => onChoose("new")}><IconPlus size="md" /> {t("character")}</button></div>
-      {order.length === 0 ? <EmptyState inline icon={IconChecklist} title={t("no characters yet")}>{t("Fill in the form and add the first.")}</EmptyState> : <div class="panel">
+      {chosen === "new" && <div class="panel"><NewItem name={newName} /></div>}
+      {order.length === 0 ? <NoneListed isAny={data.characters.length > 0} onClear={onClear} /> : <div class="panel">
         {order.map((c, at) => <Fragment key={c.id}>
           <CharacterItem data={data} matrix={matrix} character={c} byId={byId} isOn={c.id === chosen} onChoose={() => onChoose(c.id)} />
           {isLastOfFamily(at) && <NewVariationRow data={data} baseId={c.variant_of as string} onNewVariation={onNewVariation} />}
         </Fragment>)}</div>}
     </div>
+  );
+}
+
+// No character at all, or none the search and role leave.
+function NoneListed({ isAny, onClear }: { isAny: boolean; onClear: () => void }): JSX.Element {
+  if (isAny) return <NoMatch inline title={t("no character matches")} onClear={onClear} clear={t("show all")}>{t("Change the search or the role.")}</NoMatch>;
+  return <EmptyState inline icon={IconChecklist} title={t("no characters yet")}>{t("Fill in the form and add the first.")}</EmptyState>;
+}
+
+// The row a new thing stands in while its form is open, chosen: "+", its name, *not added yet*.
+export function NewItem({ name }: { name: string }): JSX.Element {
+  return (
+    <button type="button" class="cat-item on" aria-pressed="true">
+      <span class="av m" aria-hidden="true">+</span>
+      <span class="grow"><b>{name}</b><span class="hint">{t("not added yet")}</span></span>
+    </button>
   );
 }
 

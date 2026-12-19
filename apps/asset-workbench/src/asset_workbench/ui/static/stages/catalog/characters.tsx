@@ -29,10 +29,9 @@ import { CharacterDetails } from "./character_details.js";
 import { CharacterHead } from "./character_head.js";
 import type { View } from "./character_head.js";
 import { CharacterList } from "./character_list.js";
+import { CatAdd, CatFrame, CatSearch, RoleFilter, matches } from "./frame.js";
 import { rowOf } from "./variation_model.js";
-import { openNewVariation } from "./new_variation.js";
-import { VariationBar } from "./variation_bar.js";
-import type { Act, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenBoard, OpenSet, OpenSoundTab } from "./state.js";
+import type { Act, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenBoard, OpenSet, OpenSoundTab, VariationAsk } from "./state.js";
 import { t } from "../../lib/i18n.js";
 
 // Set by the gallery's "make character", so the catalog opens on the character just made; `view`,
@@ -69,11 +68,12 @@ type CharacterFormProps = CatalogWays & FormStart & {
   matrix: CoverageMatrix;
   act: Act;
   onSaved: (id: string | null) => void;
-  onVariant: (id: string) => void;
+  onFillIn: (id: string) => void;
   onNewVariation: (base: Character) => void;
   view: View;
   onView: (view: View) => void;
   onChoose: (id: string) => void;
+  onCancel: (() => void) | null;
 };
 
 function CharacterForm(props: CharacterFormProps): JSX.Element {
@@ -84,9 +84,9 @@ function CharacterForm(props: CharacterFormProps): JSX.Element {
   const story = useCharacterStory(live?.id);
   const shown = live && view !== "details" ? { character: live, view } : null;
   return (
-    <div class="panel cat-form" aria-busy={form.isSaving ? "true" : undefined}>
-      <CharacterHead data={data} matrix={matrix} draft={draft} live={live} story={story} view={view} onView={onView} onVariant={props.onVariant}
-        onNewVariation={props.onNewVariation} onChoose={onChoose}
+    <div class="cat-detail cat-form" aria-busy={form.isSaving ? "true" : undefined}>
+      <CharacterHead data={data} matrix={matrix} draft={draft} live={live} story={story} view={view} onView={onView} onFillIn={props.onFillIn}
+        onNewVariation={props.onNewVariation} onChoose={onChoose} onCancel={props.onCancel}
         isSaving={form.isSaving} isUnsaved={form.isUnsaved} onRevert={form.revert} onSave={form.save} onRemove={form.remove} />
       {shown
         ? <CharacterView data={data} matrix={matrix} character={shown.character} story={story} view={shown.view} act={act} open={open} onOpenSet={onOpenSet} onSoundTab={onSoundTab} onGo={onGo} onChoose={onChoose}
@@ -121,21 +121,9 @@ function CharacterView({ data, matrix, character, story, view, act, open, onOpen
   return <SidesTab data={data} matrix={matrix} character={character} act={act} open={open} onOpenSet={onOpenSet} onDetails={onDetails} />;
 }
 
-// make ▾ › a variation…, the strip's and the list's "+ a variation…": the bar at the page's foot
-// (variation_bar.tsx), or from it the dialog with the other ways (new_variation.tsx, drawn by the
-// shell); the variation made is chosen here.
-function useVariationAsk(choose: (id: string) => void, act: Act) {
-  const [base, setBase] = useState<Character | null>(null);
-  // Chosen once the catalog is read again, so the list and the form know it.
-  const onMade = (made: { id: string }) => { void act(Promise.resolve(made)).then(() => choose(made.id)); };
-  const bar = base && <div class="ask-float"><VariationBar key={base.id} base={base} onBack={() => setBase(null)} onMade={onMade}
-    onOtherWays={() => { setBase(null); openNewVariation(base, { onMade }); }} /></div>;
-  return { ask: setBase, bar };
-}
+type CharactersTabProps = CatalogWays & { data: CatalogData; matrix: CoverageMatrix; act: Act; askVariation: (ask: VariationAsk | null) => void };
 
-type CharactersTabProps = CatalogWays & { data: CatalogData; matrix: CoverageMatrix; act: Act };
-
-export function CharactersTab({ data, matrix, act, open, onOpenSet, onOpenBoard, onSoundTab, onGo }: CharactersTabProps): JSX.Element {
+export function CharactersTab({ data, matrix, act, open, askVariation, onOpenSet, onOpenBoard, onSoundTab, onGo }: CharactersTabProps): JSX.Element {
   const [chosen, setChosen] = useState<string>(() => {
     const asked = wanted;
     const first = asked !== null && data.characters.some((c) => c.id === asked) ? asked : data.characters[0]?.id ?? "new";
@@ -149,19 +137,33 @@ export function CharactersTab({ data, matrix, act, open, onOpenSet, onOpenBoard,
   const selected = data.characters.find((c) => c.id === chosen);
   const start = selected ? draftOf(selected) : blank(variantOf);
   const choose = (id: string) => { setVariantOf(""); setChosen(id); };
-  const variation = useVariationAsk(choose, act);
-  const onNewVariation = variation.ask;
+  // make ▾ › describe it…, the strip's and the list's "+ a variation…": the bar docked at the catalog's foot.
+  const onNewVariation = (base: Character) => askVariation({ base, onMade: choose });
 
+  const filter = useCharacterFilter(data);
+  const tools = <><CatSearch label={t("find a character")} value={filter.query} onQuery={filter.setQuery} />
+    <RoleFilter value={filter.role} onChange={filter.setRole} /><CatAdd noun={t("character")} onAdd={() => choose("new")} /></>;
   return (
-    <div class="cat-page cat-split">
-      <CharacterList data={data} matrix={matrix} chosen={chosen} onChoose={choose} onNewVariation={onNewVariation} />
+    <CatFrame tools={tools}><div class="cat-split">
+      <CharacterList data={data} matrix={matrix} chosen={chosen} onChoose={choose} onNewVariation={onNewVariation}
+        isShown={filter.isShown} onClear={filter.clear} newName={variantOf ? t("New variation") : t("New character")} />
       <CharacterForm key={chosen + variantOf + (selected ? selected.updated : "")} data={data} matrix={matrix} start={start} act={act}
         draftKey={chosen + variantOf} onDraft={() => redraw((count: number) => count + 1)}
         open={open} onOpenSet={onOpenSet} onOpenBoard={onOpenBoard} onSoundTab={onSoundTab} onGo={onGo} onChoose={choose}
         view={view} onView={setView}
         onSaved={(id) => choose(id || data.characters.find((c) => c.id !== chosen)?.id || "new")}
-        onVariant={(id) => { setVariantOf(id); setChosen("new"); }} onNewVariation={onNewVariation} />
-      {variation.bar}
-    </div>
+        onFillIn={(id) => { setVariantOf(id); setChosen("new"); }} onNewVariation={onNewVariation}
+        onCancel={data.characters.length ? () => choose(data.characters[0].id) : null} />
+    </div></CatFrame>
   );
+}
+
+// The toolbar's search and role: a variation is listed when it or its base is.
+function useCharacterFilter(data: CatalogData) {
+  const [query, setQuery] = useState("");
+  const [role, setRole] = useState("all");
+  const fits = (c: Character) => matches(c.name, query) && (role === "all" || c.role === role);
+  const baseOf = (c: Character) => data.characters.find((one) => one.id === c.variant_of);
+  const isShown = (c: Character) => fits(c) || (!!c.variant_of && !!baseOf(c) && fits(baseOf(c) as Character));
+  return { query, setQuery, role, setRole, isShown, clear: () => { setQuery(""); setRole("all"); } };
 }

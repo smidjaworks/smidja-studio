@@ -3,6 +3,7 @@
 // a new asset of that type starts as; the assets are filed under them.
 
 import type { JSX } from "preact";
+import { CatAdd, CatFrame, CatSearch } from "./frame.js";
 import { useState } from "../../vendor/hooks.module.js";
 import { SelectBox } from "../../ui/select.js";
 import { TextField } from "../../ui/fields.js";
@@ -13,7 +14,6 @@ import * as api from "../../lib/api.js";
 import { sizeText } from "../../lib/format.js";
 import { ConfirmButton, Field, FormActions, counted, usedBy } from "./fields.js";
 import { EmptyState, NoMatch } from "../../ui/empty.js";
-import { PageHead } from "../../ui/page_head.js";
 import type { Act, CatalogContext, CatalogData, CatalogDrawer } from "./state.js";
 import { t, tn } from "../../lib/i18n.js";
 
@@ -91,24 +91,20 @@ export function AssetsTab({ data, act, open }: AssetsTabProps): JSX.Element {
     && (!needle || `${a.name} ${a.tags.join(" ")}`.toLowerCase().includes(needle)));
   const editedType = editing && editing !== "new" ? data.asset_types.find((type) => type.id === editing) : undefined;
   return (
-    <div class="cat-page cat-split">
+    <CatFrame tools={<><CatSearch label={t("find an asset")} value={query} onQuery={setQuery} />
+      <CatAdd noun={t("asset")} onAdd={() => open({ kind: "asset", id: null, typeId: chosen })} /></>}><div class="cat-split">
       <div class="cat-list">
-        <div class="cat-row"><h2>{t("types")}</h2><span class="grow"></span>
-          <button type="button" class="btn tonal" onClick={() => setEditing("new")}><IconPlus size="md" /> {t("type")}</button></div>
         {editing === "new" && <TypeForm data={data} item={{}} parentId={chosen} act={act} onDone={() => setEditing(null)} />}
         {editing && editing !== "new" && <TypeForm key={editing} data={data} item={editedType as AssetType} act={act} onDone={() => setEditing(null)} />}
         <TypeTree data={data} chosen={chosen} onChoose={setChosen} onEdit={setEditing} />
-        <p class="hint">{t("Pick a type to list only what is filed under it. New assets start with their type's status.")}</p>
+        <div class="cat-item-more"><button type="button" class="btn text small" onClick={() => setEditing("new")}><IconPlus size="sm" /> {t("type")}</button></div>
       </div>
-      <div class="cat-main">
-        <PageHead title={t("assets")} hint={chosen ? typePath(data.asset_types, chosen) : t("everything that is not a character or a background")}>
-          <TextField bare type="search" className="plib-search" label={t("search assets")} placeholder={t("search")} value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
-          <span class="grow"></span>
-          <button type="button" class="btn filled" onClick={() => open({ kind: "asset", id: null, typeId: chosen })}><IconPlus size="md" /> {t("asset")}</button></PageHead>
+      <div class="cat-main cat-detail">
+        {chosen && <div class="cat-row head"><div class="grow"><h2>{typePath(data.asset_types, chosen)}</h2></div></div>}
         <AssetList data={data} shown={shown} query={query} open={open} onAdd={() => open({ kind: "asset", id: null, typeId: chosen })}
           onClear={() => { setQuery(""); setChosen(""); }} />
       </div>
-    </div>
+    </div></CatFrame>
   );
 }
 

@@ -18,7 +18,7 @@ function startHint(start: Start): string {
   if (start === "her") return t("her picture goes in as picture 1; the words say what is different");
   if (start === "have") return t("a picture already kept becomes its portrait; nothing is rendered");
   if (start === "items") return t("her picture and the item's go in; the first result becomes its portrait");
-  return t("recolour opens on her picture, with “a variant in the catalog” ticked");
+  return t("recolour opens on her picture, with “a variation in the catalog” ticked");
 }
 
 type VariationFieldsProps = { base: Character; data: CatalogData; choices: Choices };

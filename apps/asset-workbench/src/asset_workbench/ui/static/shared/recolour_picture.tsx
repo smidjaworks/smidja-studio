@@ -53,7 +53,7 @@ function usePictureSource(picture: PictureRef): ColourSource {
 function madeLine(made: RecolourMade): string {
   const parts = [t("kept {name} in assets", { name: made.picture.label })];
   if (made.sets.length) parts.push(tn(made.sets.length, "{n} new set", "{n} new sets"));
-  if (made.variant) parts.push(t("variant {name}", { name: made.variant.name }));
+  if (made.variant) parts.push(t("variation {name}", { name: made.variant.name }));
   return parts.join(" · ");
 }
 
@@ -66,8 +66,8 @@ function KeepOptions({ plan, options, onOptions, busy }: KeepOptionsProps): JSX.
   if (!character && !sets.length) return null;
   return (
     <div class="rcp-keep">
-      {character && <Check label={t("a variant in the catalog")} checked={options.variant} disabled={busy}
-        title={t("a character made as a variant of {name}, the new picture its portrait", { name: character.name })}
+      {character && <Check label={t("a variation in the catalog")} checked={options.variant} disabled={busy}
+        title={t("a character made as a variation of {name}, the new picture its portrait", { name: character.name })}
         onChange={() => onOptions({ ...options, variant: !options.variant })} />}
       {sets.length > 0 && <Check label={t("also its sets ({n})", { n: sets.length })} checked={options.sets} disabled={busy}
         title={t("the look laid on {sets} too, each as a new set; the originals stay", { sets: sets.map((set) => set.name).join(", ") })}

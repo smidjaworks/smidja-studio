@@ -10,7 +10,7 @@ import { TextField } from "../../ui/fields.js";
 import { ROLE_OPTIONS } from "../../shared/catalog_status.js";
 import { countsFor } from "../../shared/game_view.js";
 import * as api from "../../lib/api.js";
-import { t, tn } from "../../lib/i18n.js";
+import { t, tc, tn } from "../../lib/i18n.js";
 import { LinkField } from "./link_field.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import { Field, NotesField, TagsField } from "./fields.js";
@@ -85,7 +85,7 @@ function IdentityFields({ data, draft, set, directions }: DraftFieldsProps & { d
   );
 }
 
-// What it is a variant of (a base with variations: what the family strip calls it), its artist and its license.
+// What it is a variation of (a base with variations: what the family strip calls it), its artist and its license.
 function VariantFields({ data, draft, set }: DraftFieldsProps): JSX.Element {
   const originals = data.characters.filter((c) => !c.variant_of && c.id !== draft.id);
   const hasVariations = !!draft.id && data.characters.some((c) => c.variant_of === draft.id);
@@ -94,9 +94,9 @@ function VariantFields({ data, draft, set }: DraftFieldsProps): JSX.Element {
       {hasVariations
         ? <TextField label={t("called among its variations")} value={draft.variation_label} placeholder={t("the base")} maxLength={64}
             onInput={(e) => set({ variation_label: e.currentTarget.value })} />
-        : <Field label={t("variant of")}>
-          <SelectBox label={t("variant of")} value={draft.variant_of || ""} placeholder={t("not a variant")}
-            options={[{ value: "", label: t("not a variant") }, ...originals.map((c) => ({ value: c.id, label: c.name }))]}
+        : <Field label={t("variation of")}>
+          <SelectBox label={t("variation of")} value={draft.variant_of || ""} placeholder={tc("catalog", "none")}
+            options={[{ value: "", label: tc("catalog", "none") }, ...originals.map((c) => ({ value: c.id, label: c.name }))]}
             onChange={(e) => set({ variant_of: e.currentTarget.value })} /></Field>}
       <TextField label={t("artist")} value={draft.artist} onInput={(e) => set({ artist: e.currentTarget.value })} />
       <TextField label={t("licence")} value={draft.license} onInput={(e) => set({ license: e.currentTarget.value })} />
@@ -110,6 +110,6 @@ function NewRequires({ data, draft, set }: DraftFieldsProps): JSX.Element {
     <div class="cat-section"><div class="cat-row"><h3>{t("requires")}</h3>
       <SelectBox label={t("template")} value={draft.template_id || NO_TEMPLATE} placeholder={t("no template")} options={templateOptions(data)}
         onChange={(e) => set({ template_id: e.currentTarget.value })} />
-      <span class="hint">{draft.variant_of ? t("a variant starts with its original's template unless you pick one") : t("you can change what it requires once it is added")}</span></div></div>
+      <span class="hint">{draft.variant_of ? t("a variation starts with its base's template unless you pick one") : t("you can change what it requires once it is added")}</span></div></div>
   );
 }

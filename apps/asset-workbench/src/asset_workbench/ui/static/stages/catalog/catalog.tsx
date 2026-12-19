@@ -15,8 +15,9 @@ import { useWasOpen } from "../../ui/drawer.js";
 import { LineupTab } from "./lineup.js";
 import { RelationsTab } from "./relations.js";
 import { SetupTab } from "./setup.js";
+import { VariationDock } from "./variation_bar.js";
 import { CouldNotLoad, Loading } from "../../ui/empty.js";
-import type { CatalogContext, CatalogDrawer, CatalogState, OpenBoard, OpenSet, OpenSoundTab, UseProject } from "./state.js";
+import type { CatalogContext, CatalogDrawer, CatalogState, OpenBoard, OpenSet, OpenSoundTab, UseProject, VariationAsk } from "./state.js";
 import { t } from "../../lib/i18n.js";
 
 // Set where an asset or a background was just made, so the catalog opens on its drawer.
@@ -27,12 +28,13 @@ type CatalogViewProps = { catalog: CatalogState; onOpenSet?: OpenSet; onUseProje
 
 export function CatalogView({ catalog, onOpenSet, onUseProject, onOpenBoard, onSoundTab }: CatalogViewProps): JSX.Element {
   const [drawer, setDrawer] = useState<CatalogDrawer | null>(() => { const first = wanted; wanted = null; return first; });
+  const [asking, setAsking] = useState<VariationAsk | null>(null);
   const { data, matrix, tab, setTab, act, reload } = catalog;
   if (catalog.failed && (data === null || matrix === null)) return <CouldNotLoad title={t("the catalog could not be read")} error={catalog.failed} onRetry={reload} />;
   if (data === null || matrix === null) return <Loading>{t("reading the catalog…")}</Loading>;
 
-  const go = (name: string) => { setTab(name); setDrawer(null); };
-  const ctx: CatalogContext = { data, matrix, act, open: setDrawer, reload, onOpenSet, onUseProject, onOpenBoard, onSoundTab };
+  const go = (name: string) => { setTab(name); setDrawer(null); setAsking(null); };
+  const ctx: CatalogContext = { data, matrix, act, open: setDrawer, reload, onOpenSet, onUseProject, onOpenBoard, onSoundTab, askVariation: setAsking };
   const close = () => setDrawer(null);
   const still = useWasOpen(!!drawer);
 
@@ -48,6 +50,7 @@ export function CatalogView({ catalog, onOpenSet, onUseProject, onOpenBoard, onS
         {tab === "gaps" && <GapsTab {...ctx} />}
         {tab === "setup" && <SetupTab {...ctx} />}
       </div>
+      {asking && tab === "characters" && <VariationDock ask={asking} act={act} onClose={() => setAsking(null)} />}
       {drawer && drawerView(drawer, ctx, close, still)}
     </div>
   );

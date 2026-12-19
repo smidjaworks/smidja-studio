@@ -2,12 +2,16 @@
 // .fseg (two to four views of the same thing) would be the wrong shape. Left and right move
 // between the tabs, as a tablist does. `tabs` is [[id, label, marked?]]; a marked tab shows a dot.
 // `vertical` stands them in a column (a settings side list): up and down move, and a string in
-// `tabs` is a group's head over the tabs after it.
+// `tabs` is a group's head over the tabs after it. In a row, the string "|" is a thin rule between
+// groups of tabs (the catalog's things, views and setup).
 
 import type { JSX } from "preact";
 import { t } from "../lib/i18n.js";
 
 type Tab = readonly [id: string, label: Children, marked?: boolean];
+
+// The rule between groups in a row of tabs.
+export const SEP = "|";
 
 type TabsProps = {
   label: string;
@@ -33,8 +37,10 @@ export function Tabs({ label, tabs, value, onChange, className = "", vertical = 
   return (
     <div class={"tabstrip" + (vertical ? " vertical" : "") + (className ? " " + className : "")} role="tablist"
       aria-label={label} aria-orientation={vertical ? "vertical" : undefined}>
-      {tabs.map((tab) => typeof tab === "string"
-        ? <span key={"head:" + tab} class="tabstrip-head" role="presentation">{tab}</span>
+      {tabs.map((tab, at) => typeof tab === "string"
+        ? (tab === SEP && !vertical
+          ? <span key={"sep:" + at} class="tabstrip-sep" role="presentation"></span>
+          : <span key={"head:" + tab} class="tabstrip-head" role="presentation">{tab}</span>)
         : <TabButton key={tab[0]} tab={tab} on={tab[0] === value} onPick={onChange} onKeyDown={move} />)}
     </div>
   );

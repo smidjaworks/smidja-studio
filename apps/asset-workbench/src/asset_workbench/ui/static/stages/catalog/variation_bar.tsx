@@ -1,5 +1,5 @@
 // A variation of a character, in the bar (dialog review 2026-12-17, *a variation of a character*):
-// make ▾ › a variation… opens a bar at the foot of the character's page that takes one sentence,
+// make ▾ › describe it… opens a bar docked at the foot of the catalog that takes one sentence,
 // "Moss Imp, but made of embers". Her picture goes to the edit pipeline with the words; the
 // variation is made first, named from the words (renamed in its details), and the first result
 // becomes its picture, as the dialog's *her picture* does (new_variation.tsx). The other ways to
@@ -24,8 +24,24 @@ import type { EditForm } from "../../shared/edit_pictures.js";
 import type { EditPicture } from "../../shared/edit_modes.js";
 import { useLibrary } from "./portrait.js";
 import { BAR_MODE, asPicture, nameFrom } from "./new_variation_model.js";
+import { openNewVariation } from "./new_variation.js";
 import type { MadeVariation } from "./new_variation.js";
-import type { Character } from "./state.js";
+import type { Act, Character, VariationAsk } from "./state.js";
+
+type VariationDockProps = { ask: VariationAsk; act: Act; onClose: () => void };
+
+// The bar docked at the catalog's foot, under the page (catalog.tsx), as the ask bar sits in assets;
+// the variation made is chosen once the catalog is read again, so the list and the form know it.
+export function VariationDock({ ask, act, onClose }: VariationDockProps): JSX.Element {
+  const { base } = ask;
+  const onMade = (made: MadeVariation) => { void act(Promise.resolve(made)).then(() => ask.onMade(made.id)); };
+  return (
+    <div class="ask-float">
+      <VariationBar key={base.id} base={base} onBack={onClose} onMade={onMade}
+        onOtherWays={() => { onClose(); openNewVariation(base, { onMade }); }} />
+    </div>
+  );
+}
 
 type VariationBarProps = { base: Character; onBack: () => void; onMade: (made: MadeVariation) => void; onOtherWays: () => void };
 
