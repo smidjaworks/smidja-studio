@@ -78,11 +78,11 @@ def test_the_clip_player_is_as_wide_as_the_clip_and_zoom_sits_on_its_corner(
     expect(corner.get_by_role("group", name="zoom")).to_be_visible()
     expect(corner.get_by_role("button", name="full screen")).to_be_visible()
     expect(player.get_by_role("group", name="zoom")).to_have_count(0)
-    # The controls keep to one line.
-    heights = player.locator(".clip-controls > *").evaluate_all(
-        "(parts) => new Set(parts.map((part) => Math.round(part.getBoundingClientRect().top / 20))).size"
+    # The controls keep to one line: their middles, as the row centres them, are one height.
+    middles = player.locator(".clip-controls > *").evaluate_all(
+        "(parts) => parts.map((part) => { const box = part.getBoundingClientRect(); return box.top + box.height / 2; })"
     )
-    assert heights == 1
+    assert max(middles) - min(middles) < 4, middles
 
 
 def test_the_track_player_and_its_song_share_one_reading_width(workbench, page):
@@ -121,7 +121,7 @@ def test_one_volume_is_set_in_a_player_and_shown_in_settings(workbench, page):
     dialog = open_settings(page, "sound")
     players = dialog.get_by_role("group", name="players")
     expect(players.get_by_label("volume")).to_have_value("40")
-    players.get_by_role("button", name="mute").click()
+    players.get_by_role("button", name="mute", exact=True).click()
     eventually(lambda: _global_prefs(workbench).get("sound.muted") is True)
 
 

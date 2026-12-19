@@ -196,11 +196,16 @@ def open_jobs(page):
 
 def job_button(row, name, exact=False):
     """A job row's button on the jobs page: behind the row's ⋯ (TODO canvas 2026-12-19, JG), its
-    menu opened (left open when it already is) and the item named."""
+    menu opened (left open when it already is) and the item named. `exact` names the item by its
+    label alone: its description, a second line, is part of its name too."""
     more = row.get_by_role("button", name="more", exact=True)
     if more.get_attribute("aria-expanded") != "true":
         more.click()
-    return row.page.get_by_role("menuitem", name=name, exact=exact)
+    page = row.page
+    if not exact:
+        return page.get_by_role("menuitem", name=name)
+    label = page.locator(".dd-label", has_text=re.compile("^" + re.escape(name) + "$"))
+    return page.get_by_role("menuitem").filter(has=label)
 
 
 def close_jobs(page):

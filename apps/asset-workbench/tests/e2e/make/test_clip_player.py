@@ -109,8 +109,8 @@ def test_decode_frames_of_a_range_opens_its_dialog_with_its_seconds(workbench, p
     player.get_by_role("button", name="decode frames…").click()
 
     sheet = page.get_by_role("dialog", name="decode frames")
-    expect(sheet.get_by_label("start")).to_have_value("0")
-    expect(sheet.get_by_label("end")).to_have_value("0.146")
+    expect(sheet.get_by_label("start", exact=True)).to_have_value("0")
+    expect(sheet.get_by_label("end", exact=True)).to_have_value("0.146")
     # A form of rows (approved 2026-12-19, decode frames): the clip over them with its facts,
     # read before anything is decoded, then a row each.
     clip = sheet.get_by_role("group", name="from the clip")

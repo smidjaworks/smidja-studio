@@ -31,7 +31,8 @@ export const isEndedRow = (row: JobRow): boolean => row.key.startsWith("ended:")
 
 export function stateOf(row: JobRow): JobsState {
   if (row.group === "running" || row.group === "here") return "running";
-  if (row.group === "waiting") return "waiting";
+  // A render a restart cut off is listed on the line, held: it waits for *resume*, not its turn.
+  if (row.group === "waiting") return row.tone === "held" ? "you" : "waiting";
   if (row.tone === "bad") return "failed";
   return row.tone === "ready" || isEndedRow(row) ? "done" : "you";
 }
