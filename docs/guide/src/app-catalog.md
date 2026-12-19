@@ -18,7 +18,7 @@ You set a status by hand. Building a sheet does not move it, because only you kn
 
 A character's animations are counted per direction. A character that faces four ways needs its walk four times, and the catalog calls each of those a slot: one animation, in one direction, for one character. What a character needs comes from its **template**, a named set of animations such as *Basic Enemy*, which you can then adjust for that character.
 
-The row of tabs at the top goes through the catalog's parts: **coverage**, **characters**, **line-up**, **relations**, **backgrounds**, **assets**, **gaps** and **setup**. The **to do** chip beside them counts what is not approved and opens the gaps.
+The row of tabs at the top goes through the catalog's parts in three groups: the things the game needs (**characters**, **backgrounds** and **assets**), the views over them (**coverage**, **gaps**, **line-up** and **relations**), and **setup**. Each tab has one bar of tools under the tabs: its search and filters on the left, and the way to add on the right. The **to do** chip beside them counts what is not approved and opens the gaps.
 
 ## Coverage
 
@@ -34,7 +34,7 @@ The **export** menu on this tab holds the two ways to hand the catalog on: **han
 
 ## Characters
 
-**characters** lists every character on the left and shows the one you pick on the right. **+ character** adds one.
+**characters** lists every character on the left and shows the one you pick on the right. Type in **find a character**, or pick a role, to list fewer. **+ character** adds one: a new row stands at the top of the list and its form on the right; fill it in and press **add**.
 
 ### Details
 
@@ -54,7 +54,7 @@ Under the form, five sections fold to one line each; click a section's title to 
 - **frame sets**: the frame sets that belong to the character, and on a character with variations each variation's sets under its name. A click on a set opens it in the frame places, and **in assets →** shows every set of the game, where **by character** draws the same tree (see [Frame sets](app-framesets.md)). A set is given to a character with **belongs to…** on it.
 - **from the board**: the idea boards the character came from. A character made on the [idea board](app-board.md) links back to it, with **open on the board →**, and **link a board…** links another.
 
-**remove…** first counts what goes with the character (its animation slots, scenes, the items it holds and its sounds) and what is left without it (story steps, dialog lines, sprites placed in levels, cards on boards). Removing an area counts its level and what was placed in it the same way, here and in the levels.
+**remove…** is in the **⋯** menu beside **save**. It first counts what goes with the character (its animation slots, scenes, the items it holds and its sounds) and what is left without it (story steps, dialog lines, sprites placed in levels, cards on boards). Removing an area counts its level and what was placed in it the same way, here and in the levels.
 
 ### A character's views
 

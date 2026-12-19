@@ -12,7 +12,26 @@ a place in the rail. With no game open it reads and writes the home's file.
 ## What the person sees
 A row of tabs with counts where a project's steps would be (`row.tsx`; `CatalogTabs`), and a `to do`
 chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in the address
-(`#/catalog/<tab>`). Tabs, in order (`state.ts`, `TABS`):
+(`#/catalog/<tab>`). Tabs, in three groups with a thin rule between them (`state.ts`, `TAB_GROUPS`;
+`Tabs` draws `"|"` as `.tabstrip-sep`): the things (characters, backgrounds, assets), the views
+(coverage, gaps, line-up, relations), setup.
+
+**The frame** (TODO canvas 2026-12-19, approved 13 and 14; `frame.tsx`). Every tab is one toolbar
+(`.cat-tools`: search and filters on the left, one tonal action on the right, no title row and no
+sentence: what a tab is for is said by the guide's ?) over what it shows (`CatFrame`,
+`.cat-page.cat-frame`). A thing tab shows a 280 list beside the detail (`.cat-split`): the detail
+has no box, a rule on its left (`.cat-detail`), and one head. A view tab shows its view at the full
+width. Built so far: the toolbars of characters (*find a character*, the role, *+ character*),
+assets (*find an asset*, *+ asset*), backgrounds (*+ area*), coverage, gaps (*collapse all* and
+*hand-off…*, none filled), line-up and relations; the characters' list and detail. A new character
+is a row of its own at the top of the list (*+*, *New character*, *not added yet*), chosen, its
+form in the detail with *cancel* and *add*; once added the head says *save*. *remove…* lives in the
+head's ⋯ (`RemoveInMore`, `fields.tsx`), never beside save. Still as before inside the frame:
+setup's sections, backgrounds' matrix (the areas list and coverage's *characters / backgrounds*
+switch are drawn, ok-k4 and ok-k7, not built), the asset detail, the forms' fields (they become
+FormRows, the shared rows of the dialogs, when that part lands) and a character's other views.
+
+Tabs:
 - **Coverage** (`coverage.tsx`): the matrix, characters down the side and animations across the
   top. Every row is the same height and every cell the same size with its direction squares always
   drawn, so a one-direction boss lines up with an eight-direction player. A cell is the lowest status
