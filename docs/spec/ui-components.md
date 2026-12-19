@@ -249,8 +249,8 @@ one layer, the innermost.
   (560, a few fields), `medium` (880, a table or list beside its fields), `large`, and `page` for a
   dialog that is a set of pages of its own (settings only: 96% of the window's width, at most
   1440px, and 92% of its height). Small, form and medium are as tall as their fields, up to
-  min(820px, 86vh), the body scrolling past it; a medium one with tabs, and the open dialog (its
-  folder list its whole job), keep that height. Large keeps one height on every tab and step, which follows the window up to a ceiling
+  min(820px, 86vh), the body scrolling past it; a medium one with tabs, and the open dialog, keep
+  that height. Large keeps one height on every tab and step, which follows the window up to a ceiling
   (1000px, 86% of the window); one whose body is a grid of pictures or clips is also `wide`. No
   dialog sets its own width or height (`tests/ui/test_design_system.py` lists the few that do).
 - **Enter** in a dialog presses the filled button in its foot, its yes, once (`Dialog` does it

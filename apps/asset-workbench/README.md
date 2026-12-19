@@ -86,10 +86,11 @@ open at once, each as a tab along the top with its own stage and state.
 Opening a project is not a step. **+ open ▾** at the end of the tabs (in the projects place
 only) offers **open a folder…**, **start from frames or video…**, and the projects closed
 from their tab, newest first (up to eight), which come back with one click. The first two
-bring up the open dialog over whatever page is showing: a folder browser that marks the
-folders the workbench has already worked in, the closed projects beside it, and **open
-project** or **open on frames or video** (straight to the build steps' start page) in the
-footer. Cancel leaves the page as it was. The landing page's two doors open the same dialog.
+bring up the open dialog over whatever page is showing: the folder's path, typed (the
+installed app's window asks the system's own folder window instead, and opens no dialog), the
+closed projects beside it, and **open project** or **open on frames or video** (straight to the
+build steps' start page) in the footer; a folder the workbench has already worked in opens as a
+game. Cancel leaves the page as it was. The landing page's two doors open the same dialog.
 Closing a tab forgets the project from the tabs, never its folder.
 
 The project tabs run across the window under the title bar. Below them, a rail down the left
@@ -587,7 +588,7 @@ the selection as it was.
 three ways out. **Download a zip** gives the selected images numbered so two runs'
 `prompt-000_0.png` do not collide, with a `manifest.json` giving each one's prompt,
 seed, star and tags. **Copy to a folder** writes the same files and manifest into a
-folder you type or browse to (made if missing); a name already taken in it is kept and
+folder you type, or choose in the system's window in the installed app (made if missing); a name already taken in it is kept and
 the new file gets a number (`001_deer-2.png`, `manifest-2.json`), so exporting twice
 loses nothing. **Contact sheet (PNG)** (the gallery only) downloads the selected pictures
 laid out on one image, each with its prompt and seed under it, drawn by
@@ -647,7 +648,7 @@ complete). The set is a copy in `<project>/frames/<name>/` (`frame_000.png`, ...
 plus `frameset.json`, which records each frame's render id, seed, prompt, size
 and marks); the renders themselves are never touched. A clip chosen on its own opens
 the video import sheet instead (see **Import frames** below), with the clip in place of
-the file browser and the set named after its prompt: its frames are decoded into the set,
+the file's path and the set named after its prompt: its frames are decoded into the set,
 whose `source` records the render id (`render_id` on `POST /build/frames/import`). Clips
 chosen with pictures, or with each other, are left out with a word on why.
 **Check they match** asks the describe pipeline about each render (3 to 32 at a time)
@@ -780,8 +781,7 @@ the chain back and two steps forward; `GET /lineage/thumb/{name}` and `GET /line
 serve the snapshots and the files.
 
 Under the page: `POST /build/frames/build` makes a set from renders,
-`POST /build/frames/import` from a folder or a video (`GET /browse?pick=video`
-lists videos for it), `/build/frames/open`
+`POST /build/frames/import` from a folder or a video, `/build/frames/open`
 switches, `GET /build/state.json` is what the pages are mounted with, and
 sprite-workbench's own routers answer under `/build/pick/*`, `/build/edit/*`,
 `/build/pack/*`, `/build/animate/*`, `/build/compose/*` and the set's versions

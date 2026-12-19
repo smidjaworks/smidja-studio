@@ -176,8 +176,6 @@ export const audit = {
 };
 export const progress = (id: string): Promise<Answer<"getProgress">> => getJson("/progress/" + encodeURIComponent(id));
 export const cancelJob = (id: string): Promise<Answer<"cancelJob">> => postJson("/progress/" + encodeURIComponent(id) + "/cancel", {});
-// pick is "folder" (dirs only) or "workflow" (dirs + .json presets).
-export const browse = (path: string | null | undefined, pick?: string): Promise<Answer<"browseFolder">> => getJson("/browse" + query({ path, pick }));
 
 let openedProject: string | null = null;
 // Waited on before the server opens another project: what was chosen in this one goes first

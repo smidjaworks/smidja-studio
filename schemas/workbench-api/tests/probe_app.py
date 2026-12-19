@@ -173,8 +173,6 @@ def probe_settings_and_editors(s: Session, root: Path, ctx: Shared) -> None:
         "POST", "/editors/open", body={"editor": "aseprite", "kind": "render", "id": "nobody"}
     )  # 409: no project open
     s.call("POST", "/editors/open", body={"editor": "aseprite", "kind": "pick"})  # 400
-    s.call("GET", "/browse", f"/browse?path={urllib.request.quote(str(root))}")
-    s.call("GET", "/browse", f"/browse?path={urllib.request.quote(str(root / 'gone'))}")  # 404
     s.call("GET", "/progress/{id}", "/progress/nobody")
     s.call("POST", "/progress/{id}/cancel", "/progress/nobody/cancel")
     vars(ctx).update(project=project, walk=walk)

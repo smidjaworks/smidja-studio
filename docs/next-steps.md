@@ -156,7 +156,7 @@ ids are used below). What was not done:
 - **Recolour yes words (UI-X7).** *keep the recolour* (a picture) and *recolour* (a new set) left
   apart: the two make different things.
 - **Open a game (6B-open).** In a browser (the window opens a folder picked in Windows' own file
-  window as a game at once), the folder listing lists no files, so footage is not recognised by
+  window as a game at once), nothing reads the folder's files, so footage is not recognised by
   content: *as a game* is preselected only when the folder holds `.asset-workbench/`, else the door
   that opened the dialog decides.
 - **Dialogs not moved to `DialogError` (UI-X4).** The pipeline dialog's load failure and the make

@@ -313,4 +313,4 @@ def test_choose_asks_the_systems_window_and_puts_the_path_in_the_field(workbench
     dialog.get_by_role("button", name="+ add a folder…").click()
     answer_pick(page, asked_to_pick(page), str(footage))
     expect(dialog.get_by_role("textbox").first).to_have_value(str(footage))
-    expect(page.locator(".browse-list")).to_have_count(0)
+    expect(dialog.get_by_role("button", name="choose…")).to_be_visible()

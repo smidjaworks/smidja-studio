@@ -10,6 +10,13 @@ end in the order they were made.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-12-19 · Every file-open is the system's window
+
+The dialogs canvas (TODO canvas 2026-12-19) decided that a folder or a file is chosen in the
+system's own window, with its pinned folders, drives and search. `FolderField` keeps its path and
+*choose…*, shown only in the desktop window, and lost the folder list it drew under them (and
+`GET /browse` behind it). A browser cannot reach that window, so there the path is typed.
+
 ## 2026-12-16 · Making asks in a bar, not in a dialog
 
 In the window canvas, rows a and b (picked). The edit dialog covered the pictures it was about, asked
@@ -167,8 +174,8 @@ The open dialog had two yeses, *open game* and *open on frames or video*, whose 
 swapped by the door that led there, so the same dialog's main button moved. The dialog consistency
 canvas (6B) makes the way a choice in the body (`OptionCards` *open it*) and leaves one filled yes
 that says it, as a foot holds words only. It starts on what the folder holds where the page can
-tell (a game when `.asset-workbench/` is in it); the folder listing names no pictures or videos,
-so a folder of footage is still told by the door.
+tell (a game when `.asset-workbench/` is in it); nothing reads its pictures or videos, so a
+folder of footage is still told by the door.
 
 ## 2026-11-18 · An export chooses its engine as cards in the body
 

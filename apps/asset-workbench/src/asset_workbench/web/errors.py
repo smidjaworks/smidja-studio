@@ -575,7 +575,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "editor.not_a_program": ("name",),
     "editor.not_found": ("name",),
     "editor.cannot_open": ("name", "file"),
-    "browse.no_folder": ("path",),
+    "browse.no_folder": ("path",),  # retired: the folder list is gone, the system window picks
     "project.missing": ("id",),
     "game.merge_into_merged": ("name",),  # retired: the one-off merge into games is gone
     "game.merge_none_left": (),  # retired: the one-off merge into games is gone
@@ -640,7 +640,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "audit.level_unknown": ("allowed",),
     "audit.by_unknown": ("allowed",),
     "audit.source_unknown": ("allowed",),
-    "browse.pick_unknown": (),
+    "browse.pick_unknown": (),  # retired: the folder list is gone, the system window picks
     "frameset.frame_outside": (),
     "likeness.frame_count": ("low", "high"),
     "game.missing": ("id",),

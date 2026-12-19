@@ -131,11 +131,20 @@ def add(body: AddBody, registry: Registry = Depends(get_registry)) -> dict:
     return entry
 
 
+def _worked_in(folder: Path) -> bool:
+    """Whether the workbench keeps a game's own state in ``folder``; a missing folder is not."""
+    try:
+        return (folder / DIRNAME).is_dir()
+    except OSError:
+        return False
+
+
 @router.get("/projects/godot.json", response_model=None)
 def godot_folder(path: str) -> FolderGodot:
-    """Whether a folder is a Godot project, as the open dialog asks before it is opened: its
-    name and Godot version, where the game's work would go and whether the workbench worked
-    there already, and the .gitignore lines it lacks. Reads, never writes."""
+    """A folder as the open dialog reads it before it is opened: whether the workbench worked
+    there already (any folder), and whether it is a Godot project, with its name and Godot
+    version, where the game's work would go and the .gitignore lines it lacks. Reads, never
+    writes."""
     folder = godot_project.project_of(Path(path).expanduser())
     if not path.strip() or not godot_project.holds_project(folder):
         return {
@@ -144,7 +153,7 @@ def godot_folder(path: str) -> FolderGodot:
             "name": None,
             "version": None,
             "work": None,
-            "worked": False,
+            "worked": bool(path.strip()) and _worked_in(folder),
             "gitignore": [],
         }
     facts = godot_project.facts(folder)
@@ -155,7 +164,7 @@ def godot_folder(path: str) -> FolderGodot:
         "name": facts["name"],
         "version": facts["version"],
         "work": str(work),
-        "worked": (work / DIRNAME).is_dir() or (folder / DIRNAME).is_dir(),
+        "worked": (work / DIRNAME).is_dir() or _worked_in(folder),
         "gitignore": godot_project.git_missing(folder),
     }
 

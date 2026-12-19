@@ -100,19 +100,18 @@ another branch.
   says, or as a game when it holds `.asset-workbench/`, and a cancel changes nothing. One question
   can follow, `GodotOpenDialog`: a Godot project whose `.gitignore` lacks the workbench's lines,
   with the Godot card and its tick. In a browser, which is never told a folder's path, they lead to the open dialog
-  (`stages/open.tsx`, a medium dialog at the ceiling's height, its browser being its whole job): a
-  `FolderField` on the left, its list open; on the right *open it*, two chips (*as a game*, *on
+  (`stages/open.tsx`, a medium dialog at the ceiling's height): a `FolderField` on the left, the
+  folder's path typed (the page draws no folder list: every file-open is the system's window,
+  dialogs canvas 2026-12-19); on the right *open it*, two chips (*as a game*, *on
   frames or video*, straight onto the build steps) with one hint, the chosen way's, then *closed
   games*; the foot has one filled yes that says the way chosen (*open game*, *open on frames or
   video*; dialog consistency canvas 2026-11-18, 6B). The way starts on what the folder holds: a
-  game when its listing has `.asset-workbench/` (said in the hint under the chips instead), else the door's
-  (the footage door: frames; else a game); a chip the person chose wins. The listing names no
-  pictures or videos (`pick=folder` lists folders only), so a folder of footage is told from a
-  new game by the door, not by its files. Closing a tab keeps the game in a
-  closed list that the dialog can reopen. Cancel leaves no half-made tab. The list starts on the
-  drives (or home) only if nothing was typed yet (`useFolder`'s `start()`), and a listing never
-  writes the path once the field was focused or typed in after it was asked (every `FolderField`):
-  a path typed or entered before the first listing arrives stays as typed.
+  game when it holds `.asset-workbench/` (`GET /projects/godot.json`'s `worked`, read a moment
+  after the path changes, any folder; said in the hint under the chips instead), else the door's
+  (the footage door: frames; else a game); a chip the person chose wins. Nothing reads the
+  folder's pictures or videos, so a folder of footage is told from a new game by the door, not by
+  its files. Closing a tab keeps the game in a closed list that the dialog can reopen. Cancel
+  leaves no half-made tab.
 - **Landing page** (`stages/landing.tsx`), with no game open and no rail: *your games* first, newest
   opened on top, each card previewing its latest renders and saying where it stands (and how many
   footage folders it reads); a dashed *start a new game* card is the way in, by idea or by footage;
@@ -234,11 +233,12 @@ another branch.
   OpenAI-style one). What a model can do (tools, pictures, temperature, thinking, window) is
   `model_catalog.json`'s, under the provider's listing and settings.json's `llm_models`; a model
   that refuses sampling settings is sent no temperature. Folders (workflow, library) are picked as
-  every folder is, a `FolderField` (type or paste, *choose…* or *choose files…*, up) with *cancel* and *use this
+  every folder is, a `FolderField` (type or paste; in the desktop window *choose…* or *choose
+  files…*) with *cancel* and *use this
   folder* under it. Programs (`panels/editors.tsx`) are one table: the mark, name (its title lists
   the file types it opens, `opens`), path or "not
   found", a switch to offer it in the open-in menus, and a ⋯ menu (*detect again*, *choose its
-  program…* through `FolderField` with `/browse?pick=program`, *use the one found*); *detect the
+  program…* through `FolderField` picking a program, *use the one found*); *detect the
   missing* in the head. Appearance: the everyday theme as swatch cards (plum dusk, the default,
   or light) and a *dark mode* switch beside them; the language (English or čeština; picking one
   reloads the page in it, see `docs/spec/i18n.md`); *selection tiles show* (a page row,
@@ -772,7 +772,9 @@ another branch.
   In the window every *choose…* of a `FolderField` (and *choose files…* for a workflow, a video or a
   program) is the system's own file window, opened at the path shown (`lib/shell_pick.ts` posts
   `pick:<json>`, `internal/pick` reads it, the answer is a `smidja:picked` event); a field that
-  would open on its list opens that window instead.
+  opens on choosing (`open`: the sources' *+ add a folder…*, the pipelines' import) opens that
+  window at once. The page draws no folder list of its own (dialogs canvas 2026-12-19): in a
+  browser, which the system's window cannot reach, the path is typed and *choose…* is not shown.
   In the window a link meant for a new window (`target="_blank"`, `window.open`), or a plain link
   to another site, opens in the user's browser (`lib/shell.ts`), and one of the page's own clicked
   with Ctrl, Shift or the middle button opens in the window (WebView2's new window would be bare); WebView2's own right-click menu
@@ -932,7 +934,7 @@ prompts, to copy from), `state.py`, `events.py`, `progress.py`, `settings.py`, `
 (`GET /checks`, `POST /checks/{id}/run`, `PUT /checks/{id}`: settings › connections' checks), `features.py`
 (`GET /features.json`, `POST /features`: settings › features), `about.py` (`GET /about`, `POST
 /about/open`: settings › about the app), `preferences.py`, `editors.py`,
-`browse.py`, `health.py` (`GET /health`, liveness), `updates.py` (the update check), `quit.py`, `static.py`, `audit.py` ([log](log.md)), `search.py` (the
+`health.py` (`GET /health`, liveness), `updates.py` (the update check), `quit.py`, `static.py`, `audit.py` ([log](log.md)), `search.py` (the
 palette's `/search.json`), `guide.py` (`GET /guide/<path>`: the built guide, read-only, outside the
 API schema like static's files). The built guide, `docs/guide/html/`, is served as it is laid
 out, so a page's `../style.css` and `../assets/` resolve: `/guide/docs/app-generate.html`, and
@@ -974,7 +976,7 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   `features/core/routes/about.py`; tests `tests/core/test_about.py`,
   `tests/e2e/core/test_settings_about.py`
 - `projects.py`, `projectdir.py`, `events.py`, `activity_days.py`, `keystore.py`, `settings.py`,
-  `settings_registry.py` (every setting: default, check, file or keyring), `preferences.py`, `services/{registry,settings_service,progress,updates,search_check}.py`, `features/core/{fsbrowse,editors}.py`,
+  `settings_registry.py` (every setting: default, check, file or keyring), `preferences.py`, `services/{registry,settings_service,progress,updates,search_check}.py`, `features/core/editors.py`,
   `checks/` (the connection checks: `__init__.py` the generic registry and scheduler, `kinds.py` the workbench's)
 - `desktop.py` (the server for the window, `--shell`; `scripts/run-window.py` shows a checkout's in it, `task run`), `lib/shell.ts` (the
   page in the window), `features/core/routes/busy.py`, `apps/desktop-shell/` (the window: Go,
@@ -1178,3 +1180,7 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   ComfyUI, the LLM and the version (see [decisions](../../design/decisions.md)). Not offered:
   Windows 11's snap layouts flyout (it needs WebView2 composition hosting, which in Wails 3.1.0
   drops OS file drops).
+- 2026-12-19, dialogs canvas (TODO canvas 2026-12-19): every file-open goes through the
+  system's own window. The folder list the page drew (`FolderField`'s list, `GET /browse`) went;
+  the field and *choose…* stay, *choose…* only in the desktop window. In a browser the path is
+  typed. Whether a folder was worked in is `GET /projects/godot.json`'s `worked`, for any folder.

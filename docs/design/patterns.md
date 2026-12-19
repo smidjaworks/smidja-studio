@@ -98,9 +98,9 @@ Concise (desktop look canvas 2026-12-04, G):
   means* paragraph goes to the guide, through the dialog's `?` where it has one, or is cut.
 - Rarely changed settings fold under one *more* line (`MoreFold`), held open while a choice in
   it must be made now.
-- A file or folder is the shared `FolderField` (its list shut until *choose…*; in the desktop
-  window *choose…* is the system's own file window, never a list of ours) and the picker's
-  drop box, as they are.
+- A file or folder is the shared `FolderField` (the path to type; in the desktop window *choose…*,
+  the system's own file window; the page draws no folder list) and the picker's drop box, as
+  they are.
 - The foot: cancel and one filled verb that says what happens, with the count where there is
   one (*export 12 sheets*, *import*, *add the connection*). Enter presses it, Esc cancels
   (`Dialog` does both).
@@ -113,7 +113,7 @@ Concise (desktop look canvas 2026-12-04, G):
   few fields, an export, an import, a connection) and medium (880: a table or a list beside
   its fields) are as tall as they need, up to min(820px, 86vh), and the body scrolls past
   it; a medium one with tabs keeps that height on every tab, so nothing jumps, and so does the
-  open dialog, whose folder list is its whole job. Large (1120)
+  open dialog. Large (1120)
   is for a picker, a canvas, a grid or a preview, and keeps one height, min(1000px, 86vh),
   on every tab and step. Their width does not follow the window: a form or a table gains
   nothing from a longer line.

@@ -1,21 +1,21 @@
 // The open dialog: where a project begins in a browser, from the tabs' "+ open" menu or the landing
 // page's doors (the desktop window asks the system's own folder window instead, app/open_game.ts,
-// and at most GodotOpenDialog, at the foot). A folder browser on the left; on the right the way in
+// and at most GodotOpenDialog, at the foot). The folder's path, typed, on the left (the page draws
+// no folder list: every file-open is the system's window, dialogs canvas 2026-12-19); on the right the way in
 // (open the folder as a project, or straight onto the build steps, whose start page imports a folder or a video) and the closed
 // projects; one yes in the footer. Cancel leaves the page where it was; no half-made tab is left.
 // A Godot project's folder gets a card of its own (canvas 2026-11-21, 1A): its name and Godot, where
 // the work goes (smidja/, which Godot skips), and keeping renders and frames out of git.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
 import { IconFolder } from "../ui/icons.js";
 import { Captioned } from "../ui/fields.js";
 import { ChipGroup } from "../ui/chip.js";
-import { FolderField, isWorkedIn, useFolder } from "../shared/folder_browser.js";
-import type { Folder } from "../shared/folder_browser.js";
+import { FolderField, useFolder } from "../shared/folder_browser.js";
 import { useAction } from "../ui/action.js";
 import { useAnswer } from "../lib/hooks.js";
 import { Facts } from "../ui/facts.js";
@@ -54,23 +54,25 @@ const WAYS: { id: Way; title: string; body: string }[] = [
   { id: "frames", title: w("on frames or video"), body: w("skip the make steps: bring in a folder of images or a video and work on those") },
 ];
 
+type FolderRead = Answer<"readGodotFolder">;
+
 // How the folder opens: what the person chose, else a game when the workbench has worked in it
 // (it holds .asset-workbench/), else what the door that led here was for.
-function useWay(folder: Folder, intent: string | null | undefined) {
+function useWay(read: FolderRead | null, intent: string | null | undefined) {
   const [chosen, choose] = useState<Way | null>(null);
-  const isGame = isWorkedIn(folder.entries);
+  const isGame = !!read?.worked;
   const way: Way = chosen ?? (isGame ? "game" : intent === "frames" ? "frames" : "game");
   return { way, choose, isGame: isGame && !chosen };
 }
 
-type FolderGodot = Answer<"readGodotFolder">;
+type FolderGodot = FolderRead;
 
-// The folder's project.godot, read a moment after the path changes; null for any other folder.
-function useGodotFolder(path: string): FolderGodot | null {
+// The folder as the server reads it (worked in, a Godot project), a moment after the path changes.
+function useFolderRead(path: string): FolderRead | null {
   const where = path.trim();
-  const asked = useAnswer<FolderGodot>(() => (where ? api.projects.godotFolder(where) : null), [where],
+  const asked = useAnswer<FolderRead>(() => (where ? api.projects.godotFolder(where) : null), [where],
     { delay: (held) => (held ? 300 : 0), empty: null });
-  return asked.answer && asked.answer.project ? asked.answer : null;
+  return where ? asked.answer : null;
 }
 
 type GodotCardProps = { godot: FolderGodot; gitignore: boolean; onGitignore: (isOn: boolean) => void };
@@ -106,13 +108,11 @@ function WayCards({ way, isGame, onWay }: WayCardsProps): JSX.Element {
 export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, onReopen, onClose }: OpenDialogProps): JSX.Element {
   const folder = useFolder("folder");
   const { path } = folder;
-  const { way, choose, isGame } = useWay(folder, intent);
+  const read = useFolderRead(path);
+  const godot = read && read.project ? read : null;
+  const { way, choose, isGame } = useWay(read, intent);
   const { busy, problem, run } = useAction({ inline: true });
-  const godot = useGodotFolder(path);
   const [gitignore, setGitignore] = useState(true);
-
-  // The first listing never wins over a path already typed (or Enter already pressed).
-  useEffect(() => { folder.start(); }, []);
 
   const then = way === "frames" ? onOpenedForFrames : onOpened;
   const openFolder = () => run(() => api.projects.openPath(path, godot ? { gitignore: gitignore && godot.gitignore.length > 0 } : undefined), { onDone: ([project, id]) => then(project, id) });
@@ -121,8 +121,7 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
     <DialogHeader title={t("open a game")} onClose={onClose} />
     <div class="dialog-body handoff open-dialog">
       <div class="handoff-main">
-        <FolderField folder={folder} open
-          badge={(entry) => entry.project && <span class="badge info" title={t("the workbench has worked in this folder")}>{t("game")}</span>} />
+        <FolderField folder={folder} label={t("folder")} />
         <DialogError error={problem} />
       </div>
 

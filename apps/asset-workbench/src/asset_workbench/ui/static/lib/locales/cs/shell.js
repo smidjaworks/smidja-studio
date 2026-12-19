@@ -171,16 +171,12 @@ export default {
   "actions only": "jen akce",
 
   // ---- the open dialog ------------------------------------------------------------
-  "the workbench has worked in this folder": "workbench v této složce už pracoval",
   "closed games": "zavřené hry",
   "a game closed from its tab shows here, to bring back": "hra zavřená ze své záložky se ukáže tady, aby šla vrátit",
   "choose a folder": "vyber složku",
   "path": "cesta",
-  "type or paste a path, then press Enter": "napiš nebo vlož cestu a stiskni Enter",
+  "type or paste a path": "napiš nebo vlož cestu",
   "paste a path, or choose one": "vlož cestu, nebo nějakou vyber",
-  "up one folder": "o složku výš",
-  "up": "výš",
-  "no subfolders here": "žádné podsložky",
   "cancel": "zrušit",
   "skip the make steps: bring in a folder of images or a video and work on those": "přeskočit kroky tvorby: přinést složku obrázků nebo video a pracovat s nimi",
   "open on frames or video": "otevřít na snímcích nebo videu",

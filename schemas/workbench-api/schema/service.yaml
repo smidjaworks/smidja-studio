@@ -287,8 +287,6 @@ paths:
     $ref: ./paths/editors@{editor_id}@path.yaml
   /editors/{editor_id}/shown:
     $ref: ./paths/editors@{editor_id}@shown.yaml
-  /browse:
-    $ref: ./paths/browse.yaml
   /progress/{id}:
     $ref: ./paths/progress@{id}.yaml
   /progress/{id}/cancel:
@@ -1251,8 +1249,6 @@ components:
       $ref: './components/schemas/render-queue.yaml#/StopRendersBody'
     StopRenderBody:
       $ref: './components/schemas/render-queue.yaml#/StopRenderBody'
-    Listing:
-      $ref: './components/schemas/progress.yaml#/Listing'
     ProjectEntry:
       $ref: './components/schemas/projects.yaml#/ProjectEntry'
     ProjectList:
