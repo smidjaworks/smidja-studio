@@ -105,21 +105,25 @@ Edit, sheet and layers have no steps. Each opens on the frame set or sheet you h
 
 ## Jobs
 
-Rendering takes time, and the app does not make you wait in front of it. The **jobs** button in the title bar opens the jobs page: one table of everything running or waiting, in groups. You can also press **Shift+J** from anywhere, or type *jobs* in the Ctrl+K box.
+Rendering takes time, and the app does not make you wait in front of it. The **jobs** button in the title bar opens the jobs page: one table of everything running or waiting, grouped by line, with the job you picked shown on the right. You can also press **Shift+J** from anywhere, or type *jobs* in the Ctrl+K box.
 
-Each row says what the job is and where it was asked, how far it has got, and how long it has run, with its buttons at the end.
+Five tiles at the top count the jobs: **running**, **waiting**, **needs you**, **failed today** and **done today**. Click one to see only those jobs; click it again to see them all.
 
-**running** holds renders and recipe runs. A render has **pause** and **stop now**, and **open in generate →** to see every picture as it arrives; a recipe run has **open the run →** and **stop**. If the connection to ComfyUI drops, the render says *waits for ComfyUI* and carries on by itself when ComfyUI answers again, picking up a picture ComfyUI finished in the meantime. If ComfyUI was restarted and forgot the picture, that one picture fails. If ComfyUI does not come back within 10 minutes, the render fails.
+The table has a heading for each line: the **render line**, the **recipes line**, and **other work**. The heading says how many jobs it holds and about how much work is left, for example *about 13 min of work*, once the line has finished a job to go by. Its **pause** holds that line: nothing new starts, and a render going stops after its picture. Click **resume** to carry on.
 
-**here, on this page** holds work the page does itself, such as building a sheet of moves or importing files. It carries on while you look at the jobs page.
+Each row says the job's state, its first picture, what it is, where it was asked, how far it has got, when it began and how long it has run. Its buttons are behind **⋯**. Click a row to show it on the right: the pictures it has made so far, how far it has got, and its buttons.
 
-**waiting on the line** holds what waits its turn, with its place in line and **take it off**. Renders run one after another on a single line. Describing a picture and splitting one into layers use ComfyUI too, so they queue behind the renders asked for before them: *describe · fox.png* is listed here until its turn comes. A render that was cut off because the app restarted is here too, marked *cut off by a restart*. Its **resume** makes only the pictures it had left.
+The buttons a job has depend on where it stands:
 
-**waits for you** holds whatever needs you: a dialog whose renders are ready, a recipe run that asks a question (**answer…**), and a line that was paused after a restart (**resume**).
+A **running** job is a render or a recipe run. A render has **pause** and **stop now**, and **open in generate →** to see every picture as it arrives; a recipe run has **open the run →** and **stop**. If the connection to ComfyUI drops, the render says *waits for ComfyUI* and carries on by itself when ComfyUI answers again, picking up a picture ComfyUI finished in the meantime. If ComfyUI was restarted and forgot the picture, that one picture fails. If ComfyUI does not come back within 10 minutes, the render fails.
 
-When there is more than one kind of work, chips over the table sort it: **renders**, **recipes** and **other work**, each with how many there are.
+Work the page does itself, such as building a sheet of moves or importing files, is listed under **other work**. It carries on while you look at the jobs page.
 
-**show** at the top switches between what runs **now**, what **ended today**, and **all** of it. Only the last few renders that ended are listed; history keeps the rest. **pause the line** holds the render line: nothing new starts, and the render going stops after its picture. Click **resume the line** to carry on.
+A **waiting** job waits its turn, with its place in line and **take it off**. Renders run one after another on a single line. Describing a picture and splitting one into layers use ComfyUI too, so they queue behind the renders asked for before them: *describe · fox.png* is listed here until its turn comes. A render that was cut off because the app restarted is here too, marked *cut off by a restart*. Its **resume** makes only the pictures it had left.
+
+A job that **needs you** is a dialog whose renders are ready, a recipe run that asks a question (**answer…**), or a line that was paused after a restart (**resume**).
+
+**show** at the top switches between what runs **now**, what **ended today**, and **all** of it. Only the last few renders that ended are listed; history keeps the rest.
 
 The jobs button stays lit while the page is open. To go back where you were, click the button at the top left, which names that place (**← assets**), press **Escape** or **Shift+J**, or click the jobs button. The page has an address of its own, so reloading keeps you on it.
 

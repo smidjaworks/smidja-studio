@@ -293,6 +293,8 @@ export const recipes = {
   goOn: (id: string, given: Record<string, unknown> = {}): Promise<Answer<"goOnRecipeRun">> => postJson("/recipe-runs/go-on", { id, given }),
   stop: (id: string): Promise<Answer<"stopRecipeRun">> => postJson("/recipe-runs/stop", { id }),
   removeRun: (id: string): Promise<Answer<"removeRecipeRun">> => postJson("/recipe-runs/remove", { id }),
+  // Hold the line: nothing new starts (the jobs page's pause on the recipes line's heading).
+  pause: (): Promise<Answer<"pauseRecipeRuns">> => postJson("/recipe-runs/pause", {}),
   // Let the line go on after a restart (or a pause) held it; a run cut off goes first.
   resume: (): Promise<Answer<"resumeRecipeRuns">> => postJson("/recipe-runs/resume", {}),
 };

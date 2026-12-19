@@ -6,7 +6,7 @@ import threading
 import pytest
 from conftest import refused, until
 
-from asset_workbench.jobs.line import Line
+from asset_workbench.jobs.line import Line, work_left
 from asset_workbench.jobs.lines import Lines
 from asset_workbench.services.progress import ProgressBoard
 
@@ -132,3 +132,43 @@ def test_the_lines_of_a_project_find_a_job_and_say_which_are_busy(tmp_path):
         lines.add("chores", line)
     gate.set()
     until(lambda: not lines.busy())
+
+
+def _ended(started, ended, state="done"):
+    return {"state": state, "started_at": started, "ended_at": ended}
+
+
+def test_the_work_left_is_reckoned_from_the_jobs_that_ended_done():
+    entries = [
+        _ended("2026-12-19T09:00:00+00:00", "2026-12-19T09:01:00+00:00"),
+        _ended("2026-12-19T09:01:00+00:00", "2026-12-19T09:04:00+00:00"),
+        _ended("2026-12-19T09:04:00+00:00", "2026-12-19T09:04:05+00:00", state="failed"),
+        {"state": "running", "started_at": "2026-12-19T09:05:00+00:00"},
+        {"state": "waiting", "started_at": None},
+        {"state": "parked", "started_at": None},
+    ]
+
+    # Two minutes a job: the running one has run half a minute of its two, one waits.
+    left = work_left(entries, "2026-12-19T09:05:30+00:00")
+
+    assert left == {"jobs": 2, "seconds": 90 + 120}
+
+
+def test_the_work_left_is_not_reckoned_before_a_job_ended_done():
+    assert work_left([{"state": "waiting"}], "2026-12-19T09:00:00+00:00") == {
+        "jobs": 1,
+        "seconds": None,
+    }
+    assert work_left([], "2026-12-19T09:00:00+00:00") == {"jobs": 0, "seconds": 0}
+
+
+def test_the_line_says_its_work_left_and_each_jobs_pictures(tmp_path):
+    line = _line(tmp_path)
+    done = line.submit("chore", {})["id"]
+    until(lambda: _state(line, done) == "done")
+
+    state = line.state()
+
+    assert state["left"] == {"jobs": 0, "seconds": 0}
+    assert [e["pictures"] for e in state["entries"]] == [[]]
+    assert "pictures" not in line.get(done)  # what the page reads, never what the file keeps

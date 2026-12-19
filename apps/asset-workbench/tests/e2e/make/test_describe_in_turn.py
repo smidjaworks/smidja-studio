@@ -9,7 +9,7 @@ import re
 from conftest import get_json, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import eventually, open_jobs, open_stage, rendered
+from e2e.conftest import eventually, job_button, open_jobs, open_stage, rendered
 
 
 def _render_waiting(workbench) -> None:
@@ -47,9 +47,9 @@ def test_a_describe_behind_a_render_says_its_place_and_is_taken_off_from_the_bar
     dialog.get_by_role("button", name="close", exact=True).last.click()
 
     bar = open_jobs(page)
-    row = bar.locator(".jobs-group.waiting .jstrip", has_text="describe · ")
+    row = bar.locator(".jstrip.at-waiting", has_text="describe · ")
     expect(row).to_contain_text("render line · number 2 in line")
-    row.get_by_role("button", name="take it off").click()
+    job_button(row, "take it off").click()
 
     expect(row).to_have_count(0)
     eventually(lambda: [e["state"] for e in _describes(workbench)] == ["stopped"])
@@ -77,7 +77,7 @@ def test_a_describe_runs_after_the_render_and_then_waits_for_you(workbench, page
     assert rendered_first["ended_at"] <= described["started_at"]
     assert described["result"]["items"]
     bar = open_jobs(page)
-    waits = bar.locator(".jobs-group.you .jstrip", has_text="describe · ")
+    waits = bar.locator(".jstrip.at-you", has_text="describe · ")
     expect(waits).to_contain_text("ready")
-    waits.get_by_role("button", name="see what it saw…").click()
+    job_button(waits, "see what it saw…").click()
     expect(dialog.locator(".dsc-row")).to_have_count(3)

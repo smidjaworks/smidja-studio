@@ -62,6 +62,13 @@ class RenderQueue(Line):
     ID_PREFIX = "rq-"
     ITEM_KEYS = ITEM_KEYS
 
+    def pictures_of(self, entry: Mapping[str, object]) -> list[str]:
+        """The images a render has made so far, before a restart and since; a describe or a
+        split makes none."""
+        if entry.get("kind") in CALLED:
+            return []
+        return _made_so_far(dict(entry))
+
     def resume_as(self, entry: dict) -> dict | None:
         """An interrupted render back in line, as exactly the images it had still to make. What
         it had made goes with it (``made``), so its answer still names every image of it."""

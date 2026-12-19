@@ -194,6 +194,15 @@ def open_jobs(page):
     return jobs
 
 
+def job_button(row, name, exact=False):
+    """A job row's button on the jobs page: behind the row's ⋯ (TODO canvas 2026-12-19, JG), its
+    menu opened (left open when it already is) and the item named."""
+    more = row.get_by_role("button", name="more", exact=True)
+    if more.get_attribute("aria-expanded") != "true":
+        more.click()
+    return row.page.get_by_role("menuitem", name=name, exact=exact)
+
+
 def close_jobs(page):
     """Escape leaves the jobs page, back to the place it was opened from."""
     page.keyboard.press("Escape")

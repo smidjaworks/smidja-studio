@@ -13,7 +13,15 @@ from conftest import get_json, png, post_json, put_json, upload
 from make.test_source_images import _img2img
 from playwright.sync_api import expect
 
-from e2e.conftest import close_jobs, eventually, open_jobs, open_stage, render_options, rendered
+from e2e.conftest import (
+    close_jobs,
+    eventually,
+    job_button,
+    open_jobs,
+    open_stage,
+    render_options,
+    rendered,
+)
 from e2e.gallery.test_add_to_catalog import _gallery
 from e2e.gallery.test_rotate import open_change_view
 
@@ -111,7 +119,7 @@ def test_a_launch_frees_the_window_and_the_jobs_pill_opens_it_again_after_a_relo
     strip = open_jobs(page).locator(".jstrip")
     expect(strip).to_have_count(1)
     expect(strip).to_contain_text("change view ·")
-    strip.get_by_role("button", name="pick the views…").click()
+    job_button(strip, "pick the views…").click()
     views = dialog.get_by_role("region", name="right view").locator(".fedit-result img")
     expect(views).to_have_count(1, timeout=20000)
     page.keyboard.press("Escape")
@@ -121,15 +129,13 @@ def test_a_launch_frees_the_window_and_the_jobs_pill_opens_it_again_after_a_relo
     eventually(lambda: "dialogs.index" in json.dumps(get_json(workbench.base, "/preferences.json")))
     page.reload()
     expect(page.locator(".jobs-pill")).to_have_text("jobs · 1 waits for you")
-    open_jobs(page).locator(".jobs-group.you .jstrip").get_by_role(
-        "button", name="pick the views…"
-    ).click()
+    job_button(open_jobs(page).locator(".jstrip.at-you"), "pick the views…").click()
     expect(views).to_have_count(1, timeout=20000)
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
 
     # Dismissed, the strip is gone; the tile's entry still lands in the session.
-    open_jobs(page).locator(".jstrip").get_by_role("button", name="dismiss").click()
+    job_button(open_jobs(page).locator(".jstrip"), "dismiss").click()
     expect(page.locator(".jobs-pill")).to_have_text("jobs")
     expect(page.locator(".jobs-page")).to_contain_text("nothing is running")
     close_jobs(page)

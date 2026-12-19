@@ -28,15 +28,9 @@ export const GROUP_WORDS: Record<RowGroup, () => string> = {
 // waiting its turn, done, held or waiting for the person, failed.
 export type RowTone = "running" | "waiting" | "ready" | "held" | "bad";
 
-// What kind of work a row is, as the jobs page's chips sort it: a render (on the render line, a
-// dialog's or ended), a recipe run (the recipes line), or any other job or task.
+// What kind of work a row is, which is the line the jobs page lists it under (facts.ts): a render
+// (on the render line, a dialog's or ended), a recipe run (the recipes line), or any other job or task.
 export type RowKind = "render" | "recipe" | "task";
-export const KINDS: RowKind[] = ["render", "recipe", "task"];
-export const KIND_WORDS: Record<RowKind, () => string> = {
-  render: () => t("renders"),
-  recipe: () => t("recipes"),
-  task: () => t("other work"),
-};
 
 export type RowButton = {
   label: string;

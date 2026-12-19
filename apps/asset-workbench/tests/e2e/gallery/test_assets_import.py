@@ -12,7 +12,7 @@ import wave
 from conftest import get_json, png, post_json, upload
 from playwright.sync_api import expect
 
-from e2e.conftest import eventually, open_jobs, rendered
+from e2e.conftest import eventually, job_button, open_jobs, rendered
 
 
 def _wav() -> bytes:
@@ -299,7 +299,7 @@ def test_a_long_import_is_stopped_from_the_jobs_bar_between_two_requests(workben
     _choose(page, _many(tmp_path, 45))
     row = open_jobs(page).locator(".jstrip", has_text="import into assets")
     eventually(lambda: len(held) == 1)
-    row.get_by_role("button", name="stop").click()
+    job_button(row, "stop").click()
     held[0].continue_()
 
     expect(page.locator(".toast", has_text="20 imported and kept")).to_be_visible()

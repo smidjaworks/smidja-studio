@@ -60,7 +60,7 @@ def test_a_split_goes_on_while_its_dialog_is_closed_and_the_pill_opens_it_again(
     bar = open_jobs(page)
     expect(bar.locator(".jstrip")).to_have_count(1)
     # Named for the picture it splits, as its job on the render line is.
-    expect(bar.locator(".jobs-group.running .jstrip")).to_contain_text("split · ")
+    expect(bar.locator(".jstrip.at-running")).to_contain_text("split · ")
     close_jobs(page)
 
     # The layers come back: a toast says so, and the pill opens the dialog on them, in assets.

@@ -19,7 +19,7 @@ export const isLive = (run: Run | null): boolean => !!run && (run.state === "wai
 
 // Whether the line is held, and why ("restarted" after a restart that left runs on it, "comfy"
 // when a run's step found ComfyUI not answering, "asked").
-export type LineHold = { paused: boolean; reason: string | null };
+export type LineHold = { paused: boolean; reason: string | null; left?: Schema<"LineLeft"> | null };
 
 // What a held line holds: the runs waiting their turn and the one cut off, if any; and whether
 // it was a restart or ComfyUI that cut it off.
@@ -62,7 +62,7 @@ export function useRecipeRuns({ isOn = true, liveMs = LIVE_MS, idleMs = IDLE_MS 
   const [failed, setFailed] = useState<unknown>(null);
   const [reads, setReads] = useState(0);
   const [hold, setHold] = useState<LineHold>(NOT_HELD);
-  const taken = (line: Schema<"RecipeRuns">): void => { setRuns(line.entries); setHold({ paused: line.paused, reason: line.reason }); setFailed(null); };
+  const taken = (line: Schema<"RecipeRuns">): void => { setRuns(line.entries); setHold({ paused: line.paused, reason: line.reason, left: line.left ?? null }); setFailed(null); };
   const read = useLineRead(isOn, taken, setFailed, () => setReads((count) => count + 1));
   const isGoing = runs.some(isLive);
   useEffect(() => {

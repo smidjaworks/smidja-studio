@@ -1,11 +1,17 @@
-// A job's cells in the jobs page's table (table.tsx), whatever the row stands for (rows.ts): a dot
-// in its state's colour with what it is and where it is at, a bar while it runs with its count, how
-// long it has run, and its buttons. A tracked job's count, time left and "nothing new" are
-// progress_model.ts's words.
+// A job's cells in the jobs page's table (table.tsx), whatever the row stands for (rows.ts): its
+// state as a dot and a word (states.ts), its first picture with what it is and where it is at, a
+// bar while it runs with its count, how long it has run, and its buttons behind ⋯ (the pane has
+// them as buttons). A tracked job's count, time left and "nothing new" are progress_model.ts's words.
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import * as api from "../../lib/api.js";
+import { t } from "../../lib/i18n.js";
 import { clock, stripDetail } from "../../state/progress_model.js";
+import { Thumb } from "../../shared/thumb.js";
+import { IconMore } from "../../ui/icons.js";
+import { MenuButton } from "../../ui/menus.js";
+import { STATE_WORDS, stateOf } from "./states.js";
 import type { JobRow, RowButton } from "./rows.js";
 
 // How long the job's count has stood still, measured across draws.
@@ -35,11 +41,18 @@ function JobBar({ title, bar }: { title: string; bar: number | "moving" }): JSX.
   );
 }
 
-// What it is, with its dot, and under it where it is at (the line, the step, the place in line).
-export function JobCell({ row }: { row: JobRow }): JSX.Element {
+// Its state: the dot in the state's colour and its word.
+export function StateCell({ row }: { row: JobRow }): JSX.Element {
+  const state = stateOf(row);
+  return <span class={"jobs-state " + state}><span class="jdot"></span>{STATE_WORDS[state]()}</span>;
+}
+
+// What it is, with its first picture (none yet: an empty square), and under it where it is at
+// (the line, the step, the place in line).
+export function JobCell({ row, picture }: { row: JobRow; picture: string | null }): JSX.Element {
   return (
     <div class="jstrip-what">
-      <span class="jdot"></span>
+      <Thumb src={picture ? api.generate.thumbUrl(picture, 64) : ""} className="jobs-thumb" />
       <div class="jstrip-words">
         <span class="jstrip-title">{row.title}</span>
         {row.line && <span class="jstrip-line">{row.line}</span>}
@@ -59,10 +72,19 @@ export function HowFarCell({ row }: { row: JobRow }): JSX.Element {
   );
 }
 
-// How long it has run: as its job says, or counted here from when it began.
-export function TimeCell({ row }: { row: JobRow }): JSX.Element | null {
-  const ran = useSecondsSince(row.since) ?? row.clockMs;
+// How long it has run: as its job says, or counted here from when it began; an ended render, how
+// long it took (`took`).
+export function TimeCell({ row, took = null }: { row: JobRow; took?: number | null }): JSX.Element | null {
+  const ran = useSecondsSince(row.since) ?? row.clockMs ?? took;
   return ran === null ? null : <span class="jstrip-time mono">{clock(ran)}</span>;
+}
+
+// The row's buttons as a menu behind ⋯; none for a row with nothing to do.
+export function RowMenu({ buttons }: { buttons: RowButton[] }): JSX.Element | null {
+  if (!buttons.length) return null;
+  const items = buttons.map((button, at) => ({ id: String(at), label: button.label, desc: button.title, disabled: button.isDisabled }));
+  return <MenuButton label={t("more")} icon={<IconMore size="md" />} items={items}
+    onPick={(id) => buttons[Number(id)]?.onClick()} />;
 }
 
 export function RowButtons({ buttons }: { buttons: RowButton[] }): JSX.Element {

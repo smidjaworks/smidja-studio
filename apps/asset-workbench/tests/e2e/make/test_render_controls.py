@@ -14,6 +14,7 @@ from e2e.conftest import (
     choose_pipeline,
     eventually,
     hold_comfy,
+    job_button,
     open_assets,
     open_jobs,
     open_stage,
@@ -132,9 +133,9 @@ def test_the_title_bar_pill_on_another_stage_shows_a_paused_render_and_resumes_i
     # A paused render is held: the pill is amber, and its strip in the bar says so and resumes it.
     expect(page.locator(".jobs-pill")).to_have_text("jobs · 1 running")
     expect(page.locator(".jobs-pill")).to_have_class(re.compile(r"\bheld\b"))
-    strip = open_jobs(page).locator(".jobs-group.running .jstrip")
+    strip = open_jobs(page).locator(".jstrip.at-running")
     expect(strip).to_contain_text("paused")
-    strip.get_by_role("button", name="resume rendering").click()
+    job_button(strip, "resume").click()
 
     eventually(lambda: _images(workbench) == 8, seconds=20)
 

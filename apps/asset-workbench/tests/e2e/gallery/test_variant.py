@@ -13,7 +13,7 @@ from conftest import capture_comfy, get_json
 from make.test_source_images import _edit_pipeline, _img2img
 from playwright.sync_api import expect
 
-from e2e.conftest import eventually, open_jobs, render_options
+from e2e.conftest import eventually, job_button, open_jobs, render_options
 from e2e.gallery.test_add_to_catalog import _gallery
 
 SNOW = ", covered in snow"
@@ -121,7 +121,7 @@ def test_a_variant_opens_on_the_pictures_prompt_and_its_renders_are_followed(
     page.reload()
     strip = open_jobs(page).locator(".jstrip")
     expect(strip).to_contain_text("a variant of")
-    strip.get_by_role("button", name="see the variants…").click()
+    job_button(strip, "see the variants…").click()
     # No results step (gaps canvas 6B): they wait in assets, under a band that names the picture.
     band = page.locator(".source-group")
     expect(band.locator(".gallery-tile")).to_have_count(2, timeout=20000)

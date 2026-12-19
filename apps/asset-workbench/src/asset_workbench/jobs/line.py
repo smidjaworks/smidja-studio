@@ -38,10 +38,12 @@ import copy
 import logging
 import threading
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import AbstractContextManager as ContextManager
 from contextlib import nullcontext
+from datetime import datetime
 from pathlib import Path
+from typing import TypedDict
 
 from sprite_workbench.web.errors import Conflict, Invalid, Missing
 
@@ -69,6 +71,49 @@ RESTARTED = "cut off by a restart"
 # The state file the render line keeps its jobs in: the line itself, and whoever reads a project's
 # line without its studio (a set renamed while its project is closed).
 RENDER_LINE = "queue"
+# How many of the last jobs that ended done a line learns its pace from (:meth:`Line.left`).
+LEARN_FROM = 5
+# What is still the line's to do: running, waiting its turn, or cut off and waiting for a resume.
+AHEAD = ("running", "waiting", "interrupted")
+
+
+class LineLeft(TypedDict):
+    """The work left on a line: the jobs still ahead of it, and about how many seconds they take,
+    as long as its last jobs that ended done took (None until one has, 0 with nothing ahead)."""
+
+    jobs: int
+    seconds: int | None
+
+
+def _seconds_between(start: object, end: object) -> float | None:
+    """The seconds from one stamp to another (``clock.now``); None when either is no stamp."""
+    try:
+        began, ended = datetime.fromisoformat(str(start)), datetime.fromisoformat(str(end))
+    except (TypeError, ValueError):
+        return None
+    return max(0.0, (ended - began).total_seconds())
+
+
+def work_left(entries: Sequence[Mapping[str, object]], now: str) -> LineLeft:
+    """What is left of a line of ``entries`` at ``now``: each job ahead takes as long as the last
+    few that ended done took on average; the running one, that less what it has run so far."""
+    ahead = [e for e in entries if e.get("state") in AHEAD]
+    took = [
+        seconds
+        for e in reversed(entries)
+        if e.get("state") == "done"
+        and (seconds := _seconds_between(e.get("started_at"), e.get("ended_at"))) is not None
+    ][:LEARN_FROM]
+    if not ahead:
+        return {"jobs": 0, "seconds": 0}
+    if not took:
+        return {"jobs": len(ahead), "seconds": None}
+    each = sum(took) / len(took)
+    total = 0.0
+    for e in ahead:
+        ran = _seconds_between(e.get("started_at"), now) if e.get("state") == "running" else None
+        total += max(each - (ran or 0.0), 0.0)
+    return {"jobs": len(ahead), "seconds": round(total)}
 
 
 def kept_entries(folder: Path, state_file: str) -> list[dict]:
@@ -157,6 +202,11 @@ class Line:
         answer the result it ends with when nothing is. Runs it again as asked by default."""
         return None
 
+    def pictures_of(self, entry: Mapping[str, object]) -> list[str]:
+        """The ids of the pictures a job has made so far, for the jobs page's pane; none by
+        default (a line whose jobs make pictures says which)."""
+        return []
+
     def summary(self, answer: dict) -> dict:
         """What the file keeps of a job's answer."""
         return {"stopped": bool(answer.get("stopped"))}
@@ -207,12 +257,17 @@ class Line:
     # ---- reading ---------------------------------------------------------------
 
     def state(self) -> dict:
+        """The line as the page reads it: each job with the pictures it has made so far
+        (``pictures``), and the work left on it (``left``, a :class:`LineLeft`)."""
         with self._lock:
             return {
                 "paused": self.paused,
                 "reason": self.reason,
                 "running": self._running_id(),
-                "entries": [copy.deepcopy(e) for e in self.entries],
+                "entries": [
+                    {**copy.deepcopy(e), "pictures": self.pictures_of(e)} for e in self.entries
+                ],
+                "left": work_left(self.entries, clock.now()),
             }
 
     def get(self, entry_id: str) -> dict:

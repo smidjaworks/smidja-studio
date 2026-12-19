@@ -161,12 +161,35 @@ RenderEntry:
     resumed:
       type: boolean
       description: Whether it is a render a restart interrupted, back in line.
+    pictures:
+      type: array
+      description: >
+        The images it has made so far, before a restart and since, for the jobs page's pane
+        (`GET /generate/thumb/{id}`). Empty for a describe or a split.
+      items:
+        type: string
   required:
     - id
     - kind
     - body
     - label
     - state
+
+LineLeft:
+  type: object
+  description: >
+    The work left on a line of jobs: the jobs still ahead of it (running, waiting their turn, or
+    cut off and waiting for a resume), and about how many seconds they take. Each job ahead is
+    reckoned to take as long as the last five that ended done took on average, the running one
+    less what it has run; `seconds` is null until a job has ended done, and 0 with nothing ahead.
+  properties:
+    jobs:
+      type: integer
+      minimum: 0
+    seconds:
+      type: [integer, 'null']
+      minimum: 0
+  required: [jobs, seconds]
 
 RenderLine:
   type: object
@@ -195,6 +218,8 @@ RenderLine:
       oneOf:
         - type: 'null'
         - $ref: './progress.yaml#/Job'
+    left:
+      $ref: '#/LineLeft'
   required:
     - paused
     - reason
