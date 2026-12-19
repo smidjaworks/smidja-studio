@@ -23,7 +23,7 @@ A set that holds nothing in a column shows a dash. A footage folder that was ope
 
 **prune…** above the table opens a list of everything that can be removed. There is one row for each kind of thing: what it is, what it costs you to make it again, how many items there are, their size, and a tick. Opened from a source's row, the list holds only that source.
 
-Nothing is removed until you press the red button. The button says how much it frees (*remove 3 MB*), and it removes only what is ticked. Afterwards a line says how much went, and the table is read again.
+Nothing is removed until you press the red button. The button says how much it frees (*prune 3 MB*), and it removes only what is ticked. Afterwards a line says how much went, and the table is read again.
 
 What starts ticked depends on how hard the thing is to get back:
 

@@ -18,10 +18,12 @@ says where the room went.
   what belongs to no set.
 - **Can be made again**: in the warning colour what a prune would tick for you (safe and costly
   rules); `+ N MB source, not ticked` for what is only the way back to something.
-- **prune…** (the tab's tool row; `shared/prunesheet.tsx`) opens a sheet of one row per rule that
+- **prune…** (the tab's tool row; `shared/prunesheet.tsx`) asks a question through the shared
+  `RemoveDialog` (the one set's D6, 2026-12-19): *prune <game or source>?*, one row per rule that
   found something: label, hint (what redoing it costs), item count, size, a tick. Rules whose risk
-  is `way-back` start unticked and dashed. The solid red button ("remove 3 MB") says what it frees and removes only what
-  is ticked; afterwards a banner says how much went and the table re-reads. The sheet is scoped to
+  is `way-back` start unticked and dashed. The solid red button ("prune 3 MB") says what it frees and removes only what
+  is ticked; the foot says *all of it can be made again* while only safe rules are ticked, *cannot
+  be undone* once a way-back one is; afterwards a banner says how much went and the table re-reads. The sheet is scoped to
   one source when opened from that source's row. A rule with a knob shows it on its row (the
   versions rule's *keep newest*, a `NumberField`, 2 by default); a change asks the plan again with
   it, and the prune is sent with it. A rule whose items name what of a set goes (`parts`) lists
