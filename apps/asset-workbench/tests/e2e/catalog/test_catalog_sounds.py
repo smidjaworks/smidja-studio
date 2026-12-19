@@ -84,7 +84,7 @@ def test_the_sounds_view_adds_a_library_track_and_a_voice_line(workbench, page):
     expect(page.locator(".toast", has_text="added 1 sound to idle")).to_be_visible()
     expect(rows).to_have_count(1)  # only attack is missing now
 
-    page.get_by_role("button", name="all", exact=True).click()
+    page.get_by_role("group", name="show").get_by_role("button", name="all", exact=True).click()
     page.get_by_label("a voice line").fill("greet")
     page.get_by_role("button", name="+ sound").click()
     page.get_by_role("menuitem", name="choose from assets…").click()

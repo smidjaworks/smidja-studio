@@ -10,7 +10,7 @@ import pytest
 from conftest import get_json, post_json, problems_beyond_no_project
 from playwright.sync_api import expect
 
-from e2e.conftest import open_assets, open_stage
+from e2e.conftest import open_assets, open_stage, page_until
 
 
 def open_catalog(workbench, page, tab="coverage"):
@@ -278,7 +278,7 @@ def test_an_asset_is_added_under_a_type_and_given_an_animation(workbench, page):
     open_catalog(workbench, page, "assets")
 
     page.get_by_role("button", name="Prop", exact=False).first.click()
-    page.get_by_role("button", name=re.compile(r"^\+?\s*asset$")).click()
+    page.get_by_role("button", name=re.compile(r"^\+?\s*asset$")).first.click()
     drawer = page.get_by_role("dialog", name="New asset")
     drawer.get_by_label("name", exact=True).fill("Lantern")
     drawer.get_by_role("button", name="add", exact=True).click()
@@ -346,11 +346,17 @@ def test_a_setup_row_is_edited_in_place_and_moved_and_removed_from_its_menu(work
     # moving and removing sit behind the row's ⋯
     rows.filter(has_text="block").get_by_role("button", name="more").click()
     page.get_by_role("menuitem", name="move up").click()
-    names = [a["name"] for a in get_json(workbench.base, "/catalog.json")["anim_types"]]
-    assert names[-2] == "block"
+    # The reorder is written after the click returns: wait for it.
+    page_until(
+        page,
+        lambda: (
+            [a["name"] for a in get_json(workbench.base, "/catalog.json")["anim_types"]][-2]
+            == "block"
+        ),
+    )
     rows.filter(has_text="block").get_by_role("button", name="more").click()
     page.get_by_role("menuitem", name="remove…").click()
-    page.get_by_role("dialog").get_by_role("button", name="remove animation type").click()
+    page.get_by_role("alertdialog").get_by_role("button", name="remove animation type").click()
     expect(rows.filter(has_text="block")).to_have_count(0)
     assert "block" not in [
         a["name"] for a in get_json(workbench.base, "/catalog.json")["anim_types"]
