@@ -37,11 +37,16 @@ def test_a_picture_joins_the_sheet_from_the_menu_or_a_drop(workbench, page, tmp_
     rows = page.locator(".pack-sets .pack-set")
     expect(rows).to_have_count(1)
 
-    # The menu: frame sets, then a picture, which opens the shared picker; a file from disk.
+    # The menu: frame sets, then a picture, which opens the shared picker (D18: two panes, the
+    # bar two lines, "from disk…" a button that opens the system's window); a file from disk.
     page.get_by_role("button", name="+ add").click()
     page.get_by_role("menuitem", name="a picture…").click()
     dialog = page.get_by_role("dialog", name="a picture on the sheet")
-    dialog.get_by_role("tab", name="from disk").click()
+    expect(dialog.locator(".dialog-header")).to_contain_text("add a picture to the sheet")
+    expect(dialog.get_by_role("tab")).to_have_count(2)  # renders, assets; disk is no tab
+    expect(dialog.locator(".two-pane-side .pick-detail.empty")).to_be_visible()
+    expect(dialog.get_by_role("button", name="add the picture")).to_be_disabled()
+    expect(dialog.get_by_role("button", name="from disk…")).to_be_visible()
     file = tmp_path / "fireball.png"
     file.write_bytes(png(40, 30, (240, 120, 30, 255), "RGBA"))
     with page.expect_response("**/build/pack/pictures/fireball.png"):

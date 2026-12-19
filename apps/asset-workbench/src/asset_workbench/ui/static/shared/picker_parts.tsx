@@ -18,6 +18,7 @@ import { FilterBar, FilterNoMatch, NO_FILTER } from "./filter_bar.js";
 import { TABS, nameOf, tileLabel, wordsOf } from "./picker_model.js";
 import type { CustomPlace, PickerGroup, PickerItem, PlaceId } from "./picker_model.js";
 import { Disk } from "./picker_disk.js";
+import { useFileInput } from "../ui/file_input.js";
 import { useProgressive } from "../lib/hooks.js";
 import { t, tw } from "../lib/i18n.js";
 
@@ -71,6 +72,7 @@ type PickerOptions = {
   empty?: Record<string, string>;
   custom?: Record<string, CustomPlace>;
   side?: ReadonlyArray<SideEntry> | null;
+  lines?: boolean;
 };
 
 type PickerPartProps = { picker: PickerView; options: PickerOptions };
@@ -91,6 +93,37 @@ export function PickerTop({ picker, options }: PickerPartProps): JSX.Element {
       <TileSize value={picker.size} onChange={picker.setSize} />
     </div>
   );
+}
+
+// The bar as two plain lines (D18, approved 2026-12-19): where the pictures are from, with "from
+// disk…" a button that opens the system's window; then search, the filter, and the view.
+export function PickerLines({ picker, options }: PickerPartProps): JSX.Element {
+  const { places, custom, bar } = options;
+  const tabs = places.filter((id) => id !== "disk");
+  return (
+    <>
+      {(tabs.length > 1 || places.includes("disk") || bar) && <div class="pkr-top pkr-where">
+        {tabs.length > 1 && <Tabs className="pkr-tabs" label={t("where the pictures are")} value={picker.tab} onChange={picker.choose}
+          tabs={tabs.map((id) => [id, <>{labelOf(id, custom)} <span class="mono">{picker.counted(id)}</span></>] as const)} />}
+        <span class="grow"></span>
+        {bar}
+        {places.includes("disk") && <FromDisk multi={picker.multi} onTake={(file) => options.onTake && options.onTake(file)} />}
+      </div>}
+      <div class="pkr-top pkr-view">
+        <FilterBar items={picker.narrowed} filter={picker.filter} onChange={picker.setFilter} shown={picker.shown.length} searchable={true} />
+        <ShowMenu place="pickers" />
+        <TileSize value={picker.size} onChange={picker.setSize} />
+      </div>
+    </>
+  );
+}
+
+// "from disk…": the system's own window, never a list the app draws; a file is used once.
+function FromDisk({ multi, onTake }: { multi: boolean; onTake: (file: File) => void }): JSX.Element {
+  const take = (files: File[]) => (multi ? files : files.slice(0, 1)).forEach((file) => onTake(file));
+  const files = useFileInput(take, { accept: "image/*", multiple: multi, label: multi ? t("choose image files") : t("choose an image file") });
+  return <><button type="button" class="btn tonal small" title={t("A file from disk is used once and is not remembered.")}
+    onClick={files.choose}>{t("from disk…")}</button>{files.input}</>;
 }
 
 // The places as a side list on the left (references canvas B2), when the caller asks for one.
@@ -190,13 +223,13 @@ export function PickerMain({ picker, options }: PickerPartProps): JSX.Element {
   return (
     <>
       {all.length > 0 && <>
-        <FilterBar items={narrowed} filter={picker.filter} onChange={picker.setFilter} shown={picker.shown.length} searchable={true} />
+        {!options.lines && <FilterBar items={narrowed} filter={picker.filter} onChange={picker.setFilter} shown={picker.shown.length} searchable={true} />}
         {hasScopes && <ScopeBar images={all} kept={NO_KEPT} scope={picker.scope} onChange={picker.setScope} />}
       </>}
       {picker.lead.length > 0 && <PickerRecent picker={picker} onUse={options.onUse} />}
       <div class="pkr-main">
         <div class="pkr-scroll"><PickerGrid picker={picker} options={options} /></div>
-        {(options.detail === undefined || options.detail) && <PickDetail img={picker.pointed.shown} />}
+        {!options.lines && (options.detail === undefined || options.detail) && <PickDetail img={picker.pointed.shown} />}
       </div>
     </>
   );

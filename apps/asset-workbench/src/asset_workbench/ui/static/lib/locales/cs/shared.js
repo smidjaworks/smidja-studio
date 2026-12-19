@@ -180,6 +180,7 @@ export default {
   "check at most {n} images at a time": "kontroluj nejvýš {n} obrázků najednou",
   "checked with {pipeline}": "zkontrolováno pomocí {pipeline}",
   "choose an image file": "vybrat soubor obrázku",
+  "from disk…": "z disku…",
   "choose another": "vybrat jiný",
   "choose image files": "vybrat soubory obrázků",
   "choose pictures…": "vybrat obrázky…",

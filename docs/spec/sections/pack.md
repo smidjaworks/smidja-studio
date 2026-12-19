@@ -66,7 +66,8 @@ place of the rail; its step's id stays `pack`.
   goes. Joined sets are the sheet's, not the remembered knobs'.
 - **One picture on the sheet** (sheet canvas M3): *+ add* lists the frame sets, then *a
   picture…*, which opens the shared `PicturePicker` (renders, library, a file from disk) in a
-  dialog, *a picture on the sheet*. A picture file dropped on the sets list (`useFileDrop`; the list
+  dialog, *a picture on the sheet* (D18: two panes, 1120, titled *add a picture to the sheet*, the
+  commit *add the picture*; see [pickers](pickers.md)). A picture file dropped on the sets list (`useFileDrop`; the list
   is outlined while a file is over it) does the same. Either way the picture is sent to
   `POST /pack/pictures/{name}` and **copied into the project**, as a PNG under
   `<output>/pack/<sheet>-pictures/<name>.png` (the name from the file's, letters, digits, space,

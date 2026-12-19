@@ -16,7 +16,8 @@ import * as api from "../lib/api.js";
 import { Lightbox } from "./lightbox.js";
 import type { LightboxItem, MarkChange } from "./lightbox.js";
 import { NO_SCOPE, applyScope } from "./gallery_scope.js";
-import { usePointed } from "./pickdetail.js";
+import { PickDetail, usePointed } from "./pickdetail.js";
+import { TwoPane } from "../ui/two_pane.js";
 import { sourceOf } from "./sources.js";
 import { thumbRef } from "./thumb.js";
 import { tileClass, useTileSize } from "./tilesize.js";
@@ -24,7 +25,7 @@ import { useShown } from "../lib/show_parts.js";
 import { applyFilter, NO_FILTER } from "./filter_bar.js";
 import { groupsOf, ofLibrary, ofRenders, ofSets } from "./picker_model.js";
 import type { CustomPlace, PickerItem } from "./picker_model.js";
-import { PickerMain, PickerPlaces, PickerTop } from "./picker_parts.js";
+import { PickerLines, PickerMain, PickerPlaces, PickerTop } from "./picker_parts.js";
 import type { PickerView, SideEntry } from "./picker_parts.js";
 import { imageFileOf } from "./picker_disk.js";
 import { useRenders } from "./renders.js";
@@ -113,6 +114,7 @@ type PickerBodyProps = {
   side?: ReadonlyArray<SideEntry> | null;
   first?: string | null;
   aside?: ComponentChildren;
+  lines?: boolean;
 };
 
 // ---- the body --------------------------------------------------------------------------------------
@@ -137,9 +139,13 @@ type PickerBodyProps = {
 //                ids, and {head} for a group's head
 //   first        the place to open on, when not the first of `places`
 //   aside        a column on the right (what is picked)
+//   lines        a dialog's two panes (D18, approved 2026-12-19): the bar is two plain lines, where
+//                from (the places; "disk" a "from disk…" button that opens the system's window) and
+//                then search · filter · view; the right column is the picture pointed at or chosen
+//                and its prompt, then `aside`. The body is the dialog's whole body (a TwoPane).
 export function PickerBody(props: PickerBodyProps): JSX.Element {
   const { places, given, keep = null, chosen = [], multi = false, onClick, onUse = null, starredFirst = false, recent = null,
-    onTake = null, onMark, useLabel, heading, place = "picker", inline = false, custom = {}, side = null, first = null, aside = null } = props;
+    onTake = null, onMark, useLabel, heading, place = "picker", inline = false, custom = {}, side = null, first = null, aside = null, lines = false } = props;
   const held = usePictures(places, given);
   const pictures: Record<string, PickerItem[] | null> = { ...held, ...Object.fromEntries(Object.entries(custom).map(([id, own]) => [id, own.items])) };
   const view = usePickerView({ places, pictures, first, place });
@@ -164,11 +170,12 @@ export function PickerBody(props: PickerBodyProps): JSX.Element {
       onKeyDown={onUse ? (event) => {
         if (event.key === "Enter" && pointed.shown && (event.target as HTMLElement).closest(".ptile-pick")) { event.preventDefault(); onUse(pointed.shown); }
       } : undefined}>
-      <PickerTop picker={picker} options={props} />
+      {lines ? <PickerLines picker={picker} options={props} /> : <PickerTop picker={picker} options={props} />}
       <PickerMain picker={picker} options={props} />
       {view.open !== null && <PickerLightbox items={flat} open={view.open} onOpen={view.setOpen} heading={heading} onMark={onMark} onUse={onUse} useLabel={useLabel} />}
     </div>
   );
+  if (lines) return <TwoPane main={body} side={<><PickDetail img={pointed.shown} />{aside}</>} />;
   return side || aside ? <div class="pkr-cols"><PickerPlaces picker={picker} options={props} />{body}{aside}</div> : body;
 }
 

@@ -75,7 +75,8 @@ export default {
   "a picture on the sheet": "obrázek na listu",
   "one cell on the sheet, and an animation of one frame named after it": "jedna buňka na listu a animace o jednom snímku pojmenovaná po něm",
   "keeping it…": "ukládám…",
-  "put it on the sheet": "dát na list",
+  "add a picture to the sheet": "přidat obrázek na list",
+  "add the picture": "přidat obrázek",
 
   // ---- pack: the preview -----------------------------------------------------------------
   "data": "data",

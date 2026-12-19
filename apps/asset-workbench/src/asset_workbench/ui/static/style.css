@@ -4723,6 +4723,20 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .dialog-body .pkr:not(.inline) .pkr-main { flex: 1; min-height: 120px; align-items: stretch; }
 .dialog-body .pkr:not(.inline) .pkr-scroll { max-height: none; }
 .dialog-body .pkr:not(.inline) .pick-detail { max-height: 100%; box-sizing: border-box; overflow-y: auto; }
+/* The picker as a dialog's two panes (D18): the bar in two plain lines, where from, then search ·
+   filter · view; the grid takes the room left and scrolls; the picture pointed at heads the right column. */
+.two-pane-main > .pkr { flex: 1; min-height: 0; }
+.two-pane-main > .pkr .pkr-main { flex: 1; min-height: 0; align-items: stretch; }
+.two-pane-main > .pkr .pkr-scroll { max-height: none; }
+.pkr-top.pkr-where { flex: none; flex-wrap: nowrap; border-bottom: 1px solid var(--border-subtle); }
+.pkr-where .tabstrip.pkr-tabs { border-bottom: 0; }
+.pkr-where > .btn { margin-bottom: 4px; }
+.pkr-top.pkr-view { flex: none; flex-wrap: nowrap; }
+.pkr-view .fbar { flex: 1; min-width: 0; flex-direction: row; align-items: center; gap: 10px; margin: 0; padding: 0; background: none; border: 0; }
+.pkr-view .fbar-search { flex: 1 1 0; min-width: 0; max-width: 300px; margin: 0; }
+.pkr-view .fbar-row { flex-wrap: nowrap; min-width: 0; }
+.two-pane-side > .pick-detail { flex: none; position: static; padding: 0; border: 0; background: none; }
+.two-pane-side > .pick-detail.empty .empty-slot { min-height: 200px; padding: 0 20px; border-color: var(--border-strong); }
 .pkr-grp { display: flex; align-items: baseline; gap: 10px; margin: 14px 0 8px; font-size: 13px; font-weight: 600; color: var(--text-primary); }
 .pkr-grp:first-child { margin-top: 2px; }
 .pkr-grp::after { content: ""; flex: 1; height: 1px; background: var(--border-subtle); align-self: center; order: 3; }

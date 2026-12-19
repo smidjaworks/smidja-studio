@@ -298,7 +298,7 @@ def test_a_thing_added_from_the_dock_lands_in_free_space(workbench, page, tmp_pa
 
     dock.get_by_role("button", name="pictures…", exact=True).click()
     dialog = page.get_by_role("dialog", name="a picture for the board")
-    dialog.get_by_role("tab", name="from disk").click()
+    expect(dialog.get_by_role("button", name="from disk…")).to_be_visible()
     file = tmp_path / "lantern.png"
     Image.new("RGB", (120, 90), (240, 190, 90)).save(file, "PNG")
     dialog.get_by_label("choose an image file").set_input_files(str(file))
