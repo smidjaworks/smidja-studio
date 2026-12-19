@@ -17,7 +17,6 @@ import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
 import { ExportCatalog, scopeOptions } from "./gaps_export.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
-import { PageHead } from "../../ui/page_head.js";
 import { toggled, toggledIn } from "../../lib/collections.js";
 import type { CatalogAnimation, CatalogContext, CatalogData, CatalogDrawer, CoverageMatrix } from "./state.js";
 import { rowOf } from "./variation_model.js";
@@ -106,7 +105,7 @@ export function GapsTab({ data, matrix, open }: GapsTabProps): JSX.Element {
   const isAllFolded = groups.length > 0 && groups.every((g) => folded.has(g.key));
   const isEmpty = data.characters.length + data.backgrounds.length + data.assets.length === 0;
   return (
-    <div class="cat-page">
+    <div class="cat-page cat-frame">
       <GapsHead data={data} gaps={gaps} isFoldable={groups.length > 0} isAllFolded={isAllFolded}
         onFoldAll={() => setFolded(isAllFolded ? new Set() : new Set(groups.map((g) => g.key)))} onExport={() => setExporting(true)} />
       {listing === null ? <Loading>{t("reading the gaps…")}</Loading>
@@ -135,13 +134,12 @@ type GapsHeadProps = {
   onExport: () => void;
 };
 
-// The page's head: how much is left, and the scope, priority and status filters.
+// The tab's toolbar (ok-k8): the scope, priority and status filters left, its actions right, none filled.
 function GapsHead({ data, gaps, isFoldable, isAllFolded, onFoldAll, onExport }: GapsHeadProps): JSX.Element {
   const { listing } = gaps;
   const counts = (name: string) => (listing ? listing.items.filter((i) => i.status === name).length : 0);
   return (
-    <PageHead title={t("gaps")} hint={t("everything not approved, what blocks you first")}
-      count={listing && `${tn(listing.total, "{n} item", "{n} items")} · ${t("{n} must", { n: listing.must })}`}>
+    <div class="cat-tools">
       <div class="cat-scope"><SelectBox label={t("scope")} value={gaps.scope} options={scopeOptions(data)}
         onChange={(e) => gaps.setScope(e.currentTarget.value)} /></div>
       <Segmented label={t("priority")} value={gaps.priority} onChange={gaps.setPriority}
@@ -149,9 +147,9 @@ function GapsHead({ data, gaps, isFoldable, isAllFolded, onFoldAll, onExport }: 
       {STATUSES.filter((s) => s.id !== "approved").map((s) => <Chip key={s.id} on={gaps.status.includes(s.id)}
         count={counts(s.id)} onClick={() => gaps.toggleStatus(s.id)}>{s.label}</Chip>)}
       <span class="grow"></span>
-      <button type="button" class="btn tonal" disabled={!isFoldable} onClick={onFoldAll}>{isAllFolded ? t("expand all") : t("collapse all")}</button>
-      <button type="button" class="btn filled" onClick={onExport}>{t("export hand-off…")}</button>
-    </PageHead>
+      <button type="button" class="btn text small" disabled={!isFoldable} onClick={onFoldAll}>{isAllFolded ? t("expand all") : t("collapse all")}</button>
+      <button type="button" class="btn tonal small" onClick={onExport}>{t("hand-off…")}</button>
+    </div>
   );
 }
 

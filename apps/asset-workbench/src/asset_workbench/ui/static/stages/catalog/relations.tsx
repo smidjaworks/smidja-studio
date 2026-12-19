@@ -13,7 +13,6 @@ import { t, tn, tw } from "../../lib/i18n.js";
 import { Chip } from "../../ui/chip.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconChecklist } from "../../ui/icons.js";
-import { PageHead } from "../../ui/page_head.js";
 import { RelateForm, TieEditor } from "./relation_forms.js";
 import { RelationGraph } from "./relation_graph.js";
 import { GROUPS } from "./relation_model.js";
@@ -33,7 +32,7 @@ export function RelationsTab({ data, act, onGo }: RelationsTabProps): JSX.Elemen
     return <div class="cat-page"><EmptyState icon={IconChecklist} title={t("not two characters yet")}>{t("Make two characters, then tie them here or in a character's relations view.")}</EmptyState></div>;
   }
   return (
-    <div class="cat-page rel-page">
+    <div class="cat-page cat-frame rel-page">
       <RelationsHead map={map} />
       <div class="rel-split">
         <RelationsPlane map={map} onOpen={open} />
@@ -75,11 +74,11 @@ type HeadProps = { map: RelationsMap };
 
 function RelationsHead({ map }: HeadProps): JSX.Element {
   return (
-    <PageHead title={t("relations")} count={tn(map.characters.length, "{n} character", "{n} characters") + " · " + tn(map.tieCount, "{n} tie", "{n} ties")}>
+    <div class="cat-tools">
       {GROUPS.map((group) => <Chip key={group.id} on={!map.hidden.includes(group.id)} onClick={() => map.toggle(group.id)}>{tw(group.name)}</Chip>)}
       <span class="grow"></span>
       <button type="button" class="btn text small" disabled={!map.hasKept} title={t("forget where the cards were dragged and lay them out again")} onClick={map.tidy}>{t("tidy")}</button>
       <button type="button" class="btn tonal small" aria-pressed={!!map.relating} onClick={() => map.setRelating(map.relating ? null : {})}>{t("relate two…")}</button>
-    </PageHead>
+    </div>
   );
 }

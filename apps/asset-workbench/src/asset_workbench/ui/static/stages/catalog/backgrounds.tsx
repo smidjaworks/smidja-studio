@@ -13,7 +13,6 @@ import * as api from "../../lib/api.js";
 import { sizeText } from "../../lib/format.js";
 import { ConfirmButton, Field, FormActions } from "./fields.js";
 import { EmptyState } from "../../ui/empty.js";
-import { PageHead } from "../../ui/page_head.js";
 import type { Act, CatalogContext, CatalogData, CatalogDrawer } from "./state.js";
 import { t, tn } from "../../lib/i18n.js";
 
@@ -76,10 +75,10 @@ export function BackgroundsTab({ data, act, open }: BackgroundsTabProps): JSX.El
   const formFor = (item: Partial<Area>, onDone: AreaFormProps["onDone"]) =>
     <AreaForm key={item.id} item={item} backgrounds={data.backgrounds} presets={presets} act={act} onApply={apply} onDone={onDone} />;
   return (
-    <div class="cat-page">
-      <PageHead title={t("backgrounds")} hint={t("what each level or area needs, layer by layer")}>
-        <button type="button" class="btn tonal" onClick={() => setEditing("new")}><IconPlus size="md" /> {t("area")}</button>
-        <button type="button" class="btn filled" disabled={data.areas.length === 0} onClick={() => open({ kind: "background", id: null })}><IconPlus size="md" /> {t("background")}</button></PageHead>
+    <div class="cat-page cat-frame">
+      <div class="cat-tools"><span class="grow"></span>
+        <button type="button" class="btn text small" disabled={data.areas.length === 0} onClick={() => open({ kind: "background", id: null })}><IconPlus size="sm" /> {t("background")}</button>
+        <button type="button" class="btn tonal small" onClick={() => setEditing("new")}><IconPlus size="sm" /> {t("area")}</button></div>
       {editing === "new" && formFor({}, (saved) => setEditing(saved && saved.id ? saved.id : null))}
       {data.areas.length === 0 && editing !== "new"
         ? <EmptyState icon={IconPlus} title={t("no areas yet")}

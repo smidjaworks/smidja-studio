@@ -2,17 +2,16 @@
 
 import type { JSX } from "preact";
 import { t, tn } from "../../lib/i18n.js";
-import { PageHead } from "../../ui/page_head.js";
 
 type LineupHeadProps = { hint: string; tools: Children; off: number };
 
-// The title, what it asks, the tools, and how many are off at the right.
+// The tab's toolbar (ok-k9): what is compared, and how many are off at the right; what it asks is its title.
 export function LineupHead({ hint, tools, off }: LineupHeadProps): JSX.Element {
   return (
-    <PageHead title={t("line-up")} hint={hint}>
+    <div class="cat-tools" title={hint}>
       {tools}
       <span class="grow"></span>
       {off ? <span class="lineup-off">{tn(off, "{n} off", "{n} off")}</span> : <span class="hint">{t("nothing off")}</span>}
-    </PageHead>
+    </div>
   );
 }
