@@ -11,6 +11,9 @@ page, the MCP relay, scripts and the tests go on working while the migration run
 (step 4) a game route reached that way is refused with ``game.unnamed``; the routes that
 belong to no game are listed once here (``NO_GAME``) for that.
 
+A request ``LocalOnly`` refuses (its one rule, ``workbench_core.middleware.refusal``) is never
+served on a game: it reaches ``LocalOnly`` as it came, and no game is opened for it.
+
 Plain ASGI, as the other middlewares are (``workbench_core.middleware``).
 """
 
@@ -23,6 +26,7 @@ from fastapi.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from sprite_workbench.refusals import Refusal
+from workbench_core.middleware import refusal as local_refusal
 
 if TYPE_CHECKING:
     from ..services.registry import Registry
@@ -71,7 +75,9 @@ class GameScope:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         named = split(scope["path"]) if scope["type"] in ("http", "websocket") else None
-        if named is None:
+        # A request LocalOnly will refuse (a foreign Host, another origin) opens no game: it goes
+        # on untouched, and LocalOnly, inside the trail, refuses and records it.
+        if named is None or local_refusal(scope) is not None:
             await self.app(scope, receive, send)
             return
         game_id, route = named

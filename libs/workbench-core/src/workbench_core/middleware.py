@@ -57,17 +57,24 @@ class LocalOnly:
 
     @staticmethod
     def refusal(scope: Scope) -> str | None:
-        headers = Headers(scope=scope)
-        host = headers.get("host", "")
-        if hostname(host) not in LOCAL_HOSTS:
-            return "refused: not a local host"
-        origin = headers.get("origin")
-        changing = scope["method"] not in ("GET", "HEAD", "OPTIONS")
-        if origin is not None and changing and origin.partition("//")[2] != host:
-            return "refused: cross-origin request"
-        if headers.get("sec-fetch-site") == "cross-site" and not _opens_the_page(scope, headers):
-            return "refused: cross-site request"
-        return None
+        return refusal(scope)
+
+
+def refusal(scope: Scope) -> str | None:
+    """Why ``LocalOnly`` refuses this request (a Host that is not loopback, a cross-origin
+    change, a cross-site request), or None. One rule, asked by whoever must not act on a
+    request before ``LocalOnly`` has seen it."""
+    headers = Headers(scope=scope)
+    host = headers.get("host", "")
+    if hostname(host) not in LOCAL_HOSTS:
+        return "refused: not a local host"
+    origin = headers.get("origin")
+    changing = scope["method"] not in ("GET", "HEAD", "OPTIONS")
+    if origin is not None and changing and origin.partition("//")[2] != host:
+        return "refused: cross-origin request"
+    if headers.get("sec-fetch-site") == "cross-site" and not _opens_the_page(scope, headers):
+        return "refused: cross-site request"
+    return None
 
 
 def _opens_the_page(scope: Scope, headers: Headers) -> bool:
