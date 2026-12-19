@@ -196,7 +196,7 @@ export function useHandoffs(list: AssetsList, viewer: Viewer, states: States, wa
   const colours = (subject: MakeSubject) => rowsOf([subject]).slice(0, 1).forEach((item) => viewer.openView(item, "colours"));
   const madeContext: MakeContext = { edit: ask, colours, plain: true };
   // One more of a row, asked as it was: from the menu, its key and the viewer.
-  const againOf = (item: Entry): MakeAgain => ({ why: whyNotAgain(item), open: () => { again(item); } });
+  const againOf = (item: Entry): MakeAgain => ({ why: whyNotAgain(item), open: () => { again(item); }, words: (prompt) => { again(item, prompt); } });
   // What a tile's menu says the rows can become (asset_menu.tsx).
   const makesFor = (chosen: Entry[]): ItemAction[] => [
     ...(ways.onBuilt ? clipMenu(chosen.filter(list.isHere), dialogs, pickClip) : []),

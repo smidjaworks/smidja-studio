@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { useJob } from "../../state/progress.js";
-import { isInLine } from "../../state/progress_model.js";
+import { entryTab, isInLine } from "../../state/progress_model.js";
 import { useBanner } from "../../ui/banner.js";
 import { useRowRender } from "../../shared/row_render.js";
 import { useMarked } from "../../shared/marks.js";
@@ -22,10 +22,10 @@ type Unfinished = NonNullable<LastRun["unfinished"]>;
 export function useRenderLine(tab: string) {
   const { job: anyJob, queued: allQueued, cancel, renders, line } = useJob("generate");
   const entries: LineEntry[] = (line && line.entries) || [];
-  const isElsewhere = (id: string) => { const entry = entries.find((each) => each.id === id); return !!entry && (entry.tab || "1") !== tab; };
+  const isElsewhere = (id: string) => { const entry = entries.find((each) => each.id === id); return !!entry && entryTab(entry) !== tab; };
   const job = anyJob && !isElsewhere(anyJob.id) ? anyJob : null;
   const queued = allQueued.filter((each: { id: string }) => !isElsewhere(each.id));
-  const others = entries.filter((entry) => (entry.tab || "1") !== tab && isInLine(entry));
+  const others = entries.filter((entry) => entryTab(entry) !== tab && isInLine(entry));
   return { job, queued, others, cancel, renders, line };
 }
 

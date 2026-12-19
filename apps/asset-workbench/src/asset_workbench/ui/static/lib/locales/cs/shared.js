@@ -734,6 +734,8 @@ export default {
   "jobs →": "úlohy →",
   "began": "začalo",
   "generate › tab {n}": "generovat › karta {n}",
+  // A render asked again, on the jobs page (panels/jobs/page.tsx).
+  "its picture in assets →": "jeho obrázek v podkladech →",
   "failed today": "dnes selhalo",
   "done today": "dnes hotovo",
   "where it is": "kde je",

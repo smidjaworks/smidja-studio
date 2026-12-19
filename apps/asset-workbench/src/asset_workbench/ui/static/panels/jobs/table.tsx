@@ -22,7 +22,7 @@ export type { PageRow } from "./facts.js";
 // Its columns, worded when drawn (the language is chosen after this module loads).
 const columnsOf = (): Column<PageRow>[] => [
   { id: "state", label: t("state"), width: "104px", cell: ({ row }) => <StateCell row={row} /> },
-  { id: "job", label: t("job"), cell: (page) => <JobCell row={page.row} picture={picturesOf(page)[0] ?? null} /> },
+  { id: "job", label: t("job"), cell: (page) => <JobCell row={page.row} picture={picturesOf(page)[0] ?? null} again={page.again} /> },
   { id: "kind", label: t("kind"), width: "86px", cell: ({ row }) => <span class="hint">{KIND_WORD[row.kind]()}</span> },
   { id: "from", label: t("from"), width: "150px", cell: (page) => <span class="hint">{fromOf(page)}</span> },
   { id: "far", label: t("how far"), width: "170px", cell: ({ row }) => <HowFarCell row={row} /> },

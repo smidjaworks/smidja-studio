@@ -8,6 +8,7 @@ import { isPlace } from "../lib/route.js";
 import { AssetsView } from "../stages/assets/assets.js";
 import { kindsOn } from "../stages/assets/import_model.js";
 import { CatalogView } from "../stages/catalog/catalog.js";
+import { pipelineTitle } from "../stages/generate_tabs.js";
 import { PromptsPlace } from "../panels/prompts_place.js";
 import { GamePlace } from "../panels/game.js";
 import { LevelsPlace } from "../panels/level/levels.js";
@@ -78,14 +79,17 @@ function CatalogPlaceView({ shell }: PlaceViewProps): JSX.Element {
 }
 
 // The jobs page (#/jobs, no place of the rail): its render's *open in generate →* opens the tab
-// it was asked in, on its render step.
+// it was asked in, on its render step; a render asked again's *its picture in assets →* opens the
+// assets on the asset it is one more of.
 function JobsView({ shell }: PlaceViewProps): JSX.Element {
   const { core, generateTabs: tabs, jobsPage } = shell;
   const openGenerate = (tab: string): void => {
     api.generate.openTab(tab).then((answer) => { core.place.setPlace("projects"); tabs.takeTabs(answer, "generate"); }).catch(tabs.handleError);
   };
+  const openInAssets = (library: string): void => { location.hash = `#/assets?state=all&item=${encodeURIComponent(library)}`; };
+  const ways = { onOpenGenerate: openGenerate, onOpenAsset: openInAssets, pipelineOf: (workflow: string) => pipelineTitle(tabs.workflows, workflow) };
   return <JobsPage rows={shell.jobs.rows} counts={shell.jobs.counts} backLabel={jobsPage.backLabel}
-    onBack={jobsPage.back} onOpenGenerate={openGenerate} />;
+    onBack={jobsPage.back} ways={ways} />;
 }
 
 const PLACE_VIEWS: Record<string, PlaceViewDraw> = {

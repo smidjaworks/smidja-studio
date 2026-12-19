@@ -124,6 +124,8 @@ type MarksBulkProps<T extends MarkedItem> = {
   allKept?: boolean;
   onCompare?: ((items: T[]) => void) | null;
   onDelete?: ((items: T[]) => void) | null;
+  // *again…* of the one selected, where it can be asked again (the assets).
+  onAgain?: ((item: T) => void) | null;
 };
 
 type MarksProps<T extends MarkedItem> = Pick<MarksBulkProps<T>, "marked" | "onBuild" | "onExport" | "onKeep" | "onDelete"> & {
@@ -152,7 +154,7 @@ export function Marks<T extends MarkedItem>({ marked, items, totals, shown, onBu
 // Each handler given, bound to the selection.
 const withAll = <T,>(items: T[], handler: ((items: T[]) => void) | null | undefined) => (handler ? () => handler(items) : undefined);
 
-export function MarksBulk<T extends MarkedItem>({ marked, onBuild, onCatalog, onMatch, makeOf, makeContext, onExport, canContact, onKeep, allKept, onCompare, onDelete }: MarksBulkProps<T>): JSX.Element | null {
+export function MarksBulk<T extends MarkedItem>({ marked, onBuild, onCatalog, onMatch, makeOf, makeContext, onExport, canContact, onKeep, allKept, onCompare, onDelete, onAgain }: MarksBulkProps<T>): JSX.Element | null {
   const showBanner = useBanner();
   if (marked.selected.size === 0) return null;
   const items = marked.bulk.items;
@@ -160,6 +162,7 @@ export function MarksBulk<T extends MarkedItem>({ marked, onBuild, onCatalog, on
   return <BulkBar {...marked.bulk}
     pictures={subjects?.map(editPicture)}
     onCompare={withAll(items, onCompare)}
+    onAgain={onAgain && items.length === 1 ? () => onAgain(items[0]) : undefined}
     onBuild={withAll(items, onBuild)}
     onCatalog={withAll(items, onCatalog)}
     onMatch={withAll(items, onMatch)}

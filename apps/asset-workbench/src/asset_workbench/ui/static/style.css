@@ -807,6 +807,11 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 .dpane-title { font-size: 14px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
 .dpane-hint { font-size: 12px; color: var(--text-secondary); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
 .dpane-marks, .dpane-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* Again, with other words (shared/again_words.tsx): the prompt to change, the two ways, what stays. */
+.again-words { padding: 0; margin: 6px 0; }
+.again-words textarea { width: 100%; box-sizing: border-box; }
+.again-words-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.again-words-stays { display: block; margin-top: 4px; }
 .dpane-tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .dpane-tag-row + .dpane-tag-row { margin-top: 6px; }
 .tag-chip.dpane-some { opacity: .7; border-style: dashed; }
@@ -1675,6 +1680,11 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .jobs-table .jstrip-what { align-items: center; }
 .jobs-table .jobs-time { text-align: right; }
 .jobs-thumb { flex: none; width: 28px; height: 28px; border-radius: 4px; object-fit: cover; background: var(--bg-panel-raised); }
+/* A render asked again: the asset it is one more of, its pipeline and its words, on one line. */
+.jobs-again { display: flex; align-items: center; gap: 8px; margin-top: 4px; min-width: 0; max-width: 620px; }
+.jobs-again-thumb { flex: none; width: 28px; height: 28px; border-radius: 4px; object-fit: cover; background: var(--bg-panel-raised); }
+.jobs-again-words { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jobs-again-words b { color: var(--text-primary); font-weight: 500; }
 .jobs-line-head { display: flex; align-items: center; gap: 10px; }
 .jobs-line-head .grow { flex: 1; }
 .jobs-state { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 12px; color: var(--text-secondary); }

@@ -1,7 +1,8 @@
 // The jobs page's pane (TODO canvas 2026-12-19, JG): the picked job beside the table, a
 // `DetailsPane`. Its state's dot and its title; the pictures it has made so far (the line entry's
 // `pictures`, the first seven, and how many of how many while it runs); its bar and count; what
-// kind it is, where it was asked, its line, when it began and where it is at; its buttons in words.
+// kind it is, where it was asked, its line, when it began and where it is at (a render asked again,
+// its pipeline and prompt too); its buttons in words.
 
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
@@ -41,6 +42,9 @@ function factsOf(page: PageRow, isEnded: boolean): (Fact | false)[] {
     [t("line"), LINE_WORDS[isEnded ? "ended" : page.row.kind]()],
     !!began && [t("began"), began],
     !!page.row.line && [t("where it is"), page.row.line, { wide: true }],
+    // A render asked again: what it renders.
+    !!page.again?.pipeline && [t("pipeline"), page.again.pipeline, { wide: true }],
+    !!page.again?.words && [t("prompt"), page.again.words, { wide: true }],
   ];
 }
 

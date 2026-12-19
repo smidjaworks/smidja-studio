@@ -4,12 +4,18 @@
 // line entry it stands for (a tracked render's own, or an ended one's). Pure.
 
 import { t } from "../../lib/i18n.js";
+import { entryTab } from "../../state/progress_model.js";
 import type { RenderEntry } from "../../state/progress_model.js";
 import type { JobRow, RowButton, RowKind } from "./rows.js";
 
-// A row as the page lists it: the row, the buttons the page adds (a render's *open in generate →*)
-// and, for a render, its entry on the line.
-export type PageRow = { row: JobRow; more: RowButton[]; entry: RenderEntry | null };
+// What a render asked again renders (TODO canvas 2026-12-19, 4), as its row says it: the pipeline
+// by its title, the words, and the asset it is one more of (its picture, and the way back to it).
+export type AgainLine = { pipeline: string; words: string; library: string | null };
+
+// A row as the page lists it: the row, the buttons the page adds (a render's *open in generate →*,
+// one asked again's *its picture in assets →*), for a render its entry on the line, and for one
+// asked again what it renders.
+export type PageRow = { row: JobRow; more: RowButton[]; entry: RenderEntry | null; again?: AgainLine | null };
 
 // The lines the table is grouped by, in their order: a row's kind is the line it is on; what
 // ended is a group of its own.
@@ -29,21 +35,26 @@ export const KIND_WORD: Record<RowKind, () => string> = {
   task: () => t("other work"),
 };
 
-const entryOf = ({ row, entry }: PageRow): RenderEntry | null => entry ?? row.job?.entry ?? null;
+// The line entry a row stands for: its own (an ended render's), or its tracked job's.
+export const entryOf = ({ row, entry }: PageRow): RenderEntry | null => entry ?? row.job?.entry ?? null;
 const stampOf = (iso: string | null | undefined): number | null => (iso ? Date.parse(iso) : null);
 
 export const picturesOf = (page: PageRow): string[] => entryOf(page)?.pictures ?? [];
 
-// The tab a render was asked in ("1" for one from before tabs), or null for no render.
-export function tabOf({ row, entry }: PageRow): string | null {
-  if (entry) return entry.tab ?? "1";
-  return row.job?.render ? row.job.entry?.tab ?? "1" : null;
+// The tab a render is filed in ("1" for one from before tabs), or null for no render and for one
+// asked again of an asset under no prompt.
+export function tabOf(page: PageRow): string | null {
+  const entry = entryOf(page);
+  if (page.entry || page.row.job?.render) return entry ? entryTab(entry) : "1";
+  return null;
 }
 
-// Where it was asked: a render's tab in generate, a recipe run's place.
+// Where it was asked: a render's tab in generate, the assets for one asked again there, a recipe
+// run's place.
 export function fromOf(page: PageRow): string {
   const tab = tabOf(page);
   if (tab) return t("generate › tab {n}", { n: tab });
+  if (entryOf(page)?.again) return t("assets");
   return page.row.kind === "recipe" ? t("recipes") : "";
 }
 

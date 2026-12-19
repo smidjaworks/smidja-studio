@@ -517,11 +517,18 @@ another branch.
   `POST /recipe-runs/pause`; *resume* while it is held). A row's kind (`rows.ts`) is its line. A row
   each (`.jstrip <tone> at-<group>`): *state* (its dot and word), *job* (its first picture so far, a
   blank square before one, what it is and under it where it is at), *kind* (*render*, *recipe*,
-  *other work*), *from* (a render's *generate › tab 2*, a run's *recipes*), *how far* (a bar while it
+  *other work*), *from* (a render's *generate › tab 2*, a run's *recipes*; a render asked again,
+  the tab of the prompt its asset is under, or *assets* when none), *how far* (a bar while it
   runs; its count and time left as `progress_model.ts` words them, amber when nothing new came for a
   while), *began* (the time of day), *time* (how long it has run; an ended render, how long it took),
   and ⋯, a menu of its buttons (`MenuButton`). A tracked render that ended keeps its own row and is
   not listed again among the ended.
+  A render asked again (TODO canvas 2026-12-19, 4; its line entry's `again`, see
+  [generate](generate.md)) says what it renders under its line (`.jobs-again`, `AgainWhat` in
+  `cells.tsx`): the asset's thumbnail, its pipeline by its title in bold and its words, on one line cut
+  at its end; the pane has them as *pipeline* and *prompt*. Its way back is *its picture in assets →*
+  (`#/assets?state=all&item=<id>`), never *open in generate →*: the tab open when it was asked is
+  not where it belongs.
   The pane (`DetailsPane`, *job*, 340 px, folds as any; `pane.tsx`): the picked job's dot and title,
   the pictures it has made so far (a line entry's `pictures`, the first seven, and *3/8* while it
   runs with a known count), its bar and count, its facts (*kind*, *from*, *line*, *began*, *where it

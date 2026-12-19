@@ -19,6 +19,7 @@ import type { Workflow } from "../generate_tabs.js";
 import type { LineEntry, RenderLine, Run } from "./use_run.js";
 import type { Sources } from "./use_sources.js";
 import { t, tn, tx } from "../../lib/i18n.js";
+import { entryTab } from "../../state/progress_model.js";
 
 type Tabs = Answer<"getGenerateTabs">;
 
@@ -31,11 +32,12 @@ function AlsoInLine({ entries, tabs, workflows, onTab }: AlsoInLineProps): JSX.E
   return <div class="also-line" role="status">
     <span class="hint">{t("also in the line")}</span>
     {entries.map((entry) => {
-      const id = entry.tab || "1";
-      const name = names[id] ? names[id].name : t("another tab");
+      // A render asked again of an asset under no prompt is filed in no tab: its label says it.
+      const id = entryTab(entry);
+      const name = id === null ? entry.label : names[id] ? names[id].name : t("another tab");
       const items = entry.items || [];
       const done = items.filter((item) => item.status !== "queued" && item.status !== "running").length;
-      return <button key={entry.id} type="button" class="also-entry" title={t("open {name}", { name })} onClick={() => onTab && onTab(id)}>
+      return <button key={entry.id} type="button" class="also-entry" title={t("open {name}", { name })} onClick={() => { if (onTab && id !== null) onTab(id); }}>
         <b>{name}</b> · {entry.state === "running" ? `${done} / ${items.length || "?"}` : entry.state === "interrupted" ? t("cut off by a restart") : t("waiting")}
       </button>;
     })}

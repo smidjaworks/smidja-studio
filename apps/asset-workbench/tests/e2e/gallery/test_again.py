@@ -65,3 +65,39 @@ def test_the_menu_and_the_viewer_have_it_and_undo_takes_it_off_the_line(workbenc
     viewer.get_by_role("button", name="again, new seed").click()
     eventually(lambda: len(_images(workbench)) == 9)
     assert page.problems == []
+
+
+def test_the_pane_asks_it_again_with_other_words(workbench, page):
+    # TODO canvas 2026-12-19, 1: the details pane holds its prompt in a field; changed, *render
+    # these words →* asks it again with them, the pipeline and pictures as they were.
+    tiles = _tiles(workbench, page)
+    first = _images(workbench)
+    tiles.nth(0).click()
+    pane = page.get_by_role("complementary", name="details pane")
+    words = pane.locator(".again-words")
+    expect(words).to_be_visible()
+    render_words = words.get_by_role("button", name="render these words →")
+    expect(render_words).to_be_disabled()
+    words.get_by_role("textbox", name="prompt").fill("a red deer, walking faster")
+    render_words.click()
+    expect(page.locator(".toast", has_text="again, with other words")).to_be_visible()
+    known = {image["id"] for image in first}
+    eventually(lambda: len(_images(workbench)) == 9)
+    (made,) = [image for image in _images(workbench) if image["id"] not in known]
+    assert made["prompt"] == "a red deer, walking faster"
+    asked = [e for e in get_json(workbench.base, "/renders")["entries"] if "again" in e]
+    assert asked[-1]["again"]["words"] == "a red deer, walking faster"
+    assert page.problems == []
+
+
+def test_the_bars_again_puts_the_cursor_in_its_words(workbench, page):
+    tiles = _tiles(workbench, page)
+    tiles.nth(0).click()
+    bar = page.get_by_role("group", name="selected images")
+    bar.get_by_role("button", name="again…").click()
+    field = page.locator(".again-words textarea")
+    expect(field).to_be_focused()
+    # Two selected: again is one asset's.
+    tiles.nth(1).click(modifiers=["Control"])
+    expect(bar.get_by_role("button", name="again…")).to_have_count(0)
+    assert page.problems == []
