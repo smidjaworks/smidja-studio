@@ -199,6 +199,17 @@ function pictureLine(item: PictureItem): string {
   return item.source.anim ? `${t("sheet")} · ${item.source.anim}` : t("sheet");
 }
 
+// Each kind's own lines on the board's right-click menu: words, as the board's menus are. They stand
+// apart from KINDS, whose add entries wear icons, since they are another menu.
+const noteMenu = (it: NoteItem): MenuItem[] => [{ id: "page", label: it.page ? t("make it a note") : t("make it a page") }];
+const pictureMenu = (): MenuItem[] => [{ id: "colours", label: t("its colours, as a swatch") }];
+// Its sides and its moves are made on its page in the catalog.
+const characterMenu = (): MenuItem[] => [
+  { id: "sides", label: t("sides…"), desc: t("on its page in the catalog") },
+  { id: "moves", label: t("moves…"), desc: t("on its page in the catalog") },
+];
+const inkMenu = (): MenuItem[] => [{ id: "draw", label: t("draw into") }];
+
 // Each kind's entry, checked against Kind for its own items (`satisfies` keeps each one's `create`).
 export const KINDS = {
   note: {
@@ -211,7 +222,7 @@ export const KINDS = {
     line: noteLine,
     Body: NoteBody,
     bar: (it, ctx) => <NoteBar item={it} ctx={ctx} />,
-    menu: (it) => [{ id: "page", label: it.page ? t("make it a note") : t("make it a page") }],
+    menu: noteMenu,
     act: (id, it, ctx) => {
       if (id !== "page") return false;
       ctx.patch(asPage(it, !it.page));
@@ -237,7 +248,7 @@ export const KINDS = {
     thumb: (it) => <PictureThumb item={it} />,
     Body: PictureBody,
     bar: (it, ctx) => <PictureBar item={it} ctx={ctx} />,
-    menu: () => [{ id: "colours", label: t("its colours, as a swatch") }],
+    menu: pictureMenu,
     act: (id, _it, ctx) => {
       if (id !== "colours") return false;
       ctx.coloursFrom();
@@ -277,8 +288,7 @@ export const KINDS = {
     line: () => t("character"),
     Body: CharacterBody,
     bar: (it, ctx) => <CharacterBar item={it} ctx={ctx} />,
-    // Its sides and its moves are made on its page in the catalog.
-    menu: () => [{ id: "sides", label: t("sides…"), desc: t("on its page in the catalog") }, { id: "moves", label: t("moves…"), desc: t("on its page in the catalog") }],
+    menu: characterMenu,
     act: (id, it, ctx) => {
       if (id !== "sides" && id !== "moves") return false;
       ctx.openCatalog?.("character", it.ref, id);
@@ -315,7 +325,7 @@ export const KINDS = {
     line: (it) => `${t("drawing")} · ${tn(it.strokes?.length || 0, "{n} stroke", "{n} strokes")}`,
     Body: ({ item }) => <Ink item={item} />,
     bar: (it, ctx) => <InkBar item={it} ctx={ctx} />,
-    menu: () => [{ id: "draw", label: t("draw into") }],
+    menu: inkMenu,
     act: (id, _it, ctx) => {
       if (id !== "draw") return false;
       ctx.draw();

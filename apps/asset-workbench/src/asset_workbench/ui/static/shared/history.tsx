@@ -7,6 +7,7 @@
 import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { EmptyState } from "../ui/empty.js";
+import { ClampText } from "../ui/clamp_text.js";
 import { IconClock } from "../ui/icons.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
@@ -87,7 +88,7 @@ function Chain({ levels, shownLevels, isFolded, prompt, onUnfold, onOpen }: Chai
         {tn(levels.length - shownLevels.length, "{n} earlier step", "{n} earlier steps")}</button></li>}
     {prompt && <li class="hist-level hist-root">
       <span class="hist-role">{t("from the prompt")}</span>
-      <p class="hist-prompt" title={prompt}>{prompt}</p></li>}
+      <ClampText className="hist-prompt" text={prompt} lines={3} /></li>}
   </ol>;
 }
 

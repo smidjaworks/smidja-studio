@@ -448,6 +448,8 @@ export default {
   "selected images": "vybrané obrázky",
   "sheets in assets": "listy v podkladech",
   "show more ({n} left)": "ukázat víc (zbývá {n})",
+  "show less": "ukázat méně",
+  "text|{n} characters": { one: "{n} znak", few: "{n} znaky", other: "{n} znaků" },
   "show the variations": "ukázat variace",
   "showing {n} of {count}": "zobrazeno {n} z {count}",
   "smaller tiles": "menší dlaždice",

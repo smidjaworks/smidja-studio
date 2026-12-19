@@ -87,7 +87,7 @@ def test_the_colours_are_changed_undone_and_saved_as_a_copy(workbench, page):
     assert post_json(workbench.base, "/assets/import", body)[0] == 200
     open_assets(page, workbench)
     page.locator(".gallery-tile").first.click(button="right")
-    page.get_by_role("menuitem", name="colours", exact=True).click()
+    page.get_by_role("menuitem", name="recolour", exact=True).click()
     view = page.get_by_role("region", name="image details", exact=True)
     save = view.get_by_role("button", name="save a copy")
     expect(view.locator(".colour-row").nth(1).locator(".colour-name")).to_have_text("blue")

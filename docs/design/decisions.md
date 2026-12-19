@@ -1313,6 +1313,19 @@ shape already, so the switch no longer reshapes the bar. Why nothing renders sta
 since there is nothing to set for a render that cannot be asked. The one-line option (B) hid the pipeline
 behind the chip. Bars with no words stay a single line.
 
+**Every row of the assets' menu wears an icon** (2026-12-19)
+
+TODO canvas 2026-12-19, item 8. This reverses the assets menu canvas of 2026-12-16 (1B), where only
+an action the page shows as an icon (keep, the star, remove, the dice of *again*) wore one and the
+other rows kept an empty icon's room. Read on the page, the half-empty column looked like icons that
+had failed to load, and the menu was the one exception to "all rows or none" in the page. Now every
+row has its icon, the make list's (edit, recolour) as everywhere else, and the selection bar's make
+words wear the same ones, so the bar and the menu read alike. The board's right-click menus stay
+words only; a kind's own lines stand apart from its add entries, which wear icons, and the menu
+check (`tests/ui/test_menu_icons.py`) lets no module off any more. In the same pass *colours* reads
+*recolour* in the menu, the bar and the viewer's tab, the verb the make list already uses; edit's
+own panel keeps its *colours* tab, which is a place and not an action.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

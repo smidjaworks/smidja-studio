@@ -120,7 +120,7 @@ def test_a_right_click_on_the_selection_acts_on_all_of_it(workbench, page):
     menu = page.get_by_role("menu")
     expect(menu.locator(".ctx-head")).to_have_text("3 selected")
     expect(menu.locator(".dd-group")).to_have_text("make from these 3")
-    expect(menu.get_by_role("menuitem", name="colours")).to_be_disabled()
+    expect(menu.get_by_role("menuitem", name="recolour")).to_be_disabled()
     expect(menu.get_by_role("menuitem", name="compare 3")).to_be_visible()
 
     menu.get_by_role("menuitem", name=re.compile("^drop")).click()

@@ -71,8 +71,10 @@ step and the library place of before are this one place.
   catalog…* or *assign to catalog…* (a kept sheet or animation), *export…*, *drop* or *restore*, and a
   red *remove…* last. Several: the make list as *make from these N* (what takes one picture stays,
   disabled, with the why), *compare N* (2 to 4), *match size to one picture…*, *build sprites →*,
-  then the same keep and remove lines. Keep, star and remove wear their icon and their key is at
-  the right; the rest keep the icon's room.
+  then the same keep and remove lines. Every row wears an icon (TODO canvas 2026-12-19, 8; the make
+  list's own, the catalog's checklist, *open* expand, *open in* external, *compare* columns, *match*
+  a ruler, *build* layers, *export* download, *drop* an x); keep, star, drop and remove have their key
+  at the right. *open in*'s programs are a submenu of names.
 - **View** (desktop look canvas 2026-12-04, L2; `Segmented` *view* after the tile size, a grid
   and a list icon; `assets.view`, remembered for every game): *tiles* or *details*, a table of the
   same rows (`stages/assets/assets_table.tsx` over `ui/data_table.tsx` `DataTable`, the prompts
@@ -157,7 +159,7 @@ step and the library place of before are this one place.
   `ViewerPage`): the page covers the place's column (`.work-col`), the rail, the tabs and the status bar
   stay, and the place underneath is kept as it was, inert, so Esc or back finds the same spot. Left and
   right go to the next one in the order listed; the app's own keys still answer.
-  - **Head**: back, the name and *3 of 8*, the views *picture · colours* (a still picture only;
+  - **Head**: back, the name and *3 of 8*, the views *picture · recolour* (a still picture only;
     `?view=colours`; an old `?view=sides|moves` opens the picture), the eye, star, *open in*,
     *sides and moves…*, ⋯, *keep* and *open in the editor →*, the edit page of one picture
     (`#/assets?edit=<id>`, [edit](edit.md)). ⋯ has *open full file*, *add to the catalog…*, *drop*
@@ -179,11 +181,13 @@ step and the library place of before are this one place.
     the same, a guest after the one it was reached from (`use_viewer.ts`).
   - The pane beside: *details* (*file*: size, file size, kind, saved; tags, prompt with *copy* and
     *again, new seed*, negative prompt, parameters; for an edit whose prompt was written first, *you
-    asked* with the words and *the prompt written from it*, each copyable), *history*, *made from* (History `part="back"`,
+    asked* with the words and *the prompt written from it*, each copyable; a prompt stops at six lines
+    and *show all* opens it, with its length beside, `ClampText`, TODO canvas 2026-12-19, 3), *history*
+    (the prompt it began from stops at three), *made from* (History `part="back"`,
     the chain alone) and *more like this*. The eye ticks the sections for this place
     (`show.viewer.assets`, defaults `viewer_sections`); one with nothing to say is left out. *Make
     from this* is not one of the page's: the views, the bar and ⋯ are.
-  - **colours** (`picture_colours.tsx`): recolour's work (below) on the page, the picture changing as a
+  - **recolour** (`picture_colours.tsx`, `?view=colours`): recolour's work (below) on the page, the picture changing as a
     group is dragged. The bar: how many changed, *undo* (a drag is one step, `shared/colour_undo.ts`),
     *hold to see before*, *save a copy*, which stays on the picture.
   - `GET /assets/picture/{id}/page.json` answers the picture, its `source`, `edits`, `sides`
@@ -387,7 +391,7 @@ step and the library place of before are this one place.
     app's, so they never push out one typed: a render with too little room takes its look tag
     first, then what fits, and is named in `untagged`.
 - **Recolour…** (`shared/recolour_picture.tsx`, `RecolourPictureDialog`; make from canvas
-  2026-11-15, 5A): from a board, the catalog or a run's viewer (here it is the page's *colours*,
+  2026-11-15, 5A): from a board, the catalog or a run's viewer (here it is the page's *recolour* view,
   the same work, `useRecolour`): the make list's last entry, on one still (a clip, a track or a sheet keeps it
   disabled with the why: a recoloured sheet would lose its atlas). A large dialog: the picture big
   on the left (`recolour_view.tsx`: *recoloured*, *as it is* or *side by side*; a click on it picks
@@ -422,7 +426,7 @@ step and the library place of before are this one place.
   icon), *change view…*, *make moves…*, *recolour…*. It is in a tile's right-click menu (*make from this picture*)
   before the keep lines; and it is in the selection bar. In this place, as on the board
   (`MakeContext.plain`), *change view* and *make moves* are left out: they are a character's
-  (*sides and moves…*, above); *colours* is a view of the picture's page and *edit* is the bar's
+  (*sides and moves…*, above); *recolour* is a view of the picture's page and *edit* is the bar's
   (`MakeContext.colours`, `edit`), so none opens a dialog. In a run's viewer (generate, the jobs page) it is the *change it · make from it* block
   (`shared/make_block.tsx`; TODO canvas 2026-11-16 (2), VB): a `SplitButton` whose face runs the
   entry used last (`viewer.make_last`, a global pref, *edit…* until one is used; a stored `variant` is
@@ -433,8 +437,9 @@ step and the library place of before are this one place.
   closes the viewer, so the dialog is over the place. The dialogs are the shell's
   (`app/session_dialogs.tsx`), not this place's: see [shell](shell.md), *a dialog that renders*.
 - **The bar asks** (in the window canvas 2026-12-16, rows a and b): the selection bar starts with the
-  pictures selected (`AskOn`) and the make list's entries as words, *edit* and *colours*
-  (`makeVerb`), which a tile's right-click menu says too. *Edit*, from the bar, the
+  pictures selected (`AskOn`) and the make list's entries as words with their icons, *edit* and
+  *recolour* (`makeVerb`; *colours* until TODO canvas 2026-12-19, 7), which a tile's right-click menu
+  says too. *Edit*, from the bar, the
   menu or the key, opens no dialog here (`MakeContext.edit`): the pictures become the selection
   and the bar takes the words (`shared/ask_bar.tsx`, `AskBar`). It is the edit dialog's form
   (`useEditForm`), so the pipeline, seeds and settings are the same prefs.
@@ -566,8 +571,11 @@ step and the library place of before are this one place.
   - *Add to the catalog…* (`shared/make_dialog.tsx`, catalog canvas 2026-10-28, C4; also a look
     group's button): settings' shell, the kinds in a side list on the left (a search, then
     *character*, *asset* with each asset type, *background* with each layer type), the kind's form
-    beside it. A character takes a role and every picture (one the portrait, the rest its
-    references, *check they match* for renders); an asset or a background takes width, height and
+    beside it. It opens at its full size and stays there whichever kind is picked; while the
+    catalog is read only *character* is offered, and under *asset* a loading line (*loading the
+    kinds…*) and grey rows stand where the kinds arrive (TODO canvas 2026-12-19, 6). A character
+    takes a role and every picture (one the portrait, the rest its references, *check they match*
+    for renders); an asset or a background takes width, height and
     priority and one picture, its source (the others are left out); a background an area, one there
     is or a new one by name, and whether it tiles. *Describe from the portrait* fills the look (the
     notes) and names a kind on a last line: the list marks it with a blue dot and moves to it until
@@ -1182,6 +1190,7 @@ file shown in the file manager: the pane's *show in Explorer*). `features/make/r
   explorer's, since the app is a desktop window now and a click that only ever added was read as
   broken. Icons only where the page shows the action as an icon, against the every row or none rule
   ([patterns](../../design/patterns.md)): the menu is long, and an icon on each made none stand out.
+  Reversed by the TODO canvas 2026-12-19, 8: every row wears one.
   The frame sets' cards and an opened asset keep their ⋯.
 - 2026-12-16, in the window canvas, rows a and b: edit and again left their dialogs in this place.
   The dialog covered the pictures being compared, and *again* was nearly always confirmed as it

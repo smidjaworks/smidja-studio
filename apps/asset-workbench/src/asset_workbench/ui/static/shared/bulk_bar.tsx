@@ -46,7 +46,7 @@ function Verbs({ make, onMake }: Pick<BulkActions, "make" | "onMake">): JSX.Elem
   const verbs = (make || []).filter((item): item is Exclude<MenuItem, "divider"> => item !== "divider" && isVerb(item.id));
   if (!verbs.length) return null;
   return <><span class="bulk-group">{verbs.map((item) => <button type="button" class="btn tonal small" key={item.id} disabled={item.disabled}
-    title={item.desc} onClick={() => onMake?.(item.id)}>{makeVerb(item.id)}</button>)}</span><span class="bulk-rule" aria-hidden="true"></span></>;
+    title={item.desc} onClick={() => onMake?.(item.id)}>{item.icon}{makeVerb(item.id)}</button>)}</span><span class="bulk-rule" aria-hidden="true"></span></>;
 }
 
 type BulkTagBoxProps = { count: number; tags: string[]; isUntagging: boolean; onUntagging: (isUntagging: boolean) => void; onTag: (tag: string) => void };
