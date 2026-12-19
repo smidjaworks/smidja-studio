@@ -6,8 +6,10 @@ import { useState } from "../../vendor/hooks.module.js";
 import { SelectBox } from "../../ui/select.js";
 import { TextField } from "../../ui/fields.js";
 import * as api from "../../lib/api.js";
-import { ConfirmButton, EditableList, Field, FormActions } from "./fields.js";
-import type { ListFormProps } from "./fields.js";
+import type { Column } from "../../ui/data_table.js";
+import { Field } from "./fields.js";
+import { EditFoot, EditRow, SetupTable } from "./setup_table.js";
+import type { RowFormProps, SetupRemoval } from "./setup_table.js";
 import type { Act, CatalogData } from "./state.js";
 import { t, tn, tw, w } from "../../lib/i18n.js";
 
@@ -23,19 +25,17 @@ const UNIT: Partial<Record<RuleField, string>> = { size: w("px (longer side)") }
 export const sentence = (rule: Pick<TagRule, "field" | "value">): string =>
   `${tw(rule.field)} ${tw(OPS[rule.field])} ${rule.value}${rule.field === "size" ? " px" : ""}`;
 
-type RuleFormProps = ListFormProps<TagRule, { act: Act }>;
+type RuleFormProps = RowFormProps<TagRule, { act: Act }>;
 
-function RuleForm({ item, act, onDone }: RuleFormProps): JSX.Element {
+function RuleForm({ item, span, act, onDone }: RuleFormProps): JSX.Element {
   const [draft, setDraft] = useState<RuleDraft>({ field: item.field || "prompt", value: item.value || "", tag: item.tag || "" });
   const set = (change: Partial<RuleDraft>) => setDraft((now) => ({ ...now, ...change }));
   const save = () =>
     act(api.catalog.tagRules.save({ ...(item.id ? { id: item.id } : {}), ...draft }), t("saved the rule for {tag}", { tag: draft.tag.trim().toLowerCase() }))
       .then((saved) => saved && onDone());
-  const remove = () =>
-    act(api.catalog.tagRules.remove(item.id as string), t("removed the rule; tags it put on stay")).then((removed) => removed && onDone()); // only a saved rule offers remove
   return (
-    <div class="cat-inline">
-      <div class="cat-row">
+    <>
+      <EditRow span={span}><div class="cat-row">
         <Field label={t("when the")}>
           <SelectBox label={t("rule field")} value={draft.field} options={FIELDS.map(([id, label]) => [id, tw(label)])}
             onChange={(e) => set({ field: e.currentTarget.value as RuleField, value: e.currentTarget.value === "kind" ? "still" : "" })} /></Field>
@@ -44,11 +44,9 @@ function RuleForm({ item, act, onDone }: RuleFormProps): JSX.Element {
         {UNIT[draft.field] && <span class="hint">{tw(UNIT[draft.field])}</span>}
         <span class="hint">{t("put the tag")}</span>
         <TextField label={t("rule tag")} value={draft.tag} placeholder={t("fox")} onInput={(e) => set({ tag: e.currentTarget.value })} />
-      </div>
-      <FormActions canSave={!!(draft.value.trim() && draft.tag.trim())} onSave={save} onCancel={onDone}>
-        {item.id && <ConfirmButton what={t("this rule")} kind={t("rule")} onConfirm={remove} />}
-      </FormActions>
-    </div>
+      </div></EditRow>
+      <EditFoot span={span} isNew={!item.id} canSave={!!(draft.value.trim() && draft.tag.trim())} onSave={save} onCancel={onDone} />
+    </>
   );
 }
 
@@ -62,6 +60,11 @@ function RuleValue({ draft, onChange }: RuleValueProps): JSX.Element {
         onInput={(e) => onChange(e.currentTarget.value)} />;
 }
 
+const RULE_COLUMNS: Column<TagRule>[] = [
+  { id: "when", label: t("when"), cell: (rule) => <span class="dt-text">{sentence(rule)}</span> },
+  { id: "tag", label: t("tag"), width: "180px", cell: (rule) => <b>{rule.tag}</b> },
+];
+
 type TagRulesProps = { data: CatalogData; act: Act };
 
 export function TagRules({ data, act }: TagRulesProps): JSX.Element {
@@ -72,12 +75,12 @@ export function TagRules({ data, act }: TagRulesProps): JSX.Element {
       if (done) setNote(tn(done.entries, "{tagged} of {n} kept asset gained a tag", "{tagged} of {n} kept assets gained a tag", { tagged: done.tagged }));
     });
   return (
-    <EditableList title={t("auto-tag rules")} hint={t("a render kept in assets gets the tag of every rule it matches")} add={t("rule")} none={t("no rules yet")}
-      items={rules} Form={RuleForm} formProps={{ act }}
-      actions={rules.length > 0 && <button type="button" class="btn tonal" onClick={run}>{t("run on kept assets")}</button>}
-      empty={t("“prompt contains fox → fox”, “kind is clip → clip”, “size over 1024 → hires”.")}
-      line={(rule) => <>{sentence(rule)} <span class="hint">{t("→ tag")}</span> <b>{rule.tag}</b></>}>
+    <SetupTable title={t("auto-tag rules")} hint={t("a render kept in assets gets the tag of every rule it matches")} add={t("rule")} none={t("no rules yet")}
+      items={rules} columns={RULE_COLUMNS} Form={RuleForm} formProps={{ act }} removal={(rule): SetupRemoval => ({ what: t("this rule"), kind: t("rule"),
+        onConfirm: () => act(api.catalog.tagRules.remove(rule.id), t("removed the rule; tags it put on stay")) })}
+      actions={rules.length > 0 && <button type="button" class="btn text small" onClick={run}>{t("run on kept assets")}</button>}
+      empty={t("“prompt contains fox → fox”, “kind is clip → clip”, “size over 1024 → hires”.")}>
       {note && <p class="hint" role="status">{note}</p>}
-    </EditableList>
+    </SetupTable>
   );
 }

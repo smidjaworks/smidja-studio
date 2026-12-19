@@ -6,9 +6,8 @@ import { useRef, useState } from "../../vendor/hooks.module.js";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { PRIORITIES, STATUS_OPTIONS } from "../../shared/catalog_status.js";
-import { IconChecklist, IconMore, IconPlus, IconTrash } from "../../ui/icons.js";
+import { IconMore, IconTrash } from "../../ui/icons.js";
 import { MenuButton } from "../../ui/menus.js";
-import { EmptyState } from "../../ui/empty.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { CatalogRemoveDialog } from "../../shared/catalog_removal.js";
 import { TextArea } from "../../ui/fields.js";
@@ -75,22 +74,28 @@ type ConfirmButtonProps = { what?: string; kind?: string; used?: string; also?: 
 const sentence = (words: string): string => (words ? words[0].toUpperCase() + words.slice(1) + "." : "");
 
 // remove… for a catalog item (canvas 2026-10-23, 4A): red text at the start of a drawer's foot or
-// after a form's save and cancel, asking with the shared RemoveDialog (canvas 2026-10-24, 1A).
-// `what` names it in the question ("this character") and `kind` on the button ("remove character";
-// without one, `what` less its "this"); `used` says what uses it and `also` what goes with it.
-// A character or an area gives `removal` instead: its dialog is the one every place asks with.
+// after a form's save and cancel, asking with RemoveAsk. `what` names it in the question ("this
+// character") and `kind` on the button ("remove character"; without one, `what` less its "this");
+// `used` says what uses it and `also` what goes with it. A character or an area gives `removal`
+// instead: its dialog is the one every place asks with.
 export function ConfirmButton({ what = "this", kind, used = "", also = "", removal, onConfirm }: ConfirmButtonProps): JSX.Element {
   const [isAsking, setAsking] = useState(false);
-  const stays = [sentence(used), sentence(also)].filter(Boolean).join(" ");
-  const noun = kind ?? what.replace(/^(this|the) /, "");
   return (
     <>
       <button type="button" class="btn text remove" onClick={() => setAsking(true)}>{t("remove…")}</button>
       {isAsking && removal && <CatalogRemoveDialog {...removal} onConfirm={onConfirm} onClose={() => setAsking(false)} />}
-      {isAsking && !removal && <RemoveDialog what={what} kind={noun} stays={stays || undefined}
-        onConfirm={onConfirm} onClose={() => setAsking(false)} />}
+      {isAsking && !removal && <RemoveAsk what={what} kind={kind} used={used} also={also} onConfirm={onConfirm} onClose={() => setAsking(false)} />}
     </>
   );
+}
+
+export type RemoveAskProps = { what: string; kind?: string; used?: string; also?: string; onConfirm: () => unknown; onClose: () => void };
+
+// The shared RemoveDialog (canvas 2026-10-24, 1A) for a catalog item: what uses it and what goes
+// with it said as sentences under the question. A setup row's ⋯ asks with it too.
+export function RemoveAsk({ what, kind, used = "", also = "", onConfirm, onClose }: RemoveAskProps): JSX.Element {
+  const stays = [sentence(used), sentence(also)].filter(Boolean).join(" ");
+  return <RemoveDialog what={what} kind={kind ?? what.replace(/^(this|the) /, "")} stays={stays || undefined} onConfirm={onConfirm} onClose={onClose} />;
 }
 
 type RemoveInMoreProps = { removal: Counted; onConfirm: () => unknown };
@@ -130,54 +135,5 @@ export function FormActions({ canSave = true, saveLabel, onSave, onCancel, child
       <button type="button" class="btn text" onClick={onCancel}>{t("cancel")}</button>
       {children}
     </div>
-  );
-}
-
-// What a setup list's form is given: the item (empty for a new one), and done.
-export type ListFormProps<Item, Extra> = { item: Partial<Item>; onDone: () => void } & Extra;
-
-type EditableListProps<Item extends { id: string }, Extra> = {
-  title: ComponentChildren;
-  hint: ComponentChildren;
-  add: string;
-  none: string;
-  items: ReadonlyArray<Item>;
-  empty?: ComponentChildren;
-  Form: (props: ListFormProps<Item, Extra>) => JSX.Element;
-  formProps: Extra;
-  line: (item: Item, index: number) => ComponentChildren;
-  tools?: ((item: Item, index: number) => ComponentChildren) | null;
-  actions?: ComponentChildren;
-  children?: ComponentChildren;
-};
-
-// A setup list: a titled section whose rows open in place as `Form` (given `item`, `onDone` and
-// `formProps`), with "+ add" opening an empty one on top. `line(item, i)` is a row's text, `tools(item, i)`
-// what sits before its edit button; `actions` go before the add button, `children` under the head.
-export function EditableList<Item extends { id: string }, Extra>({
-  title, hint, add, none, items, empty = null, Form, formProps, line, tools = null, actions = null, children,
-}: EditableListProps<Item, Extra>): JSX.Element {
-  const [editing, setEditing] = useState<string | null>(null);
-  const done = () => setEditing(null);
-  return (
-    <section class="cat-section panel">
-      <div class="cat-row"><h2>{title}</h2><span class="hint">{hint}</span><span class="grow"></span>{actions}
-        <button type="button" class="btn tonal" onClick={() => setEditing("new")}><IconPlus size="md" /> {add}</button></div>
-      {children}
-      {editing === "new" && <Form item={{}} onDone={done} {...formProps} />}
-      <div class="cat-rows">
-        {items.map((item, i) => editing === item.id
-          ? <Form key={item.id} item={item} onDone={done} {...formProps} />
-          : (
-            <div class="cat-line" key={item.id}>
-              <span>{line(item, i)}</span>
-              <span class="grow"></span>
-              {tools && tools(item, i)}
-              <button type="button" class="btn text small" onClick={() => setEditing(item.id)}>{t("edit")}</button>
-            </div>
-          ))}
-        {items.length === 0 && editing !== "new" && empty && <EmptyState inline icon={IconChecklist} title={none}>{empty}</EmptyState>}
-      </div>
-    </section>
   );
 }
