@@ -448,6 +448,7 @@ export default {
   "add a swatch of {n} colours": { one: "přidat vzorník s {n} barvou", few: "přidat vzorník se {n} barvami", other: "přidat vzorník s {n} barvami" },
   "add picture “{name}”": "přidat obrázek „{name}“",
   "add a picture": "přidat obrázek",
+  "add a sound": "přidat zvuk",
   "add sound “{name}”": "přidat zvuk „{name}“",
   "+ sound": "+ zvuk",
   "add a character's card": "přidat kartu postavy",

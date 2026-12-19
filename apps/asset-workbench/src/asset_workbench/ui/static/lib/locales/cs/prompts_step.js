@@ -55,7 +55,6 @@ export default {
   "choose its pipeline next": "pak vyber její pipeline",
   "choose the picture prompt {n} starts from": "vyber obrázek, ze kterého prompt {n} vychází",
   "choose the picture to match": "vyber obrázek, kterému se přiblížit",
-  "close, change nothing": "zavřít, nic neměnit",
   "close; the round carries on, and shows on the row": "zavřít; kolo poběží dál a ukáže se na řádku",
   "copied {n} prompts to {tab}": { one: "{n} prompt zkopírován do {tab}", few: "{n} prompty zkopírovány do {tab}", other: "{n} promptů zkopírováno do {tab}" },
   "copy the prompts to another tab": "zkopírovat prompty do jiné záložky",
