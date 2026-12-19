@@ -32,9 +32,14 @@ background's drawer) and its form as FormRows (name, kind, a layer preset, notes
 the form holds a change). The matrix of every area against every layer is coverage's *backgrounds*.
 A new character or area is a row of its own at the top of the list (*+*, *new …*, *not added yet*),
 chosen, its form in the detail with *cancel* and *add*; once added the head says *save*.
-*remove…* lives in the head's ⋯ (`RemoveInMore`, `fields.tsx`), never beside save. Still as
-before inside the frame: setup's sections, the asset detail and its *all assets* row, and a
-character's other views; the words table (ok-catalog-words) is not applied yet.
+*remove…* lives in the head's ⋯ (`RemoveInMore`, `fields.tsx`), never beside save. Assets: *all
+assets* then the types in the list (the short row, `.cat-item.small`, with each one's count), the
+detail's head with ⋯ (*add a type…*, *edit this type…*), the assets in the one table (`DataTable`)
+and, with none at all, the one empty state centred in the detail (`.cat-empty`, a tonal *+ asset*).
+A character's sounds are the one table too. Setup: its lists in the list (`SETUP_LISTS`, each with
+its count; backup last), the chosen one in the detail. Still as before inside the frame: each setup
+list's rows (`EditableList`; the table with rows edited in place and ⋯, ok-a2, is not built), the
+asset drawer, and a character's other views; the words table (ok-catalog-words) is not applied yet.
 
 Tabs:
 - **Coverage** (`coverage.tsx`): the matrix, characters down the side and animations across the
