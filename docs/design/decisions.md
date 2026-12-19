@@ -1337,6 +1337,18 @@ check (`tests/ui/test_menu_icons.py`) lets no module off any more. In the same p
 *recolour* in the menu, the bar and the viewer's tab, the verb the make list already uses; edit's
 own panel keeps its *colours* tab, which is a place and not an action.
 
+**One volume for every player; a player as wide as what it plays** (2026-12-19)
+
+TODO canvas 2026-12-19, item 12 (boards t12a-t12c). Clips and tracks share one volume and one mute
+(`lib/sound.ts`), set by the shared `VolumeControl` in either player or in settings › sound, and
+followed by a track's tile, the board's sound note and the catalog's sounds too: two volumes were
+weighed, for music that is louder than clip sound, and turned down as one more thing to set. The
+clip player is as wide as the clip is shown, at least 640, centred under it, rather than one fixed
+width: the seek bar's frames stay under the picture they belong to. Zoom and full screen moved
+onto the clip's top-right corner so the controls keep to one line under a portrait clip. The track
+player and the song share one 720 reading width. With *a clip opens muted* on, unmuting holds for
+that clip alone; a hover preview with sound stays silent while anything else is heard.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

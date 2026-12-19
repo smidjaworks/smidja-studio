@@ -7,8 +7,9 @@
 // talk over each other. Every clip and track here is one of lib/now_playing.ts's.
 
 import type { JSX } from "preact";
-import { useRef } from "../vendor/hooks.module.js";
+import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { useNowPlaying } from "../lib/now_playing.js";
+import { gainOf, sound } from "../lib/sound.js";
 import { mediaOf } from "./pipeline_kind.js";
 import type { MediaCarrier } from "./pipeline_kind.js";
 import { TrackPlayer, TrackStage } from "./track_player.js";
@@ -29,10 +30,15 @@ type MediaProps = {
   clip?: ClipHandlers | null;
 };
 
-// A clip in the browser's own player, heard one thing at a time.
+// A clip in the browser's own player, heard one thing at a time, starting at every player's volume
+// (lib/sound.ts); its own controls change it for this clip alone.
 function PlainClip({ src, className, label }: { src: string; className?: string; label: string }): JSX.Element {
   const video = useRef<HTMLVideoElement | null>(null);
   useNowPlaying(video);
+  useEffect(() => {
+    const { volume, muted } = sound();
+    if (video.current) Object.assign(video.current, { volume: gainOf(volume), muted });
+  }, []);
   return <video ref={video} class={className} src={src} controls loop preload="metadata" aria-label={label}></video>;
 }
 

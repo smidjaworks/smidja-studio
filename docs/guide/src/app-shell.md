@@ -182,15 +182,32 @@ Under **workbench**:
 
 - **assets**: the folder where kept pictures land, and what importing from disk accepts.
 - **tiles and viewer**: what the picture tiles and the enlarged view show in each place.
+- **sound**: how loud clips and tracks play, whether a clip opens muted, how far the arrow keys move a clip or a track, and whether a clip plays its sound when you point at it in a grid. See [Sound](#sound) below.
 - **programs**: the image editors the app can open a picture in. It looks for Aseprite, Clip Studio Paint, Photoshop, GIMP, Krita and Paint.NET on your machine and lists the ones it found; you can hide one, or give the path of one installed somewhere unusual. To add a program of your own, describe it in the file `editors.yaml` in the app's data folder. A program always opens a copy of the picture, never the picture's own file, so saving there does not change what the app holds.
 - **appearance**: the theme, dark mode and the **language**, English or Czech. The themes are **plum dusk** and **light**, and dark mode lies over either; picking a theme turns dark mode off, so that you see your pick. Picking a language reloads the page. This guide stays in English when the app is in Czech. **where your studio is**, in the EU or elsewhere, decides what the game's **licences** tab says a model's licence lets you do: see [Models and licences](app-licences.md). **selection tiles show** chooses the pictures on the selection tab's rules in edit: see [Selection tiles](#selection-tiles) below.
 - **palettes**: the saved colour palettes that every game shares. Rename or remove one, or **import palette…** from a file written by the [extract-palette](tool-palette-extractor.md) tool.
 - **features**: every place of the rail with the version it arrived in, and the parts of a place that can be switched. Recipes, the catalog, levels and the story can be turned off; the other places are always on. Recipes is off until you turn it on. The board's chat is a switch here too, and so is its web search, which is off until turned on and works only with the chat on. **Comfy Cloud** is one as well, off until you turn it on; it adds the **API key** field to the ComfyUI host dialog. A place you turn off disappears everywhere: from the rail, from the Ctrl+K box (its characters and assets too) and from the keys and behaviour sections. The page reloads when you flip a switch. Turning a place back on brings everything back; nothing is lost.
 - **keys**: every keyboard shortcut, place by place. Click a key and press the new one to change it. A few keys are fixed (Escape, Enter, the arrows and a held space): they are greyed, show a lock and cannot be changed.
-- **behaviour**: sizes, steps and delays the places use, such as how far one zoom step goes.
+- **behaviour**: sizes, steps and delays the places use, such as how far one zoom step goes. The players' seek is under **sound**.
 - **log**: whether the title bar shows the log button, and with **keep what agents said** whether the log keeps each turn of the board's chat word for word.
 - **updates**: the version you have, and how often the app looks for a newer one: once a day, each time it starts, or never. **check now** asks at once. The check asks GitHub for the latest release and sends nothing about you or your games. A new version is announced once in a message, and *something new* shows in the status bar until you open this section. Here you can read what changed or choose **skip this version**. In the installed app, **download** and the new version's number fetches its setup; **close and install** then closes the app, runs the setup and opens the app again, keeping your games and settings. Run from the repository, the section shows the commands to type instead: stop the app, then `git pull` and `uv sync` in its folder, and start it again.
 - **about the app**: everything a bug report needs, on one page: the version (and, when you run from a git checkout, the branch and commit), the Python it runs on, whether you are in the Smidja Studio window or a browser, the operating system, the data folder, the server's address and how long it has run, the ComfyUI and language model in use, the catalog file and the log folder with their sizes. See [About and bug reports](#about-and-bug-reports) below.
+
+### Sound
+
+Every player in the app shares one volume and one mute: the viewer's clip and track players, a track's tile, a sound on the board and a character's sounds in the catalog. Move the slider in any of them, or the **volume** in settings › **sound**, and they all follow. Moving the slider while muted turns the sound back on. **seek** is how far the arrow keys move a clip or a track; it used to sit under behaviour.
+
+#### A clip opens muted
+
+> help: On: every clip you open starts muted, and turning the sound on for one clip does not carry to the next.
+
+Off, which is how the app starts, a clip opens at the shared volume, and pressing mute in a player mutes every player until you press it again. On, each clip opens muted however the last one was left, and its mute button holds for that clip alone. Tracks are not affected.
+
+#### Hover previews play sound
+
+> help: On: a clip you point at in a grid plays aloud at the shared volume, but stays silent while something else is playing.
+
+Off, which is how the app starts, a clip that plays under the pointer is always silent. On, it plays aloud, unless a track or another clip is already being heard: then it stays silent, so pointing at tiles never interrupts what you are listening to. Starting a track while a preview plays aloud stops the preview.
 
 ### Selection tiles
 

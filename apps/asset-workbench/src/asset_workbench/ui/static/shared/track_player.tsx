@@ -4,9 +4,11 @@
 // `TrackTile` is a track's tile in the gallery: its waveform, its length, sung or instrumental,
 // a play button on hover and, while it plays, the part heard lit and a bar along its foot.
 // `TrackStage` is the viewer's: the player (waveform as the seek bar, play, time, loop, speed,
-// mute) and, for a sung track, the song under it (caption, sections, lyrics).
+// volume) and, for a sung track, the song under it (caption, sections, lyrics), the two in one
+// 720 reading width, centred (TODO canvas 2026-12-19, t12b).
 // One thing is heard at a time, page-wide (lib/now_playing.ts): a track started pauses any other
-// track or clip with its sound on. Loop, speed and mute are remembered.
+// track or clip with its sound on. Loop and speed are remembered; the volume and mute are every
+// player's (lib/sound.ts).
 
 import type { JSX } from "preact";
 import { useRef, useState } from "../vendor/hooks.module.js";
@@ -14,7 +16,8 @@ import { copyText } from "../lib/download.js";
 import { playText } from "../lib/format.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { defineKnobs, knob } from "../lib/knobs.js";
-import { IconCopy, IconMute, IconPause, IconPlay, IconRepeat, IconVolume } from "../ui/icons.js";
+import { IconCopy, IconPause, IconPlay, IconRepeat } from "../ui/icons.js";
+import { VolumeControl } from "../ui/volume.js";
 import { blocksOf, isSung, sectionsOf, sungLines } from "./song.js";
 import { usePlayerKeys } from "./player_keys.js";
 import { along } from "./clip_player.js";
@@ -134,21 +137,19 @@ function SeekWave({ audio, peaks }: SeekWaveProps): JSX.Element {
 
 type TrackControlsProps = { audio: Audio; seconds: number | null | undefined };
 
-// Play, the time, loop, speed and mute.
+// Play, the time, loop, speed and the volume.
 function TrackControls({ audio, seconds }: TrackControlsProps): JSX.Element {
-  const { state, loop, setLoop, muted, setMuted } = audio;
+  const { state, loop, setLoop, muted, setMuted, volume, setVolume } = audio;
   return (
     <div class="track-controls">
-      <button type="button" class="track-btn big" aria-label={state.isPlaying ? "pause" : "play"} title={state.isPlaying ? "pause" : "play"}
+      <button type="button" class="track-btn big" aria-label={state.isPlaying ? t("pause") : t("play")} title={state.isPlaying ? t("pause") : t("play")}
         onClick={audio.toggle}>{state.isPlaying ? <IconPause size="lg" /> : <IconPlay size="lg" />}</button>
       <span class="track-time">{playText(state.at)} / {playText(state.length > 0 ? state.length : seconds)}</span>
       <span class="grow"></span>
       <button type="button" class={"icon-btn" + (loop ? " on" : "")} aria-pressed={loop} aria-label={t("loop")}
         title={t("loop")} onClick={() => setLoop(!loop)}><IconRepeat size="md" /></button>
       <button type="button" class="btn text small track-speed" title={t("playback speed")} onClick={audio.nextSpeed}>{audio.speed}×</button>
-      <button type="button" class={"icon-btn" + (muted ? " on" : "")} aria-pressed={muted} aria-label={t("mute")}
-        title={muted ? "unmute" : "mute"} onClick={() => setMuted(!muted)}>
-        {muted ? <IconMute size="md" /> : <IconVolume size="md" />}</button>
+      <VolumeControl volume={volume} muted={muted} onVolume={setVolume} onMuted={setMuted} />
     </div>
   );
 }

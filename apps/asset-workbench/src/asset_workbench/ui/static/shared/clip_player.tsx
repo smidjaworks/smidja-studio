@@ -1,13 +1,16 @@
 // A clip on the viewer's stage (players canvas 2026-10-23, V3 with V2's frame tools). The clip
 // sits above one panel, as a track sits above its own: a plain seek bar (pointing at it shows
 // that frame above the pointer, TODO canvas 2026-11-16, SA), then play and frame steps, which
-// frame it is on, speed, loop, mute and full screen. A clip is raw material for sprites, so a
+// frame it is on, speed, loop and the volume; zoom and full screen sit on the clip's top-right
+// corner, so the controls stay on one line. The player is as wide as the clip is shown, at least
+// 640, centred under it (TODO canvas 2026-12-19, t12a). A clip is raw material for sprites, so a
 // range is set on the bar by dragging its ends ([ and ] set them at the frame shown); loop plays
 // the range, *build sprites* opens with the range filled in, and *save this frame* adds the frame
 // shown to the gallery as a picture. The frame facts come from GET /generate/clip/{id}; a clip
 // that is not a render (a library entry) has no range and its preview says only the time.
 //
-// Opening a clip plays it at once, with sound as mute says; a browser that will not start it with
+// Opening a clip plays it at once, at the volume and mute every player shares (lib/sound.ts), or
+// muted when settings › sound says a clip opens muted (then unmuting holds for this clip alone); a browser that will not start it with
 // sound gets it muted, with mute lit to undo. Under prefers-reduced-motion it waits for play, as a
 // tile's hover preview does (clip_hover.tsx). With its sound on it is the one thing heard
 // (lib/now_playing.ts), and it stops when the viewer closes.
@@ -21,11 +24,12 @@ import * as api from "../lib/api.js";
 import { useNowPlaying } from "../lib/now_playing.js";
 import { useAnswer } from "../lib/hooks.js";
 import { usePref } from "../lib/prefs.js";
+import { gainOf, setSound, useSound } from "../lib/sound.js";
 import { clamp } from "../lib/format.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { usePlayerKeys } from "./player_keys.js";
 import { isStill } from "./clip_hover.js";
-import { ClipControls, ClipRangeRow, ClipSeekBar, SPEEDS, ZOOMS } from "./clip_controls.js";
+import { ClipControls, ClipCorner, ClipRangeRow, ClipSeekBar, SPEEDS, ZOOMS } from "./clip_controls.js";
 import type { ClipFrames, ClipPrefs, RangeEnd } from "./clip_controls.js";
 import { t } from "../lib/i18n.js";
 
@@ -54,16 +58,30 @@ const isBoolean = (value: unknown) => typeof value === "boolean";
 
 type StagePrefs = ClipPrefs & { hush: () => void };
 
-// What the person set for every clip; `hush` mutes this clip alone (the browser would not start it
-// with sound), until mute is pressed.
+// The mute this clip plays with: the one every player shares, or, when a clip opens muted
+// (settings › sound), this clip's own, which starts on and goes with the clip. `hush` mutes this
+// clip alone (the browser would not start it with sound), until mute is pressed.
+function useClipMute() {
+  const shared = useSound();
+  const [ownMuted, setOwnMuted] = useState(shared.clipOpensMuted);
+  const [isHushed, setHushed] = useState(false);
+  const isOwn = shared.clipOpensMuted;
+  const muted = (isOwn ? ownMuted : shared.muted) || isHushed;
+  const setMuted = (isMuted: boolean) => {
+    setHushed(false);
+    if (isOwn) setOwnMuted(isMuted);
+    else setSound({ muted: isMuted });
+  };
+  const setVolume = (volume: number) => setSound({ volume });
+  return { muted, setMuted, volume: shared.volume, setVolume, hush: () => setHushed(true) };
+}
+
+// What the person set for every clip.
 function useClipPrefs(): StagePrefs {
   const [loop, setLoop] = usePref("clip.loop", true, { valid: isBoolean });
   const [speed, setSpeed] = usePref("clip.speed", 1, { valid: (value: unknown) => SPEEDS.some(([speed]) => speed === value) });
-  const [muted, setMuted] = usePref("clip.muted", false, { valid: isBoolean });
-  const [isHushed, setHushed] = useState(false);
   const [zoom, setZoom] = usePref("clip.zoom", "fit", { valid: (value: unknown) => ZOOMS.some(([zoom]) => zoom === value) });
-  const setSound = (isMuted: boolean) => { setHushed(false); setMuted(isMuted); };
-  return { loop, setLoop, speed, setSpeed, muted: muted || isHushed, setMuted: setSound, zoom, setZoom, hush: () => setHushed(true) };
+  return { loop, setLoop, speed, setSpeed, zoom, setZoom, ...useClipMute() };
 }
 
 // The clip starts as it opens, unless the person asked for less motion. Refused with sound, it
@@ -145,14 +163,15 @@ function useVideoClock(video: VideoRef, clip: ClipRange, loop: boolean) {
 }
 
 function useVideoSettings(video: VideoRef, prefs: ClipPrefs, isWhole: boolean) {
-  const { loop, speed, muted } = prefs;
+  const { loop, speed, muted, volume } = prefs;
   useEffect(() => {
     const element = video.current;
     if (!element) return;
     element.loop = loop && isWhole;
     element.playbackRate = speed;
+    element.volume = gainOf(volume);
     element.muted = muted;
-  }, [loop, isWhole, speed, muted]);
+  }, [loop, isWhole, speed, muted, volume]);
 }
 
 // Play and pause, and a jump to a frame or a place along the clip.
@@ -225,6 +244,23 @@ function useClipKeys(clip: ClipFrames, prefs: ClipPrefs, seek: ReturnType<typeof
   }));
 }
 
+// How wide the clip is drawn, followed as the viewer or the zoom changes it; NaN before it is.
+function useShownWidth(video: VideoRef): number {
+  const [width, setWidth] = useState(NaN);
+  useEffect(() => {
+    const element = video.current;
+    if (!element || typeof ResizeObserver !== "function") return undefined;
+    const watcher = new ResizeObserver(() => setWidth(element.getBoundingClientRect().width));
+    watcher.observe(element);
+    return () => watcher.disconnect();
+  }, []);
+  return width;
+}
+
+// The player is as wide as the clip is shown, at least 640 (and never wider than the stage).
+const PLAYER_MIN = 640;
+const playerWidth = (shown: number): string => `width: ${Math.max(PLAYER_MIN, Number.isFinite(shown) ? Math.ceil(shown) : 0)}px`;
+
 type ClipStageProps = {
   item: ClipItem;
   src: string;
@@ -239,6 +275,7 @@ export function ClipStage({ item, src, onBuild, onImport, onSaved, onError }: Cl
   const video = useRef<HTMLVideoElement | null>(null);
   const view = useRef<HTMLDivElement | null>(null);
   const prefs = useClipPrefs();
+  const shownWidth = useShownWidth(video);
   const { clipRange, info, setRange, setEnd } = useClipRange(src);
   const { time, setTime, isPlaying, length } = useVideoClock(video, clipRange, prefs.loop);
   const clip: ClipFrames = { ...clipRange, frame: frameAtTime(clipRange, time) };
@@ -266,10 +303,11 @@ export function ClipStage({ item, src, onBuild, onImport, onSaved, onError }: Cl
         <video ref={video} src={src} preload="auto" playsinline class="clip-video" style={size}
           aria-label={item.prompt || t("a video clip")} onClick={seek.toggle}></video>
       </div>
-      <section class="clip-player" aria-label={t("clip player")}>
+      <ClipCorner prefs={prefs} onFullScreen={fullScreen} />
+      <section class="clip-player" aria-label={t("clip player")} style={playerWidth(shownWidth)}>
         <ClipSeekBar key={src} clip={clip} time={time} seconds={seconds} onGoFraction={seek.goFraction} onSetEnd={setEnd} />
         <ClipControls clip={clip} isPlaying={isPlaying} time={time} seconds={seconds} onToggle={seek.toggle}
-          onGoFrame={seek.goFrame} prefs={prefs} onFullScreen={fullScreen} />
+          onGoFrame={seek.goFrame} prefs={prefs} />
         {frames > 0 && <ClipRangeRow clip={clip} isSaving={isSaving} onWhole={() => setRange(null)}
           onSave={onSaved ? save : null} onBuild={build || null} onImport={takeAll || null} />}
       </section>

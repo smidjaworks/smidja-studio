@@ -158,12 +158,12 @@ another branch.
   opened from, query and all; going to a place from the palette closes it too. However it is closed,
   what was typed and not yet kept is kept. No key reaches the place under it; ctrl+K still opens the
   palette, from a field too, and `/` puts the cursor in the search (`SettingsKeys`, a key layer over
-  the dialog's). A question it asks (remove a stored key, reset every key or knob) is drawn beside
+  the dialog's). A question it asks (remove a stored key, reset every key or knob, reset the sound) is drawn beside
   the dialog and stacks over it. The side list (256px) and the section's column (at most 760px) each
   scroll on their own; the foot says *each change is kept as you make it*.
   A side list of sections under two heads, *services*
   (connections, ComfyUI, LLM, web search while its feature is on, model prompts, models) and *workbench* (assets, tiles
-  and viewer, programs, appearance, palettes, features, keys, behaviour, log, updates, about the app), `SECTIONS` in
+  and viewer, sound, programs, appearance, palettes, features, keys, behaviour, log, updates, about the app), `SECTIONS` in
   `sections.ts`, drawn by `Tabs vertical`
   (arrow keys up and down), with the section's page beside it. A section tagged with a `feature`
   is in the list only while the server sends it a row (it sends none for a feature that is off),
@@ -245,7 +245,7 @@ another branch.
   `selection_tiles`, canvas Av9UErvhCUZhjEPSGzscG4 S2): a `Segmented` *your frame* (the default) /
   *the rule*, what edit's selection rule tiles draw ([edit](edit.md)), a global pref
   `edit.selection_tiles` (`lib/selection_tiles.ts`, which tells the open tab at once), its ? the
-  guide's `app-shell#selection-tiles` (`RowHelp` in `controls.tsx`: the only settings row with a ?);
+  guide's `app-shell#selection-tiles` (`RowHelp` in `controls.tsx`, as sound's two switches);
   *where your studio is* (`studio_region`, *in
   the EU* or *elsewhere*), which game › licences reads ([game](game.md)). Palettes (`panels/palettes_section.tsx`,
   canvas 2026-11-16, LA): the saved palettes kept for every game (the home's `palettes.json`,
@@ -284,9 +284,19 @@ another branch.
   `SelectBox` for a choice, two `NumberField`s for a size), ↺ back to the default once changed,
   *reset all…* asks. The first set: the shell's key hints on or off, the canvases' zoom step,
   the board's double-click (a note, a page, nothing), new note and page sizes and save delay,
-  edit's zoom step, brush size step and shift nudge, compose's shift nudge, the players' seek.
+  edit's zoom step, brush size step and shift nudge, compose's shift nudge. The players' knobs
+  (`SOUND_KNOBS`: the seek) are drawn under sound instead, and found there by the search.
   Kept as the global preference `knobs` (only what differs, `{"board.dblclick": "page"}`); a
-  value outside a knob's range falls back to the default. Log: whether the title bar shows the log
+  value outside a knob's range falls back to the default. Sound (TODO canvas 2026-12-19, t12c;
+  `SoundPage` in `pages.tsx`, its rows `panels/settings/sound_rows.tsx`): how clips and tracks
+  sound, in every game, kept as global prefs (`lib/sound.ts`, see [assets](assets.md), *One
+  volume*). A *players* group: *volume* (a `VolumeControl`, `wide`: the shared volume and mute,
+  which every player's slider also changes), *a clip opens muted* (a `Switch`, off; on, every clip
+  opens muted and unmuting one does not carry to the next) and the players' *seek* (a knob, moved
+  here from behaviour); a *previews* group: *hover previews play sound* (a `Switch`, off; on, a
+  hover preview plays aloud unless something else is heard). The two switches have a ? (`RowHelp`):
+  the guide's `app-shell#a-clip-opens-muted` and `#hover-previews-play-sound`. *reset all…* asks
+  (`ConfirmDialog`) and puts the volume, mute, both switches and the seek back. Log: whether the title bar shows the log
   button. Updates (`panels/updates.tsx`, `state/updates.tsx`, `services/updates.py`): this version and
   how it was installed (setup, checkout, package), *check for a new version* (once a day, each time
   it starts, never) and *check now*; a newer release shows its notes, *skip this version* (*show
