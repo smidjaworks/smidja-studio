@@ -546,6 +546,7 @@ export default {
   "not added yet": "ještě nepřidaná",
   "find an asset": "najít podklad",
   "find an area": "najít oblast",
+  "the lists every character, area and asset draws from": "seznamy, ze kterých čerpá každá postava, oblast i podklad",
   "all assets": "všechny podklady",
   "add a type…": "přidat typ…",
   "edit this type…": "upravit tento typ…",
