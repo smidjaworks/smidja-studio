@@ -54,7 +54,7 @@ function turnTarget(item: ViewerItem, onKept: (kept: KeptPicture) => void): Turn
 
 // The views of a picture.
 function PictureViews({ view, onView }: { view: PictureView; onView: (view: PictureView) => void }): JSX.Element {
-  const options: [PictureView, Children][] = [["picture", t("picture")], ["colours", t("colours")]];
+  const options: [PictureView, Children][] = [["picture", t("picture")], ["colours", t("recolour")]];
   return <Segmented label={t("the picture's views")} className="cat-views" value={view} options={options} onChange={onView} />;
 }
 

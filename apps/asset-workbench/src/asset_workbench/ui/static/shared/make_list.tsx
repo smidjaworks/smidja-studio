@@ -8,7 +8,7 @@
 // its place in the order, whose `open` starts its dialog.
 
 import type { ComponentChildren } from "preact";
-import { IconCompass, IconCopy, IconDice, IconFilm, IconGrid, IconPalette } from "../ui/icons.js";
+import { IconCompass, IconDice, IconFilm, IconGrid, IconPalette, IconPencil } from "../ui/icons.js";
 import { t, tw, w } from "../lib/i18n.js";
 import * as api from "../lib/api.js";
 import { isPicture } from "./pipeline_kind.js";
@@ -88,7 +88,7 @@ export const editPicture = ({ key, render, library, thumb, name, seed }: MakeSub
 const EDIT_ENTRY: MakeEntry = {
   id: "edit",
   label: () => t("edit…"),
-  icon: () => <IconCopy size="md" />,
+  icon: () => <IconPencil size="md" />,
   about: () => t("an instruction, or its prompt rewritten"),
   why: allPictures,
   open: (subjects, { edit }) => (edit ? edit(subjects) : openEdit(subjects.map(editPicture))),
@@ -157,7 +157,7 @@ export const listedMakes = (context: MakeContext): MakeEntry[] =>
 const PREFIX = "make:";
 export const isMake = (id: string): boolean => id.startsWith(PREFIX);
 // The four a selection bar says as a word of its own (w-select), by their id in a menu.
-const VERBS: Record<string, string> = { edit: w("edit"), rotate: w("sides"), moves: w("moves"), recolour: w("colours") };
+const VERBS: Record<string, string> = { edit: w("edit"), rotate: w("sides"), moves: w("moves"), recolour: w("recolour") };
 export const isVerb = (id: string): boolean => isMake(id) && id.slice(PREFIX.length) in VERBS;
 export const makeVerb = (id: string): string => tw(VERBS[id.slice(PREFIX.length)]);
 // The head the entries stand under in a menu.

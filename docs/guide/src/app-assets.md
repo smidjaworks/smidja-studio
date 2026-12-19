@@ -115,7 +115,7 @@ Open a picture with its enlarge button or **Enter** and it takes the place of th
 A picture has two views at the top:
 
 - **picture**: the picture itself, with its edits in a line under it and a bar that asks what should change (see [Edit, in the bar](#edit-in-the-bar)).
-- **colours**: its colours, to change (see [Colours](#colours)).
+- **recolour**: its colours, to change (see [Colours](#colours)).
 
 Its sides and its moves belong to a character. **sides and moves…** at the top makes the picture a character first: give it a name and a role, choose whether to open **its sides** or **its moves**, and press **make it**. The character is made with the picture as its portrait, and its page in the [Catalog](app-catalog.md#sides-from-the-portrait) opens. A picture that is already a character's portrait goes straight to that character.
 
@@ -205,7 +205,7 @@ Starting a track, or a clip with its sound on, pauses whatever was playing befor
 
 ## Changing a picture and making from it
 
-What a picture can become is one list. Select a picture and the bar at the foot has it as **edit** and **colours**; a tile's right-click menu has the same two. Sides and moves are a character's, so here they start from **sides and moves…** on the picture's page (see [A picture up close](#a-picture-up-close)). The catalog's portrait has them as **edit…**, **change view…**, **make moves…** and **recolour…**; a board picture's right-click menu has **edit…** and **recolour…**. An entry that cannot run on what is chosen stays in its place, greyed, and says why: colours, a view and moves take one picture, and none takes a clip, a track or a sheet.
+What a picture can become is one list. Select a picture and the bar at the foot has it as **edit** and **recolour**; a tile's right-click menu has the same two. Sides and moves are a character's, so here they start from **sides and moves…** on the picture's page (see [A picture up close](#a-picture-up-close)). The catalog's portrait has them as **edit…**, **change view…**, **make moves…** and **recolour…**; a board picture's right-click menu has **edit…** and **recolour…**. An entry that cannot run on what is chosen stays in its place, greyed, and says why: colours, a view and moves take one picture, and none takes a clip, a track or a sheet.
 
 The dialogs that render close when the renders start, so you can go on working. The jobs page follows them and leads you back to the results.
 
@@ -295,7 +295,7 @@ In the **by run** layout, the results of one edit or one variant are a group und
 
 ### Colours
 
-The **colours** view shows the picture large beside its colours, gathered into groups by hue: a robe, a skin, an outline. Pick a group in the list, or by clicking it in the picture. Then choose the colour it becomes, or turn its hue, saturation and lightness. The picture changes as you drag.
+The **recolour** view shows the picture large beside its colours, gathered into groups by hue: a robe, a skin, an outline. Pick a group in the list, or by clicking it in the picture. Then choose the colour it becomes, or turn its hue, saturation and lightness. The picture changes as you drag.
 
 **undo** takes the last change back, and **hold to see before** shows the picture as it was for as long as you hold it. **save a copy** makes a new picture, tagged `recolour` and linked to this one, which stays as it is. A look you name is kept with the game, to use again on related pictures. For a picture of a catalog character you can also add a variant in the catalog with the new picture as its portrait, and recolour the character's frame sets the same way.
 

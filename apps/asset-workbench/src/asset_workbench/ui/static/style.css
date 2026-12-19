@@ -2323,7 +2323,6 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
   color: var(--text-secondary); font: 600 10px var(--font-mono); }
 .dd-opt.danger .dd-label { color: var(--accent-danger); }
 .dd-icon { flex: none; display: inline-flex; color: var(--text-secondary); }
-.dd-no-icon { width: 14px; } /* an md icon's room, so the words of a menu line up */
 .dd-opt.danger .dd-icon { color: var(--accent-danger); }
 .dd-opt.off { opacity: .45; cursor: default; }
 .dd-divider { height: 1px; margin: 4px; background: var(--border-strong); }

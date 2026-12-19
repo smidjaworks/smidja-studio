@@ -123,7 +123,7 @@ def test_kept_pictures_make_a_character_that_links_those_entries(workbench, page
     expect(tiles).to_have_count(3)
 
     tiles.nth(0).click(button="right")
-    expect(page.get_by_role("menuitem", name="colours")).to_be_visible()
+    expect(page.get_by_role("menuitem", name="recolour")).to_be_visible()
     page.keyboard.press("Escape")
     tiles.nth(2).locator(".thumb img").click(
         modifiers=["Control"]

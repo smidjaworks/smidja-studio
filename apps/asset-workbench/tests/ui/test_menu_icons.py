@@ -5,9 +5,11 @@ Read from the source: within one top-level declaration of a page module, the obj
 that are menu rows (an `id` and a `label` of their own) either all have an `icon` or none has.
 A tick row (`check: true`) is left out: its box stands where an icon would. So is a row whose
 icon is a swatch of its own colour (`dot(...)`), which is the row's value, not a picture of
-the action. What this cannot see is a menu put together from two declarations (a place's rows
-after the make list): the board takes the make list's icons off for that reason
-(panels/board/board_menus.ts `becomes`), and a new mix of that kind is for the reviewer."""
+the action. A submenu or another menu's rows go in a declaration of their own. What this cannot
+see is a menu put together from two declarations (a place's rows after the make list): the board
+takes the make list's icons off for that reason (panels/board/board_menus.ts `becomes`), and a new
+mix of that kind is for the reviewer. No module is let off: the assets' menu, once mixed on
+purpose, wears an icon on every row since the TODO canvas of 2026-12-19 (docs/design/decisions.md)."""
 
 from __future__ import annotations
 
@@ -15,16 +17,6 @@ import re
 
 from asset_workbench.features.core.routes.static import STATIC
 from asset_workbench.ui.pagebuild import page_modules
-
-# file -> why its declarations may hold rows of both kinds
-MIXED_ON_PURPOSE = {
-    # one registry holds what can be added (drawn with icons in the + add list) and each kind's
-    # own menu lines (text, as the board's right-click menus are)
-    "panels/board/kinds.tsx",
-    # the assets' right-click menu: only an action that is an icon on the page wears it, the rest
-    # keep its room (assets menu canvas 2026-12-16, 1B)
-    "stages/assets/asset_menu.tsx",
-}
 
 _TOP = re.compile(r"^(?:export\s+)?(?:async\s+)?(?:function|const|let|class)\b", re.M)
 _OWN_KEY = r"(?:^|[,{]\s*)%s\s*%s"
@@ -84,7 +76,7 @@ def test_a_menus_rows_all_have_an_icon_or_none_has():
     mixed = []
     for path in page_modules():
         module = path.relative_to(STATIC).as_posix()
-        if module in MIXED_ON_PURPOSE or path.suffix not in {".ts", ".tsx"}:
+        if path.suffix not in {".ts", ".tsx"}:
             continue
         for chunk in _chunks(_COMMENT.sub("", path.read_text(encoding="utf-8"))):
             rows = rows_of(chunk)

@@ -95,7 +95,7 @@ def test_a_pictures_sides_and_moves_make_it_a_character_first(workbench, page, t
     view = page.get_by_role("region", name="image details", exact=True)
     expect(
         view.get_by_role("group", name="the picture's views").get_by_role("button")
-    ).to_have_text(["picture", "colours"])
+    ).to_have_text(["picture", "recolour"])
     view.get_by_role("button", name="sides and moves…").click()
 
     bar = view.get_by_role("group", name="as a character first")

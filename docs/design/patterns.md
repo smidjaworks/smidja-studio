@@ -365,8 +365,9 @@ on a 2px left edge in the state colour.
   - a tick row (`check`) has its box and no icon; a group's caption never has one; a swatch
     of the row's own colour (edit's *use as the colour*, *fill*) is the row's value, not an
     icon, and may stand alone;
-  - the assets' right-click menu is the exception (assets menu canvas 2026-12-16, 1B): only an
-    action the page shows as an icon wears it (keep, star, remove), and the rest keep its room.
+  - the assets' right-click menu has an icon on every row, the make list's among them, and the
+    selection bar's make words wear the same icons (TODO canvas 2026-12-19, 8). There is no
+    exception left;
 
   `tests/ui/test_menu_icons.py` reads every list of rows for a mix.
 

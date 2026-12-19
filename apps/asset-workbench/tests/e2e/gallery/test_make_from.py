@@ -19,7 +19,7 @@ from e2e.gallery.test_rotate import open_change_view
 
 # The make list as the assets say it, in the selection bar and on a tile's menu.
 # Sides and moves are a character's (catalog/test_character_sides.py), not a picture's.
-MAKE = ["edit", "colours"]
+MAKE = ["edit", "recolour"]
 
 
 def test_a_tiles_menu_heads_the_list_and_the_selection_bar_says_why_an_entry_cannot_run(
@@ -51,7 +51,7 @@ def test_the_page_has_the_list_as_its_views_its_bar_and_its_menu(workbench, page
     view = page.get_by_role("region", name="image details", exact=True)
     expect(
         view.get_by_role("group", name="the picture's views").get_by_role("button")
-    ).to_have_text(["picture", "colours"])
+    ).to_have_text(["picture", "recolour"])
     expect(view.get_by_role("textbox", name="what should change?")).to_be_visible()
     expect(view.get_by_role("button", name="again, new seed")).to_be_enabled()
     expect(view.get_by_role("region", name="change it · make from it")).to_have_count(0)
