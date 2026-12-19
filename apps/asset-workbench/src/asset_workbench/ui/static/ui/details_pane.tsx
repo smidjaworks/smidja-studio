@@ -1,7 +1,8 @@
 // A pane at a place's right that says what the one thing in focus is, or what several selected
 // share (desktop look canvas 2026-12-04, L1 and L3): its picture (several: a strip of up to three),
 // a title and a hint under it, its facts (`Facts`), then the place's own slots: `marks` (a star, a
-// keep), `tags`, `actions`, and a `note` at the foot. It stands beside the list, never over it: the
+// keep), `more` (what the place shows of it above its facts: the jobs page's pictures so far and
+// how far), `tags`, `actions`, and a `note` at the foot. It stands beside the list, never over it: the
 // list narrows. The place says what goes in; the pane knows nothing of what it shows.
 //
 // It folds to a thin strip with one button, and its key (`PANE_ACTIONS`, `i` by default, declared
@@ -33,6 +34,7 @@ type DetailsPaneProps = {
   hint?: ComponentChildren;
   facts?: ReadonlyArray<Fact | null | undefined | false>;
   marks?: ComponentChildren;
+  more?: ComponentChildren;
   tags?: ComponentChildren;
   actions?: ComponentChildren;
   note?: ComponentChildren;
@@ -55,12 +57,13 @@ function FoldButton({ open, onFold, foldKey }: Pick<DetailsPaneProps, "open" | "
 }
 
 function PaneBody(props: DetailsPaneProps): JSX.Element {
-  const { pictures = [], title, hint, facts = [], marks, tags, actions, note } = props;
+  const { pictures = [], title, hint, facts = [], marks, more, tags, actions, note } = props;
   return <>
     <PanePictures pictures={pictures} />
     {title && <div class="dpane-title">{title}</div>}
     {hint && <div class="dpane-hint">{hint}</div>}
     {marks && <div class="dpane-marks">{marks}</div>}
+    {more}
     {facts.some(Boolean) && <Facts items={facts} columns={2} className="dpane-facts" />}
     {tags && <div class="dpane-tags">{tags}</div>}
     {actions && <div class="dpane-actions">{actions}</div>}

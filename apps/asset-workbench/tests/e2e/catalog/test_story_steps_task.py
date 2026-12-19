@@ -50,9 +50,7 @@ def test_the_writer_works_while_the_dialog_is_closed_and_the_pill_opens_it_again
     toast = page.locator(".toast", has_text="steps from writing · the miller's key: ready")
     expect(toast).to_be_visible()
     bar = open_jobs(page)
-    expect(bar.locator(".jobs-group.you .jstrip")).to_contain_text(
-        "steps from writing · the miller's key"
-    )
+    expect(bar.locator(".jstrip.at-you")).to_contain_text("steps from writing · the miller's key")
     bar.get_by_role("button", name="see the steps…").click()
     expect(dialog).to_contain_text("ask the miller for the key")
     expect(dialog.get_by_role("button", name="add 1 step")).to_be_enabled()

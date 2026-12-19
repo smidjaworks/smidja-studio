@@ -8,7 +8,7 @@ import re
 
 from playwright.sync_api import expect
 
-from e2e.conftest import open_assets, open_stage, rendered
+from e2e.conftest import job_button, open_assets, open_stage, rendered
 from e2e.frames.test_pick_tray import picked, two_runs
 
 
@@ -58,7 +58,7 @@ def test_a_working_toasts_jobs_link_opens_the_jobs_page_on_its_row(workbench, pa
     row = jobs.locator(".jstrip.picked")
     expect(row).to_have_count(1)
     expect(row).to_contain_text("keeping")
-    expect(row.get_by_role("button", name="stop")).to_be_visible()
+    expect(job_button(row, "stop")).to_be_visible()
     expect(working).to_have_count(0)  # the page says it; no toast does
 
     held[0].continue_()

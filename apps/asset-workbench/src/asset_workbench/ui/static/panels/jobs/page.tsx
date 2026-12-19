@@ -1,10 +1,11 @@
-// The jobs page (long-work canvas, J2): everything that runs, waits or ended lately, one table the
-// full width of the window, at #/jobs, a place the rail does not list (app/jobs_page.ts holds it).
-// The title bar's *jobs* opens it, as do Shift+J, the palette and a working toast's *jobs →*, which
-// names its row (`?job=<id>`). Its head: *← <the place it was opened from>*, *jobs* with what runs,
-// waits and waits for you, *show: now · ended today · all* (what ended is the render line's last
-// few, ended_rows.ts) and the line's pause. Under it the kinds as chips (renders, recipes, other
-// work; only while there is more than one) and the table (table.tsx).
+// The jobs page (long-work canvas J2, TODO canvas 2026-12-19 JG): everything that runs, waits or
+// ended lately, at #/jobs, a place the rail does not list (app/jobs_page.ts holds it). The title
+// bar's *jobs* opens it, as do Shift+J, the palette and a working toast's *jobs →*, which names
+// its row (`?job=<id>`). Its head: *← <the place it was opened from>*, *jobs* with what runs,
+// waits and waits for you, and *show: now · ended today · all* (what ended is the render line's
+// last few, ended_rows.ts). Under it five state tiles that filter (states.ts: running, waiting,
+// needs you, failed and done today), then the table grouped by line (table.tsx) and the picked
+// job's pane (pane.tsx) at its right.
 
 import type { JSX } from "preact";
 import { useContext, useState } from "../../vendor/hooks.module.js";
@@ -13,18 +14,22 @@ import { defineKeys, firstKeyOf } from "../../lib/keymap.js";
 import { setHashParams, useHashParam } from "../../lib/route.js";
 import { JobContext } from "../../state/progress_context.js";
 import type { PillCounts } from "../../state/jobs_pill.js";
-import type { RenderEntry } from "../../state/progress_model.js";
+import type { RenderEntry, RenderLine } from "../../state/progress_model.js";
 import { EmptyState } from "../../ui/empty.js";
-import { IconPause, IconPlay, IconRing } from "../../ui/icons.js";
+import { IconRing } from "../../ui/icons.js";
 import type { IconSize } from "../../ui/icons.js";
 import { PageHead } from "../../ui/page_head.js";
+import { StatTiles } from "../../ui/stat_tiles.js";
 import { Segmented } from "../../ui/toggles.js";
 import { endedRows } from "./ended_rows.js";
 import type { JobsShown } from "./ended_rows.js";
-import { KINDS, KIND_WORDS } from "./rows.js";
-import type { JobRow, RowButton, RowKind } from "./rows.js";
+import { tabOf } from "./facts.js";
+import type { PageRow } from "./facts.js";
+import { JobPane } from "./pane.js";
+import type { JobRow } from "./rows.js";
+import { stateOf, stateTiles } from "./states.js";
+import type { JobsState } from "./states.js";
 import { JobsTable, groupsOf } from "./table.js";
-import type { PageRow } from "./table.js";
 
 // The page's own keys: Escape goes back where it was opened from (Shift+J is the shell's).
 defineKeys("jobs", {
@@ -38,16 +43,6 @@ function countOf({ running, waiting, you }: PillCounts): string {
   return said.length ? said.join(" · ") : t("nothing is running");
 }
 
-// The render line's pause, or its resume while it is held.
-function LineButton(): JSX.Element | null {
-  const { line, renders } = useContext(JobContext);
-  if (!line) return null;
-  return line.paused
-    ? <button type="button" class="btn tonal small" onClick={() => { renders.resume(); }}><IconPlay size="md" /> {t("resume the line")}</button>
-    : <button type="button" class="btn tonal small" title={t("nothing new starts; the render going holds after its image")}
-      onClick={() => { renders.pause(); }}><IconPause size="md" /> {t("pause the line")}</button>;
-}
-
 type HeadProps = { counts: PillCounts; shown: JobsShown; backLabel: string | null; onShown: (shown: JobsShown) => void; onBack: () => void };
 
 function JobsPageHead({ counts, shown, backLabel, onShown, onBack }: HeadProps): JSX.Element {
@@ -58,56 +53,63 @@ function JobsPageHead({ counts, shown, backLabel, onShown, onBack }: HeadProps):
     <PageHead title={t("jobs")} count={countOf(counts)} hint={t("what runs on this game's lines")} back={back}>
       <Segmented label={t("show")} value={shown} onChange={onShown}
         options={[["now", t("now")], ["today", t("ended today")], ["all", t("all")]]} />
-      <LineButton />
     </PageHead>
   );
 }
 
-type KindChipsProps = { rows: PageRow[]; kind: RowKind | "all"; onKind: (kind: RowKind | "all") => void };
-
-// *all N · renders N · recipes N · other work N*, the kinds there are; none while there is one.
-function KindChips({ rows, kind, onKind }: KindChipsProps): JSX.Element | null {
-  const present = KINDS.filter((each) => rows.some(({ row }) => row.kind === each));
-  if (present.length < 2) return null;
-  const counted = (each: RowKind): string => `${KIND_WORDS[each]()} ${rows.filter(({ row }) => row.kind === each).length}`;
-  return <Segmented<RowKind | "all"> label={t("kind")} value={kind} onChange={onKind} className="jobs-kinds"
-    options={[["all", `${t("all")} ${rows.length}`], ...present.map((each): [RowKind, string] => [each, counted(each)])]} />;
+// A row with what the page adds: its line entry, and a render's way to its tab in generate.
+function pageRowOf(row: JobRow, entry: RenderEntry | null, onOpenGenerate: (tab: string) => void): PageRow {
+  const tab = tabOf({ row, entry, more: [] });
+  return { row, entry, more: tab ? [{ label: t("open in generate →"), onClick: () => onOpenGenerate(tab) }] : [] };
 }
 
-// The tab a render was asked in ("1" for one from before tabs), or null for no render.
-const tabOf = (row: JobRow, entry: RenderEntry | null): string | null =>
-  (row.job?.render ? row.job.entry?.tab ?? "1" : entry ? entry.tab ?? "1" : null);
+// The ended renders `which` asks for, but those a row of now already stands for (a tracked render
+// that ended keeps its own row until it is dismissed).
+function endedOf(line: RenderLine | null, which: JobsShown, now: PageRow[], onOpenGenerate: (tab: string) => void): PageRow[] {
+  const listed = new Set(now.map(({ row }) => row.key));
+  return endedRows(line, which).filter(({ entry }) => !listed.has(entry.id)).map(({ row, entry }) => pageRowOf(row, entry, onOpenGenerate));
+}
 
-// A row with what the page adds: a render's way to its tab in generate.
-function withOpen(row: JobRow, entry: RenderEntry | null, onOpenGenerate: (tab: string) => void): PageRow {
-  const tab = tabOf(row, entry);
-  const more: RowButton[] = tab ? [{ label: t("open in generate →"), onClick: () => onOpenGenerate(tab) }] : [];
-  return { row, more };
+type View = { now: PageRow[]; ended: PageRow[]; counted: JobRow[] };
+
+// What the page lists: what runs and waits now unless only what ended today is shown, what ended
+// as *show* says (today's too while a tile of the ended ones is picked), each of the picked state.
+function useView(rows: JobRow[], shown: JobsShown, state: JobsState | null, onOpenGenerate: (tab: string) => void): View {
+  const { line } = useContext(JobContext);
+  const all = rows.map((row) => pageRowOf(row, null, onOpenGenerate));
+  const today = endedOf(line, "today", all, onOpenGenerate);
+  const isEndedPicked = state === "failed" || state === "done";
+  const ended = shown === "now" ? (isEndedPicked ? today : []) : endedOf(line, shown, all, onOpenGenerate);
+  const isOfState = ({ row }: PageRow): boolean => state === null || stateOf(row) === state;
+  return { now: (shown === "today" ? [] : all).filter(isOfState), ended: ended.filter(isOfState), counted: [...all, ...today].map(({ row }) => row) };
 }
 
 // The pill's ring, empty, as the page's empty state has it.
 const EmptyRing = ({ size }: { size?: IconSize }) => <IconRing className="jobs-ring" size={size} />;
 
+const emptyTitle = (shown: JobsShown, state: JobsState | null): string =>
+  (state ? t("no job is in this state") : shown === "today" ? t("nothing has ended today") : t("nothing is running"));
+
 type JobsPageProps = { rows: JobRow[]; counts: PillCounts; backLabel: string | null; onBack: () => void; onOpenGenerate: (tab: string) => void };
 
 export function JobsPage({ rows, counts, backLabel, onBack, onOpenGenerate }: JobsPageProps): JSX.Element {
-  const { line } = useContext(JobContext);
   const [shown, setShown] = useState<JobsShown>("now");
-  const [kind, setKind] = useState<RowKind | "all">("all");
-  const picked = useHashParam("job");
-  const now = shown === "today" ? [] : rows.map((row) => withOpen(row, null, onOpenGenerate));
-  const ended = endedRows(line, shown).map(({ row, entry }) => withOpen(row, entry, onOpenGenerate));
-  const isOfKind = ({ row }: PageRow): boolean => kind === "all" || row.kind === kind;
-  const groups = groupsOf(now.filter(isOfKind), ended.filter(isOfKind));
+  const [state, setState] = useState<JobsState | null>(null);
+  const asked = useHashParam("job");
+  const view = useView(rows, shown, state, onOpenGenerate);
+  const listed = [...view.now, ...view.ended];
+  const picked = listed.find(({ row }) => row.key === asked) ?? listed[0] ?? null;
   return (
     <div class="stage jobs-page">
       <JobsPageHead counts={counts} shown={shown} backLabel={backLabel} onShown={setShown} onBack={onBack} />
       <div class="stage-body jobs-page-body">
-        <KindChips rows={[...now, ...ended]} kind={kind} onKind={setKind} />
-        {groups.length
-          ? <JobsTable groups={groups} picked={picked} onPick={(key) => setHashParams({ job: key })} />
-          : <EmptyState icon={EmptyRing} title={shown === "today" ? t("nothing has ended today") : t("nothing is running")}>
-            {t("what has ended is in history")}</EmptyState>}
+        <StatTiles label={t("show the jobs that are")} tiles={stateTiles(view.counted)} value={state} onChange={setState} className="jobs-states" />
+        <div class="jobs-split">
+          {listed.length
+            ? <JobsTable groups={groupsOf(view.now, view.ended)} picked={picked?.row.key ?? null} onPick={(key) => setHashParams({ job: key })} />
+            : <EmptyState icon={EmptyRing} title={emptyTitle(shown, state)}>{t("what has ended is in history")}</EmptyState>}
+          <JobPane page={picked} isEnded={!!picked && view.ended.includes(picked)} />
+        </div>
       </div>
     </div>
   );

@@ -1618,14 +1618,47 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 @keyframes jshimmer { 0% { background-position: -300px 0; } 100% { background-position: 300px 0; } }
 @keyframes jstripe { to { background-position: 28px 0; } }
 
-/* The jobs page (panels/jobs/page.tsx, #/jobs): the kinds' chips over one table the full width,
-   its groups heading rows. A row's buttons always show (work is stopped from here, not hovered
-   for); the row a working toast's *jobs →* named is lit with the info accent at its left. */
-.jobs-page-body { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
-.jobs-kinds { align-self: flex-start; }
-.jobs-table td { vertical-align: top; }
-.jobs-table td.dt-acts .rowacts { opacity: 1; flex-wrap: wrap; }
+/* The jobs page (panels/jobs/page.tsx, #/jobs): the state tiles over the table grouped by line
+   (each line a heading row with its work left and its pause) and the picked job's pane at its
+   right. A row's ⋯ always shows; the picked row is lit with the info accent at its left. A state's
+   dot (a row's, a tile's, the pane's title) is its colour: running brand, waiting
+   `--border-strong`, needs you warn, failed danger, done ok. */
+.jobs-page-body { display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
+.jobs-split { display: flex; gap: 14px; align-items: flex-start; min-height: 0; }
+.jobs-split > :first-child { flex: 1; min-width: 0; }
+.jobs-pane.dpane:not(.folded) { flex-basis: 340px; width: 340px; }
+.jobs-table td { vertical-align: middle; }
+.jobs-table td.dt-acts .rowacts { opacity: 1; }
 .jobs-table .dt-row.picked { background: var(--accent-info-bg); box-shadow: inset 3px 0 0 var(--accent-info); }
+.jobs-table .jstrip-what { align-items: center; }
+.jobs-table .jobs-time { text-align: right; }
+.jobs-thumb { flex: none; width: 28px; height: 28px; border-radius: 4px; object-fit: cover; background: var(--bg-panel-raised); }
+.jobs-line-head { display: flex; align-items: center; gap: 10px; }
+.jobs-line-head .grow { flex: 1; }
+.jobs-state { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 12px; color: var(--text-secondary); }
+.jobs-state.you { color: var(--accent-warn); }
+.jobs-state.failed { color: var(--accent-danger); }
+.jobs-state.running .jdot, .stat-dot.running { background: var(--accent-brand); }
+.jobs-state.waiting .jdot, .stat-dot.waiting { background: var(--border-strong); }
+.jobs-state.you .jdot, .stat-dot.you { background: var(--accent-warn); }
+.jobs-state.failed .jdot, .stat-dot.failed { background: var(--accent-danger); }
+.jobs-state.done .jdot, .stat-dot.done { background: var(--accent-ok); }
+.jobs-pane-title.jobs-state { font-size: 13px; font-weight: 600; color: var(--text-primary); white-space: normal; }
+.jobs-pane-pictures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.jobs-pane-picture, .jobs-pane-count { aspect-ratio: 1; width: 100%; border-radius: 4px; object-fit: cover; }
+.jobs-pane-count { display: flex; align-items: center; justify-content: center; border: 1px dashed var(--border-strong); }
+
+/* Count tiles that filter (ui/stat_tiles.tsx): a dot, the count and its words, side by side; the
+   picked one raised with the info accent, as a period's tile is. */
+.stat-tiles { display: flex; gap: 10px; }
+.stat-tiles button { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 14px; border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle); background: var(--bg-panel); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.stat-tiles button:hover { background: var(--bg-panel-hover); }
+.stat-tiles button.on { background: var(--bg-panel-raised); box-shadow: inset 0 0 0 1px var(--accent-info); }
+.stat-tiles button:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+.stat-tiles b { font-size: 16px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.stat-tiles .stat-label { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); }
 
 .job {
   background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);

@@ -25,7 +25,7 @@ from PIL import Image
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_page import open_catalog
-from e2e.conftest import eventually, open_jobs, render_options, rendered, reopen
+from e2e.conftest import eventually, job_button, open_jobs, render_options, rendered, reopen
 from e2e.gallery.test_add_to_catalog import _gallery
 
 
@@ -598,7 +598,7 @@ def test_the_catalogs_description_is_said_and_long_texts_outlive_a_reload(
     page.keyboard.press("Escape")
     eventually(kept_in_parts)
     page.reload()
-    open_jobs(page).locator(".jstrip").get_by_role("button", name="pick the clips…").click()
+    job_button(open_jobs(page).locator(".jstrip"), "pick the clips…").click()
     dialog.get_by_role("button", name="← moves").click()
     expect(dialog.get_by_role("textbox", name="what is sent · death")).to_have_value(
         f"death: {long_text}"

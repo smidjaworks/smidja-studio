@@ -538,7 +538,7 @@ def test_writing_prompts_while_a_render_runs_leaves_the_render_and_its_result_al
     ).click()
     expect(page.locator(".jobs-pill")).to_have_text("jobs · 2 running")
     bar = open_jobs(page)
-    expect(bar.locator(".jobs-group.running .jstrip")).to_have_count(2)
+    expect(bar.locator(".jstrip.at-running")).to_have_count(2)
 
     release_prompts.set()
     expect(bar.locator(".jstrip")).to_have_count(1)  # the prompts finished; the render goes on
@@ -1869,7 +1869,7 @@ def test_closing_the_refine_panel_hands_the_prompts_stage_its_jobs_back(workbenc
     expect(page.locator(".toast.working")).to_have_count(0)
     expect(page.locator(".jobs-pill")).to_have_text("jobs · 1 running")
     bar = open_jobs(page)
-    expect(bar.locator(".jobs-group.running .jstrip")).to_have_count(1)
+    expect(bar.locator(".jstrip.at-running")).to_have_count(1)
     expect(page.locator(".toast.working")).to_have_count(0)
     close_jobs(page)
     release.set()

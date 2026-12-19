@@ -10,7 +10,7 @@ import json
 from conftest import get_json, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import eventually, open_jobs, open_stage
+from e2e.conftest import eventually, job_button, open_jobs, open_stage
 from e2e.make.test_recipes_held import _open
 
 WHAT = "edit with a pipeline · 1 picture"
@@ -102,7 +102,7 @@ def test_renders_that_were_stopped_or_fell_short_are_not_told_as_ready(bare_work
     expect(toasts.filter(has_text=f"{WHAT}: stopped; 1 of 2 were made")).to_be_visible()
     expect(toasts.filter(has_text=f"{WHAT}: only 1 of 2 were made")).to_be_visible()
     expect(toasts.filter(has_text=f"{WHAT}: the renders are ready")).to_be_visible()
-    rows = open_jobs(page).locator(".jobs-group.you .jstrip")
+    rows = open_jobs(page).locator(".jstrip.at-you")
     expect(rows).to_have_count(3)
     expect(rows.filter(has_text="stopped · 1 of 2 made")).to_have_count(1)
     expect(rows.filter(has_text="only 1 of 2 made")).to_have_count(1)
@@ -118,11 +118,11 @@ def test_a_dialogs_render_cut_off_by_a_restart_is_held_and_can_be_taken_off(bare
     row = open_jobs(page).locator(".jstrip", has_text=WHAT)
     expect(row).to_contain_text("render line · 0 / 2 · cut off by a restart")
     expect(row).not_to_contain_text("waiting")
-    expect(row.get_by_role("button", name="resume rendering")).to_be_visible()
+    expect(job_button(row, "resume")).to_be_visible()
 
     # Its way off the line works after the reload: the render ends with what it had made, and
     # the session, left with nothing to follow, is no longer kept with the game.
-    row.get_by_role("button", name="take it off").click()
+    job_button(row, "take it off").click()
     eventually(lambda: "rq-cut" not in _line(bare_workbench))
     expect(row).to_have_count(0)
     eventually(lambda: _kept(bare_workbench) == [])
@@ -136,10 +136,10 @@ def test_a_render_cut_off_by_a_restart_is_listed_and_its_row_resumes_the_line(ba
     # On its own step it is in the waiting list, said to be cut off.
     expect(page.locator(".wrow")).to_contain_text("cut off by a restart")
     expect(page.locator(".run-line")).to_contain_text("1 cut off by a restart")
-    row = open_jobs(page).locator(".jobs-group.waiting .jstrip")
+    row = open_jobs(page).locator(".jstrip.at-waiting")
     expect(row).to_contain_text("render line · cut off by a restart")
 
-    row.get_by_role("button", name="resume rendering").click()
+    job_button(row, "resume").click()
     eventually(lambda: _line(bare_workbench).get("rq-cut") == "done", seconds=20)
     # Only the image it had left was made, and its answer still names the one made before.
     made = get_json(bare_workbench.base, "/renders/rq-cut")["render"]["result"]["run_image_ids"]

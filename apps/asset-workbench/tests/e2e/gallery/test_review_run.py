@@ -98,11 +98,12 @@ def test_a_finished_variants_card_offers_its_review_and_the_dialog_steps_down(
     dialog.get_by_role("button", name="render 2 variants").click()
     expect(dialog).to_have_count(0)
 
-    strip = open_jobs(page).locator(".jobs-group.you .jstrip")
-    review = strip.get_by_role("button", name="review 2 →")
+    # The picked job's buttons are the pane's, in their looks (the row has them behind ⋯).
+    pane = open_jobs(page).locator(".jobs-pane")
+    review = pane.get_by_role("button", name="review 2 →")
     expect(review).to_be_visible(timeout=20000)
     expect(review).to_have_class(re.compile(r"\btonal\b"))
-    expect(strip.get_by_role("button", name="see the variants…")).to_have_class(
+    expect(pane.get_by_role("button", name="see the variants…")).to_have_class(
         re.compile(r"\btext\b")
     )
 
@@ -120,11 +121,11 @@ def test_a_finished_variants_card_offers_its_review_and_the_dialog_steps_down(
     # Leaving waits for the decisions on their way, then takes the review out of the address.
     expect(page).not_to_have_url(re.compile(r"review=1|job="))
     expect(page.locator(".gallery-tile")).to_have_count(8)
-    strip = open_jobs(page).locator(".jobs-group.you .jstrip")
-    expect(strip.get_by_role("button", name="see the variants…")).to_have_class(
+    pane = open_jobs(page).locator(".jobs-pane")
+    expect(pane.get_by_role("button", name="see the variants…")).to_have_class(
         re.compile(r"\btonal\b")
     )
-    expect(strip.get_by_role("button", name=re.compile(r"^review \d+ →$"))).to_have_count(0)
+    expect(pane.get_by_role("button", name=re.compile(r"^review \d+ →$"))).to_have_count(0)
 
 
 def test_generates_this_run_opens_the_review_of_its_own_job(workbench, page):

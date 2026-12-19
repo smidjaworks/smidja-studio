@@ -1,39 +1,49 @@
-// The jobs page's table (long-work canvas, J2): every job one row of a `DataTable`, grouped as the
-// work stands (running, here, waiting its turn, waits for you, ended), each group a heading row.
-// A row's columns: what it is and where it is at, how far, how long; its buttons at its end, always
-// shown. The row named in the address (`?job=<id>`, a working toast's *jobs →*) is lit and scrolled to.
+// The jobs page's table (TODO canvas 2026-12-19, JG): every job one row of a `DataTable`, grouped by
+// the line it is on (render line, recipes line, other work) and then what ended, each group a
+// heading row with its count, the work left on it and its pause (line_head.tsx). A row's columns:
+// its state, its picture and what it is, its kind, where it was asked, how far, when it began, how
+// long; its buttons behind ⋯. A click picks a row for the pane (`?job=<id>`, as a working toast's
+// *jobs →* names one): it is lit and scrolled to.
 
 import type { JSX } from "preact";
 import { useEffect, useRef } from "../../vendor/hooks.module.js";
+import { timeText } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
 import { DataTable } from "../../ui/data_table.js";
 import type { Column, TableGroup } from "../../ui/data_table.js";
-import { HowFarCell, JobCell, RowButtons, TimeCell } from "./cells.js";
-import { GROUPS, GROUP_WORDS } from "./rows.js";
-import type { JobRow, RowButton } from "./rows.js";
+import { HowFarCell, JobCell, RowMenu, StateCell, TimeCell } from "./cells.js";
+import { KIND_WORD, LINES, beganOf, fromOf, picturesOf, tookOf } from "./facts.js";
+import type { LineId, PageRow } from "./facts.js";
+import { LineHead } from "./line_head.js";
+import { stateOf } from "./states.js";
 
-// A row as the page lists it: the row, and the buttons the page adds (a render's *open in generate →*).
-export type PageRow = { row: JobRow; more: RowButton[] };
+export type { PageRow } from "./facts.js";
 
 // Its columns, worded when drawn (the language is chosen after this module loads).
 const columnsOf = (): Column<PageRow>[] => [
-  { id: "job", label: t("job"), cell: ({ row }) => <JobCell row={row} /> },
-  { id: "far", label: t("how far"), width: "260px", cell: ({ row }) => <HowFarCell row={row} /> },
-  { id: "time", label: t("time"), width: "72px", cell: ({ row }) => <TimeCell row={row} /> },
+  { id: "state", label: t("state"), width: "104px", cell: ({ row }) => <StateCell row={row} /> },
+  { id: "job", label: t("job"), cell: (page) => <JobCell row={page.row} picture={picturesOf(page)[0] ?? null} /> },
+  { id: "kind", label: t("kind"), width: "86px", cell: ({ row }) => <span class="hint">{KIND_WORD[row.kind]()}</span> },
+  { id: "from", label: t("from"), width: "150px", cell: (page) => <span class="hint">{fromOf(page)}</span> },
+  { id: "far", label: t("how far"), width: "170px", cell: ({ row }) => <HowFarCell row={row} /> },
+  { id: "began", label: t("began"), width: "60px", cell: (page) => <span class="jstrip-time mono">{timeText(beganOf(page))}</span> },
+  { id: "time", label: t("time"), width: "52px", className: "jobs-time", cell: (page) => <TimeCell row={page.row} took={tookOf(page)} /> },
 ];
 
-// The groups in their order, each a heading row with its count; *ended* last.
+const lineOf = ({ row }: PageRow, isEnded: boolean): LineId => (isEnded ? "ended" : row.kind);
+
+// The lines in their order, each a heading row; *ended* last, and a line with no rows left out.
 export function groupsOf(rows: PageRow[], ended: PageRow[]): TableGroup<PageRow>[] {
-  const now = GROUPS.map((group) => ({ id: group, label: GROUP_WORDS[group](), rows: rows.filter(({ row }) => row.group === group) }));
-  return [...now, { id: "ended", label: t("ended"), rows: ended }]
+  const all = [...rows.map((page) => ({ page, line: lineOf(page, false) })), ...ended.map((page) => ({ page, line: lineOf(page, true) }))];
+  return LINES.map((line) => ({ line, rows: all.filter((each) => each.line === line).map(({ page }) => page) }))
     .filter((group) => group.rows.length > 0)
-    .map((group) => ({
-      key: group.id, className: "jobs-group " + group.id, rows: group.rows,
-      head: <span class="field-cap">{group.label} · <span class="mono">{group.rows.length}</span></span>,
+    .map(({ line, rows: lineRows }) => ({
+      key: line, className: "jobs-group " + line, rows: lineRows,
+      head: <LineHead line={line} count={lineRows.length} isWaitingForYou={lineRows.some(({ row }) => stateOf(row) === "you")} />,
     }));
 }
 
-// The asked row, brought into view once it is drawn.
+// The picked row, brought into view once it is drawn.
 function useScrolledTo(picked: string | null) {
   const box = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -50,8 +60,8 @@ export function JobsTable({ groups, picked, onPick }: JobsTableProps): JSX.Eleme
   return (
     <DataTable<PageRow> label={t("jobs")} className="jobs-table" columns={columnsOf()} groups={groups} boxRef={box}
       keyOf={({ row }) => row.key} atOf={({ row }) => order.indexOf(row.key)} size="m"
-      rowClass={({ row }) => "jstrip " + row.tone + (row.key === picked ? " picked" : "")}
+      rowClass={({ row }) => `jstrip ${row.tone} at-${row.group}` + (row.key === picked ? " picked" : "")}
       onRowClick={(_event, { row }) => onPick(row.key)}
-      actionsLabel={t("what you can do")} actions={({ row, more }) => <RowButtons buttons={[...row.buttons, ...more]} />} />
+      actionsLabel={t("what you can do")} actions={({ row, more }) => <RowMenu buttons={[...row.buttons, ...more]} />} />
   );
 }

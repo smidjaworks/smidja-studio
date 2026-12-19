@@ -20,6 +20,7 @@ from e2e.conftest import (
     choose_pipeline,
     eventually,
     hold_comfy,
+    job_button,
     open_assets,
     open_jobs,
     open_stage,
@@ -102,18 +103,23 @@ def test_the_table_lists_a_running_render_and_a_waiting_one_and_escape_goes_back
     jobs = open_jobs(page)
     expect(page.locator(".places .place.on")).to_have_count(0)
     expect(jobs.locator(".page-head")).to_contain_text("1 running · 1 waiting")
-    expect(jobs.locator(".jobs-kinds")).to_have_count(0)  # one kind: no chips
-    running = jobs.locator(".jobs-group.running .jstrip")
-    waiting = jobs.locator(".jobs-group.waiting .jstrip")
+    states = jobs.get_by_role("group", name="show the jobs that are")
+    expect(states.get_by_role("button")).to_have_text(
+        ["1running", "1waiting", "0needs you", "0failed today", "0done today"]
+    )
+    expect(jobs.locator(".jobs-group")).to_have_count(1)  # one line: the render line
+    expect(jobs.locator(".jobs-group.render .jobs-line-head")).to_contain_text("render line · 2")
+    running = jobs.locator(".jstrip.at-running")
+    waiting = jobs.locator(".jstrip.at-waiting")
     expect(running).to_have_count(1)
     expect(running).to_contain_text("render line")
     expect(running.get_by_role("progressbar")).to_have_count(1)
-    expect(running.get_by_role("button", name="open in generate →")).to_be_visible()
+    expect(job_button(running, "open in generate →")).to_be_visible()
     expect(waiting).to_contain_text("render line · number 1 in line")
-    expect(jobs.get_by_role("button", name="pause the line")).to_be_visible()
+    expect(jobs.locator(".jobs-group.render").get_by_role("button", name="pause")).to_be_visible()
 
-    waiting.get_by_role("button", name="take it off").click()
-    expect(jobs.locator(".jobs-group.waiting")).to_have_count(0)
+    job_button(waiting, "take it off").click()
+    expect(jobs.locator(".jstrip.at-waiting")).to_have_count(0)
     eventually(lambda: not any(e["state"] == "waiting" for e in _line(workbench)["entries"]))
 
     # Escape goes back where it was opened from.
@@ -124,12 +130,10 @@ def test_the_table_lists_a_running_render_and_a_waiting_one_and_escape_goes_back
     expect(page.locator(".place-assets.on")).to_be_visible()
 
     jobs = open_jobs(page)
-    jobs.locator(".jobs-group.running .jstrip").get_by_role(
-        "button", name="stop rendering now"
-    ).click()
+    job_button(jobs.locator(".jstrip.at-running"), "stop now").click()
     eventually(lambda: (_line(workbench)["progress"] or {}).get("aborted"))
     release.set()
-    expect(jobs.locator(".jobs-group.running")).to_have_count(0, timeout=15000)
+    expect(jobs.locator(".jstrip.at-running")).to_have_count(0, timeout=15000)
 
 
 def test_a_recipe_run_is_a_row_that_opens_the_run_and_a_parked_one_waits_for_you(workbench, page):
@@ -139,17 +143,17 @@ def test_a_recipe_run_is_a_row_that_opens_the_run_and_a_parked_one_waits_for_you
     open_assets(page, workbench)
     expect(page.locator(".jobs-pill")).to_have_text("jobs · 1 running · 1 waits for you")
     jobs = open_jobs(page)
-    run = jobs.locator(".jobs-group.running .jstrip")
+    run = jobs.locator(".jstrip.at-running")
     expect(run).to_contain_text("recipe · a fox")
     expect(run).to_contain_text("recipes line · step 2 / 2: read the board")
-    expect(run.get_by_role("button", name="stop", exact=True)).to_be_visible()
-    asks = jobs.locator(".jobs-group.you .jstrip")
+    expect(job_button(run, "stop", exact=True)).to_be_visible()
+    asks = jobs.locator(".jstrip.at-you")
     expect(asks).to_contain_text("recipe · a deer")
     expect(asks).to_contain_text("look at what it made, then go on")
-    expect(asks.get_by_role("button", name="answer…")).to_be_visible()
+    expect(job_button(asks, "answer…")).to_be_visible()
 
     # Open the run: the recipes place opens on that run's tab.
-    run.get_by_role("button", name="open the run →").click()
+    job_button(run, "open the run →").click()
     expect(page.locator(".jobs-page")).to_have_count(0)
     expect(page.locator(".place-recipes")).to_have_attribute("aria-current", "page")
     expect(page.locator(".rc-tabs .run-tab.on")).to_contain_text("a fox")
@@ -159,7 +163,7 @@ def test_a_recipe_run_is_a_row_that_opens_the_run_and_a_parked_one_waits_for_you
     expect(page.locator(".rc-tabs .run-tab.on")).to_contain_text("a deer")
 
 
-def test_the_kinds_chips_sort_the_rows_when_there_is_more_than_one_kind(workbench, page):
+def test_the_rows_are_grouped_by_line_and_the_state_tiles_filter_them(workbench, page):
     rendered(workbench)
     turn(workbench, recipes=True)
     _recipe_runs(page, *_going_and_parked())
@@ -176,13 +180,20 @@ def test_the_kinds_chips_sort_the_rows_when_there_is_more_than_one_kind(workbenc
     expect(page.locator(".toast.working")).to_contain_text("keeping")
 
     jobs = open_jobs(page)
-    kinds = jobs.get_by_role("group", name="kind")
-    expect(kinds.get_by_role("button")).to_have_text(["all 3", "recipes 2", "other work 1"])
-    kinds.get_by_role("button", name="other work 1").click()
+    lines = jobs.locator(".jobs-group .jobs-line-head .field-cap")
+    expect(lines).to_have_text(["recipes line · 2", "other work · 1"])
+    states = jobs.get_by_role("group", name="show the jobs that are")
+    states.get_by_role("button", name="running").click()
+    expect(jobs.locator(".jstrip")).to_have_count(2)  # the run going and the keep
+    states.get_by_role("button", name="needs you").click()
     expect(jobs.locator(".jstrip")).to_have_count(1)
-    expect(jobs.locator(".jstrip")).to_contain_text("keeping")
-    kinds.get_by_role("button", name="recipes 2").click()
-    expect(jobs.locator(".jstrip")).to_have_count(2)
+    expect(jobs.locator(".jstrip")).to_contain_text("recipe · a deer")
+    # The picked tile again lets the filter go.
+    states.get_by_role("button", name="needs you").click()
+    expect(jobs.locator(".jstrip")).to_have_count(3)
+    # The pane shows the first row until another is picked.
+    jobs.locator(".jstrip", has_text="keeping").click()
+    expect(jobs.locator(".jobs-pane .dpane-title")).to_contain_text("keeping")
 
     held[0].continue_()
     page.unroute("**/assets/state")
