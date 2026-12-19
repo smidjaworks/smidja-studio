@@ -381,7 +381,9 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   variant dialog aimed at a variation (the parts of `shared/edit_pictures.tsx`), a dialog session
   drawn by the shell: *a new variation · <base>*, titled *new variation of <base>*. A tool, 1120 wide
   (approved 2026-12-19, D24; `TwoPane`): *start from* heads the left, the pictures that go in on the
-  stage under it; name and prompt lead the 320 column, the pipeline and its options close it; the
+  stage under it (from her picture, the pipeline's pictures with their node names, a reference a
+  slot with its switch, `SlotStage` as edit with a pipeline has it; from items, her picture and the
+  item's); name and prompt lead the 320 column, the pipeline and its options close it; the
   foot is `DialogFoot`. *start from* chooses *her picture* (her portrait
   through the edit pipeline, her own prompt in the box to change, presets *fire form*, *spirit
   form*, *crystal form*, *winter coat*, *battle-worn*, *younger* that add their words,

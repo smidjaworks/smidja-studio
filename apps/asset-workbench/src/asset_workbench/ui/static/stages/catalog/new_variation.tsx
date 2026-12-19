@@ -35,6 +35,8 @@ import { EditFields, EditInput, EditSent, EditText, PipelineField, bodyOf, lookB
 import type { EditForm } from "../../shared/edit_pictures.js";
 import type { EditPicture } from "../../shared/edit_modes.js";
 import { openRecolour } from "../../shared/recolour_open.js";
+import { SlotStage } from "../../shared/edit_slots.js";
+import { Thumb } from "../../shared/thumb.js";
 import * as api from "../../lib/api.js";
 import { t, tw } from "../../lib/i18n.js";
 import { useLibrary } from "./portrait.js";
@@ -143,16 +145,29 @@ function RenderAsk(props: PartProps & { her: EditPicture }): JSX.Element {
     <ItemField choices={choices} />
     <EditText form={form} presets={isItems ? null : VARIATION_PRESETS} onPreset={isItems ? null : onPreset} />
     <OwnTypes base={base} data={data} choices={choices} />
-    <PipelineField form={form} />
+    <PipelineField form={form} rows={isItems} />
     <EditFields form={form} />
     <DialogError error={action.problem || props.problem} />
   </div>;
   return (
     <>
-      <TwoPane main={<><StartBar choices={choices} />
-        <DialogStage><EditInput pictures={pictures} one={pictures.length === 1 ? her : null} send={form.knobs.send} /></DialogStage></>} side={side} />
+      <TwoPane main={<><StartBar choices={choices} />{isItems
+        ? <DialogStage><EditInput pictures={pictures} one={pictures.length === 1 ? her : null} send={form.knobs.send} /></DialogStage>
+        : <HerStage form={form} her={her} />}</>} side={side} />
       <DialogFoot outcome={form.mode.kept()} onCancel={props.onClose} commit={form.mode.go(form.total)} onCommit={begin}
         disabled={!isReady} busy={action.busy} title={isReady ? "" : form.mode.notReady()} />
+    </>
+  );
+}
+
+// Her picture through a pipeline: the pictures it takes stand on the stage with their node names,
+// a reference a slot with its switch under it (D22's SlotStage).
+function HerStage({ form, her }: { form: EditForm; her: EditPicture | null }): JSX.Element {
+  return (
+    <>
+      <SlotStage state={form.pictureSlots} picture={() => <div class="fedit-pic">
+        {her && <Thumb className="fedit-big" src={her.thumb} alt={her.label || t("her picture")} lazy={false} />}</div>} />
+      <span class="hint">{t("the renders stay as they are; what comes back is new")}</span>
     </>
   );
 }
