@@ -94,6 +94,9 @@ export default {
   "{n} prompts from the assets are rows {first} to {last}, {where}. Change them, then render.": "{n} promptů z podkladů je na řádcích {first} až {last}, {where}. Změň je a pak vykresli.",
   "{what} again, with a new seed": "{what} znovu, s novým seedem",
   "it had rendered already; it waits to review": "už se to stihlo vykreslit; čeká to na posouzení",
+  // A coming card beside its source (stages/assets/assets_groups.tsx).
+  "again · new seed": "znovu · nový seed",
+  "step {n} of {count}": "krok {n} z {count}",
   // Again, with other words (shared/again_words.tsx, the selection bar's again…).
   "again, with other words": "znovu, s jinými slovy",
   "change it to render other words": "změň ho a vykresli jiná slova",

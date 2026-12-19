@@ -67,7 +67,7 @@ step and the library place of before are this one place.
   1B), on a tile or a row. On one that is not selected it selects that one first; on one that is it
   acts on everything selected, headed *N selected*. One: *open*, *open in* (a submenu of the programs
   that open its kind of file, the one used last ticked, left out when there is none), the make list
-  (below; a clip's *pick frames…* and *every frame as a set…* first), *keep*, *star*, *add to the
+  (below; a clip's *decode frames…* first), *keep*, *star*, *add to the
   catalog…* or *assign to catalog…* (a kept sheet or animation), *export* (a submenu of the bar's three ways), *drop* or *restore*, and a
   red *remove…* last. Several: the make list as *make from these N* (what takes one picture stays,
   disabled, with the why), *compare N* (2 to 4), *match size to one picture…*, *build sprites →*,
@@ -316,21 +316,23 @@ step and the library place of before are this one place.
     *frame N / M* with the time and fps; speed ¼ ½ 1 2×, loop (`l`), `VolumeControl`. Zoom fit /
     1:1 / 2× (pixelated) and full screen sit on the clip's top-right corner (`ClipCorner`). Speed,
     loop and zoom are remembered; the volume and mute are every player's.
-  - *pick frames from a – b…* (build places rethink canvas 2026-11-17, P) picks the range's
-    frames (below); *every frame as a set…* beside it opens the frame import with the range's
-    start and end seconds filled in. The end handed over is half a frame past the range's last
-    frame, since the decode keeps a frame at the end's time.
-  - Pick frames (pick from a clip canvas 2026-11-22, P1; also a clip's right-click menu › *make from this
-    clip* › *pick frames…*, and *build sprites* on one clip) opens no dialog
-    (`stages/assets/pick_from_clip.ts`). The clip, or the player's range, is decoded into a new
-    frame set (`POST /build/frames/import`, `mode: new`), named after the prompt, `-2`, `-3`… when
-    taken; the decode is the progress strip's job, stopped there (*stopped: nothing was added*).
-    Then the pick step opens on the set, as *every frame as a set…* does (the shell's `built`),
-    with the band its note asks for ([build](build.md), *Clip band*): the set, the range, the sets
-    made from the same clip before (the same `origin`), and the ways back, the assets' address as
-    it was when pick frames was pressed, and the same with `item` the clip, to set the range
-    again. One decode at a time. The menu's *every frame as a set…* opens the import.
-    The import's *then · on to a sheet: pick, remove background, pack* (pref `import.lane`) runs
+  - *decode frames…* (TODO canvas 2026-12-19, item 5: one entry in place of *pick frames from
+    a – b…* and *every frame as a set…*, which both decoded through the same route) closes the
+    viewer and opens the decode frames dialog ([build](build.md), *Sheets*) with the range's start
+    and end seconds filled in. The end handed over is half a frame past the range's last frame,
+    since the decode keeps a frame at the end's time. The clip's right-click menu › *make from this
+    clip* › *decode frames…* opens the same dialog on the whole clip.
+  - The dialog's *decode · go on to pick →* decodes the clip, or the range, into a new frame set
+    (`POST /build/frames/import`), its stop saying *nothing is added if you stop*. Then the pick
+    step opens on the set (the shell's `built`) under the band its note asks for ([build](build.md),
+    *Clip band*; `holdDecoded` in `stages/assets/pick_from_clip.ts`): the set, the range, the sets
+    made from the same clip before (the same `origin`), and the ways back, the assets' address,
+    and the same with `item` the clip, to set the range again. *start the pick with* (pref
+    `import.pick_start`) chooses whether pick opens on its suggested frames or on every frame.
+  - *build sprites* on one clip opens no dialog: the clip is decoded under a free name (the prompt,
+    `-2`, `-3`… when taken) as the progress strip's job (*stopped: nothing was added*), and pick
+    opens on it under the same band. One decode at a time.
+    The dialog's *then · on to a sheet* (pref `import.lane`) runs
     the clip lane once the frames are out (canvas C7, `stages/build/clip_lane.tsx`): four steps in
     a list (extract, pick the frames that stand out, remove background, pack the sheet), each with
     its status and what it did, run with the knobs each build page last remembered
@@ -501,6 +503,11 @@ step and the library place of before are this one place.
     source (`stages/assets/beside.ts`, `useBeside`), queued or running, and what was made lands there,
     in the *grid* and *by run* layouts, until the page is loaded again; then it is under its band.
     With *kept* or *dropped* shown the results are out of sight, so a toast leads to them.
+    That tile is a coming card (TODO canvas 2026-12-19, item 2; `ComingTile`): a card of the others'
+    size, its source's picture dimmed under a ring and *waiting* (*held*), or *rendering* with the
+    sampler's bar and *step n of m*; its caption says what it is (*again · new seed*, else *from
+    <source>*), and its *stop* takes the ask off the line while it waits and stops it while it renders
+    (`stopAsk`). Nothing on it can be selected.
   - ComfyUI not answering is said where the chip was, with *connections…*, and *render N* is off; the words keep
     their width.
   - Every bar that takes words has this shape (`AskFrame`'s `words`): also the one at the foot of a picture's page,

@@ -92,7 +92,6 @@ export type LightboxProps<T extends LightboxItem = LightboxItem> = {
   useLabel?: string;
   heading?: string;
   onBuildClip?: ((item: T, range: ClipBuildRange) => void) | null;
-  onImportClip?: ((item: T, range: ClipBuildRange) => void) | null;
   onFrameSaved?: ((image: unknown, frame: number) => void) | null;
   place?: string | null;
   page?: LightboxPage | null;
@@ -177,7 +176,7 @@ const switchOf = (compare: ViewerCompare) => (compare.source ? <CompareSwitch co
 type LightboxStageProps = { item: LightboxItem; props: LightboxProps; compare: ViewerCompare };
 
 function LightboxStage({ item, props, compare }: LightboxStageProps): JSX.Element {
-  const { items, index, onIndex, onClose, onBuildClip, onImportClip, onFrameSaved } = props;
+  const { items, index, onIndex, onClose, onBuildClip, onFrameSaved } = props;
   const showBanner = useBanner();
   const turning = props.turnOf ? props.turnOf(item) : null;
   const src = item.fullSrc || item.src;
@@ -186,8 +185,7 @@ function LightboxStage({ item, props, compare }: LightboxStageProps): JSX.Elemen
     <div class="lbx-stage" onClick={props.page ? undefined : closeOnSelf(onClose)}>
       {turning ? <TurnStage key={item.id} item={item} target={turning} compared={compare.shown !== "this" ? compared : null} extra={switchOf(compare)} />
         : compare.shown !== "this" ? compared : <Media item={item} src={src} className="lbx-img" song={true}
-        clip={{ onBuild: onBuildClip && ((_clip, range) => onBuildClip(item, range)),
-          onImport: onImportClip && ((_clip, range) => onImportClip(item, range)), onSaved: onFrameSaved,
+        clip={{ onBuild: onBuildClip && ((_clip, range) => onBuildClip(item, range)), onSaved: onFrameSaved,
           onError: (error) => showBanner.error(error) }} />}
       {!turning && compare.source && <div class="turn-strip" onClick={(event) => event.stopPropagation()}>{switchOf(compare)}</div>}
       <StageNav index={index} last={items.length - 1} onGo={(at) => onIndex(at)} />
@@ -221,8 +219,8 @@ function compareTarget(item: LightboxItem | undefined, { historyOf, madeFromOf }
 // turnOf(item) names a still picture for the quick turn on the stage ({id, label, replaceWhy,
 // onKept, onEditor}, use_turn.ts), or null; without it the picture has no turn strip.
 // onDelete(item) adds a delete button and the Delete key; the caller asks first and does the work.
-// onBuildClip(item, {start, end}), onImportClip(item, {start, end}) and onFrameSaved(image) give a
-// clip's player its pick frames…, every frame as a set… and save this frame buttons
+// onBuildClip(item, {start, end}) and onFrameSaved(image) give a clip's player its decode frames…
+// and save this frame buttons
 // (shared/clip_player.tsx).
 // page makes it a page in the place's window instead of a viewer over it (viewer_page.tsx).
 // place names the place it opens in ("assets", "pickers"): its sections are that place's choice,

@@ -179,7 +179,6 @@ export default {
   "{n} frames in a new set": { one: "{n} snímek v nové sadě", few: "{n} snímky v nové sadě", other: "{n} snímků v nové sadě" },
   "the renders stay where they are": "rendery zůstanou, kde jsou",
   "build sprites from {n} images": { one: "sestavit sprity z {n} obrázku", few: "sestavit sprity ze {n} obrázků", other: "sestavit sprity z {n} obrázků" },
-  "pick frames from {what}…": "vybrat snímky z {what}…",
   "build sprites →": "sestavit sprity →",
   "bundled starter": "přibalená startovní",
   "bundled with the workbench; add it to make it yours": "přibalená k workbenchi; přidej ji a bude tvoje",

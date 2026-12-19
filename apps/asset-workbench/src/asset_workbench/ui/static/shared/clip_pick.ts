@@ -19,6 +19,8 @@ export type ClipPick = {
   // Back where the person came from; and there with the clip open, its range to set again.
   back: PlaceBack;
   again: PlaceBack;
+  // The pick starts on every frame, not on the suggested ones (decode frames…' "start the pick with").
+  isEvery?: boolean;
 };
 
 let held: ClipPick | null = null;

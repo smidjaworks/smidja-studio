@@ -20,7 +20,7 @@ def _tiles(workbench, page):
     rendered(workbench)
     page.set_viewport_size({"width": 1400, "height": 900})
     open_assets(page, workbench)
-    tiles = page.locator(".gallery-tile")
+    tiles = page.locator(".gallery-tile:not(.coming)")
     expect(tiles).to_have_count(8)
     return tiles
 
@@ -46,9 +46,10 @@ def test_the_menu_and_the_viewer_have_it_and_undo_takes_it_off_the_line(workbenc
     post_json(workbench.base, "/renders/pause", {})
     tiles.nth(0).click(button="right")
     page.get_by_role("menuitem", name=re.compile("^again, new seed")).click()
-    coming = page.locator(".rtile")
+    coming = page.locator(".gallery-tile.coming")
     expect(coming).to_have_count(1)
-    expect(coming).to_contain_text("queued")
+    expect(coming).to_contain_text("waiting")
+    expect(coming).to_contain_text("again · new seed")
     page.locator(".toast", has_text="again, with a new seed").get_by_role(
         "button", name="undo"
     ).click()
@@ -64,6 +65,29 @@ def test_the_menu_and_the_viewer_have_it_and_undo_takes_it_off_the_line(workbenc
     viewer = page.get_by_role("region", name="image details", exact=True)
     viewer.get_by_role("button", name="again, new seed").click()
     eventually(lambda: len(_images(workbench)) == 9)
+    assert page.problems == []
+
+
+def test_the_coming_card_is_a_tile_of_its_size_and_stops(workbench, page):
+    """TODO canvas 2026-12-19, item 2: the card of a render on its way is as big as the others,
+    its source dimmed, and its stop takes it off the line."""
+    tiles = _tiles(workbench, page)
+    post_json(workbench.base, "/renders/pause", {})
+    tiles.nth(0).click(button="right")
+    page.get_by_role("menuitem", name=re.compile("^again, new seed")).click()
+    coming = page.locator(".gallery-tile.coming")
+    expect(coming).to_have_count(1)
+    expect(coming.locator(".thumb img")).to_have_css("opacity", "0.22")
+    card, other = coming.bounding_box(), tiles.nth(0).bounding_box()
+    assert card and other and abs(card["width"] - other["width"]) < 1
+    coming.get_by_role("button", name="stop").click()
+    expect(coming).to_have_count(0)
+    assert not [
+        entry
+        for entry in get_json(workbench.base, "/renders")["entries"]
+        if entry["state"] == "waiting"
+    ]
+    post_json(workbench.base, "/renders/resume", {})
     assert page.problems == []
 
 

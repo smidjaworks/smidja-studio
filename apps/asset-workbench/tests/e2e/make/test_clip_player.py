@@ -1,7 +1,8 @@
 """A clip in the viewer plays in the app's own player (players canvas V3 + V2): a plain seek bar
 that shows the frame pointed at above it (TODO canvas 2026-11-16, SA), it steps frame by frame, a
-range is set on it, pick frames… and every frame as a set… take that range, and the frame shown
-can be saved to the gallery as a picture."""
+range is set on it, decode frames… takes that range (TODO canvas 2026-12-19, item 5: one entry in
+place of pick frames… and every frame as a set…), and the frame shown can be saved to the gallery
+as a picture."""
 
 from __future__ import annotations
 
@@ -102,26 +103,40 @@ def _range_of_four(page, workbench):
     return player
 
 
-def test_every_frame_of_a_range_opens_the_import_with_its_seconds(workbench, page, fox_clip):
+def test_decode_frames_of_a_range_opens_its_dialog_with_its_seconds(workbench, page, fox_clip):
     player = _range_of_four(page, workbench)
 
-    player.get_by_role("button", name="every frame as a set…").click()
+    player.get_by_role("button", name="decode frames…").click()
 
-    sheet = page.get_by_role("dialog", name="import frames")
-    expect(sheet).to_contain_text("extract frames from the clip")
+    sheet = page.get_by_role("dialog", name="decode frames")
     expect(sheet.get_by_label("start")).to_have_value("0")
     expect(sheet.get_by_label("end")).to_have_value("0.146")
-    # A form of rows (approved 2026-12-19, decode frames): the clip over them, then a row each.
-    expect(sheet.get_by_role("group", name="from the clip")).to_be_visible()
+    # A form of rows (approved 2026-12-19, decode frames): the clip over them with its facts,
+    # read before anything is decoded, then a row each.
+    clip = sheet.get_by_role("group", name="from the clip")
+    expect(clip).to_contain_text("5.2 s · 24 fps · 124 frames")
     expect(sheet.locator(".form-rows > .set-row .set-row-name")).to_have_text(
-        ["frame set name", "range", "at most", "then"]
+        ["frame set name", "range", "at most", "start the pick with", "then"]
     )
+    # The foot says what the decode keeps and where it goes.
+    foot = sheet.locator(".dialog-footer")
+    expect(foot).to_contain_text("4 frames → a-sprite-variation · pick opens on the suggested ones")
+    sheet.get_by_label("max frames").fill("2")
+    expect(foot).to_contain_text("2 frames →")
+    sheet.get_by_role("group", name="start the pick with").get_by_role(
+        "button", name="every frame"
+    ).click()
+    expect(foot).to_contain_text("pick opens on every frame")
+    expect(sheet.get_by_role("button", name="decode · go on to pick →")).to_be_enabled()
 
 
-def _pick_range_of_four(page, workbench):
-    """Pick frames from 1 – 4: the pick step on the set read from the range, and its band."""
+def _pick_range_of_four(page, workbench, start="suggested frames"):
+    """Decode frames 1 – 4 on to pick: the pick step on the set read from the range, and its band."""
     player = _range_of_four(page, workbench)
-    player.get_by_role("button", name="pick frames from 1 – 4…").click()
+    player.get_by_role("button", name="decode frames…").click()
+    sheet = page.get_by_role("dialog", name="decode frames")
+    sheet.get_by_role("group", name="start the pick with").get_by_role("button", name=start).click()
+    sheet.get_by_role("button", name="decode · go on to pick →").click()
     expect(page).to_have_url(re.compile(r"/edit/pick$"), timeout=30000)
     expect(page.locator(PICK_THUMBS)).to_have_count(4, timeout=30000)
     # The heights are measured after the frames show (the long part): a set removed before they
@@ -173,3 +188,11 @@ def test_the_frame_shown_is_saved_to_the_gallery_as_a_picture(workbench, page, f
     expect(page.get_by_text("saved the frame; it waits for review")).to_be_visible()
     page.keyboard.press("Escape")
     expect(page.locator(".gallery-tile")).to_have_count(tiles + 1)
+
+
+def test_decode_frames_can_start_the_pick_on_every_frame(workbench, page, fox_clip):
+    _pick_range_of_four(page, workbench, start="every frame")
+
+    expect(
+        page.get_by_role("region", name="your picks").get_by_role("button", name="save 4 picks →")
+    ).to_be_visible()

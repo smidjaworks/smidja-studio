@@ -59,7 +59,8 @@ type OpenDialogs = {
   building: RenderRow[];
   // The bar in the selection bar's place that builds a frame set of the pictures selected.
   buildingBar: true;
-  extracting: RenderRow;
+  // Decode frames…: the clip (with the range its player handed over) and its row.
+  extracting: ClipToPick;
   makingFor: Entry[];
   comparing: string[];
   // Export's two ways that ask: a contact sheet, and in a browser the folder to copy into.
@@ -207,7 +208,7 @@ export function useHandoffs(list: AssetsList, viewer: Viewer, states: States, wa
   const againOf = (item: Entry): MakeAgain => ({ why: whyNotAgain(item), open: () => { again(item); }, words: (prompt) => { again(item, prompt); } });
   // What a tile's menu says the rows can become (asset_menu.tsx).
   const makesFor = (chosen: Entry[]): ItemAction[] => [
-    ...(ways.onBuilt ? clipMenu(chosen.filter(list.isHere), dialogs, pickClip) : []),
+    ...(ways.onBuilt ? clipMenu(chosen.filter(list.isHere), dialogs) : []),
     ...makeActions(subjectsOf(chosen), madeContext, list.fail)];
   return { ...dialogs, ...takes, ...exports, exportAs, pickClip, moreLike, moreTo, canMoreLike: !!ways.onToPrompts, makesFor, keepFor, subjectsOf, againOf, madeContext, canCatalog: !!toCatalog, canBuild: !!ways.onBuilt,
     toCompare: (chosen: Entry[]) => dialogs.open("comparing", chosen.map((item) => item.id)) };
@@ -227,17 +228,14 @@ function moreLikeOf(item: Entry, isHere: boolean): MoreLike {
     picture: isPicture(item) ? { render, library, name } : null, workflow: (params.workflow as string | undefined) ?? null, media: mediaOf(item), seed };
 }
 
-// One clip of this project's: its frames picked into a frame set, or every frame taken as one.
-function clipMenu(chosen: Entry[], dialogs: Dialogs, pickClip: PickClip): ItemAction[] {
+// One clip of this project's: decode frames… (TODO canvas 2026-12-19, item 5), one entry in place
+// of pick frames… and every frame as a set…; its dialog asks which frames the pick starts with.
+function clipMenu(chosen: Entry[], dialogs: Dialogs): ItemAction[] {
   const clip = chosen.length === 1 && mediaOf(chosen[0]) === "video" ? chosen[0] : null;
   if (!clip) return [];
-  const group = t("make from this clip");
-  return [
-    { id: "pick-frames", group, label: t("pick frames…"), desc: t("choose the frames worth keeping; they become a frame set"),
-      icon: <IconFilm size="md" />, onPick: () => pickClip(clipOf(clip)) },
-    { id: "every-frame", group, label: t("every frame as a set…"), desc: t("the clip's frames as they are, no picking"),
-      icon: <IconFilm size="md" />, onPick: () => dialogs.open("extracting", asRender(clip)) },
-  ];
+  return [{ id: "decode-frames", group: t("make from this clip"), label: t("decode frames…"),
+    desc: t("the clip's frames into a frame set, then on to pick"),
+    icon: <IconFilm size="md" />, onPick: () => dialogs.open("extracting", clipOf(clip)) }];
 }
 
 // A tile's and the viewer's keep lines, under their head: the catalog (something made of the

@@ -33,7 +33,7 @@ import { useCharacterFirst } from "./character_first.js";
 import { ColoursView } from "./picture_colours.js";
 import { usePicturePage } from "./use_picture_page.js";
 import type { PicturePage } from "./use_picture_page.js";
-import { asRender, clipOf } from "./use_handoffs.js";
+import { clipOf } from "./use_handoffs.js";
 import type { AssetsWays, Handoffs } from "./use_handoffs.js";
 import type { AssetsList } from "./use_assets_list.js";
 import type { States } from "./use_states.js";
@@ -128,13 +128,12 @@ function PictureStage({ list, viewer, states, handoffs, parts }: Omit<AssetsView
   const { showBanner, isHere, marked, counts, all, pages, changed } = list;
   const { items, at } = viewer;
   const knownTags = [...new Set([...counts.tags.map(([tag]) => tag), ...all.flatMap(tagsOf)])];
-  // A clip's frames picked (pick frames…, which takes the address while the viewer is still open
-  // on the clip), or every frame taken as a set (the import sheet).
-  const clipTo = (isPicking: boolean) => (item: ViewerItem, range: ClipBuildRange) => {
+  // A clip's frames decoded (decode frames…, TODO canvas 2026-12-19, item 5): the viewer closes
+  // and the dialog opens on the clip and the range its player handed over.
+  const decodeClip = (item: ViewerItem, range: ClipBuildRange) => {
     if (!isHere(item)) { showBanner(t("only this project's renders build a frame set")); return; }
-    if (isPicking) handoffs.pickClip(clipOf(item, range));
     viewer.setOpen(null);
-    if (!isPicking) handoffs.open("extracting", { ...asRender(item), range });
+    handoffs.open("extracting", clipOf(item, range));
   };
   // A picture kept as a new asset, or replaced: the list reads again (the viewer stays on what it shows).
   const turned = () => { changed(); pages.reload(); };
@@ -150,7 +149,7 @@ function PictureStage({ list, viewer, states, handoffs, parts }: Omit<AssetsView
       turnOf={(item) => turnTarget(item, turned)}
       onMark={(item, change) => marked.apply([item.id], change)}
       suggestOf={(item) => ({ library_id: item.id })}
-      onBuildClip={clipTo(true)} onImportClip={clipTo(false)}
+      onBuildClip={decodeClip}
       onFrameSaved={() => { showBanner.done(t("saved the frame; it waits for review")); changed(); pages.reload(); }}
       knownTags={knownTags} />
   );

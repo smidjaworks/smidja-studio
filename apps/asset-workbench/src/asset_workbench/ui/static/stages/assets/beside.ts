@@ -5,15 +5,17 @@
 
 import { useContext, useEffect, useState } from "../../vendor/hooks.module.js";
 import { JobContext } from "../../state/progress_context.js";
+import * as api from "../../lib/api.js";
 import { isInLine } from "../../state/progress_model.js";
 import type { RenderLine, TrackedJob } from "../../state/progress_model.js";
 import type { CompactItem } from "../../shared/imagetile.js";
 
 // One render asked: the assets it was asked of, in order, how many pictures it makes in all, and
 // the side it shows them from (picture_sides.tsx) or the move it is a clip of (picture_moves.tsx).
-export type Ask = { id: string; sources: string[]; total: number; side?: string; move?: string };
+// `label`: what its coming card is called ("again · new seed"); none says what it is made from.
+export type Ask = { id: string; sources: string[]; total: number; side?: string; move?: string; label?: string };
 // A picture on its way: which asset it stands beside, the ask it is of, and how far it is.
-export type Coming = { key: string; ask: string; source: string; side?: string; move?: string; status: string; item: CompactItem };
+export type Coming = { key: string; ask: string; source: string; side?: string; move?: string; label?: string; status: string; item: CompactItem };
 
 type Held = Ask & { isSeen: boolean };
 
@@ -31,6 +33,18 @@ export function noteAsk(ask: Ask): void {
 // Taken back, or refused: nothing of it is coming.
 export function forgetAsk(id: string): void {
   if (asks.delete(id)) changed();
+}
+
+// Stops an ask: off the line while it waits, stopped at once while it renders. False when it
+// had rendered already, so what it made is an asset as any other.
+export async function stopAsk(id: string): Promise<boolean> {
+  const line = await api.renders.line();
+  const entry = line.entries.find((one) => one.id === id);
+  if (!entry || !isInLine(entry)) return false;
+  if (entry.state === "running") await api.renders.stopOne(id, true);
+  else await api.renders.remove(id);
+  forgetAsk(id);
+  return true;
 }
 
 // An edit makes every seed of one picture, then the next picture's.
@@ -54,7 +68,7 @@ function comingOf(ask: Ask, jobs: ReadonlyArray<TrackedJob>): Coming[] {
   const items = jobs.find((job) => job.id === ask.id)?.items ?? [];
   return Array.from({ length: ask.total }, (_, at) => {
     const item = items[at];
-    return { key: `${ask.id}:${at}`, ask: ask.id, source: sourceAt(ask, at), side: ask.side, move: ask.move, status: item?.status ?? "queued", item: (item ?? {}) as CompactItem };
+    return { key: `${ask.id}:${at}`, ask: ask.id, source: sourceAt(ask, at), side: ask.side, move: ask.move, label: ask.label, status: item?.status ?? "queued", item: (item ?? {}) as CompactItem };
   }).filter((tile) => tile.status !== "done");
 }
 

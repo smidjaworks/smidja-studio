@@ -9,9 +9,7 @@
 export default {
   // ---- the import sheet ------------------------------------------------------------
   "then": "potom",
-  "on to a sheet: pick, remove background, pack": "až na list: vybrat, odstranit pozadí, zabalit",
   "each step with the knobs it was last left on; it stops at the first one that needs you": "každý krok s nastavením, jak v něm naposledy zůstalo; zastaví se u prvního, který tě potřebuje",
-  "extract and run on": "vytáhnout a pokračovat",
 
   // ---- the lane ----------------------------------------------------------------------
   "clip to sheet": "z klipu na list",

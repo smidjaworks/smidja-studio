@@ -14,6 +14,7 @@ import { CompareView } from "../../shared/compare_view.js";
 import { MatchSizeDialog } from "../../shared/match_size.js";
 import { t, tn } from "../../lib/i18n.js";
 import { asRender } from "./use_handoffs.js";
+import { holdDecoded } from "./pick_from_clip.js";
 import type { AssetsWays, Handoffs } from "./use_handoffs.js";
 import type { AssetsList } from "./use_assets_list.js";
 import type { States } from "./use_states.js";
@@ -50,8 +51,14 @@ function HandoffDialogs({ list, handoffs, ways }: AssetsDialogsProps): JSX.Eleme
     <>
       {building && <BuildSheet images={building} onClose={() => handoffs.close("building")}
         onBuilt={(result, then) => { handoffs.close("building"); onBuilt(result, then); }} />}
-      {extracting && <ImportSheet render={extracting} onClose={() => handoffs.close("extracting")}
-        onDone={(result, stage = "pick") => { handoffs.close("extracting"); onBuilt(result, stage); }} />}
+      {extracting && <ImportSheet render={extracting.render} onClose={() => handoffs.close("extracting")}
+        onDone={(result, stage = "pick", start) => {
+          handoffs.close("extracting");
+          // Decoded on to pick (not the lane), the pick opens under the band that says what was
+          // made, on the frames asked for.
+          const held = start ? holdDecoded(extracting, result, start === "every") : Promise.resolve();
+          held.catch(showBanner.error).finally(() => onBuilt(result, stage));
+        }} />}
       {makingFor && <MakeDialog pictures={[
           ...fromRenders(makingFor.filter(isHeldRender).map(asRender)),
           ...fromLibrary(makingFor.filter((i) => !isHeldRender(i))),

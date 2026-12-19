@@ -15,7 +15,7 @@ from e2e.gallery.test_add_to_catalog import _gallery
 
 
 def _tiles(page):
-    return page.locator(".gallery-tile")
+    return page.locator(".gallery-tile:not(.coming)")
 
 
 def _ask(page, *indices):
@@ -63,7 +63,7 @@ def test_words_and_enter_render_beside_the_picture_and_the_bar_waits_for_more(
     expect(words).to_have_value("")
     expect(words).to_have_attribute("placeholder", "what else should change?")
     expect(_tiles(page)).to_have_count(10, timeout=20000)
-    expect(page.locator(".rtile")).to_have_count(0)
+    expect(page.locator(".gallery-tile.coming")).to_have_count(0)
     edits = _edits(workbench)
     assert len(edits) == 2
     assert {edit["edit"]["instruction"] for edit in edits} == {"holding a wooden staff"}

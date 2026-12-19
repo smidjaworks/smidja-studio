@@ -1,7 +1,7 @@
 # Build (frame sets and the host of the frame places)
 
 The frame places are three places of the rail (edit, sheet, layers) plus pick, an action reached
-from edit's *this set › pick again…* (or a clip's *pick frames from…*, which makes a set and opens
+from edit's *this set › pick again…* (or a clip's *decode frames…*, which makes a set and opens
 it there). Their pages sit beside
 this host (`stages/build/`) and their stages and routes are `libs/sprite-workbench`'s. This file is the
 host: frame sets, the bar
@@ -62,7 +62,7 @@ whichever is open.
     shows `made from <set>` under its name in the select.
 - With no set yet, a start page with the same three doors (folder, video, renders).
 - **Clip band** (`clip_band.tsx`, `ClipPickBand`; pick from a clip canvas 2026-11-22, P1): under
-  the set bar, while pick is open on a set a clip's *pick frames…* just made ([assets](assets.md)),
+  the set bar, while pick is open on a set a clip's *decode frames…* just made ([assets](assets.md)),
   one line in the info colour (`role="status"`): *made <set> from frames a – b of the clip, N
   frames. Keep the ones you want.* (*from the clip* for the whole clip), then *change the range…*
   (removes the set and goes back to the assets with the clip open in its player, to set the range
@@ -76,10 +76,17 @@ whichever is open.
   `rows` dialog, 680 wide (approved 2026-12-19, "Dialogs, one set", L2, the decode frames board):
   *from* a video or a folder of images as chips, its hint what each takes, and the path across its
   row, typed (in the desktop window *choose…*, or *choose files…* for a video, opens the system's window); a
-  clip given is named over the rows instead (its picture, prompt and seed); then the set's name with
-  *free* or *taken* as its hint, a video's *range* (start *to* end, in seconds), *at most* so many
-  frames (empty keeps all), a clip's *then* (on to a sheet), and new / add / replace under *more*,
-  held open while the name is taken; while a video decodes the foot's cancel reads *stop* and ends it), `shared/mirror_sheet.tsx` (*mirror <set>*: flip left-right or upside down,
+  clip given is named over the rows instead (its picture, prompt, seed and the clip's facts, *2.0 s ·
+  24 fps · 48 frames*, from `GET /generate/clip/{id}`, the probe the player reads); then the set's
+  name with *free* or *taken* as its hint, a video's *range* (start *to* end, in seconds), *at most*
+  so many frames (empty keeps all), a clip's *start the pick with* (*suggested frames* / *every
+  frame*, `stages/build/clip_decode.tsx`) and *then* (on to a sheet), and new / add / replace under
+  *more*, held open while the name is taken. A clip's dialog is *decode frames* (TODO canvas
+  2026-12-19, item 5): its foot says what the decode keeps, worked out from the facts, range and cap
+  (*48 frames → deer-walk · pick opens on the suggested ones*), and its commit *decode · go on to
+  pick →* (*decode · on to a sheet →* with the lane). While a video decodes the dialog stays: the
+  frames kept so far, of how many, and the time; the foot says *nothing is added if you stop*, and
+  its cancel reads *stop* and ends it), `shared/mirror_sheet.tsx` (*mirror <set>*: flip left-right or upside down,
   into a set of its own; a form of three rows, approved 2026-12-19 D8: flip, the new set's name with
   *free* or *taken* as its hint, *if the name is taken*; the foot says *a new set · <set> stays as it
   is* and the yes is *make <name>*),

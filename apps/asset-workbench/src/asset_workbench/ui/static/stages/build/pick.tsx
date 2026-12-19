@@ -19,6 +19,7 @@ import { DEFAULT_FLAG, percent } from "./sizes.js";
 import { PicksTray } from "./pick_tray.js";
 import { toggled } from "../../lib/collections.js";
 import { setOfFolder } from "../../lib/format.js";
+import { useClipPick } from "../../shared/clip_pick.js";
 import { FrameLightbox } from "./frame_lightbox.js";
 import { EMPTY_KNOBS, heldSelection, sameSet, sizeLineOf, suggestedOf } from "./pick_model.js";
 import type { PickFrame, PickKnobs, Standing } from "./pick_model.js";
@@ -93,7 +94,8 @@ function useUndoSteps(history: ReturnType<typeof useHistory<Step>>, following: {
 
 // The knobs arrive with the frames and regroup them as they turn. The knobs last turned (the host
 // may remember them) win over the server's, which start on the defaults for a set opened afresh.
-function usePickKnobs(selectionKey: string, setFrames: (frames: PickFrame[]) => void, hold: (set: Selection) => void) {
+// `isEvery`: the set was just decoded with "start the pick with: every frame" (shared/clip_pick.ts).
+function usePickKnobs(selectionKey: string, setFrames: (frames: PickFrame[]) => void, hold: (set: Selection) => void, isEvery: boolean) {
   const showBanner = useBanner();
   const [isReading, setReading] = useState(true);
   const latestAsk = useLatestAsk(); // a regroup answered after a newer one was asked is dropped
@@ -115,6 +117,7 @@ function usePickKnobs(selectionKey: string, setFrames: (frames: PickFrame[]) => 
       if (JSON.stringify(wanted) !== JSON.stringify(held)) knobs.notify(wanted);
       const kept = heldSelection(selectionKey, data.frames.length);
       if (kept) hold(kept);
+      else if (isEvery) hold(new Set(data.frames.map((frame) => frame.index)));
     }).catch((error) => showBanner.error(error)).finally(() => setReading(false));
   }, []);
   return { knobs, isReading };
@@ -185,12 +188,14 @@ type PickStageProps = {
 };
 
 // Everything the page shows: the frames and knobs, the picks, the size line and what it filters.
-function usePick({ stage, only = null, standing = null }: PickStageProps) {
+function usePick({ stage, only = null, standing = null, setName = null }: PickStageProps) {
   // A selection addresses frames by position, so it belongs to these frames and not to the folder.
   const selectionKey = "pick:" + stage.input + "@" + stage.revision;
   const [frames, setFrames] = useState<PickFrame[]>([]);
   const selection = usePickSelection(selectionKey, frames);
-  const { knobs, isReading } = usePickKnobs(selectionKey, setFrames, selection.hold);
+  const note = useClipPick();
+  const isEvery = !!note && !!note.isEvery && note.set === (setName || setOfFolder(stage.input).name);
+  const { knobs, isReading } = usePickKnobs(selectionKey, setFrames, selection.hold, isEvery);
   const sizes = usePickSizes(stage.revision);
   const settings = useSizeSettings();
   const size = sizeLineOf(sizes, selection.selected, frames.length, standing);
