@@ -2496,8 +2496,10 @@ video.lbx-img { background: #000; }
 .track-btn:hover { filter: brightness(1.08); }
 .track-time { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
 
-/* The viewer: the player, then the song (caption and sections; lyrics beside them when sung). */
-.track-stage { display: flex; flex-direction: column; gap: 20px; min-height: 0; max-height: 100%; }
+/* The viewer: the player, then the song (caption and sections; lyrics beside them when sung), the
+   two in one 720 reading width, centred (TODO canvas 2026-12-19, t12b). */
+.track-stage { display: flex; flex-direction: column; gap: 20px; min-height: 0; max-height: 100%;
+  width: 720px; max-width: 100%; align-self: center; }
 .track-player { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border-radius: var(--radius-sm);
   background: var(--bg-panel); border: 1px solid var(--border-strong); flex: none; }
 .track-wave { position: relative; height: 96px; cursor: pointer; touch-action: none; border-radius: var(--radius-sm); }
@@ -2543,7 +2545,7 @@ video.lbx-img { background: #000; }
 
 /* A clip (shared/clip_player.js): the clip above one panel, a plain seek bar, pixels kept crisp
    at every zoom; the range's ends are bars on the seek bar, the frame shown an accent line. */
-.clip-stage { display: flex; flex-direction: column; gap: 14px; width: 100%; height: 100%; min-height: 0; padding-bottom: 18px; box-sizing: border-box; }
+.clip-stage { position: relative; display: flex; flex-direction: column; gap: 14px; width: 100%; height: 100%; min-height: 0; padding-bottom: 18px; box-sizing: border-box; }
 .clip-view { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden;
   border-radius: var(--radius-sm); }
 .clip-view.zoomed { overflow: auto; justify-content: safe center; align-items: safe center; }
@@ -2552,8 +2554,12 @@ video.lbx-img { background: #000; }
 .clip-view.zoomed .clip-video { max-width: none; max-height: none; flex: none; }
 .clip-view:fullscreen { background: var(--bg-app); }
 .clip-view:fullscreen .clip-video { max-width: 100%; max-height: 100%; width: auto !important; height: auto !important; }
+/* As wide as the clip is shown, at least 640 (clip_player.tsx sets the width), centred under it (t12a). */
 .clip-player { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: var(--radius-sm);
-  background: var(--bg-panel); border: 1px solid var(--border-strong); }
+  background: var(--bg-panel); border: 1px solid var(--border-strong); align-self: center; width: 640px; max-width: 100%; box-sizing: border-box; }
+/* Zoom and full screen on the clip's top-right corner, so the controls under it keep to one line. */
+.clip-corner { position: absolute; top: 12px; right: 12px; z-index: 1; display: inline-flex; align-items: center; gap: 6px; }
+.clip-corner > .icon-btn { background: var(--bg-panel); }
 /* The seek bar (TODO canvas 2026-11-16, SA): a thin track in a taller place to press, the part
    played lit; pointing shows that frame floating above the pointer (.clip-seek-preview). */
 .clip-seek { position: relative; height: 20px; cursor: pointer; touch-action: none; user-select: none; }
@@ -2577,6 +2583,13 @@ video.lbx-img { background: #000; }
   background: var(--text-primary); cursor: ew-resize; box-shadow: 0 0 0 1px var(--bg-app); touch-action: none; }
 .clip-playhead { position: absolute; top: 2px; bottom: 2px; width: 2px; margin-left: -1px; background: var(--accent-brand); pointer-events: none; }
 .clip-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+/* VolumeControl (ui/volume.tsx): mute, the range in the brand accent, its value in mono. In a
+   player 64 px wide, in a settings row 180. */
+.volume-ctl { display: inline-flex; align-items: center; gap: 6px; }
+.volume-ctl input[type="range"] { width: 64px; margin: 0; accent-color: var(--accent-brand); }
+.volume-ctl.wide input[type="range"] { width: 180px; }
+.track-controls .volume-ctl input[type="range"] { width: 84px; }
+.volume-value { min-width: 3ch; text-align: right; font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
 .clip-count { display: inline-flex; flex-direction: column; margin-left: 6px; font-size: 12px; line-height: 1.3; }
 .clip-count b { font-family: var(--font-mono); font-weight: 500; color: var(--text-primary); }
 /* A range's row under its strip: the clip player's, and the selected run's on animate's strip. */

@@ -66,7 +66,7 @@ export function useSettingsState({ settings, tab: wanted, onChanged, onSection }
   const scopes = scopesNow();
   const knobScopes = knobsNow();
   // "reset all…" asked: "keys" or "knobs", or null.
-  const [resetting, setResetting] = useState<"keys" | "knobs" | null>(null);
+  const [resetting, setResetting] = useState<"keys" | "knobs" | "sound" | null>(null);
   const featureSearchRows = useFeatureSearchRows();
   const { query } = tabState;
   // What a search reads: every row a section would draw, so of the web search's only the chosen

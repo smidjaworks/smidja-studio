@@ -5,7 +5,7 @@
 import type { ComponentType } from "preact";
 import {
   IconChat, IconChecklist, IconComfy, IconDownload, IconExternal, IconFlag, IconGlobe, IconGrid, IconInfo, IconKeyboard, IconLibrary, IconPalette, IconPipette, IconPlug, IconSliders, IconSparkles,
-  IconTerminal,
+  IconTerminal, IconVolume,
 } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
 import type { Binding } from "../../lib/keymap.js";
@@ -40,7 +40,7 @@ export type SettingRowDef = {
 export type KeyScope = { id: string; name: string; actions: Record<string, Binding> };
 export type KnobScope = { id: string; name: string; knobs: Record<string, KnobState> };
 type KeySearchRow = { id: string; section: "keys"; label: string; hint: string; scope: KeyScope; action: string; binding: Binding };
-type KnobSearchRow = { id: string; section: "behaviour"; label: string; hint: string; knobScope: KnobScope; knob: string; def: KnobState };
+type KnobSearchRow = { id: string; section: "behaviour" | "sound"; label: string; hint: string; knobScope: KnobScope; knob: string; def: KnobState };
 // What a search can find: a setting, a feature, a key or a knob.
 export type FoundRow = SettingRowDef | FeatureSearchRow | KeySearchRow | KnobSearchRow;
 
@@ -57,6 +57,7 @@ export const SECTIONS: (string | Section)[] = [
   w("workbench"),
   { id: "library", name: w("assets"), icon: IconLibrary, about: w("where kept pictures land, for every game") },
   { id: "gallery", name: w("tiles and viewer"), icon: IconGrid, about: w("what tiles and the viewer show in each place; a place's show… menu changes it there") },
+  { id: "sound", name: w("sound"), icon: IconVolume, about: w("how clips and tracks sound, in every game") },
   { id: "programs", name: w("programs"), icon: IconExternal, about: w("the image editors “open a copy in…” offers") },
   { id: "appearance", name: w("appearance"), icon: IconPalette, about: w("how the workbench looks and which language it speaks") },
   { id: "palettes", name: w("palettes"), icon: IconPipette, about: w("named colours kept for every game: generate's palette, the colour box and the board's swatches offer them") },
@@ -86,6 +87,9 @@ const PAGE_ROWS: SettingRowDef[] = [
   { id: "language", section: "appearance", after: "theme", label: w("language"), hint: w("changing it reloads the page") },
   { id: "selection_tiles", section: "appearance", after: "language", label: w("selection tiles show"), hint: w("edit › selection: the frame with what a rule takes lit, or the rule on a little sprite") },
   { id: "forges", section: "llm", after: "target_model", label: w("forges"), hint: w("the rules prompts are written by, one forge per target model; import your own as a .md file"), wide: true },
+  { id: "sound_volume", section: "sound", group: w("players"), label: w("volume"), hint: w("where a clip or a track starts; the slider in a player changes it too") },
+  { id: "clip_opens_muted", section: "sound", group: w("players"), label: w("a clip opens muted"), hint: w("on: every clip opens muted, and unmuting one does not carry to the next") },
+  { id: "hover_sound", section: "sound", group: w("previews"), label: w("hover previews play sound"), hint: w("a clip pointed at in a grid plays aloud, at the volume above; silent while something else plays") },
   { id: "check_now", section: "updates", after: "update_check", label: w("check now"), hint: w("asks the release feed at once") },
 ];
 
@@ -109,6 +113,10 @@ export function matches(row: FoundRow, query: string): boolean {
 export const keySearchRows = (scopes: KeyScope[]): KeySearchRow[] => scopes.flatMap((scope) => Object.entries(scope.actions)
   .map(([id, binding]) => ({ id: `key:${scope.id}.${id}`, section: "keys" as const, label: binding.label, hint: scope.name, scope, action: id, binding })));
 
-// Each knob likewise, under "behaviour › <place>".
+// The knobs settings › sound draws in its players group, not behaviour: the players' seek.
+export const SOUND_KNOBS = "players";
+export const knobSection = (scope: string): "behaviour" | "sound" => (scope === SOUND_KNOBS ? "sound" : "behaviour");
+
+// Each knob likewise, under "behaviour › <place>" (the players' under "sound").
 export const knobSearchRows = (scopes: KnobScope[]): KnobSearchRow[] => scopes.flatMap((scope) => Object.entries(scope.knobs)
-  .map(([id, knob]) => ({ id: `knob:${scope.id}.${id}`, section: "behaviour" as const, label: knob.label, hint: knob.hint || scope.name, knobScope: scope, knob: id, def: knob })));
+  .map(([id, knob]) => ({ id: `knob:${scope.id}.${id}`, section: knobSection(scope.id), label: knob.label, hint: knob.hint || scope.name, knobScope: scope, knob: id, def: knob })));

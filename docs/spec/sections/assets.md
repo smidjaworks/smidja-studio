@@ -272,19 +272,32 @@ step and the library place of before are this one place.
     shows and a bar runs along its foot; clicking the waveform seeks. Playing never selects or
     opens the tile.
   - Viewer: the player (waveform as seek bar with the time under the pointer, play, time, loop,
-    speed, mute; loop, speed and mute are remembered; arrows step 5 s), and under it the song:
+    speed, `VolumeControl`; loop and speed are remembered, the volume and mute are every player's,
+    below; arrows step settings › sound's seek, 5 s), and under it the song, the two in one 720
+    reading width centred (TODO canvas 2026-12-19, t12b):
     the caption and its sections, and for a sung track the lyrics a block per section, each
     copyable. The panel keeps tags, keep and the parameters (no negative prompt or size).
 - **One thing heard at a time** (`lib/now_playing.ts`), page-wide: every track and clip player
   registers there (a track's tile, row and board card, the viewer's track and clip, a clip in
   compare, review or assign). Starting one with its sound on, or turning its sound on while it
   plays, pauses whatever else was heard. A muted clip (a tile's hover preview, a viewer clip with
-  mute on) is not heard: it stops nothing and nothing stops it. A player that goes is paused, so
-  closing the viewer stops its clip or track.
+  mute on), or one at volume 0, is not heard: it stops nothing and nothing stops it. A player that
+  goes is paused, so closing the viewer stops its clip or track.
+- **One volume** (`lib/sound.ts`, TODO canvas 2026-12-19, t12a-t12c): every clip and track plays at
+  one volume (0 to 100, 100 at first) and one mute, global prefs `sound.volume` and `sound.muted`:
+  the viewer's clip and track players (`VolumeControl`, `ui/volume.tsx`), a track's tile and row,
+  the board's sound note and character card, the catalog's sounds, and a clip in compare, review
+  or assign as it opens. A change in one player, or in settings › sound, redraws every player shown.
+  With *a clip opens muted* (`sound.clip_opens_muted`) on, a viewer clip opens muted and its mute
+  is its own: unmuting it neither changes the shared mute nor carries to the next clip. With
+  *hover previews play sound* (`sound.hover_sound`, off at first) on, a tile's hover preview plays
+  aloud at the shared volume, unless the shared mute is on or anything registered is heard
+  (`isAnythingHeard`); heard, it is registered, so a track started over it pauses it.
 - **Clips** (`shared/clip_player.tsx`, players canvas 2026-10-23, V3 + V2). The viewer plays a
   clip in the app's own player, a panel under the picture like a track's (`shared/player_keys.ts`
   lets the player on the stage take its keys before the viewer's).
-  - Opening a clip (or stepping to one) plays it at once, with sound as mute says. A browser that
+  - Opening a clip (or stepping to one) plays it at once, at the shared volume and mute (or muted,
+    when a clip opens muted, above). A browser that
     will not start it with sound gets it muted instead, mute lit to turn the sound on (that clip
     only; the remembered mute is untouched), never an error. Under prefers-reduced-motion it waits
     for play, as a tile's hover preview does. Elsewhere (compare, review, assign) a clip is the
@@ -297,9 +310,12 @@ step and the library place of before are this one place.
     asked for only when the frame pointed at changes, one at a time, and the one before stays
     shown while the next loads. A library file without that info has no range, and its preview
     says only the time. The keyboard never shows a preview.
-  - Controls: first, previous frame (`,`), play (space), next frame (`.`), last; *frame N / M*
-    with the time and fps; speed ¼ ½ 1 2×, loop (`l`), mute, zoom fit / 1:1 / 2× (pixelated),
-    full screen. Speed, loop, mute and zoom are remembered.
+  - The player is as wide as the clip is shown (measured, it follows the viewer and the zoom), at
+    least 640 and never wider than the stage, centred under the clip (TODO canvas 2026-12-19, t12a).
+  - Controls, on one line: first, previous frame (`,`), play (space), next frame (`.`), last;
+    *frame N / M* with the time and fps; speed ¼ ½ 1 2×, loop (`l`), `VolumeControl`. Zoom fit /
+    1:1 / 2× (pixelated) and full screen sit on the clip's top-right corner (`ClipCorner`). Speed,
+    loop and zoom are remembered; the volume and mute are every player's.
   - *pick frames from a – b…* (build places rethink canvas 2026-11-17, P) picks the range's
     frames (below); *every frame as a set…* beside it opens the frame import with the range's
     start and end seconds filled in. The end handed over is half a frame past the range's last
@@ -710,7 +726,8 @@ step and the library place of before are this one place.
     click on the tile or its enlarge button opens it in the viewer (`RenderLightbox`), Space
     picks and Enter enlarges, and a column with two or more renders has *compare N…* in its
     head (`RunCompare`: the compare view on up to four of them, which only shows there). A
-    tile that holds a clip plays it in place while pointed at or focused, muted and looping,
+    tile that holds a clip plays it in place while pointed at or focused, looping and muted (aloud
+    only as settings › sound allows, *One volume* above),
     with a line at its foot and a readout (`1.2 / 3.0 s`); the `<video>` exists only while it
     plays, and under reduced motion a play mark plays it on a click instead
     (`shared/clip_hover.tsx`, which the assets' own clip tiles and the render lists use too,
