@@ -50,18 +50,17 @@ type CatalogRemoveDialogProps = {
   kind: Kind;
   id: string;
   name: string;
-  noun: string;
   onConfirm: () => unknown;
   onClose: () => void;
 };
 
-// `noun` is the word on the button ("remove character", "remove level").
-export function CatalogRemoveDialog({ kind, id, name, noun, onConfirm, onClose }: CatalogRemoveDialogProps): JSX.Element {
+// The red button names what goes ("remove Moss Imp", D5 of the one set).
+export function CatalogRemoveDialog({ kind, id, name, onConfirm, onClose }: CatalogRemoveDialogProps): JSX.Element {
   const showBanner = useBanner();
   const [found] = useAnswer(() => api.catalog.removal(kind, id), [kind, id],
     { onError: (error) => { showBanner.error(error); onClose(); } });
   const goes = found ? rows(kind, found.goes) : null;
-  return <RemoveDialog what={name} kind={noun}
+  return <RemoveDialog what={name} action={t("remove {what}", { what: name })}
     goes={goes && goes.length === 0 ? undefined : goes}
     used={found ? rows(kind, found.loses) : undefined}
     usedLead={t("These stay, and are left without it:")}

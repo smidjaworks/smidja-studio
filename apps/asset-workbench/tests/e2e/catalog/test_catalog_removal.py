@@ -52,7 +52,7 @@ def test_removing_a_character_says_its_scenes_go_and_the_story_is_left_without_i
     expect(goes.get_by_role("row", name="scenes 1")).to_be_visible()
     left = question.get_by_role("table", name="what uses it")
     expect(left.get_by_role("row", name="story steps it is in 1")).to_be_visible()
-    question.get_by_role("button", name="remove character").click()
+    question.get_by_role("button", name="remove Old Tinker").click()
     expect(question).to_have_count(0)
     assert get_json(workbench.base, "/catalog.json")["characters"] == []
 

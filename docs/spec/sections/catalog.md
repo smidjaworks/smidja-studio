@@ -696,6 +696,8 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
   without a speaker, its sprites placed in levels, its cards on boards; an area's story steps,
   left without a place). Rows that count nothing are not drawn. Before, the catalog said only
   *its animations go with it* and *its backgrounds go with it*.
+- 2026-12-19, "Dialogs, one set" D5: the question is 440 wide and its red button names what goes
+  (*remove Moss Imp*, *remove Whispering Woods 1-1*); *cannot be undone* stands once, in the foot.
 - 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
   (I2, S2, N2, L2): characters, line-up, scene cues and the game export's empty lines are inline
   `EmptyState`s with titles; coverage with no template is a needs note going to characters, its

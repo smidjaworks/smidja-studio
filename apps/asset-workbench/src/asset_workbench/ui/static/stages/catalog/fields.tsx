@@ -85,7 +85,7 @@ export function ConfirmButton({ what = "this", kind, used = "", also = "", remov
   return (
     <>
       <button type="button" class="btn text remove" onClick={() => setAsking(true)}>{t("remove…")}</button>
-      {isAsking && removal && <CatalogRemoveDialog {...removal} noun={noun} onConfirm={onConfirm} onClose={() => setAsking(false)} />}
+      {isAsking && removal && <CatalogRemoveDialog {...removal} onConfirm={onConfirm} onClose={() => setAsking(false)} />}
       {isAsking && !removal && <RemoveDialog what={what} kind={noun} stays={stays || undefined}
         onConfirm={onConfirm} onClose={() => setAsking(false)} />}
     </>
