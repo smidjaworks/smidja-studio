@@ -536,17 +536,24 @@ assign*. *make another on this sheet →* (drawn on E2) is not built.
   change, with the catalog shown, stays a toast (desktop look canvas 2026-12-04, A4).
 
 ## Game export (`game_export.tsx`)
-Packs the catalog's approved animations into the game's folder. A `form` dialog, one column (desktop
-look canvas 2026-12-04, G): engine (those that write sheets, from
+Packs the catalog's approved animations into the game's folder. D11 (approved 2026-12-19): a
+`tool` dialog (1120) in two panes. On the left, tabs *what will be written N* and *assets.json*.
+The first is the list, scrolling on its own: its bar is *which sheets* (approved, + to review, all)
+as a `Segmented`, *N ready · M held back*, and *hold back sets whose height drifts* at its end; then
+a row per sheet (tick, portrait, id, files, size, *in the game*, a state badge) and the first sheet
+held back with how to export it anyway. *in the game* is the plan's `write` for the row: *new*,
+*update* or *changed*, empty until a folder is chosen. With no row the empty state stands where the
+list would, under the filter it names. The second tab is the manifest the export keeps. The right
+column (320), in the order it is decided: engine (those that write sheets, from
 `GET /levels/engines.json?writes=sheet`: Godot, Unity; then plain), as chips captioned *engine*, the
 chosen one's hint saying what it writes (*each sheet as a SpriteFrames resource*), game folder,
-*which sheets* (approved, + to review, all) as chips with *N ready · M held back* under them, frame
-data (pivots, boxes, points), an `assets.json` manifest and *hold back sets whose height drifts*.
-Under *more* (`MoreFold`, its line the pattern): the id pattern
+*files changed since the workbench wrote them* (only while some are, `ConflictChoice`, with how
+many), *also*: frame data (pivots, boxes, points) and an `assets.json` manifest; under *more*
+(`MoreFold`, its line the pattern): the id pattern
 (`{character}/{variation}/{animation}_{direction}`; `{variation}` is empty for a character with no
-variations, so its ids are as before) and the variations. Under *what will be written* (folded,
-its line the same count): exactly what would be written, a row per sheet with a state badge, and
-the manifest. A
+variations, so its ids are as before) and the variations. The foot (`DialogFoot`) says what is new,
+to update and changed in the game, or that nothing outside the game's folder is written; the commit
+is *export N sheets*. A
 variation's own sheets go under its folder (`snow_fox/fire/walk_down`); a type it follows is named
 in the manifest under it, pointing at the base's sheet, or written again under its folder with
 `write_followed`; one it does not need is never written. Under the pattern (its hint names

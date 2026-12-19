@@ -2,7 +2,7 @@
 // picture chosen on the board's server side before the board places it. The board takes what
 // moves too (`moving`): the library's animations beside its pictures and sheets. With `sounds` it
 // is the board's "a sound": the same picker on the tracks kept in assets, which the server answers
-// as a sound.
+// as a sound. It opens the sheet's picker (D18, approved 2026-12-19): a tool's two panes.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
@@ -10,6 +10,7 @@ import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
 import { PicturePicker, rememberPicture } from "../../shared/picturepicker.js";
 import type { PictureChoice } from "../../shared/picturepicker.js";
 import { isSendable, sourceOf } from "../../shared/sources.js";
@@ -34,17 +35,12 @@ export function BoardPictureDialog({ sounds = false, onPicked, onClose }: BoardP
     run(() => api.board.picture(bodyOf(choice)), { onDone: (answer) => { if (!sounds) rememberPicture(choice); onPicked(answer); } });
   };
   return (
-    <Dialog size="large" wide className="bd-picture" label={sounds ? t("a sound for the board") : t("a picture for the board")} locked={isBusy} onClose={onClose}>
+    <Dialog size="tool" className="bd-picture" label={sounds ? t("a sound for the board") : t("a picture for the board")} locked={isBusy} onClose={onClose}>
       <DialogHeader title={sounds ? t("a sound for the board") : t("a picture for the board")} onClose={onClose} />
-      <div class="dialog-body">
-        <PicturePicker moving={!sounds} tracks={sounds} picked={picked} onPick={setPicked} onUse={(choice) => { setPicked(choice); put(choice); }} />
-        <DialogError error={problem} />
-      </div>
-      <div class="dialog-footer">
-        <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={!picked || isBusy} aria-busy={isBusy} onClick={() => put(picked)}>
-          {isBusy ? t("putting it on…") : t("put it on the board")}</button>
-      </div>
+      <PicturePicker panes moving={!sounds} tracks={sounds} picked={picked} onPick={setPicked} onUse={(choice) => { setPicked(choice); put(choice); }}
+        aside={<DialogError error={problem} />} />
+      <DialogFoot onCancel={onClose} commit={t("put it on the board")} busy={isBusy} busyLabel={t("putting it on…")}
+        disabled={!picked} onCommit={() => put(picked)} />
     </Dialog>
   );
 }

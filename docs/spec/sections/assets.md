@@ -343,8 +343,17 @@ step and the library place of before are this one place.
   none is left. It asks the set's name (*free* / *taken* beside it), where to go next (*pick · edit ·
   pack*, the `handoff.then` pref the dialog shares) and *build the set*; the chips *add to it ·
   replace it · new name* stand in the bar only while the name is taken. *other ways…* opens the
-  build dialog (`handoff.tsx`) on the same pictures: another order, *check they match*, the frames
-  listed. One clip chosen by itself still opens pick on its frames.
+  build dialog (`handoff.tsx`) on the same pictures. It is D9 (approved 2026-12-19), a tool (1120)
+  in two panes: on the left the frames as they will arrive, *arrives as N frames* and the order in
+  words, the pickers' grid (`ImageTile pick`, number and seed) with its S M L switch (`TileSize`,
+  remembered as `handoff`), scrolling on its own; on the right a 320 column in the order it is
+  decided: the name (*free* / *taken*), *if the name is taken* (add to it · replace it · new
+  name), *order*, *do they match* (`MatchField`, at most 32 images a check, `CHECK_MAX`), *then
+  open*. After the check the frames that differ are marked where they stand (a warm border and
+  *differs*), and *all N · differ N* beside the count shows only them, each with why and *leave
+  out*; a frame left out can be put back from the bar. The foot says where the frames go (*N frames
+  in a new set*, *added to <set>*, *in place of <set>*) and that the renders stay; the commit is
+  *build the set*. One clip chosen by itself still opens pick on its frames.
 - **Item dialog** (the lightbox): tabs *details*, *history*, *more like this*; actions in the header;
   an *open in* menu to external programs (Aseprite, Clip Studio Paint, Photoshop, ... from
   `editors.yaml`; the program works on a copy). A program is offered only for the file types it

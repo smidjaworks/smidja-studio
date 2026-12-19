@@ -37,9 +37,16 @@ def link(workbench, character, kind, ref, status="approved"):
     )
 
 
-def open_what_is_written(dialog):
-    """Opens the fold under which the dialog lists each sheet and the assets.json it keeps."""
-    dialog.get_by_role("button", name=re.compile("^what will be written")).click()
+def manifest_tab(dialog):
+    """The assets.json the export keeps: the second tab of the left pane (D11)."""
+    dialog.get_by_role("tab", name="assets.json").click()
+    return dialog.get_by_label("assets.json", exact=True)
+
+
+def rows_tab(dialog):
+    """What will be written: the first tab, a row per sheet."""
+    dialog.get_by_role("tab", name=re.compile("^what will be written")).click()
+    return dialog.locator(".game-table tbody tr")
 
 
 def test_the_export_menu_plans_the_sheets_holds_back_the_drifting_one_and_writes_the_rest(
@@ -63,9 +70,9 @@ def test_the_export_menu_plans_the_sheets_holds_back_the_drifting_one_and_writes
     expect(engines.get_by_role("radio", name="Godot")).to_have_attribute("aria-checked", "true")
     expect(engines.get_by_role("radio", name="plain")).to_be_visible()
     expect(dialog.get_by_text("each sheet as a SpriteFrames resource")).to_be_visible()
-    expect(dialog.get_by_text("1 ready · 1 held back")).to_have_count(2)  # the hint and the fold
-
-    open_what_is_written(dialog)
+    # D11: what will be written is the list on the left, "which" its filter; the tab counts the rows.
+    expect(dialog.get_by_text("1 ready · 1 held back")).to_have_count(1)
+    expect(dialog.get_by_role("tab", name=re.compile("^what will be written"))).to_contain_text("2")
     rows = dialog.locator(".game-table tbody tr")
     expect(rows).to_have_count(2)
     expect(rows.nth(0)).to_contain_text("moss_imp/attack")
@@ -74,18 +81,21 @@ def test_the_export_menu_plans_the_sheets_holds_back_the_drifting_one_and_writes
     expect(rows.nth(1)).to_contain_text("moss_imp/idle")
     expect(rows.nth(1).locator(".badge")).to_have_text("approved")
     expect(dialog.get_by_text("moss_imp/attack is held back")).to_be_visible()
-    expect(dialog.get_by_label("assets.json", exact=True)).to_contain_text('"idle"')
+    expect(manifest_tab(dialog)).to_contain_text('"idle"')
     expect(dialog.get_by_label("assets.json", exact=True)).not_to_contain_text('"attack"')
+    rows = rows_tab(dialog)
 
     go = dialog.get_by_role("button", name=re.compile(r"^export \d+ sheets?$"))
     expect(go).to_be_disabled()  # no folder yet
     dialog.get_by_placeholder("paste a path, or choose one").fill(str(game))
     expect(go).to_have_text("export 1 sheet")
+    expect(rows.nth(1).locator(".game-in")).to_have_text("new")  # the plan knows the game's folder
 
     # Ticking the held row writes it anyway, and the manifest follows the ticks.
     rows.nth(0).get_by_label("export moss_imp/attack").check()
     expect(go).to_have_text("export 2 sheets")
-    expect(dialog.get_by_label("assets.json", exact=True)).to_contain_text('"attack"')
+    expect(manifest_tab(dialog)).to_contain_text('"attack"')
+    rows = rows_tab(dialog)
     rows.nth(0).get_by_label("export moss_imp/attack").uncheck()
     expect(go).to_have_text("export 1 sheet")
 
@@ -124,9 +134,9 @@ def test_a_sheet_changed_in_the_game_says_so_and_is_kept_unless_replace_is_chose
     dialog = page.get_by_role("dialog", name="export game assets")
     dialog.get_by_placeholder("paste a path, or choose one").fill(str(game))
 
-    open_what_is_written(dialog)
     row = dialog.locator(".game-table tbody tr").first
     expect(row.locator(".badge")).to_have_text("changed in game")
+    expect(row.locator(".game-in")).to_have_text("changed")
     expect(
         dialog.get_by_text("1 file in the game's folder changed since the workbench wrote it")
     ).to_be_visible()
@@ -170,12 +180,14 @@ def test_an_empty_plan_names_its_cause_by_which_sheets_were_asked_for(workbench,
     page.get_by_role("menuitem", name=re.compile("^game assets")).click()
     dialog = page.get_by_role("dialog", name="export game assets")
 
+    # The empty state stands where the list would, right under the filter it says to change.
     expect(
-        dialog.get_by_text("No animation made from a frame set is approved yet.")
+        dialog.locator(".game-list-empty").get_by_text(
+            "No animation made from a frame set is approved yet."
+        )
     ).to_be_visible()
     which = dialog.get_by_role("group", name="which sheets")
     which.get_by_role("button", name="+ to review").click()
     expect(dialog.get_by_text("is approved or to review.")).to_be_visible()
     which.get_by_role("button", name="all", exact=True).click()
-    open_what_is_written(dialog)
     expect(dialog.locator(".game-table tbody tr")).to_have_count(1)

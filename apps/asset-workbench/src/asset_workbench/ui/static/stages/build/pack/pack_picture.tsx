@@ -2,12 +2,14 @@
 // picture picker (renders, the library, a file from disk) in a dialog, and picture files dropped
 // on the sets list do the same without it. Either way the picture is sent to the server, which
 // keeps a copy beside the set's outputs (sprite_workbench/pack.py, keep_picture), and the page adds
-// a row naming it: one cell, an animation of one frame.
+// a row naming it: one cell, an animation of one frame. The dialog is D18 (approved 2026-12-19): a
+// tool's two panes, the picker on the left and the picture chosen with its prompt on the right.
 
 import type { JSX } from "preact";
 import { useState } from "../../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../../ui/dialog.js";
 import { DialogError } from "../../../ui/dialog_error.js";
+import { DialogFoot } from "../../../ui/dialog_foot.js";
 import { useAction } from "../../../ui/action.js";
 import { PicturePicker, rememberPicture } from "../../../shared/picturepicker.js";
 import { isSendable, sourceOf } from "../../../shared/sources.js";
@@ -44,21 +46,13 @@ export function SheetPictureDialog({ onKept, onClose }: SheetPictureDialogProps)
     run(async () => api.pack.keepPicture(choice.name || "picture.png", await blobOf(choice)),
       { onDone: (kept: KeptPicture) => { rememberPicture(choice); onKept(kept); } });
   };
-  const title = t("a picture on the sheet");
   return (
-    <Dialog size="large" wide className="pack-picture" label={title} locked={busy} onClose={onClose}>
-      <DialogHeader title={title} onClose={onClose} />
-      <div class="dialog-body">
-        <PicturePicker picked={picked} onPick={setPicked} onUse={(p: Choice) => { setPicked(p); keep(p); }} />
-        <DialogError error={problem} />
-      </div>
-      <div class="dialog-footer">
-        <span class="hint">{t("one cell on the sheet, and an animation of one frame named after it")}</span>
-        <span class="grow"></span>
-        <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={!picked || busy} aria-busy={busy} onClick={() => keep(picked)}>
-          {busy ? t("keeping it…") : t("put it on the sheet")}</button>
-      </div>
+    <Dialog size="tool" className="pack-picture" label={t("a picture on the sheet")} locked={busy} onClose={onClose}>
+      <DialogHeader title={t("add a picture to the sheet")} onClose={onClose} />
+      <PicturePicker panes picked={picked} onPick={setPicked} onUse={(p: Choice) => { setPicked(p); keep(p); }}
+        aside={<DialogError error={problem} />} />
+      <DialogFoot outcome={t("one cell on the sheet, and an animation of one frame named after it")} onCancel={onClose}
+        commit={t("add the picture")} busy={busy} busyLabel={t("keeping it…")} disabled={!picked} onCommit={() => keep(picked)} />
     </Dialog>
   );
 }

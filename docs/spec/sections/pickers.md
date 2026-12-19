@@ -46,6 +46,15 @@ filmstrip and compose.
   at (else the last clicked). The pane is why a tile's caption is short. Inline pickers have no pane.
 - **Footer** (dialogs): what is chosen, the keys, cancel and the action. A disk file is used once and is
   not remembered, except by generate's source image, which keeps it in the project (`generate.md`).
+- **Two panes** (D18, approved 2026-12-19; `PickerBody lines`, `PicturePicker panes`): the sheet's,
+  the board's and the levels' picture dialogs are a `Dialog size="tool"` (1120) whose body is a
+  `TwoPane`. The bar is two plain lines: where from (the places' tabs, renders · assets) with
+  *from disk…* at its end, a button that opens the system's own file window (no disk tab, no list the
+  app draws); then search · all / starred · tags, *show…* and S / M / L. The grid takes the room left
+  and scrolls on its own. The right column (320) is `PickDetail`: the picture chosen or pointed at and
+  its prompt; before one, the empty slot says what it will show, and the commit waits. The foot is a
+  `DialogFoot`: the sheet's says "one cell on the sheet, and an animation of one frame named after it"
+  and its commit is *add the picture* (title *add a picture to the sheet*).
 - **Files**: `imageFilesOf`, `dragsFiles` and `useFileDrop` (`lib/hooks.ts`) and `readImageFile`
   (`picker.tsx`) read a drop or a paste for a caller that takes files outside the picker too
   (generate's source rows, the sheet's sets, the board and compose).

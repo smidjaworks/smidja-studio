@@ -17,6 +17,7 @@ import { t } from "../lib/i18n.js";
 //   onClick, onDblClick  choose it, use it at once
 //   onEnlarge            the full-size button, and the space key on the tile
 //   pointer              the hover/focus handlers a detail pane follows (usePointed)
+//   badge, foot          a mark on the picture; more under the caption (why, and a way out)
 export type PickProps = {
   thumb: ComponentChildren;
   caption?: ComponentChildren;
@@ -28,13 +29,14 @@ export type PickProps = {
   title?: string;
   label?: string;
   badge?: ComponentChildren;
+  foot?: ComponentChildren;
   onClick?: ((event: MouseEvent) => void) | null;
   onDblClick?: ((event: MouseEvent) => void) | null;
   onEnlarge?: (() => void) | null;
   pointer?: Partial<PointHandlers>;
 };
 
-export function PickTile({ thumb, caption, sub, on = false, order = null, refused = null, starred = false, title, label, badge, onClick, onDblClick, onEnlarge, pointer = {} }: PickProps): JSX.Element {
+export function PickTile({ thumb, caption, sub, on = false, order = null, refused = null, starred = false, title, label, badge, foot, onClick, onDblClick, onEnlarge, pointer = {} }: PickProps): JSX.Element {
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.key === " " && onEnlarge) { event.preventDefault(); onEnlarge(); }
   };
@@ -50,7 +52,7 @@ export function PickTile({ thumb, caption, sub, on = false, order = null, refuse
     {order !== null && <span class="ptile-n">{order}</span>}
     {onEnlarge && !refused && <button type="button" class="ptile-zoom" aria-label={t("enlarge")} title={t("enlarge (space)")}
       onClick={onEnlarge}><IconExpand size="sm" /></button>}
-    <div class="ptile-cap"><span>{refused || caption}</span>{sub && <small>{sub}</small>}</div>
+    <div class="ptile-cap"><span>{refused || caption}</span>{sub && <small>{sub}</small>}{foot}</div>
   </div>;
 }
 
