@@ -4,6 +4,7 @@
 
 import type { JSX } from "preact";
 import { IconMute, IconVolume } from "./icons.js";
+import { Slider } from "./slider.js";
 import { t } from "../lib/i18n.js";
 
 type VolumeControlProps = {
@@ -28,7 +29,7 @@ export function VolumeControl({ volume, muted, onVolume, onMuted, size = "player
       <button type="button" class={"icon-btn" + (muted ? " on" : "")} aria-pressed={muted} aria-label={t("mute")}
         title={muted ? t("unmute") : t("mute")} onClick={() => onMuted(!muted)}>
         {isSilent ? <IconMute size="md" /> : <IconVolume size="md" />}</button>
-      <input type="range" min={0} max={100} step={1} value={muted ? 0 : volume} aria-label={t("volume")} onInput={handleInput} />
+      <Slider layout="track" min={0} max={100} step={1} value={muted ? 0 : volume} label={t("volume")} onInput={handleInput} />
       <span class="volume-value mono">{muted ? 0 : volume}</span>
     </span>
   );

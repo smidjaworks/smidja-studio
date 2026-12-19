@@ -78,8 +78,10 @@ const SHEET_WRITES: Record<string, string> = {
 const sheetWrites = (id: string): string => (SHEET_WRITES[id] ? tw(SHEET_WRITES[id]) : "");
 // A list's choices with their words in the page's language.
 const inWords = (list: Choice[]): Segment[] => list.map(([id, label]) => [id, tw(label)]);
+// The id pattern an export starts from, and its field's placeholder: names, not words.
+const ID_PATTERN = "{character}/{variation}/{animation}_{direction}";
 const DEFAULTS: Options = {
-  engine: "godot", folder: "", pattern: "{character}/{variation}/{animation}_{direction}", which: "approved",
+  engine: "godot", folder: "", pattern: ID_PATTERN, which: "approved",
   frame_data: true, manifest: true, hold_drift: true, variations: "each", write_followed: false,
 };
 const isOption = (choices: Segment[], value: unknown): boolean => choices.some((choice) => (Array.isArray(choice) ? choice[0] : choice.value) === value);
@@ -192,7 +194,7 @@ function GameSide({ exporting }: { exporting: Exporting }): JSX.Element {
           onChange={(e) => set({ manifest: checkedOf(e) })} />
       </Captioned>
       <MoreFold summary={options.pattern}>
-        <TextField label={t("id pattern")} value={options.pattern} placeholder="{character}/{variation}/{animation}_{direction}"
+        <TextField label={t("id pattern")} value={options.pattern} placeholder={ID_PATTERN}
           onInput={(e) => set({ pattern: e.currentTarget.value })} />
         <span class="hint">{"{character} {variation} {animation} {direction} · " + t("the id the game loads a sheet by")}</span>
         <VariationsField options={options} set={set} />
@@ -248,8 +250,9 @@ function GameMain({ exporting }: { exporting: Exporting }): JSX.Element {
 }
 
 // The "which sheets" choices, each with how many sheets it would list once the plan has said.
+const counted = (words: string, n: number): JSX.Element => <>{words} <span class="mono">{n}</span></>;
 const whichChoices = (plan: Plan | null): Segment[] => WHICH.map(([id, label]) => [id, plan
-  ? <>{tw(label)} <span class="mono">{plan.which_counts[id as keyof Plan["which_counts"]]}</span></> : tw(label)]);
+  ? counted(tw(label), plan.which_counts[id as keyof Plan["which_counts"]]) : tw(label)]);
 
 // The list's filter: which sheets, with their counts, how many are ready and held back, and the drift hold.
 function WhichBar({ exporting }: { exporting: Exporting }): JSX.Element {

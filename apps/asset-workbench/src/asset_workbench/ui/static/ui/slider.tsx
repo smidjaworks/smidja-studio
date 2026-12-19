@@ -15,14 +15,16 @@ type SliderProps = {
   value: number | string;
   unit?: string;
   onInput: SliderInput;
-  layout?: "knob" | "option" | "row";
+  layout?: "knob" | "option" | "row" | "track";
 };
 
 // A slider with its value, in one of the three rows it sits in: `knob` (pick's knob row),
 // `option` (the edit options bar, the value in a chip) and `row` (a panel row: label, track,
-// value). `onInput` gets the input event, as a native range's does.
+// value); or `track`, the range alone, named by `label`, for a control that says its value
+// itself (VolumeControl). `onInput` gets the input event, as a native range's does.
 export function Slider({ label, title, min, max, step, value, unit = "", onInput, layout = "knob" }: SliderProps): JSX.Element {
   const track = <input type="range" min={min} max={max} step={step} value={value} aria-label={label} onInput={onInput} />;
+  if (layout === "track") return track;
   if (layout === "row") {
     return (
       <label class="knob-row" title={title}>

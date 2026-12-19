@@ -157,6 +157,7 @@ PATTERNS = {
         {
             "app:shared/asset_tile.tsx",
             "app:panels/activity/batchview.tsx",  # a run's renders to look through: no marks, menu or keep
+            "app:stages/assets/assets_groups.tsx",  # a picture on its way (ComingTile): its source dimmed, no marks, menu or keep
         },
     ),
     # a frame at full size (frameUrl, in a player) is the player's or Media's, not a thumbnail
