@@ -215,7 +215,7 @@ The dialogs that render close when the renders start, so you can go on working. 
 
 When a render is nearly right, ask for it once more. Press **R** on it, or right-click it and choose **again, new seed**; with the picture open, the button is under its prompt. It works for pictures, clips and tracks.
 
-Nothing is asked. One more goes on the render line at once, with the same words, pictures, pipeline and settings and a new random seed, and its tile appears beside the first. If you did not mean it, press **undo** in the note that says so.
+Nothing is asked. One more goes on the render line at once, with the same words, pictures, pipeline and settings and a new random seed, and its tile appears beside the first. Until it is done, that tile shows the first picture dimmed, with how far the render is over it; press **stop** on it, or **undo** in the note, if you did not mean it.
 
 Two things can stand in the way. A picture from your disk, a recoloured copy or a turned one was not made by a pipeline, so the entry is greyed and says so. And if a picture the render was made from has been removed, a note tells you. Renders from before Smidja Studio kept their settings can still be asked again, with the size and settings the pipeline has saved.
 

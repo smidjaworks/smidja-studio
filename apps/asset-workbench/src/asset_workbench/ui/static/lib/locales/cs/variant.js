@@ -74,6 +74,9 @@ export default {
   "opens the prompts step with this prompt added, and this picture as its source when the pipeline takes one; you launch it from there": "otevře krok promptů s přidaným tímto promptem a s tímto obrázkem jako zdrojem, když ho pipeline bere; spustíš ho odtamtud",
   "{what} again, with a new seed": "{what} znovu, s novým seedem",
   "it had rendered already; it waits to review": "už se to stihlo vykreslit; čeká to na posouzení",
+  // A coming card beside its source (stages/assets/assets_groups.tsx).
+  "again · new seed": "znovu · nový seed",
+  "step {n} of {count}": "krok {n} z {count}",
   // The ask bar (shared/ask_bar.tsx, ask_how.tsx, match_bar.tsx).
   "what to do with the selection": "co s výběrem udělat",
   "back (esc)": "zpět (esc)",

@@ -482,6 +482,11 @@ step and the library place of before are this one place.
     source (`stages/assets/beside.ts`, `useBeside`), queued or running, and what was made lands there,
     in the *grid* and *by run* layouts, until the page is loaded again; then it is under its band.
     With *kept* or *dropped* shown the results are out of sight, so a toast leads to them.
+    That tile is a coming card (TODO canvas 2026-12-19, item 2; `ComingTile`): a card of the others'
+    size, its source's picture dimmed under a ring and *waiting* (*held*), or *rendering* with the
+    sampler's bar and *step n of m*; its caption says what it is (*again · new seed*, else *from
+    <source>*), and its *stop* takes the ask off the line while it waits and stops it while it renders
+    (`stopAsk`). Nothing on it can be selected.
   - ComfyUI not answering is said where the chip was, with *connections…*, and *render N* is off; the words keep
     their width.
   - Every bar that takes words has this shape (`AskFrame`'s `words`): also the one at the foot of a picture's page,

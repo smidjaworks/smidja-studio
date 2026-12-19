@@ -5,7 +5,7 @@ import type { JSX } from "preact";
 import { Fragment } from "../../vendor/preact.module.js";
 import * as api from "../../lib/api.js";
 import { t, tn } from "../../lib/i18n.js";
-import { IconChevronDown, IconChevronRight } from "../../ui/icons.js";
+import { IconChevronDown, IconChevronRight, IconRing } from "../../ui/icons.js";
 import { AssetTile, assetWhat } from "../../shared/asset_tile.js";
 import { ImageTile } from "../../shared/imagetile.js";
 import { Thumb } from "../../shared/thumb.js";
@@ -23,6 +23,7 @@ import type { AssetsList } from "./use_assets_list.js";
 import type { Handoffs } from "./use_handoffs.js";
 import type { States } from "./use_states.js";
 import type { Coming } from "./beside.js";
+import { takeBack } from "./use_again.js";
 import type { AssetsGrid } from "./use_grid.js";
 
 type Workflow = Parameters<typeof pipelineTitle>[0][number];
@@ -80,13 +81,35 @@ export function tileOf(context: TileContext): Tile {
     onOpen={() => onOpen(ordered.indexOf(item))} />;
   return (item, i) => {
     const coming = list.coming.filter((one) => one.source === item.id);
-    return coming.length ? <Fragment key={item.id}>{asset(item, i)}{coming.map((one) => <ComingTile key={one.key} coming={one} of={item} />)}</Fragment> : asset(item, i);
+    return coming.length ? <Fragment key={item.id}>{asset(item, i)}{coming.map((one) => <ComingTile key={one.key} coming={one} of={item}
+      onStop={() => { takeBack(one.ask, list).catch(list.fail); }} />)}</Fragment> : asset(item, i);
   };
 }
 
-// A picture on its way, beside what it is made of: nothing to select yet.
-const ComingTile = ({ coming, of }: { coming: Coming; of: Entry }): JSX.Element => (
-  <ImageTile compact status={coming.status} item={coming.item} alt="" caption={t("from {what}", { what: assetWhat(of) })} />);
+// How far a coming card is: a ring and the word, then the sampler's bar and step while it renders.
+function ComingState({ coming }: { coming: Coming }): JSX.Element {
+  const isRunning = coming.status === "running";
+  const { step = 0, steps } = coming.item;
+  const percent = steps ? Math.round((100 * step) / steps) : 0;
+  return <span class="coming-state">
+    <span class="coming-word"><IconRing className="load-ring" spin={isRunning} size="sm" />
+      {isRunning ? t("rendering") : coming.status === "held" ? t("held") : t("waiting")}</span>
+    {isRunning && <span class="jstrip-bar" role="progressbar" aria-label={t("rendering")}
+      aria-valuemin={0} aria-valuemax={100} aria-valuenow={steps ? percent : undefined}>
+      <span class={"jstrip-fill" + (steps ? "" : " indeterminate")} style={steps ? `width: ${percent}%` : undefined}></span></span>}
+    {isRunning && !!steps && <span class="hint mono">{t("step {n} of {count}", { n: step, count: steps })}</span>}
+  </span>;
+}
+
+type ComingTileProps = { coming: Coming; of: Entry; onStop: () => void };
+
+// A picture on its way, beside what it is made of (TODO canvas 2026-12-19, item 2): a card of the
+// others' size, its source dimmed under how far it is, and stop. Nothing to select yet.
+const ComingTile = ({ coming, of, onStop }: ComingTileProps): JSX.Element => (
+  <ImageTile item={{}} src={api.library.thumbUrl(of.id, 320)} className="coming" badge={null}
+    overlay={<ComingState coming={coming} />}
+    caption={<span class="name tile-seed mono">{coming.label || t("from {what}", { what: assetWhat(of) })}</span>}
+    tools={<button type="button" class="btn text small" onClick={onStop}>{t("stop")}</button>} />);
 
 type GridProps = { items: Entry[]; ordered: Entry[]; tile: Tile };
 
