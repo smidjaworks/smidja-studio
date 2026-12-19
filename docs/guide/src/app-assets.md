@@ -123,7 +123,7 @@ A clip, a track or a sheet opens the same way, with the picture view alone.
 
 The pane at the right says everything known about it:
 
-- **details**: its file (size, file size, kind, when it was saved), its tags, its prompt and the parameters it was made with.
+- **details**: its file (size, file size, kind, when it was saved), its tags, its prompt and the parameters it was made with. A long prompt stops after six lines; **show all** under it opens the rest, and **show less** folds it again.
 - **history**: what it was made from and what was made from it (see [History](#history)).
 - **made from**: the chain back alone.
 - **more like this**: hands its prompt to generate, to make more.

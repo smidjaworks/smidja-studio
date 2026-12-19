@@ -1227,7 +1227,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .dialog.form { width: min(560px, 92vw); }
 .dialog.medium { width: min(880px, 94vw); }
 .dialog.form, .dialog.medium { max-height: min(820px, 86vh); overflow: hidden; }
-.dialog.medium:has(> .tabstrip), .dialog.medium:has(> .open-dialog) { height: min(820px, 86vh); }
+.dialog.medium:has(> .tabstrip), .dialog.medium:has(> .open-dialog), .dialog.medium:has(> .settings-main) { height: min(820px, 86vh); }
 .dialog.form > .dialog-body, .dialog.medium > .dialog-body { min-height: 0; }
 .dialog.large { width: min(1120px, 94vw); height: min(1000px, 86vh); }
 .dialog.page { width: min(1440px, 96vw); height: 92vh; }
@@ -1263,11 +1263,11 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
    its top, the section's page beside it, each scrolling on its own. The side list and the page
    are also the make dialog's (shared/make_dialog.tsx). */
 .dialog.settings .dialog-footer .hint { font-size: 12px; }
-/* The make dialog opens at its full size and stays there, whichever kind is picked (TODO canvas
-   2026-12-19, 6); while the kinds are read, a loading line and grey rows stand in their place. */
-.dialog.make-dialog { height: min(820px, 86vh); }
+/* The make dialog (a medium one with the side list) opens at its full size and stays there,
+   whichever kind is picked (TODO canvas 2026-12-19, 6); while the kinds are read, a loading line
+   and grey rows stand in their place. */
 .make-kinds-loading { display: flex; flex-direction: column; padding: 0 10px; }
-.make-kinds-loading .skel { height: 10px; margin: 9px 0; }
+.make-kinds-loading .skel { height: 10px; margin: 8px 0; }
 .make-kinds-loading .skel:nth-of-type(2n) { width: 55%; }
 .settings-main { flex: 1; min-height: 0; display: flex; }
 .settings-nav { width: 208px; flex: none; display: flex; flex-direction: column; gap: 10px; padding: 12px 10px;
@@ -2517,6 +2517,10 @@ video.lbx-img { background: #000; }
 .lbx-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); }
 .lbx-text { margin: 0; color: var(--text-body); overflow-wrap: anywhere; white-space: pre-line; }
 .lbx-text.none { color: var(--text-tertiary); }
+/* A long text cut to its first lines with *show all* under it (ui/clamp_text.tsx, ClampText): the
+   viewer's prompts (6 lines) and history's prompt (3). Every text that opens whole uses it. */
+.clamp-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--clamp-lines, 3); overflow: hidden; }
+.clamp-more { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; }
 .lbx-block .facts { margin-top: 6px; }
 /* The viewer's "make from this" block: the make list as small tonal buttons, wrapping. */
 .lbx-make-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
@@ -3338,7 +3342,7 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .hist-prompt {
   margin: 0; padding: 6px 10px; font-size: 12px; line-height: 1.45; color: var(--text-body);
   background: var(--bg-panel-raised); border-left: 2px solid var(--border-strong); border-radius: 0 6px 6px 0;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere;
+  overflow-wrap: anywhere;
 }
 .hist-made { margin-top: 4px; display: flex; flex-direction: column; gap: 6px; }
 .hist-strip { list-style: none; margin: 0; padding: 2px 2px 6px; display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x proximity; }

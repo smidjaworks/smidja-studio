@@ -9,6 +9,7 @@ import { copyText } from "../lib/download.js";
 import { bytesText, dayText, sizeText } from "../lib/format.js";
 import { IconCheck, IconCopy, IconDice } from "../ui/icons.js";
 import { Facts, type Fact } from "../ui/facts.js";
+import { ClampText } from "../ui/clamp_text.js";
 import { mediaOf } from "./pipeline_kind.js";
 import { TagEditor } from "./tag_editor.js";
 import type { SuggestTarget } from "./tag_editor.js";
@@ -100,7 +101,7 @@ function TextBlock({ label, text, onCopy, again = null }: TextBlockProps): JSX.E
         {text && <button class="btn tonal small" onClick={() => onCopy(text)}>
           <IconCopy size="sm" /> {t("copy")}</button>}
       </div>
-      <p class={"lbx-text" + (text ? "" : " none")}>{text || t("not recorded")}</p>
+      {text ? <ClampText className="lbx-text" text={text} lines={6} /> : <p class="lbx-text none">{t("not recorded")}</p>}
       {again && <button type="button" class="btn tonal small" disabled={!!again.why} title={again.why || ""} onClick={again.open}>
         <IconDice size="sm" /> {t("again, new seed")}</button>}
     </section>

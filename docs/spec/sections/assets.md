@@ -181,7 +181,9 @@ step and the library place of before are this one place.
     the same, a guest after the one it was reached from (`use_viewer.ts`).
   - The pane beside: *details* (*file*: size, file size, kind, saved; tags, prompt with *copy* and
     *again, new seed*, negative prompt, parameters; for an edit whose prompt was written first, *you
-    asked* with the words and *the prompt written from it*, each copyable), *history*, *made from* (History `part="back"`,
+    asked* with the words and *the prompt written from it*, each copyable; a prompt stops at six lines
+    and *show all* opens it, with its length beside, `ClampText`, TODO canvas 2026-12-19, 3), *history*
+    (the prompt it began from stops at three), *made from* (History `part="back"`,
     the chain alone) and *more like this*. The eye ticks the sections for this place
     (`show.viewer.assets`, defaults `viewer_sections`); one with nothing to say is left out. *Make
     from this* is not one of the page's: the views, the bar and ⋯ are.

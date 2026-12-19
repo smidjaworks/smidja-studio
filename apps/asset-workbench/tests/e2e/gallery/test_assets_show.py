@@ -155,3 +155,35 @@ def test_made_from_is_the_chain_alone(workbench, page):
 
     viewer.get_by_role("tab", name="history").click()
     expect(viewer.get_by_role("region", name="history").locator(".hist-made")).to_have_count(1)
+
+
+def test_the_viewers_prompt_stops_at_six_lines_and_show_all_opens_it(workbench, page):
+    long = ", ".join(f"a deer in a misty forest at dawn, detail {n}" for n in range(30))
+    post_json(workbench.base, "/prompts/edit", {"prompts": [{"label": "P1", "prompt": long}]})
+    post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    open_assets(page, workbench)
+    page.locator(".gallery-tile").first.get_by_role(
+        "button", name="enlarge and show details"
+    ).click()
+    viewer = page.get_by_role("region", name="image details", exact=True)
+    prompt = viewer.locator(".lbx-text").first
+    expect(prompt).to_have_class(re.compile(r"\bclamp-text\b"))
+    more = viewer.get_by_role("button", name="show all")
+    expect(more).to_have_attribute("aria-expanded", "false")
+    expect(viewer.locator(".clamp-more .hint").first).to_have_text(f"{len(long)} characters")
+
+    more.click()
+    expect(prompt).not_to_have_class(re.compile(r"\bclamp-text\b"))
+    viewer.get_by_role("button", name="show less").click()
+    expect(prompt).to_have_class(re.compile(r"\bclamp-text\b"))
+
+
+def test_a_short_prompt_has_no_show_all(workbench, page):
+    rendered(workbench)
+    open_assets(page, workbench)
+    page.locator(".gallery-tile").first.get_by_role(
+        "button", name="enlarge and show details"
+    ).click()
+    viewer = page.get_by_role("region", name="image details", exact=True)
+    expect(viewer.locator(".lbx-text").first).to_be_visible()
+    expect(viewer.get_by_role("button", name="show all")).to_have_count(0)
