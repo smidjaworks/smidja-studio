@@ -66,9 +66,11 @@ function ReferenceSlot({ state, onChoose, side = STAGE }: { state: Matching; onC
 function StandingFigure({ state }: { state: Matching }): JSX.Element {
   const { character, target, offered, measured } = state;
   if (!character) return <p class="hint match-stage-words">{t("this picture is of no catalog character; make it a character's portrait or reference in the catalog to match to its standing height.")}</p>;
-  if (!target || !offered.length) return <p class="hint match-stage-words">{t("{name} has no standing height in the catalog yet.", { name: character.name })}</p>;
+  if (!target) return <p class="hint match-stage-words">{t("{name} has no standing height in the catalog yet.", { name: character.name })}</p>;
   const one = measured!.pictures[0]; // drawn once the pictures are measured
-  return <MatchFigure showBox={false} side={STAGE} height={{ ...one, id: offered[0].id, label: offered[0].label }}
+  // The character's first other picture stands for it; with none, this picture itself does.
+  const shown = offered.length ? { ...one, id: offered[0].id, label: offered[0].label } : one;
+  return <MatchFigure showBox={false} side={STAGE} height={shown}
     caption={t("{name} · stands {n} px", { name: character.name, n: target })} />;
 }
 

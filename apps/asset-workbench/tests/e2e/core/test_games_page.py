@@ -24,7 +24,6 @@ def test_the_tab_menu_opens_the_sources_and_a_folder_added_there_is_a_set(
     dialog.get_by_role("button", name="+ add a folder…").click()
     field = dialog.get_by_label("footage folder", exact=True)
     field.fill(str(footage))
-    field.press("Enter")
     expect(field).to_have_value(str(footage))
     # One foot: while a folder is chosen it is cancel and add this folder, not close (board 2 A).
     expect(dialog.locator(".dialog-footer").get_by_role("button", name="close")).to_have_count(0)
