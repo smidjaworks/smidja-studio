@@ -6,7 +6,7 @@
 
 import type { JSX } from "preact";
 import { Segmented } from "../../ui/toggles.js";
-import { IconPlay } from "../../ui/icons.js";
+import { IconPencil, IconPlay, IconSparkles } from "../../ui/icons.js";
 import { MenuButton } from "../../ui/menus.js";
 import { Thumb } from "../../shared/thumb.js";
 import { Avatar } from "../../shared/catalog_status.js";
@@ -83,8 +83,8 @@ function MakeMenu({ data, live, onFillIn, onNewVariation }: MakeMenuProps): JSX.
   const { base } = familyOf(data, live);
   const group = t("a variation of {name}", { name: base.name });
   const items = [
-    { id: "describe", group, label: t("describe it…"), desc: t("one sentence; its picture is rendered from the portrait") },
-    { id: "by-hand", group, label: t("fill it in by hand…"), desc: t("an empty form that follows {name}", { name: base.name }) },
+    { id: "describe", group, label: t("describe it…"), icon: <IconSparkles size="md" />, desc: t("one sentence; its picture is rendered from the portrait") },
+    { id: "by-hand", group, label: t("fill it in by hand…"), icon: <IconPencil size="md" />, desc: t("an empty form that follows {name}", { name: base.name }) },
   ];
   return <MenuButton label={tc("catalog", "make")} name={t("make a variation")} caret items={items}
     onPick={(id) => (id === "describe" ? onNewVariation(base) : onFillIn(base.id))} />;
@@ -127,7 +127,7 @@ export function CharacterHead(props: CharacterHeadProps): JSX.Element {
         <div class="grow"><HeadName data={data} draft={draft} live={live} />
           <div class="hint">{isFresh ? t("not added yet") : headHint(data, matrix, draft, live)}</div></div>
         {live && <MakeMenu data={data} live={live} onFillIn={onFillIn} onNewVariation={onNewVariation} />}
-        {draft.id && <RemoveInMore noun={t("character")} removal={{ kind: "character", id: draft.id, name: draft.name }} onConfirm={onRemove} />}
+        {draft.id && <RemoveInMore removal={{ kind: "character", id: draft.id, name: draft.name }} onConfirm={onRemove} />}
         {isUnsaved && !isFresh && <Unsaved onRevert={onRevert} />}
         {isFresh && onCancel && <button type="button" class="btn text" onClick={onCancel}>{t("cancel")}</button>}
         <button type="button" class="btn filled" disabled={!draft.name.trim() || isSaving} aria-busy={isSaving} onClick={onSave}>{isFresh ? t("add") : t("save")}</button>

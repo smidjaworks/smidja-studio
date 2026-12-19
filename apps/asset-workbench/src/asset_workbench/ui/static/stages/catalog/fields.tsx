@@ -6,7 +6,7 @@ import { useRef, useState } from "../../vendor/hooks.module.js";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { PRIORITIES, STATUS_OPTIONS } from "../../shared/catalog_status.js";
-import { IconChecklist, IconMore, IconPlus } from "../../ui/icons.js";
+import { IconChecklist, IconMore, IconPlus, IconTrash } from "../../ui/icons.js";
 import { MenuButton } from "../../ui/menus.js";
 import { EmptyState } from "../../ui/empty.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
@@ -93,17 +93,17 @@ export function ConfirmButton({ what = "this", kind, used = "", also = "", remov
   );
 }
 
-type RemoveInMoreProps = { removal: Counted; noun: string; onConfirm: () => unknown };
+type RemoveInMoreProps = { removal: Counted; onConfirm: () => unknown };
 
 // A thing's head ⋯ (TODO canvas 2026-12-19, ok-a3): "remove…" lives in it, never beside save, and
 // asks with the dialog every place removes a character or an area with.
-export function RemoveInMore({ removal, noun, onConfirm }: RemoveInMoreProps): JSX.Element {
+export function RemoveInMore({ removal, onConfirm }: RemoveInMoreProps): JSX.Element {
   const [isAsking, setAsking] = useState(false);
   return (
     <>
       <MenuButton icon={<IconMore size="md" />} label={t("more for {name}", { name: removal.name })} title={t("more")}
-        items={[{ id: "remove", label: t("remove…"), danger: true }]} onPick={() => setAsking(true)} />
-      {isAsking && <CatalogRemoveDialog {...removal} noun={noun} onConfirm={onConfirm} onClose={() => setAsking(false)} />}
+        items={[{ id: "remove", label: t("remove…"), danger: true, icon: <IconTrash size="md" /> }]} onPick={() => setAsking(true)} />
+      {isAsking && <CatalogRemoveDialog {...removal} onConfirm={onConfirm} onClose={() => setAsking(false)} />}
     </>
   );
 }
