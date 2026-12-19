@@ -163,12 +163,17 @@ whichever is open.
   workbench as `version_holds`, refused `versions.in_use`). Removing is all or none, and a number
   is never made again. **Removing versions** (sets and characters canvas 2026-11-23, D1): a
   version row's × and *this set › remove older versions…* ask with `RemoveVersionsDialog`
-  (`shared/version_remove.tsx`, the shared `RemoveDialog`): *remove N older versions of <set>?*,
-  what the ticked ones free, a tick per version with its mark, what made it and its size, every
-  one that can go ticked (the ×: only its own), the ones that stay disabled with why (*kept: the
+  (`shared/version_remove.tsx`; since 2026-12-19 the one set's D3, a form of rows 680 wide):
+  *remove older versions of <set>* (named *remove N older versions of <set>?*), a *keep newest*
+  row (1 to begin with: every older one that can go is ticked; raised, that many of the newest
+  stay unticked; not on the × or edit's versions tab), then one list, newest first, scrolling
+  inside the dialog with its head held: a tick, the version with its mark and what made it, when,
+  its size, every one that can go ticked (the ×: only its own), the ones that stay a locked row in
+  their place with why (*kept: the
   current*, *kept: the set's own frames*, *kept: edit works on it*, *kept: the current pick was
   made from it*, *kept: sheet <name> uses it*, *kept: <name> links it*, *kept: <name> in assets
-  was made from it*), then *cancel* and *remove N versions*. The disk place's prune clears the
+  was made from it*); the foot says what the ticked ones free and *cannot be undone*, then
+  *cancel* and the red *remove N versions*. The disk place's prune clears the
   older versions of every set, keeping each set's newest few ([disk](disk.md)), and a
   version whose folder is gone drops out of the list. A set from before versions is read in once
   when its stages are first built: `picked/<set>` as v2 (picked from v1), and `cutouts/<set>` as

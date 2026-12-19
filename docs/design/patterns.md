@@ -117,6 +117,13 @@ Concise (desktop look canvas 2026-12-04, G):
   is for a picker, a canvas, a grid or a preview, and keeps one height, min(1000px, 86vh),
   on every tab and step. Their width does not follow the window: a form or a table gains
   nothing from a longer line.
+- The one set (approved 2026-12-19, "Dialogs, one set"), which the dialogs move to one by one:
+  a question is `question` (440: the title is the question, the red commit names what goes);
+  a form is `rows` (680), its body `FormRows`, one decision a row, the control in a 300 column;
+  a tool is `tool` (1120) and a picker `chooser` (880, or `tool` with pictures), its body
+  `TwoPane`: what you look at on the left, scrolling on its own, the decisions a 320 column on
+  the right. Each closes on `DialogFoot`: the outcome sentence left, *cannot be undone* once
+  there, cancel, one tonal second way at most, the filled commit with its count.
 - A dialog whose body is a grid of pictures or clips is `wide` (a `Dialog` prop,
   on a medium or large one): its width follows the window too, min(1600px, 94vw).
   The pickers (`PickerDialog`, a picture for the board, a level, the sheet, refine),

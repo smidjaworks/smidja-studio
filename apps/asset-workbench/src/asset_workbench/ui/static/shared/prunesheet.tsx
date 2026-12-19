@@ -1,4 +1,4 @@
-// "Prune intermediates…": says what can be made again, by rule, before anything is deleted.
+// "prune…" (the one set's D6, a question through RemoveDialog): says what can be made again, by rule, before anything is deleted.
 // The rules and their items come from the plan route, so a rule added on the server is a row
 // here with no code of its own. A rule's `default` says whether it starts ticked (a way back
 // to something does not); the red button deletes only what is ticked. A rule with a knob (how
@@ -10,17 +10,15 @@ import type { JSX } from "preact";
 import { EmptyState, Loading } from "../ui/empty.js";
 import { IconDisk } from "../ui/icons.js";
 import { useEffect, useState } from "../vendor/hooks.module.js";
-import { Dialog, DialogHeader } from "../ui/dialog.js";
-import { DialogError } from "../ui/dialog_error.js";
 import { useBanner } from "../ui/banner.js";
 import { Check } from "../ui/toggles.js";
 import { NumberField } from "../ui/fields.js";
-import { useAction } from "../ui/action.js";
 import { bytesText } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { toggled } from "../lib/collections.js";
 import { t, tn } from "../lib/i18n.js";
+import { RemoveDialog } from "./remove_dialog.js";
 
 type Rule = Answer<"getPrunePlan">["rules"][number];
 type Item = Rule["items"][number];
@@ -82,37 +80,37 @@ function RuleRow({ rule, isOn, onToggle, knob, onKnob }: RuleRowProps): JSX.Elem
   </li>;
 }
 
-type PruneSheetProps = { project: string | null; onClose: () => void; onDone: (answer: Pruned) => void };
+type PruneSheetProps = { project: string | null; name: string; onClose: () => void; onDone: (answer: Pruned) => void };
 
-// `project` (a folder) narrows the plan to one project; `onDone(answer)` hears what was freed.
-export function PruneSheet({ project, onClose, onDone }: PruneSheetProps): JSX.Element {
+// The rules, or while they are asked a loading line, or nothing to prune.
+function RuleList({ plan, off, toggle, knobs, setKnob }: ReturnType<typeof usePlan>): JSX.Element {
+  if (plan === null) return <Loading inline>{t("looking for what can be made again…")}</Loading>;
+  if (plan.length === 0) return <EmptyState inline icon={IconDisk} title={t("nothing to prune")}>{t("Nothing here can be made again.")}</EmptyState>;
+  return <ul class="prune-rules" aria-label={t("what can be pruned")}>
+    {plan.map((rule) => <RuleRow key={rule.id} rule={rule} isOn={!off.has(rule.id)} onToggle={() => toggle(rule.id)}
+      knob={rule.knob ? knobs[rule.knob.id] : undefined} onKnob={(value) => rule.knob && setKnob(rule.knob.id, value)} />)}
+  </ul>;
+}
+
+// The question of the one set (D6): "prune <name>?", the rules, and a red "prune 1.3 MB". `project`
+// (a folder) narrows the plan to one project, `name` says it; `onDone(answer)` hears what was freed.
+// When only what is made again on its own is ticked, the foot says so instead of "cannot be undone".
+export function PruneSheet({ project, name, onClose, onDone }: PruneSheetProps): JSX.Element {
   const showBanner = useBanner();
-  const { plan, off, toggle, knobs, setKnob } = usePlan(project, (error) => { showBanner.error(error); onClose(); });
-  const { busy: isBusy, problem, run } = useAction({ inline: true });
-  const ticked = plan ? plan.filter((rule) => !off.has(rule.id)) : [];
+  const planned = usePlan(project, (error) => { showBanner.error(error); onClose(); });
+  const ticked = planned.plan ? planned.plan.filter((rule) => !planned.off.has(rule.id)) : [];
   const bytes = ticked.reduce((sum, rule) => sum + rule.bytes, 0);
-  const prune = () => run(() => {
+  const isSafe = ticked.every((rule) => rule.risk !== "way-back");
+  const prune = () => {
     const items = ticked.flatMap((rule) => rule.items.map((item) => ({ project: item.project, rule: rule.id, key: item.key })));
-    return api.disk.prune(items, knobs).then(onDone);
-  });
-  return <Dialog label={t("prune intermediates")} locked={isBusy} onClose={onClose}>
-    <DialogHeader title={t("prune intermediates")} onClose={onClose} />
-    <div class="dialog-body remove-body">
+    return api.disk.prune(items, planned.knobs).then(onDone);
+  };
+  return (
+    <RemoveDialog title={t("prune {name}?", { name })} action={bytes > 0 ? t("prune {size}", { size: bytesText(bytes) }) : t("prune")}
+      disabled={bytes === 0} outcome={isSafe && bytes > 0 ? t("all of it can be made again") : ""} undone={!isSafe}
+      onConfirm={prune} onClose={onClose}>
       <p>{t("What can be made again from the frame sets. The sets, the renders and everything kept in assets stay.")}</p>
-      {plan === null
-        ? <Loading inline>{t("looking for what can be made again…")}</Loading>
-        : plan.length === 0
-        ? <EmptyState inline icon={IconDisk} title={t("nothing to prune")}>{t("Nothing here can be made again.")}</EmptyState>
-        : <ul class="prune-rules" aria-label={t("what can be pruned")}>
-            {plan.map((rule) => <RuleRow key={rule.id} rule={rule} isOn={!off.has(rule.id)} onToggle={() => toggle(rule.id)}
-              knob={rule.knob ? knobs[rule.knob.id] : undefined} onKnob={(value) => rule.knob && setKnob(rule.knob.id, value)} />)}
-          </ul>}
-      <DialogError error={problem} />
-    </div>
-    <div class="dialog-footer">
-      <span class="hint grow">{plan && plan.length > 0 ? t("frees {size}", { size: bytesText(bytes) }) : ""}</span>
-      <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled danger" disabled={isBusy || bytes === 0} aria-busy={isBusy} onClick={prune}>{isBusy ? t("removing…") : bytes > 0 ? t("remove {size}", { size: bytesText(bytes) }) : t("remove")}</button>
-    </div>
-  </Dialog>;
+      <RuleList {...planned} />
+    </RemoveDialog>
+  );
 }

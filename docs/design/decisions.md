@@ -17,6 +17,17 @@ system's own window, with its pinned folders, drives and search. `FolderField` k
 *choose…*, shown only in the desktop window, and lost the folder list it drew under them (and
 `GET /browse` behind it). A browser cannot reach that window, so there the path is typed.
 
+## 2026-12-19 · Four dialog kinds, the settings' rows in a form
+
+The approved "Dialogs, one set" page draws every dialog as one of four kinds: a question (440),
+a form of rows (680), a picker (880, 1120 with pictures) and a tool (1120). They are new `Dialog`
+sizes (`question`, `rows`, `chooser`, `tool`) beside the old ones rather than the old ones
+resized, so a dialog changes kind only when its board is built and nothing else moves under it.
+A form's rows are the settings' own `.set-row`, with a 300 column instead of settings' 340, so a
+form and a settings page read alike. The 880 size is `chooser`, not `picker`: `.picker` is
+already the class `PickerDialog` puts on its box. *cannot be undone* moves out of a question's
+body into its foot, after the outcome, and the foot's key hints go.
+
 ## 2026-12-16 · Making asks in a bar, not in a dialog
 
 In the window canvas, rows a and b (picked). The edit dialog covered the pictures it was about, asked

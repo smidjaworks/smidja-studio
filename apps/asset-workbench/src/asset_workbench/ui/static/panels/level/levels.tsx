@@ -154,7 +154,7 @@ export function LevelsPlace({ version, onChanged }: LevelsPlaceProps): JSX.Eleme
       <div class="stage-body">{overview.error && data === null
         ? <CouldNotLoad title={t("the levels could not be read")} error={overview.error} onRetry={load} />
         : <LevelsBody cards={data ? data.levels : null} onMake={() => setMaking(true)} onOpen={go} onRemove={setRemoving} />}</div>
-      {removing && <CatalogRemoveDialog kind="area" id={removing.area.id} name={removing.area.name} noun={t("level")}
+      {removing && <CatalogRemoveDialog kind="area" id={removing.area.id} name={removing.area.name}
         onConfirm={() => remove(removing)} onClose={() => setRemoving(null)} />}
       {isMaking && data && <NewLevel presets={data.presets} onClose={() => setMaking(false)}
         onMade={(areaId) => { setMaking(false); onChanged(); go(areaId); }} />}

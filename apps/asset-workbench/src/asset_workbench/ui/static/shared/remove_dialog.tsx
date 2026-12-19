@@ -1,8 +1,10 @@
-// The one way anything is removed (canvas 2026-10-24, 1A): "remove <name>?", what goes with it as
-// a table when anything else goes, what stays, "It cannot be undone.", and a filled red
-// "remove <kind>" that has the focus, so Enter removes and Esc keeps. Every kind asks it the
-// same way, from its ⋯ menu's "remove…", a drawer's red "remove…", Del on a focused card or a
-// selection bar.
+// The one way anything is removed (canvas 2026-10-24, 1A; a question of the one set, approved
+// 2026-12-19, D4 D5): a question 440 wide whose title is the question ("remove Moss Imp?"), what
+// goes with it as a table when anything else goes, what stays, and a filled red commit that names
+// what goes ("remove Moss Imp", "remove “anim”") and has the focus, so Enter removes and Esc keeps.
+// "cannot be undone" stands once, in the foot (ui/dialog_foot.tsx); no key hints. Every kind asks
+// it the same way, from its ⋯ menu's "remove…", a drawer's red "remove…", Del on a focused card or
+// a selection bar.
 //
 //   what      the name ("deer-walk", "the stored key") or, for many, "3 frame sets"
 //   kind      the noun on the button: "remove set", "remove level"; `action` replaces the whole label
@@ -13,9 +15,10 @@
 //             line (`usedLead`); null while it is asked (the button waits), nothing is drawn when
 //             nothing uses it. Removing stays allowed
 //   stays     what is not touched, in a sentence or two
-//   undone    the last line; a thing that can be brought back says how (a board)
-//   children  what to remove, when the person chooses among them (a set's versions, each ticked or
-//             locked with why), after the lead and the table
+//   outcome   the foot's sentence before "cannot be undone" ("frees 847 KB")
+//   undone    the foot's last words, "cannot be undone"; a thing that can be brought back says how
+//             (a board)
+//   children  what to remove, when the person chooses among them, after the lead and the table
 //   disabled  holds the red button (nothing chosen)
 //   confirm   draws the red button itself, given what pressing it does, whether it is held and
 //             whether it is busy: a removal saved as a version puts edit's SaveSplitButton there
@@ -23,6 +26,7 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
 import { DialogError } from "../ui/dialog_error.js";
 import { useAction } from "../ui/action.js";
 import { t } from "../lib/i18n.js";
@@ -43,7 +47,8 @@ type RemoveDialogProps = {
   used?: ReadonlyArray<UsedRow> | null;
   usedLead?: ComponentChildren;
   stays?: ComponentChildren;
-  undone?: ComponentChildren;
+  outcome?: ComponentChildren;
+  undone?: boolean | ComponentChildren;
   children?: ComponentChildren;
   disabled?: boolean;
   confirm?: (yes: ConfirmSlot) => ComponentChildren;
@@ -82,8 +87,8 @@ function UsedTable({ used, lead }: { used: ReadonlyArray<UsedRow>; lead: Compone
 }
 
 export function RemoveDialog({
-  what, kind, action, title, goes, lead = t("Goes with it:"), used, usedLead = t("Still used, and left without it:"), stays, undone = t("It cannot be undone."),
-  children, disabled = false, confirm, onConfirm, onClose,
+  what, kind, action, title, goes, lead = t("Goes with it:"), used, usedLead = t("Still used, and left without it:"), stays, outcome = "",
+  undone = true, children, disabled = false, confirm, onConfirm, onClose,
 }: RemoveDialogProps): JSX.Element {
   const { busy, problem, run } = useAction({ inline: true });
   const isCounting = goes === null || used === null || disabled;
@@ -91,7 +96,7 @@ export function RemoveDialog({
   const { yesRef, handleKey } = useEnterAnswers("remove-dialog", handleYes, isCounting);
   const heading = title || t("remove {what}?", { what });
   return (
-    <Dialog role="alertdialog" className="confirm-dialog remove-dialog" scrimClass="confirm" label={heading}
+    <Dialog role="alertdialog" size="question" className="confirm-dialog remove-dialog" scrimClass="confirm" label={heading}
       locked={busy} onClose={onClose} onKey={handleKey}>
       <DialogHeader title={heading} onClose={onClose} />
       <div class="dialog-body remove-body">
@@ -100,16 +105,12 @@ export function RemoveDialog({
         {used === null && goes !== null && !disabled && <p class="hint">{t("counting…")}</p>}
         {used && used.length > 0 && <UsedTable used={used} lead={usedLead} />}
         {stays && <p class="hint">{stays}</p>}
-        <p class="hint">{undone}</p>
         <DialogError error={problem} />
       </div>
-      <div class={"dialog-footer" + (confirm ? " wide-yes" : "")}>
-        <span class="hint grow remove-keys"><kbd>enter</kbd> {t("remove")} · <kbd>esc</kbd> {t("keep")}</span>
-        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        {confirm ? confirm({ onClick: handleYes, disabled: busy || isCounting, busy })
-          : <button type="button" class="btn filled danger" ref={yesRef} disabled={busy || isCounting} aria-busy={busy} onClick={handleYes}>
-            {busy ? t("removing…") : action || t("remove {kind}", { kind })}</button>}
-      </div>
+      <DialogFoot outcome={outcome} undone={undone} onCancel={onClose}
+        commitSlot={confirm ? confirm({ onClick: handleYes, disabled: busy || isCounting, busy }) : undefined}
+        commit={action || t("remove {kind}", { kind })} danger commitRef={yesRef} disabled={isCounting} busy={busy}
+        busyLabel={t("removing…")} onCommit={handleYes} />
     </Dialog>
   );
 }

@@ -1234,6 +1234,35 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .dialog.large, .dialog.page { max-height: none; overflow: hidden; }
 .dialog.wide { width: min(1600px, 94vw); }
 .dialog.medium:has(> .tabstrip) > .dialog-body, .dialog.medium > .open-dialog, .dialog.large > .dialog-body, .dialog.page > .dialog-body { flex: 1; min-height: 0; }
+/* The one set (approved 2026-12-19, "Dialogs, one set"): a question 440, a form of rows 680, both as
+   tall as they need; a chooser (a picker of words) 880 and a tool 1120 in two panes, one height, each pane scrolling. */
+.dialog.question { width: min(440px, 94vw); }
+.dialog.rows { width: min(680px, 94vw); }
+.dialog.chooser { width: min(880px, 94vw); }
+.dialog.tool { width: min(1120px, 94vw); }
+.dialog.question, .dialog.rows { max-height: min(760px, 90vh); overflow: hidden; }
+.dialog.chooser, .dialog.tool { height: min(760px, 90vh); max-height: none; overflow: hidden; }
+.dialog.question > .dialog-body, .dialog.rows > .dialog-body { flex: 1 1 auto; min-height: 0; }
+/* FormRows (ui/form_rows.tsx): the settings' rows in a dialog, the control a 300 column. */
+.dialog-body.form-rows { display: block; padding: 4px 18px 14px; }
+.form-rows > .set-row:not(.wide) { grid-template-columns: minmax(0, 1fr) 300px; }
+.form-rows > .set-row.narrow { grid-template-columns: minmax(0, 1fr) 160px; }
+.form-rows .set-row-control > .fseg { flex: 1; }
+.form-rows .set-row-control > .select.text { flex: 1; min-width: 0; width: 100%; box-sizing: border-box; }
+.form-rows .form-note { margin: 12px 0 0; }
+/* A list in a wide row scrolls on its own, its head held (D3's versions). */
+.form-rows-list { width: 100%; max-height: 330px; overflow: auto; border: 1px solid var(--border-strong); border-radius: 6px; }
+.form-rows-list thead th { position: sticky; top: 0; z-index: 1; background: var(--bg-panel-raised); }
+/* DialogFoot (ui/dialog_foot.tsx): the outcome sentence on the left. */
+.dialog-outcome { min-width: 0; text-align: left; }
+/* TwoPane (ui/two_pane.tsx): what you look at left, scrolling on its own; a 320 column right. */
+.dialog-body.two-pane { flex: 1; min-height: 0; display: flex; gap: 20px; align-items: stretch; padding: 14px 18px; overflow: hidden; }
+.two-pane-main { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+.two-pane-side { flex: 0 0 320px; width: 320px; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+.pane-bar { flex: none; display: flex; align-items: center; gap: 10px; min-height: 28px; min-width: 0; }
+.pane-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+.dialog-stage { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 28px; padding: 16px;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-input); overflow: hidden; }
 /* Asked over the viewer too, so above its scrim. */
 .dialog-scrim.confirm { z-index: 35; }
 /* The ctrl+K palette (panels/command.tsx): a box near the top, the list under its search field. */
@@ -3471,6 +3500,14 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .version-tick { display: grid; grid-template-columns: 1fr 64px minmax(120px, 200px); gap: 8px; align-items: center; font-size: 12px; }
 .version-tick.kept { opacity: .6; }
 .version-size, .version-kept { text-align: right; font-size: 11px; color: var(--text-tertiary); }
+/* D3's list (shared/version_remove.tsx, the one set): newest first in a table; a version that stays
+   is a locked row in its place, its why where the time and the size would be. */
+.version-table .version-row-box { width: 30px; padding-right: 0; line-height: 0; }
+.version-table .version-row-what { white-space: nowrap; }
+.version-row.kept .version-row-what { color: var(--text-secondary); }
+.version-row-why { text-align: right; white-space: nowrap; }
+.version-lock { display: inline-flex; padding-left: 1px; color: var(--text-tertiary); }
+.version-table tbody tr:last-child > td { border-bottom: 0; }
 /* Frames removed from a set (stages/build/edit/remove_frames_dialog.tsx): the set's frames, the ones
    going dimmed in a danger border. */
 .remove-frames { display: flex; flex-wrap: wrap; gap: 6px; max-height: 160px; overflow: auto; }
@@ -3482,10 +3519,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .rename-moves ul { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--text-secondary); line-height: 1.6; }
 .remove-body .remove-used-lead { color: var(--accent-warn); }
 .remove-used { border-color: color-mix(in srgb, var(--accent-warn) 55%, transparent); }
-/* A yes of its own (a save split button) is too wide to share a row with the keys: they take the row above. */
-.remove-dialog .dialog-footer.wide-yes { flex-wrap: wrap; justify-content: flex-end; }
-.remove-dialog .dialog-footer.wide-yes > .remove-keys { flex-basis: 100%; white-space: nowrap; }
-.remove-keys kbd { font-family: var(--font-mono); font-size: 11px; padding: 0 4px; border: 1px solid var(--border-input); border-radius: 4px; }
 /* The game place (panels/game.tsx): a tab's own row of tools over its body. */
 .game-tab { display: flex; flex-direction: column; gap: 12px; }
 .game-tab-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -3517,7 +3550,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .disk-free { color: var(--accent-warn); font-family: var(--font-mono); }
 .disk-note { margin: 12px 0 0; }
 /* The prune sheet: one row per rule, the size on the right. */
-.prune-rules { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 420px; }
+.prune-rules { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .prune-rule { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg-panel-raised); }
 .prune-rule.risk-way-back { border: 1px dashed var(--border-strong); }
 .prune-rule-text { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; }
