@@ -87,7 +87,7 @@ def test_the_export_menu_plans_the_sheets_holds_back_the_drifting_one_and_writes
 
     go = dialog.get_by_role("button", name=re.compile(r"^export \d+ sheets?$"))
     expect(go).to_be_disabled()  # no folder yet
-    dialog.get_by_placeholder("paste a path, or choose one").fill(str(game))
+    dialog.get_by_title("type or paste a path").fill(str(game))
     expect(go).to_have_text("export 1 sheet")
     expect(rows.nth(1).locator(".game-in")).to_have_text("new")  # the plan knows the game's folder
 
@@ -132,7 +132,7 @@ def test_a_sheet_changed_in_the_game_says_so_and_is_kept_unless_replace_is_chose
     page.get_by_role("button", name="export").click()
     page.get_by_role("menuitem", name=re.compile("^game assets")).click()
     dialog = page.get_by_role("dialog", name="export game assets")
-    dialog.get_by_placeholder("paste a path, or choose one").fill(str(game))
+    dialog.get_by_title("type or paste a path").fill(str(game))
 
     row = dialog.locator(".game-table tbody tr").first
     expect(row.locator(".badge")).to_have_text("changed in game")

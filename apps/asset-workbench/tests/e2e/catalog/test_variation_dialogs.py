@@ -243,7 +243,7 @@ def test_the_export_folders_each_variation_and_copies_what_one_follows_when_aske
     variations.get_by_role("button", name="each its own folder").click()
     expect(rows).to_have_count(3)
 
-    dialog.get_by_placeholder("paste a path, or choose one").fill(str(game))
+    dialog.get_by_title("type or paste a path").fill(str(game))
     with page.expect_response("**/catalog/export/game") as answer:
         dialog.get_by_role("button", name="export 3 sheets").click()
     assert answer.value.status == 200, answer.value.text()

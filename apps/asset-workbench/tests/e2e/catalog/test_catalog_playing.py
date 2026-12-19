@@ -288,15 +288,18 @@ def test_the_line_up_stands_every_character_on_one_floor_and_checks_heights_and_
     names = page.locator(".anim-names .anim-name")
     expect(names).to_have_text(["Fox Girl", "Old Tinker", "Moss Imp"])
     table = page.get_by_role("table", name="heights and pace")
-    rows = table.locator("tbody tr")
-    expect(rows.locator("th")).to_contain_text(["Fox Girl", "Old Tinker", "Moss Imp"])
+    # The one table (DataTable): the character is its first cell, what is off a warn span.
+    rows = table.locator("tbody tr.dt-row")
+    expect(rows.locator("td.dt-col-character b")).to_have_text(
+        ["Fox Girl", "Old Tinker", "Moss Imp"]
+    )
     # Fox Girl faces left only: shown mirrored; she measures 20 px, set to stand 40.
     fox = rows.filter(has_text="Fox Girl")
     expect(fox).to_contain_text("left, mirrored")
-    expect(fox.locator("td").nth(0)).to_have_text("20 px")
-    expect(fox.locator("td.off")).to_have_text(["40 px"])
+    expect(fox.locator("td.dt-col-stands")).to_have_text("20 px")
+    expect(fox.locator(".off")).to_have_text(["40 px"])
     # Moss Imp plays faster than the middle pace; Old Tinker has no height set.
-    expect(rows.filter(has_text="Moss Imp").locator("td.off")).to_have_text(["14"])
+    expect(rows.filter(has_text="Moss Imp").locator(".off")).to_have_text(["14"])
     expect(rows.filter(has_text="Old Tinker")).to_contain_text("not set")
     expect(page.locator(".lineup-off")).to_have_text("2 off")
     # The set height's line over Fox Girl, and the bracket to it from her top.
