@@ -478,9 +478,10 @@ another branch.
   label), and pressed (`aria-pressed`) while the jobs page shows. A click opens the page; on the page
   it goes back as the page's *←* does. A row hidden while it runs is not counted. There is no jobs
   bar any more (long-work canvas 2026-12-18, J2: the page replaced it, the pill opening it directly).
-- **The jobs page** (long-work canvas 2026-12-18, J2; `panels/jobs/page.tsx`, `table.tsx`,
-  `cells.tsx`, `ended_rows.ts`; held by `app/jobs_page.ts`): everything that runs, waits or ended
-  lately, one table the full width of the window, at `#/jobs`. It is not a place of the rail:
+- **The jobs page** (long-work canvas 2026-12-18, J2; TODO canvas 2026-12-19, JG;
+  `panels/jobs/page.tsx`, `states.ts`, `table.tsx`, `line_head.tsx`, `cells.tsx`, `facts.ts`,
+  `pane.tsx`, `ended_rows.ts`; held by `app/jobs_page.ts`): everything that runs, waits or ended
+  lately, at `#/jobs`: state tiles, the table grouped by line, the picked job's pane at its right. It is not a place of the rail:
   nav.json does not list it and no rail item is lit on it, but the router knows it (`JOBS_PLACE` in
   `lib/route.ts`: `isPlace`, `formatRoute`, `parseRoute`), so its address, Back and a reload keep it,
   as any place's. It needs a game open. The place it was opened from is left (work it started runs
@@ -490,23 +491,42 @@ another branch.
   *the jobs page, or back from it*, which settings › keys can rebind), the palette's *jobs* (*every
   job, full width*, with its key), under the game's commands, and a working toast's **jobs →**,
   which opens `#/jobs?job=<id>`: that row is lit (`.picked`, the info accent at its left) and
-  scrolled into view. A click on a row lights it the same way. While the page shows the pill is lit
+  scrolled into view. A click on a row lights it the same way and shows it in the pane; with none
+  named, the first row listed is the one shown. While the page shows the pill is lit
   and no working toast is said (the page says it all).
   Its head (`PageHead`, with `back`): a text button *← generate* (the rail's name of the place it
   was opened from; *← back* after a reload of `#/jobs`, which came from nowhere this window can step
   back to), *jobs*, what the rows count (*1 running · 2 waiting · 1 waits for you*, or *nothing is
   running*), *what runs on this game's lines*; then *show* (`Segmented`: *now* · *ended today* ·
-  *all*) and the render line's tonal *pause the line* (`POST /renders/pause`; *resume the line*
-  while it is held). *Now* lists what runs and waits; *ended today* the renders the line still
+  *all*). *Now* lists what runs and waits; *ended today* the renders the line still
   holds after they ended (its last few, `RenderLine.entries` done, failed or stopped) that ended
   today; *all* both, with every ended one the line holds. What ended before that is history's.
-  Under the head, while the rows are of more than one kind, the kinds as chips (`Segmented`
-  *kind*: *all N* · *renders N* · *recipes N* · *other work N*, only the kinds there are; a row's
-  `kind` in `rows.ts`). Then the table (`DataTable`, `.jobs-table`), a group a heading row with its
-  count, a row each (`.jstrip <tone>`): *job* (a dot in its state's colour, what it is, and under it
-  where it is at), *how far* (a bar while it runs; its count and time left as `progress_model.ts`
-  words them, amber when nothing new came for a while), *time* (how long it has run), and its
-  buttons, always shown. The groups:
+  Under the head five state tiles (`StatTiles`, *show the jobs that are*): *running*, *waiting*,
+  *needs you*, *failed today*, *done today*, each with its count (the ended ones count today's,
+  whatever *show* says). A click on one lists only the rows in that state (a tile of the ended ones
+  lists today's ended renders even under *now*); a click on the picked tile lets it go. A row's state
+  (`states.ts`) is read from where it is listed and its tone: running (on a line or here), waiting
+  its turn, needs you (parked, held, a dialog's renders ready), failed, done (an ended render, a
+  stopped one too).
+  Then the table (`DataTable`, `.jobs-table`) grouped by line, each line a heading row
+  (`.jobs-group <line>`, `line_head.tsx`): *render line · N*, *recipes line · N*, *other work · N*,
+  then *ended · N*; beside the name *waits for you* when one of its rows does, else the work left on
+  it (*about 13 min of work*, the line's `left` from `GET /renders` and `GET /recipe-runs`: each job
+  ahead as long as the last five done took, the running one less what it has run; nothing while the
+  line has done none), and at its end the line's own *pause* (`POST /renders/pause`,
+  `POST /recipe-runs/pause`; *resume* while it is held). A row's kind (`rows.ts`) is its line. A row
+  each (`.jstrip <tone> at-<group>`): *state* (its dot and word), *job* (its first picture so far, a
+  blank square before one, what it is and under it where it is at), *kind* (*render*, *recipe*,
+  *other work*), *from* (a render's *generate › tab 2*, a run's *recipes*), *how far* (a bar while it
+  runs; its count and time left as `progress_model.ts` words them, amber when nothing new came for a
+  while), *began* (the time of day), *time* (how long it has run; an ended render, how long it took),
+  and ⋯, a menu of its buttons (`MenuButton`). A tracked render that ended keeps its own row and is
+  not listed again among the ended.
+  The pane (`DetailsPane`, *job*, 340 px, folds as any; `pane.tsx`): the picked job's dot and title,
+  the pictures it has made so far (a line entry's `pictures`, the first seven, and *3/8* while it
+  runs with a known count), its bar and count, its facts (*kind*, *from*, *line*, *began*, *where it
+  is*), and its buttons in words, in their looks (the review's tonal *review 2 →*). Which buttons a
+  row has, by where it is listed:
   - *running*: a render running on the render line (*pause* / *resume*, *stop now*, *view*), a
     recipe run walking its steps (*recipes line · step 2 / 5: render*; *open the run →* and *stop*),
     a dialog's renders while one renders, a dialog's task (*open*, *hide*, *stop*), and any other
@@ -963,8 +983,8 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   `services/feature_service.py`, `libs/workbench-flags`
 - `static/state/progress.tsx` (job tracking; its parts `progress_{model,store,line,track,controls,context}.ts`
   and `jobs_pill.tsx`; `page_work.ts`, the page's own work), `static/panels/jobs/` (the jobs page's rows: `use_jobs.ts`, `rows.ts`, `dialog_rows.ts`,
-  `line_rows.ts`, `recipe_line.ts`, `ended_rows.ts`; the page: `page.tsx`, `table.tsx`, `cells.tsx`,
-  held by `app/jobs_page.ts`), `static/ui/rail.tsx`,
+  `line_rows.ts`, `recipe_line.ts`, `ended_rows.ts`; the page: `page.tsx`, `states.ts`, `table.tsx`, `line_head.tsx`,
+  `cells.tsx`, `facts.ts`, `pane.tsx`, held by `app/jobs_page.ts`), `static/ui/rail.tsx`,
   `static/state/{comfy,checks,server,updates,refine}.tsx` and `status_sources.ts` (the status panel's registry;
   `app/status_panel.tsx` and `app/status_feeds.ts` the status panel and built-in rows;
   `app/shell_status_bar.tsx` and `app/status_bar_items.ts` the status bar and its items;
