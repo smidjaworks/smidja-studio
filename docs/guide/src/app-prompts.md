@@ -104,7 +104,7 @@ The prompts place on the rail shows the same library as a full page: the saved p
 - give it tags.
 - see its variations, the prompts written from it, nested under it.
 - search, and save a search by name. Plain words must all appear in the prompt, its label or a tag; `tag:idle` and `label:` narrow it, `-tag:old` leaves things out, and quotes hold a phrase together.
-- bring prompts over from another game with **copy from another game…**: pick the game, tick its prompts, and they are saved here.
+- bring prompts over from another game with **copy from another game…**: pick the game, tick its prompts (or **tick all**), and they are saved here. The right side shows the prompt you point at in full and the ones ticked so far. While this is your only game, the button is off and says **no other game yet**.
 
 Removing a saved prompt, a style or a saved search asks first. A removed prompt takes its earlier versions with it; its variations stay as prompts of their own.
 

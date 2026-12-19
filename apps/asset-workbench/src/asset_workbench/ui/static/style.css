@@ -2396,13 +2396,15 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .src-more { align-self: flex-start; }
 .src-add-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 /* Copy from another game: its library as ticked tiles, or its prompts as a ticked list. */
-.copy-body { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-.copy-tools { display: flex; gap: 10px; align-items: center; }
-.copy-tools .dd { min-width: 12em; }
-.copy-tools input { flex: 1; min-width: 0; }
-.copy-grid { --pick: 96px;
-  gap: 8px; max-height: 52vh; overflow: auto; }
-.copy-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 52vh; overflow: auto; }
+/* Copy from another game (shared/copy_from_game.tsx), two panes: the game and the search over the
+   list or grid, the one pointed at and what is chosen on the right. */
+.copy-game { flex: 1; min-width: 0; max-width: 280px; }
+.copy-game .dd { width: 100%; }
+.copy-search { flex: 1; min-width: 0; max-width: 320px; }
+.copy-search input { width: 100%; box-sizing: border-box; }
+.two-pane-side .copy-detail { position: static; flex: none; align-self: stretch; }
+.copy-chosen { display: flex; flex-wrap: wrap; gap: 6px; }
+.copy-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .copy-list li { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md); }
 .copy-list .hint { padding-left: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

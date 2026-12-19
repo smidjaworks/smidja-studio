@@ -8,7 +8,7 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { useBanner } from "../ui/banner.js";
 import { Segmented } from "../ui/toggles.js";
 import { StylesPane } from "../shared/prompt_panes.js";
-import { CopyFromGame } from "../shared/copy_from_game.js";
+import { CopyFromGame, CopyFromGameButton } from "../shared/copy_from_game.js";
 import { PromptsBrowser } from "./prompts_browser.js";
 import * as api from "../lib/api.js";
 import { PageHead } from "../ui/page_head.js";
@@ -51,7 +51,7 @@ export function PromptsPlace({ game }: PromptsPlaceProps): JSX.Element {
       <PageHead title={t("prompts")} count={t("{n} saved", { n: total })} hint={game ? t("saved in {game}", { game }) : t("saved in this game")}>
         <Segmented label={t("what to show")} value={tab} onChange={setTab}
           options={[["prompts", t("prompts")], ["styles", t("styles {n}", { n: styles.length })]]} />
-        <button type="button" class="btn tonal small" onClick={() => setCopying(true)}>{t("copy from another game…")}</button>
+        <CopyFromGameButton onOpen={() => setCopying(true)} />
       </PageHead>
       {tab === "prompts"
         ? <PromptsBrowser revision={revision} onChanged={loadSaved} />

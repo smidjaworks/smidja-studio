@@ -170,7 +170,9 @@ Settings › assets › **import** chooses what import takes (pictures, sounds).
 
 ## Copy from another game
 
-**copy from another game…** shows what another game keeps, to tick and copy here. A copy brings the same file with its prompt, stars and tags.
+**copy from another game…** shows what another game keeps, to tick and copy here. Choose the game at the top, search if there are many, and tick the pictures you want, or **tick all** to take every one shown. The column on the right shows the picture you point at with its prompt, and the ones you have ticked so far; click one there to leave it out. A copy brings the same file with its prompt, stars and tags.
+
+While this is your only game, the button is off and says **no other game yet**.
 
 ## Clips and tracks
 
