@@ -3091,7 +3091,10 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .handoff-free { font-size: 11px; font-family: var(--font-mono); color: var(--accent-ok); }
 .handoff-free.taken { color: var(--accent-brand); }
 .handoff-choices { display: flex; gap: 6px; flex-wrap: wrap; }
-.handoff-range .knob { width: 96px; }
+/* each of the range's numbers under its own word: a knob's row (word, then a box no narrower than 9em) never fitted its 96px, so the boxes covered the next words */
+.handoff-range { gap: 10px; }
+.handoff-range .knob { flex-direction: column; align-items: stretch; gap: 4px; width: 132px; }
+.handoff-range .knob .dd { min-width: 0; }
 .handoff-frames { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; }
 .handoff-frames li { display: flex; align-items: center; gap: 10px; padding: 4px 4px; border-bottom: 1px solid var(--border-subtle); }
 .handoff-frames img { width: 40px; height: 40px; object-fit: cover; border-radius: 4px; flex: none; }
