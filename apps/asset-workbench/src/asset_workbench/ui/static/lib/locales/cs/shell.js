@@ -489,7 +489,6 @@ export default {
   "+{n} more · clear all": "+{n} další · smazat vše",
   "dismiss": "zavřít",
   "Goes with it:": "Odejde s tím:",
-  "It cannot be undone.": "Nejde to vrátit.",
   "cannot be undone": "nejde to vrátit",
   "remove {what}?": "odstranit {what}?",
   "what goes with it": "co odejde s tím",

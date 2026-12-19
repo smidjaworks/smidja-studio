@@ -8,7 +8,7 @@
 // by name ("mirror deer-walk"), or the question ("remove Moss Imp?"); no subtitle.
 //
 //   outcome     the sentence on the left; "" leaves the place empty (the buttons stay right)
-//   undone      adds "cannot be undone" to it
+//   undone      adds "cannot be undone" to it; words in its place where a thing comes back otherwise
 //   cancelLabel "close" where nothing is committed
 //   second      the one tonal other way: { label, onClick, disabled }
 //   commit      the commit's words; `danger` draws it red; `busy` holds it and says `busyLabel`
@@ -23,7 +23,7 @@ export type SecondWay = { label: ComponentChildren; onClick: () => void; disable
 
 type DialogFootProps = {
   outcome?: ComponentChildren;
-  undone?: boolean;
+  undone?: boolean | ComponentChildren;
   onCancel: () => void;
   cancelLabel?: ComponentChildren;
   second?: SecondWay | null;
@@ -40,7 +40,7 @@ type DialogFootProps = {
 
 // The words on the left: the outcome, then "cannot be undone" once.
 function Outcome({ outcome, undone }: Pick<DialogFootProps, "outcome" | "undone">): JSX.Element {
-  const parts = [outcome, undone ? t("cannot be undone") : null].filter((part) => part !== null && part !== undefined && part !== "");
+  const parts = [outcome, undone === true ? t("cannot be undone") : undone || null].filter((part) => part !== null && part !== undefined && part !== "");
   return <span class="hint grow dialog-outcome">{parts.map((part, at) => <Fragment key={at}>{at > 0 && " · "}{part}</Fragment>)}</span>;
 }
 
