@@ -142,7 +142,7 @@ function PictureStage({ list, viewer, states, handoffs, parts }: Omit<AssetsView
     <Lightbox items={items} index={at} place="assets" page={parts}
       onIndex={viewer.setOpen} onClose={() => viewer.setOpen(null)}
       onKeep={(item) => { states.toggleKeep(item); }} kept={items[at].state === "kept"}
-      onMore={handoffs.moreLike}
+      onMore={handoffs.moreLike} moreTo={handoffs.moreTo}
       onDelete={(item) => states.setRemoving([item])}
       historyOf={(item) => historyOf(item, isHere(item))}
       editorOf={(item) => ({ kind: "library", id: item.id })}

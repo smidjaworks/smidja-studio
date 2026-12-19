@@ -1534,6 +1534,8 @@ def test_more_like_this_in_the_viewer_adds_the_prompt_to_the_prompts_step_and_re
     workbench, page
 ):
     rendered(workbench)
+    # The active tab is on flux, the pipeline that made the renders, so the row lands in it.
+    choose_pipeline(workbench)
     before = len(get_json(workbench.base, "/generate/images.json")["images"])
     rows_before = len(get_json(workbench.base, "/prompts.json")["prompts"])
     open_assets(page, workbench)

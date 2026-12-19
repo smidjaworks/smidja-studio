@@ -569,9 +569,20 @@ step and the library place of before are this one place.
     the row marked new and a toast, *a variant is row NN: its picture as the source, its prompt
     as the words. Change them, then render.*, whose **render it** renders that row. Nothing was
     put on the line from the dialog, so its session is let go.
-  - **more like this** (the viewer's tab and a prompt group's button) hands the prompt to the
-    active tab's prompts step as before, and now the picture too, as the row's source, when that
-    tab's pipeline is an image pipeline that takes a picture; the words alone otherwise.
+  - **more like this** (TODO canvas 2026-12-19, 11: the viewer's tab, a prompt group's button, and
+    *more like this…* on the asset menu beside *again, new seed*, every row with an icon) hands the
+    words to the prompts step of the pipeline that made the asset (`params.workflow`;
+    `app/variant_generate.ts`, `sendMoreLike`): the active tab when it is on that pipeline, else an
+    open tab on it, else a new tab on it (`POST /generate/tabs`, `blank` with its `pipeline`). A
+    pipeline no longer in the game lands in a tab of the same kind (image, video, audio; the active
+    one first), else the active tab, and the toast says so. Only the words go (a track's lyrics
+    too), never the seed or the settings; the picture goes as the row's source only when the
+    landing pipeline takes one (`canEdit`). Pictures, clips and tracks alike. With several
+    selected, the menu's *more like these N…* adds one row each, one tab per pipeline: the active
+    tab's group is shown, the others are written into their tabs first (a new tab with
+    `prompts`, an open one by `PUT /generate/tabs/active` and `POST /prompts/edit`), and a toast
+    counts them. An asset without recorded words is left out, saying why. The viewer's tab says
+    where the row goes: *goes to* with the pipeline and the tab (`goesTo`).
 - **Hand-offs**:
   - *Build sprites* (`shared/handoff.tsx`): copies chosen renders into a frame set (name, order
     given / prompt / seed, new / add / replace) and opens the build half on it. *Check they match*

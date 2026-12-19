@@ -126,7 +126,7 @@ The pane at the right says everything known about it:
 - **details**: its file (size, file size, kind, when it was saved), its tags, its prompt and the parameters it was made with. A long prompt stops after six lines; **show all** under it opens the rest, and **show less** folds it again.
 - **history**: what it was made from and what was made from it (see [History](#history)).
 - **made from**: the chain back alone.
-- **more like this**: hands its prompt to generate, to make more.
+- **more like this**: hands its prompt to generate, to make more. It says where the prompt goes: the pipeline that made it, and the tab.
 
 The eye at the top hides the sections you do not want to see. A section with nothing to say is left out. **open in** sends a copy of the file to another program, such as Aseprite or Photoshop. Only the programs that open that kind of file are offered. The **⋯** menu has **open full file**, **add to the catalog…**, **drop** or **restore**, **assign to catalog…** and **remove…**.
 
@@ -218,6 +218,12 @@ When a render is nearly right, ask for it once more. Press **R** on it, or right
 Nothing is asked. One more goes on the render line at once, with the same words, pictures, pipeline and settings and a new random seed, and its tile appears beside the first. If you did not mean it, press **undo** in the note that says so.
 
 Two things can stand in the way. A picture from your disk, a recoloured copy or a turned one was not made by a pipeline, so the entry is greyed and says so. And if a picture the render was made from has been removed, a note tells you. Renders from before Smidja Studio kept their settings can still be asked again, with the size and settings the pipeline has saved.
+
+### More like this
+
+To make more of something you like with new words, right-click it and choose **more like this…**, just under **again, new seed**. Its prompt goes to the prompts step of the pipeline that made it, as a new row you can change before you render. If a generate tab is already on that pipeline, the row goes there; otherwise a new tab opens on it. Only the words go: the seed and the settings stay behind, so what comes out is new. When the pipeline starts from a picture, the picture goes along too.
+
+The prompts step opens with the row marked **from assets**, and a message says which row it is, with **render it** to render it at once. It works for pictures, clips and tracks. With several selected, the menu says **more like these N…**: each gets a row, in a tab on its own pipeline. If the pipeline that made it is no longer in the game, the row goes to a tab of the same kind, and the message says so.
 
 ### Turn, flip or crop
 

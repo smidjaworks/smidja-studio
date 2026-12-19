@@ -42,6 +42,7 @@ export type BatchRow = PlainPrompt & {
   rewriting?: boolean;
   rewritten?: boolean;
   fresh?: boolean;
+  origin?: string; // a row from the assets: where it came from (`seed 0 · made by flux · text to image`)
   old?: PlainPrompt & { tags?: string[] };
 };
 

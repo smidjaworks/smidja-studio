@@ -25,7 +25,7 @@ type Segment =
   | { value: any; label: Children; disabled?: boolean; title?: string; name?: string; className?: string;
       wrap?: (button: import("../src/asset_workbench/ui/static/vendor/preact.module.js").JSX.Element) => import("../src/asset_workbench/ui/static/vendor/preact.module.js").JSX.Element };
 // A MenuButton or ContextMenu row: an action, or "divider". `group` heads the rows that share it
-// (a `.dd-group` line over the first of them).
+// (a `.dd-group` line over the first of them); `title` is a context row's tooltip.
 type MenuItem =
   | "divider"
-  | { id: string; label: Children; desc?: string; danger?: boolean; disabled?: boolean; mark?: string; icon?: any; on?: boolean; check?: boolean; key?: string; group?: string; items?: ReadonlyArray<MenuItem> };
+  | { id: string; label: Children; desc?: string; danger?: boolean; disabled?: boolean; mark?: string; icon?: any; on?: boolean; check?: boolean; key?: string; group?: string; title?: string; items?: ReadonlyArray<MenuItem> };

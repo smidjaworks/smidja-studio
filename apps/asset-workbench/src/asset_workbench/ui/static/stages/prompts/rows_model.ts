@@ -19,12 +19,14 @@ export function loadedRows(held: Rows, early: Rows): BatchRow[] {
   return [...held, ...early.map((row, k) => ({ ...row, index: next + k }))];
 }
 
-// A row handed to the step (state/prompt_offer.ts), added after what is there; a variant's keeps
-// its picture as the row's source.
-export function withOffer(prompts: Rows, offer: PromptOffer | null): BatchRow[] {
-  if (!offer) return [...prompts];
-  const source = offer.source ? { source: offer.source } : {};
-  return [...prompts, { index: nextIndex(prompts), label: offer.label, prompt: offer.prompt, axes: [], tags: [], yours: true, fresh: true, ...source }];
+// The rows handed to the step (state/prompt_offer.ts), added after what is there, fresh; a
+// variant's keeps its picture as the row's source, one from the assets says where it came from.
+export function withOffer(prompts: Rows, offers: ReadonlyArray<PromptOffer>): BatchRow[] {
+  const first = nextIndex(prompts);
+  return [...prompts, ...offers.map((offer, k) => ({
+    index: first + k, label: offer.label, prompt: offer.prompt, axes: [], tags: [], yours: true, fresh: true,
+    ...(offer.lyrics ? { lyrics: offer.lyrics } : {}), ...(offer.source ? { source: offer.source } : {}),
+    ...(offer.origin ? { origin: offer.origin.line } : {}) }))];
 }
 
 // Editing in place: what the row was is kept, so Escape leaves it as it was; one row at a time.
