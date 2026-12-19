@@ -211,7 +211,7 @@ def test_the_gap_list_is_ordered_narrowed_and_opens_the_cell_it_names(workbench,
     )
     open_catalog(workbench, page, "gaps")
 
-    rows = page.locator(".cat-gi:not(.head)")
+    rows = page.locator(".cat-gaps .dt-row")
     expect(rows).to_have_count(2)
     expect(rows.first).to_contain_text("attack")
     expect(rows.last).to_contain_text("idle")
@@ -229,7 +229,7 @@ def test_the_hand_off_previews_the_markdown_and_downloads_it(workbench, page):
     open_catalog(workbench, page, "gaps")
 
     page.get_by_role("button", name="hand-off…").click()
-    dialog = page.get_by_role("dialog", name="hand-off for the artist")
+    dialog = page.get_by_role("dialog", name="hand-off")
     preview = dialog.get_by_label("preview")
     expect(preview).to_contain_text("## Moss Imp (enemy, 2 directions)")
     expect(preview).to_contain_text("| attack | all 2 | missing | must |")
@@ -299,13 +299,18 @@ def test_an_asset_is_added_under_a_type_and_given_an_animation(workbench, page):
     assert [(a["status"], a["direction"]) for a in assets["animations"]] == [("in_progress", "")]
 
 
+def setup_rows(page, table):
+    """The rows of one of setup's tables (TODO canvas 2026-12-19, ok-k6)."""
+    return page.get_by_role("table", name=table).locator("tbody tr.dt-row")
+
+
 def test_setup_adds_an_animation_type_and_a_template_the_characters_tab_can_use(workbench, page):
     open_catalog(workbench, page, "setup")
 
-    page.get_by_role("button", name="animation type").click()
+    page.get_by_role("button", name="animation type", exact=True).click()
     page.get_by_label("name", exact=True).fill("block")
-    page.get_by_role("button", name="save", exact=True).click()
-    expect(page.locator(".cat-line").filter(has_text="block")).to_be_visible()
+    page.get_by_role("button", name="add", exact=True).click()
+    expect(setup_rows(page, "animation types").filter(has_text="block")).to_be_visible()
 
     # setup is a list of its lists; the chosen one fills the detail (ok-k6).
     page.get_by_role("group", name="setup").get_by_role(
@@ -314,12 +319,42 @@ def test_setup_adds_an_animation_type_and_a_template_the_characters_tab_can_use(
     page.get_by_role("button", name="template", exact=True).click()
     page.get_by_label("name", exact=True).fill("Shielded")
     page.get_by_role("button", name="block", exact=True).click()
-    page.get_by_role("button", name="save", exact=True).click()
+    page.get_by_role("button", name="add", exact=True).click()
 
-    expect(page.locator(".cat-line").filter(has_text="Shielded")).to_contain_text("block")
+    expect(setup_rows(page, "requirement templates").filter(has_text="Shielded")).to_contain_text(
+        "block"
+    )
     data = get_json(workbench.base, "/catalog.json")
     assert [t["name"] for t in data["templates"]] == ["Shielded"]
     assert "block" in [a["name"] for a in data["anim_types"]]
+
+
+def test_a_setup_row_is_edited_in_place_and_moved_and_removed_from_its_menu(workbench, page):
+    open_catalog(workbench, page, "setup")
+    page.get_by_role("button", name="animation type", exact=True).click()
+    page.get_by_label("name", exact=True).fill("block")
+    page.get_by_role("button", name="add", exact=True).click()
+    rows = setup_rows(page, "animation types")
+    expect(rows.filter(has_text="block")).to_be_visible()
+
+    # a click on the row opens it in the row, with its own save (ok-a2)
+    rows.filter(has_text="block").locator("td").first.click()
+    page.get_by_label("fps", exact=True).fill("15")
+    page.get_by_role("button", name="save", exact=True).click()
+    expect(rows.filter(has_text="block")).to_contain_text("15")
+
+    # moving and removing sit behind the row's ⋯
+    rows.filter(has_text="block").get_by_role("button", name="more").click()
+    page.get_by_role("menuitem", name="move up").click()
+    names = [a["name"] for a in get_json(workbench.base, "/catalog.json")["anim_types"]]
+    assert names[-2] == "block"
+    rows.filter(has_text="block").get_by_role("button", name="more").click()
+    page.get_by_role("menuitem", name="remove…").click()
+    page.get_by_role("dialog").get_by_role("button", name="remove animation type").click()
+    expect(rows.filter(has_text="block")).to_have_count(0)
+    assert "block" not in [
+        a["name"] for a in get_json(workbench.base, "/catalog.json")["anim_types"]
+    ]
 
 
 def test_an_auto_tag_rule_is_added_in_setup_and_run_on_what_the_library_already_holds(
@@ -337,10 +372,10 @@ def test_an_auto_tag_rule_is_added_in_setup_and_run_on_what_the_library_already_
     page.get_by_role("button", name="rule", exact=True).click()
     page.get_by_label("rule value").fill("sprite")
     page.get_by_label("rule tag").fill("sprites")
-    page.get_by_role("button", name="save", exact=True).click()
-    expect(page.locator(".cat-line").filter(has_text="prompt contains sprite")).to_contain_text(
-        "sprites"
-    )
+    page.get_by_role("button", name="add", exact=True).click()
+    expect(
+        setup_rows(page, "auto-tag rules").filter(has_text="prompt contains sprite")
+    ).to_contain_text("sprites")
 
     page.get_by_role("button", name="run on kept assets").click()
     expect(page.locator(".hint[role=status]")).to_contain_text("1 of 1 kept asset gained a tag")
@@ -378,7 +413,7 @@ def test_a_linked_frame_set_shows_its_stages_in_the_cell_and_the_drawer_and_name
     folder = workbench.project / "frames" / "goblin-idle"
     folder.mkdir(parents=True)
     Image.new("RGBA", (8, 8), (200, 80, 40, 255)).save(folder / "frame_001.png")
-    # Entries are the manifest's own shape: "open in edit" ends on a page that asks
+    # Entries are the manifest's own shape: "open in the editor →" ends on a page that asks
     # /build/frames/newer, which reads each entry's render_id.
     entry = {"file": "frame_001.png", "render_id": None}
     (folder / "frameset.json").write_text(json.dumps({"frames": [entry]}), encoding="utf-8")
@@ -409,12 +444,12 @@ def test_a_linked_frame_set_shows_its_stages_in_the_cell_and_the_drawer_and_name
     drawer = page.get_by_role("dialog", name="Moss Imp idle")
     expect(drawer.locator(".cat-stage.done")).to_have_text(["frames", "picked"])
     expect(drawer.locator(".cat-stage.next")).to_have_text("cutout")
-    expect(drawer.get_by_role("button", name="open in edit")).to_be_visible()
+    expect(drawer.get_by_role("button", name="open in the editor →")).to_be_visible()
     expect(drawer.get_by_role("button", name="mark approved")).to_have_count(
         0
     )  # not every stage is done
 
-    drawer.get_by_role("button", name="open in edit").click()
+    drawer.get_by_role("button", name="open in the editor →").click()
     expect(page.locator(".places .place-edit")).to_have_attribute("aria-current", "page")
     expect(page).to_have_url(re.compile(r"/edit/edit$"))
 

@@ -1,4 +1,4 @@
-// "assign animation…" on a character's slot, where who, which anim type and which direction are the
+// "assign a sheet…" on a character's slot, where who, which anim type and which direction are the
 // button pressed (dialogs canvas 2026-12-17): a menu under it of the animations on the newest sheets,
 // and a pick assigns. One called like the anim type comes first and the one assigned now is ticked.
 // *all sheets…* is the dialog (assign_dialog.tsx), for an older sheet or one to look at first; it

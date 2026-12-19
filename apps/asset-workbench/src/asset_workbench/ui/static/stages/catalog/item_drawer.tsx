@@ -66,7 +66,7 @@ function BackgroundDrawer({ data, drawer, act, still, onClose }: ItemDrawerProps
   return (
     <Drawer still={still} title={found ? `${area?.name || "?"} · ${found.name}` : t("new background")} hint={found ? t("background") : t("one layer or scene an area needs")} onClose={onClose}
       foot={<>{found && <ConfirmButton what={t("this background")} kind={t("background")} onConfirm={remove} used={found.source ? t("its file is linked") : ""} />}
-        <button type="button" class="btn filled" disabled={!draft.name.trim() || !draft.area_id} onClick={save}>{t("save")}</button></>}>
+        <button type="button" class="btn filled" disabled={!draft.name.trim() || !draft.area_id} onClick={save}>{found ? t("save") : t("add")}</button></>}>
       <Field label={t("area")}>
         <SelectBox label={t("area")} value={draft.area_id} options={data.areas.map((a) => ({ value: a.id, label: a.name }))} onChange={(e) => set({ area_id: e.currentTarget.value })} /></Field>
       <TextField label={t("name")} value={draft.name} placeholder={t("far hills")} onInput={(e) => set({ name: e.currentTarget.value })} />

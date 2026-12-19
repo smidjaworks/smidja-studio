@@ -1,6 +1,6 @@
 // The line-up's "one animation" view, the height check: every character doing one anim type on
 // one floor, each standing by its lowest opaque pixel, a dashed line at a set standing height and
-// a bracket from the measured top with the difference; a table beside says how tall each stands,
+// a bracket from the measured top with the difference; the one table beside says how tall each stands,
 // how tall it is set, its fps and frames, what is off, and sets the standing height from the file.
 
 import type { JSX } from "preact";
@@ -16,6 +16,8 @@ import * as api from "../../lib/api.js";
 import { FLOOR, linesOf, median, signed } from "./lineup_model.js";
 import type { Line, Member } from "./lineup_model.js";
 import { LineupHead } from "./lineup_head.js";
+import { DataTable, oneGroup } from "../../ui/data_table.js";
+import type { Column } from "../../ui/data_table.js";
 import type { Act, AnimType, CatalogData, Character } from "./state.js";
 
 type Assign = (ask: { character: Character; animTypeId?: string; directions?: string[] | null; at?: Point }) => void;
@@ -115,7 +117,7 @@ function Actor({ line, type, high, scale: z, playback, onPlay, onAssign }: Actor
   if (!line.shows) {
     return <EmptySlot className="anim-actor none" icon={IconFilm}
       style={{ height: `${high + FLOOR}px` }}
-      action={<button type="button" class="btn tonal small" aria-haspopup="menu" onClick={(event) => onAssign(underButton(event))}>{t("assign…")}</button>}>{type
+      action={<button type="button" class="btn tonal small" aria-haspopup="menu" onClick={(event) => onAssign(underButton(event))}>{t("assign a sheet…")}</button>}>{type
         ? t("no {type} yet", { type: type.name }) : t("no file yet")}</EmptySlot>;
   }
   const { shows, anim } = line;
@@ -162,26 +164,26 @@ function notesOf(line: Line, type: AnimType | undefined): string[] {
   return said;
 }
 
-// The table beside: how tall each stands and is set, its fps and frames, and set from file.
+// The table beside, the one table (`DataTable`): how tall each stands and is set, its fps and
+// frames, and set from file; what is off in warn.
 function CheckTable({ lines, type, onSetFromFile }: CheckTableProps): JSX.Element {
-  return (
-    <table class="disk-table lineup-table" aria-label={t("heights and pace")}>
-      <thead><tr>
-        <th>{t("character")}</th><th class="num">{t("stands")}</th><th class="num">{t("set")}</th>
-        <th class="num">{t("fps")}</th><th class="num">{t("frames")}</th><th aria-label={t("set from file")}></th>
-      </tr></thead>
-      <tbody>
-        {lines.map((line) => <tr key={line.character.id}>
-          <th scope="row"><b>{line.character.name}</b>{notesOf(line, type).map((note) => <span key={note} class="hint lineup-note">{note}</span>)}</th>
-          <td class="num">{line.stands ? `${line.stands} px` : "–"}</td>
-          <td class={"num" + (line.isTall ? " off" : "")}>{line.set ? `${line.set} px` : <span class="hint">{t("not set")}</span>}</td>
-          <td class={"num" + (line.isQuick ? " off" : "")}>{line.anim ? line.anim.fps : "–"}</td>
-          <td class="num">{line.anim ? line.anim.frames.length : "–"}</td>
-          <td>{line.stands && line.stands !== line.set && <button type="button" class="btn tonal small"
-            aria-label={t("set {name}'s standing height from the file", { name: line.character.name })}
-            onClick={() => onSetFromFile(line)}>{t("set from file")}</button>}</td>
-        </tr>)}
-      </tbody>
-    </table>
-  );
+  return <DataTable label={t("heights and pace")} className="lineup-table" columns={checkColumns(type, onSetFromFile)} groups={oneGroup(lines)}
+    keyOf={(line) => line.character.id} atOf={(line) => lines.indexOf(line)} />;
+}
+
+const offClass = (isOff: boolean): string => (isOff ? "off" : "");
+
+// The table's columns: character (and what its file is), stands, set, fps, frames, set from file.
+function checkColumns(type: AnimType | undefined, onSetFromFile: (line: Line) => void): Column<Line>[] {
+  return [
+    { id: "character", label: t("character"), cell: (line) => <><b>{line.character.name}</b>{notesOf(line, type).map((note) => <span key={note} class="hint lineup-note">{note}</span>)}</> },
+    { id: "stands", label: t("stands"), width: "64px", className: "num", cell: (line) => (line.stands ? `${line.stands} px` : "–") },
+    { id: "set", label: t("set"), width: "72px", className: "num", cell: (line) => (line.set
+      ? <span class={offClass(line.isTall)}>{`${line.set} px`}</span> : <span class="hint">{t("not set")}</span>) },
+    { id: "fps", label: t("fps"), width: "48px", className: "num", cell: (line) => <span class={offClass(line.isQuick)}>{line.anim ? line.anim.fps : "–"}</span> },
+    { id: "frames", label: t("frames"), width: "64px", className: "num", cell: (line) => (line.anim ? line.anim.frames.length : "–") },
+    { id: "fromFile", label: "", name: t("set from file"), width: "124px", cell: (line) => !!line.stands && line.stands !== line.set
+      && <button type="button" class="btn tonal small" aria-label={t("set {name}'s standing height from the file", { name: line.character.name })}
+        onClick={() => onSetFromFile(line)}>{t("set from file")}</button> },
+  ];
 }

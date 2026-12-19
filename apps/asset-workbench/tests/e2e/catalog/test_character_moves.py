@@ -99,7 +99,7 @@ def test_the_moves_it_needs_are_marked_made_in_their_rows_and_become_a_sheet(
     expect(bar).to_contain_text("not made yet: idle, walk")
     expect(bar.get_by_role("button", name="build the sheet →")).to_be_disabled()
 
-    bar.get_by_role("button", name="make the 2 missing").click()
+    bar.get_by_role("button", name="render the 2 missing").click()
     for name in ("idle", "walk"):
         expect(takes(view, name)).to_have_count(1, timeout=30000)
         # The newest is the move's until another is chosen.
@@ -128,7 +128,7 @@ def test_a_move_has_its_words_its_takes_and_stays_off_the_sheet(workbench, page,
         re.compile("strolls to the right")
     )
 
-    row(view, "walk").get_by_role("button", name="make 2 of walk").click()
+    row(view, "walk").get_by_role("button", name="render 2 of walk").click()
     expect(takes(view, "walk")).to_have_count(2, timeout=30000)
     images = get_json(workbench.base, "/generate/images.json")["images"]
     clips = [one for one in images if "moves" in (one.get("tags") or [])]
@@ -171,6 +171,6 @@ def test_a_character_with_no_portrait_in_assets_says_so_and_leads_to_its_details
     enemy(workbench)
     open_view(workbench, page, "moves")
     expect(page.get_by_text("Moss Imp has no portrait in assets")).to_be_visible()
-    page.get_by_role("button", name="choose a portrait").click()
+    page.get_by_role("button", name="choose a portrait…").click()
     details = page.locator(".cat-views").get_by_role("button", name="details")
     expect(details).to_have_attribute("aria-pressed", "true")

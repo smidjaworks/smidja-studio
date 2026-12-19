@@ -6,7 +6,7 @@
 // selection bar, docked on the key hints that say what a click does, which sets what they are,
 // opens them in assets or takes them out. Only a reference
 // is ever sent to a render. Files dropped on it are added as what the filter shows (a reference
-// under *all*); *add pictures…* is the references picker. The model is gallery_model.ts.
+// under *all*); *+ pictures* is the references picker. The model is gallery_model.ts.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
@@ -15,7 +15,7 @@ import { ChipGroup } from "../../ui/chip.js";
 import { DropVeil } from "../../ui/drop_veil.js";
 import { KeyHints } from "../../ui/key_hints.js";
 import { EmptyState } from "../../ui/empty.js";
-import { IconImage, IconPlus } from "../../ui/icons.js";
+import { IconImage } from "../../ui/icons.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { ImageTile } from "../../shared/imagetile.js";
 import { TileSize, tileClass, useTileSize } from "../../shared/tilesize.js";
@@ -71,7 +71,7 @@ export function GalleryView({ character, act }: GalleryViewProps): JSX.Element {
           options={FILTERS.map(([value, word]) => [value, tw(word), countOf(refs, value)])} />
         <span class="grow"></span>
         <span class="hint">{t("drop pictures here, or")}</span>
-        <button type="button" class="btn tonal small" onClick={() => setAdding(true)}><IconPlus size="sm" /> {t("add pictures…")}</button>
+        <button type="button" class="btn tonal small" onClick={() => setAdding(true)}>{t("+ pictures")}</button>
         <TileSize value={tiles} onChange={setTiles} />
       </div>
       <div class={"cat-gallery-body " + tileClass(tiles)}>

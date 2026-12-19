@@ -50,8 +50,8 @@ function RowEnd({ place, works }: Pick<RowProps, "place" | "works">): JSX.Elemen
   if (lines.length) return <button type="button" class="btn text small" aria-label={t("stop {move}", { move: type.name })} onClick={() => lines.forEach(acts.stop)}>{t("stop")}</button>;
   return (
     <button type="button" class={"btn small " + (takes.length ? "text" : "tonal")} disabled={acts.isBusy || !ask.canAsk(type.id)} onClick={() => { acts.render([type]); }}
-      aria-label={takes.length ? tn(acts.seeds, "{n} more of {move}", "{n} more of {move}", { move: type.name }) : tn(acts.seeds, "make {n} of {move}", "make {n} of {move}", { move: type.name })}>
-      {takes.length ? tn(acts.seeds, "{n} more", "{n} more") : t("make {n}", { n: acts.seeds })}</button>
+      aria-label={takes.length ? tn(acts.seeds, "{n} more of {move}", "{n} more of {move}", { move: type.name }) : tn(acts.seeds, "render {n} of {move}", "render {n} of {move}", { move: type.name })}>
+      {takes.length ? tn(acts.seeds, "{n} more", "{n} more") : t("render {n}", { n: acts.seeds })}</button>
   );
 }
 

@@ -47,7 +47,7 @@ def test_a_sound_from_disk_is_cued_on_a_frame_in_the_cells_drawer(workbench, pag
     page.get_by_role("button", name=re.compile("Moss Imp attack")).click()
     drawer = page.get_by_role("dialog", name="Moss Imp attack")
 
-    choose_files(page, drawer.get_by_role("button", name="add a sound"), "swish.wav")
+    choose_files(page, drawer.get_by_role("button", name="+ sound"), "swish.wav")
     row = drawer.locator(".snd-row")
     expect(row).to_contain_text("swish")
     row.get_by_label("frame", exact=True).fill("3")
@@ -86,7 +86,7 @@ def test_the_sounds_view_adds_a_library_track_and_a_voice_line(workbench, page):
 
     page.get_by_role("button", name="all", exact=True).click()
     page.get_by_label("a voice line").fill("greet")
-    page.get_by_role("button", name="add its first sound").click()
+    page.get_by_role("button", name="+ sound").click()
     page.get_by_role("menuitem", name="choose from assets…").click()
     dialog.get_by_role("checkbox", name="add growl").click()
     dialog.get_by_role("button", name="add", exact=True).click()

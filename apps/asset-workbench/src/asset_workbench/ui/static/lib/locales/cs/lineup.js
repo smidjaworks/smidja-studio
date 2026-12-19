@@ -30,7 +30,6 @@ export default {
   // ---- the height check ------------------------------------------------------------
   "no {type} yet": "zatím bez {type}",
   "no file yet": "zatím bez souboru",
-  "assign…": "přiřadit…",
   "only {side}": "jen {side}",
   "{what}: open the player": "{what}: otevřít přehrávač",
   "{name} stands {n} px now": "{name} je teď vysoká {n} px",
@@ -45,6 +44,7 @@ export default {
   "Stands is the opaque height of the file in its pixels; set is the character's standing height, marked when more than a tenth away. Set from file writes the measured height as the character's.": "Stojí je neprůhledná výška souboru v jeho pixelech; nastaveno je výška postavy, označená, když se liší o víc než desetinu. Nastavit ze souboru zapíše změřenou výšku jako výšku postavy.",
   "A character stands on the floor by its lowest opaque pixel. A click opens the player.": "Postava stojí na podlaze svým nejnižším neprůhledným pixelem. Kliknutí otevře přehrávač.",
   // ---- every animation -------------------------------------------------------------
+  "no animation required yet": "zatím není požadovaná žádná animace",
   "The cast requires no animation yet: give its characters a template.": "Sestava zatím nevyžaduje žádnou animaci: dej jejím postavám šablonu.",
   "{role} · set {n} px": "{role} · nastaveno {n} px",
   "{k} of {n}": "{k} z {n}",

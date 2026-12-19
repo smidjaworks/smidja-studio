@@ -8,6 +8,7 @@ import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { placeItem, setHashParams, useHashParam } from "../../lib/route.js";
 import { useBanner } from "../../ui/banner.js";
+import { areaKindLabel } from "../../shared/catalog_status.js";
 import { SelectBox } from "../../ui/select.js";
 import { Captioned, NumberField, TextField } from "../../ui/fields.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
@@ -23,7 +24,7 @@ import { ItemMenu } from "../../shared/item_menu.js";
 import { CatalogRemoveDialog } from "../../shared/catalog_removal.js";
 import { LevelEditor } from "./editor.js";
 import { sizeText } from "../../lib/format.js";
-import { t, tn, tw } from "../../lib/i18n.js";
+import { t, tn } from "../../lib/i18n.js";
 
 type Card = Schema<"LevelCard">;
 type Preset = Schema<"LevelsOverview">["presets"][number];
@@ -55,7 +56,7 @@ function LevelCard({ card, onOpen, onRemove }: LevelCardProps): JSX.Element {
       <button type="button" class="lv-card-open" onClick={onOpen} aria-label={t("open {name}", { name: area.name })}>
         <Stack layers={layers} />
         <span class="lv-card-body">
-          <span class="lv-card-title"><b>{area.name}</b><span class="hint">{tw(area.kind)}</span></span>
+          <span class="lv-card-title"><b>{area.name}</b><span class="hint">{areaKindLabel(area.kind)}</span></span>
           <span class="hint">{level ? `${sizeText(level.w, level.h)} · ${t("{n} px tiles", { n: level.tile })} · ${tn(Math.ceil(level.w / level.view_w), "{n} screen", "{n} screens")}` : t("not drawn as a level yet")}</span>
           <span class="lv-chips">
             <span class="chip">{tn(layers.length, "{n} layer", "{n} layers")}</span>

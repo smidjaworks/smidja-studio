@@ -30,7 +30,7 @@ export function WithPortrait({ character, why, onDetails, children }: WithPortra
   const { portrait } = character;
   if (!portrait || portrait.kind !== "library" || portrait.ok === false) {
     return <EmptyState title={t("{name} has no portrait in assets", { name: character.name })}
-      action={<button type="button" class="btn tonal" onClick={onDetails}>{t("choose a portrait")}</button>}>{why}</EmptyState>;
+      action={<button type="button" class="btn tonal" onClick={onDetails}>{t("choose a portrait…")}</button>}>{why}</EmptyState>;
   }
   return <ReadPortrait key={portrait.ref} id={portrait.ref}>{children}</ReadPortrait>;
 }

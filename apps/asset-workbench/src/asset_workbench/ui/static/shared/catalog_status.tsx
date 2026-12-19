@@ -9,6 +9,12 @@ import { Thumb } from "./thumb.js";
 import { clamp } from "../lib/format.js";
 import { t, tc, tw, w } from "../lib/i18n.js";
 
+// An area's kind in the board's words (TODO canvas 2026-12-19, ok-a1/ok-k4): the schema keeps
+// level / biome / screen, the page says level / area / menu. Unknown kinds read as they are.
+export type AreaKind = Schema<"Area">["kind"];
+export const AREA_KIND_WORDS: ReadonlyArray<readonly [kind: AreaKind, word: string]> = [["level", w("level")], ["biome", w("area")], ["screen", w("menu")]];
+export const areaKindLabel = (kind: string): string => tw(AREA_KIND_WORDS.find(([at]) => at === kind)?.[1] ?? kind);
+
 // Lowest first, as the server orders them: a cell shows the lowest among its directions.
 export type StatusInfo = { id: string; label: string; cls: string };
 
@@ -71,7 +77,7 @@ export function DirectionSquares({ slots }: DirectionSquaresProps): JSX.Element 
 
 // How far a linked frame set got through the build half (the server reads it from the disk and
 // the library: `source.stages`). `step` is the stage of the workbench that does the next one, and
-// `stepName` what the stepper calls it (the sheet step packs and animates).
+// `stepName` the place it opens in (the editor; the sheet step packs and animates).
 export type StageInfo = { id: string; label: string; step: string | null; stepName: string | null };
 // Which stages a frame set has reached, by id.
 export type Stages = Record<string, boolean>;
@@ -79,7 +85,7 @@ export type Stages = Record<string, boolean>;
 export const STAGES: StageInfo[] = [
   { id: "frames", label: t("frames"), step: null, stepName: null },
   { id: "picked", label: t("picked"), step: "pick", stepName: t("pick") },
-  { id: "cutout", label: t("cutout"), step: "edit", stepName: t("edit") },
+  { id: "cutout", label: t("cutout"), step: "edit", stepName: t("the editor") },
   { id: "sheet", label: t("sheet"), step: "pack", stepName: t("sheet") },
   { id: "animation", label: t("anim"), step: "animate", stepName: t("sheet") },
 ];

@@ -216,7 +216,7 @@ export default {
   "{n} dialogs": { one: "{n} dialog", few: "{n} dialogy", other: "{n} dialogů" },
   "{n} lines owe a portrait": { one: "{n} řádku chybí portrét", few: "{n} řádkům chybí portrét", other: "{n} řádkům chybí portrét" },
   "{name} has no portrait yet: link one in details": "{name} ještě nemá portrét: připoj ho v podrobnostech",
-  "open the story": "otevřít příběh",
+  "open in story": "otevřít v příběhu",
   "not in it": "není v něm",
   "No step names {name}; it only speaks.": "Žádný krok nejmenuje {name}; jen mluví.",
   "{name} is not in the story yet": "{name} v příběhu zatím není",

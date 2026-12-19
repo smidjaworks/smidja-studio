@@ -449,7 +449,7 @@ export default {
   "add picture “{name}”": "přidat obrázek „{name}“",
   "add a picture": "přidat obrázek",
   "add sound “{name}”": "přidat zvuk „{name}“",
-  "add a sound": "přidat zvuk",
+  "+ sound": "+ zvuk",
   "add a character's card": "přidat kartu postavy",
   "tie two characters as {kind}": "svázat dvě postavy jako {kind}",
   "give {item} to {character}": "dát {item} postavě {character}",

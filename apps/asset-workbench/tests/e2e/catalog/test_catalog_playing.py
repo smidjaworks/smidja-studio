@@ -147,7 +147,7 @@ def test_the_reel_stands_every_animation_on_a_floor_per_direction_and_steps_toge
     empty = page.locator(".reel-empty")
     expect(empty).to_have_count(2)
     expect(empty.first).to_contain_text("not made")
-    expect(empty.first.get_by_role("button", name="assign animation…")).to_be_visible()
+    expect(empty.first.get_by_role("button", name="assign a sheet…")).to_be_visible()
 
     # Every sprite stands on the floor: walk's four clear rows go under the line.
     page.get_by_role("group", name="zoom").get_by_role("button", name="2×").click()
@@ -206,7 +206,7 @@ def test_a_tile_opens_the_player_which_steps_frame_by_frame_and_goes_to_the_slot
 
     # Its sheet names an animation, so it can be the base of a scene.
     idle = page.get_by_role("dialog", name="Fox Girl · idle · left: player")
-    expect(idle.get_by_role("button", name="open in scene →")).to_be_enabled()
+    expect(idle.get_by_role("button", name="open in the scene →")).to_be_enabled()
     page.get_by_role("button", name="open the slot").click()
     expect(page.get_by_role("dialog", name="Fox Girl idle")).to_be_visible()
 
@@ -254,7 +254,7 @@ def test_open_in_scene_lands_on_compose_with_the_animation_as_the_base(workbench
 
     right = page.locator(".reel-strip").nth(1).locator(".reel-col").filter(has_text="walk")
     right.hover()
-    scene = right.get_by_role("button", name="open in scene →")
+    scene = right.get_by_role("button", name="open in the scene →")
     expect(scene).to_be_disabled()
     expect(scene).to_have_attribute("title", re.compile("only an animation file"))
 
@@ -262,12 +262,12 @@ def test_open_in_scene_lands_on_compose_with_the_animation_as_the_base(workbench
     left = page.locator(".reel-strip").nth(0).locator(".reel-col").filter(has_text="walk")
     left.locator(".reel-sprite").click(button="right")
     menu = page.get_by_role("menu", name="Fox Girl walk left")
-    expect(menu.get_by_role("menuitem", name="open in scene →")).to_be_visible()
+    expect(menu.get_by_role("menuitem", name="open in the scene →")).to_be_visible()
     page.keyboard.press("Escape")
     expect(menu).to_have_count(0)
 
     left.hover()
-    left.get_by_role("button", name="open in scene →").click()
+    left.get_by_role("button", name="open in the scene →").click()
     base = page.get_by_role("combobox", name=re.compile(r"^on .*fox-walk.* ›"))
     expect(base).to_contain_text("wave")
     expect(page.locator(".layer-row.base")).to_contain_text("› wave · 2")
@@ -433,7 +433,7 @@ def test_the_sides_lay_a_character_out_as_the_game_is_seen(workbench, page, tmp_
     expect(page.locator(".sides-missing")).to_have_text("5 sides missing")
     expect(
         page.get_by_role("group", name="up", exact=True).get_by_role(
-            "button", name="assign animation…"
+            "button", name="assign a sheet…"
         )
     ).to_be_visible()
 
