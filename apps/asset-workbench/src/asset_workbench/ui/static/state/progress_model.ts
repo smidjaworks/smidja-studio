@@ -97,6 +97,10 @@ export const freshJob = (id: string, label: string, stage: string | null): Track
   phase: null, done: 0, total: null, items: [], elapsed_ms: 0, problem: null,
 });
 
+// The generate tab a render is filed in: the first for one from before tabs (no `tab`), none (null)
+// for a render asked again of an asset under no prompt of this game.
+export const entryTab = (entry: Pick<RenderEntry, "tab">): string | null => (entry.tab === undefined ? "1" : entry.tab);
+
 // Still to finish: waiting its turn, running now, or cut off by a restart and held until the line
 // is resumed (the server's tab guard counts the same three).
 export const isInLine = (entry: Pick<RenderEntry, "state">): boolean =>

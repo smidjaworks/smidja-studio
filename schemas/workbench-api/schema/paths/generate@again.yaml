@@ -7,7 +7,9 @@ post:
     answers at once with its entry. It is asked as the asset was (`GET /generate/made-with`): the
     same pipeline, pictures, size and changed settings, whatever the page has chosen now, with the
     words sent or its own. It is no run of the prompts: how the project was last rendered and its
-    last run stay as they are. Refused for a file no pipeline made, and when a picture it was made
+    last run stay as they are. Its entry is filed beside the asset, not in the tab open now (the
+    tab of the prompt the asset is under, else none), and says what it renders (`again`: the
+    pipeline, the words and the asset), for its row on the jobs page. Refused for a file no pipeline made, and when a picture it was made
     from is gone (404).
   operationId: renderAgain
   requestBody:

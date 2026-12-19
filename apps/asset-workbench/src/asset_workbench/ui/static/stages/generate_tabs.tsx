@@ -16,6 +16,7 @@ import { PipelineIcon, kindOf } from "../shared/pipeline_kind.js";
 import type { PipelineKind } from "../shared/pipeline_kind.js";
 import { NameDialog } from "../shared/name_dialog.js";
 import { t, tn } from "../lib/i18n.js";
+import { entryTab } from "../state/progress_model.js";
 
 export type Workflow = Schema<"Workflow">;
 export type GenerateTab = Schema<"GenerateTab">;
@@ -45,7 +46,7 @@ export function tabNames(tabs: ReadonlyArray<GenerateTab>, workflows: ReadonlyAr
 // Where a tab's renders stand in the line: the one going (done of total), else one held after a
 // restart, else how many wait.
 export function tabStatus(line: RenderLine | null | undefined, id: string): TabStatus | null {
-  const mine = ((line && line.entries) || []).filter((entry) => (entry.tab || "1") === id);
+  const mine = ((line && line.entries) || []).filter((entry) => entryTab(entry) === id);
   const running = mine.find((entry) => entry.state === "running");
   if (running) {
     const items = running.items || [];

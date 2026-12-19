@@ -31,6 +31,7 @@ import { PANE_ACTIONS } from "../../ui/details_pane.js";
 import { CopyFromGame } from "../../shared/copy_from_game.js";
 import { NO_FILTER } from "../../shared/filter_bar.js";
 import { MarksBulk } from "../../shared/marks.js";
+import { focusAgainWords } from "../../shared/again_words.js";
 import { AskBar } from "../../shared/ask_bar.js";
 import { MatchBar } from "../../shared/match_bar.js";
 import { BuildBar } from "../../shared/build_bar.js";
@@ -41,6 +42,7 @@ import { editPicture } from "../../shared/make_list.js";
 import { isPicture } from "../../shared/pipeline_kind.js";
 import { ReviewStage } from "../assets_review.js";
 import { FRAME_SETS, GESTURES, PAGE, asNext } from "./assets_model.js";
+import type { Entry } from "./assets_model.js";
 import { pipelineTitle } from "../generate_tabs.js";
 import { useAssetsList } from "./use_assets_list.js";
 import type { AssetsList } from "./use_assets_list.js";
@@ -229,7 +231,7 @@ function AssetsBody(props: AssetsBodyProps): JSX.Element {
         : <><div class={"assets-split" + (list.seeing.isPaneOpen ? "" : " pane-folded")}>
             <AssetsShown {...props} />
             <AssetsPane list={list} tabNames={tabNames} workflows={workflows} cursor={grid.cursor} states={parts.states}
-              onDetails={parts.viewer.setOpen} />
+              onDetails={parts.viewer.setOpen} againOf={parts.handoffs.againOf} />
           </div>
           <KeyHints scope="assets" keys={GESTURES} dock={bulkBar} /></>}
     </>
@@ -288,6 +290,15 @@ function useAsking({ list, handoffs }: Parts): JSX.Element | null {
   return <AskBar key={editKey(asked)} pictures={asked} onBack={() => handoffs.close("asking")} heard={askHeard(list)} />;
 }
 
+// The bar's *again…* (TODO canvas 2026-12-19, 1): the details pane opens with the cursor in the
+// asset's words, to render them changed or with a new seed; with no words to change, a new seed.
+const againFromBar = ({ list, handoffs }: Parts) => (item: Entry): void => {
+  const again = handoffs.againOf(item);
+  if (!item.prompt) { again.open(); return; }
+  if (!list.seeing.isPaneOpen) list.seeing.togglePane();
+  setTimeout(() => { if (!focusAgainWords()) again.open(); }, 0);
+};
+
 // The selection's bar: what can be made of it, keep, export, the rarer actions, build, remove; or
 // what one of them asks.
 function AssetsBulk({ parts }: AssetsBulkProps): JSX.Element {
@@ -297,7 +308,8 @@ function AssetsBulk({ parts }: AssetsBulkProps): JSX.Element {
   const building = useBuilding(parts);
   if (asking) return asking;
   if (building) return building;
-  return <MarksBulk marked={marked}
+  const [one] = marked.bulk.items.length === 1 ? marked.bulk.items : [];
+  return <MarksBulk marked={marked} onAgain={one && !handoffs.againOf(one).why ? againFromBar(parts) : undefined}
     allKept={marked.bulk.items.length > 0 && marked.bulk.items.every((i) => i.state === "kept")}
     onKeep={(chosen) => { states.setStateOf(chosen, chosen.every((i) => i.state === "kept") ? "to_review" : "kept"); }}
     onCompare={handoffs.toCompare}

@@ -12,6 +12,7 @@ import { Thumb } from "../../shared/thumb.js";
 import { IconMore } from "../../ui/icons.js";
 import { MenuButton } from "../../ui/menus.js";
 import { STATE_WORDS, stateOf } from "./states.js";
+import type { AgainLine } from "./facts.js";
 import type { JobRow, RowButton } from "./rows.js";
 
 // How long the job's count has stood still, measured across draws.
@@ -47,15 +48,28 @@ export function StateCell({ row }: { row: JobRow }): JSX.Element {
   return <span class={"jobs-state " + state}><span class="jdot"></span>{STATE_WORDS[state]()}</span>;
 }
 
+// What a render asked again renders (TODO canvas 2026-12-19, 4): the asset it is one more of, its
+// pipeline and its words, on one line cut at its end.
+export function AgainWhat({ again }: { again: AgainLine }): JSX.Element {
+  const said = [again.pipeline, again.words].filter(Boolean);
+  return (
+    <span class="jobs-again" title={said.join(" · ")}>
+      {again.library && <Thumb src={api.library.thumbUrl(again.library, 64)} className="jobs-again-thumb" alt="" fallback="" />}
+      <span class="hint jobs-again-words">{again.pipeline && <b>{again.pipeline}</b>}{said.length > 1 && " · "}{again.words}</span>
+    </span>
+  );
+}
+
 // What it is, with its first picture (none yet: an empty square), and under it where it is at
-// (the line, the step, the place in line).
-export function JobCell({ row, picture }: { row: JobRow; picture: string | null }): JSX.Element {
+// (the line, the step, the place in line); a render asked again, what it renders.
+export function JobCell({ row, picture, again = null }: { row: JobRow; picture: string | null; again?: AgainLine | null }): JSX.Element {
   return (
     <div class="jstrip-what">
       <Thumb src={picture ? api.generate.thumbUrl(picture, 64) : ""} className="jobs-thumb" />
       <div class="jstrip-words">
         <span class="jstrip-title">{row.title}</span>
         {row.line && <span class="jstrip-line">{row.line}</span>}
+        {again && <AgainWhat again={again} />}
       </div>
     </div>
   );

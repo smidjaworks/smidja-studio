@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import re
 
-from conftest import get_json
+from conftest import get_json, post_json
 from playwright.sync_api import expect
 
 from e2e.conftest import (
@@ -261,3 +261,31 @@ def test_the_palette_opens_the_jobs_page_and_the_back_button_returns(workbench, 
     jobs.get_by_role("button", name="← assets").click()
     expect(page.locator(".jobs-page")).to_have_count(0)
     expect(page.locator(".place-assets.on")).to_be_visible()
+
+
+def test_a_render_asked_again_says_what_it_renders_and_leads_to_its_picture(workbench, page):
+    # TODO canvas 2026-12-19, 4: filed beside its asset, not under the tab open; its row says its
+    # pipeline and words, and leads back to its picture in assets, not to generate.
+    first = rendered(workbench)[0]
+    choose_pipeline(workbench)
+    assert post_json(workbench.base, "/assets/state", {"ids": [first], "state": "kept"})[0] == 200
+    entry = get_json(workbench.base, "/library.json")["entries"][0]
+    reached, release = hold_comfy(workbench, at=None)
+    status, answer = post_json(
+        workbench.base,
+        "/generate/again",
+        {"library": entry["id"], "seed": 11, "prompt": "a red deer"},
+    )
+    assert status == 200, answer
+    assert reached.wait(10)
+
+    open_stage(page, workbench, "prompts")
+    jobs = open_jobs(page)
+    running = jobs.locator(".jstrip.at-running")
+    expect(running).to_have_count(1)
+    expect(running.locator(".jobs-again")).to_contain_text("a red deer")
+    expect(job_button(running, "open in generate →")).to_have_count(0)
+    job_button(running, "its picture in assets →").click()
+    expect(page).to_have_url(re.compile(r"#/assets\?.*item="))
+    release.set()
+    eventually(lambda: not any(e["state"] == "running" for e in _line(workbench)["entries"]))

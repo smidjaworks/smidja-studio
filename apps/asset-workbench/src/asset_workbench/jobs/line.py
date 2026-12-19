@@ -85,6 +85,24 @@ class LineLeft(TypedDict):
     seconds: int | None
 
 
+class AgainOf(TypedDict):
+    """What a job asked again (``POST /generate/again``) renders, said on its row: the pipeline
+    and the words, and the asset it is one more of (a library entry, or a held render)."""
+
+    pipeline: str
+    words: str
+    library: str | None
+    render: str | None
+
+
+class Filed(TypedDict, total=False):
+    """Where a job is filed when that is not the tab open as it is asked: its own ``tab`` (None:
+    filed in no tab), and for a render asked again, what it is again of (``again``)."""
+
+    tab: str | None
+    again: AgainOf
+
+
 def _seconds_between(start: object, end: object) -> float | None:
     """The seconds from one stamp to another (``clock.now``); None when either is no stamp."""
     try:
@@ -295,12 +313,13 @@ class Line:
 
     # ---- asking ------------------------------------------------------------------
 
-    def _new(self, kind: str, body: dict, label: str, entry_id: str | None) -> dict:
+    def _new(self, kind: str, body: dict, label: str, entry_id: str | None, filed: Filed) -> dict:
         return {
             "id": entry_id or self.ID_PREFIX + uuid.uuid4().hex[:12],
             "kind": kind,
             "body": body,
-            "tab": self.tab_of(),
+            "tab": filed["tab"] if "tab" in filed else self.tab_of(),
+            **({"again": filed["again"]} if "again" in filed else {}),
             "label": str(label or self.DEFAULT_LABEL)[:MAX_LABEL],
             "state": "waiting",
             "asked_at": clock.now(),
@@ -323,15 +342,23 @@ class Line:
         if entry_id is not None and not (isinstance(entry_id, str) and 0 < len(entry_id) <= MAX_ID):
             raise Invalid("line.bad_id", f"a {self.NOUN}'s id must be a short string")
 
-    def submit(self, kind: str, body: dict, label: str = "", entry_id: str | None = None) -> dict:
-        """Put a job at the end of the line; answers at once with its entry."""
+    def submit(
+        self,
+        kind: str,
+        body: dict,
+        label: str = "",
+        entry_id: str | None = None,
+        filed: Filed | None = None,
+    ) -> dict:
+        """Put a job at the end of the line; answers at once with its entry. ``filed`` files it
+        elsewhere than the tab open now (a render asked again: beside the asset it is again of)."""
         if kind in self.CALLED:
             raise Invalid(
                 "line.kind_unknown",
                 "kind must be one of {allowed}",
                 allowed=", ".join(k for k in self.KINDS if k not in self.CALLED),
             )
-        return self._put(kind, body, label, entry_id, None)
+        return self._put(kind, body, label, entry_id, None, filed or {})
 
     def call(
         self,
@@ -348,7 +375,7 @@ class Line:
             raise Invalid(
                 "line.kind_unknown", "kind must be one of {allowed}", allowed=", ".join(self.CALLED)
             )
-        return self._put(kind, body, label, entry_id, work)
+        return self._put(kind, body, label, entry_id, work, {})
 
     def _put(
         self,
@@ -357,12 +384,13 @@ class Line:
         label: str,
         entry_id: str | None,
         work: Callable[[str], dict] | None,
+        filed: Filed,
     ) -> dict:
         self._check_asked(kind, body, entry_id)
         with self._lock:
             if self._runner is not None and work is None:
                 # Refused now rather than when its turn comes.
-                with self.scope(self.tab_of()):
+                with self.scope(filed["tab"] if "tab" in filed else self.tab_of()):
                     self._runner.validate(kind, body)
             if sum(e["state"] == "waiting" for e in self.entries) >= MAX_WAITING:
                 raise Invalid(
@@ -374,7 +402,7 @@ class Line:
                     # Asked again under the same id (a page retrying its request): the same job.
                     return copy.deepcopy(same)
                 self._forget_id(entry_id)
-            entry = self._new(kind, body, label, entry_id)
+            entry = self._new(kind, body, label, entry_id, filed)
             self.entries.append(entry)
             if work is not None:
                 self._calls[entry["id"]] = work

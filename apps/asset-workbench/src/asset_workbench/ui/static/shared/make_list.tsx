@@ -33,8 +33,9 @@ export type MakeSubject = RotateSource & { isPicture: boolean; keep?: () => Prom
 export type MakeDirections = { open: (() => void) | null };
 
 // One more of the asset itself, asked as it was (stages/assets/use_again.ts): why it cannot be, or null, and
-// what opens the dialog. Only assets offers it, for the one it shows.
-export type MakeAgain = { why: string | null; open: () => void };
+// what opens the dialog; and, where the place takes other words (shared/again_words.tsx), what asks
+// it with them. Only assets offers it, for the one it shows.
+export type MakeAgain = { why: string | null; open: () => void; words?: ((prompt: string) => void) | null };
 
 // What the place adds: the catalog character the picture is of, why nothing can be made here
 // (`blocked`), a line of its own under an entry (`hints`, by entry id), whether each entry says what

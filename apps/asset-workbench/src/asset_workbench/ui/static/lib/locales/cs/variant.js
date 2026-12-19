@@ -75,6 +75,17 @@ export default {
   "opens the prompts step with this prompt added, and this picture as its source when the pipeline takes one; you launch it from there": "otevře krok promptů s přidaným tímto promptem a s tímto obrázkem jako zdrojem, když ho pipeline bere; spustíš ho odtamtud",
   "{what} again, with a new seed": "{what} znovu, s novým seedem",
   "it had rendered already; it waits to review": "už se to stihlo vykreslit; čeká to na posouzení",
+  // Again, with other words (shared/again_words.tsx, the selection bar's again…).
+  "again, with other words": "znovu, s jinými slovy",
+  "change it to render other words": "změň ho a vykresli jiná slova",
+  "render these words →": "vykreslit tato slova →",
+  "one more of it, asked with these words": "ještě jeden, zadaný těmito slovy",
+  "change the words first": "nejdřív změň slova",
+  "same start picture and size": "stejný výchozí obrázek a velikost",
+  "same settings and size": "stejné nastavení a velikost",
+  "{what} again, with other words": "{what} znovu, s jinými slovy",
+  "again…": "znovu…",
+  "again with a new seed, or with other words": "znovu s novým seedem, nebo s jinými slovy",
   // The ask bar (shared/ask_bar.tsx, ask_how.tsx, match_bar.tsx).
   "what to do with the selection": "co s výběrem udělat",
   "back (esc)": "zpět (esc)",

@@ -6,7 +6,7 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { MenuButton } from "../ui/menus.js";
 import { TextField } from "../ui/fields.js";
-import { IconCheck, IconChecklist, IconChevronDown, IconColumns, IconRuler, IconStar } from "../ui/icons.js";
+import { IconCheck, IconChecklist, IconChevronDown, IconColumns, IconDice, IconRuler, IconStar } from "../ui/icons.js";
 import { t, tn } from "../lib/i18n.js";
 import { isMake, isVerb, makeVerb } from "./make_list.js";
 import { AskOn } from "./ask_on.js";
@@ -26,6 +26,8 @@ type BulkActions = {
   onMatch?: (() => void) | null;
   onCatalog?: (() => void) | null;
   onCompare?: (() => void) | null;
+  // *again…*, for one asset a pipeline made: a new seed, or other words (shared/again_words.tsx).
+  onAgain?: (() => void) | null;
 };
 
 function moreItems(count: number, { make, onMatch, onCatalog, onCompare }: BulkActions): MenuItem[] {
@@ -43,12 +45,15 @@ function moreItems(count: number, { make, onMatch, onCatalog, onCompare }: BulkA
   return offered.filter((item): item is MenuItem => !!item);
 }
 
-// What can be made of the selection, a word each, as the right-click menu has them.
-function Verbs({ make, onMake }: Pick<BulkActions, "make" | "onMake">): JSX.Element | null {
+// What can be made of the selection, a word each, as the right-click menu has them; *again…* first.
+function Verbs({ make, onMake, onAgain }: Pick<BulkActions, "make" | "onMake" | "onAgain">): JSX.Element | null {
   const verbs = (make || []).filter((item): item is Exclude<MenuItem, "divider"> => item !== "divider" && isVerb(item.id));
-  if (!verbs.length) return null;
-  return <><span class="bulk-group">{verbs.map((item) => <button type="button" class="btn tonal small" key={item.id} disabled={item.disabled}
-    title={item.desc} onClick={() => onMake?.(item.id)}>{item.icon}{makeVerb(item.id)}</button>)}</span><span class="bulk-rule" aria-hidden="true"></span></>;
+  if (!verbs.length && !onAgain) return null;
+  return <><span class="bulk-group">
+    {onAgain && <button type="button" class="btn tonal small" title={t("again with a new seed, or with other words")} onClick={onAgain}>
+      <IconDice size="sm" /> {t("again…")}</button>}
+    {verbs.map((item) => <button type="button" class="btn tonal small" key={item.id} disabled={item.disabled}
+      title={item.desc} onClick={() => onMake?.(item.id)}>{item.icon}{makeVerb(item.id)}</button>)}</span><span class="bulk-rule" aria-hidden="true"></span></>;
 }
 
 type BulkTagBoxProps = { count: number; tags: string[]; isUntagging: boolean; onUntagging: (isUntagging: boolean) => void; onTag: (tag: string) => void };
@@ -101,7 +106,7 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
     </div>;
   return <SelectionBar count={count} label={t("selected images")} onClear={onClear} under={untag}
     lead={actions.pictures?.length ? <AskOn bare pictures={actions.pictures} /> : null}>
-      <Verbs make={actions.make} onMake={actions.onMake} />
+      <Verbs make={actions.make} onMake={actions.onMake} onAgain={actions.onAgain} />
       <span class="bulk-group">
         {onKeep && <button type="button" class="btn tonal small" onClick={onKeep}
           title={allKept ? t("take the selected renders out of the kept") : t("keep the selected renders")}>

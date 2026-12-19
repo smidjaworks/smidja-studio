@@ -219,6 +219,14 @@ Nothing is asked. One more goes on the render line at once, with the same words,
 
 Two things can stand in the way. A picture from your disk, a recoloured copy or a turned one was not made by a pipeline, so the entry is greyed and says so. And if a picture the render was made from has been removed, a note tells you. Renders from before Smidja Studio kept their settings can still be asked again, with the size and settings the pipeline has saved.
 
+### Again, with other words
+
+Sometimes the seed is fine and the words are not. Click the render: the details pane at the right shows its prompt in a box. Change the words and click **render these words →**. One more goes on the render line with your words, and everything else as it was: the same pipeline, the same start picture and the same size. The button stays grey until the words differ from the ones it was made with. **again, new seed** beside it asks for it with its own words.
+
+With one render selected, **again…** in the bar at the bottom does the same: the details pane opens with the cursor in the words.
+
+On the jobs page, a render asked again says its pipeline and its words, and **its picture in assets →** takes you back to the render it is one more of.
+
 ### Turn, flip or crop
 
 Open the picture. The strip at its foot turns it left or right, flips it left to right or upside down, and crops it: drag a box, then press **crop** or **Enter**; **Esc** gives up. Each step shows on the picture at once, and **undo** takes the last one back.

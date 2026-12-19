@@ -497,6 +497,17 @@ step and the library place of before are this one place.
   *undo*: off the line while it waits, stopped while it renders; made already, it says that instead.
   Off, with the why, when no pipeline made the row (`whyNotAgain`); a picture gone since is refused
   by the server, in a toast.
+- **Again, with other words** (TODO canvas 2026-12-19, 1; `shared/again_words.tsx`): for one row a
+  pipeline made with words it recorded (a picture, a clip, a track's caption), the details pane holds
+  its prompt in a field (`.again-words`, in place of the prompt under its title): *prompt* with
+  *change it to render other words*, the field, then tonal *again, new seed* (the same as **R**) and
+  filled *render these words →*, on while the words differ from its own (ctrl+Enter in the field
+  does the same). Under them what stays: its pipeline by its title and *same start picture and size*
+  (made from a picture) or *same settings and size*. The render is `POST /generate/again` with
+  `prompt`; the toast says *… again, with other words*, with *undo* as above. The selection bar's
+  *again…* (dice, first of the verbs, one selected row that can be asked again) opens the pane and
+  puts the cursor at the end of its words; a row with no words to change is asked again with a new
+  seed at once.
 - **Render options** (gaps canvas 2026-11-15, 5A; `shared/render_options.tsx`): edit… (either
   way its words are), change view, make moves and a frame set's edit ask for the same knobs the same
   way, in one fold under their own fields: seeds as buttons (1, 2, 4, 8; *seeds each* where a
