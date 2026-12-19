@@ -11,7 +11,7 @@ The table has a row for each source: the game's own folder, and each footage fol
 The columns say what holds the bytes:
 
 - **frames**: the set's frames as they came in.
-- **versions**: the set's later versions. Every time you save picked or edited frames the set gets a new version, and the older ones stay on disk. When a set has any, the cell also has **remove older versions…**, which opens the same list the set bar's **this set** menu does: each version with its size, the ones that can go ticked, and the ones that stay greyed out with the reason (see [Build](app-build.md)).
+- **versions**: the set's later versions. Every time you save picked or edited frames the set gets a new version, and the older ones stay on disk. When a set has any, the cell also has **remove older versions…**, which opens the same list the set bar's **this set** menu does: each version with its size, the ones that can go ticked, and the ones that stay locked with the reason (see [Build](app-build.md)).
 - **cutouts**: the frames with their background removed.
 - **sheet**: the sprite sheets and animations made from the set.
 - **total**: everything the set takes.

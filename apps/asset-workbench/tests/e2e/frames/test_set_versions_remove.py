@@ -67,12 +67,23 @@ def test_remove_older_versions_ticks_what_can_go_and_locks_the_rest_with_why(
     dialog = page.get_by_role("alertdialog")  # its name follows what is ticked
     expect(dialog.get_by_role("checkbox", name="v3")).to_be_checked()
     expect(dialog.get_by_role("checkbox", name="v2")).to_be_checked()
-    expect(dialog.get_by_role("checkbox", name="v4")).to_be_disabled()
-    expect(dialog.get_by_role("checkbox", name="v1")).to_be_disabled()
-    expect(dialog.locator(".version-tick.kept", has_text="v4")).to_contain_text("kept: the current")
-    expect(dialog.locator(".version-tick.kept", has_text="v1")).to_contain_text(
+    # The ones that stay are locked rows in their place, newest first, each saying why.
+    expect(dialog.get_by_role("checkbox", name="v4")).to_have_count(0)
+    expect(dialog.get_by_role("checkbox", name="v1")).to_have_count(0)
+    expect(dialog.locator(".version-row").first).to_contain_text("v4")
+    expect(dialog.locator(".version-row.kept", has_text="v4")).to_contain_text("kept: the current")
+    expect(dialog.locator(".version-row.kept", has_text="v1")).to_contain_text(
         "kept: the set's own frames"
     )
+    # "keep newest" opens at 1; raised, it leaves the newest that can go unticked.
+    keep = dialog.get_by_label("keep newest")
+    expect(keep).to_have_value("1")
+    keep.fill("2")
+    expect(dialog.get_by_role("checkbox", name="v3")).not_to_be_checked()
+    expect(dialog.get_by_role("checkbox", name="v2")).to_be_checked()
+    expect(dialog.locator(".dialog-footer")).to_contain_text("cannot be undone")
+    keep.fill("1")
+    expect(dialog.get_by_role("checkbox", name="v3")).to_be_checked()
 
     dialog.get_by_role("checkbox", name="v3").uncheck()
     expect(page.get_by_role("alertdialog", name="remove 1 older version of deer?")).to_be_visible()
