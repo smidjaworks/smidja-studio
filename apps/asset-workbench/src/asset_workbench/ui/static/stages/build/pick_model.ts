@@ -3,7 +3,7 @@
 
 import { surveyOf } from "./sizes.js";
 import type { Survey } from "./sizes.js";
-import { t, w } from "../../lib/i18n.js";
+import { t } from "../../lib/i18n.js";
 
 export type PickKnobs = Schema<"PickKnobs">;
 export type PickFrame = Schema<"PickFrames">["frames"][number];
@@ -23,9 +23,6 @@ export const EMPTY_KNOBS: PickKnobs = {
 export function fmt(sharp: number): string {
   return sharp >= 1000 ? (sharp / 1000).toFixed(1) + "k" : String(Math.round(sharp));
 }
-
-export const KEYS =
-  w("arrows move · space or click picks · shift-click takes a range · ctrl+a picks every frame · l or double-click enlarges · ctrl+z undoes");
 
 // "runs: t 5 · vs last · no cuts": the folded grouping knobs, said in one line.
 export function groupingSummary(knobs: PickKnobs): string {

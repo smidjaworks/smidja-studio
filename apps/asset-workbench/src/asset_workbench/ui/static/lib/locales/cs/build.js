@@ -66,7 +66,6 @@ export default {
   "anchors: close the shape, drop a corner, drop the draft; transform: apply the turn, drop it": "kotvy: uzavřít tvar, zahodit roh, zahodit rozpracované; transformace: použít otočení, zahodit ho",
   "anchors: copy the previous frame's marks": "kotvy: zkopírovat značky předchozího snímku",
   "anchors: remove the mark": "kotvy: odstranit značku",
-  "arrows move · space or click picks · shift-click takes a range · ctrl+a picks every frame · l or double-click enlarges · ctrl+z undoes": "šipky posouvají · mezerník nebo klik vybírá · shift+klik vezme rozsah · ctrl+a vybere každý snímek · l nebo dvojklik zvětší · ctrl+z vrátí",
   "asks first, and says what goes with it": "nejdřív se zeptá a řekne, co zmizí s ní",
   "attach": "připojit",
   "back to suggestions": "zpět k návrhům",
