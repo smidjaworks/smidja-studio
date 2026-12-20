@@ -719,7 +719,7 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
    `.game-table`'s; the actions show on the hovered row and the keyboard's (`.cursor`). The same look
    is any place's table: `.dtable` (ui/data_table.tsx, DataTable) shares these rules, a row a `tr`. */
 .ptable, .dtable { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
-.ptable th, .dtable thead th { text-align: left; font-weight: 500; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase;
+.ptable th, .dtable thead th, .norm-table th, .match-table th { text-align: left; font-weight: 500; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase;
   color: var(--text-tertiary); padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); background: var(--bg-panel); }
 .ptable td, .dtable td { padding: 6px 10px; vertical-align: middle; }
 .ptable tbody.prow { display: table-row-group; padding: 0; border: 0; }
@@ -4642,7 +4642,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .norm-line { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--accent-info); pointer-events: none; }
 .norm-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 /* a dialog's table head: .ptable th's words, a tighter cell */
-.norm-table th, .match-table th { text-align: left; font-weight: 500; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); padding: 4px 8px; border-bottom: 1px solid var(--border-subtle); }
+.norm-table th, .match-table th { padding: 4px 8px; background: none; } /* .ptable th's head, tighter */
 .norm-table td { padding: 4px 8px; border-bottom: 1px solid var(--border-subtle); color: var(--text-body); }
 .norm-table .mono { font-family: var(--font-mono); }
 .norm-table .norm-apply { text-align: right; }

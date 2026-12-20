@@ -113,7 +113,7 @@ export function SourceDrawer({ data, sheet, Gallery, replacing, onAdd, onClose }
         <span class="note">{t("or drop them anywhere on this panel")}</span>
       </div>}
       </TabPanel>
-      {(tab === "gallery" || tab === "file") && pictures.length > 0 && <div class="cs-picked" aria-label={t("picked pictures")}>
+      {(tab === "gallery" || tab === "file") && pictures.length > 0 && <div class="cs-picked" role="group" aria-label={t("picked pictures")}>
         {pictures.map((p, i) => <button key={p.key} type="button" class="cs-pic" title={t("{name} — click to leave it out", { name: p.label })}
             onClick={() => toggle(p)}><span class="tl-num">{i + 1}</span><span class="cs-name">{p.label}</span></button>)}
       </div>}
