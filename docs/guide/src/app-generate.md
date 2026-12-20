@@ -12,7 +12,7 @@ To see it done, watch [Make the character](guide.md#make-the-character) in the g
 
 A tab is one run setup. It has its own name, its own pipeline, its own prompts and its own settings, and all three steps show the tab you are on. Use several tabs when you work on several things side by side, for example a character in one tab and its walk clip in another. Tabs are not tied to pipelines: two tabs can use the same one.
 
-![generate on its prompts step: three tabs along the top, the second one open, the steps pipeline, prompts and render under them, and the tab's two prompts in a list, one rendered and one kept](../figures/place-generate.png)
+![generate on its prompts step: one tab along the top, the steps pipeline, prompts and render under it, the box that writes variation prompts with its rules, and the head of the tab's list of four prompts](../figures/place-generate.png)
 
 A new tab is called *tab 2*, *tab 3* and so on until you rename it. Double-click a tab, or choose **rename…** on its right-click menu, to give it a name of up to 40 characters. Beside the name a tab shows its pipeline's model and what it does (*no pipeline yet* before you choose one) and how many prompts it holds. While its renders run, it shows a ring with how many are done.
 

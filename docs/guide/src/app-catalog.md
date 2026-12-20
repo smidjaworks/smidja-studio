@@ -40,7 +40,7 @@ The **export** menu on this tab holds the two ways to hand the catalog on: **han
 
 A character has a name, a description, a role (player, npc, enemy, boss or other), the number of **directions** it faces (1, 2, 4 or 8; the ones that fit how the game is seen are offered, see [Game](app-game.md)), a template, a standing height, a portrait, references and tags, and room for the artist, the licence and notes.
 
-![a character open in the catalog: the catalog's tabs along the top, the list of characters on the left, and Sii's details, with her portrait, name, role, directions and standing height, under the row of her views from details to relations](../figures/place-catalog.png)
+![a character open in the catalog: the catalog's tabs along the top, the list of characters on the left, and Sora's details, with her portrait, name, role, directions and standing height, under the row of her views from details to relations](../figures/place-catalog.png)
 
 The fields you change wait for **save**. Until then the form says *not saved* and the character's row in the list carries a dot. What you typed is kept while you look at another character, another tab or another place, so nothing is lost by wandering off, and closing the window with changes not saved asks first. **revert** puts the form back as it was saved. The template and what the character requires are the exception: those are written at once.
 

@@ -35,7 +35,7 @@ Under the head is a row of filters:
 - **pipeline**, when more than one made what is listed: **any pipeline**, or tick one or more. Each shows its kind (image, video or audio) and how many it made.
 - The search, the sort (**newest first**, **oldest first**, **starred first**), the tile size and the layout.
 
-![the assets showing what is kept: the review states and the kinds as chips with their counts, the search and the layout under them, and three tiles, an animation, a sheet and a still, each marked kept](../figures/place-assets.png)
+![the assets showing what is kept: the review states and the kinds as chips with their counts, the search and the layout under them, and the first tiles, a backdrop, an animation, a sheet and two clips, each marked kept, beside an empty details pane](../figures/place-assets.png)
 
 The **layout** decides how the tiles are grouped:
 

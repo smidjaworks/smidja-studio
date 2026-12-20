@@ -4,7 +4,7 @@ The sheet place packs a frame set's frames into a **sprite sheet**: one picture 
 
 The page has two halves. On the left are the settings, with **save sheet** always at their foot, and on the right a preview that redraws as you change them, so you see the sheet before anything is written. Nothing is kept until you save. The packing works as the [`pack-sprites`](tool-sprite-packer.md) tool does. To see it done, watch [Sheet and animation](guide.md#sheet-and-animation) in the guide.
 
-![the sheet place: on the left the sets on the sheet, the layout settings, pixel snap and the engine files; on the right the preview of a walk's 29 frames packed as a grid of numbered cells, 97% of the sheet used](../figures/place-sheet.png)
+![the sheet place: on the left the sets on the sheet, the layout settings, pixel snap and the engine files; on the right the preview of a dance's 35 frames packed as a grid of numbered cells, 97% of the sheet used](../figures/place-sheet.png)
 
 ## Which sheet is open
 

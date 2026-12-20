@@ -42,7 +42,7 @@ Three more settings shape the whole animation. **loop** is how many times it pla
 
 The row under the picture plays the animation. It steps a frame back, plays or pauses (**space** does the same), steps a frame on, and counts where it is.
 
-![an animation open on the sheet: the player with the walk on a checker, the row under it that plays and steps and sets speed and zoom, what plays as a timeline with the playhead on frame 20, and the strip of the sheet's frames at the foot](../figures/place-animate.png)
+![an animation open on the sheet: Sora's dance on a checker, the row under it that plays and steps and sets speed and zoom, what plays as a timeline with the playhead on frame 16, and the strip of the sheet's frames at the foot](../figures/place-animate.png)
 
 The same row has settings for how you watch, none of which change the animation itself:
 
