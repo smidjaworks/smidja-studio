@@ -303,7 +303,7 @@ ASSETS = [
     # The players as item 12 sized them (TODO canvas 2026-12-19, t12a, t12b): the clip's player as
     # wide as the clip with zoom on its corner, the track's player and song in one reading width.
     s("assets-clip-player", "assets", "a clip in the viewer: its player and volume", f"{ASSETS_ALL}&kind=clip",
-      chain(click(".gallery-tile .thumb img"), wait(".clip-player .volume-ctl"))),
+      chain(dblclick(".gallery-tile .thumb img"), wait(".clip-player .volume-ctl"))),
     s("assets-track-viewer", "assets", "a track in the viewer", f"{ASSETS_ALL}&item={{track}}",
       wait(".track-player .volume-ctl")),
     # The details pane and the details view (desktop look canvas 2026-12-04, row L). The view is
