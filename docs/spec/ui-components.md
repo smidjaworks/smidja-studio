@@ -126,8 +126,9 @@ option arrays in render: they are cheap, and the component keeps no copy of them
   CSS is a bug.
 - **A component owns its class prefix** (`.dd-*` for the dropdowns, `.num-*` for the
   number field). Callers never restyle those globally.
-- **A caller sizes it through `className` or its own wrapper**, scoped to that place:
-  `.setbar-select .dd-box { height: 30px; }`, `.lib-pick .dd { min-width: 10em; }`.
+- **A caller sizes it through `className` or its own wrapper**, scoped to that place, for its
+  width only: `.lib-pick .dd { min-width: 10em; }`. Its height is one of the two control heights,
+  `size="sm"` or the md default (`--control-sm`, `--control-md`), never a height of the place's own.
 - CSS sits in `style.css` under the section banner of the module it belongs to.
 
 ### Keyboard and focus
