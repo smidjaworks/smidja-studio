@@ -1,10 +1,10 @@
-// The lightbox's details tab (lightbox.tsx): what the picture can become (make_block.tsx), the
-// file, the marks (tags and keep), the prompt and negative prompt, and the parameters a render was
-// made with; and the "more like this" tab.
+// The lightbox's details tab (lightbox.tsx): what the picture can become (make_block.tsx), then
+// folds (viewer_folds.tsx) for the file, its metadata (lightbox_metadata.tsx), the tags, the prompt
+// and negative prompt, and the parameters a render was made with; and the "more like this" tab.
 // A section with nothing to say is left out rather than shown empty.
 
 import type { JSX, RefObject } from "preact";
-import { t, tw, w } from "../lib/i18n.js";
+import { t, tn, tw, w } from "../lib/i18n.js";
 import { copyText } from "../lib/download.js";
 import { bytesText, dayText, sizeText } from "../lib/format.js";
 import { IconCheck, IconCopy, IconDice } from "../ui/icons.js";
@@ -16,6 +16,11 @@ import type { SuggestTarget } from "./tag_editor.js";
 import { tagsOf } from "./filter_bar.js";
 import { MakeBlock } from "./make_block.js";
 import type { MakeOffer } from "./make_block.js";
+import { MAX_TAGS } from "./tag_editor.js";
+import { ViewerFold } from "./viewer_folds.js";
+import type { ViewerFolds } from "./viewer_folds.js";
+import { MetadataBlock, metadataSummary } from "./lightbox_metadata.js";
+import type { EditorTarget } from "./lightbox_tools.js";
 
 // What a render was made with; the size of a library sheet or animation is on the entry instead.
 type RenderParams = {
@@ -47,6 +52,11 @@ export type LightboxItem = {
   file?: string;
   // A file from the person's disk, not a render.
   imported?: boolean;
+  // A library entry's: the render it was kept from, and the game it was made in.
+  render_id?: string | null;
+  project?: string | null;
+  // The row of the prompts it was rendered from, counted from 0.
+  prompt_index?: number | null;
 };
 
 // A change of an item's marks: its star, tags added or removed.
@@ -90,47 +100,52 @@ function fileFactsOf(item: LightboxItem): Fact[] {
 }
 
 type Again = { why: string | null; open: () => void };
-type TextBlockProps = { label: string; text: string; onCopy: (text: string) => void; again?: Again | null };
+type TextBlockProps = { label: string; text: string; onCopy: (text: string) => void };
 
-function TextBlock({ label, text, onCopy, again = null }: TextBlockProps): JSX.Element {
+// One of two texts in the prompt's fold (what was asked, the prompt written from it): its words, a copy.
+function TextBlock({ label, text, onCopy }: TextBlockProps): JSX.Element {
   return (
     <section class="lbx-block">
       <div class="lbx-block-head">
         <span class="lbx-label">{label}</span>
         <span class="grow"></span>
-        {text && <button class="btn tonal small" onClick={() => onCopy(text)}>
-          <IconCopy size="sm" /> {t("copy")}</button>}
+        <button class="btn tonal small" onClick={() => onCopy(text)}><IconCopy size="sm" /> {t("copy")}</button>
       </div>
-      {text ? <ClampText className="lbx-text" text={text} lines={6} /> : <p class="lbx-text none">{t("not recorded")}</p>}
-      {again && <button type="button" class="btn tonal small" disabled={!!again.why} title={again.why || ""} onClick={again.open}>
-        <IconDice size="sm" /> {t("again, new seed")}</button>}
+      <ClampText className="lbx-text" text={text} lines={6} />
     </section>
   );
 }
 
-function FileBlock({ item }: { item: LightboxItem }): JSX.Element | null {
-  const facts = fileFactsOf(item).filter(([, value]) => value != null);
-  if (facts.length === 0) return null;
-  return (
-    <section class="lbx-block lbx-file" aria-label={t("file")}>
-      <div class="lbx-label">{t("file")}</div>
-      <Facts columns={2} items={facts} label={t("file")} />
-    </section>
-  );
+// Copy, at a fold's bar, so it works folded.
+function CopyIcon({ text, label }: { text: string; label: string }): JSX.Element {
+  return <button type="button" class="icon-btn lbx-fold-copy" aria-label={label} title={label}
+    onClick={() => copyText(text)}><IconCopy size="sm" /></button>;
 }
 
-function ParamsBlock({ item, isTrack }: { item: LightboxItem; isTrack: boolean }): JSX.Element {
+const fileFacts = (item: LightboxItem): Fact[] => fileFactsOf(item).filter(([, value]) => value != null);
+
+// The file fold's line: its size, file size and kind.
+const fileSummary = (item: LightboxItem): string => fileFacts(item).slice(0, 3).map(([, value]) => String(value)).join(" · ");
+
+function ParamsFacts({ item, isTrack }: { item: LightboxItem; isTrack: boolean }): JSX.Element {
   const facts = (isTrack ? TRACK_FIELDS : FIELDS).map(([key, label]): Fact => {
     const value = paramText(item, key);
     return [tw(label), value == null ? null : String(value), { mono: true, wide: key === "workflow" }];
   });
   return (
-    <section class="lbx-block">
-      <div class="lbx-label">{t("parameters")}</div>
+    <>
       <Facts className="lbx-params" none={t("not recorded")} items={facts} />
       {!item.params && <p class="hint">{t("this image has no recorded parameters; only the prompt and seed were kept.")}</p>}
-    </section>
+    </>
   );
+}
+
+// The parameters fold's line: the seed, the steps, the sampler and the workflow, those recorded.
+function paramsSummary(item: LightboxItem): string {
+  const params = item.params || {};
+  const steps = typeof params.steps === "number" ? tn(params.steps, "{n} step", "{n} steps") : null;
+  const said = [item.seed == null ? null : t("seed {seed}", { seed: item.seed }), steps, params.sampler, params.workflow];
+  return said.filter((part) => part != null && part !== "").map(String).join(" · ") || t("not recorded");
 }
 
 type KeepButtonProps = { isKept: boolean; onKeep: () => void };
@@ -156,47 +171,91 @@ export type DetailsTabProps = {
   onMakePicked?: (() => void) | null;
   // One more of it, asked as it was, under its prompt.
   again?: Again | null;
+  // Which folds are open (viewer_folds.tsx), and the file's place for *show in Explorer*.
+  folds: ViewerFolds;
+  revealTarget?: EditorTarget | null;
 };
 
-// Tags and keep, for a viewer that can mark.
-function MarksRow({ item, shown, tagInput, knownTags, suggestOf, isKept = false, onKeep, onMark }: DetailsTabProps & { onMark: NonNullable<DetailsTabProps["onMark"]> }): JSX.Element {
+type MarkProps = DetailsTabProps & { onMark: NonNullable<DetailsTabProps["onMark"]> };
+
+// The tags fold, for a viewer that can mark; its line says the tags.
+function TagsFold({ item, folds, tagInput, knownTags, suggestOf, onMark }: MarkProps): JSX.Element {
+  const tags = tagsOf(item);
+  const summary = (tags.length ? tags.join(", ") : t("none")) + " · " + t("{n} of {max}", { n: tags.length, max: MAX_TAGS });
   return (
-    <div class="lbx-marks">
-      {shown.has("tags") && <TagEditor key={item.id} tags={tagsOf(item)} suggestions={knownTags} inputRef={tagInput}
+    <ViewerFold id="tags" folds={folds} title={t("tags")} summary={summary}>
+      <TagEditor key={item.id} tags={tags} suggestions={knownTags} inputRef={tagInput} head={false}
         suggest={suggestOf && mediaOf(item) === "image" ? suggestOf(item) : null}
         onAdd={(tag) => onMark(item, { add_tags: [tag] })}
         onAddAll={(list) => onMark(item, { add_tags: list })}
-        onRemove={(tag) => onMark(item, { remove_tags: [tag] })} />}
-      {onKeep && <KeepButton isKept={isKept} onKeep={() => onKeep(item)} />}
+        onRemove={(tag) => onMark(item, { remove_tags: [tag] })} />
+    </ViewerFold>
+  );
+}
+
+// The words that made it; with a prompt the pipeline wrote from them first, both, each copyable.
+function PromptFold({ item, folds }: { item: LightboxItem; folds: ViewerFolds }): JSX.Element | null {
+  const written = item.params?.made_with?.written;
+  if (!item.prompt) return null;
+  return (
+    <ViewerFold id="prompt" folds={folds} title={t("prompt")} summary={item.prompt}
+      aside={<CopyIcon text={item.prompt} label={written ? t("copy what you asked") : t("copy the prompt")} />}>
+      {written ? <>
+        <TextBlock label={t("you asked")} text={item.prompt} onCopy={copyText} />
+        <TextBlock label={t("the prompt written from it")} text={written} onCopy={copyText} />
+      </> : <ClampText className="lbx-text" text={item.prompt} lines={6} />}
+    </ViewerFold>
+  );
+}
+
+// Above the folds, never folded: ask it again with a new seed, and keep it.
+function ActionsRow({ item, again, isKept, onKeep }: { item: LightboxItem; again?: Again | null; isKept?: boolean; onKeep?: ((item: LightboxItem) => void) | null }): JSX.Element | null {
+  if (!again && !onKeep) return null;
+  return (
+    <div class="lbx-marks"><span></span>
+      {again ? <button type="button" class="btn tonal small" disabled={!!again.why} title={again.why || ""} onClick={again.open}>
+        <IconDice size="sm" /> {t("again, new seed")}</button> : null}
+      {onKeep && <KeepButton isKept={!!isKept} onKeep={() => onKeep(item)} />}
     </div>
   );
 }
 
-// The words that made it; with a prompt the pipeline wrote from them first, both.
-function PromptBlocks({ item, again }: { item: LightboxItem; again?: Again | null }): JSX.Element | null {
-  const written = item.params?.made_with?.written;
-  if (!item.prompt) return null;
+// The facts folds: the file, and what the workbench knows it by.
+function FileFolds({ item, folds, shown, revealTarget }: Pick<DetailsTabProps, "item" | "folds" | "shown" | "revealTarget">): JSX.Element {
+  const facts = fileFacts(item);
   return (
     <>
-      <TextBlock label={written ? t("you asked") : t("prompt")} text={item.prompt} onCopy={copyText} again={again} />
-      {written && <TextBlock label={t("the prompt written from it")} text={written} onCopy={copyText} />}
+      {shown.has("file") && facts.length > 0 && <ViewerFold id="file" folds={folds} title={t("file")} summary={fileSummary(item)}>
+        <Facts columns={2} items={facts} label={t("file")} />
+      </ViewerFold>}
+      {shown.has("metadata") && <ViewerFold id="metadata" folds={folds} title={t("metadata")} summary={metadataSummary(item)}>
+        <MetadataBlock item={item} target={revealTarget ?? null} />
+      </ViewerFold>}
     </>
   );
 }
 
 export function DetailsTab(props: DetailsTabProps): JSX.Element {
-  const { item, shown, onMark, make } = props;
+  const { item, shown, onMark, onKeep, make, folds } = props;
   // A track has no negative prompt or size; its caption and lyrics are on the stage, under its player.
   const isTrack = mediaOf(item) === "audio";
   const negative = item.params && item.params.negative;
   return (
     <>
       {shown.has("make") && make && <MakeBlock {...make} onPicked={props.onMakePicked} />}
-      {shown.has("file") && <FileBlock item={item} />}
-      {onMark && <MarksRow {...props} onMark={onMark} />}
-      {!isTrack && shown.has("prompt") && <PromptBlocks item={item} again={props.again} />}
-      {!isTrack && shown.has("negative") && negative && <TextBlock label={t("negative prompt")} text={negative} onCopy={copyText} />}
-      {shown.has("parameters") && <ParamsBlock item={item} isTrack={isTrack} />}
+      <ActionsRow item={item} again={isTrack ? null : props.again} isKept={props.isKept} onKeep={onMark ? onKeep : null} />
+      <div class="lbx-folds">
+        <FileFolds {...props} />
+        {onMark && shown.has("tags") && <TagsFold {...props} onMark={onMark} />}
+        {!isTrack && shown.has("prompt") && <PromptFold item={item} folds={folds} />}
+        {!isTrack && shown.has("negative") && negative && <ViewerFold id="negative" folds={folds} title={t("negative prompt")} summary={negative}
+          aside={<CopyIcon text={negative} label={t("copy the negative prompt")} />}>
+          <ClampText className="lbx-text" text={negative} lines={6} />
+        </ViewerFold>}
+        {shown.has("parameters") && <ViewerFold id="parameters" folds={folds} title={t("parameters")} summary={paramsSummary(item)}>
+          <ParamsFacts item={item} isTrack={isTrack} />
+        </ViewerFold>}
+      </div>
     </>
   );
 }

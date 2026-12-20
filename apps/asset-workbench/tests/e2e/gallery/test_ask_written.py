@@ -44,6 +44,9 @@ def test_the_render_sends_what_was_written_and_its_details_show_both(
     assert edit["params"]["made_with"]["written"] == WRITTEN
 
     page.goto(f"{workbench.base}/#/assets?state=all&item={edit['id']}")
+    page.get_by_role("region", name="prompt", exact=True).locator(
+        ".fold-head"
+    ).click()  # folded at first
     asked = page.locator(".lbx-block", has_text="you asked")
     expect(asked).to_contain_text("holding a staff")
     expect(page.locator(".lbx-block", has_text="the prompt written from it")).to_contain_text(

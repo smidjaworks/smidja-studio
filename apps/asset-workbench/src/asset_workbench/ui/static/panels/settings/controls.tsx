@@ -95,15 +95,17 @@ export function TextSetting({ state, row }: ControlProps): JSX.Element {
     onBlur={() => keepField(row.id)} onEnter={() => keepField(row.id)} />;
 }
 
-// Chips of which any number are on, kept as each is switched; the last one on stays on.
+// Chips of which any number are on, kept as each is switched; the last one on stays on, unless
+// the row lets every one be off (`none_ok`).
 function ChipsSetting({ state, row }: ControlProps): JSX.Element {
   const on = (valueOf(state, row.id) as string[] | undefined) ?? []; // a chips row holds its options' values
+  const isLastHeld = !row.none_ok && on.length === 1;
   const options = (row.options ?? []).map((option) => ({
     value: option.value, label: tw(option.label),
-    title: on.length === 1 && on[0] === option.value ? t("at least one stays on") : undefined,
+    title: isLastHeld && on[0] === option.value ? t("at least one stays on") : undefined,
   }));
   return <ChipGroup className="set-chips" label={tw(row.label)} value={on} options={options}
-    onChange={(next: string[]) => { if (next.length) state.formState.pick(row.id, next); }} />;
+    onChange={(next: string[]) => { if (next.length || row.none_ok) state.formState.pick(row.id, next); }} />;
 }
 
 // The control a described row's kind implies.

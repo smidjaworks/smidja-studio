@@ -54,7 +54,7 @@ def test_the_lightbox_opened_from_this_run_stars_and_tags(workbench, page):
 
     dialog.get_by_placeholder("add a tag, press Enter").fill("front")
     page.keyboard.press("Enter")
-    expect(dialog.get_by_text("front")).to_be_visible()
+    expect(dialog.locator(".tag-chip", has_text="front")).to_be_visible()
     page.keyboard.press("Escape")
 
     # The tile behind it shows the star without a reload.

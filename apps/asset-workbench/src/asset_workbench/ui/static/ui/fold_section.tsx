@@ -31,11 +31,13 @@ type FoldSectionProps = {
   pinned?: boolean;
   onOpen: (open: boolean) => void;
   onPin?: (pinned: boolean) => void;
+  // A button at the bar's end, usable folded (the viewer's prompt's copy).
+  aside?: ComponentChildren;
   className?: string;
   children?: ComponentChildren;
 };
 
-export function FoldSection({ title, summary, changed = false, open, pinned = false, onOpen, onPin, className = "", children }: FoldSectionProps): JSX.Element {
+export function FoldSection({ title, summary, changed = false, open, pinned = false, onOpen, onPin, aside = null, className = "", children }: FoldSectionProps): JSX.Element {
   const isShown = open || pinned;
   const classes = "fold" + (isShown ? " open" : "") + (pinned ? " pinned" : "") + (className ? " " + className : "");
   return (
@@ -48,6 +50,7 @@ export function FoldSection({ title, summary, changed = false, open, pinned = fa
           <span class="fold-title">{title}</span>{" "}
           <span class={"fold-sum" + (changed ? " changed" : "")} title={summary}>{summary}</span>
         </button>
+        {aside}
         {onPin && <FoldPin title={title} pinned={pinned} onPin={onPin} />}
       </div>
       {isShown && <div class="fold-body">{children}</div>}

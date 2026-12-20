@@ -179,8 +179,14 @@ step and the library place of before are this one place.
     stage, a clip's or a track's neither (the viewer over a place keeps them). Space held shows what it was made
     from. One the list does not hold (an edit that waits to review while *kept* is shown) opens all
     the same, a guest after the one it was reached from (`use_viewer.ts`).
-  - The pane beside: *details* (*file*: size, file size, kind, saved; tags, prompt with *copy* and
-    *again, new seed*, negative prompt, parameters; for an edit whose prompt was written first, *you
+  - The pane beside: *details* (above the folds and never folded, *again, new seed* and *keep*; *file*: size, file size, kind, saved; *metadata*: id, *kept from
+    render*, game, *prompt row*, file path, with *copy id*, *copy path*, *show in Explorer* (the
+    window only, through `editorOf`) and *copy as JSON*; tags, prompt with *copy*,
+    negative prompt, parameters; each of these a fold saying on its line what it
+    holds (`shared/viewer_folds.tsx`, viewer folds canvas 2026-12-20, A2), the prompt's and the
+    negative prompt's copy an icon in the bar that works folded; which are open when the viewer opens is
+    `viewer_open` (default file + tags); one opened or folded holds while the viewer stays open, the next
+    picture too, and *t* opens the tags' fold; for an edit whose prompt was written first, *you
     asked* with the words and *the prompt written from it*, each copyable; a prompt stops at six lines
     and *show all* opens it, with its length beside, `ClampText`, TODO canvas 2026-12-19, 3), *history*
     (the prompt it began from stops at three), *made from* (History `part="back"`,
@@ -515,7 +521,7 @@ step and the library place of before are this one place.
   - The edit dialog stays for a band's *again, with changes…*, the catalog and the board.
 - **Again, new seed** (`stages/assets/use_again.ts`): one more render of one picture, clip or track,
   asked as it was, at once and with no question: **R**, the right-click menu (dice) and, on its
-  page, under the prompt. `POST /generate/again` with a new
+  page, above the details' folds. `POST /generate/again` with a new
   seed ([generate](generate.md)); its tile stands beside the first. The toast says so for 10 s with
   *undo*: off the line while it waits, stopped while it renders; made already, it says that instead.
   Off, with the why, when no pipeline made the row (`whyNotAgain`); a picture gone since is refused

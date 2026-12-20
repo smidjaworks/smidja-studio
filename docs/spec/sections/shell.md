@@ -141,7 +141,9 @@ another branch.
   Each kind is drawn by its entry in `SHAPES`; a kind with none falls back to a clock and its name.
 - **Settings › gallery** (assets canvas 6A): `tile_parts` and `viewer_sections`, each a *check
   grid* (a registry row kind: `rows` down, `columns` across, a `Check` per cell, `ui/check_grid.tsx`)
-  of parts by place. *reset every place to these* forgets each place's *show…* choice. A place's
+  of parts by place; then `viewer_open`, *open at first*: a chips row (`none_ok`, so every chip
+  may be off) of the viewer's folds open when it opens, file and tags by default (viewer folds
+  canvas 2026-12-20, S2 drawn as chips). *reset every place to these* forgets each place's *show…* choice. A place's
   *show…* menu ends on a line that opens this page (the `open-settings` event, which `app/settings_dialog.ts` hears).
 - **Settings dialog** (`panels/settings/settings.tsx`; whether it is shown is `app/settings_dialog.ts`,
   and the shell's `ShellDialogs` draws it): a large `Dialog` (1120 wide, min(1000px, 86vh) tall) over

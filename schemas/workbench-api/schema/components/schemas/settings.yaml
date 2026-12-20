@@ -160,6 +160,14 @@ Settings:
     viewer_sections:
       $ref: '#/ShowGrid'
       description: The viewer's sections and tabs in each place (settings › tiles and viewer), by place.
+    viewer_open:
+      type: array
+      description: >-
+        The viewer's sections open when it opens (settings › tiles and viewer › open at first); one
+        folded or opened there stays so until it closes. Any number, none too.
+      items:
+        type: string
+        enum: [file, metadata, tags, prompt, negative, parameters]
     grid_rows:
       type: object
       description: >
@@ -237,6 +245,7 @@ Settings:
     - import_list_first
     - tile_parts
     - viewer_sections
+    - viewer_open
     - grid_rows
     - providers
     - keys_set
@@ -320,6 +329,10 @@ SettingDescribed:
         required:
           - value
           - label
+    none_ok:
+      type: boolean
+      description: >-
+        A chips row whose chips may all be off; absent, the last one on stays on.
     wide:
       type: boolean
       description: The control goes under the words, across the row.
@@ -460,6 +473,10 @@ SettingsBody:
       oneOf:
         - $ref: '#/ShowGrid'
         - type: 'null'
+    viewer_open:
+      type: [array, 'null']
+      items:
+        type: string
 
 TestBody:
   type: object

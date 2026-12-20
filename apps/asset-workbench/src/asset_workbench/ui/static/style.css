@@ -3185,7 +3185,13 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .check-grid .check-row { justify-content: center; }
 .gallery-tile .cap .tile-part { color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
 .gallery-tile .cap .tile-part::before { content: "· "; }
-.lbx-file .facts { margin-top: 4px; }
+/* The viewer's details as folds (shared/viewer_folds.tsx, viewer folds canvas 2026-12-20): flush with the
+   panel's sides, a rule between two, as the render step's folds (.render-folds) without their card. */
+.lbx-folds { margin: 0 -14px; }
+.lbx-folds > .fold + .fold { border-top: 1px solid var(--border-subtle); }
+.lbx-folds .fold-head { padding: 10px 8px 10px 14px; }
+.lbx-folds .fold-body { padding: 2px 14px 14px 34px; display: flex; flex-direction: column; gap: 8px; }
+.lbx-fold-copy { flex: none; margin-right: 8px; }
 @media (max-width: 760px) { .lib-search { max-width: none; } }
 
 /* The open dialog: the path on the left while the side lists closed projects. */

@@ -31,6 +31,7 @@ export const TILE_PARTS = [
 export const VIEWER_SECTIONS = [
   ["make", w("make from this")],
   ["file", w("file")],
+  ["metadata", w("metadata")],
   ["tags", w("tags")],
   ["prompt", w("prompt")],
   ["negative", w("negative prompt")],
@@ -49,14 +50,17 @@ const SETTING: Record<ShowKind, string> = { tiles: "tile_parts", viewer: "viewer
 const BUILT_IN: Record<ShowKind, Record<string, string[]>> = {
   tiles: { assets: ["seed", "pipeline", "marks"], pickers: ["title", "kind", "marks"] },
   viewer: {
-    assets: ["make", "file", "tags", "prompt", "parameters", "history", "made_from", "more"],
-    pickers: ["make", "file", "tags", "prompt", "parameters", "history", "made_from", "more"],
+    assets: ["make", "file", "metadata", "tags", "prompt", "parameters", "history", "made_from", "more"],
+    pickers: ["make", "file", "metadata", "tags", "prompt", "parameters", "history", "made_from", "more"],
   },
 };
 
-// The settings' grids as last read (app.tsx hands them over), and who redraws when they change:
-// a grid is { place: [part, …] } under its setting's name.
-type Grids = Record<string, Record<string, unknown> | undefined>;
+// The viewer's sections open when it opens, as the server's default (`viewer_open`).
+const OPEN_BUILT_IN = ["file", "tags"];
+
+// The settings as last read (app.tsx hands them over), and who redraws when they change: a grid
+// is { place: [part, …] } under its setting's name; `viewer_open` a list.
+type Grids = Record<string, unknown>;
 let grids: Grids = {};
 const listeners = new Set<() => void>();
 const tellListeners = (): void => listeners.forEach((listener) => listener());
@@ -68,10 +72,16 @@ export function setShowDefaults(settings: Grids | null): void {
 
 // The parts on by default in a place: the settings' grid, else the built-in list.
 export function defaultsOf(kind: ShowKind, place: string): string[] {
-  const grid = grids[SETTING[kind]];
+  const grid = grids[SETTING[kind]] as Record<string, unknown> | undefined;
   const fromSettings = grid ? grid[place] : undefined;
   const list = Array.isArray(fromSettings) ? (fromSettings as string[]) : BUILT_IN[kind][place];
   return list || [];
+}
+
+// The viewer's sections open when it opens (settings › tiles and viewer › open at first).
+export function openAtFirst(): string[] {
+  const list = grids.viewer_open;
+  return isList(list) ? (list as string[]) : OPEN_BUILT_IN;
 }
 
 const prefKey = (kind: ShowKind, place: string): string => `show.${kind}.${place}`;
