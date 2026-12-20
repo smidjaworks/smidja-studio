@@ -646,4 +646,12 @@ export default {
   "where another game opens: this window, a new one, or ask each time": "kde se otevře jiná hra: v tomto okně, v novém, nebo se pokaždé zeptat",
   "another game opens": "jiná hra se otevře",
   "in this window, in a new one, or ask each time; a game that has a window shows it": "v tomto okně, v novém, nebo se pokaždé zeptat; hra, která okno má, ho ukáže",
+  // ---- the games page: a card's ⋯ (remove from the list) ---------------------
+  "remove from the list…": "odebrat ze seznamu…",
+  "remove from the list": "odebrat ze seznamu",
+  "its window is open; close it first": "její okno je otevřené; nejdřív ho zavřete",
+  "its folder stays on disk": "její složka zůstane na disku",
+  "remove {name} from the list?": "odebrat {name} ze seznamu?",
+  "Its folder and everything in it stay on disk: {path}": "Její složka a vše v ní zůstane na disku: {path}",
+  "open its folder again to bring it back": "otevřete její složku znovu a hra se vrátí",
 };

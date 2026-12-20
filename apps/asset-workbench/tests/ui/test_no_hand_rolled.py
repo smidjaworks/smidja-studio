@@ -92,7 +92,6 @@ PATTERNS = {
         {
             "app:ui/icon_button.tsx",  # IconButton itself
             "app:ui/menus.tsx",  # MenuButton: an icon-btn or a btn by its `look`
-            "app:app/title_bar.tsx",  # the title bar's theme and settings: left while the window-per-game work holds the file
         },
     ),
     "a .btn with no weight (filled, tonal, text, danger)": (

@@ -10,9 +10,7 @@ says how every view is laid out.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ .title-bar   anvil · smidja studio · path  history  log · ComfyUI · ☾ ⚙  │ 44
-├──────────────────────────────────────────────────────────────────────────┤
-│ .tabs-bar    [ fox ● ] [ forest ] [ + open ▾ ]                            │ 44
+│ .title-bar   anvil · smidja studio · fox › render › tab 1 history ☾ ⚙ │ 44
 ├──────┬───────────────────────────────────────────────────────────────────┤
 │      │ .stepper   1 pipeline — 2 prompts — 3 render   (generate only)    │ 58
 │.places├───────────────────────────────────────────────────────────────────┤

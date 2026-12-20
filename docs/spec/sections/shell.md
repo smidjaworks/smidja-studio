@@ -138,7 +138,10 @@ another branch.
   an activity calendar by day, drawn as a coloured bar with a legend, quiet games dimmed. In the
   desktop it is the games window (`w2`): a card of a game with a window says *window open* and
   *show its window →*, the others *open in a new window →*; both post `game:open:<id>`. In a
-  browser a card opens its game in this tab.
+  browser a card opens its game in this tab. Each card's ⋯ (a `MenuButton` over its top-right
+  corner, `.proj-more`) has *remove from the list…*: a `RemoveDialog` ("remove fox girl from the
+  list?", the folder and its files stay on disk, opening the folder again brings it back) posts
+  `/projects/remove`, as a game's tab's × did; held while the game has a window in the desktop.
 - **A game and its sources**: a project is a game, its folder the main one. The game's menu
   starts with *rename…* (a `NameDialog`, *game name*, up to 80 characters; `POST /projects/rename`
   changes the label in the title bar and in lists, the folder stays; TODO canvas 2026-11-16, row N),

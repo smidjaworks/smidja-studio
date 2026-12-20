@@ -12,6 +12,7 @@ import type { JSX } from "preact";
 import { t, tn } from "../lib/i18n.js";
 import { firstKeyOf } from "../lib/keymap.js";
 import { CommandSearch } from "../ui/command_search.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconClock, IconGear, IconMoon, IconTerminal } from "../ui/icons.js";
 import { WindowControls } from "../ui/window_controls.js";
 import { JobsPill } from "../state/jobs_pill.js";
@@ -96,14 +97,10 @@ function AppButtons({ shell }: TitleBarProps): JSX.Element {
   };
   return (
     <span class="bar-group">
-      <button class="icon-btn bar-icon" aria-pressed={theme.dark} onClick={theme.toggleDark}
-        aria-label={t("dark mode")} title={theme.dark ? t("dark mode on — turn off for your theme (settings › appearance)") : t("dark mode")}>
-        <IconMoon size="md" />
-      </button>
-      <button class="icon-btn bar-icon" title={t("settings")} aria-label={t("settings")} aria-pressed={settingsDialog.isOpen}
-        onClick={handleSettings}>
-        <IconGear size="md" />
-      </button>
+      <IconButton icon={IconMoon} className="bar-icon" aria-pressed={theme.dark} onClick={theme.toggleDark} label={t("dark mode")}
+        hint={theme.dark ? t("dark mode on — turn off for your theme (settings › appearance)") : undefined} />
+      <IconButton icon={IconGear} className="bar-icon" label={t("settings")} aria-pressed={settingsDialog.isOpen}
+        onClick={handleSettings} />
     </span>
   );
 }

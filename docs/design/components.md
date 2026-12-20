@@ -22,9 +22,9 @@ This catalogue describes the classes; the values they reach for are in
 ## How a stage is built
 
 A stage is a column: a `.stage-head` heading row, an optional `.knobs` row
-closed by a hairline, then its content. The two fixed bars above every stage —
-the `.title-bar` and the `.tabs-bar`, both the window's full width and shown in
-every place — plus the places rail (`.places`) under them and the `.stepper`
+closed by a hairline, then its content. The fixed bar above every stage, the
+`.title-bar` (the window's full width, the game's name and menu in its middle, shown in
+every place; no game tabs since ADR 0009), the places rail (`.places`) under it and the `.stepper`
 belong to the page shell (asset-workbench's `app/`), not the stage.
 
 ```

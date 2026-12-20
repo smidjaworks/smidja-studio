@@ -326,8 +326,6 @@ export const games = {
   library: (id: string, q = ""): Promise<Answer<"listLibrary">> => getJson(`/games/${encodeURIComponent(id)}/library.json${query({ q: q || undefined, sort: "newest", limit: 120 })}`),
   libraryThumb: (id: string, entry: string, w = 200): string => addressOf(`/games/${encodeURIComponent(id)}/library/thumb/${encodeURIComponent(entry)}?w=${w}`),
   copyLibrary: (id: string, ids: string[]): Promise<Answer<"copyLibraryEntries">> => postJson("/library/copy", { game: id, ids }),
-  // The page of the game `id`: what its window, or a tab, loads.
-  page: (id: string): string => `/games/${encodeURIComponent(id)}/`,
   prompts: (id: string, q = ""): Promise<Answer<"listLibraryPrompts">> => getJson(`/games/${encodeURIComponent(id)}/prompt-library.json${query({ q: q || undefined, limit: 200 })}`),
   copyPrompts: (id: string, ids: string[]): Promise<Answer<"copyLibraryPrompts">> => postJson("/prompt-library/copy", { game: id, ids }),
 };

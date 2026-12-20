@@ -28,7 +28,6 @@ The shell's bands have fixed heights so their rules meet across columns.
 | element                     | size                         | note                                                     |
 | --------------------------- | ---------------------------- | -------------------------------------------------------- |
 | title bar (`.title-bar`)    | 44px tall                    | `--bg-bar`, hairline under                               |
-| project tabs (`.tabs-bar`)  | 44px tall (12/11 padding)    | `--bg-app`; the current tab on `--bg-panel`              |
 | places rail (`.places`)     | 64px wide, a place 56px tall | icon over a 10.5px label                                 |
 | stepper (`.stepper`)        | 58px tall                    | the catalog's tab row is the same height                 |
 | set bar (`.setbar`)         | 46px tall                    | the rail header's height, so the rules meet              |

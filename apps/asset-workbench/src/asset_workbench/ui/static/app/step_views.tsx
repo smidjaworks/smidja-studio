@@ -82,6 +82,7 @@ export function ProjectsView({ shell, gameLabel }: StepViewProps): JSX.Element {
       </div>
     );
   }
-  if (hasFolder === false) return <Landing entries={entries} onOpen={actions.openEntry} onNew={actions.addProject} />;
+  if (hasFolder === false) return <Landing entries={entries} onOpen={actions.openEntry} onNew={actions.addProject}
+    onRemoved={core.projects.refresh} />;
   return <Loading>{t("reading your games…")}</Loading>;
 }

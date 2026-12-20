@@ -107,7 +107,7 @@ type MatchFieldProps = { match: MatchCheck; hint: string };
 // cannot run or else `hint`. It runs with the game's default describe pipeline.
 export function MatchField({ match, hint }: MatchFieldProps): JSX.Element {
   return (
-    <div class="handoff-field" role="region" aria-label={t("do they match")}>
+    <div class="handoff-field stack gap-6" role="region" aria-label={t("do they match")}>
       <span class="field-cap">{t("do they match")}</span>
       <div class="handoff-choices">
         <button type="button" class="btn tonal small" disabled={match.running || !!match.why} title={match.why}

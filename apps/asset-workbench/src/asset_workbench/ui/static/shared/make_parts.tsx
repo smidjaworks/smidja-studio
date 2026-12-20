@@ -111,7 +111,7 @@ function SizeRow({ make }: { make: MakeState }): JSX.Element {
     <div class="make-row">
       <NumberField label={t("width")} value={fields.size.w} min={1} unit="px" stepper={false} onInput={(event) => fields.setSize((size) => ({ ...size, w: event.currentTarget.value }))} />
       <NumberField label={t("height")} value={fields.size.h} min={1} unit="px" stepper={false} onInput={(event) => fields.setSize((size) => ({ ...size, h: event.currentTarget.value }))} />
-      <div class="handoff-field"><span class="field-cap">{t("priority")}</span>
+      <div class="handoff-field stack gap-6"><span class="field-cap">{t("priority")}</span>
         <Segmented label={t("priority")} value={fields.priority} onChange={fields.setPriority} options={PRIORITIES.map((priority: { id: string; label: string }) => [priority.id, tw(priority.label)] as [string, string])} /></div>
       {kind.group === "background" && <Check label={t("tiles")} checked={fields.isTileable} onChange={() => fields.setTileable((isTileable) => !isTileable)} />}
     </div>
@@ -129,11 +129,11 @@ export function MakeTop({ make }: { make: MakeState }): JSX.Element {
         <PictureThumb picture={pictured.portraitOf} w={320} alt={t("the portrait")} lazy={false} />
       </div>
       <div class="handoff-main grow">
-        <label class="handoff-field"><span class="field-cap">{t("name")}</span>
+        <label class="handoff-field stack gap-6"><span class="field-cap">{t("name")}</span>
           <TextField bare label={t("name")} value={fields.name} maxLength={64} autoFocus
             placeholder={group === "character" ? t("Fox Girl") : group === "asset" ? t("Lantern") : t("Castle wall")}
             onInput={(event) => fields.setName(event.currentTarget.value)} /></label>
-        {group === "character" && <div class="handoff-field"><span class="field-cap">{t("role")}</span>
+        {group === "character" && <div class="handoff-field stack gap-6"><span class="field-cap">{t("role")}</span>
           <Segmented wide label={t("role")} value={fields.role} onChange={fields.setRole} options={ROLES.map((role: string) => [role, tw(role)] as [string, string])} /></div>}
         {group === "background" && <AreaRow make={make} />}
         {isOne && <SizeRow make={make} />}
@@ -148,7 +148,7 @@ export function LookField({ make }: { make: MakeState }): JSX.Element {
   const isCharacter = kind.group === "character";
   const isComfyDown = useComfyDown(); // describing runs a pipeline: off while ComfyUI is down, the notice says why
   return (
-    <div class="handoff-field"><span class="field-cap">{isCharacter ? t("look") : t("notes")}</span>
+    <div class="handoff-field stack gap-6"><span class="field-cap">{isCharacter ? t("look") : t("notes")}</span>
       <TextArea bare className="notes-box" rows={3} label={isCharacter ? t("look description") : t("notes")} value={fields.words}
         placeholder={isCharacter ? t("what it looks like, for the prompts that will draw it") : t("what it is, where the game uses it")}
         onInput={(event) => fields.setWords(event.currentTarget.value)} />
@@ -169,7 +169,7 @@ export function PicturesField({ make }: { make: MakeState }): JSX.Element {
   const { chosen, portraitOf } = pictured;
   const isOne = kind.group !== "character";
   return (
-    <div class="handoff-field"><span class="field-cap">{isOne ? t("pictures · click one to make it the source") : t("references · click one to make it the portrait")}</span>
+    <div class="handoff-field stack gap-6"><span class="field-cap">{isOne ? t("pictures · click one to make it the source") : t("references · click one to make it the portrait")}</span>
       <ul class="mc-refs">
         {chosen.map((picture) => {
           const odd = showsMatch && match.oddOf(picture.ref);

@@ -8,6 +8,8 @@ A word used throughout: a *game* is a folder on your disk. Everything you make f
 
 With no game open you see the games page. Your games are listed newest first, each card showing its latest renders and how far it has got, with a calendar of the days you worked. A card named **start a new game** is the way in. It has two doors: **from an idea**, when you will write prompts and render pictures, and **from footage**, when you already have a video or a folder of frames and want to go straight to working on those.
 
+To take a game off the list, press the **⋯** in its card's corner and **remove from the list…**. The app asks first. Only the entry goes: the game's folder and everything in it stay on disk, and opening the folder again brings the game back. In the desktop app, a game whose window is open has to be closed first.
+
 There is no rail of places yet, because every place belongs to a game.
 
 Each game opens in a window of its own, so two games can be open side by side. In the Smidja Studio app this page is the games window: a card whose game already has a window says **window open**, and **show its window** brings that window to the front; the others say **open in a new window**. Run from the repository in your browser, a card opens its game in the same tab, and each game can have a tab of its own.

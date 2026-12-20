@@ -125,7 +125,7 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
     <TwoPane main={<><FolderField folder={folder} label={t("folder")} /><DialogError error={problem} /></>} side={<>
       {godot && <GodotCard godot={godot} gitignore={gitignore} onGitignore={setGitignore} />}
       <WayCards way={way} isGame={isGame} onWay={choose} />
-      <div class="handoff-field">
+      <div class="handoff-field stack gap-6">
         <div class="card-label">{t("closed games")}</div>
         <ClosedList closed={closed} onReopen={onReopen} />
       </div>

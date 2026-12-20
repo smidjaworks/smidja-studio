@@ -4,7 +4,7 @@
 // is told (lib/shell.ts) and does both, this window included; in a browser a new window is a new
 // tab and this window loads the game.
 
-import * as api from "../lib/api.js";
+import { gameAddress } from "../lib/api.js";
 import { gameWindowChoice, gamesInWindows } from "../lib/game_window.js";
 import { inDesktopWindow, loadGameHere, openGameWindow, showGamesWindow } from "../lib/shell.js";
 import type { ShellCore } from "./core.js";
@@ -18,7 +18,7 @@ type OpenHere = (id: string, step?: string | null) => void;
 export function openGameIn(id: string, where: GameWhere, openHere: OpenHere, step?: string | null): void {
   if (where === "new") {
     if (inDesktopWindow()) openGameWindow(id);
-    else window.open(api.games.page(id), "_blank", "noopener");
+    else window.open(gameAddress(id), "_blank", "noopener");
     return;
   }
   // The desktop shell loads /games/<id>/ into this window itself (it cannot read a window's address).

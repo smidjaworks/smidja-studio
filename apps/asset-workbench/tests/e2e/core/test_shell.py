@@ -185,6 +185,29 @@ def test_the_landing_page_lists_the_games_and_opening_one_brings_the_rail(
     expect(shown_game(page)).to_have_text("forest")
 
 
+@pytest.mark.allow_problems
+def test_a_games_card_removes_it_from_the_list_and_leaves_its_folder(
+    bare_workbench, page, tmp_path
+):
+    add_project(bare_workbench, tmp_path / "forest")
+    add_project(bare_workbench, tmp_path / "meadow")
+    page.goto(f"{bare_workbench.base}/")
+    expect(page.locator(".proj-card:not(.new)")).to_have_count(2)
+
+    page.get_by_role("button", name="more for forest").click()
+    page.get_by_role("menuitem", name=re.compile("^remove from the list")).click()
+    dialog = page.get_by_role("alertdialog", name="remove forest from the list?")
+    expect(dialog).to_contain_text("stay on disk")
+    dialog.get_by_role("button", name="remove from the list").click()
+
+    expect(dialog).to_have_count(0)
+    expect(page.locator(".proj-card:not(.new)")).to_have_count(1)
+    expect(page.locator(".proj-card", has_text="meadow")).to_be_visible()
+    assert (tmp_path / "forest").is_dir()
+    listed = get_json(bare_workbench.base, "/projects.json")
+    assert [entry["path"].rsplit("/", 1)[-1] for entry in listed["entries"]] == ["meadow"]
+
+
 def test_the_game_stays_named_in_every_place_and_going_back_finds_the_step_as_left(workbench, page):
     open_stage(page, workbench, "prompts")
     expect(shown_game(page)).to_have_count(1)
