@@ -47,11 +47,11 @@ A game is a folder: open one from the games page, or from the menu under the gam
 
 ### More of the board
 
-![Run 3, 55 seconds; the model's answers are sped up](../media/more-of-the-board.mp4)
+![Run 3, 54 seconds; the model's answers are sped up](../media/more-of-the-board.mp4)
 
 1. `0:00` `→ board` **Put her on the board.** Click **pictures…** in the dock. It offers the game's renders and, under **assets**, what you kept. Choose her picture and click **put it on the board**. The picture lands in free space, so drag it where it belongs.
-2. `0:15` `→ board` **Ask about what is selected.** Select the picture and open the chat. The model reads what is selected as "this": here it reads the picture's colours and adds them as a swatch beside it.
-3. `0:26` `→ board` **Ask first.** Turn **ask first** on and the model only proposes: here a page, a note and a relation. Nothing changes until you click **apply 3 changes**, and only what you left ticked lands.
+2. `0:16` `→ board` **Ask about what is selected.** Select the picture and open the chat. The model reads what is selected as "this": here it reads the picture's colours and adds them as a swatch beside it.
+3. `0:25` `→ board` **Ask first.** Turn **ask first** on and the model only proposes: here a page, a note and a relation. Nothing changes until you click **apply 3 changes**, and only what you left ticked lands.
 4. `0:39` `→ board` **Find things.** Everything on the board is in the list beside it, and **find on the board** narrows the list as you type. A click on a row selects the thing and brings it into view when it is off screen. A double-click fills the view with it, or renames it when it is a picture or a group.
 
 ### Make her walk
