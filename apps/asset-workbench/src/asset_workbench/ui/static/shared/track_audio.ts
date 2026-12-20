@@ -102,7 +102,7 @@ const NO_PEAKS: Peaks = { peaks: [], seconds: NaN };
 // The peaks of a render's or a library entry's file, asked of the server; null for a file served
 // from elsewhere, which the page decodes itself.
 const askPeaks = (src: string, bars: number): Promise<Peaks> | null => {
-  const match = /^\/(generate|library)\/image\/([^/?#]+)/.exec(src || "");
+  const match = /^(?:\/games\/[^/]+)?\/(generate|library)\/image\/([^/?#]+)/.exec(src || "");
   return match ? api[match[1] as "generate" | "library"].peaks(match[2], bars) : null;
 };
 

@@ -9,7 +9,7 @@ import pytest
 from conftest import get_json, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import open_assets, open_stage, rendered
+from e2e.conftest import open_assets, open_stage, rendered, switch_game
 
 
 def two_projects(workbench, tmp_path):
@@ -133,7 +133,7 @@ def test_the_step_in_the_address_is_for_the_project_reloaded_on_not_for_the_next
     page.goto(f"{workbench.base}/#/projects/{first}/generate/render")
     expect(current_step(page)).to_have_text("render")
 
-    page.locator(".tab", has_text="two").first.click()
+    switch_game(page, "two")
 
     # An empty project resumes on the pipeline step; it does not inherit the reloaded one's.
     expect(current_step(page)).to_have_text("pipeline")

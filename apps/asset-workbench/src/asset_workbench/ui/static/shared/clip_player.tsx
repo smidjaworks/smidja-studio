@@ -49,8 +49,9 @@ type ClipRange = Omit<ClipFrames, "frame">;
 export type ClipItem = { label?: string; seed?: number | null; prompt?: string };
 export type ClipBuildRange = { start: number; end: number; label: string };
 
+// A render's id from its address, which carries its game's prefix (lib/api.ts addressOf).
 const renderIdOf = (src: string): string | null => {
-  const match = /^\/generate\/image\/([^/?#]+)/.exec(src || "");
+  const match = /^(?:\/games\/[^/]+)?\/generate\/image\/([^/?#]+)/.exec(src || "");
   return match ? match[1] : null;
 };
 

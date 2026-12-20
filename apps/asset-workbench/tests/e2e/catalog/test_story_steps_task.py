@@ -41,7 +41,8 @@ def test_the_writer_works_while_the_dialog_is_closed_and_the_pill_opens_it_again
     # Closed while the writer works: the window is free, and the pill holds the dialog.
     dialog.get_by_role("button", name="close", exact=True).last.click()
     expect(dialog).to_have_count(0)
-    page.goto(workbench.base + "/#/assets")
+    # The same page, another place: the game's address kept, so nothing reloads.
+    page.goto(page.url.split("#")[0] + "#/assets")
     pill = page.locator(".jobs-pill")
     expect(pill).to_have_text("jobs · 1 running")
 

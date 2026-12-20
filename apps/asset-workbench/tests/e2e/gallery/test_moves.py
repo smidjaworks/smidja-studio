@@ -649,7 +649,7 @@ def test_a_clip_plays_where_it_is_pointed_at_is_ticked_enlarged_and_compared(
     tiles.first.locator(".rbox").hover()
     video = tiles.first.locator("video.clip-hover-video")
     expect(video).to_have_count(1)
-    expect(video).to_have_attribute("src", re.compile(r"^/generate/image/"))
+    expect(video).to_have_attribute("src", re.compile(r"^(/games/[^/]+)?/generate/image/"))
     expect(tiles.first.locator(".clip-hover-time")).to_have_text(re.compile(r"^\d+\.\d / \S+ s$"))
     expect(tiles.first.get_by_role("progressbar")).to_have_count(1)
     dialog.get_by_role("heading", name="walk", exact=True).hover()
