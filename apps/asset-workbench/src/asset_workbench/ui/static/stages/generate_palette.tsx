@@ -19,6 +19,7 @@ import * as api from "../lib/api.js";
 import { hexesOf, useSavedPalettes } from "../lib/saved_palettes.js";
 import type { SavedPalette } from "../lib/saved_palettes.js";
 import { t, tn } from "../lib/i18n.js";
+import { IconButton } from "../ui/icon_button.js";
 
 // How "from an image" reads a picture: keep its small bright colours (eyes, a gem) among the
 // few, or fold them into their neighbours for the colours that cover it best.
@@ -97,11 +98,9 @@ function Colours({ value, hasPictures, onSet, onChoose }: ColoursProps): JSX.Ele
     {value.colors.map((colour, i) => <span class="palette-colour" key={i}>
       <ColorBox label={t("colour {n}", { n: i + 1 })} value={colour} onInput={(event) => setColour(i, event.currentTarget.value)}
         palette={() => value.colors} paletteLabel={t("in this palette")} />
-      <button type="button" class="palette-x" aria-label={t("remove colour {n}", { n: i + 1 })} onClick={() => removeColour(i)}>
-        <IconX size="xs" /></button>
+      <IconButton icon={IconX} size="xs" look="palette-x" label={t("remove colour {n}", { n: i + 1 })} onClick={() => removeColour(i)} />
     </span>)}
-    <button type="button" class="palette-add" aria-label={t("add a colour")} disabled={value.colors.length >= MAX_COLOURS}
-      onClick={addColour}><IconPlus size="md" /></button>
+    <IconButton icon={IconPlus} look="palette-add" label={t("add a colour")} disabled={value.colors.length >= MAX_COLOURS} onClick={addColour} />
     <FromImage value={value} hasPictures={hasPictures} onSet={onSet} onChoose={onChoose} />
     <SavedPalettesMenu value={value} onSet={onSet} />
   </div>;

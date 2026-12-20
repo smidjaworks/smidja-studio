@@ -1717,7 +1717,7 @@ def test_a_round_renders_describes_and_proposes_and_the_proposal_can_be_used_on_
     expect(card.locator(".rf-verdict.differs")).to_have_count(1)
     expect(card.get_by_role("row").filter(has_text="palette")).to_contain_text("both")
     expect(card.locator(".rf-w.add").filter(has_text="forest-green")).to_have_count(1)
-    expect(panel.get_by_role("button", name="accept and run round 2")).to_be_enabled()
+    expect(panel.get_by_role("button", name="run round 2")).to_be_enabled()
 
     panel.get_by_role("button", name="use this proposal without rendering it").click()
     expect(panel).to_have_count(0)
@@ -1790,7 +1790,7 @@ def test_auto_run_goes_round_again_and_stops_when_the_writer_has_nothing_new(wor
     expect(panel.get_by_role("group", name="rounds").get_by_role("button")).to_have_count(
         2, timeout=20000
     )
-    expect(panel.get_by_role("button", name="accept and run round 3")).to_be_enabled()
+    expect(panel.get_by_role("button", name="run round 3")).to_be_enabled()
 
 
 def test_a_closed_refine_panel_reopens_on_its_rounds_and_they_are_saved_with_the_prompt(
@@ -1810,7 +1810,7 @@ def test_a_closed_refine_panel_reopens_on_its_rounds_and_they_are_saved_with_the
     reopened = page.get_by_role("dialog", name="refine a prompt")
     expect(reopened.get_by_label("what you want")).to_have_value("a deer with a forest-green cloak")
     expect(reopened.get_by_label("round 1")).to_contain_text("a fox girl with orange hair")
-    expect(reopened.get_by_role("button", name="accept and run round 2")).to_be_enabled()
+    expect(reopened.get_by_role("button", name="run round 2")).to_be_enabled()
     reopened.locator(".dialog-footer").get_by_role("button", name="close", exact=True).click()
 
     # The history goes into prompts.json with the prompt, and is there after a reload.

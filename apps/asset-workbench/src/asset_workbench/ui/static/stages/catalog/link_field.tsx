@@ -22,6 +22,7 @@ import { Thumb } from "../../shared/thumb.js";
 import { folderName } from "../../lib/format.js";
 import { Field } from "./fields.js";
 import { t } from "../../lib/i18n.js";
+import { IconButton } from "../../ui/icon_button.js";
 
 // A link as a field holds it, and as it hands one back; `ok` false once its target is gone,
 // `removed` once the frame set it names by id was removed.
@@ -205,8 +206,7 @@ function PortraitTile({ value, look, subject, onChoose, onView }: PortraitTilePr
     <div class="pt">
       {look.thumb ? <Thumb className="pic" src={look.thumb} alt={subject ? t("portrait of {name}", { name: subject }) : t("portrait")} lazy={false} /> : <Loading slot className="pt-reading">{t("reading the picture…")}</Loading>}
       {value.kind === "library" ? <Star isOn={!!(look.entry && look.entry.starred)} /> : <span class="bd kind">{t("frame set")}</span>}
-      <button type="button" class="bd big" title={t("view at full size")} aria-label={t("view the portrait at full size")}
-        onClick={onView}><IconExpand size="md" /></button>
+      <IconButton icon={IconExpand} look="bd big" label={t("view the portrait at full size")} onClick={onView} />
     </div>
   );
 }

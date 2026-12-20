@@ -62,6 +62,8 @@
   /* The two control heights: md for a button, select or field, sm for a dense row or bar. */
   --control-sm: 28px;
   --control-md: 34px;
+  /* An icon button's box (IconButton): md is --control-sm, sm and xs this. */
+  --control-xs: 24px;
   --font-ui: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
   --font-mono: "SF Mono", "Roboto Mono", monospace;
 }
@@ -343,11 +345,14 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
   border-right-color: transparent; border-radius: 50%; animation: jspin 1.1s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .btn[aria-busy="true"]::before { animation: none; } }
 
+/* IconButton's box is on the control scale: md --control-sm square, sm and xs (.small) --control-xs. */
 .icon-btn {
   background: none; border: none; color: var(--text-secondary);
   cursor: pointer; padding: 4px; border-radius: var(--radius-sm);
   display: inline-flex; align-items: center; justify-content: center;
+  min-width: var(--control-sm); height: var(--control-sm);
 }
+.icon-btn.small { min-width: var(--control-xs); height: var(--control-xs); }
 .icon-btn:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-panel-hover); }
 .icon-btn:disabled { opacity: .4; cursor: default; }
 
@@ -1252,7 +1257,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .form-rows .set-row-control:has(> .if-taken-goes) { flex-wrap: wrap; }
 .form-rows .set-row-control > .if-taken-goes { flex-basis: 100%; text-align: right; }
 /* A list in a wide row scrolls on its own, its head held (D3's versions). */
-.form-rows-list { width: 100%; max-height: 330px; overflow: auto; border: 1px solid var(--border-strong); border-radius: 6px; }
+.form-rows-list { width: 100%; max-height: 330px; overflow: auto; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
 .form-rows-list thead th { position: sticky; top: 0; z-index: 1; background: var(--bg-panel-raised); }
 /* DialogFoot (ui/dialog_foot.tsx): the outcome sentence on the left. */
 .dialog-outcome { min-width: 0; text-align: left; }
@@ -1260,7 +1265,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .dialog-body.two-pane { flex: 1; min-height: 0; display: flex; gap: 20px; align-items: stretch; padding: 14px 18px; overflow: hidden; }
 .two-pane-main { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
 .two-pane-side { flex: 0 0 320px; width: 320px; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
-.pane-bar { flex: none; display: flex; align-items: center; gap: 10px; min-height: 28px; min-width: 0; }
+.pane-bar { flex: none; display: flex; align-items: center; gap: 10px; min-height: var(--control-sm); min-width: 0; }
 .pane-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; }
 .dialog-stage { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 28px; padding: 16px;
   border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-input); overflow: hidden; }
@@ -1511,7 +1516,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .toast-body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-top: 1px; }
 .toast-text { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
 .toast-count { color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px; }
-.toast .icon-btn { width: 24px; height: 24px; flex: none; }
+.toast .icon-btn { flex: none; }
 .toast-more { pointer-events: auto; align-self: center; }
 /* A working toast: what runs, and how far when that is known (the long-work canvas, A). */
 .toast.working .toast-icon { color: var(--accent-info); }
@@ -2381,8 +2386,9 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .dd-opt.danger .dd-icon { color: var(--accent-danger); }
 .dd-opt.off { opacity: .45; cursor: default; }
 .dd-divider { height: 1px; margin: 4px; background: var(--border-strong); }
-/* ContextMenu (ui/menus.js): MenuButton's list at the pointer, a shortcut at each row's right. */
-.ctx-menu { min-width: 220px; max-width: 320px; }
+/* A menu is one width under its button (MenuButton) and at the pointer (ContextMenu, ui/menus.js),
+   a shortcut at each row's right. */
+.dd-list[role=menu] { min-width: 220px; max-width: 320px; }
 .ctx-menu .dd-main, .dd-main:has(> .ctx-key) { width: 100%; }
 .ctx-key { margin-left: auto; padding-left: 16px; flex: none; font: 11px var(--font-mono); color: var(--text-tertiary); }
 /* A submenu (an item's `items`): its row ends in a chevron, its list opens beside the row. */
@@ -5260,6 +5266,8 @@ body:has(.panel-grip.dragging) { cursor: col-resize; user-select: none; }
   color: var(--text-secondary);
 }
 .layers-head span { flex: 1; text-transform: uppercase; }
+/* The strip's buttons are IconButtons (.icon-btn) kept 28 square at every icon size; the spans
+   (a blank, a fixed row's lock) take the same box so the rows line up. */
 .layers-icon {
   width: 28px;
   height: 28px;
@@ -5267,15 +5275,11 @@ body:has(.panel-grip.dragging) { cursor: col-resize; user-select: none; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: none;
   border-radius: 4px;
-  background: none;
   color: var(--text-secondary);
-  cursor: pointer;
 }
-.layers-icon:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
-.layers-icon.eye.on { color: var(--accent-brand); }
-.layers-icon:disabled { opacity: .4; cursor: default; background: none; }
+.layers-icon.on { background: none; }
+.layers-icon.eye.solo { color: var(--accent-brand); }
 .layers-icon.lock:not(.on) svg { opacity: .45; }
 .layers-icon.lock.on { color: var(--accent-brand); }
 .layers-icon.blank, .layers-icon.blank:hover { cursor: default; background: none; }
@@ -5509,7 +5513,7 @@ body:has(.panel-grip.dragging) { cursor: col-resize; user-select: none; }
 .fseg.bd-page-views button:hover:not(.on) { color: var(--text-primary); }
 .bd-page-tools { display: flex; align-items: center; gap: 2px; padding: 4px 12px; flex: none;
   border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
-.bd-page-tools .icon-btn { width: 28px; height: 28px; padding: 0; align-items: center; justify-content: center; border-radius: 4px; }
+.bd-page-tools .icon-btn { padding: 0; border-radius: 4px; }
 .bd-page-sep { width: 1px; height: 16px; margin: 0 6px; background: var(--border-strong); }
 .bd-page-tool > .btn { padding: 0 8px; gap: 6px; border: 0; background: none; color: var(--text-secondary); font-size: 12.5px; }
 .bd-page-tool > .btn:hover:not(:disabled), .bd-page-tool > .btn.open { color: var(--text-primary); background: var(--bg-panel-hover); }

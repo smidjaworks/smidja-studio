@@ -25,6 +25,7 @@ import type { Turn } from "./turn_preview.js";
 import type { Tool } from "./tools/index.js";
 import type { Frame } from "./model/types.js";
 import { t, tw } from "../../../lib/i18n.js";
+import { IconButton } from "../../../ui/icon_button.js";
 
 // From this zoom a pixel is big enough for the grid between pixels to be worth drawing.
 export const GRID_ZOOM = 8;
@@ -90,8 +91,8 @@ export function ZoomHud({ editor: e }: EditorProps): JSX.Element {
       <button type="button" class="fit" title={t("real size (1)")} onClick={() => view.actualSize(frame)}>1:1</button>
       <button type="button" class="fit" title={t("fit (0)")} onClick={() => view.fit(frame)}>{t("fit")}</button>
       <span class="vsep"></span>
-      <button type="button" class={"gridtoggle" + (settings.pixelGrid ? " on" : "")} title={t("pixel grid, from 8× (#)")} aria-pressed={settings.pixelGrid}
-        onClick={() => setSettings({ pixelGrid: !settings.pixelGrid })}><IconGrid size="sm" /></button>
+      <IconButton icon={IconGrid} size="sm" look="gridtoggle" pressed={settings.pixelGrid} label={t("pixel grid")} hint={t("pixel grid, from 8× (#)")}
+        onClick={() => setSettings({ pixelGrid: !settings.pixelGrid })} />
     </ZoomBox>
   );
 }

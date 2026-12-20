@@ -9,6 +9,7 @@ import type { PointHandlers } from "./pickdetail.js";
 import { tileClass } from "./tilesize.js";
 import type { TileSizeName } from "./tilesize.js";
 import { t } from "../lib/i18n.js";
+import { IconButton } from "../ui/icon_button.js";
 
 // Pick props:
 //   thumb                the picture, drawn by the picker (a Thumb)
@@ -53,8 +54,7 @@ export function PickTile({ thumb, caption, sub, on = false, order = null, refuse
     {badge}
     {starred && <span class="ptile-star" title={t("starred")}><IconStar size="sm" filled={true} /></span>}
     {order !== null && <span class="ptile-n">{order}</span>}
-    {onEnlarge && !refused && <button type="button" class="ptile-zoom" aria-label={t("enlarge")} title={t("enlarge (space)")}
-      onClick={onEnlarge}><IconExpand size="sm" /></button>}
+    {onEnlarge && !refused && <IconButton icon={IconExpand} size="sm" look="ptile-zoom" label={t("enlarge")} hint={t("enlarge (space)")} onClick={onEnlarge} />}
     <div class="ptile-cap"><span>{refused || caption}</span>{sub && <small>{sub}</small>}{foot}</div>
   </div>;
 }

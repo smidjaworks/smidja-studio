@@ -8,6 +8,7 @@ import { MenuButton } from "./menus.js";
 import { rovingKeys } from "./roving.js";
 import { IconChevronDown, IconChevronRight, IconChevronsRight, IconChevronUp } from "./icons.js";
 import type { Dock, PanelTab } from "./panel_tabs_layout.js";
+import { IconButton } from "./icon_button.js";
 
 const DRAG_TYPE = "text/x-panel-tab";
 // Room kept for the » button when some tabs do not fit.
@@ -130,12 +131,9 @@ function DockTools({ isFolded, isFirst, waiting, toolsRef, onFold, onFoldPanel, 
       {waiting > 0
         ? <button type="button" class="btn text small ptabs-back" title={t("the other docks come back as they were")} onClick={onBack}>
           {waiting === 2 ? t("back to two docks") : t("back to {n} docks", { n: waiting })}</button>
-        : <button type="button" class="ptabs-fold" title={foldLabel} aria-label={foldLabel} aria-expanded={!isFolded} onClick={onFold}>
-          {isFolded ? <IconChevronDown size="sm" /> : <IconChevronUp size="sm" />}
-        </button>}
+        : <IconButton icon={isFolded ? IconChevronDown : IconChevronUp} size="sm" look="ptabs-fold" label={foldLabel} aria-expanded={!isFolded} onClick={onFold} />}
       {isFirst && waiting === 0 && (
-        <button type="button" class="ptabs-fold" title={t("fold the panel to icons")}
-          aria-label={t("fold the panel to icons")} onClick={onFoldPanel}><IconChevronRight size="sm" /></button>
+        <IconButton icon={IconChevronRight} size="sm" look="ptabs-fold" label={t("fold the panel to icons")} onClick={onFoldPanel} />
       )}
     </span>
   );

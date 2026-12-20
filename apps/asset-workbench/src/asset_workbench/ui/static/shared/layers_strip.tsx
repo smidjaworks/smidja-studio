@@ -15,6 +15,7 @@ import { useReorder } from "../ui/reorder.js";
 import { IconChevronLeft, IconChevronRight, IconMore, IconPlus } from "../ui/icons.js";
 import { FixedRow, LayerRow } from "./layers_row.js";
 import type { At, LayerRowData, NameTyping } from "./layers_row.js";
+import { IconButton } from "../ui/icon_button.js";
 
 export type { LayerRowData } from "./layers_row.js";
 
@@ -62,11 +63,8 @@ type HeadProps = { head: string; addLabel?: string; addTitle?: string; onAdd?: (
 function StripHead({ head, addLabel, addTitle, onAdd, foldLabel, onFold }: HeadProps): JSX.Element {
   return <div class="layers-head">
     <span>{head}</span>
-    {onAdd && <button type="button" class="layers-icon" title={addTitle} aria-label={addLabel} onClick={onAdd}>
-      <IconPlus size="md" />
-    </button>}
-    <button type="button" class="layers-icon" title={foldLabel || t("fold the layers")} aria-label={foldLabel || t("fold the layers")}
-      onClick={onFold}><IconChevronLeft size="md" /></button>
+    {onAdd && <IconButton icon={IconPlus} className="layers-icon" label={addLabel ?? ""} hint={addTitle} onClick={onAdd} />}
+    <IconButton icon={IconChevronLeft} className="layers-icon" label={foldLabel || t("fold the layers")} onClick={onFold} />
   </div>;
 }
 
@@ -78,10 +76,8 @@ function StripFoot({ footTop, buttons, selected, onMore }: FootProps): JSX.Eleme
     {footTop}
     {(buttons || onMore) && <div class="layers-buttons">
       {buttons}
-      {onMore && <button type="button" class="layers-icon" aria-label={t("more layer actions")} title={t("more layer actions")}
-              disabled={!selected} onClick={(event) => selected && onMore(selected.id, { x: event.clientX, y: event.clientY })}>
-        <IconMore size="md" />
-      </button>}
+      {onMore && <IconButton icon={IconMore} className="layers-icon" label={t("more layer actions")}
+        disabled={!selected} onClick={(event) => selected && onMore(selected.id, { x: event.clientX, y: event.clientY })} />}
     </div>}
   </div>;
 }
@@ -133,7 +129,7 @@ export function LayersStrip({
   const stripClass = "layers-strip" + (className ? " " + className : "");
   if (!open) {
     return <div class={stripClass + " folded"}>
-      <button type="button" class="layers-icon" title={head} aria-label={showLabel || t("show the layers")} onClick={() => onOpen(true)}><IconChevronRight size="md" /></button>
+      <IconButton icon={IconChevronRight} className="layers-icon" label={showLabel || t("show the layers")} hint={head} onClick={() => onOpen(true)} />
     </div>;
   }
   const hasLocks = rows.some((row) => row.locked !== undefined);

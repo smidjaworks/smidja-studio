@@ -32,6 +32,7 @@ import {
   sharedHeight, showTab, soloDock,
 } from "./panel_tabs_layout.js";
 import type { DockLayout, DockTarget, PanelTab } from "./panel_tabs_layout.js";
+import { IconButton } from "./icon_button.js";
 
 export { conformDocks, moveTab, showTab, shownTabs } from "./panel_tabs_layout.js";
 export type { Dock, DockLayout, PanelTab } from "./panel_tabs_layout.js";
@@ -54,8 +55,7 @@ function FoldedPanel({ label, tabs, className, footFolded, onUnfold, onShow }: F
   return (
     <div class={"ptabs folded" + (className ? " " + className : "")} aria-label={label}>
       <div class="ptabs-icons" role="toolbar" aria-orientation="vertical" aria-label={label}>
-        <button type="button" class="ptabs-icon" title={t("unfold the panel")} aria-label={t("unfold the panel")}
-          onClick={onUnfold}><IconChevronLeft size="sm" /></button>
+        <IconButton icon={IconChevronLeft} size="sm" look="ptabs-icon" label={t("unfold the panel")} onClick={onUnfold} />
         {tabs.map((tab) => (
           <button type="button" key={tab.id} class="ptabs-icon" data-tab={tab.id}
             title={tab.dotTitle ? `${tab.label} · ${tab.dotTitle}` : tab.label} aria-label={tab.label}

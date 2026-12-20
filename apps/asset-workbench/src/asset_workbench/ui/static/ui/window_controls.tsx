@@ -9,6 +9,7 @@ import { t } from "../lib/i18n.js";
 import { askWindow, inDesktopWindow } from "../lib/shell.js";
 import { useMaximised } from "../lib/window_frame.js";
 import { IconMinus, IconWindowMaximise, IconWindowRestore, IconX } from "./icons.js";
+import { IconButton } from "./icon_button.js";
 
 export function WindowControls(): JSX.Element | null {
   return inDesktopWindow() ? <WindowButtons /> : null;
@@ -19,15 +20,10 @@ function WindowButtons(): JSX.Element {
   const sizeLabel = isMaximised ? t("restore") : t("maximise");
   return (
     <span class="window-controls" role="group" aria-label={t("window")}>
-      <button type="button" class="window-btn" aria-label={t("minimise")} title={t("minimise")} onClick={() => askWindow("minimise")}>
-        <IconMinus size="sm" stroke={1.5} />
-      </button>
-      <button type="button" class="window-btn" aria-label={sizeLabel} title={sizeLabel} onClick={() => askWindow("maximise")}>
-        {isMaximised ? <IconWindowRestore size="sm" stroke={1.5} /> : <IconWindowMaximise size="sm" stroke={1.5} />}
-      </button>
-      <button type="button" class="window-btn close" aria-label={t("close")} title={t("close")} onClick={() => askWindow("close")}>
-        <IconX size="sm" stroke={1.5} />
-      </button>
+      <IconButton icon={IconMinus} size="sm" stroke={1.5} look="window-btn" label={t("minimise")} onClick={() => askWindow("minimise")} />
+      <IconButton icon={isMaximised ? IconWindowRestore : IconWindowMaximise} size="sm" stroke={1.5} look="window-btn" label={sizeLabel}
+        onClick={() => askWindow("maximise")} />
+      <IconButton icon={IconX} size="sm" stroke={1.5} look="window-btn close" label={t("close")} onClick={() => askWindow("close")} />
     </span>
   );
 }

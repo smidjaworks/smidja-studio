@@ -64,7 +64,8 @@ type SelectState = {
 };
 
 // The select's keys: arrows open it and move the highlight, Enter (space without a search) picks,
-// Esc and Tab close, and a letter on a closed box searches, or jumps to a row.
+// Esc and Tab close, shift+Delete removes the lit row when it can be removed (its × is the
+// pointer's), and a letter on a closed box searches, or jumps to a row.
 function selectKeyHandler(select: SelectState, isDisabled: boolean) {
   const { shown, isOpen, highlight, hasSearch } = select;
   return (event: KeyboardEvent) => {
@@ -80,6 +81,9 @@ function selectKeyHandler(select: SelectState, isDisabled: boolean) {
     } else if (isOpen && (key === "Enter" || (key === " " && !hasSearch))) {
       event.preventDefault();
       if (shown[highlight]) select.pick(shown[highlight]);
+    } else if (key === "Delete" && event.shiftKey && isOpen && shown[highlight]?.remove) {
+      event.preventDefault();
+      shown[highlight].remove?.onRemove();
     } else if (key === "Escape" && isOpen) {
       event.preventDefault();
       event.stopPropagation(); // a dialog under it closes on Escape too

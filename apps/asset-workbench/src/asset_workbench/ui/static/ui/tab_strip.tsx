@@ -9,6 +9,7 @@ import type { ComponentChildren, JSX } from "preact";
 import { MenuButton } from "./menus.js";
 import { IconChevronDown, IconPlus, IconX } from "./icons.js";
 import { t } from "../lib/i18n.js";
+import { IconButton } from "./icon_button.js";
 
 // kind   a class suffix (`k-image`) that sets the underline's colour
 // lead   what goes before the name (generate's pipeline icon or render ring)
@@ -56,8 +57,8 @@ function StripTabView({ tab, isActive, canClose, closeTitle, onOpen, onClose, on
         {tab.tail || (tab.count != null && <span class="rt-count" title={tab.countTitle}>{tab.count}</span>)}
       </button>
       {onClose && canClose && !tab.fixed && (
-        <button type="button" class="close" title={closeTitle}
-          aria-label={tab.closeLabel || t("close {name}", { name: tab.name })} onClick={() => onClose(tab.id)}><IconX size="sm" /></button>
+        <IconButton icon={IconX} size="sm" look="close" label={tab.closeLabel || t("close {name}", { name: tab.name })} hint={closeTitle}
+          onClick={() => onClose(tab.id)} />
       )}
     </span>
   );

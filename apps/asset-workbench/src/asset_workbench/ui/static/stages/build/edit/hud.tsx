@@ -9,6 +9,7 @@ import { slotOf } from "./model/layout.js";
 import { batchOf } from "./editor_derived.js";
 import type { Editor } from "./editor.js";
 import { t } from "../../../lib/i18n.js";
+import { IconButton } from "../../../ui/icon_button.js";
 
 const stop = (event: Event) => event.stopPropagation();
 
@@ -42,7 +43,7 @@ function SelectionChip({ editor: e }: EditorProps): JSX.Element {
     <span class="hud-chip selected" onPointerDown={stop}>
       <button type="button" class="sel-count" title={t("pixels selected on this frame; click for the selection tab")}
         onClick={() => e.showTab("selection")}>{t("{n} px selected", { n: e.frame ? e.frame.selectionCount : 0 })}</button>
-      <button type="button" class="deselect" title={t("deselect (ctrl+d)")} aria-label={t("deselect")} onClick={e.work.selecting.dropSelection}><IconX size="xs" /></button>
+      <IconButton icon={IconX} size="xs" look="deselect" label={t("deselect")} hint={t("deselect (ctrl+d)")} onClick={e.work.selecting.dropSelection} />
     </span>
   );
 }

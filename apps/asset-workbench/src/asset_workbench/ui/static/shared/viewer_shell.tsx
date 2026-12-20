@@ -15,6 +15,7 @@ import { NumberField } from "../ui/fields.js";
 import { useFocusInside } from "../ui/dialog.js";
 import { Transport } from "./anim_play.js";
 import { t } from "../lib/i18n.js";
+import { classes } from "../lib/format.js";
 
 // A click on the element itself, not on what it holds, closes: the scrim, the stage's margin.
 export const closeOnSelf = (onClose: () => void) => (event: MouseEvent): void => {
@@ -43,7 +44,7 @@ type ViewerShellProps = {
 export function ViewerShell({ label, className = "", main, panelLabel, title, titleTip, tools = null, tabs = null, foot = null, footClass = "", onClose, children }: ViewerShellProps): JSX.Element {
   const scrimRef = useFocusInside();
   return (
-    <div ref={scrimRef} tabindex={-1} class={"lbx-scrim" + (className ? " " + className : "")} role="dialog" aria-modal="true" aria-label={label}
+    <div ref={scrimRef} tabindex={-1} class={classes("lbx-scrim", className)} role="dialog" aria-modal="true" aria-label={label}
       onClick={closeOnSelf(onClose)}>
       {main}
       <aside class="lbx-panel" aria-label={panelLabel || label}>
@@ -55,7 +56,7 @@ export function ViewerShell({ label, className = "", main, panelLabel, title, ti
         </div>
         {tabs}
         <div class="lbx-body">{children}</div>
-        {foot && <div class={"lbx-foot" + (footClass ? " " + footClass : "")}>{foot}</div>}
+        {foot && <div class={classes("lbx-foot", footClass)}>{foot}</div>}
       </aside>
     </div>
   );
@@ -67,10 +68,10 @@ type StageNavProps = { index: number; last: number; onGo: (index: number) => voi
 export function StageNav({ index, last, onGo, noun = "image" }: StageNavProps): JSX.Element {
   return (
     <>
-      <button type="button" class="btn tonal small lbx-nav prev" aria-label={noun === "frame" ? t("previous frame") : t("previous image")}
-        disabled={index <= 0} onClick={() => onGo(index - 1)}><IconChevronLeft size="lg" /></button>
-      <button type="button" class="btn tonal small lbx-nav next" aria-label={noun === "frame" ? t("next frame") : t("next image")}
-        disabled={index >= last} onClick={() => onGo(index + 1)}><IconChevronRight size="lg" /></button>
+      <IconButton icon={IconChevronLeft} size="lg" look="btn tonal small lbx-nav prev" label={noun === "frame" ? t("previous frame") : t("previous image")}
+        disabled={index <= 0} onClick={() => onGo(index - 1)} />
+      <IconButton icon={IconChevronRight} size="lg" look="btn tonal small lbx-nav next" label={noun === "frame" ? t("next frame") : t("next image")}
+        disabled={index >= last} onClick={() => onGo(index + 1)} />
     </>
   );
 }

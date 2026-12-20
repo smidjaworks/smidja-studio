@@ -358,7 +358,6 @@ export default {
   "variant": "varianta",
   "variation of": "variace postavy",
   "variation": "variace",
-  "view at full size": "zobrazit v plné velikosti",
   "view the portrait at full size": "zobrazit portrét v plné velikosti",
   "views": "pohledy",
   "what is still to do, for an artist": "co je ještě potřeba udělat, pro výtvarníka",
