@@ -12,6 +12,7 @@ import { isStartPicture } from "./imagepicker.js";
 import { isKeptId } from "./kept_sources.js";
 import type { KeptSources } from "./kept_sources.js";
 import { PickerBody, PickerDialog } from "./picker.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
 import type { PickerItem } from "./picker.js";
 import { useOrderedPicks } from "../lib/range_pick.js";
 import { t, tn } from "../lib/i18n.js";
@@ -58,15 +59,13 @@ function useSourceChoice({ images, initial, keep, onError }: ChoiceOptions) {
 
 type SourcesFootProps = { chosen: Choice[]; onUse: (ids: string[]) => void; onClose: () => void };
 
-// What is chosen, how many from disk, and cancel or use.
+// What is chosen and how many from disk, then cancel or use.
 function SourcesFoot({ chosen, onUse, onClose }: SourcesFootProps): JSX.Element {
-  const fromDisk = chosen.filter((choice) => choice.key.startsWith("ref:"));
+  const fromDisk = chosen.filter((choice) => choice.key.startsWith("ref:")).length;
   const count = chosen.length;
-  return <><span><b>{tn(count, "{n} picture chosen", "{n} pictures chosen")}</b>{fromDisk.length > 0 && <> <span class="hint">· {t("{n} from disk", { n: fromDisk.length })}</span></>}</span>
-    <span class="grow"></span>
-    <button class="btn text" onClick={onClose}>{t("cancel")}</button>
-    <button class="btn filled" disabled={count === 0} onClick={() => onUse(chosen.map((choice) => choice.id as string))}>
-      {count === 0 ? t("choose pictures…") : tn(count, "use {n} picture", "use {n} pictures")}</button></>;
+  const outcome = tn(count, "{n} picture chosen", "{n} pictures chosen") + (fromDisk > 0 ? " · " + t("{n} from disk", { n: fromDisk }) : "");
+  return <DialogFoot outcome={outcome} onCancel={onClose} disabled={count === 0} onCommit={() => onUse(chosen.map((choice) => choice.id as string))}
+    commit={count === 0 ? t("choose pictures…") : tn(count, "use {n} picture", "use {n} pictures")} />;
 }
 
 const EMPTY = { renders: t("no renders yet; render some pictures with an image pipeline first"), library: t("nothing kept in assets yet") };
@@ -78,13 +77,12 @@ type SourcesPickerProps = {
 
 export function SourcesPicker({ images, initial = [], keep = null, onUse, onClose, onError = () => {} }: SourcesPickerProps): JSX.Element {
   const { chosen, keys, click, take } = useSourceChoice({ images, initial, keep, onError });
-  return <PickerDialog title={t("choose source pictures")}
-      hint={(keep ? t("renders, assets or files from disk") : t("this game's renders")) + " · " + t("the order you click is the prompt order")}
-      className="sources-picker" onClose={onClose} footer={<SourcesFoot chosen={chosen} onUse={onUse} onClose={onClose} />}>
+  return <PickerDialog title={t("choose source pictures")} onClose={onClose}>
     <PickerBody places={keep ? ["renders", "library", "disk"] : ["renders"]} given={{ renders: [...images].reverse() }}
       multi={true} chosen={keys} onClick={click} onTake={keep ? take : null}
       keep={keep ? (item) => item.from !== "library" || isStartPicture(item) : null}
       refuse={(item) => (item.from === "library" || isPicture(item) ? null : "not a picture")}
       empty={EMPTY} />
+    <SourcesFoot chosen={chosen} onUse={onUse} onClose={onClose} />
   </PickerDialog>;
 }

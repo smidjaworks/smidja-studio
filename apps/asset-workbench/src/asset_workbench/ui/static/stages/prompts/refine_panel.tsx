@@ -159,10 +159,10 @@ type PictureDialogProps = { picked: PictureChoice | null; onPick: (choice: Pictu
 
 // Choosing the picture to match, in a dialog over the panel.
 function PictureDialog({ picked, onPick, onUse, onClose }: PictureDialogProps): JSX.Element {
-  return <Dialog size="tool" wide scrimClass="rf-picker" label={t("choose the picture to match")} onClose={onClose}>
-    <DialogHeader title={t("choose the picture to match")} onClose={onClose} />
-    <div class="dialog-body"><PicturePicker picked={picked} onPick={onPick} onUse={onUse} /></div>
-    <DialogFoot outcome={picked ? picked.name : ""} onCancel={onClose} disabled={!picked} onCommit={() => picked && onUse(picked)} commit={t("use this picture")} />
+  return <Dialog size="tool" scrimClass="rf-picker" label={t("choose the picture to match")} onClose={onClose}>
+    <DialogHeader title={t("the picture to match")} onClose={onClose} />
+    <PicturePicker picked={picked} onPick={onPick} onUse={onUse} />
+    <DialogFoot outcome={picked ? picked.name : ""} onCancel={onClose} commit={t("use this picture")} disabled={!picked} onCommit={() => picked && onUse(picked)} />
   </Dialog>;
 }
 

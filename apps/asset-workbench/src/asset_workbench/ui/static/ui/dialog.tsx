@@ -28,15 +28,14 @@ import { t } from "../lib/i18n.js";
 //              "chooser" 880 (a picker of words, a list) and "tool" 1120 (TwoPane, ui/two_pane.tsx; a
 //              picker of pictures is a tool's width), both one height, min(760px, 90vh), on every tab
 //              and step. "page" is settings' alone: 96% of the window's width, at most 1440, and 92%
-//              of its height. "large" (1120, min(1000px, 86vh)) is left for PickerDialog until it
-//              moves onto "tool". None: the palette, review and compare, which size themselves
+//              of its height. None: the palette, review and compare, which size themselves
 // wide         a chooser or a tool whose body is a grid of pictures or clips: its width follows the
 //              window too, 94% of it, at most 1600; no other size takes it
 // className    extra classes on the box; scrimClass on the scrim
 // locked       a dialog busy with a job: neither Escape nor a click on the scrim closes it
 // role         "alertdialog" for a question that must be answered
 // onKey        `(event, key)` the dialog's own keys, asked before Escape; true when it took one
-type WideSize = "chooser" | "tool" | "large";
+type WideSize = "chooser" | "tool";
 type Sized = { size: WideSize; wide?: boolean } | { size?: "" | "page" | "question" | "rows" | WideSize; wide?: false };
 type DialogProps = Sized & {
   label: string;

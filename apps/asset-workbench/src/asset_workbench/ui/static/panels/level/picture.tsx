@@ -38,7 +38,7 @@ export function LevelPictureDialog({ areaId, title, step, onPlaced, onClose }: L
   return (
     <Dialog size="tool" className="lv-picture" label={title} locked={isBusy} onClose={onClose}>
       <DialogHeader title={title} step={step} onClose={onClose} />
-      <PicturePicker panes picked={picked} onPick={setPicked} onUse={(choice) => { setPicked(choice); place(choice); }}
+      <PicturePicker picked={picked} onPick={setPicked} onUse={(choice) => { setPicked(choice); place(choice); }}
         aside={<DialogError error={problem} />} />
       <DialogFoot onCancel={onClose} commit={t("place it")} busy={isBusy} busyLabel={t("placing…")}
         disabled={!picked} onCommit={() => place(picked)} />

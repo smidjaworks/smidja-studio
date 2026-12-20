@@ -23,9 +23,9 @@ import { useBanner } from "../ui/banner.js";
 import { useAnswer } from "../lib/hooks.js";
 import { EmptyState, Loading, NoMatch } from "../ui/empty.js";
 import { IconBookmark, IconFolder, IconLibrary } from "../ui/icons.js";
-import { ImageTile } from "./imagetile.js";
+import { ImageTile, PickGrid } from "./imagetile.js";
 import { Thumb } from "./thumb.js";
-import { TileSize, tileClass, useTileSize } from "./tilesize.js";
+import { TileSize, useTileSize } from "./tilesize.js";
 import type { TileSizeName } from "./tilesize.js";
 import { usePointed } from "./pickdetail.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
@@ -115,11 +115,11 @@ const thumbOf = (game: string, entry: CopyEntry, size?: number): JSX.Element =>
 function PictureGrid({ copyFrom, size }: { copyFrom: CopyFrom; size: TileSizeName }): JSX.Element {
   const { game, entries, chosen, toggle, pointed } = copyFrom;
   return (
-    <div class={"pkr " + tileClass(size)}><div class="pkr-grid">
+    <PickGrid size={size}>
       {entries.map((entry) => <ImageTile pick key={entry.id} on={chosen.has(entry.id)} thumb={thumbOf(game, entry)}
         caption={entry.label || entry.kind || t("still")} title={entry.prompt || entry.label || ""} pointer={pointed.handlers(entry.id)}
         label={t("copy {name}", { name: entry.label || entry.id })} onClick={() => toggle(entry)} />)}
-    </div></div>
+    </PickGrid>
   );
 }
 

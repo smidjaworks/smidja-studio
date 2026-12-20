@@ -263,7 +263,7 @@ one layer, the innermost.
   to min(760px, 90vh), the body scrolling past it; chooser and tool keep that one height on every
   tab and step. A chooser or a tool whose body is a grid of pictures or clips is also `wide`
   (min(1600px, 94vw)). `page` is settings' alone (96% of the window's width, at most 1440px, 92% of
-  its height); `large` stays only for `PickerDialog` until it moves onto `tool`. No dialog sets its
+  its height). No dialog sets its
   own width or height (`tests/ui/test_design_system.py` lists the few that do: the palette, review,
   compare). Every foot is `DialogFoot`.
 - **Enter** in a dialog presses the filled button in its foot, its yes, once (`Dialog` does it

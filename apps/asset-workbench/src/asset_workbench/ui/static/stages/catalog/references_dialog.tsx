@@ -1,8 +1,8 @@
 // "Add references…" (catalog canvas 2026-10-28, B2): pictures a character is drawn from, several at
-// once. Three columns: where to look on the left (for the character: its board and the references it
-// has; then everything: renders, library, frame sets, the game's boards, a file from disk), the
-// pictures in the middle, and what is picked on the right, in order, one of them starred as the
-// portrait if the person wants a new one. A click picks or unpicks, shift-click picks a range; a
+// once. The picker's two panes (D18): on the left where to look (for the character: its board and the
+// references it has; then everything: renders, library, frame sets, the game's boards), "from disk…"
+// above, and the pictures; on the right the picture pointed at, then what is picked, in order, one of
+// them starred as the portrait if the person wants a new one. A click picks or unpicks, shift-click picks a range; a
 // reference it already has is greyed. Only pictures are offered: a clip, a track or a sheet is
 // not something a character is drawn from. Renders and board pictures are kept in the library on the way
 // (`POST /catalog/characters/add-references`, `pictures`).
@@ -17,6 +17,7 @@ import { useBanner } from "../../ui/banner.js";
 import { IconStar, IconX } from "../../ui/icons.js";
 import { PickerBody, PickerDialog, nameOf, readImageFile } from "../../shared/picker.js";
 import { DialogError } from "../../ui/dialog_error.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
 import type { PickerItem } from "../../shared/picker.js";
 import { isPicture } from "../../shared/pipeline_kind.js";
 import { keyOf } from "../../shared/sources.js";
@@ -97,7 +98,7 @@ export function ReferencesDialog({ character, act, role, onClose }: ReferencesDi
     boards: { label: t("boards"), items: boards },
   };
   const side = [{ head: t("for {name}", { name: character.name }) }, ...(board ? ["mine"] : []), "refs",
-    { head: t("everything") }, "renders", "library", "frameset", "boards", "disk"];
+    { head: t("everything") }, "renders", "library", "frameset", "boards"];
   const take = (file: File) => readImageFile(file)
     .then((read) => api.board.picture({ upload: { name: read.name, data: read.data } }))
     .then((kept) => picks.add(boardItem({ source: kept.source, name: kept.name })))
@@ -107,24 +108,19 @@ export function ReferencesDialog({ character, act, role, onClose }: ReferencesDi
     id: character.id, pictures: picked.map(linkOf), ...(role ? { role } : {}),
     portrait: portrait ? picked.findIndex((p) => p.key === portrait) : null,
   }), { onDone: () => { act(Promise.resolve(), tn(picked.length, "added {n} reference", "added {n} references")); onClose(); } });
-  const footer = (
-    <>
-      <span class="grow"></span>
-      <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={busy || picked.length === 0} aria-busy={busy} onClick={submit}>{busy ? t("adding…")
-        : picked.length ? tn(picked.length, "add {n} picture", "add {n} pictures") : t("add pictures")}</button>
-    </>
-  );
   return (
-    <PickerDialog title={t("choose references for {name}", { name: character.name })} label={t("choose references")} scrimClass="cat-scrim" onClose={onClose} footer={footer}>
+    <PickerDialog title={t("choose references for {name}", { name: character.name })} label={t("choose references")} scrimClass="cat-scrim"
+      busy={busy} onClose={onClose}>
       <PickerBody places={["renders", "library", "frameset", "disk", ...Object.keys(custom)]} side={side} custom={custom}
-        first={board ? "mine" : "renders"} chosen={picked.map((p) => p.key)} multi={true} detail={false}
+        first={board ? "mine" : "renders"} chosen={picked.map((p) => p.key)} multi={true}
         aside={<PickedAside picked={picked} portrait={portrait} problem={problem} onPortrait={picks.setPortrait} onLeave={picks.leave} />}
         refuse={(item) => (have.has(item.key) ? "already a reference" : null)} starredFirst={true}
         keep={(item) => isPicture(item) && (item.from !== "library" || !item.kind || item.kind === "still")}
         onClick={picks.click} onTake={take} heading={t("references for {name}", { name: character.name })}
         empty={{ mine: t("no pictures among the things it was made of"), refs: t("no references yet"), boards: t("no pictures on the boards"),
           library: t("nothing kept in assets yet"), frameset: t("no project has frame sets yet") }} />
+      <DialogFoot onCancel={onClose} busy={busy} busyLabel={t("adding…")} disabled={picked.length === 0} onCommit={submit}
+        commit={picked.length ? tn(picked.length, "add {n} picture", "add {n} pictures") : t("add pictures")} />
     </PickerDialog>
   );
 }
@@ -137,7 +133,7 @@ type PickedAsideProps = {
   onLeave: (key: string) => void;
 };
 
-// The right column: what is picked, in order, each one starrable as the portrait.
+// Under the picture in the right column: what is picked, in order, each one starrable as the portrait.
 function PickedAside({ picked, portrait, problem, onPortrait, onLeave }: PickedAsideProps): JSX.Element {
   return (
     <aside class="pkr-picked" aria-label={t("picked")}>

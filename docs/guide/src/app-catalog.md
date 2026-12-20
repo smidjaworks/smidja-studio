@@ -89,7 +89,7 @@ The **references** section in the details shows the gallery's references only, a
 
 ### References and the portrait
 
-**+ pictures** opens a picker with the places to look on the left (the character's board, your renders, the assets, frame sets, every board's pictures, or a file from disk), the pictures in the middle and what you picked on the right, in order. A star there makes one the new portrait.
+**+ pictures** opens a picker with the places to look on the left (the character's board, your renders, the assets, frame sets, every board's pictures), the pictures beside them with **from disk…** above for a file from your computer, and on the right the picture you point at with what you picked under it, in order. A star there makes one the new portrait.
 
 ### Sides from the portrait
 

@@ -120,7 +120,7 @@ DIALOG_OWN_SIZES = {
     "review-shell": "the review takes the whole window, as a place does",
     "cmp-shell": "compare takes the whole window, as a place does",
 }
-_SIZES = {"question", "rows", "chooser", "tool", "page", "large", "wide"}
+_SIZES = {"question", "rows", "chooser", "tool", "page", "wide"}
 _SIZING = re.compile(r"(?:^|;)\s*(?:min-|max-)?(?:width|height)\s*:")
 
 
@@ -266,7 +266,6 @@ def test_a_dialogs_foot_holds_no_field_and_no_tonal_cancel():
 # list only shrinks.
 HAND_FEET_KEPT = {
     "ui/dialog_foot.tsx": "DialogFoot itself",
-    "shared/picker.tsx": "PickerDialog's foot, until the picker moves onto a tool (review S-A6)",
     "stages/build/moves.tsx": "make moves' step feet (moves_*.tsx) hand the shell markup",
     "stages/prompts/describe_dialog.tsx": "AnswerFoot holds the style name's field and two tonal ways",
 }

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 from conftest import post_json
 from make.test_source_images import _first_image, _img2img
@@ -23,6 +25,7 @@ def test_the_load_image_picker_scrolls_its_grid_not_its_body(workbench, page, tm
     open_stage(page, workbench, "generate")
     page.get_by_role("button", name="choose from assets").click()
     dialog = page.locator(".dialog.picker")
+    expect(dialog).to_have_class(re.compile(r"\btool\b"))  # D18: a tool's two panes
     expect(dialog.locator(".pkr-grid .ptile-pick").first).to_be_visible()
     # Large tiles, so the grid is taller than its box even in a tall window.
     dialog.get_by_role("group", name="tile size").get_by_role("button", name="L").click()

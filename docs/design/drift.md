@@ -82,7 +82,6 @@ G) still find, after the sweep of 2026-12-04. Each needs more than a layout chan
 | story's steps from a sentence, make moves' sheet, prompts from the board                      | at most one hint line under a field    | two hint lines (what it does, how to write it); one goes to the guide                                                                                       |
 | make moves' steps (`stages/build/moves_*.tsx`)                                                | a foot drawn by hand                   | each step's foot onto `DialogFoot` (back buttons, a status line: a look first)                                                                              |
 | describe's answer (`stages/prompts/describe_dialog.tsx`)                                      | a foot drawn by hand                   | `AnswerFoot` holds a field and two tonal ways: the style name moves to the body                                                                             |
-| the picker (`shared/picker.tsx`)                                                              | `large` and a foot of its own          | onto `tool` + `wide` and `DialogFoot` (review S-A6); then `large` goes                                                                                      |
 
 ## Elsewhere
 

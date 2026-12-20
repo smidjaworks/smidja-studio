@@ -1362,8 +1362,8 @@ that clip alone; a hover preview with sound stays silent while anything else is 
 
 The one set (approved 2026-12-19) was half adopted: ten sizes in two systems, and some 36 feet
 written by hand. Every dialog now takes `question`, `rows`, `chooser` or `tool` by its job, and its
-foot is `DialogFoot`; `small`, `form` and `medium` are gone, `large` stays only until the picker
-moves. Where the old size was medium, a form became `rows` (as tall as it needs) and a list or a
+foot is `DialogFoot`; `small`, `form` and `medium` are gone, and `large` too once the picker
+moved onto `tool` (the same day). Where the old size was medium, a form became `rows` (as tall as it needs) and a list or a
 dialog with tabs a `chooser` (one height, so nothing jumps); a large one became a `tool`, 240px
 lower at most, its body scrolling. `ConfirmDialog` and `NameDialog` are questions (440, not 480 and
 400), which moves every rename, new tag, save-a-search and are-you-sure at once. Enter has one rule,

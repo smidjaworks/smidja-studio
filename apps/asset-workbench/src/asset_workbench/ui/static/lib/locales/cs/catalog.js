@@ -97,7 +97,6 @@ export default {
   "characters": "postavy",
   "everything that is not a character or a background": "vše, co není postava ani pozadí",
   "choose a file to link": "vyber soubor k propojení",
-  "choose a picture": "vyber obrázek",
   "choose a portrait": "vyber portrét",
   "choose a portrait…": "vyber portrét…",
   "choose a preset…": "vyber předvolbu…",
