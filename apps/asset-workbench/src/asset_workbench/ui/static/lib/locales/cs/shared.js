@@ -157,7 +157,6 @@ export default {
   "assign to the catalog": "přiřadit do katalogu",
   "the catalog could not be read: {why}": "katalog nejde přečíst: {why}",
   "the sheet's animations could not be read: {why}": "animace archu nejde přečíst: {why}",
-  "assign {name}": "přiřadit {name}",
   "assign to {n} slots": { one: "přiřadit do {n} slotu", few: "přiřadit do {n} slotů", other: "přiřadit do {n} slotů" },
   "replace {n} slots": { one: "nahradit {n} slot", few: "nahradit {n} sloty", other: "nahradit {n} slotů" },
   "{n} {type} slots of {owner}": { one: "{n} slot {type} pro {owner}", few: "{n} sloty {type} pro {owner}", other: "{n} slotů {type} pro {owner}" },
@@ -252,9 +251,6 @@ export default {
   "compare {n}…": "porovnat {n}…",
   "enlarge and show details": "zvětšit a ukázat podrobnosti",
   "enlarge image": "zvětšit obrázek",
-  "export {n} images": { one: "exportovat {n} obrázek", few: "exportovat {n} obrázky", other: "exportovat {n} obrázků" },
-  "enter: {action}": "enter: {action}",
-  "esc closes": "esc zavře",
   "export {n}": "exportovat {n}",
   "export the selected images": "exportovat vybrané obrázky",
   "file it under another saved prompt": "zařadit pod jiný uložený prompt",
@@ -644,7 +640,6 @@ export default {
   "{title}, frame {n} of {count}": "{title}, snímek {n} z {count}",
   "{title}: player": "{title}: přehrávač",
   "{which} already point at another {use}": { one: "{which} už ukazuje na jiný {use}", few: "{which} už ukazují na jiný {use}", other: "{which} už ukazují na jiný {use}" },
-  "← → step · space plays · home / end first and last · o onion skin · g grid · esc closes": "← → krok · mezerník přehraje · home / end první a poslední · o cibulový náhled · g mřížka · esc zavře",
 
   // ---- the jobs pill and the jobs bar (state/jobs_pill.tsx, panels/jobs/, progress_model.ts) and refine's toast ----
   "jobs": "úlohy",

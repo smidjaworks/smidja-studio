@@ -167,8 +167,6 @@ export default {
   "type to search": "piš pro hledání",
   "move": "posun",
   "back": "zpět",
-  "actions on it": "akce s tím",
-  "actions only": "jen akce",
 
   // ---- the open dialog ------------------------------------------------------------
   "closed games": "zavřené hry",
