@@ -505,7 +505,7 @@ def title_of(name: str, kind: str, model: str | None, needs: list[str], shape: l
     """What the dialog calls a preset: its model and task (`qwen image 2.1 · image to image`),
     or the file name without `.json` when no loader names a model."""
     if model is None:
-        return name.removesuffix(_WORKFLOW_SUFFIX)
+        return name[: -len(_WORKFLOW_SUFFIX)] if _is_workflow_name(name) else name
     task = _TASKS.get(kind, _TASKS["image"])[1 if needs else 0]
     if kind == "audio" and any(fact["label"] == "takes" for fact in shape):
         task = "text to song"
@@ -532,11 +532,25 @@ def graph_key(graph: dict[str, object]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def _is_workflow_name(name: str) -> bool:
+    """Whether a file name is a preset's: ``.json`` in any case (``.JSON`` from Windows)."""
+    return name.lower().endswith(_WORKFLOW_SUFFIX)
+
+
+def workflow_files(directory: Path) -> list[Path]:
+    """The presets of ``directory``, by name without case, then exactly (the same on every
+    system); a glob would miss ``.JSON`` where case is told apart."""
+    return sorted(
+        (p for p in directory.iterdir() if _is_workflow_name(p.name) and p.is_file()),
+        key=lambda p: (p.name.lower(), p.name),
+    )
+
+
 def _twin(directory: Path, key: str) -> Path | None:
     """The preset in `directory` whose graph has `key`, or None; an unreadable one is no twin."""
     if not directory.is_dir():
         return None
-    for path in sorted(directory.glob(f"*{_WORKFLOW_SUFFIX}"), key=lambda p: p.name.lower()):
+    for path in workflow_files(directory):
         graph = read_graph(path)
         if graph and graph_key(graph) == key:
             return path
@@ -721,9 +735,7 @@ class ComfyService:
             directory = self._directory(scope, project)
             if directory is None or not directory.is_dir():
                 continue
-            for path in sorted(
-                directory.glob(f"*{_WORKFLOW_SUFFIX}"), key=lambda p: p.name.lower()
-            ):
+            for path in workflow_files(directory):
                 found.append(self._entry(path, scope))
         return found
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import time
 from pathlib import Path
@@ -170,7 +171,9 @@ def _summarize(manifest: dict, output: Path, *, dry_run: bool, asked: str) -> No
         file=sys.stderr,
     )
     if settings["captions_from"]:
-        print(f"captions from {settings['captions_from']}", file=sys.stderr)
+        # The sheet's json says it from the sheet's folder; say it from where the command ran.
+        seen = Path(os.path.normpath(output.parent / settings["captions_from"]))
+        print(f"captions from {seen}", file=sys.stderr)
     if dry_run:
         print("dry run: nothing written", file=sys.stderr)
     else:

@@ -22,7 +22,7 @@
     "source": {
       "type": "string",
       "minLength": 1,
-      "description": "The image or folder read, as an absolute path."
+      "description": "The image or folder read, as an absolute path with / between its parts on every system."
     },
     "settings": { "$ref": "#/$defs/settings" },
     "depth": { "$ref": "#/$defs/depth" },

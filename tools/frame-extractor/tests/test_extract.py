@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import av
 import pytest
@@ -147,3 +148,14 @@ def test_cli_refuses_a_nonempty_output_dir(video, tmp_path):
 
     assert result.returncode == 2
     assert "--force" in result.stderr
+
+
+def test_the_manifest_names_the_video_from_its_own_folder_with_lf(video, tmp_path):
+    out = tmp_path / "frames" / "colors"
+    write_frames(video, out, max_frames=2)
+
+    raw = (out / "manifest.json").read_bytes()
+    assert b"\r\n" not in raw and b"\\\\" not in raw
+    seen = json.loads(raw)["source"]["path"]
+    assert not Path(seen).is_absolute() or video.drive != out.drive
+    assert (out / seen).resolve() == video.resolve()

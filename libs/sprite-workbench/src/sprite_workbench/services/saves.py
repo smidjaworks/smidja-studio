@@ -15,7 +15,6 @@ sheet and name.
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
@@ -24,10 +23,8 @@ from workbench_events import Animated, BuildEvent, Built, Cutout, EventSink, Pac
 
 from .. import atomic, operations
 from ..chain import Workbench
+from ..names import portable_part
 from ..remove import FramesRemoved, remove_frames
-
-# Nothing a label can contain that a filename cannot, cross-platform.
-_UNSAFE_IN_NAMES = re.compile(r'[<>:"/\\|?*]')
 
 
 class SaveFlow:
@@ -217,9 +214,7 @@ class SaveFlow:
         if root is None:
             return None
         output = workbench.sheet_output()
-        return (
-            root / "sheets" / f"{_UNSAFE_IN_NAMES.sub('_', self._label(workbench))}-{output.name}"
-        )
+        return root / "sheets" / f"{portable_part(self._label(workbench))}-{output.name}"
 
     def _refresh_library_sheet(self, workbench: Workbench) -> None:
         """Copy the sheet into its library copy again, picture and atlas whole (a flip adds
@@ -260,7 +255,7 @@ class SaveFlow:
             return extra
 
         subfolder = "sheets" if stage == "pack" else "anims"
-        name = f"{_UNSAFE_IN_NAMES.sub('_', self._label(workbench))}-{output.name}"
+        name = f"{portable_part(self._label(workbench))}-{output.name}"
         destination = root / subfolder / name
         again = destination.is_file() and stage == "pack" and packed_here(workbench, destination)
         if destination.exists() and not again:

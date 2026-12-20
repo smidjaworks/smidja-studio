@@ -129,7 +129,12 @@ whichever is open.
 
 ## Rules that are not obvious
 - A set is a **copy**; renders are never touched. Names are 1-64 of letters, digits, space,
-  `.`, `-`, `_` (`frameset.clean_name`); reserved device names and staging suffixes are refused.
+  `.`, `-`, `_` (`frameset.clean_name`); reserved device names, a trailing dot and staging
+  suffixes are refused (`sprite_workbench.names`, Windows' rules on every system). A name that
+  differs from another set's only by case (`hero` beside `Hero`) is refused in every mode and in
+  a rename (`frameset.exists`, naming the other), so a game moves between Windows and Linux; a
+  rename to another case of its own name is allowed, and its outputs move with it unless a file
+  of their own already holds the new name (`frameset.outputs_taken`).
 - `mode` is `new` (refuse an existing name), `add` (append) or `replace` (swap the whole set;
   the old one is kept until the new one is complete). Replacing a set also deletes its versions
   and cutouts, because they address frames by position, and with the cutouts everything kept beside

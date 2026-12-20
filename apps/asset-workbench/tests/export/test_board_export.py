@@ -403,6 +403,8 @@ def test_a_file_name_keeps_only_its_last_part():
         (r"C:\shots\fox.PNG", "fox.PNG"),
         ("../../fox.png", "fox.png"),
         ('a<b>:"c|d?.png', "abcd.png"),
+        ("CON.png", "_CON.png"),
+        ("fox. ", "fox"),
         ("..", None),
         (42, None),
     ]:

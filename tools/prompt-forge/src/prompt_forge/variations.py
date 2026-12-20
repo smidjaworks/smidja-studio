@@ -199,5 +199,5 @@ def write_prompts(manifest: dict, output: str | Path) -> Path:
     """Write the manifest to ``output`` and return the path."""
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    output.write_text(json.dumps(manifest, indent=2), encoding="utf-8", newline="\n")
     return output

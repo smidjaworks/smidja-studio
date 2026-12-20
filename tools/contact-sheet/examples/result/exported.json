@@ -4,13 +4,13 @@
     "width": 560,
     "height": 704
   },
-  "source": "J:\\programming-projects\\games\\scripts\\contact-sheet\\examples\\exported",
-  "created": "2026-10-13T05:13:03+00:00",
+  "source": "../exported",
+  "created": "2026-12-20T14:40:17+00:00",
   "settings": {
     "columns": 2,
     "tile": 256,
     "caption": "prompt",
-    "captions_from": "examples\\exported\\manifest.json",
+    "captions_from": "../exported/manifest.json",
     "sort": "natural",
     "recursive": false,
     "dry_run": false

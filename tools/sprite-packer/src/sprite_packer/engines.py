@@ -79,6 +79,6 @@ def write_exports(
     written = []
     for engine, path, text in rendered:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        path.write_text(text, encoding="utf-8", newline="\n")
         written.append({"engine": engine, "file": path.name})
     return written

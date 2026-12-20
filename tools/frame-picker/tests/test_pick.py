@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -284,3 +285,18 @@ def test_cli_rejects_a_silly_threshold(frames, tmp_path):
 
     assert result.returncode == 2
     assert "--threshold" in result.stderr
+
+
+def test_the_manifest_names_its_source_from_its_own_folder_with_lf(frames, tmp_path):
+    folder, _ = frames
+    output = tmp_path / "picked" / "capture"
+
+    write_picks(folder, output)
+
+    raw = (output / "manifest.json").read_bytes()
+    assert b"\r\n" not in raw and b"\\\\" not in raw
+    written = json.loads(raw)
+    seen = Path(os.path.relpath(folder, output)).as_posix()
+    assert written["source"]["folder"] == seen
+    first = written["frames"][0]
+    assert first["source"] == f"{seen}/{first['file']}"

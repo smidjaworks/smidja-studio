@@ -372,6 +372,6 @@ def write_sheet(
     if write_atlas:
         atlas_path = Path(atlas) if atlas else output.with_suffix(".json")
         atlas_path.parent.mkdir(parents=True, exist_ok=True)
-        atlas_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        atlas_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8", newline="\n")
 
     return manifest

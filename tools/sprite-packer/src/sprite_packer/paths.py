@@ -15,4 +15,4 @@ def folder_seen_from(folder: Path, here: Path | None) -> str:
             return Path(os.path.relpath(folder.resolve(), here.resolve())).as_posix()
         except ValueError:
             pass
-    return str(folder.resolve())
+    return folder.resolve().as_posix()
