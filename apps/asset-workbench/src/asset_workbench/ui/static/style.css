@@ -2886,7 +2886,6 @@ video.lbx-img { background: #000; }
 .star-btn.inline:hover { background: var(--bg-panel-hover); color: var(--text-primary); }
 .star-btn.inline.on { color: var(--accent-brand); }
 /* A starred mark in a list (the hand-off's frames). */
-.star-mark { display: inline-flex; flex: none; color: var(--accent-brand); }
 .sel-box.on { opacity: 1; }
 /* A tick box over a picture (a card's .sel-box, a film tile's .tile-check): the field's 14px box
    (.dd-tick) inside a 20px button, off on the --on-media-* wash so it reads on any picture,

@@ -13,14 +13,14 @@ import type { ComponentChildren, JSX } from "preact";
 import { Facts } from "./facts.js";
 import type { Fact } from "./facts.js";
 import { IconChevronLeft, IconChevronRight } from "./icons.js";
-import { usePref } from "../lib/prefs.js";
+import { isBoolean, usePref } from "../lib/prefs.js";
 import { t, w } from "../lib/i18n.js";
 
 export const PANE_ACTIONS = { pane: { keys: ["i"], label: w("details pane") } };
 
 // [open, toggle]: the pane's fold, remembered under `key` (the place's own, `assets.pane`).
 export function useDetailsPane(key: string): [boolean, () => void] {
-  const [isOpen, setOpen] = usePref<boolean>(key, true, { valid: (value) => typeof value === "boolean" });
+  const [isOpen, setOpen] = usePref<boolean>(key, true, { valid: isBoolean });
   return [isOpen, () => setOpen(!isOpen)];
 }
 

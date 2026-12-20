@@ -15,7 +15,7 @@ import { AskBar } from "../../shared/ask_bar.js";
 import { assetWhat } from "../../shared/asset_tile.js";
 import { Lightbox } from "../../shared/lightbox.js";
 import type { LightboxPage } from "../../shared/lightbox.js";
-import { KeepButton } from "../../shared/lightbox_details.js";
+import { KeepButton } from "../../shared/marks.js";
 import { editPicture } from "../../shared/make_list.js";
 import { Thumb } from "../../shared/thumb.js";
 import { useViewerKeys } from "../../shared/viewer_shell.js";

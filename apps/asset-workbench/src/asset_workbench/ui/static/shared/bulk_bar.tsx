@@ -118,7 +118,7 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
       <span class="grow"></span>
       {onExport && <MenuButton label={t("export {n}", { n: count })} caret title={t("export the selected images")}
         items={exportMenu(canContact)} onPick={(way) => onExport(way as ExportWay)} />}
-      {more.length > 0 && <MenuButton label={<>{t("more")} <IconChevronDown size="sm" /></>} title={t("more actions")} items={more} onPick={pickMore} />}
+      {more.length > 0 && <MenuButton label={t("more")} caret title={t("more actions")} items={more} onPick={pickMore} />}
       {onBuild && <button type="button" class="btn filled small bulk-build" onClick={onBuild}>
         {t("build sprites →")}</button>}
       {onDelete && <RemoveSelected count={count} onClick={onDelete} />}

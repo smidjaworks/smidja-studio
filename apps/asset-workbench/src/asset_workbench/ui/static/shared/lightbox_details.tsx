@@ -7,7 +7,7 @@ import type { JSX, RefObject } from "preact";
 import { t, tw, w } from "../lib/i18n.js";
 import { copyText } from "../lib/download.js";
 import { bytesText, dayText, sizeText } from "../lib/format.js";
-import { IconCheck, IconCopy, IconDice } from "../ui/icons.js";
+import { IconCopy, IconDice } from "../ui/icons.js";
 import { Facts, type Fact } from "../ui/facts.js";
 import { ClampText } from "../ui/clamp_text.js";
 import { mediaOf } from "./pipeline_kind.js";
@@ -15,6 +15,8 @@ import { TagEditor } from "./tag_editor.js";
 import type { SuggestTarget } from "./tag_editor.js";
 import { tagsOf } from "./filter_bar.js";
 import { MakeBlock } from "./make_block.js";
+import { KeepButton } from "./marks.js";
+import type { MarkChange } from "./marks.js";
 import type { MakeOffer } from "./make_block.js";
 
 // What a render was made with; the size of a library sheet or animation is on the entry instead.
@@ -50,7 +52,7 @@ export type LightboxItem = {
 };
 
 // A change of an item's marks: its star, tags added or removed.
-export type MarkChange = { starred?: boolean; add_tags?: string[]; remove_tags?: string[] };
+export type { MarkChange };
 // A picture describe looks at for tag suggestions.
 export type { SuggestTarget };
 
@@ -130,15 +132,6 @@ function ParamsBlock({ item, isTrack }: { item: LightboxItem; isTrack: boolean }
       <Facts className="lbx-params" none={t("not recorded")} items={facts} />
       {!item.params && <p class="hint">{t("this image has no recorded parameters; only the prompt and seed were kept.")}</p>}
     </section>
-  );
-}
-
-type KeepButtonProps = { isKept: boolean; onKeep: () => void };
-
-export function KeepButton({ isKept, onKeep }: KeepButtonProps): JSX.Element {
-  return (
-    <button class={"btn " + (isKept ? "tonal on" : "filled")} onClick={onKeep}>
-      {isKept ? <><IconCheck size="sm" /> {t("kept")}</> : t("keep")}</button>
   );
 }
 

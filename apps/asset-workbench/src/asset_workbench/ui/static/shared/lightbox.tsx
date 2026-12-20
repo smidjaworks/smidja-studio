@@ -133,7 +133,7 @@ function useLightboxKeys(props: LightboxProps, item: LightboxItem | undefined, g
   const { onClose, onUse, onKeep, onDelete, onMark, onMore } = props;
   const own = handle("viewer", {
     // Enter on a focused button already presses it.
-    use: (event: KeyboardEvent) => (onUse && item && !isOn(event, /^(BUTTON|A)$/) ? onUse(item) : false),
+    use: (event: KeyboardEvent) => (onUse && item && !isOnControl(event) ? onUse(item) : false),
     keep: () => (onKeep && item ? onKeep(item) : false),
     remove: (event: KeyboardEvent) => { if (!onDelete || !item) return false; event.preventDefault(); onDelete(item); },
     star: () => (onMark && item ? onMark(item, { starred: !item.starred }) : false),

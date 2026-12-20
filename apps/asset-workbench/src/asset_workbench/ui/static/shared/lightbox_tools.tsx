@@ -2,15 +2,17 @@
 // the star, open in another program and the ⋯ menu; and at the foot, use and keep.
 
 import type { JSX } from "preact";
-import { IconExternal, IconEye, IconStar } from "../ui/icons.js";
+import { IconExternal, IconEye } from "../ui/icons.js";
 import { MenuButton } from "../ui/menus.js";
-import { t, tw } from "../lib/i18n.js";
+import { t } from "../lib/i18n.js";
 import { ROWS, useShown } from "../lib/show_parts.js";
 import { OpenIn } from "./open_in.js";
 import { ItemMenu } from "./item_menu.js";
 import type { ItemAction } from "./item_menu.js";
 import type { OpenTarget } from "./open_in.js";
-import { KeepButton } from "./lightbox_details.js";
+import { KeepButton } from "./marks.js";
+import { StarButton } from "./star_button.js";
+import { pickShown, shownItems } from "./show_menu.js";
 import type { LightboxItem, MarkChange } from "./lightbox_details.js";
 
 // One of the workbench's own actions in an item's ⋯ menu.
@@ -22,12 +24,10 @@ type ShowMenuProps = { shown: Set<string>; shownHere: ReturnType<typeof useShown
 
 // The eye in the head: which sections this place shows; `without` the ones it never has.
 export function ShowSectionsMenu({ shown, shownHere, without = [] }: ShowMenuProps): JSX.Element {
-  const rows: MenuItem[] = ROWS.viewer.filter(([id]) => !without.includes(id)).map(([id, name]) => ({ id, label: tw(name), check: true, on: shown.has(id) }));
+  const rows = ROWS.viewer.filter(([id]) => !without.includes(id));
   return (
     <MenuButton className="show-menu" label={t("show sections")} title={t("show sections")}
-      icon={<IconEye size="md" />}
-      items={[...rows, "divider", { id: "reset", label: t("reset to defaults"), disabled: !shownHere.own }]}
-      onPick={(id) => (id === "reset" ? shownHere.reset() : shownHere.toggle(id))} />
+      icon={<IconEye size="md" />} items={shownItems(rows, shown, shownHere)} onPick={(id) => pickShown(shownHere, id)} />
   );
 }
 
@@ -48,9 +48,7 @@ export function LightboxTools({ item, menu, onMark, editorOf, alsoOf, onDelete }
   return (
     <>
       {menu}
-      {onMark && <button type="button" class={"icon-btn" + (item.starred ? " on" : "")} aria-pressed={!!item.starred}
-        aria-label={item.starred ? "starred" : "star"} title={item.starred ? "starred (s)" : "star (s)"}
-        onClick={() => onMark(item, { starred: !item.starred })}><IconStar size="md" filled={!!item.starred} /></button>}
+      {onMark && <StarButton inline on={!!item.starred} onClick={() => onMark(item, { starred: !item.starred })} />}
       {editor && <OpenIn key={item.id} target={editor} file={item.file} wide />}
       <ItemMenu items={[
         { id: "full", label: t("open full file"), icon: <IconExternal size="md" />, onPick: () => window.open(item.fullSrc || item.src, "_blank", "noopener") },

@@ -23,7 +23,7 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { useNowPlaying } from "../lib/now_playing.js";
 import { useAnswer } from "../lib/hooks.js";
-import { usePref } from "../lib/prefs.js";
+import { isBoolean, usePref } from "../lib/prefs.js";
 import { gainOf, setSound, useSound } from "../lib/sound.js";
 import { clamp } from "../lib/format.js";
 import { defineKeys, handle } from "../lib/keymap.js";
@@ -54,7 +54,6 @@ const renderIdOf = (src: string): string | null => {
   return match ? match[1] : null;
 };
 
-const isBoolean = (value: unknown) => typeof value === "boolean";
 
 type StagePrefs = ClipPrefs & { hush: () => void };
 
@@ -280,7 +279,6 @@ export function ClipStage({ item, src, onBuild, onSaved, onError }: ClipStagePro
   useVideoSettings(video, prefs, clip.isWhole);
   useNowPlaying(video);
   useAutoplay(video, prefs.hush);
-  useEffect(() => { setRange(null); setTime(0); }, [src]);
   const seconds = Number.isFinite(length) && length > 0 ? length : info ? info.seconds : NaN;
   const seek = useClipSeek(video, clip, seconds, setTime);
   useClipKeys(clip, prefs, seek, setEnd);
@@ -302,7 +300,7 @@ export function ClipStage({ item, src, onBuild, onSaved, onError }: ClipStagePro
       </div>
       <ClipCorner prefs={prefs} onFullScreen={fullScreen} />
       <section class="clip-player" aria-label={t("clip player")} style={playerWidth(shownWidth)}>
-        <ClipSeekBar key={src} clip={clip} time={time} seconds={seconds} onGoFraction={seek.goFraction} onSetEnd={setEnd} />
+        <ClipSeekBar clip={clip} time={time} seconds={seconds} onGoFraction={seek.goFraction} onSetEnd={setEnd} />
         <ClipControls clip={clip} isPlaying={isPlaying} time={time} seconds={seconds} onToggle={seek.toggle}
           onGoFrame={seek.goFrame} prefs={prefs} />
         {frames > 0 && <ClipRangeRow clip={clip} isSaving={isSaving} onWhole={() => setRange(null)}

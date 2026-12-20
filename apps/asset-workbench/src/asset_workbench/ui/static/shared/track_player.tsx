@@ -58,6 +58,14 @@ const stop = (event: Event) => event.stopPropagation();
 
 type TilePlayProps = { label: string; state: AudioState; isHeard: boolean; onToggle: () => void };
 
+type SmallPlayProps = { label: string; isPlaying: boolean; onToggle: () => void };
+
+// The small play / pause of a track that has been heard: a tile's pill and a track line.
+function SmallPlay({ label, isPlaying, onToggle }: SmallPlayProps): JSX.Element {
+  return <button type="button" class="track-btn small" aria-label={isPlaying ? t("pause {name}", { name: label }) : t("play {name}", { name: label })}
+    onClick={onToggle}>{isPlaying ? <IconPause size="xs" /> : <IconPlay size="xs" />}</button>;
+}
+
 // While a tile's track has been heard: a small pill with play and the time, and a bar along the
 // foot; before, one big play button.
 function TilePlay({ label, state, isHeard, onToggle }: TilePlayProps): JSX.Element {
@@ -71,8 +79,7 @@ function TilePlay({ label, state, isHeard, onToggle }: TilePlayProps): JSX.Eleme
   return (
     <>
       <span class="track-pill" onClick={stop} onDblClick={stop}>
-        <button type="button" class="track-btn small" aria-label={state.isPlaying ? t("pause {name}", { name: label }) : t("play {name}", { name: label })}
-          onClick={onToggle}>{state.isPlaying ? <IconPause size="xs" /> : <IconPlay size="xs" />}</button>
+        <SmallPlay label={label} isPlaying={state.isPlaying} onToggle={onToggle} />
         <span class="track-time">{playText(state.at)}</span>
       </span>
       <span class="track-foot"><span style={`width: ${done * 100}%`}></span></span>
@@ -227,8 +234,7 @@ export function TrackLine({ id, src, label }: TrackLineProps): JSX.Element {
   return (
     <span class={"track-line" + (state.isPlaying ? " on" : "")}>
       <audio ref={audioRef} src={src} preload="none"></audio>
-      <button type="button" class="track-btn small" aria-label={state.isPlaying ? t("pause {name}", { name: label }) : t("play {name}", { name: label })}
-        onClick={audio.toggle}>{state.isPlaying ? <IconPause size="xs" /> : <IconPlay size="xs" />}</button>
+      <SmallPlay label={label} isPlaying={state.isPlaying} onToggle={audio.toggle} />
       <span class="track-line-wave"><Bars peaks={found && found.peaks} bars={24} done={isHeard && state.length > 0 ? state.at / state.length : 0} isLit={isHeard} /></span>
       <span class="track-line-len">{playText(length)}</span>
     </span>
