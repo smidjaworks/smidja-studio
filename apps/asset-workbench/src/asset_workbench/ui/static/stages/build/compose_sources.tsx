@@ -113,7 +113,7 @@ export function SourceDrawer({ data, sheet, Gallery, replacing, onAdd, onClose }
         <span class="note">{t("or drop them anywhere on this panel")}</span>
       </div>}
       </TabPanel>
-      {(tab === "gallery" || tab === "file") && pictures.length > 0 && <div class="cs-picked" aria-label={t("picked pictures")}>
+      {(tab === "gallery" || tab === "file") && pictures.length > 0 && <div class="cs-picked" role="group" aria-label={t("picked pictures")}>
         {pictures.map((p, i) => <button key={p.key} type="button" class="cs-pic" title={t("{name} — click to leave it out", { name: p.label })}
             onClick={() => toggle(p)}><span class="tl-num">{i + 1}</span><span class="cs-name">{p.label}</span></button>)}
       </div>}
@@ -134,7 +134,7 @@ function SheetsTab({ picks, sheet }: { picks: Picks; sheet: string }): JSX.Eleme
   return (
     <div class="cs-anims" role="listbox" aria-label={t("sheet animations")}>
       {animations.length === 0 ? <EmptyState inline icon={IconFilm} title={t("no sheet animations yet")}>{t("Make one on a set's sheet, and it will be here.")}</EmptyState> : null}
-      {owners.map((owner) => <div key={owner} class="cs-group" role="group" aria-label={owner || sheet}>
+      {owners.map((owner) => <div key={owner} class="cs-group stack gap-4" role="group" aria-label={owner || sheet}>
         <span class="cs-owner">{owner || sheet}</span>
         {animations.filter((entry) => entry.sheet === owner).map((entry) => <AnimationOption key={entry.name} entry={entry}
           isChosen={entry.name === chosen} onChoose={() => setChosen(entry.name)} />)}

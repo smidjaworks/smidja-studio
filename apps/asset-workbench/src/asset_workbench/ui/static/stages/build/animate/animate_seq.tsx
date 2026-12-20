@@ -201,7 +201,7 @@ function Timeline(props: TimelineProps): JSX.Element {
   const { peek } = scrub;
   const pct = (ms: number) => `${(ms / Math.max(1, total)) * 100}%`;
   return (
-    <div class="seq-time">
+    <div class="seq-time stack gap-2">
       <div class="seq-labels" aria-hidden="true">
         {runLabels(parts).map((l) => (
           <span key={`${l.run}-${l.from}`} class={"seq-label" + (chosen(runs[l.run]) ? " on" : "")}

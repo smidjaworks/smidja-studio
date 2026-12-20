@@ -82,7 +82,7 @@ type MarkListProps = { entry: MarkEntry; names: string[]; selected: string; coun
 function MarkList({ entry, names, selected, count, act, onSelect }: MarkListProps): JSX.Element {
   const row = { onSelect };
   return (
-    <div class="mark-list" role="group" aria-label={t("marks on this frame")}>
+    <div class="mark-list stack gap-2" role="group" aria-label={t("marks on this frame")}>
       {entry.pivot && <MarkRow key="pivot" markKey="pivot" kind="pivot" name="pivot" chip={`${entry.pivot[0]}, ${entry.pivot[1]}`} isOn={selected === "pivot"} {...row}>
         <RemoveButton title={t("remove the pivot")} onClick={() => act.clear("pivot")} /></MarkRow>}
       {entry.hurtbox && <MarkRow key="hurtbox" markKey="hurtbox" kind="hurtbox" name="hurtbox" chip={boxChip(entry.hurtbox)} isOn={selected === "hurtbox"} {...row}>

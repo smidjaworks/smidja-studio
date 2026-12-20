@@ -77,7 +77,6 @@ export default {
   "write variations of this one": "napsat varianty tohoto",
   "copy prompt {n}": "kopírovat prompt {n}",
   "keep this prompt": "ponechat tento prompt",
-  "cull this prompt": "vyřadit tento prompt",
   "edit prompt {n}": "upravit prompt {n}",
   "label": "popisek",
   "the prompt's text": "text promptu",
