@@ -100,7 +100,8 @@ another branch.
   says, or as a game when it holds `.asset-workbench/`, and a cancel changes nothing. One question
   can follow, `GodotOpenDialog`: a Godot project whose `.gitignore` lacks the workbench's lines,
   with the Godot card and its tick. In a browser, which is never told a folder's path, they lead to the open dialog
-  (`stages/open.tsx`, a medium dialog at the ceiling's height): a `FolderField` on the left, the
+  (`stages/open.tsx`, a chooser, one height, its foot saying the path; `GodotOpenDialog` a
+  question; dialogs, one set, 2026-12-19): a `FolderField` on the left, the
   folder's path typed (the page draws no folder list: every file-open is the system's window,
   dialogs canvas 2026-12-19); on the right *open it*, two chips (*as a game*, *on
   frames or video*, straight onto the build steps) with one hint, the chosen way's, then *closed
@@ -772,7 +773,9 @@ another branch.
   only what can be done. A library entry or a prompt opens its place narrowed by what was typed,
   with that one open (the address is written before the place is drawn again). What was opened
   from here is kept (`command.recent`, shared) and shown first with nothing typed. A command that
-  names a keymap action (`key: "board.fit"`) shows that key at its right, as bound now. The shell's
+  names a keymap action (`key: "board.fit"`) shows that key at its right, as bound now. No key hints
+  (2026-12-20): no *ctrl K* in the field, no ↵ on the lit row and no strip of keys in the foot, which
+  keeps only what is searched. The shell's
   own keys are the `shell` scope of the keymap: ctrl+K, F1 (help for the place shown), Shift+J (the
   jobs page, or back from it) and Escape closing the history rail (fixed); no place
   may reuse a shell key. The jobs page's Escape is its own scope's, `jobs`.
