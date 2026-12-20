@@ -9,13 +9,14 @@ what is on it is meant to be handed on to generate (step 2 of the canvas, *make�
 it into characters, prompts and palettes).
 
 ## What the person sees
-- A **place**, first on the rail (an item in `lib/nav.json`, route `#/board`). Board, generate and compose
-  read as one flow (a small ▾ under board and generate, a rule under compose); the shelves follow.
+- A **place**, first on the rail (an item in `lib/nav.json`, route `#/board`, under the game's
+  `/games/<id>/`). The places of nav.json's group `flow`, board to layers, read as one flow (a
+  small ▾ under each but the last); the shelves follow.
   An existing game opens where it left off; only a game opened *by idea* with nothing made yet lands
   on the board (`app/dialogs.tsx`, the open dialog's `onOpened`).
-- **Board tabs** under the project tabs, generate's strip (`ui/tab_strip.tsx` `TabStrip`;
+- **Board tabs** at the place's head, generate's strip (`ui/tab_strip.tsx` `TabStrip`;
   `panels/board/boards.tsx` `BoardTabs`): a tab per board with how many things it holds, the one
-  shown underlined in `--accent-info`. A double-click on a tab, or *rename…* on its right-click
+  shown underlined in `--accent-brand`. A double-click on a tab, or *rename…* on its right-click
   menu, renames it (a name dialog; refused for a name another board has); the right-click menu also
   has *duplicate*, *export…* (the export dialog for that tab's board, see *Export*) and
   *remove…*. × on a tab (none when there is one board) removes it after a
@@ -395,7 +396,7 @@ it into characters, prompts and palettes).
   *role · nothing made*) and the made animations small, standing still and playing while the
   tile is hovered or focused (*nothing made yet* with none). A search field over the grid
   filters by name or role. A click picks a tile, a double-click or Enter on it puts its card on
-  and closes the dialog, as the footer's filled *put on the board* does for the one picked
+  and closes the dialog, as the footer's filled *put it on the board* does for the one picked
   (disabled with none); Enter in the search puts on the one picked, or the only one the search
   leaves. A character with a card on this board already is marked *on this board* and cannot
   be picked. The footer's left says how many characters the catalog holds, with the way to it.
@@ -640,6 +641,8 @@ at once, not a picture of it.
   `FILE_OF`, `board_others.ts`).
 
 ## Routes
+Each is asked under the game's prefix, `/games/<id>/…` (ADR 0009, [shell](shell.md)); there
+`/sync/stream` tells that game's events only ([sync](../sync.md)).
 `features/core/routes/board.py`: `GET /board/boards` (`{active, boards: [{id, name, things}], removed}`),
 `POST /board/boards` (`{name?, copy_of?}`), `PUT /board/boards/active`, `PATCH` / `DELETE
 /board/boards/{id}`, `POST /board/boards/{id}/bring-back`, `POST /board/boards/import` (`{name, data}`, a board file or zip as base64)

@@ -16,7 +16,7 @@ MCP did) and **usage** (the tokens every model used, and about what they cost).
 
 ## What the person sees
 - **Off by default.** The title bar has no log button until *settings › log* turns on
-  *show the log button in the title bar*. The switch saves as it is flipped; the dialog has no
+  *log button in the title bar*. The switch saves as it is flipped; the dialog has no
   save button for that tab. The trail is kept either way.
 - **The button** (`>_ log`) sits in the title bar after *history*. It opens and closes the dock,
   which rises from the stage's foot as it opens and sinks back as it closes (the bottom sheet's

@@ -113,7 +113,7 @@ Trimmed frames keep their place in every export. The Godot file refers to the sh
 
 ## Anchors
 
-In Smidja Studio's edit you can mark, on each frame, where the character stands (its *pivot*, usually between the feet), where it can be hit, where it hits, and named points such as a hand. Those marks are saved beside the frames as `anchors.json`. When the folder you pack holds that file, sprite-packer carries the marks into the atlas, so a game can read them from the same place as the frames. Every frame gets a pivot: a frame you did not mark takes the marks of the first frame you did.
+In Smidja Studio's [edit](app-edit.md) you can mark, on each frame, where the character stands (its *pivot*, usually between the feet), where it can be hit, where it hits, and named points such as a hand. Those marks are saved beside the frames as `anchors.json`. When the folder you pack holds that file, sprite-packer carries the marks into the atlas, so a game can read them from the same place as the frames. Every frame gets a pivot: a frame you did not mark takes the marks of the first frame you did.
 
 The marks are in each frame's own pixels, before any trimming, and the atlas records how each frame was trimmed, so a game can place them either way. `--no-anchors` leaves the file out. Pixel snap leaves it out too, with a note, because it changes the size of the frames the marks sit on.
 

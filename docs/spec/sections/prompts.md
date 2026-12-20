@@ -37,7 +37,8 @@ written for from pictures; a video pipeline without one takes words written for 
   in assets), *rendered*, *edited* (since its render), *new* / *rewritten*, *yours*, *saved* (from
   saved prompts). The actions are icon buttons shown on the hovered row and the keyboard's row:
   render ×N, refine, rewrite, *write variations of this one* (yours and saved ones), copy, *add to
-  saved prompts*, keep / cull, remove. What must show stays under the text: *keep old* after a
+  saved prompts*, keep (one toggle, *keep this prompt*, pressed while kept; pressing it culls the
+  row), remove. What must show stays under the text: *keep old* after a
   rewrite, *refined · N rounds*, a clip prompt's picture, a song's sections. The rewrite box and a
   refine loop open in a full-width row under it.
 - **Head**: the count, *N rendered · N kept · saved as you edit* (and yours, culled), a filter
@@ -85,8 +86,8 @@ written for from pictures; a video pipeline without one takes words written for 
   (`labels`); having no prompt, such a picture's clip is written from the base typed for it, else from
   what the describe pipeline reads off it. The row's `source` keeps the `ref:` id and its `label`
   ("from fox-run.png"); a row's "change picture" offers the same three places.
-- **Saved prompts drawer** (*saved prompts* in the head; `prompts/prompt_library.tsx`, `shared/prompt_panes.tsx`): the game's saved prompts and styles,
-  to search and put into this batch. It is the shared `Drawer`, floating over the step on a
+- **Saved prompts drawer** (*saved prompts* in the head; `prompts/prompt_library.tsx`, `shared/prompt_panes.tsx`): the game's saved prompts and styles
+  (two `Tabs`, *prompts* and *styles*, each with its count), to search and put into this batch. It is the shared `Drawer`, floating over the step on a
   light scrim; Escape closes it. Each saved prompt is a `PromptRow` card: the newest image kept in
   the library with the same text (the search's `render`; an empty square without one), the text,
   tags, and a meta line with its actions. Applying a style adds its line after a prompt as one
@@ -209,13 +210,13 @@ refine loops (`/refine`, run, stop, resume, discard, improve-again).
   `prompt_copy.tsx` (`CopyToTab`), `own_prompts.tsx` (with `own_prompts_model.ts`),
   `describe_dialog.tsx` (with `describe_parts.tsx`), `prompt_library.tsx`, `prompt_song.tsx`,
   `refine_panel.tsx` (with `refine_model.ts`, `refine_parts.tsx`, `refine_round.tsx`,
-  `refine_want.tsx`); `static/stages/clip_sources.tsx` (shared with generate); `static/shared/{prompt_panes,prompt_chat,prompt_row,prompt_parts,prompt_item_dialogs}.tsx`; `static/state/{refine,
-  prompt_offer}.js`; `static/panels/{prompts_place,prompts_browser}.js`
+  `refine_want.tsx`, `refine_left.tsx`); `static/stages/clip_sources.tsx` (shared with generate); `static/shared/{prompt_panes,prompt_chat,prompt_row,prompt_parts,prompt_item_dialogs}.tsx`; `static/state/refine.tsx`,
+  `static/state/prompt_offer.ts`; `static/panels/{prompts_place,prompts_browser}.tsx`
 - Forges: `forges.py` (base: the store, `loaded()` for the target-model setting and the stage),
   `features/make/routes/forges.py`, `uploads.FORGE_FILES` (a `.md` checked by prompt-forge's
   reader, ADR 0002); the page's `lib/target_models.ts` and `panels/settings/forges.tsx`.
-- `features/make/prompts_stage.py` (drives `tools/prompt-forge`), `services/{prompt_library,refine_service,
-  describe_service,llm_service,prompt_chat,motion_service}.py`, `catalog/db/prompts.py`,
+- `features/make/prompts_stage.py` (drives `tools/prompt-forge`), `services/{prompt_library,describe_service,
+  llm_service}.py`, `features/make/{refine_service,prompt_chat,motion_service}.py`, `catalog/db/prompts.py`,
   `catalog/repository/prompts.py`; what was made from a prompt: `prompt_outputs.py` (recorded from
   `features/make/render_jobs.py`, forgotten by `GenerateStage.delete`), `catalog/repository/prompt_outputs.py`
 - `features/refine/`: `refine_runner.py` (`RefineLoops`, the loops on the server),

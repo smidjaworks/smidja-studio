@@ -80,21 +80,22 @@ its first unfinished step: pipeline until one is chosen, then prompts, then rend
 more (what it held is the **assets** place), so the page opens on the first unfinished step.
 
 A **project** is a game folder: its `renders/` and `frames/` live
-under it, with the workbench's own state (the saved prompts among it) in a hidden `.asset-workbench/`, and kept images are copied out to the library folder. Several projects can be
-open at once, each as a tab along the top with its own stage and state.
+under it, with the workbench's own state (the saved prompts among it) in a hidden `.asset-workbench/`, and kept images are copied out to the library folder. Several games can be
+open at once, a window (or a browser tab) each: a game's page is served at `/games/<id>/`, and
+`/` is the games page ([ADR 0009](../../docs/adr/0009-a-window-per-game.md)). There are no game
+tabs.
 
-Opening a project is not a step. **+ open ▾** at the end of the tabs (in the projects place
-only) offers **open a folder…**, **start from frames or video…**, and the projects closed
-from their tab, newest first (up to eight), which come back with one click. The first two
-bring up the open dialog over whatever page is showing: the folder's path, typed (the
-installed app's window asks the system's own folder window instead, and opens no dialog), the
-closed projects beside it, and **open project** or **open on frames or video** (straight to the
-build steps' start page) in the footer; a folder the workbench has already worked in opens as a
-game. Cancel leaves the page as it was. The landing page's two doors open the same dialog.
-Closing a tab forgets the project from the tabs, never its folder.
+Opening a game is not a step. The game's name in the title bar's middle opens its menu:
+**rename…**, **sources…**, the other games, **open a folder…**, **start from frames or video…**
+and **all games…**. Another game asks whether it opens in **this window** or a **new window**
+(settings › window remembers the answer). In the installed app's window the two opens ask the
+system's own folder window and open no dialog; in a browser they bring up the open dialog: the
+folder's path, typed, the closed games beside it, and **open game** or **open on frames or
+video** (straight to the build steps' start page) in the footer; a folder the workbench has
+already worked in opens as a game. Cancel leaves the page as it was. The games page's two doors
+do the same. A card's ⋯ › **remove from the list…** forgets the game, never its folder.
 
-The project tabs run across the window under the title bar. Below them, a rail down the left
-edge picks the **place**, in three groups. *Make*: the **board** of the game's ideas,
+A rail down the left edge picks the **place**, in three groups. *Make*: the **board** of the game's ideas,
 **recipes**, then **generate** (pipeline, prompts, render) and the frame places: **edit** (a
 frame set's frames by hand, and picking again from its set menu; every save a version),
 **sheet** (a sprite sheet and the animations it carries) and **layers** (frame sets laid over
@@ -104,19 +105,19 @@ sheets, animations and, behind their *frame sets* chip, the game's frame sets) a
 footage sources). The rail is `ui/static/lib/nav.json`; the specs say what each place does
 ([docs/spec/sections](../../docs/spec/sections/README.md), [shell](../../docs/spec/sections/shell.md)).
 Generate ends on a **review N in assets →** button; going on from a render to its frames is the
-assets' **build sprites →**, and edit shows how many frame sets wait for a pick. The open
-project's tab and its history button stay lit in every place; choosing another tab keeps the
-place.
+assets' **build sprites →**, and edit shows how many frame sets wait for a pick. Another game
+opened in this window keeps the place shown.
 
 A project is a **game**: its folder is the main one, and it can read frames from **footage
-folders** too (the tab's ▾ › **sources…**, or **+ add footage…** at the end of the set bar's
+folders** too (the game's menu › **sources…**, or **+ add footage…** at the end of the set bar's
 dropdown); a footage folder opens as a frame set named after it and nothing is copied. Every place
 belongs to the open game: its assets, prompts, frame sets, disk and catalog are its own, kept in
-`<game>/.asset-workbench/catalog.sqlite3`. With no game open there is no rail, only the landing page
-of your games. The assets and prompts places have **copy from another game…** to bring pictures or
+`<game>/.asset-workbench/catalog.sqlite3`. With no game open there is no rail, only the games
+page. The assets and prompts places have **copy from another game…** to bring pictures or
 prompts across.
 
-The address follows the page, so a reload, Back or a pasted link lands where you were:
+The address follows the page, so a reload, Back or a pasted link lands where you were. The hash
+comes after the game's `/games/<id>/`:
 
 | Address                                                 | Page                                      |
 | ------------------------------------------------------- | ----------------------------------------- |
@@ -131,8 +132,9 @@ The address follows the page, so a reload, Back or a pasted link lands where you
 | `#/levels?level=<area id>`                              | the levels place, on a level              |
 | `#/game?tab=<tab>`                                      | the game place, on a tab (`#/disk` too)   |
 | `#/settings/<section>`                                  | the settings dialog, on a section         |
+| `#/jobs`                                                | the jobs page                             |
 
-The older forms without `<id>` open the active project, an unknown `<id>` is ignored, and `?stage=<step>`
+The older forms without `<id>` open the window's game, an unknown `<id>` is ignored, and `?stage=<step>`
 still works as a way in. `#/projects/<id>/workflow/<step>` from before generate and compose opens the
 same step, and `#/projects/<id>/compose/<step>`, from when one place held every frames step, opens
 that step's place (edit when it names none). A link from when the catalog was a project's view
@@ -1052,7 +1054,7 @@ game, so a restart reads a few KB per picture instead of decoding each one again
 keeps them too and asks with their ETag, a 304 when nothing changed. A re-rendered picture gets a
 new one; the disk place's *Thumbnails* rule clears them all, and they are made again on use. The activity log behind the rail
 (prompts saved, batches rendered, images kept) is in the home's `~/.asset-workbench/catalog.sqlite3`,
-so the landing calendar counts every game. A Godot game's art goes in the project's art folder
+so the games page's calendar counts every game. A Godot game's art goes in the project's art folder
 (`art/` unless the game › Godot tab says another), where *sync to Godot* writes the sheets,
 SpriteFrames and levels; `.asset-workbench/godot.json` keeps that folder and the last sync.
 Projects and settings live in
@@ -1100,7 +1102,7 @@ studio.prompts.generate(
 `serve_studio(...)` and `studio_server(...)` start the web app. The latter also
 takes `projects_path`, `gallery_path` and `settings_path` to keep its state out
 of `~/.asset-workbench/`, `key_store` for an in-memory stand-in for the keyring,
-and `llm_factory` and `comfy_factory` for injecting fake clients, which is how
+and `llm_builder` and `comfy_factory` for injecting fake clients, which is how
 the tests run the whole stack with no backend.
 
 ## The page's source

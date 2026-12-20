@@ -105,7 +105,7 @@ Everything on the board is listed in a strip at its left, the way the editor lis
 
 **Alt+1** folds the strip to a narrow tab and shows it again. While it is folded, the selected thing's relations float in the board's corner instead.
 
-The strip grows with your screen at first: a little wider on a big monitor, a little narrower on a laptop. If you want it a different width, drag its right edge. The edge lights up blue when you point at it, and the width shows next to it while you drag. The width you set is kept on every board and in every game, anywhere from quite narrow to about twice the usual. Double-click the edge to let the strip follow the screen again. You can also click the edge and press the left and right arrow keys to change the width a step at a time.
+The strip follows the size of your screen. To make it wider or narrower, drag its right edge, or click the edge and press the left and right arrow keys. The width you set is kept on every board and in every game; double-click the edge to let the strip follow the screen again.
 
 ## Pictures
 
@@ -161,8 +161,6 @@ Press **draw** in the dock at the foot of the board (or **P**) to pick up the pe
 - A drawing is a thing like any other: it moves, resizes (the strokes scale), groups and links. Selected, its bar has **draw into** (or **Enter**, or a double-click), a colour and a width for all its strokes, and remove.
 - **P**, **M**, **H** and **E** switch tools, **[** and **]** change the width, **Ctrl+Z** takes back a stroke.
 
-A markdown export writes each drawing as an SVG beside the page.
-
 ## Make…
 
 This is how the board hands its ideas on. Right-click a group or a selection, or use the dashed button above the minimap, and choose what to make. A group stands for the things in it, including the things of groups inside it.
@@ -179,11 +177,11 @@ Drawings and sounds are not read by make.
 
 ## Changed elsewhere
 
-The board is kept by the workbench, not by the page, so it can be open in two windows, or changed by a script or an agent, without one overwriting the other. Each window sends only what it changed, and two changes to different things, or to different parts of one thing, are both kept. The head of the board says *saved*, *saving…* or *not saved*.
+The board can be changed by an agent or a script while you work on it, without one of you overwriting the other: only what changed is sent, and two changes to different things, or to different parts of one thing, are both kept. The head of the board says *saved*, *saving…* or *not saved*.
 
 - A change made elsewhere shows up in place: what it touched is ringed for a moment and a message says how many things changed, with **undo**. Changes arriving one after another count up in the same message, and one undo takes them all off.
-- If the workbench does not answer, the head says *offline · kept, retrying* and keeps trying; after a few seconds a message offers **retry now**. A change not sent yet survives a reload of the page.
-- If another window removes the board you are looking at, the active board is shown, with a message that can **bring it back**.
+- If the app does not answer, the head says *offline · kept, retrying* and keeps trying; after a few seconds a message offers **retry now**. A change not sent yet is not lost.
+- If the board you are looking at is removed elsewhere, the active board is shown, with a message that can **bring it back**.
 
 ## Talk to the board
 
@@ -215,7 +213,7 @@ An empty board offers the chat as its first button: say what the game is about a
 
 ### Which model
 
-The chat works best with an LLM that can call tools (Qwen 3, Llama 3.1 or newer, GPT-4.1). One that cannot writes down the changes it wants and the workbench makes them for it, which is less sure. The turn says so, and the workbench remembers that model so its next turn writes at once.
+The chat works best with an LLM that can call tools (Qwen 3, Llama 3.1 or newer, GPT-4.1). One that cannot writes down the changes it wants and the app makes them for it, which is less sure. The turn says so, and the app remembers that model so its next turn writes at once.
 
 The chip beside **send** picks which model this board's chat asks: the one in settings, or any model of a provider you have set up and tested in settings › LLM (its **test** passed). Each model says whether it calls tools. A provider with no key, one never tested at its address, or one that is not answering, is not offered. With none tested the chip says so. Each board keeps its own choice.
 
@@ -223,7 +221,7 @@ The chat is experimental: settings › features turns it off.
 
 ## Let an agent work on it
 
-An AI agent on your computer, such as Claude Code, can work on your boards while you watch, over MCP: the way such an agent is given tools from another program, here the workbench. It reads the boards, adds pictures, notes, swatches, drawings and groups, relates things and removes them, but never removes a board, and the workbench places what it adds.
+An AI agent on your computer, such as Claude Code, can work on your boards while you watch, over MCP: the way such an agent is given tools from another program, here Smidja Studio. It reads the boards, adds pictures, notes, swatches, drawings and groups, relates things and removes them, but never removes a board, and the app places what it adds.
 
 Its changes arrive like any change made elsewhere: ringed, with **undo**, one undo per thing it did. [Working with an agent](app-agents.md) tells how to set it up and what else it can do.
 

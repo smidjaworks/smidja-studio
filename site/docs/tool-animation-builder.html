@@ -96,7 +96,7 @@ written to examples\out\fox.gif and examples\out\fox.json
 note: gif stores delays in hundredths of a second, so 7 of 7 frames moved and the
       animation runs 560ms rather than 581ms. For exact timing:
         build-animation &lt;folder&gt; --format webp</code></pre>
-<p><code>-o</code> says where the animation goes. Without it, the animation is written to <code>anims/</code>, named after the folder: <code>uv run build-animation cutouts</code> writes <code>anims/cutouts.gif</code>. Either way it plays at twelve frames a second, looping forever. The summary says how many frames it has, how long it runs, its format and its size. The note is about a limit of GIF, explained under Formats below.</p>
+<p><code>-o</code> says where the animation goes. Without it, the animation is written to <code>anims/</code>, named after the folder: <code>uv run build-animation cutouts</code> writes <code>anims/cutouts.gif</code>. Unless you say otherwise it plays at twelve frames a second, looping forever. The summary says how many frames it has, how long it runs, its format and its size. The note is about a limit of GIF, explained under Formats below.</p>
 <p><code>--dry-run</code> prints the same summary and notes and writes nothing, so the advice comes before the file does.</p>
 <h2 id="timing">Timing</h2>
 <p>Three flags set how long frames last, and you use only one of them.</p>
@@ -111,7 +111,7 @@ note: gif stores delays in hundredths of a second, so 7 of 7 frames moved and th
 <p><code>--repeat</code> plays a frame more than once: <code>--repeat 3=2</code> puts frame 3 in the sequence twice. A hold stretches one frame's time; a repeat shows the frame again.</p>
 <p>No frame can be shorter than 10 ms. In a GIF the shortest is 20 ms, because most viewers play anything quicker far slower than you asked for.</p>
 <h2 id="playing-backwards-and-there-and-back">Playing backwards, and there and back</h2>
-<p><code>--reverse</code> plays the frames backwards. <code>--boomerang</code> plays them forward and then back, leaving out both ends on the way back, so four frames play as 0 1 2 3 2 1. That makes a smooth loop out of a movement that only goes one way. To pause at each end as well, add <code>--hold first=</code> and <code>--hold last=</code>.</p>
+<p><code>--reverse</code> plays the frames backwards. <code>--boomerang</code> plays them forward and then back, leaving out both ends on the way back, so four frames play as 0 1 2 3 2 1. That makes a smooth loop out of a movement that only goes one way. To pause at each end as well, hold both: <code>--hold first=300 --hold last=300</code>.</p>
 <p>A looping animation plays its last frame and then its first again. When those two look much further apart than neighbouring frames do elsewhere, the loop visibly jumps. The tool measures this, and when it finds a jump a note names the two frames and suggests a fix: drop the last frame if it is one step too many, or use <code>--boomerang</code>.</p>
 <p><code>--loop</code> sets how many times the animation plays; 0, the default, is forever.</p>
 <h2 id="formats">Formats</h2>

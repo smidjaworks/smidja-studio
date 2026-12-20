@@ -26,8 +26,8 @@ another branch.
   Windows 11's snap layouts on hovering maximise are not offered (see `apps/desktop-shell`'s
   README); Aero snap by dragging and Win+arrows are Windows' own. In a browser there are no window
   buttons and nothing drags.
-  The open project's tab is lit in every place, and so is its history button; choosing another tab
-  opens that project and keeps the place shown.
+  The history button is lit while the history is shown; another game opened in this window keeps
+  the place shown (*Another game* below).
 - **Places rail** down the left edge (`panels/places.ts`), in three named runs. *make*: first the
   *board*, the game's ideas ([board](board.md)), *recipes*, a board planned into tool-call steps
   ([recipes](recipes.md); off until turned on), then *generate* (the open project's make
@@ -146,8 +146,9 @@ another branch.
   starts with *rename…* (a `NameDialog`, *game name*, up to 80 characters; `POST /projects/rename`
   changes the label in the title bar and in lists, the folder stays; TODO canvas 2026-11-16, row N),
   then *sources…* (`shared/games.tsx`, `SourcesDialog`, a `rows` dialog): the main folder and each footage folder the
-  game reads, with how many frame sets each brings, *+ add footage folder* and *remove* (nothing on
-  disk is touched). The set bar's dropdown groups its sets by source and ends on *+ add footage…*.
+  game reads, with how many frame sets each brings, *+ add a folder…* and *remove…* (nothing on
+  disk is touched). The set bar's dropdown groups its sets by source and ends on *+ add footage to
+  <game>…*.
   A footage folder opens as an external set named after it, built into its own `out/`.
 - **History rail** (`panels/activity/activity.tsx`; the page's word is *history* since 2026-11-15, and only
   the word changed: the modules, `ActivityRail`, the `rail`/`rl-`/`activity-` classes, the `activity.pinned`
@@ -172,7 +173,7 @@ another branch.
   canvas 2026-12-20, S2 drawn as chips). *reset every place to these* forgets each place's *show…* choice. A place's
   *show…* menu ends on a line that opens this page (the `open-settings` event, which `app/settings_dialog.ts` hears).
 - **Settings dialog** (`panels/settings/settings.tsx`; whether it is shown is `app/settings_dialog.ts`,
-  and the shell's `ShellDialogs` draws it): a large `Dialog` (1120 wide, min(1000px, 86vh) tall) over
+  and the shell's `ShellDialogs` draws it): a `page` `Dialog` (min(1440px, 96vw) wide, 92vh tall) over
   whichever place is shown, which stays in view behind the scrim, the title bar with the game's name,
   history and log too. The header says *settings* and *the same for every game*; the gear is pressed
   (`aria-pressed`) while it is open. It opens with a game or with none, over the start page then. Its
@@ -187,7 +188,7 @@ another branch.
   what was typed and not yet kept is kept. No key reaches the place under it; ctrl+K still opens the
   palette, from a field too, and `/` puts the cursor in the search (`SettingsKeys`, a key layer over
   the dialog's). A question it asks (remove a stored key, reset every key or knob, reset the sound) is drawn beside
-  the dialog and stacks over it. The side list (256px) and the section's column (at most 760px) each
+  the dialog and stacks over it. The side list (256px) and the section's column (at most 900px) each
   scroll on their own; the foot says *each change is kept as you make it*.
   A side list of sections under two heads, *services*
   (connections, ComfyUI, LLM, web search while its feature is on, model prompts, models) and *workbench* (assets, tiles
@@ -209,7 +210,7 @@ another branch.
   refused*; another from its last *test* here, *responds* or *not reachable*, else *not tested*),
   the `chip info` *in use* or a tonal *use this*, and a ⋯ `MenuButton` (*more for <name>*: *edit…*,
   *test*, *remove…*, which is off for the one in use, *use another host first*). A test of the one
-  in use is `/comfy/health?force=true` (the title bar follows); of another,
+  in use is `/comfy/health?force=true` (the status bar follows); of another,
   `POST /settings/comfy-hosts/{id}/test`, asked now and kept nowhere. The group's last row says
   *renders go to the host in use; switch here or from the title bar's status* with *add a host…*,
   which opens a `rows` dialog (*add a ComfyUI host* / *edit <name>*), a row each: *name*, *address* (the
@@ -330,7 +331,7 @@ another branch.
   it starts, never) and *check now*; a newer release shows its notes, *skip this version* (*show
   it again*), and for the setup install *download*, its progress, *close and install*; a checkout
   gets the commands to type. The page reads `GET /updates?auto=true` at start and every 3 hours;
-  a new version is told once by a toast (`updates.told`) and is an *updates* row of the title bar's
+  a new version is told once by a toast (`updates.told`) and is an *updates* row of the
   status panel (*Status* below) while it is out, adding a blue *something new* to the status bar until the section
   is opened (`updates.seen`); the nav item shows the version. After an install the new app tells
   "updated to … from …" once (or why the setup failed, in the page's words from
@@ -345,7 +346,7 @@ another branch.
   path), *window* (the desktop window, `lib/shell.ts`'s `inDesktopWindow`, with WebView2's Edge
   version, or a browser, both from the user agent), *system* (`platform.platform()`), *data folder*
   (with *open the data folder*), *server* (address and uptime), *ComfyUI* (the host in use and
-  whether it answers: `useComfyHealth`, the title bar's own ask), *LLM* (the connection in use:
+  whether it answers: `useComfyHealth`, the status bar's own ask), *LLM* (the connection in use:
   name, provider, model), *catalog* (the open game's file and its size, *not there yet* before its
   first write), *logs* (the home's `logs/` and its size, with *open the log folder*), then
   *licences* with *model licences…*, which goes to settings › models. *copy details* in the head puts
@@ -502,7 +503,7 @@ another branch.
   LLM's check is the same test on the saved settings and keeps its record in `llm_tested`: when
   a check answers, the shell reads the settings again (`onCheckAnswered` in
   `app/settings_dialog.ts`), so a model that stopped answering is not ready wherever it is asked,
-  and ready again once it answers. The title bar marks the model only through its check, while
+  and ready again once it answers. The status bar marks the model only through its check, while
   the check is watched and finds no answer.
 - **The look** (`useTheme` in `lib/hooks.ts`): the everyday theme from settings, and dark mode, the
   title bar's moon, which shows the dark theme over it while on. Picking a theme in settings turns dark
@@ -709,7 +710,7 @@ another branch.
   `<kind>:<key of what it was opened on>`: what it was opened with, where it has got, and its
   renders by id. When it puts renders on the line it closes and a toast says *rendering 4 clips
   of Fire Mage. Carry on; they are followed in the title bar.* with the button that opens it
-  again. The jobs page then has **one strip for the session** (all its renders as one count, the
+  again. The jobs page then has **one row for the session** (all its renders as one count, the
   one running now, then *ready*) with one text button, *pick the views…*, *pick the clips…*,
   *see the clips…* or *see the edits…*, which opens the dialog where it had got, from any place.
   When the renders have all ended a toast says so with the same button, unless the dialog is
@@ -744,8 +745,8 @@ another branch.
   (prompts) and split a picture into layers (levels) are sessions too. The call is a **task** of
   the session (`useTask(id)`: `start(label, work(report), onDone)`; `report.step` says where it
   has got, `report.follow(jobId)` ties a line's job to it), so the dialog can be closed while it
-  works: the jobs page has a strip for it with **hide** while it runs (it leaves the pill's count
-  and stays in the bar, and the toast still says when it is ready), **stop**, and a dismiss once it has ended; a toast says
+  works: the jobs page has a row for it with **hide** while it runs (it leaves the pill's count
+  and stays on the page, and the toast still says when it is ready), **stop**, and a dismiss once it has ended; a toast says
   *<what>: ready* or *<what>: failed* with the button that opens the dialog on what
   came back (*see the steps…*, *see the prompts…*, *see what it saw…*, *place the layers…*).
   Build sprites and normalise stay held: they are single quick requests, over before a dialog
@@ -930,7 +931,7 @@ another branch.
   (`settleAddressGame`, before anything of the game is read) an address naming a game opens it on
   the server when another is open (the MCP relay and the addresses the server writes still follow
   the one opened last, until step 4), and `/` with a game open takes that game's address in place.
-  Opening a game (a tab, the palette, a lineage, a folder) moves the address to the game's, the
+  Opening a game (the game's menu, the palette, a lineage, a folder) moves the address to the game's, the
   hash and query kept (`history.replaceState`), and the sync stream opens again under the new
   prefix; closing the game shown moves it to `/`. Back or forward to an entry of another game
   loads that address whole. A page whose address names its game takes the list's *active* as
@@ -948,7 +949,7 @@ another branch.
   names another game than the window shows does the same without a write. A request that names
   no game (the MCP relay, a script) is not checked, nor are `/projects/open`, `/projects/add`,
   `/projects/remove` and `/quit`. Reads are not checked: until its next write or list read, a
-  window left behind draws the open game's answers under the old game's tab.
+  window left behind draws the open game's answers under the old game's name.
 - **The address** is the route: `#/projects[/<id>]/generate[/<step>]` and
   `#/projects[/<id>]/{edit,sheet,layers}[/<step>]` with a step's name (`render`, `scene`; the
   old `compose` view still opens, on edit unless its step says another), `#/catalog[/<tab>]`,
@@ -1028,7 +1029,8 @@ another branch.
   `activity.seen`);
   `localStorage` is only read where a choice was kept before it moved to the server. The colour
   picker's recent colours are a shared preference (`colour.recents`).
-- Only one project is *active* on the server at a time; every route acts on it (`services/registry.py`).
+- Only one project is *active* on the server at a time; every route asked without a game's prefix
+  acts on it (`services/registry.py`).
   Anything that must keep running when another project opens runs server-side per project (the render
   line, refine loops) for that reason.
 - The server binds loopback only (`workbench-core`).
@@ -1048,8 +1050,8 @@ class there plus a `SHAPES` entry here; `tests/core/test_events.py` fails until 
 until the API's `events.yaml` is regenerated from it.
 
 ## Routes
-`features/core/routes/`: `projects.py` (list, closed, summaries, activity, add, remove, open, the merge into
-games), `sources.py` (the open game's footage folders), `games.py` (copying another game's library
+`features/core/routes/`: `projects.py` (list, closed, summaries, activity, previews, add, a folder's
+Godot read and move, rename, remove, close, open), `sources.py` (the open game's footage folders), `games.py` (copying another game's library
 entries and prompts; the reading is under its prefix), `state.py`, `events.py`, `progress.py`, `settings.py`, `checks.py`
 (`GET /checks`, `POST /checks/{id}/run`, `PUT /checks/{id}`: settings › connections' checks), `features.py`
 (`GET /features.json`, `POST /features`: settings › features), `about.py` (`GET /about`, `POST
@@ -1069,7 +1071,8 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
 - `static/app.tsx` (the entry: flags, the shell's keys, providers), `static/app/` (the shell: `app_shell.tsx`
   the layout, `shell.ts` its state built from `activity`, `settings_dialog`, `update_notices`, `projects`,
   `place`, `stage`, `stage_follow`, `route_sync`, `navigation`, `generate_tabs`, `review` and `commands`;
-  `steps.ts`, `start.ts`, `stepper_model.ts`, `activity_seen.ts` pure; `title_bar`, `game_menu`, `game_window_dialog`,
+  `steps.ts`, `start.ts`, `stepper_model.ts`, `activity_seen.ts`, `title_where.ts` pure; `game_switch.ts` and
+  `open_game.ts` another game and a folder opened; `title_bar`, `game_menu`, `game_window_dialog`,
   `dialogs`, `held_note`, `recipe_held_note`, `project_stepper`, `place_views` and `step_views` draw),
   `static/lib/{route,prefs,api,hooks,commands}.ts`, `static/panels/*` (`command.tsx` the
   palette, `places.ts` the rail, `stepper.tsx` the stepper), `static/lib/nav.json` (the rail's items), `static/stages/{landing,open}.tsx`
@@ -1090,7 +1093,7 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   `static/state/{comfy,checks,server,updates,refine}.tsx` and `status_sources.ts` (the status panel's registry;
   `app/status_panel.tsx` and `app/status_feeds.ts` the status panel and built-in rows;
   `app/shell_status_bar.tsx` and `app/status_bar_items.ts` the status bar and its items;
-  `lib/place_status.ts` a place's line; `lib/window_frame.ts` the desktop window's caption) (with `refine_model.ts`, `refine_loops.ts`), `static/ui/*` (dialog, banner, icons, components, nav_rail, tab_strip,
+  `lib/place_status.ts` a place's line; `lib/window_frame.ts` the desktop window's caption) (with `refine_model.ts`, `refine_loops.ts`), `static/ui/*` (dialog, banner, icons, icon_button, nav_rail, tab_strip,
   page_head)
 - `static/panels/about_section.tsx` (settings › about the app), `services/about.py`,
   `features/core/routes/about.py`; tests `tests/core/test_about.py`,
@@ -1193,7 +1196,7 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   Selection stays blue (`#7A9CF5`), and the checker behind pictures stays plum; a neutral-grey
   backdrop setting (board C) is open.
 - Title bar: since v6.0 project tabs span the window under the title bar, in every place (the library
-  pinned-tab option A was superseded). Redesign A (scope groups) built.
+  pinned-tab option A was superseded; the tabs went 2026-12-20, below). Redesign A (scope groups) built.
 - Open step removed; B (`+ open` on the tabs, projects only) with an open dialog and closed projects built.
 - Activity rail slide: A built (7026a22).
 - 2026-10-25, idea board canvas (https://claude.ai/artifact/8JrGvQe8wsNAQjRyfEwaoS): R2, the board
@@ -1226,7 +1229,8 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   kinds, ×, an action, a count, errors kept. Refine's notice and the prompts' undo are toasts now.
 - 2026-10-23, same canvas (5A): dialogs come in three sizes, small 480 × auto, medium 880 and
   large 1120, both min(640px, 84vh) tall on every tab; settings and export are medium, the
-  picker, describe, refine, paste prompts and normalise large.
+  picker, describe, refine, paste prompts and normalise large. (Superseded 2026-12-19 by the one
+  set, `ui/dialog.tsx`: question, rows, chooser, tool, and page for settings.)
 - 2026-11-15, TODO canvas (2B): settings is a dialog again, large, with the address, the
   palette's commands and the links the page gained (2026-11-14) kept. Not picked: the page as it
   was (2A).
@@ -1308,5 +1312,5 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   answer 1 changed that day): the game tabs went (`app/project_tabs.tsx`); the game's name and
   menu sit first in the title bar's middle, which reads "game › place › step"; another game asks
   *this window* or *new window* as IntelliJ does, settings › window remembering the answer. With
-  the tabs went closing a game from its tab: `POST /projects/remove` has no button in the page
-  now, and the closed list is reached only from the browser's open dialog.
+  the tabs went closing a game from its tab: `POST /projects/remove` is the games page's ⋯
+  *remove from the list…* now, and the closed list is reached only from the browser's open dialog.

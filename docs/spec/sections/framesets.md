@@ -51,15 +51,15 @@ on one open set ([build](build.md)); this is the overview beside them.
   from in the tooltip), a badge top right (`↩ <set>` when made from another, *folder* for an
   external set), and a tick for selecting. The action row is icons only, as the library's: ↗ on
   the left opens the **viewer**, one `⋯` menu on the right with what the set can become under
-  *make from this set* (`setMakeGroup`, `shared/set_make.tsx`: *edit with a pipeline…*,
+  *make from this set* (`setMakeActions`, `shared/set_make.tsx`: *edit with a pipeline…*,
   *mirrored copy…*, *make moves…*, the rows the set bar's *this set ▾* has; gaps canvas 2026-11-15,
   8), then *show frames*, *open the set* (through `openFrameSet`, on the step the set would
   resume at: the one after the furthest step saved for it, `resumeBuildStep` in `app/steps.ts`,
   so a set with picks opens on edit, a cut out or packed one on the sheet, one saved in layers
-  on layers, and a set nothing was saved for on pick), then the two other rows *this set ▾*
-  has, said once in `shared/set_make.tsx`: *duplicate* (`<set>-copy`) and *assign to catalog…*
-  (the set's newest saved sheet in the assign dialog; *save the sheet first* when it has none),
-  *rename…*, and *remove…*, so remove is offered once. A folder opened as it is has none of the three. The edit and the mirror open over this place. A click on the card opens
+  on layers, and a set nothing was saved for on pick), then the other rows *this set ▾*
+  has, said once in `shared/set_make.tsx`: *duplicate* (`<set>-copy`), *assign to catalog…*
+  (the set's newest saved sheet in the assign dialog; *save the sheet first* when it has none;
+  only while the catalog is on) and *rename set…*, and *remove…*, so remove is offered once. A folder opened as it is has none of the three. The edit and the mirror open over this place. A click on the card opens
   it in place (below).
 - **Chips** (all / made from another / unused), a **search** (`QueryInput`, plain words), a
   **source** select (only when the game has footage: *all sources*, the main folder, each footage

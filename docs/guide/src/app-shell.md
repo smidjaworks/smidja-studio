@@ -12,13 +12,13 @@ To take a game off the list, press the **⋯** in its card's corner and **remove
 
 There is no rail of places yet, because every place belongs to a game.
 
-Each game opens in a window of its own, so two games can be open side by side. In the Smidja Studio app this page is the games window: a card whose game already has a window says **window open**, and **show its window** brings that window to the front; the others say **open in a new window**. Run from the repository in your browser, a card opens its game in the same tab, and each game can have a tab of its own.
+Each game opens in a window of its own, so two games can be open side by side, and this page is the games window. A card whose game already has a window says **window open**, and **show its window** brings that window to the front; the others say **open in a new window**.
 
 ## Title bar
 
 The title bar runs along the top and stays in every place. Its middle says where you are: the game's name, then the place and the step, like **fox girl › generate › render**. Click the place and step to open the same search box as **Ctrl+K** (see [Keys](#keys) below), for when you would rather click than remember the key. On the games page the middle reads **search or run a command**.
 
-In the Smidja Studio window the title bar is also the window's own top edge. Drag it to move the window, double-click it to fill the screen or bring the window back, and drag any edge or corner to resize it. Its right end has the window's buttons: minimise, maximise (restore while the window fills the screen) and close. Close closes that game's window, and what runs goes on (see [Starting and stopping](#starting-and-stopping)). Run from the repository, the app opens in your browser instead, and the title bar has no window buttons; your browser's own are above it.
+The title bar is also the window's own top edge. Drag it to move the window, double-click it to fill the screen or bring the window back, and drag any edge or corner to resize it. Its right end has the window's buttons: minimise, maximise (restore while the window fills the screen) and close. Close closes that game's window, and what runs goes on (see [Starting and stopping](#starting-and-stopping)).
 
 ### Your game's menu
 
@@ -26,9 +26,9 @@ Click the game's name in the middle of the title bar for its menu.
 
 Under **this game**, **rename…** changes the name in the title bar and in lists; the folder keeps its name. **sources…** lists the game's own folder and any *footage folders* it reads. A footage folder is a folder of frames elsewhere on your disk that the game uses without copying it. The main folder keeps the game's prompts, renders, assets and catalog; a footage folder only brings frame sets, and what is built from them goes into its own `out/` folder.
 
-Under **other games** are your other games. Pick one and the app asks where to open it, as many editors do: **this window**, in place of the game you are in, or **new window**, beside it. Tick **remember my choice** and it stops asking; **settings › window** changes that back (see [Settings](#settings)). A game that already has a window is not asked about: its window comes to the front. In your browser a new window is a new tab.
+Under **other games** are your other games. Pick one and the app asks where to open it, as many editors do: **this window**, in place of the game you are in, or **new window**, beside it. Tick **remember my choice** and it stops asking; **settings › window** changes that back (see [Settings](#settings)). A game that already has a window is not asked about: its window comes to the front.
 
-**open a folder…** and **start from frames or video…** bring up the Windows folder window. Choose a folder there and it opens: **open a folder…** opens it as a game, with its prompts, renders and catalog, and **start from frames or video…** skips the making steps, to work on pictures or a video you already have. Run from the repository in your browser, the app shows a dialog instead, where you type or paste the folder's path and choose between the two. A folder the app has worked in before is recognised and opens as a game. Renders and frames go into the folder you open (into `smidja/` inside a Godot project), and the app keeps its own state, prompts included, in `.asset-workbench/` there.
+**open a folder…** and **start from frames or video…** bring up your system's own folder window. Choose a folder there and it opens: **open a folder…** opens it as a game, with its prompts, renders and catalog, and **start from frames or video…** skips the making steps, to work on pictures or a video you already have. Run from the repository in your browser, the app shows a dialog instead, where you type or paste the folder's path and choose between the two. A folder the app has worked in before is recognised and opens as a game. Renders and frames go into the folder you open (into `smidja/` inside a [Godot project](app-godot.md)), and the app keeps its own notes, prompts included, in an `.asset-workbench` folder there.
 
 **all games…** shows the games window, the games page with every game on it.
 
@@ -95,7 +95,7 @@ The rail down the left edge lists the places of the open game, in three groups.
 - [levels](app-level.md): the levels of the game, put together from backgrounds, characters and props.
 - [story](app-story.md): what the game tells, as acts, quests and steps.
 
-At the foot of the rail is [game](app-game.md): how much [disk](app-disk.md) the game takes, its pipelines, its footage folders, its tags, and **about**, where the game's view is set. Under it is **guide**, these docs as a place of their own.
+At the foot of the rail is [game](app-game.md): how much [disk](app-disk.md) the game takes, its pipelines, its footage folders, its tags, what the models behind its art allow, and **about**, where the game's view is set. Under it is **guide**, these docs as a place of their own.
 
 Recipes, levels and story are marked *experimental* with a small flask: they work, but may still change or be removed. The board's chat and its web search are experimental too, and so is rendering on Comfy Cloud. You can turn them, and the catalog, off in settings › **features**.
 
@@ -137,7 +137,7 @@ The jobs button stays lit while the page is open. To go back where you were, cli
 
 Anything that takes more than a moment tells you it has started. The button you pressed keeps its colour, shows a small turning ring, and says what it is doing, such as *saving…*. Pressing it again does nothing until it is done.
 
-Work that goes on somewhere else, or that opens another place when it is ready, shows a message at the top of the window: *picking frames from seed 0*, *opening deer-walk…*, *keeping*. It has a bar that fills as the work gets on, **jobs →**, which opens the jobs page with that row lit, and **stop** when the work can be stopped. The message goes away when the work is done, and the place opens or another message says what was made. A place that is still reading what it shows says so, for example *reading the frames…*, instead of looking empty.
+Work that goes on somewhere else, or that opens another place when it is ready, shows a message at the top of the window: *decoding video*, *opening deer-walk…*, *keeping*. It has a bar that fills as the work gets on, **jobs →**, which opens the jobs page with that row lit, and **stop** when the work can be stopped. The message goes away when the work is done, and the place opens or another message says what was made. A place that is still reading what it shows says so, for example *reading the frames…*, instead of looking empty.
 
 ### Dialogs that render
 
@@ -163,6 +163,8 @@ Click an entry to go to the place that made it. A render's entry shows small pic
 
 A dialog grows with the window: taller on a tall screen, and the ones that show a grid of pictures or clips (a picker, make moves, change view) wider too. A dialog keeps one height from tab to tab and step to step, so it does not jump while you work in it.
 
+Every dialog ends the same way. Its foot says in a few words what will happen, such as *48 frames → deer-walk · pick opens on the suggested ones*, and the button beside it names what it does and how many, such as **remove 3 versions** or **keep 2 in assets**, so you can read the outcome before you press it. A button that removes or replaces something is red. A dialog that works on pictures, such as crop, match size or build sprites, has two panes: the pictures on the left, where you see what goes in and what comes out, and your choices in a column on the right.
+
 Wherever a dialog asks you to choose a picture the app already holds, it is the same one: see [Pickers](app-pickers.md).
 
 ## Settings
@@ -171,7 +173,7 @@ The gear in the title bar opens settings, in a dialog nearly the size of the win
 
 There is no save button: each change is kept as you make it. The one exception is a secret key (for a language model, a search service or a hosted ComfyUI). A key is kept only when you press **store key**, or, for a ComfyUI or a language model, when you save the host or connection it belongs to. It goes to your operating system's own password store and is never shown again.
 
-**close**, the ×, Escape or a click outside the dialog takes you back to the place as you left it. Each section has an address of its own, so the browser's Back button closes settings too. Settings opens on the section you last looked at. The search box above the list of sections finds a setting by its name.
+**close**, the ×, Escape or a click outside the dialog takes you back to the place as you left it. Settings opens on the section you last looked at. The search box above the list of sections finds a setting by its name.
 
 The sections come in two groups. Under **services**:
 
@@ -193,7 +195,7 @@ Under **workbench**:
 - **window**: where another game opens when you pick it from your game's menu: **ask** each time (the start), **this window** or **new window**. Ticking **remember my choice** in the question sets it; set it back to **ask** here.
 - **appearance**: the theme, dark mode and the **language**, English or Czech. The themes are **plum dusk** and **light**, and dark mode lies over either; picking a theme turns dark mode off, so that you see your pick. Picking a language reloads the page. This guide stays in English when the app is in Czech. **where your studio is**, in the EU or elsewhere, decides what the game's **licences** tab says a model's licence lets you do: see [Models and licences](app-licences.md). **selection tiles show** chooses the pictures on the selection tab's rules in edit: see [Selection tiles](#selection-tiles) below.
 - **palettes**: the saved colour palettes that every game shares. Rename or remove one, or **import palette…** from a file written by the [extract-palette](tool-palette-extractor.md) tool.
-- **features**: every place of the rail with the version it arrived in, and the parts of a place that can be switched. Recipes, the catalog, levels and the story can be turned off; the other places are always on. Recipes is off until you turn it on. The board's chat is a switch here too, and so is its web search, which is off until turned on and works only with the chat on. **Comfy Cloud** is one as well, off until you turn it on; it adds the **API key** field to the ComfyUI host dialog. A place you turn off disappears everywhere: from the rail, from the Ctrl+K box (its characters and assets too) and from the keys and behaviour sections. The page reloads when you flip a switch. Turning a place back on brings everything back; nothing is lost.
+- **features**: every place of the rail, and the parts of a place that can be switched. Recipes, the catalog, levels and the story can be turned off; the other places are always on. Recipes is off until you turn it on. The board's chat is a switch here too, and so is its web search, which is off until turned on and works only with the chat on. **Comfy Cloud** is one as well, off until you turn it on; it adds the **API key** field to the ComfyUI host dialog. A place you turn off disappears everywhere: from the rail, from the Ctrl+K box (its characters and assets too) and from the keys and behaviour sections. The page reloads when you flip a switch. Turning a place back on brings everything back; nothing is lost.
 - **keys**: every keyboard shortcut, place by place. Click a key and press the new one to change it. A few keys are fixed (Escape, Enter, the arrows and a held space): they are greyed, show a lock and cannot be changed.
 - **behaviour**: sizes, steps and delays the places use, such as how far one zoom step goes. The players' seek is under **sound**.
 - **log**: whether the title bar shows the log button, and with **keep what agents said** whether the log keeps each turn of the board's chat word for word.
@@ -202,7 +204,7 @@ Under **workbench**:
 
 ### Sound
 
-Every player in the app shares one volume and one mute: the viewer's clip and track players, a track's tile, a sound on the board and a character's sounds in the catalog. Move the slider in any of them, or the **volume** in settings › **sound**, and they all follow. Moving the slider while muted turns the sound back on. **seek** is how far the arrow keys move a clip or a track; it used to sit under behaviour.
+Every player in the app shares one volume and one mute: the viewer's clip and track players, a track's tile, a sound on the board and a character's sounds in the catalog. Move the slider in any of them, or the **volume** in settings › **sound**, and they all follow. Moving the slider while muted turns the sound back on. **seek** is how far the arrow keys move a clip or a track.
 
 #### A clip opens muted
 
@@ -236,7 +238,7 @@ A setting whose name does not explain it has a small **?** after it. Press it fo
 
 Every place and every step has a **?** after its title too, and **F1** does the same from anywhere: it opens the docs at the page about where you are. In generate's steps it opens the step's own section.
 
-In the panel, the arrows go back and forward through the pages you opened there, and the house goes to the overview. The field under them searches every page and every run of the guide. Matches drop down as you type, each with its section, its page and the words found. The arrow keys move through them, Enter opens one and Escape closes the list. **open as a page →** shows the same page in the **guide** place, and **open in a window** shows it in a browser tab.
+In the panel, the arrows go back and forward through the pages you opened there, and the house goes to the overview. The field under them searches every page and every run of the guide. Matches drop down as you type, each with its section, its page and the words found. The arrow keys move through them, Enter opens one and Escape closes the list. **open as a page →** shows the same page in the **guide** place, and **open in a window** shows it in your web browser.
 
 In the guide's runs, a step that happens in one place of the app ends with a button such as **open generate →**. Press it and the app goes to that place in your own game, with the run still open in the panel beside it, so you can do the step yourself and read on.
 
@@ -263,10 +265,10 @@ Each place has keys of its own, listed on its page. Most keys can be changed in 
 
 Start **Smidja Studio** from the Start menu, or from its desktop shortcut. The window shows *starting* while the app gets ready, which takes a few seconds, then your games. Each game opens in a window of its own, so two games can sit side by side; opening a game that already has a window brings that window to the front. Each game's window opens where you left it, at the same size. Starting the app again while it runs brings the window you used last to the front; the app itself runs only once.
 
-Closing a game's window closes that game; if the page holds a change not saved yet, it asks first. When you close the last game's window, your games show again. If a render still runs then, every window hides into the tray, by the clock, and the app goes on: a render keeps rendering. Click the tray icon to bring the window back. Closing the games window while no game is open ends the app, unless something still runs. The icon wears a small dot for what runs: green while something renders, amber while it waits for you (the renders paused, or ComfyUI not answering), red when a render failed, until you open the window. Its menu says the same in words, and holds **Open Smidja Studio**, **Open in browser** (the game of the window you used last), **Open data folder** and **Quit**. **Quit** ends the app. If a render still runs, or a window holds a change not saved yet, a window comes back and asks first.
+Closing a game's window closes that game; if the page holds a change not saved yet, it asks first. When you close the last game's window, your games show again. If a render still runs then, every window hides into the tray, by the clock, and the app goes on: a render keeps rendering. Click the tray icon to bring the window back. Closing the games window while no game is open ends the app, unless something still runs. The icon wears a small dot for what runs: green while something renders, amber while it waits for you (the renders paused, or ComfyUI not answering), red when a render failed, until you open the window. Its menu says the same in words, and holds **Open Smidja Studio**, **Pause the render line** (or **Resume the render line**) while renders are left, **Open in browser** (the game of the window you used last), **Open data folder** and **Quit**. **Quit** ends the app. If a render still runs, or a window holds a change not saved yet, a window comes back and asks first.
 
 If the app cannot start, the window says so in place of *starting*, with the end of its log. **open the log** shows the log file, **copy details** puts what a bug report needs on the clipboard, **try again** starts it again and **quit** gives up. If the app stops answering while it runs, the tray's menu offers **Restart the server**.
 
-Run from its repository (the [overview](index.md#install) shows how), start it with `uv run asset-workbench` in `apps/asset-workbench`. It picks a free port, serves the page and opens it in your browser; press Ctrl+C in that console to stop it.
+Run from its repository instead (the [overview](index.md#install) shows how), `uv run asset-workbench` in `apps/asset-workbench` serves the app and opens it in your browser, without the window's buttons or the tray; press Ctrl+C in that console to stop it.
 
 The app runs on your own machine and serves its page only to your own computer.

@@ -1,10 +1,10 @@
 # Working in a Godot project
 
-If your game is made in Godot, you can open its Godot project as the game. The app then keeps its work inside the project, where Godot ignores it, and writes the finished art straight into the project with one button. You no longer pick a folder each time you export, and the art in Godot stays in step with what you approved.
+If your game is made in Godot, you can open its Godot project as the game. The app then keeps its work inside the project, where Godot ignores it, and writes the finished art straight into the project with one button, so the art in Godot stays in step with what you approved.
 
 ## Open the project as the game
 
-Press **+ open › open a folder…** and choose the folder that holds your `project.godot`. The first time, a card says it is **a Godot project**, with its name and the Godot version it was **made with**. Press **open game**.
+Click the game's name in the title bar, choose **open a folder…**, and pick the folder that holds your `project.godot`. The first time, the app asks before it opens: a card says it is **a Godot project**, with its name and the Godot version it was **made with**. Press **open game**.
 
 The game's work goes in a folder called `smidja/` inside the project. That means your renders, frames, sheets, pipelines and the app's own notes. The folder holds a small file that tells Godot to skip it, so Godot never imports the hundreds of pictures you try along the way. In Godot the folder shows as `res://smidja/`.
 

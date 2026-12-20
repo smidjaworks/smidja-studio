@@ -156,9 +156,11 @@ quests with every step, its dialogs with its own lines, the counts); `acts`, `qu
 `reorder`). Bodies are in `catalog/models.py`; the schema's `Story` tag describes them.
 
 ## Code map
-- `static/panels/story/story.tsx` (the place), `outline.tsx`, `quest.tsx` (the card, the
-  unfolding row, `makeOwed`), `map.tsx`, `sentence.tsx`, `dialog.tsx` (the dialog
-  page and its script rows), `flow.tsx` (the flow); `static/shared/story_rows.tsx` (the rows the
+- `static/panels/story/story.tsx` (the place), `outline.tsx`, `quest.tsx` (the card) with
+  `step_form.tsx` (the unfolding row), `model.ts` (the shared shapes and words, `makeOwed`),
+  `map.tsx` with `map_parts.tsx` (lanes, edges, nodes, the card), `sentence.tsx`, `dialog.tsx`
+  (the dialog page) with `script.tsx` (its script rows), `flow.tsx` (the flow) with `flow_parts.tsx`
+  and `flow_model.ts` (its layout); `static/shared/story_rows.tsx` (the rows the
   quest card, the script and the catalog's story view all draw: `StepsHead`, `StepRow`, `StepPip`,
   `WhoChip`, `QuestStatus`, `ScriptRow`, `SaidLine`, `owedMarks`); `static/shared/owed.tsx` (`OwedChip`,
   `OwedStrip`), `shared/plane.ts` (`usePlane`, `curve`; its wheel zoom `lib/view.ts`), `StepPips` in
