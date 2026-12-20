@@ -166,7 +166,7 @@ type FramesBarProps = {
 export function FramesBar({ playing, onToggle, onStep, counter, fps, onFps }: FramesBarProps): JSX.Element {
   return (
     <div class="fsv-bar">
-      <Transport playing={playing} onToggle={onToggle} onStep={onStep} keys>
+      <Transport playing={playing} onToggle={onToggle} onStep={onStep}>
         <span class="mono fsv-at">{counter}</span></Transport>
       <span class="grow"></span>
       <div class="fsv-fps"><NumberField label={t("fps")} value={fps} min={1} max={60} step={1}

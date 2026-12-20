@@ -38,15 +38,12 @@ function useFiling(changed: () => void) {
   const showBanner = useBanner();
   const [filing, setFiling] = useState<LibraryPrompt | null>(null); // the prompt being filed under another, or null
   const fail = (error: Error) => showBanner.error(error);
-  const fileUnder = (entry: LibraryPrompt, parent: LibraryPrompt) =>
-    api.promptLibrary.setParent(entry.id, parent.id)
-      .then(() => { setFiling(null); changed(); showBanner.done(t("filed as a variation")); })
-      .catch(fail);
+  const filed = () => { setFiling(null); changed(); };
   const makeRoot = (entry: LibraryPrompt) =>
     api.promptLibrary.setParent(entry.id, null)
       .then(() => { changed(); showBanner.done(t("no longer a variation")); })
       .catch(fail);
-  return { filing, setFiling, fileUnder, makeRoot };
+  return { filing, setFiling, filed, makeRoot };
 }
 
 // The saved prompts, searched by the library as the box is typed in. `revision` goes up when the
@@ -56,7 +53,7 @@ function useFiling(changed: () => void) {
 export function PromptsPane({ revision, prefKey, replaceable, onInsert, onReplace, onRemove, onUntag }: PromptsPaneProps): JSX.Element {
   // Nothing searched: the prompts that are not variations, each with its variations under it.
   const search = usePromptSearch({ revision, prefKey, options: (query) => ({ roots: query.trim() === "" }) });
-  const { filing, setFiling, fileUnder, makeRoot } = useFiling(search.changed);
+  const { filing, setFiling, filed, makeRoot } = useFiling(search.changed);
   const handlers = { replaceable, onInsert, onReplace, onRemove, onUntag, onFile: setFiling, onRoot: makeRoot, onChanged: search.changed };
   return <><PromptSearch search={search} />
     <div class="plib-list">
@@ -65,7 +62,7 @@ export function PromptsPane({ revision, prefKey, replaceable, onInsert, onReplac
         {...handlers} />)}
       <ShowMore search={search} />
     </div>
-    {filing && <ParentPicker entry={filing} onPick={fileUnder} onClose={() => setFiling(null)} />}
+    {filing && <ParentPicker entry={filing} onFiled={filed} onClose={() => setFiling(null)} />}
     <div class="hint plib-foot">{t("Kept with this game.")}{onInsert && <> {tx("{insert} adds below the last prompt; {replace} swaps the prompt you have open for editing.",
       { insert: <b>{t("insert")}</b>, replace: <b>{t("replace")}</b> })}</>}</div></>;
 }

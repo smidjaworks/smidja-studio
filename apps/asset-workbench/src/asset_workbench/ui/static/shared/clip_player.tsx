@@ -29,7 +29,8 @@ import { clamp } from "../lib/format.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { usePlayerKeys } from "./player_keys.js";
 import { isStill } from "./clip_hover.js";
-import { ClipControls, ClipCorner, ClipRangeRow, ClipSeekBar, SPEEDS, ZOOMS } from "./clip_controls.js";
+import { ClipControls, ClipCorner, ClipRangeRow, ClipSeekBar, ZOOMS } from "./clip_controls.js";
+import { isPlaySpeed } from "./play_controls.js";
 import type { ClipFrames, ClipPrefs, RangeEnd } from "./clip_controls.js";
 import { t } from "../lib/i18n.js";
 
@@ -78,7 +79,7 @@ function useClipMute() {
 // What the person set for every clip.
 function useClipPrefs(): StagePrefs {
   const [loop, setLoop] = usePref("clip.loop", true, { valid: isBoolean });
-  const [speed, setSpeed] = usePref("clip.speed", 1, { valid: (value: unknown) => SPEEDS.some(([speed]) => speed === value) });
+  const [speed, setSpeed] = usePref("clip.speed", 1, { valid: isPlaySpeed });
   const [zoom, setZoom] = usePref("clip.zoom", "fit", { valid: (value: unknown) => ZOOMS.some(([zoom]) => zoom === value) });
   return { loop, setLoop, speed, setSpeed, zoom, setZoom, ...useClipMute() };
 }

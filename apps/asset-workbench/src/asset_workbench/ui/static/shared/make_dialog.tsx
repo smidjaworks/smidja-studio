@@ -160,7 +160,7 @@ export function MakeDialog(props: MakeDialogProps): JSX.Element {
           <DialogError error={problem} />
         </div>
       </div>
-      <DialogFoot outcome={pictured.chosen.some((picture) => picture.kind !== "library") ? t("The pictures are kept in assets; what is made links to them.") : t("What is made links to these kept pictures.")}
+      <DialogFoot outcome={pictured.chosen.some((picture) => picture.kind !== "library") ? t("the pictures kept in assets, what is made linked to them") : t("what is made linked to these kept pictures")}
         onCancel={onClose} commit={yes} onCommit={make.submit} title={why} disabled={make.isDescribing || !!why || !catalog} busy={busy} busyLabel={t("adding…")} />
     </Dialog>
   );

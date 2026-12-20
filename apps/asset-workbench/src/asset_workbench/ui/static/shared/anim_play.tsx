@@ -16,6 +16,7 @@ import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { t, tw } from "../lib/i18n.js";
 import { Segmented, Switch } from "../ui/toggles.js";
 import { IconButton } from "../ui/icon_button.js";
+import { SpeedChoice } from "./play_controls.js";
 import { IconPause, IconPlay, IconStepBack, IconStepForward } from "../ui/icons.js";
 import { useAnim } from "./anim_decode.js";
 import type { Anim, AnimState } from "./anim_decode.js";
@@ -134,28 +135,23 @@ type TransportProps = {
   playing: boolean;
   onToggle: () => void;
   onStep: (by: number) => void;
-  keys?: boolean | string;
-  playKey?: string;
   disabled?: boolean;
   children?: Children;
 };
 
 // A frame back, play / pause and a frame on: the one play control under every picture (sheet
-// canvas, P2). `keys` names the keys in the titles (the player has them): true for the arrows and
-// space, "space" for space alone. `playKey` is the key that plays where space is taken (edit's
-// canvas, where space pans: "k"; `keys` names it alone). `disabled` greys all three (nothing to play); `children`, the
-// "6 / 11" counter, sits after them.
-export function Transport({ playing, onToggle, onStep, keys = false, playKey = "space", disabled = false, children = null }: TransportProps): JSX.Element {
-  const withKey = (what: string, key: string) => (keys === true || keys === key ? t("{what} ({key})", { what, key }) : what);
+// canvas, P2). Their titles name no key (no key hints on the page). `disabled` greys all three
+// (nothing to play); `children`, the "6 / 11" counter, sits after them.
+export function Transport({ playing, onToggle, onStep, disabled = false, children = null }: TransportProps): JSX.Element {
   const back = t("a frame back");
   const forward = t("a frame on");
   const play = playing ? t("pause") : t("play");
   return (
     <span class="anim-transport">
-      <IconButton icon={IconStepBack} label={back} hint={withKey(back, "←")} disabled={disabled} onClick={() => onStep(-1)} />
-      <IconButton icon={playing ? IconPause : IconPlay} className="anim-play" label={play} hint={withKey(play, playKey)} disabled={disabled}
+      <IconButton icon={IconStepBack} label={back} disabled={disabled} onClick={() => onStep(-1)} />
+      <IconButton icon={playing ? IconPause : IconPlay} className="anim-play" label={play} disabled={disabled}
         onClick={onToggle} />
-      <IconButton icon={IconStepForward} label={forward} hint={withKey(forward, "→")} disabled={disabled} onClick={() => onStep(1)} />
+      <IconButton icon={IconStepForward} label={forward} disabled={disabled} onClick={() => onStep(1)} />
       {children != null && children !== false && <span class="count anim-at">{children}</span>}
     </span>
   );
@@ -167,7 +163,6 @@ type ViewBarProps = {
   onToggle: () => void;
   onStep: (by: number) => void;
   zooms?: Zoom[];
-  keys?: boolean | string;
   disabled?: boolean;
   counter?: Children;
   extra?: Children;
@@ -178,14 +173,14 @@ type ViewBarProps = {
 // The view row under a player (V1): Transport and its counter, then speed, zoom, onion skin, pixel
 // grid and what is behind, each only when `view` has it; `extra` goes at the end of the row.
 // `counter` (`6 / 11`) follows Transport, as its children do.
-export function ViewBar({ view, playing, onToggle, onStep, zooms = VIEW_ZOOMS, keys = false, disabled = false,
+export function ViewBar({ view, playing, onToggle, onStep, zooms = VIEW_ZOOMS, disabled = false,
   counter = null, extra = null, label, className = "" }: ViewBarProps): JSX.Element {
   const { speed, setSpeed, zoom, setZoom, onion, setOnion, grid, setGrid, behind, setBehind } = view;
   return (
     <div class={"anim-bar" + (className ? " " + className : "")} role="toolbar" aria-label={label ?? t("playback")}>
-      <Transport playing={playing} onToggle={onToggle} onStep={onStep} keys={keys} disabled={disabled}>{counter}</Transport>
+      <Transport playing={playing} onToggle={onToggle} onStep={onStep} disabled={disabled}>{counter}</Transport>
       {setSpeed && <><span class="hint">{t("speed")}</span>
-        <Segmented label={t("speed")} value={speed} onChange={setSpeed} options={SPEEDS} /></>}
+        <SpeedChoice value={speed ?? 1} onChange={setSpeed} speeds={SPEEDS} /></>}
       <span class="hint">{t("zoom")}</span>
       <Segmented label={t("zoom")} value={zoom} onChange={setZoom} options={zooms.map((option) => [option, option === "fit" ? t("fit") : `${option}×`])} />
       {setOnion && <Switch label={t("onion skin")} checked={!!onion} onChange={() => setOnion(!onion)} />}

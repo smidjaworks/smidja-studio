@@ -31,7 +31,7 @@ import { MatchField, checkingLine, useMatchCheck } from "./handoff_match.js";
 import type { OddRender } from "./handoff_match.js";
 import { ORDERS, THEN, ordered, sizeNote } from "./handoff_model.js";
 import type { HandoffImage } from "./handoff_model.js";
-import { IfTaken, SetNameField, freeName, madeLine, takenLine, useSetName } from "./replace_set.js";
+import { IfTaken, SetNameField, freeName, setCommitWords, setOutcome, takenLine, useSetName } from "./replace_set.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
 // What the sheet holds: the name, the order, what is left out, where it lands, and the build.
@@ -135,7 +135,7 @@ function HandoffSide({ sheet, note }: { sheet: Sheet; note: string }): JSX.Eleme
 function outcomeOf({ setName, frames, match }: Sheet): string {
   if (match.running) return checkingLine(match);
   if (setName.needsChoice) return takenLine(setName);
-  return madeLine(setName, frames.length) + " · " + t("the renders stay where they are");
+  return setOutcome(setName, frames.length) + " · " + t("the renders stay where they are");
 }
 
 type BuildSheetProps = {
@@ -150,7 +150,7 @@ export function BuildSheet({ images, onClose, onBuilt }: BuildSheetProps): JSX.E
     <Dialog size="tool" label={t("build sprites")} locked={sheet.busy} onClose={onClose}>
       <DialogHeader title={tn(sheet.frames.length, "build sprites from {n} image", "build sprites from {n} images")} onClose={onClose} />
       <TwoPane label={t("the frames")} main={<FramesPane sheet={sheet} />} side={<HandoffSide sheet={sheet} note={sizeNote(images)} />} />
-      <DialogFoot outcome={outcomeOf(sheet)} onCancel={onClose} commit={t("build the set")} busy={sheet.busy} busyLabel={t("building…")}
+      <DialogFoot outcome={outcomeOf(sheet)} onCancel={onClose} commit={setCommitWords(sheet.setName)} danger={sheet.setName.sent === "replace"} busy={sheet.busy} busyLabel={t("building…")}
         disabled={sheet.isBlocked} onCommit={sheet.submit} />
     </Dialog>
   );

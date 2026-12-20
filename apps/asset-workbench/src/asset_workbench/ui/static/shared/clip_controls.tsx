@@ -12,12 +12,11 @@ import { VolumeControl } from "../ui/volume.js";
 import { knob } from "../lib/knobs.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 import { IconButton } from "../ui/icon_button.js";
-import { IconFirst, IconFullscreen, IconLast, IconPause, IconPlay, IconRepeat, IconStepBack,
-  IconStepForward } from "../ui/icons.js";
+import { IconFirst, IconFullscreen, IconLast, IconRepeat, IconStepBack, IconStepForward } from "../ui/icons.js";
+import { PlayButton, SeekSlider, SpeedChoice, seekKey } from "./play_controls.js";
 
 // Half the hover preview's width (`.clip-seek-preview` in style.css): how near an end it may go.
 const PREVIEW_HALF = 84;
-export const SPEEDS: [number, string][] = [[0.25, "¼×"], [0.5, "½×"], [1, "1×"], [2, "2×"]];
 export const ZOOMS: [string, string][] = [["fit", w("fit")], ["1", "1:1"], ["2", "2×"]];
 
 // Where a pointer is across `element` (the element it is over by default), from 0 to 1.
@@ -146,16 +145,12 @@ function RangeMarks({ clip }: { clip: ClipFrames }): JSX.Element {
   );
 }
 
-// Where a key moves the seek bar, as a fraction of it: a frame (or the players' seek knob's seconds
-// for a clip with no frame facts) back or on, its first or last; null for any other key.
+// Where a key moves the bar: a frame back or on (or a few seconds, for a clip with no frame facts),
+// its first or last; null for any other key.
 function keyFraction(clip: ClipFrames, time: number, seconds: number, key: string): number | null {
   const { frames, last, frame } = clip;
-  if (key === "Home") return 0;
-  if (key === "End") return 1;
-  const by = key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : 0;
-  if (!by) return null;
-  if (frames) return last ? clamp(frame + by, 0, last) / last : 0;
-  return seconds > 0 ? clamp((time + by * knob<number>("players", "seek", 5)) / seconds, 0, 1) : null;
+  if (frames) return seekKey(key, frame, last, 1);
+  return seekKey(key, time, seconds, knob<number>("players", "seek", 5));
 }
 
 type SeekBarProps = {
@@ -175,20 +170,11 @@ export function ClipSeekBar({ clip, time, seconds, onGoFraction, onSetEnd }: See
   const done = frames ? (last ? frame / last : 0) : seconds > 0 ? clamp(time / seconds, 0, 1) : 0;
   const preview = point && previewAt(clip, seconds, point.fraction);
   const slider = frames
-    ? { "aria-label": t("frame"), "aria-valuemin": 1, "aria-valuemax": frames, "aria-valuenow": frame + 1,
-      "aria-valuetext": t("frame {n} of {count}", { n: frame + 1, count: frames }) }
-    : { "aria-label": t("position in the clip"), "aria-valuemin": 0, "aria-valuemax": Math.round(seconds) || 0, "aria-valuenow": Math.round(time),
-      "aria-valuetext": t("{at} of {length}", { at: playText(time), length: playText(seconds) }) };
-  // The bar's own keys: the viewer's arrows step the item, not here.
-  const handleKey = (event: KeyboardEvent) => {
-    const fraction = keyFraction(clip, time, seconds, event.key);
-    if (fraction == null) return;
-    event.preventDefault();
-    event.stopPropagation();
-    onGoFraction(fraction);
-  };
+    ? { label: t("frame"), min: 1, max: frames, now: frame + 1, valueText: t("frame {n} of {count}", { n: frame + 1, count: frames }) }
+    : { label: t("position in the clip"), min: 0, max: Math.round(seconds) || 0, now: Math.round(time),
+      valueText: t("{at} of {length}", { at: playText(time), length: playText(seconds) }) };
   return (
-    <div class="clip-seek" role="slider" tabindex={0} {...slider} onKeyDown={handleKey}
+    <SeekSlider className="clip-seek" {...slider} onKey={(key) => keyFraction(clip, time, seconds, key)} onGoFraction={onGoFraction}
       onPointerDown={drag.down} onPointerMove={(event) => { setPoint(seekPoint(event)); drag.move(event); }}
       onPointerUp={(event) => { drag.up(); if (event.pointerType !== "mouse") setPoint(null); }}
       onPointerLeave={() => setPoint(null)}>
@@ -196,7 +182,7 @@ export function ClipSeekBar({ clip, time, seconds, onGoFraction, onSetEnd }: See
       {frames > 0 && <RangeMarks clip={clip} />}
       <span class="clip-playhead" style={`left: ${done * 100}%`}></span>
       {point && preview && <SeekPreview point={point} src={preview.src} label={preview.label} />}
-    </div>
+    </SeekSlider>
   );
 }
 
@@ -213,7 +199,7 @@ function ClipPlayButtons({ clip, isPlaying, time, seconds, onToggle, onGoFrame }
           <IconButton icon={IconStepBack} label={t("previous frame")} onClick={() => onGoFrame(frame - 1)} />
         </>
       )}
-      <IconButton icon={isPlaying ? IconPause : IconPlay} size="lg" look="track-btn big" label={isPlaying ? t("pause") : t("play")} onClick={onToggle} />
+      <PlayButton isPlaying={isPlaying} onToggle={onToggle} />
       {frames > 0 && (
         <>
           <IconButton icon={IconStepForward} label={t("next frame")} onClick={() => onGoFrame(frame + 1)} />
@@ -233,9 +219,9 @@ function ClipOptions({ prefs, isWhole }: OptionsProps): JSX.Element {
   const { loop, setLoop, speed, setSpeed, muted, setMuted, volume, setVolume } = prefs;
   return (
     <>
-      <Segmented label={t("speed")} value={speed} onChange={setSpeed} options={SPEEDS} />
+      <SpeedChoice value={speed} onChange={setSpeed} />
       <IconButton icon={IconRepeat} pressed={loop} label={t("loop")}
-        hint={isWhole ? t("loop (l)") : t("loop the range (l)")} onClick={() => setLoop(!loop)} />
+        hint={isWhole ? undefined : t("loop the range")} onClick={() => setLoop(!loop)} />
       <VolumeControl volume={volume} muted={muted} onVolume={setVolume} onMuted={setMuted} />
     </>
   );

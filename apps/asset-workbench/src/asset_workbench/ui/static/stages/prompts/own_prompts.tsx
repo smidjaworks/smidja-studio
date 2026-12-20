@@ -144,15 +144,13 @@ export function OwnPromptsDialog({ rows, knownTags = [], onAdd, onClose }: OwnPr
   const said = modeLine(own.read.mode);
 
   return <Dialog size="tool" label={t("add your own prompts")} onClose={onClose}>
-    <DialogHeader title={t("add your own prompts")} onClose={onClose}>
-      <span class="grow"></span>
-      {!isHelperShown && <button type="button" class="btn text small" onClick={() => setHelperShown(true)}>{t("ways to write several")}</button>}
-    </DialogHeader>
+    <DialogHeader title={t("add your own prompts")} onClose={onClose} />
     <div class="dialog-body own-body" onKeyDown={handleKeyDown}>
       <div class="own-main">
         <TextArea label={t("prompt")} ariaLabel={t("your prompt")} rows="3" value={own.text} autoFocus
           placeholder={t("A 2D pixel art sprite of a deer, side view, carrying a lantern")}
           onInput={(event) => own.setText(event.currentTarget.value)} hint={said || null} />
+        {!isHelperShown && <button type="button" class="btn text small own-ways" onClick={() => setHelperShown(true)}>{t("ways to write several")}</button>}
         <Adds read={own.read} chosen={own.chosen.length} off={own.off} sure={own.sure} onFlip={own.flip} onSure={own.setSure} />
         <div class="own-fields">
           <label class="field own-label"><span>{t("label (optional)")}</span>

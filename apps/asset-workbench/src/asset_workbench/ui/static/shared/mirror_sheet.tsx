@@ -11,7 +11,7 @@ import { Segmented } from "../ui/toggles.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { useAction } from "../ui/action.js";
-import { IfTakenRow, SetNameRow, makeVerb, takenLine, useSetName } from "./replace_set.js";
+import { IfTakenRow, SetNameRow, setCommitWords, takenLine, useSetName } from "./replace_set.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
 type Flip = BodyOf<"mirrorFrameSet">["flip"];
@@ -55,7 +55,7 @@ export function MirrorSheet({ set, taken, onClose, onDone }: MirrorSheetProps): 
         <DialogError error={problem} />
       </FormRows>
       <DialogFoot outcome={takenLine(setName) || t("a new set · {set} stays as it is", { set })} onCancel={onClose}
-        commit={makeVerb(setName)} disabled={!clean || setName.needsChoice} busy={busy} busyLabel={t("mirroring…")} onCommit={make} />
+        commit={setCommitWords(setName)} danger={setName.sent === "replace"} disabled={!clean || setName.needsChoice} busy={busy} busyLabel={t("mirroring…")} onCommit={make} />
     </Dialog>
   );
 }

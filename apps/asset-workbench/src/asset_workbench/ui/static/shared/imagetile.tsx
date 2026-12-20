@@ -243,7 +243,7 @@ type CompactMarksProps = Pick<CompactProps, "item" | "onOpen" | "onStar" | "onPi
 function CompactMarks({ item = {}, onOpen, onStar, onPick, picked = false, enlarge = false }: CompactMarksProps): JSX.Element {
   return <>
     {onPick && <PickTick on={picked} onClick={onPick} labels={[t("pick this one"), t("picked")]} />}
-    {enlarge && onOpen && <IconButton icon={IconExpand} size="sm" look="rtile-zoom" label={t("enlarge")} hint={t("enlarge (enter)")} onClick={onOpen} />}
+    {enlarge && onOpen && <IconButton icon={IconExpand} size="sm" look="rtile-zoom" label={t("enlarge")} onClick={onOpen} />}
     {onStar && <StarButton on={!!item.starred} onClick={onStar} />}
   </>;
 }

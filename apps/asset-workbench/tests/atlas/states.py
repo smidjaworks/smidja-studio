@@ -181,7 +181,7 @@ BOARD = [
       chain(rclick('[data-id="fox"]'), item(re.compile("^recolour")))),
     s("board-character-menu", "board", "a character card's menu", "#/board",
       chain(button(re.compile("^character"), within=DOCK), lambda page: page.locator(".bd-cast-tile").filter(has_text="Old Tinker").click(),
-            button("put on the board"), rclick(".bd-char-card"))),
+            button("put it on the board"), rclick(".bd-char-card"))),
 ]  # fmt: skip
 
 RECIPES = [

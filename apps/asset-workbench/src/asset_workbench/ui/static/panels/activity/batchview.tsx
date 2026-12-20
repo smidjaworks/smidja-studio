@@ -64,12 +64,12 @@ export function BatchView({ event, onClose }: BatchViewProps): JSX.Element {
   const total = (event.image_ids || []).length;
   return (
     <Dialog size="chooser" label={t("rendered {n}", { n: total })} onClose={onClose}>
-      <DialogHeader title={`${t("rendered {n}", { n: total })} · ${event.workflow || ""}`} onClose={onClose} />
+      <DialogHeader title={t("rendered {n}", { n: total })} onClose={onClose} />
       <div class="dialog-body">
         <BatchGrid images={images} onOpen={setOpenIndex}
           onStar={(image) => marked.apply([image.id], { starred: !image.starred })} />
       </div>
-      <DialogFoot onCancel={onClose} cancelLabel={t("close")} />
+      <DialogFoot outcome={event.workflow || ""} onCancel={onClose} cancelLabel={t("close")} />
       {openIndex !== null && images && <Lightbox
         items={images.map((image) => ({ ...image, src: api.generate.imageUrl(image.id) }))}
         index={openIndex} onIndex={setOpenIndex} onClose={() => setOpenIndex(null)}

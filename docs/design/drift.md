@@ -103,7 +103,10 @@ G) still find, after the sweep of 2026-12-04. Each needs more than a layout chan
   (`quest.tsx`, `dialog.tsx`: a toast, and back to the outline on a 404), and the log's usage
   tab (`usage_state.ts`). Parts inside a dialog keep their toast (copy from another game, the
   make dialog's catalog, the engines, the workflow lists, a set's versions, the prompt browser's
-  versions): each is a change of a dialog's body, made with a look at it.
+  versions, recolour's plan (`shared/recolour_picture.tsx`), the game export's and the gaps
+  export's previews (`stages/catalog/game_export.tsx`, `gaps_export.tsx`): each is a change of a
+  dialog's body, made with a look at it. The sources, the picker's places and file-under draw
+  `CouldNotLoad inline` with a retry.
 - **Tables not on `DataTable`.** `DataTable` (`ui/data_table.tsx`, 2026-12-04) is the page's
   one table, `.ptable`'s look. Still written by hand: the prompts table (`stages/prompts/table.tsx`,
   `.ptable`: a `tbody` a prompt with its editor under it, which `DataTable` would need a row's

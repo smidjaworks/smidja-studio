@@ -120,9 +120,7 @@ def test_about_moves_a_game_into_a_godot_project_and_opens_it_again(bare_workben
     page.get_by_role("button", name="move into a Godot project…").click()
     dialog = page.get_by_role("dialog", name="move into a Godot project")
     # Nothing typed yet is no error: a plain line where the table will be.
-    expect(
-        dialog.get_by_text("choose the Godot project: the folder holding project.godot")
-    ).not_to_have_class(re.compile(r"\bwarn\b"))
+    expect(dialog.get_by_text("nothing chosen yet")).not_to_have_class(re.compile(r"\bwarn\b"))
     dialog.get_by_title("type or paste a path").fill(str(folder))
     expect(dialog.get_by_role("table", name="what moves")).to_contain_text("renders/")
     dialog.get_by_role("button", name="move", exact=True).click()
