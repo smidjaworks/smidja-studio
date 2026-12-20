@@ -2,11 +2,11 @@
 
 An AI agent on your computer, such as Claude Code, can work in the workbench while you watch: gather references on a board, set up the catalog's characters, tag your assets, run a recipe, or make a clip again with a new seed. It does this with the same tools the [board](app-board.md)'s chat uses, handed to it over MCP, the way agents are given tools from other programs.
 
-Everything it does shows in the app as it happens, as if you had done it yourself, and it lands in the game you have open.
+Everything it does shows in the app as it happens, as if you had done it yourself, and it lands in the game whose window you have open.
 
 ## Setting it up
 
-The agent talks to the workbench through a small program named `workbench-mcp`. The desktop app does not include it yet: it is built from the project's source, where `task mcp:install` builds it and puts it on your path. Then tell your agent about it once; for Claude Code that is one command:
+The agent talks to the workbench through a small program named `workbench-mcp`. The desktop app does not include it yet: build it from the project's source, where `task mcp:install` builds it and puts it on your path. Then tell your agent about it once; for Claude Code that is one command:
 
 ```
 claude mcp add smidja -- workbench-mcp
@@ -34,7 +34,7 @@ Ask in your own words; the agent picks the tools. A few things it does well:
 
 ## Watching it work
 
-What the agent adds to a board is ringed for a moment, the way another window's changes are, and **undo** takes back one thing it did at a time. Its renders and edits wait on the render line with yours, and a recipe run shows in the recipes place. Renders and runs take minutes: the agent starts them and checks on them, so you can go on working, or ask it how far they are.
+What the agent adds to a board is ringed for a moment, and **undo** takes back one thing it did at a time. Its renders and edits wait on the render line with yours, and a recipe run shows in the recipes place; both are listed on the [jobs page](app-shell.md#jobs). Renders and runs take minutes: the agent starts them and checks on them, so you can go on working, or ask it how far they are.
 
 What it writes into the catalog, a character, a tie, an item or a tag, goes in at once, as when you do it yourself in the catalog; the board's undo does not take it back.
 
@@ -52,7 +52,7 @@ The agent is offered every tool unless you name the groups you want. Fewer tools
 | `recipes` | List your recipes, run one, follow its runs                                           |
 | `renders` | Make a render again with a new prompt or seed, edit a picture, follow the render line |
 
-Name them with `--tools`, apart by commas: `workbench-mcp --tools board,tags` lets the agent arrange boards and tag, and nothing else. Each group brings the lists its tools need, so a group works on its own. [Its tools](app-agent-tools.md) lists every tool by group, in plain words.
+Name them with `--tools`, separated by commas: `workbench-mcp --tools board,tags` lets the agent arrange boards and tag, and nothing else. Each group brings the lists its tools need, so a group works on its own. [Its tools](app-agent-tools.md) lists every tool by group, in plain words.
 
 ## What it leaves to you
 
@@ -60,6 +60,8 @@ Some things only the app does, because they cannot be taken back or they need yo
 
 ## When it cannot reach the app
 
-If the agent says it cannot find the workbench, check that the app is open. A workbench started with `task run` or from the command line is not found by itself: start the program with `--url` and the address settings › **about the app** shows.
+If the agent says it cannot find the workbench, check that the app is open. A workbench started from the project's source needs `--url`, as [Setting it up](#setting-it-up) says.
 
-If you open another game while the agent works, what it does next goes to that game. Ask it which game is open before a long job.
+The agent works in the one game that has a window open. With no game open, it says *no game is open in a Smidja Studio window*: open one. With two or more games open, it cannot tell which you mean, so it refuses and names each open game with its id. Close the windows you do not need, or start the program with `--game` and the id it named, such as `workbench-mcp --game <id>`, to keep it on that game.
+
+The game is looked up again on every call, so if you close one game and open another while the agent works, what it does next goes to the new one. Ask it which game is open before a long job.

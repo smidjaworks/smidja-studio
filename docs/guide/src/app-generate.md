@@ -38,7 +38,7 @@ Once you have chosen, a card under the pipeline says what becomes of what it mak
 
 Bringing in a workflow of your own, copying one between this game and all games, and removing one are done on the [game place](app-game.md)'s pipelines tab. **manage pipelines…** in the list takes you there.
 
-While ComfyUI does not answer, a warning band above the render bar says *ComfyUI is not reachable*, with **ComfyUI settings…** and **check again**. The bar no longer says *ready*, and the render button stays off until ComfyUI answers, so nothing waits on a program that is not running. The same band, in a thinner one-line form, appears wherever else something is rendered or described (editing frames with a pipeline, changing a view, making moves, describing a portrait, checking likeness, rendering from the prompts list), and their render buttons are off too. Over a pipeline's optional parameters it says the fields show the saved values, since ComfyUI could not be asked for its own.
+While ComfyUI does not answer, a warning band above the render bar says *ComfyUI is not reachable*, with **ComfyUI settings…** and **check again**. The bar does not say *ready*, and the render button stays off until ComfyUI answers, so nothing waits on a program that is not running. The same band, in a thinner one-line form, appears wherever else something is rendered or described (editing frames with a pipeline, changing a view, making moves, describing a portrait, checking likeness, rendering from the prompts list), and their render buttons are off too. Over a pipeline's optional parameters it says the fields show the saved values, since ComfyUI could not be asked for its own.
 
 ## Render step
 
@@ -60,7 +60,7 @@ A field the render still needs is drawn in amber and says *needed to render*.
 
 An edit pipeline that can take several pictures (Qwen-Image 2.1 edit) works on one picture and can look at others beside it. It asks only for the **picture to edit**. A hint line says how many more it takes, and **+ add a reference picture** adds a reference field. The field is named by the picture's place in the prompt, *image 2* and so on, so you can refer to it in your words. **take out** removes the field again and forgets its picture.
 
-Without a reference the render uses only the picture to edit. Leaving the reference out has not yet been tried on a real ComfyUI.
+Without a reference the render uses only the picture to edit.
 
 ### Character
 
@@ -77,7 +77,7 @@ One row holds what most renders need:
 
 A video pipeline adds the clip's own settings: its size as an aspect ratio and megapixels, its length and its steps. The frame rate is shown but not set here; it is the workflow's.
 
-A music pipeline adds a length cap and a **tiled decode** switch instead. The model sets each song's length from its lyrics, so the cap is only an upper limit: **fit the lyrics** allows the longest the model can make, or you can choose a shorter cap. Tiled decode uses less memory on long songs. A music pipeline hides the size, the palette and the seed scope, since each track gets its own seed. A music pipeline has not yet been tried on a real ComfyUI.
+A music pipeline adds a length cap and a **tiled decode** switch instead. The model sets each song's length from its lyrics, so the cap is only an upper limit: **fit the lyrics** allows the longest the model can make, or you can choose a shorter cap. Tiled decode uses less memory on long songs. A music pipeline hides the size, the palette and the seed scope, since each track gets its own seed.
 
 ### The folds
 
@@ -119,9 +119,9 @@ A palette is a short list of colours a render should keep to, up to 16. Turn it 
 
 **from an image** takes five colours from a picture, the most important first. The choice beside it decides which five. **keep accents**, the default, keeps small bright colours such as eyes or a gem among them. **fold them** gives the five colours that cover most of the picture.
 
-The **saved palettes** menu lists the palettes kept for every game, each by name with its colour count. Picking one fills the colours and turns the palette on; if it holds more than 16, the first 16 are taken and a message says so. **save these colours…** keeps the colours shown as a saved palette under a name you give; a name another palette already has is refused. **import palette…** takes a `.json` file written by the extract-palette tool and uses it.
+The **saved palettes** menu lists the palettes kept for every game, each by name with its colour count. Picking one fills the colours and turns the palette on; if it holds more than 16, the first 16 are taken and a message says so. **save these colours…** keeps the colours shown as a saved palette under a name you give; a name another palette already has is refused. **import palette…** takes a `.json` file written by the [palette-extractor](tool-palette-extractor.md) tool and uses it.
 
-Then choose where the colours go. There are three ways, and any of them can be on together. They differ in how strictly the result follows the colours: the first two ask the model, and how far a model follows them has not yet been tried on a real ComfyUI. The third is exact.
+Then choose where the colours go. There are three ways, and any of them can be on together. They differ in how strictly the result follows the colours: the first two ask the model, which may follow them loosely. The third is exact.
 
 #### Write it into the prompt
 
@@ -158,7 +158,7 @@ In the assets, **more like this** on a picture, a clip or a track puts its promp
 
 ### When a run is interrupted
 
-Renders run in the app, not in the page, so reloading the page or switching to another game loses nothing.
+Renders run in the background, not in the page you look at, so reloading it loses nothing.
 
 If the app itself is restarted while renders wait, nothing starts by itself afterwards. The line opens paused, and a render that was cut off says *cut off by a restart* and keeps the pictures it had made. **resume** continues with exactly the renders still to make. A tab with such a render cannot be closed until it is resumed or taken off the line.
 

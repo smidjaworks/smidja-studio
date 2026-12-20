@@ -2,7 +2,7 @@
 
 The catalog is the list of what your game needs and how far along each part is: the characters and their animations, the backgrounds of each area, and the props and other things besides. Come here to say what the game should have, to see what is still missing, to link finished work to the thing it was made for, and to hand the result on, either as a to-do list for an artist or as files in your game's folder. To see a character made and given her walk, watch [Into the catalog](guide.md#into-the-catalog) in the guide.
 
-Each game keeps its own catalog. The place is in the rail, and settings › features can turn it off; the [Levels](app-level.md) and the [Story](app-story.md) stand on it and go off with it.
+Each game keeps its own catalog. The place is on the rail, and settings › features can turn it off; the [Levels](app-level.md) and the [Story](app-story.md) stand on it and go off with it.
 
 ## How the catalog keeps count
 
@@ -42,7 +42,7 @@ A character has a name, a description, a role (player, npc, enemy, boss or other
 
 ![a character open in the catalog: the catalog's tabs along the top, the list of characters on the left, and Sii's details, with her portrait, name, role, directions and standing height, under the row of her views from details to relations](../figures/place-catalog.png)
 
-The fields you change wait for **save**. Until then the form says *not saved* and the character's row in the list carries a dot. What you typed is kept while you look at another character, another tab or another place, so nothing is lost by wandering off. **revert** puts the form back as it was saved, and the browser asks before a reload would lose your changes. The template and what the character requires are the exception: those are written at once.
+The fields you change wait for **save**. Until then the form says *not saved* and the character's row in the list carries a dot. What you typed is kept while you look at another character, another tab or another place, so nothing is lost by wandering off, and closing the window with changes not saved asks first. **revert** puts the form back as it was saved. The template and what the character requires are the exception: those are written at once.
 
 **Standing height** is how tall the character stands in the game's own pixels. It matters because sheets are drawn at all sizes: the frame places bring a character's frames to this height, the line-up checks against it, and a level draws the character this tall. You can type it, or take it from what exists: **use median** takes the middle height of the frame sets linked to the character, and **measure the portrait** measures how tall the character stands in its portrait, which works before any frame set is linked.
 
@@ -99,8 +99,6 @@ Click the empty places you want, then press **render** in the bar at the foot. E
 
 Click a side that has pictures and the pane shows every take. Click the one to use, and the side shows it from then on. **more** renders that side again, **flip the opposite** makes it by turning the picture of the opposite side around, and **open it** opens the take as a picture of its own.
 
-Sides have not yet been tried on a real ComfyUI.
-
 ### Moves from the portrait
 
 The **moves** tab gives the portrait a row for each move: the ones the game needs of the character first, marked **the game needs it**, and any you add. Each row says what happens in the move, shows its clips, and ends with what you can do next.
@@ -117,12 +115,13 @@ When you are happy, press **build the sheet →**. Each clip is turned into fram
 
 ### Making more from the portrait
 
-**make ▾** beside the portrait has what any picture's menu has in the [Assets](app-assets.md):
+**make ▾** beside the portrait has what any picture's menu has in the [Assets](app-assets.md), for this character:
 
 - **edit…** changes the portrait through a pipeline.
-- **missing directions…** lists the moves that lack sides and opens the first of them.
 - **change view…** renders the portrait from other sides and adds the views you pick to the character's references. How well the views come out depends on the edit pipeline your ComfyUI runs, so the prompt may need adjusting for yours.
-- **make moves…** makes the moves the character still owes, a clip each, onto one sheet assigned to it. The assets page describes it in full.
+- **make moves…** makes the moves the character still owes, a clip each, onto one sheet assigned to it, as a dialog rather than the **moves** tab.
+- **recolour…** moves the portrait's colour groups to other colours, as a new picture.
+- **missing directions…** lists the animations that lack directions and opens the first of them (see below). It is there for a character that faces more than one way.
 
 These need the portrait to be a picture in your assets. When it is not, the entries stay in the menu, greyed, and say so.
 
@@ -236,7 +235,7 @@ For each animation the base needs, a variation either has its own, follows the b
 - **not needed** takes it off the variation's list.
 - **needed again** brings it back.
 
-**the family**, beside *play* and *sheet*, shows the whole family against every animation, its picture, gallery, sounds and scenes at once.
+In the **sheets** view, **the family**, beside **play** and **sheet**, shows the whole family against every animation, its picture, gallery, sounds and scenes at once.
 
 In **coverage**, turn **variations** to *shown*, or click the arrow by a base's name, to fold a base's variations out under it. A cell the variation follows is the base's, faded and marked, and is counted nowhere. One it does not need says so. Its own cells are counted in its own ring. **gaps** lists a variation's own animations as a group of their own.
 
@@ -314,4 +313,4 @@ An animation a variation follows is named in `assets.json`, pointing at the base
 
 ## Auto-tag rules
 
-A rule adds a tag by itself: "prompt contains fox → tag fox", "kind is clip → clip", "size over 1024 → hires". A rule can look at the prompt, the label, the project, the kind or the size. Rules run when a render is kept, and **run on kept assets** runs them again over everything already kept. They only ever add tags. Removing a rule leaves the tags it already put on.
+A rule adds a tag by itself: "prompt contains fox → tag fox", "kind is clip → clip", "size over 1024 → hires". A rule can look at the prompt, the label, the game, the kind or the size. Rules run when a render is kept, and **run on kept assets** runs them again over everything already kept. They only ever add tags. Removing a rule leaves the tags it already put on.

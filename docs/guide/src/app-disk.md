@@ -21,7 +21,7 @@ A set that holds nothing in a column shows a dash. A footage folder that was ope
 
 ## Prune
 
-**prune…** above the table opens a list of everything that can be removed. There is one row for each kind of thing: what it is, what it costs you to make it again, how many items there are, their size, and a tick. Opened from a source's row, the list holds only that source.
+**prune…** above the table, or on a source's row, opens a list of everything that can be removed. There is one row for each kind of thing: what it is, what it costs you to make it again, how many items there are, their size, and a tick. Opened from a source's row, the list holds only that source.
 
 Nothing is removed until you press the red button. The button says how much it frees (*prune 3 MB*), and it removes only what is ticked. Afterwards a line says how much went, and the table is read again.
 
@@ -31,7 +31,7 @@ What starts ticked depends on how hard the thing is to get back:
 - **Costly**, ticked for you. Getting these back takes a run: the cutouts of a set that already has a sheet or an animation. They are not offered when the editor keeps hand work there, or when they hold points you placed by hand.
 - **The only way back**, never ticked for you. Once these go, they cannot be made again: a frame set that other sets were made from and that nothing uses, pictures that were taken off every board, and drawings that no board holds any more. Tick them yourself only when you are sure.
 
-The older versions row has a **keep newest** number, 2 to begin with. Each set keeps that many of its newest versions besides the ones in use, and only the rest are offered. Set it to 0 to offer every version that is not in use, or higher to keep more; the list is worked out again as you change it. Under the row, the sets are listed largest first, with which versions would go (*v2 v3 v5*), how many of the set's versions that is (*3 of 6*), and their size. Nothing is ever pruned on its own: versions only go when you press the red button.
+The older versions row has a **keep newest** number, 2 to begin with. Each set keeps that many of its newest versions besides the ones in use, and only the rest are offered. Set it to 0 to offer every version that is not in use, or higher to keep more; the list is worked out again as you change it. Under the row, the sets are listed largest first, with which versions would go (*v2 v3 v5*), how many of the set's versions that is (*3 of 6*), and their size.
 
 Some things are never offered at all: your renders, everything you kept in the assets, and any frame set a catalog entry uses. A footage folder can be read by more than one game, so a set is left alone when a catalog entry uses it in any game that reads its folder.
 

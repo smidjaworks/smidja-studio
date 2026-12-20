@@ -16,7 +16,7 @@ Only the places that make sense for the job are offered. A character's portrait,
 
 Click a picture to choose it. The right side of the dialog shows the picture you chose, or the one you are pointing at, with the prompt and seed it was made from (the seed is the number a render starts from), so you can tell near-identical pictures apart. Until you choose one, it says what it will show and the button at the foot waits. Then press that button to use your choice, or double-click the picture, or press **Enter**. To look at a picture closely first, press **space** to enlarge it.
 
-A few pickers are quicker: when you choose generate's source image, one click picks the picture and closes the dialog.
+A few pickers are quicker: when you choose generate's source image, or the picture to match a size to, one click picks the picture and closes the dialog.
 
 Some pickers keep a short row named *used before* above the pictures, with the ones you used last. Click one to use it again.
 
@@ -45,11 +45,12 @@ The one exception is generate's source image: that file is kept in the game, bec
 You meet the picker in these places:
 
 - [Generate](app-generate.md): the source image, and the pictures a batch of clip prompts starts from.
-- Refine's picture to match, and describe an image.
+- [Prompts](app-prompts.md): the picture **from an image** describes, and the reference picture refine matches.
 - [Layers](app-compose.md): the assets tab of the source drawer, where it sits in the page instead of a dialog.
-- [Catalog](app-catalog.md): a character's portrait and reference pictures.
+- [Sheet](app-pack.md): a picture to put on the sheet.
+- [Catalog](app-catalog.md): a character's portrait and reference pictures, and a sheet to assign to a slot.
 - [The idea board](app-board.md): a picture, which may also be a kept animation, or a sound, which offers only the tracks kept in assets.
-- [Levels](app-level.md): a picture for the level.
+- [Levels](app-level.md): a picture for the level, and the picture to split into layers.
 
 ## Keys
 

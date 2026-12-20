@@ -74,16 +74,12 @@ To look at the picks large, on their own, click **view…** in the tray's top co
 
 Two checks help you catch frames that would look wrong in an animation.
 
-The **size check** measures how tall the character is in each frame. A pick where the character is taller or shorter than in the rest is flagged, and a line says which picks are off and by how much, because in an animation the character would seem to grow or shrink for a frame. **off size** shows only those frames. If you turn on **normalise on save**, saving the picks opens edit's normalise dialog for them, which makes a new set with the character at one height in every frame.
+The **size check** measures how tall the character is in each frame. A pick where the character is taller or shorter than in the rest is flagged, and a line says which picks are off and by how much, because in an animation the character would seem to grow or shrink for a frame. **off size** shows only those frames. If you turn on **normalise on save**, saving the picks opens edit's normalise dialog for them, which saves the set's next version with the character at one height in every frame.
 
 The **likeness check** asks a language model whether the frames show the same character. Press **check likeness**, which reads **check likeness of N picked** once you have picks, to start it. It describes each of the frames (3 to 32 at a time) and marks the ones that look different from the rest as **odd**, with what differs. A switch then shows **all** the frames or only the **odd ones out**, with their count, and for each odd frame you choose **it is fine** or **unpick it**. After you change the picks, **check again** runs it anew. The check needs a describe pipeline to be set up, and you can stop it while it runs.
 ## Making something from a frame
 
-Right-click a frame for **make from this picture**, the same list any picture in the [Assets](app-assets.md) has: edit, change view, make moves and recolour. When you start one of these from a frame, the frame is kept in your assets first, so what you make has a picture to point back to.
-
-## Saving
-
-The save button is in the tray, and it says how many picks it saves.
+Right-click a frame for **make from this picture**, the same list any picture in the [Assets](app-assets.md) has, such as **edit…**, **change view…**, **make moves…** and **recolour…**. When you start one of these from a frame, the frame is kept in your assets first, so what you make has a picture to point back to.
 
 ## A set just made from a clip
 
@@ -95,7 +91,9 @@ When you come here from a clip's **decode frames…**, a line at the top says wh
 
 The line goes away once you save your picks, or when you close it with its ×.
 
-Saving makes the set's next version (see [Build](app-build.md)), and edit, the sheet and layers use it from then on. Nothing is thrown away: picking again offers every frame the picks were made from, not only the ones you kept.
+## Saving
+
+The save button is in the tray and says how many picks it saves, **save 5 picks →**, and saving takes you on to edit. Saving makes the set's next version (see [Build](app-build.md)), and edit, the sheet and layers use it from then on. Nothing is thrown away: picking again offers every frame the picks were made from, not only the ones you kept.
 
 Your hand work in edit survives a new pick too. Work on a frame you still pick is laid on it again, and work on a frame you dropped waits and comes back if you pick that frame again.
 
@@ -106,10 +104,10 @@ Your hand work in edit survives a new pick too. Work on a frame you still pick i
 | arrows                | move between frames           |
 | **space** or click    | pick or unpick the frame      |
 | **shift**-click       | pick a range                  |
+| **Ctrl+A**            | pick every frame              |
 | **l** or double-click | show the frame large          |
 | **Ctrl+Z**            | undo the last change of picks |
 | **Esc**               | close the large view          |
-
 
 In the viewer of your picks:
 

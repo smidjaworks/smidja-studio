@@ -146,7 +146,7 @@
 <li>The selected thing's relations are at the strip's foot; click one to select that relation.</li>
 </ul>
 <p><strong>Alt+1</strong> folds the strip to a narrow tab and shows it again. While it is folded, the selected thing's relations float in the board's corner instead.</p>
-<p>The strip grows with your screen at first: a little wider on a big monitor, a little narrower on a laptop. If you want it a different width, drag its right edge. The edge lights up blue when you point at it, and the width shows next to it while you drag. The width you set is kept on every board and in every game, anywhere from quite narrow to about twice the usual. Double-click the edge to let the strip follow the screen again. You can also click the edge and press the left and right arrow keys to change the width a step at a time.</p>
+<p>The strip follows the size of your screen. To make it wider or narrower, drag its right edge, or click the edge and press the left and right arrow keys. The width you set is kept on every board and in every game; double-click the edge to let the strip follow the screen again.</p>
 <h2 id="pictures">Pictures</h2>
 <p>Choose <strong>pictures…</strong> in the dock to add a picture from the assets, from the game's renders or from disk. Its name is shown under it, and you can change the name in its bar.</p>
 <p>Right-click a picture and its menu opens with <strong>make from this picture</strong>: edit and recolour, the same list a picture has in the <a href="app-assets.html">Assets</a>. A picture's other sides and its moves belong to a character: make it one with <strong>add to the catalog…</strong>, then use the character's card. A picture the board holds itself (one you pasted or dropped) is kept in the assets first. A recoloured picture is put beside the one it was made from, and the two are related. The same list is under <strong>make</strong> on the bar of a selected picture, beside <strong>its colours</strong>, each line saying what it makes.</p>
@@ -190,7 +190,6 @@
 <li>A drawing is a thing like any other: it moves, resizes (the strokes scale), groups and links. Selected, its bar has <strong>draw into</strong> (or <strong>Enter</strong>, or a double-click), a colour and a width for all its strokes, and remove.</li>
 <li><strong>P</strong>, <strong>M</strong>, <strong>H</strong> and <strong>E</strong> switch tools, <strong>[</strong> and <strong>]</strong> change the width, <strong>Ctrl+Z</strong> takes back a stroke.</li>
 </ul>
-<p>A markdown export writes each drawing as an SVG beside the page.</p>
 <h2 id="make">Make…</h2>
 <p>This is how the board hands its ideas on. Right-click a group or a selection, or use the dashed button above the minimap, and choose what to make. A group stands for the things in it, including the things of groups inside it.</p>
 <ul>
@@ -203,11 +202,11 @@
 <p>What was made shows as a green chip on the board, on the group or on each thing it was made from, such as <em>→ character Ember</em> or <em>→ 6 prompts · tab 2</em>. Click the chip to open what it names. A character made this way remembers the board it came from, and its <strong>open on the board →</strong> in the catalog brings you back with those things selected.</p>
 <p>Drawings and sounds are not read by make.</p>
 <h2 id="changed-elsewhere">Changed elsewhere</h2>
-<p>The board is kept by the workbench, not by the page, so it can be open in two windows, or changed by a script or an agent, without one overwriting the other. Each window sends only what it changed, and two changes to different things, or to different parts of one thing, are both kept. The head of the board says <em>saved</em>, <em>saving…</em> or <em>not saved</em>.</p>
+<p>The board can be changed by an agent or a script while you work on it, without one of you overwriting the other: only what changed is sent, and two changes to different things, or to different parts of one thing, are both kept. The head of the board says <em>saved</em>, <em>saving…</em> or <em>not saved</em>.</p>
 <ul>
 <li>A change made elsewhere shows up in place: what it touched is ringed for a moment and a message says how many things changed, with <strong>undo</strong>. Changes arriving one after another count up in the same message, and one undo takes them all off.</li>
-<li>If the workbench does not answer, the head says <em>offline · kept, retrying</em> and keeps trying; after a few seconds a message offers <strong>retry now</strong>. A change not sent yet survives a reload of the page.</li>
-<li>If another window removes the board you are looking at, the active board is shown, with a message that can <strong>bring it back</strong>.</li>
+<li>If the app does not answer, the head says <em>offline · kept, retrying</em> and keeps trying; after a few seconds a message offers <strong>retry now</strong>. A change not sent yet is not lost.</li>
+<li>If the board you are looking at is removed elsewhere, the active board is shown, with a message that can <strong>bring it back</strong>.</li>
 </ul>
 <h2 id="talk-to-the-board">Talk to the board</h2>
 <p>The chat lets you change the board by saying what you want. An LLM, the language model you set up in settings › LLM, reads the board and changes it while you watch.</p>
@@ -224,11 +223,11 @@
 <h3 id="starting-from-nothing">Starting from nothing</h3>
 <p>An empty board offers the chat as its first button: say what the game is about and the LLM starts the board with a few notes and a palette. An empty chat also offers a few lines to start from.</p>
 <h3 id="which-model">Which model</h3>
-<p>The chat works best with an LLM that can call tools (Qwen 3, Llama 3.1 or newer, GPT-4.1). One that cannot writes down the changes it wants and the workbench makes them for it, which is less sure. The turn says so, and the workbench remembers that model so its next turn writes at once.</p>
+<p>The chat works best with an LLM that can call tools (Qwen 3, Llama 3.1 or newer, GPT-4.1). One that cannot writes down the changes it wants and the app makes them for it, which is less sure. The turn says so, and the app remembers that model so its next turn writes at once.</p>
 <p>The chip beside <strong>send</strong> picks which model this board's chat asks: the one in settings, or any model of a provider you have set up and tested in settings › LLM (its <strong>test</strong> passed). Each model says whether it calls tools. A provider with no key, one never tested at its address, or one that is not answering, is not offered. With none tested the chip says so. Each board keeps its own choice.</p>
 <p>The chat is experimental: settings › features turns it off.</p>
 <h2 id="let-an-agent-work-on-it">Let an agent work on it</h2>
-<p>An AI agent on your computer, such as Claude Code, can work on your boards while you watch, over MCP: the way such an agent is given tools from another program, here the workbench. It reads the boards, adds pictures, notes, swatches, drawings and groups, relates things and removes them, but never removes a board, and the workbench places what it adds.</p>
+<p>An AI agent on your computer, such as Claude Code, can work on your boards while you watch, over MCP: the way such an agent is given tools from another program, here Smidja Studio. It reads the boards, adds pictures, notes, swatches, drawings and groups, relates things and removes them, but never removes a board, and the app places what it adds.</p>
 <p>Its changes arrive like any change made elsewhere: ringed, with <strong>undo</strong>, one undo per thing it did. <a href="app-agents.html">Working with an agent</a> tells how to set it up and what else it can do.</p>
 <h2 id="keys">Keys</h2>
 <ul>

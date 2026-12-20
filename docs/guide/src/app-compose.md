@@ -6,7 +6,7 @@ What you build here is a preview until you press **make a set of it…**. That d
 
 ## Before you start
 
-The layers place needs a saved sheet. Until the open set's sheet is saved, the page says that a scene is made on a sheet and offers **back to the sheet**. See [Sheet](app-pack.md). The app still says *scene* in a few spots like this one; there it means this place, not a scene of the catalog.
+The layers place needs a saved sheet. Until the open set's sheet is saved, the page says that a scene is made on a sheet and offers **back to the sheet**. See [Sheet](app-pack.md). Where the app says *scene* around this place, it means what you build here.
 
 Place a named point in [Edit](app-edit.md) first. A layer follows a **point** of the character, such as `hand`, that you placed with edit's anchors tool on the frames. Where the base has no such point, the page says so.
 
@@ -16,7 +16,7 @@ Everything is attached to the **base**: one of the sheet's animations, with its 
 
 The timing belongs to the base animation and cannot be changed here. **change it on the sheet →** takes you to where it is set (see [Animate](app-animate.md)). Only when the sheet has no animation yet is the base simply every frame of the sheet, and then you set its speed here. **make an animation on the sheet →** is the better way on from there.
 
-The [Catalog](app-catalog.md) can bring you here directly: **open in the scene →** on a character's animation opens the right set with that animation as the base (the *scene* in that button is this place).
+The [Catalog](app-catalog.md) can bring you here directly: **open in the scene →** on a character's animation opens the right set with that animation as the base.
 
 ## Adding a layer
 

@@ -92,7 +92,7 @@ kind = "image"
 Write each prompt as one paragraph of 40 to 80 words ...
 ```
 
-`kind` is `image`, `video` or `song`. Add it with `--forge flux.md`, or `--forge forges/` for a folder of them, and pick it by its id with `--target-model flux`. `--target-model` also takes the file itself: `--target-model flux.md`. To see whether a file is a forge without running anything, use `--check flux.md`: it prints the id, name and kind, or what is wrong. A skill's SKILL.md is not a forge. The shape of the model's answer stays the tool's own, so a forge only changes how each prompt is worded.
+`kind` is `image`, `video` or `song`. Add it with `--forge flux.md`, or `--forge forges/` for a folder of them, and pick it by its id with `--target-model flux`. `--target-model` also takes the file itself: `--target-model flux.md`. To see whether a file is a forge without running anything, use `--check flux.md`: it prints the id, name and kind, or what is wrong. The shape of the model's answer stays the tool's own, so a forge only changes how each prompt is worded.
 
 ## Options
 

@@ -53,9 +53,7 @@ A tile is its picture, one line under it (what it says and **keep**) and its tag
 
 A tile may carry a *busy bg* warning. It means the picture's border is not one flat colour, so removing the background later will leave some of it behind.
 
-A clip's tile plays the clip in place while you point at it, looping and muted (unless you let previews play sound in settings › **sound**), with how far it is at the tile's foot. The file is loaded only then. If your system asks for reduced motion, it plays from the play mark on the tile instead. An animation's tile shows its first frame and plays the same way while you point at it.
-
-A long list draws only the pictures near what you see. The rest fill in as you scroll to them.
+A clip's tile plays the clip in place while you point at it, looping and muted (unless you let previews play sound in settings › **sound**), with how far it is at the tile's foot. If your system asks for reduced motion, it plays from the play mark on the tile instead. An animation's tile shows its first frame and plays the same way while you point at it.
 
 ### Selecting
 
@@ -94,7 +92,7 @@ The layout groups the rows as it groups the tiles. Each run, prompt, look or swe
 
 ### The details pane
 
-At the right of the place is a pane that tells you about the asset you are on: its picture, its prompt, its kind, size, seed, pipeline, run, state and file, its star and **keep**, and its tags, which you can add to or take away from here too. **details ↵** [opens it up close](#a-picture-up-close), and **open in** opens a copy in another program. When Smidja Studio runs in its own window rather than in a browser, you also get **show in Explorer**, which opens the folder with the file selected.
+At the right of the place is a pane that tells you about the asset you are on: its picture, its prompt, its kind, size, seed, pipeline, run, state and file, its star and **keep**, and its tags, which you can add to or take away from here too. **details ↵** [opens it up close](#a-picture-up-close), and **open in** opens a copy in another program, and **show in Explorer** opens the folder with the file selected.
 
 Move with the arrows or click an asset and the pane follows. Select several and it tells you what they share instead: a strip of the first three, each fact once with **(all)** when they all have it or how many have each, and the tags that are on all of them and on only some. To act on them, use the bar at the foot.
 
@@ -123,7 +121,7 @@ A clip, a track or a sheet opens the same way, with the picture view alone.
 
 The pane at the right says everything known about it:
 
-- **details**: its file (size, file size, kind, when it was saved), its metadata, its tags, its prompt and the parameters it was made with. Each is a line you click to open or fold, and a folded line still says what it holds: the size of the file, the picture's id, the tags, the start of the prompt, the seed and steps. **metadata** is what the app knows the picture by: its id, the render it was kept from, its game, the prompt's row and where the file is on disk, with **copy id**, **copy path**, **copy as JSON** and, in the Smidja Studio window, **show in Explorer**. The copy at the end of the prompt's line works while it is folded. File and tags are open when the viewer opens; settings › **tiles and viewer** › **open at first** chooses which are. One you open or fold stays so for the next picture, until you close the viewer. A long prompt stops after six lines; **show all** under it opens the rest, and **show less** folds it again.
+- **details**: its file (size, file size, kind, when it was saved), its metadata, its tags, its prompt and the parameters it was made with. Each is a line you click to open or fold, and a folded line still says what it holds: the size of the file, the picture's id, the tags, the start of the prompt, the seed and steps. **metadata** is what the app knows the picture by: its id, the render it was kept from, its game, the prompt's row and where the file is on disk, with **copy id**, **copy path**, **copy as JSON** and **show in Explorer**. The copy at the end of the prompt's line works while it is folded. File and tags are open when the viewer opens; settings › **tiles and viewer** › **open at first** chooses which are. One you open or fold stays so for the next picture, until you close the viewer. A long prompt stops after six lines; **show all** under it opens the rest, and **show less** folds it again.
 - **history**: what it was made from and what was made from it (see [History](#history)).
 - **made from**: the chain back alone.
 - **more like this**: hands its prompt to generate, to make more. It says where the prompt goes: the pipeline that made it, and the tab.
@@ -178,7 +176,7 @@ While this is your only game, the button is off and says **no other game yet**.
 
 ### Clips
 
-A clip starts playing as it opens, at the volume every player shares, or muted if settings › **sound** says a clip opens muted. If your system asks for reduced motion, it waits for play. If the browser will not start it with sound, it plays muted with mute lit: press it to hear the clip.
+A clip starts playing as it opens, at the volume every player shares, or muted if settings › **sound** says a clip opens muted. If your system asks for reduced motion, it waits for play. If it cannot start with sound, it plays muted with mute lit: press it to hear the clip.
 
 The player sits under the clip, as wide as the clip (never narrower than a comfortable row of controls). It steps frame by frame (**,** and **.**), plays at a quarter, half, normal or double speed, loops, and has a volume slider beside mute. Zoom and full screen sit on the clip's top-right corner. Point at the seek bar to see that frame above it, with its number and time. Drag the bar's two ends to set a range (or press **[** and **]** at the frame shown); loop then plays the range.
 
@@ -204,7 +202,7 @@ Starting a track, or a clip with its sound on, pauses whatever was playing befor
 - **build sprites →** copies the chosen renders into a frame set, the frames a sprite sheet is built from, and opens it in pick, edit or the sheet, as you choose. The selection bar asks for the set's name and where to go next, then **build the set**. The frames come in the order you selected the pictures, and each picture shows its number while the bar is open; select another to add it at the end. If the name is already a set's, the bar asks whether to add to it, replace it or pick a new name. **other ways…** opens a dialog with more: the frames as they will arrive fill the left side as tiles (**S**, **M** or **L**), and the choices stand on the right: the name, what to do if it is taken, another order, and **check they match**, which asks your game's describe pipeline whether the pictures all show the same character. A frame that differs is marked where it stands; **differ** beside the count shows only those, each with the reason and **leave out**. The check reads every picture, 32 at most at a time, one batch after another; the bottom of the dialog says which batch it is on, and each batch is compared within itself. A frame set is made of pictures, so clips chosen among pictures are left out, and a message says so. One clip chosen by itself is decoded at once into a set named after the clip's prompt, without the questions **decode frames…** asks, and [Pick](app-pick.md) opens on its frames.
 - **add to the catalog…** makes a character, an asset or a background from the pictures (see [Catalog](app-catalog.md)). A character takes every picture: one is the portrait and the rest are its references. An asset or a background takes one. **Describe from the portrait** fills in the description for you. The catalog then opens on what was made.
 - **assign to catalog…**, on a kept sheet or animation, puts it on a catalog character's animation.
-- **export** opens a menu of three ways out. **download a zip** saves the files at once, with a list of each one's prompt, seed, star and tags. **copy to a folder…** writes the same files into a folder on this computer: in the desktop app your system's own folder window opens to choose it; in a browser you type or paste the folder's path. **contact sheet…** is the one way that asks first: how many columns, how big each picture, and what goes under each (prompt and seed, the seed only, or nothing). It downloads one picture with all of them in a grid; clips and tracks are left out, and the list of prompts and seeds is kept inside the picture. To make a frame set of them, use **build sprites →** beside it.
+- **export** opens a menu of three ways out. **download a zip** saves the files at once, with a list of each one's prompt, seed, star and tags. **copy to a folder…** writes the same files into a folder on this computer, which you choose in your system's folder window. **contact sheet…** is the one way that asks first: how many columns, how big each picture, and what goes under each (prompt and seed, the seed only, or nothing). It downloads one picture with all of them in a grid; clips and tracks are left out, and the list of prompts and seeds is kept inside the picture. To make a frame set of them, use **build sprites →** beside it.
 
 ## Changing a picture and making from it
 
@@ -218,7 +216,7 @@ When a render is nearly right, ask for it once more. Press **R** on it, or right
 
 Nothing is asked. One more goes on the render line at once, with the same words, pictures, pipeline and settings and a new random seed, and its tile appears beside the first. Until it is done, that tile shows the first picture dimmed, with how far the render is over it; press **stop** on it, or **undo** in the note, if you did not mean it.
 
-Two things can stand in the way. A picture from your disk, a recoloured copy or a turned one was not made by a pipeline, so the entry is greyed and says so. And if a picture the render was made from has been removed, a note tells you. Renders from before Smidja Studio kept their settings can still be asked again, with the size and settings the pipeline has saved.
+Two things can stand in the way. A picture from your disk, a recoloured copy or a turned one was not made by a pipeline, so the entry is greyed and says so. And if a picture the render was made from has been removed, a note tells you.
 
 ### Again, with other words
 
@@ -320,11 +318,11 @@ On a board and in the catalog the same work opens as **recolour…**, where **ke
 
 ### Change view
 
-In the catalog, on a board and in a run's results the same thing is a dialog, **change view…**. Choose the sides on the direction pad; every side you choose gets a row for its own words, and **+ another direction…** adds a direction you name yourself. Once the views are rendered, tick one for each side. **keep N in assets** keeps your picks, and **keep and make clips…** goes on to a clip from each side, since every side is animated on its own.
+A character's sides are made on its **sides** tab in the [Catalog](app-catalog.md#sides-from-the-portrait). From a run's results and the portrait's **make** menu in the catalog, the same thing is a dialog, **change view…**. Choose the sides on the direction pad; every side you choose gets a row for its own words, and **+ another direction…** adds a direction you name yourself. Once the views are rendered, tick one for each side. **keep N in assets** keeps your picks, and **keep and make clips…** goes on to a clip from each side, since every side is animated on its own.
 
 ### Make moves
 
-From the catalog, a board, a frame set or a run's results the same thing is a dialog, **make moves…**. It takes one picture and renders a clip for each move (idle, walk, and the rest of the game's animation types) through an image-to-video pipeline such as MiniMax H3. It asks in two steps, and ends with the clips packed on one sheet.
+A character's moves are made on its **moves** tab in the [Catalog](app-catalog.md#moves-from-the-portrait). From a run's results, a frame set or the portrait's **make** menu in the catalog, the same thing is a dialog, **make moves…**. It takes one picture and renders a clip for each move (idle, walk, and the rest of the game's animation types) through an image-to-video pipeline such as MiniMax H3. It asks in two steps, and ends with the clips packed on one sheet.
 
 **Step 1, the picture.** The left side shows the clip's canvas with the picture inside it at its own size. On the right you set the canvas (see [The clip's canvas](#the-clip-s-canvas)), which way the picture faces, and what every move shares:
 

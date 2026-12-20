@@ -1,6 +1,6 @@
 # Guide
 
-The workbench needs a running ComfyUI, which renders, and an LLM that speaks the OpenAI API (a local server such as ollama or LM Studio, or a cloud provider), which writes. The first run sets both up. Install Smidja Studio and start it as the [overview](index.md#install) shows: the runs are filmed in its window. [Setting up ComfyUI](app-generate.md#setting-up-comfyui) says what ComfyUI needs for the bundled pipelines.
+The workbench needs a running ComfyUI, which renders, and an LLM (a local server such as Ollama or LM Studio, or a hosted provider such as OpenAI or Anthropic), which writes. The first run sets both up. Install Smidja Studio and start it as the [overview](index.md#install) shows: the runs are filmed in its window. [Setting up ComfyUI](app-generate.md#setting-up-comfyui) says what ComfyUI needs for the bundled pipelines.
 
 A game is a folder: open one from the games page, or from the menu under the game's name in the title bar. Each game opens in a window of its own. The Sii runs follow one character through a new game, each carrying on where the one before it stopped. *Before you start* and *a board for a cast* each open a new, empty game; *on the edit page* opens a copy of Sii's. A step plays its run's video from there.
 

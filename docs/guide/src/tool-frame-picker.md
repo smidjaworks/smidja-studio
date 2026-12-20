@@ -4,7 +4,7 @@ frame-picker thins a folder of frames down to the ones worth keeping. A video gi
 
 It sits in the middle of the sprite chain. [`frame-extractor`](tool-frame-extractor.md) fills a folder with frames, frame-picker thins it, and [`background-remover`](tool-background-remover.md) or [`sprite-packer`](tool-sprite-packer.md) takes the smaller folder from there. It writes the kept frames to a new folder with a `manifest.json` that says which frame each pick stands for and why.
 
-If you would sooner choose with your own eyes, Smidja Studio's [pick step](app-pick.md) shows the same groups as thumbnails and lets you click the frames to keep.
+If you would sooner choose with your own eyes, Smidja Studio's [pick](app-pick.md) shows the same groups as thumbnails and lets you click the frames to keep.
 
 ## Setting it up
 
@@ -48,6 +48,8 @@ Nothing is grouped until you ask. There are two ways to group, and you can use b
 
 With both, a group ends on whichever notices a change first.
 
+To find out whether the threshold suits your footage, look at `group_size` in the manifest, which says how many frames each pick stands for. If every group has one frame, the threshold is too tight. One enormous group means it is too loose.
+
 `--compare` decides what each frame is measured against:
 
 | `--compare` | Measured against                                                                                                 |
@@ -71,7 +73,7 @@ written to examples\out\picked
 
 ## Skipping blurred frames
 
-Grouping keeps what differs, and nothing differs more from the frame before it than a frame a quick move smeared. Each frame of a fast move starts a group of its own, so it is kept whatever `--pick` says, and the frame that opens the still pose after the move is often still settling, which is the one `first` keeps. `--skip-blur` stops that:
+Grouping keeps what differs, and nothing differs more from the frame before it than a frame a quick move smeared. Each frame of a fast move starts a group of its own, so it is kept whatever `--pick` says, and the frame that opens the still pose after the move is often still settling, which is the one `first` keeps. `--skip-blur` stops that (here `--blur-margin`, explained below, turns it on):
 
 ```
 uv run pick-frames examples/input --unique --blur-margin 0.01 -o examples/out/sharp
@@ -87,8 +89,6 @@ It gives every frame a blur score, from 0 for crisp to 1 for smeared: how little
 The sample frames are only 128 pixels wide, where a smear covers less than a pixel and scores less, so the command above lowers the margin to 0.01. `--unique` alone keeps four frames there, three of them mid-move; with the lower margin it keeps the two poses. On full-size video frames the default is the one to start from.
 
 The comparison is with the frames nearby, so footage that is soft all the way through keeps its frames, and so does footage where every frame is a group of its own: there is no held pose to be blurrier than. Unlike `--min-sharpness`, which needs a number that suits each clip, the margin only changes with the size of the frames. Leave it off when the move is what you want, such as a fast swing whose every frame is smeared.
-
-To find out whether the threshold suits your footage, look at `group_size` in the manifest, which says how many frames each pick stands for. If every group has one frame, the threshold is too tight. One enormous group means it is too loose.
 
 ## Other ways to thin
 

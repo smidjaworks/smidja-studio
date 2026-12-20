@@ -6,7 +6,7 @@ Build is the name for the part of the app where pictures become sprites. It is t
 
 The three places always work on one **frame set** at a time. A frame set is a named group of frames (single pictures, in order) together with a record of where each one came from. The frames in a set are copies. The renders, clips or files they were taken from are never changed by anything you do here.
 
-Most sets start from a clip. In the [Assets](app-assets.md), a clip's right-click menu has **decode frames…**, and its player has the same button for the range you set there. It asks for the set's name and range, and whether to start on the suggested frames or on every frame; then the clip's frames become a new set, named after the clip's prompt, and [Pick](app-pick.md) opens on it so you can keep the ones worth keeping. A line at the top of the page says what was made, with **change the range…** to go back to the clip's player, and **remove** to take the set away again and go back to where you were. If you made a set from this clip before, the line also offers **or a new version of** that set, so the new picks go into it instead of starting another one. Once you save your picks, the line goes and edit opens on the set. When you want the clip as it is, start the pick on **every frame**.
+Most sets start from a clip. In the [Assets](app-assets.md), a clip's right-click menu has **decode frames…**, and its player has the same button for the range you set there. It asks for the set's name and range, and whether to start the pick on the suggested frames or on **every frame** (the clip as it is); then the clip's frames become a new set and [Pick](app-pick.md) opens on it, so you can keep the ones worth keeping. Once you save your picks, edit opens on the set.
 
 A set can also come from outside the app, or from renders you kept. That is **+ import…** in the set bar, described below.
 
@@ -38,8 +38,6 @@ Some versions are always kept, and the list shows them with a lock and the reaso
 
 To remove one of these, first make another version the current, or point the sheet or catalog entry at another version.
 
-To choose different frames for a set you already have, open it in edit and choose **this set ▾ › pick again…**. Picking again offers every frame the earlier picks were made from, not only the ones you kept.
-
 ## Sheets
 
 The sheet place opens a **sheet** by name. Every set has a sheet of its own, named after the set. If you want a second sheet from the same frames, for example with a different layout, the **sheet** select in the set bar has **+ new sheet from <set>…**, which asks for a name and starts one. Choosing a sheet in that select opens it, together with the set it is packed from.
@@ -48,7 +46,7 @@ The sheet place opens a **sheet** by name. Every set has a sheet of its own, nam
 
 A bar runs above all three places. From left to right it holds:
 
-- **The set select.** It lists the game's frame sets with their frame counts, and choosing one opens it. Once a set belongs to a character, the list is grouped by character: each character with its sets (a variation's under *<character> · <variation>*), then the sets of no character. A set made from another one says so under its name, and when such a set is open, **↩ from <set>** opens the set it was made from. That set was not changed, so it is your way back.
+- **The set select.** It lists the game's frame sets with their frame counts, and choosing one opens it. Once a set belongs to a character, the list is grouped by character: each character with its sets (a variation's under *<character> · <variation>*), then the sets of no character. A set made from another one says so under its name, and when such a set is open, **↩ from <set>** opens the set it was made from. That set was not changed, so it is your way back. In a game that reads footage, the foot of the list has **+ add footage to <game>…**.
 - **The version select**, described above.
 - **A chip for new renders.** When you have kept renders that are not in the open set yet, a chip reads **+N kept renders not in the set**. Click it to see them, then add them all at the end of the set with one button, or **choose in assets** to pick which. Nothing changes until you click.
 - **replace without asking.** While this switch is off, a save that would overwrite a file from an earlier save stops and asks whether to keep the old one or replace it. Turn it on when you save the same sheet again and again and do not want to be asked each time. The switch is remembered.
@@ -83,6 +81,7 @@ Replacing is the one to be careful with. A set that already has versions, cutout
 - **manage sets…**: opens every set of the game in the assets, with sizes and what uses each. See [Frame sets](app-framesets.md).
 - **belongs to…**: says which character of the [Catalog](app-catalog.md) the set belongs to, or that it belongs to none. A set made from a character's renders, or linked from the character's portrait or animations, belongs to it already, and then the row names it (**belongs to Fox…**), so you can change it. The set select, the assets and the character's page group the set under the character you choose.
 - **assign to catalog…** (on the sheet): gives the set's saved sheet to a character in the [Catalog](app-catalog.md) as one of its animations. Save the sheet first.
+- **remove older versions…**: lists the set's versions with their sizes, so you can free room (see *Removing versions* above).
 - **remove set…**: removes the set. It asks first and says what goes with it.
 
 A folder of your own that the app reads as it is (a footage folder, for example) can be mirrored, but not duplicated, renamed or removed here. It is your folder, and it keeps its name.
@@ -91,7 +90,7 @@ Removing the background, resizing and evening out the character's height are ver
 
 ### Sets made the old way
 
-Sets made before this, such as a *Fox-nobg* made by removing Fox's background, are offered once to become versions. When you open one, a line under the bar asks whether to **fold into Fox as v7**. Folding makes its frames Fox's next version, moves the catalog entries, sheets and animations that used it over to Fox at that version, and removes the old set. **keep it as a set** leaves it as it is, and you are not asked again for that set.
+A set an older copy of the app made as a set of its own, such as a *Fox-nobg* made by removing Fox's background, is offered once to become a version. When you open one, a line under the bar asks whether to **fold into Fox as v7**. Folding makes its frames Fox's next version, moves the catalog entries, sheets and animations that used it over to Fox at that version, and removes the old set. **keep it as a set** leaves it as it is, and you are not asked again for that set.
 
 ## Edit with a pipeline
 
@@ -104,9 +103,9 @@ On the left of the dialog, the pictures the pipeline takes stand side by side, e
 - **this frame**: one frame, with 1, 2, 4 or 8 seeds. A seed is the number a render starts from, so each seed gives a different attempt at the same instruction. You look at the results and tick the one to keep, or press **use result N for frame M** under the large picture. **compare N…** lays the results side by side.
 - **every frame**: all of the set's frames with one seed for all of them, so they stay alike. The new set is made from them in order.
 
-**snap to the set's colours** keeps the results on the colours the set already uses, which helps an edited frame sit beside the unedited ones.
+**snap to the set's colours** keeps the results on the colours the set already uses, which helps an edited frame sit beside the unedited ones. When the pipeline has a prompt enhancer, **skip the prompt enhancer (faster)** sends your instruction as you wrote it.
 
-The dialog closes when the renders start, and the work shows among the jobs like any other render. When it is done, **make the set…** on the job opens the dialog again on the results.
+Press **render N edits** to start. The dialog closes, and the work shows in the title bar and on the jobs page like any other render. When it is done, **make the set…** on the job opens the dialog again on the results.
 
 Beside the results, a large picture sets the frame you sent against one result, so you can see what the edit changed. It starts on the first result; click another to look at that one instead (it is outlined), and use **←** and **→** to step through them. When you sent every frame, each result is set against its own frame. Under the picture, choose how to look:
 
