@@ -866,8 +866,10 @@ step and the library place of before are this one place.
     rows each with an icon and one line. *download a zip* downloads at once (`assets.zip`, the images and
     a `manifest.json`). *copy to a folder…* opens the system's folder window in the desktop window
     (`lib/shell_pick.ts`) and copies into the folder picked; cancelled, nothing happens. In a browser it is
-    a small `rows` dialog where the folder is typed (`FolderDialog`). *contact sheet…* is the one way that
-    asks (`ContactSheetDialog`, a `rows` dialog of `FormRows`): *columns* (1 to 12), *tile* (64 to 1024 px),
+    a small `rows` dialog where the folder is typed (`FolderDialog`: one wide *folder* row, its hint *made
+    if missing; nothing there is overwritten*). *contact sheet…* is the one way that asks
+    (`ContactSheetDialog`, *contact sheet of N images*, a `rows` dialog of `FormRows`): *columns* (1 to 12),
+    *tile* (64 to 1024 px; a number out of range says *from 1 to 12* or *from 64 to 1024 px* under its row),
     *under each* (prompt + seed, seed only, nothing), the foot *one PNG, downloaded* and *download the
     sheet*; its knobs are remembered. Building a frame set is no longer one of export's ways.
 - Keeping is saving: `POST /assets/state` (`kept`) writes the render to the library and records
