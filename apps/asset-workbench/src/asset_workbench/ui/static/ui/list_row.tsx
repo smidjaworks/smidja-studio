@@ -6,7 +6,7 @@
 // `onOpen` makes the whole row one button that opens its thing, with "open →" at its end;
 // without it the row is a plain item and `children` are its own buttons (remove…). `mono` sets
 // the line in mono (a path). `onDragStart` makes a plain row draggable (the relations map's cast,
-// dragged onto the map); `className` adds to its classes. `ListRows` is the list that holds them.
+// dragged onto the map); `className` adds to its classes (the button's, when it opens). `ListRows` is the list that holds them.
 
 import type { ComponentChildren, ComponentType, JSX } from "preact";
 import type { IconProps } from "./icons.js";
@@ -43,7 +43,7 @@ export function ListRow({ icon: Icon, lead, name, kind, line, mono = false, what
   if (onOpen) {
     return (
       <li>
-        <button type="button" class="list-row opens" title={title} onClick={onOpen}>
+        <button type="button" class={"list-row opens" + (className ? " " + className : "")} title={title} onClick={onOpen}>
           {body}<span class="list-row-open">{openLabel ?? t("open →")}</span>
         </button>
       </li>

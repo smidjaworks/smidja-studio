@@ -133,7 +133,11 @@ function withReleased(all: Toast[], lease: number): Toast[] {
 
 // The toasts, and the ways to show, close and clear them. They live in the ref, so a show knows
 // at once which toast it lands on; the state only draws them. One clock serves every timed
-// toast; while the pointer is on them (`hovered`), none leaves.
+// toast; while the pointer is on them (`hovered`), none leaves, and once it leaves them each timed
+// toast is given a moment more, one after another, so none vanishes as the pointer goes.
+const AFTER_HOVER = 2000; // ms a timed toast stays at least once the pointer leaves the stack
+const STAGGER = 600; // ms between the toasts leaving after it
+
 function useToasts() {
   const live = useRef<Toast[]>([]);
   const [toasts, setToasts] = useState(live.current);
@@ -158,11 +162,17 @@ function useToasts() {
       if (next !== live.current) commit(next);
     };
   }, []);
-  return { toasts, hovered, commit, close, show };
+  const unhover = useCallback(() => {
+    hovered.current = false;
+    const now = Date.now();
+    let at = 0;
+    commit(live.current.map((toast) => (toast.sticky ? toast : { ...toast, until: Math.max(toast.until, now + AFTER_HOVER + STAGGER * at++) })));
+  }, []);
+  return { toasts, hovered, unhover, commit, close, show };
 }
 
 export function BannerProvider({ children }: { children?: ComponentChildren }): JSX.Element {
-  const { toasts, hovered, commit, close, show } = useToasts();
+  const { toasts, hovered, unhover, commit, close, show } = useToasts();
   const value = useMemo(() => toaster(show), [show]);
   const folded = Math.max(0, toasts.length - AT_ONCE);
   // The stack is always there, so what lands in it is read out; an error is an alert of its own.
@@ -170,7 +180,7 @@ export function BannerProvider({ children }: { children?: ComponentChildren }): 
     <BannerContext.Provider value={value}>
       {children}
       <div class="toasts" aria-live="polite" onMouseEnter={() => { hovered.current = true; }}
-        onMouseLeave={() => { hovered.current = false; }}>
+        onMouseLeave={unhover}>
         {folded > 0 && (
           <button type="button" class="btn tonal small toast-more" onClick={() => commit([])}>
             {t("+{n} more · clear all", { n: folded })}</button>
