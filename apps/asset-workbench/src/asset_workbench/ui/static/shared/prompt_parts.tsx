@@ -8,6 +8,7 @@ import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { usePref } from "../lib/prefs.js";
 import { useBanner } from "../ui/banner.js";
+import { useAction } from "../ui/action.js";
 import { QueryInput } from "../ui/query_input.js";
 import { PromptChat } from "./prompt_chat.js";
 import { dayText } from "../lib/format.js";
@@ -132,23 +133,24 @@ export function PromptText({ entry, draft, setDraft, onSaved, className = "plib-
 
 // The texts a saved prompt has had, newest first, the one picked to compare (an older one, unless
 // there is none), and restoring it; restoring keeps the text it replaces, so it can be undone.
-type UsePromptVersionsOptions = { deps?: ReadonlyArray<unknown>; skip?: boolean; onRestored: () => void };
+// A failed read or restore is a toast, or, `inline` (a dialog), `unread` and `problem` to say there.
+type UsePromptVersionsOptions = { deps?: ReadonlyArray<unknown>; skip?: boolean; inline?: boolean; onRestored: () => void };
 
-export function usePromptVersions(entry: { id: string }, { deps = [], skip = false, onRestored }: UsePromptVersionsOptions) {
+export function usePromptVersions(entry: { id: string }, { deps = [], skip = false, inline = false, onRestored }: UsePromptVersionsOptions) {
   const showBanner = useBanner();
+  const { busy, problem, run } = useAction({ inline });
   const [picked, setPicked] = useState<string | null>(null); // the id of the version being compared
-  const [answer] = useAnswer(() => (skip ? null : api.promptLibrary.versions(entry.id)), [entry.id, skip, ...deps],
-    { onError: (error) => showBanner.error(error) });
-  const versions = answer && answer.versions;
+  const asked = useAnswer(() => (skip ? null : api.promptLibrary.versions(entry.id)), [entry.id, skip, ...deps],
+    { onError: inline ? null : (error) => showBanner.error(error) });
+  const versions = asked.answer && asked.answer.versions;
   const now = versions && versions[0];
   const chosen = versions && (versions.find((version) => version.id === picked) || versions[1] || versions[0]);
   const restore = () => {
     if (!chosen) return;
-    api.promptLibrary.restore(entry.id, chosen.id)
-      .then(() => { showBanner.done(t("restored that version")); setPicked(null); onRestored(); })
-      .catch((error) => showBanner.error(error));
+    void run(() => api.promptLibrary.restore(entry.id, chosen.id),
+      { say: t("restored that version"), onDone: () => { setPicked(null); onRestored(); } });
   };
-  return { versions, now, chosen, pick: setPicked, restore };
+  return { versions, now, chosen, pick: setPicked, restore, busy, problem, unread: versions ? null : asked.error, reread: asked.reload };
 }
 
 export type PromptVersions = ReturnType<typeof usePromptVersions>;

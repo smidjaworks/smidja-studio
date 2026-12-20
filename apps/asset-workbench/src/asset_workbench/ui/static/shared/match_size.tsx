@@ -18,13 +18,12 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
-import { t, tn } from "../lib/i18n.js";
+import { errorText, t, tn } from "../lib/i18n.js";
 import { useAction } from "../ui/action.js";
-import { useBanner } from "../ui/banner.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogFoot } from "../ui/dialog_foot.js";
 import { DialogError } from "../ui/dialog_error.js";
-import { Loading } from "../ui/empty.js";
+import { CouldNotLoad, Loading } from "../ui/empty.js";
 import { TwoPane } from "../ui/two_pane.js";
 import { MatchMain, MatchSide } from "./match_size_side.js";
 import type { Anchor, Resample } from "./match_size_parts.js";
@@ -56,25 +55,28 @@ function useOffered(character: Measured["character"] | null, ids: string[], knob
   return { offered, choose };
 }
 
-// The reference's own measure, once it has answered for the reference chosen now.
-function useReference(refId: string | null): Height | null {
-  const [answer] = useAnswer(() => (refId ? api.assets.measure([refId]) : null), [refId], { empty: null });
-  const found = answer ? answer.pictures[0] : null;
-  return found && found.id === refId ? found : null;
+// The reference's own measure, once it has answered for the reference chosen now, and why a
+// chosen reference could not be measured.
+function useReference(refId: string | null): { reference: Height | null; refused: string } {
+  const asked = useAnswer(() => (refId ? api.assets.measure([refId]) : null), [refId], { empty: null });
+  const found = asked.answer ? asked.answer.pictures[0] : null;
+  const refused = refId && asked.error ? t("the reference could not be measured: {why}", { why: errorText(asked.error) }) : "";
+  return { reference: found && found.id === refId ? found : null, refused };
 }
 
 // The pictures measured, the knobs, the reference and the height it all comes to.
 export function useMatch(ids: string[]) {
-  const showBanner = useBanner();
   const [knobs, setKnobs] = useState<MatchKnobs>({ by: "picture", refId: null, anchor: "feet", resample: "nearest", keep: "new" });
   const set = (patch: Partial<MatchKnobs>) => setKnobs((now: MatchKnobs) => ({ ...now, ...patch }));
-  const [measured] = useAnswer<Measured>(() => api.assets.measure(ids), [ids.join(",")], { onError: (error) => showBanner.error(error) });
-  const reference = useReference(knobs.refId);
+  const asked = useAnswer<Measured>(() => api.assets.measure(ids), [ids.join(",")]);
+  const measured = asked.answer;
+  const { reference, refused } = useReference(knobs.refId);
   const character = measured ? measured.character : null;
   const { offered, choose } = useOffered(character, ids, knobs, set);
   const target = knobs.by === "standing" ? (character && character.standing) || null : reference ? reference.height || null : null;
   const changing = measured ? measured.pictures.filter((p) => p.height > 0 && target && p.height !== target).length : 0;
-  return { ids, knobs, set, measured, reference, character, target, changing, offered, choose };
+  return { ids, knobs, set, measured, unread: measured ? null : asked.error, reread: asked.reload,
+    reference, refused, character, target, changing, offered, choose };
 }
 
 export type Matching = ReturnType<typeof useMatch>;
@@ -116,13 +118,19 @@ export function MatchSizeDialog({ ids, onClose, onChoose, onMatched }: MatchSize
       <DialogHeader onClose={onClose} title={heading} />
       {measured
         ? <TwoPane main={<MatchMain state={state} isSeveral={isSeveral} />}
-          side={<><MatchSide state={state} isSeveral={isSeveral} /><DialogError error={action.problem} /></>} />
-        : <div class="dialog-body"><Loading inline>{t("measuring the character…")}</Loading></div>}
+          side={<><MatchSide state={state} isSeveral={isSeveral} /><DialogError error={action.problem || state.refused} /></>} />
+        : <div class="dialog-body"><Unmeasured state={state} /></div>}
       <DialogFoot outcome={footerText(state, isSeveral)} onCancel={onClose} onCommit={confirm}
         commit={isSeveral ? severalLabel(changing, knobs.keep) : t("match size")}
         disabled={!target || !changing} busy={action.busy} />
     </Dialog>
   );
+}
+
+// While the pictures are measured; a failed measure says why, with a retry.
+function Unmeasured({ state }: { state: Matching }): JSX.Element {
+  if (state.unread) return <CouldNotLoad inline title={t("could not measure the pictures")} error={state.unread} onRetry={state.reread} />;
+  return <Loading inline>{t("measuring the character…")}</Loading>;
 }
 
 function severalLabel(changing: number, keep: Keep): string {

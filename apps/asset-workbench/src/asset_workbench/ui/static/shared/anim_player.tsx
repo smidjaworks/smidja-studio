@@ -15,7 +15,7 @@ import type { Anim, Behind, ViewChoices, Zoom } from "./anim_play.js";
 import { FrameStrip, useViewerKeys, ViewerShell } from "./viewer_shell.js";
 import { Loading } from "../ui/empty.js";
 import { Facts } from "../ui/facts.js";
-import { t } from "../lib/i18n.js";
+import { t, tw, w } from "../lib/i18n.js";
 
 // The animation player's own keys, in the viewer scope.
 defineKeys("viewer", {
@@ -26,7 +26,7 @@ defineKeys("viewer", {
 const ZOOMS: Zoom[] = ["fit", 4, 8, 16];
 // "file" plays each frame for as long as the file says; a number is fps for every frame alike.
 type TrySpeed = "file" | number;
-const TRY: [TrySpeed, string][] = [["file", "file"], [6, "6"], [8, "8"], [10, "10"], [12, "12"], [15, "15"]];
+const TRY: [TrySpeed, string][] = [["file", w("file")], [6, "6"], [8, "8"], [10, "10"], [12, "12"], [15, "15"]];
 const STRIP = 64;
 
 // A fact of the panel: [label, value].
@@ -124,7 +124,7 @@ function AnimPanel({ anim, status, head, facts, trySpeed, onTrySpeed }: AnimPane
       {head}
       <Facts className="anim-facts" items={factsOf(anim, facts)} />
       <section class="lbx-block"><div class="lbx-label">{t("try a speed")}</div>
-        <Segmented label={t("try a speed")} value={trySpeed} onChange={onTrySpeed} options={TRY} />
+        <Segmented label={t("try a speed")} value={trySpeed} onChange={onTrySpeed} options={TRY.map(([id, name]) => [id, tw(name)])} />
         <div class="hint">{t("fps, for every frame alike; only here: the file keeps its own until it is saved again in animate")}</div>
       </section>
     </>

@@ -9,14 +9,14 @@ import * as api from "../lib/api.js";
 import { clamp, playText } from "../lib/format.js";
 import { Segmented } from "../ui/toggles.js";
 import { VolumeControl } from "../ui/volume.js";
-import { t, tn } from "../lib/i18n.js";
+import { t, tn, tw, w } from "../lib/i18n.js";
 import { IconFirst, IconFullscreen, IconLast, IconPause, IconPlay, IconRepeat, IconStepBack,
   IconStepForward } from "../ui/icons.js";
 
 // Half the hover preview's width (`.clip-seek-preview` in style.css): how near an end it may go.
 const PREVIEW_HALF = 84;
 export const SPEEDS: [number, string][] = [[0.25, "¼×"], [0.5, "½×"], [1, "1×"], [2, "2×"]];
-export const ZOOMS: [string, string][] = [["fit", "fit"], ["1", "1:1"], ["2", "2×"]];
+export const ZOOMS: [string, string][] = [["fit", w("fit")], ["1", "1:1"], ["2", "2×"]];
 
 // Where a pointer is across `element` (the element it is over by default), from 0 to 1.
 export const along = (event: PointerEvent | MouseEvent, element?: Element | null): number => {
@@ -241,7 +241,7 @@ type CornerProps = { prefs: ClipPrefs; onFullScreen: () => void };
 export function ClipCorner({ prefs, onFullScreen }: CornerProps): JSX.Element {
   return (
     <span class="clip-corner">
-      <Segmented label={t("zoom")} value={prefs.zoom} onChange={prefs.setZoom} options={ZOOMS} />
+      <Segmented label={t("zoom")} value={prefs.zoom} onChange={prefs.setZoom} options={ZOOMS.map(([id, name]) => [id, tw(name)])} />
       <button type="button" class="icon-btn" aria-label={t("full screen")} title={t("full screen")} onClick={onFullScreen}>
         <IconFullscreen size="md" /></button>
     </span>

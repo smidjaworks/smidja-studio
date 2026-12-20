@@ -8,7 +8,7 @@ import type { JSX } from "preact";
 import { ContextMenu } from "../../ui/menus.js";
 import { IconCheck, IconColumns, IconDice, IconDownload, IconExpand, IconExternal, IconLayers, IconRuler, IconSparkles, IconStar, IconTrash, IconUndo, IconX } from "../../ui/icons.js";
 import { firstKeyOf } from "../../lib/keymap.js";
-import { t, tn } from "../../lib/i18n.js";
+import { t, tn, tw } from "../../lib/i18n.js";
 import { assetWhat } from "../../shared/asset_tile.js";
 import { REMOVE } from "../../shared/item_menu.js";
 import { exportMenu } from "../../shared/exportdialog.js";
@@ -96,7 +96,7 @@ function awayRows(chosen: Entry[], { states }: Place): Row[] {
   return [
     { id: "drop", label: isDropped ? t("restore") : t("drop"), key: firstKeyOf("assets", "drop"), icon: isDropped ? <IconUndo size="md" /> : <IconX size="md" />,
       onPick: () => { states.toggleState(chosen, "dropped"); } },
-    { id: "remove", label: chosen.length === 1 ? REMOVE : t("remove {n}…", { n: chosen.length }), key: firstKeyOf("assets", "remove"),
+    { id: "remove", label: chosen.length === 1 ? tw(REMOVE) : t("remove {n}…", { n: chosen.length }), key: firstKeyOf("assets", "remove"),
       icon: <IconTrash size="md" />, danger: true, onPick: () => states.setRemoving(chosen) },
   ];
 }

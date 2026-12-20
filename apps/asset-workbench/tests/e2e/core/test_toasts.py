@@ -112,3 +112,18 @@ def test_past_three_the_oldest_fold_into_more(workbench, page):
     expect(stack.locator(".toast", has_text="news 0")).to_have_count(0)
     stack.get_by_role("button", name="+1 more · clear all").click()
     expect(stack.locator(".toast")).to_have_count(0)
+
+
+def test_after_a_hover_the_toasts_leave_one_after_another(workbench, page):
+    stack = mounted(workbench, page)
+    show(page, 't.done("first", { ms: 300 })')
+    show(page, 't.done("second", { ms: 300 })')
+    toasts = stack.locator(".toast")
+    toasts.first.hover()
+    page.wait_for_timeout(700)  # both have run out while the pointer is on them
+    expect(toasts).to_have_count(2)
+    page.mouse.move(0, 0)
+    page.wait_for_timeout(1000)  # each is given a moment more once the pointer leaves
+    expect(toasts).to_have_count(2)
+    expect(toasts).to_have_count(1)
+    expect(toasts).to_have_count(0)

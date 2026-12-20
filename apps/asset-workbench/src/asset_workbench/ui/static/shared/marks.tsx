@@ -5,7 +5,7 @@
 // is shared/star_button.tsx, the tag box shared/tag_editor.tsx.
 
 import type { JSX } from "preact";
-import { useState } from "../vendor/hooks.module.js";
+import { useEffect, useState } from "../vendor/hooks.module.js";
 import { IconCheck } from "../ui/icons.js";
 import { t } from "../lib/i18n.js";
 import { indexById, toggled } from "../lib/collections.js";
@@ -90,6 +90,12 @@ export function useMarked<T extends MarkedItem>(list: T[], setList: ListSetter<T
       .then((answer) => setList((current) => current && merged(current, answer.items)))
       .catch((error) => showBanner.error(error));
   const shown = applyFilter(list, filter);
+  // A filter that hides selected items takes them out of the selection, so a bulk action never
+  // acts on what is not on screen.
+  useEffect(() => {
+    const isShown = new Set(shown.map((item) => item.id));
+    setSelected((set) => ([...set].every((id) => isShown.has(id)) ? set : new Set([...set].filter((id) => isShown.has(id)))));
+  }, [filter]);
   const chosen = list.filter((item) => selected.has(item.id));
   const chosenIds = () => chosen.map((item) => item.id);
   const bulk: BulkMarks<T> = {
