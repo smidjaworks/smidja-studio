@@ -12,6 +12,7 @@ import { useBanner } from "../../ui/banner.js";
 import { Segmented, Switch } from "../../ui/toggles.js";
 import { HelpTip } from "../../ui/help_tip.js";
 import { setSelectionTiles, useSelectionTiles } from "../../lib/selection_tiles.js";
+import { setGameWindowChoice, useGameWindowChoice } from "../../lib/game_window.js";
 import { SelectBox } from "../../ui/select.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { TextField } from "../../ui/fields.js";
@@ -244,6 +245,13 @@ function SelectionTilesChoice(): JSX.Element {
     options={[["frame", t("your frame")], ["rule", t("the rule")]]} />;
 }
 
+// Where another game opens (lib/game_window.ts): what *remember my choice* keeps, and asking again.
+function GameWindowChoice(): JSX.Element {
+  const choice = useGameWindowChoice();
+  return <Segmented label={t("another game opens")} value={choice} onChange={setGameWindowChoice}
+    options={[["ask", t("ask")], ["here", t("this window")], ["new", t("new window")]]} />;
+}
+
 // A row's "?" (ui/help_tip.tsx) where its hint needs the guide's words; each names its section as a
 // literal, as every "?" does.
 function RowHelp({ id, label }: { id: string; label: string }): JSX.Element | null {
@@ -293,6 +301,7 @@ function OwnControl({ state, row }: ControlProps): JSX.Element | null {
         onChange={(e) => setLanguage(e.currentTarget.value as Language)} />; // the options are the languages
     case "check_now": return <CheckNow state={state} />;
     case "selection_tiles": return <SelectionTilesChoice />;
+    case "open_game_in": return <GameWindowChoice />;
     default:
       if (SOUND_ROWS.includes(row.id)) return <SoundControl id={row.id} />;
       return <KindControl state={state} row={row} />;

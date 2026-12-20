@@ -1,7 +1,10 @@
-// The landing page: what shows with no game open, and with no rail, since every place belongs
+// The games page: what shows with no game open, and with no rail, since every place belongs
 // to a game (canvas 2026-10-24, G1). The games come first, newest opened on top, since most
 // visits are a return; each card previews its latest renders and says what it holds and where
 // it stands. The dashed card beside them is the way in for a new game, by idea or by footage.
+// In the desktop it is the games window (TODO canvas 2026-12-19, w2; ADR 0009): a game with a
+// window says so and *show its window*, the others *open in a new window*; in a browser a card
+// opens its game in this tab.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
@@ -11,6 +14,8 @@ import { ActivityGrid, KindBar, activityStats, dayLabel, kindTotals } from "../u
 import { IconFilm, IconText } from "../ui/icons.js";
 import { Thumb } from "../shared/thumb.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
+import { useGamesInWindows } from "../lib/game_window.js";
+import { inDesktopWindow, openGameWindow } from "../lib/shell.js";
 
 type ProjectEntry = Schema<"ProjectEntry">;
 type Summary = Schema<"ProjectSummary">;
@@ -92,9 +97,17 @@ function Activity({ days, picked, onPick }: ActivityProps): JSX.Element {
   </div>;
 }
 
-type ProjectCardProps = { entry: ProjectEntry; summary: Summary | undefined; isFirst: boolean; lit: string; onOpen: (id: string) => void };
+type ProjectCardProps = {
+  entry: ProjectEntry; summary: Summary | undefined; isFirst: boolean; lit: string; isInWindow: boolean; onOpen: (id: string) => void;
+};
 
-function ProjectCard({ entry, summary, isFirst, lit, onOpen }: ProjectCardProps): JSX.Element {
+// What a card's foot offers: in the desktop, its window or a new one; in a browser, the game here.
+function goWords(isFirst: boolean, isInWindow: boolean): string {
+  if (!inDesktopWindow()) return isFirst ? t("continue") : t("open");
+  return isInWindow ? t("show its window") : t("open in a new window");
+}
+
+function ProjectCard({ entry, summary, isFirst, lit, isInWindow, onOpen }: ProjectCardProps): JSX.Element {
   return <button class={"proj-card" + (isFirst ? " first" : "") + lit} title={entry.path} onClick={() => onOpen(entry.id)}>
     <Previews entry={entry} summary={summary} />
     <span class="proj-name">{entry.label || folderName(entry.path)}</span>
@@ -102,8 +115,8 @@ function ProjectCard({ entry, summary, isFirst, lit, onOpen }: ProjectCardProps)
     {summary && <Counts summary={summary} />}
     {summary && <Milestones summary={summary} />}
     <span class="proj-foot">
-      <span class="proj-when">{ago(entry.last_opened)}</span>
-      <span class="proj-go">{isFirst ? t("continue") : t("open")} →</span>
+      <span class="proj-when">{isInWindow ? t("window open") : ago(entry.last_opened)}</span>
+      <span class="proj-go">{goWords(isFirst, isInWindow)} →</span>
     </span>
   </button>;
 }
@@ -138,6 +151,9 @@ type LandingProps = { entries: ProjectEntry[]; onOpen: (id: string) => void; onN
 
 export function Landing({ entries, onOpen, onNew }: LandingProps): JSX.Element {
   const { summaries, days } = useLandingData(entries.length);
+  const inWindows = useGamesInWindows(entries.length);
+  // In the desktop a game opens in its own window: the shell shows the one it has or makes one.
+  const handleOpen = (id: string): void => (inDesktopWindow() ? openGameWindow(id) : onOpen(id));
   const [picked, setPicked] = useState<string | null>(null);
   const pickedDay = days.find((d) => d.date === picked);
   const litOf = (id: string) => (pickedDay ? (pickedDay.projects.includes(id) ? " lit" : " dim") : "");
@@ -157,7 +173,7 @@ export function Landing({ entries, onOpen, onNew }: LandingProps): JSX.Element {
     {recent.length > 0 && <div class="landing-label">{t("your games")}</div>}
     <div class="proj-grid">
       {recent.map((entry, i) => <ProjectCard key={entry.id} entry={entry} summary={summaries[entry.id]}
-        isFirst={i === 0} lit={litOf(entry.id)} onOpen={onOpen} />)}
+        isFirst={i === 0} lit={litOf(entry.id)} isInWindow={inWindows.has(entry.id)} onOpen={handleOpen} />)}
       <NewGameCard onNew={onNew} />
     </div>
   </div>;

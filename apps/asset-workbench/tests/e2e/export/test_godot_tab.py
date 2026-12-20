@@ -11,6 +11,8 @@ from conftest import get_json, post_json, problems_beyond_no_project
 from export.test_godot_sync import _approved_idle, _godot, _open
 from playwright.sync_api import expect
 
+from e2e.conftest import shown_game
+
 
 # The landing asks for the open game first and is told there is none (a 409), as it always is.
 @pytest.mark.allow_problems
@@ -115,7 +117,7 @@ def test_about_moves_a_game_into_a_godot_project_and_opens_it_again(bare_workben
     entry, _ = _open(bare_workbench, game)
     folder = _godot(tmp_path)
     page.goto(f"{bare_workbench.base}/#/game?tab=about")
-    expect(page.locator(".tabs .tab.on .label")).to_have_text("meadow")
+    expect(shown_game(page)).to_have_text("meadow")
 
     page.get_by_role("button", name="move into a Godot project…").click()
     dialog = page.get_by_role("dialog", name="move into a Godot project")

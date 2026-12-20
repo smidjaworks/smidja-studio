@@ -296,6 +296,17 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
 .command-search:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
 .command-search-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 .command-search kbd { flex: none; font: 10.5px var(--font-mono); padding: 0 4px; border: 1px solid var(--border-strong); border-radius: 4px; }
+/* The middle of a game's title bar (TODO canvas 2026-12-19, ok-b2): "fox girl › render › tab 1" read
+   as a title. The game's part opens its menu (app/game_menu.tsx), the rest is the search, which
+   opens the palette; together one field's width, the search's border only on hover. */
+.title-where { flex: 0 1 560px; min-width: 280px; display: flex; align-items: center; justify-content: center; }
+.title-where .command-search { flex: 0 1 auto; min-width: 140px; background: transparent; border-color: transparent; }
+.title-where .command-search:hover { border-color: var(--border-subtle); }
+.title-where .command-search-text { color: var(--text-secondary); }
+.game-crumb > .btn { gap: 6px; background: transparent; border-color: transparent; font-size: 12px; }
+.game-crumb > .btn:hover:not(:disabled) { border-color: var(--border-subtle); }
+.game-crumb-name { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text-primary); }
+.crumb-sep { flex: none; opacity: .5; vertical-align: -2px; }
 /* In the desktop window (lib/window_frame.ts) the title bar is the window's caption: it drags the
    window (Wails' --wails-draggable), its controls and anything opened from it do not, and the
    window's own buttons end it, flush with the edge. */
@@ -480,30 +491,8 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 .page-head-aside { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
 .page-head-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 34px; }
 
-/* Project tabs: one per known folder, the current one on a panel with a brand
-   underline; "+ open ▾" opens another (projects only). A full-bleed band below
-   the title, over the rail and the page, shown in every place. */
-.tabs-bar {
-  flex: none; display: flex; align-items: stretch;
-  border-bottom: 1px solid var(--border-subtle); background: var(--bg-app);
-}
-.tabs { display: flex; align-items: stretch; min-width: 0; overflow-x: auto; }
-.tab {
-  display: flex; align-items: center; gap: 8px; padding: 12px 14px 10px 16px;
-  border-right: 1px solid var(--border-subtle); border-bottom: 2px solid transparent;
-  background: none; color: var(--text-secondary); cursor: pointer;
-  font: inherit; font-size: 13px; white-space: nowrap; transition: background .15s, color .15s;
-}
-.tab:hover { color: var(--text-primary); }
-.tab.on { background: var(--bg-panel); border-bottom-color: var(--accent-brand); color: var(--text-primary); }
-.tab .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-brand); flex: none; opacity: 0; }
-.tab.on .dot { opacity: 1; }
-.tab .label { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; }
-.tab .close, .run-tab .close { display: inline-flex; padding: 2px; border: none; border-radius: var(--radius-sm); background: none; color: var(--text-tertiary); cursor: pointer; }
-.tab .close:hover, .run-tab .close:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
-/* "+ open ▾": the tabs' menu, a tonal button centred in the bar like the set bar's "+ import…". */
-.tabs .tab-open { align-self: center; min-width: 0; margin: 0 10px; }
-.tab-open .btn { gap: 4px; }
+.run-tab .close { display: inline-flex; padding: 2px; border: none; border-radius: var(--radius-sm); background: none; color: var(--text-tertiary); cursor: pointer; }
+.run-tab .close:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
 
 /* A place's tabs (ui/tab_strip.js): generate's run setups (canvas 2026-10-24 A), between the project
    tabs and the stepper, underlined in its pipeline kind's colour; the board's boards. */
@@ -2394,9 +2383,6 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .ctx-swatch { flex: none; width: 22px; height: 22px; border: 1px solid var(--border-strong); border-radius: 4px; }
 .ctx-head .ctx-hex { font: 12px var(--font-mono); color: var(--text-primary); }
 .ctx-dot { width: 12px; height: 12px; border: 1px solid var(--border-strong); border-radius: 3px; }
-/* The open game's tab: a menu (sources…) beside its name. */
-.tab .tab-menu { display: inline-flex; }
-.tab .tab-menu .icon-btn { width: 20px; height: 20px; color: var(--text-secondary); }
 /* The sources dialog (shared/games.tsx). */
 /* ListRow (ui/list_row.tsx): a row in a list of things; .opens when the whole row opens its thing. */
 .list-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

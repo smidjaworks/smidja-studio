@@ -10,7 +10,7 @@ from conftest import post_json
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import import_set, open_stage, page_until
+from e2e.conftest import import_set, open_stage, page_until, shown_game, switch_game
 
 
 def test_a_window_keeps_its_game_when_another_opens_another(workbench, page, tmp_path):
@@ -30,8 +30,8 @@ def test_a_window_keeps_its_game_when_another_opens_another(workbench, page, tmp
 
     other = page.context.new_page()
     other.goto(f"{workbench.base}/")
-    other.locator(".tabs .tab").filter(has_text="meadow").click()
-    expect(other.locator(".tabs .tab.on")).to_contain_text("meadow")
+    switch_game(other, "meadow")
+    expect(shown_game(other)).to_have_text("meadow")
     # Opening a game moves the page's address to it.
     expect(other).to_have_url(re.compile(r"/games/(?!" + re.escape(first) + r"/)[^/]+/"))
 
@@ -40,7 +40,7 @@ def test_a_window_keeps_its_game_when_another_opens_another(workbench, page, tmp
     assert page_until(page, lambda: list(tmp_path.rglob("deer-copy*")))
     assert not list(meadow.rglob("deer-copy*"))
     expect(page.locator(".toast.error")).to_have_count(0)
-    expect(page.locator(".tabs .tab.on")).not_to_contain_text("meadow")
+    expect(shown_game(page)).not_to_have_text("meadow")
 
 
 def test_a_page_at_a_games_address_shows_that_game(workbench, page, tmp_path):
@@ -48,5 +48,5 @@ def test_a_page_at_a_games_address_shows_that_game(workbench, page, tmp_path):
     meadow.mkdir()
     _, entry = post_json(workbench.base, "/projects/add", {"path": str(meadow)})
     page.goto(f"{workbench.base}/games/{entry['id']}/#/board")
-    expect(page.locator(".tabs .tab.on")).to_contain_text("meadow")
+    expect(shown_game(page)).to_have_text("meadow")
     expect(page).to_have_url(re.compile(rf"/games/{re.escape(entry['id'])}/#/board"))
