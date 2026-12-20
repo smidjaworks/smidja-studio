@@ -289,7 +289,7 @@ export function RenderLightbox({ ids, id, onClose }: RenderLightboxProps): JSX.E
 function Gone({ onClose }: { onClose: () => void }): JSX.Element {
   useKeys((_event, key) => key === "escape" && (onClose(), true), { modal: true, typing: "escape" });
   return (
-    <div class="lbx-scrim" onClick={onClose}>
-      <div class="lbx-gone">{t("these images are no longer in memory.")}</div></div>
+    <div class="lbx-scrim" role="dialog" aria-modal="true" aria-label={t("image details")} onClick={onClose}>
+      <div class="lbx-gone" role="status">{t("these images are no longer in memory.")}</div></div>
   );
 }

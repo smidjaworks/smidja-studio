@@ -130,16 +130,19 @@ type FrameStripProps = {
 
 // Every frame as a small cell under the stage, the one shown marked; it scrolls to keep that one
 // in view. `cell(at)` draws a cell's inside, `cellLabel(at)` names it, `cellClass` adds to `.fsv-cell`.
+// One tab stop: the cell shown takes Tab, and the focus follows it as the viewer steps.
 export function FrameStrip({ count, index, onPick, cell, cellLabel = (at) => t("frame {n}", { n: at + 1 }), cellClass = "", className = "", label = t("frames") }: FrameStripProps): JSX.Element {
   const strip = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    const shown = strip.current && strip.current.children[index];
-    if (shown) shown.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const shown = strip.current?.children[index] as HTMLElement | undefined;
+    if (!shown) return;
+    shown.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (strip.current!.contains(document.activeElement)) shown.focus({ preventScroll: true });
   }, [index]);
   return (
     <div class={"fsv-strip" + (className ? " " + className : "")} ref={strip} role="listbox" aria-label={label}>
       {Array.from({ length: count }, (_, at) => (
-        <button type="button" key={at} role="option" aria-selected={at === index} aria-label={cellLabel(at)}
+        <button type="button" key={at} role="option" aria-selected={at === index} aria-label={cellLabel(at)} tabindex={at === index ? 0 : -1}
           class={"fsv-cell" + (cellClass ? " " + cellClass : "") + (at === index ? " on" : "")} onClick={() => onPick(at)}>
           {cell(at)}</button>
       ))}

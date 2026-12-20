@@ -36,7 +36,7 @@ export function Minimap({ frames, view, size, label, onView }: MinimapProps): JS
     onView({ ...view, x: size.width / 2 - bx * view.zoom, y: size.height / 2 - by * view.zoom });
   };
   return (
-    <div class="bd-minimap" style={`width:${WIDTH}px;height:${HEIGHT}px`} aria-label={label}
+    <div class="bd-minimap" style={`width:${WIDTH}px;height:${HEIGHT}px`} role="img" aria-label={label}
       onPointerDown={(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); go(e); }}
       onPointerMove={(e) => { if (e.buttons & 1) go(e); }}>
       {frames.map((frame) => <span key={frame.id} class={"bd-mini-" + frame.kind} style={at(frame)}></span>)}
