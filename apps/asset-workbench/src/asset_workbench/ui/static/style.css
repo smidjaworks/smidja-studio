@@ -1256,6 +1256,10 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .dialog.question, .dialog.rows { max-height: min(760px, 90vh); overflow: hidden; }
 .dialog.chooser, .dialog.tool { height: min(760px, 90vh); max-height: none; overflow: hidden; }
 .dialog.question > .dialog-body, .dialog.rows > .dialog-body { flex: 1 1 auto; min-height: 0; }
+/* A chooser or a tool whose body is one column (a grid, a list, a table under a field) fills the
+   height; one whose body is a grid of pictures or clips is `wide` too, its width following the window. */
+.dialog.chooser > .dialog-body, .dialog.tool > .dialog-body { flex: 1; min-height: 0; }
+.dialog.tool.wide, .dialog.chooser.wide { width: min(1600px, 94vw); }
 /* FormRows (ui/form_rows.tsx): the settings' rows in a dialog, the control a 300 column. */
 .dialog-body.form-rows { display: block; padding: 4px 18px 14px; }
 .form-rows > .set-row:not(.wide) { grid-template-columns: minmax(0, 1fr) 300px; }
