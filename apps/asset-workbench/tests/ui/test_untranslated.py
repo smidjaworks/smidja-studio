@@ -69,7 +69,8 @@ NOT_WORDS = {
 }
 
 # Settings sections' ids, written as `section:` in their rows; their names are drawn with tw().
-SECTION_IDS = {"features", "keys", "behaviour", "sound", "programs", "appearance", "updates", "llm"}
+SECTION_IDS = {"features", "keys", "behaviour", "sound", "programs", "appearance", "updates", "llm",
+               "window"}  # fmt: skip
 
 
 def _drawn_strings(expression: str) -> list[str]:

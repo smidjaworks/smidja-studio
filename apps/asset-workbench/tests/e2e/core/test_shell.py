@@ -202,11 +202,6 @@ def test_the_game_stays_named_in_every_place_and_going_back_finds_the_step_as_le
 
 def test_another_game_in_this_window_keeps_the_place_shown(workbench, page, tmp_path):
     other = add_project(workbench, tmp_path / "meadow")
-    post_json(
-        workbench.base,
-        "/projects/open",
-        {"id": get_json(workbench.base, "/projects.json")["entries"][0]["id"]},
-    )
     open_stage(page, workbench, "prompts")
     page.locator(".place-assets").click()
     expect(page.locator(".place-assets")).to_have_attribute("aria-current", "page")
@@ -606,6 +601,7 @@ SECTIONS = [
     "tiles and viewer",
     "sound",
     "programs",
+    "window",
     "appearance",
     "palettes",
     "features",

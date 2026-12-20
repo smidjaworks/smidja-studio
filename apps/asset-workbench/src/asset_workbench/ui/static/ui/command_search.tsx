@@ -7,7 +7,7 @@
 import type { JSX } from "preact";
 import { Fragment } from "../vendor/preact.module.js";
 import { t } from "../lib/i18n.js";
-import { IconSearch } from "./icons.js";
+import { IconChevronRight, IconSearch } from "./icons.js";
 
 type CommandSearchProps = { keys: string; onOpen: () => void; where?: ReadonlyArray<string> };
 
@@ -18,7 +18,7 @@ export function CommandSearch({ keys, onOpen, where = [] }: CommandSearchProps):
       title={keys ? `${label} (${keys})` : label} onClick={onOpen}>
       <IconSearch size="sm" />
       <span class="command-search-text">{where.length ? where.map((part, at) =>
-        <Fragment key={at}>{at > 0 && <span class="crumb-sep" aria-hidden="true"> › </span>}{part}</Fragment>) : label}</span>
+        <Fragment key={at}>{at > 0 && <IconChevronRight size="sm" className="crumb-sep" />}{part}</Fragment>) : label}</span>
       {keys && <kbd aria-hidden="true">{keys}</kbd>}
     </button>
   );

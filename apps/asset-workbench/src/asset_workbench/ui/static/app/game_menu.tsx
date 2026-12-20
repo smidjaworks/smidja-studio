@@ -11,6 +11,7 @@ import * as api from "../lib/api.js";
 import { useGamesInWindows } from "../lib/game_window.js";
 import { useBanner } from "../ui/banner.js";
 import { MenuButton } from "../ui/menus.js";
+import { IconChevronRight } from "../ui/icons.js";
 import { NameDialog } from "../shared/name_dialog.js";
 import { CLI_ID } from "./steps.js";
 import { showAllGames } from "./game_switch.js";
@@ -69,7 +70,7 @@ export function GameMenu({ core, actions, game }: GameMenuProps): JSX.Element {
   return (
     <>
       <MenuButton className="game-crumb" name={game.label} title={t("this game: its name, its sources, other games")}
-        label={<><b class="game-crumb-name">{game.label}</b><span class="crumb-sep" aria-hidden="true">›</span></>}
+        label={<><b class="game-crumb-name">{game.label}</b><IconChevronRight size="sm" className="crumb-sep" /></>}
         items={menuItems(core, game, inWindows)} onPick={handlePick} />
       {isRenaming && <RenameGame game={game} onDone={core.projects.refresh} onClose={() => setRenaming(false)} />}
     </>

@@ -295,14 +295,14 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
 /* The middle of a game's title bar (TODO canvas 2026-12-19, ok-b2): "fox girl › render › tab 1" read
    as a title. The game's part opens its menu (app/game_menu.tsx), the rest is the search, which
    opens the palette; together one field's width, the search's border only on hover. */
-.title-where { flex: 0 1 480px; min-width: 160px; display: flex; align-items: center; justify-content: center; }
-.title-where .command-search { flex: 0 1 auto; min-width: 0; background: transparent; border-color: transparent; }
+.title-where { flex: 0 1 560px; min-width: 280px; display: flex; align-items: center; justify-content: center; }
+.title-where .command-search { flex: 0 1 auto; min-width: 140px; background: transparent; border-color: transparent; }
 .title-where .command-search:hover { border-color: var(--border-subtle); }
 .title-where .command-search-text { color: var(--text-secondary); }
 .game-crumb > .btn { gap: 6px; background: transparent; border-color: transparent; font-size: 12px; }
 .game-crumb > .btn:hover:not(:disabled) { border-color: var(--border-subtle); }
 .game-crumb-name { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text-primary); }
-.crumb-sep { opacity: .5; }
+.crumb-sep { flex: none; opacity: .5; vertical-align: -2px; }
 /* In the desktop window (lib/window_frame.ts) the title bar is the window's caption: it drags the
    window (Wails' --wails-draggable), its controls and anything opened from it do not, and the
    window's own buttons end it, flush with the edge. */
