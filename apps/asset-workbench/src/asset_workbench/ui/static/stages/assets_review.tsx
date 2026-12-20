@@ -23,7 +23,6 @@ import { isTyping } from "../lib/keys.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { Segmented } from "../ui/toggles.js";
 import { Chip } from "../ui/chip.js";
-import { KeyHints } from "../ui/key_hints.js";
 import { Facts } from "../ui/facts.js";
 import type { Fact } from "../ui/facts.js";
 import { Loading, EmptyState } from "../ui/empty.js";
@@ -232,6 +231,5 @@ export function ReviewStage(props: ReviewStageProps): JSX.Element {
       : items.length === 0
       ? <EmptyState icon={IconGrid} title={props.run ? t("nothing of this run waits for review") : t("nothing waits for review")}>{t("What generate renders waits here until it is kept or dropped.")}</EmptyState>
       : <Body review={review} mode={mode} srcOf={props.srcOf} />}
-    <KeyHints className="review-keys" scope="review" />
   </Dialog>;
 }

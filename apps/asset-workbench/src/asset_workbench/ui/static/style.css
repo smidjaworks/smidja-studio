@@ -830,7 +830,7 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 .prow.editing > .prow-main > td { background: var(--accent-info-bg); }
 .peditor-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; color: var(--text-tertiary); font-size: 11px; }
 .peditor-foot .mono { font-family: var(--font-mono); }
-.peditor-foot kbd, .own-dialog kbd { font-family: var(--font-mono); font-size: 11px; padding: 0 4px; border: 1px solid var(--border-input); border-radius: 4px; }
+.peditor-foot kbd { font-family: var(--font-mono); font-size: 11px; padding: 0 4px; border: 1px solid var(--border-input); border-radius: 4px; }
 
 /* A song's row (stages/prompt_song.js): the caption on one line, its sections as chips, and an
    editor of caption and lyrics as two tabs. */
@@ -861,10 +861,8 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
    transparency shows. */
 /* The pipeline chooser (stages/pipeline_dialog.js): a filter, then one row per preset under
    its kind's name, the row's icon and group name in the kind's colour. */
-.dialog.pipe-dialog { width: min(600px, 94vw); height: min(640px, 84vh); max-height: none; }
-.pipe-dialog > .dialog-body { flex: 1; min-height: 0; }
-.pipe-find { padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); }
-.pipe-find .plib-search { width: 100%; box-sizing: border-box; }
+.pipe-find { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); }
+.pipe-find .plib-search { flex: 1; min-width: 0; box-sizing: border-box; }
 .pipe-list { padding: 4px 8px 12px; }
 .pipe-group { display: flex; align-items: baseline; gap: 8px; padding: 12px 8px 4px; }
 .pipe-group-name { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--accent-brand); }
@@ -1228,24 +1226,13 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .seg-tile-thumb { width: 32px; height: 32px; border-radius: 4px; overflow: hidden; display: inline-flex; align-items: center; justify-content: center;
   background: var(--checker-panel) 0 0 / 8px 8px; }
 .seg-tile-thumb img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
-/* The sizes (ui/dialog.tsx): small, form and medium are as tall as they need; large (a picker, a
-   canvas, a grid, a preview) and page keep one height on every tab and step, so nothing jumps as
-   you click through. The body scrolls and the header, tab strip and footer stay put. That height
-   follows the window up to a ceiling, so a big screen shows more of a grid and a small one still
-   holds the box. A dialog of pictures or clips is `wide`: its width follows the window too. No
+/* The sizes (ui/dialog.tsx): the one set's four below; page (settings) keeps one height, so nothing
+   jumps as you click through, the body scrolling and the header, tab strip and footer staying put. No
    other dialog sets a width or a height (tests/ui/test_design_system.py holds the few that may). */
-/* Small, form and medium are as big as their fields (desktop look canvas 2026-12-04, G): as tall
-   as they need up to the ceiling, the body scrolling past it; a medium one with tabs keeps the
-   ceiling on every tab, and so does the open dialog, whose browser is its whole job. */
-.dialog.form { width: min(560px, 92vw); }
-.dialog.medium { width: min(880px, 94vw); }
-.dialog.form, .dialog.medium { max-height: min(820px, 86vh); overflow: hidden; }
-.dialog.medium:has(> .tabstrip), .dialog.medium:has(> .open-dialog), .dialog.medium:has(> .settings-main) { height: min(820px, 86vh); }
-.dialog.form > .dialog-body, .dialog.medium > .dialog-body { min-height: 0; }
 .dialog.large { width: min(1120px, 94vw); height: min(1000px, 86vh); }
 .dialog.page { width: min(1440px, 96vw); height: 92vh; }
 .dialog.large, .dialog.page { max-height: none; overflow: hidden; }
-.dialog.medium:has(> .tabstrip) > .dialog-body, .dialog.medium > .open-dialog, .dialog.large > .dialog-body, .dialog.page > .dialog-body { flex: 1; min-height: 0; }
+.dialog.large > .dialog-body, .dialog.page > .dialog-body { flex: 1; min-height: 0; }
 /* The one set (approved 2026-12-19, "Dialogs, one set"): a question 440, a form of rows 680, both as
    tall as they need; a chooser (a picker of words) 880 and a tool 1120 in two panes, one height, each pane scrolling. */
 .dialog.question { width: min(440px, 94vw); }
@@ -1254,9 +1241,12 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .dialog.tool { width: min(1120px, 94vw); }
 .dialog.question, .dialog.rows { max-height: min(760px, 90vh); overflow: hidden; }
 .dialog.chooser, .dialog.tool { height: min(760px, 90vh); max-height: none; overflow: hidden; }
-/* After the sizes, so it wins: only a medium, large or tool dialog may be wide (DialogProps). */
-.dialog.medium.wide, .dialog.large.wide, .dialog.tool.wide { width: min(1600px, 94vw); }
 .dialog.question > .dialog-body, .dialog.rows > .dialog-body { flex: 1 1 auto; min-height: 0; }
+/* A chooser or a tool whose body is one column (a grid, a list, a table under a field) fills the
+   height; one whose body is a grid of pictures or clips is `wide` too, its width following the window. */
+.dialog.chooser > .dialog-body, .dialog.tool > .dialog-body { flex: 1; min-height: 0; }
+/* After the sizes, so it wins: only a chooser, a tool or a large dialog may be wide (DialogProps). */
+.dialog.chooser.wide, .dialog.tool.wide, .dialog.large.wide { width: min(1600px, 94vw); }
 /* FormRows (ui/form_rows.tsx): the settings' rows in a dialog, the control a 300 column. */
 .dialog-body.form-rows { display: block; padding: 4px 18px 14px; }
 .form-rows > .set-row:not(.wide) { grid-template-columns: minmax(0, 1fr) 300px; }
@@ -1293,8 +1283,6 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .dialog.cmdk { width: min(620px, 92vw); max-height: 70vh; overflow: hidden; }
 .cmdk-field { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); }
 .cmdk-input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text-primary); font: inherit; font-size: 15px; outline: none; }
-.cmdk-chord, .cmdk-keys kbd { padding: 1px 6px; border: 1px solid var(--border-input); border-radius: 4px;
-  background: var(--bg-panel-raised); color: var(--text-secondary); font-family: var(--font-mono); font-size: 11px; }
 .cmdk-list { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 0; }
 .cmdk-head { padding: 8px 14px 4px; color: var(--text-tertiary); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .cmdk-row { display: flex; align-items: baseline; gap: 10px; margin: 0 6px; padding: 6px 8px; border-radius: var(--radius-sm); cursor: pointer; }
@@ -1303,12 +1291,9 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .cmdk-detail { flex: 1; min-width: 0; overflow: hidden; color: var(--text-tertiary); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .cmdk-key { margin-left: auto; padding: 1px 6px; border: 1px solid var(--border-input); border-radius: 4px; color: var(--text-secondary);
   font-family: var(--font-mono); font-size: 11px; white-space: nowrap; }
-.cmdk-enter { margin-left: auto; color: var(--text-secondary); font-family: var(--font-mono); }
 .cmdk-none { padding: 18px 14px; color: var(--text-tertiary); }
 .cmdk-foot { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-top: 1px solid var(--border-subtle); background: var(--bg-bar); }
-.cmdk-foot .key-hints { position: static; margin: 0; padding: 0; border: 0; background: none; }
 .cmdk-scope { margin-left: auto; color: var(--text-tertiary); font-size: 11px; text-align: right; }
-.confirm-dialog { width: min(400px, 90vw); }
 
 /* Settings (panels/settings/settings.tsx, canvas "Settings redesign" 2026-10-26, 1B″; a large
    Dialog again since the TODO canvas 2026-11-15, 2B): a side list of sections with a search at
@@ -1466,8 +1451,6 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .set-row-hint .mono { font-family: var(--font-mono); font-size: 11.5px; overflow-wrap: anywhere; }
 .set-row:has(> .set-row-control > .dd.menu-btn) { grid-template-columns: minmax(0, 1fr) auto; }
 .set-row-control > .dd.menu-btn { flex: none; }
-.set-saved-form { display: flex; flex-direction: column; gap: 12px; }
-.set-key-stored { display: flex; align-items: center; gap: 6px; }
 .set-row.wide .set-row-control { flex-direction: column; align-items: stretch; }
 .set-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 /* A row's name may lead with the icon of what it is (a place, in settings › features) and end
@@ -3137,9 +3120,6 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .file-row-words b { font-weight: 500; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-row-words .hint { font-size: 11px; }
 .file-row.off .file-row-words b { color: var(--text-tertiary); }
-/* The list of files before an import (stages/assets/import_dialog.tsx). */
-.import-dialog .dialog-body > .knob { display: flex; align-items: center; gap: 10px; }
-.import-dialog .dialog-body > .knob .select.text { flex: 1; min-width: 0; }
 .run-group .group-head { align-items: center; }
 .query-chip-key { color: var(--text-tertiary); }
 .query-chip-value { color: var(--text-primary); font-weight: 500; }
@@ -3190,15 +3170,9 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .lbx-file .facts { margin-top: 4px; }
 @media (max-width: 760px) { .lib-search { max-width: none; } }
 
-/* The open dialog: the path on the left while the side lists closed projects. */
-@media (min-width: 761px) {
-  .open-dialog { grid-template-rows: minmax(0, 1fr); }
-}
-
-.open-foot .btn { flex: none; white-space: nowrap; }
-.open-foot .open-path {
-  flex: 1; align-self: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  color: var(--text-tertiary); font-size: 12px;
+/* The open dialog's foot: the path it opens, cut short where it is long. */
+.dialog-outcome .open-path {
+  display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-tertiary); font-size: 12px;
 }
 .handoff { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; }
 .handoff-main, .handoff-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -3506,11 +3480,7 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .plib-pick { text-align: left; background: var(--bg-app); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
   padding: 8px 10px; font: inherit; font-size: 12.5px; color: var(--text-body); cursor: pointer; overflow-wrap: anywhere; }
 .plib-pick:hover { border-color: var(--text-primary); }
-/* The versions dialog: the timeline beside what changed from the picked text to the current one. */
-.plib-versions { display: grid; grid-template-columns: 170px 1fr; gap: 14px; height: 100%; min-height: 0; }
-.plib-timeline-box { min-height: 0; overflow-y: auto; }
-.plib-diff { min-height: 0; overflow-y: auto; }
-.dialog-body.plib-parent { display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+/* The versions dialog (a chooser): what changed from the picked text to the current one, the timeline beside it. */
 .plib-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .plib-timeline .plib-pick { width: 100%; display: flex; flex-direction: column; gap: 2px; }
 .plib-pick.on { border-color: var(--accent-brand); }
@@ -3672,6 +3642,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .import-job-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
 /* The clip lane (stages/build/clip_lane.tsx, canvas C7): the steps a clip runs through to a sheet. */
 .lane { display: flex; flex-direction: column; }
+.dialog-body.lane { padding: 0; }
 .lane-head { display: flex; align-items: baseline; gap: 10px; padding: 12px 16px 4px; }
 .lane-steps { list-style: none; margin: 0; padding: 4px 16px 12px; display: flex; flex-direction: column; }
 .lane-step { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border-subtle); }
@@ -3729,7 +3700,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .rc-planner-compose { display: flex; flex-direction: column; gap: 6px; }
 .rc-planner-compose .agent-compose-box { width: 100%; box-sizing: border-box; }
 .rc-planner-foot { display: flex; align-items: center; gap: 8px; }
-.rc-save { display: flex; flex-direction: column; gap: 12px; }
 /* The recipes place's start page (panels/recipes/start.tsx, empty-state canvas C): the planner's
    line and the recipes to open, in one column. */
 .rc-start { width: 100%; max-width: 760px; margin: 0 auto; padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 18px; }
@@ -3902,14 +3872,13 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .cmp-tag.b { right: 10px; }
 .cmp-side { flex: 1 1 280px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .cmp-card { padding: 10px 12px; border-radius: var(--radius-md); background: var(--bg-panel); font-size: 13px; }
-.key-hints.cmp-keys { position: static; margin: 0; }
 
 /* The mirrored-copy sheet (stages/build/mirror.tsx). */
 
 /* Edit with Qwen (stages/build/frame_edit.tsx): the frame that goes in beside the form, then the results. */
 /* The picture's column grows with the dialog: about 300 in a medium one, about 400 in a large one. */
 .fedit-body { display: grid; grid-template-columns: minmax(300px, 38%) minmax(0, 1fr); gap: 18px; }
-.fedit-in, .fedit-form, .fedit-slots, .fedit-make { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fedit-in, .fedit-form, .fedit-slots { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .fedit-form { gap: 12px; }
 .fedit-form label.field { margin: 0; }
 .fedit-form textarea { width: 100%; box-sizing: border-box; }
@@ -4315,7 +4284,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .cat-grid3 { display: grid; grid-template-columns: 2fr 1fr 1.2fr; gap: 14px 16px; }
 .cat-form .knob, .cat-drawer-body .knob, .cat-inline .knob { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; }
 .cat-form .knob .dd, .cat-drawer-body .knob .dd, .cat-inline .knob .dd { width: 100%; }
-.cat-view .dd-box, .cat-export .dd-box { height: 36px; }
+.cat-view .dd-box { height: 36px; }
 .cat-view .select.text, .cat-view .num-input { height: 34px; }
 .cat-form .select.text, .cat-drawer-body .select.text, .cat-inline .select.text { width: 100%; height: 36px; padding: 0 12px; }
 .notes-box, .agent-compose-box { width: 100%; min-height: 72px; resize: vertical; padding: 8px 12px; font: inherit; font-size: 13px; color: var(--text-primary);
@@ -4378,7 +4347,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .pk-th { width: 44px; height: 44px; border-radius: var(--radius-md); background: var(--bg-input); border: 1px solid var(--border-strong); overflow: hidden; flex: none; }
 .pk-chosen { display: flex; flex-direction: column; min-width: 0; }
 .pk-chosen b { font-size: 12.5px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pk-keys { white-space: nowrap; }
 
 /* The catalog's frame (TODO canvas 2026-12-19, approved 13, ok-k1 to ok-k10): one toolbar a tab
    (search and filters left, one tonal action right, no title row), then a thing tab's 280 list
@@ -4503,7 +4471,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .dtable tr.snd-tr.empty > td:first-child { box-shadow: inset 2px 0 0 var(--border-strong); }
 .snd-action { color: var(--text-primary); overflow-wrap: anywhere; }
 .snd-voice .knob { width: 240px; }
-.snd-pick { display: flex; flex-direction: column; gap: 2px; min-height: 160px; max-height: 60vh; }
+.snd-pick { display: flex; flex-direction: column; gap: 2px; }
 .snd-pick-row { display: flex; align-items: center; gap: 10px; min-height: 36px; }
 /* A track at row size: play, its waveform, its length. */
 .track-line { display: inline-flex; align-items: center; gap: 8px; flex: none; }
@@ -4531,8 +4499,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .cat-inline.panel { margin: 0; }
 .cat-layers { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .cat-confirm { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--radius-md); background: var(--accent-danger-bg); color: var(--text-primary); }
-.cat-export { display: flex; flex-direction: column; gap: 16px; }
-.cat-preview { margin: 0; max-height: 260px; overflow: auto; padding: 12px 14px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.65;
+.cat-preview { margin: 0; flex: 1 1 0; min-height: 0; overflow: auto; padding: 12px 14px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.65;
   color: var(--text-body); background: var(--bg-app); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); white-space: pre; }
 
 /* The asset-type tree. */
@@ -4730,7 +4697,6 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 
 /* "recolour · new set": a look tile (the frame in the look's colours over its name), the sets it
    is laid on and what goes with them. */
-.recolour-body { display: flex; flex-direction: column; gap: 12px; }
 .look-tiles { display: flex; flex-wrap: wrap; gap: 8px; }
 .look-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 116px; padding: 6px; font: inherit; cursor: pointer;
   color: var(--text-secondary); background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
@@ -5045,15 +5011,10 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .scene-offer-pic img { max-width: 100%; max-height: 100%; }
 .scene-offer-fields { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 
-/* "Assign to the catalog": the file on the left, the slot on the right. */
-.assign-dialog { display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 18px; align-items: start; }
-.assign-file { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-.assign-preview { width: 100%; aspect-ratio: 3 / 4; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+/* "Assign to the catalog" (a TwoPane tool): the file on a stage on the left, the slot on the right. */
+.assign-preview { width: 100%; height: 100%; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .assign-preview img { max-width: 100%; max-height: 100%; }
-.assign-pick { grid-column: 1 / -1; max-height: 340px; overflow: auto; }
-.assign-fields { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .assign-taken { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--accent-warn-bg); }
-@media (max-width: 720px) { .assign-dialog { grid-template-columns: 1fr; } }
 
 /* Animations playing (shared/anim_play.js, anim_player.js; the catalog's reel and line-up). */
 .anim-sprite { display: block; image-rendering: pixelated; }
@@ -5224,12 +5185,10 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .lv-card-body { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; }
 .lv-card-title { display: flex; align-items: baseline; gap: 8px; }
 .lv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.lv-form { display: flex; flex-direction: column; gap: 12px; }
 .lv-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.lv-form-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* The inspector is too narrow for two number fields side by side: 1920 showed as 19. */
 .lv-inspect .lv-form-row { grid-template-columns: minmax(0, 1fr); }
-.lv-form .knob, .lv-inspect .knob { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.lv-inspect .knob { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
 
 .lv-editor { min-height: 0; }
 .lv-head { display: flex; align-items: baseline; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
@@ -5490,15 +5449,12 @@ body:has(.panel-grip.dragging) { cursor: col-resize; user-select: none; }
    flush under the project tabs, underlined in the board's colour. */
 .bd-place > .bd-tabs { margin: -16px -24px 12px; }
 .bd-tabs .run-tab { --kind: var(--accent-info); }
-.bd-send .bd-targets { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.bd-send .bd-targets { display: flex; flex-direction: column; gap: 6px; }
 .bd-send .bd-target { justify-content: flex-start; gap: 8px; width: 100%; text-align: left; }
-.bd-send .bd-target-new { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 10px; }
-.bd-send .bd-target-new > :first-child { flex: 1; }
-/* "export the board" (export_dialog.tsx): what leaves, the formats as chips, and the file's name
-   at the footer's left. */
-.bd-export-what { margin: 0; }
+/* "export the board" (export_dialog.tsx): rows of what leaves and the formats as chips; the file's
+   name is the foot's outcome. */
 .bd-export-what b { color: var(--text-primary); margin-right: 6px; }
-.bd-export-file { margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-export-file { overflow-wrap: anywhere; }
 .bd-saved.failed { color: var(--accent-danger); }
 .bd-saved.offline { color: var(--accent-warn); }
 /* The dock at the canvas' foot (board add canvas 2026-10-26, D): the adds, from a sentence, the zoom. */
@@ -5599,10 +5555,9 @@ body:has(.panel-grip.dragging) { cursor: col-resize; user-select: none; }
 .bd-char-sounds { display: flex; flex-direction: column; gap: 4px; flex: none; min-width: 0; }
 .bd-char-sound { display: flex; align-items: center; gap: 8px; min-width: 0; height: 24px; }
 .bd-char-sound-name { font-size: 11px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* The character dialog (character_pick.tsx): as big as what it holds, a search over a grid of
+/* The character dialog (character_pick.tsx): a chooser, a search over a grid of
    character tiles, three to a row. A tile is a portrait, a name, a line of what is made and the
    made animations small; `.on` is the one picked, `.there` one already on the board. */
-.dialog.bd-cast-dialog { width: min(720px, 94vw); }
 .bd-cast { display: flex; flex-direction: column; gap: 12px; }
 .bd-cast > .select.text { width: 100%; }
 .bd-cast-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -5620,7 +5575,6 @@ body:has(.panel-grip.dragging) { cursor: col-resize; user-select: none; }
 .bd-cast-name, .bd-cast-who .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bd-cast-anims { display: flex; align-items: flex-end; gap: 6px; min-height: 40px; overflow: hidden; pointer-events: none; }
 .bd-cast-anims .anim-sprite { width: 40px; height: 40px; flex: none; object-fit: contain; }
-.bd-cast-count { display: flex; align-items: center; gap: 10px; margin-right: auto; }
 .bd-caption { position: absolute; left: 0; top: calc(100% + 4px); font-size: 11px; color: var(--text-tertiary); white-space: nowrap; }
 .bd-note { background: var(--accent-warn-bg); color: var(--text-body); padding: 10px 12px; overflow: hidden; display: flex; }
 .bd-note.page { background: var(--bg-panel); border: 1px solid var(--border-strong); padding: 0; flex-direction: column; }
@@ -5733,9 +5687,6 @@ body:has(.panel-grip.dragging) { cursor: col-resize; user-select: none; }
 .bd-hash-chip { width: 14px; height: 14px; flex: none; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2); }
 .bd-made { position: absolute; left: 0; top: calc(100% + 22px); display: flex; gap: 6px; flex-wrap: wrap; width: max-content; max-width: 480px; }
 .bd-group .bd-made { top: auto; bottom: 8px; left: 10px; }
-/* The make dialogs (board_make.js): what the writer reads, then how many and where to. A form
-   dialog; the body never sets a width (it overflowed the small dialog). */
-.bd-make { display: flex; flex-direction: column; gap: 14px; }
 /* What a writer wrote, to tick before it lands (the story's steps from a sentence, panels/story/sentence.tsx):
    the line's count, then one list, a row each; a row left out is struck. */
 .story-count { align-self: flex-end; font-size: 11px; color: var(--text-tertiary); }
@@ -5845,8 +5796,6 @@ body:has(.panel-grip.dragging) { cursor: col-resize; user-select: none; }
 .bd-edge.proposed line { stroke: var(--accent-info); stroke-dasharray: 6 5; }
 .bd-edge.proposed line.bd-edge-hit { pointer-events: none; }
 .bd-edge-label.proposed { border-style: dashed; border-color: var(--accent-info); pointer-events: none; }
-.bd-make-row { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
-.bd-make-row .grow { flex: 1; min-width: 180px; }
 
 .bd-group { position: absolute; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--bg-panel) 55%, transparent); }
@@ -6179,10 +6128,9 @@ label.knob-row input[type="range"] { width: 100%; min-width: 0; height: 16px; ma
 .colour-looks > .btn.text { align-self: flex-start; }
 
 /* ---- shared/recolour_picture, shared/recolour_view (make from canvas 2026-11-15, 5A) ------------
-   "recolour…" on a picture: the picture big on the left, the colour work beside it. */
-.rcp-body { display: grid; grid-template-columns: minmax(0, 1fr) 348px; gap: 16px; overflow: hidden; }
+   "recolour…" on a picture: the picture big on the left, the colour work beside it (a TwoPane tool). */
 .rcp-view { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
-.rcp-view > .fseg { align-self: flex-start; }
+.two-pane-main > .rcp-view { flex: 1; }
 .rcp-stage { flex: 1; min-height: 0; display: flex; align-items: stretch; justify-content: center; gap: 8px; padding: 12px;
   border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--checker-ground) 0 0 / 16px 16px; }
 .rcp-canvas { flex: 1; min-width: 0; min-height: 0; width: 100%; height: 100%; object-fit: contain; cursor: crosshair; }

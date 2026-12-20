@@ -491,7 +491,8 @@ text has the focus back, so one undo takes it out.
 ## 2026-10-27 · The make dialogs take a width of their own
 Start from a sentence…, prompts… and character in the catalog… asked their body for 520px inside
 the 480px small dialog, so the sentence field ran out of its right edge. They are `.bd-make-dialog` at min(560px, 92vw), next to ctrl+K (620) and the pipeline dialog
-(600), the only other dialogs that set a width. A sentence's notes land on the board only once the
+(600), the only other dialogs that set a width (since 2026-12-20 they are `rows` of the one set,
+and only ctrl+K keeps a width of its own). A sentence's notes land on the board only once the
 filled yes is pressed, and that yes counts what lands ("add 3 notes and the palette").
 
 ## 2026-10-27 · Every key in one keymap, every number a knob
@@ -1356,6 +1357,18 @@ width: the seek bar's frames stay under the picture they belong to. Zoom and ful
 onto the clip's top-right corner so the controls keep to one line under a portrait clip. The track
 player and the song share one 720 reading width. With *a clip opens muted* on, unmuting holds for
 that clip alone; a hover preview with sound stays silent while anything else is heard.
+
+## Every dialog on the one set's four sizes; Enter has one rule (2026-12-20)
+
+The one set (approved 2026-12-19) was half adopted: ten sizes in two systems, and some 36 feet
+written by hand. Every dialog now takes `question`, `rows`, `chooser` or `tool` by its job, and its
+foot is `DialogFoot`; `small`, `form` and `medium` are gone, `large` stays only until the picker
+moves. Where the old size was medium, a form became `rows` (as tall as it needs) and a list or a
+dialog with tabs a `chooser` (one height, so nothing jumps); a large one became a `tool`, 240px
+lower at most, its body scrolling. `ConfirmDialog` and `NameDialog` are questions (440, not 480 and
+400), which moves every rename, new tag, save-a-search and are-you-sure at once. Enter has one rule,
+`Dialog`'s: a question focuses its yes as it opens and has no key handler of its own. No key hints
+in a dialog, the palette, compare and review included (the user's word of 2026-12-19).
 
 ## Where the mockups live
 

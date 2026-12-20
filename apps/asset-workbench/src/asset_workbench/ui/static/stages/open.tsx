@@ -12,6 +12,8 @@ import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
+import { TwoPane } from "../ui/two_pane.js";
 import { IconFolder } from "../ui/icons.js";
 import { Captioned } from "../ui/fields.js";
 import { ChipGroup } from "../ui/chip.js";
@@ -117,29 +119,20 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
   const then = way === "frames" ? onOpenedForFrames : onOpened;
   const openFolder = () => run(() => api.projects.openPath(path, godot ? { gitignore: gitignore && godot.gitignore.length > 0 } : undefined), { onDone: ([project, id]) => then(project, id) });
 
-  return <Dialog size="medium" label={t("open a game")} locked={busy} onClose={onClose}>
+  // A chooser (the one set, 2026-12-19): the path on the left; the way in and the closed games on the right.
+  return <Dialog size="chooser" label={t("open a game")} locked={busy} onClose={onClose}>
     <DialogHeader title={t("open a game")} onClose={onClose} />
-    <div class="dialog-body handoff open-dialog">
-      <div class="handoff-main">
-        <FolderField folder={folder} label={t("folder")} />
-        <DialogError error={problem} />
+    <TwoPane main={<><FolderField folder={folder} label={t("folder")} /><DialogError error={problem} /></>} side={<>
+      {godot && <GodotCard godot={godot} gitignore={gitignore} onGitignore={setGitignore} />}
+      <WayCards way={way} isGame={isGame} onWay={choose} />
+      <div class="handoff-field">
+        <div class="card-label">{t("closed games")}</div>
+        <ClosedList closed={closed} onReopen={onReopen} />
       </div>
-
-      <div class="handoff-side">
-        {godot && <GodotCard godot={godot} gitignore={gitignore} onGitignore={setGitignore} />}
-        <WayCards way={way} isGame={isGame} onWay={choose} />
-        <div class="handoff-field">
-          <div class="card-label">{t("closed games")}</div>
-          <ClosedList closed={closed} onReopen={onReopen} />
-        </div>
-      </div>
-    </div>
-    <div class="dialog-footer open-foot">
-      <span class="open-path" title={path}>{path || t("choose a folder")}</span>
-      <button class="btn text" onClick={onClose}>{t("cancel")}</button>
-      <button class="btn filled" disabled={!path || busy} aria-busy={busy} onClick={openFolder}>
-        {busy ? t("opening…") : way === "frames" ? t("open on frames or video") : t("open game")}</button>
-    </div>
+    </>} />
+    <DialogFoot outcome={<span class="open-path" title={path}>{path || t("choose a folder")}</span>} onCancel={onClose}
+      disabled={!path} busy={busy} busyLabel={t("opening…")} onCommit={openFolder}
+      commit={way === "frames" ? t("open on frames or video") : t("open game")} />
   </Dialog>;
 }
 
@@ -151,15 +144,12 @@ export function GodotOpenDialog({ path, godot, onOpened, onClose }: GodotOpenPro
   const { busy, problem, run } = useAction({ inline: true });
   const [gitignore, setGitignore] = useState(true);
   const open = () => run(() => api.projects.openPath(path, { gitignore }), { onDone: ([project, id]) => onOpened(project, id) });
-  return <Dialog size="small" label={t("open a game")} locked={busy} onClose={onClose}>
+  return <Dialog size="question" label={t("open a game")} locked={busy} onClose={onClose}>
     <DialogHeader title={t("open a game")} onClose={onClose} />
     <div class="dialog-body">
       <GodotCard godot={godot} gitignore={gitignore} onGitignore={setGitignore} />
       <DialogError error={problem} />
     </div>
-    <div class="dialog-footer">
-      <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={busy} aria-busy={busy} onClick={open}>{busy ? t("opening…") : t("open game")}</button>
-    </div>
+    <DialogFoot onCancel={onClose} busy={busy} busyLabel={t("opening…")} onCommit={open} commit={t("open game")} />
   </Dialog>;
 }

@@ -46,7 +46,9 @@ per setup, shown on every generate step.
   pipelines are left out (see describe below). Choosing hands up a
   ref `scope:name`; the game saves it (`pipeline.json`). Importing, copying between this game and
   everywhere, setting a kind by hand and removing are the [game place](game.md)'s pipelines tab;
-  the dialog's *manage pipelines…* goes there (canvas 2026-10-24, 4A).
+  the dialog's *manage pipelines…* goes there (canvas 2026-10-24, 4A). It is a chooser (880, one
+  height; dialogs, one set, 2026-12-19): *manage pipelines…* beside the filter, the foot the
+  pipeline picked, cancel and *use this pipeline*.
 - Every pipeline wears its **kind**: image, video, audio or text (`shared/pipeline_kind.tsx`); the
   pipeline step's card says which node decided it. A card under the
   chosen one says what becomes of what it makes: every kind comes back into the project and the

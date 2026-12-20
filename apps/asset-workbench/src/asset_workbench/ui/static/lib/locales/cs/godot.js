@@ -45,6 +45,8 @@ export default {
   "Move the game's work into a Godot project's smidja/, and sync its art there.": "Přesuň práci na hře do smidja/ v projektu Godotu a synchronizuj tam její grafiku.",
   "move into a Godot project…": "přesunout do projektu Godotu…",
   "move into a Godot project": "přesunout do projektu Godotu",
+  "what changes": "co se změní",
+  "what moves there": "co se tam přesune",
   "The folder holding project.godot. The game's work goes in smidja/ inside it, which Godot skips.": "Složka se souborem project.godot. Práce na hře půjde do smidja/ v ní, kterou Godot přeskočí.",
   "choose the Godot project: the folder holding project.godot": "vyber projekt Godotu: složku se souborem project.godot",
   "reading what would move…": "čtu, co by se přesunulo…",

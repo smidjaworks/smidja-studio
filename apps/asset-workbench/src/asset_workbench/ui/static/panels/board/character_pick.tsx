@@ -2,7 +2,7 @@
 // grid of tiles, each showing what its card will show (portrait, name, role, how much is made,
 // the made animations: still, playing while the tile is hovered or focused). A click picks one,
 // a double-click or Enter puts it on; one already on this board is marked and cannot be picked.
-// The dialog is as big as what it holds.
+// A chooser of the one set (880, one height): the search and the grid scroll, the foot stays.
 //
 //   <CharacterAddDialog at things onPut onClose />   // kinds.tsx, the character kind's add
 
@@ -10,6 +10,7 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { t, tn } from "../../lib/i18n.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
 import { EmptyState, GoTo, Loading, NoMatch } from "../../ui/empty.js";
 import { TextField } from "../../ui/fields.js";
 import { Sprite, usePlayback } from "../../shared/anim_play.js";
@@ -116,7 +117,7 @@ export function CharacterAddDialog({ at, things, cast, onPut, onClose }: AddDial
     if (read && character) onPut(createCharacter(at, character, cardHeight(character, reelOf(read.data, read.matrix, character), CARD_W)));
   };
   return (
-    <Dialog className="bd-cast-dialog" label={t("a character for the board")} onClose={onClose}>
+    <Dialog size="chooser" label={t("a character for the board")} onClose={onClose}>
       <DialogHeader title={t("a character for the board")} onClose={onClose} />
       <div class="dialog-body bd-cast">
         {read === null && <Loading>{t("reading the catalog…")}</Loading>}
@@ -127,12 +128,9 @@ export function CharacterAddDialog({ at, things, cast, onPut, onClose }: AddDial
         {read && all.length > 0 && <CastGrid read={read} query={query} there={there} picked={chosen?.id ?? null}
           onPick={setPicked} onPut={put} onClear={() => setSearch("")} />}
       </div>
-      <div class="dialog-footer bd-cast-foot">
-        {all.length > 0 && <span class="hint bd-cast-count">{tn(all.length, "{n} character in the catalog", "{n} characters in the catalog")}
-          <GoTo href="#/catalog">{t("open the catalog")}</GoTo></span>}
-        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={!chosen} onClick={() => put(chosen)}>{t("put on the board")}</button>
-      </div>
+      <DialogFoot onCancel={onClose} commit={t("put on the board")} disabled={!chosen} onCommit={() => put(chosen)}
+        outcome={all.length > 0 && <>{tn(all.length, "{n} character in the catalog", "{n} characters in the catalog")}{" "}
+          <GoTo href="#/catalog">{t("open the catalog")}</GoTo></>} />
     </Dialog>
   );
 }

@@ -87,7 +87,7 @@ def test_the_footage_door_opens_a_folder_straight_onto_the_build_start_page(bare
     expect(ways.get_by_role("radio", name=re.compile("^on frames or video"))).to_have_attribute(
         "aria-checked", "true"
     )
-    expect(page.locator(".dialog .open-foot .btn:not(.text)")).to_have_count(1)
+    expect(page.locator(".dialog .dialog-footer .btn:not(.text)")).to_have_count(1)
     start = page.get_by_role("button", name="open on frames or video")
     expect(start).to_have_class(re.compile(r"\bfilled\b"))
     start.click()
@@ -115,10 +115,12 @@ def test_a_folder_the_workbench_worked_in_opens_as_a_game_even_from_the_footage_
         "aria-checked", "true"
     )
     expect(page.locator(".dialog")).to_contain_text("as a game is chosen")
-    expect(page.locator(".dialog .open-foot .btn.filled")).to_have_text("open game")
+    expect(page.locator(".dialog .dialog-footer .btn.filled")).to_have_text("open game")
     # The person's choice wins over the folder's.
     ways.get_by_role("radio", name=re.compile("^on frames or video")).click()
-    expect(page.locator(".dialog .open-foot .btn.filled")).to_have_text("open on frames or video")
+    expect(page.locator(".dialog .dialog-footer .btn.filled")).to_have_text(
+        "open on frames or video"
+    )
 
 
 def test_the_open_menu_offers_a_folder_in_a_dialog_and_cancelling_it_leaves_the_project_as_it_was(
@@ -141,9 +143,9 @@ def test_the_open_menu_offers_a_folder_in_a_dialog_and_cancelling_it_leaves_the_
 
 @pytest.mark.parametrize(
     ("window", "tall"),
-    [((1280, 720), 619), ((1440, 900), 774), ((2560, 1440), 820)],
+    [((1280, 720), 648), ((1440, 900), 760), ((2560, 1440), 760)],
 )
-def test_a_medium_dialog_is_as_tall_as_the_window_lets_it_up_to_its_ceiling(
+def test_a_chooser_dialog_is_as_tall_as_the_window_lets_it_up_to_its_ceiling(
     workbench, page, window, tall
 ):
     page.set_viewport_size({"width": window[0], "height": window[1]})
@@ -154,7 +156,7 @@ def test_a_medium_dialog_is_as_tall_as_the_window_lets_it_up_to_its_ceiling(
     expect(dialog).to_be_visible()
 
     box = dialog.bounding_box()
-    # 86% of the window, at most 820px; the width stays 880 on any window this wide.
+    # 90% of the window, at most 760px; the width stays 880 on any window this wide.
     assert round(box["width"]) == 880
     assert abs(box["height"] - tall) <= 1
     assert box["y"] >= 0 and box["y"] + box["height"] <= window[1]

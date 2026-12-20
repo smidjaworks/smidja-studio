@@ -10,6 +10,7 @@ import { useEffect, useState } from "../../vendor/hooks.module.js";
 import * as buildApi from "./api.js";
 import { errorText, t, tn } from "../../lib/i18n.js";
 import { folderName } from "../../lib/format.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
 import { heightsOff, laneKnobs, pickSuggested, removeBackground } from "./lane.js";
 import type { LaneKnobs } from "./lane.js";
 
@@ -126,28 +127,23 @@ type ClipLaneProps = { made: LaneSet; onOpen: (result: LaneSet, stage: string) =
 export function ClipLane({ made, onOpen, onClose }: ClipLaneProps): JSX.Element {
   const { steps, end } = useLane(made);
   return (
-    <div class="lane">
-      <div class="lane-head">
-        <span class="card-label">{t("clip to sheet")}</span>
-        <span class="mono hint">{made.name}{end && end.result !== made ? ` → ${end.result.name}` : ""}</span>
+    <>
+      <div class="dialog-body lane">
+        <div class="lane-head"><span class="mono hint">{made.name}{end && end.result !== made ? ` → ${end.result.name}` : ""}</span></div>
+        <ol class="lane-steps" aria-label={t("clip to sheet")}>
+          {STEPS.map((step, i) => {
+            const now = steps[step.id];
+            return <li key={step.id} class={"lane-step " + now.status}>
+              <span class="lane-num" aria-hidden="true">{i + 1}</span>
+              <span class="lane-text"><b>{step.label()}</b>{now.text && <span class="hint">{now.text}</span>}</span>
+              <span class="lane-status">{STATUS[now.status]()}</span>
+            </li>;
+          })}
+        </ol>
       </div>
-      <ol class="lane-steps" aria-label={t("clip to sheet")}>
-        {STEPS.map((step, i) => {
-          const now = steps[step.id];
-          return <li key={step.id} class={"lane-step " + now.status}>
-            <span class="lane-num" aria-hidden="true">{i + 1}</span>
-            <span class="lane-text"><b>{step.label()}</b>{now.text && <span class="hint">{now.text}</span>}</span>
-            <span class="lane-status">{STATUS[now.status]()}</span>
-          </li>;
-        })}
-      </ol>
-      <div class="dialog-footer">
-        <span class="hint grow">{end ? (end.stopped ? t("it stopped where it needs you") : t("every step went through"))
-          : t("it stops at the first step that needs you")}</span>
-        <button class="btn text" onClick={onClose}>{t("close")}</button>
-        <button class="btn filled" disabled={!end} onClick={() => end && onOpen(end.result, end.stage)}>
-          {end ? OPEN[end.stage]() : t("running…")}</button>
-      </div>
-    </div>
+      <DialogFoot outcome={end ? (end.stopped ? t("it stopped where it needs you") : t("every step went through"))
+        : t("it stops at the first step that needs you")} onCancel={onClose} cancelLabel={t("close")}
+        commit={end ? OPEN[end.stage]() : t("running…")} disabled={!end} onCommit={() => end && onOpen(end.result, end.stage)} />
+    </>
   );
 }

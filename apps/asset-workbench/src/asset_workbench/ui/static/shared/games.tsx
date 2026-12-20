@@ -7,6 +7,7 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
 import { IconFilm, IconFolder } from "../ui/icons.js";
 import { ListRow, ListRows } from "../ui/list_row.js";
 import { FolderField, useFolder } from "./folder_browser.js";
@@ -92,18 +93,19 @@ export function SourcesPanel(props: SourcesOptions): JSX.Element {
 
 type SourcesDialogProps = { game: string; adding?: boolean; onChanged?: (() => void) | null; onClose: () => void };
 
-// The same, as a dialog: the set bar's "+ add footage…". While a folder is being chosen its foot
-// is cancel and add this folder; otherwise close.
+// The same, as a dialog of rows: the set bar's "+ add footage…". While a folder is being chosen its
+// foot is cancel and add this folder; otherwise close.
 export function SourcesDialog({ game, adding = false, onChanged, onClose }: SourcesDialogProps): JSX.Element {
   const [isBusy, setBusy] = useState(false);
   const sources = useSources({ adding, onChanged, onBusy: setBusy });
-  return <Dialog size="medium" label={t("{game} · sources", { game })} locked={isBusy} onClose={onClose}>
+  return <Dialog size="rows" label={t("{game} · sources", { game })} locked={isBusy} onClose={onClose}>
     <DialogHeader title={t("{game} · sources", { game })} onClose={onClose} />
     <div class="dialog-body">
       <SourcesBody sources={sources} />
     </div>
-    <div class="dialog-footer">
-      {sources.isAdding ? <AddButtons sources={sources} /> : <button type="button" class="btn text" onClick={onClose}>{t("close")}</button>}
-    </div>
+    {sources.isAdding
+      ? <DialogFoot onCancel={() => sources.setAdding(false)} commit={t("add this folder")} onCommit={sources.add}
+        disabled={!sources.folder.path} busy={sources.isBusy} />
+      : <DialogFoot onCancel={onClose} cancelLabel={t("close")} />}
   </Dialog>;
 }

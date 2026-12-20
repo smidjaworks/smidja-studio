@@ -15,6 +15,8 @@ import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
+import { FormNote, FormRow, FormRows } from "../../ui/form_rows.js";
 import { Check } from "../../ui/toggles.js";
 import { toggled } from "../../lib/collections.js";
 import { TextArea } from "../../ui/fields.js";
@@ -93,29 +95,27 @@ type WriterState = ReturnType<typeof useStepsWriter>;
 
 function WrittenList({ writer }: { writer: WriterState }): JSX.Element {
   if (!writer.wrote) {
-    return <span class="hint">{t("The writer breaks it into steps, each with where, who, and the flags it needs and gives, listed here first: tick what should land. Write with ctrl enter.")}</span>;
+    return <FormNote>{t("The writer breaks it into steps, each with where, who, and the flags it needs and gives, listed here first: tick what should land.")}</FormNote>;
   }
   return (
-    <div class="handoff-field"><span class="field-cap">{t("what lands in the quest")}</span>
+    <FormRow label={t("what lands in the quest")} hint={t("What is ticked is added after the quest's steps. Change or remove any of it there.")} wide>
       <ul class="story-start-list story-write-list" aria-label={t("what the writer wrote")}>
         {writer.wrote.steps.map((step, index) => <WrittenRow key={index} step={step} isOff={writer.off.has(index)} isBusy={writer.busy} onFlip={() => writer.flip(index)} />)}
       </ul>
-      <span class="hint">{t("What is ticked is added after the quest's steps. Change or remove any of it there.")}</span>
-    </div>
+    </FormRow>
   );
 }
 
+// Not `busy` while it writes: close stays pressable, and the writer goes on; while it adds, held.
 function WriterFooter({ writer, onClose }: { writer: WriterState; onClose: () => void }): JSX.Element {
   const { busy, isWriting, isAdding, wrote, clean, kept } = writer;
   return (
-    <div class="dialog-footer">
-      <span class="hint grow">{isWriting ? t("writing… close this and it goes on; the title bar says when it is ready")
-        : wrote ? tn(wrote.steps.length, "the writer wrote {n} step", "the writer wrote {n} steps") : ""}</span>
-      <button type="button" class="btn text" disabled={isAdding} onClick={onClose}>{isWriting ? t("close") : t("cancel")}</button>
-      {wrote && <button type="button" class="btn tonal" disabled={busy || !clean} onClick={writer.write}>{t("write again")}</button>}
-      <button type="button" class="btn filled" disabled={busy || !clean || (!!wrote && kept.length === 0)} aria-busy={busy} onClick={wrote ? writer.add : writer.write}>
-        {wrote ? tn(kept.length, "add {n} step", "add {n} steps") : t("write steps")}</button>
-    </div>
+    <DialogFoot outcome={isWriting ? t("writing… close this and it goes on; the title bar says when it is ready")
+      : wrote ? tn(wrote.steps.length, "the writer wrote {n} step", "the writer wrote {n} steps") : ""}
+      onCancel={onClose} cancelLabel={isWriting ? t("close") : t("cancel")} busy={isAdding}
+      second={wrote ? { label: t("write again"), disabled: busy || !clean, onClick: writer.write } : null}
+      commit={wrote ? tn(kept.length, "add {n} step", "add {n} steps") : t("write steps")}
+      disabled={busy || !clean || (!!wrote && kept.length === 0)} onCommit={wrote ? writer.add : writer.write} />
   );
 }
 
@@ -125,19 +125,20 @@ export function StepsDialog({ sessionId, quest, onAdded, onClose }: StepsDialogP
   const writer = useStepsWriter(sessionId, quest.id, onAdded);
   const { text, busy } = writer;
   return (
-    <Dialog label={t("steps from writing")} className="story-write" locked={writer.isAdding} onClose={onClose}>
-      <DialogHeader title={t("steps from writing")} step={quest.name} onClose={onClose} />
-      <div class="dialog-body story-write-body">
+    <Dialog size="rows" label={t("steps from writing")} locked={writer.isAdding} onClose={onClose}>
+      <DialogHeader title={t("steps from writing · {name}", { name: quest.name })} onClose={onClose} />
+      <FormRows>
         <ModelNotice what={t("writing steps")} />
-        <label class="handoff-field"><span class="field-cap">{t("what happens in the quest?")}</span>
+        <FormRow label={t("what happens in the quest?")} wide>
           <TextArea bare className="notes-box story-write-text" rows="4" label={t("what happens in the quest")} value={text} maxLength={MAX} autoFocus disabled={busy}
             placeholder={t("Fox Girl asks the miller for the sluice key; he will not give it up until the imps are gone from the millrace. She clears them, he softens, and she opens the sluice.")}
             onInput={(e) => writer.setText(e.currentTarget.value)}
             onSubmit={() => writer.clean && writer.write()} />
-          <span class="story-count mono">{text.length} / {MAX}</span></label>
+          <span class="story-count mono">{text.length} / {MAX}</span>
+        </FormRow>
         <WrittenList writer={writer} />
         <DialogError error={writer.problem} />
-      </div>
+      </FormRows>
       <WriterFooter writer={writer} onClose={onClose} />
     </Dialog>
   );

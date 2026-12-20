@@ -5,6 +5,8 @@ import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
+import { PaneBar, TwoPane } from "../../ui/two_pane.js";
 import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
 import { Segmented } from "../../ui/toggles.js";
@@ -59,30 +61,29 @@ export function ExportCatalog({ data, scope: start = "project", onClose }: Expor
   const download = () => action.run(() => api.catalog.exportFile(params), { onDone: (blob) => { saveBlob(blob, `hand-off.${format}`); onClose(); } });
   const copy = async () =>
     ((await copyText(preview || "")) ? showBanner.done(t("copied")) : showBanner.error(t("could not copy")));
+  const main = (
+    <>
+      <PaneBar><span class="field-cap">{t("preview")}</span></PaneBar>
+      {preview === null ? <Loading slot className="cat-preview">{t("reading the preview…")}</Loading>
+        : <pre class="cat-preview" aria-label={t("preview")}>{preview}</pre>}
+    </>
+  );
+  // A chooser (the one set, 2026-12-19): the file's preview on the left, what goes in it on the right.
   return (
-    <Dialog size="medium" label={t("hand-off")} onClose={onClose}>
-      <DialogHeader title={t("hand-off")} onClose={onClose} />
-      <div class="dialog-body cat-export">
+    <Dialog size="chooser" label={t("hand-off")} onClose={onClose}>
+      <DialogHeader title={t("export the hand-off")} onClose={onClose} />
+      <TwoPane main={main} side={<>
         <Captioned label={t("format")}>
           <ChipGroup className="handoff-choices" label={t("format")} options={FORMATS} value={format} onChange={setFormat} />
           <span class="hint">{formatHint(format)}</span></Captioned>
-        <div class="cat-grid2">
-          <ChoiceField label={t("group by")} value={group} options={[["character", t("character")], ["area", t("area")], ["none", t("none")]]} onChange={setGroup} />
-          <ChoiceField label={t("include")} value={include} options={[["gaps", t("gaps only")], ["all", t("everything")]]} onChange={setInclude} />
-          <Captioned label={t("scope")}>
-            <SelectBox label={t("export scope")} value={scope} options={scopeOptions(data)} onChange={(e) => setScope(e.currentTarget.value)} /></Captioned>
-        </div>
-        <Captioned label={t("preview")}>
-          {preview === null ? <Loading slot className="cat-preview">{t("reading the preview…")}</Loading>
-            : <pre class="cat-preview" aria-label={t("preview")}>{preview}</pre>}</Captioned>
+        <ChoiceField label={t("group by")} value={group} options={[["character", t("character")], ["area", t("area")], ["none", t("none")]]} onChange={setGroup} />
+        <ChoiceField label={t("include")} value={include} options={[["gaps", t("gaps only")], ["all", t("everything")]]} onChange={setInclude} />
+        <Captioned label={t("scope")}>
+          <SelectBox label={t("export scope")} value={scope} options={scopeOptions(data)} onChange={(e) => setScope(e.currentTarget.value)} /></Captioned>
         <DialogError error={action.problem} />
-      </div>
-      <div class="dialog-footer">
-        <span class="grow"></span>
-        <button type="button" class="btn text" onClick={onClose}>{t("close")}</button>
-        <button type="button" class="btn tonal" disabled={!preview} onClick={copy}>{t("copy")}</button>
-        <button type="button" class="btn filled" disabled={action.busy} aria-busy={action.busy} onClick={download}>{t("download .{format}", { format })}</button>
-      </div>
+      </>} />
+      <DialogFoot onCancel={onClose} cancelLabel={t("close")} second={{ label: t("copy"), disabled: !preview, onClick: copy }}
+        busy={action.busy} onCommit={download} commit={t("download .{format}", { format })} />
     </Dialog>
   );
 }

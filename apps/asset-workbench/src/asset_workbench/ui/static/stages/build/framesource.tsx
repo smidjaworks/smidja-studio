@@ -140,7 +140,7 @@ export function ImportSheet(props: ImportSheetProps): JSX.Element {
   if (made) {
     const back = () => onDone(made, "pick");
     return (
-      <Dialog size="medium" label={t("clip to sheet")} onClose={back}>
+      <Dialog size="rows" label={t("clip to sheet")} onClose={back}>
         <DialogHeader title={t("clip to sheet")} onClose={back} />
         {/* the lane hands back the extract's set or the one it derived, each a frame set */}
         <ClipLane made={made} onOpen={(result, step) => onDone(result as FrameSet, step)} onClose={back} />

@@ -22,27 +22,22 @@ import { IconX } from "./icons.js";
 import { t } from "../lib/i18n.js";
 
 // label        the accessible name (and what tests find the dialog by)
-// size         as big as its fields (desktop look canvas 2026-12-04, G): "small" 480 wide (a question,
-//              a name), "form" 560 (a form of a few fields: an export, an import, a connection),
-//              "medium" 880 (a table or a list beside its fields), each as tall as it needs up to
-//              86% of the window, at most 820, the body scrolling past that; a medium dialog with
-//              tabs keeps that height on every tab, so nothing jumps. "large" 1120 wide and one
-//              height, 86% of the window at most 1000, for a picker, a canvas, a grid or a
-//              preview (canvas 2026-10-23, 5A); "page" a dialog that is a set of pages of
-//              its own (settings), nearly the window: 96% of its width, at most 1440, and 92% of
-//              its height (TODO 2026-11-18: settings had grown small as a large dialog).
-//              The one set (approved 2026-12-19, "Dialogs, one set"), each kind by its job:
-//              "question" 440 (a remove, a yes or no), "rows" 680 (a form of FormRows,
-//              ui/form_rows.tsx), "chooser" 880 (a picker of words) and "tool" 1120 (TwoPane, ui/two_pane.tsx; a
-//              picker of pictures is a tool's width), the last two one height, min(760px, 90vh)
-// wide         a medium, large or tool dialog whose body is a grid of pictures or clips: its width
-//              follows the window too, 94% of it, at most 1600; no other size takes it
+// size         the one set (approved 2026-12-19, "Dialogs, one set"), each kind by its job: "question"
+//              440 (a remove, a yes or no, a name), "rows" 680 (a form of FormRows, ui/form_rows.tsx),
+//              both as tall as they need up to min(760px, 90vh), the body scrolling past it;
+//              "chooser" 880 (a picker of words, a list) and "tool" 1120 (TwoPane, ui/two_pane.tsx; a
+//              picker of pictures is a tool's width), both one height, min(760px, 90vh), on every tab
+//              and step. "page" is settings' alone: 96% of the window's width, at most 1440, and 92%
+//              of its height. "large" (1120, min(1000px, 86vh)) is left for PickerDialog until it
+//              moves onto "tool". None: the palette, review and compare, which size themselves
+// wide         a chooser or a tool whose body is a grid of pictures or clips: its width follows the
+//              window too, 94% of it, at most 1600; no other size takes it
 // className    extra classes on the box; scrimClass on the scrim
 // locked       a dialog busy with a job: neither Escape nor a click on the scrim closes it
 // role         "alertdialog" for a question that must be answered
 // onKey        `(event, key)` the dialog's own keys, asked before Escape; true when it took one
-type WideSize = "medium" | "large" | "tool";
-type Sized = { size: WideSize; wide?: boolean } | { size?: "" | "small" | "form" | "page" | "question" | "rows" | "chooser" | WideSize; wide?: false };
+type WideSize = "chooser" | "tool" | "large";
+type Sized = { size: WideSize; wide?: boolean } | { size?: "" | "page" | "question" | "rows" | WideSize; wide?: false };
 type DialogProps = Sized & {
   label: string;
   onClose: () => void;
@@ -110,7 +105,7 @@ export function Dialog({ label, onClose, size = "", wide = false, className = ""
   return (
     <div class={"dialog-scrim" + (scrimClass ? " " + scrimClass : "")}
       onClick={(event) => event.target === event.currentTarget && !locked && onClose()}>
-      <div ref={boxRef} tabindex={-1} class={"dialog " + (size || "small") + (wide ? " wide" : "") + (className ? " " + className : "")} role={role} aria-label={label}>
+      <div ref={boxRef} tabindex={-1} class={"dialog" + (size ? " " + size : "") + (wide ? " wide" : "") + (className ? " " + className : "")} role={role} aria-label={label}>
         <LockedContext.Provider value={locked}>{children}</LockedContext.Provider>
       </div>
     </div>

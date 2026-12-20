@@ -54,7 +54,7 @@ whichever is open.
     assets' frame sets chip has, `shared/set_make.tsx`: edit with a pipeline…, mirrored copy…, make moves…
     (from its first frame); duplicate; rename set… (`RenameSetDialog`, as the
     [frame sets](framesets.md) chip has it; not for a footage set); manage sets…, which opens the
-    assets on their [frame sets](framesets.md) chip; belongs to… (`BelongsToDialog`, a set with an id: whose it is,
+    assets on their [frame sets](framesets.md) chip; belongs to… (`BelongsToDialog`, a `rows` dialog of one *belongs to* row, a set with an id: whose it is,
     *belongs to <name>…* when it has one; `POST /framesets/character`); on the sheet place, assign to catalog…
     (not while the catalog is turned off in settings › features),
     the newest sheet saved from the set onto a character's anim type
@@ -399,8 +399,9 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   another). The set's frames are a strip under the stage: with *this frame* it chooses the frame
   sent, with *every frame* the one shown. The column: pipeline, instruction and its presets,
   *frames* (*this frame*, *every frame (N)*) with one line of what it means, render options. The
-  foot says what goes on the line (*you pick one* or *one seed for all*, *a new set*); the results
-  step is as it was.
+  foot says what goes on the line (*you pick one* or *one seed for all*, *a new set*). The results
+  step is a tool too, titled the same: the results and the comparison on the left, the new set's
+  name in the column; its foot *close*, *let it go* (once done) and *make <name>*.
 - Edit with a pipeline (feature ideas canvas, 4A·1 and 4A·2, 2026-10-24) is a general edit, not a
   turnaround: the catalog's missing-directions dialog (4A·3) is built on it
   ([catalog](catalog.md)). Not built yet: a slot left out of

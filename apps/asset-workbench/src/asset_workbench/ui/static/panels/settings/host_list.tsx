@@ -10,6 +10,8 @@ import { SettingGroup, SettingRow } from "../../ui/setting_row.js";
 import { MenuButton } from "../../ui/menus.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
+import { FormRow, FormRows } from "../../ui/form_rows.js";
 import { TextField } from "../../ui/fields.js";
 import { useAction } from "../../ui/action.js";
 import { IconMore, IconPlus } from "../../ui/icons.js";
@@ -83,7 +85,8 @@ const LOCAL_COMFY = "http://127.0.0.1:8188";
 
 type HostDialogProps = { state: SettingsState; host: ComfyHost | null };
 
-// Adding a host (`host` null) or editing one: kept on "add the host" or "save", Enter too.
+// Adding a host (`host` null) or editing one, as rows: kept on "add the host" or "save", Enter too
+// (the dialog presses the foot's filled button).
 function HostDialog({ state, host }: HostDialogProps): JSX.Element {
   const { hosts, rowById } = state;
   const [name, setName] = useState(host?.name ?? "");
@@ -91,28 +94,27 @@ function HostDialog({ state, host }: HostDialogProps): JSX.Element {
   const [key, setKey] = useState("");
   const { busy, problem, run } = useAction({ inline: true });
   const title = host ? t("edit {name}", { name: host.name }) : t("add a ComfyUI host");
-  const canSave = !!name.trim() && !!url.trim() && !busy;
-  const save = (): void => {
-    if (canSave) run(() => hosts.save({ name, url, key: key || null }), { onDone: () => hosts.setEditing(null) });
-  };
+  const save = (): void => { run(() => hosts.save({ name, url, key: key || null }), { onDone: () => hosts.setEditing(null) }); };
   // The key's row is sent only while Comfy Cloud is on (settings_registry.py); off, there is no key.
   const keyRow = rowById.comfy_api_key;
   const close = (): void => hosts.setEditing(null);
   return (
-    <Dialog label={title} size="small" onClose={close} locked={busy}>
+    <Dialog label={title} size="rows" onClose={close} locked={busy}>
       <DialogHeader title={title} onClose={close} />
-      <div class="dialog-body set-saved-form">
-        <TextField label={t("name")} value={name} placeholder={t("this PC, the 4090 box…")} onInput={(e) => setName(e.currentTarget.value)} onEnter={save} autoFocus />
-        <TextField label={t("address")} value={url} placeholder={LOCAL_COMFY} onInput={(e) => setUrl(e.currentTarget.value)} onEnter={save} />
-        <span class="hint">{tw(rowById.comfy_host?.hint ?? "")}</span>
-        {keyRow && <TextField type="password" label={tw(keyRow.label)} value={key} placeholder={host ? t("blank keeps the stored key") : t("only for a hosted ComfyUI such as Comfy Cloud")}
-          onInput={(e) => setKey(e.currentTarget.value)} onEnter={save} />}
+      <FormRows>
+        <FormRow label={t("name")}>
+          <TextField bare label={t("name")} value={name} placeholder={t("this PC, the 4090 box…")} onInput={(e) => setName(e.currentTarget.value)} autoFocus />
+        </FormRow>
+        <FormRow label={t("address")} hint={tw(rowById.comfy_host?.hint ?? "")}>
+          <TextField bare label={t("address")} value={url} placeholder={LOCAL_COMFY} onInput={(e) => setUrl(e.currentTarget.value)} />
+        </FormRow>
+        {keyRow && <FormRow label={tw(keyRow.label)}>
+          <TextField bare type="password" label={tw(keyRow.label)} value={key} placeholder={host ? t("blank keeps the stored key") : t("only for a hosted ComfyUI such as Comfy Cloud")}
+            onInput={(e) => setKey(e.currentTarget.value)} />
+        </FormRow>}
         <DialogError error={problem} />
-      </div>
-      <div class="dialog-footer">
-        <button type="button" class="btn text" disabled={busy} onClick={close}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={!canSave} onClick={save}>{host ? t("save") : t("add the host")}</button>
-      </div>
+      </FormRows>
+      <DialogFoot onCancel={close} commit={host ? t("save") : t("add the host")} disabled={!name.trim() || !url.trim()} busy={busy} onCommit={save} />
     </Dialog>
   );
 }

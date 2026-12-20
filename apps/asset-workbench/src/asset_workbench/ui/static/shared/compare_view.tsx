@@ -9,7 +9,6 @@ import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { Segmented } from "../ui/toggles.js";
 import { Slider } from "../ui/slider.js";
-import { KeyHints } from "../ui/key_hints.js";
 import { IconCheck } from "../ui/icons.js";
 import { isPicture } from "./pipeline_kind.js";
 import { Media } from "./media.js";
@@ -220,7 +219,6 @@ function useCompare({ items: initial, kept = NONE, onKeep = null, onStar = null 
 // and onStar(item) change them where the gallery would. Without them it only shows.
 export function CompareView(props: CompareViewProps): JSX.Element {
   const { kept = NONE, onKeep = null, onStar = null, onClose } = props;
-  const columnKeys = ["focus", onKeep && "keep", onStar && "star", "drop", "close"].filter((key): key is string => !!key);
   const { items, isPictures, mode, setMode, focus, setFocus, drop, handleKey } = useCompare(props);
   const title = tn(items.length, "compare {n} render", "compare {n} renders");
   return <Dialog label={title} scrimClass="cmp-scrim" className="cmp-shell" onClose={onClose} onKey={handleKey}>
@@ -232,6 +230,5 @@ export function CompareView(props: CompareViewProps): JSX.Element {
     {mode === "columns"
       ? <Columns items={items} focus={focus} onFocus={setFocus} kept={kept} onKeep={onKeep} onStar={onStar} onDrop={drop} />
       : <Overlay items={items} kept={kept} onKeep={onKeep} />}
-    <KeyHints className="cmp-keys" scope="compare" only={mode === "columns" ? columnKeys : ["pause", "close"]} />
   </Dialog>;
 }

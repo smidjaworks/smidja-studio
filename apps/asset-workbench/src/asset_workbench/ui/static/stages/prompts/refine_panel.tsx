@@ -129,7 +129,9 @@ function IdleFoot({ panel, canRun }: { panel: Panel; canRun: boolean }): JSX.Ele
 
 function PanelFoot({ panel, canRun }: { panel: Panel; canRun: boolean }): JSX.Element {
   if (!isBusy(panel.loop)) return <IdleFoot panel={panel} canRun={canRun} />;
-  return <DialogFoot outcome={t("stopping keeps what was rendered and described so far; closing leaves it running, on the row")}
+  const { auto } = panel.loop;
+  const going = t("stopping keeps what was rendered and described so far; closing leaves it running, on the row");
+  return <DialogFoot outcome={auto ? `${t("auto-run, {n} left", { n: auto })} · ${going}` : going}
     onCancel={panel.close} cancelLabel={t("close")} commit={t("stop")} onCommit={() => panel.loops.stop(panel.loop)} />;
 }
 
@@ -157,15 +159,10 @@ type PictureDialogProps = { picked: PictureChoice | null; onPick: (choice: Pictu
 
 // Choosing the picture to match, in a dialog over the panel.
 function PictureDialog({ picked, onPick, onUse, onClose }: PictureDialogProps): JSX.Element {
-  return <Dialog size="large" wide scrimClass="rf-picker" label={t("choose the picture to match")} onClose={onClose}>
-    <DialogHeader title={t("the picture to match")} onClose={onClose} />
+  return <Dialog size="tool" wide scrimClass="rf-picker" label={t("choose the picture to match")} onClose={onClose}>
+    <DialogHeader title={t("choose the picture to match")} onClose={onClose} />
     <div class="dialog-body"><PicturePicker picked={picked} onPick={onPick} onUse={onUse} /></div>
-    <div class="dialog-footer">
-      <span class="grow"></span>
-      <button class="btn text" onClick={onClose}>{t("cancel")}</button>
-      <button class="btn filled" disabled={!picked}
-        onClick={() => picked && onUse(picked)}>{t("use this picture")}</button>
-    </div>
+    <DialogFoot outcome={picked ? picked.name : ""} onCancel={onClose} disabled={!picked} onCommit={() => picked && onUse(picked)} commit={t("use this picture")} />
   </Dialog>;
 }
 
@@ -185,7 +182,6 @@ export function RefinePanel(props: RefinePanelProps): JSX.Element {
   return <>
     <Dialog size="tool" className="rf" label={t("refine a prompt")} onClose={panel.close}>
       <DialogHeader title={t("refine {name}", { name: props.row.label })} onClose={panel.close}
-        step={loop.auto ? t("auto-run, {n} left", { n: loop.auto }) : undefined}
         closeTitle={isRunning ? t("close; the round carries on, and shows on the row") : t("close")} />
       <TwoPane main={<RoundSide panel={panel} prompt={props.row.prompt} />}
         side={<WantColumn want={want} isBusy={isRunning} onChoose={() => setChoosing({ picked: null })} auto={auto} />} />

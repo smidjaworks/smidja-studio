@@ -151,13 +151,13 @@ def test_recolour_new_set_makes_a_linked_set_with_the_pixels_the_canvas_showed(
     dialog = page.get_by_role("dialog", name="recolour as new sets")
     expect(dialog.locator(".look-tile.on")).to_have_text("as on the canvas")
     expect(
-        dialog.get_by_role("button", name="recolour", exact=True)
+        dialog.get_by_role("button", name="recolour 1 set", exact=True)
     ).to_be_disabled()  # a look needs a name
     dialog.get_by_label("look name").fill("green robe")
     expect(dialog.locator(".recolour-new")).to_have_text("→ deer-green-robe")
     expect(dialog.locator(".dialog-footer")).to_contain_text("1 new set · 3 frames")
     with page.expect_response("**/build/recolour/sets") as made:
-        dialog.get_by_role("button", name="recolour", exact=True).click()
+        dialog.get_by_role("button", name="recolour 1 set", exact=True).click()
     body = made.value.json()
     assert body["opened"] == "deer-green-robe" and body["look"]["name"] == "green robe"
     expect(page.locator(".setbar-from")).to_have_text("↩ from deer")

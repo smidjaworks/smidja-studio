@@ -15,6 +15,8 @@ import { pipelineLabel, startEdit } from "./edit_render.js";
 import { useEditRun } from "./edit_render.js";
 import { EditTiles, RunCompare } from "./edit_tiles.js";
 import { Thumb } from "./thumb.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
+import { PaneBar } from "../ui/two_pane.js";
 import * as api from "../lib/api.js";
 import { t, tn } from "../lib/i18n.js";
 import { canClip, clipSides, sideLabel, sideText, stillOf, tagsOf } from "./rotate_model.js";
@@ -97,18 +99,20 @@ export function PickFoot({ rotate }: StepProps): JSX.Element {
   const { session, character, action, update, onClose } = rotate;
   const { picked, keep, kept, addReferences } = usePickActions(rotate);
   const { busy } = action;
+  // A character's picture may go to its references instead: a quiet way beside the commit.
+  const commitSlot = character ? <>
+    <button type="button" class="btn text" disabled={busy || !picked.length}
+      onClick={addReferences}>{t("add {n} to {name}'s references", { n: picked.length, name: character.name })}</button>
+    <button type="button" class="btn filled" disabled={busy || !picked.length} aria-busy={busy} title={picked.length ? "" : t("pick a view first")}
+      onClick={() => keep(kept)}>{busy ? t("keeping…") : t("keep {n} in assets", { n: picked.length })}</button>
+  </> : undefined;
   return (
-    <>
-      <span class="hint grow">{t("{picked} / {asked} picked", { picked: picked.length, asked: session.asked.length })}</span>
-      <button type="button" class="btn text" onClick={onClose}>{t("close")}</button>
-      {character && <button type="button" class="btn text" disabled={busy || !picked.length}
-        onClick={addReferences}>{t("add {n} to {name}'s references", { n: picked.length, name: character.name })}</button>}
-      <button type="button" class="btn tonal" disabled={busy || !picked.length}
-        title={t("keeps them, then a clip from each, each animated on its own")}
-        onClick={() => keep(() => update({ phase: "clips" }))}>{t("keep and make clips…")}</button>
-      <button type="button" class="btn filled" disabled={busy || !picked.length} aria-busy={busy} title={picked.length ? "" : t("pick a view first")}
-        onClick={() => keep(kept)}>{busy ? t("keeping…") : t("keep {n} in assets", { n: picked.length })}</button>
-    </>
+    <DialogFoot outcome={t("{picked} / {asked} picked", { picked: picked.length, asked: session.asked.length })}
+      onCancel={onClose} cancelLabel={t("close")} commitSlot={commitSlot}
+      second={{ label: t("keep and make clips…"), title: t("keeps them, then a clip from each, each animated on its own"),
+        disabled: !picked.length, onClick: () => keep(() => update({ phase: "clips" })) }}
+      commit={t("keep {n} in assets", { n: picked.length })} onCommit={() => keep(kept)} disabled={!picked.length}
+      title={picked.length ? "" : t("pick a view first")} busy={busy} busyLabel={t("keeping…")} />
   );
 }
 
@@ -145,8 +149,27 @@ function ClipColumn({ rotate, side }: { rotate: Rotate; side: ClipSide }): JSX.E
   );
 }
 
+// The video pipeline every clip is made with, over the columns.
+function ClipPipeline({ rotate }: StepProps): JSX.Element {
+  const { knobs } = rotate;
+  const clipWorkflows = (knobs.workflows || []).filter(canClip);
+  return (
+    <PaneBar>{clipWorkflows.length
+      ? <Select label={t("clip pipeline")} value={knobs.clipWorkflow}
+        options={clipWorkflows.map((one) => ({ value: one.ref, label: pipelineLabel(one) }))}
+        onChange={(event) => knobs.setClipWorkflow(event.currentTarget.value)} />
+      : <EmptyState inline needs title={t("needs a video pipeline that starts from a picture")}
+        action={<GoToPipelines />}>{t("Import an image-to-video workflow.")}</EmptyState>}</PaneBar>
+  );
+}
+
 export function ClipsBody({ rotate }: StepProps): JSX.Element {
-  return <div class="rot-cols">{clipSides(rotate.session).map((side) => <ClipColumn key={side.id} rotate={rotate} side={side} />)}</div>;
+  return (
+    <>
+      <ClipPipeline rotate={rotate} />
+      <div class="rot-cols">{clipSides(rotate.session).map((side) => <ClipColumn key={side.id} rotate={rotate} side={side} />)}</div>
+    </>
+  );
 }
 
 // Each wanted side's clip onto the render line; the dialog closes, as it does for the views.
@@ -170,19 +193,9 @@ export function ClipsFoot({ rotate }: StepProps): JSX.Element {
   const isReady = !!knobs.clipWorkflow && clipWorkflows.some((one) => one.ref === knobs.clipWorkflow) && wanted.length > 0
     && wanted.every((side) => motionOf(rotate, side.id).trim());
   return (
-    <>
-      {clipWorkflows.length
-        // a foot's control keeps its caption beside it (a knob), the foot's one row
-        ? <Select label={t("clip pipeline")} value={knobs.clipWorkflow}
-          options={clipWorkflows.map((one) => ({ value: one.ref, label: pipelineLabel(one) }))}
-          onChange={(event) => knobs.setClipWorkflow(event.currentTarget.value)} />
-        : <EmptyState inline needs title={t("needs a video pipeline that starts from a picture")}
-          action={<GoToPipelines />}>{t("Import an image-to-video workflow.")}</EmptyState>}
-      <span class="hint grow">{t("kept in assets; each clip is built into its own frame set")}</span>
-      <button type="button" class="btn text" onClick={() => update({ phase: "pick" })}>{t("← pick")}</button>
-      <button type="button" class="btn filled" disabled={!isReady} onClick={() => startClips(rotate, wanted)}>
-        {tn(wanted.length, "make {n} clip", "make {n} clips")}</button>
-    </>
+    <DialogFoot outcome={t("kept in assets; each clip is built into its own frame set")}
+      onCancel={() => update({ phase: "pick" })} cancelLabel={t("← pick")}
+      commit={tn(wanted.length, "make {n} clip", "make {n} clips")} disabled={!isReady} onCommit={() => startClips(rotate, wanted)} />
   );
 }
 
@@ -210,5 +223,5 @@ export function LandingBody({ rotate }: StepProps): JSX.Element {
 }
 
 export function LandingFoot({ rotate }: StepProps): JSX.Element {
-  return <button type="button" class="btn text" onClick={rotate.finish}>{t("close")}</button>;
+  return <DialogFoot onCancel={rotate.finish} cancelLabel={t("close")} />;
 }

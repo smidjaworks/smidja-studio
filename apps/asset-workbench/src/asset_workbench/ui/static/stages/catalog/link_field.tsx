@@ -90,7 +90,6 @@ function LinkDialog({ current, title, useLabel, onPick, onClose, kinds }: LinkDi
     <>
       {chosen ? <Chosen chosen={chosen} every={every} sets={sets} /> : <span class="hint">{t("choose a picture")}</span>}
       <span class="grow"></span>
-      <span class="hint pk-keys">{t("space shows it full size · enter uses it · double-click uses it")}</span>
       <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
       <button type="button" class="btn filled" disabled={!chosen} onClick={() => use(chosen)}>{useLabel}</button>
     </>

@@ -8,8 +8,10 @@ import { useEffect, useMemo, useState } from "../../../vendor/hooks.module.js";
 import * as api from "../../../lib/api.js";
 import { Dialog, DialogHeader } from "../../../ui/dialog.js";
 import { DialogError } from "../../../ui/dialog_error.js";
+import { DialogFoot } from "../../../ui/dialog_foot.js";
+import { FormRow, FormRows } from "../../../ui/form_rows.js";
 import { useAction } from "../../../ui/action.js";
-import { Captioned, TextField } from "../../../ui/fields.js";
+import { TextField } from "../../../ui/fields.js";
 import { Check, checkedOf } from "../../../ui/toggles.js";
 import { toggled } from "../../../lib/collections.js";
 import { fullRect, makeCanvas } from "./pixels.js";
@@ -132,22 +134,20 @@ export function RecolourDialog({ colours, display, busy: isHostBusy, onClose, on
   const isReady = !!plan && !!name.trim() && !!colours.paint && !busy;
   const make = () => action.run(() => onMake(name.trim(), sets.map((set) => set.name), ask.options));
   return (
-    <Dialog label={t("recolour as new sets")} size="medium" locked={busy} onClose={onClose} className="recolour-dialog">
-      <DialogHeader onClose={onClose} title={t("recolour · new set")} />
-      <div class="dialog-body recolour-body">
-        <LookTiles colours={colours} display={display} onName={ask.setName} />
-        <Captioned label={t("look name")}>
-          <TextField bare label={t("look name")} placeholder={t("name the look")} value={name} onInput={(event) => ask.setName(event.currentTarget.value)}
-            onEnter={() => { if (isReady) make(); }} /></Captioned>
-        {plan && <SetList plan={plan} chosen={ask.chosen} slug={slugOf(name.trim())} onToggle={ask.toggle} />}
-        {plan && <MakeOptionChecks ask={ask} plan={plan} />}
+    <Dialog label={t("recolour as new sets")} size="rows" locked={busy} onClose={onClose}>
+      <DialogHeader onClose={onClose} title={t("recolour as new sets")} />
+      <FormRows>
+        <FormRow label={t("look")} wide><LookTiles colours={colours} display={display} onName={ask.setName} /></FormRow>
+        <FormRow label={t("look name")}>
+          <TextField bare label={t("look name")} placeholder={t("name the look")} value={name} onInput={(event) => ask.setName(event.currentTarget.value)} />
+        </FormRow>
+        {plan && <FormRow label={t("frame sets")} wide><SetList plan={plan} chosen={ask.chosen} slug={slugOf(name.trim())} onToggle={ask.toggle} /></FormRow>}
+        {plan && <FormRow label={t("also")}><MakeOptionChecks ask={ask} plan={plan} /></FormRow>}
         <DialogError error={action.problem || ask.error} />
-      </div>
-      <div class="dialog-footer">
-        <span class="hint grow">{`${tn(sets.length, "{n} new set", "{n} new sets")} · ${tn(frames, "{n} frame", "{n} frames")} · ${t("the originals stay")}`}</span>
-        <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={!isReady} aria-busy={busy} onClick={make}>{busy ? t("recolouring…") : t("recolour")}</button>
-      </div>
+      </FormRows>
+      <DialogFoot outcome={`${tn(sets.length, "{n} new set", "{n} new sets")} · ${tn(frames, "{n} frame", "{n} frames")} · ${t("the originals stay")}`}
+        onCancel={onClose} commit={tn(sets.length, "recolour {n} set", "recolour {n} sets")} disabled={!isReady} busy={busy}
+        busyLabel={t("recolouring…")} onCommit={make} />
     </Dialog>
   );
 }

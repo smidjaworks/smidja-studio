@@ -68,7 +68,7 @@ MCP did) and **usage** (the tokens every model used, and about what they cost).
     how long it took and its tokens in, and how it ended as a chip (*done*, *stopped*, *call limit*,
     *failed*, *refused*). The time finds the turn's lines in the trail: the dock switches to *trail*
     and searches the request id.
-  - Under the turns: *each turn's calls and transcript…* (a dialog: each turn's facts, its calls
+  - Under the turns: *each turn's calls and transcript…* (a `tool`-sized dialog, one height, its column scrolling: each turn's facts, its calls
     with their arguments, the reply, and the transcript on asking), *open the board →* (a chat of
     the open project) and *remove…* (`RemoveDialog`: its turns and calls go, the trail's lines and
     the board stay).

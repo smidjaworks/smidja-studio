@@ -109,30 +109,24 @@ Concise (desktop look canvas 2026-12-04, G):
   them). A footer's buttons are words: no icon, except a direction arrow that is part of the
   words (*open in generate →*). `tests/ui/test_design_system.py` holds it, in every foot.
 
-- Sizes: a dialog is as big as its fields. Small (480: a question, a name), form (560: a
-  few fields, an export, an import, a connection) and medium (880: a table or a list beside
-  its fields) are as tall as they need, up to min(820px, 86vh), and the body scrolls past
-  it; a medium one with tabs keeps that height on every tab, so nothing jumps, and so does the
-  open dialog. Large (1120)
-  is for a picker, a canvas, a grid or a preview, and keeps one height, min(1000px, 86vh),
-  on every tab and step. Their width does not follow the window: a form or a table gains
-  nothing from a longer line.
-- The one set (approved 2026-12-19, "Dialogs, one set"), which the dialogs move to one by one:
-  a question is `question` (440: the title is the question, the red commit names what goes);
-  a form is `rows` (680), its body `FormRows`, one decision a row, the control in a 300 column;
-  a tool is `tool` (1120) and a picker `chooser` (880, or `tool` with pictures), its body
-  `TwoPane`: what you look at on the left, scrolling on its own, the decisions a 320 column on
-  the right. Each closes on `DialogFoot`: the outcome sentence left, *cannot be undone* once
-  there, cancel, one tonal second way at most, the filled commit with its count.
-- A dialog whose body is a grid of pictures or clips is `wide` (a `Dialog` prop,
-  on a medium or large one): its width follows the window too, min(1600px, 94vw).
-  The pickers (`PickerDialog`, a picture for the board, a level, the sheet, refine),
-  make moves, change view, missing directions and normalise are.
-- A dialog with one field and a list under it may take its own width through
-  `className`: the ctrl+K palette 620px, the pipeline dialog 600px, the
-  board's character dialog 720px (three tiles to a row). A question (`ConfirmDialog`,
-  `RemoveDialog`: `.confirm-dialog`) is narrower than small, min(400px, 90vw).
-  Review and compare take the whole window. Nothing else sets a width or a height:
+- Sizes: the one set (approved 2026-12-19, "Dialogs, one set"), every dialog on it since
+  2026-12-20 (the picker last, until it moves): a question is `question` (440: the title is the
+  question, the red commit names what goes; a name asked is one too); a form is `rows` (680), its
+  body `FormRows`, one decision a row, the control in a 300 column; a tool is `tool` (1120) and a
+  picker `chooser` (880, or `tool` with pictures), its body `TwoPane`: what you look at on the left,
+  scrolling on its own, the decisions a 320 column on the right. A question and rows are as tall as
+  they need, up to min(760px, 90vh), the body scrolling past it; a chooser and a tool keep that one
+  height on every tab and step, so nothing jumps. Their width does not follow the window: a form
+  or a table gains nothing from a longer line. Each closes on `DialogFoot`: the outcome sentence
+  left, *cannot be undone* once there, cancel, one tonal second way at most, the filled commit
+  with its count. The title is the verb and the thing (*export the hand-off*), or the question; no
+  subtitle, no key hints.
+- A chooser or a tool whose body is a grid of pictures or clips is `wide` too (a `Dialog` prop):
+  its width follows the window, min(1600px, 94vw). The pickers (`PickerDialog`, a picture for
+  the board, a level, the sheet, refine), make moves, change view, missing directions and
+  normalise are.
+- Only the ctrl+K palette (620px, near the top) sets its own width, and review and compare take
+  the whole window; settings is `page`. Nothing else sets a width or a height:
   `tests/ui/test_design_system.py` lists these and fails on a new one.
 - Sections are `Tabs` under the header (`.tabstrip`); a dot marks a tab with
   unsaved edits.
