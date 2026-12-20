@@ -63,7 +63,7 @@ class LibraryKeeper:
         game: str | Path | None = None,
     ) -> dict:
         """``entry`` with the ``origin`` its link to ``parents`` answers, in ``game``'s history
-        (the open game's when None). No parents, or a history that cannot be written, leaves it
+        (the home's when None). No parents, or a history that cannot be written, leaves it
         without one: the entry is kept either way."""
         parents = list(parents)
         if parents:

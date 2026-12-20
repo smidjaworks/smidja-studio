@@ -16,7 +16,6 @@ a board zip brought back as a new board.
 
 from __future__ import annotations
 
-import hashlib
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -33,7 +32,7 @@ from .... import model_prompts, providers, uploads
 from ....audit import AgentSessions
 from ....board import Board, as_board, sync_refusal
 from ....board_shapes import BoardDoc, Source
-from ....docsync import BUS
+from ....docsync import BUS, scope_of
 from ....exports.board import board_files, file_name, read_board_zip
 from ....feature_registry import RECIPES as RECIPES_FEATURE
 from ....feature_registry import WEB_SEARCH
@@ -223,13 +222,8 @@ def _no_board_file(refused: Refused) -> Refusal:
     )
 
 
-def _scope(studio: Studio) -> str:
-    """The open game as a short token, which the page keeps unsent changes under."""
-    return hashlib.sha256(str(studio.folder.resolve()).encode("utf-8")).hexdigest()[:12]
-
-
 def _answer(studio: Studio, doc: BoardDoc, rev: int, **more: object) -> dict[str, object]:
-    return {**doc, "rev": rev, "epoch": BUS.epoch, "scope": _scope(studio), **more}
+    return {**doc, "rev": rev, "epoch": BUS.epoch, "scope": scope_of(studio.folder), **more}
 
 
 def _read(board: Board, studio: Studio) -> dict:

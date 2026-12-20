@@ -60,26 +60,16 @@ def home() -> Path:
     return _home or settings.home()
 
 
-# Which game is open, for a record that names none: set by the server (`use_games`).
-_active = None
-
-
-def use_games(active) -> None:
-    """Keep each game's history in its own folder; ``active()`` names the open one (or None)."""
-    global _active
-    _active = active
-
-
-def default(project: str | Path | None = None) -> Lineage:
-    """The history of ``project``'s game, or of the open one: its catalog file and thumbnails
-    in the game's ``.asset-workbench/``. With no game at all, the workbench home's."""
+def default(project: str | Path | None) -> Lineage:
+    """The history of the game whose folder is ``project``: its catalog file and thumbnails in
+    the game's ``.asset-workbench/``. With None (no game), the workbench home's. Asked by
+    folder, never by "the open game" (ADR 0009)."""
     from .projectdir import state_dir
     from .services.catalog_database import FILENAME, for_project, shared
 
-    folder = project if project is not None else (_active() if _active is not None else None)
-    if folder is None:
+    if project is None:
         return Lineage(shared(home() / FILENAME), home() / "lineage-thumbs")
-    return Lineage(for_project(folder), state_dir(folder) / "lineage-thumbs")
+    return Lineage(for_project(project), state_dir(project) / "lineage-thumbs")
 
 
 def ref(kind: str, project: str | Path | None, item_id: str) -> dict:
@@ -118,8 +108,8 @@ def link(
     op: str,
     detail: str | None = None,
 ) -> dict | None:
-    """Record ``child`` as made from ``parents`` in ``project``'s history (the open game's when
-    None) and answer the origin it should carry. None when the history cannot be written: it is
+    """Record ``child`` as made from ``parents`` in ``project``'s history (the home's when None)
+    and answer the origin it should carry. None when the history cannot be written: it is
     a record beside the thing, never part of it, so the thing stands without its link back."""
     try:
         return default(project).record(child, parents, op=op, detail=detail)

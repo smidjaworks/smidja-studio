@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Projects
+  summary: Let a game go when its last window closed
+  description: >-
+    The game's studio lets go of its files; the game stays listed, and a request under its prefix
+    opens it again. A game with renders or recipes running stays open until they end (`closed`
+    false, `running` says what). A game that is not open is answered as closed. The desktop window
+    posts it when a game's last window closes (ADR 0009).
+  operationId: closeProject
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/common.yaml#/ProjectClosed
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

@@ -17,6 +17,7 @@ from sprite_workbench.web.errors import Missing
 from ...catalog.rows import find_character
 from ...gallery import manifest_of
 from ...services import picture_file
+from ...web.game_scope import address
 
 # The background types drawn, back to front by depth; the others are listed only.
 DRAWN_TYPES = ("skybox", "parallax", "scene", "overlay")
@@ -100,7 +101,7 @@ def drawing(
         )
     sheet = atlas.get("sheet") or {}
     return {
-        "image": f"/library/image/{sheet_ref}",
+        "image": address(f"/library/image/{sheet_ref}"),
         "sheet_w": sheet.get("width"),
         "sheet_h": sheet.get("height"),
         "frames": drawn,
@@ -118,7 +119,7 @@ def picture(entry_id: str | None, entry_of: Callable[[str], dict | None]) -> dic
     if size is None:
         return None
     w, h = size
-    return {"image": f"/library/image/{entry_id}", "w": w, "h": h}
+    return {"image": address(f"/library/image/{entry_id}"), "w": w, "h": h}
 
 
 def _owner(snapshot: dict, slot: dict) -> tuple[str, str, int | None]:
@@ -157,11 +158,12 @@ def _image(link: dict | None) -> str | None:
     if not link or not link.get("ok"):
         return None
     if link["kind"] == "library":
-        return f"/library/image/{link['ref']}"
+        return address(f"/library/image/{link['ref']}")
     from urllib.parse import urlencode
 
-    return "/catalog/frameset/thumb?" + urlencode(
-        {"project": link.get("project") or "", "name": link["ref"], "w": 4096}
+    return address(
+        "/catalog/frameset/thumb?"
+        + urlencode({"project": link.get("project") or "", "name": link["ref"], "w": 4096})
     )
 
 

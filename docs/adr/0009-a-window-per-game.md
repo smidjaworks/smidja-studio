@@ -140,18 +140,26 @@ Each step is a branch of its own, green before the next, and the app works after
    file and lineage are asked by folder; the sync bus names its game and the stream filters by
    it. A test holds that nothing outside `services/registry.py` asks `active()`.
    *Done in part 2026-12-19 (branch `game-prefix`): every reader listed takes the request's game
-   (`Registry.current()`, a context variable `GameScope` sets) and the test holds it; still open:
-   `GameDatabase` and lineage keep a callable (now of the request's folder) rather than being
-   asked by folder, and the sync bus does not yet name its game.*
+   (`Registry.current()`, a context variable `GameScope` sets) and the test holds it. 2026-12-20
+   (branch `s7-server`): lineage is asked by folder (`lineage.default(folder)`, `use_games`
+   gone), a route's library is held to its game's folder (`get_gallery` answers it `pinned`), and
+   the sync bus names its game (`scope` on every event, `DocStore`'s `scope=`), `/sync/stream`
+   under a prefix telling only that game's. Still open: `GameDatabase` keeps its callable of the
+   request's folder for the services built once (`GalleryService`, `BuildFlow`, `SaveFlow`),
+   which step 4 takes away with `active()`.*
 3. **The page names its game.** The page is served at `/games/<id>/` and reads its game from its
    own address; `lib/api.ts` builds every game route's address with it, `EventSource`s and
    image and download addresses included; the server writes its answers' addresses through one
    helper. A test in `tests/ui` refuses a game route's literal address outside `lib/api.ts`.
    Opening a game navigates to its address instead of moving the server.
+   *Server half done 2026-12-20 (branch `s7-server`): every address an answer writes (levels'
+   pictures, lineage thumbnails) goes through `web/game_scope.address`, which puts the request's
+   prefix before it, and `tests/core/test_game_scope.py` refuses one written by hand.*
 4. **The server forgets the open game.** `active_id`, `X-Game`, `SameGame`, `project.changed` and
    the page's `onGameChanged` go; an unprefixed game route is refused with `game.unnamed`
    (`CODES`, `ErrorCode`, Czech in `lib/locales/cs/errors.js`); `/projects/close` is added.
    `workbench-mcp` takes `--game <id>` (below).
+   *`/projects/close` added 2026-12-20 (branch `s7-server`), ahead of the rest of the step.*
 5. **The page without tabs.** `app/project_tabs.tsx` goes; the title bar carries the game's name
    and menu (`w1`); the landing page becomes the games page (`w2`). In a browser a game opens
    in a tab.

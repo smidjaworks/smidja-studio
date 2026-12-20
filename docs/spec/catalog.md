@@ -681,7 +681,7 @@ character.
 
 Item history (what each render, library entry and frame set was made from) lives in the same file:
 `lineage_items` and `lineage_links` (`catalog/db/lineage.py`, `catalog/repository/lineage.py`).
-`asset_workbench/lineage.py` keeps the interface the makers call (`lineage.default().record(...)`) and
+`asset_workbench/lineage.py` keeps the interface the makers call (`lineage.default(folder).record(...)`) and
 opens a write session per record, outside any request's catalog session; a catalog that cannot be
 written reads to them as an `OSError`, so the item stands without its link. `LineageService` walks
 from the item instead of loading every link. The `lineage.json` of earlier versions is no longer read

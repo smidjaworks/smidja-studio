@@ -51,7 +51,7 @@ from urllib.parse import quote
 from PIL import Image
 
 from sprite_workbench.web.errors import Invalid, Missing
-from workbench_core.jsonstore import JsonFile, write_atomic_bytes
+from workbench_core.jsonstore import JsonFile, JsonObject, write_atomic_bytes
 from workbench_sync import Batch, DocStore, OpError, Shape, Written
 
 from . import clock
@@ -70,7 +70,7 @@ from .board_shapes import (
     Source,
     SwatchItem,
 )
-from .docsync import STORE, tell
+from .docsync import STORE, scope_of, tell
 from .projectdir import project_file, state_dir
 from .services import picture_file
 from .vectors import REF, Vectors, clean_strokes, number, numbers_in
@@ -583,8 +583,16 @@ class Board:
     or replaced whole. Its pictures and its drawings' vectors are the game's, kept by
     :class:`Boards`."""
 
-    def __init__(self, key: str, file: JsonFile, vectors: Vectors, store: DocStore = STORE) -> None:
+    def __init__(
+        self,
+        key: str,
+        file: JsonFile[JsonObject],
+        vectors: Vectors,
+        scope: str,
+        store: DocStore = STORE,
+    ) -> None:
         self.key = key
+        self.scope = scope  # the game's token, told on every event of this board (docsync)
         self.file = file
         self.vectors = vectors
         self.store = store
@@ -592,7 +600,7 @@ class Board:
 
     def snapshot(self) -> tuple[BoardDoc, int]:
         """The board, each drawing by its ``vector`` ref, and its rev."""
-        doc, rev = self.store.read(self.key, self.file.path, self.shape)
+        doc, rev = self.store.read(self.key, self.file.path, self.shape, scope=self.scope)
         return as_board(doc), rev
 
     def read(self, inline: bool = False) -> BoardDoc:
@@ -611,11 +619,13 @@ class Board:
 
     def replace(self, data: Mapping[str, object]) -> Written:
         """The board replaced whole, with its rev."""
-        return self.store.replace(self.key, self.file.path, self.shape, dict(data))
+        return self.store.replace(
+            self.key, self.file.path, self.shape, dict(data), scope=self.scope
+        )
 
     def change(self, batch: Batch) -> Written:
         """``batch``'s operations applied to the board as it is now, cleaned and kept."""
-        return self.store.apply(self.key, self.file.path, self.shape, batch)
+        return self.store.apply(self.key, self.file.path, self.shape, batch, scope=self.scope)
 
     def kept(self) -> BoardDoc:
         """The board as its file holds it, nothing stored or looked up."""
@@ -838,7 +848,7 @@ class Boards:
             return self._save(state)
 
     def _board(self, board_id: str) -> Board:
-        return Board(f"board/{board_id}", self._file(board_id), self.vectors)
+        return Board(f"board/{board_id}", self._file(board_id), self.vectors, scope_of(self.folder))
 
     def _file(self, board_id: str) -> JsonFile:
         if board_id == MAIN:
@@ -849,7 +859,7 @@ class Boards:
         self.index.write(state)
         # Another window shows the same list: its tabs follow, and a board it shows that was
         # removed here is left for the active one.
-        tell("list", list="boards")
+        tell("list", scope_of(self.folder), list="boards")
         return self.payload()
 
     # ---- the pictures the boards share ----------------------------------------
