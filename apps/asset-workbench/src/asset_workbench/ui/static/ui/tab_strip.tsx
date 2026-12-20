@@ -1,7 +1,9 @@
 // A place's own tabs (generate's run tabs, the board's boards), on one strip under the project
 // tabs: each tab its name, a word after it and a count, the active one underlined in its colour
 // (`--kind`), × to close it when there is more than one, then "+ new … ▾" and what the place
-// puts at the strip's end. What a tab is and what its menu does stay with the place.
+// puts at the strip's end. What a tab is and what its menu does stay with the place. The strip is
+// a toolbar (its tabs close, rename and open menus, which a tablist's tabs cannot hold), each tab
+// a button pressed while it is the one shown.
 
 import type { ComponentChildren, JSX } from "preact";
 import { MenuButton } from "./menus.js";
@@ -83,7 +85,7 @@ type TabStripProps = {
 export function TabStrip({ label, className = "", tabs, active, onOpen, onClose = null, closeTitle = t("close this tab"),
   onMenu = null, onRename = null, newLabel, newTitle, newItems, onNew, end = null }: TabStripProps): JSX.Element {
   return (
-    <div class={"run-tabs" + (className ? " " + className : "")} aria-label={label}>
+    <div class={"run-tabs" + (className ? " " + className : "")} role="toolbar" aria-label={label}>
       {tabs.map((tab) => (
         <StripTabView key={tab.id} tab={tab} isActive={tab.id === active} canClose={tabs.length > 1} closeTitle={closeTitle}
           onOpen={onOpen} onClose={onClose} onMenu={onMenu} onRename={onRename} />

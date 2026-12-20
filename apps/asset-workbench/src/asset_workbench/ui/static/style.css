@@ -3558,7 +3558,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .pline-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--border-input); margin-top: 4px; flex: none; }
 .pline-row.on .pline-dot { background: var(--accent-brand); }
 @media (max-width: 1000px) { .pbrowse { flex-direction: column; } .pbrowse-list { width: auto; max-height: 40%; } .pdetail-cols { grid-template-columns: 1fr; } }
-.plib-tabs { display: flex; gap: 6px; }
 .plib-name { color: var(--text-primary); }
 .plib-save { display: flex; flex-direction: column; gap: 6px; border-top: 1px dashed var(--border-strong); padding-top: 10px; }
 .plib-save .select.text { flex: 1; min-width: 0; }
