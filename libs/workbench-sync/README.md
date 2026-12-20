@@ -61,6 +61,9 @@ BUS.since(seq)  # events after seq; None if some were missed: reread
   applied twice.
 - A file edited by hand while the server runs is noticed on the next read: the store takes the
   edit, raises the `rev` and announces the change.
+- `scope=` on `read`, `apply` and `replace` says whose document it is (a host's token, such as
+  its game): every event about the change carries it as `scope`, so a listener can tell one
+  scope's changes from another's. Without it the event has no `scope`.
 
 ## Tests
 

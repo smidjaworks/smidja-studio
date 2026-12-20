@@ -45,6 +45,16 @@ class Batch:
 
 
 @dataclass(frozen=True)
+class _Told:
+    """What a change's event says of it: the document's key and scope, who sent it, its seq."""
+
+    key: str
+    scope: str
+    client: str
+    seq: int
+
+
+@dataclass(frozen=True)
 class Written:
     """A document after a write: as cleaned and kept, its rev, and the operations ignored."""
 
@@ -95,7 +105,9 @@ def _set_aside(path: Path) -> None:
 
 class DocStore:
     """Every document the server writes, by path. ``bus`` hears each change as
-    ``{kind: "doc", doc: key, rev, client, batch}``; ``write`` writes a file whole."""
+    ``{kind: "doc", doc: key, rev, client, batch}``, plus ``scope`` when the caller named whose
+    document it is (a host's token, such as its game), so a listener can hear one scope's
+    changes only; ``write`` writes a file whole."""
 
     def __init__(
         self,
@@ -115,10 +127,10 @@ class DocStore:
 
     # ---- reading ----------------------------------------------------------------
 
-    def read(self, key: str, path: Path, shape: Shape) -> tuple[Doc, int]:
+    def read(self, key: str, path: Path, shape: Shape, *, scope: str = "") -> tuple[Doc, int]:
         """The document, cleaned, and its rev (0 for one never written)."""
         with self.lock(path):
-            return self._load(key, Path(path), shape)
+            return self._load(key, Path(path), shape, scope)
 
     def lock(self, path: Path) -> threading.RLock:
         """The lock every write of ``path`` holds."""
@@ -128,7 +140,9 @@ class DocStore:
 
     # ---- changing ---------------------------------------------------------------
 
-    def apply(self, key: str, path: Path, shape: Shape, batch: Batch) -> Written:
+    def apply(
+        self, key: str, path: Path, shape: Shape, batch: Batch, *, scope: str = ""
+    ) -> Written:
         """``batch`` applied to the document as it is now, cleaned, kept and told."""
         ops = validate(list(batch.ops), shape, batch.v)
         path = Path(path)
@@ -136,11 +150,12 @@ class DocStore:
         with self.lock(path):
             answered = self._answered.setdefault(self._name(path), OrderedDict())
             if tag is not None and tag in answered:
-                doc, rev = self._load(key, path, shape)
+                doc, rev = self._load(key, path, shape, scope)
                 return Written(doc, rev, answered[tag].ignored, repeated=True)
-            doc, rev = self._load(key, path, shape)
+            doc, rev = self._load(key, path, shape, scope)
             changed, ignored = apply(doc, ops, shape)
-            written = self._keep(key, path, shape, doc, rev, changed, batch.client, batch.seq)
+            told = _Told(key, scope, batch.client, batch.seq)
+            written = self._keep(told, path, shape, doc, rev, changed)
             written = Written(written.doc, written.rev, ignored)
             if tag is not None:
                 answered[tag] = written
@@ -149,36 +164,35 @@ class DocStore:
             return written
 
     def replace(
-        self, key: str, path: Path, shape: Shape, doc: Mapping[str, object], client: str = ""
-    ) -> Written:
-        """The document replaced whole (an import, an older writer)."""
-        path = Path(path)
-        with self.lock(path):
-            before, rev = self._load(key, path, shape)
-            return self._keep(key, path, shape, before, rev, dict(doc), client, 0)
-
-    # ---- inside -----------------------------------------------------------------
-
-    def _keep(
         self,
         key: str,
         path: Path,
         shape: Shape,
-        before: Doc,
-        rev: int,
-        after: Doc,
-        client: str,
-        seq: int,
+        doc: Mapping[str, object],
+        client: str = "",
+        *,
+        scope: str = "",
+    ) -> Written:
+        """The document replaced whole (an import, an older writer)."""
+        path = Path(path)
+        with self.lock(path):
+            before, rev = self._load(key, path, shape, scope)
+            return self._keep(_Told(key, scope, client, 0), path, shape, before, rev, dict(doc))
+
+    # ---- inside -----------------------------------------------------------------
+
+    def _keep(
+        self, told: _Told, path: Path, shape: Shape, before: Doc, rev: int, after: Doc
     ) -> Written:
         cleaned = shape.clean(after)
         if cleaned == before and path.is_file():
             return Written(before, rev)
         rev += 1
         self._save(path, cleaned, rev)
-        self._tell(key, rev, client, seq)
+        self._tell(told, rev)
         return Written(cleaned, rev)
 
-    def _load(self, key: str, path: Path, shape: Shape) -> tuple[Doc, int]:
+    def _load(self, key: str, path: Path, shape: Shape, scope: str = "") -> tuple[Doc, int]:
         name = self._name(path)
         # A rev never goes below one this store gave out: a page ignores a lower one.
         last = self._revs.get(name, 0)
@@ -201,7 +215,7 @@ class DocStore:
         if known is not None and known != self._digests[name]:
             rev += 1
             self._save(path, doc, rev)
-            self._tell(key, rev, "", 0)
+            self._tell(_Told(key, scope, "", 0), rev)
         return doc, rev
 
     @staticmethod
@@ -221,11 +235,19 @@ class DocStore:
         self._digests[self._name(path)] = _digest(text)
         self._revs[self._name(path)] = rev
 
-    def _tell(self, key: str, rev: int, client: str, seq: int) -> None:
-        if self.bus is not None:
-            self.bus.publish(
-                {"kind": "doc", "doc": key, "rev": rev, "client": client, "batch": seq}
-            )
+    def _tell(self, told: _Told, rev: int) -> None:
+        if self.bus is None:
+            return
+        event: dict[str, object] = {
+            "kind": "doc",
+            "doc": told.key,
+            "rev": rev,
+            "client": told.client,
+            "batch": told.seq,
+        }
+        if told.scope:
+            event["scope"] = told.scope
+        self.bus.publish(event)
 
     @staticmethod
     def _name(path: Path) -> str:
