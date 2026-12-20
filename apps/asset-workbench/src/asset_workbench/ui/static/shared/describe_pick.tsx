@@ -1,6 +1,6 @@
 // Which describe pipeline a likeness check or a grouping runs with: the ones set up, the
 // saved choice to start from, and a picker shown only when there is a choice to make.
-// The build hand-off sheet's check and the gallery's "by look" use it.
+// The pick page's likeness check, the build hand-off sheet's and the gallery's "by look" use it.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
