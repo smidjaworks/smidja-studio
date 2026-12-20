@@ -48,3 +48,19 @@ func TestAnythingElseIsNone(t *testing.T) {
 		}
 	}
 }
+
+func TestWailsIsAskedForADragOrAResizeInItsOwnWords(t *testing.T) {
+	for message, want := range map[string]string{
+		"window:drag": "wails:drag", "window:resize:n": "wails:resize:n-resize",
+		"window:resize:se": "wails:resize:se-resize", "window:resize:w": "wails:resize:w-resize",
+	} {
+		if got, ok := Parse(message).WailsMessage(); !ok || got != want {
+			t.Errorf("%s: got %q, %v; want %q", message, got, ok, want)
+		}
+	}
+	for _, message := range []string{"window:close", "window:maximise", "window:minimise", "nonsense"} {
+		if got, ok := Parse(message).WailsMessage(); ok {
+			t.Errorf("%s: got %q", message, got)
+		}
+	}
+}

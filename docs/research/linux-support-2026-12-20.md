@@ -7,19 +7,18 @@ this is what it does not catch. Each item says where the fix goes: a **seam** (`
 `_windows.go`/`_other.go` pair, `lib/window_host.ts`) or **shared** code that is wrong on any
 case-sensitive, `/`-only system. Take an item out when it is built.
 
-## 1. The window does not work at all on Linux (desktop-shell, page)
+## 1. The window on Linux (desktop-shell, page)
+
+Built (W1-W8, and W9's `window.open`, which `lib/shell.ts` already sent to `open:`): what differs is
+in apps/desktop-shell's README, *Linux*, and the shell spec's *Starting and quitting*. Nothing of
+it has run on a Linux desktop yet. Left:
 
 | # | What | Where | Fix | Goes in |
 |---|---|---|---|---|
-| W1 | Every page message is dropped. On Linux Wails fills only `OriginInfo.Origin` (the full URL); `TopOrigin` is empty, so `page.Heard`/`page.Frame` (`fromServer(topOrigin)`) refuse all. The own pages load from `wails://`, not `about:blank`. | `internal/page/page.go:60,100,118,130`; wails `linux_cgo.go:1694-1713` | An OS adapter turning `OriginInfo` into (sender, top); on Linux top = Origin. The own-page origin per OS. | seam (Go) |
-| W2 | The page cannot post. Only `chrome.webview` is known; `splash.html` and `failed.html` call it directly. | `lib/window_host.ts`, `splash.html:25-27`, `failed.html:43-56` | A WebKit finder: `window.webkit.messageHandlers.external`, answering only when `window === window.top` (WebKitGTK gives no frame info). The two own pages through the same finder. | seam (page) |
-| W3 | Drag and resize do nothing (`start_other.go` is a no-op; the seam takes an `hwnd`). | `internal/frame` | Wails does it: `HandleMessage("wails:drag")`, `"wails:resize:<edge>-resize"`. Change the seam to take the window. Check on GNOME Wayland: the page's drag threshold uses `screenX` and posts after a mousemove, maybe too late. | seam (Go) + `lib/window_frame.ts` |
-| W4 | "Quit?" never quits: `MessageDialog.Show` returns at once on Linux (GTK dispatch on a goroutine), so `confirmQuit` is always false. | `shell.go:302-311` | Wait on a channel the buttons answer. | shared (Go) |
-| W5 | The server outlives the window (no job objects). `Process.Kill` reaches Python only. | `internal/sidecar/job_other.go`, `shell.go:314-342`, `failed.go:32` | `SysProcAttr{Setpgid, Pdeathsig: SIGKILL}` from a thread-locked goroutine (or the server watching its parent); stop = kill the group (`-pid`) TERM then KILL. | seam (Go) |
-| W6 | Close hides into a tray GNOME does not have: the window is lost. | `shell.go:265-270`, wails `systray_linux.go` | Ask the session bus for `org.kde.StatusNotifierWatcher`; none: close quits (asking first). | seam (Go) |
-| W7 | Tray icon must be PNG on Linux (`icon.ico` and the dotted `.ico` today). GTK4 ignores icon bytes: the icon comes from a `.desktop` file. | `tray.go:47-49`, `trayicon` | PNG through `trayicon.PNG`; `LinuxOptions{ApplicationID, ProgramName}`; ship `.desktop` + hicolor PNGs. | seam (Go) + packaging |
-| W8 | Signals: a logout or `kill` ends the window with no `/quit`, no kept place. | `main.go` | `signal.Notify(SIGTERM, SIGINT, SIGHUP)` → stop server + quit. workbench-mcp `main.go:41` catches only `os.Interrupt`: add SIGTERM. | shared (Go) |
-| W9 | `window.open` (lightbox, pipeline) and `<a download>` rely on the host handling new windows and downloads, which WebView2 does. | `shared/lightbox_tools.tsx:56`, `stages/pipeline.tsx:123`, `lib/download.ts:5-13` | Route `window.open` through `openInBrowser` (`open:`); the Linux window handles WebKit's download signal. | shared (page) + seam (Go) |
+| W3 | Check on GNOME Wayland that the caption's drag and the rim's resize start: the page posts `window:drag` after a mousemove past its threshold (`screenX`), and GTK's move needs the press still held. | `lib/window_frame.ts`, `internal/frame` | Post on the press when it is late. | hand check |
+| W9 | `<a download>` and `saveBlob` rely on the host saving downloads; Wails 3.1.0 exposes no WebKit download signal. | `lib/download.ts:5-13`, the window | Connect WebKit's `download-started` on the view's network session (purego/cgo, outside Wails), or have the page save through the server in the window. | seam (Go) or shared (page) |
+| W10 | A same-origin child frame can still reach the top's `webkit.messageHandlers.external` and post a non-`wails:` message, read as the top document's. | Wails' `linux_child_frame_guard.js` | Keep the server's page free of same-origin frames that run others' code, or inject a guard of our own. | note |
+| W11 | A killed window takes Python with it (`Pdeathsig`), not what Python started. | `internal/sidecar` | The server watching its parent and ending its own children. | server |
 
 ## 2. Wrong on Linux (shared code, any case-sensitive system)
 
@@ -101,8 +100,7 @@ read; the next write stores the new form. Left:
 
 ## Suggested order
 
-1. W1-W3 + W2's page finder: then the window talks on Linux at all (try it in Docker with Xvfb).
-3. The L items left: shared fixes, each testable in the existing Linux suite.
-4. Section 3 if moving between systems is in scope.
-4. Section 3 if moving between systems is in scope; tools' LF and POSIX manifests either way.
-5. Packaging, updates, the guide.
+1. The window on a Linux desktop (W1-W9 built; try it in Docker with Xvfb, then by hand).
+2. The L items left: shared fixes, each testable in the existing Linux suite.
+3. Section 3 if moving between systems is in scope; tools' LF and POSIX manifests either way.
+4. Packaging (the `.desktop` file and icons are in `apps/desktop-shell/linux/`), updates, the guide.

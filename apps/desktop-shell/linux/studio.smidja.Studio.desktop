@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Smidja Studio
+GenericName=Sprite and asset workbench
+Comment=Sprite and asset workbench for games
+Exec=smidja-studio %f
+Icon=studio.smidja.Studio
+Terminal=false
+Categories=Graphics;2DGraphics;Development;
+Keywords=sprite;spritesheet;animation;game;asset;
+StartupNotify=true
+StartupWMClass=studio.smidja.Studio
+SingleMainWindow=true

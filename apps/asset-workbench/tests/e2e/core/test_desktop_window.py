@@ -34,6 +34,41 @@ def open_in_window(page, workbench) -> None:
     page_until(page, lambda: "unsaved:0" in posted(page))
 
 
+# WebKitGTK's host, as the Linux window hands it to every frame (lib/window_host.ts).
+FAKE_WEBKIT = """
+window.__posted = [];
+window.webkit = { messageHandlers: { external: { postMessage: (message) => window.__posted.push(message) } } };
+"""
+
+
+def test_the_linux_windows_webkit_host_is_found_and_told_as_webview2_is(workbench, page):
+    page.add_init_script(FAKE_WEBKIT)
+    page.goto(f"{workbench.base}/")
+    page_until(page, lambda: "unsaved:0" in posted(page))
+    assert any(m.startswith("theme:") for m in posted(page))
+
+    page.evaluate("window.open('/logo.svg', '_blank', 'noopener')")
+    assert f"open:{workbench.base}/logo.svg" in posted(page)
+
+
+def test_webkits_host_is_found_by_the_top_document_only(workbench, page):
+    # WebKitGTK says nothing of which frame posted: a frame inside the page must not find the host.
+    page.add_init_script(FAKE_WEBKIT)
+    page.goto(f"{workbench.base}/")
+    page_until(page, lambda: "unsaved:0" in posted(page))
+    found = page.evaluate(
+        """() => import('/lib/window_host.js').then(({ findWindowHost }) => {
+            const frame = document.createElement('iframe'); document.body.appendChild(frame);
+            const inner = frame.contentWindow;
+            inner.webkit = { messageHandlers: { external: { postMessage: () => {} } } };
+            const result = [findWindowHost(window) !== null, findWindowHost(inner) !== null];
+            frame.remove();
+            return result;
+        })"""
+    )
+    assert found == [True, False]
+
+
 def test_new_window_links_go_to_the_browser_and_the_page_stays(workbench, page):
     open_in_window(page, workbench)
     pages_before = len(page.context.pages)

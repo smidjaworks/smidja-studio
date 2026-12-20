@@ -48,3 +48,14 @@ func killOnCloseJob() (windows.Handle, error) {
 	}
 	return job, nil
 }
+
+// Stop kills the server (Python; the job ends what it started when the window goes). It does not
+// wait: exited is for the forms that ask first.
+func Stop(command *exec.Cmd, _ <-chan struct{}) {
+	if command.Process != nil {
+		_ = command.Process.Kill()
+	}
+}
+
+// EndAll does nothing: the job kills what is left of the server as the window's process ends.
+func EndAll(*exec.Cmd) {}

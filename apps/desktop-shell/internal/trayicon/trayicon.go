@@ -1,7 +1,8 @@
 // Package trayicon draws the tray icon's states: the app's icon as it is, and the same icon with a
 // small coloured dot in its lower right corner (working, waiting for the person, failed). It reads
 // and writes .ico files whose images are PNG, as the app's icon is (branding/smidja-studio), so
-// Windows still picks the size it wants from what it is given.
+// Windows still picks the size it wants from what it is given; elsewhere the tray takes one PNG
+// (System, system_*.go).
 package trayicon
 
 import (
@@ -98,20 +99,27 @@ func Dotted(ico []byte, colour color.NRGBA) ([]byte, error) {
 		return nil, err
 	}
 	for i, e := range entries {
-		picture, err := png.Decode(bytes.NewReader(e.data))
-		if err != nil {
+		if entries[i].data, err = DottedPNG(e.data, colour); err != nil {
 			return nil, err
 		}
-		canvas := image.NewNRGBA(picture.Bounds())
-		draw.Draw(canvas, canvas.Bounds(), picture, picture.Bounds().Min, draw.Src)
-		dot(canvas, colour)
-		var out bytes.Buffer
-		if err := png.Encode(&out, canvas); err != nil {
-			return nil, err
-		}
-		entries[i].data = out.Bytes()
 	}
 	return write(entries), nil
+}
+
+// DottedPNG is a PNG image with a dot of colour in its lower right corner.
+func DottedPNG(picture []byte, colour color.NRGBA) ([]byte, error) {
+	decoded, err := png.Decode(bytes.NewReader(picture))
+	if err != nil {
+		return nil, err
+	}
+	canvas := image.NewNRGBA(decoded.Bounds())
+	draw.Draw(canvas, canvas.Bounds(), decoded, decoded.Bounds().Min, draw.Src)
+	dot(canvas, colour)
+	var out bytes.Buffer
+	if err := png.Encode(&out, canvas); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
 }
 
 // dot paints a filled circle, ringed, a little under half the image's side across, in its lower

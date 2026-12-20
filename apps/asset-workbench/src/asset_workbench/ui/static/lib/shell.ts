@@ -1,5 +1,5 @@
-// The page inside the desktop window (apps/desktop-shell, a WebView2 that loads this server's
-// address). There a link meant for a new window (`target="_blank"`, `window.open`), or to another
+// The page inside the desktop window (apps/desktop-shell: a WebView2 on Windows, a WebKitGTK view
+// on Linux, that loads this server's address). There a link meant for a new window (`target="_blank"`, `window.open`), or to another
 // site, goes to the user's own browser; WebView2's own right-click menu (back, reload, save as,
 // print) shows only where text is edited or selected, and a file dropped outside a drop well is
 // refused rather than opened in place of the page (lib/window_guards.ts). The window is told whether closing it now would throw away work only this

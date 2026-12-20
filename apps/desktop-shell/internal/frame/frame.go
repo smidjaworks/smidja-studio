@@ -7,8 +7,9 @@
 //	window:resize:<edge>   a press at the window's edge: n, ne, e, se, s, sw, w or nw
 //
 // A drag and a resize are the system's own, started as a press on the caption or on the border
-// would start them (WM_NCLBUTTONDOWN with the hit-test code Hit says), so Aero snap, the snap
-// to an edge and the system's sizing work as for any window.
+// would start them, so the system's snapping and sizing work as for any window: on Windows
+// WM_NCLBUTTONDOWN with the hit-test code Hit says (start_windows.go), elsewhere Wails' own
+// `wails:drag` and `wails:resize:<edge>-resize` (WailsMessage, start_other.go), which start GTK's.
 package frame
 
 import "strings"
@@ -85,4 +86,16 @@ func (a Ask) Hit() (uintptr, bool) {
 		return edges[a.Edge], true
 	}
 	return 0, false
+}
+
+// WailsMessage is the message Wails' own runtime posts for a drag (`wails:drag`) or a resize
+// (`wails:resize:<edge>-resize`, the edge as a CSS cursor names it), and false for any other ask.
+func (a Ask) WailsMessage() (string, bool) {
+	switch a.Kind {
+	case Drag:
+		return "wails:drag", true
+	case Resize:
+		return "wails:resize:" + a.Edge + "-resize", true
+	}
+	return "", false
 }

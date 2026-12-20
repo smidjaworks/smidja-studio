@@ -124,17 +124,17 @@ func TestTheFailedStartsPageIsHeardFromItselfOnly(t *testing.T) {
 		"failed:log": OpenLog, "failed:copy": Copy, "failed:quit": QuitApp, "failed:retry": TryAgain,
 		"failed:": NoAsk, "failed:retry ": NoAsk, "open:https://example.com/": NoAsk, "": NoAsk,
 	} {
-		if got := Own(message, "about:blank", "about:blank"); got != want {
+		if got := Own(message, shellPage, shellPage); got != want {
 			t.Errorf("%q: got %v, want %v", message, got, want)
 		}
 	}
 	for _, from := range [][2]string{
-		{served, served},        // the server's page
-		{"about:blank", served}, // a blank frame in the server's page
-		{served, "about:blank"}, // cannot be, refused all the same
+		{served, served},    // the server's page
+		{shellPage, served}, // a blank frame in the server's page
+		{served, shellPage}, // cannot be, refused all the same
 		{"https://example.com/", "https://example.com/"},
 		{"", ""},
-		{"about:blank#x", "about:blank"},
+		{shellPage + "#x", shellPage},
 	} {
 		if got := Own("failed:retry", from[0], from[1]); got != NoAsk {
 			t.Errorf("from %v: got %v", from, got)
@@ -157,25 +157,25 @@ func TestTheCaptionsAsksAreHeardFromTheServersPage(t *testing.T) {
 
 func TestTheCaptionsAsksAreHeardFromTheShellsOwnPage(t *testing.T) {
 	p := &Page{} // the splash shows before the server answers
-	if got := p.Frame("window:drag", "about:blank", "about:blank"); got.Kind != frame.Drag {
+	if got := p.Frame("window:drag", shellPage, shellPage); got.Kind != frame.Drag {
 		t.Errorf("drag from the splash: got %+v", got)
 	}
-	if got := p.Frame("window:close", "about:blank", served); got.Kind != frame.None {
+	if got := p.Frame("window:close", shellPage, served); got.Kind != frame.None {
 		t.Errorf("an about:blank frame in the server's page before it answers: got %+v", got)
 	}
 }
 
 func TestTheCaptionsAsksFromAnywhereElseAreIgnored(t *testing.T) {
 	p := serving()
-	for _, top := range []string{"https://example.com/", "http://127.0.0.1:9999/", "", "about:blank"} {
-		if got := p.Frame("window:close", "about:blank", top); top != "about:blank" && got.Kind != frame.None {
+	for _, top := range []string{"https://example.com/", "http://127.0.0.1:9999/", "", shellPage} {
+		if got := p.Frame("window:close", shellPage, top); top != shellPage && got.Kind != frame.None {
 			t.Errorf("top %q: got %+v", top, got)
 		}
-		if got := p.Frame("window:close", top, top); top != "about:blank" && got.Kind != frame.None {
+		if got := p.Frame("window:close", top, top); top != shellPage && got.Kind != frame.None {
 			t.Errorf("from %q: got %+v", top, got)
 		}
 	}
-	if got := p.Frame("window:close", "https://example.com/", "about:blank"); got.Kind != frame.None {
+	if got := p.Frame("window:close", "https://example.com/", shellPage); got.Kind != frame.None {
 		t.Errorf("a stranger in the shell's own page: got %+v", got)
 	}
 }

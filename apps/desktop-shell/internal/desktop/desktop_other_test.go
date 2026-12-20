@@ -18,3 +18,10 @@ func TestMenuWordsStayAsTheyAre(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestWithNoSessionBusThereIsNoTray(t *testing.T) {
+	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent/smidja-test-bus")
+	if HasTray() {
+		t.Fatal("a tray was found with no bus to ask")
+	}
+}

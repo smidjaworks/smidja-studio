@@ -27,3 +27,6 @@ func MenuText(words string) string { return strings.ReplaceAll(words, "&", "&&")
 func Python(install string) string {
 	return filepath.Join(install, "runtime", "pythonw.exe")
 }
+
+// HasTray says whether the system shows tray icons: Windows always does.
+func HasTray() bool { return true }

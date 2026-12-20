@@ -114,3 +114,22 @@ func TestWhatIsNotAnIconIsRefused(t *testing.T) {
 		}
 	}
 }
+
+func TestAPNGWearsTheDotToo(t *testing.T) {
+	dotted, err := DottedPNG(square(t, 64), Danger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	canvas := decoded(t, dotted)
+	side := canvas.Bounds().Dx()
+	centre := side - int(float64(side)*0.23)
+	if got := canvas.NRGBAAt(centre, centre); got != Danger {
+		t.Errorf("the dot's middle is %v", got)
+	}
+	if got := canvas.NRGBAAt(1, 1); got != plain {
+		t.Errorf("the upper left corner changed to %v", got)
+	}
+	if _, err := DottedPNG([]byte("not a png"), Ok); err == nil {
+		t.Error("not a PNG was dotted")
+	}
+}
