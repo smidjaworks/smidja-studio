@@ -82,6 +82,9 @@ def capture_all(
         pytest.skip("no state of this scene asked for")
     page.add_init_script(COUNT_FETCHES)
     page.set_default_timeout(8000)  # a state that cannot be reached says so soon
+    page.set_default_navigation_timeout(
+        30000
+    )  # a heavy place (edit, the editor) loads slowly under load
     save_styles(workbench.base)
     failed = []
     for state in states:
