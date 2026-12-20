@@ -16,6 +16,7 @@
 //   </FormRows>
 
 import type { ComponentChildren, JSX } from "preact";
+import { SettingRow } from "./setting_row.js";
 
 type FormRowsProps = { label?: string; children?: ComponentChildren };
 
@@ -34,18 +35,9 @@ type FormRowProps = {
 };
 
 // One decision: its word (and a help "?" after it, as part of `label`, where one is needed), one
-// hint, the control; `error` a refusal of this field under the row.
-export function FormRow({ label, hint = null, wide = false, narrow = false, error = null, children }: FormRowProps): JSX.Element {
-  return (
-    <div class={"set-row" + (wide ? " wide" : narrow ? " narrow" : "")}>
-      <div class="set-row-words">
-        <span class="set-row-name">{label}</span>
-        {hint && <span class="set-row-hint">{hint}</span>}
-      </div>
-      <div class="set-row-control">{children}</div>
-      {error && <p class="set-row-error" role="alert">{error}</p>}
-    </div>
-  );
+// hint, the control; `error` a refusal of this field under the row. It is a settings row.
+export function FormRow(props: FormRowProps): JSX.Element {
+  return <SettingRow {...props} />;
 }
 
 // A closing sentence under the rows, when one is truly needed (what the result keeps).
