@@ -150,7 +150,7 @@ palettes/
   "$schema": "https://smidja.studio/schema/palette-extractor/1/palette.schema.json",
   "version": 1,
   "name": "input",
-  "source": "J:\\...\\examples\\input",
+  "source": "J:/.../examples/input",
   "settings": { "colors": 8, "method": "median-cut", "depth": 15, "alpha_threshold": 128,
                 "order": "luminance", "accents": "fold", "sort": "natural", "recursive": false },
   "depth": { "bits": 15, "name": "rgb555", "channels": [5, 5, 5] },

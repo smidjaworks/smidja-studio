@@ -10,6 +10,7 @@ nothing. ``compose`` does the drawing from records already in hand;
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -276,12 +277,12 @@ def write_contact_sheet(
         skipped,
         sheet_file=output.name,
         size=size,
-        source=str(Path(folder).resolve()),
+        source=_seen_from(Path(folder), output.parent),
         settings={
             "columns": columns,
             "tile": tile,
             "caption": shown,
-            "captions_from": str(source) if source else None,
+            "captions_from": _seen_from(source, output.parent) if source else None,
             "sort": sort,
             "recursive": recursive,
             "dry_run": dry_run,
@@ -292,5 +293,17 @@ def write_contact_sheet(
     sheet = compose(tiles, columns=columns, tile=tile, caption=shown, on_progress=on_progress)
     output.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(output)
-    output.with_suffix(".json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    output.with_suffix(".json").write_text(
+        json.dumps(result, indent=2), encoding="utf-8", newline="\n"
+    )
     return result
+
+
+def _seen_from(path: Path, here: Path) -> str:
+    """``path`` as a ``/``-separated path from ``here`` (the manifest's folder): relative, or
+    absolute when no relative path reaches it (another drive). The same as sprite-packer's
+    ``paths.folder_seen_from``, kept here since tools stand alone."""
+    try:
+        return Path(os.path.relpath(path.resolve(), here.resolve())).as_posix()
+    except ValueError:
+        return path.resolve().as_posix()

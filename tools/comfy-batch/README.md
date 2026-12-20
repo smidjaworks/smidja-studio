@@ -203,7 +203,7 @@ by kind:
 
 ```json
 {
-  "source": { "workflow": "flux.json", "prompts_file": "prompts/deer.json", "prompt_count": 8 },
+  "source": { "workflow": "flux.json", "prompts_file": "../prompts/deer.json", "prompt_count": 8 },
   "settings": { "host": "http://127.0.0.1:8188", "seed_strategy": "increment",
                 "seed_scope": "image", "base_seed": 0, "images_per_prompt": 1,
                 "size": null, "node_map_overrides": {},
@@ -219,6 +219,10 @@ by kind:
   ]
 }
 ```
+
+`prompts_file` is `/`-separated and seen from the manifest's own folder (absolute only on
+another drive); `saved_as` is the file's path as written, `/`-separated. The manifest is
+written with LF line ends on every system.
 
 A `--dry-run` returns the same shape with the auto-map and each planned generation
 (`would_queue: true`, prompt, seed, size), and writes nothing.

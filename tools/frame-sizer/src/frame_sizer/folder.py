@@ -145,7 +145,7 @@ def _write(output: Path, manifest: dict, frames: list[Image.Image]) -> None:
     output.mkdir(parents=True, exist_ok=True)
     for entry, frame in zip(manifest["files"], frames):
         frame.save(output / entry["file"])
-    (output / MANIFEST).write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    (output / MANIFEST).write_text(json.dumps(manifest, indent=2), encoding="utf-8", newline="\n")
 
 
 def _seen_from(folder: Path, output: Path) -> str:

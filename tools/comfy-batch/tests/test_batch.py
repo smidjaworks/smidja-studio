@@ -507,3 +507,20 @@ def test_a_comfyui_that_stopped_answering_ends_the_batch_even_when_continuing(tm
             continue_on_error=True,
         )
     assert len(client.queued) == 2
+
+
+def test_the_manifest_names_its_files_with_slashes_and_lf(tmp_path):
+    prompts = tmp_path / "prompts" / "deer.json"
+    out = tmp_path / "renders" / "deer"
+    manifest = run_batch(
+        graph=txt2img(),
+        prompts=["a fox"],
+        client=FakeComfyClient(),
+        output_dir=out,
+        prompts_file=str(prompts),
+    )
+
+    raw = (out / "manifest.json").read_bytes()
+    assert b"\r\n" not in raw and b"\\\\" not in raw
+    assert manifest["source"]["prompts_file"] == "../../prompts/deer.json"
+    assert manifest["images"][0]["saved_as"] == (out / "prompt-000_0.png").as_posix()

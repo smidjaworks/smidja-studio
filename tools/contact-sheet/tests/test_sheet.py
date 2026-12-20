@@ -157,3 +157,14 @@ def test_a_png_with_a_bad_checksum_that_still_loads_is_laid_out(renders, tmp_pat
     (renders / "007_cut.png").write_bytes((renders / "001_deer.png").read_bytes()[:80])
     manifest = write_contact_sheet(renders, tmp_path / "s.png")
     assert manifest["count"] == 6 and manifest["skipped"] == ["007_cut.png"]
+
+
+def test_the_sidecar_names_its_folders_from_its_own_folder_with_lf(renders, tmp_path):
+    out = tmp_path / "sheets" / "sheet.png"
+    write_contact_sheet(renders, out)
+
+    raw = out.with_suffix(".json").read_bytes()
+    assert b"\r\n" not in raw and b"\\\\" not in raw
+    written = json.loads(raw)
+    assert written["source"] == "../renders"
+    assert written["settings"]["captions_from"] == "../renders/manifest.json"

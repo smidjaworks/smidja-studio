@@ -53,3 +53,11 @@ def test_find_images_rejects_a_file(tmp_path):
 def test_sort_paths_rejects_an_unknown_sort():
     with pytest.raises(ValueError, match="sort must be one of"):
         sort_paths([], "sideways")
+
+
+def test_natural_key_breaks_a_case_tie_on_the_exact_name():
+    # Names that differ only by case keep one order on every system and file system.
+    names = ["walk_2.png", "walk_1.png", "Walk_1.png"]
+    want = ["Walk_1.png", "walk_1.png", "walk_2.png"]
+    assert sorted(names, key=natural_key) == want
+    assert sorted(["Walk_1.png", "walk_2.png", "walk_1.png"], key=natural_key) == want

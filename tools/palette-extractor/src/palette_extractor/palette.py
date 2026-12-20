@@ -281,7 +281,7 @@ def build_manifest(
         "$schema": SCHEMA_ID,
         "version": SCHEMA_VERSION,
         "name": name,
-        "source": str(source),
+        "source": source.as_posix(),
         "settings": settings,
         "depth": {
             "bits": palette.depth.bits,

@@ -271,7 +271,7 @@ def _folder_seen_from(folder: Path, here: Path) -> str:
     try:
         return Path(os.path.relpath(folder.resolve(), here.resolve())).as_posix()
     except ValueError:
-        return str(folder.resolve())
+        return folder.resolve().as_posix()
 
 
 def build_manifest(
@@ -539,7 +539,7 @@ def write_animation(
 
     if not dry_run:
         sidecar = output.with_suffix(".json")
-        sidecar.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        sidecar.write_text(json.dumps(manifest, indent=2), encoding="utf-8", newline="\n")
     return manifest
 
 

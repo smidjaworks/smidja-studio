@@ -191,7 +191,7 @@ pick:
 
 ```json
 {
-  "source": { "folder": "frames/capture", "frames_found": 124, "recursive": false, "sort": "natural" },
+  "source": { "folder": "../../frames/capture", "frames_found": 124, "recursive": false, "sort": "natural" },
   "settings": {
     "every": null,
     "unique": { "kind": "hash-distance", "threshold": 5, "compare": "last" },
@@ -200,11 +200,15 @@ pick:
   "frames_scanned": 124,
   "frames_picked": 13,
   "frames": [
-    { "file": "frame_000024_t1.000s.png", "source": "frames/capture/frame_000024_t1.000s.png",
+    { "file": "frame_000024_t1.000s.png", "source": "../../frames/capture/frame_000024_t1.000s.png",
       "index": 24, "hash": "9f3c1d0e5a2b7c40", "sharpness": 182.4, "group": 3, "group_size": 5 }
   ]
 }
 ```
+
+`source.folder` and each frame's `source` are `/`-separated and seen from the manifest's own
+folder (here `picked/capture`), absolute only when no relative path reaches them (another
+drive), so a manifest names no drive or home folder and reads the same on any system.
 
 `settings.unique` is the grouping test as it was configured, so a manifest says
 exactly how its picks were reached. It is `null` when nothing grouped.
