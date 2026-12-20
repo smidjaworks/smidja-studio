@@ -32,7 +32,7 @@ import { folderName } from "../../lib/format.js";
 import { NumberField } from "../../ui/fields.js";
 import { Check } from "../../ui/toggles.js";
 import { t, tc, tw, w } from "../../lib/i18n.js";
-import { IfTaken, SetNameRow, takenLine, useSetName } from "../../shared/replace_set.js";
+import { IfTaken, SetNameRow, modeWord, takenLine, useSetName } from "../../shared/replace_set.js";
 import type { SetNameState } from "../../shared/replace_set.js";
 import { MoreFold } from "../../ui/fold_section.js";
 import { ClipLane } from "./clip_lane.js";
@@ -225,9 +225,8 @@ function ImportFields({ state, render }: ImportFieldsProps): JSX.Element {
 
 // What a taken name does, under *more*: held open while the name is taken, so it is answered.
 function TakenFold({ setName }: { setName: SetNameState }): JSX.Element {
-  const words: Record<string, string> = { add: t("add to it"), replace: t("replace it"), new: t("new name") };
   return (
-    <MoreFold summary={t("if the name is taken: {what}", { what: words[setName.mode] ?? setName.mode })} open={setName.isTaken}>
+    <MoreFold summary={t("if the name is taken: {what}", { what: modeWord(setName.mode) })} open={setName.isTaken}>
       <IfTaken set={setName} />
     </MoreFold>
   );
