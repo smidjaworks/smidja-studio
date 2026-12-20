@@ -9,28 +9,45 @@ changes go out as one batch per call (one undo on the page), or a scratch copy a
 proposes to. A caller with no boards is not offered these. ``web_search`` and ``web_read``
 (``web.py``) need the part ``web`` instead, which only a chat's turn the person asked to search
 is given (``add_web_picture`` needs both), and the recipe tools the part ``recipes`` too, given while the recipes feature is on.
+``queue_render`` needs the part ``renders`` too: what puts a render on the line, the make area's,
+which the routes hand in (``renders.py``).
 """
 
 from __future__ import annotations
 
 from ....agent_tools import Tools
-from . import catalog_writes, characters, items, media, recipes, tools, web
+from . import catalog_writes, characters, items, media, recipes, renders, runs, tools, web
+from .renders import RenderAsker
 from .web import WEB, Searcher, addresses_in
-from .workbench import PART, RECIPES, Kept, Live, Proposed, Scratch, boards_of, caller_on
+from .workbench import (
+    PART,
+    RECIPES,
+    RENDERS,
+    Kept,
+    Live,
+    Proposed,
+    Scratch,
+    boards_of,
+    caller_on,
+    game_of,
+)
 
 __all__ = [
     "PART",
     "RECIPES",
+    "RENDERS",
     "TOOLS",
     "WEB",
     "Kept",
     "Live",
     "Proposed",
+    "RenderAsker",
     "Scratch",
     "Searcher",
     "addresses_in",
     "boards_of",
     "caller_on",
+    "game_of",
 ]
 
 TOOLS = Tools()
@@ -56,8 +73,10 @@ for _handler in (
     media.read_palette,
 ):
     TOOLS.register(_handler.__name__, _handler, needs=(PART,))
-for _handler in (recipes.list_recipes, recipes.run_recipe):
+for _handler in (recipes.list_recipes, recipes.run_recipe, runs.list_runs):
     TOOLS.register(_handler.__name__, _handler, needs=(PART, RECIPES))
+TOOLS.register(renders.list_renders.__name__, renders.list_renders, needs=(PART,))
+TOOLS.register(renders.queue_render.__name__, renders.queue_render, needs=(PART, RENDERS))
 TOOLS.register(items.give_item.__name__, items.give_item, needs=(PART,))
 for _handler in (
     catalog_writes.create_character,

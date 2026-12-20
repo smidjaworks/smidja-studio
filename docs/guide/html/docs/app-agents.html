@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Working with an agent · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/smidjaworks/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>10 runs · 9 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li><li><a href="app-godot.html">Working in a Godot project</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell and settings</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+<li><a href="app-licences.html">Models and licences</a></li>
+<li><a href="app-agents.html" aria-current="page">Working with an agent</a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#what-you-can-ask-for">What you can ask for</a></li><li class="lvl2"><a href="#watching-it-work">Watching it work</a></li><li class="lvl2"><a href="#choosing-what-it-may-do">Choosing what it may do</a></li><li class="lvl2"><a href="#what-it-leaves-to-you">What it leaves to you</a></li><li class="lvl2"><a href="#when-it-cannot-reach-the-app">When it cannot reach the app</a></li></ul><ul class="side-sub"><li><a href="app-agent-tools.html">Its tools</a></li></ul></li>
+</ul>
+<details class="side-fold"><summary>10 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-frame-sizer.html">frame-sizer</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="working-with-an-agent">Working with an agent</h1>
+<p>An AI agent on your computer, such as Claude Code, can work in the workbench while you watch: gather references on a board, set up the catalog's characters, tag your assets, run a recipe, or make a clip again with a new seed. It does this with the same tools the <a href="app-board.html">board</a>'s chat uses, handed to it over MCP, the way agents are given tools from other programs.</p>
+<p>Everything it does shows in the app as it happens, as if you had done it yourself, and it lands in the game you have open.</p>
+<h2 id="setting-it-up">Setting it up</h2>
+<p>The agent talks to the workbench through a small program named <code>workbench-mcp</code>. The desktop app does not include it yet: it is built from the project's source, where <code>task mcp:install</code> builds it and puts it on your path. Then tell your agent about it once; for Claude Code that is one command:</p>
+<pre><code>claude mcp add smidja -- workbench-mcp</code></pre>
+<p>Start the workbench, then ask the agent something about your game. It finds the running desktop app by itself and looks again on every call, so you can close and reopen the app while the agent waits.</p>
+<p>A workbench started from the project's source, with <code>task run</code> or on the command line, is not found by itself. Give the program its address instead: <code>workbench-mcp --url http://127.0.0.1:31288</code>, with the address settings › <strong>about the app</strong> shows.</p>
+<h2 id="what-you-can-ask-for">What you can ask for</h2>
+<p>Ask in your own words; the agent picks the tools. A few things it does well:</p>
+<p><strong>Gather a board.</strong> "Put the fox pictures from last week on a new board, grouped by outfit, with a note on each." It adds pictures, notes, swatches and drawings, groups them and draws relations between them.</p>
+<p><strong>Keep the cast.</strong> "Make a character for the lantern keeper, give her the lantern blade, and tie her to the fox as her mentor." It reads the characters back to check what it did.</p>
+<p><strong>Tag what you have.</strong> "Tag every kept picture of the fox in the kpop outfit with stage." It can look at a picture first when the name does not say enough.</p>
+<p><strong>Make something again.</strong> "Make that dance clip again with a new seed, and once more with her waving at the end." It puts the renders on the render line and can tell you when they are done.</p>
+<p><strong>Edit a picture.</strong> "Take the crown off her in this still." It sends the picture through your edit pipeline with that instruction.</p>
+<p><strong>Run a recipe.</strong> "Turn this clip into a sprite sheet." It runs the <a href="app-recipes.html">recipe</a> on the clip and follows the run to its end.</p>
+<h2 id="watching-it-work">Watching it work</h2>
+<p>What the agent adds to a board is ringed for a moment, the way another window's changes are, and <strong>undo</strong> takes back one thing it did at a time. Its renders and edits wait on the render line with yours, and a recipe run shows in the recipes place. Renders and runs take minutes: the agent starts them and checks on them, so you can go on working, or ask it how far they are.</p>
+<p>What it writes into the catalog, a character, a tie, an item or a tag, goes in at once, as when you do it yourself in the catalog; the board's undo does not take it back.</p>
+<p>The <a href="app-log.html#sessions">log</a> keeps each agent's work as a session of its own, with every call it made.</p>
+<h2 id="choosing-what-it-may-do">Choosing what it may do</h2>
+<p>The agent is offered every tool unless you name the groups you want. Fewer tools means less for it to read before it starts.</p>
+<div class="table-box"><table>
+<thead><tr><th>Group</th><th>What it lets the agent do</th></tr></thead>
+<tbody>
+<tr><td><code>board</code></td><td>Read your boards and add pictures, notes, swatches, drawings, groups and relations</td></tr>
+<tr><td><code>catalog</code></td><td>Make characters and variations, tie them, give them items</td></tr>
+<tr><td><code>tags</code></td><td>Tag characters and pictures, find what carries a tag, tidy the tag list</td></tr>
+<tr><td><code>recipes</code></td><td>List your recipes, run one, follow its runs</td></tr>
+<tr><td><code>renders</code></td><td>Make a render again with a new prompt or seed, edit a picture, follow the render line</td></tr>
+</tbody>
+</table></div>
+<p>Name them with <code>--tools</code>, apart by commas: <code>workbench-mcp --tools board,tags</code> lets the agent arrange boards and tag, and nothing else. Each group brings the lists its tools need, so a group works on its own. <a href="app-agent-tools.html">Its tools</a> lists every tool by group, in plain words.</p>
+<h2 id="what-it-leaves-to-you">What it leaves to you</h2>
+<p>Some things only the app does, because they cannot be taken back or they need you to look: removing boards, characters or assets, exporting to your game's folder, your settings and keys, and the build steps on a frame set. The agent can tell you what to do there, but it will not do it.</p>
+<h2 id="when-it-cannot-reach-the-app">When it cannot reach the app</h2>
+<p>If the agent says it cannot find the workbench, check that the app is open. A workbench started with <code>task run</code> or from the command line is not found by itself: start the program with <code>--url</code> and the address settings › <strong>about the app</strong> shows.</p>
+<p>If you open another game while the agent works, what it does next goes to that game. Ask it which game is open before a long job.</p>
+<p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/app-agents.md"><code>docs/guide/src/app-agents.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/smidjaworks/smidja-studio">GitHub</a>
+    <a href="https://github.com/smidjaworks/smidja-studio/releases">Releases</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

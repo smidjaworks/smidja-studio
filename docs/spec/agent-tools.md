@@ -3,9 +3,9 @@
 **Status: built (2026-11-05).** Built: the tools described once in workbench-api
 (`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
 `agent_tools.json` by workbench-api's `scripts/agent_tools.py`; the server's registry
-(`agent_tools.py`) and the 31 tools in Python (`features/core/board_tools/`: 26 on the board and
-its game's catalog, 2 on the recipes, and the chat's `web_search`, `web_read` and
-`add_web_picture`), served at `GET /agent/tools` and `POST
+(`agent_tools.py`) and the 34 tools in Python (`features/core/board_tools/`: 26 on the board and
+its game's catalog, 3 on the recipes, 2 on the render line, and the chat's `web_search`,
+`web_read` and `add_web_picture`), served at `GET /agent/tools` and `POST
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
 loop and its routes (`features/core/board_chat.py`, `/board/boards/{id}/chat…`), ask first
 included; the page's chat drawer (`panels/board/chat.tsx`, `docs/spec/sections/board.md`).
@@ -102,9 +102,14 @@ flowchart LR
   renders, the newest first, then what else the library keeps (`board_pictures.listed`): each
   one's `render_id`, its `library_id` once the person kept it (`kept`), its name, kind (`still`,
   `clip`, `track`, `sheet`, `animation`), star, tags and the first 160 characters of its
-  prompt; `kept: true` and `kind` narrow it, `limit` (40, at most 200) cuts it and `total`
-  says how many there were. These are the ids `add_picture` takes (and `run_recipe`'s
-  `render`). Before it a model could only guess one: asked for *her kept render* it answered
+  prompt; `kept` (`true` only what was kept, `false` only what was not) and `kind` narrow it,
+  and so does `q` (2026-12-20), the assets place's search box (`board_pictures.fitting` over
+  `GalleryService.search` in every review state: words in the name, prompt or tags, and its
+  terms, `tag:fox`, `kind:`, `starred:yes`, `seed:`, `date:`; a render the assets have no row
+  for yet is found by no text). `limit` (40, at most 200) cuts it after `offset`, and the answer
+  says `total` (how many in all), `offset` and `more` (whether more follow); its text ends with
+  which of how many it lists and the `offset` that lists the next. These are the ids `add_picture`
+  takes (and `run_recipe`'s `render_id`). Before it a model could only guess one: asked for *her kept render* it answered
   that no tool exposed a render's id. It changes nothing, and reads the live game under ask
   first too. A `library_id` that is a `sheet` or an `animation` lands as a picture that plays
   (2026-11-14; [board](sections/board.md)): its frame is one frame's, grown by a whole number
@@ -182,16 +187,36 @@ flowchart LR
   `add_picture` takes, so *put Fox's references beside her notes* is one read and an add
   per picture; there is no second way to add one. A library entry no longer on disk is
   left out. A reference or portrait that is a frame set is named with no id: it is
-  frames, not a picture `add_picture` takes. It changes nothing, takes no arguments, and
-  reads the game's own catalog file under ask first too.
-- **A picture's colours.** `read_palette` reads a picture on a board through palette-extractor,
+  frames, not a picture `add_picture` takes. Each also says its `tags`, its `ties` (every tie it
+  is at either end of, `from` and `to` by id, as `relate_characters` takes them), what it
+  `holds` (slot and item by name and by id, `how` and `layer`, as `give_item` gives them) and,
+  for a variation, `variation_of_id` and the animation types it has its `own` of (its own rows,
+  as `add_variation.own` makes them; it follows the base in the rest), so every catalog write is
+  read back after it (2026-12-20). An optional `character` (an id or a name, as every character
+  tool takes one) answers only that one, its description whole (`agent.character.missing`
+  otherwise). It changes nothing, and reads the game's own catalog file under ask first too.
+- **A picture's colours.** `read_palette` reads a picture through palette-extractor,
   as the generate step's *from an image* does (k-means, the most important first, accents kept
   unless `accents: fold`): each colour's hex, role and share. It changes nothing; a model puts
   the colours on the board with `add_swatch`.
-- **The recipes.** `list_recipes` names the game's recipes (built in and saved, each with what a
-  run is made on, whether it is built in, and its steps, each with its `id` and the args a run's
-  `knobs` may change) and `run_recipe` puts a run of one on the recipes line, on a board or a
-  group of it (or a render, `render`, for a recipe made on a clip or a still), answering at once
+- **A picture looked at where it is** (2026-12-20). `view_picture` and `read_palette` take
+  exactly one of a board's picture `id`, a `library_id` and a `render_id` (`list_pictures` names
+  the two), in words as `add_picture` does, and its handler refuses none or two
+  (`agent.look.choose_one`). A library entry or a render is read from its file
+  (`board_pictures.library_file`, `render_file`) and never put on a board, so looking leaves no
+  change and no undo. A library entry not there is `library.missing`, one whose file is gone
+  `library.file_gone`, a render not held `render.missing`; a clip or a track is no picture
+  (`board.picture.library_not_image`, `board.picture.render_not_image`). The answer names the
+  picture as it was asked for (`board` and `id`, `library_id` or `render_id`) and its name; a
+  library sheet is answered whole, not one frame.
+- **The recipes.** `list_recipes` names the game's recipes `run_recipe` starts (built in and
+  saved, each with what a run is made on, whether it is built in, and its steps, each with its
+  `id` and the names of the args a run's `knobs` may change, never their values); a recipe made
+  on a prompt (`takes: prompt`) is the prompts step's refine loop, which `run_recipe` refuses
+  (`recipe.takes_prompt`), so it is left out (2026-12-20). `run_recipe` puts a run of one on the
+  recipes line, on a board or a
+  group of it (or a render, `render_id`, for a recipe made on a clip or a still; `render` until
+  2026-12-20, renamed with no alias to match `add_picture` and `list_pictures`), answering at once
   with its `run_id`; the person follows it in the recipes place (`board_tools/recipes.py`,
   docs/spec/sections/recipes.md). A run naming no board is on the caller's own board (the chat's;
   an agent's, the one the workbench shows). A board not open (`board.missing`), a group it has
@@ -200,6 +225,55 @@ flowchart LR
   proposed turn lists too. Both need the part `recipes`, given to the chat and to agents only
   while the `recipes` feature is on (`agent.no_part` otherwise). A proposed turn (*ask first*, or
   a line with the web) is not offered `run_recipe`, and a call is refused (`recipe.ask_first`): a run is a real thing, not a proposal.
+- **The recipe runs, read** (2026-12-20). `list_runs` (`board_tools/runs.py`, group `recipes`,
+  part `recipes`) reads the recipes line (`studio.recipe_runs.state()`, what `GET /recipe-runs`
+  answers), so a model follows a run after `run_recipe`: the newest first, or the one `run`
+  names (`recipe.run_missing` for one the line has not), `state` narrowing it, `limit` (10) and
+  `offset` paging it. Each run says its name, recipe and state, `parked` (`at` the step, `why`,
+  `code`: `recipe.wait.keep` while the person keeps what fits) while it waits, its `error`, and
+  its steps in order (a loop's own among them), each `done` or not and what a done one `made`,
+  cut down from its answer: `renders` (a render step's `ids`, a keep step's `kept`), each with
+  the `library_id` it was kept as (`board_pictures.kept_as`), `frame_set`, `library_id` (a
+  sheet's or an animation's entry), how many `prompts` or `notes`. It only reads, so a proposed
+  turn lists too.
+- **The render line** (2026-12-20; the user asked an outside agent to make a render again with
+  a changed prompt and to edit a still with an instruction, and it had no tool for either). Both
+  tools are in the group `renders` (with `list_pictures`, whose ids they take).
+  `queue_render` (`board_tools/renders.py`) puts one job on the render line and answers at once,
+  never waiting: `job_id`, `way`, `label`, `state`, how many jobs are `ahead`, how many `images`
+  and the `pipeline`. `way: again` is the assets place's *again* (`POST /generate/again`): the
+  asset (`render_id` or `library_id`, exactly one: `variant.choose_one`) made as it was made, with
+  `seed` (a random one when left out) and, given, `prompt`, the whole prompt instead of its own;
+  its refusals are the route's (`again.not_made`, `again.picture_gone`, `again.no_words`).
+  `way: edit` is *edit…* as it opens: the picture (a library picture copied into the project as
+  `POST /generate/sources/keep` does, unless the game still holds its render) changed as
+  `instruction` says (`render.instruction_needed` without one), through `pipeline` (a ref or a
+  name, any case, with or without `.json`; `render.pipeline_unknown` names those that edit,
+  `render.pipeline_cannot_edit` one that takes no picture), else the one the edit dialogs remember
+  (`frame_edit.workflow`), else the first image pipeline that takes a picture
+  (`render.no_edit_pipeline` when none does); `seeds` (else `picture_edit.seeds`, 4), `seed` (else
+  the picture's own while *same seed* is on and fits), the seed strategy, colour snap, enhancer
+  skip and longest side sent as the page remembers them (1024 for a Qwen-Image pipeline), the
+  picture's own size, references left empty, tagged `edited`. An argument of the other way is
+  `render.arg_not_for_way`; a clip, track or sheet to edit is `render.not_a_picture` or
+  `source.not_a_picture`. ComfyUI not answering refuses it before anything is put in line
+  (`render.comfy_down`, ComfyUI's own reason as `why`). The bodies are built by the make area
+  (`features/make/render_asks.py`, the again route's code moved there with it), which the core
+  area may not import: `web/deps.get_render_asks` hands it to `/agent/tools/{name}` and the chat's
+  turn, and the caller carries it as the part `renders` (a `RenderAsker`, the core's protocol); a
+  caller without it is not offered `queue_render`. A proposed turn is not offered it, and a call
+  is refused (`render.ask_first`): a render is ComfyUI's time, not a proposal.
+  `list_renders` reads the line (`studio.renders.state()`, `GET /renders`), the newest job first:
+  id, kind, label, state, `asked_at`, `ended_at`, the pipeline and the start of its words when the
+  job says them, `progress` (`done` of `total`, from its items) while it runs, `error`, and what
+  it `made` (its answer's `run_image_ids`, else the pictures so far), each render id with the
+  `library_id` it was kept as; the line's `paused` and `reason` first. `state`, `limit` (20, at
+  most 100) and `offset` narrow and page it. It only reads, under ask first too.
+- **Which game** (2026-12-20). Every tool acts on the game open in the workbench, and a game
+  opened in the window moves an agent's next call there. `list_boards` says which it is, `game`:
+  its id in the games list and its name (`board_tools.game_of`, the registry's `identity_of`; a
+  folder opened that is not listed has no id and is named by its folder). The routes hand it to
+  `Live` (`/agent/tools/{name}` and a chat's turn).
 - **A removed board** is refused by every tool that names it (`agent.board_removed`). `read_board`
   marks the board a tool naming none acts on ("the board you are on"), which in the chat is the
   chat's own, not always the one open in the workbench.
@@ -338,7 +412,8 @@ The app's side:
   `destructiveHint`, `openWorldHint`, and a `title`), which the relay passes to an agent. A flag
   that is not true or false, or a key no tool takes, stops the generator. No input has a
   top-level `oneOf` (some model backends refuse one): `add_picture` says *exactly one* in words
-  and its handler refuses otherwise (`agent.picture.choose_one`). The page words a chat's row
+  and its handler refuses otherwise (`agent.picture.choose_one`); so do `view_picture` and
+  `read_palette` (`agent.look.choose_one`). The page words a chat's row
   from these (`lib/agent_tools.ts`, the Czech in `lib/locales/cs/`), so a new tool needs no page
   code; `says` is not a part of the MCP tool and the relay leaves it out.
 

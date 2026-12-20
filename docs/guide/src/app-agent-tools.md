@@ -1,0 +1,71 @@
+# The agent's tools
+
+These are the tools an agent connected over MCP can use, by the groups you choose with `--tools`. You never need the names: ask in your own words, as [Working with an agent](app-agents.md) shows.
+
+The last column says what a call does. **reads** changes nothing. **changes** adds or changes something at once; on a board, **undo** takes it back. **removes** takes things away. **starts a job** puts work on a line that runs for minutes, and answers before it is done.
+
+A group also brings the lists its tools need, so it works on its own: **tags** brings the characters and the pictures, **recipes** the boards and the pictures, **renders** the pictures, **catalog** the tags, and **board** the characters.
+
+## Board
+
+| Tool              | What it does                                                                       | Kind    |
+| ----------------- | ---------------------------------------------------------------------------------- | ------- |
+| `list_boards`     | The game that is open and its boards                                               | reads   |
+| `read_board`      | A board as text: groups, notes, pictures, relations                                | reads   |
+| `new_board`       | A new board, opened                                                                | changes |
+| `add_picture`     | A picture from a file, the assets or a render                                      | changes |
+| `add_note`        | A note or a page                                                                   | changes |
+| `add_swatch`      | A row of named colours                                                             | changes |
+| `add_drawing`     | Strokes of a pen, marker or highlighter                                            | changes |
+| `add_sound`       | A kept track, as a card                                                            | changes |
+| `add_character`   | A catalog character's card                                                         | changes |
+| `add_group`       | A named group round some things                                                    | changes |
+| `relate`          | A labelled arrow between two things                                                | changes |
+| `edit_note`       | A note's or page's text                                                            | changes |
+| `move_into_group` | Things into a group, or out                                                        | changes |
+| `remove`          | Things or relations off a board                                                    | removes |
+| `list_pictures`   | What there is to put on a board: renders, kept pictures, clips, sounds; searchable | reads   |
+| `view_picture`    | Looks at a picture: on a board, kept, or a render                                  | reads   |
+| `read_palette`    | A picture's main colours                                                           | reads   |
+
+## Catalog
+
+| Tool                | What it does                                    | Kind    |
+| ------------------- | ----------------------------------------------- | ------- |
+| `list_characters`   | The characters, with their ties, items and tags | reads   |
+| `create_character`  | A new character                                 | changes |
+| `add_variation`     | Another form of a character                     | changes |
+| `relate_characters` | A tie between two characters                    | changes |
+| `give_item`         | An item for a character to hold or wear         | changes |
+
+What these write goes into the catalog at once, and the board's undo does not take it back.
+
+## Tags
+
+| Tool          | What it does                       | Kind    |
+| ------------- | ---------------------------------- | ------- |
+| `list_tags`   | The tags, most used first          | reads   |
+| `find_tagged` | What carries some tags             | reads   |
+| `tag`         | Tags on, or off                    | changes |
+| `tidy_tags`   | Merges and renames tags everywhere | changes |
+
+`tidy_tags` can also take a tag off everything that carries it. Like the catalog's tools, the tag tools write at once, and the board's undo does not take their changes back.
+
+## Recipes
+
+| Tool           | What it does                                    | Kind         |
+| -------------- | ----------------------------------------------- | ------------ |
+| `list_recipes` | The recipes it can run                          | reads        |
+| `run_recipe`   | Starts a recipe on a board, a group or a render | starts a job |
+| `list_runs`    | How the recipe runs went, and what each made    | reads        |
+
+## Renders
+
+| Tool           | What it does                                                      | Kind         |
+| -------------- | ----------------------------------------------------------------- | ------------ |
+| `queue_render` | A render again with a new prompt or seed, or an edit of a picture | starts a job |
+| `list_renders` | The render line: what waits, runs and is done                     | reads        |
+
+## In the chat only
+
+`web_search`, `web_read` and `add_web_picture` find references on the web for the board's chat. An agent from outside has web tools of its own, so it is not offered these.

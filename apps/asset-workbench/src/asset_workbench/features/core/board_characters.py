@@ -1,17 +1,21 @@
 """The open game's catalog characters as a board tool lists them: who each is, and the pictures
 it is drawn from (its portrait, its references, the sheets its animations are packed in), each
-with the library id ``add_picture`` takes (``board_tools/characters.py``)."""
+with the library id ``add_picture`` takes; its tags, its ties, what it holds, and for a variation
+the animation types it owns, each named by the ids the catalog tools take
+(``board_tools/characters.py``)."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import NotRequired, TypedDict
 
 from sqlmodel import Session
 
 from ...catalog import family
 from ...catalog.repository import CatalogRepository
+from ...catalog.repository.items import HeldRow
 from ...catalog.repository.refs import is_drawn_from
+from ...catalog.repository.relations import RelationRow
 from ...services.catalog_database import for_project
 from ...services.gallery_service import GalleryService, shown_name
 from ...studio import Studio
@@ -37,6 +41,25 @@ class Sheet(TypedDict):
     animations: list[str]
 
 
+# A tie a character is at either end of, as the catalog keeps it: ``from`` is ``to``'s ``label``,
+# both named by id (``relate_characters`` takes them).
+Tie = TypedDict(
+    "Tie",
+    {"id": str, "from": str, "to": str, "kind": str, "label": str, "both_ways": bool},
+)
+
+
+class Held(TypedDict):
+    """An item a character holds or wears, by name and by the ids ``give_item`` takes."""
+
+    slot: str
+    slot_id: str
+    item: str
+    item_id: str
+    how: str
+    layer: str
+
+
 class Character(TypedDict):
     """One catalog character, as ``list_characters`` answers it."""
 
@@ -44,11 +67,27 @@ class Character(TypedDict):
     name: str
     role: str
     description: NotRequired[str]
-    # The name of the character it is a variation of, for a variation.
+    # The name of the character it is a variation of, for a variation, and its id.
     variation_of: NotRequired[str]
+    variation_of_id: NotRequired[str]
+    # For a variation, the animation types it has its own of (the rest it follows).
+    own: NotRequired[list[str]]
+    tags: list[str]
+    ties: list[Tie]
+    holds: list[Held]
     portrait: NotRequired[Linked]
     references: list[Linked]
     sheets: list[Sheet]
+
+
+class Known(TypedDict):
+    """What a catalog names by id, for a character's rows: animation types, slots, assets and
+    characters."""
+
+    types: dict[str, str]
+    slots: dict[str, str]
+    assets: dict[str, str]
+    names: dict[str, str]
 
 
 def _linked(link: dict | None, entries: dict[str, dict]) -> Linked | None:
@@ -80,53 +119,115 @@ def _sheets(slots: list[dict], types: dict[str, str], entries: dict[str, dict]) 
     return list(found.values())
 
 
+def _ties(character_id: str, relations: Sequence[RelationRow]) -> list[Tie]:
+    """The ties ``character_id`` is at either end of, in the order they were made."""
+    return [
+        {
+            "id": tie["id"],
+            "from": tie["from_id"],
+            "to": tie["to_id"],
+            "kind": tie["kind"],
+            "label": tie["label"],
+            "both_ways": bool(tie["mutual"]),
+        }
+        for tie in relations
+        if character_id in (tie["from_id"], tie["to_id"])
+    ]
+
+
+def _holds(items: Sequence[HeldRow], known: Known) -> list[Held]:
+    """What a character holds or wears (its ``items``), each slot and item named."""
+    return [
+        {
+            "slot": known["slots"].get(held["slot_id"], held["slot_id"]),
+            "slot_id": held["slot_id"],
+            "item": known["assets"].get(held["asset_id"], held["asset_id"]),
+            "item_id": held["asset_id"],
+            "how": held["how"],
+            "layer": held["layer"],
+        }
+        for held in items
+    ]
+
+
+def _own(slots: Sequence[Mapping[str, object]], types: dict[str, str]) -> list[str]:
+    """The animation types a variation has rows of (its own), each once, in the types' order."""
+    mine = {slot["anim_type_id"] for slot in slots}
+    return [name for type_id, name in types.items() if type_id in mine]
+
+
+def _description(said: str, whole: bool) -> str:
+    """A description on one line; cut to its start unless ``whole``."""
+    words = " ".join(said.split())
+    if whole or len(words) <= DESCRIPTION_START:
+        return words
+    return words[: DESCRIPTION_START - 1] + "…"
+
+
 def _character(
-    row: dict, slots: list[dict], types: dict[str, str], entries: dict, names: dict[str, str]
+    row: dict,
+    slots: list[dict],
+    known: Known,
+    entries: dict,
+    relations: Sequence[RelationRow],
+    whole: bool,
 ) -> Character:
     listed: Character = {
         "id": row["id"],
         "name": row["name"],
         "role": row["role"],
+        "tags": list(row["tags"]),
+        "ties": _ties(row["id"], relations),
+        "holds": _holds(row["items"], known),
         "references": [
             linked
             for link in row["references"]
             if is_drawn_from(link) and (linked := _linked(link, entries)) is not None
         ],  # only its references: promotional and concept art is never drawn from
-        "sheets": _sheets(slots, types, entries),
+        "sheets": _sheets(slots, known["types"], entries),
     }
-    words = " ".join(row["description"].split())
+    words = _description(row["description"], whole)
     if words:
-        short = len(words) <= DESCRIPTION_START
-        listed["description"] = words if short else words[: DESCRIPTION_START - 1] + "…"
-    if row.get("variant_of") in names:
-        listed["variation_of"] = names[row["variant_of"]]
+        listed["description"] = words
+    if row.get("variant_of") in known["names"]:
+        listed["variation_of"] = known["names"][row["variant_of"]]
+        listed["variation_of_id"] = row["variant_of"]
+        listed["own"] = _own(slots, known["types"])
     portrait = _linked(row["portrait"], entries)
     if portrait is not None:
         listed["portrait"] = portrait
     return listed
 
 
-def listed(studio: Studio, gallery: GalleryService) -> list[Character]:
-    """The open game's characters, by name; none while the game has no catalog yet."""
+def listed(studio: Studio, gallery: GalleryService, whole: bool = False) -> list[Character]:
+    """The open game's characters, by name; none while the game has no catalog yet. Each
+    description is cut to its start unless ``whole``."""
     with for_project(studio.folder).reading() as session:
         if session is None:
             return []
         catalog = CatalogRepository(session).load()
     entries = {e["id"]: e for e in gallery.annotated_entries() if e["exists"]}
-    return characters_of(catalog, entries)
+    return characters_of(catalog, entries, whole)
 
 
-def characters_of(catalog: dict, entries: dict[str, dict]) -> list[Character]:
+def characters_of(catalog: dict, entries: dict[str, dict], whole: bool = False) -> list[Character]:
     """The characters of a catalog as loaded, their pictures named from ``entries`` (the library
-    entries still on disk, by id)."""
-    types = {t["id"]: t["name"] for t in catalog["anim_types"]}
+    entries still on disk, by id), with their tags, ties, items and, for a variation, the
+    animation types it owns."""
     slots: dict[str, list[dict]] = {}
     for animation in catalog["animations"]:
         if animation.get("character_id"):
             slots.setdefault(animation["character_id"], []).append(animation)
     names = {row["id"]: row["name"] for row in catalog["characters"]}
+    known: Known = {
+        "types": {t["id"]: t["name"] for t in catalog["anim_types"]},
+        "slots": {slot["id"]: slot["name"] for slot in catalog["item_slots"]},
+        "assets": {asset["id"]: asset["name"] for asset in catalog["assets"]},
+        "names": names,
+    }
+    relations = catalog["character_relations"]
     return [
-        _character(row, slots.get(row["id"], []), types, entries, names)
+        _character(row, slots.get(row["id"], []), known, entries, relations, whole)
         for row in catalog["characters"]
     ]
 

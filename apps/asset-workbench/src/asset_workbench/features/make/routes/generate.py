@@ -9,8 +9,8 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from comfy_batch import load_workflow, media_of
-from sprite_workbench.web.errors import Gone, Invalid, Missing, Refusal
+from comfy_batch import load_workflow
+from sprite_workbench.web.errors import Invalid, Missing, Refusal
 from workbench_events import Deleted
 from workbench_files import Reason, Refused
 
@@ -21,10 +21,8 @@ from ....services.gallery_service import GalleryService
 from ....services.media_knobs import media_knobs
 from ....services.references import (
     is_ref,
-    library_origin,
     ref_id,
     ref_name,
-    remember_origin,
     store_reference,
     stored_or_gone,
 )
@@ -56,12 +54,20 @@ from ....web.wire import (
     zip_response,
 )
 from ...catalog.catalog_service import CatalogService
-from ..again import asked_again, filed_again
 from ..backgrounds import BackgroundCheck
 from ..character_use import CharacterUse, resolved_body
 from ..flows import render_and_wait
-from ..made_with import MadeAnswer, made_with_of, written_of
+from ..made_with import MadeAnswer, written_of
 from ..palette_use import PaletteUse, extract
+from ..render_asks import (
+    again_asked,
+    asset_named,
+    held_render,
+    is_here,
+    library_picture,
+    made_with_answer,
+    not_a_picture,
+)
 from ..render_jobs import MoreBody, PromptsBody, QueueBody, RetryBody, prompt_texts
 from ..variant_service import OwnPrompt, own_prompt
 
@@ -226,11 +232,7 @@ def _no_source(refused: Refused) -> Refusal:
             name=refused.name,
             max_mb=uploads.megabytes(refused),
         )
-    return _not_a_picture(Path(refused.name).name)
-
-
-def _not_a_picture(label: str) -> Refusal:
-    return Invalid("source.label_not_a_picture", "{label} is not a picture", label=label)
+    return not_a_picture(Path(refused.name).name)
 
 
 @router.post("/generate/sources/keep")
@@ -248,40 +250,13 @@ def keep_source(
         raise Invalid(
             "source.choose_one", "choose one picture: a file from disk or one from the library"
         )
-    if body.upload is not None:
-        upload = body.upload
-        data = uploads.read(uploads.SOURCE_PICTURES, upload.name, upload.data, _no_source).data
-        label, suffix = Path(upload.name).name, Path(upload.name).suffix
-        entry = None
-    else:
-        entry = gallery.require(body.library_id or "")
-        file = Path(entry["file"])
-        if entry.get("kind") == "animation" or media_of(file.name) != "image":
-            raise Invalid(
-                "source.not_a_picture", "a source image has to be a picture, and that is not one"
-            )
-        if not file.is_file():
-            raise Gone("source.file_gone", "that image's file is gone")
-        data, label, suffix = file.read_bytes(), entry.get("label") or file.name, file.suffix
-        if not uploads.opens_as_picture(data):  # a text file kept under a picture's name
-            raise _not_a_picture(label)
-    stored = store_reference(studio.folder, data, suffix)
-    if entry is not None:
-        remember_origin(studio.folder, stored, library_origin(entry))
-    return {
-        "id": ref_id(stored),
-        "file": stored,
-        "label": label,
-        "from": "disk" if body.upload is not None else "library",
-    }
-
-
-def _here(entry: dict, studio: Studio) -> bool:
-    """Whether a library entry is a render of the open project."""
-    path = entry.get("project_path")
-    return bool(entry.get("render_id")) and (
-        not path or Path(path).resolve() == Path(studio.folder).resolve()
-    )
+    if body.upload is None:
+        stored, label = library_picture(studio, gallery, body.library_id or "")
+        return {"id": ref_id(stored), "file": stored, "label": label, "from": "library"}
+    upload = body.upload
+    data = uploads.read(uploads.SOURCE_PICTURES, upload.name, upload.data, _no_source).data
+    stored = store_reference(studio.folder, data, Path(upload.name).suffix)
+    return {"id": ref_id(stored), "file": stored, "label": Path(upload.name).name, "from": "disk"}
 
 
 def _own(found: OwnPrompt) -> dict[str, str]:
@@ -298,43 +273,8 @@ def made_with(
     """What a picture, clip or track was asked with, so it can be asked again: a held render's,
     or a library entry's (``made_with.py``). One from before it was kept answers what its entry
     still says, ``recorded`` false."""
-    entry = _asset(render, library, studio, gallery)
-    return _made_with(entry, studio, _held(entry, render, studio))
-
-
-def _asset(
-    render: str | None, library: str | None, studio: Studio, gallery: GalleryService
-) -> dict[str, object]:
-    """The one asset named: a held render, or a library entry."""
-    if (render is None) == (library is None):
-        raise Invalid("variant.choose_one", "name one picture: a render or a library entry")
-    if render is None:
-        return gallery.require(library or "")
-    return studio.generate.with_tags([studio.generate.image(render)])[0]
-
-
-def _made_with(
-    entry: dict[str, object], studio: Studio, held: dict[str, object] | None
-) -> MadeAnswer:
-    """``held`` is the render of the open project the asset is: a kept copy from before
-    ``made_with`` was kept asks it what made it (``made_with_of``)."""
-
-    def is_held(image_id: str) -> bool:
-        try:
-            return studio.generate.source_file(image_id).is_file()
-        except (KeyError, ValueError):
-            return False
-
-    return made_with_of(entry, is_held, held)
-
-
-def _held(entry: dict[str, object], render: str | None, studio: Studio) -> dict[str, object] | None:
-    """The render of the open project an asset is, None when it is no longer held."""
-    render_id = render or (str(entry["render_id"]) if _here(entry, studio) else None)
-    try:
-        return studio.generate.image(render_id) if render_id else None
-    except Missing:
-        return None
+    entry = asset_named(render, library, studio, gallery)
+    return made_with_answer(entry, studio, held_render(entry, render, studio))
 
 
 class AgainBody(BaseModel):
@@ -357,20 +297,20 @@ def again(
     """One more render of an asset, asked as it was (its ``made_with``) with another seed, or with
     the words sent, put in the project's render line (``again.py``), filed beside the asset and
     saying what it renders (``filed_again``). Answers at once with the line's entry."""
-    entry = _asset(body.render, body.library, studio, gallery)
-    held = _held(entry, body.render, studio)
-    kind, asked = asked_again(
-        entry,
-        _made_with(entry, studio, held),
+    asked = again_asked(
+        studio,
+        gallery,
+        render=body.render,
+        library=body.library,
         seed=body.seed,
         prompt=body.prompt,
         lyrics=body.lyrics,
-        held=held,
     )
     comfy.require_reachable()
-    label = str(entry.get("label") or "") or f"seed {body.seed}"
-    filed = filed_again(kind, asked, library=body.library, render=body.render)
-    return {"render": studio.renders.submit(kind, asked, f"again: {label}", filed=filed)}
+    entry = studio.renders.submit(
+        asked["kind"], asked["body"], asked["label"], filed=asked["filed"]
+    )
+    return {"render": entry}
 
 
 @router.get("/generate/own-prompt")
@@ -390,7 +330,7 @@ def prompt_of(
     if render is not None:
         return _own(own_prompt(held(render), held))
     entry = gallery.require(library or "")
-    if _here(entry, studio):
+    if is_here(entry, studio):
         try:
             return _own(own_prompt(held(entry["render_id"]), held))
         except Missing:

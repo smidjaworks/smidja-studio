@@ -223,19 +223,9 @@ The chat is experimental: settings › features turns it off.
 
 ## Let an agent work on it
 
-An agent connected over MCP, such as Claude Code, can work on your boards while you watch. MCP is the way such an agent is given tools from another program, here the workbench.
+An AI agent on your computer, such as Claude Code, can work on your boards while you watch, over MCP: the way such an agent is given tools from another program, here the workbench. It reads the boards, adds pictures, notes, swatches, drawings and groups, relates things and removes them, but never removes a board, and the workbench places what it adds.
 
-The agent can read the boards and change them: add notes, pages, swatches, pictures (from a file, the assets or a render), sounds (kept tracks), characters' cards, drawings and groups, look at the pictures, read a picture's colours, relate things, move them into groups, edit and remove them, and make a new board. It can also list the game's [recipes](app-recipes.md) and run one on a board or a group; the run shows in recipes. It cannot remove a board, and it never asks for coordinates: the workbench places what it adds. Its changes arrive like any change made elsewhere: ringed, with **undo**, one undo per thing it did.
-
-To set it up you need the workbench's MCP server, a small program named `workbench-mcp` that is built from the project's source (`task mcp:install` there builds it and puts it on your path). Then tell your agent about it; for Claude Code that is one command:
-
-```
-claude mcp add smidja -- workbench-mcp
-```
-
-The server finds the running desktop app by itself, and looks again on every call. If you started the workbench from the command line instead, give the server its address: `workbench-mcp --url http://127.0.0.1:31288`.
-
-The server offers the agent every tool it has. If you only want it on your boards, give it the groups you want: `workbench-mcp --tools board` leaves out the catalog's characters, the tags and the recipes, so the agent has fewer tools to read through. The groups are `board`, `catalog`, `tags` and `recipes`, apart by commas: `--tools board,tags`.
+Its changes arrive like any change made elsewhere: ringed, with **undo**, one undo per thing it did. [Working with an agent](app-agents.md) tells how to set it up and what else it can do.
 
 ## Keys
 

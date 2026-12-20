@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Its tools · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/smidjaworks/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>10 runs · 9 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li><li><a href="app-godot.html">Working in a Godot project</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell and settings</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+<li><a href="app-licences.html">Models and licences</a></li>
+<li><a href="app-agents.html">Working with an agent</a><ul class="side-sub"><li><a href="app-agent-tools.html" aria-current="page">Its tools</a><ul class="toc"><li class="lvl2"><a href="#board">Board</a></li><li class="lvl2"><a href="#catalog">Catalog</a></li><li class="lvl2"><a href="#tags">Tags</a></li><li class="lvl2"><a href="#recipes">Recipes</a></li><li class="lvl2"><a href="#renders">Renders</a></li><li class="lvl2"><a href="#in-the-chat-only">In the chat only</a></li></ul></li></ul></li>
+</ul>
+<details class="side-fold"><summary>10 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-frame-sizer.html">frame-sizer</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="the-agent-s-tools">The agent's tools</h1>
+<p>These are the tools an agent connected over MCP can use, by the groups you choose with <code>--tools</code>. You never need the names: ask in your own words, as <a href="app-agents.html">Working with an agent</a> shows.</p>
+<p>The last column says what a call does. <strong>reads</strong> changes nothing. <strong>changes</strong> adds or changes something at once; on a board, <strong>undo</strong> takes it back. <strong>removes</strong> takes things away. <strong>starts a job</strong> puts work on a line that runs for minutes, and answers before it is done.</p>
+<p>A group also brings the lists its tools need, so it works on its own: <strong>tags</strong> brings the characters and the pictures, <strong>recipes</strong> the boards and the pictures, <strong>renders</strong> the pictures, <strong>catalog</strong> the tags, and <strong>board</strong> the characters.</p>
+<h2 id="board">Board</h2>
+<div class="table-box"><table>
+<thead><tr><th>Tool</th><th>What it does</th><th>Kind</th></tr></thead>
+<tbody>
+<tr><td><code>list_boards</code></td><td>The game that is open and its boards</td><td>reads</td></tr>
+<tr><td><code>read_board</code></td><td>A board as text: groups, notes, pictures, relations</td><td>reads</td></tr>
+<tr><td><code>new_board</code></td><td>A new board, opened</td><td>changes</td></tr>
+<tr><td><code>add_picture</code></td><td>A picture from a file, the assets or a render</td><td>changes</td></tr>
+<tr><td><code>add_note</code></td><td>A note or a page</td><td>changes</td></tr>
+<tr><td><code>add_swatch</code></td><td>A row of named colours</td><td>changes</td></tr>
+<tr><td><code>add_drawing</code></td><td>Strokes of a pen, marker or highlighter</td><td>changes</td></tr>
+<tr><td><code>add_sound</code></td><td>A kept track, as a card</td><td>changes</td></tr>
+<tr><td><code>add_character</code></td><td>A catalog character's card</td><td>changes</td></tr>
+<tr><td><code>add_group</code></td><td>A named group round some things</td><td>changes</td></tr>
+<tr><td><code>relate</code></td><td>A labelled arrow between two things</td><td>changes</td></tr>
+<tr><td><code>edit_note</code></td><td>A note's or page's text</td><td>changes</td></tr>
+<tr><td><code>move_into_group</code></td><td>Things into a group, or out</td><td>changes</td></tr>
+<tr><td><code>remove</code></td><td>Things or relations off a board</td><td>removes</td></tr>
+<tr><td><code>list_pictures</code></td><td>What there is to put on a board: renders, kept pictures, clips, sounds; searchable</td><td>reads</td></tr>
+<tr><td><code>view_picture</code></td><td>Looks at a picture: on a board, kept, or a render</td><td>reads</td></tr>
+<tr><td><code>read_palette</code></td><td>A picture's main colours</td><td>reads</td></tr>
+</tbody>
+</table></div>
+<h2 id="catalog">Catalog</h2>
+<div class="table-box"><table>
+<thead><tr><th>Tool</th><th>What it does</th><th>Kind</th></tr></thead>
+<tbody>
+<tr><td><code>list_characters</code></td><td>The characters, with their ties, items and tags</td><td>reads</td></tr>
+<tr><td><code>create_character</code></td><td>A new character</td><td>changes</td></tr>
+<tr><td><code>add_variation</code></td><td>Another form of a character</td><td>changes</td></tr>
+<tr><td><code>relate_characters</code></td><td>A tie between two characters</td><td>changes</td></tr>
+<tr><td><code>give_item</code></td><td>An item for a character to hold or wear</td><td>changes</td></tr>
+</tbody>
+</table></div>
+<p>What these write goes into the catalog at once, and the board's undo does not take it back.</p>
+<h2 id="tags">Tags</h2>
+<div class="table-box"><table>
+<thead><tr><th>Tool</th><th>What it does</th><th>Kind</th></tr></thead>
+<tbody>
+<tr><td><code>list_tags</code></td><td>The tags, most used first</td><td>reads</td></tr>
+<tr><td><code>find_tagged</code></td><td>What carries some tags</td><td>reads</td></tr>
+<tr><td><code>tag</code></td><td>Tags on, or off</td><td>changes</td></tr>
+<tr><td><code>tidy_tags</code></td><td>Merges and renames tags everywhere</td><td>changes</td></tr>
+</tbody>
+</table></div>
+<p><code>tidy_tags</code> can also take a tag off everything that carries it. Like the catalog's tools, the tag tools write at once, and the board's undo does not take their changes back.</p>
+<h2 id="recipes">Recipes</h2>
+<div class="table-box"><table>
+<thead><tr><th>Tool</th><th>What it does</th><th>Kind</th></tr></thead>
+<tbody>
+<tr><td><code>list_recipes</code></td><td>The recipes it can run</td><td>reads</td></tr>
+<tr><td><code>run_recipe</code></td><td>Starts a recipe on a board, a group or a render</td><td>starts a job</td></tr>
+<tr><td><code>list_runs</code></td><td>How the recipe runs went, and what each made</td><td>reads</td></tr>
+</tbody>
+</table></div>
+<h2 id="renders">Renders</h2>
+<div class="table-box"><table>
+<thead><tr><th>Tool</th><th>What it does</th><th>Kind</th></tr></thead>
+<tbody>
+<tr><td><code>queue_render</code></td><td>A render again with a new prompt or seed, or an edit of a picture</td><td>starts a job</td></tr>
+<tr><td><code>list_renders</code></td><td>The render line: what waits, runs and is done</td><td>reads</td></tr>
+</tbody>
+</table></div>
+<h2 id="in-the-chat-only">In the chat only</h2>
+<p><code>web_search</code>, <code>web_read</code> and <code>add_web_picture</code> find references on the web for the board's chat. An agent from outside has web tools of its own, so it is not offered these.</p>
+<p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/app-agent-tools.md"><code>docs/guide/src/app-agent-tools.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/smidjaworks/smidja-studio">GitHub</a>
+    <a href="https://github.com/smidjaworks/smidja-studio/releases">Releases</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

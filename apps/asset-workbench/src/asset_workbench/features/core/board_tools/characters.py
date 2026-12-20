@@ -8,7 +8,8 @@ from sprite_workbench.web.errors import Missing
 
 from ....agent_tools import Answer, Caller
 from ....board_shapes import CharacterItem
-from ..board_characters import Character, Linked, named
+from ....catalog import family
+from ..board_characters import Character, Held, Linked, Tie, named
 from .opened import new_id, opened
 from .tools import add
 from .workbench import Live, Scratch, boards_of
@@ -24,11 +25,39 @@ def _picture(what: str, linked: Linked) -> str:
     return f'  {what} · frame set "{linked["name"]}" (frames, not a picture to add)'
 
 
-def _lines(character: Character) -> list[str]:
-    """A character as lines a model reads: who it is, then each picture it has."""
+def _tie(tie: Tie, names: dict[str, str]) -> str:
+    """A tie as a line, its ends by name: "Fox is Wolf's "sister"" reads from ``from``."""
+    ends = names.get(tie["from"], tie["from"]), names.get(tie["to"], tie["to"])
+    reads = f'{ends[0]} is {ends[1]}\'s "{tie["label"]}"' if tie["label"] else " → ".join(ends)
+    way = "both ways" if tie["both_ways"] else "one way"
+    return f"  tie {tie['id']} · {reads} ({tie['kind']}, {way})"
+
+
+def _held(held: Held) -> str:
+    """An item it holds as a line, with the ids give_item takes."""
+    sits = "drawn in" if held["how"] == "drawn_in" else f"attached, {held['layer']}"
+    return (
+        f'  holds · "{held["item"]}" (item_id {held["item_id"]}) in {held["slot"]} '
+        f"(slot_id {held['slot_id']}), {sits}"
+    )
+
+
+def _extras(character: Character, names: dict[str, str]) -> list[str]:
+    """Its tags, what a variation owns, what it holds and its ties, as lines."""
+    lines = [f"  tags · {', '.join(character['tags'])}"] * bool(character["tags"])
+    if "own" in character:
+        owns = ", ".join(character["own"]) or "none, it follows all its base's animations"
+        lines.append(f"  owns · {owns}")
+    lines += [_held(held) for held in character["holds"]]
+    return lines + [_tie(tie, names) for tie in character["ties"]]
+
+
+def _lines(character: Character, names: dict[str, str]) -> list[str]:
+    """A character as lines a model reads: who it is, then each picture it has, then its tags,
+    what it owns, holds and is tied to."""
     kind = character["role"]
     if "variation_of" in character:
-        kind += f", a variation of {character['variation_of']}"
+        kind += f", a variation of {character['variation_of']} ({character['variation_of_id']})"
     head = f'character {character["id"]} "{character["name"]}" ({kind})'
     about = character.get("description")
     lines = [head + (f": {about}" if about else "")]
@@ -39,19 +68,34 @@ def _lines(character: Character) -> list[str]:
         said = [f"  sheet · library_id {sheet['library_id']}", f'"{sheet["name"]}"']
         said += [", ".join(sheet["animations"])] * bool(sheet["animations"])
         lines.append(" · ".join(said))
-    return lines
+    return lines + _extras(character, names)
+
+
+def _full_names(rows: list[Character]) -> dict[str, str]:
+    """Each character's full name by its id (a variation's with its base's, ``Fox · Ice``)."""
+    return {row["id"]: family.full_name(row["name"], row.get("variation_of")) for row in rows}
 
 
 def list_characters(args: dict, caller: Caller) -> Answer:
-    rows = boards_of(caller).characters()
-    text = "\n".join(line for row in rows for line in _lines(row))
+    """Every character, its description cut to its start; or the one ``character`` names, whole."""
+    said = args.get("character")
+    rows = boards_of(caller).characters(whole=bool(said))
+    names = _full_names(rows)
+    if said:
+        rows = [_named_in(rows, said)]
+    text = "\n".join(line for row in rows for line in _lines(row, names))
     return Answer({"characters": rows}, text=text or "the catalog has no characters")
 
 
 def character_named(boards: Live | Scratch, said: str) -> Character:
     """The catalog character ``said`` names (its id or its name, ``board_characters.named``);
     refused, naming ``list_characters``, when the catalog has none."""
-    found = named(boards.characters(), said)
+    return _named_in(boards.characters(), said)
+
+
+def _named_in(rows: list[Character], said: str) -> Character:
+    """The character of ``rows`` that ``said`` names; refused when none is."""
+    found = named(rows, said)
     if found is None:
         raise Missing(
             "agent.character.missing",

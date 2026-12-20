@@ -145,6 +145,14 @@ def test_every_tool_is_in_the_groups_an_mcp_client_picks_from():
     }
     # `tag` takes a library entry by list_pictures' `library_id`, a character by list_characters'.
     assert {"list_pictures", "list_characters"} <= {n for n, g in groups.items() if "tags" in g}
+    # queue_render takes a render or a library entry by list_pictures' ids; list_runs reads what
+    # run_recipe started.
+    assert {n for n, g in groups.items() if "renders" in g} == {
+        "list_pictures",
+        "list_renders",
+        "queue_render",
+    }
+    assert "list_runs" in {n for n, g in groups.items() if "recipes" in g}
 
 
 def test_a_shared_piece_keeps_the_words_laid_over_it_and_leaves_the_api_s_out():

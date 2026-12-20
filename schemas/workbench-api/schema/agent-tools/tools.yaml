@@ -16,10 +16,11 @@
 # copy leaves it out too.
 #
 # `groups` are the sets an MCP client may ask for (`workbench-mcp --tools board,tags`): `board`
-# (the boards and what goes on them), `catalog` (characters written), `tags`, `recipes` and `web`
-# (the chat's own). A tool is in every group it is needed in: the lists a group's tools name their
-# ids from are in it too (`list_characters` in `board`, `catalog` and `tags`; `list_pictures` in
-# `board`, `recipes` and `tags`).
+# (the boards and what goes on them), `catalog` (characters written), `tags`, `recipes`, `renders`
+# (the render line: a render queued, the line read) and `web` (the chat's own). A tool is in every
+# group it is needed in: the lists a group's tools name their ids from are in it too
+# (`list_characters` in `board`, `catalog` and `tags`; `list_pictures` in `board`, `recipes`,
+# `tags` and `renders`).
 
 - name: list_boards
   groups: [board, recipes]
@@ -61,7 +62,7 @@
   fills:
     n: {arg: colours, as: count}
 - name: list_pictures
-  groups: [board, recipes, tags]
+  groups: [board, recipes, tags, renders]
   input: ListPicturesInput
   output: PicturesListed
   reads: true
@@ -75,6 +76,8 @@
   output: CharactersListed
   reads: true
   says:
+    - when: character
+      say: read character {character}
     - say: list the characters
 - name: add_picture
   groups: [board]
@@ -215,6 +218,10 @@
   output: PictureSeen
   reads: true
   says:
+    - when: library_id
+      say: look at a kept picture
+    - when: render_id
+      say: look at a render
     - say: look at {thing}
   fills:
     thing: {arg: id, as: name}
@@ -224,9 +231,33 @@
   output: PaletteRead
   reads: true
   says:
+    - when: library_id
+      say: read the colours of a kept picture
+    - when: render_id
+      say: read the colours of a render
     - say: read the colours of {thing}
   fills:
     thing: {arg: id, as: name}
+- name: list_renders
+  groups: [renders]
+  input: ListRendersInput
+  output: RendersListed
+  reads: true
+  says:
+    - say: read the render line
+- name: queue_render
+  groups: [renders]
+  input: QueueRenderInput
+  output: RenderQueued
+  says:
+    - when: instruction
+      say: render an edit “{change}”
+    - when: prompt
+      say: render it again as “{words}”
+    - say: render it again
+  fills:
+    change: {arg: instruction, as: title}
+    words: {arg: prompt, as: title}
 - name: web_search
   groups: [web]
   input: WebSearchInput
@@ -270,3 +301,12 @@
     - when: name
       say: run recipe {recipe} as “{name}”
     - say: run recipe {recipe}
+- name: list_runs
+  groups: [recipes]
+  input: ListRunsInput
+  output: RunsListed
+  reads: true
+  says:
+    - when: run
+      say: read recipe run {run}
+    - say: list the recipe runs

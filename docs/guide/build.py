@@ -150,15 +150,23 @@ GROUPS = [
                 "Models and licences",
                 "what each model's licence lets you do with what it makes, and in the EU",
             ),
+            (
+                "agents",
+                "Working with an agent",
+                "an AI agent such as Claude Code at work in the app over MCP, while you watch",
+            ),
+            ("agent-tools", "Its tools", "every tool an agent may use, by the groups you choose"),
         ],
     ),
 ]
 
-# Sections that live inside another in the app: the frame places, and disk and Godot, tabs of game.
+# Sections that live inside another in the app: the frame places, disk and Godot, tabs of game,
+# and the agent's tools, a page of working with an agent.
 # The side list nests them under it, and the map shows only the section they live in.
 NESTED = {
     "build": ("pick", "edit", "pack", "animate", "compose"),
     "game": ("disk", "godot"),
+    "agents": ("agent-tools",),
 }
 INSIDE = {child for children in NESTED.values() for child in children}
 

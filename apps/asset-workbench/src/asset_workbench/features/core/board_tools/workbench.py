@@ -13,6 +13,7 @@ import threading
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING, NotRequired, TypedDict
 
 from sprite_workbench.web.errors import Conflict, Invalid
 from workbench_sync import Batch, Op, OpError, Shape, apply, validate
@@ -22,6 +23,7 @@ from ....board import as_board, clean, sync_refusal, synced
 from ....board_shapes import BoardDoc, Source
 from ....services.catalog_database import for_project
 from ....services.gallery_service import GalleryService
+from ....services.registry import Registry
 from ....services.tag_service import Done, OwnerKind
 from ....studio import Studio
 from .. import board_catalog, board_characters, board_pictures
@@ -38,6 +40,9 @@ from ..board_catalog import (
 )
 from ..board_characters import Related
 
+if TYPE_CHECKING:
+    from .renders import RenderAsker
+
 # Each client's batches are numbered in the order sent: the store takes a (client, seq) it has
 # seen as a resend and answers it without applying it again.
 _SEQS: dict[str, itertools.count] = {}
@@ -53,20 +58,49 @@ def _next_seq(client: str) -> int:
 PART = "board"
 # The recipe tools' part: given only while the recipes feature is on.
 RECIPES = "recipes"
+# The part that puts renders on the render line (``renders.RenderAsker``, the make area's, handed
+# in by the routes from ``web/deps``): a caller without it is not offered ``queue_render``.
+RENDERS = "renders"
 
 
-def caller_on(boards: Live | Scratch, *, files: bool = False, recipes: bool = False) -> Caller:
+def caller_on(
+    boards: Live | Scratch,
+    *,
+    files: bool = False,
+    recipes: bool = False,
+    renders: RenderAsker | None = None,
+) -> Caller:
     """A caller that reaches ``boards`` (and nothing else), named as their client; ``files`` is
     whether it may name a file on this computer, ``recipes`` whether it reaches the game's
-    recipes (the recipes feature is on)."""
+    recipes (the recipes feature is on), ``renders`` what puts a render on the line."""
     parts: dict[str, object] = {PART: boards}
     if recipes:
         parts[RECIPES] = boards
+    if renders is not None:
+        parts[RENDERS] = renders
     return Caller(boards.client, parts, frozenset({FILES}) if files else frozenset())
 
 
 def boards_of(caller: Caller) -> Live | Scratch:
     return caller.part(PART)
+
+
+class Game(TypedDict):
+    """The game the tools act on, as ``list_boards`` says it: its id in the games list (none for
+    a folder opened that is not listed) and its name."""
+
+    id: NotRequired[str]
+    name: str
+
+
+def game_of(registry: Registry, studio: Studio) -> Game:
+    """``studio``'s game as the games list names it; a folder not listed by its own name."""
+    listed_id, name = registry.identity_of(studio.folder, _folder_name(studio))
+    return {"id": listed_id, "name": name} if listed_id else {"name": name}
+
+
+def _folder_name(studio: Studio) -> str:
+    return studio.game_folder.name or str(studio.game_folder)
 
 
 @dataclass(frozen=True)
@@ -84,12 +118,19 @@ class Live:
     acts on when it names none (the chat's own); else the one the workbench shows."""
 
     def __init__(
-        self, studio: Studio, gallery: GalleryService, client: str, board: str | None = None
+        self,
+        studio: Studio,
+        gallery: GalleryService,
+        client: str,
+        board: str | None = None,
+        game: Game | None = None,
     ) -> None:
         self.studio = studio
         self.gallery = gallery
         self.client = client
         self.pinned = board
+        # The game's id and name as the games list has them; its folder's name when not listed.
+        self.opened_game = game
         # Set once the turn it serves was given up (its page left): a call still running in its
         # worker thread then sends nothing.
         self.left = False
@@ -128,11 +169,24 @@ class Live:
     def picture_file(self, source: Source) -> Path:
         return board_pictures.file_of(self.studio, self.gallery, source)
 
-    def pictures(self) -> list[board_pictures.Listed]:
-        return board_pictures.listed(self.studio, self.gallery)
+    def render_file(self, render_id: str) -> tuple[Path, str]:
+        """A render's picture file and its name, to look at without putting it on a board."""
+        return board_pictures.render_file(self.studio, render_id)
 
-    def characters(self) -> list[board_characters.Character]:
-        return board_characters.listed(self.studio, self.gallery)
+    def library_file(self, library_id: str) -> tuple[Path, str]:
+        """A library entry's picture file and its name, to look at without putting it on a board."""
+        return board_pictures.library_file(self.gallery, library_id)
+
+    def pictures(self, text: str = "") -> list[board_pictures.Listed]:
+        return board_pictures.listed(self.studio, self.gallery, text)
+
+    def game(self) -> Game:
+        """The game the tools act on: its id and name."""
+        return self.opened_game or {"name": _folder_name(self.studio)}
+
+    def characters(self, whole: bool = False) -> list[board_characters.Character]:
+        """The game's characters; each description cut to its start unless ``whole``."""
+        return board_characters.listed(self.studio, self.gallery, whole)
 
     def relate_characters(self, data: Mapping[str, object]) -> Related:
         """A tie between two of the game's characters, kept in its catalog at once."""
@@ -240,11 +294,20 @@ class Scratch:
     def picture_file(self, source: Source) -> Path:
         return self.live.picture_file(source)
 
-    def pictures(self) -> list[board_pictures.Listed]:
-        return self.live.pictures()
+    def render_file(self, render_id: str) -> tuple[Path, str]:
+        return self.live.render_file(render_id)
 
-    def characters(self) -> list[board_characters.Character]:
-        return self.live.characters()
+    def library_file(self, library_id: str) -> tuple[Path, str]:
+        return self.live.library_file(library_id)
+
+    def pictures(self, text: str = "") -> list[board_pictures.Listed]:
+        return self.live.pictures(text)
+
+    def game(self) -> Game:
+        return self.live.game()
+
+    def characters(self, whole: bool = False) -> list[board_characters.Character]:
+        return self.live.characters(whole)
 
     def relate_characters(self, data: Mapping[str, object]) -> Related:
         raise Invalid(

@@ -278,7 +278,7 @@ func TestTheEmbeddedListPutsEveryToolInAGroup(t *testing.T) {
 			t.Errorf("%s is in no group", tool.Name)
 		}
 	}
-	if got := Groups(embedded); len(got) != 4 || got[0] != "board" || got[3] != "tags" {
+	if got := Groups(embedded); len(got) != 5 || got[0] != "board" || got[3] != "renders" || got[4] != "tags" {
 		t.Fatalf("%v", got)
 	}
 	pick := Pick{"board"}

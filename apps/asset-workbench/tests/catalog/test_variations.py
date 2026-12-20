@@ -345,34 +345,75 @@ def test_variations_and_items_over_http(workbench):
     assert status == 400 and refused["code"] == "catalog.variation_of_variation"
 
 
-def test_give_item_puts_an_item_on_a_variation_made_for_it(workbench):
+def test_give_item_puts_an_item_on_a_variation_and_never_makes_one(workbench):
     base = workbench.base
     post_json(base, "/catalog/characters/save", {"name": "Snow Fox"})
     post_json(base, "/catalog/assets/save", {"name": "Cloak"})
+    coat = {
+        "character": "snow fox",
+        "variation": "winter coat",
+        "slot": "shoulders",
+        "item": "Cloak",
+    }
 
-    status, body = post_json(
-        base,
-        "/agent/tools/give_item",
-        {"character": "snow fox", "variation": "winter coat", "slot": "shoulders", "item": "Cloak"},
+    status, refused = post_json(base, "/agent/tools/give_item", coat)
+    assert (status, refused["code"]) == (404, "item.variation_missing"), refused
+    assert refused["params"] == {"character": "Snow Fox", "name": "winter coat"}
+    assert "add_variation" in refused["message"]
+    assert [c["name"] for c in get_json(base, "/catalog.json")["characters"]] == ["Snow Fox"]
+
+    status, made = post_json(
+        base, "/agent/tools/add_variation", {"character": "Snow Fox", "name": "winter coat"}
     )
+    assert status == 200, made
+    status, body = post_json(base, "/agent/tools/give_item", coat)
 
     assert status == 200, body
-    assert body["result"]["made"] is True
+    assert "made" not in body["result"]
     assert body["result"]["character"] == "Snow Fox · winter coat"
+    assert body["result"]["character_id"] == made["result"]["id"]
     assert (body["result"]["how"], body["result"]["layer"]) == ("attached", "behind")
     status, again = post_json(
         base,
         "/agent/tools/give_item",
         {"character": "Snow Fox", "variation": "Winter Coat", "slot": "head", "item": "Cloak"},
     )
-    assert status == 200 and again["result"]["made"] is False
-    assert again["result"]["character_id"] == body["result"]["character_id"]
+    assert status == 200 and again["result"]["character_id"] == made["result"]["id"]
     status, missing = post_json(
         base,
         "/agent/tools/give_item",
         {"character": "nobody", "slot": "head", "item": "Cloak"},
     )
     assert status == 404 and missing["code"] == "agent.character.missing"
+
+
+def test_list_characters_reads_back_what_a_variation_owns_and_holds(workbench):
+    base = workbench.base
+    post_json(base, "/catalog/characters/save", {"name": "Snow Fox", "tags": ["hero"]})
+    post_json(base, "/catalog/assets/save", {"name": "Cloak"})
+    post_json(
+        base,
+        "/agent/tools/add_variation",
+        {"character": "Snow Fox", "name": "winter coat", "own": ["walk"]},
+    )
+    post_json(
+        base,
+        "/agent/tools/give_item",
+        {"character": "Snow Fox · winter coat", "slot": "shoulders", "item": "Cloak"},
+    )
+
+    status, listed = post_json(base, "/agent/tools/list_characters", {"character": "winter coat"})
+
+    assert status == 200, listed
+    [coat] = listed["result"]["characters"]
+    assert (coat["variation_of"], coat["own"]) == ("Snow Fox", ["walk"])
+    [held] = coat["holds"]
+    assert (held["slot"], held["item"], held["how"]) == ("shoulders", "Cloak", "attached")
+    assert "owns · walk" in listed["text"] and '"Cloak"' in listed["text"]
+    _, every = post_json(base, "/agent/tools/list_characters", {})
+    fox = next(c for c in every["result"]["characters"] if c["name"] == "Snow Fox")
+    assert fox["tags"] == ["hero"] and "own" not in fox and fox["holds"] == []
+    assert coat["variation_of_id"] == fox["id"]
 
 
 def test_a_recolour_variation_kept_under_its_old_name_is_answered_by_that_name(catalog):

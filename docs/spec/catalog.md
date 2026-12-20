@@ -328,10 +328,12 @@ layer are the item's usual, else the slot's. An outfit (a slot that is always dr
 `attached` (`catalog.item_drawn_only`); making a slot always drawn in sets what every character
 holds in it drawn in. How an item sits is information: what a variation owes is said by its rows,
 never by its items. `POST /catalog/characters/items/save` fills or empties a slot; the board's
-`give_item` tool does too, on a variation it names (made when the base has none of that name).
-It refuses as `item.ask_first` in a turn that only proposes and `item.not_found` for a slot,
-item or variation the catalog has not (`look.ask_first` and `look.not_found` before, kept
-registered).
+`give_item` tool does too, on a variation it names. It refuses as `item.ask_first` in a turn that
+only proposes, `item.missing` for a slot or item the catalog has not, and
+`item.variation_missing` (params `character`, `name`) for a variation the character has not,
+naming `add_variation`: only that tool makes one, with its name check and its own animations
+(until 2026-12-20 `give_item` made it, and said `item.not_found`; `look.ask_first`,
+`look.not_found` and `item.not_found` stay registered).
 
 **A variation's picture.** An edit render (`kind: edit`) with `portrait_of` (a character id) gives
 its first result to that character as it lands: kept in the library, made its portrait while it has

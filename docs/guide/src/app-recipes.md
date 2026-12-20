@@ -98,7 +98,7 @@ The conversation in the band lasts only while the page is open. What is kept is 
 
 ## From the chat and from an agent
 
-You do not have to be in this place to start a run. The [board](app-board.md)'s chat and an agent connected over MCP can list the recipes and run one on a board or a group; the run then shows here like any other. With **ask first** on, the chat does not run recipes, since a run is a real thing, not a change that can be proposed first.
+You do not have to be in this place to start a run. The [board](app-board.md)'s chat and [an agent](app-agents.md) connected over MCP can list the recipes and run one on a board or a group; the run then shows here like any other. With **ask first** on, the chat does not run recipes, since a run is a real thing, not a change that can be proposed first.
 
 ## Where things land
 

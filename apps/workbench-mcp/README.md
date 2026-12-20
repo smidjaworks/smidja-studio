@@ -16,13 +16,13 @@ The spec is `docs/spec/mcp.md`.
 
 | tool              | does                                                            |
 |-------------------|-----------------------------------------------------------------|
-| `list_boards`     | the open game's boards, and which one is shown                  |
+| `list_boards`     | which game is open, its boards, and which one is shown          |
 | `read_board`      | a board as text, every thing and relation with its id           |
 | `new_board`       | a new board, made the active one                                |
 | `add_note`        | a note or a page: below everything, beside `near`, or into `group` |
 | `add_swatch`      | colours with optional names                                     |
-| `list_pictures`   | the game's renders and kept pictures, each with its ids         |
-| `list_characters` | the catalog's characters, each with its portrait, references and sheets by library id |
+| `list_pictures`   | the game's renders and kept pictures, each with its ids; searched and paged |
+| `list_characters` | the catalog's characters, each with its portrait, references and sheets by library id, its tags, ties and items |
 | `add_picture`     | a picture from a file, a library entry or a render              |
 | `add_sound`       | a sound: a track kept in the library, by its id                 |
 | `add_character`   | a catalog character's card, by the character's id               |
@@ -40,10 +40,13 @@ The spec is `docs/spec/mcp.md`.
 | `relate`          | a relation between two things, labelled                         |
 | `move_into_group` | things into a group, or out of their groups                     |
 | `remove`          | things or relations                                             |
-| `view_picture`    | a picture on the board, as an image the agent sees              |
-| `read_palette`    | a picture's colours, the most important first                   |
-| `list_recipes`    | the game's recipes, each with its id, what it runs on and its steps |
-| `run_recipe`      | a run of a recipe on a board or one group of it, followed in recipes |
+| `view_picture`    | a picture on a board, kept or rendered, as an image the agent sees |
+| `read_palette`    | a picture's colours (on a board, kept or rendered), the most important first |
+| `list_renders`    | the render line: each job's state, progress, error and what it made |
+| `queue_render`    | a render put in line at once: an asset again (new seed or words), or a picture edited by an instruction |
+| `list_recipes`    | the recipes a run can start, each with its id, what it runs on and its steps |
+| `run_recipe`      | a run of a recipe on a board, one group of it or a render, followed in recipes |
+| `list_runs`       | the recipe runs: state, why one waits or failed, each step done and what it made |
 
 The agent never names coordinates: the workbench works out placement and group membership, the
 way the page reckons them. The tools are described in workbench-api (`schema/agent-tools/`) and
@@ -68,7 +71,7 @@ every call. A workbench started from the command line writes no lock, so pass it
 
 Every tool is offered unless `--tools` (or `WORKBENCH_MCP_TOOLS`) names groups of them, apart by
 commas: `board` (the boards and what goes on them, 18 tools), `catalog` (characters written),
-`tags` and `recipes`. A tool is in every group that needs it, so each group stands on its own:
+`tags`, `recipes` and `renders` (the render line: a render queued, the line read). A tool is in every group that needs it, so each group stands on its own:
 `workbench-mcp --tools board` is a board-only agent. A group the list does not have stops the
 server, naming the ones it has.
 

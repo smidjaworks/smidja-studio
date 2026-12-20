@@ -19,6 +19,7 @@ from ..features.core.editors import EditorService
 from ..features.gallery.assets import AssetsService
 from ..features.gallery.lineage_service import LineageService
 from ..features.make.backgrounds import BackgroundCheck
+from ..features.make.render_asks import RenderAsks
 from ..forges import ForgeStore
 from ..preferences import Preferences
 from ..services.catalog_database import CatalogDatabase
@@ -230,6 +231,13 @@ def bind_lines(state, studio: Studio) -> None:
     studio.renders.bind(RenderJobs(state, studio), state.progress)
     owners = {"refine": studio.refine}
     studio.recipe_runs.bind(RecipeRunner(state, studio, state.progress, owners), state.progress)
+
+
+def get_render_asks(request: Request) -> RenderAsks:
+    """What the agent tool ``queue_render`` puts on the open project's render line (an again, an
+    edit), as the make area asks them; the core area's routes take it from here, never from make."""
+    state = request.app.state
+    return RenderAsks(get_studio(request), state.comfy, state.gallery, state.preferences)
 
 
 def get_open_set(request: Request) -> str:

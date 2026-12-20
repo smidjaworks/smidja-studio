@@ -129,6 +129,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "agent.not_proposed": (),
     "agent.no_files": (),
     "agent.picture.choose_one": (),
+    "agent.look.choose_one": (),
     "agent.picture.unshrinkable": (),
     "agent.file.not_image": ("path",),
     "agent.file.too_large": ("path", "mb", "max_mb"),
@@ -299,6 +300,13 @@ CODES: dict[str, tuple[str, ...]] = {
     "generate.sources_short": ("label", "chosen", "count"),
     "render.not_a_picture": ("media", "why"),
     "render.not_a_clip": ("media", "why"),
+    "render.no_edit_pipeline": (),
+    "render.pipeline_cannot_edit": ("pipeline",),
+    "render.pipeline_unknown": ("pipeline", "edits"),
+    "render.comfy_down": ("why",),
+    "render.ask_first": (),
+    "render.instruction_needed": (),
+    "render.arg_not_for_way": ("arg", "way"),
     "source.choose_one": (),
     "source.unreadable": (),
     "source.too_large": ("name", "max_mb"),
@@ -345,11 +353,14 @@ CODES: dict[str, tuple[str, ...]] = {
     "recipe.no_pipeline": ("kind",),
     "recipe.no_prompts": (),
     "recipe.ask_first": (),
+    "recipe.run_missing": ("run",),
     "relation.ask_first": (),
     "look.ask_first": (),  # retired: item.ask_first
-    "look.not_found": ("what", "name"),  # retired: item.not_found
+    "look.not_found": ("what", "name"),  # retired: item.missing
     "item.ask_first": (),
-    "item.not_found": ("what", "name"),
+    "item.not_found": ("what", "name"),  # retired: item.missing
+    "item.missing": ("what", "name"),
+    "item.variation_missing": ("character", "name"),
     "character.ask_first": (),
     "variation.ask_first": (),
     "tags.ask_first": (),
