@@ -4,7 +4,7 @@
 // is the build pages' own is how a write is sent: the host's headers on every one, and the
 // "replace?" question a save refused for an earlier file is answered with.
 
-import { ServerError, failure, getBlob, getJson, query, send as sendChange } from "../../lib/api.js";
+import { ServerError, addressOf, failure, getBlob, getJson, query, send as sendChange } from "../../lib/api.js";
 import type { QueryValue } from "../../lib/api.js";
 import type { Plan } from "./animate/animate_model.js";
 import type { Layout } from "./pack/pack_model.js";
@@ -125,8 +125,8 @@ export const pick = {
   sizes: (flag: number) => getJson<Answer<"getPickSizes">>(BUILD + "/pick/sizes.json" + query({ flag })),
   save: (indices: number[]) => postJson<Answer<"savePicks">>(BUILD + "/pick/save", { indices }),
   // `v` as edit's: the set under the same folder can change, and these are cached.
-  thumbUrl: (index: number, w: number, v?: Version): string => `${BUILD}/pick/thumb/${index}${query({ w, v })}`,
-  frameUrl: (index: number, v?: Version): string => `${BUILD}/pick/frame/${index}${query({ v })}`,
+  thumbUrl: (index: number, w: number, v?: Version): string => addressOf(`${BUILD}/pick/thumb/${index}${query({ w, v })}`),
+  frameUrl: (index: number, v?: Version): string => addressOf(`${BUILD}/pick/frame/${index}${query({ v })}`),
 };
 
 type EditFrames = BodyOf<"saveCutouts">["frames"];
@@ -171,7 +171,7 @@ export const edit = {
   cropFind: (body: BodyOf<"findCropBox">) =>
     look(body.revision ?? null, () => postJson<Answer<"findCropBox">>(BUILD + "/edit/crop/find", body)),
   // `w` null is the frame at its own size.
-  sourceUrl: (index: number, w: number | null, v?: Version): string => `${BUILD}/edit/source/${index}${query({ w, v })}`,
+  sourceUrl: (index: number, w: number | null, v?: Version): string => addressOf(`${BUILD}/edit/source/${index}${query({ w, v })}`),
 };
 
 export const pack = {
@@ -187,7 +187,7 @@ export const pack = {
   // {picture, width, height}, `picture` being what a `sets` row names.
   keepPicture: (name: string, blob: Blob) =>
     postBlob<Answer<"keepPackPicture">>(`${BUILD}/pack/pictures/${encodeURIComponent(name)}`, blob),
-  pictureUrl: (name: string): string => `${BUILD}/pack/pictures/${encodeURIComponent(name)}`,
+  pictureUrl: (name: string): string => addressOf(`${BUILD}/pack/pictures/${encodeURIComponent(name)}`),
 };
 
 
@@ -205,10 +205,10 @@ export const compose = {
   // layers drawn on, as a new set, made and opened.
   makeSet: (name: string) => postJson<Answer<"makeLayeredSet">>(BUILD + "/layers/make-set", { name }),
   layerUrl: (set: string, index: number, v?: Version): string =>
-    `${BUILD}/compose/layer/${encodeURIComponent(set)}/${index}${query({ v })}`,
+    addressOf(`${BUILD}/compose/layer/${encodeURIComponent(set)}/${index}${query({ v })}`),
   // The base animation's frames, by played position: the frames the sheet is packed from.
-  baseUrl: (index: number, v?: Version): string => `${BUILD}/compose/base/${index}${query({ v })}`,
-  baseThumbUrl: (index: number, w: number, v?: Version): string => `${BUILD}/compose/base-thumb/${index}${query({ w, v })}`,
+  baseUrl: (index: number, v?: Version): string => addressOf(`${BUILD}/compose/base/${index}${query({ v })}`),
+  baseThumbUrl: (index: number, w: number, v?: Version): string => addressOf(`${BUILD}/compose/base-thumb/${index}${query({ w, v })}`),
 };
 
 // A saved sheet's named animations. `save` is {name, previous, knobs}: the timing stored in
@@ -223,6 +223,6 @@ export const animate = {
   order: (names: string[]) => postJson<Answer<"orderAnimations">>(BUILD + "/animate/order", { names }),
   export: (body: SentBody) => postJson<Answer<"exportAnimation">>(BUILD + "/animate/export", body),
   // `v` is the sheet's revision: it is written over in place when packed again.
-  thumbUrl: (index: number, w: number, v?: Version): string => `${BUILD}/animate/thumb/${index}${query({ w, v })}`,
-  frameUrl: (index: number, v?: Version): string => `${BUILD}/animate/frame/${index}${query({ v })}`,
+  thumbUrl: (index: number, w: number, v?: Version): string => addressOf(`${BUILD}/animate/thumb/${index}${query({ w, v })}`),
+  frameUrl: (index: number, v?: Version): string => addressOf(`${BUILD}/animate/frame/${index}${query({ v })}`),
 };

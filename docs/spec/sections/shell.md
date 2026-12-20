@@ -861,10 +861,28 @@ another branch.
   catalog's file and the history (`server.py`), the preferences' game half, the levels'
   workflows, the frame sets' overview, the catalog links' order, lineage, `Registry.known()`, the
   game the audit trail records; only the registry itself asks `active()`. A request without the
-  prefix is answered for the open game, as below; the page sends none yet. Another game's
+  prefix is answered for the open game, as below. Another game's
   library and saved prompts, to copy from, are read under its prefix
   (`/games/<id>/library.json`, `/games/<id>/prompt-library.json`, `…/library/thumb/<entry>`).
   The routes of no game (`NO_GAME` beside the middleware) never need it.
+- **The page's address names its game** (ADR 0009, step 3, the page's half). The page is served
+  at `/games/<id>/` (its places stay in the hash, `/games/<id>/#/board`) and loads its own files
+  from the root (`/app.js`, `/style.css`, the import map's `/vendor/`), so they are one copy
+  whichever game. `lib/api.ts` reads the game from the address (`addressGame`) and builds every
+  game route's address under its prefix (`addressOf`): every fetch, the sync stream, and the
+  image and download addresses it hands out (`thumbUrl`, `imageUrl`, …; the build steps' in
+  `stages/build/api.ts` through the same helper). The routes of no game stay unprefixed: the page
+  keeps the server's `NO_GAME` list, and `tests/ui/test_game_addresses.py` holds the two equal
+  and refuses a game route spelled anywhere but the two wire modules. As the page loads
+  (`settleAddressGame`, before anything of the game is read) an address naming a game opens it on
+  the server when another is open (the MCP relay and the addresses the server writes still follow
+  the one opened last, until step 4), and `/` with a game open takes that game's address in place.
+  Opening a game (a tab, the palette, a lineage, a folder) moves the address to the game's, the
+  hash and query kept (`history.replaceState`), and the sync stream opens again under the new
+  prefix; closing the game shown moves it to `/`. Back or forward to an entry of another game
+  loads that address whole. A page whose address names its game takes the list's *active* as
+  that game (`projects.list`), whichever another window opened last, so two windows on two games
+  both read and write their own; the refusal below is then never met.
 - **One open game, many windows.** Without a prefix, the server answers for one open game
   (`Registry.active_id`). A window keeps the id of the game it shows (`lib/api.ts`: what
   `GET /projects.json` said was `active` when the page first read it, then whichever game the page

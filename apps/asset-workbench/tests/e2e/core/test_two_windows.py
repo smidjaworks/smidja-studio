@@ -1,41 +1,52 @@
-"""Two windows on one server: once the other opens another game, what this one sends is refused
-instead of landing in a game it does not show, and it says so and shows the game that is open."""
+"""Two windows on one server, each on its own game (ADR 0009): the page is served at
+``/games/<id>/`` and asks for its game's routes under that prefix, so once another window opens
+another game this one goes on reading and writing its own."""
 
 from __future__ import annotations
 
-import pytest
+import re
+
 from conftest import post_json
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import import_set, open_stage
+from e2e.conftest import import_set, open_stage, page_until
 
 
-@pytest.mark.allow_problems
-def test_a_change_sent_after_another_window_opened_another_game_is_not_made(
-    workbench, page, tmp_path
-):
+def test_a_window_keeps_its_game_when_another_opens_another(workbench, page, tmp_path):
     meadow = tmp_path / "meadow"
     meadow.mkdir()
     post_json(workbench.base, "/projects/add", {"path": str(meadow)})
     plain = Image.new("RGBA", (16, 12), (40, 0, 0, 255))
     import_set(workbench, tmp_path, lambda n: plain, count=2, name="deer", prefix="f")
+    asked: list[str] = []
+    page.on("request", lambda request: asked.append(request.url))
     open_stage(page, workbench, "pick")
     expect(page.locator(".setbar-select")).to_contain_text("deer")
+    # The open game's address, taken on load: its routes are asked for under its prefix.
+    expect(page).to_have_url(re.compile(r"/games/[^/]+/"))
+    first = page.url.split("/games/")[1].split("/")[0]
+    assert any(f"/games/{first}/state.json" in url for url in asked)
 
     other = page.context.new_page()
     other.goto(f"{workbench.base}/")
     other.locator(".tabs .tab").filter(has_text="meadow").click()
     expect(other.locator(".tabs .tab.on")).to_contain_text("meadow")
+    # Opening a game moves the page's address to it.
+    expect(other).to_have_url(re.compile(r"/games/(?!" + re.escape(first) + r"/)[^/]+/"))
 
     page.get_by_role("button", name="this set").click()
     page.get_by_role("menuitem", name="duplicate").click()
+    assert page_until(page, lambda: list(tmp_path.rglob("deer-copy*")))
+    assert not list(meadow.rglob("deer-copy*"))
+    expect(page.locator(".toast.error")).to_have_count(0)
+    expect(page.locator(".tabs .tab.on")).not_to_contain_text("meadow")
 
-    expect(page.locator(".toast.error")).to_contain_text(
-        "another game was opened in another window; nothing was changed"
-    )
-    expect(page.locator(".toast.warn")).to_contain_text(
-        "Another window opened another game. This window shows that game now."
-    )
+
+def test_a_page_at_a_games_address_shows_that_game(workbench, page, tmp_path):
+    meadow = tmp_path / "meadow"
+    meadow.mkdir()
+    _, entry = post_json(workbench.base, "/projects/add", {"path": str(meadow)})
+    page.goto(f"{workbench.base}/games/{entry['id']}/#/board")
     expect(page.locator(".tabs .tab.on")).to_contain_text("meadow")
-    assert not list(tmp_path.rglob("deer-copy"))
+    expect(page).to_have_url(re.compile(rf"/games/{re.escape(entry['id'])}/#/board"))
