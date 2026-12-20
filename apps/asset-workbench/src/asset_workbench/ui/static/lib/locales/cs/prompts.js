@@ -8,6 +8,7 @@
 /** @type {Record<string, import("../../i18n.js").Words>} */
 export default {
   "write variation prompts": "napsat varianty promptů",
+  "styles": "styly",
   "write prompts": "psát prompty",
   "write about": "napiš o",
   "anchor prompt (or a rough idea)": "výchozí prompt (nebo hrubý nápad)",

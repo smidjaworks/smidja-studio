@@ -13,6 +13,7 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { t, tn } from "../lib/i18n.js";
+import { tabPanel, usePanelId } from "../ui/tabs.js";
 import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
@@ -141,14 +142,15 @@ export type MakeState = ReturnType<typeof useMakeDialog>;
 export function MakeDialog(props: MakeDialogProps): JSX.Element {
   const { onClose } = props;
   const make = useMakeDialog(props);
+  const panel = usePanelId();
   const { kind, pictured, busy, problem, why, catalog } = make;
   const yes = kind.group === "character" ? t("make character") : t("add {kind}", { kind: kind.picked.name.toLowerCase() });
   return (
     <Dialog size="medium" label={t("add to the catalog")} className="settings make-dialog" locked={busy} onClose={onClose}>
       <DialogHeader title={tn(pictured.chosen.length, "add to the catalog from {n} image", "add to the catalog from {n} images")} onClose={onClose} />
       <div class="settings-main">
-        <KindNav kind={kind} />
-        <div class="settings-page make-page">
+        <KindNav kind={kind} panel={panel} />
+        <div class="settings-page make-page" {...tabPanel(panel, kind.picked.id)}>
           <KindHead kind={kind} />
           <MakeTop make={make} />
           <LookField make={make} />

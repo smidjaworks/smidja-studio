@@ -4,16 +4,18 @@
 // so the label is never cut short for it; items sharing a `group` are headed by it. `head` is drawn above them (what the menu is about). The
 // list takes the focus as it opens and moves away from the window's edges; Esc, a press outside
 // it, the person scrolling the page or another window closes it, and `onClose` hears that as it hears a pick.
+// As it closes the focus goes back to what had it before (a dock tab's menu key), unless it has
+// meanwhile moved on outside the menu. The lit row is the list's aria-activedescendant.
 //
 // An item with `items` is a submenu (`ctx-sub`): it opens beside its row when the pointer rests on
 // the row, or on → or Enter; ← or Esc goes back to the menu. Imported through ui/menus.js.
 
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
-import { IconCheck, IconChevronRight } from "./icons.js";
-import { EDGE, useScrollToHighlight } from "./anchored_list.js";
+import { EDGE, nextId, useScrollToHighlight } from "./anchored_list.js";
 import type { ListStyle } from "./anchored_list.js";
-import { actionsOf, firstEnabled, groupHead, nextEnabled } from "./menus_list.js";
+import { actionsOf, firstEnabled, MenuRow, menuRows, nextEnabled, rowId } from "./menus_list.js";
+import { useFocusInAndBack } from "./focus_back.js";
 import type { MenuAction } from "./menus_list.js";
 
 type Point = { x: number; y: number };
@@ -136,46 +138,6 @@ function contextKeyHandler(
   };
 }
 
-type ContextRowProps = {
-  item: MenuAction;
-  isLit: boolean;
-  isSubOpen: boolean;
-  onHover: () => void;
-  onPick: () => void;
-};
-
-// One row of the menu or of a submenu.
-function ContextRow({ item, isLit, isSubOpen, onHover, onPick }: ContextRowProps): JSX.Element {
-  return (
-    <div data-item={item.id} role="menuitem" aria-disabled={!!item.disabled} title={item.title}
-      aria-haspopup={item.items ? "menu" : undefined} aria-expanded={item.items ? isSubOpen : undefined}
-      class={"dd-opt" + (item.desc ? " two" : "") + (isLit ? " dd-hi" : "") + (item.danger ? " danger" : "") + (item.disabled ? " off" : "")}
-      onMouseMove={() => !item.disabled && onHover()}
-      onMouseDown={(event) => { event.preventDefault(); if (event.button === 0) onPick(); }}>
-      <span class="dd-main">
-        {item.icon && <span class="dd-icon" aria-hidden="true">{item.icon}</span>}
-        <span class="dd-label">{item.label}</span>
-        {item.on && <span class="dd-check"><IconCheck size="sm" /></span>}
-        {item.key && <span class="ctx-key">{item.key}</span>}
-        {item.items && <span class="ctx-key ctx-more" aria-hidden="true"><IconChevronRight size="sm" /></span>}
-      </span>
-      {item.desc && <span class="dd-detail">{item.desc}</span>}
-    </div>
-  );
-}
-
-// Rows for `items`, dividers between and a head over each group; `rowFor(item, place)` draws the
-// place-th action.
-function rowsWithDividers(items: ReadonlyArray<MenuItem>, keyPrefix: string, rowFor: (item: MenuAction, place: number) => JSX.Element) {
-  let place = -1;
-  const actions = actionsOf(items);
-  return items.map((item, at) => {
-    if (item === "divider") return <div key={keyPrefix + at} class="dd-divider" role="separator"></div>;
-    const head = groupHead(actions, ++place);
-    return [head && <div key={keyPrefix + "g:" + head} class="dd-group" role="presentation">{head}</div>, rowFor(item, place)];
-  });
-}
-
 type ContextMenuProps = {
   at: Point;
   label: string;
@@ -190,12 +152,11 @@ export function ContextMenu({ at, label, items, head = null, onPick, onClose }: 
   const actions = actionsOf(items);
   const [highlight, setHighlight] = useState(() => firstEnabled(actions));
   const [style, setStyle] = useState<ListStyle>({ left: `${at.x}px`, top: `${at.y}px`, opacity: 0 });
+  const [id] = useState(() => nextId("ctx-menu"));
   useLayoutEffect(() => {
-    const list = listRef.current;
-    if (!list) return;
-    setStyle(placeAtPress(list, at));
-    list.focus({ preventScroll: true });
+    if (listRef.current) setStyle(placeAtPress(listRef.current, at));
   }, [at.x, at.y]);
+  useFocusInAndBack(listRef, true);
   useCloseAway(listRef, at, onClose);
   const submenu = useSubmenu(listRef, actions);
   const { sub, parent } = submenu;
@@ -212,19 +173,21 @@ export function ContextMenu({ at, label, items, head = null, onPick, onClose }: 
     else if (sub) submenu.closeSub();
   };
   useScrollToHighlight(listRef, true, highlight);
+  const isInSub = !!parent && submenu.subHighlight >= 0;
+  const lit = isInSub ? rowId(id + "-sub", submenu.subHighlight) : actions.length ? rowId(id, highlight) : undefined;
   return (
-    <div class="dd-list ctx-menu" ref={listRef} style={style} tabindex={-1} role="menu" aria-label={label}
+    <div class="dd-list ctx-menu" ref={listRef} id={id} style={style} tabindex={-1} role="menu" aria-label={label} aria-activedescendant={lit}
       onKeyDown={contextKeyHandler(actions, highlight, setHighlight, submenu, pick, onClose)} onContextMenu={(event) => event.preventDefault()}>
       {head && <div class="ctx-head">{head}</div>}
-      {rowsWithDividers(items, "d", (item, place) => (
-        <ContextRow key={item.id} item={item} isLit={place === highlight} isSubOpen={!!sub && sub.id === item.id}
+      {menuRows(items, "d", (item, place) => (
+        <MenuRow key={item.id} id={rowId(id, place)} item={item} isLit={place === highlight} isSubOpen={!!sub && sub.id === item.id}
           onHover={() => hoverMain(item, place === highlight, place)} onPick={() => pick(item)} />
       ))}
       {parent && parent.items && (
         <div class="dd-list ctx-menu ctx-sub" ref={submenu.subRef} style={submenu.subStyle} role="menu"
           aria-label={typeof parent.label === "string" ? parent.label : label}>
-          {rowsWithDividers(parent.items, "sd", (item, place) => (
-            <ContextRow key={item.id} item={item} isLit={place === submenu.subHighlight} isSubOpen={false}
+          {menuRows(parent.items, "sd", (item, place) => (
+            <MenuRow key={item.id} id={rowId(id + "-sub", place)} item={item} isLit={place === submenu.subHighlight}
               onHover={() => place !== submenu.subHighlight && submenu.setSubHighlight(place)} onPick={() => pick(item)} />
           ))}
         </div>

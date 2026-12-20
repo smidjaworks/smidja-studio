@@ -13,7 +13,7 @@ import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { t, w } from "../lib/i18n.js";
 import { ROWS, useShown } from "../lib/show_parts.js";
-import { Tabs } from "../ui/tabs.js";
+import { TabPanel, Tabs, usePanelId } from "../ui/tabs.js";
 import { useBanner } from "../ui/banner.js";
 import { mediaOf, unitOf } from "./pipeline_kind.js";
 import { Media } from "./media.js";
@@ -231,6 +231,7 @@ function LightboxOf(props: LightboxProps): JSX.Element | null {
   const shownHere = useShown("viewer", place || "assets");
   const shown: Set<string> = place ? shownHere.on : EVERY;
   const focus = useTabFocus();
+  const panelId = usePanelId();
   const compare = useViewerCompare(compareTarget(item, props));
   useLightboxKeys(props, item, (delta) => onIndex(clamp(index + delta, 0, items.length - 1)), focus, compare);
   if (!item) return null;
@@ -240,8 +241,9 @@ function LightboxOf(props: LightboxProps): JSX.Element | null {
   const count = t("{n} of {count}", { n: index + 1, count: items.length });
   const stage = <LightboxStage item={item} props={props} compare={compare} />;
   const tools = <LightboxTools item={item} menu={menu} onMark={onMark} editorOf={props.editorOf} alsoOf={props.alsoOf} onDelete={props.onDelete} />;
-  const strip = tabs.length > 1 && <Tabs label={t("image details")} tabs={tabs} value={shownTab} onChange={focus.setTab} />;
-  const panel = <LightboxPanel props={props} item={item} tab={shownTab} shown={shown} focus={focus} />;
+  const strip = tabs.length > 1 && <Tabs label={t("image details")} tabs={tabs} value={shownTab} onChange={focus.setTab} panel={panelId} />;
+  const body = <LightboxPanel props={props} item={item} tab={shownTab} shown={shown} focus={focus} />;
+  const panel = strip ? <TabPanel panel={panelId} value={shownTab}>{body}</TabPanel> : body;
   if (page) {
     return <ViewerPage label={t("image details")} title={page.title} count={count} views={page.views} tools={tools} actions={page.actions}
       main={<>{stage}{page.under}</>} foot={page.foot} side={panel} tabs={strip} onBack={onClose} />;

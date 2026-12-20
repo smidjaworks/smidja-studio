@@ -1,21 +1,21 @@
 // The filter chip (`.fchip`): the small round button of filters, saved searches and choice rows.
 //
-// `Chip` is one. With `on` it is a toggle (aria-pressed); without, an action. `role` "radio" or
-// "tab" makes it one of a ChipGroup's choices instead (aria-checked / aria-selected). `count` is
+// `Chip` is one. With `on` it is a toggle (aria-pressed); without, an action. `role` "radio"
+// makes it one of a ChipGroup's choices instead (aria-checked). `count` is
 // drawn after the label in mono; `onRemove` makes it a chip that stands for something set, with
 // a clear button in it, instead of a button of its own. `expanded` is for a chip that opens
 // something beneath it.
 //
 // `ChipGroup` is a row of them over `options` (`[value, label, count?]` or `{value, label, count,
 // title, disabled, className}`): `value` an array chooses several (toggles), one value chooses
-// one (`kind` "radio", or "tab" when each shows a different panel).
+// one (a radiogroup). Parts that each show a different panel are `Tabs`, never chips.
 
 import { toggledIn } from "../lib/collections.js";
 import type { ComponentChildren, JSX } from "preact";
 import { IconCheck, IconX } from "./icons.js";
 import { t } from "../lib/i18n.js";
 
-type ChipRole = "radio" | "tab" | null;
+type ChipRole = "radio" | null;
 
 type ChipProps = {
   on?: boolean;
@@ -32,10 +32,9 @@ type ChipProps = {
   children?: ComponentChildren;
 };
 
-// How a chip says it is on: checked as a radio, selected as a tab, pressed as a toggle.
+// How a chip says it is on: checked as a radio, pressed as a toggle.
 function chipState(role: ChipRole | undefined, on: boolean | undefined): Record<string, boolean> {
   if (role === "radio") return { "aria-checked": !!on };
-  if (role === "tab") return { "aria-selected": !!on };
   return on === undefined ? {} : { "aria-pressed": !!on };
 }
 
@@ -69,7 +68,7 @@ type ChipGroupProps<V> = {
   onChange: (value: V) => void;
   label: string;
   options: ReadonlyArray<ChipChoice<NoInfer<OneOf<V>>>>;
-  kind?: "radio" | "tab";
+  kind?: "radio";
   className?: string;
   chipClass?: string;
   disabled?: boolean;
@@ -78,7 +77,7 @@ type ChipGroupProps<V> = {
 export function ChipGroup<V>({ label, options, value, onChange, kind = "radio", className = "", chipClass = "", disabled }: ChipGroupProps<V>): JSX.Element {
   const many = Array.isArray(value) ? value as ReadonlyArray<OneOf<V>> : null;
   const isMany = !!many;
-  const groupRole = isMany ? "group" : kind === "tab" ? "tablist" : "radiogroup";
+  const groupRole = isMany ? "group" : "radiogroup";
   const toggle = (picked: OneOf<V>) =>
     onChange((many ? toggledIn(many, picked) : picked) as V);
   return (

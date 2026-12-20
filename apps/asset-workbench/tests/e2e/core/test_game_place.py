@@ -27,6 +27,11 @@ def test_the_game_place_sits_at_the_rail_s_foot_and_keeps_its_tab_in_the_address
         "deer-walk"
     )
     expect(page.get_by_role("button", name="prune…")).to_be_visible()
+    # The shown tab controls the region its part is in, which it names.
+    panel = page.get_by_role("tabpanel", name="disk")
+    expect(panel).to_contain_text("deer-walk")
+    panel_id = panel.get_attribute("id")
+    expect(page.get_by_role("tab", name="disk")).to_have_attribute("aria-controls", panel_id)
 
     page.get_by_role("tab", name="footage sources").click()
     expect(page).to_have_url(re.compile(r"#/game\?tab=sources$"))

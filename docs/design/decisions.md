@@ -10,6 +10,14 @@ end in the order they were made.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-12-20 · Tabs are three parts, not four
+
+A tab is `Tabs` (the parts of a dialog, a place or a drawer, one shown at a time), `TabStrip` (a
+place's own tabs that close, rename and hold menus, a named toolbar) or `PanelTabs` (docks of tabs
+that drag); the project tabs are the window's. `ChipGroup` lost its `kind="tab"`: the saved prompts
+drawer's *prompts · styles* is a `Tabs` now, since chips choose a value and tabs show a part.
+`Tabs` and the docks share one arrow-key helper (`ui/roving.ts`); `Tabs` names the region it shows.
+
 ## 2026-12-19 · Every file-open is the system's window
 
 The dialogs canvas (TODO canvas 2026-12-19) decided that a folder or a file is chosen in the
