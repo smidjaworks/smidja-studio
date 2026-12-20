@@ -5,7 +5,8 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
-import { useBanner } from "../ui/banner.js";
+import type { AnswerState } from "../lib/hooks.js";
+import { useAction } from "../ui/action.js";
 import { TextField } from "../ui/fields.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogFoot } from "../ui/dialog_foot.js";
@@ -44,33 +45,50 @@ export function VersionsDialog({ entry, onChanged, onClose }: VersionsDialogProp
   </Dialog>;
 }
 
-type ParentPickerProps = { entry: LibraryPrompt; onPick: (entry: LibraryPrompt, parent: LibraryPrompt) => void; onClose: () => void };
+type ParentPickerProps = { entry: LibraryPrompt; onFiled: () => void; onClose: () => void };
 
 // Choosing the prompt to file another one under: a search over the library, minus the prompt itself.
-// One of its own variations is refused by the server, which says so in the banner.
-export function ParentPicker({ entry, onPick, onClose }: ParentPickerProps): JSX.Element {
-  const showBanner = useBanner();
+// A pick files it at once; one of its own variations is refused by the server, said in the side.
+export function ParentPicker({ entry, onFiled, onClose }: ParentPickerProps): JSX.Element {
   const [text, setText] = useState("");
-  const [found] = useAnswer(() => api.promptLibrary.search(text, { limit: 30 }), [text],
-    { delay: SEARCH_DELAY, onError: (error) => showBanner.error(error) });
-  const options = found ? found.entries.filter((option) => option.id !== entry.id) : [];
-  const typed = text.trim();
-  return <Dialog label={t("file under another prompt")} onClose={onClose} size="chooser">
+  const search = useAnswer(() => api.promptLibrary.search(text, { limit: 30 }), [text], { delay: SEARCH_DELAY });
+  const filing = useAction({ inline: true });
+  const pick = (parent: LibraryPrompt) => filing.run(() => api.promptLibrary.setParent(entry.id, parent.id),
+    { say: t("filed as a variation"), onDone: onFiled });
+  return <Dialog label={t("file under another prompt")} onClose={onClose} size="chooser" locked={filing.busy}>
     <DialogHeader title={t("make this a variation of…")} onClose={onClose} />
     <TwoPane
       main={<>
         <TextField label={t("search saved prompts")} value={text} placeholder={t("search")}
           onInput={(event) => setText(event.currentTarget.value)} />
-        <PaneScroll>
-          {options.length === 0 && <NoMatch inline title={typed ? t("no saved prompt matches “{query}”", { query: typed }) : t("no saved prompt matches")}
-            onClear={typed ? () => setText("") : null}>{typed ? t("The search hides every saved prompt.") : t("There is no other saved prompt to file this under.")}</NoMatch>}
-          <div class="plib-list">
-            {options.map((option) => <PromptRow key={option.id} role={null} render={option.render} text={option.prompt}
-              onPick={() => onPick(entry, option)} />)}
-          </div>
-        </PaneScroll>
+        <PaneScroll><ParentOptions search={search} entry={entry} typed={text.trim()} onClear={() => setText("")} onPick={pick} /></PaneScroll>
       </>}
-      side={<div class="plib-text">{entry.prompt}</div>} />
-    <DialogFoot outcome={t("a pick files it at once")} onCancel={onClose} />
+      side={<><div class="plib-text">{entry.prompt}</div><DialogError error={filing.problem} /></>} />
+    <DialogFoot outcome={t("filed under the prompt picked")} onCancel={onClose} />
   </Dialog>;
+}
+
+type ParentOptionsProps = {
+  search: AnswerState<Answer<"listLibraryPrompts">>;
+  entry: LibraryPrompt;
+  typed: string;
+  onClear: () => void;
+  onPick: (parent: LibraryPrompt) => void;
+};
+
+// The prompts found: reading, a failed read with a retry, none, or the rows to pick from.
+function ParentOptions({ search, entry, typed, onClear, onPick }: ParentOptionsProps): JSX.Element {
+  if (search.error && !search.answer) {
+    return <CouldNotLoad inline title={t("could not search the saved prompts")} error={search.error} onRetry={search.reload} />;
+  }
+  if (!search.answer) return <Loading inline>{t("searching…")}</Loading>;
+  const options = search.answer.entries.filter((option) => option.id !== entry.id);
+  if (options.length === 0) {
+    return <NoMatch inline title={typed ? t("no saved prompt matches “{query}”", { query: typed }) : t("no saved prompt matches")}
+      onClear={typed ? onClear : null}>{typed ? t("The search hides every saved prompt.") : t("There is no other saved prompt to file this under.")}</NoMatch>;
+  }
+  return <div class="plib-list">
+    {options.map((option) => <PromptRow key={option.id} role={null} render={option.render} text={option.prompt}
+      onPick={() => onPick(option)} />)}
+  </div>;
 }

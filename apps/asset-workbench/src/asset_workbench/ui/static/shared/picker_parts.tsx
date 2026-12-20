@@ -5,7 +5,7 @@
 
 import type { JSX } from "preact";
 import { Tabs } from "../ui/tabs.js";
-import { EmptyState, Loading } from "../ui/empty.js";
+import { CouldNotLoad, EmptyState, Loading } from "../ui/empty.js";
 import { IconImage } from "../ui/icons.js";
 import { NO_SCOPE, ScopeBar, isScoped, pipelinesOf, runsOf } from "./gallery_scope.js";
 import { ImageTile, PickGrid } from "./imagetile.js";
@@ -38,6 +38,9 @@ type Pointed = {
 };
 
 // What the body worked out, for its parts to draw.
+// A place whose read failed: why, and asking it again.
+export type Unread = { error: Error; retry: () => void };
+
 export type PickerView = {
   tab: string;
   choose: (id: string) => void;
@@ -56,6 +59,7 @@ export type PickerView = {
   multi: boolean;
   pointed: Pointed;
   isLoading: boolean;
+  unread: Unread | null;
   lead: PickerItem[];
   counted: (id: string) => string;
   handleClick: (item: PickerItem, event: MouseEvent) => void;
@@ -174,6 +178,7 @@ function PickerRecent({ picker, onUse }: { picker: PickerView; onUse: PickerOpti
 // The grid: reading, nothing there, nothing matching, or the tiles under their groups.
 function PickerGrid({ picker, options }: PickerPartProps): JSX.Element {
   const { all, shown, groups, tab } = picker;
+  if (picker.unread) return <CouldNotLoad inline title={t("could not read the pictures")} error={picker.unread.error} onRetry={picker.unread.retry} />;
   if (picker.isLoading) return <Loading inline>{t("reading the pictures…")}</Loading>;
   if (all.length === 0) return <EmptyState inline icon={IconImage} title={options.empty?.[tab] || t("nothing here yet")} />;
   if (shown.length === 0) {

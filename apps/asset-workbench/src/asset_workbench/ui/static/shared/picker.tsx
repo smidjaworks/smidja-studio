@@ -27,11 +27,11 @@ import { applyFilter, NO_FILTER } from "./filter_bar.js";
 import { groupsOf, ofLibrary, ofRenders, ofSets } from "./picker_model.js";
 import type { CustomPlace, PickerItem } from "./picker_model.js";
 import { PickerLines, PickerMain, PickerPlaces, PickerTop } from "./picker_parts.js";
-import type { PickerView, SideEntry } from "./picker_parts.js";
+import type { PickerView, SideEntry, Unread } from "./picker_parts.js";
 import { imageFileOf } from "./picker_disk.js";
-import { useRenders } from "./renders.js";
-import { useBanner } from "../ui/banner.js";
-import { useFileDrop } from "../lib/hooks.js";
+import { heldRenders } from "./renders.js";
+import { useAnswer, useFileDrop } from "../lib/hooks.js";
+import type { AnswerState } from "../lib/hooks.js";
 
 export { nameOf } from "./picker_model.js";
 export type { PickerItem } from "./picker_model.js";
@@ -44,28 +44,27 @@ const NO_KEPT = new Set<string>();
 type GivenPictures = { renders?: ReadonlyArray<Schema<"Render">> | null; library?: ReadonlyArray<Schema<"LibraryEntry">> | null };
 type Held = { renders: PickerItem[] | null; library: PickerItem[] | null; frameset: PickerItem[] | null };
 
+type Pictures = { held: Held; unread: Partial<Record<keyof Held, Unread>> };
+
+// A read the picker asks only when it offers the place and the caller holds no list of its own.
+const askIf = <T,>(asked: boolean, ask: () => Promise<T>) => () => (asked ? ask() : null);
+const unreadOf = <T,>(read: AnswerState<T>): Unread | undefined => (read.error && !read.answer ? { error: read.error, retry: read.reload } : undefined);
+
 // The pictures of each place the picker offers. A caller that already holds a list (the generate step's
 // renders, the catalog's live library) passes it in `given`, and it is used instead of asking again.
-// Each is null until it has loaded, and empty when it could not be (the banner says why).
-export function usePictures(places: ReadonlyArray<string>, given: GivenPictures = {}): Held {
-  const showBanner = useBanner();
-  const [held, setHeld] = useState<Omit<Held, "renders">>({ library: null, frameset: null });
-  const renders = useRenders(places.includes("renders") && !given.renders);
-  useEffect(() => {
-    const setPlace = (place: "library" | "frameset", items: PickerItem[]) => setHeld((now) => ({ ...now, [place]: items }));
-    const failed = (place: "library" | "frameset") => (error: Error) => { setPlace(place, []); showBanner.error(error); };
-    if (places.includes("library") && !given.library) {
-      api.library.list().then((answer) => setPlace("library", ofLibrary(answer.entries.filter((entry) => entry.exists !== false))))
-        .catch(failed("library"));
-    }
-    if (places.includes("frameset")) api.catalog.framesets().then((answer) => setPlace("frameset", ofSets(answer.projects))).catch(failed("frameset"));
-  }, []);
-  const read = renders.error ? [] : renders.answer;
-  return {
-    renders: given.renders ? ofRenders(given.renders) : read && ofRenders(read),
-    library: given.library ? ofLibrary(given.library) : held.library,
-    frameset: held.frameset,
+// Each is null until it has loaded, and stays null when it could not be: `unread` says why, and the
+// grid offers to try again.
+function usePictures(places: ReadonlyArray<string>, given: GivenPictures = {}): Pictures {
+  const renders = useAnswer(askIf(places.includes("renders") && !given.renders, () => heldRenders().then((answer) => answer.images)), []);
+  const library = useAnswer(askIf(places.includes("library") && !given.library, () => api.library.list()
+    .then((answer) => answer.entries.filter((entry) => entry.exists !== false))), []);
+  const sets = useAnswer(askIf(places.includes("frameset"), () => api.catalog.framesets().then((answer) => ofSets(answer.projects))), []);
+  const held: Held = {
+    renders: given.renders ? ofRenders(given.renders) : renders.answer && ofRenders(renders.answer),
+    library: given.library ? ofLibrary(given.library) : library.answer && ofLibrary(library.answer),
+    frameset: sets.answer,
   };
+  return { held, unread: { renders: unreadOf(renders), library: unreadOf(library), frameset: unreadOf(sets) } };
 }
 
 type UsePickerViewOptions = { places: ReadonlyArray<string>; pictures: Record<string, PickerItem[] | null>; first: string | null; place: string };
@@ -153,7 +152,7 @@ function usePaneDrop(onTake: ((file: File) => void) | null, multi: boolean, isOn
 export function PickerBody(props: PickerBodyProps): JSX.Element {
   const { places, given, keep = null, chosen = [], multi = false, onClick, onUse = null, starredFirst = false, recent = null,
     onTake = null, onMark, useLabel, heading, place = "picker", inline = false, custom = {}, side = null, first = null, aside = null } = props;
-  const held = usePictures(places, given);
+  const { held, unread } = usePictures(places, given);
   const pictures: Record<string, PickerItem[] | null> = { ...held, ...Object.fromEntries(Object.entries(custom).map(([id, own]) => [id, own.items])) };
   const view = usePickerView({ places, pictures, first, place });
   const pointed = usePointed(Object.values(pictures).flat().filter((item): item is PickerItem => !!item));
@@ -167,6 +166,7 @@ export function PickerBody(props: PickerBodyProps): JSX.Element {
   const picker: PickerView = {
     ...view, all, narrowed, shown, groups, chosen, multi, pointed,
     isLoading: pictures[view.tab] === null,
+    unread: unread[view.tab as keyof Held] ?? null,
     lead: recent ? recent(view.tab, all) : [],
     counted: (id: string) => (pictures[id] ? ` ${kept(pictures[id] || []).length}` : ""),
     handleClick: (item: PickerItem, event: MouseEvent) => { pointed.clicked(item.key); onClick(item, event, flat); },
