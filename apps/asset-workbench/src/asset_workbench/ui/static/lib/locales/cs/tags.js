@@ -41,7 +41,7 @@ export default {
   "Taken off:": "Sejme se z:",
   "The pictures, prompts and catalog items stay; only the tag goes, with its old spellings and the auto-tag rules that add it.": "Obrázky, prompty a položky katalogu zůstanou; odejde jen štítek, s jeho starým psaním a pravidly, která ho přidávají.",
   "merge {tag} into…": "sloučit {tag} do…",
-  "Every item tagged {tag} gets the tag chosen instead; {tag} is kept as an old spelling of it.": "Každá položka se štítkem {tag} dostane místo něj vybraný štítek; {tag} zůstane jako jeho staré psaní.",
+  "items tagged {tag} take the tag chosen · {tag} kept as an old spelling": "položky se štítkem {tag} dostanou vybraný štítek · {tag} zůstane jako starý zápis",
   "merge into": "sloučit do",
   "choose a tag": "vyber štítek",
   "merge": "sloučit",

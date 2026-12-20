@@ -553,7 +553,7 @@ export default {
   "belongs to {name}…": "patří k {name}…",
   "whose is {set}?": "čí je {set}?",
   "the set stands apart": "sada stojí sama",
-  "Its sets are grouped under the character in assets, in the set bar and in the catalog.": "Sady se řadí pod postavu v podkladech, v liště sad i v katalogu.",
+  "its sets grouped under the character in assets, the set bar and the catalog": "sady seřazené pod postavou v podkladech, liště sad a katalogu",
   "{set} belongs to {name}": "{set} patří k {name}",
   "{set} belongs to no character": "{set} nepatří k žádné postavě",
   "the catalog character it is of; its sets are grouped under it": "postava z katalogu, ke které patří; sady se řadí pod ni",

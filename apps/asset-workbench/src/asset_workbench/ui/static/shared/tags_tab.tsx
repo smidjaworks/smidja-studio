@@ -175,7 +175,7 @@ function MergeDialog({ row, tags, onMerge, onClose }: MergeDialogProps): JSX.Ele
           onChange={(event) => setInto(event.currentTarget.value)} /></FormRow>
       <DialogError error={problem} />
     </FormRows>
-    <DialogFoot outcome={t("Every item tagged {tag} gets the tag chosen instead; {tag} is kept as an old spelling of it.", { tag: row.tag })}
+    <DialogFoot outcome={t("items tagged {tag} take the tag chosen · {tag} kept as an old spelling", { tag: row.tag })}
       onCancel={onClose} commit={t("merge")} disabled={!into} busy={isBusy} onCommit={go} />
   </Dialog>;
 }

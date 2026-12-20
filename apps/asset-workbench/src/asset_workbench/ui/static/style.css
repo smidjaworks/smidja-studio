@@ -3698,6 +3698,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .own-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .own-main > .field { margin: 0; }
 .own-main textarea { min-height: 72px; }
+.own-ways { align-self: flex-start; }
 .own-adds-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .own-list { max-height: 240px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-input); }
 .own-item { display: grid; grid-template-columns: 22px minmax(0, 140px) minmax(0, 1fr); align-items: center; gap: 10px;

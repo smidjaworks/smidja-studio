@@ -99,7 +99,6 @@ def test_the_track_player_and_its_song_share_one_reading_width(workbench, page):
     assert player and song and abs(player["width"] - song["width"]) < 1
 
 
-
 def test_a_track_seeks_and_sets_its_speed_as_a_clip_does(workbench, page):
     _render(workbench, TrackComfyClient)
     open_assets(page, workbench)
@@ -121,6 +120,7 @@ def test_a_track_seeks_and_sets_its_speed_as_a_clip_does(workbench, page):
     )
     page.keyboard.press("Home")
     page.wait_for_function("(audio) => audio.currentTime < 0.05", arg=audio.element_handle())
+
 
 def test_one_volume_is_set_in_a_player_and_shown_in_settings(workbench, page):
     _render(workbench, TrackComfyClient)
