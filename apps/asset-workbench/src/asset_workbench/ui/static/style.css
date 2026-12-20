@@ -1446,7 +1446,6 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 /* Settings › behaviour (behaviour canvas 2026-10-27, B1): a knob's NumberField without its own caption
    (the row names it; the input keeps the name for the reader), a size as two of them. */
 .set-knob { display: inline-flex; }
-.set-knob .knob > .knob-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .set-knob .knob { position: relative; width: 132px; }
 .set-knob + .set-knob { margin-left: 6px; }
 .key-hints.quiet { gap: 0; padding: 0; min-height: 0; border: 0; background: none; }
@@ -2774,7 +2773,6 @@ video.lbx-img { background: #000; }
 .writer-idea textarea:focus-visible { outline: none; }
 .writer-model { width: 110px; }
 .writer-count .knob { position: relative; width: 112px; }
-.writer-count .knob > .knob-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .writer > .fold { border-top: 1px solid var(--border-subtle); }
 .writer .fold-body { padding: 0 16px 12px; }
 .writer .song-mode, .writer .words-fold { margin: 0 14px 10px; }

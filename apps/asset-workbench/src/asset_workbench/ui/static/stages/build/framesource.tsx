@@ -238,14 +238,14 @@ function RangeRows({ fields, isClip }: { fields: Fields; isClip: boolean }): JSX
   return (
     <>
       <FormRow label={t("range")} hint={isClip ? t("seconds of the clip to decode") : t("seconds of the video to decode")}>
-        <span class="set-knob"><NumberField label={t("start")} unit="s" min={0} step={0.1} stepper={false} placeholder="0"
+        <span class="set-knob"><NumberField hideLabel label={t("start")} unit="s" min={0} step={0.1} stepper={false} placeholder="0"
           value={fields.start} onInput={(e) => fields.setStart(e.currentTarget.value)} /></span>
         <span class="hint">{tc("range", "to")}</span>
-        <span class="set-knob"><NumberField label={t("end")} unit="s" min={0} step={0.1} stepper={false} placeholder={t("the end")}
+        <span class="set-knob"><NumberField hideLabel label={t("end")} unit="s" min={0} step={0.1} stepper={false} placeholder={t("the end")}
           value={fields.end} onInput={(e) => fields.setEnd(e.currentTarget.value)} /></span>
       </FormRow>
       <FormRow label={t("at most")} hint={t("frames kept; empty keeps all")}>
-        <span class="set-knob"><NumberField label={t("max frames")} min={1} stepper={false} placeholder={t("all")}
+        <span class="set-knob"><NumberField hideLabel label={t("max frames")} min={1} stepper={false} placeholder={t("all")}
           value={fields.cap} onInput={(e) => fields.setCap(e.currentTarget.value)} /></span>
       </FormRow>
     </>
