@@ -6,9 +6,9 @@ needs_comfy: true
 # A new, empty game of its own: none of the runs before it is touched. The cast comes from the
 # board's model one message per character, then one for the ties: a turn stops after twelve calls,
 # and a character finished before the next keeps each group's palette inside its own frame. The
-# model words the notes; the groups are named Bram, Sii and Wren, in that order, and both ties go
-# to Sii, the one in the middle. The scenes below find those names and labels.
-# Where things land is the model's choice of what each is placed near, so the messages for Sii and
+# model words the notes; the groups are named Bram, Sora and Wren, in that order, and both ties go
+# to Sora, the one in the middle. The scenes below find those names and labels.
+# Where things land is the model's choice of what each is placed near, so the messages for Sora and
 # Wren say it: both notes near the group before (the second slides under the first) and the
 # palette near the second note. That gives three groups in a row; "to the right of Bram's group"
 # alone gave a row one take and a group under Bram the next. Look at every still after a take,
@@ -38,12 +38,12 @@ scenes:
   - caption: "One message each: two more join, each in a group of their own"
     speed: 3
     actions:
-      - type: {role: textbox, name: "ask the board", text: "Next Sii, a chibi fox-girl fire oracle, the same way, in a group called just Sii. Place both her notes near Bram's group, and her palette near her second note.", delay: 15}
+      - type: {role: textbox, name: "ask the board", text: "Next Sora, a chibi fox-girl K-pop idol with long red hair, white fox ears and a cream and tangerine stage outfit, the same way, in a group called just Sora. Place both her notes near Bram's group, and her palette near her second note.", delay: 15}
       - press: {role: textbox, name: "ask the board", key: Enter}
-      - wait_for: {css: ".bd-group-title", has_text: "Sii", timeout: 300}
+      - wait_for: {css: ".bd-group-title", has_text: "Sora", timeout: 300}
       - wait_for: {role: button, name: "stop after this change", state: hidden, timeout: 300}
       - pause: 1
-      - type: {role: textbox, name: "ask the board", text: "And Wren, a quick crow thief, the same way, in a group called just Wren. Place both her notes near Sii's group, and her palette near her second note.", delay: 15}
+      - type: {role: textbox, name: "ask the board", text: "And Wren, a quick crow thief, the same way, in a group called just Wren. Place both her notes near Sora's group, and her palette near her second note.", delay: 15}
       - press: {role: textbox, name: "ask the board", key: Enter}
       - wait_for: {css: ".bd-group-title", has_text: "Wren", timeout: 300}
       - wait_for: {role: button, name: "stop after this change", state: hidden, timeout: 300}
@@ -53,7 +53,7 @@ scenes:
   - caption: "Then how they stand to each other: each tie a named arrow"
     speed: 3
     actions:
-      - type: {role: textbox, name: "ask the board", text: "Now relate the groups, not the notes: Bram is Sii's mentor, and Wren is Sii's rival.", delay: 15}
+      - type: {role: textbox, name: "ask the board", text: "Now relate the groups, not the notes: Bram is Sora's mentor, and Wren is Sora's rival.", delay: 15}
       - press: {role: textbox, name: "ask the board", key: Enter}
       - wait_for: {css: ".bd-edge-label", has_text: "rival", timeout: 300}
       - wait_for: {css: ".bd-edge-label", has_text: "mentor", timeout: 300}
@@ -76,7 +76,7 @@ scenes:
       - click: {css: ".bd-edge-label", has_text: "rival"}
       - pause: 0.8
       - click: {role: button, name: "note", exact: true, within: {css: ".bd-bar"}}
-      - type: {label: "the relation's note, in markdown", text: "They both wanted the old oracle's ember bowl. Sii got it; Wren still says she was robbed.", delay: 22}
+      - type: {label: "the relation's note, in markdown", text: "They both sang for the festival stage. Sora got it; Wren still says she was robbed.", delay: 22}
       - pause: 0.8
     hold: 3
 
@@ -115,7 +115,7 @@ scenes:
 
   - caption: "L relates the two selected; say what one is to the other"
     actions:
-      - click: {role: button, name_re: "^Sii group", within: {role: region, name: "on the board"}}
+      - click: {role: button, name_re: "^Sora group", within: {role: region, name: "on the board"}}
       - click: {css: ".bd-note", has_text: "Hollowmere", modifiers: [Shift]}
       - press: {key: l}
       - type: {role: combobox, name: "what it is to it", text: "lives in", delay: 60}
@@ -148,6 +148,6 @@ scenes:
     actions:
       - fill: {role: searchbox, name: "find on the board", text: ""}
       - pause: 0.6
-      - click: {role: button, name_re: "^Sii group", within: {role: region, name: "on the board"}}
+      - click: {role: button, name_re: "^Sora group", within: {role: region, name: "on the board"}}
       - pause: 1.5
     hold: 4

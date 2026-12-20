@@ -86,17 +86,17 @@ A game is a folder: open one from the games page, or from the menu under the gam
 
 ### A board for a cast
 
-![Run 7, 76 seconds; the model's answers are sped up](../media/a-board-for-a-cast.mp4)
+![Run 7, 79 seconds; the model's answers are sped up](../media/a-board-for-a-cast.mp4)
 
 1. `0:00` `→ board` **One character first.** In a new game, press **talk to the board…** and ask for one character: a note on who they are, a note on what they wear, a palette of their colours, and a group named after them. See [Board](app-board.md).
-2. `0:05` `→ board` **Then the next, one message each.** Send one message for each character, so that each one's things stay in their own group. Say where the new things go, near the group before, and the cast reads as a row.
-3. `0:14` `→ board` **How they stand to each other.** Ask for the ties between the groups. Each one becomes an arrow with its name on it, here *mentor* and *rival*.
-4. `0:18` `→ board` **Look at what landed.** Close the chat and click **fit the board**, or press **F**. You see three groups, a palette in each, and the arrows between them.
-5. `0:25` `→ board` **Say why.** Click an arrow's name to select the relation, then press **note** in the bar above the board and write why the two are tied. The note shows while the relation is selected.
-6. `0:34` `→ board` **Places by hand.** Press **N** to add a note in free space, and write it. Click one note, shift-click the other, and press **Ctrl+G** to group them. Then type the group's name.
-7. `0:50` `→ board` **Relate by key.** Select a character, shift-click a place and press **L**. Type what the first is to the second, here *lives in* and *works at*, and press Enter.
-8. `1:00` `→ board` **The list reads the board.** Everything on the board is in the list beside it. Click the mark in front of a group's row to fold it. Type in **find on the board** to keep only what matches, with its group.
-9. `1:09` `→ board` **A character's ties.** Select a group. The foot of the list shows its relations in both directions, and a click on a row there selects that relation.
+2. `0:06` `→ board` **Then the next, one message each.** Send one message for each character, so that each one's things stay in their own group. Say where the new things go, near the group before, and the cast reads as a row.
+3. `0:17` `→ board` **How they stand to each other.** Ask for the ties between the groups. Each one becomes an arrow with its name on it, here *mentor* and *rival*.
+4. `0:20` `→ board` **Look at what landed.** Close the chat and click **fit the board**, or press **F**. You see three groups, a palette in each, and the arrows between them.
+5. `0:28` `→ board` **Say why.** Click an arrow's name to select the relation, then press **note** in the bar above the board and write why the two are tied. The note shows while the relation is selected.
+6. `0:37` `→ board` **Places by hand.** Press **N** to add a note in free space, and write it. Click one note, shift-click the other, and press **Ctrl+G** to group them. Then type the group's name.
+7. `0:53` `→ board` **Relate by key.** Select a character, shift-click a place and press **L**. Type what the first is to the second, here *lives in* and *works at*, and press Enter.
+8. `1:04` `→ board` **The list reads the board.** Everything on the board is in the list beside it. Click the mark in front of a group's row to fold it. Type in **find on the board** to keep only what matches, with its group.
+9. `1:12` `→ board` **A character's ties.** Select a group. The foot of the list shows its relations in both directions, and a click on a row there selects that relation.
 
 ### On the edit page
 
