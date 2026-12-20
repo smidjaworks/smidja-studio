@@ -41,11 +41,13 @@ export function PromptLibrary({
   return <Drawer className="plib" label={t("saved prompts")} title={t("saved prompts")} scrim onClose={onClose}
     hint={t("prompts and styles saved in this game")}>
     <ChipGroup className="plib-tabs" kind="tab" label={t("prompts or styles")} value={tab} onChange={setTab}
-      options={[["prompts", "prompts", count], ["styles", "styles", styles.length]]} />
-    {tab === "prompts"
-      ? <PromptsPane revision={revision} prefKey="prompts_drawer.query" replaceable={replaceable} onInsert={onInsert}
-          onReplace={onReplace} onRemove={onRemove} onUntag={onUntag} />
-      : <StylesPane styles={styles} rules={rules} hasPrompts={hasPrompts} onSave={onSaveStyle}
-          onAddToRules={onAddToRules} onAppendToAll={onAppendToAll} onRemove={onRemoveStyle} />}
+      options={[["prompts", t("prompts"), count], ["styles", t("styles"), styles.length]]} />
+    <div class="plib-pane" role="tabpanel" aria-label={tab === "prompts" ? t("prompts") : t("styles")}>
+      {tab === "prompts"
+        ? <PromptsPane revision={revision} prefKey="prompts_drawer.query" replaceable={replaceable} onInsert={onInsert}
+            onReplace={onReplace} onRemove={onRemove} onUntag={onUntag} />
+        : <StylesPane styles={styles} rules={rules} hasPrompts={hasPrompts} onSave={onSaveStyle}
+            onAddToRules={onAddToRules} onAppendToAll={onAppendToAll} onRemove={onRemoveStyle} />}
+    </div>
   </Drawer>;
 }

@@ -121,6 +121,7 @@ export default {
   "prompt copied": "prompt zkopírován",
   "prompts and styles saved in this game": "prompty a styly uložené v této hře",
   "prompts or styles": "prompty nebo styly",
+  "styles": "styly",
   "proposal ready": "návrh je hotový",
   "proposed": "navrženo",
   "proposed for round {n}": "navrženo pro kolo {n}",

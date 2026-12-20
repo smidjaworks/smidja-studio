@@ -8,7 +8,8 @@
 //
 // `ChipGroup` is a row of them over `options` (`[value, label, count?]` or `{value, label, count,
 // title, disabled, className}`): `value` an array chooses several (toggles), one value chooses
-// one (`kind` "radio", or "tab" when each shows a different panel).
+// one (`kind` "radio", or "tab" when each shows a different panel). Choosing one is one tab stop
+// (the chosen chip, else the first): ←/→ (↑/↓) and Home/End move to a chip and choose it.
 
 import { toggledIn } from "../lib/collections.js";
 import type { ComponentChildren, JSX } from "preact";
@@ -29,6 +30,7 @@ type ChipProps = {
   expanded?: boolean;
   className?: string;
   label?: string;
+  tabIndex?: number;
   children?: ComponentChildren;
 };
 
@@ -39,7 +41,7 @@ function chipState(role: ChipRole | undefined, on: boolean | undefined): Record<
   return on === undefined ? {} : { "aria-pressed": !!on };
 }
 
-export function Chip({ on, onClick, onRemove, removeLabel, role, count, title, disabled, expanded, className = "", label, children }: ChipProps): JSX.Element {
+export function Chip({ on, onClick, onRemove, removeLabel, role, count, title, disabled, expanded, className = "", label, tabIndex, children }: ChipProps): JSX.Element {
   const classes = "fchip" + (on ? " on" : "") + (className ? " " + className : "");
   const body = <>{children}{count != null && count !== false && <> <span class="mono">{count}</span></>}</>;
   if (onRemove) {
@@ -49,7 +51,7 @@ export function Chip({ on, onClick, onRemove, removeLabel, role, count, title, d
     );
   }
   return (
-    <button type="button" class={classes} role={role ?? undefined} title={title} aria-label={label} disabled={disabled}
+    <button type="button" class={classes} role={role ?? undefined} title={title} aria-label={label} disabled={disabled} tabIndex={tabIndex}
       aria-expanded={expanded} onClick={onClick} {...chipState(role, on)}>{body}</button>
   );
 }
@@ -75,16 +77,40 @@ type ChipGroupProps<V> = {
   disabled?: boolean;
 };
 
+const ROVE_BY: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+
+// A group's arrows: focus the next (previous, first, last) chip that can be pressed, and choose it.
+// (Written here rather than shared: menus and tabs rove the same way and may take this in.)
+function roveChips(event: KeyboardEvent): void {
+  const group = event.currentTarget as HTMLElement;
+  const chips = [...group.querySelectorAll<HTMLButtonElement>(":scope > button.fchip:not(:disabled)")];
+  const at = chips.indexOf(document.activeElement as HTMLButtonElement);
+  const by = ROVE_BY[event.key];
+  const next = event.key === "Home" ? 0 : event.key === "End" ? chips.length - 1 : by && at >= 0 ? (at + by + chips.length) % chips.length : -1;
+  if (next < 0 || !chips[next] || event.altKey || event.ctrlKey || event.metaKey) return;
+  event.preventDefault();
+  chips[next].focus();
+  if (next !== at) chips[next].click();
+}
+
+// The one tab stop of a group choosing one: the chosen chip, else the first that can be pressed.
+const tabStopOf = <T,>(options: ReadonlyArray<ChipOption<T>>, value: unknown, disabled?: boolean): number => {
+  const chosen = options.findIndex((option) => option.value === value && !option.disabled);
+  return chosen >= 0 ? chosen : disabled ? -1 : options.findIndex((option) => !option.disabled);
+};
+
 export function ChipGroup<V>({ label, options, value, onChange, kind = "radio", className = "", chipClass = "", disabled }: ChipGroupProps<V>): JSX.Element {
   const many = Array.isArray(value) ? value as ReadonlyArray<OneOf<V>> : null;
   const isMany = !!many;
   const groupRole = isMany ? "group" : kind === "tab" ? "tablist" : "radiogroup";
   const toggle = (picked: OneOf<V>) =>
     onChange((many ? toggledIn(many, picked) : picked) as V);
+  const chips = options.map(optionOf);
+  const stop = isMany ? -1 : tabStopOf(chips, value, disabled);
   return (
-    <div class={className} role={groupRole} aria-label={label}>
-      {options.map(optionOf).map((option) => (
-        <Chip key={String(option.value)} role={isMany ? null : kind}
+    <div class={className} role={groupRole} aria-label={label} onKeyDown={isMany ? undefined : roveChips}>
+      {chips.map((option, at) => (
+        <Chip key={String(option.value)} role={isMany ? null : kind} tabIndex={isMany ? undefined : at === stop ? 0 : -1}
           on={many ? many.includes(option.value) : value === option.value} count={option.count} title={option.title}
           disabled={disabled || option.disabled} className={[chipClass, option.className].filter(Boolean).join(" ")}
           onClick={() => toggle(option.value)}>{option.label}</Chip>
