@@ -528,7 +528,7 @@ light-theme value.
 | `.lbx-audio`          | the viewer's player for a track: the audio icon over an `<audio>`; a clip plays in a `video.lbx-img`                                                                                                                                                                       |
 | `.shape`              | the pipeline step's "what one render is": a `.shape-icon` tile in the kind's colour, a `.shape-title`, and `.shape-fact`s (label, mono value, `.shape-source` node)                                                                                                        |
 | `.pkinds`             | a kind filter, a `.fseg` whose buttons take their kind's colour                                                                                                                                                                                                            |
-| `.tabstrip`           | `Tabs`: the tabs of a dialog (settings), the catalog (`.cat-tabs`) and a picker (`.pkr-tabs`), `.tabstrip-tab` with `.on` for the one shown and `.tabstrip-dot` for unsaved edits, `.tabstrip-sep` the rule between the catalog's groups; left and right move between them |
+| `.tabstrip`           | `Tabs`: the tabs of a dialog (settings), the catalog (`.cat-tabs`) and a picker (`.pkr-tabs`), `.tabstrip-tab` with `.on` for the one shown and `.tabstrip-dot` for unsaved edits, `.tabstrip-sep` the rule between the catalog's groups (a line across in a column); `.tab-panel` a `TabPanel`, the shown tab's part named without a box of its own (display: contents); left and right move between them |
 
 ## Likeness on renders (asset-workbench)
 

@@ -35,8 +35,9 @@ const PictureThumb = ({ picture, w: width, alt, lazy }: { picture: MakePicture; 
     src={picture.src || null} w={width} alt={alt} lazy={lazy} />
 );
 
-// The kinds as a side list under a search: Enter takes the first shown, Esc clears the search.
-export function KindNav({ kind }: { kind: KindChoice }): JSX.Element {
+// The kinds as a side list under a search: Enter takes the first shown, Esc clears the search;
+// `panel` the id of the page they show.
+export function KindNav({ kind, panel }: { kind: KindChoice; panel: string }): JSX.Element {
   const { kinds, picked, choose, suggested, query, setQuery } = kind;
   const needle = query.trim().toLowerCase();
   const shown = kinds.filter((one) => !needle || one.name.toLowerCase().includes(needle));
@@ -60,7 +61,7 @@ export function KindNav({ kind }: { kind: KindChoice }): JSX.Element {
         <TextField bare className="" type="search" label={t("search kinds")} placeholder={t("search kinds")}
           value={query} onInput={(event) => setQuery(event.currentTarget.value)} onKeyDown={handleSearchKey} />
       </label>
-      <Tabs vertical label={t("what it is")} value={picked.id} onChange={choose} tabs={nav} />
+      <Tabs vertical label={t("what it is")} value={picked.id} onChange={choose} tabs={nav} panel={panel} />
       {kind.isLoading && <KindsLoading />}
     </nav>
   );

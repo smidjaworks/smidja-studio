@@ -22,7 +22,7 @@ import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { DialogFoot } from "../../ui/dialog_foot.js";
 import { PaneBar, TwoPane } from "../../ui/two_pane.js";
-import { Tabs } from "../../ui/tabs.js";
+import { TabPanel, Tabs, usePanelId } from "../../ui/tabs.js";
 import { useBanner } from "../../ui/banner.js";
 import { Check, checkedOf, Segmented } from "../../ui/toggles.js";
 import { Captioned, TextField } from "../../ui/fields.js";
@@ -237,14 +237,15 @@ function VariationsField({ options, set }: VariationsFieldProps): JSX.Element {
 // The left pane: what will be written (the list, its filter, what is held back) or the assets.json it keeps.
 function GameMain({ exporting }: { exporting: Exporting }): JSX.Element {
   const [tab, setTab] = useState("rows");
+  const panel = usePanelId();
   const { plan } = exporting;
   return (
     <>
-      <Tabs label={t("what the export writes")} value={tab} onChange={setTab}
+      <Tabs label={t("what the export writes")} value={tab} onChange={setTab} panel={panel}
         tabs={[["rows", <>{t("what will be written")} <span class="mono">{plan ? plan.rows.length : ""}</span></>], ["manifest", t("assets.json")]]} />
-      {tab === "manifest"
+      <TabPanel panel={panel} value={tab}>{tab === "manifest"
         ? <pre class="cat-preview game-manifest" aria-label={t("assets.json")}>{plan ? plan.manifest : ""}</pre>
-        : <><WhichBar exporting={exporting} /><PlanList exporting={exporting} /></>}
+        : <><WhichBar exporting={exporting} /><PlanList exporting={exporting} /></>}</TabPanel>
     </>
   );
 }

@@ -4392,6 +4392,9 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .cat-detail .dtable .who { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .cat-detail > .cat-empty, .cat-frame > .cat-empty { flex: 1; align-self: stretch; width: auto; max-width: none; margin: 0; }
 .tabstrip-sep { align-self: center; width: 1px; height: 18px; margin: 0 10px; background: var(--border-strong); flex: none; }
+/* TabPanel (ui/tabs.tsx): names the shown tab's part without boxing it, so the layout is the caller's. */
+.tab-panel { display: contents; }
+.tabstrip.vertical .tabstrip-sep { align-self: stretch; width: auto; height: 1px; margin: 6px 10px; }
 /* Characters and assets: a list beside a form or a table. */
 .cat-split { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; align-items: start; }
 .cat-list, .cat-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -4805,7 +4808,8 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 /* Export game assets: where and how on the left, what will be written on the right. */
 .game-table-wrap { overflow: auto; max-height: 280px; border: 1px solid var(--border-subtle); border-radius: 6px; }
 /* D11: the export's list fills the left pane and scrolls on its own; the empty state stands where it would. */
-.two-pane-main > .game-table-wrap, .two-pane-main > .game-manifest { flex: 1 1 0; min-height: 0; max-height: none; }
+.two-pane-main > .game-table-wrap, .two-pane-main > .game-manifest,
+.two-pane-main > .tab-panel > .game-table-wrap, .two-pane-main > .tab-panel > .game-manifest { flex: 1 1 0; min-height: 0; max-height: none; }
 .game-list-empty { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center;
   border: 1px solid var(--border-subtle); border-radius: 6px; }
 .game-list-empty .empty-inline { max-width: 440px; }

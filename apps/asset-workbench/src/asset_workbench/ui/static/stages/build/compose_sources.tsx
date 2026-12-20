@@ -15,7 +15,7 @@ import { FrameStrip } from "./compose_strip.js";
 import { sourceLabel } from "./compose_model.js";
 import type { ComposeData, ComposeSet } from "./compose_model.js";
 import { Select } from "../../ui/select.js";
-import { Tabs } from "../../ui/tabs.js";
+import { TabPanel, Tabs, usePanelId } from "../../ui/tabs.js";
 import { t, tn } from "../../lib/i18n.js";
 
 const tabs = (): [string, string][] => [["sheets", t("sheets")], ["gallery", t("assets")], ["sets", t("frame sets")], ["file", t("file")]];
@@ -94,6 +94,7 @@ export function SourceDrawer({ data, sheet, Gallery, replacing, onAdd, onClose }
   const { tab, setTab, pictures, toggle, addFiles } = picks;
   const files = useFileInput(addFiles, { accept: "image/*", multiple: true, label: t("choose image files") });
   const source = sourceOf(picks);
+  const panel = usePanelId();
   return (
     <div class="cs-drawer" role="region" aria-label={replacing ? t("replace the source") : t("add a layer")}
         onDragOver={(e) => { if (dragsFiles(e)) { e.preventDefault(); setOver(true); } }}
@@ -101,7 +102,8 @@ export function SourceDrawer({ data, sheet, Gallery, replacing, onAdd, onClose }
         onDrop={(e) => { e.preventDefault(); setOver(false); setTab("file"); addFiles(e.dataTransfer!.files); }}>
       <div class="cs-head"><b>{replacing ? t("replace the source") : t("add a layer")}</b>
         <button class="btn text small" onClick={onClose}>{t("close")}</button></div>
-      <Tabs label={t("where the pictures come from")} className="cs-tabs" value={tab} tabs={tabs().filter(([key]) => key !== "gallery" || Gallery)} onChange={setTab} />
+      <Tabs label={t("where the pictures come from")} className="cs-tabs" value={tab} tabs={tabs().filter(([key]) => key !== "gallery" || Gallery)} onChange={setTab} panel={panel} />
+      <TabPanel panel={panel} value={tab}>
       {tab === "sheets" && <SheetsTab picks={picks} sheet={sheet} />}
       {tab === "gallery" && Gallery && <Gallery picked={new Set(pictures.map((p) => p.key))} onToggle={toggle} />}
       {tab === "sets" && <SetsTab picks={picks} />}
@@ -110,6 +112,7 @@ export function SourceDrawer({ data, sheet, Gallery, replacing, onAdd, onClose }
         {files.input}
         <span class="note">{t("or drop them anywhere on this panel")}</span>
       </div>}
+      </TabPanel>
       {(tab === "gallery" || tab === "file") && pictures.length > 0 && <div class="cs-picked" aria-label={t("picked pictures")}>
         {pictures.map((p, i) => <button key={p.key} type="button" class="cs-pic" title={t("{name} — click to leave it out", { name: p.label })}
             onClick={() => toggle(p)}><span class="tl-num">{i + 1}</span><span class="cs-name">{p.label}</span></button>)}

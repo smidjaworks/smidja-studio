@@ -8,7 +8,7 @@
 
 import type { JSX } from "preact";
 import { setHashParams, useHashParam } from "../lib/route.js";
-import { Tabs } from "../ui/tabs.js";
+import { TabPanel, Tabs, usePanelId } from "../ui/tabs.js";
 import { PageHead } from "../ui/page_head.js";
 import { EmptyState } from "../ui/empty.js";
 import { IconSliders } from "../ui/icons.js";
@@ -72,6 +72,7 @@ export function GamePlace(props: GamePlaceProps): JSX.Element {
   const tabs = tabsOf(props.isGodot);
   const tab = asked && tabs.some(([id]) => id === asked) ? asked : "disk";
   const choose = (id: string): void => setHashParams({ tab: id === "disk" ? null : id });
+  const panel = usePanelId();
   return (
     <div class="stage">
       <PageHead title={t("game")} hint={`${props.game || t("no game open")} · ${t("what it is made of, and what it takes on disk")}`} />
@@ -79,8 +80,8 @@ export function GamePlace(props: GamePlaceProps): JSX.Element {
         {!props.folder
           ? <EmptyState icon={IconSliders} title={t("no game open")}>{t("Open a game to see its disk, pipelines and footage.")}</EmptyState>
           : <>
-            <Tabs className="game-tabs" label={t("the game's settings")} tabs={tabs.map(([id, name]) => [id, tw(name)] as const)} value={tab} onChange={choose} />
-            <GameTabBody tab={tab} {...props} />
+            <Tabs className="game-tabs" label={t("the game's settings")} tabs={tabs.map(([id, name]) => [id, tw(name)] as const)} value={tab} onChange={choose} panel={panel} />
+            <TabPanel panel={panel} value={tab}><GameTabBody tab={tab} {...props} /></TabPanel>
           </>}
       </div>
     </div>
