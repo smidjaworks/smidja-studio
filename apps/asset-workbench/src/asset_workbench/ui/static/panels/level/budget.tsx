@@ -92,7 +92,7 @@ export function BudgetPanel({ budget, level, onChange }: BudgetPanelProps): JSX.
   const tips = budget ? budget.items.filter((item) => item.smaller !== null && item.smaller !== undefined) : [];
   return (
     <div class="lv-inspect">
-      <div class="lv-inspect-head"><b>{t("budget")}</b><span class="hint">{t("what the game keeps in memory for this level")}</span></div>
+      <div class="lv-inspect-head stack gap-2"><b>{t("budget")}</b><span class="hint">{t("what the game keeps in memory for this level")}</span></div>
       <NumberField label={t("budget")} unit="MB" min={1} max={65536} value={String(level.budget_mb)}
         onInput={(e) => { const typed = Number(e.currentTarget.value); if (e.currentTarget.value !== "" && typed >= 1 && typed <= 65536) onChange({ budget_mb: Math.round(typed) }); }} />
       <p class="hint">{t("A picture costs four bytes a pixel, as Godot keeps a 2D texture. A sheet several sprites play is loaded once.")}</p>

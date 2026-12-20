@@ -93,7 +93,7 @@ function Colours({ value, hasPictures, onSet, onChoose }: ColoursProps): JSX.Ele
   const setColour = (at: number, hex: string) => onSet({ colors: value.colors.map((colour, i) => (i === at ? hex : colour)) });
   const addColour = () => onSet({ colors: [...value.colors, NEW_COLOUR].slice(0, MAX_COLOURS) });
   const removeColour = (at: number) => onSet({ colors: value.colors.filter((_, i) => i !== at) });
-  return <div class="palette-colours">
+  return <div class="palette-colours row gap-8">
     {value.colors.map((colour, i) => <span class="palette-colour" key={i}>
       <ColorBox label={t("colour {n}", { n: i + 1 })} value={colour} onInput={(event) => setColour(i, event.currentTarget.value)}
         palette={() => value.colors} paletteLabel={t("in this palette")} />
@@ -189,7 +189,7 @@ export function PalettePanel({ value, onChange, hasSlot, pictures }: PalettePane
   };
 
   return <div class="palette-panel" role="group" aria-label={t("palette")}>
-    <div class="palette-switch">
+    <div class="palette-switch stack gap-4">
       <Switch label={t("use a palette")} checked={value.on} onChange={(event) => set({ on: checkedOf(event) })} />
       <span class="hint">{value.on ? t("its colours go where you choose below") : t("off: renders ignore it completely")}</span>
     </div>

@@ -126,7 +126,7 @@ export function PromptText({ entry, draft, setDraft, onSaved, className = "plib-
       <PromptChat prompt={draft} useLabel={t("put in the text box")} onUse={setDraft} />
       <span class="hint">{t("Changes only what you ask. Nothing is saved until you press save, and the old text is kept as a version.")}</span>
     </section>}
-    <div class="plib-meta"><span class="grow"></span>
+    <div class="plib-meta row gap-6"><span class="grow"></span>
       <button type="button" class="btn filled small" disabled={draft.trim() === ""} onClick={save}>{t("save")}</button>
       <button type="button" class="btn text small" onClick={() => setDraft(null)}>{t("cancel")}</button></div></>;
 }

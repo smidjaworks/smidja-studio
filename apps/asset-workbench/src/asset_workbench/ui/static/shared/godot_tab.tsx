@@ -83,7 +83,7 @@ type ToolsProps = { plan: SyncPlan; shown: Shown; onShown: (shown: Shown) => voi
 function SyncTools({ plan, shown, onShown, synced, busy, onSync }: ToolsProps): JSX.Element {
   const n = writes(plan);
   return (
-    <div class="game-tab-tools">
+    <div class="game-tab-tools row gap-10">
       <Segmented label={t("files shown")} value={shown} onChange={onShown} options={[
         ["changing", t("what changes {n}", { n: changing(plan).length })],
         ["all", t("every file {n}", { n: plan.rows.length })],
@@ -112,7 +112,7 @@ export function GodotTab(): JSX.Element {
   if (problem) return <CouldNotLoad inline title={t("could not read the Godot project")} error={problem} onRetry={reload} />;
   if (!game) return <Loading inline>{t("reading the Godot project…")}</Loading>;
   return (
-    <div class="game-tab">
+    <div class="game-tab stack">
       <GodotFacts game={game} />
       <SettingGroup label={t("folders")}>
         <ArtRow game={game} onSaved={reload} />

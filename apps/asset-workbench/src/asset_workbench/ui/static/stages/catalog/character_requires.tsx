@@ -112,7 +112,7 @@ export function Requirements({ data, character, act }: RequirementsProps): JSX.E
           onChange={(e) => act(api.catalog.applyTemplate({ character_id: character.id, template_id: e.currentTarget.value || null, clear_overrides: false }))} />
         <span class="hint">{template ? t("a template is live: changing it in Setup changes every character that uses it") : t("pick a template, or add animations one by one")}</span>
       </div>
-      <div class="cat-chips">
+      <div class="cat-chips row gap-8">
         {typesOf(base).map((a) => extras[a.id] === "remove"
           ? <RequirementChip key={a.id + "removed"} kind="removed" label={t("bring back {name}", { name: a.name })} onClick={() => set(a.id, "default")}>{t("{name} (removed)", { name: a.name })}</RequirementChip>
           : <RequirementChip key={a.id} kind="" label={t("stop requiring {name}", { name: a.name })} onClick={() => set(a.id, "remove")}>{a.name}</RequirementChip>)}

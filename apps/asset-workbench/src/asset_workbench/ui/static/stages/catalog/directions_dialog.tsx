@@ -96,7 +96,7 @@ function AskBody({ dirs, props, base }: AskBodyProps): JSX.Element {
   return (
     <>
       <Pipelines dirs={dirs} />
-      <div class="dirs-table" role="table" aria-label={t("directions")}>
+      <div class="dirs-table stack gap-6" role="table" aria-label={t("directions")}>
         <div class="dirs-row head" role="row"><span role="columnheader">{t("direction")}</span><span role="columnheader">{t("made by")}</span>
           <span role="columnheader">{t("start frame and view")}</span><span role="columnheader">{t("the clip")}</span></div>
         {directions.filter(dirs.linked).map((d) => (

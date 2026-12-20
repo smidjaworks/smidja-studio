@@ -67,7 +67,7 @@ export function OwnTypes({ base, data, choices }: VariationFieldsProps): JSX.Ele
   const types = requiredTypes(data, base);
   return (
     <Captioned label={t("its own from the start")}>
-      {types.length > 0 && <ChipGroup label={t("its own from the start")} className="cat-chips" value={choices.own} onChange={choices.setOwn}
+      {types.length > 0 && <ChipGroup label={t("its own from the start")} className="cat-chips row gap-8" value={choices.own} onChange={choices.setOwn}
         options={types.map((type) => [type.id, type.name])} />}
       <span class="hint">{types.length
         ? t("ticked ones are planned for it now; the rest follows {name} until you make them its own", { name: base.name })

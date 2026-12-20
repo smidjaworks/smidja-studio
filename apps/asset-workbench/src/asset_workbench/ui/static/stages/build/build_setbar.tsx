@@ -227,7 +227,7 @@ function NewerRenders({ ids, set, onAdd, onChoose }: NewerRendersProps): JSX.Ele
         {tn(ids.length, "+{n} kept render not in the set", "+{n} kept renders not in the set")} <IconChevronDown size="sm" /></button>
       {isShown && <div class="newer-pop" role="dialog" aria-label={t("kept renders not in the frame set")}>
         <span class="newer-label">{t("kept, and not in {set}", { set })}</span>
-        <div class="newer-thumbs">
+        <div class="newer-thumbs row gap-6">
           {ids.slice(0, 8).map((id) => <Thumb key={id} item={renderRef(id)} w={96} alt={t("a kept render")} lazy={false} />)}
           {ids.length > 8 && <span class="hint">{t("+{n} more", { n: ids.length - 8 })}</span>}
         </div>

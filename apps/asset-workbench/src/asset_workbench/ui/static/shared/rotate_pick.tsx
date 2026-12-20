@@ -50,7 +50,7 @@ function ViewPick({ side, runKey, chosen, onPick }: ViewPickProps): JSX.Element 
         : <span class="hint">{t("not picked yet")}</span>}</div>
       {run ? <EditTiles run={run} chosen={chosen} onChoose={onPick} />
         : <p class="hint">{t("no longer on the render line; what it made is in assets")}</p>}
-      <span class="hint rot-ask-line" title={side.instruction}>{side.instruction}</span>
+      <span class="hint rot-ask-line one-line" title={side.instruction}>{side.instruction}</span>
     </section>
   );
 }

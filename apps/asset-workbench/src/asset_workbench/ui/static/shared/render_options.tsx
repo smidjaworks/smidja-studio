@@ -66,7 +66,7 @@ const EnhancerHelp = (): JSX.Element => <HelpTip title={t("skip the prompt enhan
 function SeedRow({ fromSeed, seeds }: { fromSeed: SeedTick; seeds: number }): JSX.Element {
   const isOn = fromSeed.checked && fromSeed.fits;
   return (
-    <div class="ropt-tick">
+    <div class="ropt-tick row gap-10">
       <Check label={t("start from its seed ({seed})", { seed: fromSeed.seed })} checked={isOn} disabled={!fromSeed.fits} help={<SeedHelp />}
         title={fromSeed.fits ? "" : t("too high to count on from")} onChange={(event) => fromSeed.onChange(isChecked(event))} />
       {isOn && seeds > 1 && <span class="hint">{t("the other seeds follow it")}</span>}
@@ -97,7 +97,7 @@ export function RenderOptions(props: RenderOptionsProps): JSX.Element {
       {knobs?.fields}
       {fromSeed && fromSeed.seed != null && <SeedRow fromSeed={fromSeed} seeds={seeds} />}
       {snap && <SnapTick {...snap} />}
-      {enhancer && <div class="ropt-tick"><EnhancerTick {...enhancer} /></div>}
+      {enhancer && <div class="ropt-tick row gap-10"><EnhancerTick {...enhancer} /></div>}
       {children}
     </FoldSection>
   );

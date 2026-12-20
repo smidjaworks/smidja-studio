@@ -43,7 +43,7 @@ const firstUse = (character: Character): CharacterUse => ({
 type ReferencesLineProps = { links: Link[]; picked: Set<string>; takesPictures: boolean; onToggle: (ref: string) => void };
 
 function ReferencesLine({ links, picked, takesPictures, onToggle }: ReferencesLineProps): JSX.Element {
-  return <div class="char-line">
+  return <div class="char-line row gap-10">
     <span class="knob-label">{t("references")}</span>
     {links.length === 0
       ? <span class="hint">{t("this character has no pictures in assets; add some in the catalog")}</span>
@@ -76,7 +76,7 @@ export function CharacterBar({ characters, value, takesPictures, onChange }: Cha
   const description = character ? (character.description || "").trim() : "";
 
   return <section class="char-bar" aria-label={t("generate with a character")}>
-    <div class="char-line">
+    <div class="char-line row gap-10">
       <span class="knob-label">{t("character")}</span>
       <div class="char-pick"><SelectBox label={t("character")} value={character ? character.id : NONE}
         onChange={(event) => handleChoose(event.currentTarget.value)}

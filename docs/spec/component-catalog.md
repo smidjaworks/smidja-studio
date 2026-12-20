@@ -234,6 +234,11 @@ inline `<svg>`, a glyph or a size off the scale. A missing icon is added to `ui/
 in role (`aria-pressed` buttons in a group, against `role=tab` with `aria-selected`). A row
 of filter chips is a `ChipGroup`; the only `fchip` written by hand is `SelectBox`'s chip trigger.
 
+Layout is a class, not a rule of the place's own: `.row` (a wrapping row) or `.stack` (a column),
+12px apart or a `.gap-2` to `.gap-10`; `.one-line` for one line cut with …; `.fit-contain` round a
+picture that fits its box (`docs/design/components.md`, Layout helpers). A place's class stays
+beside them for what else it needs. A rule that says only `display: flex` and a gap is a copy.
+
 ## 3. Images, marks and selection (`shared/`)
 
 Starring, tagging, filtering and bulk actions are **one system**: `useMarked` holds a

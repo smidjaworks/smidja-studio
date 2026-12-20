@@ -64,7 +64,7 @@ export function SidesView({ data, matrix, character, act, open, onOpenSet }: Sid
   const extra = <SidesExtra isMirroring={isMirroring} missing={missing} onMirror={() => setMirroring(!isMirroring)}
     onMake={() => { if (type) open({ kind: "cell", ownerId: character.id, typeId: type.id }); }} />;
   return (
-    <div class="cat-section cat-sides">
+    <div class="cat-section cat-sides stack">
       {types.length > 1 && <Segmented label={t("animation")} value={type && type.id} onChange={sides.setPicked}
         options={types.map((a): Segment => [a.id, a.name])} />}
       <PlayBar playback={sides.playback} zooms={["fit", 1, 2, 3, 4]} extra={extra} />

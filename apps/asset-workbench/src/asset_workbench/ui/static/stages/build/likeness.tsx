@@ -111,7 +111,7 @@ export function LikenessBar({ frames, revision, selected, setSelected }: Likenes
 
   return (
     <div class="likeness" role="region" aria-label={t("likeness")}>
-      <div class="likeness-row">
+      <div class="likeness-row row gap-10">
         <button type="button" class="btn tonal small" disabled={running || !!why || isComfyDown} title={why}
           onClick={() => like.run(indices, workflow)}>
           {checkLabel(!!result, why ? null : indices.length, isPicked)}</button>

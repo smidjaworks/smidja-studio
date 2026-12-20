@@ -98,7 +98,7 @@ export function StepRow({ n, goal, where, dialog, pip, who, tail, className = ""
         {goal ? <span title={goal}>{goal}</span> : <span class="hint">{t("untitled step")}</span>}
         {dialog && <span class="story-step-dialog" title={dialog}><IconQuote size="xs" /></span>}</span>
       <span class="hint" role="cell">{where || "—"}</span>
-      <span class="cat-chips" role="cell">{who}</span>
+      <span class="cat-chips row gap-8" role="cell">{who}</span>
       {tail && <span role="cell">{tail}</span>}
     </div>
   );

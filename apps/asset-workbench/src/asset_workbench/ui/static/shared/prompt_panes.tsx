@@ -149,11 +149,11 @@ type StyleCardProps = { style: Style; hasPrompts?: boolean; onAddToRules?: ((sty
 // One saved style: its name, its line, and adding it to the rules or to every prompt.
 function StyleCard({ style, hasPrompts, onAddToRules, onAppendToAll, onAskRemove }: StyleCardProps): JSX.Element {
   return <div class="plib-item">
-    <div class="plib-meta"><b class="plib-name">{style.name}</b><span class="grow"></span>
+    <div class="plib-meta row gap-6"><b class="plib-name">{style.name}</b><span class="grow"></span>
       <IconButton icon={IconTrash} label={t("remove the style {name}", { name: style.name })}
         hint={t("remove the style…")} onClick={() => onAskRemove(style)} /></div>
     <div class="plib-text">{style.line}</div>
-    <div class="plib-meta">
+    <div class="plib-meta row gap-6">
       <span class="hint">{style.project || ""}{style.project && style.created ? " · " : ""}{savedOn(style.created)}</span>
       <span class="grow"></span>
       {onAddToRules && <><button type="button" class="btn tonal small" onClick={() => onAddToRules(style)}
@@ -175,7 +175,7 @@ function SaveStyle({ rules, onSave }: SaveStyleProps): JSX.Element {
     <b>{t("save the rules as a style")}</b>
     <span class="hint">{(rules || "").trim() ? t("The text in “rules for the writer” is saved under this name. A name already used is replaced.")
       : t("Write something in “rules for the writer” first.")}</span>
-    <div class="plib-meta">
+    <div class="plib-meta row gap-6">
       <TextField bare label={t("style name")} placeholder={t("style name")} value={name} maxLength={60}
         onInput={(event) => setName(event.currentTarget.value)} />
       <button type="button" class="btn filled small" disabled={!canSave}

@@ -137,7 +137,7 @@ type PickedAsideProps = {
 // Under the picture in the right column: what is picked, in order, each one starrable as the portrait.
 function PickedAside({ picked, portrait, problem, onPortrait, onLeave }: PickedAsideProps): JSX.Element {
   return (
-    <aside class="pkr-picked" aria-label={t("picked")}>
+    <aside class="pkr-picked stack gap-8" aria-label={t("picked")}>
       <div class="pkr-picked-head"><b>{t("picked")}</b> <span class="mono hint">{picked.length}</span></div>
       {picked.length === 0 ? <p class="hint">{t("click pictures to pick them; they are added in this order")}</p>
         : <ol class="pkr-picked-list">{picked.map((item) => <PickedRow key={item.key} item={item} isPortrait={item.key === portrait}

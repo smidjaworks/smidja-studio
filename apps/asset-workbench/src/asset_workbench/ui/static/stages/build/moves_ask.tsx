@@ -127,7 +127,7 @@ export function AskBody({ moves, ask }: StepProps): JSX.Element {
         </div>
         {ask.h3.writesH3 && (ask.h3.isAnyWriting || ask.chosen.some((type) => isWritten(ask.row(type.id))))
           && <ModelNotice what={t("writing for H3")} />}
-        <div class="move-rows" role="list" aria-label={t("moves")}>
+        <div class="move-rows stack gap-6" role="list" aria-label={t("moves")}>
           {moves.types.map((type) => <MoveRowLine key={type.id} type={type} ask={ask} />)}
         </div>
         <RenderOptions seeds={moves.knobs.seeds} onSeeds={moves.knobs.setSeeds} each

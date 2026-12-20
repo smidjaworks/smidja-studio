@@ -31,7 +31,7 @@ export function useCharacterStory(id: string | undefined): CharacterStory | null
 function Facts({ story }: { story: CharacterStory }): JSX.Element {
   const { counts, character } = story;
   return (
-    <div class="cat-chips" role="group" aria-label={t("in the story")}>
+    <div class="cat-chips row gap-8" role="group" aria-label={t("in the story")}>
       <span class="chip">{tn(counts.quests, "{n} quest", "{n} quests")}</span>
       <span class="chip">{t("{n} of {count} steps", { n: counts.steps_in, count: counts.steps })}</span>
       <span class="chip">{tn(counts.dialogs, "{n} dialog", "{n} dialogs")}</span>
@@ -49,7 +49,7 @@ function QuestCard({ quest, who }: { quest: QuestIn; who: Who }): JSX.Element {
   const act = quest.act_number ? " · " + t("act {n}", { n: quest.act_number }) : "";
   return (
     <div class="story-card" aria-label={quest.name}>
-      <div class="story-card-head">
+      <div class="story-card-head row gap-10">
         <span class="story-title"><h3>{quest.name}</h3></span>
         <QuestStatus status={quest.status} />
         <span class="hint">{kindWords(quest.kind)}{act}</span>

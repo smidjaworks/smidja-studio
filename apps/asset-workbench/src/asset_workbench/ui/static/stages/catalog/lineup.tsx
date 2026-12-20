@@ -102,7 +102,7 @@ export function LineupTab({ data, matrix, act, open, onOpenSet }: LineupTabProps
         assign={assign} tools={tools} extra={extra} />;
 
   return (
-    <div class="cat-page cat-frame cat-lineup">
+    <div class="cat-page cat-frame cat-lineup stack">
       {playable.length === 0
         ? <EmptyState className="cat-empty" icon={IconFilm} title={t("no animation files yet")}>{t("Save one from animate, or assign one from assets or a character's reel.")}</EmptyState>
         : body}
@@ -121,7 +121,7 @@ function LineupTools({ choices, playable }: LineupToolsProps): JSX.Element {
     <>
       <Segmented label={t("view")} value={choices.view} onChange={choices.setView}
         options={[["one", t("one animation")], ["every", t("every animation")]]} />
-      {choices.view === "one" && <ChipGroup label={t("animation")} value={choices.typeId} onChange={choices.setChosen} className="cat-chips"
+      {choices.view === "one" && <ChipGroup label={t("animation")} value={choices.typeId} onChange={choices.setChosen} className="cat-chips row gap-8"
         options={playable.map((a) => ({ value: a.id, label: a.name }))} />}
       <Segmented label={t("facing")} value={choices.facing} onChange={choices.setFacing}
         options={FACINGS.map((side): Segment => [side, side])} />

@@ -52,7 +52,7 @@ export function SlotDrawer({ slots, onPick, onClose }: SlotDrawerProps): JSX.Ele
       label={t("add a character")} onClose={onClose}>
       {slots.length === 0
         ? <EmptyState inline needs title={t("needs a character with a sheet")} action={<GoTo href="#/catalog">{t("catalog")}</GoTo>}>{t("A pack or animate save of a slot's frame set gives it one, or assign a kept sheet to it in the catalog.")}</EmptyState>
-        : <div class="lv-slots">{slots.map((slot) => <button type="button" key={slot.id} class="lv-slot" onClick={() => onPick(slot)}>
+        : <div class="lv-slots stack gap-6">{slots.map((slot) => <button type="button" key={slot.id} class="lv-slot" onClick={() => onPick(slot)}>
             <span class="lv-slot-pic">{slot.draw && <SlotPicture slot={slot} />}</span>
             <span class="lv-slot-text"><b>{slot.owner}</b><span class="hint">{slot.animation}{slot.direction ? ` · ${slot.direction}` : ""}</span></span>
             <span class={"chip" + (slot.status === "approved" ? " ok" : " warn")}>{statusOf(slot.status)}</span>
@@ -69,7 +69,7 @@ export function SpriteInspector({ sprite, slot, slots, onChange, onRemove }: Spr
   const num = numberTo<Sprite>(onChange);
   return (
     <div class="lv-inspect">
-      <div class="lv-inspect-head"><b>{sprite.name || slot?.owner || t("sprite")}</b>
+      <div class="lv-inspect-head stack gap-2"><b>{sprite.name || slot?.owner || t("sprite")}</b>
         <span class="hint">{slot ? `${tw(slot.owner_kind)} · ${statusOf(slot.status)}` : t("its slot is gone")}</span></div>
       <Knob label={t("slot")}>
         <SelectBox label={t("slot")} value={sprite.animation_id || ""} options={options} placeholder={t("choose a slot…")}
@@ -95,7 +95,7 @@ export function MarkerInspector({ marker, onChange, onRemove }: MarkerInspectorP
   const num = numberTo<Marker>(onChange);
   return (
     <div class="lv-inspect">
-      <div class="lv-inspect-head"><b>{marker.name}</b><span class="hint">{t("a marker: a point the game looks up by name")}</span></div>
+      <div class="lv-inspect-head stack gap-2"><b>{marker.name}</b><span class="hint">{t("a marker: a point the game looks up by name")}</span></div>
       <TextField label={t("name")} value={marker.name} onInput={(e) => onChange({ name: e.currentTarget.value })} />
       <div class="lv-form-row">
         <NumberField label="x" unit="px" min={0} value={String(marker.x)} onInput={num("x")} />
@@ -134,7 +134,7 @@ export function PropInspector({ prop, onChange, onReplace, onRemove }: PropInspe
   const draw = prop.draw;
   return (
     <div class="lv-inspect">
-      <div class="lv-inspect-head"><b>{prop.name || t("prop")}</b>
+      <div class="lv-inspect-head stack gap-2"><b>{prop.name || t("prop")}</b>
         <span class="hint">{draw ? t("a prop · {size} picture", { size: sizeText(draw.w, draw.h) }) : t("its picture is gone")}</span></div>
       <div class="lv-prop-pic">
         <span class={"lv-thumb" + (draw ? "" : " none")} style={draw ? `background-image:url("${draw.image}")` : ""} aria-hidden="true"></span>
@@ -194,7 +194,7 @@ function LayerScroll({ layer, onChange }: Pick<LayerInspectorProps, "layer" | "o
 export function LayerInspector({ layer, onChange, onFront, onPicture, onMended }: LayerInspectorProps): JSX.Element {
   return (
     <div class="lv-inspect">
-      <div class="lv-inspect-head"><b>{layer.name}</b>
+      <div class="lv-inspect-head stack gap-2"><b>{layer.name}</b>
         <span class="hint">{tw(layer.type)}{layer.variant ? ` · ${layer.variant}` : ""} · {statusOf(layer.status)}</span></div>
       {!layer.image && <EmptyState inline needs title={t("needs a picture")}>{t("Choose one below, link one to this background in the catalog, or split one.")}</EmptyState>}
       <div class="lv-prop-pic">
@@ -211,7 +211,7 @@ export function LayerInspector({ layer, onChange, onFront, onPicture, onMended }
 export function LevelInspector({ level, onChange }: { level: Level; onChange: (patch: LevelPatch) => void }): JSX.Element {
   return (
     <div class="lv-inspect">
-      <div class="lv-inspect-head"><b>{t("the level")}</b><span class="hint">{t("in game pixels")}</span></div>
+      <div class="lv-inspect-head stack gap-2"><b>{t("the level")}</b><span class="hint">{t("in game pixels")}</span></div>
       <div class="lv-form-row">
         {NUMBERS.map(([key, label, min, max, step]) => <NumberField key={key} label={tw(label)} unit="px" min={min} max={max} step={step}
           value={String(level[key])} onInput={(e) => { const value = typed(e.currentTarget.value); if (value !== null && value >= min && value <= max) onChange({ [key]: Math.round(value) }); }} />)}

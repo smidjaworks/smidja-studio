@@ -540,7 +540,7 @@ light-theme value.
 | `.cmp-scrim`, `.cmp-shell`       | compare (`shared/compare_view.tsx`)   : a `Dialog` whose scrim and box fill the window; its `DialogHeader` holds the title, the side by side / overlaid `.fseg` and close                                                                                  |
 | `.review-scrim`, `.review-shell` | the review stage (`stages/assets_review.tsx`): a `Dialog` that fills the window, as compare's; `.review-body` holds `.review-stage` (one `.review-pic`, or `.two` with the `.next` one dimmed) and `.review-side`                                          |
 | `.review-side`                   | the review's details at the right: `.review-prompt`, a `Facts` list, `.review-actions` (drop tonal, star, skip text, keep filled, pushed to the foot)                                                                                                      |
-| `.review-strip`, `.review-cell`  | the queue at the foot: a 48px `Thumb` in a `.review-cell-pick` button per item; `.kept` ringed `--accent-ok`, `.dropped` dimmed, `.skipped` ringed `--border-strong`, `.now` ringed in the brand colour, `.todo` plain; `.review-tally` under it                         |
+| `.review-strip`, `.review-cell`  | the queue at the foot: a 48px `Thumb` in a `.review-cell-pick` button per item; `.kept` ringed `--accent-ok`, `.dropped` dimmed, `.skipped` ringed `--border-strong`, `.now` ringed in the brand colour, `.todo` plain; `.review-tally` under it           |
 | `.check-grid`                    | settings' check grid (`ui/check_grid.tsx`): a table, rows down (a `th`), places across, a centred `Check` per cell                                                                                                                                         |
 | `.dd-opt.check`, `.dd-tick`      | a `MenuButton` tick row (an item with `check`): a 14px box before the label, filled `--accent-info` with a tick while on; picking it leaves the list open                                                                                                  |
 | `.show-menu`                     | a place's *show…* (`shared/show_menu.tsx`) and the viewer's eye: a `MenuButton` of tick rows                                                                                                                                                               |
@@ -707,6 +707,20 @@ parts the canvas named as new:
 | `.kind-badge`            | the gallery's classification chip; `.missing` recolours it danger              |
 | `.value` / `.value-chip` | mono numeric readouts beside a control                                         |
 | `.sr-only`               | words a screen reader says and the page does not show (a table's actions head) |
+
+## Layout helpers
+
+A place lays out by these, beside its own class, instead of a rule that only says flex and gap
+(review 2026-12-20, P-13). They sit last in `style.css`, so they win over a rule of the same weight,
+and a place's own selector (`.x .y`) still wins over them.
+
+| class                | what it is                                                                  |
+| -------------------- | --------------------------------------------------------------------------- |
+| `.row`               | things in a row that wraps, centred on the line, 12px apart                 |
+| `.stack`             | things in a column, 12px apart                                              |
+| `.gap-2` … `.gap-10` | another step of the spacing scale for a `.row` or `.stack` (2, 4, 6, 8, 10) |
+| `.one-line`          | one line, cut with … where it does not fit                                  |
+| `.fit-contain`       | the picture inside a box, as large as fits, whole                           |
 
 ## Section namespaces
 

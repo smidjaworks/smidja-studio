@@ -58,8 +58,8 @@ export function ColorPalettes({ palettes, onPick }: { palettes: ReadonlyArray<Sa
     <div class="color-saved" role="group" aria-label={t("saved palettes")}>
       <span class="color-caption">{t("saved palettes")}</span>
       {palettes.map((palette) => (
-        <div key={palette.id} class="color-saved-one" role="group" aria-label={palette.name}>
-          <span class="color-caption color-saved-name">{palette.name}</span>
+        <div key={palette.id} class="color-saved-one stack gap-4" role="group" aria-label={palette.name}>
+          <span class="color-caption color-saved-name one-line">{palette.name}</span>
           <ColorChips colours={palette.colours.map((colour) => colour.hex)} names={palette.colours.map((colour) => colour.name)} onPick={onPick} />
         </div>
       ))}

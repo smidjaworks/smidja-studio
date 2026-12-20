@@ -101,7 +101,7 @@ function BoardLink({ link, onOpenBoard, onUnlink }: BoardLinkProps): JSX.Element
       <IconBoard size="md" />
       <b>{isThere ? link.name : link.here ? t("a board no longer there") : t("a board of another game")}</b>
       {link.removed && <span class="hint">{t("removed")}</span>}
-      <span class="cat-chips">
+      <span class="cat-chips row gap-8">
         {link.item_ids.length === 0 ? <span class="hint">{t("the whole board")}</span>
           : things.map((thing) => <Chip key={thing.id} className="cat-board-thing" title={thing.kind}>{thing.label}</Chip>)}
         {isThere && things.length < link.item_ids.length && <span class="hint">{tn(link.item_ids.length - things.length, "{n} thing gone", "{n} things gone")}</span>}

@@ -60,7 +60,7 @@ export function SongEditor({ caption, lyrics, onCaption, onLyrics }: SongEditorP
       area.current.setSelectionRange(end, end);
     });
   };
-  return <div class="song-editor">
+  return <div class="song-editor stack gap-8">
     <Segmented label={t("caption or lyrics")} value={tab} onChange={setTab}
       options={[["caption", "caption"], ["lyrics", "lyrics"]]} />
     {tab === "caption"

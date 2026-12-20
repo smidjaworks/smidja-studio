@@ -158,7 +158,7 @@ function AssetAnimations({ data, asset, open }: AssetAnimationsProps): JSX.Eleme
   const mine = data.animations.filter((a) => a.asset_id === asset.id);
   return (
     <Field label={t("animation")} hint={t("a chest opening, a torch flickering")}>
-      <div class="cat-chips">
+      <div class="cat-chips row gap-8">
         {mine.map((a) => (
           <button type="button" key={a.id} class="cat-animchip"
             onClick={() => open({ kind: "assetAnim", ownerId: asset.id, typeId: a.anim_type_id })}>

@@ -59,8 +59,8 @@ export function PromptRow({ render, title, text, body, tags, meta, actions, onPi
         {title && <b class="srow-title">{title}</b>}
         {body || <div class="plib-text">{text}</div>}
         {tags}
-        {meta && <div class="plib-meta">{meta}</div>}
-        {actions && <div class="plib-meta srow-actions">{actions}</div>}
+        {meta && <div class="plib-meta row gap-6">{meta}</div>}
+        {actions && <div class="plib-meta srow-actions row gap-6">{actions}</div>}
       </div>
     </div>
     {children}

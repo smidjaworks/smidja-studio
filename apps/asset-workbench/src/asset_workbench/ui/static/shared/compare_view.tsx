@@ -82,7 +82,7 @@ function Columns({ items, focus, onFocus, kept, onKeep, onStar, onDrop }: Column
       aria-label={columnName(item, i + 1)} onClick={() => onFocus(i)}>
       <div class="cmp-media"><Media item={item} src={srcOf(item)} className="cmp-img" /></div>
       <Prompt item={item} items={items} />
-      <div class="cmp-actions">
+      <div class="cmp-actions row gap-8">
         {item.seed != null && <span class="mono hint">{t("seed {seed}", { seed: item.seed })}</span>}
         <span class="grow"></span>
         {onStar && <StarButton inline on={!!item.starred} label={tc("compare", "render {n}", { n: i + 1 })} onClick={() => onStar(item)} />}
@@ -167,7 +167,7 @@ function Overlay({ items, kept, onKeep }: OverlayProps): JSX.Element {
         <b>{name}</b> {item.seed != null && <span class="mono hint">{t("seed {seed}", { seed: item.seed })}</span>}
         <Prompt item={item} items={[a, other]} />
       </div>)}
-      <div class="cmp-actions">
+      <div class="cmp-actions row gap-8">
         {onKeep && <KeepButton small isKept={kept.has(a.id)} label={t("keep A")} onKeep={() => onKeep(a, !kept.has(a.id))} />}
         {onKeep && <KeepButton small isKept={kept.has(other.id)} label={t("keep B")} onKeep={() => onKeep(other, !kept.has(other.id))} />}
         <span class="grow"></span>

@@ -170,7 +170,7 @@ export function SwatchSheet(props: SwatchSheetProps): JSX.Element {
       onClose={onClose}
       foot={<SwatchFoot item={item} pictures={pictures} chosen={chosen} onAdd={sheet.add} />}>
       {colours.length === 0 && <p class="hint">{t("no colours yet: add one below")}</p>}
-      <div class="bd-sw-rows" role="list" ref={rowsRef} onPointerMove={over} onPointerUp={drop} onPointerCancel={() => setDrag(null)}>
+      <div class="bd-sw-rows stack gap-4" role="list" ref={rowsRef} onPointerMove={over} onPointerUp={drop} onPointerCancel={() => setDrag(null)}>
         {colours.map((_, at) => <SwatchRow key={at} sheet={sheet} at={at} onGrab={grab} />)}
       </div>
     </Drawer>

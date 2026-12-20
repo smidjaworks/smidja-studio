@@ -45,7 +45,7 @@ type ResultProps = {
 export function Result({ result, items, onItems, isRawShown, onRawShown, asked }: ResultProps): JSX.Element {
   const change = (index: number, patch: Partial<AnswerLine>) =>
     onItems((now) => now.map((item, i) => (i === index ? { ...item, ...patch } : item)));
-  return <div class="dsc-result">
+  return <div class="dsc-result stack gap-6">
     <div class="dsc-asked hint">{t("asked: “{question}”", { question: asked.length > 120 ? asked.slice(0, 120) + "…" : asked })}</div>
     {result.prose && <p class="note-warn" role="note">{t("note: the model answered in prose, so it is shown as one block. Tick what you want, or ask again with “labelled lines”.")}</p>}
     {items.length === 0 && <p class="hint">{t("the model answered with nothing; ask again")}</p>}

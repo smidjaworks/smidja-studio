@@ -59,7 +59,7 @@ type TagsToolsProps = {
 
 // The search, the show (all, look alike, used once) and the new tag button.
 function TagsTools({ query, onQuery, show, onShow, counts, onNew }: TagsToolsProps): JSX.Element {
-  return <div class="game-tab-tools">
+  return <div class="game-tab-tools row gap-10">
     <TextField bare type="search" className="fbar-search tags-search" label={t("search tags")}
       placeholder={t("search tags")} value={query} onInput={(event) => onQuery(event.currentTarget.value)} />
     <Segmented label={t("show")} value={show} onChange={onShow}
@@ -145,7 +145,7 @@ export function TagsTab(): JSX.Element {
   if (vocabulary === null) return <Loading>{t("reading the tags…")}</Loading>;
   const groups = lookAlikes(vocabulary);
   const rows = shownRows(vocabulary, groups, show, query);
-  return <div class="game-tab">
+  return <div class="game-tab stack">
     <TagsTools query={query} onQuery={setQuery} show={show} onShow={setShow} counts={showCounts(vocabulary, groups)}
       onNew={() => setAsking({ kind: "new" })} />
     {vocabulary.tags.length === 0

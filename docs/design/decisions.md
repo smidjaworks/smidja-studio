@@ -1396,6 +1396,19 @@ input (`input.select`) is md too, so a field lines up with the select beside it.
 another control (the tag box's add, the dock's overflow, the status row's *more*) is a part of it,
 not a control, and says `min-height: 0`.
 
+## Layout is .row, .stack and a gap, not a rule per place (2026-12-20)
+
+About 75 rules in `style.css` said only "a column, N apart" or "a wrapping row, N apart", and the
+gap drifted by 2px from place to place (review 2026-12-20, P-13). There are now five helpers:
+`.row` (it was already there, 12 apart), `.stack`, `.gap-2` to `.gap-10` on the spacing scale,
+`.one-line` and `.fit-contain`. Each rule that was exactly one of them is gone, and its class gains
+the helper in the markup; the place's class stays, as the hook its tests and its other rules use.
+Only rules whose class is written as a literal in the markup moved, and none that another rule
+also lays out (a media query, a modifier), so nothing moves on screen. The helpers sit last in the
+sheet so they win over a rule of the same weight, as the place's rule did. The build pages'
+`build.css` rules are left: that sheet is scoped to its pages. New code lays out with the helpers;
+the rules not moved (a gap of 14 or 18, a grid) are a place's own.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

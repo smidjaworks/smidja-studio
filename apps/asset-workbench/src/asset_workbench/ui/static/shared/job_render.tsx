@@ -178,7 +178,7 @@ export function RenderJob({ job, prompts, onStop, controls, waiting = 0, aside =
       ? t("The image ComfyUI is on finishes first; then the render holds.")
       : t("Nothing is lost: resume carries on with the next image, with the same seeds.")}</p>}
   </div>
-  <div class="rlist">
+  <div class="rlist stack gap-10">
     {byPrompt.map(({ prompt, promptIndex, tiles }) => <PromptRow key={promptIndex} job={job} prompt={prompt} promptIndex={promptIndex}
       tiles={tiles} controls={controls} onOpen={setOpenId} />)}
   </div>

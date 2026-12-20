@@ -109,7 +109,7 @@ function LayersField({ data, layers, onChange }: LayersFieldProps): JSX.Element 
   const named = new Map(options.map((option) => [option.value, option.label]));
   return (
     <Field label={t("layers")} hint={t("bottom to top")}>
-      <div class="cat-scene-list">
+      <div class="cat-scene-list stack gap-6">
         {layers.map((layer, i) => (
           <div key={i} class="cat-scene-layer">
             <span class="grow">{layer.animation_id ? named.get(layer.animation_id) || t("a slot") : layer.label}</span>
@@ -159,7 +159,7 @@ function SceneCard({ scene, byId, onOpen }: SceneCardProps): JSX.Element {
       <ScenePicture scene={scene} file={sceneFileOf(scene, byId)} live={isLive} />
       <span class="grow cat-scene-facts">
         <span class="cat-row"><b class="grow">{scene.name}</b><StatusTag status={scene.status} /></span>
-        <span class="cat-chips">{scene.layers.map((layer, i) => <span key={i} class="badge">{layer.label || t("slot")}</span>)}
+        <span class="cat-chips row gap-8">{scene.layers.map((layer, i) => <span key={i} class="badge">{layer.label || t("slot")}</span>)}
           {scene.cues.map((cue) => <span key={cue.id} class="badge info">♪ {cue.label || cue.track_ref}</span>)}</span>
         {length && <CueRuler cues={scene.cues} length={length} />}
       </span>

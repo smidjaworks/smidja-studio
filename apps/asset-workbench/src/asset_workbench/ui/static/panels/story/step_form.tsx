@@ -40,7 +40,7 @@ function FlagChips({ label, flags, all, onChange, hint }: FlagChipsProps): JSX.E
   const known = all.filter((flag) => !flags.includes(flag));
   return (
     <Labelled label={label} hint={hint}>
-      <div class="cat-chips story-flags">
+      <div class="cat-chips story-flags row gap-8">
         {flags.map((flag) => <Chip key={flag} className="info" label={flag} removeLabel={t("take {name} out", { name: flag })} onRemove={() => onChange(flags.filter((other) => other !== flag))}>{flag}</Chip>)}
         <TextField bare={true} className="story-flag-input" label={t("add a flag to {list}", { list: label })} value={typed} placeholder={t("+ flag, Enter adds")}
           maxLength={60} onInput={(e) => setTyped(e.currentTarget.value)} onEnter={() => add(typed)} onBlur={() => typed.trim() && add(typed)} />
@@ -58,7 +58,7 @@ function WhoChips({ who, characters, onChange }: WhoChipsProps): JSX.Element {
   const left = characters.filter((character) => !who.some((inStep) => inStep.id === character.id));
   return (
     <Labelled label={t("who")}>
-      <div class="cat-chips">
+      <div class="cat-chips row gap-8">
         {who.map((inStep) => <Chip key={inStep.id} label={inStep.name} removeLabel={t("take {name} out", { name: inStep.name })} onRemove={() => onChange(who.filter((other) => other.id !== inStep.id).map((other) => other.id))}>
           <Avatar name={inStep.name} size="s" src={portraitUrl(inStep)} /> {inStep.name}</Chip>)}
         {characters.length === 0
@@ -76,7 +76,7 @@ type StepDialogFieldProps = { dialog: StepView["dialog"]; onOpenDialog: (id: str
 function StepDialogField({ dialog, onOpenDialog, onWriteDialog }: StepDialogFieldProps): JSX.Element {
   return (
     <Labelled label={t("dialog")} hint={t("what is said in this step")}>
-      <div class="cat-chips">
+      <div class="cat-chips row gap-8">
         {dialog
           ? <><button type="button" class="btn tonal small" onClick={() => onOpenDialog(dialog.id)}><IconQuote size="sm" /> {dialog.name}</button>
             <span class="hint">{tn(dialog.lines, "{n} line", "{n} lines")}</span><OwedChip count={dialog.owed} /></>

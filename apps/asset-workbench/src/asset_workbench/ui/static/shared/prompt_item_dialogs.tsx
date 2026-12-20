@@ -31,7 +31,7 @@ export function VersionsDialog({ entry, onChanged, onClose }: VersionsDialogProp
         {!versions && (versionPick.unread
           ? <CouldNotLoad inline title={t("could not read the versions")} error={versionPick.unread} onRetry={versionPick.reread} />
           : <Loading inline>{t("reading the versions…")}</Loading>)}
-        {chosen && <div class="plib-diff">
+        {chosen && <div class="plib-diff stack gap-10">
           {chosen.current
             ? <div class="plib-text">{chosen.prompt}</div>
             : <PromptDiff before={chosen.prompt} after={now ? now.prompt : ""} />}

@@ -122,7 +122,7 @@ function SlotHead({ choice }: SlotHeadProps): JSX.Element {
   const { typeId, direction, names, isPlayable, types } = choice;
   return (
     <>
-      <ChipGroup label={t("animation")} value={typeId} className="cat-chips" onChange={choice.pickType}
+      <ChipGroup label={t("animation")} value={typeId} className="cat-chips row gap-8" onChange={choice.pickType}
         options={types.map((a) => ({ value: a.id, label: a.name }))} />
       {names.length > 1 && <Segmented label={t("direction")} value={direction} onChange={choice.setDirection}
         options={names.map((side) => ({ value: side, label: directionText(side), disabled: !isPlayable(typeId, side) }))} />}

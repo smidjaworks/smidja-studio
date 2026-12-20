@@ -61,7 +61,7 @@ export function VariantPrompt({ value, onInput, state }: VariantPromptProps): JS
       <TextArea label={t("prompt · the words that made it; change what should differ")} rows={6} value={value} maxLength={MAX_PROMPT}
         placeholder={own?.origin === "none" ? t("what the picture shows, and what should differ") : ""}
         onInput={(event: { currentTarget: HTMLTextAreaElement }) => type(event.currentTarget.value)} />
-      <div class="fedit-prompt-foot">
+      <div class="fedit-prompt-foot row gap-6">
         <span class="hint grow">{ownPromptHint(state)}</span>
         <button type="button" class="btn text small" disabled={!canRestore} onClick={state.restore}>{t("back to its prompt")}</button>
         <button type="button" class="btn text small" disabled={!draft.canRun}

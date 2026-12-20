@@ -246,7 +246,7 @@ type ControlsProps = PlayButtonsProps & { prefs: ClipPrefs };
 
 export function ClipControls({ prefs, ...play }: ControlsProps): JSX.Element {
   return (
-    <div class="clip-controls">
+    <div class="clip-controls row gap-6">
       <ClipPlayButtons {...play} />
       <span class="grow"></span>
       <ClipOptions prefs={prefs} isWhole={play.clip.isWhole} />

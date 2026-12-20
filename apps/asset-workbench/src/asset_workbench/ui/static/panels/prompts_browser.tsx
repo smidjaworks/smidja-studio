@@ -113,7 +113,7 @@ function VersionsColumn({ versionPick }: { versionPick: PromptVersions }): JSX.E
       <div class="cap">{t("versions")}</div>
       {versions.length <= 1 && <div class="hint">{t("One text so far. Editing keeps the old one here.")}</div>}
       {versions.length > 1 && <><VersionList versionPick={versionPick} line={true} />
-        {chosen && !chosen.current && versionPick.now && <><PromptDiff before={chosen.prompt} after={versionPick.now.prompt} className="pdiff" /><div class="plib-meta"><button type="button" class="btn tonal small" disabled={versionPick.busy} aria-busy={versionPick.busy} onClick={versionPick.restore}>{t("restore this version")}</button></div></>}</>}
+        {chosen && !chosen.current && versionPick.now && <><PromptDiff before={chosen.prompt} after={versionPick.now.prompt} className="pdiff" /><div class="plib-meta row gap-6"><button type="button" class="btn tonal small" disabled={versionPick.busy} aria-busy={versionPick.busy} onClick={versionPick.restore}>{t("restore this version")}</button></div></>}</>}
     </div>
   );
 }

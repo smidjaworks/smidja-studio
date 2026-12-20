@@ -63,7 +63,7 @@ function CopyCard({ licences }: { licences: Licences }): JSX.Element {
   const copy = (text: string) => copyText(text).then((done) => (done ? showBanner.done(t("copied")) : showBanner.warn(t("could not copy"))));
   return <div class="card">
     <Facts columns={2} items={[[t("credits"), credits || null], [t("Steam AI disclosure"), disclosure]]} none={t("no model asks for a credit")} />
-    <div class="game-tab-tools"><span class="grow"></span>
+    <div class="game-tab-tools row gap-10"><span class="grow"></span>
       {credits && <button type="button" class="btn tonal small" onClick={() => copy(credits)}>{t("copy credits")}</button>}
       <button type="button" class="btn tonal small" onClick={() => copy(disclosure)}>{t("copy disclosure")}</button>
     </div>
@@ -99,7 +99,7 @@ type ToolsProps = { licences: Licences; view: string; onView: (view: string) => 
 
 // The files or the models; which files are shown; where the studio is read as being.
 function LicencesTools({ licences, view, onView, only, onOnly }: ToolsProps): JSX.Element {
-  return <div class="game-tab-tools">
+  return <div class="game-tab-tools row gap-10">
     <Segmented label={t("view")} value={view} onChange={onView} options={[
       { value: "files", label: <>{t("the files")} <span class="mono">{licences.files.length}</span></> },
       { value: "models", label: <>{t("the models")} <span class="mono">{licences.uses.length}</span></> }]} />
@@ -141,5 +141,5 @@ export function LicencesTab(): JSX.Element {
   if (asked.error) return <CouldNotLoad inline title={t("could not read the game's folder")} error={asked.error} onRetry={asked.reload} />;
   if (!asked.answer) return <Loading>{t("reading the game's folder…")}</Loading>;
   if (!asked.answer.files.length) return <EmptyState icon={IconChecklist} title={t("no sheets in the game's folder")}>{t("The game export has not written a sheet into {folder} yet.", { folder: body.folder ?? "" })}</EmptyState>;
-  return <div class="game-tab"><LicencesBody licences={asked.answer} /></div>;
+  return <div class="game-tab stack"><LicencesBody licences={asked.answer} /></div>;
 }

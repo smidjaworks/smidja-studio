@@ -217,7 +217,7 @@ function CopySide({ kind, copyFrom }: CopyPartProps): JSX.Element {
   const list: ComponentChildren = kind === "library"
     ? <div class="copy-chosen">{picked.map((entry) => <ImageTile pick mini key={entry.id} on thumb={thumbOf(game, entry, 104)}
       label={t("leave out {name}", { name: entry.label || entry.id })} onClick={() => toggle(entry)} />)}</div>
-    : <div class="cat-chips">{picked.map((entry) => <Chip key={entry.id} on title={t("leave out {name}", { name: entry.label || entry.id })}
+    : <div class="cat-chips row gap-8">{picked.map((entry) => <Chip key={entry.id} on title={t("leave out {name}", { name: entry.label || entry.id })}
       onClick={() => toggle(entry)}>{entry.label || entry.prompt}</Chip>)}</div>;
   return (
     <>

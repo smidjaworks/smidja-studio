@@ -66,7 +66,7 @@ type BaseEditorProps = {
 function BaseEditor({ picture, index, base, disabled, onBase }: BaseEditorProps): JSX.Element {
   const own = promptOf(picture);
   const isEdited = base != null;
-  return <div class="clip-base">
+  return <div class="clip-base stack gap-4">
     <TextArea bare label={t("base prompt for picture {n}", { n: index + 1 })} disabled={disabled}
       value={base ?? own}
       placeholder={own ? "" : t("no prompt; the picture is described first, or write what it shows")}

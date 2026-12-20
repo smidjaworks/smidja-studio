@@ -153,7 +153,7 @@ function ExportFiles({ plan, problem, words, conflicts, onConflicts, refused }: 
       {changed > 0 && <><p class="hint warn">{tn(changed, "{n} file changed since the workbench wrote it: writing replaces what was added there.",
           "{n} files changed since the workbench wrote them: writing replaces what was added there.")}</p>
         <ConflictChoice keep={words.keep} value={conflicts} onChange={onConflicts} /></>}
-      {plan && plan.held.length > 0 && <div class="lv-held"><span class="field-cap">{t("not going")}</span>
+      {plan && plan.held.length > 0 && <div class="lv-held stack gap-4"><span class="field-cap">{t("not going")}</span>
         {plan.held.map((held, i) => <span key={i} class="hint"><b>{held.name}</b>: {whyHeld(held.why)}</span>)}</div>}
       <DialogError error={refused} />
     </>

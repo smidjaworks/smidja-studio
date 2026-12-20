@@ -35,44 +35,44 @@ Before writing markup for a control, take it from this table. A hand-rolled
 version of something listed here is a bug, however small: it misses the keyboard,
 the theme, the clipping fix and the tests the shared one already has.
 
-| the page needs                                      | use                                                                   | not                                           |
-| --------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------- |
-| one value from a list                               | `Select` (with its label) / `SelectBox`                               | `<select>`, a button with a popover           |
+| the page needs                                      | use                                                                   | not                                              |
+| --------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
+| one value from a list                               | `Select` (with its label) / `SelectBox`                               | `<select>`, a button with a popover              |
 | a button that is only an icon                       | `IconButton` (`label` is its tooltip too)                             | a `<button class="icon-btn">` with its own title |
-| one value from a long list (runs, sets, files)      | `SelectBox` (searches by itself past 8)                               | a scrolling `<div>` of buttons                |
-| a list choice dressed as a filter chip              | `SelectBox variant="chip"`                                            | a `.fchip` that opens a popover               |
-| several values from a list (a filter's pipelines)   | `SelectBox multiple` (with `variant="chip"` in a filter bar)          | a `Chip` per value, which runs off the bar    |
-| a value a picture says best (a set's version)       | `SelectBox` with a `thumb` on each option (`VersionSelect`)           | cards or a `Segmented` per value              |
-| free text with suggestions                          | `Combo` / `ComboBox`                                                  | `<input list>` with a `<datalist>`            |
-| a number                                            | `NumberField` (`stepper={false}` for ids)                             | `<input type="number">`                       |
-| a short line of text                                | `TextField`                                                           | a bare `<input>` styled in place              |
-| a name renamed where it stands (a title, a tag)     | `InlineName` (`ui/inline_name.tsx`)                                   | a button swapped for a `TextField` by hand    |
-| lines of text (a prompt, an instruction, a note)    | `TextArea` (`ui/fields.tsx`)                                          | a bare `<textarea>`, a `label.field` per form |
-| on / off                                            | `Switch`                                                              | `<input type="checkbox">`                     |
-| tick rows in a list                                 | `Check`                                                               | a bare checkbox                               |
-| files chosen from disk (*choose files…*)            | `useFileInput` (`ui/file_input.tsx`)                                  | a hidden `<input type="file">` and its ref    |
-| a modal                                             | `Dialog` (`ui/dialog.tsx`); `ConfirmDialog` for a question            | a `.dialog-scrim` and an Escape listener      |
-| a side panel beside the page                        | `Drawer` (`ui/drawer.tsx`)                                            | an `aside` with its own Escape listener       |
-| keys a view answers                                 | `useKeys` (`lib/keys.ts`)                                             | a `window`/`document` `keydown` listener      |
-| a picture, clip or track at size                    | `Media` (`shared/media.tsx`)                                          | a local `<img>` / `<video>` switch            |
-| a render or library picture as a card               | `ImageTile` (`shared/imagetile.tsx`)                                  | `.gallery-tile` / `.rtile` markup per view    |
-| two to four views of the same thing                 | `Segmented`                                                           | a hand-written `.fseg`, tabs, radio inputs    |
-| the parts of a dialog, each its own panel           | `Tabs` (`ui/tabs.tsx`)                                                | a `.fseg`, a row of `.btn`s                   |
-| the keyboard shortcuts of a grid or view            | `KeyHints` (`ui/key_hints.tsx`), with `useGridCursor` for the cursor  | a hand-written `.key-hints` div               |
-| a way into the ctrl+K palette from a bar            | `CommandSearch` (`ui/command_search.tsx`)                             | a field that searches on its own              |
-| a place's count and selection at the window's foot  | `usePlaceStatus` (`lib/place_status.ts`)                              | a footer of the place's own                   |
-| what is watched, at the window's foot               | an entry in `app/status_bar_items.ts` (`StatusBar`)                   | a title-bar mark per service                  |
-| the desktop window's minimise, maximise, close      | `WindowControls` (`ui/window_controls.tsx`)                           | a post to `chrome.webview` by hand            |
-| a filter that is on or off                          | `Chip` with `on` (`ui/chip.tsx`), a row of them `ChipGroup`           | a checkbox, a hand-written `.fchip`           |
-| an icon                                             | an export of `ui/icons.tsx`, sized `xs`–`xl`                          | an inline `<svg>`, a glyph (▾ ⋯ ✕), a font    |
-| telling the user anything                           | `useBanner()`                                                         | `alert()`, a stage-local message line         |
-| removing a thing                                    | `ItemMenu`'s last line; `RemoveSelected` in a bar                     | a trash icon on a tile, "delete"              |
-| a request that takes a while                        | `useProgress()` / `useJob(stage)`                                     | a stage-local spinner and poll loop           |
-| what kind a pipeline is (image, video, audio, text) | `KindTag` / `PipelineIcon` / `makesLine` (`shared/pipeline_kind.tsx`) | a grey badge with the word, a local icon map  |
-| an image looked at large                            | `Lightbox` / `RenderLightbox`                                         | a second viewer                               |
-| two to four renders weighed against each other      | `CompareView` (`shared/compare_view.tsx`)                             | a lightbox per render, a page's own columns   |
-| a prompt's images rendered from its row             | `useRowRender` with `RowRender`                                       | a render button wired to `api.generate`       |
-| star, tags, a filter bar and bulk marks             | `Marks` with `useMarked`                                              | a page's own selection and tag code           |
+| one value from a long list (runs, sets, files)      | `SelectBox` (searches by itself past 8)                               | a scrolling `<div>` of buttons                   |
+| a list choice dressed as a filter chip              | `SelectBox variant="chip"`                                            | a `.fchip` that opens a popover                  |
+| several values from a list (a filter's pipelines)   | `SelectBox multiple` (with `variant="chip"` in a filter bar)          | a `Chip` per value, which runs off the bar       |
+| a value a picture says best (a set's version)       | `SelectBox` with a `thumb` on each option (`VersionSelect`)           | cards or a `Segmented` per value                 |
+| free text with suggestions                          | `Combo` / `ComboBox`                                                  | `<input list>` with a `<datalist>`               |
+| a number                                            | `NumberField` (`stepper={false}` for ids)                             | `<input type="number">`                          |
+| a short line of text                                | `TextField`                                                           | a bare `<input>` styled in place                 |
+| a name renamed where it stands (a title, a tag)     | `InlineName` (`ui/inline_name.tsx`)                                   | a button swapped for a `TextField` by hand       |
+| lines of text (a prompt, an instruction, a note)    | `TextArea` (`ui/fields.tsx`)                                          | a bare `<textarea>`, a `label.field` per form    |
+| on / off                                            | `Switch`                                                              | `<input type="checkbox">`                        |
+| tick rows in a list                                 | `Check`                                                               | a bare checkbox                                  |
+| files chosen from disk (*choose files…*)            | `useFileInput` (`ui/file_input.tsx`)                                  | a hidden `<input type="file">` and its ref       |
+| a modal                                             | `Dialog` (`ui/dialog.tsx`); `ConfirmDialog` for a question            | a `.dialog-scrim` and an Escape listener         |
+| a side panel beside the page                        | `Drawer` (`ui/drawer.tsx`)                                            | an `aside` with its own Escape listener          |
+| keys a view answers                                 | `useKeys` (`lib/keys.ts`)                                             | a `window`/`document` `keydown` listener         |
+| a picture, clip or track at size                    | `Media` (`shared/media.tsx`)                                          | a local `<img>` / `<video>` switch               |
+| a render or library picture as a card               | `ImageTile` (`shared/imagetile.tsx`)                                  | `.gallery-tile` / `.rtile` markup per view       |
+| two to four views of the same thing                 | `Segmented`                                                           | a hand-written `.fseg`, tabs, radio inputs       |
+| the parts of a dialog, each its own panel           | `Tabs` (`ui/tabs.tsx`)                                                | a `.fseg`, a row of `.btn`s                      |
+| the keyboard shortcuts of a grid or view            | `KeyHints` (`ui/key_hints.tsx`), with `useGridCursor` for the cursor  | a hand-written `.key-hints` div                  |
+| a way into the ctrl+K palette from a bar            | `CommandSearch` (`ui/command_search.tsx`)                             | a field that searches on its own                 |
+| a place's count and selection at the window's foot  | `usePlaceStatus` (`lib/place_status.ts`)                              | a footer of the place's own                      |
+| what is watched, at the window's foot               | an entry in `app/status_bar_items.ts` (`StatusBar`)                   | a title-bar mark per service                     |
+| the desktop window's minimise, maximise, close      | `WindowControls` (`ui/window_controls.tsx`)                           | a post to `chrome.webview` by hand               |
+| a filter that is on or off                          | `Chip` with `on` (`ui/chip.tsx`), a row of them `ChipGroup`           | a checkbox, a hand-written `.fchip`              |
+| an icon                                             | an export of `ui/icons.tsx`, sized `xs`–`xl`                          | an inline `<svg>`, a glyph (▾ ⋯ ✕), a font       |
+| telling the user anything                           | `useBanner()`                                                         | `alert()`, a stage-local message line            |
+| removing a thing                                    | `ItemMenu`'s last line; `RemoveSelected` in a bar                     | a trash icon on a tile, "delete"                 |
+| a request that takes a while                        | `useProgress()` / `useJob(stage)`                                     | a stage-local spinner and poll loop              |
+| what kind a pipeline is (image, video, audio, text) | `KindTag` / `PipelineIcon` / `makesLine` (`shared/pipeline_kind.tsx`) | a grey badge with the word, a local icon map     |
+| an image looked at large                            | `Lightbox` / `RenderLightbox`                                         | a second viewer                                  |
+| two to four renders weighed against each other      | `CompareView` (`shared/compare_view.tsx`)                             | a lightbox per render, a page's own columns      |
+| a prompt's images rendered from its row             | `useRowRender` with `RowRender`                                       | a render button wired to `api.generate`          |
+| star, tags, a filter bar and bulk marks             | `Marks` with `useMarked`                                              | a page's own selection and tag code              |
 
 Patterns without a component yet are written the same way everywhere. Copy an
 existing one rather than inventing a variant:

@@ -143,7 +143,7 @@ function AnimationField({ assigning }: { assigning: Assigning }): JSX.Element {
   return (
     <Captioned label={t("animation on {sheet}", { sheet: folderName(entry?.file || "") || entry?.label || "" })} className="assign-anims">
       {named.length
-        ? <ChipGroup label={t("animation")} value={animation?.name} onChange={setChosen} className="cat-chips"
+        ? <ChipGroup label={t("animation")} value={animation?.name} onChange={setChosen} className="cat-chips row gap-8"
           options={named.map((one) => ({ value: one.name, label: `${one.name} · ${one.count} · ${fpsOf(one)} fps` }))} />
         : <span class="hint">{t("This sheet has no animations yet: make one on its sheet page, or assign the sheet alone.")}</span>}
       {usedBy.length > 0 && <span class="hint">{t("{name} is used by {who}.", { name: animation?.name ?? "", who: usedBy.join(", ") })}</span>}
@@ -164,10 +164,10 @@ function SlotFields({ assigning }: { assigning: Assigning }): JSX.Element {
         <SelectBox label={t("character or asset")} value={owner} placeholder={t("choose…")} options={owners} searchable={owners.length > 8}
           onChange={(event) => { setOwner(event.currentTarget.value); setPicked(null); }} /></Captioned>
       <Captioned label={t("anim type")}>
-        <ChipGroup label={t("anim type")} value={typeId} onChange={setTypeId} className="cat-chips"
+        <ChipGroup label={t("anim type")} value={typeId} onChange={setTypeId} className="cat-chips row gap-8"
           options={catalog.anim_types.map((one) => ({ value: one.id, label: who ? `${one.name} · ${statusOf(catalog, one.id, who)}` : one.name }))} /></Captioned>
       {names.length > 1 && <Captioned label={t("directions")}>
-        <ChipGroup label={t("directions")} value={directions} onChange={setPicked} className="cat-chips"
+        <ChipGroup label={t("directions")} value={directions} onChange={setPicked} className="cat-chips row gap-8"
           options={names.map((direction) => [direction, directionText(direction)])} /></Captioned>}
       {(taken || already.length > 0) && <div class="assign-taken" role="status">
         <b>{taken || tn(already.length, "{which} already points at another {use}", "{which} already point at another {use}",

@@ -60,7 +60,7 @@ export function TileInspector(props: TileInspectorProps): JSX.Element {
   const found = seams(layer.cells, set).length;
   return (
     <div class="lv-inspect">
-      <div class="lv-inspect-head"><b>{layer.name}</b>
+      <div class="lv-inspect-head stack gap-2"><b>{layer.name}</b>
         <span class="hint">{t("a tile layer")} · {tn(layer.cells.length, "{n} cell", "{n} cells")}{set ? ` · ${tn(set.columns * set.rows, "{n} tile", "{n} tiles")}` : ""}</span></div>
       <TextField label={t("name")} value={layer.name} onInput={(e) => onChange({ name: e.currentTarget.value })} />
       <TilesetChoice layer={layer} tilesets={tilesets} onChange={onChange} />

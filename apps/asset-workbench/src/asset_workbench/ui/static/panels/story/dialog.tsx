@@ -119,7 +119,7 @@ function DialogHead({ data, view, isBeside, onBeside, onRename, onRemove }: Dial
   const [isRenaming, setRenaming] = useState(false);
   const { name } = data.dialog;
   return (
-    <div class="story-card-head">
+    <div class="story-card-head row gap-10">
       <InlineName name={name} onRename={onRename} label={t("dialog name")} title={t("rename")} className="story-title"
         inputClassName="story-rename" maxLength={120} editing={isRenaming} onEditing={setRenaming}><h3>{name}</h3><IconPencil size="xs" /></InlineName>
       {data.step && <span class="chip" title={t("how the step is staged")}>{stagingWords(data.step.staging)}</span>}

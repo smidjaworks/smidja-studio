@@ -113,7 +113,7 @@ function MakeOptionChecks({ ask, plan }: OptionsProps): JSX.Element {
   const sheets = sets.filter((set) => set.sheet).length;
   const character = plan.character;
   return (
-    <div class="recolour-switches">
+    <div class="recolour-switches stack gap-6">
       <Check label={t("pack the sheets too")} disabled={!sheets} checked={options.pack && sheets > 0}
         title={sheets ? t("each new set is packed as its source's sheet was, its animations with it") : t("none of these sets has a saved sheet")}
         onChange={(event) => setOptions({ ...options, pack: checkedOf(event) })} />

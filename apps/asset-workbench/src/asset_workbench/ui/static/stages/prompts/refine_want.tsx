@@ -71,7 +71,7 @@ function KeepLines({ want, isBusy }: WantProps): JSX.Element {
 
 // How each round runs: images per round, the seed, and the describe pipeline when there is a choice.
 function RoundOptions({ want, isBusy, auto }: WantProps & { auto: AutoRounds }): JSX.Element {
-  return <div class="rf-opts">
+  return <div class="rf-opts stack gap-8">
     <div class="dsc-seg-field"><div class="field-cap">{t("images per round")}</div>
       <Segmented label={t("images per round")} value={want.per} disabled={isBusy} onChange={want.setPer} options={COUNTS.map((count): Segment => [count, count])} /></div>
     <div class="dsc-seg-field"><div class="field-cap">{t("seed")}</div>
@@ -85,7 +85,7 @@ function RoundOptions({ want, isBusy, auto }: WantProps & { auto: AutoRounds }):
 }
 
 export function WantColumn({ want, isBusy, auto, onChoose }: WantProps & { auto: AutoRounds; onChoose: () => void }): JSX.Element {
-  return <div class="rf-want">
+  return <div class="rf-want stack gap-10">
     <div class="field-cap">{t("what you want")}</div>
     <TextArea label={t("target")} ariaLabel={t("what you want")} rows="4" value={want.target} disabled={isBusy}
       placeholder={t("a hooded deer carrying a lantern, muted forest-green palette, side view")}

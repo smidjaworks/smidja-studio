@@ -133,7 +133,7 @@ export function WaitingRenders({ queued, onCancel }: WaitingRendersProps): JSX.E
     <ol class="wlist">
       {queued.map((waiting, index) => <li class="wrow" key={waiting.id}>
         <span class="mono">{index + 1}</span>
-        <span class="wlabel">{waitingLabel(waiting)}</span>
+        <span class="wlabel one-line">{waitingLabel(waiting)}</span>
         <span class="hint">{waiting.entry?.state === "interrupted" ? t("cut off by a restart")
           : waiting.entry && waiting.entry.asked_at ? t("asked {time}", { time: waiting.entry.asked_at.slice(11, 16) }) : ""}</span>
         <IconButton icon={IconX} size="sm" label={t("take render {n} off the line", { n: index + 1 })}

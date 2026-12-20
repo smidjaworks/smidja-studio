@@ -81,7 +81,7 @@ function WrittenRow({ step, isOff, isBusy, onFlip }: WrittenRowProps): JSX.Eleme
     <li class={"story-start-row" + (isOff ? " off" : "")}>
       <Check checked={!isOff} disabled={isBusy} ariaLabel={step.goal} onChange={onFlip}
         label={<span class="story-start-text"><b>{step.goal}</b>
-          <span class="cat-chips">
+          <span class="cat-chips row gap-8">
             {step.where && <Named isKnown={!!step.area_id}>{step.where}</Named>}
             {step.who.map((name, index) => <Named key={index} isKnown={!step.who_missing.includes(name)}>{name}</Named>)}
             {step.needs.map((flag) => <span key={"n" + flag} class="chip info">{t("needs {flag}", { flag })}</span>)}

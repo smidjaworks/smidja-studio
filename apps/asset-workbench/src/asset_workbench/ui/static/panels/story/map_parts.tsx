@@ -115,12 +115,12 @@ function FlagsLines({ map, chosen, byId }: Pick<MapCardProps, "map" | "chosen" |
   const namesOf = (ids: string[]): string[] => ids.map((id) => byId.get(id)?.name).filter((name): name is string => !!name);
   return (
     <>
-      {chosen.needs.length > 0 && <div class="story-pop-line"><span class="micro">{t("needs")}</span>{chosen.needs.map((flag) => {
+      {chosen.needs.length > 0 && <div class="story-pop-line stack gap-4"><span class="micro">{t("needs")}</span>{chosen.needs.map((flag) => {
         const from = namesOf(map.edges.filter((edge) => edge.to === chosen.id && edge.flag === flag).map((edge) => edge.from));
         const isOwn = chosen.gives.includes(flag);
         return <span key={flag} class="hint">{flag}{from.length ? ` ← ${from.join(", ")}` : ` · ${isOwn ? t("given earlier in this quest") : t("nobody gives it")}`}</span>;
       })}</div>}
-      {chosen.gives.length > 0 && <div class="story-pop-line"><span class="micro">{t("gives")}</span>{chosen.gives.map((flag) => {
+      {chosen.gives.length > 0 && <div class="story-pop-line stack gap-4"><span class="micro">{t("gives")}</span>{chosen.gives.map((flag) => {
         const to = namesOf(map.edges.filter((edge) => edge.from === chosen.id && edge.flag === flag).map((edge) => edge.to));
         return <span key={flag} class="hint">{flag}{to.length ? ` → ${to.join(", ")}` : ""}</span>;
       })}</div>}
@@ -136,7 +136,7 @@ export function MapCard({ map, chosen, place, byId, isRelating, onClose, onOpen,
       <div class="story-pop-head"><b>{chosen.name}</b><span class="grow"></span>
         <IconButton icon={IconX} size="sm" label={t("close")} onClick={onClose} /></div>
       <FlagsLines map={map} chosen={chosen} byId={byId} />
-      {ties.length > 0 && <div class="story-pop-line"><span class="micro">{t("ties")}</span>{ties.map((relation) => {
+      {ties.length > 0 && <div class="story-pop-line stack gap-4"><span class="micro">{t("ties")}</span>{ties.map((relation) => {
         const other = byId.get(relation.from_id === chosen.id ? relation.to_id : relation.from_id);
         return <Chip key={relation.id} label={other ? other.name : relation.id} removeLabel={t("take the tie to {name} off", { name: other ? other.name : "" })} onRemove={() => onUnrelate(relation.id)}>{other ? other.name : "?"}</Chip>;
       })}</div>}

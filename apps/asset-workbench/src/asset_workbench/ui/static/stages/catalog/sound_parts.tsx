@@ -83,7 +83,7 @@ function TrackPickDialog({ onPick, onClose }: TrackPickDialogProps): JSX.Element
   return (
     <Dialog label={t("choose sounds from assets")} onClose={onClose} size="chooser">
       <DialogHeader title={t("choose sounds from assets")} onClose={onClose} />
-      <div class="dialog-body snd-pick">
+      <div class="dialog-body snd-pick stack gap-2">
         {tracks.length === 0
           ? <EmptyState icon={IconVolume} title={t("no sounds in assets yet")}>{t("Choose files from disk, or keep a track made on an audio pipeline.")}</EmptyState>
           : tracks.map((entry) => (

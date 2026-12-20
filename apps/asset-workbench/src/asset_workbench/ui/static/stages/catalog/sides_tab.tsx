@@ -34,7 +34,7 @@ export function SidesTab({ onDetails, ...props }: SidesTabProps): JSX.Element {
   const [shown, setShown] = useState<Shown>("portrait");
   const { character } = props;
   return (
-    <div class="cat-section cat-sides">
+    <div class="cat-section cat-sides stack">
       <Segmented label={t("the sides of")} value={shown} onChange={setShown}
         options={[["portrait", t("the portrait")], ["animations", t("its animations")]]} />
       {shown === "animations" ? <SidesView {...props} />

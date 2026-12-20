@@ -119,7 +119,7 @@ export function CharacterAddDialog({ at, things, cast, onPut, onClose }: AddDial
   return (
     <Dialog size="chooser" label={t("a character for the board")} onClose={onClose}>
       <DialogHeader title={t("a character for the board")} onClose={onClose} />
-      <div class="dialog-body bd-cast">
+      <div class="dialog-body bd-cast stack">
         {read === null && <Loading>{t("reading the catalog…")}</Loading>}
         {read !== null && !all.length && <EmptyState inline needs title={t("no characters in the catalog yet")}
           action={<GoTo href="#/catalog">{t("catalog")}</GoTo>}>{t("Add one in the catalog, or make one from a group's pictures here.")}</EmptyState>}

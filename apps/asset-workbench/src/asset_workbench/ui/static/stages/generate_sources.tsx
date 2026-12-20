@@ -159,7 +159,7 @@ export function SourceField(props: SourceFieldProps): JSX.Element {
   const isAsWritten = (index: number) => !!fromPrompts && field.isEach && !!many[index] && fromPrompts[index] === many[index];
   const filled = fromPrompts ? prompts.filter((_, i) => isAsWritten(i)).length : 0;
   return <div class={"source-field" + (warn ? " warn" : "")} data-node={source.node}>
-    <div class="source-head">
+    <div class="source-head row">
       <span class="source-label">{label}{warn && <span class="source-needed"> {t("· needed to render")}</span>}</span>
       {filled > 0 && <span class="source-from" title={t("the pictures the clip prompts were written from")}>{t("filled from prompts · {n} of {count}", { n: filled, count: prompts.length })}</span>}
       <ChipGroup className="handoff-choices" label={t("{name}: which images", { name: label })} value={field.isEach ? "each" : "all"}

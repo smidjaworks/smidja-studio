@@ -136,7 +136,7 @@ export function MovesSheet({ moves }: { moves: Moves }): JSX.Element {
   };
   return (
     <div class="moves-build">
-      <div class="moves-build-main">
+      <div class="moves-build-main stack gap-8">
         <div class="moves-knobs">
           <Captioned label={t("frame sets and sheet")} className="grow">
             <TextField bare label={t("frame sets and sheet")} value={name} disabled={isStarted} maxLength={80}

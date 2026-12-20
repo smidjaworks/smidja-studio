@@ -60,7 +60,7 @@ export function GalleryPanel({ character, byId, writes, onTakeOut, link, isPortr
       <div class="cat-gpanel-pic">{src ? <Thumb className="pic" src={src} lazy={false} alt="" /> : <span class="hint">{t("missing")}</span>}</div>
       <Facts items={factsOf(link, entry)} />
       <CaptionField key={link.id + link.caption} value={link.caption} onSave={(caption) => writes.setCaption(link.id, caption)} />
-      <div class="cat-gpanel-role"><span class="knob-label">{t("this picture is")}</span>
+      <div class="cat-gpanel-role stack gap-6"><span class="knob-label">{t("this picture is")}</span>
         <Segmented label={t("this picture is")} wide value={roleOf(link)} options={roleOptions()} onChange={(role: RefRole) => writes.setRole([link.id], role)} /></div>
       <p class="hint">{t("promotional and concept pictures are never sent to a render")}</p>
       <div class="cat-gpanel-ways">

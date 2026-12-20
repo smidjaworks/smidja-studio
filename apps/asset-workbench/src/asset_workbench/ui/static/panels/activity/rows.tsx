@@ -35,7 +35,7 @@ function Thumbs({ ids }: { ids: string[] | null | undefined }): JSX.Element | nu
 function RowFoot({ shape, onOpen }: { shape: Shape; onOpen: () => void }): JSX.Element | null {
   if (!(shape.chips.length > 0 || shape.open)) return null;
   return (
-    <div class="rl-foot">
+    <div class="rl-foot row gap-6">
       {shape.chips.map((chip) => <span class="rl-chip mono" key={chip}>{chip}</span>)}
       <span class="grow"></span>
       {shape.open && <button class="rl-open" onClick={onOpen}>

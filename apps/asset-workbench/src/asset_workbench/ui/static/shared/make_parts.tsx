@@ -94,10 +94,10 @@ function AreaRow({ make }: { make: MakeState }): JSX.Element {
   const { fields, catalog, isNewArea } = make;
   return (
     <div class="make-row">
-      <label class="handoff-field grow"><span class="field-cap">{t("area")}</span>
+      <label class="handoff-field grow stack gap-6"><span class="field-cap">{t("area")}</span>
         <SelectBox label={t("area")} value={fields.area} onChange={(event) => fields.setArea(event.currentTarget.value)}
           options={[...(catalog?.areas || []).map((area) => [area.id, area.name] as [string, string]), ["new", t("a new area…")]]} /></label>
-      {isNewArea && <label class="handoff-field grow"><span class="field-cap">{t("new area")}</span>
+      {isNewArea && <label class="handoff-field grow stack gap-6"><span class="field-cap">{t("new area")}</span>
         <TextField bare label={t("new area")} value={fields.areaName} maxLength={64} placeholder={t("Castle")}
           onInput={(event) => fields.setAreaName(event.currentTarget.value)} /></label>}
     </div>
@@ -125,7 +125,7 @@ export function MakeTop({ make }: { make: MakeState }): JSX.Element {
   const isOne = group !== "character";
   return (
     <div class="mc-top">
-      <div class="handoff-field mc-portrait"><span class="field-cap">{isOne ? t("picture") : t("portrait")}</span>
+      <div class="handoff-field mc-portrait stack gap-6"><span class="field-cap">{isOne ? t("picture") : t("portrait")}</span>
         <PictureThumb picture={pictured.portraitOf} w={320} alt={t("the portrait")} lazy={false} />
       </div>
       <div class="handoff-main grow">

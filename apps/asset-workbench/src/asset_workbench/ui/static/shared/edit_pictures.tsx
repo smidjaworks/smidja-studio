@@ -167,7 +167,7 @@ export function EditInput({ pictures, one, send = null }: EditInputProps): JSX.E
         ? <div class="fedit-pic"><Thumb className="fedit-big" src={one.thumb} alt={one.label || t("the render")} lazy={false} />
           {send && <SentChip send={send} />}</div>
         : <div class="fedit-strip">
-          {pictures.slice(0, SHOWN).map((picture) => <span class="fedit-frame" key={picture.key} title={picture.label || ""}>
+          {pictures.slice(0, SHOWN).map((picture) => <span class="fedit-frame fit-contain" key={picture.key} title={picture.label || ""}>
             <Thumb src={picture.thumb} alt={picture.label || ""} /></span>)}
           {pictures.length > SHOWN && <span class="hint">{t("and {n} more", { n: pictures.length - SHOWN })}</span>}
         </div>}

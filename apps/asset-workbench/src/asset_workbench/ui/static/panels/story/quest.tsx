@@ -99,7 +99,7 @@ function QuestHead({ view, acts, quest, onOpen, onRemove }: QuestHeadProps): JSX
   const { name, kind } = view.quest;
   const actOptions = acts.map((act, index) => ({ value: act.id, label: act.name, detail: t("act {n}", { n: index + 1 }) }));
   return (
-    <div class="story-card-head">
+    <div class="story-card-head row gap-10">
       <InlineName name={name} onRename={(renamed) => quest.saveQuest({ name: renamed })} label={t("quest name")} title={t("rename")} className="story-title"
         inputClassName="story-rename" maxLength={120} editing={isRenaming} onEditing={setRenaming}><h3>{name}</h3><IconPencil size="xs" /></InlineName>
       <ChipGroup label={t("kind")} value={kind} options={KINDS()} onChange={(next) => quest.saveQuest({ kind: next })} className="story-kind" />

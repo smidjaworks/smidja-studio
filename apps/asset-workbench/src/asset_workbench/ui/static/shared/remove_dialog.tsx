@@ -99,7 +99,7 @@ export function RemoveDialog({
     <Dialog role="alertdialog" size="question" className="confirm-dialog remove-dialog" scrimClass="confirm" label={heading}
       locked={busy} onClose={onClose}>
       <DialogHeader title={heading} onClose={onClose} />
-      <div class="dialog-body remove-body">
+      <div class="dialog-body remove-body stack">
         {goes !== undefined && <><p>{lead}</p><GoesTable goes={goes} /></>}
         {children}
         {used === null && goes !== null && !disabled && <p class="hint">{t("counting…")}</p>}

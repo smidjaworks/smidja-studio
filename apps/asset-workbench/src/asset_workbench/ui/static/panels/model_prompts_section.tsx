@@ -164,7 +164,7 @@ type PromptVarsProps = { prompt: ModelPrompt; onPut: (name: string) => void };
 function PromptVars({ prompt, onPut }: PromptVarsProps): JSX.Element {
   return (
     // A click on a chip keeps the focus in the box (no blur, so a half-written text is not kept).
-    <div class="mp-vars" onMouseDown={(event) => event.preventDefault()}>
+    <div class="mp-vars row gap-6" onMouseDown={(event) => event.preventDefault()}>
       <span class="cap">{t("variables")}</span>
       {prompt.vars.map((one) => (
         <Chip key={one.name} className="mp-var" disabled={!prompt.editable} onClick={() => onPut(one.name)}

@@ -67,7 +67,7 @@ function MoreSettings({ form }: { form: EditForm }): JSX.Element {
           onInput={(event) => setSize(event.currentTarget.value)} />
         <ParamInputs params={params} />
       </div>
-      {params.changed.length > 0 && <div class="ask-how-row">
+      {params.changed.length > 0 && <div class="ask-how-row row">
         <span class="hint">{t("in this pipeline: {what}", { what: params.changed.map((field) => changedWords(field, field.value)).join(" · ") })}</span>
         <button type="button" class="btn text small" onClick={putBack}>{t("put it back")}</button></div>}
     </div>
@@ -80,7 +80,7 @@ export function AskHow({ form, isOneEach = false }: { form: EditForm; isOneEach?
   return (
     <div class="ask-how" role="group" aria-label={t("how it renders")}>
       <MainSettings form={form} isOneEach={isOneEach} />
-      <div class="ask-how-row">
+      <div class="ask-how-row row">
         <SnapTick checked={form.snap} onChange={form.setSnap} />
         {form.isEnhanced && !form.mode.isVariant && <EnhancerTick checked={form.skipEnhancer} onChange={form.setSkipEnhancer} />}
         <span class="grow"></span>

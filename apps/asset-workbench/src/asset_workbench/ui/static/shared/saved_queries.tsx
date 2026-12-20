@@ -45,7 +45,7 @@ type NameLineProps = { name: string; naming: string; onNaming: (name: string | n
 
 // The line a typed query is named in before it is kept.
 function NameLine({ name, naming, onNaming, onSave }: NameLineProps): JSX.Element {
-  return <div class="plib-meta">
+  return <div class="plib-meta row gap-6">
     <TextField label={t("name this {what}", { what: name })} value={naming} placeholder={t("name")} onInput={(event) => onNaming(event.currentTarget.value)} />
     <button type="button" class="btn filled small" disabled={naming.trim() === ""} onClick={onSave}>{t("save {what}", { what: name })}</button>
     <button type="button" class="btn text small" onClick={() => onNaming(null)}>{t("cancel")}</button>

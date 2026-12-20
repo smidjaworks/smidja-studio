@@ -122,7 +122,7 @@ function TemplateForm({ data, item, span, act, onDone }: RowFormProps<Template, 
       <EditRow span={span}>
         <TextField label={t("name")} value={draft.name} placeholder={t("Basic Enemy")} onInput={(e) => setDraft({ ...draft, name: e.currentTarget.value })} />
         <Field label={t("requires")}>
-          <div class="cat-chips">{data.anim_types.map((a) => <Chip key={a.id} on={draft.anim_type_ids.includes(a.id)}
+          <div class="cat-chips row gap-8">{data.anim_types.map((a) => <Chip key={a.id} on={draft.anim_type_ids.includes(a.id)}
             onClick={() => toggle(a.id)}>{a.name}</Chip>)}</div></Field>
       </EditRow>
       <EditFoot span={span} isNew={!item.id} canSave={!!draft.name.trim()} onSave={save} onCancel={onDone} />

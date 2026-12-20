@@ -36,7 +36,7 @@ export function RelationsView({ data, character, act, onChoose, onGo }: Relation
         {ties.length === 0 && !isRelating && <EmptyState inline icon={IconChecklist} title={t("no ties yet")}>{t("Relate {name} to another character: family, a friend, a rival, a mentor.", { name: character.name })}</EmptyState>}
         {GROUPS.map((group) => {
           const mine = ties.filter((tie) => groupOf(tie.kind) === group.id);
-          return mine.length > 0 && <section key={group.id} class="rel-group"><span class="rel-group-head">{tw(group.name)}</span>
+          return mine.length > 0 && <section key={group.id} class="rel-group stack gap-6"><span class="rel-group-head">{tw(group.name)}</span>
             <ListRows label={tw(group.name)}>{mine.map((tie) => <TieRow key={tie.id} data={data} tie={tie} seenFrom={character.id} act={act}
               onChoose={onChoose} onMap={() => openMap(tie.id)} />)}</ListRows></section>;
         })}
