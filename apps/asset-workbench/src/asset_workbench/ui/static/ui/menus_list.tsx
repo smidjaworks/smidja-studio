@@ -60,9 +60,6 @@ export function findItem(items: ReadonlyArray<MenuItem>, id: string): MenuAction
   return null;
 }
 
-// The id of a list's place-th row, for the aria-activedescendant of what holds the focus.
-export const rowId = (listId: string, place: number): string => `${listId}-${place}`;
-
 // Rows for `items`, dividers between and a head over each group; `rowFor(item, place)` draws the
 // place-th action.
 export function menuRows(items: ReadonlyArray<MenuItem>, keyPrefix: string, rowFor: (item: MenuAction, place: number) => JSX.Element) {

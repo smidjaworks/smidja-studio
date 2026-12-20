@@ -12,9 +12,9 @@
 
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
-import { EDGE, nextId, useScrollToHighlight } from "./anchored_list.js";
+import { EDGE, nextId, optionId, useScrollToHighlight } from "./anchored_list.js";
 import type { ListStyle } from "./anchored_list.js";
-import { actionsOf, firstEnabled, MenuRow, menuRows, rowId, staysOpen, steppedTo } from "./menus_list.js";
+import { actionsOf, firstEnabled, MenuRow, menuRows, staysOpen, steppedTo } from "./menus_list.js";
 import { useFocusInAndBack } from "./focus_back.js";
 import type { MenuAction } from "./menus_list.js";
 
@@ -173,20 +173,20 @@ export function ContextMenu({ at, label, items, head = null, onPick, onClose }: 
   };
   useScrollToHighlight(listRef, true, highlight);
   const isInSub = !!parent && submenu.subHighlight >= 0;
-  const lit = isInSub ? rowId(id + "-sub", submenu.subHighlight) : actions.length ? rowId(id, highlight) : undefined;
+  const lit = isInSub ? optionId(id + "-sub", submenu.subHighlight) : actions.length ? optionId(id, highlight) : undefined;
   return (
     <div class="dd-list ctx-menu" ref={listRef} id={id} style={style} tabindex={-1} role="menu" aria-label={label} aria-activedescendant={lit}
       onKeyDown={contextKeyHandler(actions, highlight, setHighlight, submenu, pick, onClose)} onContextMenu={(event) => event.preventDefault()}>
       {head && <div class="ctx-head">{head}</div>}
       {menuRows(items, "d", (item, place) => (
-        <MenuRow key={item.id} id={rowId(id, place)} item={item} isLit={place === highlight} isSubOpen={!!sub && sub.id === item.id}
+        <MenuRow key={item.id} id={optionId(id, place)} item={item} isLit={place === highlight} isSubOpen={!!sub && sub.id === item.id}
           onHover={() => hoverMain(item, place === highlight, place)} onPick={() => pick(item)} />
       ))}
       {parent && parent.items && (
         <div class="dd-list ctx-menu ctx-sub" ref={submenu.subRef} style={submenu.subStyle} role="menu"
           aria-label={typeof parent.label === "string" ? parent.label : label}>
           {menuRows(parent.items, "sd", (item, place) => (
-            <MenuRow key={item.id} id={rowId(id + "-sub", place)} item={item} isLit={place === submenu.subHighlight}
+            <MenuRow key={item.id} id={optionId(id + "-sub", place)} item={item} isLit={place === submenu.subHighlight}
               onHover={() => place !== submenu.subHighlight && submenu.setSubHighlight(place)} onPick={() => pick(item)} />
           ))}
         </div>

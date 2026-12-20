@@ -18,7 +18,8 @@ import type { ComponentChildren, JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { t } from "../lib/i18n.js";
 import { nextId } from "./anchored_list.js";
-import { rovingKeys } from "./roving.js";
+import { rovingKeys, tabStop } from "./roving.js";
+import { classes } from "../lib/format.js";
 
 type Tab = readonly [id: string, label: Children, marked?: boolean];
 
@@ -57,14 +58,15 @@ type TabsProps = {
 export function Tabs({ label, tabs, value, onChange, className = "", vertical = false, panel }: TabsProps): JSX.Element {
   const ids = tabs.flatMap((tab) => (typeof tab === "string" ? [] : [tab[0]]));
   const move = (event: KeyboardEvent, id: string) => rovingKeys(event, ids, id, onChange, vertical ? "column" : "row");
+  const stop = tabStop(ids, value);
   return (
-    <div class={"tabstrip" + (vertical ? " vertical" : "") + (className ? " " + className : "")} role="tablist"
+    <div class={classes("tabstrip", vertical && "vertical", className)} role="tablist"
       aria-label={label} aria-orientation={vertical ? "vertical" : undefined}>
       {tabs.map((tab, at) => typeof tab === "string"
         ? (tab === SEP
           ? <span key={"sep:" + at} class="tabstrip-sep" role="presentation"></span>
           : <span key={"head:" + tab} class="tabstrip-head" role="presentation">{tab}</span>)
-        : <TabButton key={tab[0]} tab={tab} on={tab[0] === value} panel={panel} onPick={onChange} onKeyDown={move} />)}
+        : <TabButton key={tab[0]} tab={tab} on={tab[0] === value} isStop={tab[0] === stop} panel={panel} onPick={onChange} onKeyDown={move} />)}
     </div>
   );
 }
@@ -72,16 +74,17 @@ export function Tabs({ label, tabs, value, onChange, className = "", vertical = 
 type TabButtonProps = {
   tab: Tab;
   on: boolean;
+  isStop: boolean;
   panel: string | undefined;
   onPick: (id: string) => void;
   onKeyDown: (e: KeyboardEvent, id: string) => void;
 };
 
-function TabButton({ tab: [id, label, marked], on, panel, onPick, onKeyDown }: TabButtonProps): JSX.Element {
+function TabButton({ tab: [id, label, marked], on, isStop, panel, onPick, onKeyDown }: TabButtonProps): JSX.Element {
   return (
-    <button type="button" role="tab" data-tab={id} data-rove={id} class={"tabstrip-tab" + (on ? " on" : "")} aria-selected={on}
+    <button type="button" role="tab" data-tab={id} data-rove={id} class={classes("tabstrip-tab", on && "on")} aria-selected={on}
       id={panel && tabIdOf(panel, id)} aria-controls={panel && on ? panel : undefined}
-      tabindex={on ? 0 : -1} onClick={() => onPick(id)} onKeyDown={(e) => onKeyDown(e, id)}>
+      tabindex={isStop ? 0 : -1} onClick={() => onPick(id)} onKeyDown={(e) => onKeyDown(e, id)}>
       {label}{marked && <span class="tabstrip-dot" title={t("unsaved changes")}></span>}
     </button>
   );

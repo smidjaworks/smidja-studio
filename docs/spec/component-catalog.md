@@ -542,7 +542,7 @@ change touches it.
 | tables of rows written by hand                        | the prompts table (`stages/prompts/table.tsx`, `.ptable`, a `tbody` a prompt), the disk's (`.disk-table`), the game's export and lineup (`.game-table`), a model's uses (`.use-table`), the pipelines' and tags' tables (`shared/pipelines_table.tsx`, `tags_tab.tsx`)                                               | `DataTable`, its sorting and its one selection                                         |
 
 The build pages (`stages/build/`) take the general controls from `ui/` like every other place:
-**`Slider`** among them (`ui/slider.tsx`, with `ValueChip`; `layout` `knob`, `option` or
+**`Slider`** among them (`ui/slider.tsx`, its value in a chip of its own; `layout` `knob`, `option` or
 `row`, for the three rows a range sits in, or `track`, the range alone for a control that says
 its value itself, `VolumeControl`; it was the build pages' own until the recolour dialog
 needed it). Their own pieces are one file each: `HeightBars` (`height_bars.tsx`), `ZoomBox` (`zoom_box.tsx`:

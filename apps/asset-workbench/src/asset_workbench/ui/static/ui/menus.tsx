@@ -7,9 +7,9 @@ import { useRef, useState } from "../vendor/hooks.module.js";
 import { classes } from "../lib/format.js";
 import { useFocusInAndBack } from "./focus_back.js";
 import { IconChevronDown } from "./icons.js";
-import { nextId, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
+import { nextId, optionId, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
 import type { ListStyle } from "./anchored_list.js";
-import { actionsOf, firstEnabled, MenuRow, menuRows, rowId, staysOpen, steppedTo } from "./menus_list.js";
+import { actionsOf, firstEnabled, MenuRow, menuRows, staysOpen, steppedTo } from "./menus_list.js";
 import type { MenuAction } from "./menus_list.js";
 
 export { ContextMenu } from "./menus_context.js";
@@ -89,10 +89,10 @@ function MenuButtonList({ id, listRef, style, label, head, items, highlight, onH
   useFocusInAndBack(listRef, true);
   return (
     <div class="dd-list" ref={listRef} id={id} style={style} tabindex={-1} role="menu" aria-label={label}
-      aria-activedescendant={actionsOf(items).length ? rowId(id, highlight) : undefined}>
+      aria-activedescendant={actionsOf(items).length ? optionId(id, highlight) : undefined}>
       {head && <div class="ctx-head">{head}</div>}
       {menuRows(items, "d", (item, place) => (
-        <MenuRow key={item.id} id={rowId(id, place)} item={item} isLit={place === highlight}
+        <MenuRow key={item.id} id={optionId(id, place)} item={item} isLit={place === highlight}
           onHover={() => place !== highlight && onHighlight(place)} onPick={() => onPick(item)} />
       ))}
     </div>

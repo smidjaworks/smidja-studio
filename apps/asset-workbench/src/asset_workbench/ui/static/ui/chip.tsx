@@ -17,7 +17,7 @@ import { classes } from "../lib/format.js";
 import type { ComponentChildren, JSX } from "preact";
 import { IconCheck, IconX } from "./icons.js";
 import { t } from "../lib/i18n.js";
-import { rovingKeys } from "./roving.js";
+import { rovingKeys, tabStop } from "./roving.js";
 import { IconButton } from "./icon_button.js";
 
 type ChipRole = "radio" | null;
@@ -76,34 +76,27 @@ type ChipGroupProps<V> = {
   onChange: (value: V) => void;
   label: string;
   options: ReadonlyArray<ChipChoice<NoInfer<OneOf<V>>>>;
-  kind?: "radio";
   className?: string;
   chipClass?: string;
   disabled?: boolean;
 };
 
-// The one tab stop of a group choosing one: the chosen chip, else the first that can be pressed.
-const tabStopOf = <T,>(options: ReadonlyArray<ChipOption<T>>, value: unknown, disabled?: boolean): number => {
-  const chosen = options.findIndex((option) => option.value === value && !option.disabled);
-  return chosen >= 0 ? chosen : disabled ? -1 : options.findIndex((option) => !option.disabled);
-};
-
-export function ChipGroup<V>({ label, options, value, onChange, kind = "radio", className = "", chipClass = "", disabled }: ChipGroupProps<V>): JSX.Element {
+export function ChipGroup<V>({ label, options, value, onChange, className = "", chipClass = "", disabled }: ChipGroupProps<V>): JSX.Element {
   const many = Array.isArray(value) ? value as ReadonlyArray<OneOf<V>> : null;
   const isMany = !!many;
   const groupRole = isMany ? "group" : "radiogroup";
   const toggle = (picked: OneOf<V>) =>
     onChange((many ? toggledIn(many, picked) : picked) as V);
   const chips = options.map(optionOf);
-  const stop = isMany ? -1 : tabStopOf(chips, value, disabled);
   const live = chips.filter((option) => !disabled && !option.disabled);
   const ids = live.map((option) => String(option.value));
+  const stop = isMany ? null : tabStop(ids, value == null ? value : String(value));
   const pick = (id: string) => toggle(live[ids.indexOf(id)].value);
   const rove = (id: string) => isMany ? undefined : (event: KeyboardEvent) => rovingKeys(event, ids, id, pick, "both");
   return (
     <div class={className} role={groupRole} aria-label={label}>
-      {chips.map((option, at) => (
-        <Chip key={String(option.value)} role={isMany ? null : kind} tabIndex={isMany ? undefined : at === stop ? 0 : -1}
+      {chips.map((option) => (
+        <Chip key={String(option.value)} role={isMany ? null : "radio"} tabIndex={isMany ? undefined : String(option.value) === stop ? 0 : -1}
           rove={isMany ? undefined : String(option.value)} onKeyDown={rove(String(option.value))}
           on={many ? many.includes(option.value) : value === option.value} count={option.count} title={option.title}
           disabled={disabled || option.disabled} className={classes(chipClass, option.className)}

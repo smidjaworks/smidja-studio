@@ -87,7 +87,7 @@ the knob row: smaller type, a chip readout, range inputs at 70px.
 | component           | class         | props                                   | notes                                     |
 | ------------------- | ------------- | --------------------------------------- | ----------------------------------------- |
 | `Slider` (`option`) | `.option`     | `label, min, max, value, unit, onInput` | value shown in a `ValueChip`, with `unit` |
-| `ValueChip(props)`  | `.value-chip` | `children`                              | a bordered mono readout, right-aligned    |
+| `ValueChip(props)`  | `.value-chip` | `children`                              | Slider's own readout, bordered mono       |
 
 ## Buttons
 
