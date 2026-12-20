@@ -4,11 +4,12 @@ viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: true
 # A copy of Sora's game as the runs before the cast left it (copy J:/smidja-demo/sora-guide-edit-src
-# to sora-guide-edit, as docs/guide/README.md says): sora-walk, whose v2 is the walk's 14 picks and
+# to sora-guide-edit, as docs/guide/README.md says): sora-walk, whose v2 is the walk's 15 picks and
 # v3 their cut from "sheet and animation", so the cut made here is v4. Opened in place, so copy
 # it afresh before each take. Points on the picture are pixels from the top-left of the edit
-# canvas at fit (493x493 at 1440x860): the floor shadow is at (130, 452), the loose wisp over
-# the flame at (372, 67) and the one at its right at (400, 107), her open hand at (350, 205).
+# canvas at fit (538x538 at 1440x860), on frame 5, whose walk kicks up dust: the puff behind her
+# at (36, 421), the smaller one under it at (51, 459), a loose speck by her heel at (216, 464),
+# her hand on the microphone at (352, 277).
 project: "J:/smidja-demo/sora-guide-edit"
 start: "/?stage=edit"
 scenes:
@@ -46,24 +47,28 @@ scenes:
 
   # A step's still is taken a second before its scene ends, so what a scene opened (compare, the
   # size, the normalise dialog) is put away at the start of the next one.
-  - caption: "Remove the background from all 14: the cut frames are the set's next version"
+  - caption: "Remove the background from all 15: the cut frames are the set's next version"
     speed: 2
     actions:
       - click: {role: button, name: "close compare"}
       - pause: 1.5
-      - click: {role: button, name: "all 14", within: {role: group, name: "work on"}}
+      - click: {role: button, name: "all 15", within: {role: group, name: "work on"}}
       - pause: 0.8
       - click: {role: button, name_re: "^remove background"}
       - wait_for: {role: combobox, name: "version", has_text: "v4", timeout: 300}
       - pause: 1.5
     hold: 3
 
-  - caption: "The wand (W) picks the floor shadow; Del erases it"
+  - caption: "The wand (W) picks the dust puffs; Del erases them"
     actions:
+      - click: {css: ".film-tile", nth: 4}
+      - pause: 1.2
       - press: {key: w}
       - pause: 0.6
-      - click: {css: "canvas.pixels", at: {x: 130, y: 452}}
-      - pause: 1.8
+      - click: {css: "canvas.pixels", at: {x: 36, y: 421}}
+      - pause: 1.2
+      - click: {css: "canvas.pixels", at: {x: 51, y: 459}, modifiers: [Shift]}
+      - pause: 1.5
       - press: {key: Delete}
       - pause: 1
       - press: {key: Escape}
@@ -74,9 +79,9 @@ scenes:
     actions:
       - press: {key: e}
       - pause: 0.6
-      - drag: {css: "canvas.pixels", at: {x: 366, y: 61}, dx: 12, dy: 12}
+      - drag: {css: "canvas.pixels", at: {x: 206, y: 458}, dx: 14, dy: 10}
       - pause: 0.5
-      - drag: {css: "canvas.pixels", at: {x: 396, y: 103}, dx: 8, dy: 8}
+      - drag: {css: "canvas.pixels", at: {x: 222, y: 470}, dx: -10, dy: -8}
       - pause: 1.2
     hold: 2
 
@@ -90,11 +95,11 @@ scenes:
       - pause: 1.5
     hold: 2
 
-  - caption: "Anchors on all 14: a pivot on the feet, a hurtbox, a named hand"
+  - caption: "Anchors on all 15: a pivot on the feet, a hurtbox, a named hand"
     actions:
       - click: {role: tab, name: anchors}
       - pause: 0.8
-      - click: {role: button, name: "all 14", within: {role: group, name: "place marks on"}}
+      - click: {role: button, name: "all 15", within: {role: group, name: "place marks on"}}
       - click: {role: button, name: "+ add"}
       - click: {role: menuitem, name: "pivot on the feet"}
       - pause: 1
@@ -107,7 +112,7 @@ scenes:
       - click: {role: button, name: "+ point"}
       - press: {key: a}
       - pause: 0.5
-      - click: {css: "canvas.pixels", at: {x: 350, y: 205}}
+      - click: {css: "canvas.pixels", at: {x: 352, y: 277}}
       - pause: 1.5
     hold: 2
 

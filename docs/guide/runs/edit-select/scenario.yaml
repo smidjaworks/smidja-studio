@@ -5,9 +5,9 @@ theme: dusk
 needs_comfy: true
 # A clip, not a run: one task, one caption scene (docs/guide/README.md, Clips). On a fresh copy
 # of J:/smidja-demo/sora-guide-edit-src at sora-guide-edit, opened in place: it opens on the cut
-# walk (sora-walk's v3, nobg), whose frames still stand on their floor shadow. Points are pixels
-# from the top-left of the edit canvas at fit (493x493 at 1440x860): the shadow at (130, 452),
-# the loose wisp over the flame at (372, 67). The lasso is left out: a drag here is one straight line.
+# walk (sora-walk's v3, nobg); its frame 5 kicks up dust. Points are pixels from the top-left of
+# the edit canvas at fit (538x538 at 1440x860): the puff behind her at (36, 421), the smaller one
+# under it at (51, 459). The lasso is left out: a drag here is one straight line.
 # The card scene only hides the page while it loads: media.py cuts from the caption scene on.
 project: "J:/smidja-demo/sora-guide-edit"
 start: "/?stage=edit"
@@ -20,14 +20,15 @@ scenes:
       - pause: 2
     hold: 1
 
-  - caption: "The wand picks the shadow, shift adds a loose wisp, Del erases both"
+  - caption: "The wand picks a dust puff, shift adds the next one, Del erases both"
     actions:
+      - click: {css: ".film-tile", nth: 4}
       - pause: 2
       - click: {css: ".tool-rail .tool", nth: 4}
       - pause: 2
-      - click: {css: "canvas.pixels", at: {x: 130, y: 452}}
+      - click: {css: "canvas.pixels", at: {x: 36, y: 421}}
       - pause: 3
-      - click: {css: "canvas.pixels", at: {x: 372, y: 67}, modifiers: [Shift]}
+      - click: {css: "canvas.pixels", at: {x: 51, y: 459}, modifiers: [Shift]}
       - pause: 3
       - press: {key: Delete}
       - hover: {css: "canvas.pixels", at: {x: 450, y: 30}}

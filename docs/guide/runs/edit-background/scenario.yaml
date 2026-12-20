@@ -5,7 +5,7 @@ theme: dusk
 needs_comfy: true
 # A clip, not a run: one task, one caption scene (docs/guide/README.md, Clips). On a fresh copy
 # of J:/smidja-demo/sora-guide-edit-src at sora-guide-edit, opened in place: it opens on sora-walk's
-# v3 (the cut from the sheet run), so the card goes back to v2, the walk's 14 picks still on their
+# v3 (the cut from the sheet run), so the card goes back to v2, the walk's 15 picks still on their
 # white background. "use this" on halo saves v4, the frame in view cut out.
 # The card scene only hides the page while it loads: media.py cuts from the caption scene on.
 project: "J:/smidja-demo/sora-guide-edit"
