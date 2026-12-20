@@ -238,8 +238,6 @@ export default {
   "edit the saved prompt": "upravit uložený prompt",
   "edited, not rendered": "upraveno, nevykresleno",
   "editing a prompt": "upravuje se prompt",
-  "enlarge (enter)": "zvětšit (enter)",
-  "enlarge (space)": "zvětšit (mezerník)",
   "pick this one": "vybrat tenhle",
   "play the clip": "přehrát klip",
   "stop the clip": "zastavit klip",

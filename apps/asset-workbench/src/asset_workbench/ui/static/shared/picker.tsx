@@ -19,6 +19,7 @@ import type { LightboxItem, MarkChange } from "./lightbox.js";
 import { NO_SCOPE, applyScope } from "./gallery_scope.js";
 import { PickDetail, usePointed } from "./pickdetail.js";
 import { TwoPane } from "../ui/two_pane.js";
+import { usePanelId } from "../ui/tabs.js";
 import { sourceOf } from "./sources.js";
 import { thumbRef } from "./thumb.js";
 import { tileClass, useTileSize } from "./tilesize.js";
@@ -91,6 +92,11 @@ function usePickerView({ places, pictures, first, place }: UsePickerViewOptions)
   return { tab, choose, filter, setFilter, scope, setScope, open, setOpen, size, setSize, parts };
 }
 
+// Whether the places show as tabs (or the side list): more than one, from disk aside in a dialog,
+// where it is a button.
+const hasTabs = (places: ReadonlyArray<string>, side: unknown, inline: boolean): boolean =>
+  !!side || places.filter((id) => inline || id !== "disk").length > 1;
+
 type PickerBodyProps = {
   places: ReadonlyArray<string>;
   given?: GivenPictures;
@@ -153,6 +159,7 @@ export function PickerBody(props: PickerBodyProps): JSX.Element {
   const { places, given, keep = null, chosen = [], multi = false, onClick, onUse = null, starredFirst = false, recent = null,
     onTake = null, onMark, useLabel, heading, place = "picker", inline = false, custom = {}, side = null, first = null, aside = null } = props;
   const { held, unread } = usePictures(places, given);
+  const panel = usePanelId();
   const pictures: Record<string, PickerItem[] | null> = { ...held, ...Object.fromEntries(Object.entries(custom).map(([id, own]) => [id, own.items])) };
   const view = usePickerView({ places, pictures, first, place });
   const pointed = usePointed(Object.values(pictures).flat().filter((item): item is PickerItem => !!item));
@@ -167,6 +174,7 @@ export function PickerBody(props: PickerBodyProps): JSX.Element {
     ...view, all, narrowed, shown, groups, chosen, multi, pointed,
     isLoading: pictures[view.tab] === null,
     unread: unread[view.tab as keyof Held] ?? null,
+    panel: hasTabs(places, side, inline) ? panel : null,
     lead: recent ? recent(view.tab, all) : [],
     counted: (id: string) => (pictures[id] ? ` ${kept(pictures[id] || []).length}` : ""),
     handleClick: (item: PickerItem, event: MouseEvent) => { pointed.clicked(item.key); onClick(item, event, flat); },

@@ -53,7 +53,7 @@ export function PickTile({ thumb, caption, sub, on = false, order = null, refuse
     {badge}
     {starred && <span class="ptile-star" title={t("starred")}><IconStar size="sm" filled={true} /></span>}
     {order !== null && <span class="ptile-n">{order}</span>}
-    {onEnlarge && !refused && <button type="button" class="ptile-zoom" aria-label={t("enlarge")} title={t("enlarge (space)")}
+    {onEnlarge && !refused && <button type="button" class="ptile-zoom" aria-label={t("enlarge")} title={t("enlarge")}
       onClick={onEnlarge}><IconExpand size="sm" /></button>}
     <div class="ptile-cap"><span>{refused || caption}</span>{sub && <small>{sub}</small>}{foot}</div>
   </div>;

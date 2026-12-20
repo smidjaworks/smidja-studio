@@ -128,7 +128,7 @@ export function CharacterAddDialog({ at, things, cast, onPut, onClose }: AddDial
         {read && all.length > 0 && <CastGrid read={read} query={query} there={there} picked={chosen?.id ?? null}
           onPick={setPicked} onPut={put} onClear={() => setSearch("")} />}
       </div>
-      <DialogFoot onCancel={onClose} commit={t("put on the board")} disabled={!chosen} onCommit={() => put(chosen)}
+      <DialogFoot onCancel={onClose} commit={t("put it on the board")} disabled={!chosen} onCommit={() => put(chosen)}
         outcome={all.length > 0 && <>{tn(all.length, "{n} character in the catalog", "{n} characters in the catalog")}{" "}
           <GoTo href="#/catalog">{t("open the catalog")}</GoTo></>} />
     </Dialog>
