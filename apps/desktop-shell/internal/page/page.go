@@ -2,7 +2,8 @@
 // meant for a new window, `unsaved:1` / `unsaved:0` for work only the page holds, `theme:...` for
 // the colours it paints (internal/look), `pick:...` for a folder or file to pick in the system's
 // own window (internal/pick), and `window:...` for what its caption asks of the frame
-// (internal/frame). Only the server's own page is heard; anything else in the window (a page a
+// (internal/frame), and `game:open:<id>`, `game:here:<id>` and `game:games` for which game shows in
+// which window (internal/windows, ADR 0009). Only the server's own page is heard; anything else in the window (a page a
 // link led to) is ignored.
 //
 // The shell's own pages (the splash, the failed start's page) are about:blank documents (the first
@@ -20,14 +21,48 @@ import (
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/frame"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/look"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/pick"
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/windows"
 )
 
 // Reply is what the window has to do about a message: open an address in the user's browser,
-// paint a theme, or show the system's window for a folder or a file. Most messages ask none.
+// paint a theme, show the system's window for a folder or a file, or show a game in a window.
+// Most messages ask none.
 type Reply struct {
 	Open  string
 	Theme *look.Theme
 	Pick  *pick.Ask
+	Game  *GameAsk
+}
+
+// GameKind is which of the game messages the page posted.
+type GameKind int
+
+const (
+	// OpenGame is `game:open:<id>`: show the game's window, or make one.
+	OpenGame GameKind = iota + 1
+	// GameHere is `game:here:<id>`: load the game in the window that posted it.
+	GameHere
+	// ShowGames is `game:games`: show the games window.
+	ShowGames
+)
+
+// GameAsk is a game message: what it asks, and the game's id (none for ShowGames).
+type GameAsk struct {
+	Kind GameKind
+	ID   string
+}
+
+// readGame reads a `game:...` message; nil when it is none of the three or names no usable id.
+func readGame(message string) *GameAsk {
+	if message == "game:games" {
+		return &GameAsk{Kind: ShowGames}
+	}
+	for prefix, kind := range map[string]GameKind{"game:open:": OpenGame, "game:here:": GameHere} {
+		if id, ok := strings.CutPrefix(message, prefix); ok && windows.Valid(id) {
+			return &GameAsk{Kind: kind, ID: id}
+		}
+	}
+	return nil
 }
 
 // Page is what the window knows of the page it shows.
@@ -71,6 +106,8 @@ func (p *Page) Heard(message, origin, topOrigin string) Reply {
 		if theme, ok := look.Parse(strings.TrimPrefix(message, "theme:")); ok {
 			return Reply{Theme: &theme}
 		}
+	case strings.HasPrefix(message, "game:"):
+		return Reply{Game: readGame(message)}
 	case strings.HasPrefix(message, pick.Prefix):
 		if ask, ok := pick.Parse(message); ok {
 			return Reply{Pick: &ask}

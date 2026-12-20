@@ -1,7 +1,8 @@
 # desktop-shell
 
-`Smidja Studio.exe`, the installed app's window. A Go program on [Wails v3](https://v3.wails.io)
-that starts the workbench's server, the bundled Python, and shows its page in a WebView2 window.
+`Smidja Studio.exe`, the installed app's windows. A Go program on [Wails v3](https://v3.wails.io)
+that starts the workbench's server, the bundled Python, and shows its page in WebView2 windows: a
+window per game and the games window ([ADR 0009](../../docs/adr/0009-a-window-per-game.md)).
 The page stays served by Python over HTTP: this only hosts it. Why it is built this way is
 [ADR 0008](../../docs/adr/0008-desktop-window-wails-shell.md); what the user sees is the shell
 spec's *Starting and quitting* (`docs/spec/sections/shell.md`).
@@ -11,12 +12,13 @@ It depends on no project's code, and nothing imports it. The installer
 
 ## What it does
 
-1. Keeps one copy per user (Wails' single-instance lock): a second start shows the first one's
-   window.
+1. Keeps one copy per user (Wails' single-instance lock): a second start shows the window last
+   in front.
 2. Shows a splash (`splash.html`) and starts `runtime\pythonw.exe -m asset_workbench.desktop
    --shell --port N` from the folder it sits in, on a free port, with `SMIDJA_LAUNCHER=1`, inside a
    job object that kills the server with the window.
-3. Asks `/health` until the server answers (90 s at most), then loads `http://127.0.0.1:N/`.
+3. Asks `/health` until the server answers (90 s at most), then loads `http://127.0.0.1:N/`, the
+   games page, in the first window.
    A server that stops first, or never answers, is said in the window itself (`failed.html`, in
    the kept theme like the splash): *Smidja Studio could not start*, what went wrong, the last
    16 lines of `logs\desktop.log` in the home (the error alone when there is none), the log's
@@ -36,8 +38,15 @@ It depends on no project's code, and nothing imports it. The installer
    start's splash and frame begin in it (plum dusk before any). `pick:<json>` (an id, a title, where
    to start, and the endings a file may have; none means a folder) shows Windows' own file window
    over the page, and the path goes back as a `smidja:picked` event on it, empty when cancelled
-   (`pick.go`).
-5. The window is frameless (`Frameless: true`): Windows keeps its border, shadow, rounded corners,
+   (`pick.go`). Every message is heard for the window that sent it (its unsaved work, its file
+   window, its caption, below); a theme paints every window.
+   `game:open:<id>` shows that game's window, or makes one at `/games/<id>/`; `game:here:<id>` loads
+   the game in the window that sent it (when another window shows that game, that window shows
+   instead); `game:games` shows the games window: the one there is, the first window back as it,
+   or a new one (`window.go`). Which window shows which game is `internal/windows`; the games shown
+   in a window are kept in the home's `windows.json`, where workbench-mcp reads which game to relay
+   to.
+5. A window is frameless (`Frameless: true`): Windows keeps its border, shadow, rounded corners,
    Aero snap and Win+arrows, and the page's title bar is the caption. The page posts
    `window:minimise`, `window:maximise` (which restores a maximised window), `window:close` (the
    window's own close, which hides it, 6), `window:drag` once a press on the caption
@@ -50,17 +59,23 @@ It depends on no project's code, and nothing imports it. The installer
    not offered: Windows shows them only for a non-client `HTMAXBUTTON`, which Wails reaches only
    with `WebView2CompositionHosting`, and its composition path in 3.1.0 does not forward OS file
    drops, which the board, layers and import into assets take.
-6. Closing the window hides it into the tray once the page shows (no taskbar button; the server
-   and its renders go on; a click on the icon or *Open Smidja Studio* brings it back). On the
-   splash or a failed start closing quits. The tray's *Quit* quits: when the page holds unsaved
-   work, or `GET /busy` names something running, the window comes back and asks first (*Quit* or
-   *Keep working*). It then posts
-   `/quit` and waits up to 10 s for the server.
-7. The window opens where it last was: its normal rectangle and whether it was maximised are kept
-   in the home's `window-place.json` when it is hidden into the tray or quits (Windows'
-   `GetWindowPlacement`, physical pixels). It is created hidden, put there once the splash has
-   loaded (3 s at most), then shown, maximised if it was; started hidden at sign-in, its first show
-   does that. A place whose title bar's top (inset 48 px from the corners) is on no screen now, as
+6. Once the page shows, closing a game's window asks first when its page holds unsaved work
+   (*Close* or *Keep working*), then the window goes and, when no other window shows its game,
+   `POST /projects/close` lets the game go (the server keeps a game whose renders or recipes run).
+   After the last game's window the games window shows; while `GET /busy` names something running
+   every window hides into the tray instead (no taskbar button; the server and its renders go on;
+   a click on the icon or *Open Smidja Studio* brings back the window last in front). Closing the
+   games window with no game open quits, or hides into the tray while something runs. The first
+   window is never destroyed: closed, it hides on `about:blank` and comes back as the games window.
+   On the splash or a failed start closing quits. The tray's *Quit* quits: when a page holds
+   unsaved work, or `GET /busy` names something running, the window in front comes back and asks
+   first (*Quit* or *Keep working*). It then posts `/quit` and waits up to 10 s for the server.
+7. A window opens where its game's window last was: its normal rectangle and whether it was
+   maximised are kept by game (the games window's apart) in the home's `window-places.json` when it
+   closes, is hidden into the tray or quits (Windows' `GetWindowPlacement`, physical pixels); the one
+   window's `window-place.json` of before is read for a window with no place of its own. A window is
+   created hidden, put there once its first page (the splash, or its game's) has loaded (3 s at
+   most), then shown, maximised if it was; started hidden at sign-in, its first show does that. A place whose title bar's top (inset 48 px from the corners) is on no screen now, as
    on an unplugged monitor, is not used: Windows centres the window as on a first start
    (`internal/placement`, `place.go`).
 8. The server stopping by itself (the page's quit, a crash) ends the window too. Exit code 75 is
@@ -70,7 +85,8 @@ It depends on no project's code, and nothing imports it. The installer
 The tray: *Open Smidja Studio* (also a click on the icon), then what runs in words (a line never
 clicked: *rendering 3 of 12 · fox girl run*, *render line paused · 2 renders left*, *a refine loop
 is running*, *nothing running*), *Pause the render line* or *Resume the render line* while the
-open game's line has renders left, *Open in browser*, *Open data folder*, *Quit*. The icon wears
+line of the game in front has renders left, *Open in browser* (the page of the window in front),
+*Open data folder*, *Quit*. The icon wears
 a dot in its corner: green while something runs, amber while the render line is paused with
 renders left, a prompt is held or ComfyUI is not answering, red when a render failed since the
 window was last looked at (opening or focusing it clears it) or the server could not start; no
@@ -80,7 +96,8 @@ server* where the window started it: the server is killed, the splash shows, and
 on a new port (`traystate.Silence`). The tray asks `GET /busy` and `GET /renders` every 3 s while the server
 is up (`internal/traystate` reads them, `internal/trayicon` draws the dots from `icon.ico`);
 pause and resume are the page's own `POST /renders/pause` and `/renders/resume`. The render
-line is the open game's; other games' work is said only in `/busy`'s words. `--no-browser`, which the start-at-sign-in shortcut passes, starts the window hidden in
+line is the game's of the window in front (`/games/<id>/renders`; the server's last opened game's
+while the games window is in front); other games' work is said only in `/busy`'s words. `--no-browser`, which the start-at-sign-in shortcut passes, starts the window hidden in
 the tray. Anything else on the command line (a workspace folder) goes on to the server.
 
 The server's output goes to the home's `logs\desktop.log`; past 1 MB a start begins it afresh
@@ -97,7 +114,8 @@ Its right-click menu and stray file drops are the page's to refuse (`lib/window_
 
 | path                 | holds                                                                                       |
 |----------------------|---------------------------------------------------------------------------------------------|
-| `main.go`            | the app and its window (Windows only)                                                       |
+| `main.go`            | the app and its first window (Windows only)                                                 |
+| `window.go`          | a window per game and the games window: making, showing, closing them, the game messages    |
 | `shell.go`           | starting, watching and stopping the server; closing                                         |
 | `build_dev.go`       | the dev build's keys and single-instance id; `build_production.go` the release's            |
 | `failed.go`          | a start that failed: its page, its buttons, trying again                                    |
@@ -108,10 +126,11 @@ Its right-click menu and stray file drops are the page's to refuse (`lib/window_
 | `failed.html`        | what the window shows when the server could not start                                       |
 | `internal/launch`    | the command line                                                                            |
 | `internal/sidecar`   | the server's command line, the job object, its log, `/health`, `/busy`, `/renders`, `/quit` |
-| `internal/page`      | what the page posts, and from which origin it is heard                                      |
+| `internal/page`      | what the page posts (the game messages too), and from which origin it is heard              |
 | `internal/frame`     | the caption's asks (`window:*`) and starting Windows' own move or size loop                 |
 | `internal/pick`      | a folder or file the page asks for, and the script that answers it                          |
-| `internal/placement` | the window's place: kept in the home, read back, and whether it is on a screen now          |
+| `internal/placement` | each window's place, by game: kept in the home, read back, whether it is on a screen now    |
+| `internal/windows`   | which window shows which game, what follows a close, and `windows.json` for workbench-mcp   |
 | `internal/look`      | the theme: read from the page, kept in the home, painted on the frame                       |
 | `internal/failure`   | the failed start's report: the log's tail, its details, its page                            |
 | `internal/traystate` | what the tray says: `/busy`, the render line and a silent server read as tone and words    |
@@ -156,7 +175,8 @@ sandbox's own window opens once, and stays open (not minimised) while it runs, a
 
 It builds the window of this checkout and shares, read only, the code, its `.venv`, Python and the
 WebView2 runtime; there is no network. The steps are `livecheck/checks.ps1`, what they are made of
-`livecheck/screen.ps1` (controls by their accessible names, through UI Automation). The results are
+`livecheck/screen.ps1` (controls by their accessible names, through UI Automation). What a page would post (a game's window to open, a window to close) is said in that page over
+the window's DevTools port (`Invoke-InPage`), since the page has no button for it yet. The results are
 under `build/livecheck/<time>/out`: `steps.log`, a picture per step, what was on the screen at a
 failure, the logs. `-- --keep` leaves the sandbox open at the end. Windows runs one sandbox at a
 time, so it waits for another program's, and stops when that stays open.

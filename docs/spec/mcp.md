@@ -120,6 +120,16 @@ The address is looked up again on every call, so a workbench started again on a 
 
 A workbench started from the command line writes no lock, so it needs `--url`.
 
+The game the tools act on is looked up on every call too, and named by the routes' prefix,
+`/games/<id>/` ([ADR 0009](../adr/0009-a-window-per-game.md)):
+1. `--game <id>`, or `WORKBENCH_GAME`, when given;
+2. else, the desktop app found by its lock, the one game it shows in a window, read from the
+   home's `windows.json` (`{"games": [...]}`, written by desktop-shell's `internal/windows`). With
+   none it refuses (*no game is open in a Smidja Studio window*), with several it refuses naming
+   each by its id and name, and asks for `--game`;
+3. else (an address given, or no `windows.json`) no prefix: the unprefixed routes, which answer for
+   the game opened last while ADR 0009's migration runs.
+
 ## Errors
 
 - A call the schema refuses (too long, a bad id, an unknown field) is `agent.bad_args`, with each

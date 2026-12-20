@@ -58,3 +58,29 @@ Step 'the video picked is the path in the field' {
         }
     } | Out-Null
 }
+
+# The first window's page: the server's own address, its place after the hash.
+$GamesPage = ':8765/(#.*)?$'
+
+Step 'a game opens in a window of its own, once' {
+    $game = (Invoke-RestMethod "$Base/projects.json").entries | Where-Object { $_.label -eq 'fox-run' -or $_.path -like '*fox-run' } | Select-Object -First 1
+    if (-not $game) { throw 'the game is not listed' }
+    $script:Game = $game.id
+    $before = (Get-ShellWindows).Count
+    Invoke-InPage $GamesPage "chrome.webview.postMessage('game:open:$($script:Game)')"
+    Wait-For 'the game''s window' { (Get-ShellWindows).Count -eq $before + 1 } | Out-Null
+    Wait-For 'its page' { Get-Pages | Where-Object { $_.url -match "/games/$($script:Game)/(#.*)?$" } } | Out-Null
+    Invoke-InPage $GamesPage "chrome.webview.postMessage('game:open:$($script:Game)')"
+    Start-Sleep 2
+    if ((Get-ShellWindows).Count -ne $before + 1) { throw 'a second window for the same game' }
+    $kept = Get-Content -Raw C:\home\windows.json | ConvertFrom-Json
+    if (@($kept.games) -notcontains $script:Game) { throw "windows.json says $($kept.games)" }
+}
+
+Step 'closing the game''s window leaves the first' {
+    $before = (Get-ShellWindows).Count
+    Invoke-InPage "/games/$($script:Game)/(#.*)?$" "chrome.webview.postMessage('window:close')"
+    Wait-For 'the window gone' { (Get-ShellWindows).Count -eq $before - 1 } | Out-Null
+    $kept = Get-Content -Raw C:\home\windows.json | ConvertFrom-Json
+    if (@($kept.games).Count -ne 0) { throw "windows.json still says $($kept.games)" }
+}

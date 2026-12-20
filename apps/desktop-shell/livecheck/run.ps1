@@ -5,6 +5,7 @@
 $ErrorActionPreference = 'Stop'
 $Results = 'C:\results'
 $Base = 'http://127.0.0.1:8765'
+$DevtoolsPort = 9333
 . (Join-Path $PSScriptRoot 'screen.ps1')
 
 function Write-Step([string] $text) {
@@ -58,6 +59,8 @@ $ok = $false
 try {
     Register-WebView
     Start-Server
+    # Its DevTools port, which the checks use to say what the page would (a game's window to open).
+    $env:SMIDJA_DEVTOOLS_PORT = $DevtoolsPort
     $script:Window = Start-Process C:\window\shell.exe -ArgumentList '--attach', $Base -PassThru `
         -RedirectStandardOutput "$Results\window.log" -RedirectStandardError "$Results\window-errors.log"
     $null = $script:Window.Handle # kept, so its exit code can be read

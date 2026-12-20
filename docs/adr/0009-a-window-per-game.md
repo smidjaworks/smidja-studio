@@ -166,12 +166,20 @@ Each step is a branch of its own, green before the next, and the app works after
    (`CODES`, `ErrorCode`, Czech in `lib/locales/cs/errors.js`); `/projects/close` is added.
    `workbench-mcp` takes `--game <id>` (below).
    *`/projects/close` added 2026-12-20 (branch `s7-server`), ahead of the rest of the step.*
+   *`--game` done 2026-12-20 (branch `s7-shell`): `--game` / `WORKBENCH_GAME`, else the one game the
+   desktop app shows in a window (its `windows.json`), several or none refused by name; no prefix
+   with `--url` alone until the unprefixed routes go.*
 5. **The page without tabs.** `app/project_tabs.tsx` goes; the title bar carries the game's name
    and menu (`w1`); the landing page becomes the games page (`w2`). In a browser a game opens
    in a tab.
 6. **The windows.** `desktop-shell` makes a window per game and the games window, hears
    `game:open:<id>` and `game:games`, keeps places per game, and closes as above. Checked in
    Windows Sandbox (`task shell:check`), never on the desktop.
+   *Done in part 2026-12-20 (branch `s7-shell`): `internal/windows`, `window.go`, the three
+   messages per window, places by game (`window-places.json`), closing as answered (2), the games
+   shown kept in `windows.json`; `POST /projects/close` is posted, which answers nothing until step
+   4 adds it. Still open: a check in the sandbox that opens a second window (the page's messages
+   come with step 5).*
 7. **The words.** `docs/spec/sections/shell.md`, `docs/spec/sync.md`, `docs/spec/mcp.md`, the
    guide's pages on opening a game and the window (`docs/guide/src/`, then
    `python docs/guide/build.py`), the atlas states for the games window and the title-bar menu,

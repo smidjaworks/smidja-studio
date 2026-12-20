@@ -239,6 +239,24 @@ func TestTheDesktopAppIsFoundByItsLockAndANewBoardIsMade(t *testing.T) {
 	}
 }
 
+// The desktop app keeps the games it shows in a window in windows.json (ADR 0009); the one there
+// is the game relayed to, under its prefix. A folder on the command line is the game "cli".
+func TestTheOneGameInADesktopWindowIsRelayedToUnderItsPrefix(t *testing.T) {
+	wb := startWorkbench(t)
+	port := strings.TrimSuffix(strings.TrimPrefix(wb.base, "http://127.0.0.1:"), "/")
+	if err := os.WriteFile(filepath.Join(wb.home, "desktop.lock"), []byte(port), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(wb.home, "windows.json"), []byte(`{"games":["cli"]}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s := session(t, wb.bin, []string{"ASSET_WORKBENCH_HOME=" + wb.home, "WORKBENCH_URL=", "WORKBENCH_GAME="})
+	made := call(t, s, "new_board", map[string]any{"name": "the world"})
+	if made["board"] != "2" {
+		t.Fatalf("%v", made)
+	}
+}
+
 func TestAnAgentPutsAPictureAndADrawingOnTheBoardAndLooksAtThePicture(t *testing.T) {
 	wb := startWorkbench(t)
 	s := session(t, wb.bin, nil, "--url", wb.base)
