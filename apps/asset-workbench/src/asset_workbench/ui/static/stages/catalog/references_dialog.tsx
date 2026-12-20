@@ -109,7 +109,6 @@ export function ReferencesDialog({ character, act, role, onClose }: ReferencesDi
   }), { onDone: () => { act(Promise.resolve(), tn(picked.length, "added {n} reference", "added {n} references")); onClose(); } });
   const footer = (
     <>
-      <span class="hint pk-keys">{t("click picks · shift-click a range · space shows it big")}</span>
       <span class="grow"></span>
       <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
       <button type="button" class="btn filled" disabled={busy || picked.length === 0} aria-busy={busy} onClick={submit}>{busy ? t("adding…")
