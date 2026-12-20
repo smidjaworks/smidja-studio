@@ -1,7 +1,7 @@
 get:
   tags:
   - Catalog
-  summary: The status changes of one slot, background or asset
+  summary: The status changes of one slot, scene, background or asset
   description: >-
     Newest first, at most fifty.
   operationId: getCatalogHistory
@@ -12,7 +12,7 @@ get:
     description: What kind of thing.
     schema:
       type: string
-      enum: [animation, background, asset]
+      enum: [animation, scene, background, asset]
   - name: id
     in: query
     required: true

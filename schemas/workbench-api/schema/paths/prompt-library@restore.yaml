@@ -19,5 +19,9 @@ post:
         application/json:
           schema:
             $ref: ../components/schemas/prompt-library.yaml#/LibraryPrompt
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

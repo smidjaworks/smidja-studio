@@ -7,12 +7,7 @@ get:
   - $ref: ../components/parameters/parameters.yaml#/FrameIndex
   responses:
     '200':
-      description: The frame as it is on disk.
-      content:
-        image/*:
-          schema:
-            type: string
-            format: binary
+      $ref: ../components/responses/files.yaml#/FrameFile
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':

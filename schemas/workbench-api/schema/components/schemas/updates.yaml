@@ -140,7 +140,9 @@ UpdateSkipBody:
 
 UpdateInstalling:
   type: object
-  description: The setup started; the server stops a moment after this answer.
+  description: >-
+    The setup is named for the launcher, which starts it once the server has stopped; the server
+    stops a moment after this answer.
   properties:
     ok:
       type: boolean

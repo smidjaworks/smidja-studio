@@ -46,14 +46,44 @@ FrameSetProject:
   schema:
     type: string
 
-FrameWidth:
-  name: w
+FrameSetName:
+  name: name
   in: query
-  required: false
-  description: Thumbnail width in pixels.
+  required: true
+  description: A frame set's name (in `project` when given, else the open project).
+  schema:
+    type: string
+
+VersionNumber:
+  name: n
+  in: path
+  required: true
+  description: A version of the set (`v1` is its own frames).
   schema:
     type: integer
-    default: 320
+
+HistoryKind:
+  name: kind
+  in: query
+  required: true
+  schema:
+    $ref: '../schemas/lineage.yaml#/ItemKind'
+
+HistoryItemId:
+  name: id
+  in: query
+  required: true
+  description: A render's or library entry's id, or a frame set's name.
+  schema:
+    type: string
+
+HistoryProject:
+  name: project
+  in: query
+  required: false
+  description: The project folder holding a render or frame set; left out, the open project.
+  schema:
+    type: string
 
 ImageId:
   name: image_id
@@ -140,10 +170,12 @@ EditorId:
   name: editor_id
   in: path
   required: true
-  description: One of the programs an image can be opened in.
+  description: >-
+    One of the programs an image can be opened in, as `GET /editors.json` lists them: the built-in
+    ones, or one an `editors.yaml` adds.
   schema:
     type: string
-    enum:
+    examples:
       - aseprite
       - clip-studio-paint
       - photoshop
@@ -178,3 +210,70 @@ BoardId:
   description: One of the game's boards (`GET /board/boards`); `1` is the first.
   schema:
     type: string
+
+HostId:
+  name: host_id
+  in: path
+  required: true
+  description: The host, as `ComfyHost.id` names it.
+  schema:
+    type: string
+
+ConnectionId:
+  name: connection_id
+  in: path
+  required: true
+  description: The connection, as `LlmConnection.id` names it.
+  schema:
+    type: string
+
+CheckId:
+  name: check_id
+  in: path
+  required: true
+  description: The check, as `CheckState.id` names it.
+  schema:
+    type: string
+
+HeldRender:
+  name: render
+  in: query
+  required: false
+  description: A held render of the open project; name it or `library`.
+  schema:
+    type: [string, 'null']
+
+LibraryEntryQuery:
+  name: library
+  in: query
+  required: false
+  description: A library entry; name it or `render`.
+  schema:
+    type: [string, 'null']
+
+PeakBars:
+  name: bars
+  in: query
+  required: false
+  description: How many steps, clamped to 8-400.
+  schema:
+    type: integer
+    default: 160
+
+PictureLibraryId:
+  name: library_id
+  in: query
+  required: false
+  description: The picture as a library entry; this or `render_id`.
+  schema:
+    type: string
+    maxLength: 200
+
+PictureRenderId:
+  name: render_id
+  in: query
+  required: false
+  description: The picture as a render the open project holds; this or `library_id`.
+  schema:
+    type: string
+    maxLength: 200

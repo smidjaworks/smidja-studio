@@ -8,12 +8,7 @@ post:
     `llm_model`, and the LLM check's answers are dropped. One connection is in use at a time.
   operationId: useLlmConnection
   parameters:
-  - name: connection_id
-    in: path
-    required: true
-    description: The connection, as `LlmConnection.id` names it.
-    schema:
-      type: string
+  - $ref: ../components/parameters/parameters.yaml#/ConnectionId
   responses:
     '200':
       description: OK.

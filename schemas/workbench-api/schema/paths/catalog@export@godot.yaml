@@ -18,4 +18,4 @@ post:
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '409':
-      $ref: ../components/responses/errors.yaml#/NoProject
+      $ref: ../components/responses/errors.yaml#/CatalogNoProject

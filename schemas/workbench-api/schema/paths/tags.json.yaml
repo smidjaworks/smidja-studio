@@ -16,4 +16,4 @@ get:
           schema:
             $ref: ../components/schemas/tags.yaml#/Vocabulary
     '409':
-      $ref: ../components/responses/errors.yaml#/NoProject
+      $ref: ../components/responses/errors.yaml#/CatalogNoProject

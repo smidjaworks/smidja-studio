@@ -38,8 +38,7 @@ LlmModel:
     id: {type: string, examples: [qwen3:14b]}
     label: {type: string, description: What to call it; its id unless known otherwise.}
     tools:
-      type: string
-      enum: ['yes', 'no', unknown]
+      $ref: '#/LlmWord'
       description: Whether it calls tools; `no` once it refused them (the chat then has it write its calls).
     sees:
       $ref: '#/LlmWord'

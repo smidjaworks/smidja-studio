@@ -21,10 +21,22 @@ AgentTool:
       type: object
       description: What an MCP client is told of it.
       properties:
+        title:
+          type: string
+          description: Its name in words, for a person.
         readOnlyHint:
           type: boolean
           description: Whether it only reads (a call to it changes nothing).
-      required: [readOnlyHint]
+        destructiveHint:
+          type: boolean
+          description: Whether it may undo what was made (`remove`, `tidy_tags`).
+        idempotentHint:
+          type: boolean
+          description: Whether calling it again changes nothing more (a read).
+        openWorldHint:
+          type: boolean
+          description: Whether it reaches out of the workbench (the web).
+      required: [title, readOnlyHint, destructiveHint, idempotentHint, openWorldHint]
     chatOnly:
       type: boolean
       description: >-

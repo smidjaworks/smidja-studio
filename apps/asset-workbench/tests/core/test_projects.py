@@ -86,6 +86,18 @@ def test_entries_backfill_an_empty_stored_label(tmp_path):
     assert label == "C:\\"
 
 
+def test_entries_backfill_a_missing_output_root(tmp_path):
+    folder = tmp_path / "old"
+    path = tmp_path / "projects.json"
+    path.write_text(
+        json.dumps([{"id": "x", "path": str(folder), "label": "old"}]),
+        encoding="utf-8",
+    )
+    registry = Registry(path)
+
+    assert registry.entries()[0]["output_root"] == str(folder / "out")
+
+
 def test_a_bootstrapped_studio_is_active_without_being_listed(tmp_path):
     from asset_workbench.studio import Studio
 

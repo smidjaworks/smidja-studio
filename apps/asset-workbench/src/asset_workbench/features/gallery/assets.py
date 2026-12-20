@@ -170,8 +170,7 @@ class AssetsService:
             ids = self._narrow(repo, q, studio)
             found = repo.search(q, sort=sort, limit=limit, offset=offset, ids=ids, states=None)
         for entry in found["entries"]:
-            entry.setdefault("kind", "still")
-            entry["exists"] = Path(entry["file"]).is_file()
+            _shown(entry)
         return found
 
     def facets(self, text: str = "", *, studio: Studio | None = None) -> dict:
@@ -380,12 +379,15 @@ class AssetsService:
             if session is None:
                 raise no_entry(library_id)
             repo = LibraryRepository(session)
-            return picture_page.read(
+            page = picture_page.read(
                 repo,
                 library_id,
                 made=lambda asset_id: self._children(repo, asset_id),
                 from_=lambda asset_id: self._kin(repo, asset_id, "up"),
             )
+        for row in picture_page.rows_of(page):
+            _shown(row)
+        return page
 
     # ---- writing ---------------------------------------------------------------------------
 
@@ -539,6 +541,13 @@ class AssetsService:
 # What a mirrored row takes from its render when either changed: its star, words, settings and
 # the game's name. Never its tags: they live on the row (``GenerateStage.retag``).
 _MIRRORED = ("prompt", "label", "seed", "params", "starred", "tab", "run", "file_size", "project")
+
+
+def _shown(row: dict[str, object]) -> None:
+    """A library row as it is answered: its ``kind`` (``still`` on an old entry) and whether its
+    file is there."""
+    row.setdefault("kind", "still")
+    row["exists"] = Path(str(row["file"])).is_file()
 
 
 def _differs(row: dict, fresh: dict) -> bool:

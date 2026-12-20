@@ -1,6 +1,6 @@
 LibraryPrompt:
   type: object
-  description: A prompt saved from one project, ready to insert into another.
+  description: A prompt the project saved, ready to insert into a batch.
   properties:
     id:
       type: string
@@ -71,22 +71,12 @@ LibraryFacets:
       type: array
       description: "`[tag, count]` pairs, most used first."
       items:
-        type: array
-        prefixItems:
-          - type: string
-          - type: integer
-        minItems: 2
-        maxItems: 2
+        $ref: './common.yaml#/NameCount'
     projects:
       type: array
       description: "`[project label, count]` pairs, most used first."
       items:
-        type: array
-        prefixItems:
-          - type: string
-          - type: integer
-        minItems: 2
-        maxItems: 2
+        $ref: './common.yaml#/NameCount'
   required:
     - tags
     - projects
@@ -123,13 +113,22 @@ PromptSearches:
 
 SearchBody:
   type: object
+  description: >
+    A named query: a saved prompt search, or a library collection (`/library-collections/save`).
   properties:
     name:
       type: string
-      description: Saving under a name already used (ignoring case) replaces that search's query.
+      description: >
+        At most 60 characters once its spacing is collapsed, and not empty (`prompts.search.no_name`,
+        `prompts.search.name_too_long`; a collection's `prompts.collection.no_name`,
+        `prompts.collection.name_too_long`). Saving under a name already used (ignoring case)
+        replaces that search's or collection's query.
     query:
       type: string
-      maxLength: 500
+      description: >
+        At most 500 characters once its spacing is collapsed, and not empty
+        (`prompts.search.empty`, `prompts.search.too_long`; a collection's
+        `prompts.collection.too_long`).
   required:
     - name
     - query
@@ -190,6 +189,9 @@ AddPromptsBody:
         properties:
           prompt:
             type: string
+            description: >
+              At most 4000 characters once its spacing is collapsed (`prompts.too_long`); a blank
+              one is skipped, its id null.
           label:
             type: string
           tags:
@@ -255,7 +257,10 @@ EditPromptBody:
       type: string
     prompt:
       type: string
-      description: The new text; spacing is collapsed, as when a prompt is saved.
+      description: >
+        The new text; spacing is collapsed, as when a prompt is saved. Not empty and at most 4000
+        characters once collapsed (`prompts.empty`, `prompts.too_long`), and not the text of
+        another saved prompt (`prompts.duplicate`).
     label:
       type: [string, 'null']
       description: The new label; left as it is when null or left out.
@@ -474,9 +479,15 @@ StyleBody:
   properties:
     name:
       type: string
-      description: Saving under a name already used (ignoring case) replaces that style's line.
+      description: >
+        At most 60 characters once its spacing is collapsed, and not empty
+        (`prompts.style.no_name`, `prompts.style.name_too_long`). Saving under a name already
+        used (ignoring case) replaces that style's line.
     line:
       type: string
+      description: >
+        At most 4000 characters once trimmed, and not empty (`prompts.style.empty`,
+        `prompts.style.too_long`).
   required:
     - name
     - line

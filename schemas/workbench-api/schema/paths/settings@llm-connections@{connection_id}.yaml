@@ -10,12 +10,7 @@ put:
     `settings.connection_unknown` for an id not saved.
   operationId: editLlmConnection
   parameters:
-  - name: connection_id
-    in: path
-    required: true
-    description: The connection, as `LlmConnection.id` names it.
-    schema:
-      type: string
+  - $ref: ../components/parameters/parameters.yaml#/ConnectionId
   requestBody:
     required: true
     content:
@@ -43,12 +38,7 @@ delete:
     `settings.connection_in_use`: put another one in use first.
   operationId: removeLlmConnection
   parameters:
-  - name: connection_id
-    in: path
-    required: true
-    description: The connection, as `LlmConnection.id` names it.
-    schema:
-      type: string
+  - $ref: ../components/parameters/parameters.yaml#/ConnectionId
   responses:
     '200':
       description: OK.

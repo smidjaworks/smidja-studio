@@ -25,3 +25,5 @@ get:
             $ref: ../components/schemas/prompt-library.yaml#/PromptOutputs
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

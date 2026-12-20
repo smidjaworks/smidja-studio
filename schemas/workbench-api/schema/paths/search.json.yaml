@@ -37,3 +37,5 @@ get:
         application/json:
           schema:
             $ref: ../components/schemas/search.yaml#/SearchHits
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

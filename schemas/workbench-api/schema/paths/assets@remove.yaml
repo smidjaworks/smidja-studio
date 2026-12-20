@@ -5,7 +5,7 @@ post:
   description: >-
     A render of the open game is deleted, its file too unless a kept entry is that file; every
     asset is forgotten. A kept file that is no render's (a library copy, a sheet) stays on disk.
-    An unknown id removes nothing.
+    An unknown id is refused (404) before anything is removed.
   operationId: removeAssets
   requestBody:
     required: true

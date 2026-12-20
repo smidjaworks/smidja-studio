@@ -7,9 +7,15 @@ get:
   - $ref: ../components/parameters/parameters.yaml#/ReferenceName
   responses:
     '200':
-      description: The picture as it was kept.
+      description: >-
+        The picture as it was kept; a file that is not a picture comes as a download
+        (`application/octet-stream`, `Content-Disposition: attachment`).
       content:
         image/*:
+          schema:
+            type: string
+            format: binary
+        application/octet-stream:
           schema:
             type: string
             format: binary

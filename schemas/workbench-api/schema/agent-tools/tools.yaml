@@ -18,7 +18,8 @@
 # `groups` are the sets an MCP client may ask for (`workbench-mcp --tools board,tags`): `board`
 # (the boards and what goes on them), `catalog` (characters written), `tags`, `recipes` and `web`
 # (the chat's own). A tool is in every group it is needed in: the lists a group's tools name their
-# ids from are in it too (`list_characters` in `board` and `catalog`).
+# ids from are in it too (`list_characters` in `board`, `catalog` and `tags`; `list_pictures` in
+# `board`, `recipes` and `tags`).
 
 - name: list_boards
   groups: [board, recipes]
@@ -60,7 +61,7 @@
   fills:
     n: {arg: colours, as: count}
 - name: list_pictures
-  groups: [board, recipes]
+  groups: [board, recipes, tags]
   input: ListPicturesInput
   output: PicturesListed
   reads: true
@@ -69,7 +70,7 @@
       say: list the kept pictures
     - say: list the pictures
 - name: list_characters
-  groups: [board, catalog]
+  groups: [board, catalog, tags]
   input: ListCharactersInput
   output: CharactersListed
   reads: true

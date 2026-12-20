@@ -55,6 +55,8 @@ ClosedTab:
         closed_at:
           type: [string, 'null']
           description: When it was closed (UTC, ISO 8601).
+      required:
+        - closed_at
 
 NewTabBody:
   type: object

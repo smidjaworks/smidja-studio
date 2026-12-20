@@ -8,24 +8,14 @@ post:
     when it was an edit save, else on `n`. Every stage reads it from then on; `made` is `n`'s row.
   operationId: makeVersionCurrent
   parameters:
-  - name: n
-    in: path
-    required: true
-    schema:
-      type: integer
+  - $ref: ../components/parameters/parameters.yaml#/VersionNumber
   responses:
     '200':
       description: OK.
       content:
         application/json:
           schema:
-            allOf:
-            - $ref: ../components/schemas/stages.yaml#/SetVersions
-            - type: object
-              properties:
-                made:
-                  $ref: ../components/schemas/stages.yaml#/SetVersion
-              required: [made]
+            $ref: ../components/schemas/stages.yaml#/MadeCurrent
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':

@@ -9,30 +9,16 @@ post:
     next use.
   operationId: makeFrameSetVersionCurrent
   parameters:
-  - name: n
-    in: path
-    required: true
-    schema:
-      type: integer
+  - $ref: ../components/parameters/parameters.yaml#/VersionNumber
   - $ref: ../components/parameters/parameters.yaml#/FrameSetProject
-  - name: name
-    in: query
-    required: true
-    schema:
-      type: string
+  - $ref: ../components/parameters/parameters.yaml#/FrameSetName
   responses:
     '200':
       description: OK.
       content:
         application/json:
           schema:
-            allOf:
-            - $ref: ../components/schemas/stages.yaml#/SetVersions
-            - type: object
-              properties:
-                made:
-                  $ref: ../components/schemas/stages.yaml#/SetVersion
-              required: [made]
+            $ref: ../components/schemas/stages.yaml#/MadeCurrent
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '404':

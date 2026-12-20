@@ -18,7 +18,7 @@ post:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/catalog.yaml#/SetRequirement
+            $ref: ../components/schemas/catalog.yaml#/RequirementBody
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '404':

@@ -137,6 +137,18 @@ def read(library: LibraryRepository, entry_id: str, *, made: Kin, from_: Kin) ->
     }
 
 
+def rows_of(page: PicturePage) -> list[Row]:
+    """Every row ``page`` answers: the picture, its source, edits, takes, others and clips."""
+    rows = [page["picture"], *page["edits"], *page["others"]]
+    if page["source"] is not None:
+        rows.append(page["source"])
+    for side in page["sides"].values():
+        rows += side["takes"]
+    for clips in page["moves"].values():
+        rows += clips
+    return rows
+
+
 def choose(
     library: LibraryRepository, entry_id: str, side: Side, take_id: str | None
 ) -> dict[str, str]:

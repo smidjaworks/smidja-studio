@@ -1,10 +1,10 @@
 get:
   tags:
   - Refine
-  summary: The active project's refine loops
+  summary: The active generate tab's refine loops
   description: >-
-    Every loop of the active project, running or not. Loops of other open projects keep
-    running; they are listed when their project is active.
+    Every loop of the active generate tab, running or not (a loop from before tabs counts as
+    tab 1's). Loops of other tabs and other projects keep running.
   operationId: listRefineLoops
   responses:
     '200':

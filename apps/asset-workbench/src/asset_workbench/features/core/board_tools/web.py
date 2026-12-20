@@ -161,8 +161,8 @@ class Searcher:
         if url not in self.pictures and url not in self.known:
             raise Invalid(
                 "web.image_unknown_address",
-                "only a picture a read of this turn listed (web_read with images), or one "
-                "the person wrote, is fetched: {url}",
+                "only a picture a read of this turn listed (web_read with images), one a "
+                "search answered, or one the person wrote, is fetched: {url}",
                 url=url,
             )
         engine = self.engine

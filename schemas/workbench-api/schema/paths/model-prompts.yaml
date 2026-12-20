@@ -1,6 +1,6 @@
 get:
   tags:
-  - Server
+  - Settings
   summary: Every model prompt's text, default and variables
   description: >-
     The words the workbench sends a model, one prompt a file under `model_prompts/`: their ids,

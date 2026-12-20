@@ -8,20 +8,8 @@ get:
     back with a look.
   operationId: pictureColourGroups
   parameters:
-  - name: library_id
-    in: query
-    required: false
-    description: The picture as a library entry; this or `render_id`.
-    schema:
-      type: string
-      maxLength: 200
-  - name: render_id
-    in: query
-    required: false
-    description: The picture as a render the open project holds; this or `library_id`.
-    schema:
-      type: string
-      maxLength: 200
+  - $ref: ../components/parameters/parameters.yaml#/PictureLibraryId
+  - $ref: ../components/parameters/parameters.yaml#/PictureRenderId
   responses:
     '200':
       description: OK.

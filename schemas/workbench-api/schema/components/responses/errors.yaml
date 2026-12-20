@@ -15,7 +15,7 @@ NotFound:
         $ref: '../schemas/common.yaml#/Error'
 
 NoProject:
-  description: No project is open (`no project open`); open one with `POST /projects/open`.
+  description: No project is open (`project.none_open`); open one with `POST /projects/open`.
   content:
     application/json:
       schema:
@@ -23,8 +23,29 @@ NoProject:
 
 CatalogUnreadable:
   description: >
-    The catalog's file (`catalog.sqlite3` in the workbench home) cannot be read: it is not
-    a database, or a newer app wrote it. The message names the file, which is left as it is.
+    The catalog's file (`catalog.sqlite3` in the open game's `.asset-workbench/`, the workbench
+    home's with none open) cannot be read (`catalog.unreadable`): it is not a database, or a newer
+    app wrote it. The message names the file, which is left as it is.
+  content:
+    application/json:
+      schema:
+        $ref: '../schemas/common.yaml#/Error'
+
+CatalogNoProject:
+  description: >
+    No project is open (`project.none_open`), or the catalog's file cannot be read
+    (`catalog.unreadable`).
+  content:
+    application/json:
+      schema:
+        $ref: '../schemas/common.yaml#/Error'
+
+TagConflict:
+  description: >
+    No project is open (`project.none_open`), the catalog's file cannot be read
+    (`catalog.unreadable`), or the name is taken: a new tag the game has already (`tags.exists`)
+    or writes as another (`tags.is_alias`), a rename to a tag that exists (`tags.name_taken`,
+    merge instead).
   content:
     application/json:
       schema:
@@ -50,9 +71,10 @@ RelationConflict:
 
 ProjectConflict:
   description: >
-    No project is open, no frame set is open for a route that works on the open one
-    (`frameset.none_open`), or the request would clash with what is there: a render
-    already running for the project, or output that would be overwritten.
+    No project is open (`project.none_open`), no frame set is open for a route that works on the
+    open one (`frameset.none_open`), or the request would clash with what is there: a set name
+    already taken (`frameset.exists`), a `revision` that no longer matches (`conflict.stale`), or
+    output that would be overwritten.
   content:
     application/json:
       schema:
@@ -60,11 +82,12 @@ ProjectConflict:
 
 StageConflict:
   description: >
-    No project is open (`no project open`), no frame set is open (`no frame set is
-    open`, `frameset.none_open`), an animate route before the set's sheet is saved (`no saved sheet yet; pack
-    it first`), the save would overwrite earlier output and `X-Overwrite: 1` was not
-    sent, or a version to remove is one a sheet, a catalog link or the library names
-    (`versions.in_use`).
+    No project is open or the stage has no folder (`project.none_open`, `stage.no_folder`), no
+    frame set is open (`frameset.none_open`), an animate route before the set's sheet is saved
+    (`conflict.no_sheet`), a `revision` that no longer matches (`conflict.stale`), a save that
+    would overwrite earlier output without `X-Overwrite: 1` (`save.exists`, `save.not_empty`,
+    `conflict.exists`), a version to remove that a sheet, a catalog link or the library names
+    (`versions.in_use`), or a new set's name already taken (`frameset.exists`).
   content:
     application/json:
       schema:
@@ -73,7 +96,10 @@ StageConflict:
 UpdateConflict:
   description: >
     Not now: this copy was not installed with the setup (`update.not_installed`), there is no
-    newer version or no setup in its release, nothing is downloaded yet, or something is running.
+    newer version (`update.none`) or no setup in its release (`update.no_setup`), nothing is
+    downloaded yet (`update.not_downloaded`) or the download is gone (`update.setup_gone`),
+    something is running (`update.busy`), this copy was not started by the app's launcher
+    (`update.cannot_start`), or another copy runs from the install folder (`update.other_copy`).
   content:
     application/json:
       schema:

@@ -58,5 +58,7 @@ get:
         application/json:
           schema:
             $ref: ../components/schemas/gallery.yaml#/LibraryEntries
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound

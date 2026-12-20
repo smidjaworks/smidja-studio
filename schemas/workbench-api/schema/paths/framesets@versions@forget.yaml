@@ -8,11 +8,7 @@ post:
   operationId: forgetFrameSetVersions
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/FrameSetProject
-  - name: name
-    in: query
-    required: true
-    schema:
-      type: string
+  - $ref: ../components/parameters/parameters.yaml#/FrameSetName
   requestBody:
     required: true
     content:

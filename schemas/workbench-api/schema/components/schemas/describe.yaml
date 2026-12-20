@@ -86,7 +86,7 @@ PresetBody:
     - name
     - text
 
-Upload:
+ComfyUpload:
   type: object
   properties:
     name:
@@ -115,7 +115,7 @@ DescribeBody:
     upload:
       oneOf:
         - type: 'null'
-        - $ref: '#/Upload'
+        - $ref: '#/ComfyUpload'
     reference:
       type: [string, 'null']
       description: A file name in the project's `references/` folder.
@@ -136,7 +136,7 @@ DescribeBody:
       default: 0.7
     workflow:
       type: [string, 'null']
-      description: A text preset to use instead of the saved one.
+      description: A text preset to use; sent, it also becomes the saved one that later describes start from.
   required:
     - question
 

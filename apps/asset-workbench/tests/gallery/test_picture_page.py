@@ -147,3 +147,13 @@ def test_the_clips_of_its_moves_stand_by_move_and_not_among_its_edits(workbench,
     moves = {name: [row["render_id"] for row in takes] for name, takes in page["moves"].items()}
     assert moves == {"walk": walks}
     assert page["edits"] == []
+
+
+def test_every_row_of_the_page_says_its_kind_and_whether_its_file_is_there(workbench):
+    fox, behind, _other = three(workbench)
+    choose(workbench, fox, "back", behind)
+
+    page = page_of(workbench, fox)
+    rows = [page["picture"], *page["sides"]["back"]["takes"]]
+
+    assert all(row["kind"] == "still" and row["exists"] is True for row in rows)

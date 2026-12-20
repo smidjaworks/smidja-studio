@@ -3,8 +3,8 @@ post:
   - Catalog
   summary: Remove a template
   description: >-
-    What belongs to it goes with it where it would mean nothing alone (a character's
-    animations, an area's backgrounds); what only points at it keeps its place without it.
+    Its animation list goes; the characters using it keep their animations and lose the
+    template.
   operationId: removeTemplate
   requestBody:
     required: true

@@ -3,8 +3,8 @@ get:
   - Server
   summary: The audit trail, newest first
   description: >-
-    What changed and what was sent out, as the log dock shows it: every POST, PUT, PATCH
-    and DELETE, each call to ComfyUI and to the writer's model, each render and refine
+    What changed and what was sent out, as the log dock shows it: every changing POST, PUT,
+    PATCH and DELETE (previews, plans, tests, `/preferences` and `/quit` are not), each call to ComfyUI and to the writer's model, each render and refine
     step, and the server's warnings and errors. Reads are not recorded. Kept in
     `audit.sqlite3` in the home for 30 days. `before_id` pages back through older entries.
   operationId: listAudit

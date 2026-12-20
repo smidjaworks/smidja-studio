@@ -66,12 +66,15 @@ When a route changes, the first two fail and say which; fix the YAML under
 
 ```
 schema/
-  service.yaml                 the entry point: info, the conventions, tags, the index
+  service.yaml                 the entry point: info, the conventions, tags, the paths (the bundle
+                               names every component by its own key, which is what the page's
+                               `Schema<"X">` uses: keep component names unique across files)
   paths/                       one file per path, '/' written '@' (build@pick@save.yaml)
   components/
     schemas/                   one file per area: projects, prompts, renders, build, stages, ...
-    parameters/parameters.yaml the shared ones: X-Progress-Id, X-Overwrite, w, ids
+    parameters/parameters.yaml the shared ones: X-Progress-Id, X-Overwrite, w, the path ids
     responses/errors.yaml      the failures, all the one Error shape
+    responses/files.yaml       the shared file answers: a frame, a JPEG thumbnail, a frame no browser shows
   agent-tools/                 the agent tools: tools.yaml (which, in order), <name>.md (their words)
 scripts/agent_tools.py         writes asset-workbench's agent_tools.json from them (--check: stale?)
 redocly.yaml                   the lint rules
@@ -86,12 +89,14 @@ docs/api.html                  the Redoc page (generated, not tracked)
 The `info.description` in `service.yaml` carries these; in short:
 
 - Most routes answer for the **open project** and refuse with 409
-  `no project open` without one; the build stages also need an open frame set.
+  `project.none_open` without one; the build stages also need an open frame set
+  (`frameset.none_open`).
 - Every failure is `{"code", "message", "params", "errors"}`: a stable code, the
   English message, the values it is built from, and the problems behind it. 403 (not a loopback `Host`, or a
   state change from another origin) and 500 can come from any route and are not
-  repeated per operation.
-- A long request (writing prompts, rendering, describing, decoding a video)
+  repeated per operation, nor is the 400 of a query or path value that does not fit
+  its type or bounds, nor the 304 of a cached picture sent back with its `ETag`.
+- A long request (e.g. writing prompts, rendering, describing, decoding a video)
   answers when it is done. `X-Progress-Id` lets the page poll
   `GET /progress/{id}` meanwhile, and `POST /progress/{id}/cancel` stop it.
 - A build save that would replace earlier output is a 409 unless it is sent with

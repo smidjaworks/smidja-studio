@@ -1,11 +1,11 @@
 get:
   tags:
   - Catalog
-  summary: A frame set's first frame, for a portrait
+  summary: A frame of a frame set (the first by default), for a portrait
   description: >-
-    The first frame of a frame set as a thumbnail, shown when a link points at the set rather
-    than at a single picture. The set is named with its project's folder, which must be a
-    project the workbench knows; any other folder is a 404, so nothing else on disk is read.
+    A frame of a frame set as a thumbnail, shown when a link points at the set rather than at a
+    single picture. A `project` sent must be a project the workbench knows; any other folder is a
+    404, so nothing else on disk is read. Without one, the open game's folders are searched.
   operationId: getCatalogFramesetThumb
   parameters:
   - name: project

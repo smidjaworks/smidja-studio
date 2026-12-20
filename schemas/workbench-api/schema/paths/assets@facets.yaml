@@ -25,3 +25,5 @@ get:
         application/json:
           schema:
             $ref: ../components/schemas/gallery.yaml#/LibraryCounts
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

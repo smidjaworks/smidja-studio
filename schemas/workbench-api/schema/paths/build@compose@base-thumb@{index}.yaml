@@ -14,12 +14,7 @@ get:
       default: 96
   responses:
     '200':
-      description: A JPEG thumbnail, flattened over white.
-      content:
-        image/jpeg:
-          schema:
-            type: string
-            format: binary
+      $ref: ../components/responses/files.yaml#/JpegThumb
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':

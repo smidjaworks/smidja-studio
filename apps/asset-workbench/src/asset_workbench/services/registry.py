@@ -138,6 +138,10 @@ class Registry:
             # Older entries (and drive roots) were stored with an empty label;
             # backfill from the path so the tab never renders blank.
             entry["label"] = entry.get("label") or Path(entry["path"]).name or entry["path"]
+            # Older entries have no output_root; it reads as the work root's out/, as Studio has it.
+            entry["output_root"] = entry.get("output_root") or str(
+                projects.work_root(entry) / "out"
+            )
             entry["is_open"] = entry["id"] in self._open
             entry["is_active"] = entry["id"] == self.active_id
         return entries

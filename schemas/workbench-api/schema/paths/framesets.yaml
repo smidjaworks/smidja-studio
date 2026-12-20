@@ -9,11 +9,7 @@ delete:
   operationId: removeFrameSetIn
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/FrameSetProject
-  - name: name
-    in: query
-    required: true
-    schema:
-      type: string
+  - $ref: ../components/parameters/parameters.yaml#/FrameSetName
   responses:
     '200':
       description: OK.

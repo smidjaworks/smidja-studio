@@ -114,7 +114,7 @@ RunOn:
   type: object
   description: >-
     What a run is made on: a board (the active one when left out) and a group on it, for a recipe
-    made on a board; a kept clip's render id for one made on a clip.
+    made on a board; a kept render's id for one made on a clip or a still.
   properties:
     board:
       type: [string, 'null']
@@ -131,7 +131,9 @@ RunRecipeBody:
     name:
       type: [string, 'null']
       maxLength: 80
-      description: What the run is called; the group's and the recipe's names when left out.
+      description: >-
+        What the run is called; left out, `<group> · <recipe>` for a run on a group, else the
+        recipe's name.
     knobs:
       type: object
       description: A step's args changed for this run, by step id.
@@ -306,8 +308,7 @@ PlanAnswer:
       type: array
       description: The calls it made (each written down as a step, or refused), as the chat's rows.
       items:
-        type: object
-        additionalProperties: true
+        $ref: './board.yaml#/BoardChatCall'
     problems:
       type: array
       description: Why the plan cannot run yet; empty when it can.

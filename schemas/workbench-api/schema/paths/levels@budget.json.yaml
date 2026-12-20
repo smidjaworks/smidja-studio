@@ -4,7 +4,7 @@ get:
   summary: What a level keeps in memory
   description: >-
     Each picture the level loads in the game (drawn backgrounds, the tilesets its tile layers use,
-    the sheets its sprites play, counted once each) at four bytes a pixel, biggest first, against the
+    the sheets its sprites play, the props' pictures, counted once each) at four bytes a pixel, biggest first, against the
     level's budget, and for a sheet drawn under half its packed size what packing it at twice the
     game size would take. Reads the pictures on every call.
   operationId: getLevelBudget

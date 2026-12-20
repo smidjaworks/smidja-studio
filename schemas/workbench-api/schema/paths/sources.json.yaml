@@ -10,6 +10,6 @@ get:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/games.yaml#/Sources
-    '400':
-      $ref: ../components/responses/errors.yaml#/BadRequest
+            $ref: ../components/schemas/sources.yaml#/SourceList
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

@@ -24,4 +24,10 @@ post:
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':
-      $ref: ../components/responses/errors.yaml#/NoProject
+      description: >-
+        No project is open (`project.none_open`), or a sheet by that name is there already
+        (`sheet.exists`, `params.name`).
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/common.yaml#/Error

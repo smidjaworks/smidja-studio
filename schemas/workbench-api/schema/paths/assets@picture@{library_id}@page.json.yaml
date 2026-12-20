@@ -6,7 +6,7 @@ get:
     What a picture's page shows: the picture it is an edit of, the edits of that one (else its
     own), and the takes of each side it was asked from, with the one chosen
     (`POST /assets/picture/side`). A side the picture itself faces names the picture. Dropped
-    pictures are left out; so are clips.
+    pictures are left out; clips are only in `moves`.
   operationId: getPicturePage
   parameters:
   - name: library_id

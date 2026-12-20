@@ -11,3 +11,5 @@ get:
         application/json:
           schema:
             $ref: ../components/schemas/prompt-library.yaml#/LibraryFacets
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

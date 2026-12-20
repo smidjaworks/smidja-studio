@@ -22,8 +22,7 @@ Link:
     to a set the game has no row for (another project's) keeps its name and folder, no `set_id`.
   properties:
     kind:
-      type: string
-      enum: [library, frameset]
+      $ref: '#/LinkKind'
     ref:
       type: string
       description: A library entry's id, or a frame set's name (as it is now, for one kept by id).
@@ -61,6 +60,10 @@ Link:
       required: [frames, picked, cutout, sheet, animation]
   required: [kind, ref, project]
 
+LinkKind:
+  type: string
+  enum: [library, frameset]
+
 LinkInput:
   type: object
   description: >
@@ -71,8 +74,7 @@ LinkInput:
     it. A library entry's `project` is ignored.
   properties:
     kind:
-      type: string
-      enum: [library, frameset]
+      $ref: '#/LinkKind'
     ref:
       type: string
       description: A library entry's id, or a frame set's name; not needed with `set_id`.
@@ -93,6 +95,44 @@ RefRole:
     generate with a character, put on a board's character card and named to the board tools;
     promotional and concept art is kept with the character and never sent to a render.
 
+CharacterRole:
+  type: string
+  description: What a character is to the game.
+  enum: [player, npc, enemy, boss, other]
+
+AnimCategory:
+  type: string
+  enum: [movement, combat, reaction, interaction, emote]
+
+AreaKind:
+  type: string
+  enum: [level, biome, screen]
+
+ItemHow:
+  type: string
+  description: Whether an item is attached (riding a point of the animations) or drawn into the frames.
+  enum: [attached, drawn_in]
+
+ItemLayer:
+  type: string
+  description: Whether an item is drawn in front of the body or behind it (a cape).
+  enum: [front, behind]
+
+GameView:
+  type: string
+  enum: [side, top_down, isometric]
+
+RequirementMode:
+  type: string
+  description: >
+    `add` or `remove` an animation against the template, or `default` to go back to what the
+    template says.
+  enum: [add, remove, default]
+
+StudioRegion:
+  type: string
+  enum: [eu, elsewhere]
+
 CharacterRef:
   allOf:
   - $ref: '#/Link'
@@ -111,32 +151,21 @@ CharacterRef:
     required: [id, role, caption]
 
 RefLinkInput:
-  type: object
   description: >
     A picture of a character's gallery to save: a link, and optionally what it is and its caption.
     Left out, a picture the character has keeps its own; a new one is a reference with no caption.
-  properties:
-    kind:
-      type: string
-      enum: [library, frameset]
-    ref:
-      type: string
-    project:
-      type: [string, 'null']
-    set_id:
-      type: [string, 'null']
-      description: A frame set of the game's by its id, as `LinkInput` takes it.
-    version:
-      type: [integer, 'null']
-      minimum: 1
-    role:
-      type: [string, 'null']
-      enum: [reference, promotional, concept, other, null]
-    caption:
-      type: [string, 'null']
-      maxLength: 240
-      description: Spaces are folded; more than 120 characters after that is a 400.
-  required: [kind, ref]
+  allOf:
+  - $ref: '#/LinkInput'
+  - type: object
+    properties:
+      role:
+        oneOf:
+        - $ref: '#/RefRole'
+        - type: 'null'
+      caption:
+        type: [string, 'null']
+        maxLength: 240
+        description: Spaces are folded; more than 120 characters after that is a 400.
 
 AnimType:
   type: object
@@ -145,8 +174,7 @@ AnimType:
     id: {type: string}
     name: {type: string}
     category:
-      type: string
-      enum: [movement, combat, reaction, interaction, emote]
+      $ref: '#/AnimCategory'
     loops: {type: boolean}
     frames:
       type: [integer, 'null']
@@ -177,8 +205,7 @@ Character:
     name: {type: string}
     description: {type: string}
     role:
-      type: string
-      enum: [player, npc, enemy, boss, other]
+      $ref: '#/CharacterRole'
     directions:
       type: integer
       enum: [1, 2, 4, 8]
@@ -415,8 +442,7 @@ Area:
     id: {type: string}
     name: {type: string}
     kind:
-      type: string
-      enum: [level, biome, screen]
+      $ref: '#/AreaKind'
     notes: {type: string}
     position: {type: integer}
   required: [id, name, kind, notes, position]
@@ -563,12 +589,14 @@ Asset:
       type: [string, 'null']
       description: The slot an item usually goes in (an ItemSlot).
     usually:
-      type: [string, 'null']
-      enum: [attached, drawn_in, null]
+      oneOf:
+      - $ref: '#/ItemHow'
+      - type: 'null'
       description: Whether an item is usually attached or drawn in.
     layer:
-      type: [string, 'null']
-      enum: [front, behind, null]
+      oneOf:
+      - $ref: '#/ItemLayer'
+      - type: 'null'
       description: Whether an item is drawn in front of her body or behind it (a cape).
     created: {type: string, format: date-time}
     updated: {type: string, format: date-time}
@@ -593,8 +621,7 @@ ItemSlot:
     name: {type: string}
     point: {type: [string, 'null']}
     layer:
-      type: string
-      enum: [front, behind]
+      $ref: '#/ItemLayer'
     drawn_only: {type: boolean}
     type_id: {type: [string, 'null']}
     position: {type: integer}
@@ -611,11 +638,9 @@ CharacterItem:
       type: string
       description: The item, an asset. Removing the asset empties the slot.
     how:
-      type: string
-      enum: [attached, drawn_in]
+      $ref: '#/ItemHow'
     layer:
-      type: string
-      enum: [front, behind]
+      $ref: '#/ItemLayer'
     loop_ref:
       type: [string, 'null']
       description: The item's own short loop (a library sheet or animation), played wherever it is attached.
@@ -692,7 +717,38 @@ Catalog:
       type: array
       description: The ties between characters, in the order they were made.
       items: {$ref: '#/CharacterRelation'}
-  required: [anim_types, templates, characters, animations, scenes, areas, backgrounds, levels, layer_presets, asset_types, assets, item_slots, exists, summary, game, character_relations]
+    acts:
+      type: array
+      description: The story's acts, in order.
+      items: {$ref: 'story.yaml#/Act'}
+    quests:
+      type: array
+      description: The story's quests, in order, each with its steps in order.
+      items:
+        allOf:
+        - $ref: 'story.yaml#/Quest'
+        - type: object
+          properties:
+            steps:
+              type: array
+              items: {$ref: 'story.yaml#/QuestStep'}
+          required: [steps]
+    quest_relations:
+      type: array
+      items: {$ref: 'story.yaml#/QuestRelation'}
+    dialogs:
+      type: array
+      description: Every dialog, oldest first, each with its lines in order.
+      items:
+        allOf:
+        - $ref: 'story.yaml#/Dialog'
+        - type: object
+          properties:
+            lines:
+              type: array
+              items: {$ref: 'story.yaml#/DialogLine'}
+          required: [lines]
+  required: [anim_types, templates, characters, animations, scenes, areas, backgrounds, levels, layer_presets, tag_rules, asset_types, assets, item_slots, exists, summary, game, character_relations, acts, quests, quest_relations, dialogs]
 
 RelationKind:
   type: string
@@ -848,7 +904,7 @@ VariationRow:
       description: How many of the base's it does not need.
   required: [character_id, name, full_name, portrait, cells, done, total, percent, own, follows, not_needed]
 
-Coverage:
+CatalogCoverage:
   type: object
   description: >
     The matrix: a row per base (a character that is no variation), its variations as its
@@ -913,7 +969,9 @@ HistoryEntry:
   type: object
   properties:
     id: {type: string}
-    owner_kind: {type: string}
+    owner_kind:
+      type: string
+      enum: [animation, scene, background, asset]
     owner_id: {type: string}
     label: {type: string}
     from_status:
@@ -953,11 +1011,10 @@ AnimTypeBody:
     id: {type: string}
     name: {type: string}
     category:
-      type: string
-      enum: [movement, combat, reaction, interaction, emote]
+      $ref: '#/AnimCategory'
     loops: {type: boolean}
-    frames: {type: integer}
-    fps: {type: integer}
+    frames: {type: [integer, 'null'], minimum: 1, description: Null clears it.}
+    fps: {type: [integer, 'null'], minimum: 1, description: Null clears it.}
 
 TemplateBody:
   type: object
@@ -1168,7 +1225,7 @@ GameExportRow:
       description: Its worst file's state; `changed` makes the row's state "changed in game" or "not written here".
   required: [animation_id, id, files, size, state, said, tone, on, exportable]
 
-SheetAnimation:
+CatalogSheetAnimation:
   type: object
   description: One of a sheet's named animations.
   properties:
@@ -1190,7 +1247,7 @@ SheetAnimations:
     animations:
       type: array
       items:
-        $ref: '#/SheetAnimation'
+        $ref: '#/CatalogSheetAnimation'
   required: [animations]
 
 Played:
@@ -1211,7 +1268,7 @@ Played:
       type: array
       description: A sheet's named animations, in its atlas' order; none for another kind.
       items:
-        $ref: '#/SheetAnimation'
+        $ref: '#/CatalogSheetAnimation'
     animation:
       type: [string, 'null']
       description: >-
@@ -1352,8 +1409,7 @@ GameLicences:
   type: object
   properties:
     region:
-      type: string
-      enum: [eu, elsewhere]
+      $ref: '#/StudioRegion'
     read:
       type: string
       description: The date the licences were read, YYYY-MM-DD.
@@ -1469,8 +1525,7 @@ KnownModels:
   type: object
   properties:
     region:
-      type: string
-      enum: [eu, elsewhere]
+      $ref: '#/StudioRegion'
     read:
       type: string
       description: The date the licences were read, YYYY-MM-DD.
@@ -1517,13 +1572,12 @@ GameExported:
       type: array
       description: Every packed file and its state in the folder before the write.
       items:
-        type: object
-        properties:
-          path: {type: string}
-          size: {type: integer}
-          state: {type: string, enum: [new, update, unchanged, changed]}
-          recorded: {type: boolean}
-        required: [path, size, state, recorded]
+        allOf:
+        - $ref: './common.yaml#/ExportFile'
+        - type: object
+          properties:
+            size: {type: integer, description: The packed file's size in bytes.}
+          required: [size]
     counts:
       $ref: './common.yaml#/ExportCounts'
   required: [written, skipped, manifest, stopped, rows, counts]
@@ -1580,11 +1634,7 @@ StandingHeight:
     character:
       oneOf:
         - type: 'null'
-        - type: object
-          properties:
-            id: {type: string}
-            name: {type: string}
-          required: [id, name]
+        - $ref: 'story.yaml#/NamedRef'
     height: {type: [integer, 'null']}
   required: [character, height]
 
@@ -1598,8 +1648,7 @@ CharacterBody:
     name: {type: string}
     description: {type: string}
     role:
-      type: string
-      enum: [player, npc, enemy, boss, other]
+      $ref: '#/CharacterRole'
     directions:
       type: integer
       enum: [1, 2, 4, 8]
@@ -1697,17 +1746,13 @@ CharacterBoard:
         required: [id, kind, label]
   required: [project, board_id, item_ids]
 
-CharacterFromImagesBody:
+PicturesBody:
   type: object
   description: >
-    Pictures to make a character from. Each render is kept in the library first (one already
-    kept there is reused), so the character points at library entries that outlive the render.
+    The pictures a thing is made from, in this order: renders held by the open project (kept in
+    the library on the way; one already kept there is reused), library entries, then pictures of
+    the board's own (file names, kept in the library on the way).
   properties:
-    name: {type: string}
-    role:
-      type: string
-      enum: [player, npc, enemy, boss, other]
-    description: {type: string}
     render_ids:
       type: array
       items: {type: string}
@@ -1719,9 +1764,7 @@ CharacterFromImagesBody:
     board_pictures:
       type: array
       items: {type: string}
-      description: >
-        Pictures of the board's own (file names), placed after the library entries; each is kept in
-        the library on the way.
+      description: Pictures of the board's own (file names), placed after the library entries.
     portrait:
       type: integer
       minimum: 0
@@ -1729,94 +1772,81 @@ CharacterFromImagesBody:
       description: >
         Which picture is the portrait, by position in `render_ids`, then `library_ids`, then
         `board_pictures`.
-    board:
-      oneOf:
-        - type: 'null'
-        - $ref: '#/BoardLinkInput'
-      description: The board it is made on and the things it is made of there.
     tags:
-      type: array
+      type: [array, 'null']
       items: {type: string}
-  required: [name]
+
+CharacterFromImagesBody:
+  description: >
+    Pictures to make a character from. Each render is kept in the library first (one already
+    kept there is reused), so the character points at library entries that outlive the render.
+  allOf:
+  - $ref: '#/PicturesBody'
+  - type: object
+    properties:
+      name: {type: string}
+      role:
+        $ref: '#/CharacterRole'
+      description: {type: string}
+      board:
+        oneOf:
+          - type: 'null'
+          - $ref: '#/BoardLinkInput'
+        description: The board it is made on and the things it is made of there.
+    required: [name]
 
 AssetFromImagesBody:
-  type: object
   description: >
     A picture to make an asset from: the chosen one is kept in the library (a render or a board
     picture on the way) and becomes the asset's source. A new asset starts with its type's
     default status.
-  properties:
-    name: {type: string}
-    type_id: {type: [string, 'null']}
-    priority:
-      $ref: '#/Priority'
-    w: {type: integer}
-    h: {type: integer}
-    notes: {type: string}
-    render_ids:
-      type: array
-      items: {type: string}
-      description: Renders held by the open project.
-    library_ids:
-      type: array
-      items: {type: string}
-      description: Library entries, placed after the renders.
-    board_pictures:
-      type: array
-      items: {type: string}
-      description: Pictures of the board's own (file names), placed after the library entries.
-    portrait:
-      type: integer
-      minimum: 0
-      default: 0
-      description: >
-        Which picture becomes the source, by position in `render_ids`, then `library_ids`, then
-        `board_pictures`. Only that one is kept in the library and linked; the others are left.
-    tags:
-      type: array
-      items: {type: string}
-  required: [name]
+  allOf:
+  - $ref: '#/PicturesBody'
+  - type: object
+    properties:
+      name: {type: string}
+      type_id: {type: [string, 'null']}
+      priority:
+        $ref: '#/Priority'
+      w: {type: [integer, 'null'], minimum: 1, description: 'Null or left out: none.'}
+      h: {type: [integer, 'null'], minimum: 1, description: 'Null or left out: none.'}
+      notes: {type: string}
+      portrait:
+        type: integer
+        minimum: 0
+        default: 0
+        description: >
+          Which picture becomes the source, by position in `render_ids`, then `library_ids`, then
+          `board_pictures`. Only that one is kept in the library and linked; the others are left.
+    required: [name]
 
 BackgroundFromImagesBody:
-  type: object
   description: >
     A picture to make a background from, as for an asset. It belongs to an area: `area_id` names
     one there is, or `area_name` makes a new one.
-  properties:
-    name: {type: string}
-    area_id: {type: [string, 'null']}
-    area_name: {type: [string, 'null']}
-    type:
-      $ref: '#/BackgroundType'
-    tileable: {type: boolean}
-    priority:
-      $ref: '#/Priority'
-    w: {type: integer}
-    h: {type: integer}
-    notes: {type: string}
-    render_ids:
-      type: array
-      items: {type: string}
-      description: Renders held by the open project.
-    library_ids:
-      type: array
-      items: {type: string}
-      description: Library entries, placed after the renders.
-    board_pictures:
-      type: array
-      items: {type: string}
-      description: Pictures of the board's own (file names), placed after the library entries.
-    portrait:
-      type: integer
-      minimum: 0
-      default: 0
-      description: >
-        Which picture becomes the source, by position in `render_ids`, then `library_ids`, then
-        `board_pictures`. Only that one is kept in the library and linked; the others are left.
-    tags:
-      type: array
-      items: {type: string}
-  required: [name]
+  allOf:
+  - $ref: '#/PicturesBody'
+  - type: object
+    properties:
+      name: {type: string}
+      area_id: {type: [string, 'null']}
+      area_name: {type: [string, 'null']}
+      type:
+        $ref: '#/BackgroundType'
+      tileable: {type: boolean}
+      priority:
+        $ref: '#/Priority'
+      w: {type: [integer, 'null'], minimum: 1, description: 'Null or left out: none.'}
+      h: {type: [integer, 'null'], minimum: 1, description: 'Null or left out: none.'}
+      notes: {type: string}
+      portrait:
+        type: integer
+        minimum: 0
+        default: 0
+        description: >
+          Which picture becomes the source, by position in `render_ids`, then `library_ids`, then
+          `board_pictures`. Only that one is kept in the library and linked; the others are left.
+    required: [name]
 
 SavedBackground:
   type: object
@@ -1847,18 +1877,28 @@ CharacterReferencesBody:
         type: object
         properties:
           kind: {type: string, enum: [render, library, board, frameset]}
-          ref: {type: string}
+          ref:
+            type: string
+            description: A render's or library entry's id, a board picture's file name, or a frame set's name; not needed with `set_id`.
           project:
             type: [string, 'null']
             description: A frame set's project.
-        required: [kind, ref]
+          set_id:
+            type: [string, 'null']
+            description: A frame set of the game's by its id, as `LinkInput` takes it.
+          version:
+            type: [integer, 'null']
+            minimum: 1
+            description: The version of the set meant; null or absent for its current one.
+        required: [kind]
     portrait:
       type: [integer, 'null']
       minimum: 0
       description: Which of `pictures` becomes the portrait; null keeps the one it has.
     role:
-      type: [string, 'null']
-      enum: [reference, promotional, concept, other, null]
+      oneOf:
+      - $ref: '#/RefRole'
+      - type: 'null'
       description: What every picture added is; a reference unless said. One it has keeps its own.
   required: [id]
 
@@ -1876,8 +1916,9 @@ CharacterRefsBody:
       maxItems: 200
       items: {type: string}
     role:
-      type: [string, 'null']
-      enum: [reference, promotional, concept, other, null]
+      oneOf:
+      - $ref: '#/RefRole'
+      - type: 'null'
     caption:
       type: [string, 'null']
       maxLength: 240
@@ -1922,14 +1963,10 @@ RequirementBody:
     character_id: {type: string}
     anim_type_id: {type: string}
     mode:
-      type: string
-      description: >
-        `add` or `remove` an animation against the template, or `default` to go back to what the
-        template says.
-      enum: [add, remove, default]
+      $ref: '#/RequirementMode'
   required: [character_id, anim_type_id, mode]
 
-AnimationBody:
+CatalogAnimationBody:
   type: object
   description: >
     Found by `id`, or by its owner (`character_id` or `asset_id`), `anim_type_id` and `direction`,
@@ -1951,10 +1988,10 @@ AnimationBody:
       oneOf:
         - type: 'null'
         - $ref: '#/LinkInput'
-    frames: {type: integer}
-    fps: {type: integer}
-    frame_w: {type: integer}
-    frame_h: {type: integer}
+    frames: {type: [integer, 'null'], minimum: 1, description: Null clears it.}
+    fps: {type: [integer, 'null'], minimum: 1, description: Null clears it.}
+    frame_w: {type: [integer, 'null'], minimum: 1, description: Null clears it.}
+    frame_h: {type: [integer, 'null'], minimum: 1, description: Null clears it.}
     sheet_ref:
       type: [string, 'null']
       description: A library entry id; blank or null takes the link away.
@@ -2015,7 +2052,7 @@ SceneBody:
       $ref: '#/Status'
     priority:
       $ref: '#/Priority'
-    length_ms: {type: integer}
+    length_ms: {type: [integer, 'null'], minimum: 1, description: Null clears it.}
     source:
       oneOf:
         - type: 'null'
@@ -2047,8 +2084,7 @@ AreaBody:
     id: {type: string}
     name: {type: string}
     kind:
-      type: string
-      enum: [level, biome, screen]
+      $ref: '#/AreaKind'
     notes: {type: string}
 
 LayerBody:
@@ -2085,8 +2121,8 @@ BackgroundBody:
     type:
       $ref: '#/BackgroundType'
     depth: {type: integer}
-    w: {type: integer}
-    h: {type: integer}
+    w: {type: [integer, 'null'], minimum: 1, description: Null clears it.}
+    h: {type: [integer, 'null'], minimum: 1, description: Null clears it.}
     tileable: {type: boolean}
     scroll: {type: [number, 'null'], minimum: 0, maximum: 4}
     variant: {type: string}
@@ -2127,8 +2163,8 @@ AssetBody:
       $ref: '#/Status'
     priority:
       $ref: '#/Priority'
-    w: {type: integer}
-    h: {type: integer}
+    w: {type: [integer, 'null'], minimum: 1, description: Null clears it.}
+    h: {type: [integer, 'null'], minimum: 1, description: Null clears it.}
     source:
       oneOf:
         - type: 'null'
@@ -2146,11 +2182,13 @@ AssetBody:
         - $ref: '#/Grip'
     slot_id: {type: [string, 'null']}
     usually:
-      type: [string, 'null']
-      enum: [attached, drawn_in, null]
+      oneOf:
+      - $ref: '#/ItemHow'
+      - type: 'null'
     layer:
-      type: [string, 'null']
-      enum: [front, behind, null]
+      oneOf:
+      - $ref: '#/ItemLayer'
+      - type: 'null'
 
 ItemSlotBody:
   type: object
@@ -2160,8 +2198,7 @@ ItemSlotBody:
     name: {type: string}
     point: {type: [string, 'null']}
     layer:
-      type: string
-      enum: [front, behind]
+      $ref: '#/ItemLayer'
     drawn_only: {type: boolean}
     type_id: {type: [string, 'null']}
 
@@ -2176,11 +2213,13 @@ CharacterItemBody:
     slot_id: {type: string}
     asset_id: {type: [string, 'null']}
     how:
-      type: [string, 'null']
-      enum: [attached, drawn_in, null]
+      oneOf:
+      - $ref: '#/ItemHow'
+      - type: 'null'
     layer:
-      type: [string, 'null']
-      enum: [front, behind, null]
+      oneOf:
+      - $ref: '#/ItemLayer'
+      - type: 'null'
     loop_ref: {type: [string, 'null']}
   required: [character_id, slot_id]
 
@@ -2227,26 +2266,10 @@ VariationMade:
       items: {type: string}
   required: [id, name, variant_of, own]
 
-DumpBody:
-  type: object
-  properties:
-    format:
-      type: string
-      const: asset-workbench-catalog
-    version: {type: integer}
-    tables:
-      type: object
-      additionalProperties:
-        type: array
-        items: {type: object}
-  required: [format, version, tables]
-
 SavedId:
-  type: object
   description: The id of what was saved (a new one for a create).
-  properties:
-    id: {type: string}
-  required: [id]
+  allOf:
+  - $ref: './common.yaml#/IdBody'
 
 AnimationsAnswer:
   type: object
@@ -2261,8 +2284,9 @@ Game:
   description: The game's own facts, which hold for all of its catalog.
   properties:
     view:
-      type: [string, 'null']
-      enum: [side, top_down, isometric, null]
+      oneOf:
+      - $ref: '#/GameView'
+      - type: 'null'
       description: >-
         How the game is seen: `side` (a platformer's camera: left and right), `top_down` or
         `isometric`; null while not set. The sides page lays a character out by it.
@@ -2270,20 +2294,12 @@ Game:
 
 GameBody:
   type: object
-  additionalProperties: false
   properties:
     view:
-      type: [string, 'null']
-      enum: [side, top_down, isometric, null]
+      oneOf:
+      - $ref: '#/GameView'
+      - type: 'null'
       description: Null forgets it.
-
-ReorderedTypes:
-  type: object
-  properties:
-    ids:
-      type: array
-      items: {type: string}
-  required: [ids]
 
 AppliedTemplate:
   type: object
@@ -2291,16 +2307,6 @@ AppliedTemplate:
     character_id: {type: string}
     template_id: {type: [string, 'null']}
   required: [character_id, template_id]
-
-SetRequirement:
-  type: object
-  properties:
-    character_id: {type: string}
-    anim_type_id: {type: string}
-    mode:
-      type: string
-      enum: [add, remove, default]
-  required: [character_id, anim_type_id, mode]
 
 AppliedPreset:
   type: object
@@ -2409,7 +2415,8 @@ CatalogRemoval:
     goes:
       type: array
       description: >-
-        Deleted with it. A character: its animation slots, scenes and sounds. An area: its
+        Deleted with it. A character: its animation slots, scenes, items held, sounds and ties to
+        other characters. An area: its
         level, its backgrounds, and the sprites, props, markers and tile layers placed in the level.
       items:
         $ref: '#/RemovalCount'

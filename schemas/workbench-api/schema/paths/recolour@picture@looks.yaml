@@ -19,7 +19,7 @@ post:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/recolour.yaml#/PictureLooksKept
+            $ref: ../components/schemas/recolour.yaml#/KeptLookAnswer
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '404':

@@ -7,24 +7,14 @@ get:
     project's newest 500, or an entry removed from the library.
   operationId: getHistoryFile
   parameters:
-  - name: kind
-    in: query
-    required: true
-    schema:
-      $ref: ../components/schemas/lineage.yaml#/ItemKind
-  - name: id
-    in: query
-    required: true
-    schema:
-      type: string
-  - name: project
-    in: query
-    required: false
-    schema:
-      type: string
+  - $ref: ../components/parameters/parameters.yaml#/HistoryKind
+  - $ref: ../components/parameters/parameters.yaml#/HistoryItemId
+  - $ref: ../components/parameters/parameters.yaml#/HistoryProject
   responses:
     '200':
-      description: The file.
+      description: >-
+        The file, by its own type; one that is not a picture, clip or track comes as a download
+        (`application/octet-stream`, `Content-Disposition: attachment`).
       content:
         image/*:
           schema:
@@ -38,6 +28,9 @@ get:
           schema:
             type: string
             format: binary
+        application/octet-stream:
+          schema:
+            type: string
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '404':

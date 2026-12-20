@@ -25,3 +25,5 @@ post:
             $ref: ../components/schemas/catalog.yaml#/GameExportPlan
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

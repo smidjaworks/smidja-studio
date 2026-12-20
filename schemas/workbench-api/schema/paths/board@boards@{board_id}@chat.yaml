@@ -23,13 +23,15 @@ post:
   summary: Say something to the board's chat
   description: >-
     One turn: the writer's model reads the board and the chat so far, and answers and calls the
-    agent tools (`GET /agent/tools`, all but `new_board`) until it is done, at most 12 calls.
+    agent tools (`GET /agent/tools`, all but `new_board`) until it is done, at most 12 calls (24
+    on a line with `web`).
     Each call is its own batch on the board, so its own undo. A refused call goes back to the model,
     which may try again. Watched through `X-Progress-Id`, the calls are the job's items as they are
     made, and stopping it ends the turn after the call that is running. With ask first on, the
     tools change a copy of the board and the last message holds the proposal; a proposal still
-    waiting from the turn before is discarded. With `web`, the model may also search the web
-    (`web_search`), and the turn proposes as with ask first.
+    waiting from the turn before is discarded. With `web`, the model may also search the web with
+    the provider chosen in settings › web search (`web_search`, and `web_read` / `add_web_picture`
+    when the provider reads pages / fetches pictures), and the turn proposes as with ask first.
   operationId: talkToBoardChat
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/BoardId

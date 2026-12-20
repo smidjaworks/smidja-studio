@@ -32,4 +32,4 @@ post:
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':
-      $ref: ../components/responses/errors.yaml#/ProjectConflict
+      $ref: ../components/responses/errors.yaml#/CatalogNoProject

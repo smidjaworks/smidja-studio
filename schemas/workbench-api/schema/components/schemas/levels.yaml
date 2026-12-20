@@ -116,9 +116,26 @@ LevelExport:
     whether every save writes it there (the live link; never on without a folder).
   properties:
     folder: {type: string}
-    engine: {type: string, enum: [godot, tiled, json]}
+    engine: {$ref: '#/LevelEngineName'}
     live: {type: boolean}
   required: [folder, engine, live]
+
+LevelEngineName:
+  type: string
+  description: The engine whose export adapter writes a level.
+  enum: [godot, tiled, json]
+
+LevelExportBody:
+  type: object
+  description: Where the level goes in the game; what is left out keeps its default.
+  properties:
+    folder: {type: string, default: '', description: "The game's folder (Godot's holds project.godot)."}
+    engine:
+      oneOf:
+      - $ref: '#/LevelEngineName'
+      - type: 'null'
+      description: The engine that writes it; null or left out keeps the one it has.
+    live: {type: boolean, default: false, description: Write the level there on every save.}
 
 LevelEngine:
   type: object
@@ -159,23 +176,17 @@ LevelExportPlan:
     rows:
       type: array
       items:
-        type: object
-        properties:
-          path: {type: string}
-          size: {type: integer}
-          state: {type: string, enum: [new, update, unchanged, changed]}
-          recorded: {type: boolean, description: 'False for a file the workbench never wrote there.'}
-        required: [path, size, state]
+        allOf:
+        - $ref: './common.yaml#/ExportFile'
+        - type: object
+          properties:
+            size: {type: integer, description: The file's size in bytes.}
+          required: [size]
     counts:
       $ref: './common.yaml#/ExportCounts'
     held:
       type: array
-      items:
-        type: object
-        properties:
-          name: {type: string}
-          why: {type: string}
-        required: [name, why]
+      items: {$ref: './common.yaml#/HeldBack'}
   required: [folder, scene, rows, counts, held]
 
 LevelWritten:
@@ -321,14 +332,12 @@ LevelSplitBody:
   properties:
     area_id: {type: string}
     workflow: {type: string, description: "A workflow's ref, `scope:name`."}
-    render_id: {type: string}
-    library_id: {type: string}
+    render_id: {type: [string, 'null']}
+    library_id: {type: [string, 'null']}
     upload:
-      type: object
-      properties:
-        name: {type: string, minLength: 1, maxLength: 200}
-        data: {type: string, description: The file's bytes in base64.}
-      required: [name, data]
+      oneOf:
+      - $ref: './common.yaml#/Upload'
+      - type: 'null'
   required: [area_id, workflow]
 
 LevelPictureBody:
@@ -336,14 +345,12 @@ LevelPictureBody:
   description: One picture, by exactly one of `render_id` (held in the open project), `library_id` or `upload`.
   properties:
     area_id: {type: string}
-    render_id: {type: string}
-    library_id: {type: string}
+    render_id: {type: [string, 'null']}
+    library_id: {type: [string, 'null']}
     upload:
-      type: object
-      properties:
-        name: {type: string, minLength: 1, maxLength: 200}
-        data: {type: string, description: The file's bytes in base64.}
-      required: [name, data]
+      oneOf:
+      - $ref: './common.yaml#/Upload'
+      - type: 'null'
   required: [area_id]
 
 LevelPicture:
@@ -532,30 +539,65 @@ LevelBody:
     actor_h: {type: integer}
     sprites:
       type: array
-      items: {$ref: '#/LevelSprite'}
+      items: {$ref: '#/LevelSpriteBody'}
     props:
       type: array
-      items: {$ref: '#/LevelProp'}
+      items: {$ref: '#/LevelPropBody'}
     markers:
       type: array
-      items: {$ref: '#/LevelMarker'}
+      items: {$ref: '#/LevelMarkerBody'}
     tiles:
       type: array
       items: {$ref: '#/LevelTileLayerBody'}
     export:
-      type: object
-      properties:
-        folder: {type: string}
-        engine: {type: string, enum: [godot, tiled, json]}
-        live: {type: boolean}
+      $ref: '#/LevelExportBody'
     budget_mb: {type: integer, minimum: 1, maximum: 65536}
   required: [area_id]
+
+LevelSpriteBody:
+  type: object
+  description: A sprite as sent; what is left out takes its default.
+  properties:
+    animation_id:
+      type: [string, 'null']
+      description: A slot of the catalog; null keeps a sprite whose slot went.
+    name: {type: string, default: '', description: The node's name in the game; blank uses the owner's.}
+    x: {type: integer, default: 0}
+    y: {type: integer, default: 0}
+    scale: {type: number, default: 1.0}
+    flip: {type: boolean, default: false}
+
+LevelPropBody:
+  type: object
+  description: A prop as sent; what is left out takes its default.
+  properties:
+    picture:
+      type: [string, 'null']
+      description: A library entry's id; null keeps a prop whose picture went.
+    name: {type: string, default: ''}
+    x: {type: integer, default: 0}
+    y: {type: integer, default: 0}
+    scale: {type: number, default: 1.0}
+    flip: {type: boolean, default: false}
+    front: {type: boolean, default: false, description: Drawn over the characters rather than behind them.}
+    solid: {type: boolean, default: false, description: "Stood on: in play, and a StaticBody2D round it in Godot."}
+
+LevelMarkerBody:
+  type: object
+  description: A marker as sent; `x` and `y` are 0 when left out.
+  properties:
+    name: {type: string}
+    x: {type: integer, default: 0}
+    y: {type: integer, default: 0}
+  required: [name]
 
 NewLevelBody:
   type: object
   properties:
     name: {type: string}
-    kind: {type: string, enum: [level, biome, screen]}
+    kind:
+      $ref: './catalog.yaml#/AreaKind'
+      default: level
     preset_id: {type: [string, 'null']}
     w: {type: integer}
     h: {type: integer}
@@ -588,8 +630,7 @@ LevelWriteBody:
     area_id: {type: string}
     folder: {type: string, description: "The game's project folder (for Godot, the one holding project.godot)."}
     engine:
-      type: string
-      enum: [godot, tiled, json]
+      $ref: '#/LevelEngineName'
       default: godot
       description: The engine whose export adapter writes the level; its project's folder is the one asked for.
     conflicts:

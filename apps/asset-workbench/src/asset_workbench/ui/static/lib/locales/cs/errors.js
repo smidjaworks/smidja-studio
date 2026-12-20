@@ -670,7 +670,7 @@ export default {
   "web.read_unknown_address": "čte se jen stránka, kterou našlo hledání v tomto tahu, nebo kterou napsal člověk: {url}",
   "web.page_not_read": "stránka nebyla přečtena: {why}",
   "web.research_spent": "tento tah hledal a četl {most}krát, víckrát tah nesmí; zapiš na nástěnku, co jsi našel, a řekni, co ještě není známo",
-  "web.image_unknown_address": "stahuje se jen obrázek, který vypsalo čtení v tomto tahu (web_read s images), nebo který napsal člověk: {url}",
+  "web.image_unknown_address": "stahuje se jen obrázek, který vypsalo čtení v tomto tahu (web_read s images), který vrátilo hledání, nebo který napsal člověk: {url}",
   "web.image_not_fetched": "obrázek se nepodařilo stáhnout: {why}",
   "palette.clear_picture": "obrázek je celý průhledný; není z čeho vzít barvy",
   "palette.no_slot": "tato pipeline nemá zdrojový obrázek s názvem „palette“, kam dát barvy",

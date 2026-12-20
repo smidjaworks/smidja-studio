@@ -74,25 +74,27 @@ GodotArtBody:
   required: [art]
 
 GodotSyncRow:
-  type: object
   description: One file sync writes, by its path in the game.
-  properties:
-    path:
-      type: string
-      description: The file as the game names it (`res://art/knight/walk_down.tres`).
-    what:
-      type: string
-      enum: [sheet, atlas, SpriteFrames, TileSet, level, picture, manifest]
-    state:
-      type: string
-      enum: [new, update, unchanged, changed]
-      description: >-
-        `changed`: changed in Godot since it was synced, or never written by the workbench; sync
-        keeps it as it is. The manifest is merged with what is there, so it is never `changed`.
-    recorded:
-      type: boolean
-      description: A sync or an export wrote it before (the folder's ledger has it).
-  required: [path, what, state, recorded]
+  allOf:
+  - $ref: './common.yaml#/ExportFile'
+  - type: object
+    properties:
+      path:
+        type: string
+        description: The file as the game names it (`res://art/knight/walk_down.tres`).
+      what:
+        type: string
+        enum: [sheet, atlas, SpriteFrames, TileSet, level, picture, manifest]
+      state:
+        type: string
+        enum: [new, update, unchanged, changed]
+        description: >-
+          `changed`: changed in Godot since it was synced, or never written by the workbench; sync
+          keeps it as it is. The manifest is merged with what is there, so it is never `changed`.
+      recorded:
+        type: boolean
+        description: A sync or an export wrote it before (the folder's ledger has it).
+    required: [what]
 
 GodotSyncPlan:
   type: object
@@ -111,12 +113,7 @@ GodotSyncPlan:
     held:
       type: array
       description: What is held back and why (a sheet not packed, a level's sprite whose slot is gone).
-      items:
-        type: object
-        properties:
-          name: {type: string}
-          why: {type: string}
-        required: [name, why]
+      items: {$ref: './common.yaml#/HeldBack'}
     synced:
       type: [string, 'null']
       format: date-time
