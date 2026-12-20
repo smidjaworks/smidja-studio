@@ -118,7 +118,7 @@ def prompts_of(
     library: PromptLibrary = Depends(get_prompt_library),
 ) -> PromptsOfAnswer:
     """The saved prompts a render of the open project, or a library entry, was made from."""
-    project = prompt_outputs.project_of(studio.folder) if kind == "render" else ""
+    project = prompt_outputs.projects_of(studio.folder) if kind == "render" else ""
     return {"prompts": library.prompts_of(kind, project, id)}
 
 

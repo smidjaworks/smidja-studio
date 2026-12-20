@@ -532,8 +532,14 @@ alone, so restoring a catalog never takes the images its links point at. `Galler
 
 - An entry keeps the columns the library is searched and joined by (`file`, `kind`, `prompt`, `label`,
   `project`, `created`, `render_id`, `starred`, `position` for the order kept in) and the rest as it was
-  recorded in `extra` (JSON: seed, params, provenance, sizes, the project's folder), so it reads back
-  as the dict that was written. A `kind` left out reads as a still.
+  recorded in `extra` (JSON: seed, params, provenance, sizes, the game it was made in), so it reads
+  back as the dict that was written. A `kind` left out reads as a still.
+- The game a render was made in (`extra`'s `project_path`) and the game a sheet or an animation was
+  packed in (`provenance.project_path`) are kept as the game's id, as the history names games (see
+  [a game's id](#a-games-id), `game_keys.py`), and the repository answers each as the game's folder
+  where it is now, so the routes and the page see a folder as before. An id no known game has is
+  answered as it is (it equals no folder); a folder kept before ids reads as it is and is matched by
+  either form. No revision: it lives in `extra`.
 - `file` (and `extra`'s `manifest_file`) is kept as `stored_paths.py` keeps a path: from the game's
   work root (`catalog_root`) when inside it, else absolute with forward slashes (`C:/art/fox.png`,
   never a backslash), so a game moved to another drive, machine or system finds its files. The
@@ -730,6 +736,14 @@ command line) a new one. A folder that is not there gets no id; its ref keeps th
   known game has stays as it is, read as before, tried again on the next read. The keys a game's kept
   recolour looks hold (`recolours.json` `family`) are upgraded the same way on read and written back
   on the next write. Each game's catalog and the home's are upgraded alike.
+- The library (`project_path`, `provenance.project_path`) and the prompt pairings
+  (`prompt_outputs.project`) name a game by its id too (`game_keys.py`). A row written before holds
+  the folder: `game_keys.upgrade` (the history's upgrade, then one query per table for the values
+  with a `/` or `\`) names each such folder that is a known game's, or the catalog's own game's, by
+  its id, as above, as the assets are read and before a set is renamed. A pairing held both ways is
+  kept once. Until then, and for a folder no known game has, every reader matches a game by its id
+  and by its folder alike. Reading back, the catalog's own game's id is its work root before any
+  other game's, so a copied game (one id in two folders) reads its own rows as its own.
 
 ### Sheets and scenes
 
@@ -778,10 +792,12 @@ indexed; checks `kind` and `two_ends`), in `catalog/db/character.py` and
 
 `prompt_outputs` (`catalog/db/prompts.py`, `catalog/repository/prompt_outputs.py`) pairs a saved
 prompt with each thing made from it: a render of one of the game's projects (a picture, a clip or a
-track; `kind` `render`, `project` its folder resolved, `item_id` the render's id) or a library entry
+track; `kind` `render`, `project` its game's id, `item_id` the render's id) or a library entry
 kept from one (`kind` `library`, `project` ''). Unique per prompt and output
 (`ux_prompt_outputs_pair`); looked up by output (`ix_prompt_outputs_item`). Beside the library and
-outside `TABLES`, like it: a catalog dump or restore leaves the pairings alone. A row keeps:
+outside `TABLES`, like it: a catalog dump or restore leaves the pairings alone. `project` is answered
+(`/prompt-library/outputs`) as the game's folder where it is now; a pairing recorded before ids holds
+the folder and is named by the id as [a game's id](#a-games-id) says. A row keeps:
 
 | Column    | Holds                                                                                                     |
 | --------- | --------------------------------------------------------------------------------------------------------- |

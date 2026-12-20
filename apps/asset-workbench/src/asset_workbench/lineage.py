@@ -197,7 +197,7 @@ def upgrade(db: CatalogDatabase) -> None:
 
     with db.reading() as session:
         folders = [] if session is None else LineageRepository(session).folders()
-    ids = _ids_of(folders, _owner_of(db))
+    ids = ids_of(folders, owner_of(db))
     if not ids:
         return
     with db.writing() as session:
@@ -223,18 +223,18 @@ def key_upgraded(key: str, owner: Path | None = None) -> str:
     folder, _, item_id = rest.rpartition("|")
     if not folder or not game_ids.is_path(folder):
         return key
-    game_id = _ids_of([folder], owner).get(folder)
+    game_id = ids_of([folder], owner).get(folder)
     return key if game_id is None else f"{kind}|{game_id}|{item_id}"
 
 
-def _owner_of(db: CatalogDatabase) -> Path | None:
+def owner_of(db: CatalogDatabase) -> Path | None:
     """The game whose own catalog ``db`` is (``<game>/.asset-workbench/``), None for the home's."""
     from .projectdir import DIRNAME
 
     return db.path.parent.parent if db.path.parent.name == DIRNAME else None
 
 
-def _ids_of(folders: list[str], owner: Path | None) -> dict[str, str]:
+def ids_of(folders: list[str], owner: Path | None) -> dict[str, str]:
     """Each of ``folders`` (as stored) that is a known game's, to that game's id."""
     if not folders:
         return {}

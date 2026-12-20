@@ -21,6 +21,7 @@ from typing import TypedDict
 
 from sqlalchemy.exc import SQLAlchemyError
 
+from . import game_keys
 from .catalog.db import CatalogUnreadable
 from .catalog.db.base import now
 from .catalog.repository import PromptOutputRepository
@@ -44,8 +45,14 @@ class Made(TypedDict):
 
 
 def project_of(folder: str | Path) -> str:
-    """How a pairing names a render's project: its folder, resolved (as the history does)."""
-    return str(Path(folder).resolve())
+    """How a pairing names a render's game: the game's id, as the history does (``game_keys``)."""
+    return game_keys.key_of(folder)
+
+
+def projects_of(folder: str | Path) -> tuple[str, ...]:
+    """Every way a pairing may name the game at ``folder``: its id, and its folder as pairings
+    recorded before games had ids did."""
+    return game_keys.forms_of(folder)
 
 
 def _pairings(
@@ -97,13 +104,13 @@ def inherit(folder: str | Path, origin: str, made: Iterable[str], *, source: str
     ids = list(made)
     if not ids or not db.exists():
         return 0
-    project = project_of(folder)
+    project, held_as = project_of(folder), projects_of(folder)
     try:
         with db.writing() as session:
             repo = PromptOutputRepository(session)
             return sum(
                 repo.copy(
-                    ("render", project, origin), ("render", project, i), source=source, at=now()
+                    ("render", held_as, origin), ("render", project, i), source=source, at=now()
                 )
                 for i in ids
             )
@@ -119,6 +126,6 @@ def forget(folder: str | Path, render_ids: Iterable[str]) -> None:
         return
     try:
         with db.writing() as session:
-            PromptOutputRepository(session).forget("render", project_of(folder), ids)
+            PromptOutputRepository(session).forget("render", projects_of(folder), ids)
     except NOT_WRITTEN:
         return

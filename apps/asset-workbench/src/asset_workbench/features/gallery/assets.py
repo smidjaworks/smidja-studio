@@ -30,7 +30,7 @@ from sqlalchemy import text
 from sprite_workbench.web.errors import Invalid
 from workbench_events import Kept
 
-from ... import gallery, lineage
+from ... import gallery, game_keys, lineage
 from ...catalog import library_query
 from ...catalog.repository import LibraryRepository, library_uses
 from ...services import tag_service
@@ -95,8 +95,9 @@ class AssetsService:
             if for_folder is None
             else for_folder(None if studio is None else studio.folder)
         )
-        # The history's rows are read here too (made from, used in a set): name games by id first.
-        lineage.upgrade_quietly(db)
+        # Rows kept before games had ids (the history's, the library's, the prompt pairings') name
+        # their games by id first: the history is read here too (made from, used in a set).
+        game_keys.upgrade_quietly(db)
         return db
 
     def _library_of(self, studio: Studio | None) -> GalleryService:

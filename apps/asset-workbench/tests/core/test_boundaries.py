@@ -67,6 +67,8 @@ BASE = [
     "frameset",
     # A game's id, kept in its folder so what names the game (the history) survives a move.
     "game_ids",
+    # The library and the prompt pairings name a game by that id too, read back as its folder.
+    "game_keys",
     # A game in a Godot project: its work in smidja/, the project.godot read (ADR 0006).
     "godot_project",
     "gallery",

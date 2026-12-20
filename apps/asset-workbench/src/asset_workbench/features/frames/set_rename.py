@@ -15,7 +15,7 @@ from pathlib import Path
 
 from sprite_workbench.web.errors import Conflict, Invalid
 
-from ... import frameset, lineage, projects
+from ... import frameset, game_keys, lineage, projects
 from ...catalog.repository import CatalogRepository, LibraryRepository, LineageRepository
 from ...jobs import line
 from ...services import set_admin
@@ -70,7 +70,7 @@ def _follow(registry: Registry, project: KnownFolder, name: str, to: str) -> int
     links = 0
     for game in {str(Path(g).resolve()): g for g in [*games, str(folder)]}.values():
         db = for_project(game)
-        lineage.upgrade_quietly(db)
+        game_keys.upgrade_quietly(db)
         if db.exists():
             with db.writing() as session:
                 links += CatalogRepository(session).rename_frameset(here, name, to)
