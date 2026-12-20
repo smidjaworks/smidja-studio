@@ -10,7 +10,8 @@
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
-import { IconX } from "./icons.js";
+import { TagChip } from "./chip.js";
+import { classes } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import { Options, nextId, normalize, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
 import type { OptionRow } from "./anchored_list.js";
@@ -45,9 +46,8 @@ function QueryChip({ chip, onRemove }: QueryChipProps): JSX.Element {
     </>
   );
   return (
-    <span class={"tag-chip live query-chip" + (chip.startsWith("-") ? " minus" : "")}>{words}
-      <button type="button" aria-label={t("remove {what}", { what: chip })} onClick={(event) => { event.stopPropagation(); onRemove(); }}>
-        <IconX size="xs" /></button></span>
+    <TagChip tag={words} className={classes("query-chip", chip.startsWith("-") && "minus")} removeLabel={t("remove {what}", { what: chip })}
+      onRemove={(event) => { event.stopPropagation(); onRemove(); }} />
   );
 }
 
