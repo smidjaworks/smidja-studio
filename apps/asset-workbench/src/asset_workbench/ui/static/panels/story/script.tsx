@@ -9,6 +9,7 @@ import { t } from "../../lib/i18n.js";
 import { TextField } from "../../ui/fields.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconQuote, IconX } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import { SaidLine, ScriptRow, owedMarks } from "../../shared/story_rows.js";
 import { GLYPH } from "./flow_model.js";
 import type { DialogLine, DialogView } from "./model.js";
@@ -82,8 +83,8 @@ type RowProps = {
 // One row of the script, drawn by its kind; a click edits it.
 function Row({ line, isLit, isEditing, onEdit, onKeep, onLeave, onRemove, onOpenDialog, dialogs }: RowProps): JSX.Element {
   const label = t("line {n}", { n: line.position + 1 });
-  const remove = <button type="button" class="icon-btn script-x" title={t("remove the line…")} aria-label={t("remove line {n}…", { n: line.position + 1 })}
-    onClick={(e) => { e.stopPropagation(); onRemove(); }}><IconX size="xs" /></button>;
+  const remove = <IconButton icon={IconX} size="xs" className="script-x" label={t("remove line {n}…", { n: line.position + 1 })} hint={t("remove the line…")}
+    onClick={(e) => { e.stopPropagation(); onRemove(); }} />;
   return (
     <ScriptRow id={"line-" + line.id} n={line.position + 1} kind={line.kind} label={label} className={(isLit ? "lit" : "") + (isEditing ? " editing" : "")}
       onClick={isEditing ? undefined : onEdit} tail={isEditing ? null : remove}>

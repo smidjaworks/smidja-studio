@@ -1370,6 +1370,19 @@ lower at most, its body scrolling. `ConfirmDialog` and `NameDialog` are question
 `Dialog`'s: a question focuses its yes as it opens and has no key handler of its own. No key hints
 in a dialog, the palette, compare and review included (the user's word of 2026-12-19).
 
+## An icon alone on a button is IconButton; its label is its tooltip (2026-12-20)
+
+Some 75 icon buttons each wrote `type="button" class="icon-btn" title={x} aria-label={y}` by hand,
+and the tooltip and the spoken label had begun to drift apart (several had no tooltip at all).
+`IconButton` takes the icon as a component and one `label`, said and shown; a `hint` only where
+the tooltip should say more (a key, what a press keeps). Its `size` is the icon's (xs, sm, md), not
+the box's: an icon button stays 4px of padding round its icon, so a bar of them keeps its rhythm.
+`pressed` is a toggle (`aria-pressed`, drawn `.on`); `tone="danger"` a stop. `test_no_hand_rolled.py`
+refuses an `icon-btn` written anywhere else; `MenuButton` keeps its own, since it is an icon or a
+button by its `look`. The review strip's thumbnails were `.icon-btn`s too; a picture is not an
+icon, so they are `.review-cell-pick`. The dock's overflow (`» n`) and the split's grip (`⇔`) were
+glyphs; they are `IconChevronsRight` with the count and `IconChevronsLeftRight`.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

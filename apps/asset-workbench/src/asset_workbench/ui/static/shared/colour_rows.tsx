@@ -6,6 +6,7 @@
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { InlineName } from "../ui/fields.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconLock, IconMore, IconUnlock } from "../ui/icons.js";
 import { MenuButton } from "../ui/menus.js";
 import { hexOf, hexToRgb, isStill, movedColour } from "./colour_math.js";
@@ -94,9 +95,9 @@ function ColourRow({ group, table, move, isPicked, busy, acts }: ColourRowProps)
       {isMoved && <i class="colour-after" title={t("what its colour becomes")}
         style={`background:${hexOf(...movedColour(...hexToRgb(group.colour), group, move!))}`}></i>}
       <span class="colour-share mono">{shareOf(group, table)}</span>
-      <button type="button" class={"icon-btn colour-lock" + (group.locked ? " on" : "")} aria-pressed={!!group.locked} disabled={busy}
-        aria-label={t("lock {name}", { name })} title={group.locked ? t("locked: left out of every look") : t("lock: leave it out of every look")}
-        onClick={() => acts.lock(group.id, !group.locked)}><LockIcon size="sm" /></button>
+      <IconButton icon={LockIcon} size="sm" className="colour-lock" pressed={!!group.locked} disabled={busy}
+        label={t("lock {name}", { name })} hint={group.locked ? t("locked: left out of every look") : t("lock: leave it out of every look")}
+        onClick={() => acts.lock(group.id, !group.locked)} />
       <MenuButton label={t("{name}: more", { name })} icon={<IconMore size="sm" />} disabled={busy}
         items={menuItems(group, table, isMoved)} onPick={(id) => runMenu(id, group, acts, () => setRenaming(true))} />
     </li>

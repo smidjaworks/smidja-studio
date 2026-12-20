@@ -10,6 +10,7 @@ import { useAnswer } from "../lib/hooks.js";
 import { useBanner } from "../ui/banner.js";
 import { Chip, TagChip } from "../ui/chip.js";
 import { TextField } from "../ui/fields.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconArrowUp, IconChevronDown, IconChevronRight, IconLink, IconPencil, IconText, IconTrash } from "../ui/icons.js";
 import { PromptSearch, PromptText, SearchEmpty, ShowMore, savedOn, usePromptSearch } from "./prompt_parts.js";
 import type { LibraryPrompt } from "./prompt_parts.js";
@@ -149,8 +150,8 @@ type StyleCardProps = { style: Style; hasPrompts?: boolean; onAddToRules?: ((sty
 function StyleCard({ style, hasPrompts, onAddToRules, onAppendToAll, onAskRemove }: StyleCardProps): JSX.Element {
   return <div class="plib-item">
     <div class="plib-meta"><b class="plib-name">{style.name}</b><span class="grow"></span>
-      <button type="button" class="icon-btn" aria-label={t("remove the style {name}", { name: style.name })}
-        title={t("remove the style…")} onClick={() => onAskRemove(style)}><IconTrash size="md" /></button></div>
+      <IconButton icon={IconTrash} label={t("remove the style {name}", { name: style.name })}
+        hint={t("remove the style…")} onClick={() => onAskRemove(style)} /></div>
     <div class="plib-text">{style.line}</div>
     <div class="plib-meta">
       <span class="hint">{style.project || ""}{style.project && style.created ? " · " : ""}{savedOn(style.created)}</span>

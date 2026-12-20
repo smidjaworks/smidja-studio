@@ -5,6 +5,7 @@ import type { JSX } from "preact";
 import { t, tn } from "../../lib/i18n.js";
 import { Chip } from "../../ui/chip.js";
 import { IconX } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import { StepPips } from "../../shared/catalog_status.js";
 import { OwedChip } from "../../shared/owed.js";
 import { curve } from "../../shared/plane.js";
@@ -133,7 +134,7 @@ export function MapCard({ map, chosen, place, byId, isRelating, onClose, onOpen,
   return (
     <div class="story-pop" style={`left:${place.x + NODE_W + 12}px;top:${place.y}px`} role="dialog" aria-label={chosen.name} onPointerDown={(e) => e.stopPropagation()}>
       <div class="story-pop-head"><b>{chosen.name}</b><span class="grow"></span>
-        <button type="button" class="icon-btn" title={t("close")} aria-label={t("close")} onClick={onClose}><IconX size="sm" /></button></div>
+        <IconButton icon={IconX} size="sm" label={t("close")} onClick={onClose} /></div>
       <FlagsLines map={map} chosen={chosen} byId={byId} />
       {ties.length > 0 && <div class="story-pop-line"><span class="micro">{t("ties")}</span>{ties.map((relation) => {
         const other = byId.get(relation.from_id === chosen.id ? relation.to_id : relation.from_id);

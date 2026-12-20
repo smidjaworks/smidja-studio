@@ -8,6 +8,7 @@ import type { JSX } from "preact";
 import { t } from "../lib/i18n.js";
 import { openGuideHere } from "../lib/guide_link.js";
 import { keyOf, useKeymapVersion } from "../lib/keymap.js";
+import { IconButton } from "./icon_button.js";
 import { IconHelp } from "./icons.js";
 
 export function PlaceHelp(): JSX.Element {
@@ -15,8 +16,6 @@ export function PlaceHelp(): JSX.Element {
   const key = keyOf("shell", "help");
   const label = key ? t("help for this place ({key})", { key }) : t("help for this place");
   return (
-    <button type="button" class="icon-btn place-help" title={label} aria-label={label} onClick={openGuideHere}>
-      <IconHelp size="md" />
-    </button>
+    <IconButton icon={IconHelp} className="place-help" label={label} onClick={openGuideHere} />
   );
 }

@@ -11,6 +11,7 @@
 
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useState } from "../vendor/hooks.module.js";
+import { IconButton } from "./icon_button.js";
 import { IconCheck, IconX } from "./icons.js";
 
 // The event a control sends as it changes: what InputHandler hears.
@@ -165,9 +166,9 @@ function FoundLabel({ label, hit }: { label: ComponentChildren; hit: string }): 
 // A row's ×: pressing it keeps the focus where it is (the list stays open) and never chooses the row.
 function RemoveMark({ remove }: { remove: RowRemove }): JSX.Element {
   return (
-    <button type="button" class="icon-btn dd-remove" aria-label={remove.label} title={remove.label}
+    <IconButton icon={IconX} size="sm" className="dd-remove" label={remove.label}
       onMouseDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
-      onClick={(event) => { event.stopPropagation(); remove.onRemove(); }}><IconX size="sm" /></button>
+      onClick={(event) => { event.stopPropagation(); remove.onRemove(); }} />
   );
 }
 

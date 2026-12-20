@@ -21,6 +21,7 @@
 import type { ComponentChildren, JSX } from "preact";
 import { createContext } from "../vendor/preact.module.js";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
+import { IconButton } from "./icon_button.js";
 import { IconAlert, IconCheck, IconInfo, IconRing, IconWarn, IconX } from "./icons.js";
 import type { IconProps } from "./icons.js";
 import { errorText, t } from "../lib/i18n.js";
@@ -208,7 +209,7 @@ function ToastView({ toast, onClose }: { toast: Toast; onClose: () => void }): J
             onClick={() => { action.onClick(); onClose(); }}>{action.label}</button>
         )}
       </div>
-      <button type="button" class="icon-btn" aria-label={t("dismiss")} title={t("dismiss")} onClick={onClose}><IconX size="sm" /></button>
+      <IconButton icon={IconX} size="sm" label={t("dismiss")} onClick={onClose} />
     </div>
   );
 }

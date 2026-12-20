@@ -24,6 +24,7 @@ import { InlineName, TextArea } from "../../ui/fields.js";
 import { Chip, ChipGroup } from "../../ui/chip.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconChevronLeft, IconChevronRight, IconPencil, IconPlus, IconStory } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import { ItemMenu } from "../../shared/item_menu.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { OwedChip, OwedStrip } from "../../shared/owed.js";
@@ -105,8 +106,8 @@ function QuestHead({ view, acts, quest, onOpen, onRemove }: QuestHeadProps): JSX
       <QuestStatus status={view.quest.status} />
       <span class="grow"></span>
       <SelectBox label={t("act")} variant="chip" value={view.quest.act_id} options={actOptions} onChange={(e) => quest.saveQuest({ act_id: e.currentTarget.value })} />
-      <button type="button" class="icon-btn" title={t("the quest before")} aria-label={t("the quest before")} disabled={!view.prev} onClick={() => view.prev && onOpen(view.prev)}><IconChevronLeft size="md" /></button>
-      <button type="button" class="icon-btn" title={t("the quest after")} aria-label={t("the quest after")} disabled={!view.next} onClick={() => view.next && onOpen(view.next)}><IconChevronRight size="md" /></button>
+      <IconButton icon={IconChevronLeft} label={t("the quest before")} disabled={!view.prev} onClick={() => view.prev && onOpen(view.prev)} />
+      <IconButton icon={IconChevronRight} label={t("the quest after")} disabled={!view.next} onClick={() => view.next && onOpen(view.next)} />
       <ItemMenu label={t("more for {name}", { name })} items={[{ id: "rename", label: t("rename…"), icon: <IconPencil size="md" />, onPick: () => setRenaming(true) }]} onRemove={onRemove} />
     </div>
   );

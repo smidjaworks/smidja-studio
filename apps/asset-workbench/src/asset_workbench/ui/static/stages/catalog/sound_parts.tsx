@@ -15,6 +15,7 @@ import { DialogFoot } from "../../ui/dialog_foot.js";
 import { Check } from "../../ui/toggles.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconVolume, IconX } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import { TrackLine } from "../../shared/track_player.js";
 import { loadLibrary, useLibrary } from "./portrait.js";
 import type { LibraryById } from "./portrait.js";
@@ -109,7 +110,7 @@ export function SoundRow({ sound, at, byId, children, onRemove }: SoundRowProps)
       <TrackLine id={at + sound.track_ref} src={api.library.imageUrl(sound.track_ref)} label={name} />
       {children}
       <span class="snd-name">{isGone ? t("{name} (gone from assets)", { name }) : name}</span>
-      <button type="button" class="icon-btn" aria-label={t("remove {name}", { name })} onClick={onRemove}><IconX size="sm" /></button>
+      <IconButton icon={IconX} size="sm" label={t("remove {name}", { name })} onClick={onRemove} />
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { useOrderedPicks } from "../../lib/range_pick.js";
 import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
 import { IconStar, IconX } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import { PickerBody, PickerDialog, nameOf, readImageFile } from "../../shared/picker.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { DialogFoot } from "../../ui/dialog_foot.js";
@@ -154,10 +155,9 @@ function PickedRow({ item, isPortrait, onPortrait, onLeave }: PickedRowProps): J
     <li class={isPortrait ? "portrait" : ""}>
       <Thumb item={thumbRef(item)} w={96} lazy={false} alt="" />
       <span class="grow">{isPortrait ? t("portrait") : t("reference")}<small class="hint">{nameOf(item)}</small></span>
-      <button type="button" class={"icon-btn" + (isPortrait ? " on" : "")} aria-pressed={isPortrait}
-        aria-label={starTitle} title={starTitle}
-        onClick={() => onPortrait(isPortrait ? null : item.key)}><IconStar size="sm" filled={isPortrait} /></button>
-      <button type="button" class="icon-btn" aria-label={t("unpick {name}", { name: nameOf(item) })} title={t("unpick")} onClick={() => onLeave(item.key)}><IconX size="sm" /></button>
+      <IconButton icon={IconStar} size="sm" filled={isPortrait} pressed={isPortrait} label={starTitle}
+        onClick={() => onPortrait(isPortrait ? null : item.key)} />
+      <IconButton icon={IconX} size="sm" label={t("unpick {name}", { name: nameOf(item) })} hint={t("unpick")} onClick={() => onLeave(item.key)} />
     </li>
   );
 }

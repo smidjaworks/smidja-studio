@@ -13,6 +13,7 @@ import type { ComponentChildren, JSX } from "preact";
 import { useRef, useState } from "../vendor/hooks.module.js";
 import { Chip } from "../ui/chip.js";
 import { TextArea } from "../ui/fields.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconChevronDown, IconChevronLeft, IconPlus } from "../ui/icons.js";
 import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
@@ -55,7 +56,7 @@ export function AskFrame({ pictures, onBack, label = t("what to do with the sele
   return (
     <div class={"ask" + (words ? " words" : "")} role="group" aria-label={label} onKeyDown={escapes(onBack)}>
       {words}
-      {onBack && <button type="button" class="icon-btn" title={t("back (esc)")} aria-label={t("back")} onClick={onBack}><IconChevronLeft size="md" /></button>}
+      {onBack && <IconButton icon={IconChevronLeft} label={t("back")} hint={t("back (esc)")} onClick={onBack} />}
       {onBack && <AskOn pictures={pictures} />}
       {children}
     </div>
@@ -71,9 +72,9 @@ export function AddReference({ form }: { form: EditForm }): JSX.Element | null {
   const free = freeReference(form);
   if (!form.slots.some(isReference)) return null;
   return (
-    <button type="button" class="icon-btn" disabled={!free} aria-label={t("add a reference")}
-      title={free ? t("add a reference") : t("this pipeline takes no more references")}
-      onClick={() => free && form.pictureSlots.setPicking(free)}><IconPlus size="md" /></button>
+    <IconButton icon={IconPlus} disabled={!free} label={t("add a reference")}
+      hint={free ? t("add a reference") : t("this pipeline takes no more references")}
+      onClick={() => free && form.pictureSlots.setPicking(free)} />
   );
 }
 

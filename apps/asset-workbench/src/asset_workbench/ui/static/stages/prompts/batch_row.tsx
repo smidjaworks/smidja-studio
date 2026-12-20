@@ -13,6 +13,7 @@ import { pad } from "../../lib/format.js";
 import { Segmented, Check } from "../../ui/toggles.js";
 import { TextArea, TextField } from "../../ui/fields.js";
 import { IconBookmark, IconCheck, IconCopy, IconRefine, IconRefresh, IconSparkles, IconTrash } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import { RowRender, RowTakes } from "../../shared/row_render.js";
 import type { RowRenderState } from "../../shared/row_render.js";
 import { AskField, PromptChat } from "../../shared/prompt_chat.js";
@@ -102,23 +103,17 @@ function RowUnder({ row, at, rows, loop, isMusic, shape, isWriting, acts }: RowP
 function RowActions({ row, at, rr, isMusic, isWriting, acts }: RowProps): JSX.Element {
   return <td class="rowacts">
     <RowRender rr={rr} at={at} compact />
-    {!isSongOf(row, isMusic) && <button type="button" class="icon-btn" title={t("refine this prompt: render it, see what came out, improve it")}
-      aria-label={t("refine this prompt")} disabled={isWriting || !rr.isReady || rr.states[at].slot == null}
-      onClick={() => acts.openRefine(at)}><IconRefine size="sm" /></button>}
-    <button type="button" class="icon-btn" title={t("rewrite this prompt")} aria-label={t("rewrite this prompt")} disabled={isWriting}
-      onClick={() => acts.toggle(at, "regen")}><IconRefresh size="sm" /></button>
-    {(row.yours || row.from_library) && <button type="button" class="icon-btn" disabled={isWriting}
-      title={t("write variations of this one")} aria-label={t("write variations of this one")}
-      onClick={() => acts.variationsOf(at)}><IconSparkles size="sm" /></button>}
-    <button type="button" class="icon-btn" title={t("copy")} aria-label={t("copy prompt {n}", { n: at + 1 })}
-      onClick={() => acts.copyRow(row.prompt)}><IconCopy size="sm" /></button>
-    <button type="button" class="icon-btn" title={t("add to saved prompts")} aria-label={t("add to saved prompts")}
-      onClick={() => acts.saveToLibrary([row])}><IconBookmark size="sm" /></button>
-    <button type="button" class={"icon-btn pkeep" + (row.culled ? "" : " kept")} title={t("keep / cull")}
-      aria-label={row.culled ? t("keep this prompt") : t("cull this prompt")} aria-pressed={!row.culled}
-      onClick={() => acts.toggle(at, "culled")}><IconCheck size="sm" /></button>
-    <button type="button" class="icon-btn" title={t("remove this prompt")} aria-label={t("remove this prompt")}
-      onClick={() => acts.removeRow(at)}><IconTrash size="sm" /></button>
+    {!isSongOf(row, isMusic) && <IconButton icon={IconRefine} size="sm" label={t("refine this prompt")}
+      hint={t("refine this prompt: render it, see what came out, improve it")}
+      disabled={isWriting || !rr.isReady || rr.states[at].slot == null} onClick={() => acts.openRefine(at)} />}
+    <IconButton icon={IconRefresh} size="sm" label={t("rewrite this prompt")} disabled={isWriting} onClick={() => acts.toggle(at, "regen")} />
+    {(row.yours || row.from_library) && <IconButton icon={IconSparkles} size="sm" label={t("write variations of this one")}
+      disabled={isWriting} onClick={() => acts.variationsOf(at)} />}
+    <IconButton icon={IconCopy} size="sm" label={t("copy prompt {n}", { n: at + 1 })} hint={t("copy")} onClick={() => acts.copyRow(row.prompt)} />
+    <IconButton icon={IconBookmark} size="sm" label={t("add to saved prompts")} onClick={() => acts.saveToLibrary([row])} />
+    <IconButton icon={IconCheck} size="sm" className={"pkeep" + (row.culled ? "" : " kept")} aria-pressed={!row.culled}
+      label={row.culled ? t("keep this prompt") : t("cull this prompt")} hint={t("keep / cull")} onClick={() => acts.toggle(at, "culled")} />
+    <IconButton icon={IconTrash} size="sm" label={t("remove this prompt")} onClick={() => acts.removeRow(at)} />
   </td>;
 }
 

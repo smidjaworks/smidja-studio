@@ -16,6 +16,7 @@ import { copyText } from "../lib/download.js";
 import { playText } from "../lib/format.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { defineKnobs, knob } from "../lib/knobs.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconCopy, IconPause, IconPlay, IconRepeat } from "../ui/icons.js";
 import { VolumeControl } from "../ui/volume.js";
 import { blocksOf, isSung, sectionsOf, sungLines } from "./song.js";
@@ -153,8 +154,7 @@ function TrackControls({ audio, seconds }: TrackControlsProps): JSX.Element {
         onClick={audio.toggle}>{state.isPlaying ? <IconPause size="lg" /> : <IconPlay size="lg" />}</button>
       <span class="track-time">{playText(state.at)} / {playText(state.length > 0 ? state.length : seconds)}</span>
       <span class="grow"></span>
-      <button type="button" class={"icon-btn" + (loop ? " on" : "")} aria-pressed={loop} aria-label={t("loop")}
-        title={t("loop")} onClick={() => setLoop(!loop)}><IconRepeat size="md" /></button>
+      <IconButton icon={IconRepeat} pressed={loop} label={t("loop")} onClick={() => setLoop(!loop)} />
       <button type="button" class="btn text small track-speed" title={t("playback speed")} onClick={audio.nextSpeed}>{audio.speed}×</button>
       <VolumeControl volume={volume} muted={muted} onVolume={setVolume} onMuted={setMuted} />
     </div>

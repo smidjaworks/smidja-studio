@@ -15,6 +15,7 @@ import { SlotPicker } from "../../../../shared/edit_slots.js";
 import { useComfyDown } from "../../../../state/comfy.js";
 import { GoToPipelines } from "../../../../shared/pipeline_needs.js";
 import { IconChevronLeft, IconChevronRight } from "../../../../ui/icons.js";
+import { IconButton } from "../../../../ui/icon_button.js";
 import { Check, Segmented, checkedOf } from "../../../../ui/toggles.js";
 import { t, tn } from "../../../../lib/i18n.js";
 import type { Editor } from "../editor.js";
@@ -115,9 +116,9 @@ function ThisFrame({ editor: e, redraw }: BarProps): JSX.Element | null {
   return (
     <>
       {ids.length > 1 && <span class="ask-step" role="group" aria-label={t("the new frames for frame {n}", { n: e.active + 1 })}>
-        <button type="button" class="icon-btn" aria-label={t("the one before")} title={t("the one before")} onClick={() => step(-1)}><IconChevronLeft size="md" /></button>
+        <IconButton icon={IconChevronLeft} label={t("the one before")} onClick={() => step(-1)} />
         <span>{t("{n} of {count}", { n: at + 1, count: ids.length })}</span>
-        <button type="button" class="icon-btn" aria-label={t("the next one")} title={t("the next one")} onClick={() => step(1)}><IconChevronRight size="md" /></button>
+        <IconButton icon={IconChevronRight} label={t("the next one")} onClick={() => step(1)} />
       </span>}
       <Check label={t("use frame {n}", { n: e.active + 1 })} title={t("off: the frame stays as it was")} checked={redraw.isUsed}
         onChange={(event) => redraw.setUsed(checkedOf(event))} />

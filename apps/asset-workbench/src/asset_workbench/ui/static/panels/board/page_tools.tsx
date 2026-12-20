@@ -11,6 +11,7 @@ import {
   IconBold, IconHeading, IconHelp, IconItalic, IconLink, IconList, IconQuote, IconTodo,
 } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import { t } from "../../lib/i18n.js";
 import type { BoardColour } from "./swatch_model.js";
 import { insert, lineKind, wrapIn } from "./page_text.js";
@@ -35,10 +36,8 @@ type ToolProps = {
 // One tool: an icon button that keeps the text's focus and acts on it.
 function Tool({ label, icon: Icon, keyId = null, areaRef, onAct }: ToolProps): JSX.Element {
   return (
-    <button type="button" class="icon-btn" aria-label={label} title={tipOf(label, keyId)}
-      onMouseDown={(e) => e.preventDefault()} onClick={() => { if (areaRef.current) onAct(areaRef.current); }}>
-      <Icon size="md" />
-    </button>
+    <IconButton icon={Icon} label={label} hint={tipOf(label, keyId)}
+      onMouseDown={(e) => e.preventDefault()} onClick={() => { if (areaRef.current) onAct(areaRef.current); }} />
   );
 }
 

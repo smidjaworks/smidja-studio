@@ -1,4 +1,4 @@
-// One dock of a panel of tabs (ui/panel_tabs.tsx): its strip (the tabs that fit, » for the rest,
+// One dock of a panel of tabs (ui/panel_tabs.tsx): its strip (the tabs that fit, a » chevron for the rest,
 // the fold buttons, or the way back while it has the column to itself) and its active tab's body. The tabs that do not fit are measured here.
 
 import type { JSX, RefObject } from "preact";
@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { t } from "../lib/i18n.js";
 import { MenuButton } from "./menus.js";
 import { rovingKeys } from "./roving.js";
-import { IconChevronDown, IconChevronRight, IconChevronUp } from "./icons.js";
+import { IconChevronDown, IconChevronRight, IconChevronsRight, IconChevronUp } from "./icons.js";
 import type { Dock, PanelTab } from "./panel_tabs_layout.js";
 
 const DRAG_TYPE = "text/x-panel-tab";
@@ -204,7 +204,7 @@ export function DockView(props: DockViewProps): JSX.Element {
           );
         })}
         {rest.length > 0 && (
-          <MenuButton className="ptabs-more" label={`» ${rest.length}`} title={t("the tabs that do not fit")}
+          <MenuButton className="ptabs-more" label={<><IconChevronsRight size="sm" />{rest.length}</>} title={t("the tabs that do not fit")}
             items={rest.map((id) => ({ id, label: byId.get(id)?.label || id, desc: byId.get(id)?.dotTitle }))} onPick={onPick} />
         )}
         <DockTools isFolded={!!dock.folded} isFirst={place === 0} waiting={waiting} toolsRef={toolsRef}

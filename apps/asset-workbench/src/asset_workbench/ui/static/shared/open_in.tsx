@@ -14,6 +14,7 @@ import { pref, setPref } from "../lib/prefs.js";
 import { folderName } from "../lib/format.js";
 import { useBanner } from "../ui/banner.js";
 import { MenuButton } from "../ui/menus.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconExternal } from "../ui/icons.js";
 import { t } from "../lib/i18n.js";
 
@@ -127,9 +128,11 @@ export function OpenIn({ target, file, label = t("open in another program"), wid
   const apart = (event: MouseEvent) => event.stopPropagation();
   const icon = <IconExternal size="md" />;
   if (offered.length === 1) {
+    const copyIn = t("open a copy in {editor}", { editor: last.name });
     return <span class="open-in" onClick={apart} onDblClick={apart}>
-      <button type="button" class={wide ? "btn tonal" : "icon-btn"} aria-label={t("open a copy in {editor}", { editor: last.name })}
-        title={t("open a copy in {editor}", { editor: last.name })} onClick={() => open(last.id)}>{icon}{wide && " " + t("open in {editor}", { editor: last.name })}</button>
+      {wide
+        ? <button type="button" class="btn tonal" aria-label={copyIn} title={copyIn} onClick={() => open(last.id)}>{icon}{" " + t("open in {editor}", { editor: last.name })}</button>
+        : <IconButton icon={IconExternal} label={copyIn} onClick={() => open(last.id)} />}
     </span>;
   }
   const items: MenuItem[] = offered.map((row) => ({ id: row.id, label: row.name, mark: markOf(row), on: row.id === last.id }));

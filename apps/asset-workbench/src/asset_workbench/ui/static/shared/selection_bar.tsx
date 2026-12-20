@@ -1,6 +1,7 @@
 // The bar a selection brings up, and the red "remove N…" every one of them ends with.
 
 import type { ComponentChildren, JSX } from "preact";
+import { IconButton } from "../ui/icon_button.js";
 import { IconX } from "../ui/icons.js";
 import { t } from "../lib/i18n.js";
 
@@ -22,8 +23,7 @@ export function SelectionBar({ count, label, onClear, under = null, lead = null,
     <div class="bulk-row">
       {lead}
       <span class="bulk-count">{t("{n} selected", { n: count })}
-        <button type="button" class="icon-btn" aria-label={t("deselect")} title={t("deselect (esc)")}
-          onClick={onClear}><IconX size="sm" /></button></span>
+        <IconButton icon={IconX} size="sm" label={t("deselect")} hint={t("deselect (esc)")} onClick={onClear} /></span>
       {children}
     </div>
     {under}

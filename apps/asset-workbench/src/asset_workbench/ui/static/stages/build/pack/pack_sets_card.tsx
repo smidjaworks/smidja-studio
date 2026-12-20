@@ -5,6 +5,7 @@
 
 import type { JSX } from "preact";
 import { IconX } from "../../../ui/icons.js";
+import { IconButton } from "../../../ui/icon_button.js";
 import { MenuButton } from "../../../ui/menus.js";
 import { ReorderList } from "../../../ui/reorder.js";
 import { TextField } from "../../../ui/fields.js";
@@ -103,8 +104,8 @@ function JoinedSetRow({ at, row, onAnimation, onTakeOff }: JoinedSetRowProps): J
       <TextField bare label={t("animation {name} brings", { name: rowName(row) })} className="select text pack-set-anim"
         value={row.animation} placeholder={rowName(row)} maxLength={64}
         onInput={(e: Value) => onAnimation(e.currentTarget.value)} />
-      <button type="button" class="icon-btn" aria-label={t("take {name} off the sheet", { name: rowName(row) })} title={t("take it off the sheet")}
-        onClick={() => onTakeOff(row.set)}><IconX size="sm" /></button>
+      <IconButton icon={IconX} size="sm" label={t("take {name} off the sheet", { name: rowName(row) })} hint={t("take it off the sheet")}
+        onClick={() => onTakeOff(row.set)} />
     </div>
   );
 }

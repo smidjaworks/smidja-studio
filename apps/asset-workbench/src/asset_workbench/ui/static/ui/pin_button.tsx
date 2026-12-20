@@ -3,13 +3,13 @@
 // what a press does, `label` names the button.
 
 import type { JSX } from "preact";
+import { IconButton } from "./icon_button.js";
 import { IconPin } from "./icons.js";
 
 type PinButtonProps = { isPinned: boolean; onPin: () => void; title: string; label: string };
 
 export function PinButton({ isPinned, onPin, title, label }: PinButtonProps): JSX.Element {
   return (
-    <button type="button" class={"icon-btn rail-pin" + (isPinned ? " on" : "")} aria-pressed={isPinned} title={title} aria-label={label} onClick={onPin}>
-      <IconPin size="md" filled={isPinned} /></button>
+    <IconButton icon={IconPin} filled={isPinned} className="rail-pin" pressed={isPinned} hint={title} label={label} onClick={onPin} />
   );
 }

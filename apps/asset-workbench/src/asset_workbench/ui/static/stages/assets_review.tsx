@@ -183,7 +183,7 @@ function Strip({ review }: { review: Review }): JSX.Element {
     {items.map((one, i) => <li key={one.id}
       class={"review-cell " + (i === at ? "now" : said[one.id] || "todo")}
       title={said[one.id] ? tw(SAID[said[one.id]]) : i === at ? t("now") : t("to do")}>
-      <button type="button" class="icon-btn" aria-label={t("go to {n}", { n: i + 1 })} aria-current={i === at ? "true" : undefined}
+      <button type="button" class="review-cell-pick" aria-label={t("go to {n}", { n: i + 1 })} aria-current={i === at ? "true" : undefined}
         onClick={() => review.setAt(i)}><Thumb src={api.library.thumbUrl(one.id, 96)} /></button>
     </li>)}
   </ol>;

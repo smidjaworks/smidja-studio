@@ -9,6 +9,7 @@ import { useState } from "../../vendor/hooks.module.js";
 import { SelectBox } from "../../ui/select.js";
 import { TextField } from "../../ui/fields.js";
 import { IconAudio, IconPlus, IconTrash } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import { EmptyState } from "../../ui/empty.js";
 import { Drawer, useWasOpen } from "../../ui/drawer.js";
 import { AnimPlayer } from "../../shared/anim_player.js";
@@ -113,8 +114,8 @@ function LayersField({ data, layers, onChange }: LayersFieldProps): JSX.Element 
           <div key={i} class="cat-scene-layer">
             <span class="grow">{layer.animation_id ? named.get(layer.animation_id) || t("a slot") : layer.label}</span>
             {!layer.animation_id && <span class="badge">{t("no slot")}</span>}
-            <button type="button" class="icon-btn" aria-label={t("remove this layer")} title={t("remove this layer (kept until save)")}
-              onClick={() => onChange(layers.filter((_, j) => j !== i))}><IconTrash size="sm" /></button>
+            <IconButton icon={IconTrash} size="sm" label={t("remove this layer")} hint={t("remove this layer (kept until save)")}
+              onClick={() => onChange(layers.filter((_, j) => j !== i))} />
           </div>
         ))}
         <div class="cat-row">

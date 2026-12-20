@@ -18,6 +18,7 @@ import type { ComponentChildren, JSX } from "preact";
 import { createContext } from "../vendor/preact.module.js";
 import { useContext, useEffect, useRef } from "../vendor/hooks.module.js";
 import { isTyping, useKeys } from "../lib/keys.js";
+import { IconButton } from "./icon_button.js";
 import { IconX } from "./icons.js";
 import { t } from "../lib/i18n.js";
 
@@ -131,7 +132,7 @@ export function DialogHeader({ title, step, onClose, disabled = false, closeTitl
     <div class="dialog-header">
       <span>{title}{step && <span class="dsc-step">{step}</span>}</span>
       {children}
-      <button type="button" class="icon-btn" title={closeTitle} aria-label={closeTitle} disabled={disabled || locked} onClick={onClose}><IconX size="md" /></button>
+      <IconButton icon={IconX} label={closeTitle} disabled={disabled || locked} onClick={onClose} />
     </div>
   );
 }

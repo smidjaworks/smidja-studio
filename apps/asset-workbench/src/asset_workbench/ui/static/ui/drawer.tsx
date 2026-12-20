@@ -31,6 +31,7 @@
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { useKeys } from "../lib/keys.js";
+import { IconButton } from "./icon_button.js";
 import { IconX } from "./icons.js";
 import { useFocusInAndBack } from "./focus_back.js";
 import { t } from "../lib/i18n.js";
@@ -132,7 +133,7 @@ function DrawerHead({ title, titleTip, hint, meta, lead, actions, closeLabel, on
       <div class="grow drawer-title"><h2 title={titleTip}>{title}</h2>{hint && <div class="hint">{hint}</div>}
         {meta.filter(Boolean).map((line, at) => <div class="hint" key={at}>{line}</div>)}</div>
       {actions}
-      <button type="button" class="icon-btn" title={closeLabel || t("close")} aria-label={closeLabel || t("close")} onClick={onClose}><IconX size="md" /></button>
+      <IconButton icon={IconX} label={closeLabel || t("close")} onClick={onClose} />
     </div>
   );
 }

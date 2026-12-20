@@ -12,6 +12,7 @@ import type { JSX, RefObject } from "preact";
 import { moved } from "../../../lib/collections.js";
 import { useReorder } from "../../../ui/reorder.js";
 import { IconX } from "../../../ui/icons.js";
+import { IconButton } from "../../../ui/icon_button.js";
 import { t } from "../../../lib/i18n.js";
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -117,9 +118,9 @@ function CellsOverlay({ sheet, cells, frames, reorder, leave }: CellsOverlayProp
             title={frame ? t("frame {n} · {file}: drag it before another, or alt+arrow; delete takes it off the sheet", { n: at + 1, file: frame.file }) : t("drop here to put a frame last")}
             aria-label={frame ? t("frame {n}, {file}", { n: at + 1, file: frame.file }) : t("after the last frame")}>
             {isNumbered && <span class="pack-cell-n">{n}</span>}
-            {frame && leave.can(at) && <button type="button" class="icon-btn pack-cell-x" draggable={false}
-              aria-label={t("take frame {n} off the sheet", { n: at + 1 })} title={t("take it off the sheet; the frame stays in its set")}
-              onClick={(event) => { event.stopPropagation(); leave.out(at); }}><IconX size="xs" /></button>}
+            {frame && leave.can(at) && <IconButton icon={IconX} size="xs" className="pack-cell-x" draggable={false}
+              label={t("take frame {n} off the sheet", { n: at + 1 })} hint={t("take it off the sheet; the frame stays in its set")}
+              onClick={(event) => { event.stopPropagation(); leave.out(at); }} />}
           </span>
         );
       })}

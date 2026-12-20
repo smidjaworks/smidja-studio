@@ -12,6 +12,7 @@ import { SelectBox } from "../ui/select.js";
 import * as api from "../lib/api.js";
 import { Thumb, renderRef } from "./thumb.js";
 import { useAnswer } from "../lib/hooks.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconPlay } from "../ui/icons.js";
 import { STATE_TEXT, rowStates } from "./row_render_model.js";
 import type { PromptRow, RenderState, RowState } from "./row_render_model.js";
@@ -133,9 +134,9 @@ export function RowRender({ rr, at, compact = false }: RowRenderProps): JSX.Elem
   const row: RowState | undefined = rr.states[at];
   if (!rr.isReady || !row || row.state === "skipped") return null;
   if (compact) {
-    return <button type="button" class="icon-btn rr-icon" disabled={rr.isRendering(at) || rr.isComfyDown}
-      aria-label={tn(rr.per, "render prompt {at}, {n} image", "render prompt {at}, {n} images", { at: at + 1 })} title={t("render ×{n}", { n: rr.per })}
-      onClick={() => rr.renderOne(at)}><IconPlay size="sm" /><span class="mono">×{rr.per}</span></button>;
+    return <IconButton icon={IconPlay} size="sm" className="rr-icon" disabled={rr.isRendering(at) || rr.isComfyDown}
+      label={tn(rr.per, "render prompt {at}, {n} image", "render prompt {at}, {n} images", { at: at + 1 })} hint={t("render ×{n}", { n: rr.per })}
+      onClick={() => rr.renderOne(at)}><span class="mono">×{rr.per}</span></IconButton>;
   }
   return <span class="row-render">
     <span class={"render-state " + row.state}>{tw(STATE_TEXT[row.state])}</span>

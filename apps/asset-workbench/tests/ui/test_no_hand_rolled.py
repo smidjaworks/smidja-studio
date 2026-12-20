@@ -86,6 +86,15 @@ PATTERNS = {
         },
     ),
     # written out (`class="btn small"`) or built (`class={"btn " + …}`, a weight nowhere in it)
+    # review 2026-12-20, P-14: an icon alone on a button is IconButton, its label its tooltip too
+    "an icon button of its own (IconButton)": (
+        r'"(?:[\w-]+ )*icon-btn\b',
+        {
+            "app:ui/icon_button.tsx",  # IconButton itself
+            "app:ui/menus.tsx",  # MenuButton: an icon-btn or a btn by its `look`
+            "app:app/title_bar.tsx",  # the title bar's theme and settings: left while the window-per-game work holds the file
+        },
+    ),
     "a .btn with no weight (filled, tonal, text, danger)": (
         r'class="btn((?: (?!(?:filled|tonal|text|danger)\b)[\w-]+)*)"'
         r'|class=\{"btn\b(?![^}]*\b(?:filled|tonal|text|danger)\b)[^}]*\}',

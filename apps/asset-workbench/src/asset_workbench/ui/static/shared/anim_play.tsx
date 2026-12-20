@@ -15,6 +15,7 @@ import type { JSX } from "preact";
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { t, tw } from "../lib/i18n.js";
 import { Segmented, Switch } from "../ui/toggles.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconPause, IconPlay, IconStepBack, IconStepForward } from "../ui/icons.js";
 import { useAnim } from "./anim_decode.js";
 import type { Anim, AnimState } from "./anim_decode.js";
@@ -151,10 +152,10 @@ export function Transport({ playing, onToggle, onStep, keys = false, playKey = "
   const play = playing ? t("pause") : t("play");
   return (
     <span class="anim-transport">
-      <button type="button" class="icon-btn" aria-label={back} title={withKey(back, "←")} disabled={disabled} onClick={() => onStep(-1)}><IconStepBack size="md" /></button>
-      <button type="button" class="icon-btn anim-play" aria-label={play} title={withKey(play, playKey)} disabled={disabled}
-        onClick={onToggle}>{playing ? <IconPause size="md" /> : <IconPlay size="md" />}</button>
-      <button type="button" class="icon-btn" aria-label={forward} title={withKey(forward, "→")} disabled={disabled} onClick={() => onStep(1)}><IconStepForward size="md" /></button>
+      <IconButton icon={IconStepBack} label={back} hint={withKey(back, "←")} disabled={disabled} onClick={() => onStep(-1)} />
+      <IconButton icon={playing ? IconPause : IconPlay} className="anim-play" label={play} hint={withKey(play, playKey)} disabled={disabled}
+        onClick={onToggle} />
+      <IconButton icon={IconStepForward} label={forward} hint={withKey(forward, "→")} disabled={disabled} onClick={() => onStep(1)} />
       {children != null && children !== false && <span class="count anim-at">{children}</span>}
     </span>
   );

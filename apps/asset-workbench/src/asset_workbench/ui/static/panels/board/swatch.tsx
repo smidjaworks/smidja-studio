@@ -13,6 +13,7 @@ import { TextField } from "../../ui/fields.js";
 import { ColorBox } from "../../ui/color_box.js";
 import { Drawer } from "../../ui/drawer.js";
 import { IconGrip, IconPalette, IconPlus, IconX } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import { t, tn } from "../../lib/i18n.js";
 import { copyText } from "../../lib/download.js";
 import { useBanner } from "../../ui/banner.js";
@@ -118,8 +119,8 @@ function SwatchRow({ sheet, at, onGrab }: SwatchRowProps): JSX.Element {
     + (drag && drag.over === at && drag.from !== at ? " over" : "");
   return (
     <div role="listitem" data-at={at} class={rowClass} onFocusIn={() => setChosen(at)} onKeyDown={handleKeyDown}>
-      <button type="button" class="icon-btn bd-sw-grip" title={t("drag to move")} aria-label={t("move colour {n}", { n: at + 1 })}
-        onPointerDown={(e) => onGrab(e, at)}><IconGrip size="sm" /></button>
+      <IconButton icon={IconGrip} size="sm" className="bd-sw-grip" label={t("move colour {n}", { n: at + 1 })} hint={t("drag to move")}
+        onPointerDown={(e) => onGrab(e, at)} />
       <ColorBox label={t("colour {n}", { n: at + 1 })} value={colour}
         palette={() => colours.filter((_, j) => j !== at)} paletteLabel={t("in this swatch")}
         onInput={(e) => set(colours.map((x, j) => (j === at ? e.currentTarget.value : x)), names)} />
@@ -129,8 +130,8 @@ function SwatchRow({ sheet, at, onGrab }: SwatchRowProps): JSX.Element {
         placeholder={t("name it: coat, outline…")} maxLength={40}
         onInput={(e) => set(colours, names.map((x, j) => (j === at ? e.currentTarget.value : x)))}
         onEnter={leave} />
-      <button type="button" class="icon-btn" title={t("take it off")} aria-label={t("take colour {n} off", { n: at + 1 })}
-        onClick={() => remove(at)}><IconX size="sm" /></button>
+      <IconButton icon={IconX} size="sm" label={t("take colour {n} off", { n: at + 1 })} hint={t("take it off")}
+        onClick={() => remove(at)} />
     </div>
   );
 }

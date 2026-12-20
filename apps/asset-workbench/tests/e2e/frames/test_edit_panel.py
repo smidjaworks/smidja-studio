@@ -172,7 +172,7 @@ def test_docks_and_the_panel_fold_and_tabs_that_do_not_fit_wait_behind_more(
     expect(more).to_be_visible()
     shown = len(docks(panel)[0])
     assert 1 < shown < 8
-    expect(more).to_have_text(f"» {8 - shown}")
+    expect(more).to_have_text(str(8 - shown))  # a chevrons icon, then the count
     # A tab behind » is one pick away, and then on the strip.
     open_section(panel, "history")
     expect(tab(panel, "history")).to_have_attribute("aria-selected", "true")

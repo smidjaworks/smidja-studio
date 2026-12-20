@@ -11,6 +11,7 @@ import { Tabs } from "../ui/tabs.js";
 import { Loading } from "../ui/empty.js";
 import { SelectBox } from "../ui/select.js";
 import { NumberField, TextArea, TextField } from "../ui/fields.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconBox, IconImage, IconSearch, IconUser, IconX } from "../ui/icons.js";
 import { PRIORITIES, ROLES } from "./catalog_status.js";
 import { noDescribePipeline } from "./pipeline_needs.js";
@@ -177,8 +178,8 @@ export function PicturesField({ make }: { make: MakeState }): JSX.Element {
               <ImageTile pick mini className="mc-thumb" on={picture.id === portraitOf.id} title={odd ? odd.reason : isOne ? t("make it the source") : t("make it the portrait")}
                 thumb={<PictureThumb picture={picture} alt={picture.name || ""} />}
                 onClick={() => pictured.setPortrait(picture.id)} />
-              {chosen.length > 1 && <button type="button" class="icon-btn mc-leave" aria-label={t("leave this one out")}
-                title={t("leave it out")} onClick={() => pictured.leave(picture.id)}><IconX size="xs" /></button>}
+              {chosen.length > 1 && <IconButton icon={IconX} size="xs" className="mc-leave" label={t("leave this one out")}
+                hint={t("leave it out")} onClick={() => pictured.leave(picture.id)} />}
               {odd && <span class="lk-differs" title={odd.reason}>{t("differs")}</span>}
             </li>
           );

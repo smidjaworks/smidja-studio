@@ -38,6 +38,7 @@ the theme, the clipping fix and the tests the shared one already has.
 | the page needs                                      | use                                                                   | not                                           |
 | --------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------- |
 | one value from a list                               | `Select` (with its label) / `SelectBox`                               | `<select>`, a button with a popover           |
+| a button that is only an icon                       | `IconButton` (`label` is its tooltip too)                             | a `<button class="icon-btn">` with its own title |
 | one value from a long list (runs, sets, files)      | `SelectBox` (searches by itself past 8)                               | a scrolling `<div>` of buttons                |
 | a list choice dressed as a filter chip              | `SelectBox variant="chip"`                                            | a `.fchip` that opens a popover               |
 | several values from a list (a filter's pipelines)   | `SelectBox multiple` (with `variant="chip"` in a filter bar)          | a `Chip` per value, which runs off the bar    |

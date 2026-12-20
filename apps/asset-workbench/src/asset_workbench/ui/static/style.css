@@ -3133,12 +3133,14 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .review-done-actions { display: flex; gap: 8px; }
 .review-strip { list-style: none; margin: 0; padding: 8px 16px; display: flex; gap: 4px; overflow-x: auto; border-top: 1px solid var(--border-subtle); }
 .review-cell { flex: none; }
-.review-cell .icon-btn { width: 48px; height: 48px; padding: 0; border-radius: 6px; overflow: hidden; border: 2px solid transparent; }
+/* a picture in the strip, pressed to go to it: a thumbnail, not an icon button */
+.review-cell-pick { display: block; width: 48px; height: 48px; padding: 0; border-radius: 6px; overflow: hidden; border: 2px solid transparent;
+  background: none; cursor: pointer; }
 .review-cell img, .review-cell .thumb-none { width: 100%; height: 100%; object-fit: cover; display: block; }
-.review-cell.kept .icon-btn { border-color: var(--accent-ok); }
-.review-cell.dropped .icon-btn { opacity: .35; }
-.review-cell.skipped .icon-btn { border-color: var(--border-strong); }
-.review-cell.now .icon-btn { border-color: var(--accent-brand, var(--accent-info)); }
+.review-cell.kept .review-cell-pick { border-color: var(--accent-ok); }
+.review-cell.dropped .review-cell-pick { opacity: .35; }
+.review-cell.skipped .review-cell-pick { border-color: var(--border-strong); }
+.review-cell.now .review-cell-pick { border-color: var(--accent-brand, var(--accent-info)); }
 .review-tally { margin: 0; padding: 0 16px 8px; }
 /* What a place shows (assets canvas 7A + 6A): a menu's tick rows (MenuButton `check` items, a
    box before the label that stays open), the settings' check grid, and a tile with no words. */

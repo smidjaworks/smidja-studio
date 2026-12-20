@@ -11,6 +11,7 @@ import { Segmented } from "../ui/toggles.js";
 import { VolumeControl } from "../ui/volume.js";
 import { knob } from "../lib/knobs.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconFirst, IconFullscreen, IconLast, IconPause, IconPlay, IconRepeat, IconStepBack,
   IconStepForward } from "../ui/icons.js";
 
@@ -208,20 +209,16 @@ function ClipPlayButtons({ clip, isPlaying, time, seconds, onToggle, onGoFrame }
     <>
       {frames > 0 && (
         <>
-          <button type="button" class="icon-btn" aria-label={t("first frame")} title={t("first frame")}
-            onClick={() => onGoFrame(isWhole ? 0 : rangeStart)}><IconFirst size="md" /></button>
-          <button type="button" class="icon-btn" aria-label={t("previous frame")} title={t("previous frame")}
-            onClick={() => onGoFrame(frame - 1)}><IconStepBack size="md" /></button>
+          <IconButton icon={IconFirst} label={t("first frame")} onClick={() => onGoFrame(isWhole ? 0 : rangeStart)} />
+          <IconButton icon={IconStepBack} label={t("previous frame")} onClick={() => onGoFrame(frame - 1)} />
         </>
       )}
       <button type="button" class="track-btn big" aria-label={isPlaying ? t("pause") : t("play")} title={isPlaying ? t("pause") : t("play")}
         onClick={onToggle}>{isPlaying ? <IconPause size="lg" /> : <IconPlay size="lg" />}</button>
       {frames > 0 && (
         <>
-          <button type="button" class="icon-btn" aria-label={t("next frame")} title={t("next frame")}
-            onClick={() => onGoFrame(frame + 1)}><IconStepForward size="md" /></button>
-          <button type="button" class="icon-btn" aria-label={t("last frame")} title={t("last frame")}
-            onClick={() => onGoFrame(isWhole ? last : rangeEnd)}><IconLast size="md" /></button>
+          <IconButton icon={IconStepForward} label={t("next frame")} onClick={() => onGoFrame(frame + 1)} />
+          <IconButton icon={IconLast} label={t("last frame")} onClick={() => onGoFrame(isWhole ? last : rangeEnd)} />
         </>
       )}
       <span class="clip-count">{frames ? <b>{t("frame {n} / {count}", { n: frame + 1, count: frames })}</b> : ""}
@@ -238,8 +235,8 @@ function ClipOptions({ prefs, isWhole }: OptionsProps): JSX.Element {
   return (
     <>
       <Segmented label={t("speed")} value={speed} onChange={setSpeed} options={SPEEDS} />
-      <button type="button" class={"icon-btn" + (loop ? " on" : "")} aria-pressed={loop} aria-label={t("loop")}
-        title={isWhole ? t("loop (l)") : t("loop the range (l)")} onClick={() => setLoop(!loop)}><IconRepeat size="md" /></button>
+      <IconButton icon={IconRepeat} pressed={loop} label={t("loop")}
+        hint={isWhole ? t("loop (l)") : t("loop the range (l)")} onClick={() => setLoop(!loop)} />
       <VolumeControl volume={volume} muted={muted} onVolume={setVolume} onMuted={setMuted} />
     </>
   );
@@ -265,8 +262,7 @@ export function ClipCorner({ prefs, onFullScreen }: CornerProps): JSX.Element {
   return (
     <span class="clip-corner">
       <Segmented label={t("zoom")} value={prefs.zoom} onChange={prefs.setZoom} options={ZOOMS.map(([id, name]) => [id, tw(name)])} />
-      <button type="button" class="icon-btn" aria-label={t("full screen")} title={t("full screen")} onClick={onFullScreen}>
-        <IconFullscreen size="md" /></button>
+      <IconButton icon={IconFullscreen} label={t("full screen")} onClick={onFullScreen} />
     </span>
   );
 }

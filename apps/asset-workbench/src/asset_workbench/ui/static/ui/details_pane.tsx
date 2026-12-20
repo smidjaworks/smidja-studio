@@ -12,6 +12,7 @@
 import type { ComponentChildren, JSX } from "preact";
 import { Facts } from "./facts.js";
 import type { Fact } from "./facts.js";
+import { IconButton } from "./icon_button.js";
 import { IconChevronLeft, IconChevronRight } from "./icons.js";
 import { isBoolean, usePref } from "../lib/prefs.js";
 import { t, w } from "../lib/i18n.js";
@@ -52,9 +53,8 @@ function PanePictures({ pictures }: { pictures: ReadonlyArray<ComponentChildren>
 
 function FoldButton({ open, onFold, foldKey }: Pick<DetailsPaneProps, "open" | "onFold" | "foldKey">): JSX.Element {
   const name = open ? t("fold the details pane") : t("show the details pane");
-  return <button type="button" class="icon-btn dpane-fold" aria-label={name} aria-expanded={open}
-    title={foldKey ? `${name} (${foldKey})` : name} onClick={onFold}>
-    {open ? <IconChevronRight size="sm" /> : <IconChevronLeft size="sm" />}</button>;
+  return <IconButton icon={open ? IconChevronRight : IconChevronLeft} size="sm" className="dpane-fold" label={name} aria-expanded={open}
+    hint={foldKey ? `${name} (${foldKey})` : name} onClick={onFold} />;
 }
 
 function PaneBody(props: DetailsPaneProps): JSX.Element {

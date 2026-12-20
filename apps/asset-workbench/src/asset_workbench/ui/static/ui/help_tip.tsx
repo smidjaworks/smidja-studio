@@ -26,6 +26,7 @@ import type { GuideSection } from "../lib/guide_link.js";
 import { useHelpLine } from "../lib/guide_help.js";
 import { nextId, useAnchoredList } from "./anchored_list.js";
 import type { ListStyle } from "./anchored_list.js";
+import { IconButton } from "./icon_button.js";
 import { IconHelp, IconLibrary, IconWarn } from "./icons.js";
 
 export type HelpTipProps = {
@@ -86,9 +87,9 @@ export function HelpTip({ title, note, guide }: HelpTipProps): JSX.Element {
   const handleGuide = () => { setOpen(false); openGuide(guide); };
   return (
     <span class="help-tip" ref={wrapRef} onKeyDown={handleKeyDown} onFocusOut={handleFocusOut}>
-      <button type="button" ref={buttonRef} class="icon-btn help-tip-btn"
-        aria-label={t("about {setting}", { setting: title })} aria-haspopup="dialog" aria-expanded={isOpen} aria-controls={id}
-        onClick={() => setOpen(!isOpen)}><IconHelp size="sm" /></button>
+      <IconButton icon={IconHelp} size="sm" buttonRef={buttonRef} className="help-tip-btn"
+        label={t("about {setting}", { setting: title })} aria-haspopup="dialog" aria-expanded={isOpen} aria-controls={id}
+        onClick={() => setOpen(!isOpen)} />
       {isOpen && <HelpPop id={id} popRef={popRef} style={style} title={title} note={note} guide={guide} onGuide={handleGuide} />}
     </span>
   );

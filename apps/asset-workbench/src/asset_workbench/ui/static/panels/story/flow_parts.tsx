@@ -4,6 +4,7 @@
 import type { JSX } from "preact";
 import { t, tn } from "../../lib/i18n.js";
 import { IconX } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import { OwedChip } from "../../shared/owed.js";
 import { curve } from "../../shared/plane.js";
 import type { Place } from "../../shared/plane.js";
@@ -98,7 +99,7 @@ export function BlockCard({ node, place, onClose, onOpenLine }: BlockCardProps):
   return (
     <div class="story-pop" style={`left:${place.x + NODE_W + 12}px;top:${place.y}px`} role="dialog" aria-label={name} onPointerDown={(e) => e.stopPropagation()}>
       <div class="story-pop-head"><b>{name}</b><span class="mono hint">{tn(node.lines ?? 0, "{n} line", "{n} lines")} · {tn(node.owed ?? 0, "{n} owed", "{n} owed")}</span><span class="grow"></span>
-        <button type="button" class="icon-btn" title={t("close")} aria-label={t("close")} onClick={onClose}><IconX size="sm" /></button></div>
+        <IconButton icon={IconX} size="sm" label={t("close")} onClick={onClose} /></div>
       <div class="cat-row">
         <button type="button" class="btn filled small" onClick={() => { onClose(); if (node.line_id) onOpenLine(node.line_id); }}>{t("open in the script")}</button>
       </div>

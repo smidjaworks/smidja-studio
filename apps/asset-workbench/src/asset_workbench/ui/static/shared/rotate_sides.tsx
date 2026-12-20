@@ -5,6 +5,7 @@
 
 import type { JSX } from "preact";
 import { TextField } from "../ui/fields.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconPlus, IconX } from "../ui/icons.js";
 import { t, tn } from "../lib/i18n.js";
 import { DirectionArrow, DirectionPad } from "./direction_pad.js";
@@ -20,7 +21,7 @@ const PAD_SIDES = SIDES.map((side) => ({ id: side.id, text: side.text, at: AT[si
 
 function LeaveOut({ name, onClick }: { name: string; onClick: () => void }): JSX.Element {
   const label = t("leave {side} out", { side: name });
-  return <button type="button" class="icon-btn" aria-label={label} title={label} onClick={onClick}><IconX size="sm" /></button>;
+  return <IconButton icon={IconX} size="sm" label={label} onClick={onClick} />;
 }
 
 // A chosen side: its arrow and name, its own words, and the × that leaves it out.

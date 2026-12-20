@@ -14,6 +14,7 @@
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { IconButton } from "./icon_button.js";
 import { IconPipette } from "./icons.js";
 import { t } from "../lib/i18n.js";
 import { changed, nextId, useAnchoredList } from "./anchored_list.js";
@@ -138,9 +139,9 @@ function ColorHexRow({ colour, sampling, mode, onMode }: ColorHexRowProps): JSX.
     <div class="color-hex">
       <TextField label={t("hex")} value={colour.hexText} onInput={(event) => colour.typeHex(event.currentTarget.value)} />
       {sampling && (
-        <button type="button" class={"icon-btn color-sample" + (isSampling ? " on" : "")} aria-pressed={isSampling}
-          title={isSampling ? t("click a pixel to take its colour · esc puts the colour back") : t("pick the colour from the frame")}
-          aria-label={t("pick from the frame")} onClick={sampling.arm}><IconPipette size="md" /></button>
+        <IconButton icon={IconPipette} className="color-sample" pressed={isSampling}
+          hint={isSampling ? t("click a pixel to take its colour · esc puts the colour back") : t("pick the colour from the frame")}
+          label={t("pick from the frame")} onClick={sampling.arm} />
       )}
       <Segmented label={t("sliders")} value={mode} options={[["hsv", "HSV"], ["rgb", "RGB"]]} onChange={onMode} />
     </div>

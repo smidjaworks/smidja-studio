@@ -10,6 +10,7 @@ import { Chip } from "../ui/chip.js";
 import { ColorBox } from "../ui/color_box.js";
 import type { Sampler } from "../ui/color_box.js";
 import { TextField } from "../ui/fields.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconPipette, IconRefresh } from "../ui/icons.js";
 import { TabCap } from "../ui/panel_tabs.js";
 import { Slider } from "../ui/slider.js";
@@ -65,10 +66,10 @@ function ColoursHead({ colours, table, busy, isSampling = false, sample, words }
   return (
     <div class="colours-head">
       <span class="panel-hint">{foundLine(table)}</span>
-      {sample && <button type="button" class={"icon-btn" + (isSampling ? " on" : "")} aria-pressed={isSampling} aria-label={t("pick a group from the frame")}
-        title={isSampling ? t("click a pixel to pick its group · esc gives up") : t("pick a group from the frame")} onClick={arm}><IconPipette size="sm" /></button>}
-      <button type="button" class="icon-btn" disabled={busy} aria-label={t("find the colours again")}
-        title={words?.refind ?? t("find the colours again: read every frame as it is now")} onClick={() => { colours.find(); }}><IconRefresh size="sm" /></button>
+      {sample && <IconButton icon={IconPipette} size="sm" pressed={isSampling} label={t("pick a group from the frame")}
+        hint={isSampling ? t("click a pixel to pick its group · esc gives up") : t("pick a group from the frame")} onClick={arm} />}
+      <IconButton icon={IconRefresh} size="sm" disabled={busy} label={t("find the colours again")}
+        hint={words?.refind ?? t("find the colours again: read every frame as it is now")} onClick={() => { colours.find(); }} />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { RenderLightbox } from "./lightbox.js";
 import { clock } from "../state/progress.js";
 import { ImageTile } from "./imagetile.js";
 import { MenuButton } from "../ui/menus.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconChevronDown, IconPause, IconPlay, IconStop } from "../ui/icons.js";
 import * as api from "../lib/api.js";
 import { pad } from "../lib/format.js";
@@ -120,12 +121,12 @@ type PromptControlsProps = { which: string; isHeld: boolean; onAct: (action: "ho
 // One prompt's own pause or resume, and stop.
 function PromptControls({ which, isHeld, onAct }: PromptControlsProps): JSX.Element {
   return <>{isHeld
-      ? <button type="button" class="icon-btn on" title={t("resume this prompt")} aria-label={t("resume {which}", { which })}
-          onClick={() => onAct("release")}><IconPlay size="sm" /></button>
-      : <button type="button" class="icon-btn" title={t("pause this prompt; the others go on")} aria-label={t("pause {which}", { which })}
-          onClick={() => onAct("hold")}><IconPause size="sm" /></button>}
-    <button type="button" class="icon-btn danger" title={t("stop this prompt")} aria-label={t("stop {which}", { which })}
-      onClick={() => onAct("stop")}><IconStop size="sm" /></button></>;
+      ? <IconButton icon={IconPlay} size="sm" className="on" hint={t("resume this prompt")} label={t("resume {which}", { which })}
+          onClick={() => onAct("release")} />
+      : <IconButton icon={IconPause} size="sm" hint={t("pause this prompt; the others go on")} label={t("pause {which}", { which })}
+          onClick={() => onAct("hold")} />}
+    <IconButton icon={IconStop} size="sm" tone="danger" hint={t("stop this prompt")} label={t("stop {which}", { which })}
+      onClick={() => onAct("stop")} /></>;
 }
 
 type PromptRowProps = { job: Job; prompt: JobPrompt; promptIndex: number; tiles: RenderItem[]; controls?: RenderControls | null; onOpen: (imageId: string) => void };

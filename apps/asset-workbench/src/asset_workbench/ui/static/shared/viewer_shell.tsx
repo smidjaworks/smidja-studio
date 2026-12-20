@@ -9,6 +9,7 @@ import type { JSX } from "preact";
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { useKeys } from "../lib/keys.js";
 import { defineKeys } from "../lib/keymap.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconChevronLeft, IconChevronRight, IconX } from "../ui/icons.js";
 import { NumberField } from "../ui/fields.js";
 import { useFocusInside } from "../ui/dialog.js";
@@ -50,7 +51,7 @@ export function ViewerShell({ label, className = "", main, panelLabel, title, ti
           <span class="lbx-title" title={titleTip}>{title}</span>
           <span class="grow"></span>
           {tools}
-          <button type="button" class="icon-btn" aria-label={t("close")} title={t("close")} onClick={onClose}><IconX size="md" /></button>
+          <IconButton icon={IconX} label={t("close")} onClick={onClose} />
         </div>
         {tabs}
         <div class="lbx-body">{children}</div>
