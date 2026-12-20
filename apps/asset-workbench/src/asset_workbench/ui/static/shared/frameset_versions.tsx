@@ -90,14 +90,14 @@ function versionChoices(held: Versions, thumbOf: (n: number) => string, space?: 
 
 type VersionSelectProps = {
   held: Versions; value: number; thumbOf: (n: number) => string; onChange: (n: number) => void; className?: string;
-  space?: VersionSpace | null; onRemove?: (n: number) => void;
+  space?: VersionSpace | null; onRemove?: (n: number) => void; size?: "sm" | "md";
 };
 
 // The one way a set's version is chosen: in edit's set bar, the assets band and the viewer alike.
 // What a choice does is the place's own; the set bar also shows each version's size and an × on
 // the ones that can go (`space`, `onRemove`).
-export function VersionSelect({ held, value, thumbOf, onChange, className = "", space, onRemove }: VersionSelectProps): JSX.Element {
-  return <SelectBox label={t("version")} className={"version-select" + (className ? " " + className : "")} value={String(value)}
+export function VersionSelect({ held, value, thumbOf, onChange, className = "", space, onRemove, size }: VersionSelectProps): JSX.Element {
+  return <SelectBox label={t("version")} size={size} className={"version-select" + (className ? " " + className : "")} value={String(value)}
     options={versionChoices(held, thumbOf, space, onRemove)} onChange={(event) => onChange(Number(event.currentTarget.value))} />;
 }
 

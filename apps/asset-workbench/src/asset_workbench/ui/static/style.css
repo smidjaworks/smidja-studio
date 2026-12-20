@@ -59,6 +59,9 @@
   --shadow-thumb: none;
   --radius-sm: 6px;
   --radius-md: 8px;
+  /* The two control heights: md for a button, select or field, sm for a dense row or bar. */
+  --control-sm: 28px;
+  --control-md: 34px;
   --font-ui: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
   --font-mono: "SF Mono", "Roboto Mono", monospace;
 }
@@ -318,7 +321,7 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
 /* Buttons: filled for the one action that matters, tonal and text for the rest. */
 .btn {
   display: inline-flex; align-items: center; gap: 6px;
-  padding: 8px 16px; border: none; border-radius: var(--radius-sm);
+  min-height: var(--control-md); padding: 8px 16px; border: none; border-radius: var(--radius-sm);
   font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
   transition: filter .15s, background .15s, border-color .15s, color .15s;
 }
@@ -333,7 +336,7 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
 .btn.text:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-panel-raised); }
 /* Open-in-ComfyUI: a .btn.tonal that warms to the ComfyUI blue on hover. */
 .btn.comfy:hover:not(:disabled) { border-color: #172dd7; color: var(--text-primary); background: rgba(23, 45, 215, .12); }
-.btn.small { padding: 6px 10px; font-size: 11px; }
+.btn.small { min-height: var(--control-sm); padding: 6px 10px; font-size: 11px; }
 .btn:disabled { opacity: .4; cursor: default; }
 /* A button whose work runs (aria-busy): it stays readable, its words say what runs, a ring turns. */
 .btn[aria-busy="true"] { opacity: 1; cursor: progress; }
@@ -405,6 +408,7 @@ textarea { resize: vertical; min-height: 64px; }
 input::placeholder, textarea::placeholder { color: var(--text-tertiary); }
 .select.number { width: 6em; font-family: var(--font-mono); }
 .select.text { width: 12em; }
+input.select { height: var(--control-md); }
 
 label.field, div.field { display: block; margin: 10px 0; }
 /* One caption above for every field in a dialog (dialog captions canvas 2026-11-17, D1): a TextArea's
@@ -676,7 +680,6 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 }
 .setbar-label { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
 .dd.setbar-select { flex: 0 1 320px; min-width: 0; }
-.setbar-select .dd-box { height: 30px; }
 .setbar .switch-label, .setbar .btn { white-space: nowrap; }
 .setbar-note { font-size: 11.5px; color: var(--text-tertiary); }
 .build-scope { min-height: 0; }
@@ -1169,7 +1172,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .ptabs-dot.info { background: var(--accent-info); }
 .ptabs-dot.warn { background: var(--accent-warn); }
 .ptabs-more { flex: none; display: inline-flex; align-items: center; }
-.ptabs-more > .btn { padding: 2px 6px; font-size: 11px; border: 0; background: none; }
+.ptabs-more > .btn { min-height: 0; padding: 2px 6px; font-size: 11px; border: 0; background: none; }
 .ptabs-tools { margin-left: auto; flex: none; display: inline-flex; align-items: stretch; }
 .ptabs-fold { width: 24px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none;
   color: var(--text-tertiary); cursor: pointer; }
@@ -2202,10 +2205,11 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .fields .dd { width: 100%; }
 .knob-label { white-space: nowrap; }
 .dd-box {
-  display: flex; align-items: stretch; width: 100%; height: 34px; padding: 0; text-align: left; cursor: pointer;
+  display: flex; align-items: stretch; width: 100%; height: var(--control-md); padding: 0; text-align: left; cursor: pointer;
   font: inherit; font-size: 12.5px; color: var(--text-primary); background: var(--bg-input);
   border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
 }
+.dd-box.small { height: var(--control-sm); }
 .dd-box.combo, .dd-box.num { cursor: text; }
 .dd-box:hover:not(:disabled) { border-color: var(--border-input); }
 .dd-box.open, .dd-box:focus-visible, .dd-box:focus-within {
@@ -2247,7 +2251,7 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 
 /* The query box (QueryInput): the combo box's look, grown to hold its chips on more than one line. */
 .dd.query { min-width: 0; }
-.dd-box.query-box { height: auto; min-height: 34px; flex-wrap: wrap; align-items: center; gap: 4px; padding: 2px 6px; cursor: text; }
+.dd-box.query-box { height: auto; min-height: var(--control-md); flex-wrap: wrap; align-items: center; gap: 4px; padding: 2px 6px; cursor: text; }
 .dd-box.query-box input.dd-input { flex: 1 1 8em; min-width: 6em; padding: 4px 4px; }
 
 /* Fixed to the window and placed from its box by ui/anchored_list.js (useAnchoredList), so a
@@ -2326,7 +2330,6 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .dd-list.color-pop .color-row .knob { display: contents; } /* over the host's .knob rules (build-ui's .build-scope .panel-body .knob) */
 .color-row .knob-label { grid-column: 1; grid-row: 1; font-size: 11px; }
 .color-row .dd { grid-column: 3; grid-row: 1; min-width: 0; }
-.color-row .dd-box { height: 26px; }
 .color-track { position: relative; grid-column: 2; grid-row: 1; height: 10px; border-radius: 5px; cursor: pointer; touch-action: none; }
 .color-knob {
   position: absolute; top: 50%; width: 12px; height: 12px; box-sizing: border-box; transform: translate(-50%, -50%);
@@ -2792,10 +2795,8 @@ video.lbx-img { background: #000; }
 .pchat .field input { width: 100%; box-sizing: border-box; }
 /* The refine panel: what you want on the left, the round on the right. */
 .dd.rf-auto { min-width: 4.5em; }
-.rf-auto .dd-box { height: 30px; }
 .rr-per { display: inline-flex; align-items: center; gap: 6px; }
 .rr-per .dd { min-width: 4em; }
-.rr-per .dd-box { height: 28px; }
 /* Refine is a tool (approved 2026-12-19, D23): the rounds on the left, what you want in the column. */
 .rf .two-pane-main { gap: 14px; }
 .rf-want { display: flex; flex-direction: column; gap: 10px; }
@@ -2970,20 +2971,20 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .bulk { margin-bottom: 12px; padding: 8px 10px; background: var(--bg-panel); border: 1px solid var(--border-strong);
   border-radius: 10px; display: flex; flex-direction: column; gap: 8px; }
 .bulk-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 12px; }
-.bulk-count { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 4px 0 10px; font-weight: 600;
+.bulk-count { display: inline-flex; align-items: center; gap: 4px; height: var(--control-sm); padding: 0 4px 0 10px; font-weight: 600;
   color: var(--text-primary); background: var(--accent-info-bg); border: 1px solid var(--accent-info); border-radius: var(--radius-sm); }
 .bulk-count .icon-btn { width: 22px; height: 22px; padding: 0; }
 .bulk-group { display: inline-flex; }
 .bulk-group .btn { border-radius: 0; margin-left: -1px; }
 .bulk-group .btn:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); margin-left: 0; }
 .bulk-group .btn:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
-.bulk-tag { display: inline-flex; align-items: center; gap: 2px; height: 30px; padding: 0 4px 0 10px;
+.bulk-tag { display: inline-flex; align-items: center; gap: 2px; height: var(--control-sm); padding: 0 4px 0 10px;
   background: var(--bg-input); border: 1px solid var(--border-input); border-radius: var(--radius-sm); }
 .bulk-tag:focus-within { outline: 2px solid var(--accent-info); outline-offset: 1px; }
 .bulk-input, .bulk-tag .tagedit-input { width: 120px; border: 0; background: none; outline: 0; padding: 0; }
-.bulk .btn.tonal, .bulk .btn.filled { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding-top: 0; padding-bottom: 0; }
 .bulk .btn, .bulk .tagedit-input { font-size: 12px; }
-.bulk-tag .btn { height: 22px; padding: 0 8px; }
+/* the tag box's own add, a part of the box rather than a control of the bar */
+.bulk-tag .btn { min-height: 0; height: 22px; padding: 0 8px; }
 .bulk .mono { font-family: var(--font-mono); }
 
 .empty-state { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 56px 24px; text-align: center;
@@ -3034,7 +3035,7 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 /* Where its row goes: the pipeline that made it and the tab (TODO canvas 2026-12-19, 11c). */
 .lbx-more-to { margin: 12px 0 14px; padding: 6px 8px; }
 .lbx-more-to .hint { margin: 6px 0 0; }
-.lbx-marks .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; }
+.lbx-marks .btn { justify-content: center; padding: 0 12px; }
 .btn.starred { background: var(--accent-brand); color: var(--accent-brand-text); }
 .tagedit { display: flex; flex-direction: column; gap: 8px; }
 .tagedit .tag-row.sug { margin-top: 2px; }
@@ -3051,7 +3052,6 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 }
 .lib-pick { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-secondary); }
 .lib-pick .dd { min-width: 10em; }
-.lib-pick .dd-box { height: 32px; }
 .lib-search input:focus { outline: 2px solid var(--accent-info); outline-offset: 1px; border-color: var(--border-input); }
 /* A tile's date (the library's, shared/asset_tile.tsx) and a frame set's size line. */
 .lib-date, .gallery-tile .tile-date { font-size: 10.5px; color: var(--text-tertiary); white-space: nowrap; }
@@ -3231,7 +3231,7 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 /* With words to take: they have a line of their own and the rest is under them. */
 .ask.words, .ask-how:has(+ .ask.words), .ask-dock > .ask-how:has(~ .ask.words) { width: 760px; }
 .ask .writer-idea textarea { font: inherit; font-size: 13px; color: var(--text-primary); }
-.ask .btn { height: 34px; padding-top: 0; padding-bottom: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.ask .btn { padding-top: 0; padding-bottom: 0; white-space: nowrap; }
 /* The chip has its whole text while there is room, and gives it up before the bar takes a second line. */
 .ask .fchip { flex: 8 1 130px; min-width: 0; max-width: max-content; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .ask .fchip > svg { flex: none; }
@@ -4115,7 +4115,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .cat-page h3, .cat-section h3 { font-size: 13px; margin: 0; }
 .cat-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 34px; }
 .cat-row.head { gap: 14px; flex-wrap: nowrap; }
-.cat-view .page-head-tools .btn:not(.small), .cat-row .btn:not(.small) { height: 34px; padding: 0 14px; }
 .cat-view .page-head-tools .fchip { height: 34px; padding: 0 12px; border-radius: 17px; display: inline-flex; align-items: center; gap: 6px; }
 .cat-view .page-head-tools .fseg { height: 34px; align-items: center; }
 .cat-view .page-head-tools .fseg button { height: 28px; }
@@ -4259,7 +4258,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .cat-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
 .cat-form .knob, .cat-drawer-body .knob, .cat-inline .knob { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; }
 .cat-form .knob .dd, .cat-drawer-body .knob .dd, .cat-inline .knob .dd { width: 100%; }
-.cat-view .dd-box { height: 36px; }
 .cat-view .select.text, .cat-view .num-input { height: 34px; }
 .cat-form .select.text, .cat-drawer-body .select.text, .cat-inline .select.text { width: 100%; height: 36px; padding: 0 12px; }
 .notes-box, .agent-compose-box { width: 100%; min-height: 72px; resize: vertical; padding: 8px 12px; font: inherit; font-size: 13px; color: var(--text-primary);
@@ -4626,7 +4624,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .status-row-text > .dd.status-row-choice { align-self: flex-start; max-width: 100%; margin-top: 4px; }
 .status-row-line { color: var(--text-tertiary); font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
 .status-row.unknown .status-row-line { font-style: italic; }
-.btn.text.small.status-row-more { padding: 0 2px; font-size: 11.5px; color: var(--accent-info); vertical-align: baseline; }
+.btn.text.small.status-row-more { min-height: 0; padding: 0 2px; font-size: 11.5px; color: var(--accent-info); vertical-align: baseline; }
 .status-pop-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px;
   margin-top: 8px; padding: 8px 4px 2px 10px; border-top: 1px solid var(--border-subtle); }
 .status-pop-foot > .btn, .status-row > .btn { flex: none; white-space: nowrap; }
@@ -5582,7 +5580,7 @@ body:has(.panel-grip.dragging) { cursor: col-resize; user-select: none; }
   border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
 .bd-page-tools .icon-btn { width: 28px; height: 28px; padding: 0; align-items: center; justify-content: center; border-radius: 4px; }
 .bd-page-sep { width: 1px; height: 16px; margin: 0 6px; background: var(--border-strong); }
-.bd-page-tool > .btn { height: 28px; padding: 0 8px; gap: 6px; border: 0; background: none; color: var(--text-secondary); font-size: 12.5px; }
+.bd-page-tool > .btn { padding: 0 8px; gap: 6px; border: 0; background: none; color: var(--text-secondary); font-size: 12.5px; }
 .bd-page-tool > .btn:hover:not(:disabled), .bd-page-tool > .btn.open { color: var(--text-primary); background: var(--bg-panel-hover); }
 .bd-page-colour { display: inline-flex; align-items: center; margin-left: 4px; }
 .bd-page-colour .color-box { width: 20px; height: 20px; }
@@ -6103,7 +6101,6 @@ label.knob-row input[type="range"] { width: 100%; min-width: 0; height: 16px; ma
 .fs-band-versions .field-col { min-width: 260px; max-width: 360px; }
 /* A set's version (shared/frameset_versions.tsx VersionSelect) beside the set bar's set select. */
 .dd.version-select.setbar-version { flex: 0 1 220px; min-width: 0; }
-.setbar-version .dd-box { height: 30px; }
 .fs-band-strip { padding: 4px 0; }
 .fs-band-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 640px) { .fs-band { flex-direction: column; } .fs-band-img { width: 100%; } }

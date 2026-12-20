@@ -58,14 +58,15 @@ type NumberFieldProps = {
   disabled?: boolean;
   action?: FieldAction | null;
   hideLabel?: boolean;
+  size?: "sm" | "md";
 };
 
 // A number box with - / + steppers. Typed text is passed up as typed; it is
 // clamped to min/max, and rounded to the step's decimals, when the field loses
 // focus. Out-of-range text shows the limit instead of silently changing. `hideLabel` keeps the
-// label for the reader only, where the row's own word captions it.
+// label for the reader only, where the row's own word captions it. `size` is SelectBox's.
 export function NumberField({
-  label, title, value, min, max, step, unit, placeholder, onInput, stepper = true, disabled, action, hideLabel = false,
+  label, title, value, min, max, step, unit, placeholder, onInput, stepper = true, disabled, action, hideLabel = false, size = "md",
 }: NumberFieldProps): JSX.Element {
   const { low, high, by, fit, range } = numberLimits(min, max, step);
   const text = String(value ?? "");
@@ -88,7 +89,7 @@ export function NumberField({
     <div class="knob" title={title || (range ? t("{range}, step {by}", { range, by }) : "")}>
       <span class={classes("knob-label", hideLabel && "sr-only")}>{label}</span>
       <div class="dd">
-        <div class={"dd-box num" + (isBad ? " err" : "") + (disabled ? " off" : "")}>
+        <div class={"dd-box num" + (size === "sm" ? " small" : "") + (isBad ? " err" : "") + (disabled ? " off" : "")}>
           {stepper && <StepButton label={t("decrease")} disabled={typed !== null && typed <= low} onClick={() => nudge(-1, false)}><IconMinus size="sm" /></StepButton>}
           <input type="text" inputmode="decimal" class={"num-input" + (stepper ? "" : " left")}
             value={text} placeholder={placeholder} aria-label={label as string} aria-invalid={isBad}

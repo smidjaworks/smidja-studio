@@ -134,10 +134,10 @@ function Opener({ step, state, game, onOpen, onFootage, onSheet, onVersion, onRe
   return (
     <>
       <span class="setbar-label">{t("frame set")}</span>
-      <SelectBox className="setbar-select" label={t("frame set")} value={active || ""}
+      <SelectBox className="setbar-select" size="sm" label={t("frame set")} value={active || ""}
         options={setOptions(state.sets, game, onFootage, { name: active, versions: held }, characters)}
         onChange={(e) => (e.currentTarget.value === ADD_FOOTAGE ? onFootage!() : onOpen(e.currentTarget.value))} /* the row is offered only with onFootage */ />
-      {held && active && <VersionSelect className="setbar-version" held={held} value={held.current}
+      {held && active && <VersionSelect className="setbar-version" size="sm" held={held} value={held.current}
         thumbOf={(n) => api.framesets.thumbUrl(null, active, 56, 0, n)} onChange={(n) => n !== held.current && onVersion(n)}
         space={space} onRemove={onRemoveVersion} />}
     </>

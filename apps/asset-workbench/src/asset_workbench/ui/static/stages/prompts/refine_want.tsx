@@ -46,7 +46,7 @@ export type AutoRounds = { count: number; most: number; onCount: (count: number)
 function AutoRoundsField({ auto, isBusy }: { auto: AutoRounds; isBusy: boolean }): JSX.Element {
   return <div class="dsc-seg-field"><div class="field-cap">{t("rounds to run unasked")}</div>
     <div class="rf-auto-row">
-      <SelectBox className="rf-auto" label={t("rounds to run unasked")} value={String(auto.count)} disabled={isBusy}
+      <SelectBox className="rf-auto" size="sm" label={t("rounds to run unasked")} value={String(auto.count)} disabled={isBusy}
         options={Array.from({ length: auto.most }, (_, k): Choice => [String(k + 1), `${k + 1}×`])}
         onChange={(event) => auto.onCount(Number(event.currentTarget.value))} />
       <button type="button" class="btn tonal small" disabled={isBusy || !auto.canRun} onClick={auto.onRun}

@@ -1383,6 +1383,19 @@ button by its `look`. The review strip's thumbnails were `.icon-btn`s too; a pic
 icon, so they are `.review-cell-pick`. The dock's overflow (`» n`) and the split's grip (`⇔`) were
 glyphs; they are `IconChevronsRight` with the count and `IconChevronsLeftRight`.
 
+## Two control heights, md and sm, as tokens (2026-12-20)
+
+A select had five heights (26 to 36px) and a button five more, each set by its place, so a select
+beside a button matched only by luck (review 2026-12-20, P-6). There are now two: `--control-md`
+(34px, the default, what `.dd-box` already was) and `--control-sm` (28px, the old `.btn.small`).
+`.btn` takes its height as a minimum, so wrapped words still grow it. The place rules are gone: the
+set bar's selects (30), the refine rounds (30), the render count (28) and a colour's number (26)
+are `size="sm"`; the assets sort (32), the catalog's selects (36) and its head buttons (34) are md;
+the selection bar's buttons and tag box (30) are sm. Each moved by 2px at most. A `TextField`'s
+input (`input.select`) is md too, so a field lines up with the select beside it. What sits inside
+another control (the tag box's add, the dock's overflow, the status row's *more*) is a part of it,
+not a control, and says `min-height: 0`.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

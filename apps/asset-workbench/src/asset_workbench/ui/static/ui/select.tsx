@@ -102,6 +102,7 @@ type SelectBoxCommon = {
   variant?: "box" | "chip";
   placeholder?: string;
   className?: string;
+  size?: "sm" | "md";
 };
 // One value answers `onChange` as an input would; several (`multiple`) answer `onPick` the values.
 type SelectBoxProps = SelectBoxCommon & (
@@ -151,9 +152,10 @@ function useSelectBox(props: SelectBoxProps, boxRef: RefObject<HTMLElement | nul
 // the one chosen, or the first and how many more. An option's `thumb` (a picture's address) is drawn
 // small before its label, in the list and in the closed box (a frame set's version); its `icon` (a
 // pipeline's kind) is a mark before its label in the list. A chip's list is no wider than LIST_MAX:
-// a long label is cut with …, its `desc` (a count) stays on the line.
+// a long label is cut with …, its `desc` (a count) stays on the line. `size` is the box's height on
+// the control scale: md (the default) beside buttons and fields, sm in a dense bar or row.
 export function SelectBox(props: SelectBoxProps): JSX.Element {
-  const { value, label, disabled, variant = "box", placeholder = "", className = "", multiple = false } = props;
+  const { value, label, disabled, variant = "box", placeholder = "", className = "", multiple = false, size = "md" } = props;
   const [id] = useState(() => nextId("dd-list"));
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const boxRef = useRef<HTMLButtonElement | null>(null);
@@ -182,7 +184,7 @@ export function SelectBox(props: SelectBoxProps): JSX.Element {
     <div class={"dd" + (isChip ? " dd-chip" : "") + (className ? " " + className : "")} ref={wrapRef}
       onKeyDown={selectKeyHandler(select, !!disabled)} onFocusOut={handleFocusOut}>
       <button type="button" ref={boxRef} disabled={disabled} role="combobox"
-        class={isChip ? "fchip dd-chipbox" + (isLit ? " on" : "") + (isOpen ? " open" : "") : "dd-box" + (isOpen ? " open" : "")}
+        class={isChip ? "fchip dd-chipbox" + (isLit ? " on" : "") + (isOpen ? " open" : "") : "dd-box" + (size === "sm" ? " small" : "") + (isOpen ? " open" : "")}
         aria-haspopup="listbox" aria-expanded={isOpen} aria-controls={id} aria-activedescendant={lit} aria-label={label} data-value={multiple ? values.join(",") : String(value ?? "")}
         onClick={() => (isOpen ? select.close(false) : select.show())}>
         <span class="dd-value">{boxText(rows, value, values, multiple, placeholder)}</span>

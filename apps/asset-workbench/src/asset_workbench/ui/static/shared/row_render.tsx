@@ -112,7 +112,7 @@ export function StaleNote({ rr, primary = true }: StaleNoteProps): JSX.Element |
     </span>
     <span class="grow"></span>
     <span class="hint rr-per">{t("images each")}
-      <SelectBox label={t("images for each prompt")} value={String(rr.per)} options={COUNTS.map(String)}
+      <SelectBox label={t("images for each prompt")} size="sm" value={String(rr.per)} options={COUNTS.map(String)}
         onChange={(event) => rr.setPer(Number(event.currentTarget.value))} /></span>
     <button type="button" class={"btn small " + (primary ? "filled" : "tonal")} disabled={rr.todo.length === 0 || rr.isComfyDown}
       onClick={rr.renderTodo}>{t("render the {n}", { n: rr.todo.length })}</button>

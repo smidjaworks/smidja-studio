@@ -32,7 +32,7 @@ export function ColorSliderRow({ slider }: { slider: Slider }): JSX.Element {
   return (
     <div class="color-row">
       <ColorTrack slider={slider} />
-      <NumberField label={short} title={tw(name)} value={String(Math.round(value))} min="0" max={max} stepper={false}
+      <NumberField label={short} title={tw(name)} value={String(Math.round(value))} min="0" max={max} stepper={false} size="sm"
         onInput={(event) => { const typed = number(event.currentTarget.value); if (typed !== null) onChange(clamp(typed, 0, max)); }} />
     </div>
   );
