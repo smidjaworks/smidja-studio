@@ -1245,7 +1245,6 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .dialog.large { width: min(1120px, 94vw); height: min(1000px, 86vh); }
 .dialog.page { width: min(1440px, 96vw); height: 92vh; }
 .dialog.large, .dialog.page { max-height: none; overflow: hidden; }
-.dialog.wide { width: min(1600px, 94vw); }
 .dialog.medium:has(> .tabstrip) > .dialog-body, .dialog.medium > .open-dialog, .dialog.large > .dialog-body, .dialog.page > .dialog-body { flex: 1; min-height: 0; }
 /* The one set (approved 2026-12-19, "Dialogs, one set"): a question 440, a form of rows 680, both as
    tall as they need; a chooser (a picker of words) 880 and a tool 1120 in two panes, one height, each pane scrolling. */
@@ -1255,6 +1254,8 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .dialog.tool { width: min(1120px, 94vw); }
 .dialog.question, .dialog.rows { max-height: min(760px, 90vh); overflow: hidden; }
 .dialog.chooser, .dialog.tool { height: min(760px, 90vh); max-height: none; overflow: hidden; }
+/* After the sizes, so it wins: only a medium, large or tool dialog may be wide (DialogProps). */
+.dialog.medium.wide, .dialog.large.wide, .dialog.tool.wide { width: min(1600px, 94vw); }
 .dialog.question > .dialog-body, .dialog.rows > .dialog-body { flex: 1 1 auto; min-height: 0; }
 /* FormRows (ui/form_rows.tsx): the settings' rows in a dialog, the control a 300 column. */
 .dialog-body.form-rows { display: block; padding: 4px 18px 14px; }
