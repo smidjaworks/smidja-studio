@@ -23,7 +23,7 @@ import { useClipPick } from "../../shared/clip_pick.js";
 import { FrameLightbox } from "./frame_lightbox.js";
 import { EMPTY_KNOBS, heldSelection, sameSet, sizeLineOf, suggestedOf } from "./pick_model.js";
 import type { PickFrame, PickKnobs, Standing } from "./pick_model.js";
-import { PickGrid, PickHead, PickKnobsRow, SizeNote, usePickGrid } from "./pick_parts.js";
+import { FrameGrid, PickHead, PickKnobsRow, SizeNote, useFrameGrid } from "./pick_parts.js";
 import { t, tn } from "../../lib/i18n.js";
 
 export { EMPTY_KNOBS } from "./pick_model.js";
@@ -202,7 +202,7 @@ function usePick({ stage, only = null, standing = null, setName = null }: PickSt
   const filterOnly = settings.isOffOnly && size.offIndices.length ? size.offIndices : null;
   const shown = only && filterOnly ? only.filter((i) => filterOnly.includes(i)) : filterOnly || only;
   const toggle = (i: number) => selection.choose((set) => toggled(set, i));
-  const grid = usePickGrid({ frames, shown, choose: selection.choose, toggle });
+  const grid = useFrameGrid({ frames, shown, choose: selection.choose, toggle });
   return { frames, isReading, knobs, ...selection, size, settings, shown, toggle, grid, ...usePickView() };
 }
 
@@ -231,7 +231,7 @@ export function PickStage(props: PickStageProps): JSX.Element {
       <PickHead pick={pick} folder={stage.input} standing={standing} />
       <PickKnobsRow pick={pick} revision={stage.revision} Toolbar={props.Toolbar || null} />
       {size.survey && size.offIndices.length > 0 && <SizeNote pick={pick} standing={standing} />}
-      <PickGrid pick={pick} revision={stage.revision} marks={props.marks || null} CellAction={props.CellAction || null} onMenu={frameMenu.open} />
+      <FrameGrid pick={pick} revision={stage.revision} marks={props.marks || null} CellAction={props.CellAction || null} onMenu={frameMenu.open} />
       {props.setName && <FrameMenu set={props.setName} menu={frameMenu} />}
       {frames.length > 0 && <PicksTray picks={[...selected].sort((a, b) => a - b)} frames={frames} revision={stage.revision}
         setName={props.setName || setOfFolder(stage.input).name} heights={size.heights}

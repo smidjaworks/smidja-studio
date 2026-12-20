@@ -10,6 +10,7 @@ import { useRef, useState } from "../vendor/hooks.module.js";
 import { t, w } from "../lib/i18n.js";
 import { defineKeys, useKeymap } from "../lib/keymap.js";
 import { dragOnWindow } from "../lib/pointer.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconCrop, IconFlipAcross, IconFlipDown, IconTurnLeft, IconTurnRight, IconUndo } from "../ui/icons.js";
 import { ConfirmDialog } from "./confirm.js";
 import { HANDLES, boxStyle, dragged } from "./crop_drag.js";
@@ -38,11 +39,10 @@ export function TurnRow({ onTurn, onCrop = null, cropOn = false, disabled = fals
   return (
     <span class="turn-row" role="group" aria-label={t("turn")}>
       {TURNS.map(([op, words, Icon]) => (
-        <button type="button" key={op} class="icon-btn" disabled={disabled} aria-label={words()} title={words()}
-          onClick={() => onTurn(op)}><Icon size="md" /></button>
+        <IconButton key={op} icon={Icon} disabled={disabled} label={words()} onClick={() => onTurn(op)} />
       ))}
-      {onCrop && <button type="button" class={"icon-btn" + (cropOn ? " on" : "")} disabled={disabled} aria-pressed={cropOn}
-        aria-label={t("crop")} title={t("crop: drag a box on the picture")} onClick={onCrop}><IconCrop size="md" /></button>}
+      {onCrop && <IconButton icon={IconCrop} disabled={disabled} pressed={cropOn}
+        label={t("crop")} hint={t("crop: drag a box on the picture")} onClick={onCrop} />}
     </span>
   );
 }

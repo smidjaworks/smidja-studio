@@ -568,6 +568,11 @@ def test_the_hand_off_makes_from_the_board_or_the_selection(workbench, page):
     page.reload()
     expect(handoff.locator(".bd-handoff-title")).to_have_text("make from the board… →")
     expect(handoff.locator(".hint")).to_have_text("reads 1 note · 1 picture · 1 swatch")
+    # A menu button: a second press closes what the first opened.
+    handoff.click()
+    expect(page.get_by_role("menuitem", name=re.compile("^prompts…"))).to_be_visible()
+    handoff.click()
+    expect(page.get_by_role("menuitem", name=re.compile("^prompts…"))).to_have_count(0)
     handoff.click()
     # The same makes the group's own menu offers, and the same dialog.
     for name in (

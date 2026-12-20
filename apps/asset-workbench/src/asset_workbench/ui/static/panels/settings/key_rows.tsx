@@ -8,6 +8,7 @@ import { SelectBox } from "../../ui/select.js";
 import { NumberField } from "../../ui/fields.js";
 import { SettingRow } from "../../ui/setting_row.js";
 import { IconUndo } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import { KeyCapture } from "../../ui/key_capture.js";
 import { conflictsOf, keysText, setBinding } from "../../lib/keymap.js";
 import type { Binding } from "../../lib/keymap.js";
@@ -40,8 +41,7 @@ export function KeyRow({ scope, scopes, id, binding, crumb = null }: KeyRowProps
       <span class="set-keys">
         {binding.keys.map((chord, index) => <KeyCapture key={index} value={chord} fixed={!!binding.fixed} label={forLabel} onChange={(next) => handleChange(index, next)} />)}
         {!binding.keys.length && <KeyCapture value={null} label={forLabel} onChange={(next) => setBinding(scope.id, id, next ? [next] : [])} />}
-        {binding.changed && <button type="button" class="icon-btn" title={back}
-          aria-label={back} onClick={() => setBinding(scope.id, id, null)}><IconUndo size="sm" /></button>}
+        {binding.changed && <IconButton icon={IconUndo} size="sm" label={back} onClick={() => setBinding(scope.id, id, null)} />}
       </span>
     </SettingRow>
   );
@@ -61,7 +61,7 @@ type KnobNumberProps = { knob: KnobState; label: string; value: number; unit?: s
 function KnobNumber({ knob, label, value, unit = knob.unit, onValue }: KnobNumberProps): JSX.Element {
   return (
     <span class="set-knob">
-      <NumberField label={label} value={value} min={knob.min} max={knob.max} step={knob.step} unit={unit}
+      <NumberField label={label} hideLabel value={value} min={knob.min} max={knob.max} step={knob.step} unit={unit}
         onInput={(e) => { const typed = Number(e.currentTarget.value); if (Number.isFinite(typed) && e.currentTarget.value.trim() !== "") onValue(typed); }} />
     </span>
   );
@@ -98,8 +98,7 @@ export function KnobRow({ scope, id, knob, crumb = null }: KnobRowProps): JSX.El
   return (
     <SettingRow label={label} hint={knob.hint ? tw(knob.hint) : null} crumb={crumb}>
       <KnobControl knob={knob} label={label} onSet={handleSet} />
-      {knob.changed && <button type="button" class="icon-btn" title={back}
-        aria-label={back} onClick={() => handleSet(null)}><IconUndo size="sm" /></button>}
+      {knob.changed && <IconButton icon={IconUndo} size="sm" label={back} onClick={() => handleSet(null)} />}
     </SettingRow>
   );
 }

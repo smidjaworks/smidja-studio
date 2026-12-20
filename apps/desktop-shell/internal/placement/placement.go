@@ -1,6 +1,9 @@
-// Package placement keeps the window's place between starts: its normal rectangle, in physical
-// pixels as Windows' GetWindowPlacement gives it, and whether it was maximised. It is kept in the
-// home's window-place.json, beside the theme (internal/look). A place is used again only while
+// Package placement keeps each window's place between starts: its normal rectangle, in physical
+// pixels as Windows' GetWindowPlacement gives it, and whether it was maximised. A place is kept by
+// game (ADR 0009: a window per game, and the games window, whose game is ""), in the home's
+// window-places.json, beside the theme (internal/look). The one window's place of before,
+// window-place.json, is still read for a window with no place of its own (a guide's film writes it
+// too). A place is used again only while
 // the strip a person drags the window by is still on a screen (place_windows.go), so a window last
 // on an unplugged monitor opens centred on the one there is.
 package placement
@@ -11,7 +14,16 @@ import (
 	"path/filepath"
 )
 
-const file = "window-place.json"
+const (
+	file    = "window-places.json"
+	oneFile = "window-place.json" // the one window's, before a window per game; read only
+)
+
+// places is window-places.json's shape: the games window's place and each game's.
+type places struct {
+	Games *Place           `json:"games,omitempty"`
+	Game  map[string]Place `json:"game,omitempty"`
+}
 
 // Rect is a rectangle in physical pixels: left and top in, right and bottom out.
 type Rect struct {
@@ -47,9 +59,23 @@ func (r Rect) Grip() Rect {
 	return Rect{Left: r.Left + inset, Top: r.Top, Right: r.Right - inset, Bottom: r.Top + height}
 }
 
-// Remembered is the place kept in home, and whether there is a usable one.
-func Remembered(home string) (Place, bool) {
-	raw, err := os.ReadFile(filepath.Join(home, file))
+// Remembered is the place kept in home for game's window ("" the games window), and whether there
+// is a usable one; else the one window's place of before, when there is that.
+func Remembered(home, game string) (Place, bool) {
+	kept := read(home)
+	place, ok := kept.Game[game]
+	if game == "" && kept.Games != nil {
+		place, ok = *kept.Games, true
+	}
+	if ok && place.Usable() {
+		return place, true
+	}
+	return one(home)
+}
+
+// one is the one window's place of before.
+func one(home string) (Place, bool) {
+	raw, err := os.ReadFile(filepath.Join(home, oneFile))
 	if err != nil {
 		return Place{}, false
 	}
@@ -60,18 +86,36 @@ func Remembered(home string) (Place, bool) {
 	return place, true
 }
 
-// Remember keeps place in home for the next start; an unusable one is not kept.
-func Remember(home string, place Place) error {
+func read(home string) places {
+	var kept places
+	if raw, err := os.ReadFile(filepath.Join(home, file)); err == nil {
+		_ = json.Unmarshal(raw, &kept)
+	}
+	return kept
+}
+
+// Remember keeps place in home for game's window ("" the games window), for the next time it
+// opens; an unusable one is not kept.
+func Remember(home, game string, place Place) error {
 	if !place.Usable() {
 		return nil
 	}
-	raw, err := json.Marshal(place)
+	kept := read(home)
+	if game == "" {
+		kept.Games = &place
+	} else {
+		if kept.Game == nil {
+			kept.Game = map[string]Place{}
+		}
+		kept.Game[game] = place
+	}
+	raw, err := json.Marshal(kept)
 	if err != nil {
 		return err
 	}
-	kept := filepath.Join(home, file)
-	if err := os.WriteFile(kept+".tmp", raw, 0o644); err != nil {
+	path := filepath.Join(home, file)
+	if err := os.WriteFile(path+".tmp", raw, 0o644); err != nil {
 		return err
 	}
-	return os.Rename(kept+".tmp", kept)
+	return os.Rename(path+".tmp", path)
 }

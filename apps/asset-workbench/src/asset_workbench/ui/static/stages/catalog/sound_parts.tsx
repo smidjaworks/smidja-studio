@@ -11,9 +11,11 @@ import * as api from "../../lib/api.js";
 import { t, tn } from "../../lib/i18n.js";
 import { MenuButton } from "../../ui/menus.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
 import { Check } from "../../ui/toggles.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconVolume, IconX } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import { TrackLine } from "../../shared/track_player.js";
 import { loadLibrary, useLibrary } from "./portrait.js";
 import type { LibraryById } from "./portrait.js";
@@ -79,9 +81,9 @@ function TrackPickDialog({ onPick, onClose }: TrackPickDialogProps): JSX.Element
   const tracks = (entries || []).filter((entry) => entry.kind === "track" && entry.exists !== false);
   const toggle = (id: string) => setTicked((now) => toggledIn(now, id));
   return (
-    <Dialog label={t("choose sounds from assets")} onClose={onClose} size="medium">
+    <Dialog label={t("choose sounds from assets")} onClose={onClose} size="chooser">
       <DialogHeader title={t("choose sounds from assets")} onClose={onClose} />
-      <div class="dialog-body snd-pick">
+      <div class="dialog-body snd-pick stack gap-2">
         {tracks.length === 0
           ? <EmptyState icon={IconVolume} title={t("no sounds in assets yet")}>{t("Choose files from disk, or keep a track made on an audio pipeline.")}</EmptyState>
           : tracks.map((entry) => (
@@ -91,11 +93,8 @@ function TrackPickDialog({ onPick, onClose }: TrackPickDialogProps): JSX.Element
               <span class="snd-name">{entry.label || entry.prompt || entry.id}</span>
             </div>))}
       </div>
-      <div class="dialog-footer">
-        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={!ticked.length} onClick={() => onPick(ticked)}>
-          {ticked.length > 1 ? tn(ticked.length, "add {n} sound", "add {n} sounds") : t("add")}</button>
-      </div>
+      <DialogFoot onCancel={onClose} disabled={!ticked.length} onCommit={() => onPick(ticked)}
+        commit={ticked.length > 1 ? tn(ticked.length, "add {n} sound", "add {n} sounds") : t("add")} />
     </Dialog>
   );
 }
@@ -111,7 +110,7 @@ export function SoundRow({ sound, at, byId, children, onRemove }: SoundRowProps)
       <TrackLine id={at + sound.track_ref} src={api.library.imageUrl(sound.track_ref)} label={name} />
       {children}
       <span class="snd-name">{isGone ? t("{name} (gone from assets)", { name }) : name}</span>
-      <button type="button" class="icon-btn" aria-label={t("remove {name}", { name })} onClick={onRemove}><IconX size="sm" /></button>
+      <IconButton icon={IconX} size="sm" label={t("remove {name}", { name })} onClick={onRemove} />
     </div>
   );
 }

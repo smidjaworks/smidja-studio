@@ -22,6 +22,11 @@ import { ServerHealthProvider } from "./state/server.js";
 import { App } from "./app/app_shell.js";
 import { readStart } from "./app/start.js";
 import { startDesktopWindow } from "./lib/shell.js";
+import { settleAddressGame } from "./lib/api.js";
+
+// The game the page shows is the one its address names (/games/<id>/, ADR 0009); at `/` with a
+// game open, the address takes that game's. Settled before anything of the game is read.
+await settleAddressGame();
 
 // The words the page builds what a model reads from (lib/model_prompts.ts), and which features
 // are on (settings › features), before anything reads the places or the address: the router, the

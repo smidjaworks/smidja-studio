@@ -5,6 +5,7 @@
 import type { ComponentChildren, JSX } from "preact";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { GoToPipelines, NoEditPipeline } from "../../shared/pipeline_needs.js";
 import { IconFilm } from "../../ui/icons.js";
@@ -22,16 +23,16 @@ import type { CatalogLink } from "./state.js";
 export type { DirectionsOwner } from "./directions.js";
 
 const STEPS = [w("views"), w("you pick"), w("clips"), w("build sprites"), w("review")];
-// What a Check's box says now.
 
-type ShellProps = { title: string; step: string; isBusy: boolean; problem: string | null; foot: ComponentChildren; onClose: () => void; children?: ComponentChildren };
+type ShellProps = { title: string; isBusy: boolean; problem: string | null; foot: ComponentChildren; onClose: () => void; children?: ComponentChildren };
 
-function Shell({ title, step, isBusy, problem, foot, onClose, children }: ShellProps): JSX.Element {
+// A tool, wide (the one set, 2026-12-19): the phase's body, then its DialogFoot.
+function Shell({ title, isBusy, problem, foot, onClose, children }: ShellProps): JSX.Element {
   return (
-    <Dialog label={t("missing directions")} size="large" wide className="dirs" locked={isBusy} onClose={onClose}>
-      <DialogHeader title={title} step={step} onClose={onClose} />
+    <Dialog label={t("missing directions")} size="tool" wide className="dirs" locked={isBusy} onClose={onClose}>
+      <DialogHeader title={title} onClose={onClose} />
       <div class="dialog-body dirs-body">{children}<DialogError error={problem} /></div>
-      <div class="dialog-footer">{foot}</div>
+      {foot}
     </Dialog>
   );
 }
@@ -43,19 +44,19 @@ export function DirectionsDialog(props: DirectionsDialogProps): JSX.Element {
   const dirs = useDirections(props);
   const { base } = dirs;
   const shell = (body: ComponentChildren, foot: ComponentChildren) => (
-    <Shell title={t("{owner}'s {type}: the missing directions", { owner: owner.name, type: type.name })} step={base ? t("has {these} ({ref})", { these: dirs.have.map(directionText).join(", "), ref: base.ref }) : ""}
+    <Shell title={t("make the missing directions of {owner}'s {type}", { owner: owner.name, type: type.name })}
       isBusy={dirs.busy} problem={dirs.problem} foot={foot} onClose={onClose}>{body}</Shell>
   );
   if (!base) {
-    return shell(<EmptyState inline icon={IconFilm} title={t("no direction linked")}>{t("Link one direction of {type} to a frame set in this drawer's source first; the others are made from it.", { type: type.name })}</EmptyState>, <button type="button" class="btn text" onClick={onClose}>{t("close")}</button>);
+    return shell(<EmptyState inline icon={IconFilm} title={t("no direction linked")}>{t("Link one direction of {type} to a frame set in this drawer's source first; the others are made from it.", { type: type.name })}</EmptyState>, <DialogFoot onCancel={onClose} cancelLabel={t("close")} />);
   }
-  if (dirs.open === undefined) return shell(<Loading inline>{t("looking at the open project…")}</Loading>, null);
+  if (dirs.open === undefined) return shell(<Loading inline>{t("looking at the open project…")}</Loading>, <DialogFoot onCancel={onClose} />);
   if (!dirs.isHere) return shell(<Elsewhere base={base} />, <ElsewhereFoot dirs={dirs} base={base} props={props} />);
   const phase = dirs.session.phase;
   const steps = <Steps phase={phase} />;
   if (phase === "ask") return shell(<>{steps}<AskBody dirs={dirs} props={props} base={base} /></>, <AskFoot dirs={dirs} onClose={onClose} />);
   if (phase === "views") return shell(<>{steps}<ViewsBody dirs={dirs} /></>, <ViewsFoot dirs={dirs} onClose={onClose} />);
-  return shell(<>{steps}<ClipsBody dirs={dirs} props={props} /></>, <button type="button" class="btn text" onClick={() => dirs.finish(onClose)}>{t("close")}</button>);
+  return shell(<>{steps}<ClipsBody dirs={dirs} props={props} /></>, <DialogFoot onCancel={() => dirs.finish(onClose)} cancelLabel={t("close")} />);
 }
 
 type BaseProps = { base: CatalogLink };
@@ -72,13 +73,7 @@ type ElsewhereFootProps = BaseProps & { dirs: Directions; props: DirectionsDialo
 
 function ElsewhereFoot({ dirs, base, props }: ElsewhereFootProps): JSX.Element {
   const handleOpen = () => dirs.run(() => props.onUseProject(base.project).then(dirs.look));
-  return (
-    <>
-      <button type="button" class="btn text" onClick={props.onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={dirs.busy} aria-busy={dirs.busy} onClick={handleOpen}>
-        {t("open {project}", { project: folderName(base.project) })}</button>
-    </>
-  );
+  return <DialogFoot onCancel={props.onClose} busy={dirs.busy} onCommit={handleOpen} commit={t("open {project}", { project: folderName(base.project) })} />;
 }
 
 type StepsProps = { phase: Phase };
@@ -101,14 +96,16 @@ function AskBody({ dirs, props, base }: AskBodyProps): JSX.Element {
   return (
     <>
       <Pipelines dirs={dirs} />
-      <div class="dirs-table" role="table" aria-label={t("directions")}>
-        <div class="dirs-row head" role="row"><span>{t("direction")}</span><span>{t("made by")}</span><span>{t("start frame and view")}</span><span>{t("the clip")}</span></div>
+      <div class="dirs-table stack gap-6" role="table" aria-label={t("directions")}>
+        <div class="dirs-row head" role="row"><span role="columnheader">{t("direction")}</span><span role="columnheader">{t("made by")}</span>
+          <span role="columnheader">{t("start frame and view")}</span><span role="columnheader">{t("the clip")}</span></div>
         {directions.filter(dirs.linked).map((d) => (
           <div key={d} class="dirs-row has" role="row">
-            <b>{directionText(d)}</b><span class="hint">{t("has it")}</span><span>{dirs.linked(d)?.ref}</span><span class="hint">{rows[d] && statusMeta(rows[d].status).label}</span></div>
+            <b role="rowheader">{directionText(d)}</b><span role="cell" class="hint">{t("has it")}</span><span role="cell">{dirs.linked(d)?.ref}</span>
+            <span role="cell" class="hint">{rows[d] && statusMeta(rows[d].status).label}</span></div>
         ))}
         {dirs.order.map((d) => <AskRow key={d} direction={d} row={dirs.session.rows[d]} dirs={dirs} />)}
-        {dirs.order.length === 0 && <p class="hint">{t("Every direction is linked or approved.")}</p>}
+        {dirs.order.length === 0 && <div role="row"><p class="hint" role="cell">{t("Every direction is linked or approved.")}</p></div>}
       </div>
       <div class="dirs-opts">
         <NumberField label={t("start frame")} value={dirs.start} min={1} onInput={(e) => dirs.setStart(e.currentTarget.value)} />
@@ -146,18 +143,18 @@ function AskRow({ direction: d, row, dirs }: AskRowProps): JSX.Element {
   const canMirror = !!(OPPOSITE[d] && opposite);
   return (
     <div class="dirs-row" role="row">
-      <b>{directionText(d)}</b>
-      <Segmented label={t("{direction} made by", { direction: directionText(d) })} value={row.choice} onChange={(choice) => dirs.setRow(d, { choice })}
+      <b role="rowheader">{directionText(d)}</b>
+      <div role="cell"><Segmented label={t("{direction} made by", { direction: directionText(d) })} value={row.choice} onChange={(choice) => dirs.setRow(d, { choice })}
         options={[{ value: "mirror", label: t("mirror"), disabled: !canMirror, title: canMirror ? t("{ref}, flipped", { ref: opposite?.ref }) : t("no {direction} to flip", { direction: directionText(OPPOSITE[d] || "opposite") }) },
-          ["edit", "edit + clip"], ["skip", "skip"]]} />
+          ["edit", "edit + clip"], ["skip", "skip"]]} /></div>
       {row.choice === "mirror"
-        ? <span class="dirs-span hint">{opposite?.ref}, flipped: the same frames, no clip; at once, for review</span>
-        : row.choice === "skip" ? <span class="dirs-span hint">{t("left as it is")}</span>
+        ? <span role="cell" class="dirs-span hint">{opposite?.ref}, flipped: the same frames, no clip; at once, for review</span>
+        : row.choice === "skip" ? <span role="cell" class="dirs-span hint">{t("left as it is")}</span>
         : (
           <>
-            <TextField label={t("{side} view", { side: directionText(d) })} value={row.instruction}
-              onInput={(e) => dirs.setRow(d, { instruction: e.currentTarget.value })} />
-            <div class="dirs-clip">
+            <div role="cell"><TextField label={t("{side} view", { side: directionText(d) })} value={row.instruction}
+              onInput={(e) => dirs.setRow(d, { instruction: e.currentTarget.value })} /></div>
+            <div class="dirs-clip" role="cell">
               <TextField label={t("{side} clip", { side: directionText(d) })} value={row.motion} onInput={(e) => dirs.setRow(d, { motion: e.currentTarget.value })} />
               <button type="button" class="btn text small" disabled={dirs.drafting !== null}
                 title={t("ask the writer for the clip's prompt")} onClick={() => dirs.draft(d)}>{dirs.drafting === d ? t("drafting…") : t("draft with the writer")}</button>
@@ -176,18 +173,13 @@ function AskFoot({ dirs, onClose }: FootProps): JSX.Element {
   const isReady = dirs.order.length > 0 && (!edits.length || (!!dirs.editWf && !!dirs.clipWf
     && edits.every((d) => session.rows[d].instruction.trim() && session.rows[d].motion.trim())));
   const now = (d: string) => mirrorName(dirs.linked(OPPOSITE[d]) as CatalogLink, d); // a mirror is offered only where its opposite is linked
-  return (
-    <>
-      <span class="hint grow">{[
-        mirrors.length && t("now: {what}", { what: mirrors.map(now).join(", ") }),
-        edits.length && tn(edits.length, "{renders} renders ({n} view × {seeds} seeds); {n} clip after your picks",
-          "{renders} renders ({n} views × {seeds} seeds); {n} clips after your picks", { renders: edits.length * SEEDS, seeds: SEEDS }),
-      ].filter(Boolean).join(" · ")}</span>
-      <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={dirs.busy || !isReady} aria-busy={dirs.busy} onClick={dirs.begin}>{dirs.busy ? t("starting…")
-        : [mirrors.length && t("make {what}", { what: mirrors.map(directionText).join(", ") }), edits.length && t("render the views")].filter(Boolean).join(", ")}</button>
-    </>
-  );
+  const outcome = [
+    mirrors.length && t("now: {what}", { what: mirrors.map(now).join(", ") }),
+    edits.length && tn(edits.length, "{renders} renders ({n} view × {seeds} seeds); {n} clip after your picks",
+      "{renders} renders ({n} views × {seeds} seeds); {n} clips after your picks", { renders: edits.length * SEEDS, seeds: SEEDS }),
+  ].filter(Boolean).join(" · ");
+  const commit = [mirrors.length && t("make {what}", { what: mirrors.map(directionText).join(", ") }), edits.length && t("render the views")].filter(Boolean).join(", ");
+  return <DialogFoot outcome={outcome} onCancel={onClose} disabled={!isReady} busy={dirs.busy} busyLabel={t("starting…")} onCommit={dirs.begin} commit={commit} />;
 }
 
 // Phase 2: each view's seeds, one to pick.
@@ -203,14 +195,8 @@ function ViewsBody({ dirs }: DirsProps): JSX.Element {
 
 function ViewsFoot({ dirs, onClose }: FootProps): JSX.Element {
   const pickedCount = dirs.edits.filter((d) => dirs.session.rows[d].pick).length;
-  return (
-    <>
-      <span class="hint grow">{t("{n} of {count} picked", { n: pickedCount, count: dirs.edits.length })}</span>
-      <button type="button" class="btn text" onClick={onClose}>{t("close")}</button>
-      <button type="button" class="btn filled" disabled={!dirs.edits.some((d) => dirs.session.rows[d].pick)} onClick={dirs.clips}>
-        {tn(pickedCount, "render {n} clip", "render {n} clips")}</button>
-    </>
-  );
+  return <DialogFoot outcome={t("{n} of {count} picked", { n: pickedCount, count: dirs.edits.length })} onCancel={onClose} cancelLabel={t("close")}
+    disabled={pickedCount === 0} onCommit={dirs.clips} commit={tn(pickedCount, "render {n} clip", "render {n} clips")} />;
 }
 
 type ClipsBodyProps = { dirs: Directions; props: DirectionsDialogProps };

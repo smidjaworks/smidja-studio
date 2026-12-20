@@ -6,8 +6,8 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { PromptsPane, StylesPane } from "../../shared/prompt_panes.js";
-import { ChipGroup } from "../../ui/chip.js";
 import { Drawer } from "../../ui/drawer.js";
+import { TabPanel, Tabs, usePanelId } from "../../ui/tabs.js";
 import { t } from "../../lib/i18n.js";
 
 type PromptsPaneProps = Parameters<typeof PromptsPane>[0];
@@ -33,19 +33,22 @@ type PromptLibraryProps = {
   onClose: () => void;
 };
 
+const counted = (words: string, n: number): JSX.Element => <>{words} <span class="mono">{n}</span></>;
+
 export function PromptLibrary({
   count, revision, styles, rules, hasPrompts, replaceable,
   onInsert, onReplace, onRemove, onUntag, onSaveStyle, onAddToRules, onAppendToAll, onRemoveStyle, onClose,
 }: PromptLibraryProps): JSX.Element {
   const [tab, setTab] = useState("prompts");
+  const panel = usePanelId();
   return <Drawer className="plib" label={t("saved prompts")} title={t("saved prompts")} scrim onClose={onClose}
     hint={t("prompts and styles saved in this game")}>
-    <ChipGroup className="plib-tabs" kind="tab" label={t("prompts or styles")} value={tab} onChange={setTab}
-      options={[["prompts", "prompts", count], ["styles", "styles", styles.length]]} />
-    {tab === "prompts"
+    <Tabs label={t("prompts or styles")} value={tab} onChange={setTab} panel={panel}
+      tabs={[["prompts", counted(t("prompts"), count)], ["styles", counted(t("styles"), styles.length)]]} />
+    <TabPanel panel={panel} value={tab}>{tab === "prompts"
       ? <PromptsPane revision={revision} prefKey="prompts_drawer.query" replaceable={replaceable} onInsert={onInsert}
           onReplace={onReplace} onRemove={onRemove} onUntag={onUntag} />
       : <StylesPane styles={styles} rules={rules} hasPrompts={hasPrompts} onSave={onSaveStyle}
-          onAddToRules={onAddToRules} onAppendToAll={onAppendToAll} onRemove={onRemoveStyle} />}
+          onAddToRules={onAddToRules} onAppendToAll={onAppendToAll} onRemove={onRemoveStyle} />}</TabPanel>
   </Drawer>;
 }

@@ -9,18 +9,18 @@ import { useState } from "../vendor/hooks.module.js";
 import { usePref } from "../lib/prefs.js";
 import { t } from "../lib/i18n.js";
 import { IconChevronRight, IconPin } from "./icons.js";
+import { classes } from "../lib/format.js";
+import { IconButton } from "./icon_button.js";
 
 export type FoldState = { open?: boolean; pinned?: boolean };
 export type Folds = Record<string, FoldState>;
 
 type FoldPinProps = { title: string; pinned: boolean; onPin: (pinned: boolean) => void };
 
+// One label, the pressed state saying whether it holds: "pin X open, pressed".
 function FoldPin({ title, pinned, onPin }: FoldPinProps): JSX.Element {
-  const words = pinned ? t("unpin {what}", { what: title }) : t("pin {what} open", { what: title });
-  return (
-    <button type="button" class={"fold-pin" + (pinned ? " on" : "")} aria-pressed={pinned}
-      aria-label={words} title={words} onClick={() => onPin(!pinned)}><IconPin size="sm" filled={pinned} /></button>
-  );
+  return <IconButton icon={IconPin} size="sm" look="fold-pin" filled={pinned} pressed={pinned}
+    label={t("pin {what} open", { what: title })} onClick={() => onPin(!pinned)} />;
 }
 
 type FoldSectionProps = {
@@ -39,9 +39,9 @@ type FoldSectionProps = {
 
 export function FoldSection({ title, summary, changed = false, open, pinned = false, onOpen, onPin, aside = null, className = "", children }: FoldSectionProps): JSX.Element {
   const isShown = open || pinned;
-  const classes = "fold" + (isShown ? " open" : "") + (pinned ? " pinned" : "") + (className ? " " + className : "");
+  const boxClass = classes("fold", isShown && "open", pinned && "pinned", className);
   return (
-    <section class={classes} aria-label={title}>
+    <section class={boxClass} aria-label={title}>
       <div class="fold-bar">
         <button type="button" class="fold-head" aria-expanded={isShown}
           title={pinned ? t("pinned open; unpin it to fold it") : undefined}

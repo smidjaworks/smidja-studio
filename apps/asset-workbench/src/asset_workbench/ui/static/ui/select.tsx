@@ -8,7 +8,7 @@ import { toggledIn } from "../lib/collections.js";
 import { IconChevronDown } from "./icons.js";
 import { t, tx } from "../lib/i18n.js";
 import {
-  LIST_MAX, OptionThumb, Options, SEARCH_AFTER, changed, labelText, matches, nextId, normalize, useAnchoredList, useScrollToHighlight,
+  LIST_MAX, OptionThumb, Options, SEARCH_AFTER, activeOption, changed, labelText, matches, nextId, normalize, useAnchoredList, useScrollToHighlight,
 } from "./anchored_list.js";
 import type { OptionRow } from "./anchored_list.js";
 
@@ -64,7 +64,8 @@ type SelectState = {
 };
 
 // The select's keys: arrows open it and move the highlight, Enter (space without a search) picks,
-// Esc and Tab close, and a letter on a closed box searches, or jumps to a row.
+// Esc and Tab close, shift+Delete removes the lit row when it can be removed (its × is the
+// pointer's), and a letter on a closed box searches, or jumps to a row.
 function selectKeyHandler(select: SelectState, isDisabled: boolean) {
   const { shown, isOpen, highlight, hasSearch } = select;
   return (event: KeyboardEvent) => {
@@ -80,6 +81,9 @@ function selectKeyHandler(select: SelectState, isDisabled: boolean) {
     } else if (isOpen && (key === "Enter" || (key === " " && !hasSearch))) {
       event.preventDefault();
       if (shown[highlight]) select.pick(shown[highlight]);
+    } else if (key === "Delete" && event.shiftKey && isOpen && shown[highlight]?.remove) {
+      event.preventDefault();
+      shown[highlight].remove?.onRemove();
     } else if (key === "Escape" && isOpen) {
       event.preventDefault();
       event.stopPropagation(); // a dialog under it closes on Escape too
@@ -102,6 +106,7 @@ type SelectBoxCommon = {
   variant?: "box" | "chip";
   placeholder?: string;
   className?: string;
+  size?: "sm" | "md";
 };
 // One value answers `onChange` as an input would; several (`multiple`) answer `onPick` the values.
 type SelectBoxProps = SelectBoxCommon & (
@@ -151,9 +156,10 @@ function useSelectBox(props: SelectBoxProps, boxRef: RefObject<HTMLElement | nul
 // the one chosen, or the first and how many more. An option's `thumb` (a picture's address) is drawn
 // small before its label, in the list and in the closed box (a frame set's version); its `icon` (a
 // pipeline's kind) is a mark before its label in the list. A chip's list is no wider than LIST_MAX:
-// a long label is cut with …, its `desc` (a count) stays on the line.
+// a long label is cut with …, its `desc` (a count) stays on the line. `size` is the box's height on
+// the control scale: md (the default) beside buttons and fields, sm in a dense bar or row.
 export function SelectBox(props: SelectBoxProps): JSX.Element {
-  const { value, label, disabled, variant = "box", placeholder = "", className = "", multiple = false } = props;
+  const { value, label, disabled, variant = "box", placeholder = "", className = "", multiple = false, size = "md" } = props;
   const [id] = useState(() => nextId("dd-list"));
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const boxRef = useRef<HTMLButtonElement | null>(null);
@@ -166,9 +172,11 @@ export function SelectBox(props: SelectBoxProps): JSX.Element {
   const style = useAnchoredList(boxRef, listRef, isOpen, isChip ? LIST_MAX : undefined);
   useEffect(() => { if (isOpen && select.hasSearch && searchRef.current) searchRef.current.focus(); }, [isOpen]);
   const isLit = multiple ? values.length > 0 : !!value;
+  const lit = activeOption(id, isOpen, select.highlight, select.shown.length);
   const search = select.hasSearch && (
     <input ref={searchRef} type="text" class="dd-search" value={select.query}
       placeholder={t("search")} aria-label={t("search {what}", { what: label || t("options") })} aria-controls={id}
+      aria-activedescendant={lit}
       onInput={(event) => { select.setQuery(event.currentTarget.value); select.setHighlight(0); }} />
   );
   // Focus leaving the whole control (a click elsewhere, Tab) closes the list; the list itself
@@ -180,8 +188,8 @@ export function SelectBox(props: SelectBoxProps): JSX.Element {
     <div class={"dd" + (isChip ? " dd-chip" : "") + (className ? " " + className : "")} ref={wrapRef}
       onKeyDown={selectKeyHandler(select, !!disabled)} onFocusOut={handleFocusOut}>
       <button type="button" ref={boxRef} disabled={disabled} role="combobox"
-        class={isChip ? "fchip dd-chipbox" + (isLit ? " on" : "") + (isOpen ? " open" : "") : "dd-box" + (isOpen ? " open" : "")}
-        aria-haspopup="listbox" aria-expanded={isOpen} aria-controls={id} aria-label={label} data-value={multiple ? values.join(",") : String(value ?? "")}
+        class={isChip ? "fchip dd-chipbox" + (isLit ? " on" : "") + (isOpen ? " open" : "") : "dd-box" + (size === "sm" ? " small" : "") + (isOpen ? " open" : "")}
+        aria-haspopup="listbox" aria-expanded={isOpen} aria-controls={id} aria-activedescendant={lit} aria-label={label} data-value={multiple ? values.join(",") : String(value ?? "")}
         onClick={() => (isOpen ? select.close(false) : select.show())}>
         <span class="dd-value">{boxText(rows, value, values, multiple, placeholder)}</span>
         <span class={"dd-chev" + (isOpen ? " up" : "")}><IconChevronDown size={isChip ? "sm" : "md"} /></span>

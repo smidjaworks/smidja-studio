@@ -49,7 +49,7 @@ export function SheetPictureDialog({ onKept, onClose }: SheetPictureDialogProps)
   return (
     <Dialog size="tool" className="pack-picture" label={t("a picture on the sheet")} locked={busy} onClose={onClose}>
       <DialogHeader title={t("add a picture to the sheet")} onClose={onClose} />
-      <PicturePicker panes picked={picked} onPick={setPicked} onUse={(p: Choice) => { setPicked(p); keep(p); }}
+      <PicturePicker picked={picked} onPick={setPicked} onUse={(p: Choice) => { setPicked(p); keep(p); }}
         aside={<DialogError error={problem} />} />
       <DialogFoot outcome={t("one cell on the sheet, and an animation of one frame named after it")} onCancel={onClose}
         commit={t("add the picture")} busy={busy} busyLabel={t("keeping it…")} disabled={!picked} onCommit={() => keep(picked)} />

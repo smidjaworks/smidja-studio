@@ -49,14 +49,14 @@ PICK = {
 
 def _to_moves(dialog):
     """From the picture (the first step) on to the moves."""
-    expect(dialog.locator(".dsc-step")).to_have_text("1 / 2 · the picture")
+    expect(dialog.locator(".dsc-step")).to_have_text("1 of 2 · the picture")
     dialog.get_by_role("button", name="next: the moves…").click()
-    expect(dialog.locator(".dsc-step")).to_have_text("2 / 2 · the moves")
+    expect(dialog.locator(".dsc-step")).to_have_text("2 of 2 · the moves")
 
 
 def _back_to_picture(dialog):
     dialog.get_by_role("button", name="← change").click()
-    expect(dialog.locator(".dsc-step")).to_have_text("1 / 2 · the picture")
+    expect(dialog.locator(".dsc-step")).to_have_text("1 of 2 · the picture")
 
 
 def _only(dialog, keep):
@@ -342,6 +342,10 @@ def test_the_picture_comes_first_and_its_canvas_goes_with_every_move(workbench, 
     # Own: typed, never smaller than the picture.
     _own_canvas(dialog, "50", "100")
     expect(dialog).to_contain_text("must be 96 to 4096")
+    # The line that says why is the field's description, not only its red border.
+    expect(dialog.get_by_role("textbox", name="width")).to_have_accessible_description(
+        "must be 96 to 4096"
+    )
     dialog.get_by_role("textbox", name="width").fill("200")
     dialog.get_by_role("group", name="where the character sits").get_by_role(
         "button", name="bottom left"
@@ -365,7 +369,7 @@ def test_the_picture_comes_first_and_its_canvas_goes_with_every_move(workbench, 
         " · the character not said · 4 sprite rules"
     )
     summary.get_by_role("button", name="← change").click()
-    expect(dialog.locator(".dsc-step")).to_have_text("1 / 2 · the picture")
+    expect(dialog.locator(".dsc-step")).to_have_text("1 of 2 · the picture")
     _to_moves(dialog)
 
     _only(dialog, ["walk"])
@@ -645,7 +649,7 @@ def test_a_clip_plays_where_it_is_pointed_at_is_ticked_enlarged_and_compared(
     tiles.first.locator(".rbox").hover()
     video = tiles.first.locator("video.clip-hover-video")
     expect(video).to_have_count(1)
-    expect(video).to_have_attribute("src", re.compile(r"^/generate/image/"))
+    expect(video).to_have_attribute("src", re.compile(r"^(/games/[^/]+)?/generate/image/"))
     expect(tiles.first.locator(".clip-hover-time")).to_have_text(re.compile(r"^\d+\.\d / \S+ s$"))
     expect(tiles.first.get_by_role("progressbar")).to_have_count(1)
     dialog.get_by_role("heading", name="walk", exact=True).hover()
@@ -689,7 +693,8 @@ def test_under_reduced_motion_a_clip_plays_only_from_its_play_mark(workbench, pa
     page.emulate_media(reduced_motion="reduce")
     dialog, walk = _two_walks(workbench, page, tmp_path, seeds="1")
     tile = walk.locator(".fedit-result").first
-    tile.locator(".rbox").hover()
+    # The play mark sits over the still's middle, beside the tile's button: point at a corner.
+    tile.locator(".rbox").hover(position={"x": 4, "y": 4})
     play = tile.get_by_role("button", name="play the clip")
     expect(play).to_be_visible()
     expect(dialog.locator("video")).to_have_count(0)

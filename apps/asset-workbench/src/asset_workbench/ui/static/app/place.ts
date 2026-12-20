@@ -1,11 +1,12 @@
 // Which place of the rail is shown, and the shell's asks: the open dialog, the open game's
-// sources dialog, the ctrl+K palette and the visit count a place is drawn afresh by.
+// sources dialog, where another game opens, the ctrl+K palette and the visit count a place is drawn afresh by.
 
 import { useState } from "../vendor/hooks.module.js";
 import { isPlace, SETTINGS_PLACE } from "../lib/route.js";
 import { useKeymap } from "../lib/keymap.js";
 import type { Start } from "./start.js";
 import type { Door, GodotAsk } from "./open_game.js";
+import type { GameWindowAsk } from "./game_switch.js";
 
 // The rail's places. "projects" stands for generate and compose, the open project's steps:
 // which of the two is lit follows the step shown. The assets, the prompts and the catalog
@@ -32,6 +33,8 @@ export function useShellAsks() {
   const [godotAsk, setGodotAsk] = useState<GodotAsk | null>(null);
   // The open game's sources dialog ({ adding } opens it on the folder browser), when it is up.
   const [sourcesAsk, setSourcesAsk] = useState<{ adding: boolean } | null>(null);
+  // Another game chosen, asked where it opens: this window or a new one (app/game_switch.ts).
+  const [gameWindowAsk, setGameWindowAsk] = useState<GameWindowAsk | null>(null);
   // The ctrl+K palette, open or not; `visit` is up each time it opens a place on something, so
   // that place is drawn again and reads what it was asked to show from the address.
   const [isPaletteOpen, setPaletteOpen] = useState(false);
@@ -45,7 +48,7 @@ export function useShellAsks() {
     },
   }, { typing: true });
   return {
-    openAsk, setOpenAsk, godotAsk, setGodotAsk, sourcesAsk, setSourcesAsk, isPaletteOpen, setPaletteOpen, visit,
+    openAsk, setOpenAsk, godotAsk, setGodotAsk, sourcesAsk, setSourcesAsk, gameWindowAsk, setGameWindowAsk, isPaletteOpen, setPaletteOpen, visit,
     revisit: () => setVisit((count) => count + 1),
   };
 }

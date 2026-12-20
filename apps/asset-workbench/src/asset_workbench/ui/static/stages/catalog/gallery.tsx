@@ -67,7 +67,7 @@ export function GalleryView({ character, act }: GalleryViewProps): JSX.Element {
       {dragged !== null && <DropVeil title={t("drop to add to {name}'s gallery", { name: character.name })}
         hint={tn(dragged, "{n} file, added as {role}", "{n} files, added as {role}", { role: tw(addedAs(filter)) })} />}
       <div class="cat-row cat-gallery-bar">
-        <ChipGroup label={t("show")} className="cat-chips" value={filter} onChange={setFilter}
+        <ChipGroup label={t("show")} className="cat-chips row gap-8" value={filter} onChange={setFilter}
           options={FILTERS.map(([value, word]) => [value, tw(word), countOf(refs, value)])} />
         <span class="grow"></span>
         <span class="hint">{t("drop pictures here, or")}</span>

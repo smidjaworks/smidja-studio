@@ -41,6 +41,6 @@ export function Slider({ label, title, min, max, step, value, unit = "", onInput
 type ValueChipProps = { children: Children };
 
 // A value read back in a chip, as the edit options bar shows a slider's.
-export function ValueChip({ children }: ValueChipProps): JSX.Element {
+function ValueChip({ children }: ValueChipProps): JSX.Element {
   return <span class="value-chip">{children}</span>;
 }

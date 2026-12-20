@@ -11,6 +11,7 @@
 import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
 import { TextField } from "../ui/fields.js";
 import { KINDS, PipelineIcon, kindOf, makesLine } from "../shared/pipeline_kind.js";
 import type { PipelineKind } from "../shared/pipeline_kind.js";
@@ -105,11 +106,13 @@ export function PipelineDialog({ current, onUse, onClose, onManage }: PipelineDi
   const groups = groupsOf(workflows, current, words);
   const chosen = workflows.find((w) => w.ref === picked) || null;
 
-  return <Dialog label={t("choose a pipeline")} className="pipe-dialog" onClose={onClose}>
+  // A chooser (the one set, 2026-12-19): the filter and "manage pipelines…" over the list, one yes in the foot.
+  return <Dialog label={t("choose a pipeline")} size="chooser" onClose={onClose}>
     <DialogHeader title={t("choose a pipeline")} onClose={onClose} />
     <div class="pipe-find">
       <TextField bare type="search" className="plib-search" label={t("filter pipelines")} value={query}
         placeholder={t("filter by name, model or kind")} autoFocus onInput={(event) => setQuery(event.currentTarget.value)} />
+      {onManage && <button type="button" class="btn text small" onClick={onManage}>{t("manage pipelines…")}</button>}
     </div>
     <div class="dialog-body pipe-list">
       {groups.map((group) => <section key={group.key} aria-label={groupName(group)}>
@@ -123,12 +126,7 @@ export function PipelineDialog({ current, onUse, onClose, onManage }: PipelineDi
       {workflows.length > 0 && groups.length === 0 && <p class="hint">{words.length
         ? t("no pipeline matches the filter") : t("no pipeline renders yet; import one in the game place")}</p>}
     </div>
-    <div class="dialog-footer">
-      {onManage && <button type="button" class="btn text" onClick={onManage}>{t("manage pipelines…")}</button>}
-      <span class="grow"></span>
-      <button class="btn text" onClick={onClose}>{t("cancel")}</button>
-      <button class="btn filled" disabled={!chosen || !OFFERED.includes(kindOf(chosen.type))}
-        onClick={() => picked && onUse(picked)}>{t("use this pipeline")}</button>
-    </div>
+    <DialogFoot outcome={chosen ? chosen.title || chosen.name : ""} onCancel={onClose} disabled={!chosen || !OFFERED.includes(kindOf(chosen.type))}
+      onCommit={() => picked && onUse(picked)} commit={t("use this pipeline")} />
   </Dialog>;
 }

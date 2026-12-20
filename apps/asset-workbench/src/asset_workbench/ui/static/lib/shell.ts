@@ -12,6 +12,9 @@
 // `unsaved:0`, `theme:<dark|light>:<--bg-app>:<--bg-bar>:<--text-primary>:<--border-strong>`,
 // `window:<minimise|maximise|close|drag>`, `window:resize:<edge>`, and `pick:<json>` for a folder or
 // a file picked in the system's own window (shell_pick.ts), the one message the window answers.
+// A window per game (ADR 0009): `game:open:<id>` shows that game's window or makes one,
+// `game:here:<id>` tells the window that sent it that it shows that game now, and `game:games`
+// shows the games window; the shell's `internal/windows` reads them.
 
 import { holdsUnsaved } from "./unsaved.js";
 import { guardWindow } from "./window_guards.js";
@@ -27,6 +30,21 @@ export const inDesktopWindow = (): boolean => host !== null;
 // A message only the desktop window hears (shell_pick.ts's); nothing in a browser.
 export function postToWindow(message: string): void {
   host?.postMessage(message);
+}
+
+// The game `id` in a window of its own: shown when it has one, made otherwise.
+export function openGameWindow(id: string): void {
+  host?.postMessage(`game:open:${id}`);
+}
+
+// This window shows the game `id` from now on.
+export function loadGameHere(id: string): void {
+  host?.postMessage(`game:here:${id}`);
+}
+
+// The games window, every game as a card.
+export function showGamesWindow(): void {
+  host?.postMessage("game:games");
 }
 
 // Asks the window for what its caption does (the title bar's window buttons); nothing in a browser.

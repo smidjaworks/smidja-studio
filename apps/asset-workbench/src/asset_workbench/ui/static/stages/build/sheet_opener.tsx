@@ -39,9 +39,9 @@ export function SheetOpener({ set, sheet, onOpened }: SheetOpenerProps): JSX.Ele
   return (
     <>
       <span class="setbar-label">{t("sheet")}</span>
-      <SelectBox className="setbar-select" label={t("sheet")} value={shown} options={options}
+      <SelectBox className="setbar-select" size="sm" label={t("sheet")} value={shown} options={options}
         onChange={(e) => (e.currentTarget.value === NEW_SHEET ? setNaming(true) : open(e.currentTarget.value))} />
-      {isNaming && <NameDialog title={t("new sheet from {set}", { set: set ?? "" })} label={t("sheet name")} max={64}
+      {isNaming && <NameDialog title={t("new sheet from {set}", { set: set ?? "" })} suggested label={t("sheet name")} max={64}
         value={`${set}-sheet`} yes={t("start the sheet")} onYes={make} onClose={() => setNaming(false)} />}
     </>
   );

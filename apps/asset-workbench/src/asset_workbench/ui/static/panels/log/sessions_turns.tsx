@@ -4,6 +4,7 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
 import { CouldNotLoad } from "../../ui/empty.js";
 import { Facts } from "../../ui/facts.js";
 import type { Fact } from "../../ui/facts.js";
@@ -144,13 +145,13 @@ export function TurnsDialog({ session, tools, onClose }: TurnsDialogProps): JSX.
   const { turns, failed, reload } = useSession(session.id);
   const title = t("{title}: each turn", { title: session.title });
   return (
-    <Dialog label={title} size="large" onClose={onClose}>
+    <Dialog label={title} size="tool" onClose={onClose}>
       <DialogHeader title={title} onClose={onClose} />
       <div class="dialog-body ag-turns">
         {failed && <CouldNotLoad inline title={t("the session could not be read")} onRetry={reload}>{failed}</CouldNotLoad>}
         {turns?.map((turn) => <TurnSection key={turn.id} turn={turn} tools={tools} />)}
       </div>
-      <div class="dialog-footer"><button type="button" class="btn text" onClick={onClose}>{t("close")}</button></div>
+      <DialogFoot onCancel={onClose} cancelLabel={t("close")} />
     </Dialog>
   );
 }

@@ -6,6 +6,7 @@
 // stage and pane without the head, for a view another place's page holds (a character's moves).
 
 import type { JSX } from "preact";
+import { IconButton } from "../ui/icon_button.js";
 import { IconChevronLeft } from "../ui/icons.js";
 import { t } from "../lib/i18n.js";
 
@@ -44,7 +45,7 @@ export function ViewerPage({ label, title, count, views = null, tools = null, ac
   return (
     <section class="pic-page" aria-label={label}>
       <header class="pic-head">
-        <button type="button" class="icon-btn" aria-label={t("back")} title={t("back (esc)")} onClick={onBack}><IconChevronLeft size="md" /></button>
+        <IconButton icon={IconChevronLeft} label={t("back")} onClick={onBack} />
         <h2 title={title}>{title}</h2>
         {count && <span class="hint">{count}</span>}
         {views}

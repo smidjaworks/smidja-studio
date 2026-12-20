@@ -20,6 +20,7 @@ Plain ASGI, as the other middlewares are (``workbench_core.middleware``).
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from urllib.parse import quote
 
 import anyio.to_thread
 from fastapi.responses import JSONResponse
@@ -27,6 +28,8 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from sprite_workbench.refusals import Refusal
 from workbench_core.middleware import refusal as local_refusal
+
+from ..services.registry import named_game
 
 if TYPE_CHECKING:
     from ..services.registry import Registry
@@ -61,6 +64,15 @@ def split(path: str) -> tuple[str, str] | None:
     return game, "/" + route if slash else "/"
 
 
+def address(route: str) -> str:
+    """``route`` (``/library/image/a1``) as an answer writes it for the page: under the game's
+    prefix when the request named its game (``/games/<id>/library/image/a1``), so an image or a
+    download the page shows is that game's; as it is for a request that named none. Every
+    address the server writes into an answer goes through here (ADR 0009, step 3)."""
+    game = named_game()
+    return route if game is None else f"{PREFIX}{quote(game, safe='')}{route}"
+
+
 def belongs_to_no_game(path: str) -> bool:
     """Whether ``path`` (unprefixed) is one of the routes that answer for no game."""
     return any(path == route or path.startswith((route + "/", route + ".")) for route in NO_GAME)
@@ -88,7 +100,8 @@ class GameScope:
                 await JSONResponse(refusal.body(), status_code=refusal.status)(scope, receive, send)
             return
         # request.state reads scope["state"]: request_studio finds the game there.
-        state = {**scope.get("state", {}), "studio": studio}
+        # named_studio says the address named it (the sync stream tells that game's events only).
+        state = {**scope.get("state", {}), "studio": studio, "named_studio": studio}
         stripped = {**scope, "path": route, "raw_path": route.encode(), "state": state}
         with self.registry.serving(game_id, studio):
             await self.app(stripped, receive, send)

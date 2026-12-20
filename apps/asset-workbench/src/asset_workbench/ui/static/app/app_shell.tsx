@@ -1,4 +1,4 @@
-// The root: a title bar, the open projects as tabs, the rail, the stepper, one place at a
+// The root: a title bar (the game's name and menu in its middle; one game a window, ADR 0009), the rail, the stepper, one place at a
 // time, and the status bar across the window's foot. Project selection, stage navigation, the chosen pipeline and settings live in the
 // shell's state (app/shell.ts); each stage fetches and owns its own data.
 
@@ -19,7 +19,7 @@ import { halfOf, placeOfHalf } from "./steps.js";
 import { railBadges } from "./stepper_model.js";
 import { TitleBar } from "./title_bar.js";
 import { ShellStatusBar } from "./shell_status_bar.js";
-import { ProjectTabs, gameLabelOf, tabsOf } from "./project_tabs.js";
+import { shownGameOf } from "./game_menu.js";
 import { EveryPipelineDialog, ShellDialogs } from "./dialogs.js";
 import { HeldNote } from "./held_note.js";
 import { RecipeHeldNote } from "./recipe_held_note.js";
@@ -32,8 +32,7 @@ type AppProps = { start: Start };
 export function App({ start }: AppProps): JSX.Element {
   const shell = useShell(start);
   const { core } = shell;
-  const tabs = tabsOf(core);
-  const gameLabel = gameLabelOf(tabs, core.activeId);
+  const gameLabel = shownGameOf(core)?.label;
   const isProjectShown = core.projects.hasFolder === true;
   // Which of the rail's places is lit: generate or compose by the step shown, none on the landing.
   const half = halfOf(core.steps.stage);
@@ -42,8 +41,6 @@ export function App({ start }: AppProps): JSX.Element {
     <div class="shell">
       <TitleBar shell={shell} />
       <ShellDialogs shell={shell} gameLabel={gameLabel} />
-      {/* The landing page lists the projects itself, so tabs above it would only repeat it. */}
-      {core.projects.hasFolder !== false && <ProjectTabs core={core} actions={shell.actions} tabs={tabs} />}
       <div class="shell-body">
         {isProjectShown && <PlacesRail place={railPlace} onPlace={shell.actions.goPlace}
           badges={railBadges(core.projects.studio, shell.review.toReview)} />}

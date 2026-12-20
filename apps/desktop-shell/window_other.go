@@ -19,9 +19,13 @@ import (
 var pageLoaded = events.Linux.WindowLoadFinished
 
 // withSystemOptions is the app's options with the names the desktop knows it by: its application
-// id and program name (the Wayland app_id), so its windows group under the .desktop file's icon.
+// id and program name (the Wayland app_id), so its windows group under the .desktop file's icon;
+// kept running with no window shown. The first window is only ever hidden, and quitting is the
+// shell's (closeWindow, Quit).
 func withSystemOptions(options application.Options, _ string) application.Options {
-	options.Linux = application.LinuxOptions{ApplicationID: applicationID, ProgramName: applicationID}
+	options.Linux = application.LinuxOptions{
+		ApplicationID: applicationID, ProgramName: applicationID, DisableQuitOnLastWindowClosed: true,
+	}
 	return options
 }
 

@@ -23,7 +23,7 @@ def test_play_advances_the_frame_shown_and_a_click_stops_it(workbench, page, tmp
     bar = page.get_by_role("group", name="play the frames")
     expect(bar.get_by_text("1/3")).to_be_visible()
     play = bar.get_by_role("button", name="play")
-    expect(play).to_have_attribute("title", "play (k)")
+    expect(play).to_have_attribute("title", "play")
     bar.get_by_role("group", name="frames per second").get_by_role("button", name="24").click()
 
     play.click()

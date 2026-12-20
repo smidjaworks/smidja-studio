@@ -15,6 +15,7 @@ import { IconText } from "../../ui/icons.js";
 import { Check, checkedOf } from "../../ui/toggles.js";
 import { TextArea, TextField } from "../../ui/fields.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
 import { toggled } from "../../lib/collections.js";
 import { TagEditor } from "../../shared/tag_editor.js";
 import { MATRIX_ASK, MATRIX_MAX, readOwn } from "./own_prompts_model.js";
@@ -142,16 +143,14 @@ export function OwnPromptsDialog({ rows, knownTags = [], onAdd, onClose }: OwnPr
   };
   const said = modeLine(own.read.mode);
 
-  return <Dialog size="large" className="own-dialog" label={t("add your own prompts")} onClose={onClose}>
-    <DialogHeader title={t("add your own prompts")} step={t("added as they are, no model involved")} onClose={onClose}>
-      <span class="grow"></span>
-      {!isHelperShown && <button type="button" class="btn text small" onClick={() => setHelperShown(true)}>{t("ways to write several")}</button>}
-    </DialogHeader>
+  return <Dialog size="tool" label={t("add your own prompts")} onClose={onClose}>
+    <DialogHeader title={t("add your own prompts")} onClose={onClose} />
     <div class="dialog-body own-body" onKeyDown={handleKeyDown}>
       <div class="own-main">
         <TextArea label={t("prompt")} ariaLabel={t("your prompt")} rows="3" value={own.text} autoFocus
           placeholder={t("A 2D pixel art sprite of a deer, side view, carrying a lantern")}
           onInput={(event) => own.setText(event.currentTarget.value)} hint={said || null} />
+        {!isHelperShown && <button type="button" class="btn text small own-ways" onClick={() => setHelperShown(true)}>{t("ways to write several")}</button>}
         <Adds read={own.read} chosen={own.chosen.length} off={own.off} sure={own.sure} onFlip={own.flip} onSure={own.setSure} />
         <div class="own-fields">
           <label class="field own-label"><span>{t("label (optional)")}</span>
@@ -166,12 +165,8 @@ export function OwnPromptsDialog({ rows, knownTags = [], onAdd, onClose }: OwnPr
       </div>
       {isHelperShown && <Helper onTry={own.tryText} onHide={() => setHelperShown(false)} />}
     </div>
-    <div class="dialog-footer">
-      <span class="hint grow"><kbd>ctrl enter</kbd> {t("adds")} · <kbd>esc</kbd> {t("closes")}</span>
-      <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={own.isBlocked}
-        title={own.isTooMany ? t("at most {max} prompts at once", { max: MATRIX_MAX }) : own.isUnsure ? t("tick that you want all of them first") : ""}
-        onClick={handleAdd}>{tn(own.chosen.length, "add {n} prompt", "add {n} prompts")}</button>
-    </div>
+    <DialogFoot outcome={t("added as they are, no model involved")} onCancel={onClose} disabled={own.isBlocked}
+      title={own.isTooMany ? t("at most {max} prompts at once", { max: MATRIX_MAX }) : own.isUnsure ? t("tick that you want all of them first") : ""}
+      onCommit={handleAdd} commit={tn(own.chosen.length, "add {n} prompt", "add {n} prompts")} />
   </Dialog>;
 }

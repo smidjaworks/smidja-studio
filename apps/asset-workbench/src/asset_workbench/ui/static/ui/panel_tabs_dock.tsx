@@ -1,12 +1,14 @@
-// One dock of a panel of tabs (ui/panel_tabs.tsx): its strip (the tabs that fit, » for the rest,
+// One dock of a panel of tabs (ui/panel_tabs.tsx): its strip (the tabs that fit, a » chevron for the rest,
 // the fold buttons, or the way back while it has the column to itself) and its active tab's body. The tabs that do not fit are measured here.
 
 import type { JSX, RefObject } from "preact";
 import { useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { t } from "../lib/i18n.js";
 import { MenuButton } from "./menus.js";
-import { IconChevronDown, IconChevronRight, IconChevronUp } from "./icons.js";
+import { rovingKeys } from "./roving.js";
+import { IconChevronDown, IconChevronRight, IconChevronsRight, IconChevronUp } from "./icons.js";
 import type { Dock, PanelTab } from "./panel_tabs_layout.js";
+import { IconButton } from "./icon_button.js";
 
 const DRAG_TYPE = "text/x-panel-tab";
 // Room kept for the » button when some tabs do not fit.
@@ -97,7 +99,7 @@ function DockTab({ info, isActive, isMoving, isDropBefore, onPick, onKeyDown, on
     onDragStart(id);
   };
   return (
-    <button type="button" role="tab" data-tab={id} draggable={true}
+    <button type="button" role="tab" data-tab={id} data-rove={id} draggable={true}
       class={"ptabs-tab" + (isActive ? " on" : "") + (isMoving ? " moving" : "") + (isDropBefore ? " drop-before" : "")}
       aria-selected={isActive} tabindex={isActive ? 0 : -1}
       title={[info.title, info.dotTitle].filter(Boolean).join(" · ") || undefined}
@@ -129,12 +131,9 @@ function DockTools({ isFolded, isFirst, waiting, toolsRef, onFold, onFoldPanel, 
       {waiting > 0
         ? <button type="button" class="btn text small ptabs-back" title={t("the other docks come back as they were")} onClick={onBack}>
           {waiting === 2 ? t("back to two docks") : t("back to {n} docks", { n: waiting })}</button>
-        : <button type="button" class="ptabs-fold" title={foldLabel} aria-label={foldLabel} aria-expanded={!isFolded} onClick={onFold}>
-          {isFolded ? <IconChevronDown size="sm" /> : <IconChevronUp size="sm" />}
-        </button>}
+        : <IconButton icon={isFolded ? IconChevronDown : IconChevronUp} size="sm" look="ptabs-fold" label={foldLabel} aria-expanded={!isFolded} onClick={onFold} />}
       {isFirst && waiting === 0 && (
-        <button type="button" class="ptabs-fold" title={t("fold the panel to icons")}
-          aria-label={t("fold the panel to icons")} onClick={onFoldPanel}><IconChevronRight size="sm" /></button>
+        <IconButton icon={IconChevronRight} size="sm" look="ptabs-fold" label={t("fold the panel to icons")} onClick={onFoldPanel} />
       )}
     </span>
   );
@@ -161,7 +160,7 @@ export type DockViewProps = {
 };
 
 // What the strip hears from a focused tab: the menu key (or shift+F10) opens its menu, ← → pick the next.
-function tabKeyHandler(shown: string[], stripRef: RefObject<HTMLElement | null>, onPick: DockViewProps["onPick"], onMenu: DockViewProps["onMenu"]) {
+function tabKeyHandler(shown: string[], onPick: DockViewProps["onPick"], onMenu: DockViewProps["onMenu"]) {
   return (event: KeyboardEvent, id: string) => {
     if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
       event.preventDefault();
@@ -169,12 +168,7 @@ function tabKeyHandler(shown: string[], stripRef: RefObject<HTMLElement | null>,
       onMenu(id, { x: box.left, y: box.bottom });
       return;
     }
-    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    if (!step) return;
-    event.preventDefault();
-    const next = shown[(shown.indexOf(id) + step + shown.length) % shown.length];
-    onPick(next);
-    stripRef.current?.querySelector<HTMLElement>(`[data-tab="${next}"]`)?.focus();
+    rovingKeys(event, shown, id, onPick);
   };
 }
 
@@ -184,7 +178,7 @@ export function DockView(props: DockViewProps): JSX.Element {
   const toolsRef = useRef<HTMLSpanElement | null>(null);
   const shown = tabsOnStrip(dock, useFittingTabs(dock.tabs, stripRef, toolsRef, waiting));
   const rest = dock.tabs.filter((id) => !shown.includes(id));
-  const handleKeys = tabKeyHandler(shown, stripRef, onPick, onMenu);
+  const handleKeys = tabKeyHandler(shown, onPick, onMenu);
   const handleDragOver = (event: DragEvent) => {
     if (!dragging) return;
     event.preventDefault();
@@ -208,7 +202,7 @@ export function DockView(props: DockViewProps): JSX.Element {
           );
         })}
         {rest.length > 0 && (
-          <MenuButton className="ptabs-more" label={`» ${rest.length}`} title={t("the tabs that do not fit")}
+          <MenuButton className="ptabs-more" label={<><IconChevronsRight size="sm" />{rest.length}</>} title={t("the tabs that do not fit")}
             items={rest.map((id) => ({ id, label: byId.get(id)?.label || id, desc: byId.get(id)?.dotTitle }))} onPick={onPick} />
         )}
         <DockTools isFolded={!!dock.folded} isFirst={place === 0} waiting={waiting} toolsRef={toolsRef}

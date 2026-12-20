@@ -10,9 +10,11 @@ import { placeItem, setHashParams, useHashParam } from "../../lib/route.js";
 import { useBanner } from "../../ui/banner.js";
 import { areaKindLabel } from "../../shared/catalog_status.js";
 import { SelectBox } from "../../ui/select.js";
-import { Captioned, NumberField, TextField } from "../../ui/fields.js";
+import { NumberField, TextField } from "../../ui/fields.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
+import { FormRow, FormRows } from "../../ui/form_rows.js";
 import { useAction } from "../../ui/action.js";
 import { IconArrowRight, IconLevel, IconPlus } from "../../ui/icons.js";
 import * as api from "../../lib/api.js";
@@ -74,25 +76,24 @@ function LevelCard({ card, onOpen, onRemove }: LevelCardProps): JSX.Element {
 type Draft = { name: string; kind: AreaKind; preset_id: string; w: string; h: string; tile: string };
 type NewLevelProps = { presets: Preset[]; onMade: (areaId: string) => void; onClose: () => void };
 
-// The new level's fields: its name, kind, preset and size.
-function NewLevelFields({ draft, presets, onDraft, onMake }: { draft: Draft; presets: Preset[]; onDraft: (draft: Draft) => void; onMake: () => void }): JSX.Element {
+// The new level's rows: its name, kind, preset and size.
+function NewLevelFields({ draft, presets, onDraft }: { draft: Draft; presets: Preset[]; onDraft: (draft: Draft) => void }): JSX.Element {
   const options = [{ value: "", label: t("none") }, ...presets.map((preset) => ({ value: preset.id, label: preset.name, detail: tn(preset.layers, "{n} layer", "{n} layers") }))];
   const set = (patch: Partial<Draft>): void => onDraft({ ...draft, ...patch });
   return (
     <>
-      <TextField label={t("name")} value={draft.name} placeholder={t("Whispering Woods 1-1")} autoFocus={true}
-        onInput={(e) => set({ name: e.currentTarget.value })} onEnter={() => draft.name.trim() && onMake()} />
-      <div class="lv-form-row">
-        <Captioned label={t("kind")}>
-          <SelectBox label={t("kind")} value={draft.kind} options={AREA_KINDS} onChange={(e) => set({ kind: kindOf(e.currentTarget.value) })} /></Captioned>
-        <Captioned label={t("layer preset")}>
-          <SelectBox label={t("layer preset")} value={draft.preset_id} options={options} onChange={(e) => set({ preset_id: e.currentTarget.value })} /></Captioned>
-      </div>
-      <div class="lv-form-row three">
-        <NumberField label={t("width")} unit="px" min={16} max={65536} step={16} value={draft.w} onInput={(e) => set({ w: e.currentTarget.value })} />
-        <NumberField label={t("height")} unit="px" min={16} max={65536} step={16} value={draft.h} onInput={(e) => set({ h: e.currentTarget.value })} />
-        <NumberField label={t("tile")} unit="px" min={4} max={256} value={draft.tile} onInput={(e) => set({ tile: e.currentTarget.value })} />
-      </div>
+      <FormRow label={t("name")}>
+        <TextField bare label={t("name")} value={draft.name} placeholder={t("Whispering Woods 1-1")} autoFocus={true} onInput={(e) => set({ name: e.currentTarget.value })} />
+      </FormRow>
+      <FormRow label={t("kind")}>
+        <SelectBox label={t("kind")} value={draft.kind} options={AREA_KINDS} onChange={(e) => set({ kind: kindOf(e.currentTarget.value) })} />
+      </FormRow>
+      <FormRow label={t("layer preset")}>
+        <SelectBox label={t("layer preset")} value={draft.preset_id} options={options} onChange={(e) => set({ preset_id: e.currentTarget.value })} />
+      </FormRow>
+      <FormRow label={t("width")} narrow><span class="set-knob"><NumberField label={t("width")} unit="px" min={16} max={65536} step={16} value={draft.w} onInput={(e) => set({ w: e.currentTarget.value })} /></span></FormRow>
+      <FormRow label={t("height")} narrow><span class="set-knob"><NumberField label={t("height")} unit="px" min={16} max={65536} step={16} value={draft.h} onInput={(e) => set({ h: e.currentTarget.value })} /></span></FormRow>
+      <FormRow label={t("tile")} narrow><span class="set-knob"><NumberField label={t("tile")} unit="px" min={4} max={256} value={draft.tile} onInput={(e) => set({ tile: e.currentTarget.value })} /></span></FormRow>
     </>
   );
 }
@@ -106,16 +107,14 @@ function NewLevel({ presets, onMade, onClose }: NewLevelProps): JSX.Element {
       { onDone: (made) => onMade(made.area_id) });
   };
   return (
-    <Dialog label={t("new level")} size="small" onClose={onClose} locked={isBusy}>
-      <DialogHeader title={t("new level")} step={t("an area of the catalog, drawn as a level")} onClose={onClose} />
-      <div class="dialog-body lv-form">
-        <NewLevelFields draft={draft} presets={presets} onDraft={setDraft} onMake={make} />
+    <Dialog label={t("new level")} size="rows" onClose={onClose} locked={isBusy}>
+      <DialogHeader title={t("new level")} onClose={onClose} />
+      <FormRows>
+        <NewLevelFields draft={draft} presets={presets} onDraft={setDraft} />
         <DialogError error={problem} />
-      </div>
-      <div class="dialog-footer">
-        <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={isBusy || !draft.name.trim()} aria-busy={isBusy} onClick={make}>{t("make the level")}</button>
-      </div>
+      </FormRows>
+      <DialogFoot outcome={t("an area of the catalog, drawn as a level")} onCancel={onClose}
+        commit={t("make the level")} disabled={!draft.name.trim()} busy={isBusy} onCommit={make} />
     </Dialog>
   );
 }

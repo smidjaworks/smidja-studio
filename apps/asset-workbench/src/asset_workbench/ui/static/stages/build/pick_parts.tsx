@@ -17,10 +17,10 @@ import { Select } from "../../ui/select.js";
 import { Slider } from "../../ui/slider.js";
 import { Switch } from "../../ui/toggles.js";
 import { HelpTip } from "../../ui/help_tip.js";
-import { KEYS, cellClass, fmt, groupingSummary, sameSet, suggestedOf } from "./pick_model.js";
+import { cellClass, fmt, groupingSummary, sameSet, suggestedOf } from "./pick_model.js";
 import type { PickFrame, Standing } from "./pick_model.js";
 import type { CellActionProps, Mark, PickPage, ToolbarProps } from "./pick.js";
-import { t, tw } from "../../lib/i18n.js";
+import { t } from "../../lib/i18n.js";
 import { Thumb } from "../../shared/thumb.js";
 
 type Selection = Set<number>;
@@ -31,7 +31,7 @@ type GridAsk = {
 
 // Where the cursor is in the grid, the frame enlarged, the picks viewed, and the clicks and keys
 // that move and pick.
-export function usePickGrid({ frames, shown, choose, toggle }: GridAsk) {
+export function useFrameGrid({ frames, shown, choose, toggle }: GridAsk) {
   const [focus, setFocus] = useState(0);
   const [isEnlarged, setEnlarged] = useState(false);
   const grid = useRef<HTMLDivElement | null>(null);
@@ -125,7 +125,7 @@ export function PickHead({ pick, folder, standing }: PickHeadProps): JSX.Element
   return (
     <StageHead
       title={t("pick candidates")}
-      count={<><span title={tw(KEYS)}>{t("{n} of {count} picked", { n: count, count: frames.length })}</span>{size.survey && <> <SizeChip survey={size.survey}
+      count={<><span>{t("{n} of {count} picked", { n: count, count: frames.length })}</span>{size.survey && <> <SizeChip survey={size.survey}
         offCount={size.offIndices.length} isPicked={count > 0} standing={standing} /></>}</>}
       folder={folder}
       actions={<>{isOffSuggestions && <button class="btn text"
@@ -260,9 +260,9 @@ export function SizeNote({ pick, standing }: { pick: PickPage; standing: Standin
 
 // `onMenu`: a right-click on a frame (pick_menu.tsx).
 type OnMenu = (event: MouseEvent, index: number) => void;
-type PickGridProps = { pick: PickPage; revision: string; marks: Record<number, Mark> | null; CellAction: ComponentType<CellActionProps> | null; onMenu?: OnMenu };
+type FrameGridProps = { pick: PickPage; revision: string; marks: Record<number, Mark> | null; CellAction: ComponentType<CellActionProps> | null; onMenu?: OnMenu };
 
-export function PickGrid({ pick, revision, marks, CellAction, onMenu }: PickGridProps): JSX.Element {
+export function FrameGrid({ pick, revision, marks, CellAction, onMenu }: FrameGridProps): JSX.Element {
   const { frames, grid, view, isReading } = pick;
   // Until the folder is read there are no frames yet, which is not the same as none.
   if (isReading) return <Loading>{t("reading the frames…")}</Loading>;
@@ -270,7 +270,8 @@ export function PickGrid({ pick, revision, marks, CellAction, onMenu }: PickGrid
     return <EmptyState icon={IconFilm} title={t("no frames found in this folder")}>{t("Pick reads the PNGs in the set's folder; this one has none. Import frames or a video into the set.")}</EmptyState>;
   }
   return (
-    <div class="grid" ref={grid.grid} tabIndex={0} onKeyDown={grid.onGridKey} title={tw(KEYS)} style={`--cell: ${view.zoom}px`}>
+    <div class="grid" ref={grid.grid} tabIndex={0} onKeyDown={grid.onGridKey} style={`--cell: ${view.zoom}px`}
+      role="listbox" aria-multiselectable="true" aria-label={t("frames")}>
       {frames.map((frame, i) => <PickCell key={i} pick={pick} index={i} frame={frame} revision={revision}
         mark={marks && marks[i]} CellAction={CellAction} onMenu={onMenu} />)}
     </div>
@@ -284,7 +285,7 @@ function PickCell({ pick, index: i, frame, revision, mark, CellAction, onMenu }:
   const drift = size.driftOf(i);
   return (
     <div class={cellClass(frame, selected.has(i), !!mark, !!shown && !shown.includes(i))}
-      tabIndex={-1}
+      tabIndex={-1} role="option" aria-selected={selected.has(i)} aria-label={frame.name}
       title={t("{name} - run {group} of {size} - sharpness {sharpness}", { name: frame.name, group: frame.group, size: frame.group_size, sharpness: frame.sharpness })}
       onClick={(event) => grid.onClick(event, i)}
       onContextMenu={onMenu ? (event) => onMenu(event, i) : undefined}

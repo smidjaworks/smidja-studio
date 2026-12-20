@@ -19,6 +19,8 @@ func withSystemOptions(options application.Options, home string) application.Opt
 	options.Windows = application.WindowsOptions{
 		WebviewUserDataPath:   webviewFolder(home),
 		AdditionalBrowserArgs: devtools(os.Getenv),
+		// The first window is only ever hidden, and quitting is the shell's (closeWindow, Quit).
+		DisableQuitOnLastWindowClosed: true,
 	}
 	return options
 }

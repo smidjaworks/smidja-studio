@@ -63,10 +63,13 @@ type MovePickProps = SeamProps & { move: AskedMove; runKey: string; onPick: (ima
 function useSeam({ move, chosen, onRange }: SeamProps) {
   const [seam, setSeam] = useState<ClipSeam | null>(null);
   const [isLooking, setLooking] = useState(false);
+  // An answer for a clip picked before is dropped, so the seam is always the picked clip's.
   useEffect(() => {
     setSeam(null);
-    if (!chosen || !move.loops) return;
-    seamOf(chosen).then(setSeam).catch(() => setSeam(null));
+    if (!chosen || !move.loops) return undefined;
+    let isCurrent = true;
+    seamOf(chosen).then((found) => { if (isCurrent) setSeam(found); }).catch(() => { if (isCurrent) setSeam(null); });
+    return () => { isCurrent = false; };
   }, [chosen]);
   const find = () => {
     setLooking(true);
@@ -92,7 +95,7 @@ function MovePick(props: MovePickProps): JSX.Element {
       {run ? <EditTiles run={run} chosen={chosen} onChoose={onPick} />
         : <p class="hint">{t("no longer on the render line; what it made is in assets")}</p>}
       {chosen && move.loops && <MoveSeam {...props} />}
-      <span class="hint rot-ask-line" title={move.instruction}>{move.instruction}</span>
+      <span class="hint rot-ask-line one-line" title={move.instruction}>{move.instruction}</span>
     </section>
   );
 }
@@ -103,7 +106,7 @@ export function MoveSeam(props: SeamProps): JSX.Element {
   const { seam, isLooking, find } = useSeam(props);
   const shown = range ? range.seam : seam ? seam.seam : null;
   return (
-    <div class="moves-seam">
+    <div class="moves-seam row gap-8">
       {shown !== null
         ? <span class={"seam " + (shown > SEAM_FLAG ? "warn" : "ok")} title={t("how far the last frame is from the first")}>{t("seam {n} %", { n: shown })}</span>
         : <span class="hint">{t("measuring the seam…")}</span>}

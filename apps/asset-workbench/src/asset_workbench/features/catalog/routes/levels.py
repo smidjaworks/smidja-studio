@@ -259,6 +259,7 @@ def mend(
     registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
     settings: SettingsService = Depends(get_settings),
+    studio: Studio | None = Depends(request_studio),
 ) -> dict:
     """Blend a background's edges into its middle, keep that as a new library picture and link the
     background to it; the picture it had stays in the library."""
@@ -275,6 +276,7 @@ def mend(
         params={"mend": {"strip": body.strip}},
         parent_id=source.get("ref") if source.get("kind") == "library" else None,
         op="mend",
+        game=None if studio is None else studio.folder,
     )
     with db.writing() as session:
         CatalogService(CatalogRepository(session)).save_background(

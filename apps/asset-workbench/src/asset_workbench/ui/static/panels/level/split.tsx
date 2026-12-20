@@ -19,6 +19,7 @@ import { SelectBox } from "../../ui/select.js";
 import { Captioned } from "../../ui/fields.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
 import { useJobs, useProgress } from "../../state/progress.js";
 import { stepText } from "../../state/progress_model.js";
 import { PicturePicker, rememberPicture } from "../../shared/picturepicker.js";
@@ -120,7 +121,7 @@ type Split = ReturnType<typeof useSplit>;
 function SplitForm({ split, picked }: { split: Split; picked: PictureChoice }): JSX.Element {
   const { state, workflows, chosen } = split;
   return (
-    <div class="dialog-body lv-split-form">
+    <div class="dialog-body lv-split-form stack">
       <ComfyNotice what={t("splitting")} />
       <div class="dsc-picked">
         <Thumb src={picked.preview} lazy={false} />
@@ -160,28 +161,31 @@ function PlaceList({ split, results }: { split: Split; results: SplitLayer[] }):
 }
 
 // While it splits: its place while it waits its turn on the render line, then that it splits.
-function SplittingHint({ jobId }: { jobId: string | null }): JSX.Element {
+function useSplittingLine(jobId: string | null): string {
   const { jobs } = useJobs();
   const job = jobs.find((one) => one.id === jobId) || null;
-  return <span class="hint grow">{job && job.queued
+  return job && job.queued
     ? t("{step} close this and it goes on; the title bar says when it is ready", { step: stepText(job) + "…" })
-    : t("splitting… close this and it goes on; the title bar says when the layers are ready")}</span>;
+    : t("splitting… close this and it goes on; the title bar says when the layers are ready");
 }
 
-function SplitFooter({ split, onClose }: { split: Split; onClose: () => void }): JSX.Element {
+type Commit = { commit: string; disabled: boolean; onCommit: () => void };
+
+// The step's one commit: use the picture chosen, split it, or place what came back.
+function commitOf(split: Split, isComfyDown: boolean): Commit {
   const { results, isChoosing, isRunning, isSplitting, picked } = split;
+  if (results) return { commit: tn(split.placed, "place {n} layer", "place {n} layers"), disabled: isRunning || split.placed === 0, onCommit: () => split.place(results) };
+  if (isChoosing) return { commit: t("use this picture"), disabled: !picked, onCommit: () => split.setChoosing(false) };
+  return { commit: isSplitting ? t("splitting…") : t("split"), disabled: isRunning || !split.chosen || !picked || isComfyDown, onCommit: () => picked && split.split(picked) };
+}
+
+// Not `busy` while it splits: close stays pressable, and the split goes on.
+function SplitFooter({ split, onClose }: { split: Split; onClose: () => void }): JSX.Element {
   const isComfyDown = useComfyDown(); // splitting runs a pipeline: off while ComfyUI is down, its notice says why
+  const splittingLine = useSplittingLine(split.jobId);
   return (
-    <div class="dialog-footer">
-      {isSplitting ? <SplittingHint jobId={split.jobId} /> : <span class="hint grow" />}
-      <button type="button" class="btn text" disabled={split.isPlacing} onClick={onClose}>{results || isSplitting ? t("close") : t("cancel")}</button>
-      {!results && isChoosing && <button type="button" class="btn filled" disabled={!picked} onClick={() => split.setChoosing(false)}>
-        {t("use this picture")}</button>}
-      {!results && !isChoosing && <button type="button" class="btn filled" aria-busy={isRunning} disabled={isRunning || !split.chosen || !picked || isComfyDown} onClick={() => picked && split.split(picked)}>
-        {isSplitting ? t("splitting…") : t("split")}</button>}
-      {results && <button type="button" class="btn filled" disabled={isRunning || split.placed === 0} onClick={() => split.place(results)}>
-        {tn(split.placed, "place {n} layer", "place {n} layers")}</button>}
-    </div>
+    <DialogFoot outcome={split.isSplitting ? splittingLine : ""} onCancel={onClose} cancelLabel={split.results || split.isSplitting ? t("close") : t("cancel")}
+      busy={split.isPlacing} {...commitOf(split, isComfyDown)} />
   );
 }
 
@@ -191,11 +195,11 @@ export function LevelSplitDialog({ sessionId, open, onPlaced, onClose }: LevelSp
   const split = useSplit(sessionId, open, onPlaced);
   const { results, isChoosing, picked } = split;
   return (
-    <Dialog size="large" className="lv-split" label={t("split a picture into layers")} locked={split.isPlacing} onClose={onClose}>
+    <Dialog size="tool" label={t("split a picture into layers")} locked={split.isPlacing} onClose={onClose}>
       <DialogHeader title={results ? t("place the layers") : t("split a picture into layers")} onClose={onClose}
         step={!results && (isChoosing ? t("1 of 2 · choose a picture") : t("2 of 2 · split"))} />
-      {!results && isChoosing && <div class="dialog-body">
-        <PicturePicker picked={picked} onPick={split.setPicked} onUse={(choice) => { split.setPicked(choice); split.setChoosing(false); }} /></div>}
+      {!results && isChoosing && <PicturePicker picked={picked} onPick={split.setPicked}
+        onUse={(choice) => { split.setPicked(choice); split.setChoosing(false); }} />}
       {!results && !isChoosing && picked && <SplitForm split={split} picked={picked} />}
       {results && <PlaceList split={split} results={results} />}
       <SplitFooter split={split} onClose={onClose} />

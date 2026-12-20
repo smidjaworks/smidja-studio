@@ -83,8 +83,8 @@ export function DiskTab({ game, version, onChanged }: DiskTabProps): JSX.Element
   const sources = sizedSources(overview);
   const total = sum(sources, (source) => source.bytes);
   return (
-    <div class="game-tab">
-      <div class="game-tab-tools">
+    <div class="game-tab stack">
+      <div class="game-tab-tools row gap-10">
         <span class="hint">{overview !== null && `${bytesText(total)} · ${tn(sources.length, "{n} source", "{n} sources")} · `}{game
           ? t("what {game} takes, and what can be made again", { game }) : t("what this game takes, and what can be made again")}</span>
         <span class="grow"></span>

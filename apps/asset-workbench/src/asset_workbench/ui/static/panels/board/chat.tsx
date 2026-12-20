@@ -119,7 +119,7 @@ function ChatLog(props: ChatLogProps): JSX.Element {
   if (!messages.length && !chat.asked) return <><ChatEmpty {...props} /><ChatProblem {...props} /></>;
   const words = wordsOf(chat.tools ?? NO_TOOLS, doc);
   return (
-    <div class="agent-log">
+    <div class="agent-log stack">
       {messages.map((message, at) => (message.role === "you"
         ? <AgentMessage key={at} isYou>{message.text}</AgentMessage>
         : <ModelSaid key={at} message={message} words={words} props={props} />))}
@@ -285,7 +285,7 @@ function ChatCompose(props: ChatComposeProps): JSX.Element {
     chat.setLine("");
   };
   return (
-    <div class="bd-chat-compose">
+    <div class="bd-chat-compose stack gap-8">
       <ChatReads {...props} />
       <AgentCompose label={t("ask the board")} value={chat.line} maxLength={MAX_TEXT} disabled={isRunning} inputRef={boxRef}
         placeholder={t("ask the board, or tell it what to add…")} onLine={chat.setLine} onSend={send} />

@@ -1,11 +1,13 @@
 // "Turn by…" and "on every frame…" (canvas 2026-10-30, 11B): the frame's and the filmstrip's menus
-// ask here what a transform is and how it lands, in the shared dialog shell. Enter applies.
+// ask here what a transform is and how it lands: a form of rows. Enter applies.
 
 import type { JSX } from "preact";
 import { useState } from "../../../vendor/hooks.module.js";
 import { t, tn } from "../../../lib/i18n.js";
 import { Dialog, DialogHeader } from "../../../ui/dialog.js";
-import { Knob, number, NumberField } from "../../../ui/fields.js";
+import { number, NumberField } from "../../../ui/fields.js";
+import { DialogFoot } from "../../../ui/dialog_foot.js";
+import { FormRow, FormRows } from "../../../ui/form_rows.js";
 import { SPECS, turnBy } from "./model/transform.js";
 import type { Edges, Spec } from "./model/transform.js";
 import { Segmented } from "../../../ui/toggles.js";
@@ -33,19 +35,20 @@ type TurnKnobRowsProps = {
 function TurnKnobRows({ text, setText, edge, setEdge, pixel, setPixel }: TurnKnobRowsProps): JSX.Element {
   return (
     <>
-      <NumberField label={t("angle, clockwise")} value={text} min="-360" max="360" step="1" unit="°"
-        onInput={(e) => setText(e.currentTarget.value)} />
-      <Knob label={t("edges")}>
-        <Segmented label={t("edges")} value={edge} onChange={setEdge} options={[["grow", t("grow canvas")], ["crop", t("crop")]]} /></Knob>
-      <Knob label={t("pixels")}>
-        <Segmented label={t("pixels")} value={pixel} onChange={setPixel} options={[["nearest", t("nearest")], ["smooth", t("smooth")]]} /></Knob>
-      {edge === "grow" && <span class="hint">{t("a frame that grows grows every frame of the set with it, so they stay one size")}</span>}
+      <FormRow label={t("angle, clockwise")} narrow>
+        <span class="set-knob"><NumberField label={t("angle, clockwise")} value={text} min="-360" max="360" step="1" unit="°"
+          onInput={(e) => setText(e.currentTarget.value)} /></span></FormRow>
+      <FormRow label={t("edges")} hint={edge === "grow" ? t("a frame that grows grows every frame of the set with it, so they stay one size") : null}>
+        <Segmented label={t("edges")} value={edge} onChange={setEdge} options={[["grow", t("grow canvas")], ["crop", t("crop")]]} /></FormRow>
+      <FormRow label={t("pixels")}>
+        <Segmented label={t("pixels")} value={pixel} onChange={setPixel} options={[["nearest", t("nearest")], ["smooth", t("smooth")]]} /></FormRow>
     </>
   );
 }
 
 // `count` is how many frames it lands on; `choose` asks which transform as well as the angle (on every
-// frame); `edges` and `pixels` start as the tool's. `onApply(spec, {edges, pixels})`.
+// frame); `edges` and `pixels` start as the tool's. `onApply(spec, {edges, pixels})`. Enter applies
+// (the dialog presses the foot's yes).
 export function TurnDialog({ count, choose = false, edges, pixels, onApply, onClose }: TurnDialogProps): JSX.Element {
   const [what, setWhat] = useState<What>("turn");
   const [text, setText] = useState("90");
@@ -60,21 +63,16 @@ export function TurnDialog({ count, choose = false, edges, pixels, onApply, onCl
     onApply(what === "turn" ? turnBy(angle) : SPECS[what], { edges: edge, pixels: pixel });
     onClose();
   };
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") { e.preventDefault(); go(); } // a key event's target is an element
-  };
   return (
-    <Dialog label={title} className="turn-dialog" onClose={onClose}>
-      <DialogHeader title={title} step={tn(count, "{n} frame", "{n} frames")} onClose={onClose} />
-      <div class="dialog-body" onKeyDown={handleKeyDown}>
-        {choose && <Segmented label={t("what")} value={what} onChange={setWhat}
-          options={[["flipX", t("flip across")], ["flipY", t("flip down")], ["turn", t("turn")]]} />}
+    <Dialog label={title} size="rows" onClose={onClose}>
+      <DialogHeader title={title} onClose={onClose} />
+      <FormRows>
+        {choose && <FormRow label={t("what")}><Segmented label={t("what")} value={what} onChange={setWhat}
+          options={[["flipX", t("flip across")], ["flipY", t("flip down")], ["turn", t("turn")]]} /></FormRow>}
         {isTurning && <TurnKnobRows text={text} setText={setText} edge={edge} setEdge={setEdge} pixel={pixel} setPixel={setPixel} />}
-      </div>
-      <div class="dialog-footer">
-        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={!isReady} onClick={go}>{isTurning ? t("turn") : t("flip")}</button>
-      </div>
+      </FormRows>
+      <DialogFoot onCancel={onClose} disabled={!isReady} onCommit={go}
+        commit={isTurning ? tn(count, "turn {n} frame", "turn {n} frames") : tn(count, "flip {n} frame", "flip {n} frames")} />
     </Dialog>
   );
 }

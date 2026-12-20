@@ -138,7 +138,7 @@ type ChosenProps = { selected: string; current: Workflow | null };
 
 function Chosen({ selected, current }: ChosenProps): JSX.Element {
   return <>
-    <div class="preset-list">
+    <div class="preset-list stack gap-6">
       <div class="preset on static">
         <span class="p-icon"><PipelineIcon type={current?.type} /></span>
         <span class="p-name">{current?.name || selected}</span>

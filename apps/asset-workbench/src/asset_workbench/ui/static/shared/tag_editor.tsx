@@ -68,7 +68,7 @@ export function TagEditor({ tags, suggestions = [], onAdd, onAddAll = null, onRe
     if (event.key === "Enter" || event.key === ",") { event.preventDefault(); add(draft); }
     else if (event.key === "Backspace" && draft === "" && tags.length > 0) onRemove(tags[tags.length - 1]);
   };
-  return <div class="tagedit">
+  return <div class="tagedit stack gap-8">
     {head && <div class="lbx-block-head"><span class="lbx-label">{t("tags")}</span><span class="grow"></span>
       <span class="hint mono">{t("{n} of {max}", { n: tags.length, max: MAX_TAGS })}</span></div>}
     {tags.length > 0 && <div class="tag-row">
@@ -119,7 +119,7 @@ export function TagSuggestions({ picture, tags, isFull, answer, onAnswer, onAdd,
       {fresh.map((tag) => <button type="button" class="tag-chip pick" key={tag} disabled={isFull} onClick={() => onAdd(tag)}>+ {tag}</button>)}
     </div>}
     {answer && !listed.length && !fresh.length && <div class="tag-row sug"><span class="hint">{t("nothing more to suggest")}</span></div>}
-    <div class="tagedit-suggest">
+    <div class="tagedit-suggest row gap-8">
       <button type="button" class="btn tonal small" disabled={busy} onClick={ask}>
         <IconSparkles size="sm" /> {busy ? t("suggesting…") : t("suggest tags")}</button>
       {listed.length > 0 && room > 0 && <button type="button" class="btn text small" onClick={() => onAddAll(listed)}>

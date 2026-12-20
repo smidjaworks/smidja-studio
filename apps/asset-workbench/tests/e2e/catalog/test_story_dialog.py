@@ -81,8 +81,8 @@ def _lines_are_drawn_by_kind(page, dialog):
 
 
 def _edit_a_row_in_place(page):
-    """A click on a row turns it into its text; Enter keeps the change."""
-    page.locator(".script-row.say").nth(1).click()
+    """A row turns into its text (a click, or Enter on it as here); Enter keeps the change."""
+    page.locator(".script-row.say").nth(1).press("Enter")
     field = page.get_by_role("textbox", name="line 2")
     expect(field).to_have_value("Fox Girl: The water's not running.")
     field.fill("Fox Girl (hopeful): The water's not running. That's your sluice.")

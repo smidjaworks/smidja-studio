@@ -37,6 +37,9 @@ export async function loadPrefs(): Promise<void> {
 export const tabKey = (tab: string, name: string): string => (tab === "1" ? "generate." : `generate.t${tab}.`) + name;
 
 // The project's value, then the shared one, then `fallback`; `valid` turns away a stale value.
+// A saved value that must be true or false (a pref's `valid`).
+export const isBoolean = (value: unknown): boolean => typeof value === "boolean";
+
 export function pref<T>(key: string, fallback: T, valid?: ((value: unknown) => boolean) | null): T {
   for (const value of [held.project?.[key], held.global[key]]) {
     if (value === undefined || value === null) continue;

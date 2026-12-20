@@ -87,7 +87,7 @@ export default {
   "the frame without the recolour, while held": "snímek bez přebarvení, dokud držíš",
   // ---- recolour · new set… ----------------------------------------------------------------
   "recolour as new sets": "přebarvit jako nové sady",
-  "recolour · new set": "přebarvit · nová sada",
+  "recolour {n} sets": { one: "přebarvit {n} sadu", few: "přebarvit {n} sady", other: "přebarvit {n} sad" },
   "as on the canvas": "jako na plátně",
   "sets to recolour": "sady k přebarvení",
   "has a sheet": "má list",

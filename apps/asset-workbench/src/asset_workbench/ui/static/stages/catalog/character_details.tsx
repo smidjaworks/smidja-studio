@@ -50,7 +50,7 @@ export function CharacterDetails(props: CharacterDetailsProps): JSX.Element {
       <div class="cat-detail-cols">
         <FormRows label={t("details")}>
           <IdentityFields data={data} draft={draft} set={set} directions={(live ?? draft).directions} />
-          <FormRow label={t("standing height")} wide><SpriteSize draft={draft} set={set} character={live} inherited={inherited} /></FormRow>
+          <FormRow label={t("standing height")} wide><SpriteSize draft={draft} set={set} character={live} inherited={inherited} hideLabel /></FormRow>
           <VariantFields data={data} draft={draft} set={set} />
           <FormRow label={t("tags")} wide><TagsField tags={draft.tags} onChange={(tags) => set({ tags })} clean={(tag) => tag.toLowerCase()} /></FormRow>
           <FormRow label={t("description")} wide><TextArea bare className="notes-box" rows={2} label={t("description")} placeholder={t("what it is, for whoever draws it")}

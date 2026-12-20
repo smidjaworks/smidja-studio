@@ -17,7 +17,8 @@
 import type { JSX } from "preact";
 import { useEffect, useRef } from "../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
-import { Tabs } from "../../ui/tabs.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
+import { Tabs, usePanelId } from "../../ui/tabs.js";
 import { TextField } from "../../ui/fields.js";
 import { IconSearch } from "../../ui/icons.js";
 import { isTyping, useKeys } from "../../lib/keys.js";
@@ -137,11 +138,11 @@ function useKeepOnLeave(formState: SettingsFormState): void {
 }
 
 // The side list: the search, then the sections under their two heads.
-function SettingsSide({ state }: { state: SettingsState }): JSX.Element {
+function SettingsSide({ state, panel }: { state: SettingsState; panel: string }): JSX.Element {
   return (
     <nav class={"settings-nav" + (state.found ? " searching" : "")} aria-label={t("settings sections")}>
       <SettingsSearch state={state} />
-      <Tabs vertical label={t("settings sections")} value={state.tab} onChange={state.setTab} tabs={navTabs(state)} />
+      <Tabs vertical label={t("settings sections")} value={state.tab} onChange={state.setTab} tabs={navTabs(state)} panel={panel} />
     </nav>
   );
 }
@@ -162,21 +163,19 @@ export function Settings({ settings, section = null, onChanged, onSection, onClo
   const { found } = state;
   const page = state.pages.find((each) => each.id === state.tab) || state.pages[0];
   useKeepOnLeave(state.formState);
+  const panel = usePanelId();
   return (
     <>
       <Dialog size="page" label={t("settings")} className="settings" onClose={onClose}>
         <SettingsKeys state={state} onPalette={onPalette} />
         <DialogHeader title={t("settings")} step={t("the same for every game")} onClose={onClose} />
         <div class="settings-main">
-          <SettingsSide state={state} />
-          <div class="settings-page" role={found ? "region" : "tabpanel"} aria-label={found ? t("search results") : tw(page.name)}>
+          <SettingsSide state={state} panel={panel} />
+          <div class="settings-page" id={panel} role={found ? "region" : "tabpanel"} aria-label={found ? t("search results") : tw(page.name)}>
             {found ? <SearchResults state={state} found={found} /> : <SectionPage state={state} section={page} />}
           </div>
         </div>
-        <div class="dialog-footer">
-          <span class="hint grow">{t("each change is kept as you make it")}</span>
-          <button type="button" class="btn text" onClick={onClose}>{t("close")}</button>
-        </div>
+        <DialogFoot outcome={t("each change is kept as you make it")} onCancel={onClose} cancelLabel={t("close")} />
       </Dialog>
       <SettingsAsks state={state} />
     </>

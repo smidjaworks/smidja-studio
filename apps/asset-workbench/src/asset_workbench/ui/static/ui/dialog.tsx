@@ -16,36 +16,34 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import { createContext } from "../vendor/preact.module.js";
-import { useContext, useEffect, useRef } from "../vendor/hooks.module.js";
+import { useContext, useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { isTyping, useKeys } from "../lib/keys.js";
+import { classes } from "../lib/format.js";
+import { useFocusInAndBack } from "./focus_back.js";
+import { IconButton } from "./icon_button.js";
 import { IconX } from "./icons.js";
 import { t } from "../lib/i18n.js";
 
 // label        the accessible name (and what tests find the dialog by)
-// size         as big as its fields (desktop look canvas 2026-12-04, G): "small" 480 wide (a question,
-//              a name), "form" 560 (a form of a few fields: an export, an import, a connection),
-//              "medium" 880 (a table or a list beside its fields), each as tall as it needs up to
-//              86% of the window, at most 820, the body scrolling past that; a medium dialog with
-//              tabs keeps that height on every tab, so nothing jumps. "large" 1120 wide and one
-//              height, 86% of the window at most 1000, for a picker, a canvas, a grid or a
-//              preview (canvas 2026-10-23, 5A); "page" a dialog that is a set of pages of
-//              its own (settings), nearly the window: 96% of its width, at most 1440, and 92% of
-//              its height (TODO 2026-11-18: settings had grown small as a large dialog).
-//              The one set (approved 2026-12-19, "Dialogs, one set"), each kind by its job:
-//              "question" 440 (a remove, a yes or no), "rows" 680 (a form of FormRows,
-//              ui/form_rows.tsx), "chooser" 880 (a picker of words) and "tool" 1120 (TwoPane, ui/two_pane.tsx; a
-//              picker of pictures is a tool's width), the last two one height, min(760px, 90vh)
-// wide         a medium or large dialog whose body is a grid of pictures or clips: its width follows
-//              the window too, 94% of it, at most 1600
+// size         the one set (approved 2026-12-19, "Dialogs, one set"), each kind by its job: "question"
+//              440 (a remove, a yes or no, a name), "rows" 680 (a form of FormRows, ui/form_rows.tsx),
+//              both as tall as they need up to min(760px, 90vh), the body scrolling past it;
+//              "chooser" 880 (a picker of words, a list) and "tool" 1120 (TwoPane, ui/two_pane.tsx; a
+//              picker of pictures is a tool's width), both one height, min(760px, 90vh), on every tab
+//              and step. "page" is settings' alone: 96% of the window's width, at most 1440, and 92%
+//              of its height. None: the palette, review and compare, which size themselves
+// wide         a chooser or a tool whose body is a grid of pictures or clips: its width follows the
+//              window too, 94% of it, at most 1600; no other size takes it
 // className    extra classes on the box; scrimClass on the scrim
-// locked       a dialog busy with a job: neither Escape nor a click on the scrim closes it
+// locked       a dialog busy with a job: neither Escape, × nor a click on the scrim closes it. A
+//              `DialogFoot` that is `busy` locks its dialog too, so a caller says it once, on the foot
 // role         "alertdialog" for a question that must be answered
 // onKey        `(event, key)` the dialog's own keys, asked before Escape; true when it took one
-type DialogProps = {
+type WideSize = "chooser" | "tool";
+type Sized = { size: WideSize; wide?: boolean } | { size?: "" | "page" | "question" | "rows" | WideSize; wide?: false };
+type DialogProps = Sized & {
   label: string;
   onClose: () => void;
-  size?: "" | "small" | "form" | "medium" | "large" | "page" | "question" | "rows" | "chooser" | "tool";
-  wide?: boolean;
   className?: string;
   scrimClass?: string;
   locked?: boolean;
@@ -54,25 +52,34 @@ type DialogProps = {
   children?: ComponentChildren;
 };
 
-// Whether the dialog drawn round a header is locked, so its close is held with Escape and the scrim.
-const LockedContext = createContext(false);
+// Whether the dialog drawn round a header or a foot is locked, so its close is held with Escape, ×,
+// the scrim and cancel; `holdWhile` is how a busy foot locks it.
+type DialogLock = { locked: boolean; holdWhile: (busy: boolean) => void };
+const LockedContext = createContext<DialogLock>({ locked: false, holdWhile: () => {} });
 
-// Focus into the box as it opens, unless a field inside took it; back to what had it as it closes.
-function useFocusInside(): { current: HTMLDivElement | null } {
-  const boxRef = useRef<HTMLDivElement | null>(null);
+// The lock of the dialog round the caller: a busy `DialogFoot` holds it while `busy`, and reads it.
+export function useDialogLock(busy: boolean): boolean {
+  const { locked, holdWhile } = useContext(LockedContext);
   useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    const box = boxRef.current;
-    if (box && !box.contains(document.activeElement)) box.focus({ preventScroll: true });
-    return () => {
-      if (before && before.isConnected && typeof before.focus === "function") before.focus({ preventScroll: true });
-    };
-  }, []);
+    if (!busy) return;
+    holdWhile(true);
+    return () => holdWhile(false);
+  }, [busy]);
+  return locked || busy;
+}
+
+// Focus into the box as it opens, unless a field inside took it; back to what had it as it closes
+// (ui/focus_back.ts). The box takes `tabindex={-1}`; the full-size viewers (shared/viewer_shell.tsx)
+// use it too.
+export function useFocusInside(): { current: HTMLDivElement | null } {
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  useFocusInAndBack(boxRef, true, { keepInside: true });
   return boxRef;
 }
 
-// Where Enter is the focused thing's own: a button, a link, a select's box or list, a textarea.
-const TAKES_ENTER = "button, a[href], select, textarea, [role=combobox], [role=option], [role=listbox], [contenteditable]";
+// Where Enter is the focused thing's own: a button, a link, a select's box or list, a textarea, a
+// field whose suggestions are open. A ComboBox with its list closed is a text field: Enter says yes.
+const TAKES_ENTER = "button, a[href], select, textarea, [role=combobox][aria-expanded=true], [role=option], [role=listbox], [contenteditable]";
 
 // Enter pressed the yes: the last filled button in the box's own foot, while it can be pressed.
 function pressYes(box: HTMLElement | null, event: KeyboardEvent): boolean {
@@ -104,12 +111,14 @@ function useDialogKeys(boxRef: { current: HTMLDivElement | null }, { onClose, lo
 
 export function Dialog({ label, onClose, size = "", wide = false, className = "", scrimClass = "", locked = false, role = "dialog", onKey = null, children }: DialogProps): JSX.Element {
   const boxRef = useFocusInside();
-  useDialogKeys(boxRef, { onClose, locked, role, onKey });
+  const [isFootBusy, setFootBusy] = useState(false);
+  const isLocked = locked || isFootBusy;
+  useDialogKeys(boxRef, { onClose, locked: isLocked, role, onKey });
   return (
-    <div class={"dialog-scrim" + (scrimClass ? " " + scrimClass : "")}
-      onClick={(event) => event.target === event.currentTarget && !locked && onClose()}>
-      <div ref={boxRef} tabindex={-1} class={"dialog " + (size || "small") + (wide ? " wide" : "") + (className ? " " + className : "")} role={role} aria-label={label}>
-        <LockedContext.Provider value={locked}>{children}</LockedContext.Provider>
+    <div class={classes("dialog-scrim", scrimClass)}
+      onClick={(event) => event.target === event.currentTarget && !isLocked && onClose()}>
+      <div ref={boxRef} tabindex={-1} class={classes("dialog", size, wide && "wide", className)} role={role} aria-label={label}>
+        <LockedContext.Provider value={{ locked: isLocked, holdWhile: setFootBusy }}>{children}</LockedContext.Provider>
       </div>
     </div>
   );
@@ -130,12 +139,12 @@ type DialogHeaderProps = {
 // the title and the close button (a view switch, a row of rounds; a `.grow` among them places them);
 // `closeTitle` says more than "close" where closing does something.
 export function DialogHeader({ title, step, onClose, disabled = false, closeTitle = t("close"), children }: DialogHeaderProps): JSX.Element {
-  const locked = useContext(LockedContext);
+  const { locked } = useContext(LockedContext);
   return (
     <div class="dialog-header">
       <span>{title}{step && <span class="dsc-step">{step}</span>}</span>
       {children}
-      <button type="button" class="icon-btn" title={closeTitle} aria-label={t("close")} disabled={disabled || locked} onClick={onClose}><IconX size="md" /></button>
+      <IconButton icon={IconX} label={closeTitle} disabled={disabled || locked} onClick={onClose} />
     </div>
   );
 }

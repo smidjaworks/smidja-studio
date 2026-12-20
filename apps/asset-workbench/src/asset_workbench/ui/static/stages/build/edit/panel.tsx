@@ -33,6 +33,7 @@ import type { MenuButtonType } from "./panel_anchors.js";
 import { clock } from "./panel_parts.js";
 import type { KeepState } from "./keptwork.js";
 import { t, tw, w } from "../../../lib/i18n.js";
+import { IconButton } from "../../../ui/icon_button.js";
 
 // The tabs, and the docks they start in: what acts on the pixels above, what reads the set below.
 export const TABS: PanelTab[] = [
@@ -163,7 +164,7 @@ export function EditPanel({ layout, onLayout, parts, dots, foot, own = null }: E
       <SaveButton foot={foot} label={save} />
     </div>}
     footFolded={own || <div class="panel-foot folded">
-      <button type="button" class="btn filled square" disabled={foot.busy} aria-busy={foot.busy} title={save} aria-label={save}
-        onClick={foot.onSaveAndContinue}><IconCheck size="sm" /></button>
+      <IconButton icon={IconCheck} size="sm" look="btn filled square" disabled={foot.busy} aria-busy={foot.busy} label={save}
+        onClick={foot.onSaveAndContinue} />
     </div>} />;
 }

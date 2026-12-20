@@ -972,6 +972,17 @@ Removed:
     removed: {type: string}
   required: [removed]
 
+ProjectClosed:
+  type: object
+  description: >
+    The answer to `POST /projects/close`: whether the game was let go. A game with
+    renders or recipes running stays open until they end, and `running` says what runs.
+  properties:
+    id: {type: string}
+    closed: {type: boolean}
+    running: {type: [string, 'null']}
+  required: [id, closed, running]
+
 Cancelled:
   type: object
   description: >

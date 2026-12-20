@@ -24,7 +24,7 @@ from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
-from sqlalchemy import ColumnElement, func, not_, or_
+from sqlalchemy import ColumnElement, func, literal_column, not_, or_
 from sqlmodel import Session, col, select
 
 from sprite_workbench.web.errors import Invalid, Missing
@@ -49,7 +49,9 @@ KEPT = "kept"
 
 # An entry saved before the build half has no kind and reads as a still.
 KIND = func.coalesce(LibraryEntry.kind, "still")
-PROJECT = func.lower(func.coalesce(LibraryEntry.project, ""))
+# The '' is written into the SQL, not bound, so the expression is the one the index
+# ``ix_library_entries_project_key`` keeps, and SQLite uses it.
+PROJECT = func.lower(func.coalesce(LibraryEntry.project, literal_column("''")))
 
 
 def _extra(path: str):

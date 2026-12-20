@@ -79,7 +79,7 @@ def test_the_hand_off_sheet_checks_the_renders_and_an_odd_one_can_be_left_out(wo
     expect(frames.get_by_role("group", name="which frames")).to_have_count(0)
     expect(sheet.locator(".lk-out")).to_contain_text("1 left out")
 
-    sheet.get_by_role("button", name="build the set").click()
+    sheet.get_by_role("button", name="make frames").click()
     expect(sheet).to_have_count(0)
     sets = get_json(workbench.base, "/build/frames/sets")["sets"]
     assert [s["count"] for s in sets] == [3]

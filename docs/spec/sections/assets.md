@@ -63,6 +63,8 @@ step and the library place of before are this one place.
   adds the range. A press between the tiles, or Esc, picks none. An arrow carries a tile a click
   picked along with the cursor, shift and an arrow extend from it; what ctrl, shift or `x` put
   together stays while the cursor walks on. The key hints say the four presses (`GESTURES`).
+  A filter that hides selected items takes them out of the selection (`useMarked`), so a bulk
+  action never acts on what is not shown.
 - **Right-click menu** (`asset_menu.tsx`, the board's `ContextMenu`; assets menu canvas 2026-12-16,
   1B), on a tile or a row. On one that is not selected it selects that one first; on one that is it
   acts on everything selected, headed *N selected*. One: *open*, *open in* (a submenu of the programs
@@ -176,7 +178,7 @@ step and the library place of before are this one place.
     quick turn and before / after; under it its edits (`EditsLine`: what it is an edit of first, then
     every edit of either, then what is on its way), a click opening one in its place; at the foot the
     ask bar (below), without back and the pictures, since the page says both. No key hints under the
-    stage, a clip's or a track's neither (the viewer over a place keeps them). Space held shows what it was made
+    stage, a clip's or a track's neither (no viewer says its keys: settings › keys lists them). Space held shows what it was made
     from. One the list does not hold (an edit that waits to review while *kept* is shown) opens all
     the same, a guest after the one it was reached from (`use_viewer.ts`).
   - The pane beside: *details* (above the folds and never folded, *again, new seed* and *keep*; *file*: size, file size, kind, saved; *metadata*: id, *kept from
@@ -237,7 +239,7 @@ step and the library place of before are this one place.
   the left, after on the right, each named by a small chip on the `--on-media-*` wash); *side by
   side* shows the two scaled the same. The choice is a pref (`viewer.compare`, *this* first) that
   holds from picture to picture; `c` (viewer scope, *before / after*) turns before / after on and
-  off, and over a dialog's viewer the stage's hint opens with *c compares with what it was made from*. With no source
+  off. With no source
   the switch is not shown and `c` does nothing. A step of the quick turn shows the turned picture
   as before.
 - **Tiles** (`shared/asset_tile.tsx`, `AssetTile` over `shared/imagetile.tsx`'s card; one tile for
@@ -278,8 +280,9 @@ step and the library place of before are this one place.
     shows and a bar runs along its foot; clicking the waveform seeks. Playing never selects or
     opens the tile.
   - Viewer: the player (waveform as seek bar with the time under the pointer, play, time, loop,
-    speed, `VolumeControl`; loop and speed are remembered, the volume and mute are every player's,
-    below; arrows step settings › sound's seek, 5 s), and under it the song, the two in one 720
+    speed ¼× ½× 1× 2× as a clip's, `VolumeControl`; loop and speed are remembered, the volume and
+    mute are every player's, below; arrows step settings › sound's seek, 5 s, Home and End go to
+    the ends: the clip's `SeekSlider` and `SpeedChoice`, `shared/play_controls.tsx`), and under it the song, the two in one 720
     reading width centred (TODO canvas 2026-12-19, t12b):
     the caption and its sections, and for a sung track the lyrics a block per section, each
     copyable. The panel keeps tags, keep and the parameters (no negative prompt or size).
@@ -315,10 +318,13 @@ step and the library place of before are this one place.
     (frames counted from 1; `GET /generate/frame/{id}?at=&w=160`, frame-exact). A picture is
     asked for only when the frame pointed at changes, one at a time, and the one before stays
     shown while the next loads. A library file without that info has no range, and its preview
-    says only the time. The keyboard never shows a preview.
+    says only the time. The keyboard never shows a preview. Focused, the bar takes ←/→ (a frame,
+    or the players' *seek* seconds for a clip with no frame facts) and Home / End, so the viewer's
+    arrows do not step the item; it says *frame N of M* (or *m:ss of m:ss*) to a screen reader.
   - The player is as wide as the clip is shown (measured, it follows the viewer and the zoom), at
     least 640 and never wider than the stage, centred under the clip (TODO canvas 2026-12-19, t12a).
-  - Controls, on one line: first, previous frame (`,`), play (space), next frame (`.`), last;
+  - Controls, on one line: first, previous frame (`,`), play (space), next frame (`.`), last (the
+    keys in settings › keys, never in a title);
     *frame N / M* with the time and fps; speed ¼ ½ 1 2×, loop (`l`), `VolumeControl`. Zoom fit /
     1:1 / 2× (pixelated) and full screen sit on the clip's top-right corner (`ClipCorner`). Speed,
     loop and zoom are remembered; the volume and mute are every player's.
@@ -345,7 +351,7 @@ step and the library place of before are this one place.
     (`stages/build/lane.ts`: pick's grouping, edit's background key, the sheet's knobs). It
     stops at the first that needs a person: fewer than two picks, a refusal, or heights that
     stray past the flag (10 %) from their median; the button then opens that step (*open pick →*,
-    *open edit →*, *open the sheet →*). Closed while it runs, it stops after the step under way; *save this frame to assets* keeps the frame shown as a new picture (through
+    *open edit →*, *open the sheet →*). The lane is a `rows` dialog (680), the set's name over its steps. Closed while it runs, it stops after the step under way; *save this frame to assets* keeps the frame shown as a new picture (through
     keep-source + to-gallery). Compare and the assign dialog still use the browser's own player.
 - **Tile size** (`shared/tilesize.tsx`): S / M / L beside sort, remembered for the whole workbench
   (`assets.tiles`, global); only a
@@ -408,7 +414,9 @@ step and the library place of before are this one place.
   `looks.json` (who is in each, its summary, name and id; its tags are the catalog's rows,
   `look_tags`, so renaming or removing a tag reaches a look with no file written), can be
   renamed (the group's tag chip is an `InlineName`: Enter keeps, Esc or leaving gives up) or merged, and tag their renders (`look-a` unless renamed) so a look filters in any
-  layout and stays on a kept render. Renders that arrived since wait under *not grouped yet*.
+  layout and stays on a kept render. Renders that arrived since wait under *not grouped yet*. When
+  `looks.json` cannot be read the looks bar says so with *try again* (`CouldNotLoad`), never offers
+  grouping afresh over looks it could not see.
   - *A look's name and tags* (canvas K4dmxgN4 2026-11-16, GB; `gallery_look_tags.tsx`): the writer
     also names each character (*fox noble*; none shows *look A*) and picks up to 6 tags for what
     makes it that character (hair, outfit, accessories, colours; never a `look-…` tag), and a
@@ -429,8 +437,9 @@ step and the library place of before are this one place.
 - **Recolour…** (`shared/recolour_picture.tsx`, `RecolourPictureDialog`; make from canvas
   2026-11-15, 5A): from a board, the catalog or a run's viewer (here it is the page's *recolour* view,
   the same work, `useRecolour`): the make list's last entry, on one still (a clip, a track or a sheet keeps it
-  disabled with the why: a recoloured sheet would lose its atlas). A large dialog: the picture big
-  on the left (`recolour_view.tsx`: *recoloured*, *as it is* or *side by side*; a click on it picks
+  disabled with the why: a recoloured sheet would lose its atlas). A `tool` dialog in two panes: the
+  picture big on the left, its size (and character) in the pane's bar (`recolour_view.tsx`:
+  *recoloured*, *as it is* or *side by side*, in that bar too; a click on it picks
   the group of the pixel under it, a hovered row lights its group), and on the right the colour
   work edit's colours tab does (`shared/colour_panel.tsx`: the groups by hue, the picked group's
   *becomes*, hue, saturation and lightness, the looks). The groups are found as the dialog opens
@@ -634,7 +643,7 @@ step and the library place of before are this one place.
   - *Add to the catalog…* (`shared/make_dialog.tsx`, catalog canvas 2026-10-28, C4; also a look
     group's button): settings' shell, the kinds in a side list on the left (a search, then
     *character*, *asset* with each asset type, *background* with each layer type), the kind's form
-    beside it. It opens at its full size and stays there whichever kind is picked; while the
+    beside it. It is a chooser (880, one height: `chooser`) and stays that size whichever kind is picked; while the
     catalog is read only *character* is offered, and under *asset* a loading line (*loading the
     kinds…*) and grey rows stand where the kinds arrive (TODO canvas 2026-12-19, 6). A character
     takes a role and every picture (one the portrait, the rest its references, *check they match*
@@ -750,7 +759,7 @@ step and the library place of before are this one place.
     keeps the picks (`POST /library/keep`, apart from what is marked kept; one there already is
     reused) and closes.
     *keep and make clips…* keeps them too, then a column per side with *how it moves* (*draft with
-    the writer*, `POST /prompts/motion`) and one clip pipeline (video, takes a picture, pref
+    the writer*, `POST /prompts/motion`) and one clip pipeline over the columns (video, takes a picture, pref
     `rotate.clip_workflow`); the picture itself has *a clip too* (on). *make N clips* is one `edit`
     render per side (`images: [view]`, one seed), labelled `<name> · <side> · clip`; each clip is built
     into its own frame set by hand. The views never make one frame set: each side is animated on its
@@ -759,7 +768,8 @@ step and the library place of before are this one place.
     it had got, across a reload too (see [shell](shell.md), *a dialog that renders*).
   - *Make moves…* (opened from a run's viewer, the catalog, a board or a frame set; here it is the page's
     *moves*; `stages/build/moves.tsx`, what its steps read `use_moves.ts`, with `moves_seam.ts`; moves canvas 2026-11-02, M1, M3,
-    M4): one picture, a clip per move. The asking is two steps (TODO canvas 2026-11-16, P2 + W1),
+    M4): one picture, a clip per move, in a `tool` dialog that is `wide` (one height, the body
+    scrolling). The asking is two steps (TODO canvas 2026-11-16, P2 + W1),
     said by the header's step line, and every open starts on the first; the pick's *← moves*
     comes back to the second.
     **1 / 2 · the picture** (`moves_picture.tsx`, `moves_canvas.ts`, `moves_canvas_view.tsx`): on
@@ -872,8 +882,10 @@ step and the library place of before are this one place.
     rows each with an icon and one line. *download a zip* downloads at once (`assets.zip`, the images and
     a `manifest.json`). *copy to a folder…* opens the system's folder window in the desktop window
     (`lib/shell_pick.ts`) and copies into the folder picked; cancelled, nothing happens. In a browser it is
-    a small `rows` dialog where the folder is typed (`FolderDialog`). *contact sheet…* is the one way that
-    asks (`ContactSheetDialog`, a `rows` dialog of `FormRows`): *columns* (1 to 12), *tile* (64 to 1024 px),
+    a small `rows` dialog where the folder is typed (`FolderDialog`: one wide *folder* row, its hint *made
+    if missing; nothing there is overwritten*). *contact sheet…* is the one way that asks
+    (`ContactSheetDialog`, *contact sheet of N images*, a `rows` dialog of `FormRows`): *columns* (1 to 12),
+    *tile* (64 to 1024 px; a number out of range says *from 1 to 12* or *from 64 to 1024 px* under its row),
     *under each* (prompt + seed, seed only, nothing), the foot *one PNG, downloaded* and *download the
     sheet*; its knobs are remembered. Building a frame set is no longer one of export's ways.
 - Keeping is saving: `POST /assets/state` (`kept`) writes the render to the library and records
@@ -950,6 +962,7 @@ they chose. No clips.
 - **The list first** (settings › assets › import, *list the files first*): the same three ways open
   a dialog (`ImportDialog`: `FileRows` of each file's picture, name, size, and *new*, *already in
   assets* or why it is left out; *tags for all of them*; *N of M will be imported and kept*).
+  It is a form of rows (`rows`, 680; *files* a wide row, *tags* a row), *N of M…* in the foot.
   Nothing is taken until *import N*; the check is the server's own (`POST /assets/import/check`).
 - **What import takes** (settings › assets › import, *import takes*: pictures, sounds; at least one
   stays on): a kind switched off is not offered by the chooser and is refused by name.

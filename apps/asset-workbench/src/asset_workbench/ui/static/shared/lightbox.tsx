@@ -13,7 +13,7 @@ import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { t, w } from "../lib/i18n.js";
 import { ROWS, useShown } from "../lib/show_parts.js";
-import { Tabs } from "../ui/tabs.js";
+import { TabPanel, Tabs, usePanelId } from "../ui/tabs.js";
 import { useBanner } from "../ui/banner.js";
 import { mediaOf, unitOf } from "./pipeline_kind.js";
 import { Media } from "./media.js";
@@ -137,7 +137,7 @@ function useLightboxKeys(props: LightboxProps, item: LightboxItem | undefined, g
   const { onClose, onUse, onKeep, onDelete, onMark, onMore } = props;
   const own = handle("viewer", {
     // Enter on a focused button already presses it.
-    use: (event: KeyboardEvent) => (onUse && item && !isOn(event, /^(BUTTON|A)$/) ? onUse(item) : false),
+    use: (event: KeyboardEvent) => (onUse && item && !isOnControl(event) ? onUse(item) : false),
     keep: () => (onKeep && item ? onKeep(item) : false),
     remove: (event: KeyboardEvent) => { if (!onDelete || !item) return false; event.preventDefault(); onDelete(item); },
     star: () => (onMark && item ? onMark(item, { starred: !item.starred }) : false),
@@ -162,18 +162,6 @@ function tabsOf({ historyOf, onMore }: LightboxProps, shown: Set<string>): [stri
     ...(onMore && shown.has("more") ? [["more", t("more like this")] as [string, string]] : [])];
 }
 
-// The keys the stage answers, said under it.
-function stageHint(item: LightboxItem, { onKeep, onMark, onMore, onDelete, onUse, useLabel = t("use this") }: LightboxProps, hasSource: boolean): string {
-  const media = mediaOf(item);
-  return [
-    hasSource ? t("c compares with what it was made from") : "",
-    t("left / right step"),
-    media === "video" ? t("space plays · , . a frame · [ ] the range") : media === "audio" ? t("space plays") : "",
-    onKeep ? t("k keeps") : "", onMark ? t("s stars · t adds a tag") : "", onMore ? t("m more like this") : "",
-    onDelete ? t("del removes") : "", onUse ? t("enter: {action}", { action: useLabel }) : "", t("esc closes"),
-  ].filter(Boolean).join(" · ");
-}
-
 // The switch for a picture made from another, on the strip under it.
 const switchOf = (compare: ViewerCompare) => (compare.source ? <CompareSwitch compare={compare} /> : null);
 
@@ -193,7 +181,6 @@ function LightboxStage({ item, props, compare }: LightboxStageProps): JSX.Elemen
           onError: (error) => showBanner.error(error) }} />}
       {!turning && compare.source && <div class="turn-strip" onClick={(event) => event.stopPropagation()}>{switchOf(compare)}</div>}
       <StageNav index={index} last={items.length - 1} onGo={(at) => onIndex(at)} />
-      {!props.page && <div class="lbx-hint">{stageHint(item, props, !!compare.source)}</div>}
     </div>
   );
 }
@@ -236,6 +223,7 @@ function LightboxOf(props: LightboxProps): JSX.Element | null {
   const shown: Set<string> = place ? shownHere.on : EVERY;
   const folds = useViewerFolds();
   const focus = useTabFocus(folds);
+  const panelId = usePanelId();
   const compare = useViewerCompare(compareTarget(item, props));
   useLightboxKeys(props, item, (delta) => onIndex(clamp(index + delta, 0, items.length - 1)), focus, compare);
   if (!item) return null;
@@ -245,8 +233,9 @@ function LightboxOf(props: LightboxProps): JSX.Element | null {
   const count = t("{n} of {count}", { n: index + 1, count: items.length });
   const stage = <LightboxStage item={item} props={props} compare={compare} />;
   const tools = <LightboxTools item={item} menu={menu} onMark={onMark} editorOf={props.editorOf} alsoOf={props.alsoOf} onDelete={props.onDelete} />;
-  const strip = tabs.length > 1 && <Tabs label={t("image details")} tabs={tabs} value={shownTab} onChange={focus.setTab} />;
-  const panel = <LightboxPanel props={props} item={item} tab={shownTab} shown={shown} focus={focus} folds={folds} />;
+  const strip = tabs.length > 1 && <Tabs label={t("image details")} tabs={tabs} value={shownTab} onChange={focus.setTab} panel={panelId} />;
+  const body = <LightboxPanel props={props} item={item} tab={shownTab} shown={shown} focus={focus} folds={folds} />;
+  const panel = strip ? <TabPanel panel={panelId} value={shownTab}>{body}</TabPanel> : body;
   if (page) {
     return <ViewerPage label={t("image details")} title={page.title} count={count} views={page.views} tools={tools} actions={page.actions}
       main={<>{stage}{page.under}</>} foot={page.foot} side={panel} tabs={strip} onBack={onClose} />;
@@ -308,7 +297,7 @@ export function RenderLightbox({ ids, id, onClose }: RenderLightboxProps): JSX.E
 function Gone({ onClose }: { onClose: () => void }): JSX.Element {
   useKeys((_event, key) => key === "escape" && (onClose(), true), { modal: true, typing: "escape" });
   return (
-    <div class="lbx-scrim" onClick={onClose}>
-      <div class="lbx-gone">{t("these images are no longer in memory.")}</div></div>
+    <div class="lbx-scrim" role="dialog" aria-modal="true" aria-label={t("image details")} onClick={onClose}>
+      <div class="lbx-gone" role="status">{t("these images are no longer in memory.")}</div></div>
   );
 }

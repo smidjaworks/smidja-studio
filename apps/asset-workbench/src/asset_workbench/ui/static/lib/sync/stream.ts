@@ -1,9 +1,12 @@
-// What changed on the server, live (docs/spec/sync.md): one EventSource on /sync/stream for the
-// whole page, opened while anything listens. The browser reconnects by itself and sends the last
+// What changed on the server, live (docs/spec/sync.md): one EventSource on the game's /sync/stream
+// for the whole page (lib/api.ts builds its address), opened while anything listens, and opened
+// again under the new game's prefix when the page opens another game. The browser reconnects by itself and sends the last
 // event's id back (and when it gives up, the page opens it again); when the server cannot go on from there (it restarted, too much was missed) it
 // says `reset` and every listener rereads what it shows.
 //
 //   const stop = listen((event) => { if (event.kind === "doc" && event.doc === "board/2") … });
+
+import { onShownGame, syncStream } from "../api.js";
 
 // A change the server told of: a document (`doc`, like "board/2", at `rev`, by `client`'s batch),
 // a list of things (`list`: "boards"); or `hello` (the stream is connected: what changed before it
@@ -38,7 +41,7 @@ const REOPEN_MS = 5000;
 
 function open(): void {
   if (source || typeof EventSource === "undefined") return;
-  const opened = new EventSource("/sync/stream");
+  const opened = syncStream();
   source = opened;
   for (const kind of KINDS) opened.addEventListener(kind, (message) => tell(kind, message as MessageEvent));
   opened.addEventListener("error", () => reopenIfGivenUp(opened));
@@ -59,6 +62,15 @@ function closeIfQuiet(): void {
   source.close();
   source = null;
 }
+
+// Another game shown: the stream of the one before is closed, and the new game's opened (its
+// `hello` tells every listener to reread).
+onShownGame(() => {
+  if (!source) return;
+  source.close();
+  source = null;
+  if (listeners.size) open();
+});
 
 // Hear every change from now on; answers how to stop.
 export function listen(listener: Listener): () => void {

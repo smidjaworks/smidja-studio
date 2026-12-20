@@ -10,6 +10,7 @@ import { useAnswer } from "../lib/hooks.js";
 import { useBanner } from "../ui/banner.js";
 import { Chip, TagChip } from "../ui/chip.js";
 import { TextField } from "../ui/fields.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconArrowUp, IconChevronDown, IconChevronRight, IconLink, IconPencil, IconText, IconTrash } from "../ui/icons.js";
 import { PromptSearch, PromptText, SearchEmpty, ShowMore, savedOn, usePromptSearch } from "./prompt_parts.js";
 import type { LibraryPrompt } from "./prompt_parts.js";
@@ -37,15 +38,12 @@ function useFiling(changed: () => void) {
   const showBanner = useBanner();
   const [filing, setFiling] = useState<LibraryPrompt | null>(null); // the prompt being filed under another, or null
   const fail = (error: Error) => showBanner.error(error);
-  const fileUnder = (entry: LibraryPrompt, parent: LibraryPrompt) =>
-    api.promptLibrary.setParent(entry.id, parent.id)
-      .then(() => { setFiling(null); changed(); showBanner.done(t("filed as a variation")); })
-      .catch(fail);
+  const filed = () => { setFiling(null); changed(); };
   const makeRoot = (entry: LibraryPrompt) =>
     api.promptLibrary.setParent(entry.id, null)
       .then(() => { changed(); showBanner.done(t("no longer a variation")); })
       .catch(fail);
-  return { filing, setFiling, fileUnder, makeRoot };
+  return { filing, setFiling, filed, makeRoot };
 }
 
 // The saved prompts, searched by the library as the box is typed in. `revision` goes up when the
@@ -55,7 +53,7 @@ function useFiling(changed: () => void) {
 export function PromptsPane({ revision, prefKey, replaceable, onInsert, onReplace, onRemove, onUntag }: PromptsPaneProps): JSX.Element {
   // Nothing searched: the prompts that are not variations, each with its variations under it.
   const search = usePromptSearch({ revision, prefKey, options: (query) => ({ roots: query.trim() === "" }) });
-  const { filing, setFiling, fileUnder, makeRoot } = useFiling(search.changed);
+  const { filing, setFiling, filed, makeRoot } = useFiling(search.changed);
   const handlers = { replaceable, onInsert, onReplace, onRemove, onUntag, onFile: setFiling, onRoot: makeRoot, onChanged: search.changed };
   return <><PromptSearch search={search} />
     <div class="plib-list">
@@ -64,7 +62,7 @@ export function PromptsPane({ revision, prefKey, replaceable, onInsert, onReplac
         {...handlers} />)}
       <ShowMore search={search} />
     </div>
-    {filing && <ParentPicker entry={filing} onPick={fileUnder} onClose={() => setFiling(null)} />}
+    {filing && <ParentPicker entry={filing} onFiled={filed} onClose={() => setFiling(null)} />}
     <div class="hint plib-foot">{t("Kept with this game.")}{onInsert && <> {tx("{insert} adds below the last prompt; {replace} swaps the prompt you have open for editing.",
       { insert: <b>{t("insert")}</b>, replace: <b>{t("replace")}</b> })}</>}</div></>;
 }
@@ -148,11 +146,11 @@ type StyleCardProps = { style: Style; hasPrompts?: boolean; onAddToRules?: ((sty
 // One saved style: its name, its line, and adding it to the rules or to every prompt.
 function StyleCard({ style, hasPrompts, onAddToRules, onAppendToAll, onAskRemove }: StyleCardProps): JSX.Element {
   return <div class="plib-item">
-    <div class="plib-meta"><b class="plib-name">{style.name}</b><span class="grow"></span>
-      <button type="button" class="icon-btn" aria-label={t("remove the style {name}", { name: style.name })}
-        title={t("remove the style…")} onClick={() => onAskRemove(style)}><IconTrash size="md" /></button></div>
+    <div class="plib-meta row gap-6"><b class="plib-name">{style.name}</b><span class="grow"></span>
+      <IconButton icon={IconTrash} label={t("remove the style {name}", { name: style.name })}
+        hint={t("remove the style…")} onClick={() => onAskRemove(style)} /></div>
     <div class="plib-text">{style.line}</div>
-    <div class="plib-meta">
+    <div class="plib-meta row gap-6">
       <span class="hint">{style.project || ""}{style.project && style.created ? " · " : ""}{savedOn(style.created)}</span>
       <span class="grow"></span>
       {onAddToRules && <><button type="button" class="btn tonal small" onClick={() => onAddToRules(style)}
@@ -174,7 +172,7 @@ function SaveStyle({ rules, onSave }: SaveStyleProps): JSX.Element {
     <b>{t("save the rules as a style")}</b>
     <span class="hint">{(rules || "").trim() ? t("The text in “rules for the writer” is saved under this name. A name already used is replaced.")
       : t("Write something in “rules for the writer” first.")}</span>
-    <div class="plib-meta">
+    <div class="plib-meta row gap-6">
       <TextField bare label={t("style name")} placeholder={t("style name")} value={name} maxLength={60}
         onInput={(event) => setName(event.currentTarget.value)} />
       <button type="button" class="btn filled small" disabled={!canSave}

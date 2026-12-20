@@ -125,6 +125,16 @@ def test_a_hand_edit_is_taken_and_told(store, bus, tmp_path):
     assert bus.since(1)[0]["rev"] == 2
 
 
+def test_a_scope_named_is_told_on_every_event_of_the_change(store, bus, tmp_path):
+    path = tmp_path / "b.json"
+    store.apply("b/1", path, SHAPE, Batch([_put("a")]), scope="fox")
+    store.replace("b/1", path, SHAPE, {"items": [], "edges": []}, scope="fox")
+    store.apply("b/1", tmp_path / "c.json", SHAPE, Batch([_put("a")]))
+    path.write_text(json.dumps({"items": [{"id": "hand"}], "edges": []}), encoding="utf-8")
+    store.read("b/1", path, SHAPE, scope="fox")
+    assert [e.get("scope") for e in bus.since(0)] == ["fox", "fox", None, "fox"]
+
+
 def test_a_broken_file_is_set_aside_and_reads_empty(store, tmp_path):
     path = tmp_path / "b.json"
     path.write_text("{not json", encoding="utf-8")

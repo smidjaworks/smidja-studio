@@ -134,10 +134,10 @@ function Opener({ step, state, game, onOpen, onFootage, onSheet, onVersion, onRe
   return (
     <>
       <span class="setbar-label">{t("frame set")}</span>
-      <SelectBox className="setbar-select" label={t("frame set")} value={active || ""}
+      <SelectBox className="setbar-select" size="sm" label={t("frame set")} value={active || ""}
         options={setOptions(state.sets, game, onFootage, { name: active, versions: held }, characters)}
         onChange={(e) => (e.currentTarget.value === ADD_FOOTAGE ? onFootage!() : onOpen(e.currentTarget.value))} /* the row is offered only with onFootage */ />
-      {held && active && <VersionSelect className="setbar-version" held={held} value={held.current}
+      {held && active && <VersionSelect className="setbar-version" size="sm" held={held} value={held.current}
         thumbOf={(n) => api.framesets.thumbUrl(null, active, 56, 0, n)} onChange={(n) => n !== held.current && onVersion(n)}
         space={space} onRemove={onRemoveVersion} />}
     </>
@@ -227,7 +227,7 @@ function NewerRenders({ ids, set, onAdd, onChoose }: NewerRendersProps): JSX.Ele
         {tn(ids.length, "+{n} kept render not in the set", "+{n} kept renders not in the set")} <IconChevronDown size="sm" /></button>
       {isShown && <div class="newer-pop" role="dialog" aria-label={t("kept renders not in the frame set")}>
         <span class="newer-label">{t("kept, and not in {set}", { set })}</span>
-        <div class="newer-thumbs">
+        <div class="newer-thumbs row gap-6">
           {ids.slice(0, 8).map((id) => <Thumb key={id} item={renderRef(id)} w={96} alt={t("a kept render")} lazy={false} />)}
           {ids.length > 8 && <span class="hint">{t("+{n} more", { n: ids.length - 8 })}</span>}
         </div>

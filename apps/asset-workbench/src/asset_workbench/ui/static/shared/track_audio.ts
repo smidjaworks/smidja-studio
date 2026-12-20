@@ -6,9 +6,10 @@
 //
 // The track plays on its <audio> element's own clock, not lib/player.ts's loop of drawn frames.
 
+import { isPlaySpeed } from "./play_controls.js";
 import type { RefObject } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
-import { usePref } from "../lib/prefs.js";
+import { isBoolean, usePref } from "../lib/prefs.js";
 import { gainOf, setSound, useSound } from "../lib/sound.js";
 import { clamp } from "../lib/format.js";
 import * as api from "../lib/api.js";
@@ -33,7 +34,6 @@ export function useTrackToggle(id: string, toggle: () => void): void {
   });
 }
 
-const SPEEDS = [1, 1.25, 1.5, 0.75];
 const EVENTS = ["play", "pause", "ended", "timeupdate", "loadedmetadata", "durationchange"];
 
 export type AudioState = { isPlaying: boolean; at: number; length: number };
@@ -53,11 +53,10 @@ function useAudioState(ref: AudioRef): AudioState {
   return state;
 }
 
-const isBoolean = (value: unknown) => typeof value === "boolean";
 
 function useAudioPrefs(ref: AudioRef) {
   const [loop, setLoop] = usePref("track.loop", false, { valid: isBoolean });
-  const [speed, setSpeed] = usePref("track.speed", 1, { valid: (value: unknown) => SPEEDS.includes(value as number) });
+  const [speed, setSpeed] = usePref("track.speed", 1, { valid: isPlaySpeed });
   const { volume, muted } = useSound();
   useEffect(() => {
     const audio = ref.current;
@@ -67,10 +66,9 @@ function useAudioPrefs(ref: AudioRef) {
     audio.volume = gainOf(volume);
     audio.muted = muted;
   }, [loop, speed, muted, volume]);
-  const nextSpeed = () => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]);
   const setMuted = (isMuted: boolean) => setSound({ muted: isMuted });
   const setVolume = (next: number) => setSound({ volume: next });
-  return { loop, setLoop, speed, nextSpeed, muted, setMuted, volume, setVolume };
+  return { loop, setLoop, speed, setSpeed, muted, setMuted, volume, setVolume };
 }
 
 export type Audio = ReturnType<typeof useAudio>;
@@ -90,11 +88,7 @@ export function useAudio(ref: AudioRef) {
     const audio = ref.current;
     if (audio && audio.duration > 0) audio.currentTime = clamp(fraction, 0, 1) * audio.duration;
   };
-  const nudge = (seconds: number) => {
-    const audio = ref.current;
-    if (audio && audio.duration > 0) audio.currentTime = clamp(audio.currentTime + seconds, 0, audio.duration);
-  };
-  return { state, toggle, seekTo, nudge, ...prefs };
+  return { state, toggle, seekTo, ...prefs };
 }
 
 export type Peaks = { peaks: number[]; seconds: number };
@@ -103,7 +97,7 @@ const NO_PEAKS: Peaks = { peaks: [], seconds: NaN };
 // The peaks of a render's or a library entry's file, asked of the server; null for a file served
 // from elsewhere, which the page decodes itself.
 const askPeaks = (src: string, bars: number): Promise<Peaks> | null => {
-  const match = /^\/(generate|library)\/image\/([^/?#]+)/.exec(src || "");
+  const match = /^(?:\/games\/[^/]+)?\/(generate|library)\/image\/([^/?#]+)/.exec(src || "");
   return match ? api[match[1] as "generate" | "library"].peaks(match[2], bars) : null;
 };
 

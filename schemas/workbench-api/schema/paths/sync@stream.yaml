@@ -6,8 +6,11 @@ get:
     Server-sent events for the whole page (docs/spec/sync.md). First `hello` (`{epoch, seq}`), or
     `reset` when the `Last-Event-ID` sent back cannot be gone on from (the server restarted, or too
     much was missed): the page then rereads what it shows. Then, as they happen, `doc` (`{doc, rev,
-    client, batch}`: a document changed, `doc` like `board/2`) and `list` (`{list: "boards"}`: the
-    game's list of boards changed). Each event's id is `<epoch>:<seq>`. A comment line comes after
+    client, batch, scope}`: a document changed, `doc` like `board/2`) and `list` (`{list: "boards",
+    scope}`: the game's list of boards changed). `scope` names the game, the token a board's answer
+    carries as its `scope`. Under a game's prefix (`/games/{id}/sync/stream`) the stream tells that
+    game's events only; without one, every game's. Each event's id is `<epoch>:<seq>`, its `seq`
+    counted over every game, so the ids of one game's stream have gaps. A comment line comes after
     15 seconds of quiet. The stream ends when the page goes away or the server stops.
   operationId: streamChanges
   parameters:

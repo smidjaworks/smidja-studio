@@ -38,7 +38,10 @@ type FrameDecoderClass = {
 };
 const ImageDecoderClass = (globalThis as { ImageDecoder?: FrameDecoderClass }).ImageDecoder;
 
+// The animations decoded most lately, the oldest let go past KEPT (a player still showing one keeps
+// its frames; the rest are the garbage collector's).
 const decoded = new Map<string, Promise<Anim | null>>();
+const KEPT = 64;
 const SHORTEST = 20; // ms; a browser plays a frame said to be shorter as 100 ms, and so does this
 const MEASURED = 32; // frames looked at for the opaque box
 const OPAQUE_FROM = 24; // the alpha a pixel counts as opaque from
@@ -117,8 +120,15 @@ async function decode(url: string): Promise<Anim | null> {
 const sheets = new Map<string, SheetDraw>();
 export function sheetAnimUrl(draw: SheetDraw): string {
   const url = `sheet:${draw.image}#${JSON.stringify([draw.frames, draw.durations])}`;
-  sheets.set(url, draw);
+  kept(sheets, url, draw, KEPT * 4); // small, and a draw let go cannot be cut again
   return url;
+}
+
+// `key` set to `value` as the newest of `map`, its oldest let go past `most`.
+function kept<V>(map: Map<string, V>, key: string, value: V, most = KEPT): void {
+  map.delete(key);
+  map.set(key, value);
+  while (map.size > most) map.delete(map.keys().next().value as string);
 }
 
 async function cut(draw: SheetDraw): Promise<Anim> {
@@ -140,10 +150,15 @@ export function loadAnim(url: string): Promise<Anim | null> {
   let read = decoded.get(url);
   if (!read) {
     const draw = sheets.get(url);
-    const reading = url.startsWith("sheet:") ? (draw ? cut(draw) : Promise.resolve(null)) : decode(url);
-    read = reading.catch(() => null); // a file that cannot be read is shown as the file itself
-    decoded.set(url, read);
+    const reading = url.startsWith("sheet:") ? (draw ? cut(draw) : Promise.reject(new Error("no such sheet draw"))) : decode(url);
+    // A file that cannot be read is shown as the file itself, and read again next time.
+    const asked: Promise<Anim | null> = reading.catch(() => {
+      if (decoded.get(url) === asked) decoded.delete(url);
+      return null;
+    });
+    read = asked;
   }
+  kept(decoded, url, read);
   return read;
 }
 

@@ -1,4 +1,4 @@
-"""The shell around the steps: the landing page, project tabs, the library with nothing
+"""The shell around the steps: the games page, the game's menu, the library with nothing
 open, the settings dialog and the theme. One behaviour per test, as in test_page_smoke.py."""
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from conftest import (
 from playwright.sync_api import expect
 
 from asset_workbench import game_ids
-from e2e.conftest import open_stage, page_until
+from e2e.conftest import game_menu_item, open_stage, page_until, shown_game, switch_game
 
 
 def add_project(workbench, folder, *, prompts: bool = False) -> str:
@@ -31,45 +31,7 @@ def add_project(workbench, folder, *, prompts: bool = False) -> str:
     return entry["id"]
 
 
-def tab(page, label):
-    return page.locator(".tabs .tab").filter(
-        has=page.locator(".label", has_text=re.compile(rf"^{label}$"))
-    )
-
-
 # ---- projects ----------------------------------------------------------------
-
-
-@pytest.mark.allow_problems
-def test_closing_the_open_projects_tab_lands_on_a_card_for_the_other_which_opens_it(
-    bare_workbench, page, tmp_path
-):
-    wb = bare_workbench
-    add_project(wb, tmp_path / "forest", prompts=True)
-    meadow = add_project(wb, tmp_path / "meadow")
-    post_json(wb.base, "/projects/open", {"id": meadow})
-    page.goto(f"{wb.base}/")
-    expect(tab(page, "meadow")).to_have_class(re.compile(r"\bon\b"))
-    expect(tab(page, "forest")).to_be_visible()
-    # A project with no pipeline opens with the chooser up; put it aside to reach the tabs.
-    page.locator(".dialog[aria-label='choose a pipeline']").get_by_role(
-        "button", name="cancel"
-    ).click()
-
-    # Closing a tab takes the project off the list; with none open, the landing page shows the rest.
-    tab(page, "meadow").get_by_title("close").click()
-    expect(page.get_by_role("heading", name="pick up where you left off")).to_be_visible()
-    card = page.locator(".proj-card").filter(has_text="forest")
-    expect(page.locator(".proj-card:not(.new)")).to_have_count(1)
-    expect(card.locator(".proj-counts")).to_contain_text("8prompts")
-    assert (tmp_path / "meadow").is_dir()  # forgotten, not deleted
-
-    card.click()
-    expect(tab(page, "forest")).to_have_class(re.compile(r"\bon\b"))
-    # It holds prompts but no pipeline, so it opens on the first unfinished step.
-    expect(page.locator(".step.on .step-name")).to_have_text("pipeline")
-    assert [e["label"] for e in get_json(wb.base, "/projects.json")["entries"]] == ["forest"]
-    assert problems_beyond_no_project(page) == []
 
 
 @pytest.mark.allow_problems
@@ -89,7 +51,7 @@ def test_the_footage_door_opens_a_folder_straight_onto_the_build_start_page(bare
     expect(ways.get_by_role("radio", name=re.compile("^on frames or video"))).to_have_attribute(
         "aria-checked", "true"
     )
-    expect(page.locator(".dialog .open-foot .btn:not(.text)")).to_have_count(1)
+    expect(page.locator(".dialog .dialog-footer .btn:not(.text)")).to_have_count(1)
     start = page.get_by_role("button", name="open on frames or video")
     expect(start).to_have_class(re.compile(r"\bfilled\b"))
     start.click()
@@ -117,10 +79,12 @@ def test_a_folder_the_workbench_worked_in_opens_as_a_game_even_from_the_footage_
         "aria-checked", "true"
     )
     expect(page.locator(".dialog")).to_contain_text("as a game is chosen")
-    expect(page.locator(".dialog .open-foot .btn.filled")).to_have_text("open game")
+    expect(page.locator(".dialog .dialog-footer .btn.filled")).to_have_text("open game")
     # The person's choice wins over the folder's.
     ways.get_by_role("radio", name=re.compile("^on frames or video")).click()
-    expect(page.locator(".dialog .open-foot .btn.filled")).to_have_text("open on frames or video")
+    expect(page.locator(".dialog .dialog-footer .btn.filled")).to_have_text(
+        "open on frames or video"
+    )
 
 
 def test_the_open_menu_offers_a_folder_in_a_dialog_and_cancelling_it_leaves_the_project_as_it_was(
@@ -129,34 +93,32 @@ def test_the_open_menu_offers_a_folder_in_a_dialog_and_cancelling_it_leaves_the_
     open_stage(page, workbench, "prompts")
     # The chain starts at the pipeline; opening a project is not a step of it.
     expect(page.locator(".step .step-name").first).to_have_text("pipeline")
-    page.get_by_title("open a game").click()
-    page.get_by_role("menuitem", name=re.compile("open a folder")).click()
+    game_menu_item(page, re.compile("open a folder"))
 
     dialog = page.locator(".dialog[aria-label='open a game']")
     expect(dialog).to_be_visible()
     dialog.get_by_role("button", name="cancel").click()
 
     expect(dialog).to_have_count(0)
-    expect(page.locator(".tabs .tab")).to_have_count(1)
+    expect(shown_game(page)).to_have_count(1)
     expect(page.locator(".step.on .step-name")).to_have_text("prompts")
 
 
 @pytest.mark.parametrize(
     ("window", "tall"),
-    [((1280, 720), 619), ((1440, 900), 774), ((2560, 1440), 820)],
+    [((1280, 720), 648), ((1440, 900), 760), ((2560, 1440), 760)],
 )
-def test_a_medium_dialog_is_as_tall_as_the_window_lets_it_up_to_its_ceiling(
+def test_a_chooser_dialog_is_as_tall_as_the_window_lets_it_up_to_its_ceiling(
     workbench, page, window, tall
 ):
     page.set_viewport_size({"width": window[0], "height": window[1]})
     open_stage(page, workbench, "prompts")
-    page.get_by_title("open a game").click()
-    page.get_by_role("menuitem", name=re.compile("open a folder")).click()
+    game_menu_item(page, re.compile("open a folder"))
     dialog = page.locator(".dialog[aria-label='open a game']")
     expect(dialog).to_be_visible()
 
     box = dialog.bounding_box()
-    # 86% of the window, at most 820px; the width stays 880 on any window this wide.
+    # 90% of the window, at most 760px; the width stays 880 on any window this wide.
     assert round(box["width"]) == 880
     assert abs(box["height"] - tall) <= 1
     assert box["y"] >= 0 and box["y"] + box["height"] <= window[1]
@@ -164,39 +126,18 @@ def test_a_medium_dialog_is_as_tall_as_the_window_lets_it_up_to_its_ceiling(
     assert foot["y"] + foot["height"] <= box["y"] + box["height"] + 1
 
 
-def test_a_project_closed_from_its_tab_comes_back_from_the_open_menu(workbench, page, tmp_path):
-    forest = add_project(workbench, tmp_path / "forest")
-    meadow = add_project(workbench, tmp_path / "meadow")
-    post_json(workbench.base, "/projects/open", {"id": forest})
-    page.goto(f"{workbench.base}/")
-    page.locator(".dialog[aria-label='choose a pipeline']").get_by_role(
-        "button", name="cancel"
-    ).click()
-    expect(tab(page, "meadow")).to_be_visible()
-    tab(page, "meadow").get_by_title("close").click()
-    expect(tab(page, "meadow")).to_have_count(0)
-
-    page.get_by_title("open a game").click()
-    page.get_by_role("menuitem", name=re.compile("^meadow")).click()
-
-    expect(tab(page, "meadow")).to_have_class(re.compile(r"\bon\b"))
-    assert get_json(workbench.base, "/projects/closed.json")["entries"] == []
-    assert meadow  # added again under a new id, from the folder it had
-
-
-def test_the_open_menu_is_in_every_place(workbench, page):
+def test_the_games_menu_is_in_the_title_bar_in_every_place(workbench, page):
     open_stage(page, workbench, "prompts")
-    button = page.get_by_title("open a game")
-    expect(button).to_be_visible()
-    # A tonal button centred in the bar, not text pinned to its top.
-    page.wait_for_function("""() => {
-      const b = document.querySelector(".tab-open button").getBoundingClientRect();
-      const bar = document.querySelector(".tabs-bar").getBoundingClientRect();
-      return Math.abs((b.top + b.bottom) / 2 - (bar.top + bar.bottom) / 2) <= 2;
-    }""")
+    # The middle reads "game › place › step"; the game's part opens its menu.
+    where = page.locator(".title-bar .title-where")
+    expect(where.locator(".command-search-text")).to_have_text(
+        "generateprompts"
+    )  # a › icon between
     page.locator(".places").get_by_role("button", name="catalog").click()
-    expect(page.locator(".tabs .tab")).to_have_count(1)
-    expect(page.get_by_title("open a game")).to_be_visible()
+    expect(where.locator(".command-search-text")).to_have_text("catalog")
+    expect(shown_game(page)).to_have_count(1)
+    page.locator(".title-bar .game-crumb > button").click()
+    expect(page.get_by_role("menuitem", name=re.compile("^all games"))).to_be_visible()
 
 
 def test_the_rail_names_its_runs(workbench, page):
@@ -227,7 +168,7 @@ def test_with_no_game_open_a_library_link_lands_on_the_games_with_no_rail(bare_w
 
     expect(page.get_by_role("heading", name="make something worth animating")).to_be_visible()
     expect(page.locator(".places")).to_have_count(0)
-    expect(page.locator(".tabs-bar")).to_have_count(0)
+    expect(page.locator(".title-bar .game-crumb")).to_have_count(0)
     expect(page.get_by_text("start a new game")).to_be_visible()
     assert problems_beyond_no_project(page) == []
 
@@ -243,7 +184,7 @@ def test_the_landing_page_lists_the_games_and_opening_one_brings_the_rail(
 
     page.locator(".proj-card", has_text="forest").click()
     expect(page.locator(".places")).to_be_visible()
-    expect(page.locator(".tabs-bar")).to_be_visible()
+    expect(shown_game(page)).to_have_text("forest")
 
 
 @pytest.mark.allow_problems
@@ -272,39 +213,55 @@ def test_a_game_moved_elsewhere_shows_missing_and_opens_from_where_it_is_now(
     assert [(e["path"], e["missing"]) for e in listed] == [(str(moved.resolve()), False)]
 
 
-def test_the_tabs_stay_lit_in_every_place_and_going_back_finds_the_step_as_left(workbench, page):
+def test_a_games_card_removes_it_from_the_list_and_leaves_its_folder(
+    bare_workbench, page, tmp_path
+):
+    add_project(bare_workbench, tmp_path / "forest")
+    add_project(bare_workbench, tmp_path / "meadow")
+    page.goto(f"{bare_workbench.base}/")
+    expect(page.locator(".proj-card:not(.new)")).to_have_count(2)
+
+    page.get_by_role("button", name="more for forest").click()
+    page.get_by_role("menuitem", name=re.compile("^remove from the list")).click()
+    dialog = page.get_by_role("alertdialog", name="remove forest from the list?")
+    expect(dialog).to_contain_text("stay on disk")
+    dialog.get_by_role("button", name="remove from the list").click()
+
+    expect(dialog).to_have_count(0)
+    expect(page.locator(".proj-card:not(.new)")).to_have_count(1)
+    expect(page.locator(".proj-card", has_text="meadow")).to_be_visible()
+    assert (tmp_path / "forest").is_dir()
+    listed = get_json(bare_workbench.base, "/projects.json")
+    assert [entry["path"].rsplit("/", 1)[-1] for entry in listed["entries"]] == ["meadow"]
+
+
+def test_the_game_stays_named_in_every_place_and_going_back_finds_the_step_as_left(workbench, page):
     open_stage(page, workbench, "prompts")
-    expect(page.locator(".tabs-bar")).to_be_visible()
-    expect(page.locator(".tabs .tab.on")).to_have_count(1)
+    expect(shown_game(page)).to_have_count(1)
     expect(page.locator(".place-generate")).to_have_attribute("aria-current", "page")
 
     page.locator(".place-assets").click()
-    expect(page.locator(".tabs .tab.on")).to_have_count(1)
+    expect(shown_game(page)).to_have_count(1)
     expect(page.locator(".stepper")).to_have_count(0)
     # The project's history is there in every place, not only beside its steps.
     expect(page.get_by_role("button", name=re.compile(r"^history"))).to_be_visible()
 
     page.locator(".place-prompts").click()
-    expect(page.locator(".tabs .tab.on")).to_have_count(1)
+    expect(shown_game(page)).to_have_count(1)
     expect(page.locator(".place-prompts")).to_have_attribute("aria-current", "page")
 
     page.locator(".place-generate").click()
     expect(page.locator(".step.on .step-name")).to_have_text("prompts")
 
 
-def test_choosing_a_tab_keeps_the_place_shown(workbench, page, tmp_path):
+def test_another_game_in_this_window_keeps_the_place_shown(workbench, page, tmp_path):
     other = add_project(workbench, tmp_path / "meadow")
-    post_json(
-        workbench.base,
-        "/projects/open",
-        {"id": get_json(workbench.base, "/projects.json")["entries"][0]["id"]},
-    )
     open_stage(page, workbench, "prompts")
     page.locator(".place-assets").click()
     expect(page.locator(".place-assets")).to_have_attribute("aria-current", "page")
 
-    tab(page, "meadow").click()
-    expect(tab(page, "meadow")).to_have_class(re.compile(r"\bon\b"))
+    switch_game(page, "meadow")
+    expect(shown_game(page)).to_have_text("meadow")
     expect(page.locator(".place-assets")).to_have_attribute("aria-current", "page")
     assert next(
         e for e in get_json(workbench.base, "/projects.json")["entries"] if e["id"] == other
@@ -357,19 +314,6 @@ def test_old_workflow_links_and_the_old_step_names_still_open_their_step(workben
     expect(page.locator(".place-edit")).to_have_attribute("aria-current", "page")
     page.goto(f"{workbench.base}/#/projects/compose/compose")
     expect(page.locator(".place-layers")).to_have_attribute("aria-current", "page")
-
-
-def test_the_tabs_span_the_window_between_the_title_bar_and_the_rail(workbench, page):
-    open_stage(page, workbench, "prompts")
-    expect(page.locator(".tabs .tab.on")).to_be_visible()  # measured once the tabs are in
-    title, tabs, places = (
-        page.locator(s).bounding_box() for s in (".title-bar", ".tabs-bar", ".places")
-    )
-    width = page.evaluate("document.documentElement.clientWidth")
-
-    assert tabs["x"] == 0 and tabs["width"] == width
-    assert tabs["y"] == title["y"] + title["height"]
-    assert places["y"] == tabs["y"] + tabs["height"]
 
 
 def test_the_prompts_place_lists_saved_prompts_without_insert_and_removes_one(workbench, page):
@@ -504,14 +448,13 @@ def test_settings_are_a_dialog_over_the_place_and_closing_returns_to_its_address
     expect(page.locator(".places .place-assets")).to_have_attribute("aria-current", "page")
     settings = open_settings(page, "ComfyUI")
 
-    # A page-sized dialog (96% of the window, at most 1440); the game's tabs, the rail and its name
-    # in the title bar stay behind it.
+    # A page-sized dialog (96% of the window, at most 1440); the rail and the game's name in the
+    # title bar stay behind it.
     expect(settings).to_have_attribute("role", "dialog")
     width = page.viewport_size["width"]
     assert abs(settings.bounding_box()["width"] - min(1440, width * 0.96)) <= 1
-    expect(page.locator(".tabs-bar")).to_be_visible()
     expect(page.locator(".places")).to_be_visible()
-    expect(page.locator(".title-bar .subtitle")).to_be_visible()
+    expect(shown_game(page)).to_be_visible()
     expect(page.get_by_title("settings", exact=True)).to_have_attribute("aria-pressed", "true")
     expect(settings.locator(".dialog-header")).to_contain_text("settings")
     expect(settings.locator(".dialog-header")).to_contain_text("the same for every game")
@@ -592,7 +535,7 @@ def test_an_address_to_a_settings_section_opens_it_and_the_browsers_back_leaves(
     expect(settings.get_by_role("tab", name="appearance")).to_have_attribute(
         "aria-selected", "true"
     )
-    expect(page.locator(".tabs-bar")).to_be_visible()
+    expect(shown_game(page)).to_be_visible()
     expect(page.locator(".step.on")).to_be_visible()
     # The step under it holds its own dialog back (the pipeline chooser) until settings is closed.
     chooser = page.locator(".dialog[aria-label='choose a pipeline']")
@@ -712,6 +655,7 @@ SECTIONS = [
     "tiles and viewer",
     "sound",
     "programs",
+    "window",
     "appearance",
     "palettes",
     "features",
@@ -1221,10 +1165,10 @@ def test_the_title_bar_groups_history_then_theme_and_settings(workbench, page):
     open_stage(page, workbench, "prompts")
     bar = page.locator(".title-bar")
     names = ["search or run a command", "history", "dark mode", "settings"]
-    xs = [
-        bar.get_by_role("button", name=re.compile("^" + re.escape(n))).bounding_box()["x"]
-        for n in names
-    ]
+    buttons = [bar.get_by_role("button", name=re.compile("^" + re.escape(n))) for n in names]
+    for button in buttons:
+        expect(button).to_be_visible()
+    xs = [button.bounding_box()["x"] for button in buttons]
     assert xs == sorted(xs)
     # One rule between the game's (history) and the app's (dark mode, settings); the log adds its own.
     expect(bar.locator(".bar-rule")).to_have_count(1)

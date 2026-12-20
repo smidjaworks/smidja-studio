@@ -28,7 +28,7 @@ function whyNot(pick: { none: boolean }, count: number): string {
 }
 
 // The ids in batches of at most CHECK_MAX, as even as they can be, so no batch is too small to compare.
-export function batchesOf(ids: ReadonlyArray<string>): string[][] {
+function batchesOf(ids: ReadonlyArray<string>): string[][] {
   const count = Math.max(1, Math.ceil(ids.length / CHECK_MAX));
   const size = Math.max(1, Math.ceil(ids.length / count));
   const batches: string[][] = [];
@@ -37,7 +37,7 @@ export function batchesOf(ids: ReadonlyArray<string>): string[][] {
 }
 
 // What the batches read so far found, as one answer.
-export function mergedResult(found: ReadonlyArray<MatchResult>): MatchResult {
+function mergedResult(found: ReadonlyArray<MatchResult>): MatchResult {
   return {
     ...found[0], checked: found.flatMap((one) => one.checked), odd: found.flatMap((one) => one.odd),
     agree: found.map((one) => one.agree).find(Boolean) || found[0].agree,
@@ -107,7 +107,7 @@ type MatchFieldProps = { match: MatchCheck; hint: string };
 // cannot run or else `hint`. It runs with the game's default describe pipeline.
 export function MatchField({ match, hint }: MatchFieldProps): JSX.Element {
   return (
-    <div class="handoff-field" role="region" aria-label={t("do they match")}>
+    <div class="handoff-field stack gap-6" role="region" aria-label={t("do they match")}>
       <span class="field-cap">{t("do they match")}</span>
       <div class="handoff-choices">
         <button type="button" class="btn tonal small" disabled={match.running || !!match.why} title={match.why}

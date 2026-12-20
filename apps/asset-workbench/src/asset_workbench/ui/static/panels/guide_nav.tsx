@@ -14,6 +14,7 @@ import { useRef, useState } from "../vendor/hooks.module.js";
 import { t } from "../lib/i18n.js";
 import { GUIDE_HOME, guideUrl } from "../lib/guide_link.js";
 import { IconArrowLeft, IconArrowRight, IconExternal, IconHome } from "../ui/icons.js";
+import { IconButton } from "../ui/icon_button.js";
 import { showIn } from "./guide_frame.js";
 import type { GuideShown } from "./guide_frame.js";
 
@@ -47,18 +48,13 @@ export function useGuideTrail(frameRef: RefObject<HTMLIFrameElement | null>) {
 
 export type GuideTrail = ReturnType<typeof useGuideTrail>;
 
-type NavButtonProps = { label: string; disabled?: boolean; onClick: () => void; children: JSX.Element };
-
-function NavButton({ label, disabled = false, onClick, children }: NavButtonProps): JSX.Element {
-  return <button type="button" class="icon-btn" title={label} aria-label={label} disabled={disabled} onClick={onClick}>{children}</button>;
-}
 
 export function GuideNav({ trail }: { trail: GuideTrail }): JSX.Element {
   return (
     <div class="guide-nav" role="group" aria-label={t("move about the guide")}>
-      <NavButton label={t("back")} disabled={!trail.canBack} onClick={trail.back}><IconArrowLeft size="md" /></NavButton>
-      <NavButton label={t("forward")} disabled={!trail.canForward} onClick={trail.forward}><IconArrowRight size="md" /></NavButton>
-      <NavButton label={t("the guide's start")} onClick={trail.home}><IconHome size="md" /></NavButton>
+      <IconButton icon={IconArrowLeft} label={t("back")} disabled={!trail.canBack} onClick={trail.back} />
+      <IconButton icon={IconArrowRight} label={t("forward")} disabled={!trail.canForward} onClick={trail.forward} />
+      <IconButton icon={IconHome} label={t("the guide's start")} onClick={trail.home} />
     </div>
   );
 }

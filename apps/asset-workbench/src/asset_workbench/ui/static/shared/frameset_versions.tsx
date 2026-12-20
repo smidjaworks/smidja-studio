@@ -79,7 +79,7 @@ function spaceParts(n: number, space?: VersionSpace | null, onRemove?: (n: numbe
 // its name, its kind as a small mono tag (`.chip.mark`: import, pick, edit, nobg, h64…; sets and
 // characters canvas 2026-11-22, A1) and what made it, and its line; with `space` its size, and
 // with `onRemove` an × on each one that can go.
-export function versionChoices(held: Versions, thumbOf: (n: number) => string, space?: VersionSpace | null, onRemove?: (n: number) => void): Choice[] {
+function versionChoices(held: Versions, thumbOf: (n: number) => string, space?: VersionSpace | null, onRemove?: (n: number) => void): Choice[] {
   return held.versions.map((version) => ({
     value: String(version.n), thumb: thumbOf(version.n), detail: metaOf(version, held),
     label: <><b class="mono">{versionLabel(version.n)}</b> <span class="chip mark">{version.mark}</span> {version.what}</>,
@@ -90,14 +90,14 @@ export function versionChoices(held: Versions, thumbOf: (n: number) => string, s
 
 type VersionSelectProps = {
   held: Versions; value: number; thumbOf: (n: number) => string; onChange: (n: number) => void; className?: string;
-  space?: VersionSpace | null; onRemove?: (n: number) => void;
+  space?: VersionSpace | null; onRemove?: (n: number) => void; size?: "sm" | "md";
 };
 
 // The one way a set's version is chosen: in edit's set bar, the assets band and the viewer alike.
 // What a choice does is the place's own; the set bar also shows each version's size and an × on
 // the ones that can go (`space`, `onRemove`).
-export function VersionSelect({ held, value, thumbOf, onChange, className = "", space, onRemove }: VersionSelectProps): JSX.Element {
-  return <SelectBox label={t("version")} className={"version-select" + (className ? " " + className : "")} value={String(value)}
+export function VersionSelect({ held, value, thumbOf, onChange, className = "", space, onRemove, size }: VersionSelectProps): JSX.Element {
+  return <SelectBox label={t("version")} size={size} className={"version-select" + (className ? " " + className : "")} value={String(value)}
     options={versionChoices(held, thumbOf, space, onRemove)} onChange={(event) => onChange(Number(event.currentTarget.value))} />;
 }
 

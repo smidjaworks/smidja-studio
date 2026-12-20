@@ -6,11 +6,19 @@ bar. In a browser nothing is posted."""
 from __future__ import annotations
 
 import json
+import re
 
 from conftest import post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import choose_pipeline, open_assets, page_until, rendered
+from e2e.conftest import (
+    choose_pipeline,
+    game_menu_item,
+    open_assets,
+    page_until,
+    rendered,
+    shown_game,
+)
 
 FAKE_WEBVIEW = """
 window.__posted = [];
@@ -287,7 +295,7 @@ def answer_pick(page, ask: dict, path: str) -> None:
 
 
 def open_on_tabs(page, workbench) -> None:
-    """In the window, with the dialog an empty game starts on put away, so the tabs can be pressed."""
+    """In the window, with the dialog an empty game starts on put away, so the title bar can be pressed."""
     open_in_window(page, workbench)
     expect(page.get_by_role("dialog")).to_have_count(1)
     page.keyboard.press("Escape")
@@ -295,8 +303,7 @@ def open_on_tabs(page, workbench) -> None:
 
 
 def open_menu_item(page, name: str) -> None:
-    page.locator(".tabs").get_by_role("button", name="open", exact=False).last.click()
-    page.get_by_role("menuitem", name=name).click()
+    game_menu_item(page, name)
 
 
 def test_a_game_is_opened_from_the_systems_window_with_no_dialog(workbench, page, tmp_path):
@@ -309,11 +316,11 @@ def test_a_game_is_opened_from_the_systems_window_with_no_dialog(workbench, page
     assert "files" not in ask and ask["title"] == "open a game"
     expect(page.get_by_role("dialog")).to_have_count(0)
     answer_pick(page, ask, "")  # cancelled: nothing changes
-    expect(page.locator(".tabs .tab", has_text="meadow")).to_have_count(0)
+    expect(shown_game(page)).not_to_have_text("meadow")
 
     open_menu_item(page, "open a folder…")
     answer_pick(page, asked_to_pick(page, 2), str(game))
-    expect(page.locator(".tabs .tab", has_text="meadow")).to_have_count(1)
+    expect(shown_game(page)).to_have_text("meadow")
     expect(page.get_by_role("dialog")).to_have_count(0)
     # Nothing is made in it yet, so it begins on its board.
     page_until(page, lambda: "#/board" in page.url)
@@ -342,10 +349,34 @@ def test_choose_asks_the_systems_window_and_puts_the_path_in_the_field(workbench
     footage = tmp_path / "footage"
     footage.mkdir()
     open_on_tabs(page, workbench)
-    page.locator(".tabs .tab.on, .tabs .tab.active").get_by_role("button", name="this game").click()
-    page.get_by_role("menuitem", name="sources…").click()
+    game_menu_item(page, "sources…")
     dialog = page.get_by_role("dialog")
     dialog.get_by_role("button", name="+ add a folder…").click()
     answer_pick(page, asked_to_pick(page), str(footage))
     expect(dialog.get_by_role("textbox").first).to_have_value(str(footage))
     expect(dialog.get_by_role("button", name="choose…")).to_be_visible()
+
+
+def test_another_game_asks_where_it_opens_and_a_new_window_is_the_shells(workbench, page, tmp_path):
+    meadow = tmp_path / "meadow"
+    meadow.mkdir()
+    post_json(workbench.base, "/projects/add", {"path": str(meadow)})
+    open_on_tabs(page, workbench)
+
+    game_menu_item(page, re.compile("^meadow"))
+    dialog = page.get_by_role("dialog", name="open meadow")
+    expect(dialog.get_by_role("button", name="this window")).to_be_visible()
+    dialog.get_by_role("button", name="new window").click()
+    expect(dialog).to_have_count(0)
+    page_until(page, lambda: any(m.startswith("game:open:") for m in posted(page)))
+    # This window stays on its game; nothing was asked of the server.
+    expect(shown_game(page)).not_to_have_text("meadow")
+
+    # This window: the shell loads the game into it; the page does not move by itself.
+    game_menu_item(page, re.compile("^meadow"))
+    page.get_by_role("dialog", name="open meadow").get_by_role("button", name="this window").click()
+    page_until(page, lambda: any(m.startswith("game:here:") for m in posted(page)))
+    expect(shown_game(page)).not_to_have_text("meadow")
+
+    game_menu_item(page, "all games…")
+    page_until(page, lambda: "game:games" in posted(page))

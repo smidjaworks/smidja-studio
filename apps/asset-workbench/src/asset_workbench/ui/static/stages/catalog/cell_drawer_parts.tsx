@@ -129,7 +129,7 @@ export function StagesNote({ stages, savedRows, canApprove, isApproved, onApprov
   const isEveryStage = STAGES.every((st) => stages[st.id]);
   const source = savedRows.find((row) => row.source && row.source.stages)?.source;
   return (
-    <div class="cat-stages" role="group" aria-label={t("stages of the linked frame set")}>
+    <div class="cat-stages stack gap-8" role="group" aria-label={t("stages of the linked frame set")}>
       <div class="cat-stage-row">{STAGES.map((st) => <span key={st.id}
         class={"cat-stage" + (stages[st.id] ? " done" : next && next.id === st.id ? " next" : "")}>{st.label}</span>)}</div>
       {isEveryStage && !isApproved && (

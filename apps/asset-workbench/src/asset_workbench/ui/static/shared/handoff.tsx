@@ -22,8 +22,8 @@ import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { ChipGroup } from "../ui/chip.js";
 import { renderRef, Thumb } from "./thumb.js";
-import { ImageTile } from "./imagetile.js";
-import { TileSize, tileClass, useTileSize } from "./tilesize.js";
+import { ImageTile, PickGrid } from "./imagetile.js";
+import { TileSize, useTileSize } from "./tilesize.js";
 import { useAction } from "../ui/action.js";
 import { pad } from "../lib/format.js";
 import { Captioned } from "../ui/fields.js";
@@ -31,7 +31,7 @@ import { MatchField, checkingLine, useMatchCheck } from "./handoff_match.js";
 import type { OddRender } from "./handoff_match.js";
 import { ORDERS, THEN, ordered, sizeNote } from "./handoff_model.js";
 import type { HandoffImage } from "./handoff_model.js";
-import { IfTaken, SetNameField, freeName, takenLine, useSetName } from "./replace_set.js";
+import { IfTaken, SetNameField, freeName, setCommitWords, setOutcome, takenLine, useSetName } from "./replace_set.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
 // What the sheet holds: the name, the order, what is left out, where it lands, and the build.
@@ -101,10 +101,10 @@ function FramesPane({ sheet }: { sheet: Sheet }): JSX.Element {
         <span class="grow"></span>
         <TileSize value={size} onChange={setSize} />
       </PaneBar>
-      <PaneScroll><div class={"pkr handoff-grid " + tileClass(size)}><div class="pkr-grid">
+      <PaneScroll><PickGrid size={size} className="handoff-grid">
         {shown.map((image) => <FrameTile key={image.id} image={image} index={frames.indexOf(image)} odd={match.checked(image.id) ? match.oddOf(image.id) : null}
           isWhy={isWhy} onLeaveOut={() => setLeftOut((now) => new Set([...now, image.id]))} />)}
-      </div></div></PaneScroll>
+      </PickGrid></PaneScroll>
     </>
   );
 }
@@ -115,7 +115,7 @@ function HandoffSide({ sheet, note }: { sheet: Sheet; note: string }): JSX.Eleme
   return (
     <>
       <SetNameField set={setName} label={t("frame set name")} maxLength={64} />
-      <IfTaken name={cleanName} isTaken={setName.isTaken} mode={setName.mode} onMode={setName.setMode} />
+      <IfTaken set={setName} />
       <Captioned label={t("order")}>
         <ChipGroup className="handoff-choices" label={t("order")} value={order} onChange={setOrder}
           options={ORDERS.map((one) => ({ value: one.id, label: tw(one.label), title: tw(one.hint) }))} />
@@ -135,11 +135,7 @@ function HandoffSide({ sheet, note }: { sheet: Sheet; note: string }): JSX.Eleme
 function outcomeOf({ setName, frames, match }: Sheet): string {
   if (match.running) return checkingLine(match);
   if (setName.needsChoice) return takenLine(setName);
-  const n = frames.length;
-  const where = setName.sent === "add" ? tn(n, "{n} frame added to {name}", "{n} frames added to {name}", { name: setName.clean })
-    : setName.sent === "replace" ? tn(n, "{n} frame in place of {name}", "{n} frames in place of {name}", { name: setName.clean })
-      : tn(n, "{n} frame in a new set", "{n} frames in a new set");
-  return where + " · " + t("the renders stay where they are");
+  return setOutcome(setName, frames.length) + " · " + t("the renders stay where they are");
 }
 
 type BuildSheetProps = {
@@ -154,7 +150,7 @@ export function BuildSheet({ images, onClose, onBuilt }: BuildSheetProps): JSX.E
     <Dialog size="tool" label={t("build sprites")} locked={sheet.busy} onClose={onClose}>
       <DialogHeader title={tn(sheet.frames.length, "build sprites from {n} image", "build sprites from {n} images")} onClose={onClose} />
       <TwoPane label={t("the frames")} main={<FramesPane sheet={sheet} />} side={<HandoffSide sheet={sheet} note={sizeNote(images)} />} />
-      <DialogFoot outcome={outcomeOf(sheet)} onCancel={onClose} commit={t("build the set")} busy={sheet.busy} busyLabel={t("building…")}
+      <DialogFoot outcome={outcomeOf(sheet)} onCancel={onClose} commit={setCommitWords(sheet.setName)} danger={sheet.setName.sent === "replace"} busy={sheet.busy} busyLabel={t("building…")}
         disabled={sheet.isBlocked} onCommit={sheet.submit} />
     </Dialog>
   );

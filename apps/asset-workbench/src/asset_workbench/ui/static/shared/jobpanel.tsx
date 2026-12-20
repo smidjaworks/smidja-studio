@@ -6,6 +6,7 @@
 
 import type { JSX } from "preact";
 import { clock } from "../state/progress.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconX } from "../ui/icons.js";
 import { pad } from "../lib/format.js";
 import { t, tn, tw, tx, w, errorText } from "../lib/i18n.js";
@@ -132,11 +133,11 @@ export function WaitingRenders({ queued, onCancel }: WaitingRendersProps): JSX.E
     <ol class="wlist">
       {queued.map((waiting, index) => <li class="wrow" key={waiting.id}>
         <span class="mono">{index + 1}</span>
-        <span class="wlabel">{waitingLabel(waiting)}</span>
+        <span class="wlabel one-line">{waitingLabel(waiting)}</span>
         <span class="hint">{waiting.entry?.state === "interrupted" ? t("cut off by a restart")
           : waiting.entry && waiting.entry.asked_at ? t("asked {time}", { time: waiting.entry.asked_at.slice(11, 16) }) : ""}</span>
-        <button type="button" class="icon-btn" aria-label={t("take render {n} off the line", { n: index + 1 })}
-          disabled={waiting.cancelling} onClick={() => onCancel(waiting.id)}><IconX size="sm" /></button>
+        <IconButton icon={IconX} size="sm" label={t("take render {n} off the line", { n: index + 1 })}
+          disabled={waiting.cancelling} onClick={() => onCancel(waiting.id)} />
       </li>)}
     </ol>
   </div>;

@@ -12,6 +12,7 @@ import { knobsBody, knobsOption } from "./edit_knobs.js";
 import { heldId } from "./held_picture.js";
 import { SentChip } from "./send_side.js";
 import { Thumb } from "./thumb.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
 import { SIDES } from "./views.js";
 import * as api from "../lib/api.js";
 import { RenderOptions } from "./render_options.js";
@@ -130,13 +131,10 @@ export function AskFoot({ rotate }: StepProps): JSX.Element {
   const { asked, total } = ask;
   const isComfyDown = useComfyDown(); // the views render: off while ComfyUI is down, the notice says why
   return (
-    <>
-      <span class="hint grow">{asked.length
-        ? `${tn(asked.length, "{n} direction", "{n} directions")} × ${tn(knobs.seeds, "{n} seed", "{n} seeds")} = ${tn(total, "{n} render", "{n} renders")}`
-        : t("no direction chosen")}</span>
-      <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={action.busy || !ask.isReady || isComfyDown} aria-busy={action.busy} onClick={() => begin(rotate, ask)}>{action.busy ? t("starting…")
-        : tn(asked.length, "render {n} direction", "render {n} directions")}</button>
-    </>
+    <DialogFoot onCancel={onClose} outcome={asked.length
+      ? `${tn(asked.length, "{n} direction", "{n} directions")} × ${tn(knobs.seeds, "{n} seed", "{n} seeds")} = ${tn(total, "{n} render", "{n} renders")}`
+      : t("no direction chosen")}
+      commit={tn(asked.length, "render {n} direction", "render {n} directions")} onCommit={() => begin(rotate, ask)}
+      disabled={!ask.isReady || isComfyDown} busy={action.busy} busyLabel={t("starting…")} />
   );
 }

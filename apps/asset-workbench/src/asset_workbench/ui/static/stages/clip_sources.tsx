@@ -19,6 +19,7 @@ import type { KeptPicture } from "../shared/kept_sources.js";
 import { indexById } from "../lib/collections.js";
 import { TextArea } from "../ui/fields.js";
 import { t, tw } from "../lib/i18n.js";
+import { IconButton } from "../ui/icon_button.js";
 
 
 type Workflow = Schema<"Workflow">;
@@ -66,7 +67,7 @@ type BaseEditorProps = {
 function BaseEditor({ picture, index, base, disabled, onBase }: BaseEditorProps): JSX.Element {
   const own = promptOf(picture);
   const isEdited = base != null;
-  return <div class="clip-base">
+  return <div class="clip-base stack gap-4">
     <TextArea bare label={t("base prompt for picture {n}", { n: index + 1 })} disabled={disabled}
       value={base ?? own}
       placeholder={own ? "" : t("no prompt; the picture is described first, or write what it shows")}
@@ -95,8 +96,8 @@ function ClipPicture({ picture, index, bases, disabled, isOpen, onToggle, onRemo
   return <li class={"clip-pic" + (isOpen ? " open" : "")}>
     <SourcePicture image={picture} w={200} lazy={true} />
     <span class="clip-n">{index + 1}</span>
-    <button type="button" class="clip-drop" title={t("remove this picture from the list")} aria-label={t("remove picture {n}", { n: index + 1 })}
-      disabled={disabled} onClick={() => onRemove(picture.id)}><IconX size="xs" /></button>
+    <IconButton icon={IconX} size="xs" look="clip-drop" label={t("remove picture {n}", { n: index + 1 })} hint={t("remove this picture from the list")}
+      disabled={disabled} onClick={() => onRemove(picture.id)} />
     <span class="clip-cap" title={"kept" in picture && picture.kept ? picture.label : own}>{caption}</span>
     <button type="button" class="btn text small" aria-expanded={isOpen} onClick={onToggle}>
       {isOpen ? t("hide base prompt") : bases[picture.id] != null ? t("base prompt · edited") : t("base prompt")}</button>

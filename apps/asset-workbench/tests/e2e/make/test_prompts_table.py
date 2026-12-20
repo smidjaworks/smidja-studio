@@ -54,7 +54,10 @@ def test_the_write_button_says_what_it_does_and_its_menu_switches_the_way(workbe
     expect(replace).to_have_class(re.compile(r"\bdanger\b"))
     assert len(saved(workbench)) == 8
 
-    page.locator(".prow").nth(2).get_by_role("button", name="cull this prompt").click()
+    keep = page.locator(".prow").nth(2).get_by_role("button", name="keep this prompt")
+    expect(keep).to_have_attribute("aria-pressed", "true")
+    keep.click()
+    expect(keep).to_have_attribute("aria-pressed", "false")
     page.get_by_role("button", name="what generate does").click()
     page.get_by_role("menu").get_by_role("menuitem", name=re.compile("refill culled · 1")).click()
     expect(page.get_by_role("button", name="refill 1 culled")).to_be_visible()

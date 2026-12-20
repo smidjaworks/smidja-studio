@@ -13,12 +13,12 @@ import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from conftest import PerCall
-from sqlalchemy import inspect, text
-from sqlmodel import SQLModel
+from sqlalchemy import func, inspect, text
+from sqlmodel import SQLModel, select
 
 from asset_workbench.catalog import coverage, seed
-from asset_workbench.catalog.db import CatalogUnreadable, open_engine, upgrade
-from asset_workbench.catalog.repository import CatalogRepository
+from asset_workbench.catalog.db import CatalogUnreadable, LibraryEntry, open_engine, upgrade
+from asset_workbench.catalog.repository import CatalogRepository, library
 from asset_workbench.exports import handoff
 from asset_workbench.features.catalog.catalog_service import CatalogService
 from asset_workbench.services.catalog_database import CatalogDatabase
@@ -108,7 +108,7 @@ def test_the_migrations_run_from_an_empty_file_and_a_second_run_changes_nothing(
     with engine.connect() as connection:
         assert connection.execute(text("select count(*) from anim_types")).scalar() == 7
         assert (
-            connection.execute(text("select version_num from alembic_version")).scalar() == "0004"
+            connection.execute(text("select version_num from alembic_version")).scalar() == "0005"
         )
 
 
@@ -119,6 +119,30 @@ def test_the_models_and_the_migrations_describe_the_same_schema(tmp_path, engine
     with engine.connect() as connection:
         context = MigrationContext.configure(connection, opts={"compare_type": False})
         assert compare_metadata(context, SQLModel.metadata) == []
+
+
+def _plan(connection, statement) -> str:
+    compiled = statement.compile(connection, compile_kwargs={"render_postcompile": True})
+    params = tuple(compiled.params[k] for k in compiled.positiontup or ())
+    rows = connection.exec_driver_sql(f"EXPLAIN QUERY PLAN {compiled}", params)
+    return " ".join(str(row[3]) for row in rows)
+
+
+def test_the_library_list_and_search_use_their_indexes(tmp_path, engine):
+    # compare_metadata skips an index over an expression on SQLite, and SQLite uses one only when
+    # the query writes the expression exactly as the index does: the plans say both hold.
+    upgrade(engine, tmp_path / "c.sqlite3")
+    entry = LibraryEntry
+
+    with engine.connect() as connection:
+        listed = select(entry.id).where(entry.state == "kept").order_by(*library.SORTS["newest"])
+        by_project = select(entry.id).where(library.PROJECT == "forest")
+        by_prompt = select(entry.id).where(func.lower(entry.prompt).in_(["a fox", "a hare"]))
+
+        assert "ix_library_entries_state_created" in _plan(connection, listed)
+        assert "TEMP B-TREE" not in _plan(connection, listed)
+        assert "ix_library_entries_project_key" in _plan(connection, by_project)
+        assert "ix_library_entries_prompt_key" in _plan(connection, by_prompt)
 
 
 def test_foreign_keys_are_enforced_on_every_connection(tmp_path, engine):

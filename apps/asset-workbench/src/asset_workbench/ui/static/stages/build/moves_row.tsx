@@ -8,6 +8,7 @@ import { Check, Segmented } from "../../ui/toggles.js";
 import { TextArea } from "../../ui/fields.js";
 import { SentText } from "../../ui/sent_text.js";
 import { IconChevronDown, IconChevronRight } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import { t } from "../../lib/i18n.js";
 import { LENGTHS, MAX_SENT, isWritten } from "./moves_model.js";
 import type { AnimType } from "./moves_model.js";
@@ -20,10 +21,8 @@ function SentFold({ type, ask }: RowProps): JSX.Element {
   const isOpen = !!ask.row(type.id).open;
   const words = isOpen ? t("fold what is sent for {move}", { move: type.name }) : t("show what is sent for {move}", { move: type.name });
   return (
-    <button type="button" class="icon-btn move-fold" aria-expanded={isOpen} aria-label={words} title={words}
-      onClick={() => ask.setRow(type.id, { open: !isOpen })}>
-      {isOpen ? <IconChevronDown size="sm" /> : <IconChevronRight size="sm" />}
-    </button>
+    <IconButton icon={isOpen ? IconChevronDown : IconChevronRight} size="sm" className="move-fold" aria-expanded={isOpen} label={words}
+      onClick={() => ask.setRow(type.id, { open: !isOpen })} />
   );
 }
 

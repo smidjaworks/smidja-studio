@@ -103,7 +103,7 @@ export function RenderResult({ images, prompts, failed, stopped, unfinished = []
     {(failedCount > 0 || isStopped) && <p class="hint">{t("The images that finished are kept below.")}{cut
       ? " " + t("An interrupted image is not a failure and leaves nothing behind.") : ""}</p>}
   </div>
-  <div class="rlist">
+  <div class="rlist stack gap-10">
     {promptIndexes.map((promptIndex) => <ResultRow key={promptIndex} promptIndex={promptIndex} listed={prompts[promptIndex]}
       images={images.filter((image) => image.prompt_index === promptIndex)}
       failed={failed.filter((fail) => fail.prompt_index === promptIndex)}

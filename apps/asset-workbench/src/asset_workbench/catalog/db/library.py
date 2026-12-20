@@ -7,7 +7,7 @@ and restoring a catalog must not take the images away. They share the file, and 
 
 from __future__ import annotations
 
-from sqlalchemy import JSON, VARCHAR, Boolean, Column, ForeignKey, Index, Integer, Text, text
+from sqlalchemy import JSON, VARCHAR, Boolean, Column, ForeignKey, Index, Integer, Text, func, text
 from sqlmodel import Field, SQLModel
 
 
@@ -22,7 +22,11 @@ class LibraryEntry(SQLModel, table=True):
         Index("ix_library_entries_render_id", "render_id"),
         Index("ix_library_entries_project", "project"),
         Index("ux_library_entries_file", "file", unique=True),
-        Index("ix_library_entries_state", "state"),
+        # The assets as they are listed: by state, newest first, a date tying on the order kept.
+        Index("ix_library_entries_state_created", "state", "created", "position"),
+        # What the search compares: the project's folder and the prompt, case aside.
+        Index("ix_library_entries_project_key", func.lower(func.coalesce(text("project"), ""))),
+        Index("ix_library_entries_prompt_key", func.lower(text("prompt"))),
     )
 
     # Eight hex characters as new ones are made; entries carried over from sprite-workbench are longer.

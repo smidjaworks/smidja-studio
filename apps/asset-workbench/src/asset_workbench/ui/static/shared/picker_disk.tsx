@@ -1,11 +1,9 @@
-// The shared picker's "from disk" place (picker.tsx): a file dropped, pasted or chosen, used once
-// and not remembered.
+// A file from disk for the shared picker (picker.tsx): a file dropped, pasted or chosen there is
+// read here, used once and not remembered.
 
-import type { JSX } from "preact";
-import { imageFilesOf, useFileDrop } from "../lib/hooks.js";
+import { imageFilesOf } from "../lib/hooks.js";
 import { t } from "../lib/i18n.js";
 import { base64Part, dataUrlOf } from "../lib/base64.js";
-import { useFileInput } from "../ui/file_input.js";
 
 // A file read for sending: its name, its base64 bytes, and a data URL to preview it by.
 export type ReadFile = { name: string; data: string; preview: string };
@@ -18,22 +16,4 @@ export function readImageFile(file: File): Promise<ReadFile> {
   return dataUrlOf(file).then(
     (preview) => ({ name: file.name || "pasted.png", data: base64Part(preview), preview }),
     () => { throw new Error(t("the file could not be read")); });
-}
-
-type DiskProps = { onTake: (file: File) => void; multi: boolean };
-
-// `multi`: a picker that picks several takes every file dropped or chosen, in order, one onTake each.
-export function Disk({ onTake, multi }: DiskProps): JSX.Element {
-  const take = (files: File[]) => (multi ? files : files.slice(0, 1)).forEach((file) => onTake(file));
-  const files = useFileInput(take, { accept: "image/*", multiple: multi, label: multi ? t("choose image files") : t("choose an image file") });
-  const [, dropHandlers] = useFileDrop(take);
-  return (
-    <div class="pkr-drop" {...dropHandlers}>
-      <strong>{multi ? t("drop images here") : t("drop an image here")}</strong>
-      <span class="hint">{multi ? t("or paste them, up to 12 MB each") : t("or paste one, up to 12 MB")}</span>
-      <button type="button" class="btn tonal" onClick={files.choose}>{t("choose files…")}</button>
-      {files.input}
-      <span class="hint">{t("A file from disk is used once and is not remembered.")}</span>
-    </div>
-  );
 }

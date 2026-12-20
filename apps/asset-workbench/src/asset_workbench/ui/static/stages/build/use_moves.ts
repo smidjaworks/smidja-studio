@@ -39,9 +39,16 @@ function useMovesKnobs() {
   useEffect(() => {
     setLengthKnobs(null);
     setNegative(null);
-    if (!workflow) return;
-    api.generate.knobs(workflow).then(setLengthKnobs).catch(() => setLengthKnobs(null));
-    api.generate.params(workflow).then((answer) => setNegative(negativeOf(answer.fields))).catch(() => setNegative(null));
+    if (!workflow) return undefined;
+    // An answer for a pipeline picked before is dropped, so the knobs are always the picked one's.
+    let isCurrent = true;
+    api.generate.knobs(workflow)
+      .then((knobs) => { if (isCurrent) setLengthKnobs(knobs); })
+      .catch(() => { if (isCurrent) setLengthKnobs(null); });
+    api.generate.params(workflow)
+      .then((answer) => { if (isCurrent) setNegative(negativeOf(answer.fields)); })
+      .catch(() => { if (isCurrent) setNegative(null); });
+    return () => { isCurrent = false; };
   }, [workflow]);
   return { workflows, workflow, setWorkflow, seeds, setSeeds, sameSeed, setSameSeed, lengthKnobs, negative };
 }

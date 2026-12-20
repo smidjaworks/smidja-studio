@@ -43,7 +43,7 @@ one with no picture, a jump to a dialog that is not there.
   state pip and goal with a quote mark when the step has a dialog, where, who, owed) and, under
   them, *+ step* (an empty step, unfolded) and *+ steps from writing…*; the quest's **owed
   strip** (`OwedStrip`) along the foot.
-- **A step's row unfolds** (2D): a click on a row opens its form right under it, two columns
+- **A step's row unfolds** (2D): a click on a row (or Enter / Space on it, a tab stop) opens its form right under it, two columns
   wide, the other rows staying: *goal* (textarea), *where* (a `SelectBox` of the areas, *not
   said*), *staging* (`Segmented`), *who* (`Chip`s with an `Avatar` each and a `MenuButton` *+ a
   character…*), *dialog* (the dialog's name as a button that opens its page, how many lines, an
@@ -55,12 +55,13 @@ one with no picture, a jump to a dialog that is not there.
   (planned → in progress → done). *remove step…* asks with `RemoveDialog`. A character or an area removed
   in the catalog leaves its steps (without it, or without a place) and its dialog lines (without
   a speaker); the catalog's remove dialog counts both first ([catalog](catalog.md)).
-- **Steps from writing** (2B, `panels/story/sentence.tsx`): a `Dialog` with a textarea (at most
+- **Steps from writing** (2B, `panels/story/sentence.tsx`): a `rows` `Dialog` titled *steps from
+  writing · <quest>*, a wide row *what happens in the quest?* with a textarea (at most
   2000 characters, Ctrl+Enter writes), over it `ModelNotice` while no model is known to be
   ready ([shell](shell.md)); the writer's model answers steps, listed with what it
   named: a place or character the catalog has is a green chip, one it made up an amber one (the
-  step is still added, without it), the flags as chips. Each step is ticked to land; *add n
-  steps* saves them after the quest's steps; *write again* asks once more. Nothing is added that
+  step is still added, without it), the flags as chips, in a wide row *what lands in the quest*. Each step is ticked to land; the filled *add n
+  steps* saves them after the quest's steps; the tonal *write again* asks once more. Nothing is added that
   was not ticked. What the writer wrote waits on the page until it is added (the dialog closed
   and opened again shows it); a reload would lose it, so the browser asks first while some waits
   (`lib/unsaved.ts`).
@@ -93,7 +94,7 @@ one with no picture, a jump to a dialog that is not there.
   choice in the choice colour with → where it goes and *if …* its condition; a label as a rule
   across the column (`== name`); a jump (→ the dialog, *open* when it is there); the end (*ends ·
   gives …*). What a row owes rides on it as a warn chip (*no such character*, *no portrait*, *no
-  picture*, *no such area*, *no such dialog*). A click on a row turns it into its text, the one
+  picture*, *no such area*, *no such dialog*). A click on a row (or Enter / Space on it, a tab stop) turns it into its text, the one
   **grammar** (`features/catalog/dialog_script.py`): `Name (expression) [cue]: words`; `♪ tense theme`,
   `▣ mill yard`, `🔊 door creak` (or `music:`, `background:` / `bg:`, `sound:` / `sfx:`); `‣ "I'll
   clear them." → clear if imps cleared` (`>` and `-` start an option too; no → falls through to

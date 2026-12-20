@@ -15,6 +15,7 @@ import { isPicture } from "../shared/pipeline_kind.js";
 import { noDescribePipeline } from "../shared/pipeline_needs.js";
 import * as api from "../lib/api.js";
 import { InlineName } from "../ui/fields.js";
+import { CouldNotLoad } from "../ui/empty.js";
 import { LookTags } from "./gallery_look_tags.js";
 import { indexById } from "../lib/collections.js";
 import { t, tn } from "../lib/i18n.js";
@@ -48,7 +49,13 @@ export function useLooks(onMarks?: ((images: Render[]) => void) | null) {
   const { job, cancel } = useJob("looks");
   const [looks, setLooks] = useState<Looks | null>(null);
   const [isRunning, setRunning] = useState(false);
-  useEffect(() => { api.gallery.looks().then((answer) => setLooks(answer.looks)).catch((error) => showBanner.error(error)); }, []);
+  // A failed read is said in the looks' bar with a retry (`unread`), never offered as nothing grouped.
+  const [unread, setUnread] = useState<unknown>(null);
+  const [asked, setAsked] = useState(0);
+  useEffect(() => {
+    setUnread(null);
+    api.gallery.looks().then((answer) => setLooks(answer.looks)).catch(setUnread);
+  }, [asked]);
   const took = (answer: LooksAnswer) => {
     setLooks(answer.looks);
     if (answer.images && answer.images.length && onMarks) onMarks(answer.images);
@@ -69,7 +76,7 @@ export function useLooks(onMarks?: ((images: Render[]) => void) | null) {
   // A look's name, or its kept and struck tags (which re-tag its renders).
   const edit = (at: number, change: LookChange) => api.gallery.edit({ group: at, ...change }).then(took).catch((error) => showBanner.error(error));
   const progress: string = job && job.running ? jobLine(job) : "";
-  return { looks, pick, isRunning, progress, group, merge, rename, edit, stop: () => cancel() };
+  return { looks, unread, reread: () => setAsked((n: number) => n + 1), pick, isRunning, progress, group, merge, rename, edit, stop: () => cancel() };
 }
 
 export type LooksState = ReturnType<typeof useLooks>;
@@ -181,7 +188,7 @@ function BeforeGroupingBar<T extends Shown>({ props, target, why }: { props: Loo
       <span class="hint">{counted} {t("Tick the ones to group (at least {min}), or tick none to group all shown. Each group tags its renders (look-a, look-b, …).",
         { min: MIN })}</span>
     </div>
-    <div class="looks-tools">
+    <div class="looks-tools row gap-10">
       <Tools state={state} target={target} why={why} onClear={onClear} />
       <button type="button" class="btn filled" disabled={state.isRunning || !!why} aria-busy={state.isRunning} title={why}
         onClick={() => state.group(target.ids)}>{target.label}</button>
@@ -195,8 +202,9 @@ export function LooksBar<T extends Shown>(props: LooksBarProps<T>): JSX.Element 
   const { state, shown, selected, onClear } = props;
   const target = lookTarget(shown.filter(isPicture), selected || new Set());
   const why = state.pick.none ? noDescribePipeline() : target.why;
+  if (state.unread) return <CouldNotLoad inline title={t("the looks could not be read")} error={state.unread} onRetry={state.reread} />;
   if (!state.looks) return <BeforeGroupingBar props={props} target={target} why={why} />;
-  return <div class="looks-tools">
+  return <div class="looks-tools row gap-10">
     <span class="hint">{t("grouped with {pipeline}", { pipeline: pipelineName(state.looks.workflow) })}</span>
     <span class="grow"></span>
     <Tools state={state} target={target} why={why} onClear={onClear} />
@@ -210,7 +218,7 @@ export function LooksBar<T extends Shown>(props: LooksBarProps<T>): JSX.Element 
 export function LookHead<T extends Shown>({ props, group }: { props: LookHeadProps<T>; group: LookGroup<T> }): JSX.Element {
   const { state, onKeep, onBuild, onCatalog } = props;
   return <>
-    <div class="look-head">
+    <div class="look-head row gap-10">
       <InlineName name={group.name} onRename={(name) => state.edit(group.at, { name })} label={t("the look's name")} maxLength={40}
         className="look-name" inputClassName="tagedit-input look-name-input" title={t("click to rename this look")}
         ariaLabel={t("{name}, rename it", { name: group.name })} />
@@ -230,7 +238,7 @@ export function LookHead<T extends Shown>({ props, group }: { props: LookHeadPro
 
 function LookSection<T extends Shown>({ props, group }: { props: LookGroupsProps<T>; group: LookGroup<T> }): JSX.Element {
   const { tile, ordered } = props;
-  return <section class="look-group" aria-label={group.name}>
+  return <section class="look-group stack gap-10" aria-label={group.name}>
     <LookHead props={props} group={group} />
     <div class="gallery-grid">{group.items.map((item) => tile(item, ordered.indexOf(item)))}</div>
   </section>;
@@ -248,7 +256,7 @@ export function NotGroupedHead<T extends Shown>({ state, ungrouped, selected }: 
   const label = target.ticked > 0
     ? t("add the {n} selected to the looks", { n: Math.min(target.ticked, MAX) })
     : t("add these {n} to the looks", { n: Math.min(pictures.length, MAX) });
-  return <div class="look-head">
+  return <div class="look-head row gap-10">
     <span class="look-name">{t("not grouped yet")}</span>
     <span class="hint">{tn(ungrouped.length, "{n} image rendered or shown since the grouping", "{n} images rendered or shown since the grouping")}</span>
     <span class="grow"></span>
@@ -262,7 +270,7 @@ export function NotGroupedHead<T extends Shown>({ state, ungrouped, selected }: 
 function NotGrouped<T extends Shown>({ props }: { props: LookGroupsProps<T> }): JSX.Element | null {
   const { state, laid: { ungrouped }, tile, ordered, selected } = props;
   if (ungrouped.length === 0) return null;
-  return <section class="look-group later" aria-label={t("not grouped yet")}>
+  return <section class="look-group later stack gap-10" aria-label={t("not grouped yet")}>
     <NotGroupedHead state={state} ungrouped={ungrouped} selected={selected} />
     <div class="gallery-grid">{ungrouped.map((item) => tile(item, ordered.indexOf(item)))}</div>
   </section>;

@@ -9,8 +9,6 @@ import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { Segmented } from "../ui/toggles.js";
 import { Slider } from "../ui/slider.js";
-import { KeyHints } from "../ui/key_hints.js";
-import { IconCheck } from "../ui/icons.js";
 import { isPicture } from "./pipeline_kind.js";
 import { Media } from "./media.js";
 import type { MediaItem } from "./media.js";
@@ -22,6 +20,7 @@ import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { clamp } from "../lib/format.js";
 import { indexById } from "../lib/collections.js";
 import { StarButton } from "./star_button.js";
+import { KeepButton } from "./marks.js";
 import { t, tc, tn, tw, w } from "../lib/i18n.js";
 
 // The compare view's keys (lib/keymap.ts): the columns' first, the flicker's pause, and Escape.
@@ -62,11 +61,6 @@ function Prompt({ item, items }: { item: CompareItem; items: ReadonlyArray<Compa
     part.isDifferent ? <mark key={i}>{part.text}</mark> : part.text)}</p>;
 }
 
-function KeepButton({ isKept, onClick, label }: { isKept: boolean; onClick: () => void; label?: string }): JSX.Element {
-  return <button type="button" class={"btn small " + (isKept ? "tonal on" : "filled")} aria-pressed={isKept}
-    onClick={onClick}>{isKept ? <><IconCheck size="sm" /> {t("kept")}</> : label || t("keep")}</button>;
-}
-
 const srcOf = (item: CompareItem): string => item.src || api.generate.imageUrl(item.id);
 
 type ColumnsProps = {
@@ -78,19 +72,23 @@ type ColumnsProps = {
 const columnName = (item: CompareItem, n: number): string =>
   (item.seed != null ? t("render {n}, seed {seed}", { n, seed: item.seed }) : tc("compare", "render {n}", { n }));
 
+// An overlay side's tag: "A · seed 42", or just "A" for a picture with no seed (one imported).
+const sideTag = (side: "A" | "B", item: CompareItem): string =>
+  (item.seed != null ? (side === "A" ? t("A · seed {seed}", { seed: item.seed }) : t("B · seed {seed}", { seed: item.seed })) : side);
+
 function Columns({ items, focus, onFocus, kept, onKeep, onStar, onDrop }: ColumnsProps): JSX.Element {
   return <div class="cmp-cols" style={`grid-template-columns: repeat(${items.length}, minmax(0, 1fr))`}>
     {items.map((item, i) => <section key={item.id} class={"cmp-col" + (i === focus ? " focus" : "")}
       aria-label={columnName(item, i + 1)} onClick={() => onFocus(i)}>
       <div class="cmp-media"><Media item={item} src={srcOf(item)} className="cmp-img" /></div>
       <Prompt item={item} items={items} />
-      <div class="cmp-actions">
+      <div class="cmp-actions row gap-8">
         {item.seed != null && <span class="mono hint">{t("seed {seed}", { seed: item.seed })}</span>}
         <span class="grow"></span>
         {onStar && <StarButton inline on={!!item.starred} label={tc("compare", "render {n}", { n: i + 1 })} onClick={() => onStar(item)} />}
         {items.length > COMPARE_MIN && <button type="button" class="btn text small"
           onClick={(event) => { event.stopPropagation(); onDrop(item); }}>{t("remove")}</button>}
-        {onKeep && <KeepButton isKept={kept.has(item.id)} onClick={() => onKeep(item, !kept.has(item.id))} />}
+        {onKeep && <KeepButton small isKept={kept.has(item.id)} onKeep={() => onKeep(item, !kept.has(item.id))} />}
       </div>
     </section>)}
   </div>;
@@ -100,7 +98,7 @@ type View = "slider" | "flicker" | "difference";
 // Each view: its id, its name and what it shows.
 const VIEWS: Array<[View, string, string]> = [
   ["slider", w("slider"), w("drag the line: A on the left, B on the right")],
-  ["flicker", w("flicker"), w("A and B swap twice a second; space pauses")],
+  ["flicker", w("flicker"), w("A and B swap twice a second")],
   ["difference", w("difference"), w("where A and B differ is lit, the rest is dark")],
 ];
 
@@ -124,8 +122,10 @@ function useOverlay(items: CompareItem[]) {
       setPaused((now) => !now);
     },
   });
+  // A press holds the pointer, so the drag goes on past the picture's edge.
   const drag = (event: PointerEvent) => {
     if (!box.current || (event.type === "pointermove" && event.buttons !== 1)) return;
+    if (event.type === "pointerdown") box.current.setPointerCapture(event.pointerId);
     const rect = box.current.getBoundingClientRect();
     setSplit(Math.round(clamp(((event.clientX - rect.left) / rect.width) * 100, 0, 100)));
   };
@@ -146,8 +146,8 @@ function Stack({ overlay }: { overlay: Overlaid }): JSX.Element {
       <div class="cmp-split" style={`left: ${split}%`}></div></>}
     {view === "flicker" && isBShown && <img class="cmp-layer" src={srcOf(other)} alt={"B: " + (other.prompt || "")} />}
     {view === "difference" && <img class="cmp-layer diff" src={srcOf(other)} alt={"B: " + (other.prompt || "")} />}
-    <span class="cmp-tag a">{t("A · seed {seed}", { seed: a.seed })}</span>
-    <span class="cmp-tag b">{view === "flicker" ? t("{side} showing", { side: isBShown ? "B" : "A" }) : t("B · seed {seed}", { seed: other.seed })}</span>
+    <span class="cmp-tag a">{sideTag("A", a)}</span>
+    <span class="cmp-tag b">{view === "flicker" ? t("{side} showing", { side: isBShown ? "B" : "A" }) : sideTag("B", other)}</span>
   </div>;
 }
 
@@ -164,12 +164,12 @@ function Overlay({ items, kept, onKeep }: OverlayProps): JSX.Element {
       {view === "slider" && <Slider layout="row" label={tc("compare", "split")} title={t("split between A and B")}
         min="0" max="100" value={split} unit="%" onInput={(event) => overlay.setSplit(Number(event.currentTarget.value))} />}
       {([["A", a], ["B", other]] as const).map(([name, item]) => <div class="cmp-card" key={name}>
-        <b>{name}</b> <span class="mono hint">{t("seed {seed}", { seed: item.seed })}</span>
+        <b>{name}</b> {item.seed != null && <span class="mono hint">{t("seed {seed}", { seed: item.seed })}</span>}
         <Prompt item={item} items={[a, other]} />
       </div>)}
-      <div class="cmp-actions">
-        {onKeep && <KeepButton isKept={kept.has(a.id)} label={t("keep A")} onClick={() => onKeep(a, !kept.has(a.id))} />}
-        {onKeep && <KeepButton isKept={kept.has(other.id)} label={t("keep B")} onClick={() => onKeep(other, !kept.has(other.id))} />}
+      <div class="cmp-actions row gap-8">
+        {onKeep && <KeepButton small isKept={kept.has(a.id)} label={t("keep A")} onKeep={() => onKeep(a, !kept.has(a.id))} />}
+        {onKeep && <KeepButton small isKept={kept.has(other.id)} label={t("keep B")} onKeep={() => onKeep(other, !kept.has(other.id))} />}
         <span class="grow"></span>
         {items.length > 2 && <button type="button" class="btn tonal small" onClick={overlay.nextB}>{t("next B")}</button>}
       </div>
@@ -214,7 +214,6 @@ function useCompare({ items: initial, kept = NONE, onKeep = null, onStar = null 
 // and onStar(item) change them where the gallery would. Without them it only shows.
 export function CompareView(props: CompareViewProps): JSX.Element {
   const { kept = NONE, onKeep = null, onStar = null, onClose } = props;
-  const columnKeys = ["focus", onKeep && "keep", onStar && "star", "drop", "close"].filter((key): key is string => !!key);
   const { items, isPictures, mode, setMode, focus, setFocus, drop, handleKey } = useCompare(props);
   const title = tn(items.length, "compare {n} render", "compare {n} renders");
   return <Dialog label={title} scrimClass="cmp-scrim" className="cmp-shell" onClose={onClose} onKey={handleKey}>
@@ -226,6 +225,5 @@ export function CompareView(props: CompareViewProps): JSX.Element {
     {mode === "columns"
       ? <Columns items={items} focus={focus} onFocus={setFocus} kept={kept} onKeep={onKeep} onStar={onStar} onDrop={drop} />
       : <Overlay items={items} kept={kept} onKeep={onKeep} />}
-    <KeyHints className="cmp-keys" scope="compare" only={mode === "columns" ? columnKeys : ["pause", "close"]} />
   </Dialog>;
 }

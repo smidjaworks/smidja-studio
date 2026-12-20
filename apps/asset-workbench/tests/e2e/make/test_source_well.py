@@ -45,7 +45,6 @@ def test_a_file_from_disk_is_the_start_frame_and_can_be_added_to_the_gallery(
 
     page.get_by_role("button", name="choose from assets").click()
     dialog = page.get_by_role("dialog", name=re.compile("^choose"))
-    dialog.get_by_role("tab", name="from disk").click()
     dialog.get_by_label("choose an image file").set_input_files(str(picture))
 
     expect(dialog).to_have_count(0)
@@ -112,9 +111,8 @@ def test_files_from_disk_on_the_prompts_step_become_clip_prompts_that_generate_s
 
     panel.get_by_role("button", name="choose pictures").click()
     dialog = page.get_by_role("dialog", name="choose source pictures")
-    dialog.get_by_role("tab", name="from disk").click()
     dialog.get_by_label("choose image files").set_input_files(files)
-    expect(dialog).to_contain_text("2 from disk")
+    expect(dialog.locator(".dialog-outcome")).to_have_text("2 pictures chosen · 2 from disk")
     dialog.get_by_role("button", name="use 2 pictures").click()
 
     expect(panel.locator(".clip-cap")).to_have_text(
@@ -170,7 +168,6 @@ def test_the_filmstrip_opens_the_picker_dialog_for_the_selected_prompt(workbench
 
     page.get_by_role("button", name="choose prompt 03's picture…").click()
     dialog = page.get_by_role("dialog", name="choose start frame for prompt 3")
-    dialog.get_by_role("tab", name="from disk").click()
     dialog.get_by_label("choose an image file").set_input_files(str(picture))
 
     expect(dialog).to_have_count(0)
@@ -192,4 +189,4 @@ def test_the_picker_keeps_one_size_on_every_tab(workbench, page, tmp_path):
         expect(tab).to_have_attribute("aria-selected", "true")
         box = dialog.bounding_box()
         sizes.append((round(box["width"]), round(box["height"])))
-    assert len(sizes) >= 3 and len(set(sizes)) == 1, sizes
+    assert len(sizes) >= 2 and len(set(sizes)) == 1, sizes  # renders, assets; from disk is a button

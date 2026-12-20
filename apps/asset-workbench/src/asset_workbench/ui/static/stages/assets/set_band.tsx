@@ -44,7 +44,7 @@ export function SetBand({ set, onOpen, onShow, onRename, onRemove, onClose }: Se
         <SetVersions variant="band" project={set.project_path} name={set.name} versions={versions} onShow={versions.setShown} />
         <FrameStrip className="fs-band-strip" count={count} index={Math.min(player.at, count - 1)}
           onPick={player.goTo} cell={(at) => <img loading="lazy" src={frameUrl(at, STRIP)} alt="" />} />
-        <div class="fs-band-actions">
+        <div class="fs-band-actions row gap-8">
           <button type="button" class="btn filled small" onClick={() => onOpen(set)}>{t("open in edit")}</button>
           <button type="button" class="btn tonal small" onClick={() => onShow(set)}>{t("full viewer")}</button>
           {!set.external && <button type="button" class="btn text small" onClick={() => onRename(set)}>{t("rename…")}</button>}

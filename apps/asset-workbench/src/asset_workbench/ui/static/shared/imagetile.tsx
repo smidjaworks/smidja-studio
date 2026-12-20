@@ -19,7 +19,7 @@
 //   chosen in order, the number it was chosen as.
 //   the mini tile (`pick mini`): `.ptile-mini`, a small square toggle of a picture alone, in a row
 //   of them (a picker's "used before", a character's references); `className` sets its size.
-// The pick and mini tiles are pick_tile.tsx's.
+// The pick and mini tiles are pick_tile.tsx's, and so is PickGrid, the grid they stand in.
 
 import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
@@ -35,7 +35,9 @@ import { PickTick, TagChips } from "./marks.js";
 import { MiniTile, PickTile } from "./pick_tile.js";
 import type { MiniProps, PickProps } from "./pick_tile.js";
 import { t } from "../lib/i18n.js";
+import { IconButton } from "../ui/icon_button.js";
 
+export { PickGrid } from "./pick_tile.js";
 export type { MiniProps, PickProps } from "./pick_tile.js";
 
 // A caption button must not also select or focus the tile under it.
@@ -118,7 +120,7 @@ function CardPicture({ item, src, playSrc, badge, overlay, selected = false, onO
       ? <TrackTile id={item.id ?? ""} src={playSrc} lyrics={item.lyrics}
           label={item.label || (item.seed != null ? t("seed {seed}", { seed: item.seed }) : t("the track"))} />
       : src && isNear ? <img loading="lazy" decoding="async" src={src} alt={item.prompt ?? undefined} /> : null}
-    {clip.layer}
+    {clip.layer}{clip.mark}
     {badge === undefined ? <MediaBadge item={item} /> : badge}
     {overlay}
     {onSelect && <PickTick on={selected} onClick={onSelect} />}
@@ -132,8 +134,7 @@ type CornerProps = Pick<CardProps, "onOpen" | "openLabel" | "openTitle">;
 function CardCorner({ onOpen, openLabel, openTitle }: CornerProps): JSX.Element | null {
   if (!onOpen) return null;
   return <span class="tile-corner">
-    <button type="button" class="tile-zoom" aria-label={openLabel} title={openTitle}
-      onClick={stopping(onOpen)}><IconExpand size="sm" /></button>
+    <IconButton icon={IconExpand} size="sm" look="tile-zoom" label={openLabel ?? t("enlarge")} hint={openTitle} onClick={stopping(onOpen)} />
   </span>;
 }
 
@@ -242,8 +243,7 @@ type CompactMarksProps = Pick<CompactProps, "item" | "onOpen" | "onStar" | "onPi
 function CompactMarks({ item = {}, onOpen, onStar, onPick, picked = false, enlarge = false }: CompactMarksProps): JSX.Element {
   return <>
     {onPick && <PickTick on={picked} onClick={onPick} labels={[t("pick this one"), t("picked")]} />}
-    {enlarge && onOpen && <button type="button" class="rtile-zoom" aria-label={t("enlarge")} title={t("enlarge (enter)")}
-      onClick={onOpen}><IconExpand size="sm" /></button>}
+    {enlarge && onOpen && <IconButton icon={IconExpand} size="sm" look="rtile-zoom" label={t("enlarge")} onClick={onOpen} />}
     {onStar && <StarButton on={!!item.starred} onClick={onStar} />}
   </>;
 }
@@ -263,11 +263,15 @@ function Compact({ status = "done", item = {}, src, playSrc, alt, caption, skipp
   const body = <><CompactBody status={status} item={item} src={src} playSrc={playSrc} alt={alt} skipping={skipping}
     error={error} onRetry={onRetry} retryLabel={retryLabel} />{clip.layer}</>;
   // The whole tile is pointed at: reaching for a corner mark does not stop the clip.
+  // The play mark sits beside the square, not in it: the square may be a button itself.
   return <div class="rtile" {...clip.on}>
-    {isShown && (onLook || onOpen)
-      ? <div class={classes + (onLook ? "" : " lbx-open")} role="button" tabindex={0} aria-label={onLook ? lookLabel : t("enlarge image")}
-          onClick={onLook || onOpen || undefined} onKeyDown={compactKeys(onLook || onOpen, onPick)}>{body}</div>
-      : <div class={classes}>{body}</div>}
+    <div class="rtile-pic">
+      {isShown && (onLook || onOpen)
+        ? <div class={classes + (onLook ? "" : " lbx-open")} role="button" tabindex={0} aria-label={onLook ? lookLabel : t("enlarge image")}
+            onClick={onLook || onOpen || undefined} onKeyDown={compactKeys(onLook || onOpen, onPick)}>{body}</div>
+        : <div class={classes}>{body}</div>}
+      {clip.mark}
+    </div>
     {isShown && <CompactMarks item={item} onOpen={onOpen} onStar={onStar} onPick={onPick} picked={picked} enlarge={enlarge} />}
     <div class="rcap">{caption}</div>
   </div>;

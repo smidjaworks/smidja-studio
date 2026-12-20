@@ -179,3 +179,28 @@ func TestTheCaptionsAsksFromAnywhereElseAreIgnored(t *testing.T) {
 		t.Errorf("a stranger in the shell's own page: got %+v", got)
 	}
 }
+
+func TestTheGameMessagesAreRead(t *testing.T) {
+	p := serving()
+	for message, want := range map[string]*GameAsk{
+		"game:open:fox":     {Kind: OpenGame, ID: "fox"},
+		"game:here:3f2a-77": {Kind: GameHere, ID: "3f2a-77"},
+		"game:games":        {Kind: ShowGames},
+		"game:open:":        nil,
+		"game:here:a/b":     nil,
+		"game:games:fox":    nil,
+		"game:close:fox":    nil,
+	} {
+		got := p.Heard(message, served, served).Game
+		if (got == nil) != (want == nil) || (got != nil && *got != *want) {
+			t.Errorf("%q: got %+v, want %+v", message, got, want)
+		}
+	}
+}
+
+func TestAGameMessageFromAnotherOriginIsNotHeard(t *testing.T) {
+	p := serving()
+	if got := p.Heard("game:open:fox", "https://example.com/", served).Game; got != nil {
+		t.Errorf("answered %+v", got)
+	}
+}

@@ -9,6 +9,7 @@ import type { ComponentChildren, JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { PickerBody, PickerDialog } from "../../shared/picker.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
 import { IconAlert, IconExpand, IconImage, IconStar } from "../../ui/icons.js";
 import { EmptySlot, Loading } from "../../ui/empty.js";
 import { Lightbox } from "../../shared/lightbox.js";
@@ -21,6 +22,7 @@ import { Thumb } from "../../shared/thumb.js";
 import { folderName } from "../../lib/format.js";
 import { Field } from "./fields.js";
 import { t } from "../../lib/i18n.js";
+import { IconButton } from "../../ui/icon_button.js";
 
 // A link as a field holds it, and as it hands one back; `ok` false once its target is gone,
 // `removed` once the frame set it names by id was removed.
@@ -63,7 +65,7 @@ function Viewer({ items, heading, onClose }: ViewerProps): JSX.Element {
 const itemOf = (entry: LibraryEntry): ViewedItem =>
   ({ ...entry, entryId: entry.id, src: api.library.imageUrl(entry.id) }) as unknown as ViewedItem;
 
-// Every known project's frame sets, for the dialog's footer; none while read, or when they cannot be.
+// Every known project's frame sets, to link one by its id; none while read, or when they cannot be.
 function useFrameSets(): FrameSet[] {
   const [sets] = useAnswer(() => api.catalog.framesets()
     .then((answer): FrameSet[] => answer.projects.flatMap((p) => p.sets.map((set) => ({ ...set, project: p.path, projectLabel: p.label })))),
@@ -86,17 +88,8 @@ function LinkDialog({ current, title, useLabel, onPick, onClose, kinds }: LinkDi
   const sets = useFrameSets();
   const every = (entries || []).filter((entry) => entry.exists !== false && (kinds ? kinds.includes(entry.kind) : entry.kind !== "track"));
   const use = (key: string) => { if (key) onPick(linkOfKey(key, sets)); };
-  const footer = (
-    <>
-      {chosen ? <Chosen chosen={chosen} every={every} sets={sets} /> : <span class="hint">{t("choose a picture")}</span>}
-      <span class="grow"></span>
-      <span class="hint pk-keys">{t("space shows it full size · enter uses it · double-click uses it")}</span>
-      <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={!chosen} onClick={() => use(chosen)}>{useLabel}</button>
-    </>
-  );
   return (
-    <PickerDialog title={title} label={t("choose a file to link")} scrimClass="cat-scrim" onClose={onClose} footer={footer}>
+    <PickerDialog title={title} label={t("choose a file to link")} scrimClass="cat-scrim" onClose={onClose}>
       <PickerBody places={kinds ? ["library"] : current?.kind === "frameset" ? ["frameset", "library"] : ["library", "frameset"]}
         given={entries === null ? undefined : { library: every }} starredFirst={true} chosen={chosen ? [chosen] : []}
         heading={title} useLabel={useLabel}
@@ -104,6 +97,7 @@ function LinkDialog({ current, title, useLabel, onPick, onClose, kinds }: LinkDi
         onClick={(img) => setChosen(img.key)} onUse={(img) => use(img.key)}
         empty={{ library: t("nothing in assets matches; save sheets and animations to it from the build steps"),
           frameset: t("no project has frame sets yet; build one from the assets or import frames") }} />
+      <DialogFoot onCancel={onClose} commit={useLabel} disabled={!chosen} onCommit={() => use(chosen)} />
     </PickerDialog>
   );
 }
@@ -114,23 +108,6 @@ function linkOfKey(key: string, sets: FrameSet[]): FieldLink {
   const link = fromKey(key) as FieldLink;
   const set = link.kind === "frameset" ? sets.find((each) => each.name === link.ref && each.project === link.project) : undefined;
   return set && set.id ? { ...link, set_id: set.id } : link;
-}
-
-type ChosenProps = { chosen: string; every: LibraryEntry[]; sets: FrameSet[] };
-
-// The footer's picture chosen: its thumbnail, its name and where it is.
-function Chosen({ chosen, every, sets }: ChosenProps): JSX.Element {
-  const chosenEntry = chosen.startsWith("library:") ? every.find((entry) => entry.id === chosen.slice(8)) : null;
-  const chosenLink = fromKey(chosen);
-  const chosenSet = chosenLink.kind === "frameset"
-    ? sets.find((set) => set.name === chosenLink.ref && set.project === chosenLink.project) || null : null;
-  return (
-    <>
-      <span class="pk-th"><Thumb className="pic" item={chosenLink} w={96} lazy={false} /></span>
-      <span class="pk-chosen"><b>{chosenEntry ? chosenEntry.label || chosenEntry.prompt || chosenEntry.id : chosenSet ? chosenSet.name : chosen}</b>
-        <small class="hint">{chosenEntry ? (chosenEntry.starred ? t("starred") + " · " : "") + t("assets") : chosenSet ? t("frame set") + " · " + chosenSet.projectLabel : t("frame set")}</small></span>
-    </>
-  );
 }
 
 type LinkFieldProps = {
@@ -229,8 +206,7 @@ function PortraitTile({ value, look, subject, onChoose, onView }: PortraitTilePr
     <div class="pt">
       {look.thumb ? <Thumb className="pic" src={look.thumb} alt={subject ? t("portrait of {name}", { name: subject }) : t("portrait")} lazy={false} /> : <Loading slot className="pt-reading">{t("reading the picture…")}</Loading>}
       {value.kind === "library" ? <Star isOn={!!(look.entry && look.entry.starred)} /> : <span class="bd kind">{t("frame set")}</span>}
-      <button type="button" class="bd big" title={t("view at full size")} aria-label={t("view the portrait at full size")}
-        onClick={onView}><IconExpand size="md" /></button>
+      <IconButton icon={IconExpand} look="bd big" label={t("view the portrait at full size")} onClick={onView} />
     </div>
   );
 }

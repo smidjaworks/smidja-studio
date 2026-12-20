@@ -40,9 +40,11 @@ def test_a_version_rows_size_and_x_remove_it_after_asking(workbench, page, tmp_p
     v3 = listbox.get_by_role("option", name=re.compile("^v3"))
     expect(v3.locator(".dd-desc")).to_have_text(re.compile(r"\d+(\.\d+)? (B|KB|MB)"))
     # The current and the set's own frames stay: no ×.
-    expect(listbox.get_by_role("button", name="remove v4")).to_have_count(0)
-    expect(listbox.get_by_role("button", name="remove v1")).to_have_count(0)
-    listbox.get_by_role("button", name="remove v3").click()
+    # The × is the pointer's (hidden from assistive technology inside an option); the keys remove
+    # the lit row with shift+Delete.
+    expect(listbox.locator('.dd-remove[title="remove v4"]')).to_have_count(0)
+    expect(listbox.locator('.dd-remove[title="remove v1"]')).to_have_count(0)
+    listbox.locator('.dd-remove[title="remove v3"]').click()
 
     dialog = page.get_by_role("alertdialog", name="remove v3 of deer?")
     expect(dialog.get_by_role("checkbox", name="v3")).to_be_checked()

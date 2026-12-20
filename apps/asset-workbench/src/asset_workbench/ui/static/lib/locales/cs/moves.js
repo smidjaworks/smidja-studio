@@ -17,8 +17,8 @@ export default {
   "make moves of {name}": "udělat pohyby pro {name}",
   "the picture": "obrázek",
   // ---- the picture: the clip's canvas (TODO canvas 2026-11-16, P2 + W1) -------------
-  "1 / 2 · the picture": "1 / 2 · obrázek",
-  "2 / 2 · the moves": "2 / 2 · pohyby",
+  "1 of 2 · the picture": "1 ze 2 · obrázek",
+  "2 of 2 · the moves": "2 ze 2 · pohyby",
   "the clip's canvas": "plátno klipu",
   "the clip's size": "velikost klipu",
   "as the picture": "jako obrázek",

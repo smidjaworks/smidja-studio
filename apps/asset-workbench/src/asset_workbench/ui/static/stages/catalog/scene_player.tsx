@@ -79,7 +79,7 @@ export function ScenePlayer({ scene, file, way, onView, onOpenScene }: ScenePlay
   const count = anim ? anim.frames.length : 0;
   const fit = anim ? Math.min(STAGE / anim.width, STAGE / anim.height) : 1;
   return (
-    <div class="cat-scene-player">
+    <div class="cat-scene-player stack gap-8">
       <div class="cat-scene-stage checker">
         <Sprite url={url} anim={anim} index={count ? player.at : 0} zoom={fit >= 1 ? Math.floor(fit) : fit}
           alt={count ? t("{title}, frame {n} of {count}", { title: scene.name, n: player.at + 1, count }) : scene.name} />

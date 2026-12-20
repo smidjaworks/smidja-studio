@@ -44,7 +44,7 @@ export function EditWords({ state }: { state: WordsState }): JSX.Element {
       title: state.canPrompt ? undefined : t("takes one picture: each picture has its own prompt") },
   ];
   return (
-    <div class="fedit-words">
+    <div class="fedit-words row gap-10">
       <Segmented label={t("what you write")} value={state.words} options={options} onChange={(next: Words) => state.choose(next)} />
       <span class="hint">{hintOf(state.words)}</span>
     </div>

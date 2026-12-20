@@ -1,5 +1,6 @@
 // "export the board" (board fixes canvas 2026-11-14, H3b): what leaves and in which form, said
-// before anything is written. The head's *export…* opens it for the board shown, a tab's menu for
+// before anything is written, as rows of the one set (the board, the format; the file's name the
+// foot's outcome). The head's *export…* opens it for the board shown, a tab's menu for
 // that tab's board. The formats are the server's (exports/board/); what a file is called is
 // board_others.ts's, as is the export itself. The format is chips with one hint for the one chosen
 // (desktop look canvas 2026-12-04, G); its extension is in the file's name in the foot.
@@ -11,7 +12,8 @@ import { useState } from "../../vendor/hooks.module.js";
 import { t, tw, w } from "../../lib/i18n.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { ChipGroup } from "../../ui/chip.js";
-import { Captioned } from "../../ui/fields.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
+import { FormRow, FormRows } from "../../ui/form_rows.js";
 import { exportFile } from "./board_others.js";
 
 // Each format: its name, what its file holds and the file's extension.
@@ -38,19 +40,16 @@ export function BoardExportDialog({ name, leaves, onExport, onClose }: BoardExpo
   const [format, setFormat] = useState(FORMATS[0].id);
   const chosen = FORMATS.find((each) => each.id === format) ?? FORMATS[0];
   return (
-    <Dialog size="form" className="bd-export" label={t("export the board")} onClose={onClose}>
+    <Dialog size="rows" label={t("export the board")} onClose={onClose}>
       <DialogHeader title={t("export the board")} onClose={onClose} />
-      <div class="dialog-body form-col">
-        <p class="bd-export-what"><b>{name}</b> <span class="hint">{leaves}</span></p>
-        <Captioned label={t("format")}>
+      <FormRows>
+        <FormRow label={t("board")}><span class="bd-export-what"><b>{name}</b> <span class="hint">{leaves}</span></span></FormRow>
+        <FormRow label={t("format")} hint={tw(chosen.body)} wide>
           <ChipGroup className="handoff-choices" label={t("format")} value={format} onChange={setFormat} options={chips()} />
-          <span class="hint">{tw(chosen.body)}</span></Captioned>
-      </div>
-      <div class="dialog-footer bd-export-foot">
-        <span class="hint mono bd-export-file">{exportFile(name, format)}</span>
-        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" onClick={() => { onExport(format); onClose(); }}>{t("export")}</button>
-      </div>
+        </FormRow>
+      </FormRows>
+      <DialogFoot outcome={<span class="mono bd-export-file">{exportFile(name, format)}</span>} onCancel={onClose}
+        commit={t("export")} onCommit={() => { onExport(format); onClose(); }} />
     </Dialog>
   );
 }

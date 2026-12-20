@@ -1,11 +1,15 @@
 // The picker's tiles of ImageTile (imagetile.tsx draws them for `pick` and `pick mini`): the pick
 // tile `.ptile`, a square picture with a caption under it, a star, a full-size button and its
 // number when several are chosen in order; and the mini tile `.ptile-mini`, a small square toggle.
+// PickGrid is the grid they stand in, the picker's and any other grid of pick tiles.
 
 import type { ComponentChildren, JSX } from "preact";
 import { IconExpand, IconStar } from "../ui/icons.js";
 import type { PointHandlers } from "./pickdetail.js";
+import { tileClass } from "./tilesize.js";
+import type { TileSizeName } from "./tilesize.js";
 import { t } from "../lib/i18n.js";
+import { IconButton } from "../ui/icon_button.js";
 
 // Pick props:
 //   thumb                the picture, drawn by the picker (a Thumb)
@@ -50,10 +54,19 @@ export function PickTile({ thumb, caption, sub, on = false, order = null, refuse
     {badge}
     {starred && <span class="ptile-star" title={t("starred")}><IconStar size="sm" filled={true} /></span>}
     {order !== null && <span class="ptile-n">{order}</span>}
-    {onEnlarge && !refused && <button type="button" class="ptile-zoom" aria-label={t("enlarge")} title={t("enlarge (space)")}
-      onClick={onEnlarge}><IconExpand size="sm" /></button>}
+    {onEnlarge && !refused && <IconButton icon={IconExpand} size="sm" look="ptile-zoom" label={t("enlarge")} onClick={onEnlarge} />}
     <div class="ptile-cap"><span>{refused || caption}</span>{sub && <small>{sub}</small>}{foot}</div>
   </div>;
+}
+
+// The grid of pick tiles (`.pkr-grid`), its columns as wide as the S / M / L size. Given `size`, it
+// stands in its own `.pkr` box sized so (a grid outside the picker: hand-off, copy from a game);
+// without, the box around it holds the size (the picker's groups).
+type PickGridProps = { size?: TileSizeName; className?: string; children?: ComponentChildren };
+
+export function PickGrid({ size, className = "", children }: PickGridProps): JSX.Element {
+  const grid = <div class="pkr-grid">{children}</div>;
+  return size ? <div class={"pkr " + tileClass(size) + (className ? " " + className : "")}>{grid}</div> : grid;
 }
 
 // Mini props: thumb, on, title, label, className, onClick, onDblClick (as Pick's).

@@ -68,7 +68,7 @@ MCP did) and **usage** (the tokens every model used, and about what they cost).
     how long it took and its tokens in, and how it ended as a chip (*done*, *stopped*, *call limit*,
     *failed*, *refused*). The time finds the turn's lines in the trail: the dock switches to *trail*
     and searches the request id.
-  - Under the turns: *each turn's calls and transcript…* (a dialog: each turn's facts, its calls
+  - Under the turns: *each turn's calls and transcript…* (a `tool`-sized dialog, one height, its column scrolling: each turn's facts, its calls
     with their arguments, the reply, and the transcript on asking), *open the board →* (a chat of
     the open project) and *remove…* (`RemoveDialog`: its turns and calls go, the trail's lines and
     the board stay).
@@ -150,7 +150,9 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
     a count is never half-made. The counts outlive the 30 days the entries are kept. Counts kept
     before providers and uses (`token_counts`) carry over with both empty.
   - It has its own Alembic history (`audit/migrations/`, version table `audit_version`).
-  - It runs in WAL mode with `synchronous=NORMAL`.
+  - It runs in WAL mode with `synchronous=NORMAL`. Opened, it is compacted once the dropped
+    entries leave a fifth of it free, and analysed when it has no statistics; closed, it runs
+    `PRAGMA optimize` (`sqlite_upkeep.py`, as the catalogs do).
   - The writer thread opens and migrates it as the server starts, so the server does not wait on
     it (nor on importing Alembic); a read before then waits for it. Entries older than 30 days
     are dropped then.

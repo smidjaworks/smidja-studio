@@ -12,6 +12,7 @@ import { SelectBox } from "../../ui/select.js";
 import { TextField } from "../../ui/fields.js";
 import type { Column } from "../../ui/data_table.js";
 import { IconPlus, IconTrash } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import { saveBlob } from "../../lib/download.js";
 import { TagRules } from "./tag_rules.js";
 import { ItemSlots } from "./setup_slots.js";
@@ -121,7 +122,7 @@ function TemplateForm({ data, item, span, act, onDone }: RowFormProps<Template, 
       <EditRow span={span}>
         <TextField label={t("name")} value={draft.name} placeholder={t("Basic Enemy")} onInput={(e) => setDraft({ ...draft, name: e.currentTarget.value })} />
         <Field label={t("requires")}>
-          <div class="cat-chips">{data.anim_types.map((a) => <Chip key={a.id} on={draft.anim_type_ids.includes(a.id)}
+          <div class="cat-chips row gap-8">{data.anim_types.map((a) => <Chip key={a.id} on={draft.anim_type_ids.includes(a.id)}
             onClick={() => toggle(a.id)}>{a.name}</Chip>)}</div></Field>
       </EditRow>
       <EditFoot span={span} isNew={!item.id} canSave={!!draft.name.trim()} onSave={save} onCancel={onDone} />
@@ -173,8 +174,8 @@ function PresetLayers({ layers, onChange }: { layers: PresetLayer[]; onChange: (
           <TextField label={t("layer {n}", { n: i + 1 })} value={l.name} onInput={(e) => layer(i, { name: e.currentTarget.value })} />
           <Field label={t("type")}>
             <SelectBox label={t("layer {n} type", { n: i + 1 })} value={l.type} options={LAYER_OPTIONS} onChange={(e) => layer(i, { type: e.currentTarget.value as LayerType })} /></Field>
-          <button type="button" class="icon-btn" title={t("remove layer")} aria-label={t("remove layer {n}", { n: i + 1 })}
-            onClick={() => onChange(layers.filter((_, at) => at !== i))}><IconTrash size="md" /></button>
+          <IconButton icon={IconTrash} label={t("remove layer {n}", { n: i + 1 })} hint={t("remove layer")}
+            onClick={() => onChange(layers.filter((_, at) => at !== i))} />
         </div>
       ))}
       <button type="button" class="btn text small" onClick={() => onChange([...layers, { name: "", type: "parallax" }])}><IconPlus size="sm" /> {t("layer")}</button>

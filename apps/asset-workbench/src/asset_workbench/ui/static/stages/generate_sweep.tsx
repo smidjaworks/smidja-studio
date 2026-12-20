@@ -85,7 +85,7 @@ type AxisRowProps = {
 function AxisRow({ axis, index, axes, fields, onSetting, onText, onRemove }: AxisRowProps): JSX.Element {
   const choices = fields.filter((field) => keyOf(field) === axis.key || !axes.some((other) => other.key === keyOf(field)))
     .map((field): Choice => [keyOf(field), field.label]);
-  return <div class="char-line">
+  return <div class="char-line row gap-10">
     <span class="knob-label">{index === 0 ? t("vary") : t("and")}</span>
     <div class="char-pick"><SelectBox label={t("sweep setting {n}", { n: index + 1 })} value={axis.key}
       onChange={(event) => onSetting(event.currentTarget.value)}
@@ -116,11 +116,11 @@ export function SweepPanel({ pipeline, open, axes, onAxes, renders, unit = UNITS
   const setAxis = (at: number, change: Partial<AxisDraft>) => onAxes(axes.map((axis, i) => (i === at ? { ...axis, ...change } : axis)));
   const chooseSetting = (at: number, key: string) => setAxis(at, { key, label: byKey[key] ? byKey[key].label : "" });
 
-  return <div class="sweep-bar">
+  return <div class="sweep-bar stack gap-8">
     <span class="hint">{t("the same seeds over a few values of CFG, steps…")}</span>
     {axes.map((axis, i) => <AxisRow key={i} axis={axis} index={i} axes={axes} fields={fields}
       onSetting={(key) => chooseSetting(i, key)} onText={(text) => setAxis(i, { text })} onRemove={() => onAxes(axes.slice(0, 1))} />)}
-    <div class="char-line">
+    <div class="char-line row gap-10">
       {axes.length < MAX_AXES && <button type="button" class="btn text small"
         onClick={() => onAxes([...axes, { key: "", label: "", text: "" }])}>{t("+ second setting")}</button>}
       {(axes.length > 1 || axes[0].key || axes[0].text) && <button type="button" class="btn text small"

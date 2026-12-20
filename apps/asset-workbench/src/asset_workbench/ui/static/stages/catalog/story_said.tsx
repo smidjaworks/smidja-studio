@@ -86,7 +86,7 @@ export function SaidCard({ story }: { story: CharacterStory }): JSX.Element {
   const groups = by === "dialog" ? byDialog(dialogs) : byExpression(dialogs);
   return (
     <div class="story-card" aria-label={t("what {name} says", { name: character.name })}>
-      <div class="story-card-head">
+      <div class="story-card-head row gap-10">
         <span class="story-title"><h3>{t("what {name} says", { name: character.name })}</h3></span>
         <span class="grow"></span>
         {dialogs.length > 0 && <Segmented label={t("group the lines")} value={by} onChange={setBy}

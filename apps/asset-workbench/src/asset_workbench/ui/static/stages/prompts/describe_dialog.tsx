@@ -13,6 +13,7 @@ import { openDialog, sessionId, sessionOf, useSessionState } from "../../state/d
 import { useTask } from "../../state/dialog_tasks.js";
 import { useComfyDown } from "../../state/comfy.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
 import { useJob, useProgress } from "../../state/progress.js";
 import { stepText } from "../../state/progress_model.js";
 import { useBanner } from "../../ui/banner.js";
@@ -237,19 +238,13 @@ function DescribeFoot({ describe, phase, canInsert, onInsert, onClose }: FootPro
   const isComfyDown = useComfyDown(); // describing runs a pipeline: off while ComfyUI is down, its notice says why
   if (result) return <div class="dialog-footer dsc-foot"><AnswerFoot describe={describe} canInsert={canInsert} onInsert={onInsert} /></div>;
   if (isChoosing) {
-    return <div class="dialog-footer dsc-foot">
-      <span class="hint grow">{picked ? <>{tx("picked: {name}", { name: <b>{picked.name}</b> })} · {picked.detail}</> : t("choose a picture, or double-click one to use it")}</span>
-      <button class="btn text" onClick={onClose}>{t("cancel")}</button>
-      <button class="btn filled" disabled={!picked} onClick={() => describe.setChoosing(false)}>{t("use this picture")}</button>
-    </div>;
+    return <DialogFoot outcome={picked ? <>{tx("picked: {name}", { name: <b>{picked.name}</b> })} · {picked.detail}</> : t("choose a picture, or double-click one to use it")}
+      onCancel={onClose} disabled={!picked} onCommit={() => describe.setChoosing(false)} commit={t("use this picture")} />;
   }
-  return <div class="dialog-footer dsc-foot">
-    <span class="hint grow">{isRunning ? t("{step} close this and it goes on; the title bar says when it is ready", { step: phase ? phase + "…" : t("starting…") })
-      : ""}</span>
-    <button class="btn text" onClick={onClose}>{isRunning ? t("close") : t("cancel")}</button>
-    <button class="btn filled" aria-busy={isRunning} disabled={isRunning || !picked || !question.trim() || isWithoutPipeline || isComfyDown} onClick={describe.run}>
-      {isRunning ? t("describing…") : t("describe")}</button>
-  </div>;
+  // Not `busy`: closing stays open while it describes, and it goes on.
+  return <DialogFoot outcome={isRunning ? t("{step} close this and it goes on; the title bar says when it is ready", { step: phase ? phase + "…" : t("starting…") }) : ""}
+    onCancel={onClose} cancelLabel={isRunning ? t("close") : undefined} onCommit={describe.run}
+    disabled={isRunning || !picked || !question.trim() || isWithoutPipeline || isComfyDown} commit={isRunning ? t("describing…") : t("describe")} />;
 }
 
 function PickedStrip({ describe }: { describe: Describe }): JSX.Element | null {
@@ -280,12 +275,11 @@ export function DescribeDialog({ sessionId: id, initial, live, onDone, onClose }
     });
     onDone();
   };
-  return <Dialog size="large" className="dsc" label={t("describe an image")} onClose={close}>
+  return <Dialog size="tool" className="dsc" label={t("describe an image")} onClose={close}>
     <DialogHeader title={result ? t("what the model saw") : t("describe an image")} onClose={close}
       step={!result && (isChoosing ? t("1 of 2 · choose a picture") : t("2 of 2 · ask"))} />
-    {!result && isChoosing && <div class="dialog-body">
-      <PicturePicker picked={picked} onPick={describe.setPicked}
-        onUse={(choice) => { describe.setPicked(choice); describe.setChoosing(false); }} /></div>}
+    {!result && isChoosing && <PicturePicker picked={picked} onPick={describe.setPicked}
+      onUse={(choice) => { describe.setPicked(choice); describe.setChoosing(false); }} />}
     {!result && !isChoosing && <PickedStrip describe={describe} />}
     {!result && !isChoosing && <AskForm config={presets.config} presets={presets.presets} presetId={presets.presetId}
       preset={presets.preset} onChoose={presets.choose} question={describe.question} onQuestion={describe.setQuestion}

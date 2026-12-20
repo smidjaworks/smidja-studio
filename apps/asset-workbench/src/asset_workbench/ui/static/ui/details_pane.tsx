@@ -12,15 +12,17 @@
 import type { ComponentChildren, JSX } from "preact";
 import { Facts } from "./facts.js";
 import type { Fact } from "./facts.js";
+import { IconButton } from "./icon_button.js";
 import { IconChevronLeft, IconChevronRight } from "./icons.js";
-import { usePref } from "../lib/prefs.js";
+import { isBoolean, usePref } from "../lib/prefs.js";
 import { t, w } from "../lib/i18n.js";
+import { classes } from "../lib/format.js";
 
 export const PANE_ACTIONS = { pane: { keys: ["i"], label: w("details pane") } };
 
 // [open, toggle]: the pane's fold, remembered under `key` (the place's own, `assets.pane`).
 export function useDetailsPane(key: string): [boolean, () => void] {
-  const [isOpen, setOpen] = usePref<boolean>(key, true, { valid: (value) => typeof value === "boolean" });
+  const [isOpen, setOpen] = usePref<boolean>(key, true, { valid: isBoolean });
   return [isOpen, () => setOpen(!isOpen)];
 }
 
@@ -51,9 +53,8 @@ function PanePictures({ pictures }: { pictures: ReadonlyArray<ComponentChildren>
 
 function FoldButton({ open, onFold, foldKey }: Pick<DetailsPaneProps, "open" | "onFold" | "foldKey">): JSX.Element {
   const name = open ? t("fold the details pane") : t("show the details pane");
-  return <button type="button" class="icon-btn dpane-fold" aria-label={name} aria-expanded={open}
-    title={foldKey ? `${name} (${foldKey})` : name} onClick={onFold}>
-    {open ? <IconChevronRight size="sm" /> : <IconChevronLeft size="sm" />}</button>;
+  return <IconButton icon={open ? IconChevronRight : IconChevronLeft} size="sm" className="dpane-fold" label={name} aria-expanded={open}
+    hint={foldKey ? `${name} (${foldKey})` : name} onClick={onFold} />;
 }
 
 function PaneBody(props: DetailsPaneProps): JSX.Element {
@@ -74,7 +75,7 @@ function PaneBody(props: DetailsPaneProps): JSX.Element {
 export function DetailsPane(props: DetailsPaneProps): JSX.Element {
   const { label, open, onFold, foldKey, title, pictures = [], empty = null, className = "" } = props;
   const hasSome = !!title || pictures.length > 0;
-  return <aside class={"dpane" + (open ? "" : " folded") + (className ? " " + className : "")} aria-label={label}>
+  return <aside class={classes("dpane", !open && "folded", className)} aria-label={label}>
     <div class="dpane-head">
       {open && <span class="dpane-label">{label}</span>}
       <FoldButton open={open} onFold={onFold} foldKey={foldKey} />

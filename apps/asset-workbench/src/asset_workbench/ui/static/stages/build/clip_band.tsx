@@ -9,6 +9,7 @@ import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
 import { IconX } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import { t, tn, tx } from "../../lib/i18n.js";
 import { holdClipPick } from "../../shared/clip_pick.js";
 import type { ClipPick, PlaceBack } from "../../shared/clip_pick.js";
@@ -53,8 +54,7 @@ export function ClipPickBand(props: ClipBandProps): JSX.Element {
       {note.earlier.map((each) => <button key={each} type="button" class="btn text small" disabled={busy}
         title={t("removes {name} and picks from {set}'s own frames instead", { name: note.set, set: each })}
         onClick={() => into(each)}>{t("or a new version of {name}", { name: each })}</button>)}
-      <button type="button" class="icon-btn" aria-label={t("dismiss")} title={t("dismiss")} disabled={busy}
-        onClick={() => holdClipPick(null)}><IconX size="sm" /></button>
+      <IconButton icon={IconX} size="sm" label={t("dismiss")} disabled={busy} onClick={() => holdClipPick(null)} />
     </div>
   );
 }

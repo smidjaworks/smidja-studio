@@ -7,6 +7,7 @@
 import type { JSX } from "preact";
 import { clamp } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
+import { IconChevronsLeftRight } from "./icons.js";
 
 type SplitHandleProps = { at: number; onMove: (at: number) => void; label?: string };
 
@@ -50,7 +51,7 @@ export function SplitHandle({ at, onMove, label }: SplitHandleProps): JSX.Elemen
     <div class="split-handle" style={`left:${at * 100}%`}>
       <span class="split-line" aria-hidden="true"></span>
       <span class="split-grip" role="slider" tabindex={0} aria-label={name} title={name} aria-valuemin={0} aria-valuemax={100}
-        aria-valuenow={Math.round(at * 100)} onPointerDown={handleDown} onPointerMove={handleMove} onKeyDown={handleKey}>⇔</span>
+        aria-valuenow={Math.round(at * 100)} onPointerDown={handleDown} onPointerMove={handleMove} onKeyDown={handleKey}><IconChevronsLeftRight size="sm" /></span>
     </div>
   );
 }

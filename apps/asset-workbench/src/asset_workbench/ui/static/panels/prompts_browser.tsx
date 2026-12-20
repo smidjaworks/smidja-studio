@@ -11,6 +11,7 @@ import { copyText } from "../lib/download.js";
 import { useBanner } from "../ui/banner.js";
 import { Chip } from "../ui/chip.js";
 import { IconBookmark, IconCopy, IconPencil } from "../ui/icons.js";
+import { IconButton } from "../ui/icon_button.js";
 import {
   PromptDiff,
   PromptSearch,
@@ -94,10 +95,10 @@ function DetailHead({ entry, onEdit, onRemove }: DetailHeadProps): JSX.Element {
   return (
     <PageHead className="pdetail-head" help={false} title={nameOf(entry)}
       hint={`${entry.project || ""}${entry.project ? " · " : ""}${t("saved {when}", { when: savedOn(entry.created) })}`}>
-      <button type="button" class="icon-btn" aria-label={t("copy the prompt")} title={t("copy")}
-        onClick={() => copyText(entry.prompt).then((ok) => ok && showBanner.done(t("prompt copied")))}><IconCopy size="md" /></button>
-      <button type="button" class="icon-btn" aria-label={t("edit the text")} title={t("edit; the old text is kept as a version")}
-        onClick={onEdit}><IconPencil size="md" /></button>
+      <IconButton icon={IconCopy} label={t("copy the prompt")} hint={t("copy")}
+        onClick={() => copyText(entry.prompt).then((ok) => ok && showBanner.done(t("prompt copied")))} />
+      <IconButton icon={IconPencil} label={t("edit the text")} hint={t("edit; the old text is kept as a version")}
+        onClick={onEdit} />
       <ItemMenu label={t("more for {name}", { name: nameOf(entry) })} onRemove={onRemove} />
     </PageHead>
   );
@@ -112,7 +113,7 @@ function VersionsColumn({ versionPick }: { versionPick: PromptVersions }): JSX.E
       <div class="cap">{t("versions")}</div>
       {versions.length <= 1 && <div class="hint">{t("One text so far. Editing keeps the old one here.")}</div>}
       {versions.length > 1 && <><VersionList versionPick={versionPick} line={true} />
-        {chosen && !chosen.current && versionPick.now && <><PromptDiff before={chosen.prompt} after={versionPick.now.prompt} className="pdiff" /><div class="plib-meta"><button type="button" class="btn tonal small" onClick={versionPick.restore}>{t("restore this version")}</button></div></>}</>}
+        {chosen && !chosen.current && versionPick.now && <><PromptDiff before={chosen.prompt} after={versionPick.now.prompt} className="pdiff" /><div class="plib-meta row gap-6"><button type="button" class="btn tonal small" disabled={versionPick.busy} aria-busy={versionPick.busy} onClick={versionPick.restore}>{t("restore this version")}</button></div></>}</>}
     </div>
   );
 }

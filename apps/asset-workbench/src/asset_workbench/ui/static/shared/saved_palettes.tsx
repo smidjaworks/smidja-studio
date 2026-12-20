@@ -27,7 +27,7 @@ export function SavePaletteDialog({ colours, madeFrom, value = "", onSaved, onCl
     showBanner.done(t("saved the palette {name}; every game offers it now", { name: palette.name }));
     onSaved?.(palette);
   });
-  return <NameDialog title={t("save as a palette")} label={t("palette name")} value={value} yes={t("save")} onYes={save} onClose={onClose} />;
+  return <NameDialog title={t("save as a palette")} label={t("palette name")} value={value} suggested yes={t("save")} onYes={save} onClose={onClose} />;
 }
 
 // A hidden chooser for an extract-palette JSON file (tools/palette-extractor) and the way to open

@@ -43,7 +43,7 @@ function WriterBody({ stage }: StageProps): JSX.Element {
   const madeFrom = <MadeFrom fromPrompt={from.fromPrompt} reference={batch.reference} isReferenceGone={batch.isReferenceGone}
     describeUndo={from.describeUndo} onGone={() => batch.setReferenceGone(true)} onAskAgain={() => from.openDescribing("again")}
     onUndo={from.undoDescribe} />;
-  return <div class="stage-body writer-body">
+  return <div class="stage-body writer-body stack">
     <KindNote shape={shape} rows={batch.rows} clips={clips} isWriting={stage.isWriting} />
     {shape.fromPictures && <Clips clips={clips} isWriting={stage.isWriting} />}
     <Writer line={line} idea={ideaLabel(line.isMusic, line.song, shape.kind, !!shape.needsPicture)} anchorRef={stage.anchorRef}

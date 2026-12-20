@@ -11,18 +11,18 @@ draws is a table in `app/place_views.tsx` (`PLACE_VIEWS`), each make step its ow
 another branch.
 
 ## What the person sees
-- **Title bar**: the open projects as tabs spanning the window under it, in every place;
+- **Title bar**: the mark, the game's name and where the window stands in the middle (below), then
   right-hand actions in scope groups (option A): history, the log (only when settings › log turns
   it on; see [log](log.md)), then dark mode (the moon) and settings. Between the game's name and
-  the actions, the search (`ui/command_search.tsx`): *search or run a command* and the palette's
-  key, a button that opens the ctrl+K palette. In the desktop window (desktop look T5) the bar is
+  the actions, the search (`ui/command_search.tsx`): *search or run a command* (in a game's window
+  the place and step it shows, `where`) and the palette's key, a button that opens the ctrl+K palette. In the desktop window (desktop look T5) the bar is
   the window's caption: the window is frameless, the bar drags it (`--wails-draggable: drag`, a
   press that moves 4 px posts `window:drag`), a double-click on it maximises or restores, the window's
   rim resizes (`window:resize:<edge>`, not while maximised), and its right end holds minimise,
   maximise (restore) and close (`ui/window_controls.tsx`, 46px, close `--window-close` on hover)
   above a dialog's scrim; a scrim (a dialog's, the viewer's, compare's, review's) still covers the
   bar, but what it holds starts under the bar's 44px, so its close is never under the window's. Each posts `window:<ask>` through `lib/shell.ts`; the shell checks the
-  origin as for every message. Close is the window's close, which hides the window into the tray.
+  origin as for every message. Close is the window's close (*Starting and quitting* says what follows it).
   Windows 11's snap layouts on hovering maximise are not offered (see `apps/desktop-shell`'s
   README); Aero snap by dragging and Win+arrows are Windows' own. In a browser there are no window
   buttons and nothing drags.
@@ -63,8 +63,9 @@ another branch.
   wherever it is met, through one part, `ExperimentalMark` (`ui/experimental_mark.tsx`; experimental
   tag canvas 2026-11-04, 1A + 2C + 3A on 4A): in the rail a warn circle with a flask in the
   place's top-right corner (`.place-mark`; with a count too, the count keeps the corner and the
-  flask takes the left one) and its tooltip ending "· experimental"; in the place, a `button.badge`
-  *experimental* with the flask after its `PageHead` title, whose `ContextMenu` says *levels is
+  flask takes the left one) and its tooltip ending "· experimental"; in the place, a `MenuButton`
+  whose trigger is the badge *experimental* with the flask, after its `PageHead` title (a second
+  press closes it); its list's head says *levels is
   experimental*, *it works, but may still change or go*, *added in 1.0.0*, and leads to
   *settings › features →*; in the palette, a mini badge at the end of its row; in settings ›
   features (and that section's search hits), the full badge with the flask.
@@ -93,14 +94,33 @@ another branch.
   A project opens on its first unfinished step (`resumeStage`): generate if anything was rendered
   or a pipeline and prompts exist, prompts if a pipeline is chosen, else pipeline;
   build-only projects open on pick.
-- **Open**: a `+ open` menu on the tabs (in every place): *open a folder…*, *start from frames or
-  video…*, then the *closed games*, a click each. In the desktop window the first two, the landing
+- **A game a window** (ADR 0009, step 5; TODO canvas 2026-12-19, `w1`, `w2`, `ok-b2`): there are no
+  game tabs. The title bar's middle reads where the window stands, *fox girl › generate › render ›
+  tab 2* (`app/title_where.ts`): the game's name and its `›` are a `MenuButton` (`app/game_menu.tsx`,
+  `.game-crumb`), the rest is the `CommandSearch`, which opens the palette (ctrl+K too). The games
+  page has the search alone. The game's menu: *this game* (*rename…*, *sources…*), *other games*
+  (each with when it was opened, or *its window is open · show it*), then *open a folder…*, *start
+  from frames or video…* and *all games…*.
+- **Another game** (the menu, the palette, ADR 0009 answer 1; `app/game_switch.ts`): a game that
+  already has a window in the desktop shows that window (`game:open:<id>`); which games have one,
+  every page says on a `BroadcastChannel` (`lib/game_window.ts`). Otherwise settings › window's
+  *another game opens* says where (*ask*, the default, *this window*, *new window*; a global
+  pref, `shell.open_game_in`), and *ask* asks: `GameWindowDialog` (`app/game_window_dialog.tsx`), a
+  question *open meadow* with *this window* (tonal), *new window* (filled) and cancel, and a
+  *remember my choice* check that sets the pref. *new window* posts `game:open:<id>` in the desktop
+  and opens the game's page (`/games/<id>/`) in a new tab in a browser; *this window* posts
+  `game:here:<id>` in the desktop, and the shell loads `/games/<id>/` into that window (the page
+  does not navigate itself there); in a browser this tab opens the game. *all games…* posts `game:games` (the games window); in a
+  browser it opens the games page in a new tab.
+- **Open**: in the game's menu (in every place): *open a folder…*, *start from frames or
+  video…*. In the desktop window those two, the landing
   page's doors and ctrl+K's two open the system's own folder window at once, with no dialog of the
   page's (`app/open_game.ts`; dialogs canvas 2026-12-17): the folder picked opens the way the door
   says, or as a game when it holds `.asset-workbench/`, and a cancel changes nothing. One question
   can follow, `GodotOpenDialog`: a Godot project whose `.gitignore` lacks the workbench's lines,
   with the Godot card and its tick. In a browser, which is never told a folder's path, they lead to the open dialog
-  (`stages/open.tsx`, a medium dialog at the ceiling's height): a `FolderField` on the left, the
+  (`stages/open.tsx`, a chooser, one height, its foot saying the path; `GodotOpenDialog` a
+  question; dialogs, one set, 2026-12-19): a `FolderField` on the left, the
   folder's path typed (the page draws no folder list: every file-open is the system's window,
   dialogs canvas 2026-12-19); on the right *open it*, two chips (*as a game*, *on
   frames or video*, straight onto the build steps) with one hint, the chosen way's, then *closed
@@ -110,16 +130,22 @@ another branch.
   after the path changes, any folder; said in the hint under the chips instead), else the door's
   (the footage door: frames; else a game); a chip the person chose wins. Nothing reads the
   folder's pictures or videos, so a folder of footage is told from a new game by the door, not by
-  its files. Closing a tab keeps the game in a closed list that the dialog can reopen. Cancel
-  leaves no half-made tab.
-- **Landing page** (`stages/landing.tsx`), with no game open and no rail: *your games* first, newest
+  its files. A game taken off the list is in a closed list that the dialog can reopen. Cancel
+  leaves no half-made game.
+- **Games page** (`stages/landing.tsx`), with no game open and no rail: *your games* first, newest
   opened on top, each card previewing its latest renders and saying where it stands (and how many
   footage folders it reads); a dashed *start a new game* card is the way in, by idea or by footage;
-  an activity calendar by day, drawn as a coloured bar with a legend, quiet games dimmed.
-- **A game and its sources**: a project is a game, its folder the main one. The tab's ▾ (*this game*)
+  an activity calendar by day, drawn as a coloured bar with a legend, quiet games dimmed. In the
+  desktop it is the games window (`w2`): a card of a game with a window says *window open* and
+  *show its window →*, the others *open in a new window →*; both post `game:open:<id>`. In a
+  browser a card opens its game in this tab. Each card's ⋯ (a `MenuButton` over its top-right
+  corner, `.proj-more`) has *remove from the list…*: a `RemoveDialog` ("remove fox girl from the
+  list?", the folder and its files stay on disk, opening the folder again brings it back) posts
+  `/projects/remove`, as a game's tab's × did; held while the game has a window in the desktop.
+- **A game and its sources**: a project is a game, its folder the main one. The game's menu
   starts with *rename…* (a `NameDialog`, *game name*, up to 80 characters; `POST /projects/rename`
-  changes the label on its tab and in lists, the folder stays; TODO canvas 2026-11-16, row N),
-  then *sources…* (`shared/games.tsx`, `SourcesDialog`): the main folder and each footage folder the
+  changes the label in the title bar and in lists, the folder stays; TODO canvas 2026-11-16, row N),
+  then *sources…* (`shared/games.tsx`, `SourcesDialog`, a `rows` dialog): the main folder and each footage folder the
   game reads, with how many frame sets each brings, *+ add footage folder* and *remove* (nothing on
   disk is touched). The set bar's dropdown groups its sets by source and ends on *+ add footage…*.
   A footage folder opens as an external set named after it, built into its own `out/`.
@@ -183,7 +209,7 @@ another branch.
   scroll on their own; the foot says *each change is kept as you make it*.
   A side list of sections under two heads, *services*
   (connections, ComfyUI, LLM, web search while its feature is on, model prompts, models) and *workbench* (assets, tiles
-  and viewer, sound, programs, appearance, palettes, features, keys, behaviour, log, updates, about the app), `SECTIONS` in
+  and viewer, sound, programs, window, appearance, palettes, features, keys, behaviour, log, updates, about the app), `SECTIONS` in
   `sections.ts`, drawn by `Tabs vertical`
   (arrow keys up and down), with the section's page beside it. A section tagged with a `feature`
   is in the list only while the server sends it a row (it sends none for a feature that is off),
@@ -204,8 +230,8 @@ another branch.
   in use is `/comfy/health?force=true` (the title bar follows); of another,
   `POST /settings/comfy-hosts/{id}/test`, asked now and kept nowhere. The group's last row says
   *renders go to the host in use; switch here or from the title bar's status* with *add a host…*,
-  which opens a small dialog (*add a ComfyUI host* / *edit <name>*): *name*, *address* (the
-  `comfy_host` row's hint under it) and, while the experimental `comfy-cloud` feature is on (off by
+  which opens a `rows` dialog (*add a ComfyUI host* / *edit <name>*), a row each: *name*, *address* (the
+  `comfy_host` row's hint under its word) and, while the experimental `comfy-cloud` feature is on (off by
   default; *Feature flags* below), the *API key* a hosted ComfyUI asks for (Comfy Cloud at
   `https://cloud.comfy.org`, which the address's hint names then and only then,
   `Setting.hint_with`; one of your own takes none; editing, a blank one keeps the stored key). A
@@ -223,13 +249,13 @@ another branch.
   *in use* or *use this*, and ⋯ (*edit…*, *test*, *remove…*, off for the one in use); the last row
   says *a connection is a provider, its address, a model and its key; the one in use writes every
   prompt* with *add a connection…*. Its dialog (`connection_dialog.tsx`; *add an LLM connection* /
-  *edit <name>*), a `form` dialog in one column (desktop look canvas 2026-12-04, G): *name*, the
+  *edit <name>*), a `rows` dialog, a row each (the one set, 2026-12-19): *name*, the
   provider as a select (*LLM provider*, one line each) with one hint for the chosen one (no key
   needed, key stored or needs a key, and whether a test of a connection of it passed: works, test
   failed, not tested; picking one fills its base URL and default model, and its name while the
   name is still the last provider's), *base URL*, *model*, the provider's *API key* only when it
-  needs one (a "stored" pill with *replace…* and *remove…* once kept), and a small *test* (the
-  values typed, before they are kept) with its answer beside it; its foot *cancel* and *add the
+  needs one (a "stored" pill with *replace…* and *remove…* once kept), and a row *test* (the
+  values typed, before they are kept) with its answer before its small button; its foot *cancel* and *add the
   connection* / *save*. A key is the
   provider's (`llm:<provider>`), shared by its connections; a second account of one provider is a
   `custom` connection at its address. Then *writes prompts for* and *forges* in a group *prompts*.
@@ -792,7 +818,9 @@ another branch.
   only what can be done. A library entry or a prompt opens its place narrowed by what was typed,
   with that one open (the address is written before the place is drawn again). What was opened
   from here is kept (`command.recent`, shared) and shown first with nothing typed. A command that
-  names a keymap action (`key: "board.fit"`) shows that key at its right, as bound now. The shell's
+  names a keymap action (`key: "board.fit"`) shows that key at its right, as bound now. No key hints
+  (2026-12-20): no *ctrl K* in the field, no ↵ on the lit row and no strip of keys in the foot, which
+  keeps only what is searched. The shell's
   own keys are the `shell` scope of the keymap: ctrl+K, F1 (help for the place shown), Shift+J (the
   jobs page, or back from it) and Escape closing the history rail (fixed); no place
   may reuse a shell key. The jobs page's Escape is its own scope's, `jobs`.
@@ -819,13 +847,27 @@ another branch.
   start; none when nothing runs. A server that stops answering `GET /health` for about a minute
   while it still runs (hung) turns the dot red, *the server does not answer*, with *Restart the
   server* where the window started it (the splash, then a new server). The tray asks `GET /busy` and `GET /renders` every 3 s while the
-  server is up. Closing the window hides it into the tray once the page shows (the server and
-  its renders go on; the icon's click brings it back); on the splash or a failed start it quits.
-  The tray's *Quit* quits: when the page holds work only it has (`lib/unsaved.ts`) or `GET /busy`
-  names something running, the window comes back and asks first (*Quit* or *Keep working*). The server's own quit ends the window too. One runs at a time: a second start
-  shows the first one's window. Started at sign-in (`--no-browser`) it waits hidden in the tray.
-  The window opens where it last was, maximised if it was (kept in the home's
-  `window-place.json` when it hides or quits); a place no screen shows any more is not used.
+  server is up; the render line it says and pauses is the game's of the window in front, and
+  *Open in browser* opens that window's page. A window per game ([ADR 0009](../../adr/0009-a-window-per-game.md)):
+  the first window shows the games page (`/`) once the server answers, and each game opens in a
+  window of its own at `/games/<id>/`. The page asks through `lib/shell.ts`: `game:open:<id>`
+  shows that game's window, or makes one; `game:here:<id>` loads the game in the window that
+  asked (a game another window shows shows that window instead); `game:games` shows the games
+  window, the first window back as it when it went (`internal/windows` keeps which window shows
+  which game). Every other message is heard for the window that sent it: its unsaved work, its
+  file window, its caption; a theme paints them all. Closing a game's window asks first when its
+  page holds work only it has (*Close* or *Keep working*), then it goes, and its game is let go
+  (`POST /projects/close`) when no other window shows it; after the last game's window the games
+  window shows, or, while something runs, every window hides into the tray (the icon's click
+  brings the last one back). Closing the games window with no game open quits, or hides into the
+  tray while something runs. On the splash or a failed start closing quits.
+  The tray's *Quit* quits: when a window's page holds work only it has (`lib/unsaved.ts`) or `GET /busy`
+  names something running, the window in front comes back and asks first (*Quit* or *Keep working*). The server's own quit ends the windows too. One runs at a time: a second start
+  shows the window last in front. Started at sign-in (`--no-browser`) it waits hidden in the tray.
+  Each window opens where its game's window last was, maximised if it was (kept by game in the
+  home's `window-places.json` when it closes, hides or quits; the one window's `window-place.json`
+  of before is read for a window with none); a place no screen shows any more is not used. The
+  games shown in a window are kept in the home's `windows.json`, which `workbench-mcp` reads.
   In the window every *choose…* of a `FolderField` (and *choose files…* for a workflow, a video or a
   program) is the system's own file window, opened at the path shown (`lib/shell_pick.ts` posts
   `pick:<json>`, `internal/pick` reads it, the answer is a `smidja:picked` event); a field that
@@ -893,11 +935,38 @@ another branch.
   Every reader of "the game" asks the request's (`Registry.current()`, `request_studio`): the
   catalog's file and the history (`server.py`), the preferences' game half, the levels'
   workflows, the frame sets' overview, the catalog links' order, lineage, `Registry.known()`, the
-  game the audit trail records; only the registry itself asks `active()`. A request without the
-  prefix is answered for the open game, as below; the page sends none yet. Another game's
+  game the audit trail records; only the registry itself asks `active()`. Lineage is asked by
+  folder (`lineage.default(folder)`, the home's with none) and a route's library is held to its
+  game's folder (`get_gallery`, `pinned`). An address the server writes into an answer (a level's
+  pictures, an item's history thumbnails) goes through `game_scope.address`, which puts the
+  request's prefix before it, so the picture comes from the same game; a test refuses one written
+  by hand. The sync bus names each event's game, and `/sync/stream` under a prefix tells only
+  that game's ([sync](../sync.md)). `POST /projects/close {id}` lets a game go when its last
+  window closes (the desktop window posts it): its studio lets go of its files and it stays
+  listed; one with renders or recipes running stays open until they end (`closed: false`,
+  `running` says what), and a request under its prefix opens it again. A request without the
+  prefix is answered for the open game, as below; the page sends it on every game route. Another game's
   library and saved prompts, to copy from, are read under its prefix
   (`/games/<id>/library.json`, `/games/<id>/prompt-library.json`, `…/library/thumb/<entry>`).
   The routes of no game (`NO_GAME` beside the middleware) never need it.
+- **The page's address names its game** (ADR 0009, step 3, the page's half). The page is served
+  at `/games/<id>/` (its places stay in the hash, `/games/<id>/#/board`) and loads its own files
+  from the root (`/app.js`, `/style.css`, the import map's `/vendor/`), so they are one copy
+  whichever game. `lib/api.ts` reads the game from the address (`addressGame`) and builds every
+  game route's address under its prefix (`addressOf`): every fetch, the sync stream, and the
+  image and download addresses it hands out (`thumbUrl`, `imageUrl`, …; the build steps' in
+  `stages/build/api.ts` through the same helper). The routes of no game stay unprefixed: the page
+  keeps the server's `NO_GAME` list, and `tests/ui/test_game_addresses.py` holds the two equal
+  and refuses a game route spelled anywhere but the two wire modules. As the page loads
+  (`settleAddressGame`, before anything of the game is read) an address naming a game opens it on
+  the server when another is open (the MCP relay and the addresses the server writes still follow
+  the one opened last, until step 4), and `/` with a game open takes that game's address in place.
+  Opening a game (a tab, the palette, a lineage, a folder) moves the address to the game's, the
+  hash and query kept (`history.replaceState`), and the sync stream opens again under the new
+  prefix; closing the game shown moves it to `/`. Back or forward to an entry of another game
+  loads that address whole. A page whose address names its game takes the list's *active* as
+  that game (`projects.list`), whichever another window opened last, so two windows on two games
+  both read and write their own; the refusal below is then never met.
 - **One open game, many windows.** Without a prefix, the server answers for one open game
   (`Registry.active_id`). A window keeps the id of the game it shows (`lib/api.ts`: what
   `GET /projects.json` said was `active` when the page first read it, then whichever game the page
@@ -1037,7 +1106,7 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
 - `static/app.tsx` (the entry: flags, the shell's keys, providers), `static/app/` (the shell: `app_shell.tsx`
   the layout, `shell.ts` its state built from `activity`, `settings_dialog`, `update_notices`, `projects`,
   `place`, `stage`, `stage_follow`, `route_sync`, `navigation`, `generate_tabs`, `review` and `commands`;
-  `steps.ts`, `start.ts`, `stepper_model.ts`, `activity_seen.ts` pure; `title_bar`, `project_tabs`,
+  `steps.ts`, `start.ts`, `stepper_model.ts`, `activity_seen.ts` pure; `title_bar`, `game_menu`, `game_window_dialog`,
   `dialogs`, `held_note`, `recipe_held_note`, `project_stepper`, `place_views` and `step_views` draw),
   `static/lib/{route,prefs,api,hooks,commands}.ts`, `static/panels/*` (`command.tsx` the
   palette, `places.ts` the rail, `stepper.tsx` the stepper), `static/lib/nav.json` (the rail's items), `static/stages/{landing,open}.tsx`
@@ -1272,3 +1341,9 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   system's own window. The folder list the page drew (`FolderField`'s list, `GET /browse`) went;
   the field and *choose…* stay, *choose…* only in the desktop window. In a browser the path is
   typed. Whether a folder was worked in is `GET /projects/godot.json`'s `worked`, for any folder.
+- 2026-12-20, ADR 0009 step 5 and plan step 8 (TODO canvas 2026-12-19, `w1`, `w2`, `ok-b2`; ADR
+  answer 1 changed that day): the game tabs went (`app/project_tabs.tsx`); the game's name and
+  menu sit first in the title bar's middle, which reads "game › place › step"; another game asks
+  *this window* or *new window* as IntelliJ does, settings › window remembering the answer. With
+  the tabs went closing a game from its tab: `POST /projects/remove` has no button in the page
+  now, and the closed list is reached only from the browser's open dialog.

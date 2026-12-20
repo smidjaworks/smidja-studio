@@ -10,6 +10,8 @@ import { TextField } from "../../ui/fields.js";
 import { TabStrip } from "../../ui/tab_strip.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
+import { FormRow, FormRows } from "../../ui/form_rows.js";
 import { useAction } from "../../ui/action.js";
 import { bounds, newId } from "./model.js";
 import type { BoardDoc, BoardEdge, BoardItem, Point } from "./model.js";
@@ -69,26 +71,25 @@ export function SendDialog({ list, count, copy, onPick, onClose }: SendDialogPro
   const things = tn(count, "{n} thing", "{n} things");
   const title = copy ? t("copy {things} to", { things }) : t("move {things} to", { things });
   return (
-    <Dialog className="bd-send" label={title} locked={busy} onClose={onClose}>
+    <Dialog size="rows" className="bd-send" label={title} locked={busy} onClose={onClose}>
       <DialogHeader title={title} onClose={onClose} />
-      <div class="dialog-body">
-        {others.length > 0 && <div class="bd-targets" role="group" aria-label={t("boards")}>
-          {others.map((b) => <button type="button" key={b.id} class="btn tonal bd-target" disabled={busy} onClick={() => go({ id: b.id })}>
-            <span class="grow">{b.name}</span><span class="mono hint">{b.things}</span></button>)}
-        </div>}
-        <div class="bd-target-new">
-          <TextField label={t("a new board")} value={name} placeholder={t("its name")} maxLength={60}
-            onInput={(e) => setName(e.currentTarget.value)} onEnter={() => { if (name.trim()) go({ name: name.trim() }); }} />
-          <button type="button" class="btn tonal" disabled={busy || !name.trim()} onClick={() => go({ name: name.trim() })}>{copy ? t("copy to a new board") : t("move to a new board")}</button>
-        </div>
-        <p class="hint">{copy
-          ? t("The copies take the relations among them; the things here stay as they are.")
-          : t("Their relations to each other go with them; a relation to a thing left here goes.")}</p>
+      <FormRows>
+        {others.length > 0 && <FormRow label={t("boards")} wide>
+          <div class="bd-targets" role="group" aria-label={t("boards")}>
+            {others.map((b) => <button type="button" key={b.id} class="btn tonal bd-target" disabled={busy} onClick={() => go({ id: b.id })}>
+              <span class="grow">{b.name}</span><span class="mono hint">{b.things}</span></button>)}
+          </div>
+        </FormRow>}
+        <FormRow label={t("a new board")}>
+          <TextField bare label={t("a new board")} value={name} placeholder={t("its name")} maxLength={60} onInput={(e) => setName(e.currentTarget.value)} />
+        </FormRow>
         <DialogError error={problem} />
-      </div>
-      <div class="dialog-footer">
-        <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
-      </div>
+      </FormRows>
+      <DialogFoot onCancel={onClose} busy={busy} disabled={!name.trim()} onCommit={() => go({ name: name.trim() })}
+        outcome={copy
+          ? t("The copies take the relations among them; the things here stay as they are.")
+          : t("Their relations to each other go with them; a relation to a thing left here goes.")}
+        commit={copy ? t("copy to a new board") : t("move to a new board")} />
     </Dialog>
   );
 }

@@ -8,7 +8,9 @@ import * as api from "../../lib/api.js";
 import { errorText, t } from "../../lib/i18n.js";
 import { bytesText, sizeText } from "../../lib/format.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
 import { TextField } from "../../ui/fields.js";
+import { FormRow, FormRows } from "../../ui/form_rows.js";
 import { FileRow, FileRows } from "../../ui/file_row.js";
 import { isPicture, refusalWord, tagsOf } from "./import_model.js";
 import type { ImportedFile, KindId } from "./import_model.js";
@@ -73,22 +75,21 @@ export function ImportDialog({ files, kinds, onImport, onError, onClose }: Impor
   const fresh = files.filter((_, at) => checked?.[at]?.outcome === "new");
   const run = (): void => { setBusy(true); void onImport(fresh, tagsOf(tags)).finally(onClose); };
   return (
-    <Dialog label={t("import into assets")} onClose={onClose} locked={isBusy} size="form" className="import-dialog">
+    <Dialog label={t("import into assets")} onClose={onClose} locked={isBusy} size="rows">
       <DialogHeader title={t("import into assets")} onClose={onClose} />
-      <div class="dialog-body">
-        <FileRows label={t("files to import")}>
-          {files.map((file, at) => <ImportRow key={at + ":" + file.name} file={file} answer={checked?.[at]} />)}
-        </FileRows>
-        <TextField label={t("tags for all of them, optional")} value={tags}
-          onInput={(event) => setTags(event.currentTarget.value)} onEnter={() => { if (fresh.length && !isBusy) run(); }} />
-      </div>
-      <div class="dialog-footer">
-        <span class="hint grow">{checked
-          ? t("{n} of {total} will be imported and kept", { n: fresh.length, total: files.length }) : t("checking the files…")}</span>
-        <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={fresh.length === 0 || isBusy} aria-busy={isBusy} onClick={run}>
-          {isBusy ? t("importing…") : t("import {n}", { n: fresh.length })}</button>
-      </div>
+      <FormRows>
+        <FormRow label={t("files")} wide>
+          <div class="form-rows-list"><FileRows label={t("files to import")}>
+            {files.map((file, at) => <ImportRow key={at + ":" + file.name} file={file} answer={checked?.[at]} />)}
+          </FileRows></div>
+        </FormRow>
+        <FormRow label={t("tags")} hint={t("for all of them, optional")}>
+          <TextField bare label={t("tags for all of them, optional")} value={tags} onInput={(event) => setTags(event.currentTarget.value)} />
+        </FormRow>
+      </FormRows>
+      <DialogFoot onCancel={onClose} outcome={checked
+        ? t("{n} of {total} will be imported and kept", { n: fresh.length, total: files.length }) : t("checking the files…")} commit={t("import {n}", { n: fresh.length })}
+        disabled={fresh.length === 0} busy={isBusy} busyLabel={t("importing…")} onCommit={run} />
     </Dialog>
   );
 }

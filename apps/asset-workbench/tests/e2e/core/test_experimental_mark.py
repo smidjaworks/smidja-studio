@@ -5,6 +5,8 @@ and a place turned off takes its marks with it."""
 
 from __future__ import annotations
 
+import re
+
 from conftest import post_json
 from playwright.sync_api import expect
 
@@ -53,6 +55,15 @@ def test_the_levels_head_badge_opens_what_experimental_means(workbench, page):
     badge.click()
     menu = page.get_by_role("menu", name="experimental")
     expect(menu).to_be_visible()
+    # The badge is a menu button: its open list takes the focus and names its lit row, and a second
+    # press closes it.
+    expect(badge).to_have_attribute("aria-expanded", "true")
+    expect(menu).to_be_focused()
+    expect(menu).to_have_attribute("aria-activedescendant", re.compile(r"-0$"))
+    badge.click()
+    expect(menu).to_have_count(0)
+    expect(badge).to_have_attribute("aria-expanded", "false")
+    badge.click()
     expect(menu.locator(".exp-head-name")).to_have_text("levels is experimental")
     expect(menu.locator(".exp-head-means")).to_have_text("it works, but may still change or go")
     expect(menu.locator(".exp-head-added")).to_have_text("added in 1.0.0")

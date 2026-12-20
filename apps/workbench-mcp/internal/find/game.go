@@ -1,0 +1,116 @@
+package find
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+// WindowsFile is the file in the workbench home where the desktop app keeps the games shown in a
+// window (desktop-shell's internal/windows, ADR 0009).
+const WindowsFile = "windows.json"
+
+// ErrNoGame is answered when the desktop app shows no game in a window and none is named.
+var ErrNoGame = errors.New(
+	"no game is open in a Smidja Studio window: open one, or name it with --game (or WORKBENCH_GAME)")
+
+// Game answers which game the relay calls: the one given (--game, or WORKBENCH_GAME), else, with
+// the desktop app found by its lock (fromApp), the one game it shows in a window. Several in
+// windows are refused, named; none is ErrNoGame. "" (no game, the unprefixed routes, which answer
+// for the game opened last) only when given none and the app keeps no windows.json: an address
+// given with --url, or a desktop app from before windows per game.
+func Game(ctx context.Context, base, given string, fromApp bool) (string, error) {
+	if given == "" {
+		given = os.Getenv("WORKBENCH_GAME")
+	}
+	if given != "" || !fromApp {
+		return given, nil
+	}
+	home, err := Home()
+	if err != nil {
+		return "", nil
+	}
+	games, kept := shown(filepath.Join(home, WindowsFile))
+	switch {
+	case !kept:
+		return "", nil
+	case len(games) == 1:
+		return games[0], nil
+	case len(games) == 0:
+		return "", ErrNoGame
+	}
+	return "", errors.New("several games are open in Smidja Studio windows (" + named(ctx, base, games) +
+		"): name one with --game <id> (or WORKBENCH_GAME)")
+}
+
+// Scoped is the address the relay calls for game under base: the game's own prefix
+// (/games/<id>/, ADR 0009), or base itself for no game.
+func Scoped(base, game string) string {
+	if game == "" {
+		return base
+	}
+	return base + "games/" + url.PathEscape(game) + "/"
+}
+
+// shown reads the games windows.json names, and whether there is such a file.
+func shown(path string) ([]string, bool) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, false
+	}
+	var kept struct {
+		Games []string `json:"games"`
+	}
+	if json.Unmarshal(raw, &kept) != nil {
+		return nil, false
+	}
+	return kept.Games, true
+}
+
+// named is each game as "id (its name)" when the workbench's list of games says its name.
+func named(ctx context.Context, base string, games []string) string {
+	labels := labels(ctx, base)
+	said := make([]string, len(games))
+	for i, id := range games {
+		said[i] = id
+		if label := labels[id]; label != "" {
+			said[i] = id + " (" + label + ")"
+		}
+	}
+	return strings.Join(said, ", ")
+}
+
+// labels is each listed game's name by its id (GET /projects.json), none when it cannot say.
+func labels(ctx context.Context, base string) map[string]string {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"projects.json", nil)
+	if err != nil {
+		return nil
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil
+	}
+	defer res.Body.Close()
+	var listed struct {
+		Entries []struct {
+			ID    string `json:"id"`
+			Label string `json:"label"`
+		} `json:"entries"`
+	}
+	if res.StatusCode != http.StatusOK || json.NewDecoder(res.Body).Decode(&listed) != nil {
+		return nil
+	}
+	by := map[string]string{}
+	for _, entry := range listed.Entries {
+		by[entry.ID] = entry.Label
+	}
+	return by
+}

@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import base64
 import io
+import json
 
+import pytest
 from conftest import get_json, post_json
 from PIL import Image
 from playwright.sync_api import expect
@@ -97,6 +99,32 @@ def test_the_editor_matches_the_picture_to_a_reference_chosen_from_the_assets(wo
     single.get_by_role("button", name="save as a new asset").click()
     expect(page.get_by_text("kept as a new asset")).to_be_visible()
     assert height_of(edited(workbench, "zoomed · edited")) == (40, 90, 96)
+
+
+REFUSED = json.dumps({"code": "internal", "message": "the picture is locked", "params": {}})
+
+
+# The refused measure is provoked on purpose.
+@pytest.mark.allow_problems
+def test_a_failed_measure_says_so_in_the_dialog_and_measures_again(workbench, page):
+    ids = imported(workbench, {"zoomed": 64})
+    single = open_editor(page, workbench, ids["zoomed"])
+    page.route(
+        "**/assets/picture/measure",
+        lambda route: route.fulfill(status=500, content_type="application/json", body=REFUSED),
+    )
+    single.locator(".single-bar").get_by_role("button", name="match size to…").click()
+    dialog = page.get_by_role("dialog", name="match size to another picture")
+    failed = dialog.get_by_role("alert").filter(has_text="could not measure the pictures")
+    expect(failed).to_contain_text("the picture is locked")
+    expect(dialog.get_by_text("measuring the character…")).to_have_count(0)
+    expect(page.locator(".toast.error")).to_have_count(0)
+
+    page.unroute("**/assets/picture/measure")
+    failed.get_by_role("button", name="try again").click()
+    expect(dialog.locator(".dialog-stage")).to_contain_text(
+        "this picture is of no catalog character"
+    )
 
 
 def test_the_editor_matches_the_picture_to_the_catalog_characters_standing_height(workbench, page):

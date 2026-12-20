@@ -422,6 +422,16 @@ export function IconChevronRight(props: IconProps): JSX.Element {
   return <Icon {...props}><path d="m9 18 6-6-6-6" /></Icon>;
 }
 
+// Lucide "chevrons-right": more of a strip than it shows (a dock's tabs that do not fit).
+export function IconChevronsRight(props: IconProps): JSX.Element {
+  return <Icon {...props}><path d="m6 17 5-5-5-5" /><path d="m13 17 5-5-5-5" /></Icon>;
+}
+
+// Lucide "chevrons-left-right": a grip dragged sideways (a before / after split).
+export function IconChevronsLeftRight(props: IconProps): JSX.Element {
+  return <Icon {...props}><path d="m9 7-5 5 5 5" /><path d="m15 7 5 5-5 5" /></Icon>;
+}
+
 export function IconMinus(props: IconProps): JSX.Element {
   return <Icon {...props}><path d="M5 12h14" /></Icon>;
 }

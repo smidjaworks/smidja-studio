@@ -140,30 +140,60 @@ Each step is a branch of its own, green before the next, and the app works after
    file and lineage are asked by folder; the sync bus names its game and the stream filters by
    it. A test holds that nothing outside `services/registry.py` asks `active()`.
    *Done in part 2026-12-19 (branch `game-prefix`): every reader listed takes the request's game
-   (`Registry.current()`, a context variable `GameScope` sets) and the test holds it; still open:
-   `GameDatabase` and lineage keep a callable (now of the request's folder) rather than being
-   asked by folder, and the sync bus does not yet name its game.*
+   (`Registry.current()`, a context variable `GameScope` sets) and the test holds it. 2026-12-20
+   (branch `s7-server`): lineage is asked by folder (`lineage.default(folder)`, `use_games`
+   gone), a route's library is held to its game's folder (`get_gallery` answers it `pinned`), and
+   the sync bus names its game (`scope` on every event, `DocStore`'s `scope=`), `/sync/stream`
+   under a prefix telling only that game's. Still open: `GameDatabase` keeps its callable of the
+   request's folder for the services built once (`GalleryService`, `BuildFlow`, `SaveFlow`),
+   which step 4 takes away with `active()`.*
 3. **The page names its game.** The page is served at `/games/<id>/` and reads its game from its
    own address; `lib/api.ts` builds every game route's address with it, `EventSource`s and
    image and download addresses included; the server writes its answers' addresses through one
    helper. A test in `tests/ui` refuses a game route's literal address outside `lib/api.ts`.
    Opening a game navigates to its address instead of moving the server.
+   *Server half done 2026-12-20 (branch `s7-server`): every address an answer writes (levels'
+   pictures, lineage thumbnails) goes through `web/game_scope.address`, which puts the request's
+   prefix before it, and `tests/core/test_game_scope.py` refuses one written by hand.*
+   *Page half done 2026-12-20 (branch `s7-page`): served at `/games/<id>/`, its files loaded from
+   the root; `addressGame`/`addressOf` in `lib/api.ts` prefix every fetch, the sync stream and the
+   image addresses (the build steps' through the same helper); `tests/ui/test_game_addresses.py`;
+   opening a game moves the address in place (`history.replaceState`), and, until step 4, still
+   opens it on the server too (the relay and the server's own addresses follow it). The server's
+   half (its answers' addresses through one helper) is branch `s7-server`'s.*
 4. **The server forgets the open game.** `active_id`, `X-Game`, `SameGame`, `project.changed` and
    the page's `onGameChanged` go; an unprefixed game route is refused with `game.unnamed`
    (`CODES`, `ErrorCode`, Czech in `lib/locales/cs/errors.js`); `/projects/close` is added.
    `workbench-mcp` takes `--game <id>` (below).
+   *`/projects/close` added 2026-12-20 (branch `s7-server`), ahead of the rest of the step.*
+   *`--game` done 2026-12-20 (branch `s7-shell`): `--game` / `WORKBENCH_GAME`, else the one game the
+   desktop app shows in a window (its `windows.json`), several or none refused by name; no prefix
+   with `--url` alone until the unprefixed routes go.*
 5. **The page without tabs.** `app/project_tabs.tsx` goes; the title bar carries the game's name
    and menu (`w1`); the landing page becomes the games page (`w2`). In a browser a game opens
    in a tab.
+   *Done 2026-12-20 (branch `s8-chrome`), with step 8 (`ok-b2`) and answer 1: the game's name and
+   menu sit first in the title bar's middle ("game › place › step", `app/game_menu.tsx`,
+   `app/title_where.ts`); another game asks *this window* or *new window* (`GameWindowDialog`,
+   remembered in settings › window); `lib/shell.ts` posts `game:open:<id>`, `game:here:<id>` and
+   `game:games`. Which games have a window the pages say to each other on a `BroadcastChannel`
+   (`lib/game_window.ts`), so a game with a window is shown, not asked about. In a browser a new
+   window is a new tab of `/games/<id>/`, which shows its game once step 3 lands.*
 6. **The windows.** `desktop-shell` makes a window per game and the games window, hears
    `game:open:<id>` and `game:games`, keeps places per game, and closes as above. Checked in
    Windows Sandbox (`task shell:check`), never on the desktop.
+   *Done in part 2026-12-20 (branch `s7-shell`): `internal/windows`, `window.go`, the three
+   messages per window, places by game (`window-places.json`), closing as answered (2), the games
+   shown kept in `windows.json`; `POST /projects/close` is posted, which answers nothing until step
+   4 adds it. Still open: a check in the sandbox that opens a second window (the page's messages
+   come with step 5).*
 7. **The words.** `docs/spec/sections/shell.md`, `docs/spec/sync.md`, `docs/spec/mcp.md`, the
    guide's pages on opening a game and the window (`docs/guide/src/`, then
    `python docs/guide/build.py`), the atlas states for the games window and the title-bar menu,
    and this record marked accepted.
 
-Step 8 of the plan (the top bar, `ok-b2`) comes after step 5: it assumes one game per window.
+Step 8 of the plan (the top bar, `ok-b2`) comes after step 5: it assumes one game per window. *Done
+2026-12-20 with step 5 (branch `s8-chrome`).*
 
 ## Files that will change
 

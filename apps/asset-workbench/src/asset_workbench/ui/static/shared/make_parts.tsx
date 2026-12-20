@@ -11,6 +11,7 @@ import { Tabs } from "../ui/tabs.js";
 import { Loading } from "../ui/empty.js";
 import { SelectBox } from "../ui/select.js";
 import { NumberField, TextArea, TextField } from "../ui/fields.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconBox, IconImage, IconSearch, IconUser, IconX } from "../ui/icons.js";
 import { PRIORITIES, ROLES } from "./catalog_status.js";
 import { noDescribePipeline } from "./pipeline_needs.js";
@@ -35,8 +36,9 @@ const PictureThumb = ({ picture, w: width, alt, lazy }: { picture: MakePicture; 
     src={picture.src || null} w={width} alt={alt} lazy={lazy} />
 );
 
-// The kinds as a side list under a search: Enter takes the first shown, Esc clears the search.
-export function KindNav({ kind }: { kind: KindChoice }): JSX.Element {
+// The kinds as a side list under a search: Enter takes the first shown, Esc clears the search;
+// `panel` the id of the page they show.
+export function KindNav({ kind, panel }: { kind: KindChoice; panel: string }): JSX.Element {
   const { kinds, picked, choose, suggested, query, setQuery } = kind;
   const needle = query.trim().toLowerCase();
   const shown = kinds.filter((one) => !needle || one.name.toLowerCase().includes(needle));
@@ -60,7 +62,7 @@ export function KindNav({ kind }: { kind: KindChoice }): JSX.Element {
         <TextField bare className="" type="search" label={t("search kinds")} placeholder={t("search kinds")}
           value={query} onInput={(event) => setQuery(event.currentTarget.value)} onKeyDown={handleSearchKey} />
       </label>
-      <Tabs vertical label={t("what it is")} value={picked.id} onChange={choose} tabs={nav} />
+      <Tabs vertical label={t("what it is")} value={picked.id} onChange={choose} tabs={nav} panel={panel} />
       {kind.isLoading && <KindsLoading />}
     </nav>
   );
@@ -109,7 +111,7 @@ function SizeRow({ make }: { make: MakeState }): JSX.Element {
     <div class="make-row">
       <NumberField label={t("width")} value={fields.size.w} min={1} unit="px" stepper={false} onInput={(event) => fields.setSize((size) => ({ ...size, w: event.currentTarget.value }))} />
       <NumberField label={t("height")} value={fields.size.h} min={1} unit="px" stepper={false} onInput={(event) => fields.setSize((size) => ({ ...size, h: event.currentTarget.value }))} />
-      <div class="handoff-field"><span class="field-cap">{t("priority")}</span>
+      <div class="handoff-field stack gap-6"><span class="field-cap">{t("priority")}</span>
         <Segmented label={t("priority")} value={fields.priority} onChange={fields.setPriority} options={PRIORITIES.map((priority: { id: string; label: string }) => [priority.id, tw(priority.label)] as [string, string])} /></div>
       {kind.group === "background" && <Check label={t("tiles")} checked={fields.isTileable} onChange={() => fields.setTileable((isTileable) => !isTileable)} />}
     </div>
@@ -127,11 +129,11 @@ export function MakeTop({ make }: { make: MakeState }): JSX.Element {
         <PictureThumb picture={pictured.portraitOf} w={320} alt={t("the portrait")} lazy={false} />
       </div>
       <div class="handoff-main grow">
-        <label class="handoff-field"><span class="field-cap">{t("name")}</span>
+        <label class="handoff-field stack gap-6"><span class="field-cap">{t("name")}</span>
           <TextField bare label={t("name")} value={fields.name} maxLength={64} autoFocus
             placeholder={group === "character" ? t("Fox Girl") : group === "asset" ? t("Lantern") : t("Castle wall")}
             onInput={(event) => fields.setName(event.currentTarget.value)} /></label>
-        {group === "character" && <div class="handoff-field"><span class="field-cap">{t("role")}</span>
+        {group === "character" && <div class="handoff-field stack gap-6"><span class="field-cap">{t("role")}</span>
           <Segmented wide label={t("role")} value={fields.role} onChange={fields.setRole} options={ROLES.map((role: string) => [role, tw(role)] as [string, string])} /></div>}
         {group === "background" && <AreaRow make={make} />}
         {isOne && <SizeRow make={make} />}
@@ -146,7 +148,7 @@ export function LookField({ make }: { make: MakeState }): JSX.Element {
   const isCharacter = kind.group === "character";
   const isComfyDown = useComfyDown(); // describing runs a pipeline: off while ComfyUI is down, the notice says why
   return (
-    <div class="handoff-field"><span class="field-cap">{isCharacter ? t("look") : t("notes")}</span>
+    <div class="handoff-field stack gap-6"><span class="field-cap">{isCharacter ? t("look") : t("notes")}</span>
       <TextArea bare className="notes-box" rows={3} label={isCharacter ? t("look description") : t("notes")} value={fields.words}
         placeholder={isCharacter ? t("what it looks like, for the prompts that will draw it") : t("what it is, where the game uses it")}
         onInput={(event) => fields.setWords(event.currentTarget.value)} />
@@ -167,7 +169,7 @@ export function PicturesField({ make }: { make: MakeState }): JSX.Element {
   const { chosen, portraitOf } = pictured;
   const isOne = kind.group !== "character";
   return (
-    <div class="handoff-field"><span class="field-cap">{isOne ? t("pictures · click one to make it the source") : t("references · click one to make it the portrait")}</span>
+    <div class="handoff-field stack gap-6"><span class="field-cap">{isOne ? t("pictures · click one to make it the source") : t("references · click one to make it the portrait")}</span>
       <ul class="mc-refs">
         {chosen.map((picture) => {
           const odd = showsMatch && match.oddOf(picture.ref);
@@ -176,8 +178,8 @@ export function PicturesField({ make }: { make: MakeState }): JSX.Element {
               <ImageTile pick mini className="mc-thumb" on={picture.id === portraitOf.id} title={odd ? odd.reason : isOne ? t("make it the source") : t("make it the portrait")}
                 thumb={<PictureThumb picture={picture} alt={picture.name || ""} />}
                 onClick={() => pictured.setPortrait(picture.id)} />
-              {chosen.length > 1 && <button type="button" class="icon-btn mc-leave" aria-label={t("leave this one out")}
-                title={t("leave it out")} onClick={() => pictured.leave(picture.id)}><IconX size="xs" /></button>}
+              {chosen.length > 1 && <IconButton icon={IconX} size="xs" className="mc-leave" label={t("leave this one out")}
+                hint={t("leave it out")} onClick={() => pictured.leave(picture.id)} />}
               {odd && <span class="lk-differs" title={odd.reason}>{t("differs")}</span>}
             </li>
           );

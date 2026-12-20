@@ -9,14 +9,15 @@ import * as api from "../lib/api.js";
 import { clamp, playText } from "../lib/format.js";
 import { Segmented } from "../ui/toggles.js";
 import { VolumeControl } from "../ui/volume.js";
-import { t, tn } from "../lib/i18n.js";
-import { IconFirst, IconFullscreen, IconLast, IconPause, IconPlay, IconRepeat, IconStepBack,
-  IconStepForward } from "../ui/icons.js";
+import { knob } from "../lib/knobs.js";
+import { t, tn, tw, w } from "../lib/i18n.js";
+import { IconButton } from "../ui/icon_button.js";
+import { IconFirst, IconFullscreen, IconLast, IconRepeat, IconStepBack, IconStepForward } from "../ui/icons.js";
+import { PlayButton, SeekSlider, SpeedChoice, seekKey } from "./play_controls.js";
 
 // Half the hover preview's width (`.clip-seek-preview` in style.css): how near an end it may go.
 const PREVIEW_HALF = 84;
-export const SPEEDS: [number, string][] = [[0.25, "¼×"], [0.5, "½×"], [1, "1×"], [2, "2×"]];
-export const ZOOMS: [string, string][] = [["fit", "fit"], ["1", "1:1"], ["2", "2×"]];
+export const ZOOMS: [string, string][] = [["fit", w("fit")], ["1", "1:1"], ["2", "2×"]];
 
 // Where a pointer is across `element` (the element it is over by default), from 0 to 1.
 export const along = (event: PointerEvent | MouseEvent, element?: Element | null): number => {
@@ -138,10 +139,18 @@ function RangeMarks({ clip }: { clip: ClipFrames }): JSX.Element {
     <>
       {!isWhole && <span class="clip-out" style={`left: 0; width: ${percent(rangeStart)}%`}></span>}
       {!isWhole && <span class="clip-out" style={`left: ${percent(rangeEnd)}%; right: 0`}></span>}
-      <span class="clip-end" data-end="a" style={`left: ${percent(rangeStart)}%`} title={t("range start ([)")}></span>
-      <span class="clip-end b" data-end="b" style={`left: ${percent(rangeEnd)}%`} title={t("range end (])")}></span>
+      <span class="clip-end" data-end="a" style={`left: ${percent(rangeStart)}%`} title={t("range start")}></span>
+      <span class="clip-end b" data-end="b" style={`left: ${percent(rangeEnd)}%`} title={t("range end")}></span>
     </>
   );
+}
+
+// Where a key moves the bar: a frame back or on (or a few seconds, for a clip with no frame facts),
+// its first or last; null for any other key.
+function keyFraction(clip: ClipFrames, time: number, seconds: number, key: string): number | null {
+  const { frames, last, frame } = clip;
+  if (frames) return seekKey(key, frame, last, 1);
+  return seekKey(key, time, seconds, knob<number>("players", "seek", 5));
 }
 
 type SeekBarProps = {
@@ -161,10 +170,11 @@ export function ClipSeekBar({ clip, time, seconds, onGoFraction, onSetEnd }: See
   const done = frames ? (last ? frame / last : 0) : seconds > 0 ? clamp(time / seconds, 0, 1) : 0;
   const preview = point && previewAt(clip, seconds, point.fraction);
   const slider = frames
-    ? { "aria-label": t("frame"), "aria-valuemin": 1, "aria-valuemax": frames, "aria-valuenow": frame + 1 }
-    : { "aria-label": t("position in the clip"), "aria-valuemin": 0, "aria-valuemax": Math.round(seconds) || 0, "aria-valuenow": Math.round(time) };
+    ? { label: t("frame"), min: 1, max: frames, now: frame + 1, valueText: t("frame {n} of {count}", { n: frame + 1, count: frames }) }
+    : { label: t("position in the clip"), min: 0, max: Math.round(seconds) || 0, now: Math.round(time),
+      valueText: t("{at} of {length}", { at: playText(time), length: playText(seconds) }) };
   return (
-    <div class="clip-seek" role="slider" tabindex={0} {...slider}
+    <SeekSlider className="clip-seek" {...slider} onKey={(key) => keyFraction(clip, time, seconds, key)} onGoFraction={onGoFraction}
       onPointerDown={drag.down} onPointerMove={(event) => { setPoint(seekPoint(event)); drag.move(event); }}
       onPointerUp={(event) => { drag.up(); if (event.pointerType !== "mouse") setPoint(null); }}
       onPointerLeave={() => setPoint(null)}>
@@ -172,7 +182,7 @@ export function ClipSeekBar({ clip, time, seconds, onGoFraction, onSetEnd }: See
       {frames > 0 && <RangeMarks clip={clip} />}
       <span class="clip-playhead" style={`left: ${done * 100}%`}></span>
       {point && preview && <SeekPreview point={point} src={preview.src} label={preview.label} />}
-    </div>
+    </SeekSlider>
   );
 }
 
@@ -185,20 +195,15 @@ function ClipPlayButtons({ clip, isPlaying, time, seconds, onToggle, onGoFrame }
     <>
       {frames > 0 && (
         <>
-          <button type="button" class="icon-btn" aria-label={t("first frame")} title={t("first frame")}
-            onClick={() => onGoFrame(isWhole ? 0 : rangeStart)}><IconFirst size="md" /></button>
-          <button type="button" class="icon-btn" aria-label={t("previous frame")} title={t("previous frame (,)")}
-            onClick={() => onGoFrame(frame - 1)}><IconStepBack size="md" /></button>
+          <IconButton icon={IconFirst} label={t("first frame")} onClick={() => onGoFrame(isWhole ? 0 : rangeStart)} />
+          <IconButton icon={IconStepBack} label={t("previous frame")} onClick={() => onGoFrame(frame - 1)} />
         </>
       )}
-      <button type="button" class="track-btn big" aria-label={isPlaying ? t("pause") : t("play")} title={isPlaying ? t("pause (space)") : t("play (space)")}
-        onClick={onToggle}>{isPlaying ? <IconPause size="lg" /> : <IconPlay size="lg" />}</button>
+      <PlayButton isPlaying={isPlaying} onToggle={onToggle} />
       {frames > 0 && (
         <>
-          <button type="button" class="icon-btn" aria-label={t("next frame")} title={t("next frame (.)")}
-            onClick={() => onGoFrame(frame + 1)}><IconStepForward size="md" /></button>
-          <button type="button" class="icon-btn" aria-label={t("last frame")} title={t("last frame")}
-            onClick={() => onGoFrame(isWhole ? last : rangeEnd)}><IconLast size="md" /></button>
+          <IconButton icon={IconStepForward} label={t("next frame")} onClick={() => onGoFrame(frame + 1)} />
+          <IconButton icon={IconLast} label={t("last frame")} onClick={() => onGoFrame(isWhole ? last : rangeEnd)} />
         </>
       )}
       <span class="clip-count">{frames ? <b>{t("frame {n} / {count}", { n: frame + 1, count: frames })}</b> : ""}
@@ -214,9 +219,9 @@ function ClipOptions({ prefs, isWhole }: OptionsProps): JSX.Element {
   const { loop, setLoop, speed, setSpeed, muted, setMuted, volume, setVolume } = prefs;
   return (
     <>
-      <Segmented label={t("speed")} value={speed} onChange={setSpeed} options={SPEEDS} />
-      <button type="button" class={"icon-btn" + (loop ? " on" : "")} aria-pressed={loop} aria-label={t("loop")}
-        title={isWhole ? t("loop (l)") : t("loop the range (l)")} onClick={() => setLoop(!loop)}><IconRepeat size="md" /></button>
+      <SpeedChoice value={speed} onChange={setSpeed} />
+      <IconButton icon={IconRepeat} pressed={loop} label={t("loop")}
+        hint={isWhole ? undefined : t("loop the range")} onClick={() => setLoop(!loop)} />
       <VolumeControl volume={volume} muted={muted} onVolume={setVolume} onMuted={setMuted} />
     </>
   );
@@ -226,7 +231,7 @@ type ControlsProps = PlayButtonsProps & { prefs: ClipPrefs };
 
 export function ClipControls({ prefs, ...play }: ControlsProps): JSX.Element {
   return (
-    <div class="clip-controls">
+    <div class="clip-controls row gap-6">
       <ClipPlayButtons {...play} />
       <span class="grow"></span>
       <ClipOptions prefs={prefs} isWhole={play.clip.isWhole} />
@@ -241,9 +246,8 @@ type CornerProps = { prefs: ClipPrefs; onFullScreen: () => void };
 export function ClipCorner({ prefs, onFullScreen }: CornerProps): JSX.Element {
   return (
     <span class="clip-corner">
-      <Segmented label={t("zoom")} value={prefs.zoom} onChange={prefs.setZoom} options={ZOOMS} />
-      <button type="button" class="icon-btn" aria-label={t("full screen")} title={t("full screen")} onClick={onFullScreen}>
-        <IconFullscreen size="md" /></button>
+      <Segmented label={t("zoom")} value={prefs.zoom} onChange={prefs.setZoom} options={ZOOMS.map(([id, name]) => [id, tw(name)])} />
+      <IconButton icon={IconFullscreen} label={t("full screen")} onClick={onFullScreen} />
     </span>
   );
 }

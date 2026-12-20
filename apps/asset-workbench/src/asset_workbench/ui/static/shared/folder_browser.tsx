@@ -11,7 +11,7 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { t, tw, w } from "../lib/i18n.js";
 import { inDesktopWindow } from "../lib/shell.js";
 import { pickPath } from "../lib/shell_pick.js";
-import { TextField } from "../ui/fields.js";
+import { Captioned, TextField } from "../ui/fields.js";
 
 // What is picked: a folder, a ComfyUI workflow, a video, or an image editor's program.
 export type BrowsePick = "folder" | "workflow" | "video" | "program";
@@ -73,7 +73,7 @@ export function FolderField({ folder, label = null, name = null, hint = null, op
   );
   return (
     <div class="folder-field">
-      {label ? <label class="field"><span>{label}</span>{bar}</label> : bar}
+      {label ? <Captioned label={label} className="field">{bar}</Captioned> : bar}
       {hint && <span class="hint">{hint}</span>}
     </div>
   );

@@ -10,9 +10,10 @@
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
-import { IconX } from "./icons.js";
+import { TagChip } from "./chip.js";
+import { classes } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
-import { Options, nextId, normalize, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
+import { Options, activeOption, nextId, normalize, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
 import type { OptionRow } from "./anchored_list.js";
 
 const QUERY_TERM = /(-?)(?:([A-Za-z]+):)?(?:"([^"]*)"|(\S+))/g;
@@ -45,9 +46,8 @@ function QueryChip({ chip, onRemove }: QueryChipProps): JSX.Element {
     </>
   );
   return (
-    <span class={"tag-chip live query-chip" + (chip.startsWith("-") ? " minus" : "")}>{words}
-      <button type="button" aria-label={t("remove {what}", { what: chip })} onClick={(event) => { event.stopPropagation(); onRemove(); }}>
-        <IconX size="xs" /></button></span>
+    <TagChip tag={words} className={classes("query-chip", chip.startsWith("-") && "minus")} removeLabel={t("remove {what}", { what: chip })}
+      onRemove={(event) => { event.stopPropagation(); onRemove(); }} />
   );
 }
 
@@ -190,7 +190,7 @@ export function QueryInput({ value, onChange, keys = [], suggestions, placeholde
         {text.chips.map((chip) => <QueryChip key={chip} chip={chip} onRemove={() => actions.drop(chip)} />)}
         <input type="text" class="dd-input" ref={inputRef} value={text.draft}
           placeholder={text.chips.length ? "" : placeholder} role="combobox" aria-expanded={isVisible}
-          aria-controls={id} aria-label={label} autocomplete="off" spellcheck={false}
+          aria-controls={id} aria-activedescendant={activeOption(id, isVisible, highlight, shown.length)} aria-label={label} autocomplete="off" spellcheck={false}
           onInput={(event) => actions.type(event.currentTarget.value)} onKeyDown={queryKeyHandler(list, text, actions.pick)} />
       </div>
       {isVisible && (

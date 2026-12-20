@@ -81,7 +81,7 @@ function Holders({ data, asset, slotId, act }: HoldersProps): JSX.Element {
   const give = (characterId: string) => slotId && act(api.catalog.characters.item({ character_id: characterId, slot_id: slotId, asset_id: asset.id }), t("gave {name}", { name: asset.name }));
   return (
     <Field label={t("who holds it")}>
-      <div class="cat-chips">
+      <div class="cat-chips row gap-8">
         {holders.map((h) => <Chip key={h.character.id + h.slot} title={h.slot}>{h.character.full_name}</Chip>)}
         <MenuButton label={t("give it to…")} items={items} disabled={!slotId || !items.length} onPick={give}
           title={slotId ? (items.length ? "" : t("every character holds it already")) : t("choose the slot it is held in first")} />

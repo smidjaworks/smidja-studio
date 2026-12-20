@@ -23,11 +23,11 @@ import type { FrameEditOpen } from "../../shared/set_make.js";
 import { useLaunch } from "../../state/dialog_watch.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogFoot } from "../../ui/dialog_foot.js";
-import { PaneBar, TwoPane } from "../../ui/two_pane.js";
+import { PaneBar, PaneScroll, TwoPane } from "../../ui/two_pane.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { useAction } from "../../ui/action.js";
 import { Segmented } from "../../ui/toggles.js";
-import { IfTaken, SetNameField, useSetName } from "../../shared/replace_set.js";
+import { IfTaken, SetNameField, setCommitWords, useSetName } from "../../shared/replace_set.js";
 import { Captioned, TextArea } from "../../ui/fields.js";
 import { Chip } from "../../ui/chip.js";
 import type { EditPreset } from "../../shared/edit_render.js";
@@ -206,9 +206,9 @@ function EditResults({ id, set, asked, taken, onClose, onMade }: EditResultsProp
   const make = () => act(() => api.build.make({ render_ids: use, name, from_set: set,
     mode: setName.sent } as BodyOf<"buildFrameSet">), { onDone: onMade });
   return (
-    <Dialog label={t("edit with a pipeline")} size="large" className="fedit" locked={busy} onClose={onClose} onKey={look.keys}>
-      <DialogHeader title={asked.one ? t("edit with a pipeline · pick one") : t("edit with a pipeline")} step={set} onClose={onClose} />
-      <div class="dialog-body fedit-picking">
+    <Dialog label={t("edit with a pipeline")} size="tool" className="fedit" locked={busy} onClose={onClose} onKey={look.keys}>
+      <DialogHeader title={t("edit {set} with a pipeline", { set })} onClose={onClose} />
+      <TwoPane main={<PaneScroll>
         <ResultsLine set={set} asked={asked} run={run} />
         <div class="fedit-look">
           <ResultPane set={set} look={look} chosen={chosen} onChoose={asked.one ? setChosen : null} />
@@ -218,23 +218,18 @@ function EditResults({ id, set, asked, taken, onClose, onMade }: EditResultsProp
         {/* a done run has its list of what it made */}
         {asked.one && done && run.made!.length > 0 && !chosen && <p class="hint">{t("tick the one to keep; a click compares it with the frame")}</p>}
         <RunCompare run={run} />
-        <div class="fedit-make">
-          <SetNameField set={setName} label={t("new frame set")} />
-          <IfTaken name={name} isTaken={setName.isTaken} mode={setName.mode} onMode={setName.setMode} />
-          <span class="hint">{tn(use.length, "{n} frame, linked: edited from {set}. The rest stay in assets.",
-            "{n} frames, linked: edited from {set}. The rest stay in assets.", { set })}</span>
-        </div>
+      </PaneScroll>} side={<>
+        <SetNameField set={setName} label={t("new frame set")} />
+        <IfTaken set={setName} />
+        <span class="hint">{tn(use.length, "{n} frame, linked: edited from {set}. The rest stay in assets.",
+          "{n} frames, linked: edited from {set}. The rest stay in assets.", { set })}</span>
         <DialogError error={problem} />
-      </div>
-      <div class="dialog-footer">
-        {done && <button type="button" class="btn text" disabled={busy} title={t("the results stay in assets; no set is made")}
-          onClick={() => { forgetSession(id); onClose(); }}>{t("let it go")}</button>}
-        <button type="button" class="btn text" onClick={onClose}>{t("close")}</button>
-        <button type="button" class="btn filled"
-          disabled={busy || !done || !use.length || !name || setName.needsChoice}
-          title={!done ? t("wait for the edit to finish") : !use.length ? t("choose a result first") : setName.needsChoice ? t("that name is taken") : ""}
-          onClick={make}>{busy ? t("making…") : name ? t("make {name}", { name }) : t("make it")}</button>
-      </div>
+      </>} />
+      <DialogFoot onCancel={onClose} cancelLabel={t("close")} onCommit={make} busy={busy} busyLabel={t("making…")}
+        second={done ? { label: t("let it go"), title: t("the results stay in assets; no set is made"), onClick: () => { forgetSession(id); onClose(); } } : null}
+        disabled={!done || !use.length || !name || setName.needsChoice}
+        title={!done ? t("wait for the edit to finish") : !use.length ? t("choose a result first") : setName.needsChoice ? t("that name is taken") : ""}
+        commit={setCommitWords(setName)} danger={setName.sent === "replace"} />
     </Dialog>
   );
 }

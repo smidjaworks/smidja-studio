@@ -22,7 +22,7 @@ import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { DialogFoot } from "../../ui/dialog_foot.js";
 import { PaneBar, TwoPane } from "../../ui/two_pane.js";
-import { Tabs } from "../../ui/tabs.js";
+import { TabPanel, Tabs, usePanelId } from "../../ui/tabs.js";
 import { useBanner } from "../../ui/banner.js";
 import { Check, checkedOf, Segmented } from "../../ui/toggles.js";
 import { Captioned, TextField } from "../../ui/fields.js";
@@ -209,7 +209,7 @@ function ChangedField({ exporting }: { exporting: Exporting }): JSX.Element | nu
   const changed = exporting.plan?.counts ? exporting.plan.counts.changed : 0;
   if (changed === 0) return null;
   return (
-    <div class="game-changed">
+    <div class="game-changed stack gap-6">
       <ConflictChoice keep={t("keep the game's")} value={exporting.conflicts} onChange={exporting.setConflicts} />
       <span class="hint warn">{tn(changed, "{n} file in the game's folder changed since the workbench wrote it, or was never written by it.",
         "{n} files in the game's folder changed since the workbench wrote them, or were never written by it.")}</span>
@@ -237,14 +237,15 @@ function VariationsField({ options, set }: VariationsFieldProps): JSX.Element {
 // The left pane: what will be written (the list, its filter, what is held back) or the assets.json it keeps.
 function GameMain({ exporting }: { exporting: Exporting }): JSX.Element {
   const [tab, setTab] = useState("rows");
+  const panel = usePanelId();
   const { plan } = exporting;
   return (
     <>
-      <Tabs label={t("what the export writes")} value={tab} onChange={setTab}
+      <Tabs label={t("what the export writes")} value={tab} onChange={setTab} panel={panel}
         tabs={[["rows", <>{t("what will be written")} <span class="mono">{plan ? plan.rows.length : ""}</span></>], ["manifest", t("assets.json")]]} />
-      {tab === "manifest"
-        ? <pre class="cat-preview game-manifest" aria-label={t("assets.json")}>{plan ? plan.manifest : ""}</pre>
-        : <><WhichBar exporting={exporting} /><PlanList exporting={exporting} /></>}
+      <TabPanel panel={panel} value={tab}>{tab === "manifest"
+        ? <pre class="cat-preview game-manifest">{plan ? plan.manifest : ""}</pre>
+        : <><WhichBar exporting={exporting} /><PlanList exporting={exporting} /></>}</TabPanel>
     </>
   );
 }

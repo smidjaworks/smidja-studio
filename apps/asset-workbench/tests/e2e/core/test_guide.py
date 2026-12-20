@@ -130,6 +130,9 @@ def test_the_guide_place_follows_the_sites_own_list_and_searches_from_its_head(w
     search = place.locator(".page-head").get_by_role("combobox", name="search the guide")
     search.fill("snap the results")
     expect(page.locator(".dd-list")).to_contain_text("Snap the results to the palette")
+    # The field names the hit lit, so a screen reader hears it as the arrows move.
+    lit = page.locator(".dd-opt.dd-hi")
+    expect(search).to_have_attribute("aria-activedescendant", lit.get_attribute("id") or "?")
     page.keyboard.press("Enter")
     expect(page).to_have_url(
         re.compile(r"#/guide\?page=app-generate&at=snap-the-results-to-the-palette$")

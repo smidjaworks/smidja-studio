@@ -1,19 +1,27 @@
-// The landing page: what shows with no game open, and with no rail, since every place belongs
+// The games page: what shows with no game open, and with no rail, since every place belongs
 // to a game (canvas 2026-10-24, G1). The games come first, newest opened on top, since most
 // visits are a return; each card previews its latest renders and says what it holds and where
-// it stands. The dashed card beside them is the way in for a new game, by idea or by footage. A
-// game whose folder is not found here draws its missing card instead (landing_missing.tsx).
+// it stands. The dashed card beside them is the way in for a new game, by idea or by footage.
+// In the desktop it is the games window (TODO canvas 2026-12-19, w2; ADR 0009): a game with a
+// window says so and *show its window*, the others *open in a new window*; in a browser a card
+// opens its game in this tab. Each card's ⋯ removes its game from the list, its folder left on
+// disk (a game's tab did, before a window per game). A game whose folder is not found here draws
+// its missing card instead (landing_missing.tsx).
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { agoText, folderName } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { ActivityGrid, KindBar, activityStats, dayLabel, kindTotals } from "../ui/activity.js";
-import { IconFilm, IconText } from "../ui/icons.js";
+import { IconFilm, IconMore, IconText } from "../ui/icons.js";
+import { MenuButton } from "../ui/menus.js";
+import { RemoveDialog } from "../shared/remove_dialog.js";
 import { Thumb } from "../shared/thumb.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 import { MissingCard } from "./landing_missing.js";
 import type { Relocate } from "./landing_missing.js";
+import { useGamesInWindows } from "../lib/game_window.js";
+import { inDesktopWindow, openGameWindow } from "../lib/shell.js";
 
 type ProjectEntry = Schema<"ListedProject">;
 type Summary = Schema<"ProjectSummary">;
@@ -75,7 +83,7 @@ function Activity({ days, picked, onPick }: ActivityProps): JSX.Element {
   const stats = activityStats(days);
   const day = days.find((d) => d.date === picked);
   const kinds = kindTotals(day ? day.kinds : days);
-  return <div class="activity-card">
+  return <div class="activity-card stack gap-10">
     <div class="landing-label">{t("activity")}</div>
     <div class="activity-stats">
       <div><b>{stats.total}</b><span>{tn(stats.total, "event in {weeks} weeks", "events in {weeks} weeks", { weeks: ACTIVITY_WEEKS })}</span></div>
@@ -95,9 +103,17 @@ function Activity({ days, picked, onPick }: ActivityProps): JSX.Element {
   </div>;
 }
 
-type ProjectCardProps = { entry: ProjectEntry; summary: Summary | undefined; isFirst: boolean; lit: string; onOpen: (id: string) => void };
+type ProjectCardProps = {
+  entry: ProjectEntry; summary: Summary | undefined; isFirst: boolean; lit: string; isInWindow: boolean; onOpen: (id: string) => void;
+};
 
-function ProjectCard({ entry, summary, isFirst, lit, onOpen }: ProjectCardProps): JSX.Element {
+// What a card's foot offers: in the desktop, its window or a new one; in a browser, the game here.
+function goWords(isFirst: boolean, isInWindow: boolean): string {
+  if (!inDesktopWindow()) return isFirst ? t("continue") : t("open");
+  return isInWindow ? t("show its window") : t("open in a new window");
+}
+
+function ProjectCard({ entry, summary, isFirst, lit, isInWindow, onOpen }: ProjectCardProps): JSX.Element {
   return <button class={"proj-card" + (isFirst ? " first" : "") + lit} title={entry.path} onClick={() => onOpen(entry.id)}>
     <Previews entry={entry} summary={summary} />
     <span class="proj-name">{entry.label || folderName(entry.path)}</span>
@@ -105,10 +121,39 @@ function ProjectCard({ entry, summary, isFirst, lit, onOpen }: ProjectCardProps)
     {summary && <Counts summary={summary} />}
     {summary && <Milestones summary={summary} />}
     <span class="proj-foot">
-      <span class="proj-when">{ago(entry.last_opened)}</span>
-      <span class="proj-go">{isFirst ? t("continue") : t("open")} →</span>
+      <span class="proj-when">{isInWindow ? t("window open") : ago(entry.last_opened)}</span>
+      <span class="proj-go">{goWords(isFirst, isInWindow)} →</span>
     </span>
   </button>;
+}
+
+type GameCardProps = ProjectCardProps & { onRemove: (entry: ProjectEntry) => void };
+
+// A card and, over its corner, its ⋯: the card opens the game, the menu removes it from the list. A
+// game with a window open is closed in that window first.
+function GameCard({ onRemove, ...card }: GameCardProps): JSX.Element {
+  const name = card.entry.label || folderName(card.entry.path);
+  const items: MenuItem[] = [{
+    id: "remove", label: t("remove from the list…"), danger: true, disabled: card.isInWindow,
+    desc: card.isInWindow ? t("its window is open; close it first") : t("its folder stays on disk"),
+  }];
+  return <div class="proj-card-wrap">
+    <ProjectCard {...card} />
+    <MenuButton className="proj-more" icon={<IconMore size="md" />} label={t("more for {name}", { name })}
+      title={t("more for {name}", { name })} items={items} onPick={() => onRemove(card.entry)} />
+  </div>;
+}
+
+type RemoveGameProps = { entry: ProjectEntry; onRemoved: () => void; onClose: () => void };
+
+// "remove fox girl from the list?": the game leaves the list; its folder and files stay, and
+// opening the folder again brings it back.
+function RemoveGame({ entry, onRemoved, onClose }: RemoveGameProps): JSX.Element {
+  const name = entry.label || folderName(entry.path);
+  const remove = () => api.projects.remove(entry.id).then(onRemoved);
+  return <RemoveDialog title={t("remove {name} from the list?", { name })} action={t("remove from the list")}
+    stays={t("Its folder and everything in it stay on disk: {path}", { path: entry.path })}
+    undone={t("open its folder again to bring it back")} onConfirm={remove} onClose={onClose} />;
 }
 
 function NewGameCard({ onNew }: { onNew: (door: string) => void }): JSX.Element {
@@ -139,11 +184,15 @@ function useLandingData(entryCount: number): { summaries: Record<string, Summary
 
 type LandingProps = {
   entries: ProjectEntry[]; onOpen: (id: string) => void; onNew: (door: string) => void;
-  onRemove: (id: string) => void; onRelocate: Relocate;
+  onRemoved: () => void; onRelocate: Relocate;
 };
 
-export function Landing({ entries, onOpen, onNew, onRemove, onRelocate }: LandingProps): JSX.Element {
+export function Landing({ entries, onOpen, onNew, onRemoved, onRelocate }: LandingProps): JSX.Element {
   const { summaries, days } = useLandingData(entries.length);
+  const [removing, setRemoving] = useState<ProjectEntry | null>(null);
+  const inWindows = useGamesInWindows(entries.length);
+  // In the desktop a game opens in its own window: the shell shows the one it has or makes one.
+  const handleOpen = (id: string): void => (inDesktopWindow() ? openGameWindow(id) : onOpen(id));
   const [picked, setPicked] = useState<string | null>(null);
   const pickedDay = days.find((d) => d.date === picked);
   const litOf = (id: string) => (pickedDay ? (pickedDay.projects.includes(id) ? " lit" : " dim") : "");
@@ -163,10 +212,11 @@ export function Landing({ entries, onOpen, onNew, onRemove, onRelocate }: Landin
     {recent.length > 0 && <div class="landing-label">{t("your games")}</div>}
     <div class="proj-grid">
       {recent.map((entry, i) => (entry.missing
-        ? <MissingCard key={entry.id} entry={entry} onRemove={onRemove} onRelocate={onRelocate} />
-        : <ProjectCard key={entry.id} entry={entry} summary={summaries[entry.id]}
-          isFirst={i === 0} lit={litOf(entry.id)} onOpen={onOpen} />))}
+        ? <MissingCard key={entry.id} entry={entry} onRemove={setRemoving} onRelocate={onRelocate} />
+        : <GameCard key={entry.id} entry={entry} summary={summaries[entry.id]}
+          isFirst={i === 0} lit={litOf(entry.id)} isInWindow={inWindows.has(entry.id)} onOpen={handleOpen} onRemove={setRemoving} />))}
       <NewGameCard onNew={onNew} />
     </div>
+    {removing && <RemoveGame entry={removing} onRemoved={onRemoved} onClose={() => setRemoving(null)} />}
   </div>;
 }

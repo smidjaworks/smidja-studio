@@ -2,6 +2,7 @@ package sidecar
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -188,5 +189,37 @@ func TestTheLineIsPausedAndResumed(t *testing.T) {
 
 	if first, second := <-asked, <-asked; first != "/renders/pause" || second != "/renders/resume" {
 		t.Errorf("asked %s, then %s", first, second)
+	}
+}
+
+func TestCloseGamePostsTheGamesId(t *testing.T) {
+	said := make(chan string, 1)
+	address := server(t, map[string]http.HandlerFunc{"POST /projects/close": func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			ID string `json:"id"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		said <- body.ID
+		w.Write([]byte(`{}`))
+	}})
+
+	CloseGame(address, "fox")
+
+	select {
+	case id := <-said:
+		if id != "fox" {
+			t.Fatalf("closed %q", id)
+		}
+	default:
+		t.Fatal("POST /projects/close was not sent")
+	}
+}
+
+func TestTheRenderLineIsAskedUnderTheGamesPrefix(t *testing.T) {
+	address := server(t, map[string]http.HandlerFunc{"GET /games/fox/renders": func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte(`{"paused": true, "queue": []}`))
+	}})
+	if RenderLine(address+"games/fox/") == nil {
+		t.Fatal("the game's render line was not read")
 	}
 }

@@ -10,6 +10,14 @@ end in the order they were made.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-12-20 · Tabs are three parts, not four
+
+A tab is `Tabs` (the parts of a dialog, a place or a drawer, one shown at a time), `TabStrip` (a
+place's own tabs that close, rename and hold menus, a named toolbar) or `PanelTabs` (docks of tabs
+that drag); the project tabs are the window's. `ChipGroup` lost its `kind="tab"`: the saved prompts
+drawer's *prompts · styles* is a `Tabs` now, since chips choose a value and tabs show a part.
+`Tabs` and the docks share one arrow-key helper (`ui/roving.ts`); `Tabs` names the region it shows.
+
 ## 2026-12-19 · Every file-open is the system's window
 
 The dialogs canvas (TODO canvas 2026-12-19) decided that a folder or a file is chosen in the
@@ -483,7 +491,8 @@ text has the focus back, so one undo takes it out.
 ## 2026-10-27 · The make dialogs take a width of their own
 Start from a sentence…, prompts… and character in the catalog… asked their body for 520px inside
 the 480px small dialog, so the sentence field ran out of its right edge. They are `.bd-make-dialog` at min(560px, 92vw), next to ctrl+K (620) and the pipeline dialog
-(600), the only other dialogs that set a width. A sentence's notes land on the board only once the
+(600), the only other dialogs that set a width (since 2026-12-20 they are `rows` of the one set,
+and only ctrl+K keeps a width of its own). A sentence's notes land on the board only once the
 filled yes is pressed, and that yes counts what lands ("add 3 notes and the palette").
 
 ## 2026-10-27 · Every key in one keymap, every number a knob
@@ -1348,6 +1357,57 @@ width: the seek bar's frames stay under the picture they belong to. Zoom and ful
 onto the clip's top-right corner so the controls keep to one line under a portrait clip. The track
 player and the song share one 720 reading width. With *a clip opens muted* on, unmuting holds for
 that clip alone; a hover preview with sound stays silent while anything else is heard.
+
+## Every dialog on the one set's four sizes; Enter has one rule (2026-12-20)
+
+The one set (approved 2026-12-19) was half adopted: ten sizes in two systems, and some 36 feet
+written by hand. Every dialog now takes `question`, `rows`, `chooser` or `tool` by its job, and its
+foot is `DialogFoot`; `small`, `form` and `medium` are gone, and `large` too once the picker
+moved onto `tool` (the same day). Where the old size was medium, a form became `rows` (as tall as it needs) and a list or a
+dialog with tabs a `chooser` (one height, so nothing jumps); a large one became a `tool`, 240px
+lower at most, its body scrolling. `ConfirmDialog` and `NameDialog` are questions (440, not 480 and
+400), which moves every rename, new tag, save-a-search and are-you-sure at once. Enter has one rule,
+`Dialog`'s: a question focuses its yes as it opens and has no key handler of its own. No key hints
+in a dialog, the palette, compare and review included (the user's word of 2026-12-19).
+
+## An icon alone on a button is IconButton; its label is its tooltip (2026-12-20)
+
+Some 75 icon buttons each wrote `type="button" class="icon-btn" title={x} aria-label={y}` by hand,
+and the tooltip and the spoken label had begun to drift apart (several had no tooltip at all).
+`IconButton` takes the icon as a component and one `label`, said and shown; a `hint` only where
+the tooltip should say more (a key, what a press keeps). Its `size` is the icon's (xs, sm, md), not
+the box's: an icon button stays 4px of padding round its icon, so a bar of them keeps its rhythm.
+`pressed` is a toggle (`aria-pressed`, drawn `.on`); `tone="danger"` a stop. `test_no_hand_rolled.py`
+refuses an `icon-btn` written anywhere else; `MenuButton` keeps its own, since it is an icon or a
+button by its `look`. The review strip's thumbnails were `.icon-btn`s too; a picture is not an
+icon, so they are `.review-cell-pick`. The dock's overflow (`» n`) and the split's grip (`⇔`) were
+glyphs; they are `IconChevronsRight` with the count and `IconChevronsLeftRight`.
+
+## Two control heights, md and sm, as tokens (2026-12-20)
+
+A select had five heights (26 to 36px) and a button five more, each set by its place, so a select
+beside a button matched only by luck (review 2026-12-20, P-6). There are now two: `--control-md`
+(34px, the default, what `.dd-box` already was) and `--control-sm` (28px, the old `.btn.small`).
+`.btn` takes its height as a minimum, so wrapped words still grow it. The place rules are gone: the
+set bar's selects (30), the refine rounds (30), the render count (28) and a colour's number (26)
+are `size="sm"`; the assets sort (32), the catalog's selects (36) and its head buttons (34) are md;
+the selection bar's buttons and tag box (30) are sm. Each moved by 2px at most. A `TextField`'s
+input (`input.select`) is md too, so a field lines up with the select beside it. What sits inside
+another control (the tag box's add, the dock's overflow, the status row's *more*) is a part of it,
+not a control, and says `min-height: 0`.
+
+## Layout is .row, .stack and a gap, not a rule per place (2026-12-20)
+
+About 75 rules in `style.css` said only "a column, N apart" or "a wrapping row, N apart", and the
+gap drifted by 2px from place to place (review 2026-12-20, P-13). There are now five helpers:
+`.row` (it was already there, 12 apart), `.stack`, `.gap-2` to `.gap-10` on the spacing scale,
+`.one-line` and `.fit-contain`. Each rule that was exactly one of them is gone, and its class gains
+the helper in the markup; the place's class stays, as the hook its tests and its other rules use.
+Only rules whose class is written as a literal in the markup moved, and none that another rule
+also lays out (a media query, a modifier), so nothing moves on screen. The helpers sit last in the
+sheet so they win over a rule of the same weight, as the place's rule did. The build pages'
+`build.css` rules are left: that sheet is scoped to its pages. New code lays out with the helpers;
+the rules not moved (a gap of 14 or 18, a grid) are a place's own.
 
 ## Not found here is a warn edge, never a failure (2026-12-20)
 

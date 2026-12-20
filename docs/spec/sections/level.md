@@ -16,8 +16,9 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   *remove…*, which asks with the dialog the catalog's area form asks with (`shared/catalog_removal.tsx`,
   counted by `GET /catalog/removal`: the level, its backgrounds, placed sprites, props, markers and
   tile layers go; the story steps that happen there are left without a place; the library's pictures
-  and a scene already exported to Godot stay) and removes the catalog area (`/catalog/areas/remove`). `+ level` opens a small
-  `Dialog` (name, kind, layer preset, width, height, tile) that makes the area, applies the preset (one
+  and a scene already exported to Godot stay) and removes the catalog area (`/catalog/areas/remove`). `+ level` opens a `rows`
+  `Dialog` (a row each: name, kind, layer preset, width, height, tile; the foot says *an area of the
+  catalog, drawn as a level*) that makes the area, applies the preset (one
   background per layer, status missing) and saves its level; the editor opens on it.
 - The **editor** (`panels/level/editor.tsx`, `?level=<area id>`): a head (back to *levels*, the name,
   size, screens, tile, *saved* / *saving…* / *not saved*, a `Segmented` *edit* / *▶ play* / *budget*, and
@@ -134,7 +135,7 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   a slot that has a sheet), run (px/s), jump (tiles), *boxes*, *slow ×0.25*, the state and position,
   and **what playing found**: a state with no slot, a slot not approved, left played mirrored, no
   standing height, how high the jump lifts. Nothing is saved; edit's tools, strip and grid are hidden.
-- **Split a picture into layers** (`panels/level/split.tsx`, a `Dialog`): 1 of 2, a picture from the
+- **Split a picture into layers** (`panels/level/split.tsx`, a `tool` `Dialog`, 1120 wide and one height): 1 of 2, a picture from the
   shared `PicturePicker` (a render of the open project, the library, or disk); 2 of 2, the workflow
   (`SelectBox` of picture workflows that take a picture, those named for layers first; a hint to import
   Qwen-Image-Layered's when there is none) and *split*, on the activity line as *splitting into

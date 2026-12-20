@@ -25,7 +25,9 @@ from sprite_workbench.web.errors import error_body
 HEADER = "x-game"
 CHANGING = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 # What moves the server from one game to another, and stopping it.
-EXEMPT = frozenset({"/projects/open", "/projects/add", "/projects/remove", "/quit"})
+EXEMPT = frozenset(
+    {"/projects/open", "/projects/close", "/projects/add", "/projects/remove", "/quit"}
+)
 
 
 class SameGame:

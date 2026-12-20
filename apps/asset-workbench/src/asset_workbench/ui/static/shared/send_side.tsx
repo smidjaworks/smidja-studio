@@ -27,7 +27,7 @@ const QWEN_SIDE = 1024;
 const isSide = (value: unknown): boolean => value === AS_IT_IS || SIDES.includes(value as number);
 
 // `size` with its longest side at most `side`, the other in proportion; itself when it fits.
-export function fitSide(size: PictureSize, side: number): PictureSize {
+function fitSide(size: PictureSize, side: number): PictureSize {
   const longest = Math.max(size.w, size.h);
   if (!side || longest <= side) return size;
   const scaled = (length: number): number => Math.max(1, Math.round((length * side) / longest));

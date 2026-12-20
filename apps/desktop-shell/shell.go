@@ -19,6 +19,7 @@ import (
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/sidecar"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/traystate"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/update"
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/windows"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -28,14 +29,18 @@ const startLimit = 90 * time.Second
 // errNoAnswer says the server ran but never answered within startLimit.
 var errNoAnswer = errors.New("the server did not answer within 90 seconds")
 
-// shell is the window and the server behind it.
+// shell is the windows and the server behind them: a window per game and the games window
+// (ADR 0009), the first of them also showing the splash and a failed start.
 type shell struct {
 	install, home string
 	options       launch.Options
 	icon          []byte // icon.ico from the install folder, nil when there is none
 	app           *application.App
-	window        *application.WebviewWindow
-	page          page.Page
+	main          *shellWindow // the first window (window.go)
+	windows       *windows.Windows
+	open          map[string]*shellWindow // every window not destroyed, by name
+	openMu        sync.Mutex
+	made          atomic.Int64               // windows made, which names the next
 	theme         atomic.Pointer[look.Theme] // what the title bar is painted in now
 	trayView      *trayView
 	watch         traystate.Watch
@@ -47,16 +52,12 @@ type shell struct {
 	leaving  atomic.Bool // the window may close now: asked, or the server is gone
 	quitOnce sync.Once
 
-	putPlace       sync.Once   // the window put where it last was (place.go)
-	maximiseOnShow atomic.Bool // it was maximised there: its first show maximises it
-
 	picking      sync.Mutex    // the system's file window is open (pick.go)
-	pageReady    sync.Once     // the page can be told something (tellPage)
 	hearing      sync.Mutex    // one page message at a time: Wails hands each its own goroutine
 	navigated    chan struct{} // a navigation completed (buffered, one kept)
 	firstLoad    chan struct{} // closed once the first page (the splash) has loaded
 	loadOnce     sync.Once
-	onServerPage atomic.Bool // the window was sent to the server's page
+	onServerPage atomic.Bool // the first window was sent to the server's page
 }
 
 // ownPageWait is how long the window waits for a page to load before writing its own over it.
@@ -77,7 +78,7 @@ func (s *shell) loaded() {
 // about:blank first: that page's scripts stop, and the asks of the page written come from
 // about:blank, as page.Own wants.
 func (s *shell) showOwn(html string) {
-	s.page.Leave()
+	s.main.page.Leave()
 	select {
 	case <-s.firstLoad:
 	case <-time.After(ownPageWait):
@@ -87,13 +88,13 @@ func (s *shell) showOwn(html string) {
 		case <-s.navigated: // an old one, not this
 		default:
 		}
-		s.window.SetURL("about:blank")
+		s.main.window.SetURL("about:blank")
 		select {
 		case <-s.navigated:
 		case <-time.After(ownPageWait):
 		}
 	}
-	s.window.SetHTML(html)
+	s.main.window.SetHTML(html)
 }
 
 // serverRun is one start of the server.
@@ -108,6 +109,7 @@ func newShell(install, home string, options launch.Options) *shell {
 	return &shell{
 		install: install, home: home, options: options,
 		navigated: make(chan struct{}, 1), firstLoad: make(chan struct{}),
+		windows: windows.New(), open: map[string]*shellWindow{},
 	}
 }
 
@@ -171,7 +173,8 @@ func (s *shell) watchServer(run *serverRun) {
 	}
 }
 
-// ready shows the server's page, and the tray starts following what runs in it.
+// ready shows the server's page in every window, each its own game's, and the tray starts
+// following what runs in it.
 func (s *shell) ready(address string, run *serverRun) {
 	s.address.Store(address)
 	if run != nil {
@@ -182,9 +185,17 @@ func (s *shell) ready(address string, run *serverRun) {
 		default:
 		}
 	}
-	s.page.Serve(address)
-	s.onServerPage.Store(true)
-	s.window.SetURL(address)
+	for _, sw := range s.every() {
+		game, shown := s.windows.Game(sw.name)
+		if !shown {
+			continue // the first window, hidden, until it is the games window again
+		}
+		sw.page.Serve(address)
+		if sw == s.main {
+			s.onServerPage.Store(true)
+		}
+		sw.window.SetURL(windows.Address(address, game))
+	}
 	go s.watchTray(address)
 }
 
@@ -195,29 +206,40 @@ func (s *shell) serverAddress() string {
 
 // heard is what the page posts (lib/shell.ts): a link for the browser, whether it holds work,
 // the theme it paints, which the frame follows and the next start begins in, a folder or file to
-// pick in the system's own window, or what its caption asks of the window. While the window shows a failed start, only that page's own asks are heard.
-func (s *shell) heard(_ application.Window, message string, origin *application.OriginInfo) {
-	if origin == nil {
+// pick in the system's own window, what its caption asks of the window, or which game shows in
+// which window. Each is heard for the window that sent it. While the first window shows a failed
+// start, only that page's own asks are heard.
+func (s *shell) heard(sender application.Window, message string, origin *application.OriginInfo) {
+	if origin == nil || sender == nil {
 		return
 	}
-	sender, top := page.Sources(origin.Origin, origin.TopOrigin)
+	sw := s.byName(sender.Name())
+	if sw == nil {
+		return
+	}
+	from, top := page.Sources(origin.Origin, origin.TopOrigin)
 	if strings.HasPrefix(message, frame.Prefix) {
-		s.frame(s.page.Frame(message, sender, top))
+		s.frame(sw, sw.page.Frame(message, from, top))
 		return
 	}
 	// The rest one at a time (a drag, which holds the main thread, is not waited on).
 	s.hearing.Lock()
 	defer s.hearing.Unlock()
 	if failed := s.failed.Load(); failed != nil {
-		s.asked(failed, page.Own(message, sender, top))
+		if sw == s.main {
+			s.asked(failed, page.Own(message, from, top))
+		}
 		return
 	}
-	reply := s.page.Heard(message, sender, top)
+	reply := sw.page.Heard(message, from, top)
 	if reply.Open != "" {
 		_ = s.app.Browser.OpenURL(reply.Open)
 	}
 	if reply.Pick != nil {
-		go s.pick(*reply.Pick) // it stays open as long as the person looks
+		go s.pick(sw, *reply.Pick) // it stays open as long as the person looks
+	}
+	if reply.Game != nil {
+		go s.game(sw, *reply.Game)
 	}
 	if reply.Theme != nil {
 		s.paint(*reply.Theme)
@@ -225,54 +247,52 @@ func (s *shell) heard(_ application.Window, message string, origin *application.
 	}
 }
 
-// frame does what the page's caption asked: the window has none of its own. Close goes through
-// the window's close, which hides the window into the tray (closing).
-func (s *shell) frame(ask frame.Ask) {
+// frame does what the page's caption asked of its window: the window has none of its own. Close
+// goes through the window's close (closing).
+func (s *shell) frame(sw *shellWindow, ask frame.Ask) {
 	switch ask.Kind {
 	case frame.Minimise:
-		s.window.Minimise()
+		sw.window.Minimise()
 	case frame.Maximise:
-		s.window.ToggleMaximise()
+		sw.window.ToggleMaximise()
 	case frame.Close:
-		s.window.Close()
+		sw.window.Close()
 	case frame.Drag, frame.Resize:
-		application.InvokeSync(func() { ask.Start(s.window) })
+		application.InvokeSync(func() { ask.Start(sw.window) })
 	}
 }
 
-// paintFrame gives the window's frame the theme's colours.
-func (s *shell) paintFrame(theme look.Theme) {
+// paintFrame gives a window's frame the theme's colours.
+func (s *shell) paintFrame(sw *shellWindow, theme look.Theme) {
 	s.theme.Store(&theme)
-	application.InvokeSync(func() { theme.Paint(uintptr(s.window.NativeWindow())) })
+	application.InvokeSync(func() { theme.Paint(uintptr(sw.window.NativeWindow())) })
 }
 
-// paint is the frame and what shows behind the page, for a theme the page said. Never before there
-// is a page: Wails crashes on a background set while WebView2 still starts, and the window begins
-// in the kept theme's anyway (windowOptions).
+// paint is every window's frame and what shows behind its page, for a theme a page said. Never in
+// a window before a page has loaded there: Wails crashes on a background set while WebView2 still
+// starts, and a window begins in the kept theme's anyway (windowOptions).
 func (s *shell) paint(theme look.Theme) {
-	s.paintFrame(theme)
-	application.InvokeSync(func() {
-		s.window.SetBackgroundColour(application.NewRGB(theme.App.R, theme.App.G, theme.App.B))
-	})
+	for _, sw := range s.every() {
+		s.paintFrame(sw, theme)
+		if !sw.ready.Load() {
+			continue
+		}
+		application.InvokeSync(func() {
+			sw.window.SetBackgroundColour(application.NewRGB(theme.App.R, theme.App.G, theme.App.B))
+		})
+	}
 }
 
-// closing hides the window into the tray once the server's page shows: the server goes on (a
-// render keeps running) and the tray's Quit quits. Before that (the splash, a failed start), or
-// on a desktop that shows no tray icons (GNOME without an AppIndicator extension, where a hidden
-// window could not be found again), the close quits, asking first when that would lose work.
-func (s *shell) closing(event *application.WindowEvent) {
-	if s.leaving.Load() {
+// closing is a window's close. Once the server's page shows it is closeWindow's (window.go): the
+// window goes, and what follows depends on the windows left. Before that (the splash, a failed
+// start) the close quits, asking first when that would lose work.
+func (s *shell) closing(sw *shellWindow, event *application.WindowEvent) {
+	if s.leaving.Load() || sw.letGo.Load() {
 		return
 	}
 	event.Cancel()
-	go s.closed()
-}
-
-// closed is what a close the window held back does: hide into the tray, or quit.
-func (s *shell) closed() {
-	if s.serverAddress() != "" && s.failed.Load() == nil && desktop.HasTray() {
-		s.keepPlace()
-		s.window.Hide()
+	if s.serverAddress() != "" && s.failed.Load() == nil {
+		go s.closeWindow(sw)
 		return
 	}
 	s.askThenQuit()
@@ -294,8 +314,11 @@ func (s *shell) askThenQuit() {
 // whatWouldBeLost names what quitting now would end, or "" when nothing.
 func (s *shell) whatWouldBeLost() string {
 	var lost []string
-	if s.page.Unsaved() {
-		lost = append(lost, "changes this window has not saved")
+	for _, sw := range s.every() {
+		if sw.page.Unsaved() {
+			lost = append(lost, "changes a window has not saved")
+			break
+		}
 	}
 	if address := s.serverAddress(); address != "" && s.run.Load() != nil {
 		if busy := sidecar.Busy(address); busy != "" {
@@ -314,7 +337,7 @@ func (s *shell) confirmQuit(lost string) bool {
 		SetMessage("Quitting now ends what is not done: " + lost + ".")
 	dialog.AddButton("Quit").OnClick(func() { answer.Say(said, true) })
 	stay := dialog.AddButton("Keep working").OnClick(func() { answer.Say(said, false) })
-	dialog.SetDefaultButton(stay).SetCancelButton(stay).AttachToWindow(s.window).Show()
+	dialog.SetDefaultButton(stay).SetCancelButton(stay).AttachToWindow(s.front().window).Show()
 	return answer.Await(said)
 }
 
@@ -334,7 +357,10 @@ func (s *shell) stopServer() {
 
 func (s *shell) quit() {
 	s.quitOnce.Do(func() {
-		s.keepPlace()
+		for _, sw := range s.every() {
+			s.keepPlace(sw)
+		}
+		_ = windows.Keep(s.home, nil)
 		s.leaving.Store(true)
 		s.app.Quit()
 	})
@@ -348,6 +374,12 @@ func (s *shell) restartServer() {
 		return
 	}
 	s.address.Store("")
+	for _, sw := range s.every() {
+		sw.page.Leave() // nothing a page of the old server says is heard
+	}
+	if _, used := s.windows.Game(mainName); !used {
+		s.windows.Add(mainName, windows.Games) // the splash shows there, then the games page
+	}
 	sidecar.Stop(run.command, run.exited)
 	select {
 	case <-run.exited:

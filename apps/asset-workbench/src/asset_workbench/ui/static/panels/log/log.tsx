@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { usePref } from "../../lib/prefs.js";
 import { Tabs } from "../../ui/tabs.js";
 import { IconChart, IconChevronDown, IconHistory, IconTerminal, IconX } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import type { IconProps } from "../../ui/icons.js";
 import { clamp, countText } from "../../lib/format.js";
 import { dragOnWindow } from "../../lib/pointer.js";
@@ -95,12 +96,8 @@ function DockBar({ tab, onTab, today, isProject, onCollapse, onClose, children }
         : t("tokens the models used today: {n} calls", { n: today.calls })}>
         {t("{in} in · {out} out", { in: countText(today.tokens_in), out: countText(today.tokens_out) })} <span class="dim">{t("tokens today")}</span>
       </button>}
-      <button type="button" class="icon-btn" title={t("collapse the log to one line")} aria-label={t("collapse the log to one line")} onClick={onCollapse}>
-        <IconChevronDown size="md" />
-      </button>
-      <button type="button" class="icon-btn" title={t("close the log")} aria-label={t("close the log")} onClick={onClose}>
-        <IconX size="md" />
-      </button>
+      <IconButton icon={IconChevronDown} label={t("collapse the log to one line")} onClick={onCollapse} />
+      <IconButton icon={IconX} label={t("close the log")} onClick={onClose} />
     </div>
   );
 }

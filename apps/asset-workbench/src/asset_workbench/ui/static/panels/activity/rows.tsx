@@ -10,6 +10,8 @@ import { Facts } from "../../ui/facts.js";
 import { shapeOf } from "./shapes.js";
 import type { ActivityEvent, Shape } from "./shapes.js";
 import { t } from "../../lib/i18n.js";
+import { IconButton } from "../../ui/icon_button.js";
+import { classes } from "../../lib/format.js";
 
 const THUMBS = 4;
 
@@ -35,7 +37,7 @@ function Thumbs({ ids }: { ids: string[] | null | undefined }): JSX.Element | nu
 function RowFoot({ shape, onOpen }: { shape: Shape; onOpen: () => void }): JSX.Element | null {
   if (!(shape.chips.length > 0 || shape.open)) return null;
   return (
-    <div class="rl-foot">
+    <div class="rl-foot row gap-6">
       {shape.chips.map((chip) => <span class="rl-chip mono" key={chip}>{chip}</span>)}
       <span class="grow"></span>
       {shape.open && <button class="rl-open" onClick={onOpen}>
@@ -68,9 +70,8 @@ export function EventRow({ event, isLast, isExpanded, onToggle, onActivate }: Ev
             <span class="rl-label">{shape.label}</span>
           </button>
           <span class="rl-time mono" title={at}>{ago(at)}</span>
-          {isRender && <button class={"rl-chev" + (isExpanded ? " open" : "")}
-            aria-expanded={isExpanded} aria-label={isExpanded ? t("hide details") : t("show details")}
-            onClick={onToggle}><IconChevronDown size="sm" /></button>}
+          {isRender && <IconButton icon={IconChevronDown} size="sm" look={classes("rl-chev", isExpanded && "open")}
+            aria-expanded={isExpanded} label={isExpanded ? t("hide details") : t("show details")} onClick={onToggle} />}
         </div>
         {isRender && <Thumbs ids={rendered.image_ids} />}
         {shape.quote && <div class="rl-quote mono">{shape.quote}</div>}

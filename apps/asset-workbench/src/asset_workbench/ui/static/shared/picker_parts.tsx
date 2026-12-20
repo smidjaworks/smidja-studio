@@ -1,13 +1,14 @@
-// The parts of the shared picker's body (picker.tsx): the row of places over the grid, or the
-// side list beside it; the filter and scope bars; the pictures used before; the grid of tiles
-// under their groups; and the pane that reads the prompt of the one pointed at.
+// The parts of the shared picker's body (picker.tsx): a dialog's two bar lines, or an inline
+// picker's row of places over the grid; the side list of places; the filter and scope bars; the
+// pictures used before; the grid of tiles under their groups (PickGrid, which other grids of pick
+// tiles use too); and, inline, the pane that reads the prompt of the one pointed at.
 
-import type { ComponentChildren, JSX } from "preact";
-import { Tabs } from "../ui/tabs.js";
-import { EmptyState, Loading } from "../ui/empty.js";
+import type { JSX } from "preact";
+import { Tabs, tabPanel } from "../ui/tabs.js";
+import { CouldNotLoad, EmptyState, Loading } from "../ui/empty.js";
 import { IconImage } from "../ui/icons.js";
 import { NO_SCOPE, ScopeBar, isScoped, pipelinesOf, runsOf } from "./gallery_scope.js";
-import { ImageTile } from "./imagetile.js";
+import { ImageTile, PickGrid } from "./imagetile.js";
 import { PickDetail } from "./pickdetail.js";
 import { thumbRef } from "./thumb.js";
 import { Thumb } from "./thumb.js";
@@ -17,7 +18,6 @@ import { ShowMenu } from "./show_menu.js";
 import { FilterBar, FilterNoMatch, NO_FILTER } from "./filter_bar.js";
 import { TABS, nameOf, tileLabel, wordsOf } from "./picker_model.js";
 import type { CustomPlace, PickerGroup, PickerItem, PlaceId } from "./picker_model.js";
-import { Disk } from "./picker_disk.js";
 import { DropVeil } from "../ui/drop_veil.js";
 import { useFileInput } from "../ui/file_input.js";
 import { useProgressive } from "../lib/hooks.js";
@@ -38,6 +38,9 @@ type Pointed = {
 };
 
 // What the body worked out, for its parts to draw.
+// A place whose read failed: why, and asking it again.
+export type Unread = { error: Error; retry: () => void };
+
 export type PickerView = {
   tab: string;
   choose: (id: string) => void;
@@ -56,6 +59,9 @@ export type PickerView = {
   multi: boolean;
   pointed: Pointed;
   isLoading: boolean;
+  unread: Unread | null;
+  // The id of the grid the place tabs control, null when there are no tabs.
+  panel: string | null;
   lead: PickerItem[];
   counted: (id: string) => string;
   handleClick: (item: PickerItem, event: MouseEvent) => void;
@@ -71,11 +77,10 @@ type PickerOptions = {
   onUse?: ((item: PickerItem) => void) | null;
   onTake?: ((file: File) => void) | null;
   detail?: boolean;
-  bar?: ComponentChildren;
+  inline?: boolean;
   empty?: Record<string, string>;
   custom?: Record<string, CustomPlace>;
   side?: ReadonlyArray<SideEntry> | null;
-  lines?: boolean;
 };
 
 type PickerPartProps = { picker: PickerView; options: PickerOptions };
@@ -86,16 +91,14 @@ const counted = (words: string, n: number | string): JSX.Element => <>{words} <s
 const placeTab = (picker: PickerView, custom: Record<string, CustomPlace> | undefined) =>
   (id: string) => [id, counted(labelOf(id, custom), picker.counted(id))] as const;
 
-// The row over the grid: the places as tabs (unless they are a side list), the caller's bar,
-// what the tiles show and how big they are.
+// An inline picker's row over the grid: the places as tabs, what the tiles show and how big they are.
 export function PickerTop({ picker, options }: PickerPartProps): JSX.Element {
-  const { places, side, bar, custom } = options;
+  const { places, custom } = options;
   return (
     <div class="pkr-top">
-      {!side && places.length > 1 && <Tabs className="pkr-tabs" label={t("where the pictures are")} value={picker.tab} onChange={picker.choose}
-        tabs={places.map(placeTab(picker, custom))} />}
+      {places.length > 1 && <Tabs className="pkr-tabs" label={t("where the pictures are")} value={picker.tab} onChange={picker.choose}
+        panel={picker.panel ?? undefined} tabs={places.map(placeTab(picker, custom))} />}
       <span class="grow"></span>
-      {bar}
       <ShowMenu place="pickers" />
       <TileSize value={picker.size} onChange={picker.setSize} />
     </div>
@@ -103,17 +106,17 @@ export function PickerTop({ picker, options }: PickerPartProps): JSX.Element {
 }
 
 // The bar as two plain lines (D18, approved 2026-12-19): where the pictures are from, with "from
-// disk…" a button that opens the system's window; then search, the filter, and the view.
+// disk…" a button that opens the system's window; then search, the filter, and the view. A side
+// list of places (`side`) stands in for the tabs.
 export function PickerLines({ picker, options }: PickerPartProps): JSX.Element {
-  const { places, custom, bar } = options;
-  const tabs = places.filter((id) => id !== "disk");
+  const { places, custom, side } = options;
+  const tabs = side ? [] : places.filter((id) => id !== "disk");
   return (
     <>
-      {(tabs.length > 1 || places.includes("disk") || bar) && <div class="pkr-top pkr-where">
+      {(tabs.length > 1 || places.includes("disk")) && <div class="pkr-top pkr-where">
         {tabs.length > 1 && <Tabs className="pkr-tabs" label={t("where the pictures are")} value={picker.tab} onChange={picker.choose}
-          tabs={tabs.map(placeTab(picker, custom))} />}
+          panel={picker.panel ?? undefined} tabs={tabs.map(placeTab(picker, custom))} />}
         <span class="grow"></span>
-        {bar}
         {places.includes("disk") && <FromDisk multi={picker.multi} onTake={(file) => options.onTake && options.onTake(file)} />}
       </div>}
       <div class="pkr-top pkr-view">
@@ -133,13 +136,13 @@ function FromDisk({ multi, onTake }: { multi: boolean; onTake: (file: File) => v
     onClick={files.choose}>{t("from disk…")}</button>{files.input}</>;
 }
 
-// The places as a side list on the left (references canvas B2), when the caller asks for one.
+// The places as a side list at the left of the left pane (references canvas B2), when the caller asks for one.
 export function PickerPlaces({ picker, options }: PickerPartProps): JSX.Element | null {
   const { side, custom } = options;
   if (!side) return null;
   return (
-    <nav class="pkr-side" aria-label={t("where the pictures are")}>
-      <Tabs vertical label={t("where the pictures are")} value={picker.tab} onChange={picker.choose}
+    <nav class="pkr-side">
+      <Tabs vertical label={t("where the pictures are")} value={picker.tab} onChange={picker.choose} panel={picker.panel ?? undefined}
         tabs={side.map((entry) => (typeof entry === "object" ? entry.head : [entry, <span class="set-nav-it"><span class="set-nav-name">{labelOf(entry, custom)}</span>
           <span class="mono hint">{picker.counted(entry).trim()}</span></span>] as const))} />
     </nav>
@@ -177,6 +180,7 @@ function PickerRecent({ picker, onUse }: { picker: PickerView; onUse: PickerOpti
 // The grid: reading, nothing there, nothing matching, or the tiles under their groups.
 function PickerGrid({ picker, options }: PickerPartProps): JSX.Element {
   const { all, shown, groups, tab } = picker;
+  if (picker.unread) return <CouldNotLoad inline title={t("could not read the pictures")} error={picker.unread.error} onRetry={picker.unread.retry} />;
   if (picker.isLoading) return <Loading inline>{t("reading the pictures…")}</Loading>;
   if (all.length === 0) return <EmptyState inline icon={IconImage} title={options.empty?.[tab] || t("nothing here yet")} />;
   if (shown.length === 0) {
@@ -211,7 +215,7 @@ function PickerTiles({ picker, options, groups, count }: PickerTilesProps): JSX.
       {groupsUpTo(groups, batches.limit).map((group) => (
         <section key={group.id}>
           {group.title && <div class="pkr-grp">{group.title}{group.hint && <> <span class="hint">{group.hint}</span></>}</div>}
-          <div class="pkr-grid">{group.items.map((item) => <PickerTile key={item.key} item={item} picker={picker} refuse={options.refuse} onUse={options.onUse} />)}</div>
+          <PickGrid>{group.items.map((item) => <PickerTile key={item.key} item={item} picker={picker} refuse={options.refuse} onUse={options.onUse} />)}</PickGrid>
         </section>
       ))}
       {batches.held > 0 && <div class="lib-more" ref={(element) => { batches.sentinelRef.current = element; }}>
@@ -222,25 +226,24 @@ function PickerTiles({ picker, options, groups, count }: PickerTilesProps): JSX.
   );
 }
 
-// Under the top row: a file from disk, or the bars, what was used before, the grid and the pane.
+// Under the top row: the bars, what was used before, the grid and, inline, the pane.
 export function PickerMain({ picker, options }: PickerPartProps): JSX.Element {
   const { all, narrowed, tab } = picker;
-  if (tab === "disk") return <Disk onTake={(file) => options.onTake && options.onTake(file)} multi={picker.multi} />;
   const hasScopes = tab === "renders" && (pipelinesOf(all).length > 1 || runsOf(all, NO_KEPT).length > 1);
   return (
     <>
       {all.length > 0 && <>
-        {!options.lines && <FilterBar items={narrowed} filter={picker.filter} onChange={picker.setFilter} shown={picker.shown.length} searchable={true} />}
+        {options.inline && <FilterBar items={narrowed} filter={picker.filter} onChange={picker.setFilter} shown={picker.shown.length} searchable={true} />}
         {hasScopes && <ScopeBar images={all} kept={NO_KEPT} scope={picker.scope} onChange={picker.setScope} />}
       </>}
       {picker.lead.length > 0 && <PickerRecent picker={picker} onUse={options.onUse} />}
-      <div class="pkr-main">
+      <div class="pkr-main" {...(picker.panel ? tabPanel(picker.panel, picker.tab) : {})}>
         <div class="pkr-scroll">
           {picker.isDropOver && <DropVeil title={picker.multi ? t("drop to add them from disk") : t("drop to add it from disk")}
             hint={t("A file from disk is used once and is not remembered.")} />}
           <PickerGrid picker={picker} options={options} />
         </div>
-        {!options.lines && (options.detail === undefined || options.detail) && <PickDetail img={picker.pointed.shown} />}
+        {options.inline && options.detail !== false && <PickDetail img={picker.pointed.shown} />}
       </div>
     </>
   );

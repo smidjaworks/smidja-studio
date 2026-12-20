@@ -59,7 +59,7 @@ def test_a_mirror_is_linked_at_once_and_the_other_directions_go_view_then_clip(
     page.get_by_role("button", name="make 3 more").click()
 
     dialog = page.get_by_role("dialog", name="missing directions")
-    expect(dialog).to_contain_text("Moss Imp's idle: the missing directions")
+    expect(dialog).to_contain_text("make the missing directions of Moss Imp's idle")
     expect(
         dialog.get_by_role("group", name="right made by").get_by_role("button", name="mirror")
     ).to_have_attribute("aria-pressed", "true")
@@ -133,5 +133,5 @@ def test_the_portraits_make_list_has_missing_directions_with_what_is_owed(
     expect(entry).to_be_enabled()
     entry.click()
     expect(page.get_by_role("dialog", name="missing directions")).to_contain_text(
-        "Moss Imp's idle: the missing directions"
+        "make the missing directions of Moss Imp's idle"
     )

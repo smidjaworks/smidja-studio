@@ -9,10 +9,13 @@ import type { JSX } from "preact";
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { useKeys } from "../lib/keys.js";
 import { defineKeys } from "../lib/keymap.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconChevronLeft, IconChevronRight, IconX } from "../ui/icons.js";
 import { NumberField } from "../ui/fields.js";
+import { useFocusInside } from "../ui/dialog.js";
 import { Transport } from "./anim_play.js";
 import { t } from "../lib/i18n.js";
+import { classes } from "../lib/format.js";
 
 // A click on the element itself, not on what it holds, closes: the scrim, the stage's margin.
 export const closeOnSelf = (onClose: () => void) => (event: MouseEvent): void => {
@@ -37,9 +40,11 @@ type ViewerShellProps = {
 // label: the viewer's accessible name. main: the stage column (a `.lbx-stage`, or an `.fsv-main`
 // holding one with its bar and strip). The panel: `title` (with `titleTip`), `tools` before the
 // close button, `tabs` under the head, children as the body, `foot` (with `footClass`) at the foot.
+// Focus moves onto the scrim as it opens and back to what had it (the tile pressed) as it closes.
 export function ViewerShell({ label, className = "", main, panelLabel, title, titleTip, tools = null, tabs = null, foot = null, footClass = "", onClose, children }: ViewerShellProps): JSX.Element {
+  const scrimRef = useFocusInside();
   return (
-    <div class={"lbx-scrim" + (className ? " " + className : "")} role="dialog" aria-modal="true" aria-label={label}
+    <div ref={scrimRef} tabindex={-1} class={classes("lbx-scrim", className)} role="dialog" aria-modal="true" aria-label={label}
       onClick={closeOnSelf(onClose)}>
       {main}
       <aside class="lbx-panel" aria-label={panelLabel || label}>
@@ -47,11 +52,11 @@ export function ViewerShell({ label, className = "", main, panelLabel, title, ti
           <span class="lbx-title" title={titleTip}>{title}</span>
           <span class="grow"></span>
           {tools}
-          <button type="button" class="icon-btn" aria-label={t("close")} title={t("close (esc)")} onClick={onClose}><IconX size="md" /></button>
+          <IconButton icon={IconX} label={t("close")} onClick={onClose} />
         </div>
         {tabs}
         <div class="lbx-body">{children}</div>
-        {foot && <div class={"lbx-foot" + (footClass ? " " + footClass : "")}>{foot}</div>}
+        {foot && <div class={classes("lbx-foot", footClass)}>{foot}</div>}
       </aside>
     </div>
   );
@@ -63,10 +68,10 @@ type StageNavProps = { index: number; last: number; onGo: (index: number) => voi
 export function StageNav({ index, last, onGo, noun = "image" }: StageNavProps): JSX.Element {
   return (
     <>
-      <button type="button" class="btn tonal small lbx-nav prev" aria-label={noun === "frame" ? t("previous frame") : t("previous image")}
-        disabled={index <= 0} onClick={() => onGo(index - 1)}><IconChevronLeft size="lg" /></button>
-      <button type="button" class="btn tonal small lbx-nav next" aria-label={noun === "frame" ? t("next frame") : t("next image")}
-        disabled={index >= last} onClick={() => onGo(index + 1)}><IconChevronRight size="lg" /></button>
+      <IconButton icon={IconChevronLeft} size="lg" look="btn tonal small lbx-nav prev" label={noun === "frame" ? t("previous frame") : t("previous image")}
+        disabled={index <= 0} onClick={() => onGo(index - 1)} />
+      <IconButton icon={IconChevronRight} size="lg" look="btn tonal small lbx-nav next" label={noun === "frame" ? t("next frame") : t("next image")}
+        disabled={index >= last} onClick={() => onGo(index + 1)} />
     </>
   );
 }
@@ -127,16 +132,19 @@ type FrameStripProps = {
 
 // Every frame as a small cell under the stage, the one shown marked; it scrolls to keep that one
 // in view. `cell(at)` draws a cell's inside, `cellLabel(at)` names it, `cellClass` adds to `.fsv-cell`.
+// One tab stop: the cell shown takes Tab, and the focus follows it as the viewer steps.
 export function FrameStrip({ count, index, onPick, cell, cellLabel = (at) => t("frame {n}", { n: at + 1 }), cellClass = "", className = "", label = t("frames") }: FrameStripProps): JSX.Element {
   const strip = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    const shown = strip.current && strip.current.children[index];
-    if (shown) shown.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const shown = strip.current?.children[index] as HTMLElement | undefined;
+    if (!shown) return;
+    shown.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (strip.current!.contains(document.activeElement)) shown.focus({ preventScroll: true });
   }, [index]);
   return (
     <div class={"fsv-strip" + (className ? " " + className : "")} ref={strip} role="listbox" aria-label={label}>
       {Array.from({ length: count }, (_, at) => (
-        <button type="button" key={at} role="option" aria-selected={at === index} aria-label={cellLabel(at)}
+        <button type="button" key={at} role="option" aria-selected={at === index} aria-label={cellLabel(at)} tabindex={at === index ? 0 : -1}
           class={"fsv-cell" + (cellClass ? " " + cellClass : "") + (at === index ? " on" : "")} onClick={() => onPick(at)}>
           {cell(at)}</button>
       ))}
@@ -158,7 +166,7 @@ type FramesBarProps = {
 export function FramesBar({ playing, onToggle, onStep, counter, fps, onFps }: FramesBarProps): JSX.Element {
   return (
     <div class="fsv-bar">
-      <Transport playing={playing} onToggle={onToggle} onStep={onStep} keys>
+      <Transport playing={playing} onToggle={onToggle} onStep={onStep}>
         <span class="mono fsv-at">{counter}</span></Transport>
       <span class="grow"></span>
       <div class="fsv-fps"><NumberField label={t("fps")} value={fps} min={1} max={60} step={1}

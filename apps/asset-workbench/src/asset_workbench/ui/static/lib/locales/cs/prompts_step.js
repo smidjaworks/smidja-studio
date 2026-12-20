@@ -9,7 +9,6 @@
 /** @type {Record<string, import("../../i18n.js").Words>} */
 export default {
   "1 · render": "1 · render",
-  "2 of 2 · ask": "2 ze 2 · zeptat se",
   "2 · describe": "2 · popis",
   "3 · improve the prompt": "3 · vylepšit prompt",
   "Added “{name}” to {n} prompts": { one: "„{name}“ přidán do {n} promptu", few: "„{name}“ přidán do {n} promptů", other: "„{name}“ přidán do {n} promptů" },

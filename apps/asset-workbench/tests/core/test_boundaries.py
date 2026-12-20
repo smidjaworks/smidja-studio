@@ -97,6 +97,8 @@ BASE = [
     "sources",
     # Paths as the files and the catalog keep them: relative to a root, else with forward slashes.
     "stored_paths",
+    # Housekeeping for the SQLite files: compacted and analysed on open, optimised on close.
+    "sqlite_upkeep",
     "studio",
     "thumbs",
     # What each place takes of the files handed in, checked by workbench-files.

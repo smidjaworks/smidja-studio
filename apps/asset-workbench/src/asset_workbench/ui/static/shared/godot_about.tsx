@@ -9,37 +9,47 @@ import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { bytesText } from "../lib/format.js";
-import { errorText, t, tn } from "../lib/i18n.js";
+import { t, tn } from "../lib/i18n.js";
 import { useAction } from "../ui/action.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
+import { FormRow, FormRows } from "../ui/form_rows.js";
 import { SettingGroup, SettingRow } from "../ui/setting_row.js";
-import { Loading } from "../ui/empty.js";
+import { CouldNotLoad, Loading } from "../ui/empty.js";
 import { FolderField, useFolder } from "./folder_browser.js";
 import { GodotFacts, SyncTable, useGodotSync, useSyncRun } from "./godot_tab.js";
 import { changesLine, changing, syncedLine, writes } from "./godot_model.js";
+import type { SyncPlan } from "./godot_model.js";
 
 type MovePlan = Answer<"planMoveIntoGodot">;
 type SyncProps = { onSynced: () => void; onClose: () => void };
 
+type SyncBodyProps = { plan: SyncPlan | null; problem: unknown; onRetry: () => void };
+
+// What a sync would change; a failed read says so with a retry, never "reading…" for good.
+function SyncBody({ plan, problem, onRetry }: SyncBodyProps): JSX.Element {
+  if (problem) return <CouldNotLoad inline title={t("could not read the Godot project")} error={problem} onRetry={onRetry} />;
+  if (!plan) return <Loading inline>{t("reading what a sync would write…")}</Loading>;
+  return <SyncTable rows={changing(plan)} />;
+}
+
 // The sync as a dialog: what changes, then cancel or sync.
 function SyncDialog({ onSynced, onClose }: SyncProps): JSX.Element {
-  const { game, plan, problem } = useGodotSync();
-  const { busy, sync } = useSyncRun(game, () => { onSynced(); onClose(); });
+  const { game, plan, problem, reload } = useGodotSync();
+  const { busy, problem: refused, sync } = useSyncRun(game, () => { onSynced(); onClose(); }, { inline: true });
   const n = plan ? writes(plan) : 0;
   return (
-    <Dialog size="large" label={t("sync to Godot")} locked={busy} onClose={onClose}>
+    <Dialog size="rows" label={t("sync to Godot")} locked={busy} onClose={onClose}>
       <DialogHeader title={t("sync to Godot")} onClose={onClose} />
-      <div class="dialog-body">
-        {plan ? <SyncTable rows={changing(plan)} /> : <Loading inline>{t("reading what a sync would write…")}</Loading>}
-        <DialogError error={problem ? errorText(problem) : ""} />
-      </div>
-      <div class="dialog-footer">
-        <span class="hint grow">{game ? syncedLine(game.synced) : ""}</span>
-        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy || n === 0} aria-busy={busy} onClick={sync}>
-          {n === 0 ? t("nothing to sync") : tn(n, "sync {n} file", "sync {n} files")}</button>
-      </div>
+      <FormRows>
+        <FormRow label={t("what changes")} wide>
+          <SyncBody plan={plan} problem={problem} onRetry={reload} />
+        </FormRow>
+        <DialogError error={refused} />
+      </FormRows>
+      <DialogFoot outcome={game ? syncedLine(game.synced) : ""} onCancel={onClose} busy={busy} disabled={n === 0} onCommit={sync}
+        commit={n === 0 ? t("nothing to sync") : tn(n, "sync {n} file", "sync {n} files")} />
     </Dialog>
   );
 }
@@ -61,12 +71,15 @@ export function GodotAbout(): JSX.Element {
   );
 }
 
-// What would move into the folder chosen, asked again a moment after it changes.
+// What would move into the folder chosen, asked again a moment after it changes. `isStale` while
+// the plan held is for a path since changed, so the move waits for the new one.
 function useMovePlan(id: string, path: string) {
   const where = path.trim();
-  const asked = useAnswer<MovePlan>(() => (where ? api.projects.movePlan(id, where) : null), [id, where],
+  const asked = useAnswer<MovePlan & { askedFor: string }>(
+    () => (where ? api.projects.movePlan(id, where).then((plan) => ({ ...plan, askedFor: where })) : null), [id, where],
     { delay: (held) => (held ? 350 : 0), empty: null });
-  return { plan: asked.answer, problem: !where ? t("choose the Godot project: the folder holding project.godot") : asked.error ? errorText(asked.error) : "" };
+  const plan = asked.answer;
+  return { plan, isEmpty: !where, isStale: !!plan && plan.askedFor !== where, unread: asked.error, reread: asked.reload };
 }
 
 function MoveTable({ plan }: { plan: MovePlan }): JSX.Element {
@@ -82,30 +95,38 @@ function MoveTable({ plan }: { plan: MovePlan }): JSX.Element {
   );
 }
 
+// What moves: nothing chosen yet, a failed read with a retry, reading, or the table.
+function MoveWhat({ moving }: { moving: ReturnType<typeof useMovePlan> }): JSX.Element {
+  if (moving.isEmpty) return <p class="hint">{t("nothing chosen yet")}</p>;
+  if (moving.unread) return <CouldNotLoad inline title={t("could not read what would move")} error={moving.unread} onRetry={moving.reread} />;
+  if (!moving.plan) return <Loading inline>{t("reading what would move…")}</Loading>;
+  return <MoveTable plan={moving.plan} />;
+}
+
 type MoveProps = { id: string; onMoved: (id: string) => void; onClose: () => void };
 
 // Choose the project, see what moves, move it.
 function MoveDialog({ id, onMoved, onClose }: MoveProps): JSX.Element {
   const folder = useFolder("folder");
-  const { plan, problem } = useMovePlan(id, folder.path);
+  const moving = useMovePlan(id, folder.path);
+  const { plan, isStale } = moving;
   const { busy, problem: refused, run } = useAction({ inline: true });
   const go = () => run(() => api.projects.moveIntoGodot(id, folder.path.trim()), {
     say: (entry) => t("moved {name} into {folder}", { name: entry.label, folder: entry.path }),
     onDone: (entry) => { onClose(); onMoved(entry.id); },
   });
   return (
-    <Dialog size="large" label={t("move into a Godot project")} locked={busy} onClose={onClose}>
+    <Dialog size="rows" label={t("move into a Godot project")} locked={busy} onClose={onClose}>
       <DialogHeader title={t("move into a Godot project")} onClose={onClose} />
-      <div class="dialog-body">
-        <FolderField folder={folder} label={t("Godot project")} hint={t("The folder holding project.godot. The game's work goes in smidja/ inside it, which Godot skips.")} />
-        {problem ? <p class="hint warn">{problem}</p> : plan ? <MoveTable plan={plan} /> : <Loading inline>{t("reading what would move…")}</Loading>}
+      <FormRows>
+        <FormRow label={t("Godot project")} hint={t("the folder holding project.godot")} wide>
+          <FolderField folder={folder} name={t("Godot project")} />
+        </FormRow>
+        <FormRow label={t("what moves there")} wide><MoveWhat moving={moving} /></FormRow>
         <DialogError error={refused} />
-      </div>
-      <div class="dialog-footer">
-        <span class="hint grow">{plan ? t("{size} moves into {work}", { size: bytesText(plan.bytes), work: plan.work }) : ""}</span>
-        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy || !plan} aria-busy={busy} onClick={go}>{t("move")}</button>
-      </div>
+      </FormRows>
+      <DialogFoot outcome={plan && !isStale ? t("{size} moves into {work}, which Godot skips", { size: bytesText(plan.bytes), work: plan.work }) : ""}
+        onCancel={onClose} commit={t("move")} disabled={!plan || isStale} busy={busy} onCommit={go} />
     </Dialog>
   );
 }

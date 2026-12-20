@@ -3,6 +3,7 @@
 import type { JSX, TargetedPointerEvent } from "preact";
 import { IconMinus, IconPlus } from "../../ui/icons.js";
 import { t } from "../../lib/i18n.js";
+import { IconButton } from "../../ui/icon_button.js";
 
 type ZoomBoxProps = {
   zoom: number;
@@ -18,9 +19,9 @@ type ZoomBoxProps = {
 export function ZoomBox({ zoom, onZoom, keys = false, className = "", onPointerDown, children }: ZoomBoxProps): JSX.Element {
   return (
     <span class={"zoom-box" + (className ? " " + className : "")} onPointerDown={onPointerDown}>
-      <button type="button" class="zoom-step" title={keys ? t("zoom out (-)") : t("zoom out")} aria-label={t("zoom out")} onClick={() => onZoom(1 / 1.5)}><IconMinus size="sm" /></button>
+      <IconButton icon={IconMinus} size="sm" look="zoom-step" label={t("zoom out")} hint={keys ? t("zoom out (-)") : undefined} onClick={() => onZoom(1 / 1.5)} />
       <span class="zoom-label">{Math.round(zoom * 100)}%</span>
-      <button type="button" class="zoom-step" title={keys ? t("zoom in (+)") : t("zoom in")} aria-label={t("zoom in")} onClick={() => onZoom(1.5)}><IconPlus size="sm" /></button>
+      <IconButton icon={IconPlus} size="sm" look="zoom-step" label={t("zoom in")} hint={keys ? t("zoom in (+)") : undefined} onClick={() => onZoom(1.5)} />
       {children}
     </span>
   );

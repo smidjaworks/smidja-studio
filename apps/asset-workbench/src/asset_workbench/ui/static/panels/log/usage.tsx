@@ -93,7 +93,7 @@ function CostHint({ groups }: { groups: TokenGroups | null }): JSX.Element {
 function UsageGrouped({ days, day, onAll, group, onGroup, groups }: GroupedProps): JSX.Element {
   return (
     <div class="use-side">
-      <div class="use-row">
+      <div class="use-row row gap-8">
         <GroupedOver days={days} day={day} onAll={onAll} />
         <Segmented label={t("group by")} value={group} onChange={onGroup}
           options={GROUPS.map((by) => ({ value: by, label: GROUP_WORDS[by]() }))} />

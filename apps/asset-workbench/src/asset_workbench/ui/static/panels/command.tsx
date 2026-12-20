@@ -15,7 +15,6 @@ import { commandsNow, searchHits } from "../lib/commands.js";
 import { useAnswer } from "../lib/hooks.js";
 import type { OfferedCommand } from "../lib/commands.js";
 import { Dialog } from "../ui/dialog.js";
-import { KeyHints } from "../ui/key_hints.js";
 import { TextField } from "../ui/fields.js";
 import { ExperimentalMark } from "../ui/experimental_mark.js";
 import { t } from "../lib/i18n.js";
@@ -113,7 +112,6 @@ function PaletteRowView({ row, isOn, onPoint }: PaletteRowViewProps): JSX.Elemen
       {row.detail && <span class="cmdk-detail">{row.detail}</span>}
       <ExperimentalMark item={row} size="mini" />
       {row.chord && <kbd class="cmdk-key">{row.chord}</kbd>}
-      {isOn && <span class="cmdk-enter" aria-hidden="true">↵</span>}
     </div>
   );
 }
@@ -161,11 +159,9 @@ export function CommandPalette({ onOpen, onClose }: CommandPaletteProps): JSX.El
         <TextField bare type="search" className="cmdk-input" label={t("search everything")} inputRef={inputRef}
           placeholder={on ? t("what to do on {name}", { name: on.label }) : t("go to anything, or > to do something")}
           value={text} onInput={(event) => setText(event.currentTarget.value)} onKeyDown={palette.handleKeyDown} />
-        <kbd class="cmdk-chord">ctrl K</kbd>
       </div>
       <PaletteList sections={sections} at={at} onPoint={(index) => index !== at && palette.setCursor(index)} empty={empty} />
       <div class="cmdk-foot">
-        <KeyHints className="cmdk-keys" keys={[["↑↓", t("move")], ["↵", t("open")], ["tab", on ? t("back") : t("actions on it")], [">", t("actions only")]]} />
         <span class="cmdk-scope">{SCOPE}</span>
       </div>
     </Dialog>

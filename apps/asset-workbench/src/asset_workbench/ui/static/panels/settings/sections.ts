@@ -5,7 +5,7 @@
 import type { ComponentType } from "preact";
 import {
   IconChat, IconChecklist, IconComfy, IconDownload, IconExternal, IconFlag, IconGlobe, IconGrid, IconInfo, IconKeyboard, IconLibrary, IconPalette, IconPipette, IconPlug, IconSliders, IconSparkles,
-  IconTerminal, IconVolume,
+  IconTerminal, IconVolume, IconWindowRestore,
 } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
 import type { Binding } from "../../lib/keymap.js";
@@ -61,6 +61,7 @@ export const SECTIONS: (string | Section)[] = [
   { id: "gallery", name: w("tiles and viewer"), icon: IconGrid, about: w("what tiles and the viewer show in each place; a place's show… menu changes it there") },
   { id: "sound", name: w("sound"), icon: IconVolume, about: w("how clips and tracks sound, in every game") },
   { id: "programs", name: w("programs"), icon: IconExternal, about: w("the image editors “open a copy in…” offers") },
+  { id: "window", name: w("window"), icon: IconWindowRestore, about: w("where another game opens: this window, a new one, or ask each time") },
   { id: "appearance", name: w("appearance"), icon: IconPalette, about: w("how the workbench looks and which language it speaks") },
   { id: "palettes", name: w("palettes"), icon: IconPipette, about: w("named colours kept for every game: generate's palette, the colour box and the board's swatches offer them") },
   { id: "features", name: w("features"), icon: IconFlag, about: w("what the workbench shows; turn a part off to hide it everywhere") },
@@ -92,6 +93,7 @@ const PAGE_ROWS: SettingRowDef[] = [
   { id: "sound_volume", section: "sound", group: w("players"), label: w("volume"), hint: w("where a clip or a track starts; the slider in a player changes it too") },
   { id: "clip_opens_muted", section: "sound", group: w("players"), label: w("a clip opens muted"), hint: w("on: every clip opens muted, and unmuting one does not carry to the next") },
   { id: "hover_sound", section: "sound", group: w("previews"), label: w("hover previews play sound"), hint: w("a clip pointed at in a grid plays aloud, at the volume above; silent while something else plays") },
+  { id: "open_game_in", section: "window", label: w("another game opens"), hint: w("in this window, in a new one, or ask each time; a game that has a window shows it") },
   { id: "check_now", section: "updates", after: "update_check", label: w("check now"), hint: w("asks the release feed at once") },
 ];
 

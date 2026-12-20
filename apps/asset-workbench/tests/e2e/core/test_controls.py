@@ -4,6 +4,7 @@ list inside a dialog that scrolls, and the ways it closes."""
 from __future__ import annotations
 
 import json
+import re
 
 from conftest import SRC, get_json, post_json, seed_prompts
 from playwright.sync_api import expect
@@ -109,3 +110,48 @@ def test_escape_or_a_click_elsewhere_closes_a_list_and_leaves_its_value(workbenc
     count.click()
     page.get_by_role("option", name="5×").click()
     expect(count).to_have_text("5×")
+
+
+def _lit_is_named(field, page) -> None:
+    lit = page.locator(".dd-opt.dd-hi")
+    expect(lit).to_have_count(1)
+    expect(field).to_have_attribute("aria-activedescendant", lit.get_attribute("id") or "-")
+
+
+def test_arrowing_through_a_list_names_the_lit_row_to_a_screen_reader(workbench, page):
+    panel = open_refine(workbench, page)
+    count = panel.get_by_role("combobox", name="rounds to run unasked")
+    count.click()
+    page.keyboard.press("ArrowDown")
+    _lit_is_named(count, page)
+    page.keyboard.press("ArrowDown")
+    _lit_is_named(count, page)
+    page.keyboard.press("Escape")
+    expect(count).not_to_have_attribute("aria-activedescendant", re.compile("."))
+
+    # The assets' search names its lit offer the same way.
+    open_assets(page, workbench)
+    search = page.get_by_role("combobox", name="search the assets")
+    search.fill("run:")
+    search.press("ArrowDown")
+    _lit_is_named(search, page)
+
+
+def test_a_row_of_choice_chips_is_one_tab_stop_its_arrows_choose(workbench, page):
+    seed_prompts(workbench, 3)
+    assert post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})[0] == 200
+    open_assets(page, workbench)
+    kinds = page.get_by_role("radiogroup", name="kind")
+    radios = kinds.get_by_role("radio")
+    chosen = kinds.locator("[aria-checked=true]")
+    expect(chosen).to_have_attribute("tabindex", "0")
+    expect(kinds.locator("[tabindex='0']")).to_have_count(1)
+    first = chosen.inner_text()
+    chosen.focus()
+    page.keyboard.press("ArrowRight")
+    expect(chosen).not_to_have_text(first)
+    expect(chosen).to_be_focused()
+    expect(kinds.locator("[tabindex='0']")).to_have_count(1)
+    page.keyboard.press("Home")
+    expect(radios.first).to_have_attribute("aria-checked", "true")
+    expect(radios.first).to_be_focused()

@@ -57,7 +57,10 @@ def get_refine_steps(request: Request) -> RefineSteps:
 
 
 def get_gallery(request: Request) -> GalleryService:
-    return request.app.state.gallery
+    """The library of the request's game, held to its folder (``pinned``): its catalog file is
+    asked by folder, not looked up again at each read (ADR 0009)."""
+    studio = request_studio(request)
+    return request.app.state.gallery.pinned(None if studio is None else studio.folder)
 
 
 def get_assets(request: Request) -> AssetsService:

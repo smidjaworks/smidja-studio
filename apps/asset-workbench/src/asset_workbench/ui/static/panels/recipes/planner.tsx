@@ -79,11 +79,11 @@ export function PlannerBand({ planner, steps, descs }: PlannerBandProps): JSX.El
   const ask = () => { if (line.trim() && !planner.isBusy) { planner.ask(line, steps); setLine(""); } };
   return (
     <div class="rc-planner" role="region" aria-label={t("the planner")}>
-      <div class="rc-planner-log agent-log">
+      <div class="rc-planner-log agent-log stack">
         <div class="rc-planner-head"><span class="card-label">{t("the planner")}</span><span class="hint">{t("change a step, or say what to make instead")}</span></div>
         {planner.exchanges.slice(-3).map((exchange, at) => <ExchangeView key={at} exchange={exchange} descs={descs} />)}
       </div>
-      <div class="rc-planner-compose">
+      <div class="rc-planner-compose stack gap-6">
         <AgentCompose rows={3} label={t("tell the planner")} value={line} placeholder={t("say what to make, or change a step…")}
           onLine={setLine} onSend={ask} disabled={planner.isBusy} />
         <div class="rc-planner-foot"><span class="hint grow">{planner.isBusy ? t("planning…") : t("enter sends · shift+enter a new line")}</span>

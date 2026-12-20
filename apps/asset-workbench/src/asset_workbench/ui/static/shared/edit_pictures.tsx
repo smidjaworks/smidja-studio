@@ -167,7 +167,7 @@ export function EditInput({ pictures, one, send = null }: EditInputProps): JSX.E
         ? <div class="fedit-pic"><Thumb className="fedit-big" src={one.thumb} alt={one.label || t("the render")} lazy={false} />
           {send && <SentChip send={send} />}</div>
         : <div class="fedit-strip">
-          {pictures.slice(0, SHOWN).map((picture) => <span class="fedit-frame" key={picture.key} title={picture.label || ""}>
+          {pictures.slice(0, SHOWN).map((picture) => <span class="fedit-frame fit-contain" key={picture.key} title={picture.label || ""}>
             <Thumb src={picture.thumb} alt={picture.label || ""} /></span>)}
           {pictures.length > SHOWN && <span class="hint">{t("and {n} more", { n: pictures.length - SHOWN })}</span>}
         </div>}
@@ -297,8 +297,6 @@ export function EditSent({ id, onResults, onClose }: { id: string; onResults: ((
   return null;
 }
 
-// Putting the edit on the line: a picture that is no render here is copied into the project
-// first; then the dialog closes and the jobs pill follows the renders.
 // A look's body: her picture worked on, the items in the pipeline's references; the server gives
 // the first result to the character `look.id` (a variation) as it lands, no page needed.
 export function lookBody(form: EditForm, images: string[], look: LookOpen): Record<string, unknown> {
@@ -306,7 +304,8 @@ export function lookBody(form: EditForm, images: string[], look: LookOpen): Reco
   return { ...bodyOf(form, [her]), slots: lookSlotsBody(form.slots, form.pictureSlots.chosen, items), portrait_of: look.id };
 }
 
-
+// Putting the edit on the line: a picture that is no render here is copied into the project
+// first; then the dialog closes and the jobs pill follows the renders.
 function useBegin(id: string, pictures: EditPicture[], form: EditForm, onAsked: (asked: EditAsk) => void) {
   const track = useProgress();
   const launch = useLaunch(id);

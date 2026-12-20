@@ -2,7 +2,9 @@
 
 Every colour is a token on `:root`. Dark is the base block; `[data-theme="light"]`
 and `[data-theme="dusk"]` override it. Component CSS reaches for a token and never
-names a value (see [`../drift.md`](../drift.md) for where it still does). The
+names a value (see [`../drift.md`](../drift.md) for where it still does). A theme's
+block also holds for any element that names it (`data-theme="light"`): settings ›
+appearance draws each theme's card that way, in the theme's real tokens. The
 values below are copied from the stylesheets; [`../tokens.json`](../tokens.json)
 holds the same values as data and `tests/ui/test_design_system.py` fails when a
 token is defined that this page does not name.
@@ -185,6 +187,9 @@ and pasted; the shapes and fonts are listed here too because they are tokens.
 | `--shadow-thumb`      | `none`                         | `none`                          | `0 1px 2px rgba(0, 0, 0, .2)`    |
 | `--radius-sm`         | `6px`                          | `6px`                           | `6px`                            |
 | `--radius-md`         | `8px`                          | `8px`                           | `8px`                            |
+| `--control-sm`        | `28px`                         | `28px`                          | `28px`                           |
+| `--control-md`        | `34px`                         | `34px`                          | `34px`                           |
+| `--control-xs`        | `24px`                         | `24px`                          | `24px`                           |
 | `--font-ui`           | the same in every theme        |                                 |                                  |
 | `--font-mono`         | the same in every theme        |                                 |                                  |
 | `--edit-bg`           | `#241d20`                      | `#111216`                       | `#f4f4f2`                        |
@@ -209,9 +214,6 @@ A few colours belong to something else and are not tokens:
   on whatever is under them, not on the theme: the level's grid, cut lines and ghosts, a
   brush's ring, the colour picker's point, the stepper's interrupted stripes, a play button's
   lift over a track tile, a swatch's hairline;
-- the themes' previews in settings › appearance (`.ta-*` under `.theme-art.dusk`,
-  `.light`, `.dark`), which draw each theme in its own colours whatever theme is
-  on: copies of those themes' tokens, so a changed token is changed there too;
 - black behind a clip and in compare, white behind a picture that asks for it
   (`#000`, `#fff`): the media's own backdrop, not the chrome's.
 

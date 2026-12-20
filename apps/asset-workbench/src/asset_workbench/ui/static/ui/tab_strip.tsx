@@ -1,12 +1,15 @@
 // A place's own tabs (generate's run tabs, the board's boards), on one strip under the project
 // tabs: each tab its name, a word after it and a count, the active one underlined in its colour
 // (`--kind`), × to close it when there is more than one, then "+ new … ▾" and what the place
-// puts at the strip's end. What a tab is and what its menu does stay with the place.
+// puts at the strip's end. What a tab is and what its menu does stay with the place. The strip is
+// a toolbar (its tabs close, rename and open menus, which a tablist's tabs cannot hold), each tab
+// a button pressed while it is the one shown.
 
 import type { ComponentChildren, JSX } from "preact";
 import { MenuButton } from "./menus.js";
 import { IconChevronDown, IconPlus, IconX } from "./icons.js";
 import { t } from "../lib/i18n.js";
+import { IconButton } from "./icon_button.js";
 
 // kind   a class suffix (`k-image`) that sets the underline's colour
 // lead   what goes before the name (generate's pipeline icon or render ring)
@@ -54,8 +57,8 @@ function StripTabView({ tab, isActive, canClose, closeTitle, onOpen, onClose, on
         {tab.tail || (tab.count != null && <span class="rt-count" title={tab.countTitle}>{tab.count}</span>)}
       </button>
       {onClose && canClose && !tab.fixed && (
-        <button type="button" class="close" title={closeTitle}
-          aria-label={tab.closeLabel || t("close {name}", { name: tab.name })} onClick={() => onClose(tab.id)}><IconX size="sm" /></button>
+        <IconButton icon={IconX} size="sm" look="close" label={tab.closeLabel || t("close {name}", { name: tab.name })} hint={closeTitle}
+          onClick={() => onClose(tab.id)} />
       )}
     </span>
   );
@@ -83,7 +86,7 @@ type TabStripProps = {
 export function TabStrip({ label, className = "", tabs, active, onOpen, onClose = null, closeTitle = t("close this tab"),
   onMenu = null, onRename = null, newLabel, newTitle, newItems, onNew, end = null }: TabStripProps): JSX.Element {
   return (
-    <div class={"run-tabs" + (className ? " " + className : "")} aria-label={label}>
+    <div class={"run-tabs" + (className ? " " + className : "")} role="toolbar" aria-label={label}>
       {tabs.map((tab) => (
         <StripTabView key={tab.id} tab={tab} isActive={tab.id === active} canClose={tabs.length > 1} closeTitle={closeTitle}
           onOpen={onOpen} onClose={onClose} onMenu={onMenu} onRename={onRename} />

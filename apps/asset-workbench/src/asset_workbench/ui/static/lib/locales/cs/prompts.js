@@ -8,6 +8,7 @@
 /** @type {Record<string, import("../../i18n.js").Words>} */
 export default {
   "write variation prompts": "napsat varianty promptů",
+  "styles": "styly",
   "write prompts": "psát prompty",
   "write about": "napiš o",
   "anchor prompt (or a rough idea)": "výchozí prompt (nebo hrubý nápad)",
@@ -76,7 +77,6 @@ export default {
   "write variations of this one": "napsat varianty tohoto",
   "copy prompt {n}": "kopírovat prompt {n}",
   "keep this prompt": "ponechat tento prompt",
-  "cull this prompt": "vyřadit tento prompt",
   "edit prompt {n}": "upravit prompt {n}",
   "label": "popisek",
   "the prompt's text": "text promptu",
@@ -116,8 +116,6 @@ export default {
   "a numbered or bulleted list: one prompt per item": "číslovaný nebo odrážkový seznam: jeden prompt na položku",
   "a brace or a bar you mean as written": "závorka nebo svislítko tak, jak je napsané",
   "Labels come from the chosen words (fire · fox); a typed label goes in front. At most {max} at once.": "Popisky jsou ze zvolených slov (fire · fox); napsaný popisek jde před ně. Nejvýše {max} naráz.",
-  "adds": "přidá",
-  "closes": "zavře",
   "at most {max} prompts at once": "nejvýše {max} promptů naráz",
   "tick that you want all of them first": "nejdřív zaškrtni, že je chceš všechny",
   "add {n} prompts": { one: "přidat {n} prompt", few: "přidat {n} prompty", other: "přidat {n} promptů" },

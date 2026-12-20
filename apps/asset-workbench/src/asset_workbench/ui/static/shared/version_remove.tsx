@@ -155,7 +155,7 @@ export function RemoveVersionsDialog({ set, only = null, ticked: picked = null, 
       <DialogHeader title={title} onClose={onClose} />
       <FormRows>
         {only === null && picked === null && <FormRow label={t("keep newest")} hint={t("the older ones go, unless something still uses them")} narrow>
-          <span class="set-knob"><NumberField label={t("keep newest")} value={keep} min={0} max={99} onInput={handleKeep} /></span></FormRow>}
+          <span class="set-knob"><NumberField hideLabel label={t("keep newest")} value={keep} min={0} max={99} onInput={handleKeep} /></span></FormRow>}
         <FormRow label={<>{t("versions")}<HelpTip title={t("versions")} guide={{ page: "app-build", anchor: "removing-versions" }} /></>} hint={rows && tn(chosen.length, "{n} of {of} goes", "{n} of {of} go", { of: rows.length })} wide>
           {rows === null ? <p class="hint">{t("counting…")}</p> : <TickList rows={rows} ticked={ticked} onToggle={toggle} />}
         </FormRow>

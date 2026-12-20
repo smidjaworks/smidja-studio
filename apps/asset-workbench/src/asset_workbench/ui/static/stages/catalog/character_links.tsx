@@ -7,6 +7,7 @@ import { useAnswer } from "../../lib/hooks.js";
 import { useBanner } from "../../ui/banner.js";
 import { SelectBox } from "../../ui/select.js";
 import { IconBoard, IconMore, IconTrash } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import { MenuButton } from "../../ui/menus.js";
 import { Chip } from "../../ui/chip.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
@@ -49,8 +50,7 @@ export function References({ character, act, onGallery }: ReferencesProps): JSX.
         {refs.map((link) => <span key={link.kind + link.ref + (link.project || "")} class={classOf(link)}>
           {linkThumb(link, byId, 160)
             ? <Thumb className="pic" src={linkThumb(link, byId, 160)} lazy={false} /> : <span class="hint">{t("missing")}</span>}
-          <button type="button" class="icon-btn" aria-label={t("remove this reference…")} title={t("remove this reference…")}
-            onClick={() => setRemoving(link)}><IconTrash size="sm" /></button>
+          <IconButton icon={IconTrash} size="sm" label={t("remove this reference…")} onClick={() => setRemoving(link)} />
         </span>)}
       </div>
       <div class="cat-row"><button type="button" class="btn tonal small" onClick={() => setAdding(true)}>{t("+ pictures")}</button></div>
@@ -101,7 +101,7 @@ function BoardLink({ link, onOpenBoard, onUnlink }: BoardLinkProps): JSX.Element
       <IconBoard size="md" />
       <b>{isThere ? link.name : link.here ? t("a board no longer there") : t("a board of another game")}</b>
       {link.removed && <span class="hint">{t("removed")}</span>}
-      <span class="cat-chips">
+      <span class="cat-chips row gap-8">
         {link.item_ids.length === 0 ? <span class="hint">{t("the whole board")}</span>
           : things.map((thing) => <Chip key={thing.id} className="cat-board-thing" title={thing.kind}>{thing.label}</Chip>)}
         {isThere && things.length < link.item_ids.length && <span class="hint">{tn(link.item_ids.length - things.length, "{n} thing gone", "{n} things gone")}</span>}

@@ -11,6 +11,7 @@
 
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useState } from "../vendor/hooks.module.js";
+import { IconButton } from "./icon_button.js";
 import { IconCheck, IconX } from "./icons.js";
 
 // The event a control sends as it changes: what InputHandler hears.
@@ -77,8 +78,8 @@ function revealIn(list: HTMLElement, row: HTMLElement): void {
 }
 
 export const LIST_MAX = 320; // tallest a list grows before it scrolls
-export const LIST_WIDEST = 420; // widest a list grows; a long label is cut with …
-export const LIST_GAP = 4;
+const LIST_WIDEST = 420; // widest a list grows; a long label is cut with …
+const LIST_GAP = 4;
 export const EDGE = 8; // kept clear of the window's edges
 export const SEARCH_AFTER = 8; // a list longer than this opens with a search field
 
@@ -133,6 +134,14 @@ let listSeq = 0;
 // A fresh id for an open list or popover, which its box names in aria-controls.
 export const nextId = (prefix: string): string => `${prefix}-${++listSeq}`;
 
+// The id of the row at `at` in the list `list`: the box or field names the lit row in
+// aria-activedescendant, so a screen reader says each row as the arrows reach it.
+export const optionId = (list: string, at: number): string => `${list}-${at}`;
+
+// What a box or field names in aria-activedescendant: the lit row while its list is open, else nothing.
+export const activeOption = (list: string, isOpen: boolean, at: number, count: number): string | undefined =>
+  isOpen && at >= 0 && at < count ? optionId(list, at) : undefined;
+
 // A row's words, lower-cased, for typing ahead and narrowing; "" for a label that is not text.
 export const labelText = (row: OptionRow): string => (typeof row.label === "string" ? row.label.toLowerCase() : "");
 
@@ -155,15 +164,18 @@ function FoundLabel({ label, hit }: { label: ComponentChildren; hit: string }): 
 }
 
 // A row's ×: pressing it keeps the focus where it is (the list stays open) and never chooses the row.
+// It is the pointer's way only: a button inside an option is out of the keys' reach and not allowed
+// there, so it is hidden from assistive technology; the keys remove the lit row with shift+Delete.
 function RemoveMark({ remove }: { remove: RowRemove }): JSX.Element {
   return (
-    <button type="button" class="icon-btn dd-remove" aria-label={remove.label} title={remove.label}
+    <IconButton icon={IconX} size="sm" className="dd-remove" label={remove.label} tabindex={-1} aria-hidden="true"
       onMouseDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
-      onClick={(event) => { event.stopPropagation(); remove.onRemove(); }}><IconX size="sm" /></button>
+      onClick={(event) => { event.stopPropagation(); remove.onRemove(); }} />
   );
 }
 
 type OptionLineProps = {
+  id: string;
   row: OptionRow;
   isLit: boolean;
   isOn: boolean;
@@ -172,9 +184,9 @@ type OptionLineProps = {
   onPick: () => void;
 };
 
-function OptionLine({ row, isLit, isOn, hit, onHover, onPick }: OptionLineProps): JSX.Element {
+function OptionLine({ id, row, isLit, isOn, hit, onHover, onPick }: OptionLineProps): JSX.Element {
   return (
-    <div class={"dd-opt" + (row.detail ? " two" : "") + (row.action ? " dd-action" : "") + (isLit ? " dd-hi" : "") + (isOn ? " on" : "")}
+    <div id={id} class={"dd-opt" + (row.detail ? " two" : "") + (row.action ? " dd-action" : "") + (isLit ? " dd-hi" : "") + (isOn ? " on" : "")}
       role="option" aria-selected={isOn}
       onMouseMove={() => !isLit && onHover()}
       onMouseDown={(event) => { event.preventDefault(); onPick(); }}>
@@ -210,13 +222,13 @@ type OptionsProps = {
 // frame set's source), the part a search found in bold.
 export function Options({ listRef, id, style, rows, hi, isOn, onPick, onHover, hit = "", search, empty, multiple = false }: OptionsProps): JSX.Element {
   return (
-    <div class="dd-list" ref={listRef} id={id} style={style} tabindex={-1}>
+    <div class="dd-list" ref={listRef} id={id + "-box"} style={style} tabindex={-1}>
       {search}
-      <div role="listbox" aria-multiselectable={multiple ? "true" : undefined}>
+      <div role="listbox" id={id} aria-multiselectable={multiple ? "true" : undefined}>
         {rows.map((row, at) => {
           const heading = row.group && (at === 0 || rows[at - 1].group !== row.group)
             ? <div key={"g:" + row.group} class="dd-group" role="presentation">{row.group}</div> : null;
-          return [heading, <OptionLine key={row.value} row={row} isLit={at === hi} isOn={isOn(row)} hit={hit}
+          return [heading, <OptionLine key={row.value} id={optionId(id, at)} row={row} isLit={at === hi} isOn={isOn(row)} hit={hit}
             onHover={() => onHover(at)} onPick={() => onPick(row)} />];
         })}
         {rows.length === 0 && <div class="dd-empty">{empty}</div>}

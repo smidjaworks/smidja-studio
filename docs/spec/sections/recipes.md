@@ -105,7 +105,8 @@ chosen step's form below, the planner a band at the foot).
   gives, nothing runs), writes the plan. Its calls show as rows, its words under them, the
   plan's problems as a warning. The plan becomes the place's **draft**: the strip shows it (head
   hint *planned*), its knobs are edited like a recipe's, *run the plan* runs it as it is
-  (`POST /recipe-runs`) and *save as a recipe…* names it among the game's (`POST /recipes`). The
+  (`POST /recipe-runs`) and *save as a recipe…* names it among the game's (`POST /recipes`; a `question` dialog, its foot
+  saying how many steps). The
   exchange lives on the page; the plan is what is kept. Prompts `recipes.plan.system`,
   `recipes.plan.turn`; the refused/stopped words are the board chat's; model use `recipes.plan`.
 - **Then…** (canvas D1): after a run whose prompts were for a clip has kept one, the head offers

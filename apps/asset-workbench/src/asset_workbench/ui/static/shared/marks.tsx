@@ -5,10 +5,11 @@
 // is shared/star_button.tsx, the tag box shared/tag_editor.tsx.
 
 import type { JSX } from "preact";
-import { useState } from "../vendor/hooks.module.js";
+import { useEffect, useState } from "../vendor/hooks.module.js";
 import { IconCheck } from "../ui/icons.js";
 import { t } from "../lib/i18n.js";
 import { indexById, toggled } from "../lib/collections.js";
+import { classes } from "../lib/format.js";
 import { useBanner } from "../ui/banner.js";
 import type { Toaster } from "../ui/banner.js";
 import { FilterBar, NO_FILTER, applyFilter, tagsOf } from "./filter_bar.js";
@@ -39,6 +40,15 @@ export function TagChips({ tags }: TagChipsProps): JSX.Element | null {
     {tags.slice(0, 2).map((tag) => <span class="tag-chip" key={tag}>{tag}</span>)}
     {more > 0 && <span class="tag-chip mono">+{more}</span>}
   </div>;
+}
+
+type KeepButtonProps = { isKept: boolean; onKeep: () => void; label?: string; small?: boolean };
+
+// Keep, or *kept ✓* once kept (a toggle): a viewer's foot, a compare column, the assets pane.
+// `label` is the word while not kept.
+export function KeepButton({ isKept, onKeep, label, small = false }: KeepButtonProps): JSX.Element {
+  return <button type="button" class={classes("btn", small && "small", isKept ? "tonal on" : "filled")} aria-pressed={isKept}
+    onClick={onKeep}>{isKept ? <><IconCheck size="sm" /> {t("kept")}</> : label || t("keep")}</button>;
 }
 
 // Swap in the items a mark call returned, keeping the list's order.
@@ -90,6 +100,12 @@ export function useMarked<T extends MarkedItem>(list: T[], setList: ListSetter<T
       .then((answer) => setList((current) => current && merged(current, answer.items)))
       .catch((error) => showBanner.error(error));
   const shown = applyFilter(list, filter);
+  // A filter that hides selected items takes them out of the selection, so a bulk action never
+  // acts on what is not on screen.
+  useEffect(() => {
+    const isShown = new Set(shown.map((item) => item.id));
+    setSelected((set) => ([...set].every((id) => isShown.has(id)) ? set : new Set([...set].filter((id) => isShown.has(id)))));
+  }, [filter]);
   const chosen = list.filter((item) => selected.has(item.id));
   const chosenIds = () => chosen.map((item) => item.id);
   const bulk: BulkMarks<T> = {

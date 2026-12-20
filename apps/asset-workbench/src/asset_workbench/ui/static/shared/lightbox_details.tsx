@@ -7,7 +7,8 @@ import type { JSX, RefObject } from "preact";
 import { t, tn, tw, w } from "../lib/i18n.js";
 import { copyText } from "../lib/download.js";
 import { bytesText, dayText, sizeText } from "../lib/format.js";
-import { IconCheck, IconCopy, IconDice } from "../ui/icons.js";
+import { IconCopy, IconDice } from "../ui/icons.js";
+import { IconButton } from "../ui/icon_button.js";
 import { Facts, type Fact } from "../ui/facts.js";
 import { ClampText } from "../ui/clamp_text.js";
 import { mediaOf } from "./pipeline_kind.js";
@@ -15,6 +16,8 @@ import { TagEditor } from "./tag_editor.js";
 import type { SuggestTarget } from "./tag_editor.js";
 import { tagsOf } from "./filter_bar.js";
 import { MakeBlock } from "./make_block.js";
+import { KeepButton } from "./marks.js";
+import type { MarkChange } from "./marks.js";
 import type { MakeOffer } from "./make_block.js";
 import { MAX_TAGS } from "./tag_editor.js";
 import { ViewerFold } from "./viewer_folds.js";
@@ -60,7 +63,7 @@ export type LightboxItem = {
 };
 
 // A change of an item's marks: its star, tags added or removed.
-export type MarkChange = { starred?: boolean; add_tags?: string[]; remove_tags?: string[] };
+export type { MarkChange };
 // A picture describe looks at for tag suggestions.
 export type { SuggestTarget };
 
@@ -118,8 +121,7 @@ function TextBlock({ label, text, onCopy }: TextBlockProps): JSX.Element {
 
 // Copy, at a fold's bar, so it works folded.
 function CopyIcon({ text, label }: { text: string; label: string }): JSX.Element {
-  return <button type="button" class="icon-btn lbx-fold-copy" aria-label={label} title={label}
-    onClick={() => copyText(text)}><IconCopy size="sm" /></button>;
+  return <IconButton icon={IconCopy} size="sm" className="lbx-fold-copy" label={label} onClick={() => copyText(text)} />;
 }
 
 const fileFacts = (item: LightboxItem): Fact[] => fileFactsOf(item).filter(([, value]) => value != null);
@@ -146,15 +148,6 @@ function paramsSummary(item: LightboxItem): string {
   const steps = typeof params.steps === "number" ? tn(params.steps, "{n} step", "{n} steps") : null;
   const said = [item.seed == null ? null : t("seed {seed}", { seed: item.seed }), steps, params.sampler, params.workflow];
   return said.filter((part) => part != null && part !== "").map(String).join(" · ") || t("not recorded");
-}
-
-type KeepButtonProps = { isKept: boolean; onKeep: () => void };
-
-export function KeepButton({ isKept, onKeep }: KeepButtonProps): JSX.Element {
-  return (
-    <button class={"btn " + (isKept ? "tonal on" : "filled")} onClick={onKeep}>
-      {isKept ? <><IconCheck size="sm" /> {t("kept")}</> : t("keep")}</button>
-  );
 }
 
 export type DetailsTabProps = {

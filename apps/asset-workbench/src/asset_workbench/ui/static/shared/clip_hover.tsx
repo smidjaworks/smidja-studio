@@ -21,6 +21,7 @@ import { percentOf } from "../lib/format.js";
 import { isAnythingHeard, register } from "../lib/now_playing.js";
 import { gainOf, sound } from "../lib/sound.js";
 import { t } from "../lib/i18n.js";
+import { IconButton } from "../ui/icon_button.js";
 
 // A pointer passing over a tile on its way elsewhere starts nothing.
 const WAIT_MS = 120;
@@ -33,7 +34,7 @@ export const isStill = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // "1.2 / 3.0 s": how far a clip is and how long; the length is "–" until the file has said it.
-export function clipTimeText(time: number, length: number): string {
+function clipTimeText(time: number, length: number): string {
   const known = Number.isFinite(length) && length > 0;
   return t("{at} / {length} s", { at: (known ? Math.min(time, length) : time).toFixed(1), length: known ? length.toFixed(1) : "–" });
 }
@@ -121,16 +122,17 @@ type HoverHandlers = {
   onPointerEnter?: () => void; onPointerLeave?: () => void;
   onFocusIn?: () => void; onFocusOut?: (event: FocusEvent) => void;
 };
-// `on` goes on the element that holds the still; `layer` is drawn inside it, after the still.
-export type ClipHover = { on: HoverHandlers; layer: JSX.Element | null; isPlaying: boolean };
+// `on` goes on the element that holds the still; `layer` is drawn inside it, after the still;
+// `mark`, the play button under reduced motion, over the still but never inside another control
+// (a tile that is itself a button draws it beside, as compact tiles do).
+export type ClipHover = { on: HoverHandlers; layer: JSX.Element | null; mark: JSX.Element | null; isPlaying: boolean };
 
 // The play mark under reduced motion: the clip plays on a click of it, and stops on another.
 function PlayMark({ isPlaying, as, onToggle }: { isPlaying: boolean; as: HoverPlay; onToggle: () => void }): JSX.Element {
   const handleClick = (event: MouseEvent) => { event.stopPropagation(); onToggle(); };
   const words = as === "animation" ? [t("stop the animation"), t("play the animation")] : [t("stop the clip"), t("play the clip")];
-  return <button type="button" class="clip-hover-play" aria-pressed={isPlaying}
-    aria-label={isPlaying ? words[0] : words[1]} onClick={handleClick}
-    onKeyDown={(event) => event.stopPropagation()}>{isPlaying ? <IconPause size="md" /> : <IconPlay size="md" />}</button>;
+  return <IconButton icon={isPlaying ? IconPause : IconPlay} look="clip-hover-play" aria-pressed={isPlaying}
+    label={isPlaying ? words[0] : words[1]} onClick={handleClick} onKeyDown={(event) => event.stopPropagation()} />;
 }
 
 /**
@@ -153,10 +155,8 @@ export function useClipHover(src: string | null | undefined, label: string = t("
     if (!(event.currentTarget as Element).contains(event.relatedTarget as Node | null)) stop();
   };
   useEffect(() => stop, [src]);
-  if (!src) return { on: {}, layer: null, isPlaying: false };
-  const layer = <>
-    {isPlaying && (as === "animation" ? <AnimHoverLayer src={src} label={label} /> : <ClipHoverLayer src={src} label={label} />)}
-    {still && <PlayMark isPlaying={isPlaying} as={as} onToggle={() => setPlaying((now) => !now)} />}
-  </>;
-  return { on: { onPointerEnter: start, onPointerLeave: stop, onFocusIn: start, onFocusOut: handleFocusOut }, layer, isPlaying };
+  if (!src) return { on: {}, layer: null, mark: null, isPlaying: false };
+  const layer = isPlaying ? (as === "animation" ? <AnimHoverLayer src={src} label={label} /> : <ClipHoverLayer src={src} label={label} />) : null;
+  const mark = still ? <PlayMark isPlaying={isPlaying} as={as} onToggle={() => setPlaying((now) => !now)} /> : null;
+  return { on: { onPointerEnter: start, onPointerLeave: stop, onFocusIn: start, onFocusOut: handleFocusOut }, layer, mark, isPlaying };
 }

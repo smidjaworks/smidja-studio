@@ -32,7 +32,7 @@ function pixelsOf(image: HTMLImageElement): ImageData {
 }
 
 // The picture's pixels as the preview reads them; null until it has loaded, or when it cannot.
-export function usePixels(url: string): ImageData | null {
+function usePixels(url: string): ImageData | null {
   const image = useLoadedImage(url);
   return useMemo(() => (image ? pixelsOf(image) : null), [image]);
 }
@@ -79,12 +79,18 @@ function Shown({ pixels, colours, isAfter, label }: ShownProps): JSX.Element {
 // `onMode` null: the place says which is shown in its own way.
 type RecolourViewProps = { url: string; colours: ColourWork; mode: ViewMode; onMode: ((mode: ViewMode) => void) | null };
 
+// Which of the picture is shown: the look, as it is, or the two side by side; a dialog's pane bar
+// draws it apart (`onMode` null here).
+export function ViewModes({ mode, onMode }: { mode: ViewMode; onMode: (mode: ViewMode) => void }): JSX.Element {
+  const options: Segment[] = [["after", t("recoloured")], ["before", t("as it is")], ["both", t("side by side")]];
+  return <Segmented label={t("the picture shown")} value={mode} options={options} onChange={onMode} />;
+}
+
 export function RecolourView({ url, colours, mode, onMode }: RecolourViewProps): JSX.Element {
   const pixels = usePixels(url);
-  const options: Segment[] = [["after", t("recoloured")], ["before", t("as it is")], ["both", t("side by side")]];
   return (
     <div class="rcp-view">
-      {onMode && <Segmented label={t("the picture shown")} value={mode} options={options} onChange={onMode} />}
+      {onMode && <ViewModes mode={mode} onMode={onMode} />}
       <div class={"rcp-stage" + (mode === "both" ? " both" : "")} title={t("click the picture to pick the group of a colour")}>
         {pixels && mode !== "after" && <Shown pixels={pixels} colours={colours} isAfter={false} label={t("the picture as it is")} />}
         {pixels && mode !== "before" && <Shown pixels={pixels} colours={colours} isAfter label={t("the picture recoloured")} />}

@@ -12,6 +12,7 @@ import { t, tn } from "../../lib/i18n.js";
 import { Thumb } from "../../shared/thumb.js";
 import { PickViewer } from "./pick_viewer.js";
 import type { PickFrame } from "./pick_model.js";
+import { IconButton } from "../../ui/icon_button.js";
 
 const FPS = 8;
 // The tray stays one line: past this many picks the rest are counted, not drawn.
@@ -115,8 +116,7 @@ function PickChip({ index, name, revision, drift, onFind, onView, onUnpick }: Pi
         <span class="pick-num">{index + 1}</span>
         {drift && <span class="size-chip warn pick-drift" title={t("off the picks' median height")}>{drift}</span>}
       </button>
-      <button type="button" class="pick-drop" title={t("unpick it")} aria-label={t("unpick frame {n}", { n: index + 1 })}
-        onClick={() => onUnpick(index)}><IconX size="xs" /></button>
+      <IconButton icon={IconX} size="xs" look="pick-drop" label={t("unpick frame {n}", { n: index + 1 })} onClick={() => onUnpick(index)} />
     </div>
   );
 }

@@ -53,7 +53,7 @@ function PeekHead({ label, prompt, children = null }: { label: string; prompt: s
   const showBanner = useBanner();
   const copy = () => copyText(prompt).then((done) => (done ? showBanner.done(t("copied")) : showBanner.warn(t("could not copy"))));
   return (
-    <div class="ask-how-row"><span class="field-cap">{label}</span><span class="grow"></span>
+    <div class="ask-how-row row"><span class="field-cap">{label}</span><span class="grow"></span>
       {prompt && <button type="button" class="btn text small" onClick={copy}>{t("copy")}</button>}{children}</div>
   );
 }
@@ -75,13 +75,13 @@ function WrittenPeek({ written, onWrite }: { written: WrittenState; onWrite: () 
 function ChangeNext({ form, written, onWrite }: { form: EditForm; written: WrittenState; onWrite: () => void }): JSX.Element {
   if (!form.isEnhanced) return <span class="hint ask-peek-sent">{t("your change is not in it: your words are sent as you type them")}</span>;
   return (
-    <div class="ask-how-row ask-peek-sent"><span class="hint grow">{t("your change is not in it yet")}</span>
+    <div class="ask-how-row ask-peek-sent row"><span class="hint grow">{t("your change is not in it yet")}</span>
       <button type="button" class="btn tonal small" disabled={!written.canWrite} onClick={onWrite}>{t("write it with my change")}</button></div>
   );
 }
 
 const PeekWriting = ({ onStop }: { onStop: () => void }): JSX.Element => (
-  <div class="ask-how-row ask-peek-sent"><Loading inline>{t("the pipeline is writing it…")}</Loading><span class="grow"></span>
+  <div class="ask-how-row ask-peek-sent row"><Loading inline>{t("the pipeline is writing it…")}</Loading><span class="grow"></span>
     <button type="button" class="btn text small" onClick={onStop}>{t("stop")}</button></div>
 );
 

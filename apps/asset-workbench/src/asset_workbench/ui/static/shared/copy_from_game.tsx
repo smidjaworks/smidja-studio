@@ -23,9 +23,9 @@ import { useBanner } from "../ui/banner.js";
 import { useAnswer } from "../lib/hooks.js";
 import { EmptyState, Loading, NoMatch } from "../ui/empty.js";
 import { IconBookmark, IconFolder, IconLibrary } from "../ui/icons.js";
-import { ImageTile } from "./imagetile.js";
+import { ImageTile, PickGrid } from "./imagetile.js";
 import { Thumb } from "./thumb.js";
-import { TileSize, tileClass, useTileSize } from "./tilesize.js";
+import { TileSize, useTileSize } from "./tilesize.js";
 import type { TileSizeName } from "./tilesize.js";
 import { usePointed } from "./pickdetail.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
@@ -53,7 +53,7 @@ const KINDS: Record<CopyKind, {
 };
 
 // The games other than the open one; null until read (a failed read is said when `onError` is given).
-export function useOtherGames(onError?: (error: Error) => void): Game[] | null {
+function useOtherGames(onError?: (error: Error) => void): Game[] | null {
   const [games] = useAnswer<Game[]>(() => api.projects.list().then((answer) => answer.entries.filter((entry) => !entry.is_active)), [],
     { onError });
   return games;
@@ -115,11 +115,11 @@ const thumbOf = (game: string, entry: CopyEntry, size?: number): JSX.Element =>
 function PictureGrid({ copyFrom, size }: { copyFrom: CopyFrom; size: TileSizeName }): JSX.Element {
   const { game, entries, chosen, toggle, pointed } = copyFrom;
   return (
-    <div class={"pkr " + tileClass(size)}><div class="pkr-grid">
+    <PickGrid size={size}>
       {entries.map((entry) => <ImageTile pick key={entry.id} on={chosen.has(entry.id)} thumb={thumbOf(game, entry)}
         caption={entry.label || entry.kind || t("still")} title={entry.prompt || entry.label || ""} pointer={pointed.handlers(entry.id)}
         label={t("copy {name}", { name: entry.label || entry.id })} onClick={() => toggle(entry)} />)}
-    </div></div>
+    </PickGrid>
   );
 }
 
@@ -217,7 +217,7 @@ function CopySide({ kind, copyFrom }: CopyPartProps): JSX.Element {
   const list: ComponentChildren = kind === "library"
     ? <div class="copy-chosen">{picked.map((entry) => <ImageTile pick mini key={entry.id} on thumb={thumbOf(game, entry, 104)}
       label={t("leave out {name}", { name: entry.label || entry.id })} onClick={() => toggle(entry)} />)}</div>
-    : <div class="cat-chips">{picked.map((entry) => <Chip key={entry.id} on title={t("leave out {name}", { name: entry.label || entry.id })}
+    : <div class="cat-chips row gap-8">{picked.map((entry) => <Chip key={entry.id} on title={t("leave out {name}", { name: entry.label || entry.id })}
       onClick={() => toggle(entry)}>{entry.label || entry.prompt}</Chip>)}</div>;
   return (
     <>

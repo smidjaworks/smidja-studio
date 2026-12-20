@@ -143,7 +143,7 @@ def keep(
     game: Path | None = None,
 ) -> dict:
     """The picture as a new library entry (a PNG in `folder`), linked to the one it came from
-    in `game`'s history (the open game's when None)."""
+    in `game`'s history (the home's when None)."""
     stem = UNSAFE_IN_NAMES.sub("_", label).strip("_") or "layer"
     file = write_whole(picture_file.png_bytes(img), folder / f"{stem}-{secrets.token_hex(4)}.png")
     entry = gallery.make_entry({"label": label, "params": params}, file, project_label="levels")

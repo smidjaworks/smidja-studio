@@ -20,6 +20,7 @@ from ...projectdir import project_file
 from ...services.gallery_service import GalleryService
 from ...services.registry import Registry
 from ...set_rows import SetRows
+from ...web.game_scope import address
 
 # How far the history walks: back to the first thing made, forward only a little,
 # since a still can have a hundred clips made from it.
@@ -45,7 +46,8 @@ class LineageService:
         self._gallery = gallery
 
     def store(self) -> lineage.Lineage:
-        return lineage.default()
+        studio = self._registry.current()
+        return lineage.default(None if studio is None else studio.folder)
 
     def ref(self, kind: str, item_id: str, project: str | None) -> lineage.Ref:
         """The item a request names. ``project`` is the folder of the game holding a render or
@@ -177,7 +179,7 @@ class LineageService:
                 for k in ("label", "prompt", "seed", "workflow", "media", "at")
                 if node.get(k) is not None
             },
-            "thumb": f"/lineage/thumb/{node['thumb']}" if node.get("thumb") else None,
+            "thumb": address(f"/lineage/thumb/{node['thumb']}") if node.get("thumb") else None,
             "state": known.states[key],
         }
 

@@ -6,6 +6,7 @@ import { keyOf } from "../../lib/keymap.js";
 import { checkedOf, Segmented, Switch } from "../../ui/toggles.js";
 import { KeyHints } from "../../ui/key_hints.js";
 import { IconChevronLeft, IconPlay, IconRedo, IconUndo } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import * as api from "../../lib/api.js";
 import { sizeText } from "../../lib/format.js";
 import { errorText, t, tn, tw, w, tc } from "../../lib/i18n.js";
@@ -95,8 +96,8 @@ export function EditTools({ editor, level, paint }: { editor: EditorState; level
   const { doc, ui } = editor;
   return (
     <div class="lv-tools">
-      <button type="button" class="icon-btn" aria-label={t("undo")} title={t("undo (ctrl+z)")} disabled={!doc.canUndo} onClick={doc.undo}><IconUndo size="md" /></button>
-      <button type="button" class="icon-btn" aria-label={t("redo")} title={t("redo (ctrl+shift+z)")} disabled={!doc.canRedo} onClick={doc.redo}><IconRedo size="md" /></button>
+      <IconButton icon={IconUndo} label={t("undo")} hint={t("undo (ctrl+z)")} disabled={!doc.canUndo} onClick={doc.undo} />
+      <IconButton icon={IconRedo} label={t("redo")} hint={t("redo (ctrl+shift+z)")} disabled={!doc.canRedo} onClick={doc.redo} />
       {paint && <PaintTools editor={editor} paint={paint} name={level.tiles[paint.index]?.name ?? ""} />}
       <Switch label={t("grid")} checked={ui.hasGrid} onChange={(e) => ui.setGrid(checkedOf(e))} />
       {!paint && <><Switch label={t("snap to tiles")} checked={ui.isSnapped} onChange={(e) => ui.setSnap(checkedOf(e))} /><Switch label={t("animate")} checked={ui.isAnimated} onChange={(e) => ui.setAnimate(checkedOf(e))} /></>}

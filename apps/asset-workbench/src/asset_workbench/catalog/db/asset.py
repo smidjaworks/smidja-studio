@@ -29,7 +29,10 @@ class Asset(SQLModel, table=True):
     """A prop, item, pickup, UI element, effect ... anything that is not a character or a background."""
 
     __tablename__ = "assets"
-    __table_args__ = (Index("ix_assets_type_id", "type_id"),)
+    __table_args__ = (
+        Index("ix_assets_type_id", "type_id"),
+        Index("ix_assets_source_set", "source_set"),
+    )
 
     id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
     name: str = Field(sa_column=Column(VARCHAR(64), nullable=False))

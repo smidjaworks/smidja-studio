@@ -54,7 +54,8 @@ def test_a_split_goes_on_while_its_dialog_is_closed_and_the_pill_opens_it_again(
     # Closed while it splits: the window is free, and the pill holds one strip for it.
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
-    page.goto(workbench.base + "/#/assets")
+    # The same page, another place: the game's address kept, so nothing reloads.
+    page.goto(page.url.split("#")[0] + "#/assets")
     pill = page.locator(".jobs-pill")
     expect(pill).to_have_text("jobs · 1 running")
     bar = open_jobs(page)

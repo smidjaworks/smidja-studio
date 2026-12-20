@@ -10,6 +10,7 @@ from conftest import post_json
 from PIL import Image
 from playwright.sync_api import expect
 
+from e2e.conftest import shown_game, switch_game
 from e2e.frames.test_edit_tools import open_edit, pick
 from e2e.frames.test_pixel_pencil import BLUE, centre, painted, pixel
 
@@ -83,9 +84,9 @@ def test_work_still_waiting_goes_before_another_game_opens(workbench, page, tmp_
     pick(page, "e", "eraser")
     page.mouse.click(*centre(page, 8, 8))
 
-    page.locator(".tabs .tab").filter(has_text="meadow").click()
+    switch_game(page, "meadow")
 
-    expect(page.locator(".tabs .tab.on")).to_contain_text("meadow")
+    expect(shown_game(page)).to_have_text("meadow")
     assert list((tmp_path / "project").rglob(".edit/frame_*.json"))
 
 
@@ -103,11 +104,11 @@ def test_a_keyed_frame_on_its_way_goes_before_another_game_opens(workbench, page
     with page.expect_request("**/build/edit/frame/**"):
         open_edit(workbench, page, tmp_path)
 
-    page.locator(".tabs .tab").filter(has_text="meadow").click()
+    switch_game(page, "meadow")
     # Long enough for a switch that does not wait to be on the wire.
     page.wait_for_timeout(500)
     assert opens == []
     for route in held:
         route.continue_()
     page.unroute("**/build/edit/frame/**")
-    expect(page.locator(".tabs .tab.on")).to_contain_text("meadow")
+    expect(shown_game(page)).to_have_text("meadow")

@@ -23,13 +23,14 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { useNowPlaying } from "../lib/now_playing.js";
 import { useAnswer } from "../lib/hooks.js";
-import { usePref } from "../lib/prefs.js";
+import { isBoolean, usePref } from "../lib/prefs.js";
 import { gainOf, setSound, useSound } from "../lib/sound.js";
 import { clamp } from "../lib/format.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { usePlayerKeys } from "./player_keys.js";
 import { isStill } from "./clip_hover.js";
-import { ClipControls, ClipCorner, ClipRangeRow, ClipSeekBar, SPEEDS, ZOOMS } from "./clip_controls.js";
+import { ClipControls, ClipCorner, ClipRangeRow, ClipSeekBar, ZOOMS } from "./clip_controls.js";
+import { isPlaySpeed } from "./play_controls.js";
 import type { ClipFrames, ClipPrefs, RangeEnd } from "./clip_controls.js";
 import { t } from "../lib/i18n.js";
 
@@ -49,12 +50,12 @@ type ClipRange = Omit<ClipFrames, "frame">;
 export type ClipItem = { label?: string; seed?: number | null; prompt?: string };
 export type ClipBuildRange = { start: number; end: number; label: string };
 
+// A render's id from its address, which carries its game's prefix (lib/api.ts addressOf).
 const renderIdOf = (src: string): string | null => {
-  const match = /^\/generate\/image\/([^/?#]+)/.exec(src || "");
+  const match = /^(?:\/games\/[^/]+)?\/generate\/image\/([^/?#]+)/.exec(src || "");
   return match ? match[1] : null;
 };
 
-const isBoolean = (value: unknown) => typeof value === "boolean";
 
 type StagePrefs = ClipPrefs & { hush: () => void };
 
@@ -79,7 +80,7 @@ function useClipMute() {
 // What the person set for every clip.
 function useClipPrefs(): StagePrefs {
   const [loop, setLoop] = usePref("clip.loop", true, { valid: isBoolean });
-  const [speed, setSpeed] = usePref("clip.speed", 1, { valid: (value: unknown) => SPEEDS.some(([speed]) => speed === value) });
+  const [speed, setSpeed] = usePref("clip.speed", 1, { valid: isPlaySpeed });
   const [zoom, setZoom] = usePref("clip.zoom", "fit", { valid: (value: unknown) => ZOOMS.some(([zoom]) => zoom === value) });
   return { loop, setLoop, speed, setSpeed, zoom, setZoom, ...useClipMute() };
 }
@@ -280,7 +281,6 @@ export function ClipStage({ item, src, onBuild, onSaved, onError }: ClipStagePro
   useVideoSettings(video, prefs, clip.isWhole);
   useNowPlaying(video);
   useAutoplay(video, prefs.hush);
-  useEffect(() => { setRange(null); setTime(0); }, [src]);
   const seconds = Number.isFinite(length) && length > 0 ? length : info ? info.seconds : NaN;
   const seek = useClipSeek(video, clip, seconds, setTime);
   useClipKeys(clip, prefs, seek, setEnd);
@@ -302,7 +302,7 @@ export function ClipStage({ item, src, onBuild, onSaved, onError }: ClipStagePro
       </div>
       <ClipCorner prefs={prefs} onFullScreen={fullScreen} />
       <section class="clip-player" aria-label={t("clip player")} style={playerWidth(shownWidth)}>
-        <ClipSeekBar key={src} clip={clip} time={time} seconds={seconds} onGoFraction={seek.goFraction} onSetEnd={setEnd} />
+        <ClipSeekBar clip={clip} time={time} seconds={seconds} onGoFraction={seek.goFraction} onSetEnd={setEnd} />
         <ClipControls clip={clip} isPlaying={isPlaying} time={time} seconds={seconds} onToggle={seek.toggle}
           onGoFrame={seek.goFrame} prefs={prefs} />
         {frames > 0 && <ClipRangeRow clip={clip} isSaving={isSaving} onWhole={() => setRange(null)}

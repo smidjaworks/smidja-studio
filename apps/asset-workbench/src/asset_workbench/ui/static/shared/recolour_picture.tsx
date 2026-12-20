@@ -12,17 +12,18 @@ import * as api from "../lib/api.js";
 import type { PictureRef } from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { useAction } from "../ui/action.js";
-import type { Action } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
 import { DialogError } from "../ui/dialog_error.js";
+import { PaneBar, TwoPane } from "../ui/two_pane.js";
 import { Check } from "../ui/toggles.js";
 import { ColourPanel } from "./colour_panel.js";
 import { useColourWork } from "./colour_work.js";
 import type { ColourSource, ColourWork } from "./colour_work.js";
 import { openHistoryItem } from "./history.js";
 import type { RecolourMade } from "./recolour_open.js";
-import { RecolourView } from "./recolour_view.js";
+import { RecolourView, ViewModes } from "./recolour_view.js";
 import type { ViewMode } from "./recolour_view.js";
 import type { RotateSource } from "./rotate_model.js";
 import { t, tn } from "../lib/i18n.js";
@@ -72,19 +73,6 @@ function KeepOptions({ plan, options, onOptions, busy }: KeepOptionsProps): JSX.
       {sets.length > 0 && <Check label={t("also its sets ({n})", { n: sets.length })} checked={options.sets} disabled={busy}
         title={t("the look laid on {sets} too, each as a new set; the originals stay", { sets: sets.map((set) => set.name).join(", ") })}
         onChange={() => onOptions({ ...options, sets: !options.sets })} />}
-    </div>
-  );
-}
-
-type FootProps = { action: Action; isReady: boolean; onClose: () => void; onKeep: () => void };
-
-// What it makes, and the two ends.
-function RecolourFoot({ action, isReady, onClose, onKeep }: FootProps): JSX.Element {
-  return (
-    <div class="dialog-footer">
-      <span class="hint grow">{t("a new picture beside this one, kept in assets and linked to what it was made from")}</span>
-      <button type="button" class="btn text" disabled={action.busy} onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={!isReady || action.busy} aria-busy={action.busy} onClick={onKeep}>{action.busy ? t("recolouring…") : t("keep the recolour")}</button>
     </div>
   );
 }
@@ -151,13 +139,13 @@ export function RecolourPictureDialog({ source, variant = false, onClose, onMade
   const [mode, setMode] = useState<ViewMode>("after");
   const facts = plan ? `${plan.character ? plan.character.name + " · " : ""}${plan.picture.width}×${plan.picture.height}` : source.step || "";
   return (
-    <Dialog label={t("recolour a picture")} size="large" locked={action.busy} onClose={onClose} className="rcp-dialog">
-      <DialogHeader title={t("recolour {name}", { name: source.name })} step={facts} onClose={onClose} />
-      <div class="dialog-body rcp-body">
-        <RecolourView url={recolour.url} colours={colours} mode={mode} onMode={setMode} />
-        <RecolourPane recolour={recolour} />
-      </div>
-      <RecolourFoot action={action} isReady={recolour.isReady} onClose={onClose} onKeep={recolour.keep} />
+    <Dialog label={t("recolour a picture")} size="tool" locked={action.busy} onClose={onClose} className="rcp-dialog">
+      <DialogHeader title={t("recolour {name}", { name: source.name })} onClose={onClose} />
+      <TwoPane main={<><PaneBar><span class="hint grow">{facts}</span><ViewModes mode={mode} onMode={setMode} /></PaneBar>
+        <RecolourView url={recolour.url} colours={colours} mode={mode} onMode={null} /></>}
+        side={<RecolourPane recolour={recolour} />} />
+      <DialogFoot outcome={t("a new picture beside this one, kept in assets and linked to what it was made from")} onCancel={onClose}
+        commit={t("keep the recolour")} onCommit={recolour.keep} disabled={!recolour.isReady} busy={action.busy} busyLabel={t("recolouring…")} />
     </Dialog>
   );
 }

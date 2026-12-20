@@ -13,10 +13,12 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { t, tn } from "../lib/i18n.js";
+import { tabPanel, usePanelId } from "../ui/tabs.js";
 import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
 import { useAnswer } from "../lib/hooks.js";
 import { useProgress } from "../state/progress.js";
 import { MatchField, useMatchCheck } from "./handoff_match.js";
@@ -141,14 +143,15 @@ export type MakeState = ReturnType<typeof useMakeDialog>;
 export function MakeDialog(props: MakeDialogProps): JSX.Element {
   const { onClose } = props;
   const make = useMakeDialog(props);
+  const panel = usePanelId();
   const { kind, pictured, busy, problem, why, catalog } = make;
   const yes = kind.group === "character" ? t("make character") : t("add {kind}", { kind: kind.picked.name.toLowerCase() });
   return (
-    <Dialog size="medium" label={t("add to the catalog")} className="settings make-dialog" locked={busy} onClose={onClose}>
+    <Dialog size="chooser" label={t("add to the catalog")} className="settings make-dialog" locked={busy} onClose={onClose}>
       <DialogHeader title={tn(pictured.chosen.length, "add to the catalog from {n} image", "add to the catalog from {n} images")} onClose={onClose} />
       <div class="settings-main">
-        <KindNav kind={kind} />
-        <div class="settings-page make-page">
+        <KindNav kind={kind} panel={panel} />
+        <div class="settings-page make-page" {...tabPanel(panel, kind.picked.id)}>
           <KindHead kind={kind} />
           <MakeTop make={make} />
           <LookField make={make} />
@@ -157,11 +160,8 @@ export function MakeDialog(props: MakeDialogProps): JSX.Element {
           <DialogError error={problem} />
         </div>
       </div>
-      <div class="dialog-footer">
-        <span class="hint grow">{pictured.chosen.some((picture) => picture.kind !== "library") ? t("The pictures are kept in assets; what is made links to them.") : t("What is made links to these kept pictures.")}</span>
-        <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy || make.isDescribing || !!why || !catalog} aria-busy={busy} title={why} onClick={make.submit}>{busy ? t("adding…") : yes}</button>
-      </div>
+      <DialogFoot outcome={pictured.chosen.some((picture) => picture.kind !== "library") ? t("the pictures kept in assets, what is made linked to them") : t("what is made linked to these kept pictures")}
+        onCancel={onClose} commit={yes} onCommit={make.submit} title={why} disabled={make.isDescribing || !!why || !catalog} busy={busy} busyLabel={t("adding…")} />
     </Dialog>
   );
 }

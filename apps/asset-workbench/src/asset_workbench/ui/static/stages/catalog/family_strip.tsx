@@ -24,7 +24,7 @@ export function FamilyStrip({ data, matrix, character, onChoose, onNewVariation 
   const { base, variations } = familyOf(data, character);
   if (!variations.length && !character.variant_of) return null;
   return (
-    <div class="var-strip" role="group" aria-label={t("{name} and its variations", { name: base.name })}>
+    <div class="var-strip row gap-8" role="group" aria-label={t("{name} and its variations", { name: base.name })}>
       <VariationChip name={baseLabel(base)} hint={base.variation_label ? t("the base") : base.name} src={linkThumb(base.portrait, byId, 96)}
         isOn={base.id === character.id} onClick={() => onChoose(base.id)} />
       {variations.map((variation) => <VariationChip key={variation.id} name={variation.name} hint={ownText(variationRowOf(matrix, variation.id))}

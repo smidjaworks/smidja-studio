@@ -1,11 +1,13 @@
-// Smidja Studio.exe: the workbench in a window of its own.
+// Smidja Studio.exe: the workbench in windows of its own.
 //
 // It starts the bundled Python on `asset_workbench.desktop --shell --port N` inside a job that ends
-// it with the window, shows a splash until the server answers, then loads the server's page into a
-// WebView2 window. The page stays served by Python over HTTP; this only hosts it, keeps the tray,
-// keeps one copy running, and quits the server when the window closes. What it asks of the system
-// itself is in the *_windows.go files, with *_other.go beside them: Linux's (WebKitGTK), and
-// stand-ins elsewhere (docs/adr/0010). See README.md and docs/adr/0008-desktop-window-wails-shell.md.
+// it with the app, shows a splash until the server answers, then loads the server's games page into
+// a window (WebView2 on Windows, WebKitGTK on Linux), and each game the page opens into a window of
+// its own. The page stays served by Python over HTTP; this only hosts it, keeps the tray, keeps one
+// copy running, and quits the server when the app quits. What it asks of the system itself is in
+// the *_windows.go files, with *_other.go beside them: Linux's (WebKitGTK), and stand-ins elsewhere
+// (docs/adr/0010). See README.md, docs/adr/0008-desktop-window-wails-shell.md and
+// docs/adr/0009-a-window-per-game.md.
 package main
 
 import (
@@ -21,6 +23,7 @@ import (
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/launch"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/look"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/trayicon"
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/windows"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
@@ -49,20 +52,20 @@ func run(options launch.Options) int {
 		RawMessageHandler: s.heard,
 	}, s.home))
 	theme := look.Remembered(s.home)
-	s.window = s.app.Window.NewWithOptions(windowOptions(theme))
-	s.window.RegisterHook(events.Common.WindowClosing, s.closing)
 	s.theme.Store(&theme)
-	s.window.OnWindowEvent(events.Common.WindowShow, func(*application.WindowEvent) { s.paintFrame(*s.theme.Load()) })
-	s.window.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { s.seen() })
+	s.main = &shellWindow{name: mainName, window: s.app.Window.NewWithOptions(windowOptions(theme))}
+	s.windows.Add(mainName, windows.Games)
+	s.listen(s.main)
 	var shown sync.Once
 	firstPage := func() { shown.Do(s.placed) }
-	s.window.OnWindowEvent(pageLoaded, func(*application.WindowEvent) {
+	s.main.window.OnWindowEvent(pageLoaded, func(*application.WindowEvent) {
+		s.main.ready.Store(true)
 		s.loaded()
 		go firstPage()
 	})
 	s.tray(systemIcon)
 	s.app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
-		s.paintFrame(theme)
+		s.paintFrame(s.main, theme)
 		time.AfterFunc(placeWait, firstPage)
 		go s.serve()
 	})
@@ -95,7 +98,7 @@ func (s *shell) endOnSignals() {
 // buttons (internal/frame). Windows still draws its border, shadow and rounded corners.
 func windowOptions(theme look.Theme) application.WebviewWindowOptions {
 	return withSystemWindow(application.WebviewWindowOptions{
-		Name:             "main",
+		Name:             mainName,
 		Title:            "Smidja Studio",
 		Width:            1440,
 		Height:           900,

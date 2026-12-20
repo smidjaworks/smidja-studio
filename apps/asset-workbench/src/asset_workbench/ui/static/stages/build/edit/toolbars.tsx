@@ -12,6 +12,7 @@ import { keyOf } from "../../../lib/keymap.js";
 import type { EditSettings, SettingsPatch } from "./settings.js";
 import type { NearbyShades } from "./pixels.js";
 import { t, tw } from "../../../lib/i18n.js";
+import { IconButton } from "../../../ui/icon_button.js";
 
 type OptionsBarProps = {
   tool: Tool;
@@ -47,12 +48,8 @@ export function OptionsBar({
       {Options &&
         <Options tool={tool} settings={settings} setSettings={setSettings} checkedCount={checkedCount} palette={palette} sample={sample} shades={shades} transform={transform} />}
       <span class="grow"></span>
-      <button class="square-btn" title={t("undo (ctrl+z)")} disabled={!canUndo} onClick={onUndo}>
-        <IconUndo size="md" />
-      </button>
-      <button class="square-btn" title={t("redo (ctrl+shift+z)")} disabled={!canRedo} onClick={onRedo}>
-        <IconRedo size="md" />
-      </button>
+      <IconButton icon={IconUndo} look="square-btn" label={t("undo")} hint={t("undo (ctrl+z)")} disabled={!canUndo} onClick={onUndo} />
+      <IconButton icon={IconRedo} look="square-btn" label={t("redo")} hint={t("redo (ctrl+shift+z)")} disabled={!canRedo} onClick={onRedo} />
     </div>
   );
 }

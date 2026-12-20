@@ -111,7 +111,7 @@ function PlayNumbers({ settings, onSettings }: Pick<PlayPanelProps, "settings" |
 export function PlayPanel({ owners, owner, onOwner, settings, onSettings, found, frame }: PlayPanelProps): JSX.Element {
   return (
     <div class="lv-inspect">
-      <div class="lv-inspect-head"><b>{tc("level", "play")}</b><span class="hint">{t("a try in the page; nothing is saved")}</span></div>
+      <div class="lv-inspect-head stack gap-2"><b>{tc("level", "play")}</b><span class="hint">{t("a try in the page; nothing is saved")}</span></div>
       <Knob label={t("as")}>
         <SelectBox label={t("play as")} value={owner || ""} placeholder={t("choose who plays…")}
           options={[...owners.keys()].map((name) => ({ value: name, label: name, detail: tn((owners.get(name) ?? []).length, "{n} slot", "{n} slots") }))}

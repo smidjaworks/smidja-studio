@@ -3,12 +3,15 @@ game › Godot and its sync (2A), about's sync dialog (2B) and moving a game int
 
 from __future__ import annotations
 
+import json
 import re
 
 import pytest
 from conftest import get_json, post_json, problems_beyond_no_project
 from export.test_godot_sync import _approved_idle, _godot, _open
 from playwright.sync_api import expect
+
+from e2e.conftest import shown_game
 
 
 # The landing asks for the open game first and is told there is none (a 409), as it always is.
@@ -74,6 +77,39 @@ def test_about_syncs_through_a_dialog(bare_workbench, page, tmp_path):
     ).to_be_visible()
 
 
+REFUSED = json.dumps({"code": "internal", "message": "the project file is locked", "params": {}})
+
+
+def _refuse(route):
+    route.fulfill(status=500, content_type="application/json", body=REFUSED)
+
+
+# The refused read and sync are provoked on purpose.
+@pytest.mark.allow_problems
+def test_the_sync_dialog_says_a_failed_read_and_a_refused_sync_in_itself(
+    bare_workbench, page, tmp_path
+):
+    folder = _godot(tmp_path)
+    _open(bare_workbench, folder)
+    _approved_idle(bare_workbench, tmp_path, folder / "smidja")
+    page.route("**/catalog/export/godot/plan", _refuse)
+    page.goto(f"{bare_workbench.base}/#/game?tab=about")
+    page.get_by_role("button", name="sync to Godot…").click()
+    dialog = page.get_by_role("dialog", name="sync to Godot")
+    failed = dialog.get_by_role("alert").filter(has_text="could not read the Godot project")
+    expect(failed).to_contain_text("the project file is locked")
+    expect(dialog.get_by_text("reading what a sync would write…")).to_have_count(0)
+
+    page.unroute("**/catalog/export/godot/plan")
+    failed.get_by_role("button", name="try again").click()
+    expect(dialog.get_by_role("table", name="files to sync")).to_contain_text("res://art/")
+    page.route("**/catalog/export/godot", _refuse)
+    dialog.get_by_role("button", name=re.compile(r"^sync \d+ files?$")).click()
+    expect(dialog.locator(".dialog-error")).to_contain_text("the project file is locked")
+    expect(dialog).to_be_visible()
+    expect(page.locator(".toast.error")).to_have_count(0)
+
+
 def test_about_moves_a_game_into_a_godot_project_and_opens_it_again(bare_workbench, page, tmp_path):
     game = tmp_path / "meadow"
     (game / "renders").mkdir(parents=True)
@@ -81,10 +117,12 @@ def test_about_moves_a_game_into_a_godot_project_and_opens_it_again(bare_workben
     entry, _ = _open(bare_workbench, game)
     folder = _godot(tmp_path)
     page.goto(f"{bare_workbench.base}/#/game?tab=about")
-    expect(page.locator(".tabs .tab.on .label")).to_have_text("meadow")
+    expect(shown_game(page)).to_have_text("meadow")
 
     page.get_by_role("button", name="move into a Godot project…").click()
     dialog = page.get_by_role("dialog", name="move into a Godot project")
+    # Nothing typed yet is no error: a plain line where the table will be.
+    expect(dialog.get_by_text("nothing chosen yet")).not_to_have_class(re.compile(r"\bwarn\b"))
     dialog.get_by_title("type or paste a path").fill(str(folder))
     expect(dialog.get_by_role("table", name="what moves")).to_contain_text("renders/")
     dialog.get_by_role("button", name="move", exact=True).click()

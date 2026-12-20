@@ -6,6 +6,7 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { Chip } from "../ui/chip.js";
 import { TextField } from "../ui/fields.js";
+import { IconButton } from "../ui/icon_button.js";
 import { IconX } from "../ui/icons.js";
 import { RemoveDialog } from "./remove_dialog.js";
 import { term } from "./assets_search.js";
@@ -44,7 +45,7 @@ type NameLineProps = { name: string; naming: string; onNaming: (name: string | n
 
 // The line a typed query is named in before it is kept.
 function NameLine({ name, naming, onNaming, onSave }: NameLineProps): JSX.Element {
-  return <div class="plib-meta">
+  return <div class="plib-meta row gap-6">
     <TextField label={t("name this {what}", { what: name })} value={naming} placeholder={t("name")} onInput={(event) => onNaming(event.currentTarget.value)} />
     <button type="button" class="btn filled small" disabled={naming.trim() === ""} onClick={onSave}>{t("save {what}", { what: name })}</button>
     <button type="button" class="btn text small" onClick={() => onNaming(null)}>{t("cancel")}</button>
@@ -65,8 +66,8 @@ export function SavedQueries({ label, kept, query, onPick, onRemove, onSave, nou
   return <>{(kept.length > 0 || isOffered) && <div class={"tag-row" + (className ? " " + className : "")} role="group" aria-label={label}>
       {kept.map((one) => <span class="saved-query" key={one.id}>
         <Chip on={one.query === typed} title={one.query} count={one.count} onClick={() => onPick(one)}>{one.name}</Chip>
-        <button type="button" class="icon-btn" aria-label={t("remove the {what} {name}", { what: noun, name: one.name })}
-          title={t("remove this {what}…", { what: noun })} onClick={() => setRemoving(one)}><IconX size="xs" /></button>
+        <IconButton icon={IconX} size="xs" label={t("remove the {what} {name}", { what: noun, name: one.name })}
+          hint={t("remove this {what}…", { what: noun })} onClick={() => setRemoving(one)} />
       </span>)}
       {isOffered && <Chip onClick={() => setNaming("")}>{saveLabel}</Chip>}
     </div>}

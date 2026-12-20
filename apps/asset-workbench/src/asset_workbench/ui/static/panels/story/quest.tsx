@@ -12,6 +12,7 @@
 // page (dialog.tsx, 3E), or writes one.
 
 import type { JSX } from "preact";
+import { Fragment } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { t, w } from "../../lib/i18n.js";
 import { defineKeys, useKeymap } from "../../lib/keymap.js";
@@ -23,6 +24,7 @@ import { InlineName, TextArea } from "../../ui/fields.js";
 import { Chip, ChipGroup } from "../../ui/chip.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconChevronLeft, IconChevronRight, IconPencil, IconPlus, IconStory } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import { ItemMenu } from "../../shared/item_menu.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { OwedChip, OwedStrip } from "../../shared/owed.js";
@@ -97,15 +99,15 @@ function QuestHead({ view, acts, quest, onOpen, onRemove }: QuestHeadProps): JSX
   const { name, kind } = view.quest;
   const actOptions = acts.map((act, index) => ({ value: act.id, label: act.name, detail: t("act {n}", { n: index + 1 }) }));
   return (
-    <div class="story-card-head">
+    <div class="story-card-head row gap-10">
       <InlineName name={name} onRename={(renamed) => quest.saveQuest({ name: renamed })} label={t("quest name")} title={t("rename")} className="story-title"
         inputClassName="story-rename" maxLength={120} editing={isRenaming} onEditing={setRenaming}><h3>{name}</h3><IconPencil size="xs" /></InlineName>
       <ChipGroup label={t("kind")} value={kind} options={KINDS()} onChange={(next) => quest.saveQuest({ kind: next })} className="story-kind" />
       <QuestStatus status={view.quest.status} />
       <span class="grow"></span>
       <SelectBox label={t("act")} variant="chip" value={view.quest.act_id} options={actOptions} onChange={(e) => quest.saveQuest({ act_id: e.currentTarget.value })} />
-      <button type="button" class="icon-btn" title={t("the quest before")} aria-label={t("the quest before")} disabled={!view.prev} onClick={() => view.prev && onOpen(view.prev)}><IconChevronLeft size="md" /></button>
-      <button type="button" class="icon-btn" title={t("the quest after")} aria-label={t("the quest after")} disabled={!view.next} onClick={() => view.next && onOpen(view.next)}><IconChevronRight size="md" /></button>
+      <IconButton icon={IconChevronLeft} label={t("the quest before")} disabled={!view.prev} onClick={() => view.prev && onOpen(view.prev)} />
+      <IconButton icon={IconChevronRight} label={t("the quest after")} disabled={!view.next} onClick={() => view.next && onOpen(view.next)} />
       <ItemMenu label={t("more for {name}", { name })} items={[{ id: "rename", label: t("rename…"), icon: <IconPencil size="md" />, onPick: () => setRenaming(true) }]} onRemove={onRemove} />
     </div>
   );
@@ -159,14 +161,15 @@ function StepsTable({ view, characters, quest, onOpenDialog, onRemove }: StepsTa
   return (
     <div class="story-steps" role="table" aria-label={t("steps")}>
       <StepsHead tail={t("owed")} />
-      {steps.length === 0 && <EmptyState inline icon={IconStory} title={t("no steps yet")}>{t("A step is one beat: where it happens, who is in it, what it needs and gives.")}</EmptyState>}
-      {steps.map((step, index) => <div key={step.id}>
+      {steps.length === 0 && <div role="row"><div role="cell">
+        <EmptyState inline icon={IconStory} title={t("no steps yet")}>{t("A step is one beat: where it happens, who is in it, what it needs and gives.")}</EmptyState></div></div>}
+      {steps.map((step, index) => <Fragment key={step.id}>
         <StepLine step={step} index={index} isUnfolded={step.id === unfolded} onFold={() => setUnfolded(step.id === unfolded ? null : step.id)}
           onNext={() => quest.saveStep(step.id, { state: nextState(step) })} />
-        {step.id === unfolded && <StepForm step={step} areas={view.areas} characters={withPortraits}
+        {step.id === unfolded && <div role="row"><div role="cell"><StepForm step={step} areas={view.areas} characters={withPortraits}
           flags={view.flags} save={(patch) => quest.saveStep(step.id, patch)} onRemove={() => onRemove(step)}
-          onOpenDialog={onOpenDialog} onWriteDialog={() => quest.writeDialog(step)} />}
-      </div>)}
+          onOpenDialog={onOpenDialog} onWriteDialog={() => quest.writeDialog(step)} /></div></div>}
+      </Fragment>)}
     </div>
   );
 }

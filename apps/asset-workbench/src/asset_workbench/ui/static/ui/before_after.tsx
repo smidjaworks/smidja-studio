@@ -1,7 +1,7 @@
 // A picture against the one it was made from (canvas Fn4GGNfo, S1 and S2): `split` draws the
 // source over the result, cut at the shared `SplitHandle` (before on the left, after on the
-// right); `flicker` swaps them twice a second; `side` puts the two side by side. A small chip on
-// the picture says which is which, on the --on-media-* wash. Laid over each other both fill the
+// right); `flicker` swaps them twice a second (once in 1.5 s under reduced motion); `side` puts
+// the two side by side. A small chip on the picture says which is which, on the --on-media-* wash. Laid over each other both fill the
 // box; side by side they are scaled the same: each is fitted into its cell at the share of it
 // that its own size takes of the larger one, so a source half the result's size shows at half
 // its size, not blown up to match.
@@ -10,6 +10,7 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { SplitHandle } from "./split_handle.js";
 import { t } from "../lib/i18n.js";
+import { classes } from "../lib/format.js";
 
 export type BeforeAfterView = "split" | "side" | "flicker";
 
@@ -40,12 +41,15 @@ function useSizes(before: string, after: string) {
   return { box: (side: Side) => boxOf(sizes[side], sizes[other(side)]), loaded };
 }
 
-// Twice a second, before or after, while `on`.
+const isMotionReduced = (): boolean =>
+  typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Twice a second, before or after, while `on`; under prefers-reduced-motion once in 1.5 s.
 function useFlicker(on: boolean): boolean {
   const [isBefore, setBefore] = useState(false);
   useEffect(() => {
     if (!on) return undefined;
-    const timer = setInterval(() => setBefore((now) => !now), 500);
+    const timer = setInterval(() => setBefore((now) => !now), isMotionReduced() ? 1500 : 500);
     return () => clearInterval(timer);
   }, [on]);
   return isBefore;
@@ -69,17 +73,17 @@ export function BeforeAfter({ before, after, view, className = "" }: BeforeAfter
   const [at, setAt] = useState(0.5);
   const { box, loaded } = useSizes(before, after);
   const isBefore = useFlicker(view === "flicker");
-  const classes = "before-after " + view + (className ? " " + className : "");
+  const boxClass = classes("before-after", view, className);
   const srcOf = (side: Side) => (side === "before" ? before : after);
   if (view === "side") {
-    return <div class={classes} role="group" aria-label={t("before and after")}>
+    return <div class={boxClass} role="group" aria-label={t("before and after")}>
       {(["before", "after"] as const).map((side) => <div key={side} class="before-after-cell">
         <Layer src={srcOf(side)} side={side} box={box(side)} onLoad={loaded(side)} /><Chip side={side} /></div>)}
     </div>;
   }
   // Laid over each other, both fill the box, so the same place in each stands at the same spot.
   const isSplit = view === "split";
-  return <div class={classes} role="group" aria-label={t("before and after")}>
+  return <div class={boxClass} role="group" aria-label={t("before and after")}>
     <Layer src={after} side="after" box="" onLoad={loaded("after")} isHidden={!isSplit && isBefore} />
     <Layer src={before} side="before" box="" onLoad={loaded("before")} isHidden={!isSplit && !isBefore}
       clip={isSplit ? `clip-path:inset(0 ${(1 - at) * 100}% 0 0)` : ""} />

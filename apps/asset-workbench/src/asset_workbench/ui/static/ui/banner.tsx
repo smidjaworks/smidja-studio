@@ -21,9 +21,11 @@
 import type { ComponentChildren, JSX } from "preact";
 import { createContext } from "../vendor/preact.module.js";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
+import { IconButton } from "./icon_button.js";
 import { IconAlert, IconCheck, IconInfo, IconRing, IconWarn, IconX } from "./icons.js";
 import type { IconProps } from "./icons.js";
 import { errorText, t } from "../lib/i18n.js";
+import { classes } from "../lib/format.js";
 
 export type ToastKind = "info" | "done" | "warn" | "error" | "working";
 export type ToastAction = { label: string; onClick: () => void };
@@ -69,7 +71,7 @@ let nextId = 1;
 let nextLease = 1;
 
 // What a call asked for: (text | Error, isError), or (text | Error, ToastOptions).
-export function toastOf(what: ToastWhat, how?: boolean | ToastOptions): ToastAsked {
+function toastOf(what: ToastWhat, how?: boolean | ToastOptions): ToastAsked {
   const opts = typeof how === "object" && how !== null ? how : {};
   const isError = typeof how === "boolean" ? how : what instanceof Error;
   const asked = opts.kind || (isError ? "error" : "info");
@@ -133,17 +135,23 @@ function withReleased(all: Toast[], lease: number): Toast[] {
 
 // The toasts, and the ways to show, close and clear them. They live in the ref, so a show knows
 // at once which toast it lands on; the state only draws them. One clock serves every timed
-// toast; while the pointer is on them (`hovered`), none leaves.
+// toast; while the pointer is on them or the focus is in them (`holds`: tabbed to an undo), none
+// leaves, and once both have left each timed toast is given a moment more, one after another, so
+// none vanishes as the pointer or the focus goes.
+type Holds = { pointer: boolean; focus: boolean };
+const AFTER_HOVER = 2000; // ms a timed toast stays at least once the pointer and the focus leave the stack
+const STAGGER = 600; // ms between the toasts leaving after it
+
 function useToasts() {
   const live = useRef<Toast[]>([]);
   const [toasts, setToasts] = useState(live.current);
   const commit = useCallback((next: Toast[]) => { live.current = next; setToasts(next); }, []);
-  const hovered = useRef(false);
+  const holds = useRef<Holds>({ pointer: false, focus: false });
   const hasTimed = toasts.some((toast) => !toast.sticky);
   useEffect(() => {
     if (!hasTimed) return undefined;
     const timer = setInterval(() => {
-      if (hovered.current) return;
+      if (holds.current.pointer || holds.current.focus) return;
       const now = Date.now();
       if (live.current.some((toast) => !toast.sticky && toast.until <= now)) commit(live.current.filter((toast) => toast.sticky || toast.until > now));
     }, 250);
@@ -158,19 +166,28 @@ function useToasts() {
       if (next !== live.current) commit(next);
     };
   }, []);
-  return { toasts, hovered, commit, close, show };
+  const hold = useCallback((by: keyof Holds) => { holds.current[by] = true; }, []);
+  const unhold = useCallback((by: keyof Holds) => {
+    holds.current[by] = false;
+    if (holds.current.pointer || holds.current.focus) return;
+    const now = Date.now();
+    let at = 0;
+    commit(live.current.map((toast) => (toast.sticky ? toast : { ...toast, until: Math.max(toast.until, now + AFTER_HOVER + STAGGER * at++) })));
+  }, []);
+  return { toasts, hold, unhold, commit, close, show };
 }
 
 export function BannerProvider({ children }: { children?: ComponentChildren }): JSX.Element {
-  const { toasts, hovered, commit, close, show } = useToasts();
+  const { toasts, hold, unhold, commit, close, show } = useToasts();
   const value = useMemo(() => toaster(show), [show]);
   const folded = Math.max(0, toasts.length - AT_ONCE);
-  // The stack is always there, so what lands in it is read out; an error is an alert of its own.
+  // The stack is always there and polite, so what lands in it is read out, once: an error is no
+  // alert of its own inside it, which would be read twice.
   return (
     <BannerContext.Provider value={value}>
       {children}
-      <div class="toasts" aria-live="polite" onMouseEnter={() => { hovered.current = true; }}
-        onMouseLeave={() => { hovered.current = false; }}>
+      <div class="toasts" aria-live="polite" onMouseEnter={() => hold("pointer")} onMouseLeave={() => unhold("pointer")}
+        onFocusIn={() => hold("focus")} onFocusOut={(event) => leftStack(event) && unhold("focus")}>
         {folded > 0 && (
           <button type="button" class="btn tonal small toast-more" onClick={() => commit([])}>
             {t("+{n} more · clear all", { n: folded })}</button>
@@ -181,11 +198,17 @@ export function BannerProvider({ children }: { children?: ComponentChildren }): 
   );
 }
 
+// The focus went somewhere outside the stack (not to another of its toasts' buttons).
+function leftStack(event: FocusEvent): boolean {
+  const to = event.relatedTarget as Node | null;
+  return !to || !(event.currentTarget as HTMLElement).contains(to);
+}
+
 function ToastView({ toast, onClose }: { toast: Toast; onClose: () => void }): JSX.Element {
   const Icon = ICONS[toast.kind];
   const { action, link } = toast;
   return (
-    <div class={"toast " + toast.kind} role={toast.kind === "error" ? "alert" : undefined}>
+    <div class={classes("toast", toast.kind)}>
       <span class="toast-icon"><Icon size="lg" /></span>
       <div class="toast-body">
         <span class="toast-text">{toast.text}</span>
@@ -198,7 +221,7 @@ function ToastView({ toast, onClose }: { toast: Toast; onClose: () => void }): J
             onClick={() => { action.onClick(); onClose(); }}>{action.label}</button>
         )}
       </div>
-      <button type="button" class="icon-btn" aria-label={t("dismiss")} title={t("dismiss")} onClick={onClose}><IconX size="sm" /></button>
+      <IconButton icon={IconX} size="sm" label={t("dismiss")} onClick={onClose} />
     </div>
   );
 }

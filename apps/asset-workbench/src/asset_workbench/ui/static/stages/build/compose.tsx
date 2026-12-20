@@ -147,7 +147,7 @@ function ComposeEditor({ stage, composed, data, onSaved, Gallery, onStep }: Comp
       </div>
       {layout && <TimelineCard editor={editor} composed={composed} data={data} layout={layout} v={stage.revision} />}
       {view.menu && <LayerMenuAt editor={editor} doc={doc.layers} rows={rows} menu={view.menu} onSelect={composed.setSelected} />}
-      {isNaming && <NameDialog title={t("a set of {sheet} with its layers", { sheet })} label={t("set name")} max={64}
+      {isNaming && <NameDialog title={t("a set of {sheet} with its layers", { sheet })} suggested label={t("set name")} max={64}
         value={`${sheet}-layered`} yes={t("make the set")} onYes={makeSet} onClose={() => setNaming(false)} />}
     </div>
   );
@@ -305,7 +305,7 @@ function PreviewBar({ editor, canPlay }: { editor: Editor; canPlay: boolean }): 
     </>
   );
   return <ViewBar className="compose-controls" view={viewing} playing={isPlaying} onToggle={() => setPlaying((p) => !p)} onStep={playback.step}
-    disabled={!canPlay} keys="space" counter={<>{order.length ? at + 1 : 0} / {order.length}</>} extra={extra} />;
+    disabled={!canPlay} counter={<>{order.length ? at + 1 : 0} / {order.length}</>} extra={extra} />;
 }
 
 type TimelineCardProps = { editor: Editor; composed: Composed; data: ComposeData; layout: ComposeLayout; v?: string | null };

@@ -65,7 +65,7 @@ NAV = json.loads((SRC / "ui/static/lib/nav.json").read_text("utf-8"))
 PLACES = [(entry["id"], entry["path"]) for entry in NAV]
 SETTINGS = [
     "connections", "comfyui", "llm", "model_prompts", "models", "library", "gallery", "sound",
-    "programs", "appearance", "palettes", "features", "keys", "behaviour", "log", "updates",
+    "programs", "window", "appearance", "palettes", "features", "keys", "behaviour", "log", "updates",
     "about",
 ]  # fmt: skip
 
@@ -118,7 +118,7 @@ WORKING = TOASTS.replace(
     ' link: { label: "jobs →", onClick() {} }, action: { label: "stop", onClick() {} } });\n  toaster.working("opening deer-walk…");',
 )
 
-GAME_MENU = chain(button("this game", within=".tabs .tab.on"))
+GAME_MENU = click(".title-bar .game-crumb > button")
 
 SHELL = [
     s("shell-palette", "shell", "command palette", "#/board", key("Control+k")),
@@ -132,9 +132,8 @@ SHELL = [
     s("shell-history", "shell", "history bar", "#/projects/generate", open_activity),
     s("shell-game-menu", "shell", "this game menu", "#/board", GAME_MENU),
     s("shell-game-sources", "shell", "the game's sources", "#/board", chain(GAME_MENU, item(re.compile("^sources")))),
-    s("shell-open-menu", "shell", "open a game menu", "#/board", click(".tabs [title='open a game']")),
     s("shell-open-folder", "shell", "open a folder", "#/board",
-      chain(click(".tabs [title='open a game']"), item(re.compile("open a folder")))),
+      chain(GAME_MENU, item(re.compile("open a folder")))),
     s("shell-experimental", "shell", "experimental menu", "#/levels",
       button("experimental", within=".page-head")),
     s("shell-toasts", "shell", "toasts", "#/board", evaluate(TOASTS)),
@@ -183,7 +182,7 @@ BOARD = [
       chain(rclick('[data-id="fox"]'), item(re.compile("^recolour")))),
     s("board-character-menu", "board", "a character card's menu", "#/board",
       chain(button(re.compile("^character"), within=DOCK), lambda page: page.locator(".bd-cast-tile").filter(has_text="Old Tinker").click(),
-            button("put on the board"), rclick(".bd-char-card"))),
+            button("put it on the board"), rclick(".bd-char-card"))),
 ]  # fmt: skip
 
 RECIPES = [

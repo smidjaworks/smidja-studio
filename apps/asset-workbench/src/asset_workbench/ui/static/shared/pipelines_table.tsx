@@ -82,7 +82,7 @@ type ToolsProps = {
 // Which kind is shown, where an import goes, and the import button.
 function PipelinesTools({ workflows, only, onOnly, into, onInto, isImporting, onImport }: ToolsProps): JSX.Element {
   const counts = kindCounts(workflows);
-  return <div class="game-tab-tools">
+  return <div class="game-tab-tools row gap-10">
     {counts.length > 1 && <Segmented className="pkinds" label={t("show")} value={only} onChange={onOnly}
       options={[["all", workflows.length] as [string, number], ...counts].map(([kind, count]) => ({ value: kind, className: kind === "all" ? "" : "k-" + kind,
         label: <>{kind === "all" ? t("all") : kindName(kind)} <span class="mono">{count}</span></> }))} />}
@@ -163,7 +163,7 @@ export function PipelinesTab({ current, onCleared, onChanged }: PipelinesOptions
   if (workflows === null) return <Loading>{t("reading the pipelines…")}</Loading>;
   const rows = shownWorkflows(workflows, only);
   const importFile = (path: string) => pipelines.copy(path, into, (wf, check) => importedLine(wf, into, check));
-  return <div class="game-tab">
+  return <div class="game-tab stack">
     <PipelinesTools workflows={workflows} only={only} onOnly={setOnly} into={into} onInto={setInto} isImporting={isImporting}
       onImport={() => setImporting(!isImporting)} />
     {isImporting && <div class="pipes-import">

@@ -7,6 +7,7 @@ import type { JSX } from "preact";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { IconX } from "../../ui/icons.js";
+import { IconButton } from "../../ui/icon_button.js";
 import { Avatar } from "../../shared/catalog_status.js";
 import { linkThumb } from "./portrait.js";
 import type { LibraryById } from "./portrait.js";
@@ -23,8 +24,7 @@ export function ItemChip({ asset, byId, detail, onRemove }: ItemChipProps): JSX.
     <span class="item-chip">
       <Avatar name={asset.name} size="s" src={linkThumb(asset.source, byId, 64)} />
       <span class="grow"><b>{asset.name}</b>{detail && <span class="hint">{detail}</span>}</span>
-      {onRemove && <button type="button" class="icon-btn" aria-label={t("take {name} out", { name: asset.name })}
-        title={t("take {name} out", { name: asset.name })} onClick={onRemove}><IconX size="sm" /></button>}
+      {onRemove && <IconButton icon={IconX} size="sm" label={t("take {name} out", { name: asset.name })} onClick={onRemove} />}
     </span>
   );
 }

@@ -25,30 +25,40 @@ step (3, 5, 7) is drift unless it is an inner radius or a 1px border sum.
 
 The shell's bands have fixed heights so their rules meet across columns.
 
-| element                       | size                         | note                                                       |
-| ----------------------------- | ---------------------------- | ---------------------------------------------------------- |
-| title bar (`.title-bar`)      | 44px tall                    | `--bg-bar`, hairline under                                 |
-| project tabs (`.tabs-bar`)    | 44px tall (12/11 padding)    | `--bg-app`; the current tab on `--bg-panel`                |
-| places rail (`.places`)       | 64px wide, a place 56px tall | icon over a 10.5px label                                   |
-| stepper (`.stepper`)          | 58px tall                    | the catalog's tab row is the same height                   |
-| set bar (`.setbar`)           | 46px tall                    | the rail header's height, so the rules meet                |
-| history rail (`.rail`)       | min(340px, 92%) wide         | slides in from under the title bar                         |
-| drawer (`.cat-drawer`)        | min(440px, 100%) wide        | from the right edge of the page                            |
-| item drawer (library, sets)   | min(380px, 100%) wide        | over the grid's right edge                                 |
-| bottom sheet (`.bottom`)      | min(68%, 760px) tall         | full width, top corners `--radius-md`                      |
-| log dock, folded              | 30px tall                    |                                                            |
-| control (`.dd-box`, inputs)   | 34px tall                    | 30px in the set bar; 36px in the catalog                   |
-| list option (`.dd-opt`)       | 30px min                     | two-line options pad 6px instead                           |
-| button (`.btn`)               | 8px by 16px padding          | `.small` 6 by 10; filled 8 by 18                           |
-| icon button (`.bar-icon`)     | 28px square                  | `.icon-btn` is 4px padding round its icon                  |
-| switch                        | 30 by 17 track, 13 thumb     |                                                            |
-| toast stack                   | min(440px, 100vw − 32px)     | 52px from the top, centred                                 |
-| dialog small / medium / large | 480 / 880 / 1120 wide        | at most 80vh / min(820px, 86vh) / min(1000px, 86vh) tall   |
-| dialog, `wide`                | min(1600px, 94vw) wide       | a medium or large dialog of pictures or clips              |
-| dialog of its own width       | 560 / 600 / 620 / 720 wide   | make, export, import; pipeline; ctrl+K; board's characters |
-| a question                    | min(400px, 90vw) wide        | `ConfirmDialog`, `RemoveDialog` (`.confirm-dialog`)        |
-| context menu                  | 220–320px wide               |                                                            |
-| empty state                   | 480px max, 56px glyph square | 56px top padding                                           |
+| element                     | size                         | note                                                     |
+| --------------------------- | ---------------------------- | -------------------------------------------------------- |
+| title bar (`.title-bar`)    | 44px tall                    | `--bg-bar`, hairline under                               |
+| places rail (`.places`)     | 64px wide, a place 56px tall | icon over a 10.5px label                                 |
+| stepper (`.stepper`)        | 58px tall                    | the catalog's tab row is the same height                 |
+| set bar (`.setbar`)         | 46px tall                    | the rail header's height, so the rules meet              |
+| history rail (`.rail`)      | min(340px, 92%) wide         | slides in from under the title bar                       |
+| drawer (`.cat-drawer`)      | min(440px, 100%) wide        | from the right edge of the page                          |
+| item drawer (library, sets) | min(380px, 100%) wide        | over the grid's right edge                               |
+| bottom sheet (`.bottom`)    | min(68%, 760px) tall         | full width, top corners `--radius-md`                    |
+| log dock, folded            | 30px tall                    |                                                          |
+| control (`.dd-box`, inputs) | `--control-md`, 34px tall    | `size="sm"` (`.small`): `--control-sm`, 28px             |
+| list option (`.dd-opt`)     | 30px min                     | two-line options pad 6px instead                         |
+| button (`.btn`)             | at least `--control-md`      | `.small` at least `--control-sm`; 16px sides (filled 18) |
+| icon button (`.icon-btn`)   | `--control-sm`, 28px square  | `size` sm or xs (`.small`): `--control-xs`, 24px         |
+| switch                      | 30 by 17 track, 13 thumb     |                                                          |
+| toast stack                 | min(440px, 100vw − 32px)     | 52px from the top, centred                               |
+| dialog question / rows      | 440 / 680 wide               | as tall as they need, up to min(760px, 90vh)             |
+| dialog chooser / tool       | 880 / 1120 wide              | one height, min(760px, 90vh)                             |
+| dialog, `wide`              | min(1600px, 94vw) wide       | a chooser or a tool of pictures or clips                 |
+| dialog of its own width     | 620 wide                     | ctrl+K                                                   |
+| menu (`.dd-list[role=menu]`) | 220–320px wide              | under its button and at the pointer alike                |
+| empty state                 | 480px max, 56px glyph square | 56px top padding                                         |
+
+### Two control heights
+
+A button, a select and a field are one of two heights, so a select beside a button lines up by
+rule, not by luck: **md** (`--control-md`, 34px), the default, and **sm** (`--control-sm`, 28px)
+for a dense bar or row (the set bar, a table's row, a colour's number). A place picks one with
+`.btn.small` or `size="sm"` (`SelectBox`, `NumberField`, `VersionSelect`); it never writes a height
+of its own on `.btn` or `.dd-box`. An icon button's box follows its icon's `size` on the same scale:
+md is `--control-sm` square, sm and xs `--control-xs` (24px). A `.btn` takes the height as a minimum, so a two-line one still
+grows. The few that sit inside another control (the tag box's add, a strip's overflow, a link in a
+line of text) are that control's part and set `min-height: 0`.
 
 ## Radii
 

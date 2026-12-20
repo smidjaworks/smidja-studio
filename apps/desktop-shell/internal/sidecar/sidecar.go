@@ -4,6 +4,7 @@
 package sidecar
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -152,6 +153,19 @@ func HoldLine(address string, hold bool) {
 func Quit(address string) {
 	client := http.Client{Timeout: 3 * time.Second}
 	if answer, err := client.Post(address+"quit", "application/json", nil); err == nil {
+		answer.Body.Close()
+	}
+}
+
+// CloseGame tells the server a game's last window closed (`POST /projects/close`, ADR 0009): it may
+// let the game go, which it does not while the game's renders or recipes run.
+func CloseGame(address, game string) {
+	body, err := json.Marshal(map[string]string{"id": game})
+	if err != nil {
+		return
+	}
+	client := http.Client{Timeout: 3 * time.Second}
+	if answer, err := client.Post(address+"projects/close", "application/json", bytes.NewReader(body)); err == nil {
 		answer.Body.Close()
 	}
 }

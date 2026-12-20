@@ -149,7 +149,7 @@ export default {
   "what the writer wrote": "co písař napsal",
   "needs {flag}": "potřebuje {flag}",
   "What is ticked is added after the quest's steps. Change or remove any of it there.": "Co je zaškrtnuté, přibude za kroky úkolu. Cokoli z toho tam změň nebo odstraň.",
-  "The writer breaks it into steps, each with where, who, and the flags it needs and gives, listed here first: tick what should land. Write with ctrl enter.": "Písař to rozdělí na kroky, každý s kde, kdo a vlajkami, které potřebuje a dává; nejdřív se vypíšou sem: zaškrtni, co má přibýt. Piš klávesami ctrl enter.",
+  "The writer breaks it into steps, each with where, who, and the flags it needs and gives, listed here first: tick what should land.": "Písař to rozdělí na kroky, každý s kde, kdo a vlajkami, které potřebuje a dává; nejdřív se vypíšou sem: zaškrtni, co má přibýt.",
   "the writer wrote {n} steps": { one: "písař napsal {n} krok", few: "písař napsal {n} kroky", other: "písař napsal {n} kroků" },
   "add {n} steps": { one: "přidat {n} krok", few: "přidat {n} kroky", other: "přidat {n} kroků" },
   "write steps": "napsat kroky",

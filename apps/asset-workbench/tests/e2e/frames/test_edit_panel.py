@@ -96,6 +96,13 @@ def test_a_tab_moves_by_its_menu_and_by_a_drag_and_the_layout_is_remembered(
     # The keyboard: shift+F10 on a focused tab opens the same menu; a new dock under its own.
     tab(panel, "frames").focus()
     page.keyboard.press("Shift+F10")
+    # The lit row is the menu's active descendant; Esc gives the focus back to the tab.
+    menu = page.get_by_role("menu")
+    expect(menu).to_have_attribute("aria-activedescendant", re.compile(r"^ctx-menu-\d+-\d+$"))
+    page.keyboard.press("Escape")
+    expect(menu).to_have_count(0)
+    expect(tab(panel, "frames")).to_be_focused()
+    page.keyboard.press("Shift+F10")
     page.get_by_role("menuitem", name="move to a new dock").click()
     assert docks(panel) == [
         ["background", "selection", "colours", "history"],
@@ -165,7 +172,7 @@ def test_docks_and_the_panel_fold_and_tabs_that_do_not_fit_wait_behind_more(
     expect(more).to_be_visible()
     shown = len(docks(panel)[0])
     assert 1 < shown < 8
-    expect(more).to_have_text(f"» {8 - shown}")
+    expect(more).to_have_text(str(8 - shown))  # a chevrons icon, then the count
     # A tab behind » is one pick away, and then on the strip.
     open_section(panel, "history")
     expect(tab(panel, "history")).to_have_attribute("aria-selected", "true")

@@ -4,8 +4,7 @@
 // columns, tile and what goes under each. The menu's rows are `exportMenu`; the caller does the
 // work and says what happened. ConflictChoice is the game exports' question, kept here.
 
-import type { JSX } from "preact";
-import { useState } from "../vendor/hooks.module.js";
+import type { ComponentChildren, JSX } from "preact";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
 import { DialogFoot } from "../ui/dialog_foot.js";
@@ -41,21 +40,21 @@ type FolderDialogProps = { count: number; onClose: () => void; onFolder: (folder
 
 // In a browser: the folder typed or pasted, then copied into.
 export function FolderDialog({ count, onClose, onFolder }: FolderDialogProps): JSX.Element {
-  const [folder, setFolder] = useState("");
-  const where = useFolder("folder", { value: folder, onChange: setFolder });
+  const where = useFolder("folder");
   const { busy, problem, run } = useAction({ inline: true });
   const title = tn(count, "copy {n} image to a folder", "copy {n} images to a folder");
-  const handleCopy = () => run(() => onFolder(folder.trim()), { onDone: (answer) => answer !== false && onClose() });
+  const handleCopy = () => run(() => onFolder(where.path.trim()), { onDone: (answer) => answer !== false && onClose() });
   return (
     <Dialog size="rows" label={title} locked={busy} onClose={onClose}>
       <DialogHeader title={title} onClose={onClose} />
-      <div class="dialog-body form-col">
-        <FolderField folder={where} label={t("folder")}
-          hint={t("A folder that does not exist is made. A file already there keeps its name and the new one gets a number, so exporting twice loses nothing.")} />
+      <FormRows>
+        <FormRow label={t("folder")} hint={t("made if missing; nothing there is overwritten")} wide>
+          <FolderField folder={where} name={t("folder")} />
+        </FormRow>
         <DialogError error={problem} />
-      </div>
+      </FormRows>
       <DialogFoot outcome={t("the images and a manifest.json")} onCancel={onClose} commit={t("copy")} onCommit={handleCopy}
-        disabled={!folder.trim()} busy={busy} />
+        disabled={!where.path.trim()} busy={busy} />
     </Dialog>
   );
 }
@@ -68,25 +67,28 @@ export type ContactSheet = { columns: number; tile: number; caption: string };
 
 const isContactKnobs = (value: unknown): boolean =>
   !!value && typeof value === "object" && "columns" in value && "tile" in value && "caption" in value;
-const contactFits = (knobs: ContactKnobs): boolean => Number(knobs.columns) >= 1 && Number(knobs.columns) <= 12
-  && Number(knobs.tile) >= 64 && Number(knobs.tile) <= 1024;
 
-type ContactRowsProps = { knobs: ContactKnobs; onChange: (knobs: ContactKnobs) => void };
+type ContactRowsProps = { knobs: ContactKnobs; onChange: (knobs: ContactKnobs) => void; children?: ComponentChildren };
+
+const columnsFit = (columns: number | string): boolean => Number(columns) >= 1 && Number(columns) <= 12;
+const tileFits = (tile: number | string): boolean => Number(tile) >= 64 && Number(tile) <= 1024;
 
 // The contact sheet's rows: how many across, how big a tile, what goes underneath. The row names a
-// number; its field keeps the name for the reader only (.set-knob, as the settings' knobs).
-function ContactRows({ knobs, onChange }: ContactRowsProps): JSX.Element {
+// number; its field keeps the name for the reader only (.set-knob, as the settings' knobs). A number
+// out of its range says so under its row; `children` (the refusal) end the rows.
+function ContactRows({ knobs, onChange, children }: ContactRowsProps): JSX.Element {
   return (
     <FormRows>
-      <FormRow label={t("columns")} hint={t("how many across, 1 to 12")}>
-        <span class="set-knob"><NumberField label={t("columns")} min="1" max="12" value={knobs.columns}
+      <FormRow label={t("columns")} hint={t("how many across, 1 to 12")} error={columnsFit(knobs.columns) ? null : t("from 1 to 12")}>
+        <span class="set-knob"><NumberField hideLabel label={t("columns")} min="1" max="12" value={knobs.columns}
           onInput={(event) => onChange({ ...knobs, columns: event.currentTarget.value })} /></span></FormRow>
-      <FormRow label={t("tile")} hint={t("the size of each picture")}>
-        <span class="set-knob"><NumberField label={t("tile")} unit="px" min="64" max="1024" step="32" value={knobs.tile}
+      <FormRow label={t("tile")} hint={t("the size of each picture")} error={tileFits(knobs.tile) ? null : t("from 64 to 1024 px")}>
+        <span class="set-knob"><NumberField hideLabel label={t("tile")} unit="px" min="64" max="1024" step="32" value={knobs.tile}
           onInput={(event) => onChange({ ...knobs, tile: event.currentTarget.value })} /></span></FormRow>
       <FormRow label={t("under each")}>
         <Segmented label={t("under each")} value={knobs.caption} options={captions()}
           onChange={(caption: string) => onChange({ ...knobs, caption })} /></FormRow>
+      {children}
     </FormRows>
   );
 }
@@ -97,16 +99,16 @@ type ContactSheetDialogProps = { count: number; onClose: () => void; onContact: 
 // It closes itself once the sheet is saved; on a refusal it stays open and says why.
 export function ContactSheetDialog({ count, onClose, onContact }: ContactSheetDialogProps): JSX.Element {
   const { busy, problem, run } = useAction({ inline: true });
+  const title = tn(count, "contact sheet of {n} image", "contact sheet of {n} images");
   const [contact, setContact] = usePref<ContactKnobs>("export.contact", { columns: 4, tile: 256, caption: "prompt" }, { valid: isContactKnobs });
   const handleSave = () => run(() => onContact({ ...contact, columns: Number(contact.columns), tile: Number(contact.tile) }),
     { onDone: (answer) => answer !== false && onClose() });
   return (
-    <Dialog size="rows" label={tn(count, "export {n} image", "export {n} images")} locked={busy} onClose={onClose}>
-      <DialogHeader title={tn(count, "contact sheet of {n} image", "contact sheet of {n} images")} onClose={onClose} />
-      <ContactRows knobs={contact} onChange={setContact} />
-      {problem && <div class="dialog-body"><DialogError error={problem} /></div>}
+    <Dialog size="rows" label={title} locked={busy} onClose={onClose}>
+      <DialogHeader title={title} onClose={onClose} />
+      <ContactRows knobs={contact} onChange={setContact}><DialogError error={problem} /></ContactRows>
       <DialogFoot outcome={t("one PNG, downloaded")} onCancel={onClose} commit={t("download the sheet")} onCommit={handleSave}
-        disabled={!contactFits(contact)} busy={busy} />
+        disabled={!columnsFit(contact.columns) || !tileFits(contact.tile)} busy={busy} />
     </Dialog>
   );
 }

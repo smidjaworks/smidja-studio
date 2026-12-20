@@ -36,7 +36,7 @@ const monthLabel = (date: Date): string => date.toLocaleDateString(locale, { mon
 
 // The `weeks` newest weeks ending with the one holding `today`, Sunday first; days after
 // today are null, so the last column stops where the data does.
-export function buildWeeks(days: ReadonlyArray<ActivityDay>, weeks: number, today: Date = new Date()): WeekColumn[] {
+function buildWeeks(days: ReadonlyArray<ActivityDay>, weeks: number, today: Date = new Date()): WeekColumn[] {
   const byDate = new Map(days.map((day) => [day.date, day]));
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay() - (weeks - 1) * 7);
   const last = isoDay(today);
@@ -113,7 +113,7 @@ type KindBarProps = { kinds: KindTotal[]; label?: string; indexed?: boolean; for
 export function KindBar({ kinds, label = t("Events by kind"), indexed = false, format = String, legend = true }: KindBarProps): JSX.Element {
   const colour = (kind: string, index: number): string => (!indexed ? "ak-" + kind : kind === "other" ? "ak-irest" : "ak-i" + index);
   return (
-    <div class="activity-kinds" role="img"
+    <div class="activity-kinds stack gap-8" role="img"
       aria-label={label + ": " + kinds.map(([kind, count]) => `${format(count)} ${kind}`).join(", ")}>
       <div class="activity-bar">
         {kinds.map(([kind, count], index) => <span key={kind} class={colour(kind, index)} style={"flex-grow:" + count}></span>)}

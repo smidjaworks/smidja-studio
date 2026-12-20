@@ -44,12 +44,12 @@ export function MovesDialog(props: MovesProps): JSX.Element {
     </MovesShell>;
   }
   if (phase === "ask" && moves.askStep === 1) {
-    return <MovesShell moves={moves} className="moves-asking" step={t("1 / 2 · the picture")} foot={<PictureFoot moves={moves} />}>
+    return <MovesShell moves={moves} className="moves-asking" step={t("1 of 2 · the picture")} foot={<PictureFoot moves={moves} />}>
       <PictureBody moves={moves} ask={ask} />
     </MovesShell>;
   }
   if (phase === "ask") {
-    return <MovesShell moves={moves} className="moves-asking" step={t("2 / 2 · the moves")} foot={<AskFoot moves={moves} ask={ask} />}>
+    return <MovesShell moves={moves} className="moves-asking" step={t("2 of 2 · the moves")} foot={<AskFoot moves={moves} ask={ask} />}>
       <AskBody moves={moves} ask={ask} />
     </MovesShell>;
   }
@@ -67,7 +67,7 @@ type MovesShellProps = { moves: Moves; foot: ComponentChildren; className?: stri
 function MovesShell({ moves, foot, className = "", step = "", children }: MovesShellProps): JSX.Element {
   const { source, onClose, action } = moves;
   return (
-    <Dialog label={t("make moves")} size="large" wide className={"rot moves " + className} locked={action.busy} onClose={onClose}>
+    <Dialog label={t("make moves")} size="tool" wide className={"rot moves " + className} locked={action.busy} onClose={onClose}>
       <DialogHeader title={t("make moves of {name}", { name: source.name })} step={step || source.step || ""} onClose={onClose} />
       <div class="dialog-body"><ComfyNotice compact />{children}<DialogError error={action.problem} /></div>
       <div class="dialog-footer">{foot}</div>

@@ -14,10 +14,12 @@ import { useBanner } from "../ui/banner.js";
 import { useAction } from "../ui/action.js";
 import type { Action } from "../ui/action.js";
 import { Segmented } from "../ui/toggles.js";
-import { Captioned, TextField } from "../ui/fields.js";
+import { TextField } from "../ui/fields.js";
 import { SelectBox } from "../ui/select.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
+import { FormRow, FormRows } from "../ui/form_rows.js";
 import { IconPlus, IconSearch } from "../ui/icons.js";
 import { EmptyState, Loading, NoMatch } from "../ui/empty.js";
 import { NameDialog } from "./name_dialog.js";
@@ -57,7 +59,7 @@ type TagsToolsProps = {
 
 // The search, the show (all, look alike, used once) and the new tag button.
 function TagsTools({ query, onQuery, show, onShow, counts, onNew }: TagsToolsProps): JSX.Element {
-  return <div class="game-tab-tools">
+  return <div class="game-tab-tools row gap-10">
     <TextField bare type="search" className="fbar-search tags-search" label={t("search tags")}
       placeholder={t("search tags")} value={query} onInput={(event) => onQuery(event.currentTarget.value)} />
     <Segmented label={t("show")} value={show} onChange={onShow}
@@ -143,7 +145,7 @@ export function TagsTab(): JSX.Element {
   if (vocabulary === null) return <Loading>{t("reading the tags…")}</Loading>;
   const groups = lookAlikes(vocabulary);
   const rows = shownRows(vocabulary, groups, show, query);
-  return <div class="game-tab">
+  return <div class="game-tab stack">
     <TagsTools query={query} onQuery={setQuery} show={show} onShow={setShow} counts={showCounts(vocabulary, groups)}
       onNew={() => setAsking({ kind: "new" })} />
     {vocabulary.tags.length === 0
@@ -164,19 +166,16 @@ function MergeDialog({ row, tags, onMerge, onClose }: MergeDialogProps): JSX.Ele
   const { busy: isBusy, problem, run } = useAction({ inline: true });
   const go = () => { if (into) run(() => onMerge(into), { onDone: onClose }); };
   const title = t("merge {tag} into…", { tag: row.tag });
-  return <Dialog label={title} size="small" locked={isBusy} onClose={onClose}>
+  return <Dialog label={title} size="rows" locked={isBusy} onClose={onClose}>
     <DialogHeader title={title} onClose={onClose} />
-    <div class="dialog-body">
-      <p class="hint">{t("Every item tagged {tag} gets the tag chosen instead; {tag} is kept as an old spelling of it.", { tag: row.tag })}</p>
-      <Captioned label={t("merge into")}>
+    <FormRows>
+      <FormRow label={t("merge into")}>
         <SelectBox label={t("merge into")} value={into} searchable placeholder={t("choose a tag")}
           options={tags.filter((other) => other.tag !== row.tag).map((other) => ({ value: other.tag, label: other.tag }))}
-          onChange={(event) => setInto(event.currentTarget.value)} /></Captioned>
+          onChange={(event) => setInto(event.currentTarget.value)} /></FormRow>
       <DialogError error={problem} />
-    </div>
-    <div class="dialog-footer">
-      <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={isBusy || !into} aria-busy={isBusy} onClick={go}>{t("merge")}</button>
-    </div>
+    </FormRows>
+    <DialogFoot outcome={t("items tagged {tag} take the tag chosen · {tag} kept as an old spelling", { tag: row.tag })}
+      onCancel={onClose} commit={t("merge")} disabled={!into} busy={isBusy} onCommit={go} />
   </Dialog>;
 }
