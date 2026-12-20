@@ -11,7 +11,7 @@ docs/guide/
   src/              the pages, markdown written by hand: app-<section>.md, tool-<tool>.md, guide.md
   build.py          the generator (stdlib only): src/ -> html/, and the site's copy
   style.css         the pages' base stylesheet (tokens, bar, buttons, cards, foot), by hand
-  docs.css          the docs pages' own rules, on top of it, by hand
+  docs.css          the docs pages' own rules (the booklet: paper, page numbers), by hand
   figures/          pictures the examples page shows that no tracked file holds, and the pages' stills
   media.py          a recorded run -> media/<run>.mp4 and a still per step
   pick_figures.py   the pick page's figures: real picks of samples/fox-girl.mp4, drawn as strips
@@ -285,7 +285,10 @@ The guide drawer and the guide place show a page through one frame
 guide's names. Keep them, or change both sides:
 
 - `ui/static/guide_frame.css` hides and adjusts the guide's frame by its classes: `.bar`, `.foot`,
-  `.doc .source`, `.wrap.docs`, `.wrap.guide` and `.doc h1`-`h4`.
+  `.doc .source`, `.wrap.docs`, `.wrap.guide` and `.doc h1`-`h4`. The pages are drawn as the site's
+  instruction booklet, cream paper on the plum desk; `docs.css` names the paper's colours as its
+  own tokens (`--paper`, `--paper-deep`, `--ink`, `--ink-muted`, ...), and `guide_frame.css` sets
+  them to the app's panel tokens and lays the sheets flat, so the drawer keeps the app's theme.
 - `FRAME_TOKENS` in `guide_frame.tsx` sets the app's theme on the page by the tokens
   `style.css` declares (`--bg-app`, `--text-body`, `--accent-brand`, `--font-ui`, ...): the guide
   and the app name their colours alike, so the page takes the app's theme. A token renamed here

@@ -8,7 +8,7 @@
   <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&amp;family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="docs.css">
 </head>
@@ -18,9 +18,10 @@
 <header class="bar">
   <nav class="wrap" aria-label="Site">
     <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <span class="booklet-tag">instruction booklet</span>
     <div class="links">
       <a href="index.html">Docs</a>
-      <a href="guide.html">Guide</a>
+      <a href="guide.html" aria-current="page">Guide</a>
       <a href="examples.html">Examples</a>
     </div>
     <div class="spacer"></div>
@@ -30,8 +31,10 @@
 
 <div class="wrap guide">
 <nav class="runs" aria-label="Runs">
+<p class="runs-kicker">page 2 · start here</p>
 <h1 id="guide">Guide</h1>
-<p class="runs-meta">10 runs · 9 min</p>
+<p class="runs-meta">10 runs · 9 min · filmed in the app</p>
+<div class="run-list">
 <p class="chapter-head">set up</p>
 <a class="run-row" href="#before-you-start"><span class="n">0</span><span>Before you start</span><span class="len">0:52</span></a>
 <a class="run-row" href="#the-window"><span class="n">1</span><span>The window</span><span class="len">0:23</span></a>
@@ -45,6 +48,7 @@
 <p class="chapter-head">a closer look</p>
 <a class="run-row" href="#a-board-for-a-cast"><span class="n">8</span><span>A board for a cast</span><span class="len">1:19</span></a>
 <a class="run-row" href="#on-the-edit-page"><span class="n">9</span><span>On the edit page</span><span class="len">1:35</span></a>
+</div>
 <div class="runs-foot"><p>The workbench needs a running ComfyUI, which renders, and an LLM (a local server such as Ollama or LM Studio, or a hosted provider such as OpenAI or Anthropic), which writes. The first run sets both up. Install Smidja Studio and start it as the <a href="index.html#install">overview</a> shows: the runs are filmed in its window. <a href="app-generate.html#setting-up-comfyui">Setting up ComfyUI</a> says what ComfyUI needs for the bundled pipelines.</p>
 <p>A game is a folder: open one from the games page, or from the menu under the game's name in the title bar. Each game opens in a window of its own. The Sora runs follow one character through a new game, each carrying on where the one before it stopped. <em>Before you start</em> and <em>a board for a cast</em> each open a new, empty game; <em>on the edit page</em> opens a copy of Sora's. A step plays its run's video from there.</p><p><a href="index.html">All docs →</a></p></div>
 </nav>
@@ -233,7 +237,8 @@
 
 <footer class="foot">
   <div class="wrap">
-    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <span class="pixel">smidja studio · instruction booklet</span>
+    <span>MIT · © 2026 ppincak</span>
     <div class="spacer"></div>
     <a href="../index.html">Home</a>
     <a href="https://github.com/smidjaworks/smidja-studio">GitHub</a>

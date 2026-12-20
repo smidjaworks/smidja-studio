@@ -33,3 +33,24 @@ html.in-app { scroll-padding-top: 12px; }
 }
 .in-app .step-place:hover { border-color: var(--border-input); background: var(--bg-panel-hover); }
 .in-app .step-place:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+/* The guide's booklet look (docs/guide/docs.css: cream paper on the plum desk, hard shadows) is
+   the site's; in the drawer the pages wear the app's theme instead, so its paper tokens become
+   the app's panel tokens and the sheets lie flat. */
+html.in-app {
+  --paper: var(--bg-panel); --paper-deep: var(--bg-panel-raised); --paper-sheet: var(--bg-panel-raised);
+  --paper-rule: var(--border-subtle); --paper-hover: var(--bg-panel-hover);
+  --ink: var(--text-primary); --ink-muted: var(--text-secondary);
+  --ink-link: var(--accent-brand); --ink-accent: var(--accent-brand);
+  --desk-shadow: transparent; --bar-dark: var(--bg-bar);
+}
+.in-app .doc:not(.guide-main) { padding: 0; background: none; border-top: 0; box-shadow: none; }
+.in-app .doc { color: var(--text-body); }
+.in-app .side nav, .in-app .run-list { box-shadow: none; }
+.in-app .side nav .side-list > li > a[aria-current="page"], .in-app .side nav .side-sub a[aria-current="page"],
+.in-app .run-row.on { background: var(--bg-panel-raised); color: var(--text-primary); }
+.in-app .step-go { background: var(--bg-panel-raised); color: var(--text-primary); }
+.in-app .flow-video { padding: 0; border: 0; box-shadow: none; }
+.in-app .doc .steps { border-top-width: 2px; box-shadow: none; }
+.in-app .doc h1, .in-app .doc h2, .in-app .doc h3, .in-app .runs h1 { font-weight: 600; line-height: 1.2; }
+.in-app .runs h1 { font-size: 22px; }
+.in-app .doc .flow h2 { font-size: 18px; }
