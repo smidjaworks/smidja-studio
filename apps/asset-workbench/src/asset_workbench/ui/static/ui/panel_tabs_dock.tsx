@@ -5,6 +5,7 @@ import type { JSX, RefObject } from "preact";
 import { useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { t } from "../lib/i18n.js";
 import { MenuButton } from "./menus.js";
+import { rovingKeys } from "./roving.js";
 import { IconChevronDown, IconChevronRight, IconChevronUp } from "./icons.js";
 import type { Dock, PanelTab } from "./panel_tabs_layout.js";
 
@@ -97,7 +98,7 @@ function DockTab({ info, isActive, isMoving, isDropBefore, onPick, onKeyDown, on
     onDragStart(id);
   };
   return (
-    <button type="button" role="tab" data-tab={id} draggable={true}
+    <button type="button" role="tab" data-tab={id} data-rove={id} draggable={true}
       class={"ptabs-tab" + (isActive ? " on" : "") + (isMoving ? " moving" : "") + (isDropBefore ? " drop-before" : "")}
       aria-selected={isActive} tabindex={isActive ? 0 : -1}
       title={[info.title, info.dotTitle].filter(Boolean).join(" · ") || undefined}
@@ -161,7 +162,7 @@ export type DockViewProps = {
 };
 
 // What the strip hears from a focused tab: the menu key (or shift+F10) opens its menu, ← → pick the next.
-function tabKeyHandler(shown: string[], stripRef: RefObject<HTMLElement | null>, onPick: DockViewProps["onPick"], onMenu: DockViewProps["onMenu"]) {
+function tabKeyHandler(shown: string[], onPick: DockViewProps["onPick"], onMenu: DockViewProps["onMenu"]) {
   return (event: KeyboardEvent, id: string) => {
     if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
       event.preventDefault();
@@ -169,12 +170,7 @@ function tabKeyHandler(shown: string[], stripRef: RefObject<HTMLElement | null>,
       onMenu(id, { x: box.left, y: box.bottom });
       return;
     }
-    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    if (!step) return;
-    event.preventDefault();
-    const next = shown[(shown.indexOf(id) + step + shown.length) % shown.length];
-    onPick(next);
-    stripRef.current?.querySelector<HTMLElement>(`[data-tab="${next}"]`)?.focus();
+    rovingKeys(event, shown, id, onPick);
   };
 }
 
@@ -184,7 +180,7 @@ export function DockView(props: DockViewProps): JSX.Element {
   const toolsRef = useRef<HTMLSpanElement | null>(null);
   const shown = tabsOnStrip(dock, useFittingTabs(dock.tabs, stripRef, toolsRef, waiting));
   const rest = dock.tabs.filter((id) => !shown.includes(id));
-  const handleKeys = tabKeyHandler(shown, stripRef, onPick, onMenu);
+  const handleKeys = tabKeyHandler(shown, onPick, onMenu);
   const handleDragOver = (event: DragEvent) => {
     if (!dragging) return;
     event.preventDefault();
