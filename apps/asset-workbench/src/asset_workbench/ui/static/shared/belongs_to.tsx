@@ -8,7 +8,8 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
-import { Captioned } from "../ui/fields.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
+import { FormRow, FormRows } from "../ui/form_rows.js";
 import { SelectBox } from "../ui/select.js";
 import { useAction } from "../ui/action.js";
 import * as api from "../lib/api.js";
@@ -42,20 +43,17 @@ export function BelongsToDialog({ set, characters, onClose, onDone }: BelongsToD
   const { busy, problem, run } = useAction({ inline: true });
   const save = () => run(() => api.framesets.setCharacter(set.project, { set_id: set.id, character_id: chosen || null }), { onDone });
   return (
-    <Dialog label={t("belongs to")} size="small" locked={busy} onClose={onClose}>
+    <Dialog label={t("belongs to")} size="rows" locked={busy} onClose={onClose}>
       <DialogHeader title={t("whose is {set}?", { set: set.name })} onClose={onClose} />
-      <div class="dialog-body">
-        <Captioned label={t("belongs to")}>
+      <FormRows>
+        <FormRow label={t("belongs to")}>
           <SelectBox label={t("belongs to")} value={chosen} options={ownerChoices(characters)}
             onChange={(event) => setChosen(event.currentTarget.value)} />
-        </Captioned>
-        <p class="hint">{t("Its sets are grouped under the character in assets, in the set bar and in the catalog.")}</p>
+        </FormRow>
         <DialogError error={problem} />
-      </div>
-      <div class="dialog-footer">
-        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy || chosen === (set.character_id || NOBODY)} aria-busy={busy} onClick={save}>{t("save")}</button>
-      </div>
+      </FormRows>
+      <DialogFoot outcome={t("Its sets are grouped under the character in assets, in the set bar and in the catalog.")} onCancel={onClose}
+        commit={t("save")} disabled={chosen === (set.character_id || NOBODY)} busy={busy} onCommit={save} />
     </Dialog>
   );
 }

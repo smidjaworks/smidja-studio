@@ -125,7 +125,8 @@ written for from pictures; a video pipeline without one takes words written for 
 - The prompts **place** in the rail (`panels/prompts_place.tsx`) shows the library on its own, as a
   full-width page: the saved prompts as a list beside the one picked (`panels/prompts_browser.tsx`),
   with its text (edit in place), tags, versions with the diff and restore (an edit keeps the earlier
-  text), and its variations. While the text is edited, *ask the writer* sits under the box (the same
+  text; a `chooser` in two panes, the diff left, the versions right), and its variations; *make this a
+  variation of…* is a `chooser` too, the search and the saved prompts as rows left, the prompt filed right. While the text is edited, *ask the writer* sits under the box (the same
   thread as a row's *edit this one*); *put in the text box* fills it, and save makes a version. Searches can be saved by name. Styles keep a
   narrow column. It is one list, the open game's (*saved in <game>*); *copy from another game…*
   (`shared/copy_from_game.tsx`) picks a game, ticks its prompts and saves them here: a picker in two panes (the one set's D16, approved 2026-12-19; `TwoPane`, 880 for prompts, 1120 for pictures): the game it copies from on its own line (*1 of 2 other games*), then the search, how many there are and *tick all* (S M L for pictures), then a ticked list of prompts or the pickers' grid; the right column shows the one pointed at in full and what is chosen so far (a picture clicked there is left out). With no other game the button is off and says *no other game yet* (`CopyFromGameButton`).

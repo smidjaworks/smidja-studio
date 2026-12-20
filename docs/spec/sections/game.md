@@ -51,7 +51,7 @@ programs, the look, the log) stays in the title bar's settings.
     `pixelart`, `pixel art`; `robe`, `robes`). The most used one keeps its row with a `badge warn`
     *N look alike* (the others in its title), *merge N into <tag>* (`btn tonal small`) and *not
     the same*, which records the pairs (`tag_pairs`) so they are not offered again.
-  - **rename…** (`NameDialog`) and **merge into…** (a `Dialog` with a searchable `SelectBox`)
+  - **rename…** (`NameDialog`) and **merge into…** (a `rows` dialog: one *merge into* row with a searchable `SelectBox`, what a merge does as the foot's outcome)
     change the tag everywhere at once (`TagService.rename`, `merge`): a tag is one row, so a rename
     is that row renamed, and everything that carries it (the catalog's items, the assets and the
     renders' rows, the saved prompts, the auto-tag rules, a look group's own tag, the ones it keeps

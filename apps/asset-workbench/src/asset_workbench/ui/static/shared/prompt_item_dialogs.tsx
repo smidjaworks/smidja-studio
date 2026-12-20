@@ -8,9 +8,12 @@ import { useAnswer } from "../lib/hooks.js";
 import { useBanner } from "../ui/banner.js";
 import { TextField } from "../ui/fields.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
+import { PaneScroll, TwoPane } from "../ui/two_pane.js";
 import { Loading, NoMatch } from "../ui/empty.js";
 import { PromptDiff, SEARCH_DELAY, VersionList, usePromptVersions } from "./prompt_parts.js";
 import type { LibraryPrompt } from "./prompt_parts.js";
+import { PromptRow } from "./prompt_row.js";
 import { t } from "../lib/i18n.js";
 
 type VersionsDialogProps = { entry: LibraryPrompt; onChanged: () => void; onClose: () => void };
@@ -20,23 +23,20 @@ type VersionsDialogProps = { entry: LibraryPrompt; onChanged: () => void; onClos
 export function VersionsDialog({ entry, onChanged, onClose }: VersionsDialogProps): JSX.Element {
   const versionPick = usePromptVersions(entry, { deps: [entry.versions], onRestored: () => { onChanged(); onClose(); } });
   const { versions, chosen, now } = versionPick;
-  return <Dialog label={t("versions of a saved prompt")} onClose={onClose} size="medium">
+  return <Dialog label={t("versions of a saved prompt")} onClose={onClose} size="chooser">
     <DialogHeader title={t("versions")} onClose={onClose} />
-    <div class="dialog-body">
-      {!versions && <Loading inline>{t("reading the versions…")}</Loading>}
-      {versions && chosen && <div class="plib-versions">
-        <div class="plib-timeline-box"><VersionList versionPick={versionPick} /></div>
-        <div class="plib-diff">
+    <TwoPane
+      main={<PaneScroll>
+        {!versions && <Loading inline>{t("reading the versions…")}</Loading>}
+        {chosen && <div class="plib-diff">
           {chosen.current
             ? <div class="plib-text">{chosen.prompt}</div>
             : <PromptDiff before={chosen.prompt} after={now ? now.prompt : ""} />}
-        </div>
-      </div>}
-    </div>
-    <div class="dialog-footer">
-      <button type="button" class="btn text" onClick={onClose}>{t("close")}</button>
-      <button type="button" class="btn filled" disabled={!versions || !chosen || chosen.current} onClick={versionPick.restore}>{t("restore this version")}</button>
-    </div>
+        </div>}
+      </PaneScroll>}
+      side={versions && chosen && <VersionList versionPick={versionPick} />} />
+    <DialogFoot outcome={t("the text it replaces is kept as a version")} onCancel={onClose} cancelLabel={t("close")}
+      commit={t("restore this version")} disabled={!versions || !chosen || chosen.current} onCommit={versionPick.restore} />
   </Dialog>;
 }
 
@@ -51,21 +51,22 @@ export function ParentPicker({ entry, onPick, onClose }: ParentPickerProps): JSX
     { delay: SEARCH_DELAY, onError: (error) => showBanner.error(error) });
   const options = found ? found.entries.filter((option) => option.id !== entry.id) : [];
   const typed = text.trim();
-  return <Dialog label={t("file under another prompt")} onClose={onClose} size="medium">
+  return <Dialog label={t("file under another prompt")} onClose={onClose} size="chooser">
     <DialogHeader title={t("make this a variation of…")} onClose={onClose} />
-    <div class="dialog-body plib-parent">
-      <div class="plib-text">{entry.prompt}</div>
-      <TextField label={t("search saved prompts")} value={text} placeholder={t("search")}
-        onInput={(event) => setText(event.currentTarget.value)} />
-      <div class="plib-list">
-        {options.length === 0 && <NoMatch inline title={typed ? t("no saved prompt matches “{query}”", { query: typed }) : t("no saved prompt matches")}
-          onClear={typed ? () => setText("") : null}>{typed ? t("The search hides every saved prompt.") : t("There is no other saved prompt to file this under.")}</NoMatch>}
-        {options.map((option) => <button type="button" class="plib-pick" key={option.id}
-          onClick={() => onPick(entry, option)}>{option.prompt}</button>)}
-      </div>
-    </div>
-    <div class="dialog-footer">
-      <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-    </div>
+    <TwoPane
+      main={<>
+        <TextField label={t("search saved prompts")} value={text} placeholder={t("search")}
+          onInput={(event) => setText(event.currentTarget.value)} />
+        <PaneScroll>
+          {options.length === 0 && <NoMatch inline title={typed ? t("no saved prompt matches “{query}”", { query: typed }) : t("no saved prompt matches")}
+            onClear={typed ? () => setText("") : null}>{typed ? t("The search hides every saved prompt.") : t("There is no other saved prompt to file this under.")}</NoMatch>}
+          <div class="plib-list">
+            {options.map((option) => <PromptRow key={option.id} role={null} render={option.render} text={option.prompt}
+              onPick={() => onPick(entry, option)} />)}
+          </div>
+        </PaneScroll>
+      </>}
+      side={<div class="plib-text">{entry.prompt}</div>} />
+    <DialogFoot outcome={t("a pick files it at once")} onCancel={onClose} />
   </Dialog>;
 }
