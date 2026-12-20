@@ -73,20 +73,19 @@ const isTrackItem = (item: PickerItem): boolean => mediaOf(item) === "audio";
 // its pictures and sheets (the board plays them).
 // `tracks`: the place takes a sound, not a picture: only the tracks kept in assets are offered
 // (the board's sounds), and nothing from disk or the renders.
-// `panes`: the picker is a dialog's whole body, in two panes (D18, approved 2026-12-19: the sheet,
-// the board and the levels): the bar in two plain lines, "from disk…" a button, and the picture
-// chosen with its prompt in the right column, `aside` under it (the dialog's error).
+// The picker is a dialog's whole body, in two panes (D18, approved 2026-12-19): the bar in two
+// plain lines, "from disk…" a button, and the picture chosen with its prompt in the right column,
+// `aside` under it (the dialog's error).
 type PicturePickerProps = {
   moving?: boolean;
   tracks?: boolean;
-  panes?: boolean;
   aside?: ComponentChildren;
   picked: PictureRef | null;
   onPick: (choice: PictureChoice) => void;
   onUse: (choice: PictureChoice) => void;
 };
 
-export function PicturePicker({ moving = false, tracks = false, panes = false, aside = null, picked, onPick, onUse }: PicturePickerProps): JSX.Element {
+export function PicturePicker({ moving = false, tracks = false, aside = null, picked, onPick, onUse }: PicturePickerProps): JSX.Element {
   const showBanner = useBanner();
   const handleTake = (file: File) => {
     if (!file) return;
@@ -95,12 +94,12 @@ export function PicturePicker({ moving = false, tracks = false, panes = false, a
   };
   const chosen = picked ? [keyOf({ kind: picked.kind, id: picked.id })] : [];
   if (tracks) {
-    return <PickerBody places={["library"]} keep={isTrackItem} empty={EMPTY_TRACKS} chosen={chosen} lines={panes} aside={aside}
+    return <PickerBody places={["library"]} keep={isTrackItem} empty={EMPTY_TRACKS} chosen={chosen} aside={aside}
       onClick={(item) => onPick(choiceOf(item))} onUse={(item) => onUse(choiceOf(item))} />;
   }
   return (
     <PickerBody places={["renders", "library", "disk"]} keep={moving ? isPicture : isPictureItem} recent={recentIn} empty={EMPTY}
-      chosen={chosen} lines={panes} aside={aside}
+      chosen={chosen} aside={aside}
       onClick={(item) => onPick(choiceOf(item))} onUse={(item) => onUse(choiceOf(item))} onTake={handleTake} />
   );
 }

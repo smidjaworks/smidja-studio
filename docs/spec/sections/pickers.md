@@ -13,7 +13,7 @@ hand-built pickers with four tile markups, three thumbnail sizes and three kinds
 | prompts: clip sources                          | `shared/sourcespicker.tsx` (`SourcesPicker`)                | clicks numbered in order, shift-click a range; clips refused | several | renders, assets, disk                                                |
 | compose: assets tab of the source drawer       | `stages/build/compose_gallery.tsx` (`ComposeGallery`)       | numbered in pick order; inline                               | several | renders, assets                                                      |
 | catalog: portrait, references, item sources    | `stages/catalog/link_field.tsx` (`LinkDialog`)              | choose, then "use"; returns a pointer, not an image          | one     | assets, frame sets                                                   |
-| catalog: a character's references              | `stages/catalog/references_dialog.tsx` (`ReferencesDialog`) | side list of places, a picked column; shift-click a range    | several | its board, its references, renders, assets, frame sets, boards, disk |
+| catalog: a character's references              | `stages/catalog/references_dialog.tsx` (`ReferencesDialog`) | side list of places, picked under the picture; shift-click   | several | its board, its references, renders, assets, frame sets, boards, disk |
 | catalog: assign a sheet to a slot              | `shared/assign_dialog.tsx` (`PickerBody inline`)            | picks a library sheet, then its animation; inline            | one     | assets (sheets)                                                      |
 | board: a picture for the board                 | `panels/board/picture_dialog.tsx` (`PicturePicker moving`)  | choose, then use; animations offered too                     | one     | renders, assets, disk                                                |
 | board: a sound for the board                   | `panels/board/picture_dialog.tsx` (`PicturePicker tracks`)  | choose, then use; tracks only                                | one     | assets (tracks)                                                      |
@@ -25,10 +25,11 @@ hand-built pickers with four tile markups, three thumbnail sizes and three kinds
 The assets place's own selection is not a picker (it selects to act on, with `ImageTile` cards).
 
 ## What the person sees
-Chosen design: **B** (a dialog with a detail pane) for dialogs, **C** (the same grid, inline) for the
-filmstrip and compose.
-- **Tabs** for where the pictures are (the shared `Tabs`, with counts): renders, assets, frame sets, from disk,
-  only the ones the picker offers. It opens on the first with something in it unless the person chose.
+Every picker in a dialog is the one shape, the two panes (D18, approved 2026-12-19); the same grid
+inline (**C**) in compose's drawer and the assign dialog.
+- **Tabs** for where the pictures are (the shared `Tabs`, with counts): renders, assets, frame sets,
+  only the ones the picker offers; from disk is a button, not a tab. It opens on the first with something
+  in it unless the person chose. The references dialog has them as a side list instead (`side`).
 - **Filters**: the shared `FilterBar` (search, all / starred, tags) on every tab, and `ScopeBar` (pipeline,
   run) on renders; its pipeline is the assets' `PipelinePick` (see [assets](assets.md)). Renders sit under their run, newest first; the library can lead with its starred
   (`starredFirst`); frame sets sit under their project.
@@ -42,12 +43,16 @@ filmstrip and compose.
   view is the one viewer with the pickers' sections (`place="pickers"`).
 - **Size**: S / M / L (`TileSize`), remembered per place (`picker` for dialogs, `picker.inline`). At S a
   tile is its picture alone.
-- **Pane** (dialogs): `PickDetail` beside the grid, reading the picture, prompt and seed of the one pointed
-  at (else the last clicked). The pane is why a tile's caption is short. Inline pickers have no pane.
-- **Footer** (dialogs): what is chosen, the keys, cancel and the action. A disk file is used once and is
+- **Pane**: `PickDetail`, reading the picture, prompt and seed of the one pointed at (else the last
+  clicked). The pane is why a tile's caption is short. An inline picker draws it beside its grid
+  unless `detail={false}`.
+- **Foot** (dialogs): a `DialogFoot`. Its outcome says what is chosen (the sources picker: "3 pictures
+  chosen · 1 from disk"), then cancel and the commit with its count. No key hints and no subtitle in
+  the head. A one-click picker (`PickOneDialog`) has cancel only. A disk file is used once and is
   not remembered, except by generate's source image, which keeps it in the project (`generate.md`).
-- **Two panes** (D18, approved 2026-12-19; `PickerBody lines`, `PicturePicker panes`): the sheet's,
-  the board's and the levels' picture dialogs are a `Dialog size="tool"` (1120) whose body is a
+- **Two panes** (D18, approved 2026-12-19): every picker in a dialog (`PickerDialog`, and the dialogs
+  around `PicturePicker`: the sheet, the board, the levels, refine, describe and split) is a
+  `Dialog size="tool"` (1120; describe and split stay `large` for their second step) whose body is a
   `TwoPane`. The bar is two plain lines: where from (the places' tabs, renders · assets) with
   *from disk…* at its end, a button that opens the system's own file window (no disk tab, no list the
   app draws); then search · all / starred · tags, *show…* and S / M / L. The grid takes the room left
@@ -55,7 +60,9 @@ filmstrip and compose.
   2026-12-19): each goes to `onTake` as a paste's does, so through the same upload (`uploads.py`
   on the server); a one-picture picker takes the first. While they are dragged over, a `DropVeil`
   (*drop to add it from disk*) stands over the grid. The right column (320) is `PickDetail`: the picture chosen or pointed at and
-  its prompt; before one, the empty slot says what it will show, and the commit waits. The foot is a
+  its prompt; before one, the empty slot says what it will show, and the commit waits. Under it
+  stands `aside`: the dialog's error, or the references dialog's picked list. The references dialog's
+  side list of places stands at the left of the left pane. The foot is a
   `DialogFoot`: the sheet's says "one cell on the sheet, and an animation of one frame named after it"
   and its commit is *add the picture* (title *add a picture to the sheet*).
 - **Files**: `imageFilesOf`, `dragsFiles` and `useFileDrop` (`lib/hooks.ts`) and `readImageFile`
@@ -64,11 +71,13 @@ filmstrip and compose.
 
 ## Code map
 - `shared/picker.tsx`: `PickerBody` (tabs, filters, groups, tiles, pane, enlarge), `PickerDialog` (the modal
-  around it), `usePictures` (loads renders, library, frame sets, or takes a list the caller already holds
-  as `given`), `nameOf`; `picker_parts.tsx` its tabs or side list, bars, grid and tiles; `picker_disk.tsx` a file
+  around it: `size="tool"`, the head, then the body and the caller's `DialogFoot`), `usePictures` (loads renders, library, frame sets, or takes a list the caller already holds
+  as `given`), `nameOf`; `picker_parts.tsx` its tabs or side list, bars, grid and tiles; `picker_disk.tsx` reads a file
   from disk (`readImageFile`, re-exported by `picker.tsx`); `picker_model.ts` what a place holds, its groups and a
   tile's words.
-- `shared/imagetile.tsx`: the `pick` shape. `shared/pickdetail.tsx`: `PickDetail`, `usePointed`.
+- `shared/imagetile.tsx`: the `pick` shape, and `PickGrid` (`pick_tile.tsx`), the grid of pick tiles,
+  which the picker's groups and any other grid of them use (the hand-off's frames, copy from a game).
+  `shared/pickdetail.tsx`: `PickDetail`, `usePointed`.
 - An item is its record plus `from` (render, library, frameset) and `key` (`sources.ts` `keyOf`): a render's
   id and a library entry's id can be the same string. `thumbRef(item)` makes the `Thumb` item.
 - A picker only says what it wants (`places`, `multi`, `chosen`, `refuse`, `keep`, `onClick`, `onUse`);
@@ -80,11 +89,15 @@ filmstrip and compose.
   dialog, so the inline grid was a second copy. Compose's source drawer and the catalog's assign dialog are the inline places left.
 - The pane's height is fixed in a dialog (`.pkr-main`), or the dialog re-centres under the pointer as the
   pane changes.
-- 2026-11-01: in a dialog only the grid scrolls. The dialog's height stays fixed (`.dialog.large`), and
-  the body around a picker is a column the picker and its main row fill; `.pkr-scroll` takes the height
-  left (no `max-height` of its own), the pane is capped at the row and scrolls itself if it must. The
-  body scrolls only as a fallback, once the grid would be under 120px in a very short window. It was two
-  scrollbars, the body's and the grid's. Inline pickers (`.pkr.inline`) keep their 300px box.
+- 2026-11-01: in a dialog only the grid scrolls. The dialog's height stays fixed (`.dialog.tool`), and
+  the left pane is a column the picker and its main row fill; `.pkr-scroll` takes the height left (no
+  `max-height` of its own). It was two scrollbars, the body's and the grid's. Inline pickers
+  (`.pkr.inline`) keep their 300px box.
+- 2026-12-20: the old dialog shape went (review S-A6): `PickerDialog` was `large wide` with a subtitle
+  hint in its head, a hand foot with key hints, and its own three columns (`.pkr-cols`) for the
+  references dialog; the sources picker, the one-click pickers, the link dialog and the references
+  dialog now have the two panes too, so a "choose pictures" dialog looks the same wherever it opens.
+  The "from disk" tab went with it: from disk is the button, a drop or a paste everywhere.
 - 2026-11-01: the references dialog offers pictures only (`isPicture`), like every other picker that
   wants pictures: `usePictures` loads every render, so a picker's `keep` must leave out clips and tracks
   itself. A pick tile is square whatever it holds: `.ptile-pick` hides its overflow and a track's

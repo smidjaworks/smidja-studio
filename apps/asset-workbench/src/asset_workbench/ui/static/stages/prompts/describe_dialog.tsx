@@ -283,9 +283,8 @@ export function DescribeDialog({ sessionId: id, initial, live, onDone, onClose }
   return <Dialog size="large" className="dsc" label={t("describe an image")} onClose={close}>
     <DialogHeader title={result ? t("what the model saw") : t("describe an image")} onClose={close}
       step={!result && (isChoosing ? t("1 of 2 · choose a picture") : t("2 of 2 · ask"))} />
-    {!result && isChoosing && <div class="dialog-body">
-      <PicturePicker picked={picked} onPick={describe.setPicked}
-        onUse={(choice) => { describe.setPicked(choice); describe.setChoosing(false); }} /></div>}
+    {!result && isChoosing && <PicturePicker picked={picked} onPick={describe.setPicked}
+      onUse={(choice) => { describe.setPicked(choice); describe.setChoosing(false); }} />}
     {!result && !isChoosing && <PickedStrip describe={describe} />}
     {!result && !isChoosing && <AskForm config={presets.config} presets={presets.presets} presetId={presets.presetId}
       preset={presets.preset} onChoose={presets.choose} question={describe.question} onQuestion={describe.setQuestion}

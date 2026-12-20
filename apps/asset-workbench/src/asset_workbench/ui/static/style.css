@@ -3217,17 +3217,12 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 
 /* Make character: the portrait beside the identity fields, and the references as a strip of thumbnails. */
 .mc-top { display: flex; gap: 16px; align-items: flex-start; }
-/* The picker with its places on the left and what is picked on the right (shared/picker.js side
-   and aside, references canvas B2): settings' side list, the grid, the picked column. */
-.pkr-cols { flex: 1; min-height: 0; display: flex; }
-.picker-body:has(.pkr-cols) { display: flex; padding: 0; overflow: hidden; }
-.pkr-cols > .pkr { flex: 1; min-width: 0; min-height: 0; padding: 12px 14px 0; }
-.pkr.sided:not(.inline) .pkr-main { flex: 1; min-height: 0; align-items: stretch; }
-.pkr.sided .pkr-scroll { max-height: none; }
-.pkr-side { width: 200px; flex: none; padding: 10px 8px; border-right: 1px solid var(--border-subtle); background: var(--bg-bar); overflow-y: auto; }
+/* The picker with its places as a side list at the left of its left pane, and what is picked under
+   the picture in the right column (shared/picker.tsx side and aside, references canvas B2). */
+.pkr-sided { flex: 1; min-height: 0; display: flex; gap: 14px; }
+.pkr-side { width: 180px; flex: none; padding-right: 10px; border-right: 1px solid var(--border-subtle); overflow-y: auto; }
 .pkr-side .set-nav-it .mono { margin-left: auto; }
-.pkr-picked { width: 250px; flex: none; display: flex; flex-direction: column; gap: 8px; padding: 12px;
-  border-left: 1px solid var(--border-subtle); background: var(--bg-bar); overflow-y: auto; }
+.pkr-picked { display: flex; flex-direction: column; gap: 8px; }
 .pkr-picked-head { display: flex; align-items: baseline; gap: 6px; }
 .pkr-picked-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .pkr-picked-list li { display: flex; align-items: center; gap: 8px; padding: 4px; border-radius: var(--radius-sm); }
@@ -4374,10 +4369,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .avw .mini { position: absolute; right: -4px; bottom: -3px; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   background: var(--accent-brand); color: var(--accent-brand-text); border: 1px solid var(--bg-panel); }
 
-.pk-th { width: 44px; height: 44px; border-radius: var(--radius-md); background: var(--bg-input); border: 1px solid var(--border-strong); overflow: hidden; flex: none; }
-.pk-chosen { display: flex; flex-direction: column; min-width: 0; }
-.pk-chosen b { font-size: 12.5px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pk-keys { white-space: nowrap; }
 
 /* The catalog's frame (TODO canvas 2026-12-19, approved 13, ok-k1 to ok-k10): one toolbar a tab
    (search and filters left, one tonal action right, no title row), then a thing tab's 280 list
@@ -4828,21 +4819,12 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .pkr-main { display: flex; gap: 14px; align-items: flex-start; min-width: 0; }
 .pkr-scroll { flex: 1; min-width: 0; overflow-y: auto; max-height: min(54vh, 520px); padding: 2px; }
 .pkr.inline .pkr-scroll { max-height: 300px; }
-/* The pane changes height as the pointer moves over tiles; a dialog that follows it would jump under the pointer. */
-.pkr:not(.inline) .pkr-main { min-height: min(46vh, 440px); }
-/* In a dialog (whose height is fixed, .dialog.large) only the grid scrolls: the body is a column, the
-   picker and its main row fill it, the grid takes the height left. The body scrolls only as a fallback,
-   when a window is so short that the grid would be under 120px. Inline pickers keep their short box. */
-.dialog-body:has(> .pkr:not(.inline)) { display: flex; flex-direction: column; }
-.dialog-body > .pkr:not(.inline) { flex: 1; min-height: 0; }
-.dialog-body .pkr:not(.inline) .pkr-main { flex: 1; min-height: 120px; align-items: stretch; }
-.dialog-body .pkr:not(.inline) .pkr-scroll { max-height: none; }
-.dialog-body .pkr:not(.inline) .pick-detail { max-height: 100%; box-sizing: border-box; overflow-y: auto; }
 /* The picker as a dialog's two panes (D18): the bar in two plain lines, where from, then search ·
-   filter · view; the grid takes the room left and scrolls; the picture pointed at heads the right column. */
-.two-pane-main > .pkr { flex: 1; min-height: 0; }
-.two-pane-main > .pkr .pkr-main { flex: 1; min-height: 0; align-items: stretch; }
-.two-pane-main > .pkr .pkr-scroll { max-height: none; }
+   filter · view; the grid takes the room left and scrolls (the dialog's height is fixed, so only the
+   grid scrolls); the picture pointed at heads the right column. */
+.two-pane-main > .pkr, .pkr-sided > .pkr { flex: 1; min-width: 0; min-height: 0; }
+.two-pane-main > .pkr .pkr-main, .pkr-sided > .pkr .pkr-main { flex: 1; min-height: 0; align-items: stretch; }
+.two-pane-main > .pkr .pkr-scroll, .pkr-sided > .pkr .pkr-scroll { max-height: none; }
 .pkr-top.pkr-where { flex: none; flex-wrap: nowrap; border-bottom: 1px solid var(--border-subtle); }
 .pkr-where .tabstrip.pkr-tabs { border-bottom: 0; }
 .pkr-where > .btn { margin-bottom: 4px; }
@@ -4891,7 +4873,6 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .ptile-mini.on { border-color: var(--accent-info); outline: 2px solid var(--accent-info); outline-offset: -2px; }
 .ptile-mini img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .ptile-mini:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
-.picker-body { flex: 1; min-height: 0; }
 @media (max-width: 760px) {
   .pkr-main { flex-direction: column; }
   .pkr-main .pick-detail { flex-basis: auto; width: 100%; box-sizing: border-box; position: static; }

@@ -1,6 +1,6 @@
 // The one way to choose pictures from what the workbench holds. Every picker is this body in a
-// different place: PickerDialog around it (a modal, with the pane beside the grid that reads the
-// prompt of the picture pointed at) or PickerInline (in a drawer or a step, no dialog). It brings
+// different place: a dialog's two panes (D18: the grid on the left, the picture pointed at and its
+// prompt on the right; PickerDialog is the modal around it) or `inline` (in a drawer or a step). It brings
 // the same pieces everywhere: where the pictures are (renders, library, frame sets, a file from
 // disk) as tabs, the filter bar, the tile (ImageTile pick), the S / M / L size, the enlarge view,
 // and the pane. A picker only says what it wants: single or several in click order, which
@@ -12,6 +12,7 @@
 import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
 import * as api from "../lib/api.js";
 import { Lightbox } from "./lightbox.js";
 import type { LightboxItem, MarkChange } from "./lightbox.js";
@@ -108,85 +109,84 @@ type PickerBodyProps = {
   useLabel?: string;
   heading?: string;
   place?: string;
-  bar?: ComponentChildren;
   inline?: boolean;
   empty?: Record<string, string>;
   custom?: Record<string, CustomPlace>;
   side?: ReadonlyArray<SideEntry> | null;
   first?: string | null;
   aside?: ComponentChildren;
-  lines?: boolean;
 };
 
-// A drop of image files on the left pane of a two-pane picker that offers "from disk" (D18): each
-// file goes to `onTake`, as a paste's does; one picture's picker takes the first.
+// A drop of image files on the left pane of a picker that offers "from disk" (D18): each file goes
+// to `onTake`, as a paste's does; one picture's picker takes the first.
 function usePaneDrop(onTake: ((file: File) => void) | null, multi: boolean, isOn: boolean) {
   return useFileDrop((files) => (multi ? files : files.slice(0, 1)).forEach((file) => onTake && onTake(file)), !isOn || !onTake);
 }
 
-// ---- the body --------------------------------------------------------------------------------------
+// ---- the body ----------------------------------------------------------------------------------------
 //
-//   places       which tabs, in order: "renders", "library", "frameset", "disk"
+// A dialog's whole body, two panes (D18, approved 2026-12-19): on the left the bar as two plain lines,
+// where from (the places as tabs; "disk" is a "from disk…" button that opens the system's window, and
+// image files dropped on the pane are taken as from disk, as a paste is) and then search · filter ·
+// view, the grid under them; on the right the picture pointed at or chosen and its prompt, then `aside`.
+// Put it in a `Dialog size="tool"` (PickerDialog). `inline`, it is a short box in a drawer or a step:
+// the tabs over the grid, and no right column.
+//
+//   places       which places, in order: "renders", "library", "frameset", "disk"
 //   given        lists the caller already holds ({renders, library}), instead of asking the server
 //   keep(item)   false hides an item (an animation is not a picture)
 //   refuse(item) a reason, and the tile is greyed and cannot be chosen
 //   chosen       the keys chosen, in order; `multi` numbers them
 //   onClick(item, event)   a click on a tile; onUse(item) a double click or Enter, for pickers that
 //                          choose first and use after
-//   detail       the pane beside the grid, reading the prompt of the picture pointed at
+//   detail       inline only: the pane beside the grid that reads the prompt of the picture pointed at
 //   starredFirst the library tab leads with its starred
 //   recent(tab, items)     items to offer again above the grid
 //   onTake(file) a file from disk; onMark(item, change) the enlarge view may star a library entry
 //   place        where the S / M / L size is remembered (a dialog and an inline picker differ)
-//   bar          extra controls at the end of the tab row
-//   inline       in a drawer or a step instead of a dialog: the grid scrolls in a short box
 //   custom       more places the caller fills: {id: {label, items}}, items as the picker's own
 //                (`from`, `id`, `key`), null while they load
-//   side         the places as a side list on the left instead of tabs (references canvas B2):
-//                ids, and {head} for a group's head
+//   side         the places as a side list at the left of the left pane instead of tabs (references
+//                canvas B2): ids, and {head} for a group's head
 //   first        the place to open on, when not the first of `places`
-//   aside        a column on the right (what is picked)
-//   lines        a dialog's two panes (D18, approved 2026-12-19): the bar is two plain lines, where
-//                from (the places; "disk" a "from disk…" button that opens the system's window) and
-//                then search · filter · view; the right column is the picture pointed at or chosen
-//                and its prompt, then `aside`. The body is the dialog's whole body (a TwoPane). A file
-//                dropped on the left pane is taken as one from disk, as a paste is (`onTake`).
+//   aside        under the picture in the right column (what is picked, the dialog's error)
 export function PickerBody(props: PickerBodyProps): JSX.Element {
   const { places, given, keep = null, chosen = [], multi = false, onClick, onUse = null, starredFirst = false, recent = null,
-    onTake = null, onMark, useLabel, heading, place = "picker", inline = false, custom = {}, side = null, first = null, aside = null, lines = false } = props;
+    onTake = null, onMark, useLabel, heading, place = "picker", inline = false, custom = {}, side = null, first = null, aside = null } = props;
   const held = usePictures(places, given);
   const pictures: Record<string, PickerItem[] | null> = { ...held, ...Object.fromEntries(Object.entries(custom).map(([id, own]) => [id, own.items])) };
   const view = usePickerView({ places, pictures, first, place });
   const pointed = usePointed(Object.values(pictures).flat().filter((item): item is PickerItem => !!item));
-  const [isDropOver, drop] = usePaneDrop(onTake, multi, lines && places.includes("disk"));
+  const [isDropOver, drop] = usePaneDrop(onTake, multi, !inline && places.includes("disk"));
   const kept = (items: PickerItem[]) => items.filter((item) => !keep || keep(item));
-  const all = kept(view.tab === "disk" ? [] : pictures[view.tab] || []);
+  const all = kept(pictures[view.tab] || []);
   const narrowed = view.tab === "renders" ? applyScope(all, view.scope, NO_KEPT) : all;
   const shown: PickerItem[] = applyFilter(narrowed, view.filter);
   const groups = groupsOf(view.tab, shown, starredFirst);
   const flat = groups.flatMap((group) => group.items);
   const picker: PickerView = {
     ...view, all, narrowed, shown, groups, chosen, multi, pointed,
-    isLoading: view.tab !== "disk" && pictures[view.tab] === null,
-    lead: recent && view.tab !== "disk" ? recent(view.tab, all) : [],
+    isLoading: pictures[view.tab] === null,
+    lead: recent ? recent(view.tab, all) : [],
     counted: (id: string) => (pictures[id] ? ` ${kept(pictures[id] || []).length}` : ""),
     handleClick: (item: PickerItem, event: MouseEvent) => { pointed.clicked(item.key); onClick(item, event, flat); },
     enlarge: (item: PickerItem) => view.setOpen(flat.indexOf(item)),
     isDropOver,
   };
   const body = (
-    <div class={"pkr " + tileClass(view.size) + (inline ? " inline" : "") + (side ? " sided" : "")} {...(lines ? drop : {})}
+    <div class={"pkr " + tileClass(view.size) + (inline ? " inline" : "")} {...(inline ? {} : drop)}
       onPaste={onTake ? (event) => { const file = imageFileOf(event); if (file) { event.preventDefault(); onTake(file); } } : undefined}
       onKeyDown={onUse ? (event) => {
         if (event.key === "Enter" && pointed.shown && (event.target as HTMLElement).closest(".ptile-pick")) { event.preventDefault(); onUse(pointed.shown); }
       } : undefined}>
-      {lines ? <PickerLines picker={picker} options={props} /> : <PickerTop picker={picker} options={props} />}
+      {inline ? <PickerTop picker={picker} options={props} /> : <PickerLines picker={picker} options={props} />}
       <PickerMain picker={picker} options={props} />
       {view.open !== null && <PickerLightbox items={flat} open={view.open} onOpen={view.setOpen} heading={heading} onMark={onMark} onUse={onUse} useLabel={useLabel} />}
     </div>
   );
-  if (lines) return <TwoPane main={body} side={<><PickDetail img={pointed.shown} />{aside}</>} />;
-  return side || aside ? <div class="pkr-cols"><PickerPlaces picker={picker} options={props} />{body}{aside}</div> : body;
+  if (inline) return body;
+  const main = side ? <div class="pkr-sided"><PickerPlaces picker={picker} options={props} />{body}</div> : body;
+  return <TwoPane main={main} side={<><PickDetail img={pointed.shown} />{aside}</>} />;
 }
 
 type PickerLightboxProps = {
@@ -217,41 +217,40 @@ function PickerLightbox({ items, open, onOpen, heading, onMark, onUse, useLabel 
 // ---- the shells ------------------------------------------------------------------------------------
 
 type PickerDialogProps = {
-  title: ComponentChildren;
+  title: string;
   label?: string;
-  hint?: ComponentChildren;
   onClose: () => void;
-  footer?: ComponentChildren;
-  children?: ComponentChildren;
-  className?: string;
+  busy?: boolean;
   scrimClass?: string;
+  children?: ComponentChildren;
 };
 
-// Inline, the body is used as it is (`inline`). A modal around a body: the header, the body, and a footer the picker fills (what is chosen, the
-// keys, cancel and use). `className` and `scrimClass` reach the Dialog for the pickers stacked on another.
-export function PickerDialog({ title, label, hint, onClose, footer, children, className = "", scrimClass = "" }: PickerDialogProps): JSX.Element {
+// A modal around a picker (D18): a tool's size, its title, then `children`: the body (its two panes)
+// and the dialog's DialogFoot. `label` names it when the title says more; `busy` holds it while the
+// choice is sent; `scrimClass` reaches the Dialog for a picker stacked on another.
+export function PickerDialog({ title, label, onClose, busy = false, scrimClass = "", children }: PickerDialogProps): JSX.Element {
   return (
-    <Dialog size="large" wide label={label || String(title)} className={"picker " + className} scrimClass={scrimClass} onClose={onClose}>
-      <DialogHeader title={<>{title}{hint && <> <span class="hint">{hint}</span></>}</>} onClose={onClose} />
-      <div class="dialog-body picker-body">{children}</div>
-      {footer && <div class="dialog-footer picker-foot">{footer}</div>}
+    <Dialog size="tool" label={label || title} className="picker" scrimClass={scrimClass} locked={busy} onClose={onClose}>
+      <DialogHeader title={title} onClose={onClose} />
+      {children}
     </Dialog>
   );
 }
 
-type PickOneDialogProps = Omit<PickerBodyProps, "onClick" | "multi"> & {
+type PickOneDialogProps = Omit<PickerBodyProps, "onClick" | "multi" | "inline"> & {
   title: string;
   onPick: (item: PickerItem) => void;
   onClose: () => void;
 };
 
 // One picture chosen in a modal: a click picks it, and the caller closes the dialog when it is
-// done with it (at once, or once the picture is kept). The start image's picker (ImagePicker),
-// match size's reference.
+// done with it (at once, or once the picture is kept), so the foot is only cancel. The start
+// image's picker (ImagePicker), match size's reference.
 export function PickOneDialog({ title, onPick, onClose, ...body }: PickOneDialogProps): JSX.Element {
   return (
     <PickerDialog title={title} onClose={onClose}>
       <PickerBody {...body} onClick={(item) => onPick(item)} />
+      <DialogFoot onCancel={onClose} />
     </PickerDialog>
   );
 }

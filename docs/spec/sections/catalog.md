@@ -131,11 +131,12 @@ Tabs:
   on its head opening the gallery view.
   A reference is written at once too, so its trash button asks first (the picture itself stays).
   *+ pictures* (canvas B2, `references_dialog.tsx`, `ReferencesDialog`) is the shared picker
-  in three columns: where to look on the left (for the character: its board's pictures and the
-  references it has; then renders, library, frame sets, every board's pictures and a file from
-  disk, which is kept as a board picture), the pictures in the middle (click picks, shift-click a
-  range, one it has is greyed *already a reference*), and the picked column on the right, in
-  order, where ★ makes one the new portrait. `POST /catalog/characters/add-references` takes them
+  in its two panes ([pickers](pickers.md)): on the left, where to look as a side list (for the
+  character: its board's pictures and the references it has; then renders, library, frame sets and
+  every board's pictures) beside the pictures (click picks, shift-click a range, one it has is greyed
+  *already a reference*), with *from disk…* over them (a file from disk is kept as a board picture);
+  on the right the picture pointed at, then the picked list, in order, where ★ makes one the new
+  portrait. `POST /catalog/characters/add-references` takes them
   as `pictures` (render, library, board or frame set links) and `portrait`, the index of the new
   one; renders and board pictures are kept in the library first.
   A character's card on a board (the board's `character` kind, [board](board.md), since

@@ -126,8 +126,8 @@ Concise (desktop look canvas 2026-12-04, G):
   there, cancel, one tonal second way at most, the filled commit with its count.
 - A dialog whose body is a grid of pictures or clips is `wide` (a `Dialog` prop,
   on a medium or large one): its width follows the window too, min(1600px, 94vw).
-  The pickers (`PickerDialog`, a picture for the board, a level, the sheet, refine),
-  make moves, change view, missing directions and normalise are.
+  Make moves, change view, missing directions and normalise are. The pickers (`PickerDialog`, a
+  picture for the board, a level, the sheet, refine) are `tool` with two panes instead.
 - A dialog with one field and a list under it may take its own width through
   `className`: the ctrl+K palette 620px, the pipeline dialog 600px, the
   board's character dialog 720px (three tiles to a row). A question (`ConfirmDialog`,
