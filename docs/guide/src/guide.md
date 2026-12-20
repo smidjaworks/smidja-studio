@@ -2,7 +2,7 @@
 
 The workbench needs a running ComfyUI, which renders, and an LLM that speaks the OpenAI API (a local server such as ollama or LM Studio, or a cloud provider), which writes. The first run sets both up. Install Smidja Studio and start it as the [overview](index.md#install) shows: the runs are filmed in its window. [Setting up ComfyUI](app-generate.md#setting-up-comfyui) says what ComfyUI needs for the bundled pipelines.
 
-A game is a folder: open one from **+ open**, under the title bar with the game tabs, or from the landing page. The Sii runs follow one character through a new game, each carrying on where the one before it stopped. *Before you start* and *a board for a cast* each open a new, empty game; *on the edit page* opens a copy of Sii's. A step plays its run's video from there.
+A game is a folder: open one from the games page, or from the menu under the game's name in the title bar. Each game opens in a window of its own. The Sii runs follow one character through a new game, each carrying on where the one before it stopped. *Before you start* and *a board for a cast* each open a new, empty game; *on the edit page* opens a copy of Sii's. A step plays its run's video from there.
 
 ## Set up
 
@@ -18,10 +18,10 @@ A game is a folder: open one from **+ open**, under the title bar with the game 
 
 ### The window
 
-![The window, 22 seconds: its title bar, its buttons, and where the page runs](../media/the-window.mp4)
+![The window, 23 seconds: its title bar, its buttons, and where the page runs](../media/the-window.mp4)
 
 1. `0:00` **The title bar is the window's.** Smidja Studio's window has no frame of its own: the title bar at the top of the page is its top edge. Drag it to move the window, and double-click it to fill the screen or bring the window back. Drag any edge or corner to resize it. See [Shell](app-shell.md#title-bar).
-2. `0:05` **Its buttons.** The right end of the title bar has minimise, maximise and close. Close hides the window into the tray, by the clock, and the app goes on: a render keeps rendering. Click the tray icon to bring the window back; **Quit** in its menu ends the app, and asks first if a render still runs or a change is not saved. See [Starting and stopping](app-shell.md#starting-and-stopping).
+2. `0:06` **Its buttons.** The right end of the title bar has minimise, maximise and close. Close closes this game's window, and what runs goes on. When the last game's window closes while a render still runs, the app hides into the tray, by the clock, and the render keeps rendering. Click the tray icon to bring the window back; **Quit** in its menu ends the app, and asks first if a render still runs or a change is not saved. See [Starting and stopping](app-shell.md#starting-and-stopping).
 3. `0:14` `→ settings` **Where it runs.** Settings › **about the app** says what this copy runs on, for a bug report: its **window** line names the Smidja Studio window. Its **copy details** puts the whole page on the clipboard.
 
 ## Sii, one character through a game
@@ -56,14 +56,14 @@ A game is a folder: open one from **+ open**, under the title bar with the game 
 
 ### Make her walk
 
-![Run 4, 78 seconds; the clip render is sped up](../media/make-her-walk.mp4)
+![Run 4, 75 seconds; the clip render is sped up](../media/make-her-walk.mp4)
 
 1. `0:00` `→ generate` **A tab for the clip.** Click **new tab** and choose the picture-to-video pipeline. It opens beside the other tabs, in the same game.
 2. `0:07` `→ generate` **Start from a render.** Click **choose pictures…** and choose her picture as the clip's first frame. Under **what moves**, say what happens: here, a side-on walk as in a platformer. The LLM writes the clip prompt from the prompt that made the picture.
 3. `0:16` `→ generate` **Render the clip.** On **render**, type a seed and click **render 1 clip**. It is one clip, a few seconds long, and it takes a few minutes.
 4. `0:32` `→ assets` **Take its frames.** Open the clip in the assets and click **decode frames…**. Name the frame set and click **decode · go on to pick →**: the clip's frames go into it, and it opens for picking.
-5. `0:53` `→ edit` **Let pick choose.** Pick groups the frames into runs and keeps one frame of each. A smooth clip makes long runs, so click the line that starts with **runs**, set **compare** to **first** and lower **t**: finer runs keep a frame every few steps of the walk. See [Pick](app-pick.md).
-6. `1:02` `→ edit` **Drop what is not the walk.** Click a picked frame to unpick it: here her front pose, before she turns. The tray plays the picks as a loop. Click **save 14 picks →**: the picks become the set's next version, and edit opens on them.
+5. `0:49` `→ edit` **Let pick choose.** Pick groups the frames into runs and keeps one frame of each. A smooth clip makes long runs, so click the line that starts with **runs**, set **compare** to **first** and lower **t**: finer runs keep a frame every few steps of the walk. See [Pick](app-pick.md).
+6. `0:59` `→ edit` **Drop what is not the walk.** Click a picked frame to unpick it: here her front pose, before she turns. The tray plays the picks as a loop. Click **save 14 picks →**: the picks become the set's next version, and edit opens on them.
 
 ### Sheet and animation
 

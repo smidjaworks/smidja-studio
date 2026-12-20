@@ -4,7 +4,7 @@ If your game is made in Godot, you can open its Godot project as the game. The a
 
 ## Open the project as the game
 
-Press **+ open › open a folder…** and choose the folder that holds your `project.godot`. The first time, a card says it is **a Godot project**, with its name and the Godot version it was **made with**. Press **open game**.
+Click the game's name in the title bar, choose **open a folder…**, and pick the folder that holds your `project.godot`. The first time, a card says it is **a Godot project**, with its name and the Godot version it was **made with**. Press **open game**.
 
 The game's work goes in a folder called `smidja/` inside the project. That means your renders, frames, sheets, pipelines and the app's own notes. The folder holds a small file that tells Godot to skip it, so Godot never imports the hundreds of pictures you try along the way. In Godot the folder shows as `res://smidja/`.
 
