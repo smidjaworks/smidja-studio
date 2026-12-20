@@ -11,13 +11,17 @@
 //   undone      adds "cannot be undone" to it; words in its place where a thing comes back otherwise
 //   cancelLabel "close" where nothing is committed
 //   second      the one tonal other way: { label, onClick, disabled }
-//   commit      the commit's words; `danger` draws it red; `busy` holds it and says `busyLabel`
-//   commitSlot  draws the commit itself (a save split button) in place of `commit`
+//   commit      the commit's words; `danger` draws it red; `busy` holds it and says `busyLabel`, and
+//               locks the dialog round it (Escape, ×, the scrim and cancel held: ui/dialog.tsx)
+//   commitSlot  a save split button (SaveSplitButton) drawn in place of `commit`: the one commit
+//               that is not a plain button
 //   commitRef   the commit button, for a question that focuses it as it opens
 
 import type { ComponentChildren, JSX, Ref } from "preact";
 import { Fragment } from "../vendor/preact.module.js";
 import { t } from "../lib/i18n.js";
+import { classes } from "../lib/format.js";
+import { useDialogLock } from "./dialog.js";
 
 export type SecondWay = { label: ComponentChildren; onClick: () => void; disabled?: boolean; title?: string };
 
@@ -48,13 +52,14 @@ export function DialogFoot({
   outcome = "", undone = false, onCancel, cancelLabel, second = null, commit, onCommit, danger = false,
   disabled = false, busy = false, busyLabel, title, commitSlot, commitRef,
 }: DialogFootProps): JSX.Element {
+  const isLocked = useDialogLock(busy);
   return (
     <div class="dialog-footer">
       <Outcome outcome={outcome} undone={undone} />
-      <button type="button" class="btn text" disabled={busy} onClick={onCancel}>{cancelLabel ?? t("cancel")}</button>
+      <button type="button" class="btn text" disabled={isLocked} onClick={onCancel}>{cancelLabel ?? t("cancel")}</button>
       {second && <button type="button" class="btn tonal" title={second.title} disabled={busy || second.disabled} onClick={second.onClick}>{second.label}</button>}
       {commitSlot ?? (commit !== undefined && (
-        <button type="button" ref={commitRef} class={"btn filled" + (danger ? " danger" : "")} title={title}
+        <button type="button" ref={commitRef} class={classes("btn filled", danger && "danger")} title={title}
           disabled={disabled || busy} aria-busy={busy} onClick={onCommit}>{busy && busyLabel ? busyLabel : commit}</button>
       ))}
     </div>

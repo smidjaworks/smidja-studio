@@ -253,7 +253,7 @@ export default {
   // ---- compare (shared/compare_view.tsx), by look (gallery_looks.tsx), by sweep ----
   "(paused)": "(pozastaveno)",
   "+ tag": "+ štítek",
-  "A and B swap twice a second; space pauses": "A a B se dvakrát za sekundu vystřídají; mezerník je zastaví",
+  "A and B swap twice a second": "A a B se dvakrát za sekundu vystřídají",
   "A · seed {seed}": "A · seed {seed}",
   "B · seed {seed}": "B · seed {seed}",
   "Group by look: one group per character, from what the describe pipeline reads in each picture.": "Seskupit podle vzhledu: jedna skupina na postavu, podle toho, co pipeline popisu v každém obrázku přečte.",

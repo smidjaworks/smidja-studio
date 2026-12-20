@@ -8,6 +8,8 @@ import { t } from "../lib/i18n.js";
 import { TextField } from "../ui/fields.js";
 import type { ReorderItem } from "../ui/reorder.js";
 import { IconChevronDown, IconChevronRight, IconEye, IconEyeOff, IconLock, IconUnlock } from "../ui/icons.js";
+import { IconButton } from "../ui/icon_button.js";
+import { classes } from "../lib/format.js";
 
 // A row, top first. See LayersStrip for what each says.
 export type LayerRowData = {
@@ -35,11 +37,8 @@ export type At = { x: number; y: number };
 export function FoldButton({ row, hasFolds }: { row: LayerRowData; hasFolds: boolean }): JSX.Element | null {
   const fold = row.fold;
   if (!fold) return hasFolds ? <span class="layer-fold blank" aria-hidden="true"></span> : null;
-  return <button type="button" class="layers-icon layer-fold" aria-expanded={fold.open}
-      aria-label={fold.open ? t("fold {name}", { name: row.name }) : t("unfold {name}", { name: row.name })}
-      onClick={() => fold.onFold(!fold.open)}>
-    {fold.open ? <IconChevronDown size="sm" /> : <IconChevronRight size="sm" />}
-  </button>;
+  return <IconButton icon={fold.open ? IconChevronDown : IconChevronRight} size="sm" className="layers-icon layer-fold" aria-expanded={fold.open}
+    label={fold.open ? t("fold {name}", { name: row.name }) : t("unfold {name}", { name: row.name })} onClick={() => fold.onFold(!fold.open)} />;
 }
 
 // The name and the line in full, the pick's tooltip when the row cuts them short.
@@ -68,23 +67,18 @@ type LockButtonProps = { row: LayerRowData; hasLocks: boolean; lockHint: string;
 function LockButton({ row, hasLocks, lockHint, onLock }: LockButtonProps): JSX.Element | null {
   if (row.locked === undefined) return hasLocks ? <span class="layers-icon blank" aria-hidden="true"></span> : null;
   const title = row.locked ? t("locked: {hint}", { hint: lockHint }) : t("lock: {hint}", { hint: lockHint });
-  return <button type="button" class={"layers-icon lock" + (row.locked ? " on" : "")}
-      aria-label={row.locked ? t("unlock {name}", { name: row.name }) : t("lock {name}", { name: row.name })}
-      aria-pressed={row.locked} title={title} onClick={() => onLock && onLock(row.id)}>
-    {row.locked ? <IconLock size="sm" /> : <IconUnlock size="sm" />}
-  </button>;
+  return <IconButton icon={row.locked ? IconLock : IconUnlock} size="sm" className="layers-icon lock" pressed={!!row.locked}
+    label={t("lock {name}", { name: row.name })} hint={title} onClick={() => onLock && onLock(row.id)} />;
 }
 
 type EyeButtonProps = { row: LayerRowData; isSolo: boolean; onToggle: (id: string) => void; onSolo: (id: string) => void };
 
 // The row's eye: shows or hides it, alt+click shows only it.
 function EyeButton({ row, isSolo, onToggle, onSolo }: EyeButtonProps): JSX.Element {
-  return <button type="button" class={"layers-icon eye" + (isSolo ? " on" : "")}
-      aria-label={row.visible ? t("hide {name}", { name: row.name }) : t("show {name}", { name: row.name })}
-      title={row.visible ? t("hide (alt+click: show only this)") : t("show (alt+click: show only this)")}
-      onClick={(event) => (event.altKey ? onSolo(row.id) : onToggle(row.id))}>
-    {row.visible ? <IconEye size="md" /> : <IconEyeOff size="md" />}
-  </button>;
+  return <IconButton icon={row.visible ? IconEye : IconEyeOff} className={classes("layers-icon eye", isSolo && "solo")}
+    label={row.visible ? t("hide {name}", { name: row.name }) : t("show {name}", { name: row.name })}
+    hint={row.visible ? t("hide (alt+click: show only this)") : t("show (alt+click: show only this)")}
+    onClick={(event) => (event.altKey ? onSolo(row.id) : onToggle(row.id))} />;
 }
 
 // The name being typed over: the draft and its field's ref, and how the typing ends.

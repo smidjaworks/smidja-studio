@@ -81,7 +81,6 @@ PATTERNS = {
     "a button with no class (.btn, .icon-btn)": (
         r"<button(?![\w-])(?!" + _TAG + r"\bclass=)" + _TAG + ">",
         {
-            "app:ui/chip.tsx",  # the bare × inside a chip, styled by the chip
             "app:ui/query_input.tsx",
         },
     ),
@@ -92,6 +91,16 @@ PATTERNS = {
         {
             "app:ui/icon_button.tsx",  # IconButton itself
             "app:ui/menus.tsx",  # MenuButton: an icon-btn or a btn by its `look`
+        },
+    ),
+    # re-review 2026-12-20, ui N-5: by its shape too, whatever its class: a <button> whose only
+    # content is an icon, or one icon of two by a condition
+    "an icon-only button of its own (IconButton)": (
+        r"<button\b"
+        + _TAG
+        + r">\s*(?:<Icon\w*\b[^<>]*/>|\{[^{}<]*\?\s*<Icon\w*\b[^<>]*/>\s*:\s*<Icon\w*\b[^<>]*/>\s*\})\s*</button>",
+        {
+            "app:app/title_bar.tsx",  # the title bar's theme and settings: left while the window-per-game work holds the file
         },
     ),
     "a .btn with no weight (filled, tonal, text, danger)": (

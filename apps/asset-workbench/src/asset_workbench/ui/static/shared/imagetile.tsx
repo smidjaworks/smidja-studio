@@ -35,6 +35,7 @@ import { PickTick, TagChips } from "./marks.js";
 import { MiniTile, PickTile } from "./pick_tile.js";
 import type { MiniProps, PickProps } from "./pick_tile.js";
 import { t } from "../lib/i18n.js";
+import { IconButton } from "../ui/icon_button.js";
 
 export { PickGrid } from "./pick_tile.js";
 export type { MiniProps, PickProps } from "./pick_tile.js";
@@ -133,8 +134,7 @@ type CornerProps = Pick<CardProps, "onOpen" | "openLabel" | "openTitle">;
 function CardCorner({ onOpen, openLabel, openTitle }: CornerProps): JSX.Element | null {
   if (!onOpen) return null;
   return <span class="tile-corner">
-    <button type="button" class="tile-zoom" aria-label={openLabel} title={openTitle}
-      onClick={stopping(onOpen)}><IconExpand size="sm" /></button>
+    <IconButton icon={IconExpand} size="sm" look="tile-zoom" label={openLabel ?? t("enlarge")} hint={openTitle} onClick={stopping(onOpen)} />
   </span>;
 }
 
@@ -243,8 +243,7 @@ type CompactMarksProps = Pick<CompactProps, "item" | "onOpen" | "onStar" | "onPi
 function CompactMarks({ item = {}, onOpen, onStar, onPick, picked = false, enlarge = false }: CompactMarksProps): JSX.Element {
   return <>
     {onPick && <PickTick on={picked} onClick={onPick} labels={[t("pick this one"), t("picked")]} />}
-    {enlarge && onOpen && <button type="button" class="rtile-zoom" aria-label={t("enlarge")} title={t("enlarge (enter)")}
-      onClick={onOpen}><IconExpand size="sm" /></button>}
+    {enlarge && onOpen && <IconButton icon={IconExpand} size="sm" look="rtile-zoom" label={t("enlarge")} onClick={onOpen} />}
     {onStar && <StarButton on={!!item.starred} onClick={onStar} />}
   </>;
 }

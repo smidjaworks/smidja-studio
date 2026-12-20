@@ -164,9 +164,11 @@ function FoundLabel({ label, hit }: { label: ComponentChildren; hit: string }): 
 }
 
 // A row's ×: pressing it keeps the focus where it is (the list stays open) and never chooses the row.
+// It is the pointer's way only: a button inside an option is out of the keys' reach and not allowed
+// there, so it is hidden from assistive technology; the keys remove the lit row with shift+Delete.
 function RemoveMark({ remove }: { remove: RowRemove }): JSX.Element {
   return (
-    <IconButton icon={IconX} size="sm" className="dd-remove" label={remove.label}
+    <IconButton icon={IconX} size="sm" className="dd-remove" label={remove.label} tabindex={-1} aria-hidden="true"
       onMouseDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
       onClick={(event) => { event.stopPropagation(); remove.onRemove(); }} />
   );
@@ -220,9 +222,9 @@ type OptionsProps = {
 // frame set's source), the part a search found in bold.
 export function Options({ listRef, id, style, rows, hi, isOn, onPick, onHover, hit = "", search, empty, multiple = false }: OptionsProps): JSX.Element {
   return (
-    <div class="dd-list" ref={listRef} id={id} style={style} tabindex={-1}>
+    <div class="dd-list" ref={listRef} id={id + "-box"} style={style} tabindex={-1}>
       {search}
-      <div role="listbox" aria-multiselectable={multiple ? "true" : undefined}>
+      <div role="listbox" id={id} aria-multiselectable={multiple ? "true" : undefined}>
         {rows.map((row, at) => {
           const heading = row.group && (at === 0 || rows[at - 1].group !== row.group)
             ? <div key={"g:" + row.group} class="dd-group" role="presentation">{row.group}</div> : null;

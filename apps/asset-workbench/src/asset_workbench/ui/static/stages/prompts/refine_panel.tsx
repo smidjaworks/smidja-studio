@@ -122,9 +122,8 @@ function IdleFoot({ panel, canRun }: { panel: Panel; canRun: boolean }): JSX.Ele
   const runLabel = failure ? t("try again") : isStarting ? t("start round 1") : t("run round {n}", { n: rounds.length + 1 });
   const second = shown ? { label: t("use round {n}", { n: shown.n }), title: t("put round {n}'s prompt on the row", { n: shown.n }), onClick: () => panel.putOnRow(shown.prompt) } : null;
   return <DialogFoot outcome={idleOutcome(panel)} onCancel={panel.close} cancelLabel={t("close")} second={second}
-    commitSlot={<button type="button" class="btn filled" disabled={!canRun || (!!shown && !isLast)} onClick={() => panel.runRounds(1)}
-      aria-label={failure ? t("try again") : isStarting ? t("start round 1") : t("accept and run round {n}", { n: rounds.length + 1 })}>
-      {runLabel}</button>} />;
+    commit={runLabel} disabled={!canRun || (!!shown && !isLast)} onCommit={() => panel.runRounds(1)}
+    title={failure || isStarting ? undefined : t("accept and run round {n}", { n: rounds.length + 1 })} />;
 }
 
 function PanelFoot({ panel, canRun }: { panel: Panel; canRun: boolean }): JSX.Element {

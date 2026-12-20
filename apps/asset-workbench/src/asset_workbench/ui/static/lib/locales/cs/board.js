@@ -149,7 +149,6 @@ export default {
   "no character matches “{query}”": "žádná postava neodpovídá „{query}“",
   "{n} characters in the catalog": { one: "{n} postava v katalogu", few: "{n} postavy v katalogu", other: "{n} postav v katalogu" },
   "open the catalog": "otevřít katalog",
-  "put on the board": "dát na nástěnku",
   "no longer in the catalog": "už není v katalogu",
   "open in the catalog →": "otevřít v katalogu →",
   "make…": "vytvořit…",

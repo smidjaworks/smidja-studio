@@ -58,9 +58,12 @@ function useBackgrounds(all: Entry[], isHere: (item: Entry) => boolean) {
   const [backgrounds, setBackgrounds] = useState<Answer<"checkBackgrounds">["backgrounds"]>({});
   const renderKey = all.filter(isHere).map((item) => item.render_id).join(",");
   useEffect(() => {
-    if (!renderKey) return;
-    // Unchecked, no tile warns of its background; the next change of the renders asks again.
-    api.generate.backgrounds().then((d) => setBackgrounds(d.backgrounds)).catch(() => {});
+    if (!renderKey) return undefined;
+    // Unchecked, no tile warns of its background; the next change of the renders asks again. An
+    // answer to an earlier ask is dropped, so a burst of renders never lands an older list last.
+    let isCurrent = true;
+    api.generate.backgrounds().then((d) => { if (isCurrent) setBackgrounds(d.backgrounds); }).catch(() => {});
+    return () => { isCurrent = false; };
   }, [renderKey]);
   return (item: Entry) => (isHere(item) && item.render_id ? backgrounds[item.render_id] : null);
 }

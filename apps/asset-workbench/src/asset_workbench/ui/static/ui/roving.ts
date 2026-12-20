@@ -10,6 +10,13 @@
 
 export type RovingAxis = "row" | "column" | "both";
 
+// The group's one tab stop among `ids` (those that can be pressed): the chosen one, else the
+// first, so the group is reached with Tab even while nothing among them is chosen (none yet, a
+// tab hidden by a flag); null when there is none.
+export function tabStop(ids: ReadonlyArray<string>, value: unknown): string | null {
+  return ids.find((id) => id === value) ?? ids[0] ?? null;
+}
+
 const STEPS: Record<RovingAxis, Record<string, number>> = {
   row: { ArrowRight: 1, ArrowLeft: -1 },
   column: { ArrowDown: 1, ArrowUp: -1 },

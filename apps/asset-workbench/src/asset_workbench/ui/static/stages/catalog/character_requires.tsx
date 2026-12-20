@@ -24,6 +24,8 @@ type SpriteSizeProps = {
   set: (change: Partial<CharacterDraft>) => void;
   character: Character | undefined;
   inherited: number | null;
+  // Inside a form row, whose caption already names the field: its label is then for screen readers only.
+  hideLabel?: boolean;
 };
 
 // "sprite size": the height the character stands at in the game's pixels, and what its linked
@@ -32,7 +34,7 @@ type SpriteSizeProps = {
 // blank stands as tall as its original (shown as the placeholder). "measure the portrait" sets it
 // from the portrait instead, for a character no set is linked to yet. The field's caption is over its
 // box, so the chip and the buttons are a row as tall as the box, at the foot beside it.
-export function SpriteSize({ draft, set, character, inherited }: SpriteSizeProps): JSX.Element {
+export function SpriteSize({ draft, set, character, inherited, hideLabel = false }: SpriteSizeProps): JSX.Element {
   const id = draft.id;
   const [sizes] = useAnswer(() => (id ? api.catalog.characters.sizes(id) : null), [id, character && character.updated], { empty: null });
   const stands = Number(draft.standing_height) || inherited || 0;
@@ -42,7 +44,7 @@ export function SpriteSize({ draft, set, character, inherited }: SpriteSizeProps
   const title = sets.map((s) => t("{name}: {median} px ({n} frames)", { name: s.name, median: s.median, n: s.frames })).join("\n");
   return (
     <div class="cat-sprite-size">
-      <NumberField label={t("standing height")} unit={t("px tall")} min="1" max="4096" value={draft.standing_height}
+      <NumberField label={t("standing height")} unit={t("px tall")} min="1" max="4096" value={draft.standing_height} hideLabel={hideLabel}
         placeholder={inherited ? String(inherited) : ""}
         title={t("how tall the character stands in the game's own pixels; pick, edit and normalise bring frames to it")}
         onInput={(e) => set({ standing_height: e.currentTarget.value })} />

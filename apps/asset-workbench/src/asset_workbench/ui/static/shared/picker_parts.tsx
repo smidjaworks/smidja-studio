@@ -4,8 +4,8 @@
 // tiles use too); and, inline, the pane that reads the prompt of the one pointed at.
 
 import type { JSX } from "preact";
-import { Tabs } from "../ui/tabs.js";
-import { EmptyState, Loading } from "../ui/empty.js";
+import { Tabs, tabPanel } from "../ui/tabs.js";
+import { CouldNotLoad, EmptyState, Loading } from "../ui/empty.js";
 import { IconImage } from "../ui/icons.js";
 import { NO_SCOPE, ScopeBar, isScoped, pipelinesOf, runsOf } from "./gallery_scope.js";
 import { ImageTile, PickGrid } from "./imagetile.js";
@@ -38,6 +38,9 @@ type Pointed = {
 };
 
 // What the body worked out, for its parts to draw.
+// A place whose read failed: why, and asking it again.
+export type Unread = { error: Error; retry: () => void };
+
 export type PickerView = {
   tab: string;
   choose: (id: string) => void;
@@ -56,6 +59,9 @@ export type PickerView = {
   multi: boolean;
   pointed: Pointed;
   isLoading: boolean;
+  unread: Unread | null;
+  // The id of the grid the place tabs control, null when there are no tabs.
+  panel: string | null;
   lead: PickerItem[];
   counted: (id: string) => string;
   handleClick: (item: PickerItem, event: MouseEvent) => void;
@@ -91,7 +97,7 @@ export function PickerTop({ picker, options }: PickerPartProps): JSX.Element {
   return (
     <div class="pkr-top">
       {places.length > 1 && <Tabs className="pkr-tabs" label={t("where the pictures are")} value={picker.tab} onChange={picker.choose}
-        tabs={places.map(placeTab(picker, custom))} />}
+        panel={picker.panel ?? undefined} tabs={places.map(placeTab(picker, custom))} />}
       <span class="grow"></span>
       <ShowMenu place="pickers" />
       <TileSize value={picker.size} onChange={picker.setSize} />
@@ -109,7 +115,7 @@ export function PickerLines({ picker, options }: PickerPartProps): JSX.Element {
     <>
       {(tabs.length > 1 || places.includes("disk")) && <div class="pkr-top pkr-where">
         {tabs.length > 1 && <Tabs className="pkr-tabs" label={t("where the pictures are")} value={picker.tab} onChange={picker.choose}
-          tabs={tabs.map(placeTab(picker, custom))} />}
+          panel={picker.panel ?? undefined} tabs={tabs.map(placeTab(picker, custom))} />}
         <span class="grow"></span>
         {places.includes("disk") && <FromDisk multi={picker.multi} onTake={(file) => options.onTake && options.onTake(file)} />}
       </div>}
@@ -135,8 +141,8 @@ export function PickerPlaces({ picker, options }: PickerPartProps): JSX.Element 
   const { side, custom } = options;
   if (!side) return null;
   return (
-    <nav class="pkr-side" aria-label={t("where the pictures are")}>
-      <Tabs vertical label={t("where the pictures are")} value={picker.tab} onChange={picker.choose}
+    <nav class="pkr-side">
+      <Tabs vertical label={t("where the pictures are")} value={picker.tab} onChange={picker.choose} panel={picker.panel ?? undefined}
         tabs={side.map((entry) => (typeof entry === "object" ? entry.head : [entry, <span class="set-nav-it"><span class="set-nav-name">{labelOf(entry, custom)}</span>
           <span class="mono hint">{picker.counted(entry).trim()}</span></span>] as const))} />
     </nav>
@@ -174,6 +180,7 @@ function PickerRecent({ picker, onUse }: { picker: PickerView; onUse: PickerOpti
 // The grid: reading, nothing there, nothing matching, or the tiles under their groups.
 function PickerGrid({ picker, options }: PickerPartProps): JSX.Element {
   const { all, shown, groups, tab } = picker;
+  if (picker.unread) return <CouldNotLoad inline title={t("could not read the pictures")} error={picker.unread.error} onRetry={picker.unread.retry} />;
   if (picker.isLoading) return <Loading inline>{t("reading the pictures…")}</Loading>;
   if (all.length === 0) return <EmptyState inline icon={IconImage} title={options.empty?.[tab] || t("nothing here yet")} />;
   if (shown.length === 0) {
@@ -230,7 +237,7 @@ export function PickerMain({ picker, options }: PickerPartProps): JSX.Element {
         {hasScopes && <ScopeBar images={all} kept={NO_KEPT} scope={picker.scope} onChange={picker.setScope} />}
       </>}
       {picker.lead.length > 0 && <PickerRecent picker={picker} onUse={options.onUse} />}
-      <div class="pkr-main">
+      <div class="pkr-main" {...(picker.panel ? tabPanel(picker.panel, picker.tab) : {})}>
         <div class="pkr-scroll">
           {picker.isDropOver && <DropVeil title={picker.multi ? t("drop to add them from disk") : t("drop to add it from disk")}
             hint={t("A file from disk is used once and is not remembered.")} />}

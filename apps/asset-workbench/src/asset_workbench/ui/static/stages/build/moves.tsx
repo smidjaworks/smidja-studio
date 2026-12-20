@@ -44,12 +44,12 @@ export function MovesDialog(props: MovesProps): JSX.Element {
     </MovesShell>;
   }
   if (phase === "ask" && moves.askStep === 1) {
-    return <MovesShell moves={moves} className="moves-asking" step={t("1 / 2 · the picture")} foot={<PictureFoot moves={moves} />}>
+    return <MovesShell moves={moves} className="moves-asking" step={t("1 of 2 · the picture")} foot={<PictureFoot moves={moves} />}>
       <PictureBody moves={moves} ask={ask} />
     </MovesShell>;
   }
   if (phase === "ask") {
-    return <MovesShell moves={moves} className="moves-asking" step={t("2 / 2 · the moves")} foot={<AskFoot moves={moves} ask={ask} />}>
+    return <MovesShell moves={moves} className="moves-asking" step={t("2 of 2 · the moves")} foot={<AskFoot moves={moves} ask={ask} />}>
       <AskBody moves={moves} ask={ask} />
     </MovesShell>;
   }

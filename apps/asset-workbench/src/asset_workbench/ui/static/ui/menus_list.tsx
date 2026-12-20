@@ -35,6 +35,20 @@ export function firstEnabled(actions: ReadonlyArray<MenuAction>): number {
   return Math.max(0, actions.findIndex((action) => !action.disabled));
 }
 
+// Where a key moves a menu's highlight from `from`: ↓ ↑ to the next row that can be picked
+// (wrapping round), Home and End to the first and the last; null for any other key, or when
+// every row is disabled. MenuButton's and ContextMenu's lists step alike.
+export function steppedTo(key: string, actions: ReadonlyArray<MenuAction>, from: number): number | null {
+  if (key === "ArrowDown" || key === "ArrowUp") return nextEnabled(actions, from, key === "ArrowDown" ? 1 : -1);
+  if (key === "Home") return nextEnabled(actions, -1, 1);
+  if (key === "End") return nextEnabled(actions, 0, -1);
+  return null;
+}
+
+// Whether a menu keeps its list open once `item` is picked: a tick row does, so several can be
+// changed in one go, under a button or at the pointer.
+export const staysOpen = (item: MenuAction): boolean => !!item.check;
+
 // The item called `id` among `items` and their submenus, or null: what a ContextMenu's onPick names.
 export function findItem(items: ReadonlyArray<MenuItem>, id: string): MenuAction | null {
   for (const item of items) {
@@ -45,9 +59,6 @@ export function findItem(items: ReadonlyArray<MenuItem>, id: string): MenuAction
   }
   return null;
 }
-
-// The id of a list's place-th row, for the aria-activedescendant of what holds the focus.
-export const rowId = (listId: string, place: number): string => `${listId}-${place}`;
 
 // Rows for `items`, dividers between and a head over each group; `rowFor(item, place)` draws the
 // place-th action.

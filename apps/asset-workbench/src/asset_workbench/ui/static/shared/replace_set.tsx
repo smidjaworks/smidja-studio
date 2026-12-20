@@ -91,7 +91,7 @@ export function TakenChips({ set }: { set: SetNameState }): JSX.Element {
 export const modeWord = (mode: SetMode): string => tw(MODES.find(([id]) => id === mode)?.[1] ?? mode);
 
 // The yes of a dialog that makes the set under its name: make it, add to it, or replace it.
-export function makeVerb(set: SetNameState): string {
+export function setCommitWords(set: SetNameState): string {
   const name = set.clean;
   if (!name) return t("make it");
   if (set.sent === "replace") return t("replace {name}", { name });
@@ -99,7 +99,7 @@ export function makeVerb(set: SetNameState): string {
 }
 
 // Where `n` frames go by the mode sent: added to the set, in its place, or in a new one.
-export function madeLine(set: SetNameState, n: number): string {
+export function setOutcome(set: SetNameState, n: number): string {
   const name = set.clean;
   if (set.sent === "add") return tn(n, "{n} frame added to {name}", "{n} frames added to {name}", { name });
   if (set.sent === "replace") return tn(n, "{n} frame in place of {name}", "{n} frames in place of {name}", { name });

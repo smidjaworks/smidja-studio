@@ -27,6 +27,8 @@ def test_rename_lists_what_moves_and_the_open_set_follows(workbench, page, tmp_p
     expect(dialog).to_contain_text("where its frames came from (history)")
     field = dialog.get_by_label("new name")
     expect(field).to_have_value("deer")
+    # The name it has is no rename: nothing to send until it changes.
+    expect(dialog.get_by_role("button", name="rename")).to_be_disabled()
     field.fill("doe")
     dialog.get_by_role("button", name="rename").click()
 

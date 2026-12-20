@@ -126,7 +126,7 @@ function Filmstrip({ prompts, images, imageOf, disabled, onChoose, onMany, many,
         isOn={index === at} disabled={disabled} isAsWritten={isAsWritten(index)}
         onSelect={() => field.setSelected(index)} onFiles={(files) => field.takeRows(index, files)} />)}
     </ul>
-    <div class={"filmstrip-side source-drop" + (isOver ? " over" : "")} {...drop}>
+    <div class={"filmstrip-side source-drop stack gap-10" + (isOver ? " over" : "")} {...drop}>
       <div class="source-choose">
         <button class="btn tonal" disabled={disabled || !prompts[at]} onClick={() => onChoose(at, field.assign)}>
           {many[at] ? t("change prompt {n}'s picture…", { n: padded(at) }) : t("choose prompt {n}'s picture…", { n: padded(at) })}</button>

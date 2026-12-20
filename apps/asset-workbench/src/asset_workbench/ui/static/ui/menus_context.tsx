@@ -12,9 +12,9 @@
 
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
-import { EDGE, nextId, useScrollToHighlight } from "./anchored_list.js";
+import { EDGE, nextId, optionId, useScrollToHighlight } from "./anchored_list.js";
 import type { ListStyle } from "./anchored_list.js";
-import { actionsOf, firstEnabled, MenuRow, menuRows, nextEnabled, rowId } from "./menus_list.js";
+import { actionsOf, firstEnabled, MenuRow, menuRows, staysOpen, steppedTo } from "./menus_list.js";
 import { useFocusInAndBack } from "./focus_back.js";
 import type { MenuAction } from "./menus_list.js";
 
@@ -117,9 +117,8 @@ function contextKeyHandler(
     event.stopPropagation();
     const isInSub = !!sub && subHighlight >= 0;
     const isAction = event.key === "Enter" || event.key === " ";
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      const by = event.key === "ArrowDown" ? 1 : -1;
-      const next = nextEnabled(isInSub ? subActions : actions, isInSub ? subHighlight : highlight, by);
+    const next = steppedTo(event.key, isInSub ? subActions : actions, isInSub ? subHighlight : highlight);
+    if (next !== null || event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") {
       if (!isInSub) submenu.closeSub();
       if (next !== null) (isInSub ? submenu.setSubHighlight : setHighlight)(next);
     } else if (event.key === "ArrowRight" && !isInSub) {
@@ -163,7 +162,7 @@ export function ContextMenu({ at, label, items, head = null, onPick, onClose }: 
   const pick = (item: MenuAction) => {
     if (item.disabled) return;
     if (item.items) return submenu.openSub(item, true);
-    onClose();
+    if (!staysOpen(item)) onClose();
     onPick(item.id);
   };
   // The pointer on a row lights it, and opens its submenu or closes another's.
@@ -174,20 +173,20 @@ export function ContextMenu({ at, label, items, head = null, onPick, onClose }: 
   };
   useScrollToHighlight(listRef, true, highlight);
   const isInSub = !!parent && submenu.subHighlight >= 0;
-  const lit = isInSub ? rowId(id + "-sub", submenu.subHighlight) : actions.length ? rowId(id, highlight) : undefined;
+  const lit = isInSub ? optionId(id + "-sub", submenu.subHighlight) : actions.length ? optionId(id, highlight) : undefined;
   return (
     <div class="dd-list ctx-menu" ref={listRef} id={id} style={style} tabindex={-1} role="menu" aria-label={label} aria-activedescendant={lit}
       onKeyDown={contextKeyHandler(actions, highlight, setHighlight, submenu, pick, onClose)} onContextMenu={(event) => event.preventDefault()}>
       {head && <div class="ctx-head">{head}</div>}
       {menuRows(items, "d", (item, place) => (
-        <MenuRow key={item.id} id={rowId(id, place)} item={item} isLit={place === highlight} isSubOpen={!!sub && sub.id === item.id}
+        <MenuRow key={item.id} id={optionId(id, place)} item={item} isLit={place === highlight} isSubOpen={!!sub && sub.id === item.id}
           onHover={() => hoverMain(item, place === highlight, place)} onPick={() => pick(item)} />
       ))}
       {parent && parent.items && (
         <div class="dd-list ctx-menu ctx-sub" ref={submenu.subRef} style={submenu.subStyle} role="menu"
           aria-label={typeof parent.label === "string" ? parent.label : label}>
           {menuRows(parent.items, "sd", (item, place) => (
-            <MenuRow key={item.id} id={rowId(id + "-sub", place)} item={item} isLit={place === submenu.subHighlight}
+            <MenuRow key={item.id} id={optionId(id + "-sub", place)} item={item} isLit={place === submenu.subHighlight}
               onHover={() => place !== submenu.subHighlight && submenu.setSubHighlight(place)} onPick={() => pick(item)} />
           ))}
         </div>

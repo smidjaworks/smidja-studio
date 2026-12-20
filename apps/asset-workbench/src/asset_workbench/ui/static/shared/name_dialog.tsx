@@ -36,7 +36,7 @@ export function NameDialog({ title, label = t("board name"), max = 60, value = "
         {children}
         <DialogError error={problem} />
       </div>
-      <DialogFoot onCancel={onClose} commit={yes} disabled={!name.trim()} busy={busy} onCommit={handleYes} />
+      <DialogFoot onCancel={onClose} commit={yes} disabled={!name.trim() || name.trim() === value} busy={busy} onCommit={handleYes} />
     </Dialog>
   );
 }

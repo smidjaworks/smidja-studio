@@ -27,7 +27,7 @@ import { PaneBar, PaneScroll, TwoPane } from "../../ui/two_pane.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { useAction } from "../../ui/action.js";
 import { Segmented } from "../../ui/toggles.js";
-import { IfTaken, SetNameField, useSetName } from "../../shared/replace_set.js";
+import { IfTaken, SetNameField, setCommitWords, useSetName } from "../../shared/replace_set.js";
 import { Captioned, TextArea } from "../../ui/fields.js";
 import { Chip } from "../../ui/chip.js";
 import type { EditPreset } from "../../shared/edit_render.js";
@@ -229,7 +229,7 @@ function EditResults({ id, set, asked, taken, onClose, onMade }: EditResultsProp
         second={done ? { label: t("let it go"), title: t("the results stay in assets; no set is made"), onClick: () => { forgetSession(id); onClose(); } } : null}
         disabled={!done || !use.length || !name || setName.needsChoice}
         title={!done ? t("wait for the edit to finish") : !use.length ? t("choose a result first") : setName.needsChoice ? t("that name is taken") : ""}
-        commit={name ? t("make {name}", { name }) : t("make it")} />
+        commit={setCommitWords(setName)} danger={setName.sent === "replace"} />
     </Dialog>
   );
 }

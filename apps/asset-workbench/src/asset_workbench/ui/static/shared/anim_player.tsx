@@ -1,21 +1,24 @@
 // The animation player: one animation file big, over the page, frame by frame. Built like the
 // frame set viewer (frameviewer.tsx): the stage, a bar under it, a strip of every frame with how long
 // each shows, and a panel beside with what the caller says of it and the ways on. Onion skin draws
-// the frame before faintly beneath; the pixel grid shows once pixels are big; "try a speed" plays
-// every frame for the same time without changing the file.
+// the frame before faintly beneath; the pixel grid shows once pixels are big. Its one speed control
+// scales the file's own timings (½×, 1×, 2×) or plays every frame for the same time (6-15 fps),
+// without changing the file.
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { useElementSize } from "../lib/hooks.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { usePlayer } from "../lib/player.js";
-import { Segmented, Switch } from "../ui/toggles.js";
+import { Switch } from "../ui/toggles.js";
+import { SpeedChoice } from "./play_controls.js";
 import { behindClass, drawFrame, sequence, Sprite, standsOf, useAnim, useViewChoices, ViewBar } from "./anim_play.js";
+import { fitScale } from "./anim_clock.js";
 import type { Anim, Behind, ViewChoices, Zoom } from "./anim_play.js";
 import { FrameStrip, useViewerKeys, ViewerShell } from "./viewer_shell.js";
 import { Loading } from "../ui/empty.js";
 import { Facts } from "../ui/facts.js";
-import { t, tw, w } from "../lib/i18n.js";
+import { t } from "../lib/i18n.js";
 
 // The animation player's own keys, in the viewer scope.
 defineKeys("viewer", {
@@ -24,9 +27,13 @@ defineKeys("viewer", {
 });
 
 const ZOOMS: Zoom[] = ["fit", 4, 8, 16];
-// "file" plays each frame for as long as the file says; a number is fps for every frame alike.
+// "file" plays each frame for as long as the file says (scaled by the view's speed); a number is fps
+// for every frame alike.
 type TrySpeed = "file" | number;
-const TRY: [TrySpeed, string][] = [["file", w("file")], [6, "6"], [8, "8"], [10, "10"], [12, "12"], [15, "15"]];
+// The one speed control: the file's timings scaled, then fps for every frame; ids as strings, "x"
+// before a scale.
+const SPEED_OPTIONS: [string, string][] = [["x0.5", "½×"], ["x1", "1×"], ["x2", "2×"],
+  ...[6, 8, 10, 12, 15].map((fps): [string, string] => [String(fps), `${fps} fps`])];
 const STRIP = 64;
 
 // A fact of the panel: [label, value].
@@ -91,12 +98,27 @@ function AnimStage({ anim, url, title, index, ms, scale, behind, stage, canvas }
   );
 }
 
-type AnimBarProps = { view: AnimView; playing: boolean; isPingpong: boolean; onToggle: () => void; onStep: (by: number) => void; onPingpong: () => void };
+type Speed = { view: AnimView; trySpeed: TrySpeed; setTrySpeed: (speed: TrySpeed) => void };
 
-// The shared view row, with there and back at its end.
-function AnimBar({ view, playing, isPingpong, onToggle, onStep, onPingpong }: AnimBarProps): JSX.Element {
-  return <ViewBar className="fsv-bar" view={view} zooms={ZOOMS} playing={playing} onToggle={onToggle} onStep={onStep} keys
-    extra={<Switch label={t("there and back")} checked={isPingpong} onChange={onPingpong} />} />;
+// The speed shown: the view's scale while the file's timings play, else the fps tried.
+const speedId = ({ view, trySpeed }: Speed): string => (trySpeed === "file" ? "x" + view.speed : String(trySpeed));
+function chooseSpeed({ view, setTrySpeed }: Speed, id: string): void {
+  const isScale = id.startsWith("x");
+  setTrySpeed(isScale ? "file" : Number(id));
+  view.setSpeed(isScale ? Number(id.slice(1)) : 1);
+}
+
+type AnimBarProps = { speed: Speed; playing: boolean; isPingpong: boolean; onToggle: () => void; onStep: (by: number) => void; onPingpong: () => void };
+
+// The shared view row, its speed the player's own one control, with there and back at its end.
+function AnimBar({ speed, playing, isPingpong, onToggle, onStep, onPingpong }: AnimBarProps): JSX.Element {
+  // The row's own speed is left out: this one control stands for it.
+  return <ViewBar className="fsv-bar" view={{ ...speed.view, setSpeed: undefined }} zooms={ZOOMS} playing={playing} onToggle={onToggle} onStep={onStep}
+    extra={<>
+      <span class="hint">{t("speed")}</span>
+      <SpeedChoice value={speedId(speed)} onChange={(id) => chooseSpeed(speed, id)} speeds={SPEED_OPTIONS} />
+      <Switch label={t("there and back")} checked={isPingpong} onChange={onPingpong} />
+    </>} />;
 }
 
 type AnimStripProps = { anim: Anim; index: number; behind: Behind; msOf: (frame: number) => number; onPick: (frame: number) => void };
@@ -115,20 +137,10 @@ function AnimStrip({ anim, index, behind, msOf, onPick }: AnimStripProps): JSX.E
   );
 }
 
-type AnimPanelProps = { anim: Anim | null | undefined; status: Children; head: Children; facts: Fact[]; trySpeed: TrySpeed; onTrySpeed: (speed: TrySpeed) => void };
+type AnimPanelProps = { anim: Anim | null | undefined; status: Children; head: Children; facts: Fact[] };
 
-function AnimPanel({ anim, status, head, facts, trySpeed, onTrySpeed }: AnimPanelProps): JSX.Element {
-  return (
-    <>
-      {status}
-      {head}
-      <Facts className="anim-facts" items={factsOf(anim, facts)} />
-      <section class="lbx-block"><div class="lbx-label">{t("try a speed")}</div>
-        <Segmented label={t("try a speed")} value={trySpeed} onChange={onTrySpeed} options={TRY.map(([id, name]) => [id, tw(name)])} />
-        <div class="hint">{t("fps, for every frame alike; only here: the file keeps its own until it is saved again in animate")}</div>
-      </section>
-    </>
-  );
+function AnimPanel({ anim, status, head, facts }: AnimPanelProps): JSX.Element {
+  return <>{status}{head}<Facts className="anim-facts" items={factsOf(anim, facts)} /></>;
 }
 
 // Until the file is read there is nothing to step; Escape still closes.
@@ -168,8 +180,7 @@ export function AnimPlayer({ url, title, status = null, facts = [], head = null,
   const stage = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const room = useStageRoom(stage);
-  const fit = anim ? Math.min(room.width / anim.width, room.height / anim.height) : 1;
-  const scale = view.zoom === "fit" ? (fit >= 1 ? Math.floor(fit) : fit) : view.zoom;
+  const scale = view.zoom === "fit" ? (anim ? fitScale([anim.width, anim.height], room.width, room.height) : 1) : view.zoom;
   useEffect(() => {
     if (anim && canvas.current) drawFrame(canvas.current, anim, play.index, { zoom: scale, onion: view.onion ? play.before : null, grid: view.grid });
   }, [anim, play.index, scale, view.onion, view.grid]);
@@ -179,7 +190,7 @@ export function AnimPlayer({ url, title, status = null, facts = [], head = null,
     <div class="fsv-main">
       <AnimStage anim={anim} url={url} title={title} index={play.index} ms={anim ? play.msOf(play.index) : 0} scale={scale}
         behind={view.behind} stage={stage} canvas={canvas} />
-      <AnimBar view={view} playing={play.playing} isPingpong={isPingpong} onToggle={play.toggle} onStep={play.step}
+      <AnimBar speed={{ view, trySpeed, setTrySpeed }} playing={play.playing} isPingpong={isPingpong} onToggle={play.toggle} onStep={play.step}
         onPingpong={() => { setPingpong(!isPingpong); play.setAt(0); }} />
       {anim && <AnimStrip anim={anim} index={play.index} behind={view.behind} msOf={play.msOf} onPick={play.go} />}
     </div>
@@ -187,7 +198,7 @@ export function AnimPlayer({ url, title, status = null, facts = [], head = null,
   return (
     <ViewerShell className="fsv anim-player" label={t("{title}: player", { title })} main={main} panelLabel={t("about this animation")}
       title={title} titleTip={title} foot={actions} footClass="anim-actions" onClose={onClose}>
-      <AnimPanel anim={anim} status={status} head={head} facts={facts} trySpeed={trySpeed} onTrySpeed={setTrySpeed} />
+      <AnimPanel anim={anim} status={status} head={head} facts={facts} />
     </ViewerShell>
   );
 }

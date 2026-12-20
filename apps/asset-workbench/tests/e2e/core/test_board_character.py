@@ -69,7 +69,7 @@ def _put_fox_girl_from_the_dialog(page):
     expect(tile.locator(".bd-cast-anims canvas")).to_have_count(2)
     expect(dialog).to_contain_text("3 characters in the catalog")
     # Nothing is picked yet; a click picks, and the filled button puts it on.
-    put = dialog.get_by_role("button", name="put on the board")
+    put = dialog.get_by_role("button", name="put it on the board")
     expect(put).to_be_disabled()
     tile.click()
     expect(tile).to_have_attribute("aria-pressed", "true")

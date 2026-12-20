@@ -4,10 +4,12 @@
 
 import type { ComponentChildren, ComponentType, JSX, RefObject } from "preact";
 import { useRef, useState } from "../vendor/hooks.module.js";
+import { classes } from "../lib/format.js";
+import { useFocusInAndBack } from "./focus_back.js";
 import { IconChevronDown } from "./icons.js";
-import { nextId, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
+import { nextId, optionId, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
 import type { ListStyle } from "./anchored_list.js";
-import { actionsOf, firstEnabled, MenuRow, menuRows, nextEnabled, rowId } from "./menus_list.js";
+import { actionsOf, firstEnabled, MenuRow, menuRows, staysOpen, steppedTo } from "./menus_list.js";
 import type { MenuAction } from "./menus_list.js";
 
 export { ContextMenu } from "./menus_context.js";
@@ -37,24 +39,23 @@ function useMenuButton(items: ReadonlyArray<MenuItem>, onPick: (id: string) => v
     setOpen(false);
     if (refocus && boxRef.current) boxRef.current.focus();
   };
-  // Opens on the item used last, else the first that can be picked.
+  // Opens on the item used last (not a ticked row: `on` says ticked there), else the first that can be picked.
   const show = () => {
-    const last = actions.findIndex((action) => action.on && !action.disabled);
+    const last = actions.findIndex((action) => action.on && !action.check && !action.disabled);
     setHighlight(last >= 0 ? last : firstEnabled(actions));
     setOpen(true);
   };
-  // A tick row leaves the list open, so several can be changed in one go.
   const pick = (item: MenuAction) => {
     if (item.disabled) return;
-    if (!item.check) close(true);
+    if (!staysOpen(item)) close(true);
     onPick(item.id);
   };
   const handleKeyDown = (event: KeyboardEvent) => {
     if (isDisabled) return;
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    const next = steppedTo(event.key, actions, highlight);
+    if (event.key === "ArrowDown" || event.key === "ArrowUp" || (isOpen && next !== null)) {
       event.preventDefault();
       if (!isOpen) return show();
-      const next = nextEnabled(actions, highlight, event.key === "ArrowDown" ? 1 : -1);
       if (next !== null) setHighlight(next);
     } else if ((event.key === "Enter" || event.key === " ") && isOpen) {
       event.preventDefault();
@@ -82,17 +83,26 @@ type MenuButtonListProps = {
   onPick: (item: MenuAction) => void;
 };
 
+// The open list takes the focus (a menu button's pattern) and names its lit row; it gives the
+// focus back to the trigger when closed by Escape or a pick.
 function MenuButtonList({ id, listRef, style, label, head, items, highlight, onHighlight, onPick }: MenuButtonListProps): JSX.Element {
+  useFocusInAndBack(listRef, true);
   return (
-    <div class="dd-list" ref={listRef} id={id} style={style} tabindex={-1} role="menu" aria-label={label}>
+    <div class="dd-list" ref={listRef} id={id} style={style} tabindex={-1} role="menu" aria-label={label}
+      aria-activedescendant={actionsOf(items).length ? optionId(id, highlight) : undefined}>
       {head && <div class="ctx-head">{head}</div>}
       {menuRows(items, "d", (item, place) => (
-        <MenuRow key={item.id} id={rowId(id, place)} item={item} isLit={place === highlight}
+        <MenuRow key={item.id} id={optionId(id, place)} item={item} isLit={place === highlight}
           onHover={() => place !== highlight && onHighlight(place)} onPick={() => onPick(item)} />
       ))}
     </div>
   );
 }
+
+// A menu's list is as wide under its button as at the pointer (style.css `.dd-list[role=menu]`):
+// not the trigger's width, which an icon button would make too narrow.
+const MENU_WIDEST = 320;
+const menuWidth = ({ minWidth: _triggerWidth, ...placed }: ListStyle): ListStyle => placed;
 
 // A button that opens a list of actions (not a value to choose, which is SelectBox): the set
 // bar's "+ import…" and "this set". An item is { id, label, desc, danger, disabled, mark, icon, on }
@@ -108,8 +118,8 @@ function MenuButtonList({ id, listRef, style, label, head, items, highlight, onH
 // menu on the page (a character's head *make ▾* beside her portrait's). `head` is drawn above the
 // items, as a ContextMenu's is (what the menu is about: the experimental badge's), and `look`
 // replaces the trigger's tonal-button classes with the caller's own (the badge, the board's
-// dashed hand-off); the button still opens and closes its list. The list's lit row is the
-// trigger's aria-activedescendant, since the focus stays on the trigger.
+// dashed hand-off); the button still opens and closes its list. The open list holds the focus and
+// names its lit row (aria-activedescendant), as a ContextMenu does.
 type MenuButtonProps = {
   label: Children;
   title?: string;
@@ -131,16 +141,16 @@ export function MenuButton({
   const [id] = useState(() => nextId("dd-menu"));
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
-  const style = useAnchoredList(menu.boxRef, listRef, menu.isOpen);
+  const style = menuWidth(useAnchoredList(menu.boxRef, listRef, menu.isOpen, MENU_WIDEST));
   useScrollToHighlight(listRef, menu.isOpen, menu.highlight);
   const handleFocusOut = (event: FocusEvent) => {
     if (menu.isOpen && !(wrapRef.current && wrapRef.current.contains(event.relatedTarget as Node | null))) menu.close(false);
   };
   return (
-    <div class={"dd menu-btn" + (className ? " " + className : "")} ref={wrapRef} onKeyDown={menu.handleKeyDown} onFocusOut={handleFocusOut}>
-      <button type="button" ref={menu.boxRef} class={(look ?? (icon ? "icon-btn" : "btn tonal small")) + (menu.isOpen ? " open" : "")}
+    <div class={classes("dd menu-btn", className)} ref={wrapRef} onKeyDown={menu.handleKeyDown} onFocusOut={handleFocusOut}>
+      <button type="button" ref={menu.boxRef} class={classes(look ?? (icon ? "icon-btn" : "btn tonal small"), menu.isOpen && "open")}
         disabled={disabled} title={title} aria-haspopup="menu" aria-expanded={menu.isOpen} aria-controls={id}
-        aria-activedescendant={menu.isOpen ? rowId(id, menu.highlight) : undefined} aria-label={icon ? (label as string) : name}
+        aria-label={icon ? (label as string) : name}
         onClick={() => (menu.isOpen ? menu.close(false) : menu.show())}>{icon || label}{!icon && caret && <IconChevronDown size="sm" />}</button>
       {menu.isOpen && (
         <MenuButtonList id={id} listRef={listRef} style={style} label={typeof label === "string" ? label : name ?? title} head={head} items={items}
@@ -181,8 +191,8 @@ export function SplitButton({
 }: SplitButtonProps): JSX.Element {
   const look = filled ? "filled" : "tonal";
   return (
-    <span class={"split split-btn " + look + (danger ? " danger" : "") + (className ? " " + className : "")}>
-      <button type="button" class={"btn " + look + (danger ? " danger" : "") + (stacked ? " stacked" : "")} disabled={disabled} title={title}
+    <span class={classes("split split-btn", look, danger && "danger", className)}>
+      <button type="button" class={classes("btn", look, danger && "danger", stacked && "stacked")} disabled={disabled} title={title}
         onClick={onClick}>{label}</button>
       <Menu label={menuLabel} icon={<IconChevronDown size="md" />} disabled={menuDisabled}
         items={items} onPick={onPick} />

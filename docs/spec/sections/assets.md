@@ -280,8 +280,9 @@ step and the library place of before are this one place.
     shows and a bar runs along its foot; clicking the waveform seeks. Playing never selects or
     opens the tile.
   - Viewer: the player (waveform as seek bar with the time under the pointer, play, time, loop,
-    speed, `VolumeControl`; loop and speed are remembered, the volume and mute are every player's,
-    below; arrows step settings › sound's seek, 5 s), and under it the song, the two in one 720
+    speed ¼× ½× 1× 2× as a clip's, `VolumeControl`; loop and speed are remembered, the volume and
+    mute are every player's, below; arrows step settings › sound's seek, 5 s, Home and End go to
+    the ends: the clip's `SeekSlider` and `SpeedChoice`, `shared/play_controls.tsx`), and under it the song, the two in one 720
     reading width centred (TODO canvas 2026-12-19, t12b):
     the caption and its sections, and for a sung track the lyrics a block per section, each
     copyable. The panel keeps tags, keep and the parameters (no negative prompt or size).

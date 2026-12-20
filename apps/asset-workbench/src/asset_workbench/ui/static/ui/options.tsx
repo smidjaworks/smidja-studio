@@ -9,7 +9,7 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import { classes } from "../lib/format.js";
-import { rovingKeys } from "./roving.js";
+import { rovingKeys, tabStop } from "./roving.js";
 
 export type OptionCard = { id: string; title: ComponentChildren; body?: ComponentChildren; art?: ComponentChildren };
 
@@ -24,15 +24,15 @@ type OptionCardsProps = {
 
 export function OptionCards({ label, options, value, onChange, className = "", columns = 1 }: OptionCardsProps): JSX.Element {
   const grid = columns > 1 ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined;
-  const isKnown = options.some((option) => option.id === value);
   const ids = options.map((option) => option.id);
+  const stop = tabStop(ids, value);
   return (
     <div class={classes("opt-cards", !!grid && "grid", className)} style={grid}
       role="radiogroup" aria-label={label}>
-      {options.map((option, at) => (
+      {options.map((option) => (
         <button type="button" key={option.id} data-rove={option.id} role="radio" aria-checked={value === option.id}
-          tabindex={value === option.id || (!isKnown && at === 0) ? 0 : -1}
-          class={"opt-card" + (option.art ? " art" : "") + (value === option.id ? " on" : "")}
+          tabindex={option.id === stop ? 0 : -1}
+          class={classes("opt-card", !!option.art && "art", value === option.id && "on")}
           onClick={() => onChange(option.id)} onKeyDown={(event) => rovingKeys(event, ids, option.id, onChange, "both")}>
           {option.art && <span class="opt-art" aria-hidden="true">{option.art}</span>}
           <span class="opt-dot" aria-hidden="true"></span>

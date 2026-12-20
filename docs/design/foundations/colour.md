@@ -189,6 +189,7 @@ and pasted; the shapes and fonts are listed here too because they are tokens.
 | `--radius-md`         | `8px`                          | `8px`                           | `8px`                            |
 | `--control-sm`        | `28px`                         | `28px`                          | `28px`                           |
 | `--control-md`        | `34px`                         | `34px`                          | `34px`                           |
+| `--control-xs`        | `24px`                         | `24px`                          | `24px`                           |
 | `--font-ui`           | the same in every theme        |                                 |                                  |
 | `--font-mono`         | the same in every theme        |                                 |                                  |
 | `--edit-bg`           | `#241d20`                      | `#111216`                       | `#f4f4f2`                        |

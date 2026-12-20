@@ -117,7 +117,7 @@ export function AnimPlayer({ plan, count, position, now, before, resample, view,
         {count ? <FramePicture size={plan.size} now={now} before={view.onion ? before : -1} grid={view.grid}
           scale={viewScale(view.zoom, plan.size, ROOM[0], ROOM[1])} resample={resample} v={v} /> : null}
       </div>
-      <ViewBar view={view} playing={playing} onToggle={onToggle} onStep={onStep} disabled={count < 2} keys="space"
+      <ViewBar view={view} playing={playing} onToggle={onToggle} onStep={onStep} disabled={count < 2}
         counter={<>{count ? position + 1 : 0} / {count}</>} extra={hint && <span class="hint mono">{hint}</span>} />
     </div>
   );

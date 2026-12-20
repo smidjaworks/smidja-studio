@@ -49,14 +49,14 @@ PICK = {
 
 def _to_moves(dialog):
     """From the picture (the first step) on to the moves."""
-    expect(dialog.locator(".dsc-step")).to_have_text("1 / 2 · the picture")
+    expect(dialog.locator(".dsc-step")).to_have_text("1 of 2 · the picture")
     dialog.get_by_role("button", name="next: the moves…").click()
-    expect(dialog.locator(".dsc-step")).to_have_text("2 / 2 · the moves")
+    expect(dialog.locator(".dsc-step")).to_have_text("2 of 2 · the moves")
 
 
 def _back_to_picture(dialog):
     dialog.get_by_role("button", name="← change").click()
-    expect(dialog.locator(".dsc-step")).to_have_text("1 / 2 · the picture")
+    expect(dialog.locator(".dsc-step")).to_have_text("1 of 2 · the picture")
 
 
 def _only(dialog, keep):
@@ -369,7 +369,7 @@ def test_the_picture_comes_first_and_its_canvas_goes_with_every_move(workbench, 
         " · the character not said · 4 sprite rules"
     )
     summary.get_by_role("button", name="← change").click()
-    expect(dialog.locator(".dsc-step")).to_have_text("1 / 2 · the picture")
+    expect(dialog.locator(".dsc-step")).to_have_text("1 of 2 · the picture")
     _to_moves(dialog)
 
     _only(dialog, ["walk"])

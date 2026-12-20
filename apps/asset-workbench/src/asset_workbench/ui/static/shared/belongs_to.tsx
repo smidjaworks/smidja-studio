@@ -52,7 +52,7 @@ export function BelongsToDialog({ set, characters, onClose, onDone }: BelongsToD
         </FormRow>
         <DialogError error={problem} />
       </FormRows>
-      <DialogFoot outcome={t("Its sets are grouped under the character in assets, in the set bar and in the catalog.")} onCancel={onClose}
+      <DialogFoot outcome={t("its sets grouped under the character in assets, the set bar and the catalog")} onCancel={onClose}
         commit={t("save")} disabled={chosen === (set.character_id || NOBODY)} busy={busy} onCommit={save} />
     </Dialog>
   );

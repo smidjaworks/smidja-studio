@@ -49,6 +49,10 @@ def test_skip_blurred_keeps_the_smear_out_of_the_suggestion(workbench, page, tmp
     expect(page.locator(PICK_THUMBS)).to_have_count(7)
     picked = page.locator(".grid .cell.selected")
     expect(picked).to_have_count(2)
+    # A screen reader hears the same: the grid is a list of frames, each picked or not.
+    grid = page.get_by_role("listbox", name="frames")
+    expect(grid.get_by_role("option", selected=True)).to_have_count(2)
+    expect(grid).not_to_have_attribute("title", re.compile(r"."))
 
     page.locator("label.switch", has_text="skip blurred").click()
     expect(picked).to_have_count(3)

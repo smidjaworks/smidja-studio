@@ -98,7 +98,7 @@ type View = "slider" | "flicker" | "difference";
 // Each view: its id, its name and what it shows.
 const VIEWS: Array<[View, string, string]> = [
   ["slider", w("slider"), w("drag the line: A on the left, B on the right")],
-  ["flicker", w("flicker"), w("A and B swap twice a second; space pauses")],
+  ["flicker", w("flicker"), w("A and B swap twice a second")],
   ["difference", w("difference"), w("where A and B differ is lit, the rest is dark")],
 ];
 

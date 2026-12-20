@@ -19,7 +19,7 @@ export function FilmPlayBar({ film }: { film: FilmPlay }): JSX.Element {
   ];
   return (
     <div class="film-play" role="group" aria-label={t("play the frames")}>
-      <Transport playing={film.playing} onToggle={film.toggle} onStep={film.step} keys="k" playKey="k" disabled={film.count < 2}>
+      <Transport playing={film.playing} onToggle={film.toggle} onStep={film.step} disabled={film.count < 2}>
         {t("{n}/{count}", { n: film.at + 1, count: film.count })}
       </Transport>
       <div class="film-play-row">

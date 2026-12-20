@@ -521,7 +521,6 @@ export default {
   "dock {n}": "dok {n}",
   "the tabs that do not fit": "záložky, které se nevešly",
   "pinned open; unpin it to fold it": "připnuto otevřené; ke sbalení ho odepni",
-  "unpin {what}": "odepnout {what}",
   "pin {what} open": "připnout {what} otevřené",
   // ---- the landing page (stages/landing.tsx) and how long ago (lib/format.ts) ----
   "a video or a folder of frames": "video nebo složka snímků",

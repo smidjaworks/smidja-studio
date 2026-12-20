@@ -209,7 +209,7 @@ function ChangedField({ exporting }: { exporting: Exporting }): JSX.Element | nu
   const changed = exporting.plan?.counts ? exporting.plan.counts.changed : 0;
   if (changed === 0) return null;
   return (
-    <div class="game-changed">
+    <div class="game-changed stack gap-6">
       <ConflictChoice keep={t("keep the game's")} value={exporting.conflicts} onChange={exporting.setConflicts} />
       <span class="hint warn">{tn(changed, "{n} file in the game's folder changed since the workbench wrote it, or was never written by it.",
         "{n} files in the game's folder changed since the workbench wrote them, or were never written by it.")}</span>

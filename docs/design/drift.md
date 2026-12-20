@@ -103,7 +103,10 @@ G) still find, after the sweep of 2026-12-04. Each needs more than a layout chan
   (`quest.tsx`, `dialog.tsx`: a toast, and back to the outline on a 404), and the log's usage
   tab (`usage_state.ts`). Parts inside a dialog keep their toast (copy from another game, the
   make dialog's catalog, the engines, the workflow lists, a set's versions, the prompt browser's
-  versions): each is a change of a dialog's body, made with a look at it.
+  versions, recolour's plan (`shared/recolour_picture.tsx`), the game export's and the gaps
+  export's previews (`stages/catalog/game_export.tsx`, `gaps_export.tsx`): each is a change of a
+  dialog's body, made with a look at it. The sources, the picker's places and file-under draw
+  `CouldNotLoad inline` with a retry.
 - **Tables not on `DataTable`.** `DataTable` (`ui/data_table.tsx`, 2026-12-04) is the page's
   one table, `.ptable`'s look. Still written by hand: the prompts table (`stages/prompts/table.tsx`,
   `.ptable`: a `tbody` a prompt with its editor under it, which `DataTable` would need a row's
@@ -111,6 +114,16 @@ G) still find, after the sweep of 2026-12-04. Each needs more than a layout chan
   budget (`.game-table`), a model's uses (`.use-table`, settings › models and the licences tab), the
   pipelines' and the tags' tables. Each moves onto `DataTable` when it next needs a sort, keys or
   a selection, and takes its look then.
+- **Matrices drawn as div grids.** Seven places draw a matrix (rows by columns of cells) as a
+  hand-made CSS grid of `div`s, each with its own grid rules and roles set by hand: the catalog's
+  coverage and backgrounds (`.cat-mx`, `stages/catalog/coverage.tsx`, `backgrounds.tsx`), a
+  family (`.fam-grid`, `family_grid.tsx`), the lineup (`.lineup-grid`, `lineup_every.tsx`), a
+  scene's cues (`.cat-cues`, `scenes.tsx`), the directions dialog (`.dirs-table`,
+  `directions_dialog.tsx`), the story's steps (`.story-steps`, `panels/story/quest.tsx`,
+  `sentence.tsx`, `stages/catalog/story_view.tsx`) and refine's seen list (`.rf-seen`,
+  `stages/prompts/refine_parts.tsx`). There is no shared matrix part. They are one part to make
+  when the catalog is redesigned: a grid with row and column heads, its roles and its keys
+  once, and each of the seven moves onto it then.
 - **Glyphs.** The rail's flow arrow (`.place.flow::after`, "▾", aw 639) is a text
   glyph, which [`foundations/icons.md`](foundations/icons.md) rules out.
 - **The guide and the project site** (`docs/guide/style.css`) are a hand copy of plum dusk, not checked
