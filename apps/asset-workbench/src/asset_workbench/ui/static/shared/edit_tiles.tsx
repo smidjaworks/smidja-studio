@@ -38,7 +38,7 @@ function useClipLength(id: string | null): number | null {
 }
 
 // "seed 362603485 · 3.0 s": what a result is; its place in the run when it has neither.
-export function resultCaption(item: Pick<EditItem, "index" | "seed">, seconds: number | null): string {
+function resultCaption(item: Pick<EditItem, "index" | "seed">, seconds: number | null): string {
   const parts = [
     item.seed != null ? t("seed {seed}", { seed: item.seed }) : "",
     seconds ? t("{n} s", { n: seconds.toFixed(1) }) : "",

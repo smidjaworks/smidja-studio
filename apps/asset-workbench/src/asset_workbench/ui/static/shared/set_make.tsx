@@ -35,7 +35,7 @@ export function frameSubject(set: string, index: number, project: string | null 
   };
 }
 
-export const setMakeGroup = (): string => t("make from this set");
+const setMakeGroup = (): string => t("make from this set");
 
 // The two rows compose's "this set ▾" and a set's tile share beside the makes: said once, here.
 export const duplicateRow = (set: string | null, external: boolean) =>
@@ -49,7 +49,7 @@ const assignRow = () =>
 export const assignRows = () => (isPlace("catalog") ? [assignRow()] : []);
 
 // The first free "<set>-copy" among the names taken.
-export const copyName = (set: string, taken: ReadonlyArray<string>): string => freeName(`${set}-copy`, new Set(taken));
+const copyName = (set: string, taken: ReadonlyArray<string>): string => freeName(`${set}-copy`, new Set(taken));
 
 // The newest sheet saved from `set` that assets still hold, which "assign to catalog…" offers.
 function savedSheetOf(set: string, kind: string): Promise<Schema<"LibraryEntry"> | undefined> {

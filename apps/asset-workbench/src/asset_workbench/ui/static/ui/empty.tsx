@@ -124,7 +124,7 @@ export function NoMatch({ title, icon = IconSearch, inline = false, onClear = nu
 // Says what it reads ("reading the sheet…"). `inline` sits where a section's list starts; `slot`
 // is a box at its picture's size (`className` sizes it). Drawn after a moment, so a quick read
 // never flashes; the ring stands still for reduced motion.
-export const LOADING_DELAY = 250;
+const LOADING_DELAY = 250;
 
 type LoadingProps = { inline?: boolean; slot?: boolean; className?: string; children?: ComponentChildren };
 

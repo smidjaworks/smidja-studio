@@ -64,7 +64,7 @@ function useReference(refId: string | null): Height | null {
 }
 
 // The pictures measured, the knobs, the reference and the height it all comes to.
-export function useMatch(ids: string[]) {
+function useMatch(ids: string[]) {
   const showBanner = useBanner();
   const [knobs, setKnobs] = useState<MatchKnobs>({ by: "picture", refId: null, anchor: "feet", resample: "nearest", keep: "new" });
   const set = (patch: Partial<MatchKnobs>) => setKnobs((now: MatchKnobs) => ({ ...now, ...patch }));

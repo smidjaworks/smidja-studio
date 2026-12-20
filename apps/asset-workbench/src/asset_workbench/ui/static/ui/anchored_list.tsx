@@ -77,8 +77,8 @@ function revealIn(list: HTMLElement, row: HTMLElement): void {
 }
 
 export const LIST_MAX = 320; // tallest a list grows before it scrolls
-export const LIST_WIDEST = 420; // widest a list grows; a long label is cut with …
-export const LIST_GAP = 4;
+const LIST_WIDEST = 420; // widest a list grows; a long label is cut with …
+const LIST_GAP = 4;
 export const EDGE = 8; // kept clear of the window's edges
 export const SEARCH_AFTER = 8; // a list longer than this opens with a search field
 

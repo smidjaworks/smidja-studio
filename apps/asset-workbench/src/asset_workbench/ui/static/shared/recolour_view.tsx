@@ -32,7 +32,7 @@ function pixelsOf(image: HTMLImageElement): ImageData {
 }
 
 // The picture's pixels as the preview reads them; null until it has loaded, or when it cannot.
-export function usePixels(url: string): ImageData | null {
+function usePixels(url: string): ImageData | null {
   const image = useLoadedImage(url);
   return useMemo(() => (image ? pixelsOf(image) : null), [image]);
 }

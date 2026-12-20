@@ -46,7 +46,7 @@ export type RenderOptionsProps = {
 const isChecked = (event: Event): boolean => (event.currentTarget as HTMLInputElement).checked;
 
 // What the folded bar says: every knob the maker has, in the order they are drawn.
-export function optionsSummary({ seeds, oneSeed, fromSeed, snap, enhancer, knobs }: RenderOptionsProps): string {
+function optionsSummary({ seeds, oneSeed, fromSeed, snap, enhancer, knobs }: RenderOptionsProps): string {
   return [
     tn(oneSeed ? 1 : seeds, "{n} seed", "{n} seeds"),
     fromSeed ? (fromSeed.checked && fromSeed.fits ? t("from its seed") : t("new seeds")) : "",

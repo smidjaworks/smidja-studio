@@ -69,7 +69,7 @@ let nextId = 1;
 let nextLease = 1;
 
 // What a call asked for: (text | Error, isError), or (text | Error, ToastOptions).
-export function toastOf(what: ToastWhat, how?: boolean | ToastOptions): ToastAsked {
+function toastOf(what: ToastWhat, how?: boolean | ToastOptions): ToastAsked {
   const opts = typeof how === "object" && how !== null ? how : {};
   const isError = typeof how === "boolean" ? how : what instanceof Error;
   const asked = opts.kind || (isError ? "error" : "info");

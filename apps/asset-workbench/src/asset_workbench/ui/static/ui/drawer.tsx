@@ -35,7 +35,7 @@ import { IconX } from "./icons.js";
 import { t } from "../lib/i18n.js";
 
 // As long as style.css's rail-out and sheet-out run.
-export const EXIT_MS = 180;
+const EXIT_MS = 180;
 
 // Something drawn while `open`, and for `ms` after it turns false, so it can slide away:
 // `shown` says whether to draw it, `leaving` whether it is on its way out (its CSS class).

@@ -39,7 +39,7 @@ function publish(rows: Editor[], about?: EditorsInfo) {
 
 export const editorsInfo = (): EditorsInfo => info;
 
-export function loadEditors(): Promise<void> {
+function loadEditors(): Promise<void> {
   if (!loading) {
     loading = api.editors.read()
       .then((answer) => publish(answer.editors, answer))
@@ -84,7 +84,7 @@ function rememberEditor(id: string) {
 export const markOf = (row: Pick<Editor, "mark" | "id">): string => row.mark || row.id.slice(0, 2);
 
 // Whether a program opens `file` (a name or a path), by its extension; "*" opens anything.
-export function canOpen(row: Pick<Editor, "opens">, file: string | null | undefined): boolean {
+function canOpen(row: Pick<Editor, "opens">, file: string | null | undefined): boolean {
   const opens = row.opens || [];
   if (opens.includes("*")) return true;
   const name = folderName(file || "");
