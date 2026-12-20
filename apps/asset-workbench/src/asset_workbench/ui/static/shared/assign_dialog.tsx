@@ -10,7 +10,9 @@
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
 import { DialogError } from "../ui/dialog_error.js";
+import { DialogStage, PaneBar, TwoPane } from "../ui/two_pane.js";
 import { SelectBox } from "../ui/select.js";
 import { Captioned } from "../ui/fields.js";
 import { ChipGroup } from "../ui/chip.js";
@@ -112,24 +114,24 @@ function useAssignDialog({ entry: given = null, owner: givenOwner = null, animTy
 
 type Assigning = ReturnType<typeof useAssignDialog>;
 
-// The file being assigned, with another to choose instead; or the picker of sheets when none is yet.
+// The file being assigned on a stage, with another to choose instead; or the picker of sheets when none is yet.
 function AssignFile({ assigning, isGiven }: { assigning: Assigning; isGiven: boolean }): JSX.Element {
   const { entry, isSheet, named, setEntry, choose } = assigning;
   if (!entry) {
-    return (
-      <div class="assign-pick"><PickerBody inline places={["library"]} keep={(item) => item.kind === "sheet"}
-        heading={t("sheets in assets")} useLabel={t("use this")} place="assign" onClick={choose} onUse={choose}
-        empty={{ library: t("no sheets in assets yet; save one on the sheet page") }} /></div>
-    );
+    return <PickerBody inline places={["library"]} keep={(item) => item.kind === "sheet"}
+      heading={t("sheets in assets")} useLabel={t("use this")} place="assign" onClick={choose} onUse={choose}
+      empty={{ library: t("no sheets in assets yet; save one on the sheet page") }} />;
   }
   return (
-    <div class="assign-file">
-      <div class="assign-preview checker"><Media item={entry} src={api.library.imageUrl(entry.id)} className="px" /></div>
-      <span class="hint">{entry.label || entry.id} · {entry.kind}{isSheet
-        ? ` · ${tn(named.length, "{n} animation", "{n} animations")}`
-        : entry.count ? ` · ${tn(entry.count, "{n} frame", "{n} frames")}` : ""}</span>
-      {!isGiven && <button type="button" class="btn text small" onClick={() => setEntry(null)}>{t("choose another")}</button>}
-    </div>
+    <>
+      <PaneBar>
+        <span class="hint grow">{entry.label || entry.id} · {entry.kind}{isSheet
+          ? ` · ${tn(named.length, "{n} animation", "{n} animations")}`
+          : entry.count ? ` · ${tn(entry.count, "{n} frame", "{n} frames")}` : ""}</span>
+        {!isGiven && <button type="button" class="btn text small" onClick={() => setEntry(null)}>{t("choose another")}</button>}
+      </PaneBar>
+      <DialogStage><div class="assign-preview checker"><Media item={entry} src={api.library.imageUrl(entry.id)} className="px" /></div></DialogStage>
+    </>
   );
 }
 
@@ -174,27 +176,28 @@ function SlotFields({ assigning }: { assigning: Assigning }): JSX.Element {
   );
 }
 
+// The foot's outcome: how many slots of whose anim type, once all of it is chosen.
+function outcomeOf({ catalog, who, typeId, directions, isReady }: Assigning): string {
+  if (!isReady || !who) return "";
+  const owner = who.character_id ? catalog.characters.find((one) => one.id === who.character_id) : catalog.assets.find((one) => one.id === who.asset_id);
+  const type = catalog.anim_types.find((one) => one.id === typeId);
+  return tn(directions.length, "{n} {type} slot of {owner}", "{n} {type} slots of {owner}", { type: type?.name ?? "", owner: owner?.name ?? "" });
+}
+
 export function AssignDialog(props: AssignDialogProps): JSX.Element {
   const { onClose } = props;
   const assigning = useAssignDialog(props);
-  const { busy, problem, isSheet, already, taken, animation, isReady } = assigning;
+  const { busy, problem, isSheet, already, taken, directions, isReady } = assigning;
   const isReplacing = already.length > 0 || !!taken;
+  const count = Math.max(directions.length, 1);
   return (
-    <Dialog size="medium" label={t("assign to the catalog")} onClose={onClose} locked={busy}>
+    <Dialog size="tool" label={t("assign to the catalog")} onClose={onClose} locked={busy}>
       <DialogHeader title={t("assign to the catalog")} onClose={onClose} />
-      <div class="dialog-body assign-dialog">
-        <AssignFile assigning={assigning} isGiven={!!props.entry} />
-        <div class="assign-fields">
-          {isSheet && <AnimationField assigning={assigning} />}
-          <SlotFields assigning={assigning} />
-          <DialogError error={problem} />
-        </div>
-      </div>
-      <div class="dialog-footer">
-        <button type="button" class="btn text" onClick={onClose} disabled={busy}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy || !isReady} aria-busy={busy} onClick={() => assigning.assign(isReplacing)}>
-          {isReplacing ? t("replace and assign") : animation ? t("assign {name}", { name: animation.name }) : t("assign")}</button>
-      </div>
+      <TwoPane main={<AssignFile assigning={assigning} isGiven={!!props.entry} />}
+        side={<>{isSheet && <AnimationField assigning={assigning} />}<SlotFields assigning={assigning} /><DialogError error={problem} /></>} />
+      <DialogFoot outcome={outcomeOf(assigning)} onCancel={onClose} busy={busy} disabled={!isReady} danger={isReplacing}
+        commit={isReplacing ? tn(count, "replace {n} slot", "replace {n} slots") : tn(count, "assign to {n} slot", "assign to {n} slots")}
+        onCommit={() => assigning.assign(isReplacing)} />
     </Dialog>
   );
 }

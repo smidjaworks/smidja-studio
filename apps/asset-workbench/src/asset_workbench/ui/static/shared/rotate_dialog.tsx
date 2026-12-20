@@ -84,14 +84,15 @@ export type Rotate = ReturnType<typeof useRotate>;
 
 type RotateShellProps = { rotate: Rotate; className: string; foot: ComponentChildren; children: ComponentChildren };
 
-// The dialog every step draws in: the title, the step's body with the problem under it, its foot.
+// The dialog every step draws in: the title, the step's body with the problem under it, its foot
+// (each step's own `DialogFoot`).
 export function RotateShell({ rotate, className, foot, children }: RotateShellProps): JSX.Element {
   const { source, onClose, action } = rotate;
   return (
-    <Dialog label={t("change view")} size="large" wide className={"rot " + className} locked={action.busy} onClose={onClose}>
-      <DialogHeader title={t("change the view of {name}", { name: source.name })} step={source.step || ""} onClose={onClose} />
+    <Dialog label={t("change view")} size="tool" wide className={"rot " + className} locked={action.busy} onClose={onClose}>
+      <DialogHeader title={t("change the view of {name}", { name: source.name })} onClose={onClose} />
       <div class="dialog-body"><ComfyNotice compact />{children}<DialogError error={action.problem} /></div>
-      <div class="dialog-footer">{foot}</div>
+      {foot}
     </Dialog>
   );
 }

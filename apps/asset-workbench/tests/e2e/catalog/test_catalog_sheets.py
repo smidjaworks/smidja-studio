@@ -131,7 +131,7 @@ def test_the_menus_all_sheets_assigns_in_the_dialog_and_the_card_shows_it(workbe
         "aria-checked", "true"
     )
     expect(dialog).to_contain_text("anim is used by Moss Imp › idle")
-    dialog.get_by_role("button", name="assign anim", exact=True).click()
+    dialog.get_by_role("button", name="assign to 1 slot", exact=True).click()
 
     expect(dialog).to_have_count(0)
     attack_card = page.locator(".cat-sheet-card").filter(has_text="attack")
@@ -169,7 +169,7 @@ def test_a_library_tile_assigns_its_animation_and_asks_before_replacing_one(work
     page.get_by_role("option", name=re.compile(r"^Moss Imp")).click()
     dialog.get_by_role("radio", name=re.compile(r"^idle")).click()
     expect(dialog.get_by_role("status")).to_contain_text("left already points at another animation")
-    dialog.get_by_role("button", name="replace and assign").click()
+    dialog.get_by_role("button", name="replace 2 slots").click()
 
     expect(dialog).to_have_count(0)
     expect(page.locator(".toast", has_text="assigned to 2 slots in the catalog")).to_be_visible()
