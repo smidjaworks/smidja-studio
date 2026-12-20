@@ -26,6 +26,7 @@ class ItemSlot(SQLModel, table=True):
     __table_args__ = (
         CheckConstraint("layer IN ('front', 'behind')", name="layer"),
         UniqueConstraint("name", name="uq_item_slots_name"),
+        Index("ix_item_slots_type_id", "type_id"),
     )
 
     id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
@@ -56,6 +57,7 @@ class CharacterItem(SQLModel, table=True):
         CheckConstraint("how IN ('attached', 'drawn_in')", name="how"),
         CheckConstraint("layer IN ('front', 'behind')", name="layer"),
         Index("ix_character_items_asset_id", "asset_id"),
+        Index("ix_character_items_slot_id", "slot_id"),
     )
 
     character_id: str = Field(

@@ -24,6 +24,7 @@ from pathlib import Path
 from sqlalchemy import Engine
 from sqlmodel import Session
 
+from .. import sqlite_upkeep
 from ..catalog.db import CatalogUnreadable, open_engine, upgrade
 
 FILENAME = "catalog.sqlite3"
@@ -54,6 +55,7 @@ class CatalogDatabase:
                 except CatalogUnreadable:
                     engine.dispose()
                     raise
+                sqlite_upkeep.on_open(engine)
                 self._engine = engine
             return self._engine
 
@@ -61,6 +63,7 @@ class CatalogDatabase:
         """Let go of the file (the server stopping, or a test finished)."""
         with self._write_lock, self._lock:  # a write under way finishes first
             if self._engine is not None:
+                sqlite_upkeep.on_close(self._engine)
                 self._engine.dispose()
                 self._engine = None
 

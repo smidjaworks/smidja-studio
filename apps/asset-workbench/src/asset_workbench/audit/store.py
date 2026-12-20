@@ -31,6 +31,7 @@ from sqlalchemy.dialects.sqlite import insert
 
 from workbench_audit import AuditEntry
 
+from .. import sqlite_upkeep
 from ..catalog.db.database import MIGRATING
 from ..clock import day_of
 from .schema import entries, sessions, tokens, turns
@@ -167,6 +168,8 @@ class AuditLog:
                         self._last_id = (
                             connection.execute(sa.select(sa.func.max(entries.c.id))).scalar() or 0
                         )
+                    # The entries just dropped leave free pages: compacted here when they add up.
+                    sqlite_upkeep.on_open(engine)
                 except Exception as error:
                     # Opened on the writer, so nothing would say it: say it once, on stderr (not
                     # through logging, whose handler feeds this very queue), and stop trying, so a
@@ -187,6 +190,7 @@ class AuditLog:
             self._thread.join(5)
         with self._open_lock:
             if self._engine is not None:
+                sqlite_upkeep.on_close(self._engine)
                 self._engine.dispose()
                 self._engine = None
 

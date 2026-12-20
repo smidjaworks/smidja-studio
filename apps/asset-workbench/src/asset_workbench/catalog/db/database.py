@@ -35,6 +35,9 @@ def open_engine(path: Path) -> Engine:
         # Foreign keys are off by default in SQLite, and the cascades depend on them.
         cursor.execute("PRAGMA foreign_keys = ON")
         cursor.execute("PRAGMA journal_mode = WAL")
+        # In WAL mode NORMAL is safe from corruption; a power cut may lose the last commit, a
+        # price worth not syncing the disk on every write (the audit trail's choice too).
+        cursor.execute("PRAGMA synchronous = NORMAL")
         cursor.close()
 
     return engine

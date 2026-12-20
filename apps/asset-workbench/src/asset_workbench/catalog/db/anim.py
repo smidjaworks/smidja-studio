@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import VARCHAR, Boolean, Column, ForeignKey, Integer
+from sqlalchemy import VARCHAR, Boolean, Column, ForeignKey, Index, Integer
 from sqlmodel import Field, SQLModel, UniqueConstraint
 
 from .base import new_id
@@ -37,6 +37,7 @@ class Template(SQLModel, table=True):
 
 class TemplateAnim(SQLModel, table=True):
     __tablename__ = "template_anims"
+    __table_args__ = (Index("ix_template_anims_anim_type_id", "anim_type_id"),)
 
     template_id: str = Field(
         sa_column=Column(

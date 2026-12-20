@@ -48,7 +48,10 @@ class LayerPresetLayer(SQLModel, table=True):
 
 class Background(SQLModel, table=True):
     __tablename__ = "backgrounds"
-    __table_args__ = (Index("ix_backgrounds_area_id", "area_id"),)
+    __table_args__ = (
+        Index("ix_backgrounds_area_id", "area_id"),
+        Index("ix_backgrounds_source_set", "source_set"),
+    )
 
     id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
     area_id: str = Field(
