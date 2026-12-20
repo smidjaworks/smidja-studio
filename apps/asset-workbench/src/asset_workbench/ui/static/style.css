@@ -412,7 +412,7 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 /* A dialog's body as one column of fields (desktop look canvas 2026-12-04, G): each field its
    caption, its control and at most one hint line, 12px between fields. */
 .dialog-body.form-col { display: flex; flex-direction: column; gap: 12px; }
-.form-col label.field, .form-col div.field, .form-col .folder-field label.field { margin: 0; }
+.form-col label.field, .form-col div.field { margin: 0; }
 .form-col .field-col > .hint, .form-col .folder-field > .hint { margin-top: 4px; }
 .form-col > .check-row { align-self: flex-start; }
 .form-col > .field-cap + .check-row { margin-top: -10px; }
