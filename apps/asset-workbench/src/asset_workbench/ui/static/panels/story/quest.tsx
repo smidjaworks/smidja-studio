@@ -12,6 +12,7 @@
 // page (dialog.tsx, 3E), or writes one.
 
 import type { JSX } from "preact";
+import { Fragment } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { t, w } from "../../lib/i18n.js";
 import { defineKeys, useKeymap } from "../../lib/keymap.js";
@@ -159,14 +160,15 @@ function StepsTable({ view, characters, quest, onOpenDialog, onRemove }: StepsTa
   return (
     <div class="story-steps" role="table" aria-label={t("steps")}>
       <StepsHead tail={t("owed")} />
-      {steps.length === 0 && <EmptyState inline icon={IconStory} title={t("no steps yet")}>{t("A step is one beat: where it happens, who is in it, what it needs and gives.")}</EmptyState>}
-      {steps.map((step, index) => <div key={step.id}>
+      {steps.length === 0 && <div role="row"><div role="cell">
+        <EmptyState inline icon={IconStory} title={t("no steps yet")}>{t("A step is one beat: where it happens, who is in it, what it needs and gives.")}</EmptyState></div></div>}
+      {steps.map((step, index) => <Fragment key={step.id}>
         <StepLine step={step} index={index} isUnfolded={step.id === unfolded} onFold={() => setUnfolded(step.id === unfolded ? null : step.id)}
           onNext={() => quest.saveStep(step.id, { state: nextState(step) })} />
-        {step.id === unfolded && <StepForm step={step} areas={view.areas} characters={withPortraits}
+        {step.id === unfolded && <div role="row"><div role="cell"><StepForm step={step} areas={view.areas} characters={withPortraits}
           flags={view.flags} save={(patch) => quest.saveStep(step.id, patch)} onRemove={() => onRemove(step)}
-          onOpenDialog={onOpenDialog} onWriteDialog={() => quest.writeDialog(step)} />}
-      </div>)}
+          onOpenDialog={onOpenDialog} onWriteDialog={() => quest.writeDialog(step)} /></div></div>}
+      </Fragment>)}
     </div>
   );
 }

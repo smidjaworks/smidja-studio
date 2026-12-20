@@ -57,11 +57,24 @@ export function WhoChip({ who }: { who: Named }): JSX.Element {
 export function StepsHead({ tail }: { tail?: string }): JSX.Element {
   return (
     <div class="story-step head" role="row">
-      <span></span><span class="micro">{t("step")}</span><span class="micro">{t("where")}</span><span class="micro">{t("who")}</span>
-      {tail && <span class="micro">{tail}</span>}
+      <span role="columnheader"></span><span class="micro" role="columnheader">{t("step")}</span>
+      <span class="micro" role="columnheader">{t("where")}</span><span class="micro" role="columnheader">{t("who")}</span>
+      {tail && <span class="micro" role="columnheader">{tail}</span>}
     </div>
   );
 }
+
+// A row a click opens, opened from the keyboard too: a tab stop, and Enter or Space on the row
+// itself (not on a control inside it) does what the click does. Nothing for a row with no click.
+const pressable = (onClick?: () => void) => (onClick ? {
+  tabIndex: 0,
+  onClick,
+  onKeyDown: (event: KeyboardEvent) => {
+    if ((event.key !== "Enter" && event.key !== " ") || event.target !== event.currentTarget) return;
+    event.preventDefault();
+    onClick();
+  },
+} : {});
 
 export type StepRowProps = {
   n: number;
@@ -79,14 +92,14 @@ export type StepRowProps = {
 
 export function StepRow({ n, goal, where, dialog, pip, who, tail, className = "", isUnfolded, onClick }: StepRowProps): JSX.Element {
   return (
-    <div class={"story-step" + (className ? " " + className : "")} role="row" aria-expanded={onClick ? !!isUnfolded : undefined} onClick={onClick}>
-      <span class="mono hint">{n}</span>
-      <span class="story-step-goal">{pip}
+    <div class={"story-step" + (className ? " " + className : "")} role="row" aria-expanded={onClick ? !!isUnfolded : undefined} {...pressable(onClick)}>
+      <span class="mono hint" role="cell">{n}</span>
+      <span class="story-step-goal" role="cell">{pip}
         {goal ? <span title={goal}>{goal}</span> : <span class="hint">{t("untitled step")}</span>}
         {dialog && <span class="story-step-dialog" title={dialog}><IconQuote size="xs" /></span>}</span>
-      <span class="hint">{where || "—"}</span>
-      <span class="cat-chips">{who}</span>
-      {tail}
+      <span class="hint" role="cell">{where || "—"}</span>
+      <span class="cat-chips" role="cell">{who}</span>
+      {tail && <span role="cell">{tail}</span>}
     </div>
   );
 }
@@ -136,7 +149,7 @@ export type ScriptRowProps = {
 // One row of a script: its number, its body, and a last cell (the story place's ×).
 export function ScriptRow({ n, kind, label, id, className = "", title, tail, onClick, children }: ScriptRowProps): JSX.Element {
   return (
-    <div id={id} class={"script-row " + kind + (className ? " " + className : "")} role="listitem" aria-label={label} title={title} onClick={onClick}>
+    <div id={id} class={"script-row " + kind + (className ? " " + className : "")} role="listitem" aria-label={label} title={title} {...pressable(onClick)}>
       <span class="script-n mono hint">{n}</span>
       <span class="script-body">{children}</span>
       {tail}

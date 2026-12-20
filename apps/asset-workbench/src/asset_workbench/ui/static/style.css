@@ -3986,7 +3986,8 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .dirs-row.head { background: none; padding-block: 0; font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
   color: var(--text-tertiary); }
 .dirs-row.has { opacity: .75; }
-.dirs-row .fseg { justify-self: start; }
+.dirs-row > [role="cell"] { min-width: 0; }
+.dirs-row .fseg { width: max-content; }
 .dirs-span { grid-column: span 2; }
 .dirs-clip { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .dirs-clip .btn { align-self: flex-start; }
@@ -5983,6 +5984,7 @@ body:has(.panel-grip.dragging) { cursor: col-resize; user-select: none; }
 .story-step { display: grid; grid-template-columns: 28px minmax(0, 1fr) 130px minmax(140px, 220px) 70px; gap: 12px; align-items: center; min-height: 36px; padding: 4px 12px; background: var(--bg-bar); border-top: 1px solid var(--border-subtle); cursor: pointer; }
 .story-step.head { min-height: 28px; background: var(--bg-panel); border-top: none; cursor: default; }
 .story-step.lit { background: var(--bg-panel-hover); outline: 2px solid var(--accent-info); outline-offset: -2px; }
+.story-step:focus-visible { outline: 2px solid var(--accent-brand); outline-offset: -2px; }
 .story-step-goal { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--text-primary); }
 .story-step-goal > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .story-pip { flex: none; width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 1.5px solid var(--text-tertiary); background: none; cursor: pointer; }
@@ -6076,6 +6078,7 @@ button.owed-chip:hover { border-color: var(--text-primary); }
 .script-row { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr) 24px; gap: 8px; align-items: start; padding: 6px 4px; border-left: 3px solid transparent; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; cursor: text; }
 .script-row:hover { background: var(--bg-panel-hover); }
 .script-row.lit { border-left-color: var(--accent-info); background: var(--accent-info-bg); }
+.script-row:focus-visible { outline: 2px solid var(--accent-brand); outline-offset: -2px; }
 .script-row.editing, .script-row.new { cursor: default; }
 .script-row.new:hover { background: none; }
 .script-n { padding-top: 4px; text-align: right; font-size: 11px; }
