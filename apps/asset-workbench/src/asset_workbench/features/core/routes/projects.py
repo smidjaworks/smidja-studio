@@ -204,12 +204,20 @@ def remove(body: IdBody, registry: Registry = Depends(get_registry)) -> dict:
     return {"removed": body.id}
 
 
+class ProjectClosed(TypedDict):
+    """Whether a game was let go; ``running`` says what keeps it open."""
+
+    id: str
+    closed: bool
+    running: str | None
+
+
 @router.post("/projects/close")
-def close_project(body: IdBody, registry: Registry = Depends(get_registry)) -> dict:
+def close_project(body: IdBody, registry: Registry = Depends(get_registry)) -> ProjectClosed:
     """Let a game go when its last window closed (ADR 0009); one with renders or recipes running
     stays open until they end, and ``running`` says what runs."""
     running = registry.close(body.id)
-    return {"id": body.id, "closed": running is None, "running": running}
+    return ProjectClosed(id=body.id, closed=running is None, running=running)
 
 
 @router.post("/projects/open")

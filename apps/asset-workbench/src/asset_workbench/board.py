@@ -51,7 +51,7 @@ from urllib.parse import quote
 from PIL import Image
 
 from sprite_workbench.web.errors import Invalid, Missing
-from workbench_core.jsonstore import JsonFile, write_atomic_bytes
+from workbench_core.jsonstore import JsonFile, JsonObject, write_atomic_bytes
 from workbench_sync import Batch, DocStore, OpError, Shape, Written
 
 from . import clock
@@ -584,7 +584,12 @@ class Board:
     :class:`Boards`."""
 
     def __init__(
-        self, key: str, file: JsonFile, vectors: Vectors, scope: str, store: DocStore = STORE
+        self,
+        key: str,
+        file: JsonFile[JsonObject],
+        vectors: Vectors,
+        scope: str,
+        store: DocStore = STORE,
     ) -> None:
         self.key = key
         self.scope = scope  # the game's token, told on every event of this board (docsync)
