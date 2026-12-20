@@ -240,7 +240,7 @@ for the frames that show them (measure them again after a new take; a box under 
 takes a blur radius under 8):
 
 ```powershell
-ffmpeg -i before-you-start.unblurred.mp4 -filter_complex "[0:v]crop=770:32:333:355,boxblur=7:3[b];[0:v][b]overlay=333:355:enable='between(t,8.75,14.0)'" -c:v libx264 -crf 18 -an before-you-start.mp4
+ffmpeg -i before-you-start.unblurred.mp4 -filter_complex "[0:v]crop=770:30:334:385,boxblur=7:3[b];[0:v][b]overlay=334:385:enable='between(t,8.45,13.95)'" -c:v libx264 -crf 16 -an before-you-start.mp4
 ffmpeg -i the-window.unblurred.mp4 -filter_complex "[0:v]crop=320:24:326:272,boxblur=5:3[a];[0:v]crop=420:24:326:337,boxblur=5:3[b];[0:v][a]overlay=326:272:enable='gte(t,17.1)'[v1];[v1][b]overlay=326:337:enable='gte(t,17.1)'" -c:v libx264 -crf 18 -an the-window.mp4
 ```
 
