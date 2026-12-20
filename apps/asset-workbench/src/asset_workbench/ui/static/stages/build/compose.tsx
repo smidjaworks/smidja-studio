@@ -147,7 +147,7 @@ function ComposeEditor({ stage, composed, data, onSaved, Gallery, onStep }: Comp
       </div>
       {layout && <TimelineCard editor={editor} composed={composed} data={data} layout={layout} v={stage.revision} />}
       {view.menu && <LayerMenuAt editor={editor} doc={doc.layers} rows={rows} menu={view.menu} onSelect={composed.setSelected} />}
-      {isNaming && <NameDialog title={t("a set of {sheet} with its layers", { sheet })} label={t("set name")} max={64}
+      {isNaming && <NameDialog title={t("a set of {sheet} with its layers", { sheet })} suggested label={t("set name")} max={64}
         value={`${sheet}-layered`} yes={t("make the set")} onYes={makeSet} onClose={() => setNaming(false)} />}
     </div>
   );

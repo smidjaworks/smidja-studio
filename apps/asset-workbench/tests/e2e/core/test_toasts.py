@@ -37,7 +37,8 @@ def test_each_kind_has_its_own_method_and_look(workbench, page):
     show(page, 't.error(new Error("could not save"))')
     expect(stack.locator(".toast.done", has_text="removed the deer")).to_be_visible()
     expect(stack.locator(".toast.warn", has_text="ComfyUI is slow")).to_be_visible()
-    expect(stack.locator(".toast.error", has_text="could not save")).to_have_attribute(
+    # The polite stack reads an error once: no alert of its own inside it.
+    expect(stack.locator(".toast.error", has_text="could not save")).not_to_have_attribute(
         "role", "alert"
     )
     expect(stack).to_have_attribute("aria-live", "polite")
@@ -116,11 +117,11 @@ def test_past_three_the_oldest_fold_into_more(workbench, page):
 
 def test_after_a_hover_the_toasts_leave_one_after_another(workbench, page):
     stack = mounted(workbench, page)
-    show(page, 't.done("first", { ms: 300 })')
-    show(page, 't.done("second", { ms: 300 })')
+    show(page, 't.done("first", { ms: 1500 })')
+    show(page, 't.done("second", { ms: 1500 })')
     toasts = stack.locator(".toast")
     toasts.first.hover()
-    page.wait_for_timeout(700)  # both have run out while the pointer is on them
+    page.wait_for_timeout(1900)  # both have run out while the pointer is on them
     expect(toasts).to_have_count(2)
     page.mouse.move(0, 0)
     page.wait_for_timeout(1000)  # each is given a moment more once the pointer leaves
