@@ -111,8 +111,8 @@ function RowActions({ row, at, rr, isMusic, isWriting, acts }: RowProps): JSX.El
       disabled={isWriting} onClick={() => acts.variationsOf(at)} />}
     <IconButton icon={IconCopy} size="sm" label={t("copy prompt {n}", { n: at + 1 })} hint={t("copy")} onClick={() => acts.copyRow(row.prompt)} />
     <IconButton icon={IconBookmark} size="sm" label={t("add to saved prompts")} onClick={() => acts.saveToLibrary([row])} />
-    <IconButton icon={IconCheck} size="sm" className={"pkeep" + (row.culled ? "" : " kept")} aria-pressed={!row.culled}
-      label={row.culled ? t("keep this prompt") : t("cull this prompt")} hint={t("keep / cull")} onClick={() => acts.toggle(at, "culled")} />
+    <IconButton icon={IconCheck} size="sm" className="pkeep" pressed={!row.culled}
+      label={t("keep this prompt")} hint={t("keep / cull")} onClick={() => acts.toggle(at, "culled")} />
     <IconButton icon={IconTrash} size="sm" label={t("remove this prompt")} onClick={() => acts.removeRow(at)} />
   </td>;
 }

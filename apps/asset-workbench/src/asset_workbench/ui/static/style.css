@@ -747,7 +747,9 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 .ptable .prow-more > td { padding: 0 10px 12px 80px; }
 .prow-under { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; }
 .prow-under .song-line, .prow-under .row-source { margin-top: 0; }
-.icon-btn.pkeep.kept { color: var(--accent-ok); }
+/* A kept prompt is a pressed toggle, in green and without the pressed box: most rows are kept. */
+.icon-btn.pkeep.on { color: var(--accent-ok); border-color: transparent; }
+.icon-btn.pkeep.on:not(:hover) { background: none; }
 .icon-btn.rr-icon { width: auto; gap: 2px; padding: 0 6px; }
 .icon-btn.rr-icon .mono { font-size: 11px; }
 .pstate { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); white-space: nowrap; }
