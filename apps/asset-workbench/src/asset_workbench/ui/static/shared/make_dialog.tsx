@@ -17,6 +17,7 @@ import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
 import { useAnswer } from "../lib/hooks.js";
 import { useProgress } from "../state/progress.js";
 import { MatchField, useMatchCheck } from "./handoff_match.js";
@@ -144,7 +145,7 @@ export function MakeDialog(props: MakeDialogProps): JSX.Element {
   const { kind, pictured, busy, problem, why, catalog } = make;
   const yes = kind.group === "character" ? t("make character") : t("add {kind}", { kind: kind.picked.name.toLowerCase() });
   return (
-    <Dialog size="medium" label={t("add to the catalog")} className="settings make-dialog" locked={busy} onClose={onClose}>
+    <Dialog size="chooser" label={t("add to the catalog")} className="settings make-dialog" locked={busy} onClose={onClose}>
       <DialogHeader title={tn(pictured.chosen.length, "add to the catalog from {n} image", "add to the catalog from {n} images")} onClose={onClose} />
       <div class="settings-main">
         <KindNav kind={kind} />
@@ -157,11 +158,8 @@ export function MakeDialog(props: MakeDialogProps): JSX.Element {
           <DialogError error={problem} />
         </div>
       </div>
-      <div class="dialog-footer">
-        <span class="hint grow">{pictured.chosen.some((picture) => picture.kind !== "library") ? t("The pictures are kept in assets; what is made links to them.") : t("What is made links to these kept pictures.")}</span>
-        <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy || make.isDescribing || !!why || !catalog} aria-busy={busy} title={why} onClick={make.submit}>{busy ? t("adding…") : yes}</button>
-      </div>
+      <DialogFoot outcome={pictured.chosen.some((picture) => picture.kind !== "library") ? t("The pictures are kept in assets; what is made links to them.") : t("What is made links to these kept pictures.")}
+        onCancel={onClose} commit={yes} onCommit={make.submit} title={why} disabled={make.isDescribing || !!why || !catalog} busy={busy} busyLabel={t("adding…")} />
     </Dialog>
   );
 }

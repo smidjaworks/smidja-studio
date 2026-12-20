@@ -67,7 +67,7 @@ type MovesShellProps = { moves: Moves; foot: ComponentChildren; className?: stri
 function MovesShell({ moves, foot, className = "", step = "", children }: MovesShellProps): JSX.Element {
   const { source, onClose, action } = moves;
   return (
-    <Dialog label={t("make moves")} size="large" wide className={"rot moves " + className} locked={action.busy} onClose={onClose}>
+    <Dialog label={t("make moves")} size="tool" wide className={"rot moves " + className} locked={action.busy} onClose={onClose}>
       <DialogHeader title={t("make moves of {name}", { name: source.name })} step={step || source.step || ""} onClose={onClose} />
       <div class="dialog-body"><ComfyNotice compact />{children}<DialogError error={action.problem} /></div>
       <div class="dialog-footer">{foot}</div>
