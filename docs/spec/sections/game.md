@@ -143,10 +143,11 @@ programs, the look, the log) stays in the title bar's settings.
   camera above at a 30 degree angle*).
   Below it (`shared/godot_about.tsx`):
   - In a Godot game (2B): the project's facts, and a *sync* row whose hint says *N files changed
-    since the last sync*. Its `btn filled` *sync to Godot…* opens a `Dialog` with the Godot tab's
-    table, *cancel* and *sync N files*. The art folder is edited in the Godot tab only.
+    since the last sync*. Its `btn filled` *sync to Godot…* opens a `rows` dialog whose one wide row,
+    *what changes*, is the Godot tab's table, then *cancel* and *sync N files*. The art folder is edited in the Godot tab only.
   - In any other listed game (5A): a *Godot project* row with `btn tonal` *move into a Godot
-    project…*. It opens a `Dialog` with a `FolderField` and a table of the folders that move
+    project…*. It opens a `rows` dialog: a wide *Godot project* row with a `FolderField` (until a
+    path is typed, a plain line in the next row says to choose it), and *what moves there*, a table of the folders that move
     (renders, frames, out, pipelines, `.asset-workbench`) with their sizes
     (`POST /projects/godot/move/plan`), then *move* (`POST /projects/godot/move`).
     The folders go under `<project>/smidja/`, the entry becomes a Godot game, and the paths the
