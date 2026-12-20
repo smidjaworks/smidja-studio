@@ -63,10 +63,13 @@ type MovePickProps = SeamProps & { move: AskedMove; runKey: string; onPick: (ima
 function useSeam({ move, chosen, onRange }: SeamProps) {
   const [seam, setSeam] = useState<ClipSeam | null>(null);
   const [isLooking, setLooking] = useState(false);
+  // An answer for a clip picked before is dropped, so the seam is always the picked clip's.
   useEffect(() => {
     setSeam(null);
-    if (!chosen || !move.loops) return;
-    seamOf(chosen).then(setSeam).catch(() => setSeam(null));
+    if (!chosen || !move.loops) return undefined;
+    let isCurrent = true;
+    seamOf(chosen).then((found) => { if (isCurrent) setSeam(found); }).catch(() => { if (isCurrent) setSeam(null); });
+    return () => { isCurrent = false; };
   }, [chosen]);
   const find = () => {
     setLooking(true);
