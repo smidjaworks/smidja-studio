@@ -26,7 +26,14 @@ def test_the_pack_stage_can_write_every_engine_offered():
 def test_the_api_offers_the_same_engines():
     def engines(file: str, body: str) -> tuple[str, ...]:
         schema = yaml.safe_load((SCHEMAS / file).read_text(encoding="utf-8"))
-        return tuple(schema[body]["properties"]["engine"]["enum"])
+        engine = schema[body]["properties"]["engine"]
+        for one in engine.get("oneOf", [engine]):
+            ref = one.get("$ref", "")
+            if ref.startswith("#/"):
+                return tuple(schema[ref[2:]]["enum"])
+            if "enum" in one:
+                return tuple(one["enum"])
+        raise AssertionError(f"{file} {body}.engine names no engines")
 
     assert engines("catalog.yaml", "GameExportBody") == sheet_engines()
     assert engines("levels.yaml", "LevelWriteBody") == level_engines() == ("godot", "tiled", "json")

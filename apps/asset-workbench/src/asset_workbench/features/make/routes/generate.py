@@ -413,7 +413,8 @@ def source_to_gallery(body: ToGalleryBody, studio: Studio = Depends(get_studio))
             "only a picture from disk or the library can be added to the gallery",
         )
     file = stored_or_gone(studio.folder, ref_name(body.id))
-    return {"image": studio.generate.add_picture(file, body.label or file.name)}
+    image = studio.generate.add_picture(file, body.label or file.name)
+    return {"image": studio.generate.with_tags([image])[0]}
 
 
 class PaletteExtractBody(BaseModel):

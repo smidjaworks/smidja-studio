@@ -156,10 +156,11 @@ LibraryEntry:
       type: string
       description: A kept render's project folder.
     prompt_index:
-      type: integer
+      type: [integer, 'null']
       description: >-
         The prompt row a render was made from in its project, so the assets lay it out by
-        prompt; absent for anything not rendered from a prompt row.
+        prompt; absent or null for anything not rendered from a prompt row (an imported
+        picture, an edit).
     params:
       $ref: renders.yaml#/RenderParams
     origin:
