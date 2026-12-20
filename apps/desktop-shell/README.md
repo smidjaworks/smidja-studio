@@ -175,7 +175,8 @@ sandbox's own window opens once, and stays open (not minimised) while it runs, a
 
 It builds the window of this checkout and shares, read only, the code, its `.venv`, Python and the
 WebView2 runtime; there is no network. The steps are `livecheck/checks.ps1`, what they are made of
-`livecheck/screen.ps1` (controls by their accessible names, through UI Automation). The results are
+`livecheck/screen.ps1` (controls by their accessible names, through UI Automation). What a page would post (a game's window to open, a window to close) is said in that page over
+the window's DevTools port (`Invoke-InPage`), since the page has no button for it yet. The results are
 under `build/livecheck/<time>/out`: `steps.log`, a picture per step, what was on the screen at a
 failure, the logs. `-- --keep` leaves the sandbox open at the end. Windows runs one sandbox at a
 time, so it waits for another program's, and stops when that stays open.

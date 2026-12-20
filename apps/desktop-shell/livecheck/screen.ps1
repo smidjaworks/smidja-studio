@@ -77,3 +77,32 @@ function Save-Tree([string] $path) {
     $lines = $all | ForEach-Object { $c = $_.Current; "$($c.ControlType.ProgrammaticName) '$($c.Name)' $($c.ClassName) #$($c.AutomationId)" }
     [System.IO.File]::WriteAllLines($path, [string[]]$lines)
 }
+
+# The shell's own windows (top-level, titled Smidja Studio), each a game's or the games window.
+function Get-ShellWindows {
+    @($A::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, (Get-Condition $A::NameProperty 'Smidja Studio')))
+}
+
+# The pages the windows show, over their DevTools port. (Invoke-RestMethod hands a JSON list on
+# as one object; assigned, it is the list.)
+function Get-Pages {
+    $all = Invoke-RestMethod "http://127.0.0.1:$DevtoolsPort/json"
+    $all | Where-Object { $_.type -eq 'page' }
+}
+
+# Runs $script in the page whose address matches $address, a pattern (over the window's DevTools
+# port), as that page: what it posts through chrome.webview is heard as that window's.
+function Invoke-InPage([string] $address, [string] $script) {
+    $page = Get-Pages | Where-Object { $_.url -match $address } | Select-Object -First 1
+    if (-not $page) { throw "no page at $address" }
+    $socket = New-Object System.Net.WebSockets.ClientWebSocket
+    $none = [System.Threading.CancellationToken]::None
+    try {
+        $socket.ConnectAsync([Uri]$page.webSocketDebuggerUrl, $none).Wait()
+        $ask = @{ id = 1; method = 'Runtime.evaluate'; params = @{ expression = $script } } | ConvertTo-Json -Compress
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes($ask)
+        $socket.SendAsync((New-Object 'System.ArraySegment[byte]' (, $bytes)), 'Text', $true, $none).Wait()
+        $answer = New-Object byte[] 65536
+        $socket.ReceiveAsync((New-Object 'System.ArraySegment[byte]' (, $answer)), $none).Wait()
+    } finally { $socket.Dispose() }
+}
