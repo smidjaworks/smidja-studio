@@ -212,7 +212,7 @@ class ProjectClosed(TypedDict):
     running: str | None
 
 
-@router.post("/projects/close")
+@router.post("/projects/close", response_model=None)
 def close_project(body: IdBody, registry: Registry = Depends(get_registry)) -> ProjectClosed:
     """Let a game go when its last window closed (ADR 0009); one with renders or recipes running
     stays open until they end, and ``running`` says what runs."""
