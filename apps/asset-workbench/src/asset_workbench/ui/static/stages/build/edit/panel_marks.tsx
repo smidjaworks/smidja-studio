@@ -41,7 +41,7 @@ function PointFields({ entry, anchors, act }: InspectorProps): JSX.Element {
     return <p class="panel-hint">{anchors.point ? t("{point} is not on this frame: click the canvas to place it", { point: anchors.point }) : t("name a point above, then click the canvas")}</p>;
   }
   return (
-    <div class="mark-block"><div class="cap">{t("point · {name}", { name: anchors.point })}</div>
+    <div class="mark-block stack gap-4"><div class="cap">{t("point · {name}", { name: anchors.point })}</div>
       <MarkFields fields={["x", "y"]} value={at} onChange={(v) => act.set("point", v, anchors.point)} /></div>
   );
 }
@@ -54,7 +54,7 @@ function BoxFields({ kind, value, act }: BoxFieldsProps): JSX.Element {
   const b = boundsOf(value);
   if (!Array.isArray(value) && value.shape === "polygon") {
     return (
-      <div class="mark-block"><div class="cap">{t("{kind} · outline", { kind: tw(kind) })}</div>
+      <div class="mark-block stack gap-4"><div class="cap">{t("{kind} · outline", { kind: tw(kind) })}</div>
         <p class="panel-hint">{t("{n} corners inside {width}×{height} at {x}, {y}. Drag a corner on the canvas.",
           { n: value.points.length, width: b[2], height: b[3], x: b[0], y: b[1] })}</p>
         <div class="mark-head">
@@ -65,7 +65,7 @@ function BoxFields({ kind, value, act }: BoxFieldsProps): JSX.Element {
     );
   }
   return (
-    <div class="mark-block"><div class="cap">{kind}</div>
+    <div class="mark-block stack gap-4"><div class="cap">{kind}</div>
       <Pills label={t("shape")} value={shape} options={inWords(BOX_SHAPES)} onPick={(next) => act.set(kind, withShape(next, boundsOf(value)))} />
       <MarkFields fields={["x", "y", "w", "h"]} value={b} onChange={(v) => act.set(kind, withShape(shape, v))} /></div>
   );
@@ -81,7 +81,7 @@ export function MarkInspector({ entry, anchors, act }: InspectorProps): JSX.Elem
   }
   if (kind === "pivot") {
     return (
-      <div class="mark-block"><div class="cap">{t("pivot")}</div>
+      <div class="mark-block stack gap-4"><div class="cap">{t("pivot")}</div>
         <MarkFields fields={["x", "y"]} value={value as number[]} onChange={(v) => act.set("pivot", v)} /></div> // a pivot is [x, y]
     );
   }
