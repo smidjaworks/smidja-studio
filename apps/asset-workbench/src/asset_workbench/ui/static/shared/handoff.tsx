@@ -115,7 +115,7 @@ function HandoffSide({ sheet, note }: { sheet: Sheet; note: string }): JSX.Eleme
   return (
     <>
       <SetNameField set={setName} label={t("frame set name")} maxLength={64} />
-      <IfTaken name={cleanName} isTaken={setName.isTaken} mode={setName.mode} onMode={setName.setMode} />
+      <IfTaken set={setName} />
       <Captioned label={t("order")}>
         <ChipGroup className="handoff-choices" label={t("order")} value={order} onChange={setOrder}
           options={ORDERS.map((one) => ({ value: one.id, label: tw(one.label), title: tw(one.hint) }))} />

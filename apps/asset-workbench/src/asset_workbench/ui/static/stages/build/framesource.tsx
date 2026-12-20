@@ -228,7 +228,7 @@ function TakenFold({ setName }: { setName: SetNameState }): JSX.Element {
   const words: Record<string, string> = { add: t("add to it"), replace: t("replace it"), new: t("new name") };
   return (
     <MoreFold summary={t("if the name is taken: {what}", { what: words[setName.mode] ?? setName.mode })} open={setName.isTaken}>
-      <IfTaken name={setName.clean} isTaken={setName.isTaken} mode={setName.mode} onMode={setName.setMode} />
+      <IfTaken set={setName} />
     </MoreFold>
   );
 }
