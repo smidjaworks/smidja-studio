@@ -177,9 +177,9 @@ The guide's media in `media/` are one run each: `<run>.mp4` and a still per step
 start* comes first: it shows the settings for ComfyUI and the LLM on an empty game of its own and
 leaves nothing behind, and *a board for a cast* follows the catalog run, on a new game of its own
 too (its layout follows where the model puts things: look at every still after a take). *On the
-edit page* is last, on a copy of Sii's game (`J:/smidja-demo/sii2-game-edit`), opened in place:
+edit page* is last, on a copy of Sora's game (`J:/smidja-demo/sora-guide-edit`), opened in place:
 copy it afresh before each take. Each run between carries on in the game the one before it made:
-*start on the board* starts a new game, which is then copied to `J:/smidja-demo/sii2-game`; the
+*start on the board* starts a new game, which is then copied to `J:/smidja-demo/sora-guide`; the
 runs after it open that folder in place, so back it up before a take (a take changes it). Open
 only that folder as the game: a backup opened as a game of its own lists its renders a second
 time under its own name. Record each with the `demo-record` skill, in this order, then copy it
@@ -189,20 +189,33 @@ Smidja Studio window (`--window`: `apps/desktop-shell/Smidja Studio.exe`, built 
 guide describes. The window must not be running already, the screen must stay unlocked and
 nothing may cover the window while it films: ffmpeg films that part of the screen.
 
+*Make the character* makes Sora as she was made: her picture in a white and silver outfit (an
+earlier render of her) recoloured on qwen image 2.1 with her prompt and seed. The picture comes in
+through **from disk…**, which opens the system's file window; a take answers it with the file
+`DEMO_PICK` names (the window run never shows the file window).
+
+The takes of 2026-12-20 (runs 0-8 but the window run, and the clips) were filmed headless, not in
+the window, since nothing may open a window on the desktop and Windows Sandbox reaches neither
+ComfyUI nor the LLM's key. A small wrapper outside the repository ran `record_demo.py` with the
+page told it stands in the window (a stand-in `chrome.webview` that answers nothing, so the page
+draws the window's title bar and buttons as the frameless window does), the copied home's web
+search feature off and its update check never (neither answered, and the status bar would have
+said *1 more needs a look*), and `DEMO_PICK` answering the page's file chooser.
+
 ```powershell
 $rec = "uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-record/scripts/record_demo.py"
 iex "$rec -o J:/smidja-demo/setup docs/guide/runs/before-you-start/scenario.yaml --window"
 iex "$rec -o J:/smidja-demo/window docs/guide/runs/the-window/scenario.yaml --window"
 iex "$rec -o J:/smidja-demo/board docs/guide/runs/start-on-the-board/scenario.yaml --window"
-cp -r J:/smidja-demo/board/run/project J:/smidja-demo/sii2-game
+cp -r J:/smidja-demo/board/run/project J:/smidja-demo/sora-guide
 iex "$rec -o J:/smidja-demo/character docs/guide/runs/make-the-character/scenario.yaml --window"
 iex "$rec -o J:/smidja-demo/board2 docs/guide/runs/more-of-the-board/scenario.yaml --window"
 iex "$rec -o J:/smidja-demo/walk docs/guide/runs/make-her-walk/scenario.yaml --window"
 iex "$rec -o J:/smidja-demo/sheet docs/guide/runs/sheet-and-animation/scenario.yaml --window"
 iex "$rec -o J:/smidja-demo/catalog docs/guide/runs/into-the-catalog/scenario.yaml --window"
 iex "$rec -o J:/smidja-demo/cast docs/guide/runs/a-board-for-a-cast/scenario.yaml --window"
-cp -r J:/smidja-demo/sii2-game J:/smidja-demo/sii2-game-edit-src   # as the sheet run left it
-cp -r J:/smidja-demo/sii2-game-edit-src J:/smidja-demo/sii2-game-edit
+cp -r J:/smidja-demo/sora-guide J:/smidja-demo/sora-guide-edit-src   # as the sheet run left it
+cp -r J:/smidja-demo/sora-guide-edit-src J:/smidja-demo/sora-guide-edit
 iex "$rec -o J:/smidja-demo/on-the-edit-page docs/guide/runs/on-the-edit-page/scenario.yaml --window"
 python docs/guide/media.py J:/smidja-demo/setup before-you-start
 python docs/guide/media.py J:/smidja-demo/window the-window
@@ -218,7 +231,7 @@ python docs/guide/build.py
 ```
 
 The walk run names frames by number (the front pose it drops, `frame_000` of the picks at
-t 2 now; t 2 leaves the turn out by itself) and saves the picks itself, as the set's second
+t 7 now) and saves the picks itself, as the set's second
 version; the sheet run starts from them on edit. The numbers follow the clip the walk run
 renders, and its prompt is written by the LLM anew each take, so the same seed does not give
 the same clip: look at the picks again after a new take. The walk on the page is joined from
@@ -230,7 +243,7 @@ video's `manifest.json` like any other.
 The edit run and the edit clips (`edit-background`, `edit-select`, `edit-anchors`) click points
 on the canvas, measured at the scenario's viewport: measure them again from a screenshot when
 the editor's layout moves, or the clip and with it her pose. Each takes a fresh copy of the game
-after the sheet run (`sii2-game-edit-src`), whose sii-walk is at v3: the cut from the sheet run.
+after the sheet run (`sora-guide-edit-src`), whose sora-walk is at v3: the cut from the sheet run.
 The edit run and `edit-background` go back to v2, the picks, and cut them again as v4.
 
 Run 0 shows settings' **workflow folder**, a path with the user's name in it, and the window
