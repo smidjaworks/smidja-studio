@@ -37,7 +37,6 @@ HINTS_WITH_SCOPE = [
     "app:stages/assets/frame_sets.tsx",
     "app:panels/board/board_parts.tsx",
     "app:panels/level/editor_parts.tsx",
-    "app:stages/assets_review.tsx",
     "app:stages/prompts/table.tsx",
 ]
 
