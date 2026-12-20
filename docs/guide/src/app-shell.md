@@ -1,30 +1,34 @@
 # Shell
 
-The shell is everything around the place you are working in: the title bar, the tabs of your games, the rail of places down the left, and the panels that belong to no single place, such as jobs, history, settings and this guide. It looks the same wherever you are, so this page is a map of the whole window. Read it once to find your way; come back when you wonder what a button at the edge does. To see the settings for ComfyUI and the language model filled in, watch [Before you start](guide.md#before-you-start) in the guide.
+The shell is everything around the place you are working in: the title bar with your game's name and menu, the rail of places down the left, and the panels that belong to no single place, such as jobs, history, settings and this guide. It looks the same wherever you are, so this page is a map of the whole window. Read it once to find your way; come back when you wonder what a button at the edge does. To see the settings for ComfyUI and the language model filled in, watch [Before you start](guide.md#before-you-start) in the guide.
 
 A word used throughout: a *game* is a folder on your disk. Everything you make for it (prompts, renders, frames, sheets, its catalog) is kept in that folder.
 
 ## Landing page
 
-With no game open you see the landing page. Your games are listed newest first, each card showing its latest renders and how far it has got, with a calendar of the days you worked. A card named **start a new game** is the way in. It has two doors: **from an idea**, when you will write prompts and render pictures, and **from footage**, when you already have a video or a folder of frames and want to go straight to working on those.
+With no game open you see the games page. Your games are listed newest first, each card showing its latest renders and how far it has got, with a calendar of the days you worked. A card named **start a new game** is the way in. It has two doors: **from an idea**, when you will write prompts and render pictures, and **from footage**, when you already have a video or a folder of frames and want to go straight to working on those.
 
 There is no rail of places yet, because every place belongs to a game.
 
+Each game opens in a window of its own, so two games can be open side by side. In the Smidja Studio app this page is the games window: a card whose game already has a window says **window open**, and **show its window** brings that window to the front; the others say **open in a new window**. Run from the repository in your browser, a card opens its game in the same tab, and each game can have a tab of its own.
+
 ## Title bar
 
-The title bar runs along the top and stays in every place. In its middle, **search or run a command** opens the same box as **Ctrl+K** (see [Keys](#keys) below), for when you would rather click than remember the key.
+The title bar runs along the top and stays in every place. Its middle says where you are: the game's name, then the place and the step, like **fox girl › generate › render**. Click the place and step to open the same search box as **Ctrl+K** (see [Keys](#keys) below), for when you would rather click than remember the key. On the games page the middle reads **search or run a command**.
 
 In the Smidja Studio window the title bar is also the window's own top edge. Drag it to move the window, double-click it to fill the screen or bring the window back, and drag any edge or corner to resize it. Its right end has the window's buttons: minimise, maximise (restore while the window fills the screen) and close. Close hides the window into the tray, and what runs goes on (see [Starting and stopping](#starting-and-stopping)). Run from the repository, the app opens in your browser instead, and the title bar has no window buttons; your browser's own are above it.
 
-### Game tabs
+### Your game's menu
 
-Each game you have opened is a tab. Click a tab to switch to that game; you stay in the same kind of place. The **×** on a tab closes the game. Closing only takes it off the tabs: its folder is untouched, and you can bring it back later.
+Click the game's name in the middle of the title bar for its menu.
 
-**+ open** at the end of the tabs opens a game. Its menu offers **open a folder…**, **start from frames or video…**, and the games you closed, which come back with one click. The first two bring up the Windows folder window. Choose a folder there and it opens: **open a folder…** opens it as a game, with its prompts, renders and catalog, and **start from frames or video…** skips the making steps, to work on pictures or a video you already have. Run from the repository in your browser, the app shows a dialog instead, where you type or paste the folder's path and choose between the two. A folder the app has worked in before is recognised and opens as a game. Renders and frames go into the folder you open (into `smidja/` inside a Godot project), and the app keeps its own state, prompts included, in `.asset-workbench/` there.
+Under **this game**, **rename…** changes the name in the title bar and in lists; the folder keeps its name. **sources…** lists the game's own folder and any *footage folders* it reads. A footage folder is a folder of frames elsewhere on your disk that the game uses without copying it. The main folder keeps the game's prompts, renders, assets and catalog; a footage folder only brings frame sets, and what is built from them goes into its own `out/` folder.
 
-The open game's tab has a **this game** menu. **rename…** changes the name on the tab and in lists; the folder keeps its name. **sources…** lists the game's own folder and any *footage folders* it reads. A footage folder is a folder of frames elsewhere on your disk that the game uses without copying it. The main folder keeps the game's prompts, renders, assets and catalog; a footage folder only brings frame sets, and what is built from them goes into its own `out/` folder.
+Under **other games** are your other games. Pick one and the app asks where to open it, as many editors do: **this window**, in place of the game you are in, or **new window**, beside it. Tick **remember my choice** and it stops asking; **settings › window** changes that back (see [Settings](#settings)). A game that already has a window is not asked about: its window comes to the front. In your browser a new window is a new tab.
 
-The app has one game open at a time, and that holds across browser windows. If you open another game in a second window, the first window notices on its next change: it makes no change, says so, and shows the newly opened game.
+**open a folder…** and **start from frames or video…** bring up the Windows folder window. Choose a folder there and it opens: **open a folder…** opens it as a game, with its prompts, renders and catalog, and **start from frames or video…** skips the making steps, to work on pictures or a video you already have. Run from the repository in your browser, the app shows a dialog instead, where you type or paste the folder's path and choose between the two. A folder the app has worked in before is recognised and opens as a game. Renders and frames go into the folder you open (into `smidja/` inside a Godot project), and the app keeps its own state, prompts included, in `.asset-workbench/` there.
+
+**all games…** shows the games window, the games page with every game on it.
 
 ### The buttons on the right
 
@@ -184,6 +188,7 @@ Under **workbench**:
 - **tiles and viewer**: what the picture tiles and the enlarged view show in each place.
 - **sound**: how loud clips and tracks play, whether a clip opens muted, how far the arrow keys move a clip or a track, and whether a clip plays its sound when you point at it in a grid. See [Sound](#sound) below.
 - **programs**: the image editors the app can open a picture in. It looks for Aseprite, Clip Studio Paint, Photoshop, GIMP, Krita and Paint.NET on your machine and lists the ones it found; you can hide one, or give the path of one installed somewhere unusual. To add a program of your own, describe it in the file `editors.yaml` in the app's data folder. A program always opens a copy of the picture, never the picture's own file, so saving there does not change what the app holds.
+- **window**: where another game opens when you pick it from your game's menu: **ask** each time (the start), **this window** or **new window**. Ticking **remember my choice** in the question sets it; set it back to **ask** here.
 - **appearance**: the theme, dark mode and the **language**, English or Czech. The themes are **plum dusk** and **light**, and dark mode lies over either; picking a theme turns dark mode off, so that you see your pick. Picking a language reloads the page. This guide stays in English when the app is in Czech. **where your studio is**, in the EU or elsewhere, decides what the game's **licences** tab says a model's licence lets you do: see [Models and licences](app-licences.md). **selection tiles show** chooses the pictures on the selection tab's rules in edit: see [Selection tiles](#selection-tiles) below.
 - **palettes**: the saved colour palettes that every game shares. Rename or remove one, or **import palette…** from a file written by the [extract-palette](tool-palette-extractor.md) tool.
 - **features**: every place of the rail with the version it arrived in, and the parts of a place that can be switched. Recipes, the catalog, levels and the story can be turned off; the other places are always on. Recipes is off until you turn it on. The board's chat is a switch here too, and so is its web search, which is off until turned on and works only with the chat on. **Comfy Cloud** is one as well, off until you turn it on; it adds the **API key** field to the ComfyUI host dialog. A place you turn off disappears everywhere: from the rail, from the Ctrl+K box (its characters and assets too) and from the keys and behaviour sections. The page reloads when you flip a switch. Turning a place back on brings everything back; nothing is lost.

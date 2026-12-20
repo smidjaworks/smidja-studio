@@ -155,6 +155,13 @@ Each step is a branch of its own, green before the next, and the app works after
 5. **The page without tabs.** `app/project_tabs.tsx` goes; the title bar carries the game's name
    and menu (`w1`); the landing page becomes the games page (`w2`). In a browser a game opens
    in a tab.
+   *Done 2026-12-20 (branch `s8-chrome`), with step 8 (`ok-b2`) and answer 1: the game's name and
+   menu sit first in the title bar's middle ("game › place › step", `app/game_menu.tsx`,
+   `app/title_where.ts`); another game asks *this window* or *new window* (`GameWindowDialog`,
+   remembered in settings › window); `lib/shell.ts` posts `game:open:<id>`, `game:here:<id>` and
+   `game:games`. Which games have a window the pages say to each other on a `BroadcastChannel`
+   (`lib/game_window.ts`), so a game with a window is shown, not asked about. In a browser a new
+   window is a new tab of `/games/<id>/`, which shows its game once step 3 lands.*
 6. **The windows.** `desktop-shell` makes a window per game and the games window, hears
    `game:open:<id>` and `game:games`, keeps places per game, and closes as above. Checked in
    Windows Sandbox (`task shell:check`), never on the desktop.
@@ -163,7 +170,8 @@ Each step is a branch of its own, green before the next, and the app works after
    `python docs/guide/build.py`), the atlas states for the games window and the title-bar menu,
    and this record marked accepted.
 
-Step 8 of the plan (the top bar, `ok-b2`) comes after step 5: it assumes one game per window.
+Step 8 of the plan (the top bar, `ok-b2`) comes after step 5: it assumes one game per window. *Done
+2026-12-20 with step 5 (branch `s8-chrome`).*
 
 ## Files that will change
 
