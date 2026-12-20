@@ -57,7 +57,9 @@ def _lines(character: Character, names: dict[str, str]) -> list[str]:
     what it owns, holds and is tied to."""
     kind = character["role"]
     if "variation_of" in character:
-        kind += f", a variation of {character['variation_of']} ({character['variation_of_id']})"
+        kind += (
+            f", a variation of {character['variation_of']} ({character.get('variation_of_id', '')})"
+        )
     head = f'character {character["id"]} "{character["name"]}" ({kind})'
     about = character.get("description")
     lines = [head + (f": {about}" if about else "")]

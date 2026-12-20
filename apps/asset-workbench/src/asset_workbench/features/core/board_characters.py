@@ -166,9 +166,9 @@ def _description(said: str, whole: bool) -> str:
 
 def _character(
     row: dict,
-    slots: list[dict],
+    slots: list[dict[str, object]],
     known: Known,
-    entries: dict,
+    entries: dict[str, dict[str, object]],
     relations: Sequence[RelationRow],
     whole: bool,
 ) -> Character:

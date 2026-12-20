@@ -162,9 +162,11 @@ def _line(run: Run) -> str:
     for step in done:
         made = step.get("made") or {}
         renders = made.get("renders") or []
-        parts = [f"{len(renders)} renders"] * bool(renders)
-        parts += [f"set {made['frame_set']}"] * ("frame_set" in made)
-        parts += [f"library {made['library_id']}"] * ("library_id" in made)
+        parts = [f"{len(renders)} renders"] if renders else []
+        if "frame_set" in made:
+            parts.append(f"set {made.get('frame_set')}")
+        if "library_id" in made:
+            parts.append(f"library {made.get('library_id')}")
         if parts:
             said += f"\n  {step['id']} ({step['step']}): " + ", ".join(parts)
     return said
