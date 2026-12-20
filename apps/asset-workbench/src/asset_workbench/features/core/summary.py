@@ -13,6 +13,7 @@ from workbench_core.jsonstore import read_json
 
 from ...frameset import picture_count
 from ...projectdir import state_file
+from ...stored_paths import from_stored
 
 # How many renders a card previews.
 PREVIEWS = 4
@@ -27,8 +28,7 @@ def _render_files(folder: Path) -> list[Path]:
     for entry in read_json(state_file(folder, "images.json"), list):
         if not isinstance(entry, dict) or not isinstance(entry.get("file"), str):
             continue
-        path = Path(entry["file"])
-        path = path if path.is_absolute() else folder / path
+        path = from_stored(entry["file"], folder)  # one of another system's: missing here
         if path.is_file():
             found.append(path)
     return found

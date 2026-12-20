@@ -44,6 +44,7 @@ from ...services.file_facts import file_facts
 from ...services.library_keeper import write_whole
 from ...services.references import is_ref, origin_of, ref_name, resolve_reference
 from ...sources import norm_file
+from ...stored_paths import from_stored, to_stored
 from .made_with import MadeWith
 from .sent_size import shrunk_png
 from .tabs import MAIN
@@ -923,19 +924,16 @@ class GenerateStage:
         return lineage.link(self.folder, self.history_node(entry), parents, op=op)
 
     def _relative(self, file: str) -> str:
-        """A file path as the index stores it: relative to the project when inside it."""
-        try:
-            return Path(file).relative_to(self.folder).as_posix()
-        except ValueError:
-            return file
+        """A file path as the index stores it: relative to the project when inside it, else
+        absolute with forward slashes (``stored_paths``)."""
+        return to_stored(file, self.folder)
 
     def _restore(self) -> list[dict]:
         """The indexed images whose file is still there, with absolute paths."""
         restored = []
         for entry in self._index:
-            path = Path(entry["file"])
-            if not path.is_absolute():
-                path = self.folder / path
+            # A path kept on another system (``C:/...`` read on Linux) is that path, missing here.
+            path = from_stored(entry["file"], self.folder)
             if path.is_file():
                 # Entries from before marks existed read as unmarked, and ones from
                 # before clips and tracks were collected say what they are by their name.

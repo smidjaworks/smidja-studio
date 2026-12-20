@@ -949,6 +949,12 @@ another branch.
 - **The game's** `catalog.sqlite3` and `lineage-thumbs/`, in its `.asset-workbench/`: the catalog, the
   prompt library, the library and item history (`GameDatabase` follows the open project), and
   `sources.json`, its footage folders (`sources.py`).
+- **Paths in these files** are kept the same on every system (`stored_paths.py`): inside the folder
+  they are kept from (the game's work root; for `projects.json` the game's folder, then its work
+  root) relative with forward slashes, else absolute with forward slashes (`C:/games/hero`). So are
+  `images.json`'s files and a set manifest's `source.path`. A value written before (native, with
+  backslashes) still reads and takes the new form on the next write; one made on another system
+  (`C:/...` read on Linux) reads as that path, missing, never as a folder inside the game.
 - **The home** (`ASSET_WORKBENCH_HOME` moves it): settings, `projects.json`,
   `audit.sqlite3` (the audit trail, [log](log.md)),
   `catalog.sqlite3` (every project's activity log, `activity_events` keyed by project folder, see

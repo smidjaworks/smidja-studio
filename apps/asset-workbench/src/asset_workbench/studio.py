@@ -46,6 +46,7 @@ from .services import picture_file, set_admin, sheets
 from .services.references import ref_id, store_reference
 from .services.version_holds import holds as held_versions
 from .set_rows import SetRows, fold_offer
+from .stored_paths import to_stored
 
 if TYPE_CHECKING:
     from sprite_workbench import Workbench
@@ -477,6 +478,11 @@ class Studio:
         )
         return self._opened(built, mode, "renders")
 
+    def _kept(self, path: str | Path) -> str:
+        """Where a set's frames came from, as its manifest keeps it (``stored_paths``): from the
+        game's folder when inside it, else absolute with forward slashes."""
+        return to_stored(Path(path).resolve(), self.folder.resolve())
+
     def import_folder(self, path: str, name: str, *, mode: str = "new") -> dict:
         """Copy a folder's images into a frame set (natural order) and open it."""
         folder = Path(path)
@@ -486,7 +492,11 @@ class Studio:
         if not files:
             raise Invalid("frameset.folder_empty", "{path} holds no images", path=path)
         built = frameset.import_set(
-            self.folder, files, name, source={"kind": "folder", "path": str(folder)}, mode=mode
+            self.folder,
+            files,
+            name,
+            source={"kind": "folder", "path": self._kept(folder)},
+            mode=mode,
         )
         return self._opened(built, mode, "folder")
 
@@ -494,7 +504,7 @@ class Studio:
         """One picture of the assets as a set of one frame, opened: the edit page of one
         picture works on it (``features/gallery/picture_edit.py``), and drops it when it is
         done. Made again over one of the same name."""
-        source = {"kind": "picture", "library": library_id, "path": str(file.parent)}
+        source = {"kind": "picture", "library": library_id, "path": self._kept(file.parent)}
         built = frameset.import_set(self.folder, [file], name, source=source, mode="replace")
         return self._opened(built, "replace", "picture")
 
@@ -537,7 +547,7 @@ class Studio:
             files = sorted(scratch.glob("frame_*.png"))
             source = {
                 "kind": "video",
-                "path": path,
+                "path": self._kept(path),
                 "start": start,
                 "end": end,
                 "max_frames": max_frames,

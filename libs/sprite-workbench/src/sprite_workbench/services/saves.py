@@ -336,11 +336,12 @@ def _copy_whole(output: Path, destination: Path) -> None:
 
 
 def _source_named_in_full(manifest: Path) -> str:
-    """The manifest's text with its ``source.dir`` made absolute; as it is when it has none."""
+    """The manifest's text with its ``source.dir`` made absolute, with forward slashes on every
+    system; as it is when it has none."""
     text = manifest.read_text(encoding="utf-8")
     try:
         data = json.loads(text)
-        data["source"]["dir"] = str((manifest.parent / data["source"]["dir"]).resolve())
+        data["source"]["dir"] = (manifest.parent / data["source"]["dir"]).resolve().as_posix()
     except (ValueError, KeyError, TypeError):
         return text
     return json.dumps(data, indent=2)

@@ -534,6 +534,12 @@ alone, so restoring a catalog never takes the images its links point at. `Galler
   `project`, `created`, `render_id`, `starred`, `position` for the order kept in) and the rest as it was
   recorded in `extra` (JSON: seed, params, provenance, sizes, the project's folder), so it reads back
   as the dict that was written. A `kind` left out reads as a still.
+- `file` (and `extra`'s `manifest_file`) is kept as `stored_paths.py` keeps a path: from the game's
+  work root (`catalog_root`) when inside it, else absolute with forward slashes (`C:/art/fox.png`,
+  never a backslash), so a game moved to another drive, machine or system finds its files. The
+  repository answers this system's absolute path; a row kept before (native and absolute) reads as it
+  is, is found by either form, and takes the new one when next written. No revision: the column's
+  type is the same. A drive path read on Linux (or a POSIX one on Windows) stays that path, missing.
 - Every entry records its file's size in bytes (`file_size`) and a picture's `width` and `height`,
   read from the disk as it is kept (`services/file_facts.py`; a clip or a track has no width). Until
   2026-10-31 only a sheet or an animation did, so a kept render had neither. Those are filled in by
@@ -663,7 +669,8 @@ model, only the store and `TagService` call `clean_tags`, and only the repositor
 Revision 0002 ([ADR 0007](../adr/0007-frame-sets-are-catalog-rows.md)): `frame_sets`, one row per
 set of the game (`catalog/db/framesets.py`, `catalog/repository/framesets.py`): `id`, `name` (unique
 among the live rows, a partial index `WHERE removed_at IS NULL`), `folder` (from the work root:
-`frames/<name>`; a footage folder outside the game keeps its absolute path), `footage` (the source's
+`frames/<name>`; a footage folder outside the game keeps its absolute path, with forward slashes,
+`stored_paths.py`), `footage` (the source's
 id, `''` for the folder the game was opened on), `character_id` (→ characters, set null),
 `made_from_set` (→ frame_sets, set null), `made_from_version`, `made_how`, `source_clip_id`,
 `source_render_id`, `removed_at`, `created`. A row is never deleted: removing a set stamps it.

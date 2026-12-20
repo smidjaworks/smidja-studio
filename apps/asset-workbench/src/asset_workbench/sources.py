@@ -4,18 +4,22 @@ The game's main folder keeps its prompts, renders, library and catalog. A footag
 brings frames: it opens as a frame set of its own (named after the folder), and what the build
 half makes from it goes to the folder's own output root (``<folder>/out`` unless told), so footage
 that was a project of its own keeps its picks and cutouts. Kept in ``sources.json`` in the game's
-``.asset-workbench/``, one ``{id, label, path, output_root}`` per folder.
+``.asset-workbench/``, one ``{id, label, path, output_root}`` per folder. The folders are kept as
+``stored_paths`` keeps a path (from the game's folder when inside it, else absolute with forward
+slashes) and read back as this system's paths.
 """
 
 from __future__ import annotations
 
 import os
 import uuid
+from collections.abc import Mapping
 from pathlib import Path
 
 from sprite_workbench.web.errors import Invalid, Missing
 
 from .projectdir import project_file
+from .stored_paths import from_stored, to_stored
 
 
 def norm_file(file: str | Path) -> str:
@@ -32,18 +36,40 @@ def same_path(a: str | Path, b: str | Path) -> bool:
 
 
 def load(game: str | Path) -> list[dict]:
-    """The game's footage folders, in the order added. A hand-edited row missing its path is skipped."""
+    """The game's footage folders, in the order added, their paths this system's. A hand-edited
+    row missing its path is skipped."""
     rows = project_file(game, "sources").read()
-    return [
-        {
-            "id": str(r.get("id") or ""),
-            "label": r.get("label") or Path(r["path"]).name or r["path"],
-            "path": r["path"],
-            "output_root": r.get("output_root") or str(Path(r["path"]) / "out"),
-        }
-        for r in rows
-        if isinstance(r, dict) and isinstance(r.get("path"), str) and r["path"]
-    ]
+    return [_read_row(r, game) for r in rows if isinstance(r, dict) and _text(r.get("path"))]
+
+
+def _text(value: object) -> bool:
+    return isinstance(value, str) and bool(value)
+
+
+def _read_row(row: Mapping[str, object], game: str | Path) -> dict[str, str]:
+    """A kept row with its folders read against the game's folder (an old row's native ones too)."""
+    folder = from_stored(str(row["path"]), game)
+    output = row.get("output_root")
+    return {
+        "id": str(row.get("id") or ""),
+        "label": str(row.get("label") or "") or folder.name or str(folder),
+        "path": str(folder),
+        "output_root": str(
+            from_stored(output, game) if isinstance(output, str) and output else folder / "out"
+        ),
+    }
+
+
+def _kept_row(row: Mapping[str, str], game: str | Path) -> dict[str, str]:
+    """A row as ``sources.json`` keeps it: its folders as ``stored_paths`` writes them."""
+    root = Path(game).resolve()
+    return {**row, "path": _kept(row["path"], root), "output_root": _kept(row["output_root"], root)}
+
+
+def _kept(folder: str, root: Path) -> str:
+    """One folder as it is kept; one of another system's (not absolute here) stays as it was read."""
+    held = Path(folder)
+    return to_stored(held.resolve(), root) if held.is_absolute() else to_stored(folder)
 
 
 def add(
@@ -70,7 +96,7 @@ def add(
         "path": str(resolved),
         "output_root": str(Path(output_root).resolve()) if output_root else str(resolved / "out"),
     }
-    project_file(game, "sources").write([*rows, row])
+    project_file(game, "sources").write([_kept_row(r, game) for r in [*rows, row]])
     return row
 
 
@@ -80,5 +106,5 @@ def remove(game: str | Path, source_id: str) -> dict:
     gone = next((r for r in rows if r["id"] == source_id), None)
     if gone is None:
         raise Missing("source.missing", "no footage folder {id}", id=source_id)
-    project_file(game, "sources").write([r for r in rows if r["id"] != source_id])
+    project_file(game, "sources").write([_kept_row(r, game) for r in rows if r["id"] != source_id])
     return gone

@@ -40,14 +40,19 @@ case-sensitive, `/`-only system. Take an item out when it is built.
 
 ## 3. A home or game folder moved between Windows and Linux
 
-Absolute paths are stored as native strings, so a copied home or game breaks; relative ones are
-POSIX already. Decide whether moving between systems is supported; if so:
+Built: paths are kept by `stored_paths.py` (relative inside their root,
+else absolute with `/`; a drive or POSIX path is absolute on every system, so one of another system
+reads as missing, never joined under a folder): the library's `file` and `manifest_file`
+(`LibraryRepository`), `sources.json`, `projects.json`, the frame-set `folder`, `images.json`, a
+set manifest's `source.path`, and sprite-workbench's library sheet `source.dir`. Old values still
+read; the next write stores the new form. Left:
 
-- Stored absolute paths: `gallery.py:46`, `services/saves.py:444`, `lineage.py:95` (lineage keys hold
-  the folder), `sources.py:70-71`, `projects.py:38,44`, `catalog/repository/framesets.py:143`,
-  `studio.py:123,269,316,489,497`. A Windows path read on Linux is "relative" (`C:\...` is not
-  absolute there) and gets joined under the folder, then silently missing:
-  `generate_stage.py:937`, `features/core/summary.py:31`, `framesets.py:148`. At least say it.
+- `is_foreign_absolute` exists but nothing tells the person yet ("this was made on another system");
+  the "where is this now?" repair is being designed.
+- Still native: lineage keys and `prompt_outputs.project_of` (a key, another change), the library's
+  `project_path` and `provenance.project_path` (matched as `str(folder.resolve())` in SQL and in
+  ~15 places: a key, goes with lineage's), `closed_projects.json`, a folder setting
+  (`settings_registry.folder`) and an export's target folder (this machine's own places).
 - `services/godot_move.py:161-180` already rewrites path prefixes in JSON and every SQLite text
   column: a "this game moved" repair could reuse it.
 - Names that differ only by case (`Hero`, `hero` sets; sheets; animations) collide on Windows:

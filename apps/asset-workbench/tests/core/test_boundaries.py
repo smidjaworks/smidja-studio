@@ -91,6 +91,8 @@ BASE = [
     # A game's frame sets as catalog rows: made, listed, renamed and removed with their folders.
     "set_rows",
     "sources",
+    # Paths as the files and the catalog keep them: relative to a root, else with forward slashes.
+    "stored_paths",
     "studio",
     "thumbs",
     # What each place takes of the files handed in, checked by workbench-files.
