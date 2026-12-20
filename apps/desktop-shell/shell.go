@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/answer"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/desktop"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/frame"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/launch"
@@ -199,18 +200,19 @@ func (s *shell) heard(_ application.Window, message string, origin *application.
 	if origin == nil {
 		return
 	}
+	sender, top := page.Sources(origin.Origin, origin.TopOrigin)
 	if strings.HasPrefix(message, frame.Prefix) {
-		s.frame(s.page.Frame(message, origin.Origin, origin.TopOrigin))
+		s.frame(s.page.Frame(message, sender, top))
 		return
 	}
 	// The rest one at a time (a drag, which holds the main thread, is not waited on).
 	s.hearing.Lock()
 	defer s.hearing.Unlock()
 	if failed := s.failed.Load(); failed != nil {
-		s.asked(failed, page.Own(message, origin.Origin, origin.TopOrigin))
+		s.asked(failed, page.Own(message, sender, top))
 		return
 	}
-	reply := s.page.Heard(message, origin.Origin, origin.TopOrigin)
+	reply := s.page.Heard(message, sender, top)
 	if reply.Open != "" {
 		_ = s.app.Browser.OpenURL(reply.Open)
 	}
@@ -234,7 +236,7 @@ func (s *shell) frame(ask frame.Ask) {
 	case frame.Close:
 		s.window.Close()
 	case frame.Drag, frame.Resize:
-		application.InvokeSync(func() { ask.Start(uintptr(s.window.NativeWindow())) })
+		application.InvokeSync(func() { ask.Start(s.window) })
 	}
 }
 
@@ -255,21 +257,25 @@ func (s *shell) paint(theme look.Theme) {
 }
 
 // closing hides the window into the tray once the server's page shows: the server goes on (a
-// render keeps running) and the tray's Quit quits. Before that (the splash, a failed start) the
-// close quits, asking first when that would lose work.
+// render keeps running) and the tray's Quit quits. Before that (the splash, a failed start), or
+// on a desktop that shows no tray icons (GNOME without an AppIndicator extension, where a hidden
+// window could not be found again), the close quits, asking first when that would lose work.
 func (s *shell) closing(event *application.WindowEvent) {
 	if s.leaving.Load() {
 		return
 	}
 	event.Cancel()
-	if s.serverAddress() != "" && s.failed.Load() == nil {
-		go func() {
-			s.keepPlace()
-			s.window.Hide()
-		}()
+	go s.closed()
+}
+
+// closed is what a close the window held back does: hide into the tray, or quit.
+func (s *shell) closed() {
+	if s.serverAddress() != "" && s.failed.Load() == nil && desktop.HasTray() {
+		s.keepPlace()
+		s.window.Hide()
 		return
 	}
-	go s.askThenQuit()
+	s.askThenQuit()
 }
 
 // askThenQuit quits, asking first when that would lose work; the window comes back from the tray
@@ -299,18 +305,21 @@ func (s *shell) whatWouldBeLost() string {
 	return strings.Join(lost, ", and ")
 }
 
+// confirmQuit asks whether to quit all the same. Its buttons answer on a channel: Show returns
+// once the dialog is closed on Windows, at once on Linux (internal/answer).
 func (s *shell) confirmQuit(lost string) bool {
-	quitting := false
+	said := answer.Ask()
 	dialog := s.app.Dialog.Question().
 		SetTitle("Quit Smidja Studio?").
 		SetMessage("Quitting now ends what is not done: " + lost + ".")
-	dialog.AddButton("Quit").OnClick(func() { quitting = true })
-	stay := dialog.AddButton("Keep working")
+	dialog.AddButton("Quit").OnClick(func() { answer.Say(said, true) })
+	stay := dialog.AddButton("Keep working").OnClick(func() { answer.Say(said, false) })
 	dialog.SetDefaultButton(stay).SetCancelButton(stay).AttachToWindow(s.window).Show()
-	return quitting
+	return answer.Await(said)
 }
 
-// stopServer asks the server to stop and waits a little for it; the job ends it regardless.
+// stopServer asks the server to stop and waits a little for it; what is left is ended as the
+// window quits (the job on Windows, sidecar.EndAll elsewhere).
 func (s *shell) stopServer() {
 	address, run := s.serverAddress(), s.run.Load()
 	if run == nil || address == "" {
@@ -339,7 +348,7 @@ func (s *shell) restartServer() {
 		return
 	}
 	s.address.Store("")
-	_ = run.command.Process.Kill()
+	sidecar.Stop(run.command, run.exited)
 	select {
 	case <-run.exited:
 	case <-time.After(5 * time.Second):
@@ -353,6 +362,7 @@ func (s *shell) restartServer() {
 func (s *shell) afterQuit() int {
 	code := 0
 	if run := s.run.Load(); run != nil {
+		sidecar.EndAll(run.command) // what the server left (on Windows the job does it as the window ends)
 		code = int(run.code.Load())
 	}
 	if code == update.ExitCode {

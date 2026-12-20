@@ -95,32 +95,34 @@ Its right-click menu and stray file drops are the page's to refuse (`lib/window_
 
 ## Layout
 
-| path                 | holds                                                                                       |
-|----------------------|---------------------------------------------------------------------------------------------|
-| `main.go`            | the app and its window                                                                      |
-| `window_windows.go`  | what the window asks of Wails on Windows: WebView2's data, DevTools port, title bar theme   |
-| `shell.go`           | starting, watching and stopping the server; closing                                         |
-| `build_dev.go`       | the dev build's keys and single-instance id; `build_production.go` the release's            |
-| `failed.go`          | a start that failed: its page, its buttons, trying again                                    |
-| `place.go`           | putting the window where it last was, keeping where it is                                   |
-| `pick.go`            | Windows' own file window, and telling the page something                                    |
-| `tray.go`            | the tray icon, its menu, and asking the server what runs                                    |
-| `splash.html`        | what the window shows until the server answers                                              |
-| `failed.html`        | what the window shows when the server could not start                                       |
-| `internal/launch`    | the command line                                                                            |
-| `internal/sidecar`   | the server's command line, the job object, its log, `/health`, `/busy`, `/renders`, `/quit` |
-| `internal/page`      | what the page posts, and from which origin it is heard                                      |
-| `internal/frame`     | the caption's asks (`window:*`) and starting Windows' own move or size loop                 |
-| `internal/pick`      | a folder or file the page asks for, and the script that answers it                          |
-| `internal/placement` | the window's place: kept in the home, read back, and whether it is on a screen now          |
-| `internal/look`      | the theme: read from the page, kept in the home, painted on the frame                       |
-| `internal/failure`   | the failed start's report: the log's tail, its details, its page                            |
-| `internal/traystate` | what the tray says: `/busy`, the render line and a silent server read as tone and words    |
-| `internal/trayicon`  | the tray icon with a coloured dot, drawn from the app's `.ico`                              |
-| `internal/update`    | the pending setup: which names it starts, and how                                           |
-| `internal/home`      | the home folder, as the server's `settings.home()` finds it                                 |
-| `internal/desktop`   | the system outside the window: a folder opened, a file revealed, menu words, the Python     |
-| `cmd/winres`         | writes the `.syso`: icon, version, manifest                                                 |
+| path                 | holds                                                                                           |
+|----------------------|-------------------------------------------------------------------------------------------------|
+| `main.go`            | the app and its window                                                                          |
+| `window_windows.go`  | what the window asks of Wails on Windows: WebView2's data, DevTools port, title bar theme       |
+| `shell.go`           | starting, watching and stopping the server; closing                                             |
+| `build_dev.go`       | the dev build's keys and single-instance id; `build_production.go` the release's                |
+| `failed.go`          | a start that failed: its page, its buttons, trying again                                        |
+| `place.go`           | putting the window where it last was, keeping where it is                                       |
+| `pick.go`            | Windows' own file window, and telling the page something                                        |
+| `tray.go`            | the tray icon, its menu, and asking the server what runs                                        |
+| `splash.html`        | what the window shows until the server answers                                                  |
+| `failed.html`        | what the window shows when the server could not start                                           |
+| `internal/launch`    | the command line                                                                                |
+| `internal/sidecar`   | the server's command line, the job object, its log, `/health`, `/busy`, `/renders`, `/quit`     |
+| `internal/page`      | what the page posts, and from which origin it is heard (`origin_*.go`: what each system says)   |
+| `internal/frame`     | the caption's asks (`window:*`) and starting the system's own move or size                      |
+| `internal/answer`    | the button pressed in a system dialog ("Quit?"), as each system reports it                      |
+| `internal/pick`      | a folder or file the page asks for, and the script that answers it                              |
+| `internal/placement` | the window's place: kept in the home, read back, and whether it is on a screen now              |
+| `internal/look`      | the theme: read from the page, kept in the home, painted on the frame                           |
+| `internal/failure`   | the failed start's report: the log's tail, its details, its page                                |
+| `internal/traystate` | what the tray says: `/busy`, the render line and a silent server read as tone and words         |
+| `internal/trayicon`  | the tray icon with a coloured dot, drawn from the app's `.ico` (one PNG off Windows)            |
+| `internal/update`    | the pending setup: which names it starts, and how                                               |
+| `internal/home`      | the home folder, as the server's `settings.home()` finds it                                     |
+| `internal/desktop`   | the system outside the window: a folder opened, a file revealed, menu words, the Python, a tray |
+| `linux/`             | the `.desktop` file and hicolor icons a Linux package installs                                  |
+| `cmd/winres`         | writes the `.syso`: icon, version, manifest                                                     |
 
 ## Build and test
 
@@ -155,11 +157,53 @@ What the window asks of the operating system sits only in `*_windows.go` files, 
 `*_other.go` (`//go:build !windows`) of the same functions, chosen when built, as
 `internal/sidecar`'s job object does: `window_*.go` (Wails' Windows options, the page-loaded
 event, WebView2's version), `internal/desktop` (Explorer, `&&` in menus, `runtime\pythonw.exe`),
-`internal/home` (`USERPROFILE` or `HOME`), `internal/frame`, `internal/look`, `internal/placement`
-and `internal/update`. Everything else is plain Go, and the main package and every internal one
-build for every system: `GOOS=linux CGO_ENABLED=0 go vet -tags purego ./...` (Wails' cgo-free
-backend; without cgo or that tag its Linux build stops by design). The `_other` forms are stand-ins (a no-op paint,
-`xdg-open`, no kept place, no update): Linux support comes later (ADR 0010).
+`internal/home` (`USERPROFILE` or `HOME`), `internal/frame`, `internal/look`, `internal/placement`,
+`internal/update`, `internal/page` (`origin_*`), `internal/answer`, `internal/trayicon` (`system_*`)
+and `internal/sidecar` (`job_*`; `deathsig_linux.go` is the one Linux-only part). Everything else is
+plain Go, and the main package and every internal one build for every system:
+`GOOS=linux CGO_ENABLED=0 go vet -tags purego ./...` (Wails' cgo-free backend; without cgo or that
+tag its Linux build stops by design).
+
+### Linux
+
+The `_other` forms are the Linux window's (WebKitGTK through Wails), built but not yet packaged
+nor checked on a desktop; some are still stand-ins (a no-op paint, `xdg-open`, no kept place, no
+update). What differs there:
+
+- **Messages.** WebKitGTK names no frame: Wails fills only `OriginInfo.Origin`, the address the
+  window shows, so `page.Sources` takes it as both the sender and the top. The page posts through
+  `webkit.messageHandlers.external` from its top document only (`lib/window_host.ts`; Wails'
+  injected guard keeps child frames off `wails:` messages, but a same-origin child frame could
+  still reach the top's handler). The shell's own pages are loaded by Wails as `wails://`
+  (`webkit_web_view_load_alternate_html`), not `about:blank`. `splash.html` and `failed.html`
+  find their host as the page does (`post()`).
+- **Drag and resize** go through Wails' own `HandleMessage("wails:drag")` and
+  `"wails:resize:<edge>-resize"`, which start GTK's move or resize from the press it last saw
+  (`internal/frame`, which takes the window, not an HWND).
+- **"Quit?"**: Wails' `MessageDialog.Show` returns at once on Linux and its button answers later
+  from another goroutine; the buttons answer on a channel (`internal/answer`). Escape or closing
+  the dialog answers its cancel button.
+- **The server** starts in a process group of its own with `Pdeathsig: SIGKILL`, from a goroutine
+  that keeps its OS thread for the life of the process (the signal follows the thread). A restart
+  or a failed start ends the group (SIGTERM, SIGKILL after 5 s, `sidecar.Stop`); quitting kills
+  what is left of it (`sidecar.EndAll`), as Windows' job does. Editors the server opens start a
+  session of their own and live on. A killed window takes Python with it, not what Python started.
+- **The tray** is a StatusNotifierItem (Wails), given one PNG (`trayicon.System`). Closing hides
+  into it only while `org.kde.StatusNotifierWatcher` has an owner on the session bus
+  (`desktop.HasTray`); without one (GNOME with no AppIndicator extension) closing quits, asking
+  first, and `--no-browser` shows the window all the same.
+- **Names.** `LinuxOptions{ApplicationID, ProgramName}` are `studio.smidja.Studio`
+  (`studio.smidja.Studio.Dev` in the development build), which is GTK's application id, the
+  Wayland app_id and WM_CLASS; it differs from `uniqueID`, the single-instance lock's bus name.
+  `linux/studio.smidja.Studio.desktop` and `linux/icons/hicolor/<size>/apps/` (the `.ico`'s PNGs
+  and the SVG) are what a package installs under `share/applications` and `share/icons`; GTK4
+  takes the window's and the dock's icon from them, not from bytes. Its `Exec` names
+  `smidja-studio`, which packaging decides (later).
+- **Signals.** SIGTERM, SIGINT and SIGHUP (a logout, a kill, Ctrl+C) stop the server and quit,
+  asking nothing (`endSignals`; none on Windows).
+- **Not handled yet:** WebKit's downloads (`<a download>`): Wails 3.1.0 exposes no download signal,
+  and the page's `saveBlob` relies on the host saving it. `window.open` already goes to the user's
+  browser (`lib/shell.ts`). No DevTools port, no title bar theme, no kept place.
 
 ### Checking the window
 

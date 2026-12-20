@@ -3,14 +3,15 @@
 // It starts the bundled Python on `asset_workbench.desktop --shell --port N` inside a job that ends
 // it with the window, shows a splash until the server answers, then loads the server's page into a
 // WebView2 window. The page stays served by Python over HTTP; this only hosts it, keeps the tray,
-// keeps one copy running, and quits the server when the window closes. What it asks of Windows
-// itself is in the *_windows.go files, with *_other.go stand-ins so it builds elsewhere (Linux
-// support comes later, docs/adr/0010). See README.md and docs/adr/0008-desktop-window-wails-shell.md.
+// keeps one copy running, and quits the server when the window closes. What it asks of the system
+// itself is in the *_windows.go files, with *_other.go beside them: Linux's (WebKitGTK), and
+// stand-ins elsewhere (docs/adr/0010). See README.md and docs/adr/0008-desktop-window-wails-shell.md.
 package main
 
 import (
 	_ "embed"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"runtime/debug"
 	"sync"
@@ -19,6 +20,7 @@ import (
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/home"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/launch"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/look"
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/trayicon"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
@@ -35,10 +37,11 @@ func run(options launch.Options) int {
 	keepCrashes(s.home)
 	icon, _ := os.ReadFile(filepath.Join(s.install, "icon.ico"))
 	s.icon = icon
+	systemIcon := trayicon.System(icon) // the .ico on Windows, a PNG elsewhere
 	s.app = application.New(withSystemOptions(application.Options{
 		Name:        "Smidja Studio",
 		Description: "Sprite and asset workbench for games",
-		Icon:        icon,
+		Icon:        systemIcon,
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID:               uniqueID,
 			OnSecondInstanceLaunch: func(application.SecondInstanceData) { s.show() },
@@ -57,16 +60,33 @@ func run(options launch.Options) int {
 		s.loaded()
 		go firstPage()
 	})
-	s.tray(icon)
+	s.tray(systemIcon)
 	s.app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		s.paintFrame(theme)
 		time.AfterFunc(placeWait, firstPage)
 		go s.serve()
 	})
+	s.endOnSignals()
 	if err := s.app.Run(); err != nil {
 		return 1
 	}
 	return s.afterQuit()
+}
+
+// endOnSignals stops the server and quits when the system ends the window from outside
+// (endSignals: a logout, a kill; none on Windows), as the tray's Quit would but asking nothing.
+func (s *shell) endOnSignals() {
+	signals := endSignals()
+	if len(signals) == 0 {
+		return // signal.Notify with none would hear every signal
+	}
+	heard := make(chan os.Signal, 1)
+	signal.Notify(heard, signals...)
+	go func() {
+		<-heard
+		s.stopServer()
+		s.quit()
+	}()
 }
 
 // windowOptions paints the window in the theme the page last said, until it says one again. It

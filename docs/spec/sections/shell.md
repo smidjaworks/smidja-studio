@@ -823,6 +823,19 @@ another branch.
   window's title bar wears the theme painted (`--bg-bar`, `--text-primary`, `--border-strong`),
   told by `lib/shell.ts` at start and on each change of `<html data-theme>`, and the next start's
   splash begins in the last one.
+  On Linux (WebKitGTK through Wails; built, not yet packaged or checked on a desktop) the same
+  window: the page posts through `webkit.messageHandlers.external`, found by its top document only
+  (`lib/window_host.ts`), and the window reads every message as the top document's (WebKitGTK names
+  no frame); the shell's own pages are `wails://` there, not `about:blank`. The caption's drag and
+  rim are GTK's own move and resize (Wails' `wails:drag`, `wails:resize:<edge>-resize`). Closing
+  hides into the tray only while something shows tray icons (a `StatusNotifierWatcher` on the
+  session bus); without one (GNOME with no AppIndicator extension) closing quits, asking first as
+  *Quit* does, and a start at sign-in shows the window. A logout, a shutdown or a kill (SIGTERM,
+  SIGHUP, SIGINT) stops the server and quits, asking nothing. The server runs in a process group
+  of its own; a killed window takes the server with it (`Pdeathsig`), but not what the server
+  started; a restart or a failed start ends
+  the group (SIGTERM, then SIGKILL after 5 s), and quitting kills what is left of it. Downloads
+  (`<a download>`) are not handled there yet.
 - **Toasts** (`ui/banner.tsx`, `useBanner()`): messages drop from under the title bar, top centre,
   over the page. Info and done leave after 6 s, warn after 10 s, an error stays until its × (hover
   holds them all). One may carry an action (*undo*, *show*). The same message again counts up
