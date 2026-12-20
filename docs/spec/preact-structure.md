@@ -2,7 +2,7 @@
 
 How to lay out the files of a page once it outgrows a handful of modules.
 [`preact-conventions.md`](preact-conventions.md) says how a module is written; this
-says where it lives. `asset-workbench` (about 880 modules) follows it; the build steps'
+says where it lives. `asset-workbench` (about 920 modules) follows it; the build steps'
 pages, which came from sprite-workbench, sit under `stages/build/` (edit has its own
 `model/`, `redraw/` and `tools/`; the sheet's parts are `pack/` and `animate/`).
 
@@ -37,7 +37,7 @@ static/
   shared/                           domain-aware pieces used by more than one stage
   stages/                           one module (or folder) per step of the flow
   panels/                           the shell's surfaces and the places that are not steps: activity, jobs,
-                                    settings, library, board, levels, game, frame sets
+                                    log, settings, board, levels, story, recipes, game, the guide
 ```
 
 **Dependency direction** (a layer may import only from layers above it in this list):
@@ -46,15 +46,15 @@ static/
 vendor → lib → ui → state → shared → stages, panels → app.tsx, app/
 ```
 
-| layer     | holds                                                               | may import        |
-| --------- | ------------------------------------------------------------------- | ----------------- |
-| `lib/`    | generic hooks, the server client, words and formatters              | `vendor/`         |
-| `ui/`     | widgets that know nothing about renders, prompts or projects        | `lib/`, `vendor/` |
-| `state/`  | a provider + hook for something there is exactly one of             | `lib/`, `ui/`     |
-| `shared/` | domain widgets two or more stages need (lightbox, marks, job panel) | the layers above  |
-| `stages/` | a step's page and its private parts                                 | the layers above  |
+| layer     | holds                                                                   | may import        |
+| --------- | ----------------------------------------------------------------------- | ----------------- |
+| `lib/`    | generic hooks, the server client, words and formatters                  | `vendor/`         |
+| `ui/`     | widgets that know nothing about renders, prompts or projects            | `lib/`, `vendor/` |
+| `state/`  | a provider + hook for something there is exactly one of                 | `lib/`, `ui/`     |
+| `shared/` | domain widgets two or more stages need (lightbox, marks, job panel)     | the layers above  |
+| `stages/` | a step's page and its private parts                                     | the layers above  |
 | `panels/` | the history rail, the jobs page, settings, the places that are no steps | the layers above  |
-| `app/`    | what is open, which step is current (`app.tsx` mounts it)           | everything        |
+| `app/`    | what is open, which step is current (`app.tsx` mounts it)               | everything        |
 
 `stages/` and `panels/` never import each other. If a second stage needs something a
 first one has, it moves down to `shared/`.

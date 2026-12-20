@@ -12,7 +12,8 @@ picked instead, held as picks by hand, so *back to suggestions* is offered. A sa
 next version ([build](build.md), *Versions*), which every frame place reads from then on.
 
 ## What the person sees
-- A grid of frames; runs alternate two tones along the tiles' feet so where one ends shows
+- A grid of frames (`FrameGrid`, `pick_parts.tsx`: a listbox of picked and unpicked options, apart
+  from the shared `PickGrid`); runs alternate two tones along the tiles' feet so where one ends shows
   without a badge. A folded **runs** line says the grouping knobs (`runs: t 5 · vs last · no cuts`).
 - Knobs (all sent together on every change): `unique`, `threshold`, `compare` (`last`, ...),
   `scenes`, `scene_threshold`, `pick` (`first`, ...), `skip_blur`. Remembered between visits

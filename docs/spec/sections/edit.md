@@ -411,7 +411,7 @@ the stage revision and `replace` (`remove_frames.ts`, `POST edit/remove`); the t
 1 frame, saved v8*, what the replace came to and the older versions trimmed (as a save), and the
 page is made again on the new version. On the server (`remove.py`, `remove_frames`) the frames
 kept are copied as they are into the set's next version (`by` `remove`, mark `remove`, made on
-edit's base; [build](build.md#versions)), and edit works on it. The hand work (`.edit/<stem>.json`)
+edit's base; [build](build.md), *Versions*), and edit works on it. The hand work (`.edit/<stem>.json`)
 and the anchors (`anchors.json`) are kept by the frame's name, so they carry over as they are and
 the frames after a removed one move up with theirs; the removed frames' work, cutouts and marks go.
 The page's own state by position (the checked frames, the frame on show) starts again on the new

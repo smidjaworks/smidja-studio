@@ -202,7 +202,8 @@ its steps' calls under it); the routes are logged as requests, as any changing r
 ## Code
 - `src/asset_workbench/recipes/`: `steps.py`, `plan.py`, `planner.py`, `runs.py`, `recipes.py`, `builtin.py`.
 - `src/asset_workbench/jobs/`: `line.py` (the line any long job is on), `lines.py` (a studio's).
-- `features/core/recipe_steps.py`, `features/make/recipe_steps.py`, `features/make/routes/recipes.py`,
+- `features/core/recipe_steps.py`, `features/make/recipe_steps.py`, `features/frames/recipe_steps.py`,
+  `features/catalog/recipe_steps.py`, `features/make/routes/recipes.py`,
   `features/refine/refine_runner.py` (`refine_recipe`, the `refine.*` steps).
 - Tests: `tests/core/test_job_line.py`, `tests/make/test_recipes_engine.py`,
   `tests/make/test_recipes.py`, `tests/core/test_recipe_tools.py` (the agent tools), `tests/refine/test_refine_runner.py`,

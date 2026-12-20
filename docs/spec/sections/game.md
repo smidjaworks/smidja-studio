@@ -38,7 +38,7 @@ programs, the look, the log) stays in the title bar's settings.
   footage folder asks with the `RemoveDialog`, the sets it stops listing as its table and, when
   the game's catalog links to any of them, how many links then count as gone (`used` on a listed
   source, `catalog_links.links_into`), in the warning colour; the set bar's
-  *+ add footage…* opens the same as a dialog).
+  *+ add footage to <game>…* opens the same as a dialog).
 - **tags** (`shared/tags_tab.tsx`, `TagsTab`; tags canvas 2026-10-31, board 10,
   https://claude.ai/artifact/1XifN6anxgxS2YauT41kdS): the game's one vocabulary of tags, drawn as the pipelines tab. Every tag
   the catalog's items, the assets, the saved prompts and the renders carry is a row: the tag, *also
@@ -128,9 +128,9 @@ programs, the look, the log) stays in the title bar's settings.
   through `GameFolder` with conflicts `keep`. The merged `assets.json` is replaced. A file changed
   in Godot is never written over. Done, a toast says *synced 5 files to Knight Quest*, and the
   game's `godot.json` keeps `synced` and what was written.
-  - **In the title bar's status** (`shared/godot_status.ts`, [shell](shell.md)): a *Godot* row
-    under *this game*, *N files to sync · last synced 12 minutes ago* (`warn`, so the icon counts
-    it) or *in sync · …* (`ok`), with *sync…*, which opens this tab. The plan is read when the
+  - **In the status panel** (`shared/godot_status.ts`, [shell](shell.md)): a *Godot* row
+    under *this game*, *N files to sync · last synced 12 minutes ago* (`warn`, so the status bar's
+    *more* counts it) or *in sync · …* (`ok`), with *sync…*, which opens this tab. The plan is read when the
     game opens, after a sync or a new art folder (`godotPlanChanged`), every two minutes and when
     the page is shown again. Any other game has no row.
 - **about** (`panels/game_about.tsx`): the game's name and folder, and **view**, how the game is
@@ -183,9 +183,9 @@ one. The tables are the catalog's
   `services/tag_service.py`, `features/gallery/routes/tags.py`,
   `catalog/repository/tags.py`, `catalog/tag_words.py`, `static/shared/godot_tab.tsx` (with
   `godot_model.ts`), `static/shared/godot_about.tsx`, `features/catalog/exports/godot_sync.py`,
-  `features/catalog/routes/godot.py`, `godot_project.py`, `services/godot_move.py`
+  `features/catalog/routes/godot.py`, `godot_project.py`, `services/godot_move.py`,
+  `static/shared/model_links.tsx`, `static/panels/settings/models_page.tsx`
 - Tests: `tests/e2e/core/test_game_place.py`, `tests/e2e/make/test_pipeline_kind.py`,
-  `static/shared/model_links.tsx`, `static/panels/settings/models_page.tsx`,
   `tests/core/test_model_licences.py`, `tests/export/test_game_licences.py`,
   `tests/e2e/export/test_licences_tab.py`, `tests/export/test_godot_sync.py`,
   `tests/core/test_godot_move.py`, `tests/e2e/export/test_godot_tab.py`, `tests/gallery/test_tags.py`, `tests/gallery/test_tag_service.py`, `tests/e2e/gallery/test_tags_tab.py`; the view in

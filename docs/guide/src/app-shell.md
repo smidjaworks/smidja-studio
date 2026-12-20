@@ -28,7 +28,7 @@ Under **this game**, **rename…** changes the name in the title bar and in list
 
 Under **other games** are your other games. Pick one and the app asks where to open it, as many editors do: **this window**, in place of the game you are in, or **new window**, beside it. Tick **remember my choice** and it stops asking; **settings › window** changes that back (see [Settings](#settings)). A game that already has a window is not asked about: its window comes to the front. In your browser a new window is a new tab.
 
-**open a folder…** and **start from frames or video…** bring up the Windows folder window. Choose a folder there and it opens: **open a folder…** opens it as a game, with its prompts, renders and catalog, and **start from frames or video…** skips the making steps, to work on pictures or a video you already have. Run from the repository in your browser, the app shows a dialog instead, where you type or paste the folder's path and choose between the two. A folder the app has worked in before is recognised and opens as a game. Renders and frames go into the folder you open (into `smidja/` inside a Godot project), and the app keeps its own state, prompts included, in `.asset-workbench/` there.
+**open a folder…** and **start from frames or video…** bring up your system's own folder window. Choose a folder there and it opens: **open a folder…** opens it as a game, with its prompts, renders and catalog, and **start from frames or video…** skips the making steps, to work on pictures or a video you already have. Run from the repository in your browser, the app shows a dialog instead, where you type or paste the folder's path and choose between the two. A folder the app has worked in before is recognised and opens as a game. Renders and frames go into the folder you open (into `smidja/` inside a Godot project), and the app keeps its own state, prompts included, in `.asset-workbench/` there.
 
 **all games…** shows the games window, the games page with every game on it.
 
@@ -137,7 +137,7 @@ The jobs button stays lit while the page is open. To go back where you were, cli
 
 Anything that takes more than a moment tells you it has started. The button you pressed keeps its colour, shows a small turning ring, and says what it is doing, such as *saving…*. Pressing it again does nothing until it is done.
 
-Work that goes on somewhere else, or that opens another place when it is ready, shows a message at the top of the window: *picking frames from seed 0*, *opening deer-walk…*, *keeping*. It has a bar that fills as the work gets on, **jobs →**, which opens the jobs page with that row lit, and **stop** when the work can be stopped. The message goes away when the work is done, and the place opens or another message says what was made. A place that is still reading what it shows says so, for example *reading the frames…*, instead of looking empty.
+Work that goes on somewhere else, or that opens another place when it is ready, shows a message at the top of the window: *decoding video*, *opening deer-walk…*, *keeping*. It has a bar that fills as the work gets on, **jobs →**, which opens the jobs page with that row lit, and **stop** when the work can be stopped. The message goes away when the work is done, and the place opens or another message says what was made. A place that is still reading what it shows says so, for example *reading the frames…*, instead of looking empty.
 
 ### Dialogs that render
 
@@ -162,6 +162,8 @@ Click an entry to go to the place that made it. A render's entry shows small pic
 ## Dialogs
 
 A dialog grows with the window: taller on a tall screen, and the ones that show a grid of pictures or clips (a picker, make moves, change view) wider too. A dialog keeps one height from tab to tab and step to step, so it does not jump while you work in it.
+
+Every dialog ends the same way. Its foot says in a few words what will happen, such as *48 frames → deer-walk · pick opens on the suggested ones*, and the button beside it names what it does and how many, such as **remove 3 versions** or **keep 2 in assets**, so you can read the outcome before you press it. A button that removes or replaces something is red. A dialog that works on pictures, such as crop, match size or build sprites, has two panes: the pictures on the left, where you see what goes in and what comes out, and your choices in a column on the right.
 
 Wherever a dialog asks you to choose a picture the app already holds, it is the same one: see [Pickers](app-pickers.md).
 

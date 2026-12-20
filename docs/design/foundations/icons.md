@@ -33,10 +33,12 @@ missing thumbnail (26–28).
   `--text-tertiary`), hover `--text-primary`, on `--accent-brand` (a place, the
   moon) or `--accent-info` (a pin), danger `--accent-danger`, hold `--accent-warn`.
 - **Filled means on.** A starred star, a pinned pin, a small stop. Outline is off.
-- **An icon alone has a name.** An icon button carries `aria-label` and a `title`;
-  the icon itself is `aria-hidden`.
+- **An icon alone has a name.** An icon-only button is `IconButton` (`ui/icon_button.tsx`): its
+  one `label` is what a screen reader says and its tooltip (a `hint` only where the tooltip says
+  more); the icon itself is `aria-hidden`. Its box follows the icon's `size`. No `.icon-btn` is
+  written by hand (`test_no_hand_rolled.py`).
 - **A menu's rows all have an icon or none do.** An item menu (⋯), a selection bar's
-  *more* and a right-click menu give every row an `md` icon (`item.icon`, drawn in
+  *more*, the make list and the assets' right-click menu give every row an `md` icon (`item.icon`, drawn in
   `.dd-icon`): edit… two pages (copy), a frame set's edit with a pipeline a wand, change view a compass, add to the catalog the
   catalog's checklist, compare columns, open a file elsewhere external, rename a pencil,
   open an arrow, close an ✕, remove… a trash can. Tick menus (*show…*) and the keyboard

@@ -6,7 +6,7 @@ Pick is not a place on the rail. You reach it in two ways. On a clip in the [Ass
 
 ## Choosing frames
 
-The page shows every frame as a grid, and it opens with a suggestion already made. The app groups neighbouring frames that look the same into **runs** and picks one frame from each run. Runs alternate between two tones along the bottom of the tiles, so you can see where one ends and the next begins. This is the same method the [`pick-frames`](tool-frame-picker.md) tool uses.
+The page shows every frame as a grid, and it opens with a suggestion already made, unless you chose **every frame** under **start the pick with** when decoding the clip: then every frame starts picked. The app groups neighbouring frames that look the same into **runs** and picks one frame from each run. Runs alternate between two tones along the bottom of the tiles, so you can see where one ends and the next begins. This is the same method the [`pick-frames`](tool-frame-picker.md) tool uses.
 
 If the suggestion keeps too many or too few frames, change how the runs are made, with the controls over the grid:
 

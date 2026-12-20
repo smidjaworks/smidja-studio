@@ -49,9 +49,9 @@ whichever is open.
   - the **replace without asking** switch (remembered, `build.replace`), sent as an `X-Overwrite`
     header on every write the pages make. Off, a save that would overwrite is refused and comes back as a question
     (`ReplaceAsk`: keep the old one / replace);
-  - **+ import…** (a folder of images, a video, your renders) and **this set ▾** (character
-    size…, on edit only; what the set can become, in the words and order its card in the
-    assets' frame sets chip has, `shared/set_make.tsx`: edit with a pipeline…, mirrored copy…, make moves…
+  - **+ import…** (a folder of images, a video, your renders) and **this set ▾** (pick again…,
+    character size… and recolour…, on edit only; what the set can become, in the words and order
+    its card in the assets' frame sets chip has, `shared/set_make.tsx`: edit with a pipeline…, mirrored copy…, make moves…
     (from its first frame); duplicate; rename set… (`RenameSetDialog`, as the
     [frame sets](framesets.md) chip has it; not for a footage set); manage sets…, which opens the
     assets on their [frame sets](framesets.md) chip; belongs to… (`BelongsToDialog`, a `rows` dialog of one *belongs to* row, a set with an id: whose it is,
@@ -80,16 +80,16 @@ whichever is open.
   24 fps · 48 frames*, from `GET /generate/clip/{id}`, the probe the player reads); then the set's
   name with *free* or *taken* as its hint, a video's *range* (start *to* end, in seconds), *at most*
   so many frames (empty keeps all), a clip's *start the pick with* (*suggested frames* / *every
-  frame*, `stages/build/clip_decode.tsx`) and *then* (on to a sheet), and new / add / replace under
-  *more*, held open while the name is taken. A clip's dialog is *decode frames* (TODO canvas
-  2026-12-19, item 5): its foot says what the decode keeps, worked out from the facts, range and cap
+  frame*, `stages/build/clip_decode.tsx`) and *then* (on to a sheet), and `IfTaken` in a fold,
+  *if the name is taken: <mode>*, held open while the name is taken. A clip's dialog is *decode
+  frames* (TODO canvas 2026-12-19, item 5): its foot says what the decode keeps, worked out from the facts, range and cap
   (*48 frames → deer-walk · pick opens on the suggested ones*), and its commit *decode · go on to
   pick →* (*decode · on to a sheet →* with the lane). While a video decodes the dialog stays: the
   frames kept so far, of how many, and the time; the foot says *nothing is added if you stop*, and
   its cancel reads *stop* and ends it), `shared/mirror_sheet.tsx` (*mirror <set>*: flip left-right or upside down,
   into a set of its own; a form of three rows, approved 2026-12-19 D8: flip, the new set's name with
   *free* or *taken* as its hint, *if the name is taken*; the foot says *a new set · <set> stays as it
-  is* and the yes is *make <name>*),
+  is* and the yes is *make <name>*, *add to <name>* or a red *replace <name>*, `setCommitWords`),
   `frame_edit.tsx` (edit with a pipeline…, below),
   `shared/removeset.tsx` (says what goes, from the footprint routes, before a red delete; the
   frame sets chip uses it too), `normalise.tsx` (see
@@ -119,7 +119,8 @@ whichever is open.
   sent each result is set against the frame in its place. One frame: tick the result to keep, or
   *use result R for frame N* in the pane (filled) for the one looked at (result tiles,
   `shared/edit_tiles.tsx`; *compare N…* lays the seeds side by side as before; see
-  [assets](assets.md)). Every frame: all of them, in order. `make <name>` builds a new set from them (`frames/build` with
+  [assets](assets.md)). Every frame: all of them, in order. *make <name>* (*add to <name>*, or a
+  red *replace <name>*, by the name and `IfTaken`) builds the set from them (`frames/build` with
   `from_set`), so it shows `↩ from <set>`; the source set is never touched, and every result
   stays in assets as a render labelled `<set> · frame N · edited`. Closing the sheet leaves
   the render running.
@@ -401,7 +402,8 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   *frames* (*this frame*, *every frame (N)*) with one line of what it means, render options. The
   foot says what goes on the line (*you pick one* or *one seed for all*, *a new set*). The results
   step is a tool too, titled the same: the results and the comparison on the left, the new set's
-  name in the column; its foot *close*, *let it go* (once done) and *make <name>*.
+  name in the column; its foot *close*, *let it go* (once done) and *make <name>* (or *add to* /
+  *replace*).
 - Edit with a pipeline (feature ideas canvas, 4A·1 and 4A·2, 2026-10-24) is a general edit, not a
   turnaround: the catalog's missing-directions dialog (4A·3) is built on it
   ([catalog](catalog.md)). Not built yet: a slot left out of

@@ -145,7 +145,7 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   It is a session dialog (`openSplit`, drawn by the shell): it does not hold the window while the
   split renders. The split takes its turn on the render line (a `split` job, `generate.md`): while
   renders wait before it the dialog says its place (*number 2 in line…*). Closed, the split goes on
-  as a task (`state/dialog_tasks.ts`); the jobs page holds one strip for it (*split · <picture>*,
+  as a task (`state/dialog_tasks.ts`); the jobs page holds one row for it (*split · <picture>*,
   listed waiting on the line with *take it off* while it waits its turn, and which can be hidden
   while it runs), a toast says when the layers
   are ready, and *place the layers…* opens the dialog again on them, from any place. Only placing
@@ -192,7 +192,7 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   pixel: the owner's standing height (catalog › characters; an asset or a character without one uses
   the frame's height) becomes the level's `actor_h`. So sheets drawn at different sizes stand at the
   size the game wants.
-- What a sprite draws is read on every level read (`services/levels.drawing`): the slot's
+- What a sprite draws is read on every level read (`features/catalog/levels.py` `drawing`): the slot's
   `sheet_ref` library sheet, its atlas beside it, the frames of the slot's `anim_name` (every frame
   at the slot's fps when it names none; for one kept in parts, a run until the game says, its
   `<name>_loop`, else its `<name>_start`: `levels.played_name`, which the exported level's sprite
