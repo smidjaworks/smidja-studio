@@ -2235,7 +2235,8 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .dd-box.open, .dd-box:focus-visible, .dd-box:focus-within {
   outline: 2px solid var(--accent-info); outline-offset: 1px; border-color: var(--border-input);
 }
-.dd-box:disabled { opacity: .4; cursor: default; }
+.dd-box:disabled, .dd-box.off { opacity: .4; cursor: default; }
+.dd-box.off { pointer-events: none; } /* a NumberField whose input is disabled */
 .dd-box.err, .dd-box.err:focus-within { border-color: var(--accent-danger); outline-color: var(--accent-danger); }
 .dd-value { flex: 1; min-width: 0; display: flex; align-items: center; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dd-chev {

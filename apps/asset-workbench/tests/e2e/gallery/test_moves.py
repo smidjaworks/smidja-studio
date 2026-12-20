@@ -342,6 +342,10 @@ def test_the_picture_comes_first_and_its_canvas_goes_with_every_move(workbench, 
     # Own: typed, never smaller than the picture.
     _own_canvas(dialog, "50", "100")
     expect(dialog).to_contain_text("must be 96 to 4096")
+    # The line that says why is the field's description, not only its red border.
+    expect(dialog.get_by_role("textbox", name="width")).to_have_accessible_description(
+        "must be 96 to 4096"
+    )
     dialog.get_by_role("textbox", name="width").fill("200")
     dialog.get_by_role("group", name="where the character sits").get_by_role(
         "button", name="bottom left"
