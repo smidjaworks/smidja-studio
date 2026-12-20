@@ -33,6 +33,8 @@ A workflow saved with ComfyUI's plain **Save** is refused, because the app canno
 
 The **footage sources** tab lists the folders the game reads frames from, besides its own. Removing one only stops listing it: nothing on disk is deleted. Before it goes, the question shows which frame sets will no longer be listed and, when the game's catalog links to any of them, how many of those links will then point at nothing.
 
+A footage folder that was moved, renamed, or lives on a drive that is not plugged in shows **not found here**, with a yellow edge down its left side. So does one the game remembers from another computer, after you bring the game over from Windows to Linux or back. Click **choose…** on its row, pick the folder where it is now, and click **read it from here**. The row keeps its name, and everything the game remembered inside the old folder, such as the frame sets built from it, follows to the new one.
+
 ## Tags
 
 Tags are short words you put on pictures, saved prompts and catalog entries so you can find them again. Each game has one list of tags, and the **tags** tab is where you keep it tidy.

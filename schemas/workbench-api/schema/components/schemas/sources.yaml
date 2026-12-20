@@ -20,6 +20,11 @@ Source:
       type: integer
       minimum: 0
       description: The catalog links of the open game that name a set of this folder; they count as gone once it is not read. Only in a listing.
+    missing:
+      type: boolean
+      description: >-
+        Its folder is not found here: moved, or a path of another system's. Chosen again with
+        `POST /sources/relocate`. Only in a listing.
   required:
     - id
     - label
@@ -86,3 +91,31 @@ RemovedSource:
           $ref: '#/Source'
       required:
         - removed
+
+RelocateSourceBody:
+  type: object
+  properties:
+    id:
+      type: string
+      description: The footage folder's id.
+    path:
+      type: string
+      description: Where the folder is now.
+  required:
+    - id
+    - path
+
+RelocatedSource:
+  allOf:
+    - $ref: '#/SourceList'
+    - type: object
+      properties:
+        source:
+          $ref: '#/Source'
+        moved:
+          type: integer
+          minimum: 0
+          description: How many kept paths under its old place now name the new one.
+      required:
+        - source
+        - moved

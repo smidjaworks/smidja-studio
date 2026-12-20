@@ -123,6 +123,24 @@ another branch.
   game reads, with how many frame sets each brings, *+ add footage folder* and *remove* (nothing on
   disk is touched). The set bar's dropdown groups its sets by source and ends on *+ add footage…*.
   A footage folder opens as an external set named after it, built into its own `out/`.
+- **A game made elsewhere** (canvas "A game made elsewhere", A): a listed game whose folder is not
+  found here (moved, a drive not plugged in, or a path of another system's: made on Windows, listed
+  on Linux) is listed with `missing` (`GET /projects.json`), and the landing page draws its card in
+  a missing state instead of failing to open it (`stages/landing_missing.tsx`, `.proj-card.missing`:
+  a warn left edge, tiles dimmed, *not found at this path*, *remove from the list* and *choose where
+  it is now…*). Choosing asks the system's folder window in the desktop window, a small dialog with
+  the path to type in a browser. `POST /projects/relocate` (`services/game_relocate.py`) takes the
+  folder only when it is the same game: the id its `.asset-workbench/game.json` keeps is the
+  entry's (else `project.not_that_game`); one that keeps no id (made before ids) is taken when it
+  holds a `.asset-workbench/` (`checked: looks`, said in the toast), else `project.not_a_game`. Its
+  entry then points there, every path its state files, its catalog and the home's catalog kept under
+  the old folder names the new one (`godot_move.Renamer`, every way the path was written, either
+  slash; one pass), and the id is written into the folder if it had none. The game opens with one
+  done toast: *hero opened from its new place: 214 paths moved under /home/me/games/hero · 1
+  footage folder not found*, with *sources →* (as a working toast has *jobs →*) to the sources
+  dialog when a footage folder is not found; that toast stays until closed. What is under the
+  game's own folder is kept relative (`stored_paths`), so a game found where the list says needs
+  nothing; a footage folder of another system's path shows missing (game › footage sources).
 - **History rail** (`panels/activity/activity.tsx`; the page's word is *history* since 2026-11-15, and only
   the word changed: the modules, `ActivityRail`, the `rail`/`rl-`/`activity-` classes, the `activity.pinned`
   and `activity.seen` preferences, `/events.json` and workbench-events' *activity event* keep the name the

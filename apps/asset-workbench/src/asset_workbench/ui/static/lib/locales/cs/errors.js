@@ -718,6 +718,8 @@ export default {
   "project.bad_label": "název hry má 1–{max} znaků",
   "project.missing": "projekt {id} není",
   "project.no_folder": "taková složka není: {path}",
+  "project.not_that_game": "ve složce {path} je jiná hra",
+  "project.not_a_game": "ve složce {path} žádná hra není",
   "project.none_open": "není otevřený žádný projekt",
   "project.changed": "v jiném okně byla otevřena jiná hra; nic se nezměnilo",
   "project.unknown": "neznámý projekt: {path}",

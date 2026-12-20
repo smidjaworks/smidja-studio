@@ -140,3 +140,57 @@ def open_edited(page: Page) -> None:
 
     page.goto(f"{base}/#/assets?state=all&item={until(edited, 30)[-1]}")
     page.locator(".lbx-folds").first.wait_for()
+
+
+def _listed_also(path: str, field: str, extra: dict[str, object]) -> Act:
+    """The listing at ``path`` answered with ``extra`` added to its ``field``, the page read again:
+    what the server says of a thing it cannot make here (a folder made on another system). The
+    answer stays so for the rest of the page's states, so such a state comes last of its scene."""
+
+    def run(page: Page) -> None:
+        def answer(route) -> None:  # noqa: ANN001 -- playwright's Route
+            response = route.fetch()
+            body = response.json()
+            body[field] = [*body[field], extra]
+            route.fulfill(response=response, json=body)
+
+        page.route(f"**{path}", answer)
+        page.reload()
+
+    return run
+
+
+# A listed game whose folder is not found here: made on another system, its path that one's.
+MISSING_GAME = {
+    "id": "elsewhere",
+    "label": "hero",
+    "path": "/home/me/games/hero",
+    "output_root": "/home/me/games/hero/out",
+    "created": "2026-12-01T10:00:00",
+    "last_opened": "2026-12-10T10:00:00",
+    "is_open": False,
+    "is_active": False,
+    "missing": True,
+}
+# A footage folder of the open game that is not found here.
+MISSING_FOOTAGE = {
+    "id": "elsewhere",
+    "label": "run-cycle",
+    "path": "D:/footage/run-cycle",
+    "output_root": "D:/footage/run-cycle/out",
+    "sets": 1,
+    "used": 0,
+    "missing": True,
+}
+
+
+def missing_game(page: Page) -> None:
+    """The landing page with a listed game whose folder is not found here (its missing card)."""
+    _listed_also("/projects.json", "entries", MISSING_GAME)(page)
+    page.locator(".proj-card.missing").wait_for()
+
+
+def missing_footage(page: Page) -> None:
+    """The game's sources with a footage folder not found here (its missing row)."""
+    _listed_also("/sources.json", "sources", MISSING_FOOTAGE)(page)
+    page.locator(".list-row.missing").wait_for()

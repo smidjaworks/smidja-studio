@@ -38,7 +38,14 @@ programs, the look, the log) stays in the title bar's settings.
   footage folder asks with the `RemoveDialog`, the sets it stops listing as its table and, when
   the game's catalog links to any of them, how many links then count as gone (`used` on a listed
   source, `catalog_links.links_into`), in the warning colour; the set bar's
-  *+ add footage…* opens the same as a dialog).
+  *+ add footage…* opens the same as a dialog). A footage folder not found here (moved, or a path
+  of another system's; `missing` on a listed source, `sources.is_missing`) is a missing row
+  (`ListRow` `className="missing"`: a warn left edge, *not found here* in warn) with *choose…*: the
+  folder field opens where its path is asked (the system's window in the desktop window), and *read
+  it from here* calls `POST /sources/relocate`, which keeps the row's id and label, reads the new
+  folder, and moves every path kept under the old place there (the game's state files and catalog,
+  the home's catalog, the folder's own `out/`), said as a done toast with how many paths moved.
+  Refused while a render or a job runs (`busy`).
 - **tags** (`shared/tags_tab.tsx`, `TagsTab`; tags canvas 2026-10-31, board 10,
   https://claude.ai/artifact/1XifN6anxgxS2YauT41kdS): the game's one vocabulary of tags, drawn as the pipelines tab. Every tag
   the catalog's items, the assets, the saved prompts and the renders carry is a row: the tag, *also

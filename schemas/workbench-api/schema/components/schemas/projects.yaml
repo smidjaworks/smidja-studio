@@ -52,9 +52,16 @@ ListedProject:
         is_active:
           type: boolean
           description: The one the project routes answer for.
+        missing:
+          type: boolean
+          description: >-
+            Its folder is not found here: moved, on a drive not plugged in, or a path of another
+            system's (a game made on Windows listed on Linux). The landing page asks where it is
+            now (`POST /projects/relocate`) instead of opening it.
       required:
         - is_open
         - is_active
+        - missing
 
 ProjectList:
   type: object
@@ -296,3 +303,50 @@ AddProjectBody:
         in the file is touched.
   required:
     - path
+
+RelocateProjectBody:
+  type: object
+  properties:
+    id:
+      type: string
+      description: The listed game.
+    folder:
+      type: string
+      description: >-
+        Where the game is now: its folder (a Godot game's project folder, or its `smidja/`).
+  required:
+    - id
+    - folder
+
+RelocatedProject:
+  type: object
+  description: A listed game found at its new place.
+  properties:
+    entry:
+      $ref: '#/ListedProject'
+    moved:
+      type: integer
+      minimum: 0
+      description: >-
+        How many paths its catalog, its state files and the home's catalog kept under the old
+        folder, now under the new one.
+    checked:
+      type: string
+      enum: [id, looks]
+      description: >-
+        How the folder was told to be this game: `id`, the id it keeps is the entry's; `looks`,
+        it keeps none (made before games had ids) and holds a game's `.asset-workbench/`.
+    sources_missing:
+      type: integer
+      minimum: 0
+      description: Its footage folders not found here; each is chosen again from game › sources.
+    files_missing:
+      type: integer
+      minimum: 0
+      description: Its library files kept outside its folder that are not found here.
+  required:
+    - entry
+    - moved
+    - checked
+    - sources_missing
+    - files_missing

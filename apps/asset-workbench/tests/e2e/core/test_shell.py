@@ -4,6 +4,7 @@ open, the settings dialog and the theme. One behaviour per test, as in test_page
 from __future__ import annotations
 
 import re
+import shutil
 
 import pytest
 from conftest import (
@@ -16,6 +17,7 @@ from conftest import (
 )
 from playwright.sync_api import expect
 
+from asset_workbench import game_ids
 from e2e.conftest import open_stage, page_until
 
 
@@ -242,6 +244,32 @@ def test_the_landing_page_lists_the_games_and_opening_one_brings_the_rail(
     page.locator(".proj-card", has_text="forest").click()
     expect(page.locator(".places")).to_be_visible()
     expect(page.locator(".tabs-bar")).to_be_visible()
+
+
+@pytest.mark.allow_problems
+def test_a_game_moved_elsewhere_shows_missing_and_opens_from_where_it_is_now(
+    bare_workbench, page, tmp_path
+):
+    folder = tmp_path / "old" / "forest"
+    folder.parent.mkdir()
+    entry = add_project(bare_workbench, folder)
+    game_ids.of(folder, entry)
+    moved = tmp_path / "new" / "forest"
+    moved.parent.mkdir()
+    shutil.move(str(folder), str(moved))
+    page.goto(f"{bare_workbench.base}/")
+
+    card = page.locator(".proj-card.missing", has_text="forest")
+    expect(card.get_by_text("not found at this path")).to_be_visible()
+    card.get_by_role("button", name="choose where it is now…").click()
+    dialog = page.locator(".dialog[aria-label='where is forest now?']")
+    dialog.get_by_role("textbox").fill(str(moved))
+    dialog.get_by_role("button", name="open it from here").click()
+
+    expect(page.locator(".places")).to_be_visible()
+    expect(page.locator(".toast.done", has_text="forest opened from its new place")).to_be_visible()
+    listed = get_json(bare_workbench.base, "/projects.json")["entries"]
+    assert [(e["path"], e["missing"]) for e in listed] == [(str(moved.resolve()), False)]
 
 
 def test_the_tabs_stay_lit_in_every_place_and_going_back_finds_the_step_as_left(workbench, page):

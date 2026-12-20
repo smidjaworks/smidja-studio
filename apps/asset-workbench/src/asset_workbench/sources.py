@@ -100,6 +100,32 @@ def add(
     return row
 
 
+def is_missing(row: Mapping[str, str]) -> bool:
+    """Whether a footage folder is not found here: moved, on a drive not plugged in, or a path of
+    another system's (a game made on Windows opened on Linux)."""
+    try:
+        return not Path(row["path"]).is_dir()
+    except OSError:
+        return True
+
+
+def move(game: str | Path, source_id: str, folder: str | Path, output_root: str) -> dict[str, str]:
+    """Read a footage folder from where it is now (``folder``, which must be one): its row keeps
+    its id and label, its path and output root are the ones given."""
+    folder = Path(folder)
+    if not folder.is_dir():
+        raise Invalid("source.folder_missing", "no such directory: {path}", path=folder)
+    if same_path(folder, game):
+        raise Invalid("source.game_folder", "that is the game's own folder")
+    rows = load(game)
+    row = next((r for r in rows if r["id"] == source_id), None)
+    if row is None:
+        raise Missing("source.missing", "no footage folder {id}", id=source_id)
+    row.update(path=str(folder.resolve()), output_root=output_root)
+    project_file(game, "sources").write([_kept_row(r, game) for r in rows])
+    return row
+
+
 def remove(game: str | Path, source_id: str) -> dict:
     """Stop reading a footage folder; nothing in it is deleted. KeyError when there is none."""
     rows = load(game)

@@ -1349,6 +1349,15 @@ onto the clip's top-right corner so the controls keep to one line under a portra
 player and the song share one 720 reading width. With *a clip opens muted* on, unmuting holds for
 that clip alone; a hover preview with sound stays silent while anything else is heard.
 
+## Not found here is a warn edge, never a failure (2026-12-20)
+
+A listed game or a footage folder whose folder is not found here (moved, another drive, made on
+another system) is drawn, not refused: its card or row keeps its place with a 2px warn edge
+(`inset 2px 0 0 var(--accent-warn)`), a warn line saying *not found*, and one tonal button that
+says where it is now. Not danger: nothing is lost, it waits to be found. Not a toast on open: the
+landing page knows before anyone clicks (canvas "A game made elsewhere", A). The same two parts,
+`.proj-card.missing` and `.list-row.missing`, serve any later thing that can go missing.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

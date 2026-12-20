@@ -217,6 +217,8 @@ paths:
     $ref: ./paths/sources@add.yaml
   /sources/remove:
     $ref: ./paths/sources@remove.yaml
+  /sources/relocate:
+    $ref: ./paths/sources@relocate.yaml
   /projects/{entry_id}/preview/{index}:
     $ref: ./paths/projects@{entry_id}@preview@{index}.yaml
   /projects/add:
@@ -225,6 +227,8 @@ paths:
     $ref: ./paths/projects@remove.yaml
   /projects/rename:
     $ref: ./paths/projects@rename.yaml
+  /projects/relocate:
+    $ref: ./paths/projects@relocate.yaml
   /projects/open:
     $ref: ./paths/projects@open.yaml
   /projects/godot.json:

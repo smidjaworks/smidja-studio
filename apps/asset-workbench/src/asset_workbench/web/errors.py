@@ -595,6 +595,8 @@ CODES: dict[str, tuple[str, ...]] = {
     "level.split_not_picture": (),
     "project.no_folder": ("path",),
     "project.folder_gone": ("path",),
+    "project.not_that_game": ("path",),
+    "project.not_a_game": ("path",),
     "assets.bad_state": (),
     "assets.unknown": ("id",),  # retired: library.missing
     "assets.import_not_media": ("name",),
