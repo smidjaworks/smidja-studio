@@ -14,9 +14,9 @@ scenes:
       - wait_for: {css: ".gallery-tile", timeout: 60}
       - pause: 1.5
       - click: {role: button, name_re: "^kept [0-9]"}
-      - wait_for: {css: ".gallery-tile", has_text: "seed 3307096032", timeout: 30}
+      - wait_for: {css: ".gallery-tile", has_text: "seed 1286604431", timeout: 30}
       - pause: 1
-      - click: {css: ".thumb img", within: {css: ".gallery-tile", has_text: "seed 3307096032"}}
+      - click: {css: ".thumb img", within: {css: ".gallery-tile", has_text: "seed 1286604431"}}
       - pause: 0.8
       - click: {role: button, name: more, exact: true, within: {role: group, name: "selected images"}}
       - pause: 0.5

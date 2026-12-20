@@ -79,7 +79,7 @@ A game is a folder: open one from the games page, or from the menu under the gam
 ![Run 6, 46 seconds](../media/into-the-catalog.mp4)
 
 1. `0:00` `→ assets` **Make her a character.** In the assets, show what you **kept**, select her picture and choose **more**, then **add to the catalog…**. Type her name, choose the role **player** and click **make character**. The picture becomes her portrait. See [Catalog](app-catalog.md).
-2. `0:17` `→ sheet` **Give her the walk.** On the sheet, open **this set** and choose **assign to catalog…**. Choose Sii, choose **walk** under **anim type** and click **assign walk**.
+2. `0:17` `→ sheet` **Give her the walk.** On the sheet, open **this set** and choose **assign to catalog…**. Choose Sora, choose **walk** under **anim type** and click **assign walk**.
 3. `0:31` `→ catalog` **See her walk.** Open her in the catalog and choose **reel**. It plays every animation she has.
 
 ## A closer look
