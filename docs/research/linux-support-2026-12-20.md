@@ -7,64 +7,51 @@ this is what it does not catch. Each item says where the fix goes: a **seam** (`
 `_windows.go`/`_other.go` pair, `lib/window_host.ts`) or **shared** code that is wrong on any
 case-sensitive, `/`-only system. Take an item out when it is built.
 
-## 1. The window does not work at all on Linux (desktop-shell, page)
+## 1. The window on Linux (desktop-shell, page)
+
+Built (W1-W8, and W9's `window.open`, which `lib/shell.ts` already sent to `open:`): what differs is
+in apps/desktop-shell's README, *Linux*, and the shell spec's *Starting and quitting*. Nothing of
+it has run on a Linux desktop yet. Left:
 
 | # | What | Where | Fix | Goes in |
 |---|---|---|---|---|
-| W1 | Every page message is dropped. On Linux Wails fills only `OriginInfo.Origin` (the full URL); `TopOrigin` is empty, so `page.Heard`/`page.Frame` (`fromServer(topOrigin)`) refuse all. The own pages load from `wails://`, not `about:blank`. | `internal/page/page.go:60,100,118,130`; wails `linux_cgo.go:1694-1713` | An OS adapter turning `OriginInfo` into (sender, top); on Linux top = Origin. The own-page origin per OS. | seam (Go) |
-| W2 | The page cannot post. Only `chrome.webview` is known; `splash.html` and `failed.html` call it directly. | `lib/window_host.ts`, `splash.html:25-27`, `failed.html:43-56` | A WebKit finder: `window.webkit.messageHandlers.external`, answering only when `window === window.top` (WebKitGTK gives no frame info). The two own pages through the same finder. | seam (page) |
-| W3 | Drag and resize do nothing (`start_other.go` is a no-op; the seam takes an `hwnd`). | `internal/frame` | Wails does it: `HandleMessage("wails:drag")`, `"wails:resize:<edge>-resize"`. Change the seam to take the window. Check on GNOME Wayland: the page's drag threshold uses `screenX` and posts after a mousemove, maybe too late. | seam (Go) + `lib/window_frame.ts` |
-| W4 | "Quit?" never quits: `MessageDialog.Show` returns at once on Linux (GTK dispatch on a goroutine), so `confirmQuit` is always false. | `shell.go:302-311` | Wait on a channel the buttons answer. | shared (Go) |
-| W5 | The server outlives the window (no job objects). `Process.Kill` reaches Python only. | `internal/sidecar/job_other.go`, `shell.go:314-342`, `failed.go:32` | `SysProcAttr{Setpgid, Pdeathsig: SIGKILL}` from a thread-locked goroutine (or the server watching its parent); stop = kill the group (`-pid`) TERM then KILL. | seam (Go) |
-| W6 | Close hides into a tray GNOME does not have: the window is lost. | `shell.go:265-270`, wails `systray_linux.go` | Ask the session bus for `org.kde.StatusNotifierWatcher`; none: close quits (asking first). | seam (Go) |
-| W7 | Tray icon must be PNG on Linux (`icon.ico` and the dotted `.ico` today). GTK4 ignores icon bytes: the icon comes from a `.desktop` file. | `tray.go:47-49`, `trayicon` | PNG through `trayicon.PNG`; `LinuxOptions{ApplicationID, ProgramName}`; ship `.desktop` + hicolor PNGs. | seam (Go) + packaging |
-| W8 | Signals: a logout or `kill` ends the window with no `/quit`, no kept place. | `main.go` | `signal.Notify(SIGTERM, SIGINT, SIGHUP)` → stop server + quit. workbench-mcp `main.go:41` catches only `os.Interrupt`: add SIGTERM. | shared (Go) |
-| W9 | `window.open` (lightbox, pipeline) and `<a download>` rely on the host handling new windows and downloads, which WebView2 does. | `shared/lightbox_tools.tsx:56`, `stages/pipeline.tsx:123`, `lib/download.ts:5-13` | Route `window.open` through `openInBrowser` (`open:`); the Linux window handles WebKit's download signal. | shared (page) + seam (Go) |
+| W3 | Check on GNOME Wayland that the caption's drag and the rim's resize start: the page posts `window:drag` after a mousemove past its threshold (`screenX`), and GTK's move needs the press still held. | `lib/window_frame.ts`, `internal/frame` | Post on the press when it is late. | hand check |
+| W9 | `<a download>` and `saveBlob` rely on the host saving downloads; Wails 3.1.0 exposes no WebKit download signal. | `lib/download.ts:5-13`, the window | Connect WebKit's `download-started` on the view's network session (purego/cgo, outside Wails), or have the page save through the server in the window. | seam (Go) or shared (page) |
+| W10 | A same-origin child frame can still reach the top's `webkit.messageHandlers.external` and post a non-`wails:` message, read as the top document's. | Wails' `linux_child_frame_guard.js` | Keep the server's page free of same-origin frames that run others' code, or inject a guard of our own. | note |
+| W11 | A killed window takes Python with it (`Pdeathsig`), not what Python started. | `internal/sidecar` | The server watching its parent and ending its own children. | server |
 
 ## 2. Wrong on Linux (shared code, any case-sensitive system)
 
 | # | What | Where | Fix |
 |---|---|---|---|
-| L1 | Renaming set `Hero` → `hero` skips the "outputs already there" check; `old.rename(new)` then overwrites `sheets/hero.*`, or fails halfway after the set moved. | `services/set_admin.py:369,381` | `samefile` as `frameset.py:447` does. |
-| L2 | Stale outputs survive when names differ only by case (`casefold`). | `sprite_workbench/outputs.py:28-31`, `work.py:193-194` | Compare exact names on a case-sensitive system (ask the folder, not the OS: `os.path.normcase` or a probe). |
 | L3 | No built-in editor is ever found: every `exe` is a Windows name; `.endswith(".exe")` tests. | `features/core/editors.py:142-210,384,427` | An `exe` per OS in `EditorSpec`; `platforms` gives the roots (Flatpak, `~/.local/bin`, `/opt`, Steam `~/.steam/steam/steamapps/common`, AppImages) and `is_program` = executable bit. |
 | L4 | `editors.yaml`'s `search_dirs` expand `%VAR%` only: `~/Applications`, `$HOME/bin` are taken literally. | `editors.py:345-346,409` | `expanduser` + `expandvars` too. |
 | L5 | The program picker shows only `*.exe`; the server refuses a non-`.exe` with "(.exe)". | `shared/folder_browser.tsx:34`, `editors.py` `editor.not_a_program` | The page asks the server which kind a program is (an `executable` kind, no extension); the words per OS. Schema change. |
 | L6 | Exports into a game folder whose `assets/` is a symlink are held as "outside the folder" (`resolve()` before the containment check). | `workbench_export/names.py:61-63` | Check containment on the lexical path (normpath), resolve only to refuse `..` escapes. |
-| L7 | `glob("*.png")`, `glob("*.json")` miss `.PNG`, `.JSON`. | `services/sheets.py:195`, `comfy_service.py:539,725` | `iterdir()` + `suffix.lower()`. |
 | L8 | The page compares folders lowercased with `\`→`/`: two games differing in case count as one. | `stages/assets/assets_model.ts:73-77`, `shared/godot_model.ts:75-81` | Compare as the server sends them (or ask the server). |
 | L9 | Pasted `file:///home/...` and typed `~/games` are not turned into paths everywhere; `strip()` breaks names ending in a space. | `folder_browser.tsx:66-69`; server routes | One server-side "typed path" reader. |
 | L10 | GTK file filters are case-sensitive: `CLIP.MP4` hidden. | `internal/pick/pick.go:57` | Add upper-case forms. |
-| L11 | Nine of ten `tools/*/examples/run.sh` are mode 644 in git. | tools | `git update-index --chmod=+x`. |
 | L12 | Clipboard image copy awaits before `clipboard.write`: WebKit refuses (no user gesture left). | `stages/build/edit/frame_menu_acts.ts:113-116` | Pass a Promise of the blob to `ClipboardItem`. |
 
 ## 3. A home or game folder moved between Windows and Linux
 
-Absolute paths are stored as native strings, so a copied home or game breaks; relative ones are
-POSIX already. Decide whether moving between systems is supported; if so:
+Built: paths are kept by `stored_paths.py` (relative inside their root,
+else absolute with `/`; a drive or POSIX path is absolute on every system, so one of another system
+reads as missing, never joined under a folder): the library's `file` and `manifest_file`
+(`LibraryRepository`), `sources.json`, `projects.json`, the frame-set `folder`, `images.json`, a
+set manifest's `source.path`, and sprite-workbench's library sheet `source.dir`. Old values still
+read; the next write stores the new form. The repair is built too (canvas "A game made elsewhere", A;
+`services/game_relocate.py`): a listed game or a footage folder not found here is shown missing and
+chosen again where it is now, the same game only, and every path kept under its old place follows
+(`godot_move.Renamer`, either slash), lineage links that still name the old folder among them.
+Left:
 
-- Stored absolute paths: `gallery.py:46`, `services/saves.py:444`, `lineage.py:95` (lineage keys hold
-  the folder), `sources.py:70-71`, `projects.py:38,44`, `catalog/repository/framesets.py:143`,
-  `studio.py:123,269,316,489,497`. A Windows path read on Linux is "relative" (`C:\...` is not
-  absolute there) and gets joined under the folder, then silently missing:
-  `generate_stage.py:937`, `features/core/summary.py:31`, `framesets.py:148`. At least say it.
-- `services/godot_move.py:161-180` already rewrites path prefixes in JSON and every SQLite text
-  column: a "this game moved" repair could reuse it.
-- Names that differ only by case (`Hero`, `hero` sets; sheets; animations) collide on Windows:
-  refuse them on every system. One shared portable-name function (device names, trailing dot or
-  space, control characters, 255 bytes): today `frameset.clean_name` is strict, while
-  `sprite_workbench/animate.py:92`, `services/saves.py:42`, `sprite_workbench/services/saves.py:30`
-  and `board.py:151` each do less.
-- Tools: manifests carry `str()` paths (backslashes, absolute): `frame-picker/pick.py:461,471`,
-  `frame-extractor/extract.py:173`, `contact-sheet/sheet.py:279,284`, `comfy-batch/batch.py:392`,
-  `cli.py:274`; cross-drive fallbacks `sprite-packer/paths.py:18`, `animation-builder/animate.py:274`.
-  `as_posix()` and relative to the manifest. `tools/contact-sheet/examples/result/exported.json`
-  holds a `J:\\...` path today.
-- Tools write text with `write_text` and no `newline=` (CRLF on Windows, LF on Linux), including
-  the engine exports `sprite-packer/engines.py:82`: `newline="\n"` everywhere, as the goldens are LF.
-- Sort ties: `natural_key` lowercases; `Walk_1.png` and `walk_1.png` tie and fall back to
-  `iterdir()` order (ext4 hash order). Break ties on the exact name. `prompt-forge/forges.py:211`
-  sorts `Path`s (case-insensitive on Windows only): sort by name.
+- Lineage, the library's `project_path` and the prompt pairings name a game by the id in its folder
+  (`game_ids.py`, `game_keys.py`). Still keyed by folder: a reference sidecar's
+  `ReferenceOrigin.project_path` (`references.py`). The library's files outside the game are only
+  counted missing by the repair, not chosen again.
+- Still native: `closed_projects.json`, a folder setting
+  (`settings_registry.folder`) and an export's target folder (this machine's own places).
 - Sidecars found by exact name (`anchors.json`, the atlas json): fine, but say the name.
 
 ## 4. Degrades in a WebKitGTK window
@@ -115,8 +102,7 @@ POSIX already. Decide whether moving between systems is supported; if so:
 
 ## Suggested order
 
-1. W1-W3 + W2's page finder: then the window talks on Linux at all (try it in Docker with Xvfb).
-2. W4-W8: it behaves (quit, lifetime, tray, signals).
-3. L1-L12: shared fixes, each testable in the existing Linux suite.
-4. Section 3 if moving between systems is in scope; tools' LF and POSIX manifests either way.
-5. Packaging, updates, the guide.
+1. The window on a Linux desktop (W1-W9 built; try it in Docker with Xvfb, then by hand).
+2. The L items left: shared fixes, each testable in the existing Linux suite.
+3. Section 3 if moving between systems is in scope; tools' LF and POSIX manifests either way.
+4. Packaging (the `.desktop` file and icons are in `apps/desktop-shell/linux/`), updates, the guide.

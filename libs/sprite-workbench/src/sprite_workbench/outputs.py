@@ -11,7 +11,7 @@ is the stage's own, but anything else in it was put there by hand.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from frame_picker.images import find_images
@@ -22,13 +22,37 @@ def images_in(output: Path) -> list[Path]:
     return find_images(output) if output.is_dir() else []
 
 
+def ignores_case(folder: Path) -> bool:
+    """Whether the file system holding ``folder`` takes a name in any case as the same file
+    (Windows and macOS mostly, Linux not). Asked of the folder itself, not of the system: a
+    folder's own name in the other case is looked up."""
+    here = Path(folder).resolve()
+    for part in (here, *here.parents):
+        twin = part.with_name(part.name.swapcase())
+        if twin.name != part.name:
+            try:
+                return twin.exists() and twin.samefile(part)
+            except OSError:
+                return False
+    return False
+
+
+def name_key(folder: Path) -> Callable[[str], str]:
+    """How file names in ``folder`` are told apart: exactly, or without case where its file
+    system does not tell case apart (a file written as ``Frame_1.png`` over ``frame_1.png``
+    keeps its old name there)."""
+    return str.casefold if ignores_case(folder) else str
+
+
 def drop_stale(earlier: list[Path], written: Iterable[str]) -> int:
     """Delete the ``earlier`` images whose names are not among those ``written``; how many went."""
-    # Compared without case: the file systems this runs on mostly do the same.
-    kept = {name.casefold() for name in written}
+    if not earlier:
+        return 0
+    key = name_key(earlier[0].parent)
+    kept = {key(name) for name in written}
     dropped = 0
     for path in earlier:
-        if path.name.casefold() not in kept:
+        if key(path.name) not in kept:
             path.unlink(missing_ok=True)
             dropped += 1
     return dropped

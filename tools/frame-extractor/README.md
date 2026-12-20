@@ -66,7 +66,9 @@ frames/capture/
 
 Filenames carry the source frame number and its timestamp, so any extracted
 frame can be traced back to its moment in the video. `manifest.json` records
-the source details, the settings used, and one entry per frame written.
+the source details, the settings used, and one entry per frame written. The video's
+`source.path` is `/`-separated and seen from the manifest's own folder (absolute only on
+another drive), and the file is written with LF line ends on every system.
 
 ## As a library
 

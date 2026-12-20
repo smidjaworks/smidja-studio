@@ -5,7 +5,8 @@
 // In the desktop it is the games window (TODO canvas 2026-12-19, w2; ADR 0009): a game with a
 // window says so and *show its window*, the others *open in a new window*; in a browser a card
 // opens its game in this tab. Each card's ⋯ removes its game from the list, its folder left on
-// disk (a game's tab did, before a window per game).
+// disk (a game's tab did, before a window per game). A game whose folder is not found here draws
+// its missing card instead (landing_missing.tsx).
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
@@ -17,10 +18,12 @@ import { MenuButton } from "../ui/menus.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
 import { Thumb } from "../shared/thumb.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
+import { MissingCard } from "./landing_missing.js";
+import type { Relocate } from "./landing_missing.js";
 import { useGamesInWindows } from "../lib/game_window.js";
 import { inDesktopWindow, openGameWindow } from "../lib/shell.js";
 
-type ProjectEntry = Schema<"ProjectEntry">;
+type ProjectEntry = Schema<"ListedProject">;
 type Summary = Schema<"ProjectSummary">;
 type Day = Schema<"ProjectActivity">["days"][number];
 
@@ -179,9 +182,12 @@ function useLandingData(entryCount: number): { summaries: Record<string, Summary
   return { summaries, days };
 }
 
-type LandingProps = { entries: ProjectEntry[]; onOpen: (id: string) => void; onNew: (door: string) => void; onRemoved: () => void };
+type LandingProps = {
+  entries: ProjectEntry[]; onOpen: (id: string) => void; onNew: (door: string) => void;
+  onRemoved: () => void; onRelocate: Relocate;
+};
 
-export function Landing({ entries, onOpen, onNew, onRemoved }: LandingProps): JSX.Element {
+export function Landing({ entries, onOpen, onNew, onRemoved, onRelocate }: LandingProps): JSX.Element {
   const { summaries, days } = useLandingData(entries.length);
   const [removing, setRemoving] = useState<ProjectEntry | null>(null);
   const inWindows = useGamesInWindows(entries.length);
@@ -205,8 +211,10 @@ export function Landing({ entries, onOpen, onNew, onRemoved }: LandingProps): JS
 
     {recent.length > 0 && <div class="landing-label">{t("your games")}</div>}
     <div class="proj-grid">
-      {recent.map((entry, i) => <GameCard key={entry.id} entry={entry} summary={summaries[entry.id]}
-        isFirst={i === 0} lit={litOf(entry.id)} isInWindow={inWindows.has(entry.id)} onOpen={handleOpen} onRemove={setRemoving} />)}
+      {recent.map((entry, i) => (entry.missing
+        ? <MissingCard key={entry.id} entry={entry} onRemove={setRemoving} onRelocate={onRelocate} />
+        : <GameCard key={entry.id} entry={entry} summary={summaries[entry.id]}
+          isFirst={i === 0} lit={litOf(entry.id)} isInWindow={inWindows.has(entry.id)} onOpen={handleOpen} onRemove={setRemoving} />))}
       <NewGameCard onNew={onNew} />
     </div>
     {removing && <RemoveGame entry={removing} onRemoved={onRemoved} onClose={() => setRemoving(null)} />}

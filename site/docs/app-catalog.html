@@ -80,7 +80,7 @@
   <main class="doc">
 <h1 id="catalog">Catalog</h1>
 <p>The catalog is the list of what your game needs and how far along each part is: the characters and their animations, the backgrounds of each area, and the props and other things besides. Come here to say what the game should have, to see what is still missing, to link finished work to the thing it was made for, and to hand the result on, either as a to-do list for an artist or as files in your game's folder. To see a character made and given her walk, watch <a href="guide.html#into-the-catalog">Into the catalog</a> in the guide.</p>
-<p>Each game keeps its own catalog. The place is in the rail, and settings › features can turn it off; the <a href="app-level.html">Levels</a> and the <a href="app-story.html">Story</a> stand on it and go off with it.</p>
+<p>Each game keeps its own catalog. The place is on the rail, and settings › features can turn it off; the <a href="app-level.html">Levels</a> and the <a href="app-story.html">Story</a> stand on it and go off with it.</p>
 <h2 id="how-the-catalog-keeps-count">How the catalog keeps count</h2>
 <p>Everything in the catalog that can be finished has a <strong>status</strong>:</p>
 <ul>
@@ -104,7 +104,7 @@
 <h3 id="details">Details</h3>
 <p>A character has a name, a description, a role (player, npc, enemy, boss or other), the number of <strong>directions</strong> it faces (1, 2, 4 or 8; the ones that fit how the game is seen are offered, see <a href="app-game.html">Game</a>), a template, a standing height, a portrait, references and tags, and room for the artist, the licence and notes.</p>
 <p><img src="../assets/docs/place-catalog.png" alt="a character open in the catalog: the catalog&#x27;s tabs along the top, the list of characters on the left, and Sii&#x27;s details, with her portrait, name, role, directions and standing height, under the row of her views from details to relations"></p>
-<p>The fields you change wait for <strong>save</strong>. Until then the form says <em>not saved</em> and the character's row in the list carries a dot. What you typed is kept while you look at another character, another tab or another place, so nothing is lost by wandering off. <strong>revert</strong> puts the form back as it was saved, and the browser asks before a reload would lose your changes. The template and what the character requires are the exception: those are written at once.</p>
+<p>The fields you change wait for <strong>save</strong>. Until then the form says <em>not saved</em> and the character's row in the list carries a dot. What you typed is kept while you look at another character, another tab or another place, so nothing is lost by wandering off, and closing the window with changes not saved asks first. <strong>revert</strong> puts the form back as it was saved. The template and what the character requires are the exception: those are written at once.</p>
 <p><strong>Standing height</strong> is how tall the character stands in the game's own pixels. It matters because sheets are drawn at all sizes: the frame places bring a character's frames to this height, the line-up checks against it, and a level draws the character this tall. You can type it, or take it from what exists: <strong>use median</strong> takes the middle height of the frame sets linked to the character, and <strong>measure the portrait</strong> measures how tall the character stands in its portrait, which works before any frame set is linked.</p>
 <p>Under the form, five sections fold to one line each; click a section's title to open or fold it:</p>
 <ul>
@@ -143,7 +143,6 @@
 <p>The <strong>sides</strong> tab opens on <strong>the portrait</strong>: the eight sides the character can be seen from, with the back at the top and its portrait in the place it faces. If the portrait does not face the front, click it and set <strong>this picture faces</strong> in the pane. The places the character's directions need are marked <strong>the game needs it</strong> until they have a picture. <strong>its animations</strong>, beside <strong>the portrait</strong>, shows its animations from every direction instead.</p>
 <p>Click the empty places you want, then press <strong>render</strong> in the bar at the foot. Each side waits in its own place and the pictures land there. If you want something on all of them, type it in the bar; for one side alone, click the side and use <strong>words only for this side</strong>. The place under the middle, <strong>your own words</strong>, is for a view you describe yourself, such as <em>from above, looking down</em>. If the game's view is set in the <a href="app-game.html">Game</a> place, each side is asked for as that camera sees it.</p>
 <p>Click a side that has pictures and the pane shows every take. Click the one to use, and the side shows it from then on. <strong>more</strong> renders that side again, <strong>flip the opposite</strong> makes it by turning the picture of the opposite side around, and <strong>open it</strong> opens the take as a picture of its own.</p>
-<p>Sides have not yet been tried on a real ComfyUI.</p>
 <h3 id="moves-from-the-portrait">Moves from the portrait</h3>
 <p>The <strong>moves</strong> tab gives the portrait a row for each move: the ones the game needs of the character first, marked <strong>the game needs it</strong>, and any you add. Each row says what happens in the move, shows its clips, and ends with what you can do next.</p>
 <ol>
@@ -156,12 +155,13 @@
 <p>Point at a clip to play it, or click it to see it playing in the pane. The clip with the blue border is the one the move uses: the newest, until you click another. <strong>2 more</strong> asks for more of the same move. If a looping move jumps when it starts over, <strong>find the loop in it</strong> ends it where the first pose comes back. <strong>leave off the sheet</strong> keeps a move's clips but leaves it out of the sheet.</p>
 <p>When you are happy, press <strong>build the sheet →</strong>. Each clip is turned into frames, thinned out and cut from its background, and the moves are packed on one sheet. A move that needs you stops and says so, and the others go on. The sheet belongs to the character; <strong>open the sheet →</strong> opens it. <strong>← the moves</strong> brings the rows back.</p>
 <h3 id="making-more-from-the-portrait">Making more from the portrait</h3>
-<p><strong>make ▾</strong> beside the portrait has what any picture's menu has in the <a href="app-assets.html">Assets</a>:</p>
+<p><strong>make ▾</strong> beside the portrait has what any picture's menu has in the <a href="app-assets.html">Assets</a>, for this character:</p>
 <ul>
 <li><strong>edit…</strong> changes the portrait through a pipeline.</li>
-<li><strong>missing directions…</strong> lists the moves that lack sides and opens the first of them.</li>
 <li><strong>change view…</strong> renders the portrait from other sides and adds the views you pick to the character's references. How well the views come out depends on the edit pipeline your ComfyUI runs, so the prompt may need adjusting for yours.</li>
-<li><strong>make moves…</strong> makes the moves the character still owes, a clip each, onto one sheet assigned to it. The assets page describes it in full.</li>
+<li><strong>make moves…</strong> makes the moves the character still owes, a clip each, onto one sheet assigned to it, as a dialog rather than the <strong>moves</strong> tab.</li>
+<li><strong>recolour…</strong> moves the portrait's colour groups to other colours, as a new picture.</li>
+<li><strong>missing directions…</strong> lists the animations that lack directions and opens the first of them (see below). It is there for a character that faces more than one way.</li>
 </ul>
 <p>These need the portrait to be a picture in your assets. When it is not, the entries stay in the menu, greyed, and say so.</p>
 <h3 id="making-the-missing-directions">Making the missing directions</h3>
@@ -241,7 +241,7 @@
 <li><strong>not needed</strong> takes it off the variation's list.</li>
 <li><strong>needed again</strong> brings it back.</li>
 </ul>
-<p><strong>the family</strong>, beside <em>play</em> and <em>sheet</em>, shows the whole family against every animation, its picture, gallery, sounds and scenes at once.</p>
+<p>In the <strong>sheets</strong> view, <strong>the family</strong>, beside <strong>play</strong> and <strong>sheet</strong>, shows the whole family against every animation, its picture, gallery, sounds and scenes at once.</p>
 <p>In <strong>coverage</strong>, turn <strong>variations</strong> to <em>shown</em>, or click the arrow by a base's name, to fold a base's variations out under it. A cell the variation follows is the base's, faded and marked, and is counted nowhere. One it does not need says so. Its own cells are counted in its own ring. <strong>gaps</strong> lists a variation's own animations as a group of their own.</p>
 <h3 id="items">Items</h3>
 <p>An item is something a character holds or wears. It is an asset of the catalog, filed under <strong>Item › Weapon</strong>, <strong>Accessory</strong> or <strong>Outfit</strong>. Open it in the catalog's <strong>assets</strong> tab, and in its drawer:</p>
@@ -291,7 +291,7 @@
 <p>A character's variations each get a folder under hers with the same animation names (<em>snow_fox/fire/walk_down</em>), so the game can swap one for another. A character with no variations has no such folder: its sheets sit right under its own name (<em>snow_fox/walk_down</em>). <strong>variations</strong> chooses <strong>each its own folder</strong> or <strong>the base only</strong>.</p>
 <p>An animation a variation follows is named in <code>assets.json</code>, pointing at the base's sheet. Tick <strong>write what one follows from the base too</strong> to write a copy into the variation's folder as well. Each row shows the variation's portrait, and a copy says <em>the base's, copied</em>. An animation a variation does not need is never written. An attached item is not exported yet.</p>
 <h2 id="auto-tag-rules">Auto-tag rules</h2>
-<p>A rule adds a tag by itself: "prompt contains fox → tag fox", "kind is clip → clip", "size over 1024 → hires". A rule can look at the prompt, the label, the project, the kind or the size. Rules run when a render is kept, and <strong>run on kept assets</strong> runs them again over everything already kept. They only ever add tags. Removing a rule leaves the tags it already put on.</p>
+<p>A rule adds a tag by itself: "prompt contains fox → tag fox", "kind is clip → clip", "size over 1024 → hires". A rule can look at the prompt, the label, the game, the kind or the size. Rules run when a render is kept, and <strong>run on kept assets</strong> runs them again over everything already kept. They only ever add tags. Removing a rule leaves the tags it already put on.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/app-catalog.md"><code>docs/guide/src/app-catalog.md</code></a>.</p>
   </main>
 </div>

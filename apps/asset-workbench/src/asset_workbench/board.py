@@ -50,6 +50,7 @@ from urllib.parse import quote
 
 from PIL import Image
 
+from sprite_workbench.names import portable_name, portable_part
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_core.jsonstore import JsonFile, JsonObject, write_atomic_bytes
 from workbench_sync import Batch, DocStore, OpError, Shape, Written
@@ -148,8 +149,8 @@ def _file_name(value) -> str:
     if not isinstance(value, str):
         return ""
     name = re.split(r"[\\/]", value)[-1]
-    name = re.sub(r'[\x00-\x1f<>:"|?*]', "", name).strip().strip(".")
-    return name[:MAX_FILE_NAME]
+    name = portable_part(name, "").strip().strip(".")
+    return portable_name(name[:MAX_FILE_NAME])
 
 
 def _made(value: object) -> list[Made]:

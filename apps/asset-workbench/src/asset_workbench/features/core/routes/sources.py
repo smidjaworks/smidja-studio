@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, field_validator
 
 from .... import sources
+from ....services import game_relocate
 from ....studio import Studio
 from ....web.deps import get_studio
 from ....web.wire import IdBody
@@ -50,6 +51,8 @@ def listing(studio: Studio) -> dict:
                 ),
                 # The catalog links that name a set of this folder: gone once it is not read.
                 "used": links_into(catalog, s["path"]),
+                # Not found here: moved, or a path of another system's (sources.is_missing).
+                "missing": sources.is_missing(s),
             }
             for s in studio.sources()
         ],
@@ -84,3 +87,15 @@ def remove(body: IdBody, studio: Studio = Depends(get_studio)) -> dict:
         left = studio.sets()
         studio.active_set = left[0]["name"] if left else None
     return {"removed": gone, **listing(studio)}
+
+
+class RelocateSourceBody(BaseModel):
+    id: str
+    path: str
+
+
+@router.post("/relocate")
+def relocate(body: RelocateSourceBody, studio: Studio = Depends(get_studio)) -> dict[str, object]:
+    """Read a footage folder from where it is now; every path kept under its old place follows."""
+    moved = game_relocate.relocate_source(studio, body.id, body.path)
+    return {**moved, **listing(studio)}

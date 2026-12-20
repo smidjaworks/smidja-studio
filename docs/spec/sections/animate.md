@@ -12,7 +12,7 @@ Nothing is encoded to show it: the page plays the sheet's frames at the duration
 store; the server mirrors `write_animation`'s arithmetic (gif's rounding included).
 
 ## What the person sees
-- With no saved sheet: *Animations are made on a sheet* and *back to the sheet*. Every route but
+- With no saved sheet: *animations are made on a sheet* and *back to the sheet*. Every route but
   `state.json` answers 409 (`no saved sheet yet; pack it first`).
 - **List** of the sheet's animations (name · frames · ms · loops), *+ new animation*, and
   *duplicate "X"*. An animation changed and left unsaved keeps its draft and shows `•`. The drafts are held for the
@@ -22,8 +22,9 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
   frames than they were made on. Undo history does not survive the reload. A row
   drags into another place by its grip (`ReorderList`; alt+↑/↓ on a focused row): the atlas keeps
   the new order (`animate/order`) and the engine files follow; what each one plays does not change.
-- **Editor**: the *name* (letters, digits, space, `_ . -`, up to 64; a name another one has is
-  refused), the summary (played · ms · loop), **save to sheet**. The head has no play: under the
+- **Editor**: the *name* (letters, digits, space, `_ . -`, up to 64; a name another one has, or
+  has but for case, is refused, `animate.name_taken`; a device name (`nul`, `com1`) is
+  `animate.name_reserved`), the summary (played · ms · loop), **save to sheet**. The head has no play: under the
   player its **view row** (`ViewBar`, canvas MLVWGWDS26dGAm4NevsYAT, V1, the layers place's and the
   lightbox's too): `Transport` plays, pauses and steps (space plays and pauses anywhere in the
   view), its counter reading `6 / 11`; then *speed* ½× 1× 2× (only how fast it plays here, not the

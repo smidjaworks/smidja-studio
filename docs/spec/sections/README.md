@@ -6,7 +6,7 @@ the decisions already made without re-reading the whole app.
 
 | section                | place                   | file                         | what it is                                                         |
 | ---------------------- | ----------------------- | ---------------------------- | ------------------------------------------------------------------ |
-| shell                  | around every place      | [shell.md](shell.md)         | title bar, project tabs, places rail, stepper, history, settings   |
+| shell                  | around every place      | [shell.md](shell.md)         | title bar, game menu, places rail, stepper, history, settings      |
 | board                  | board                   | [board.md](board.md)         | the idea board: pictures, markdown notes, groups, relations        |
 | prompts                | generate, prompts       | [prompts.md](prompts.md)     | prompts step, saved prompts, refine loop                           |
 | recipes                | recipes                 | [recipes.md](recipes.md)     | named plans of steps run on the server; runs that park for you     |
@@ -15,7 +15,7 @@ the decisions already made without re-reading the whole app.
 | pickers                | everywhere              | [pickers.md](pickers.md)     | every place a picture is chosen: one tile, one body, one pane      |
 | build                  | edit, sheet, layers     | [build.md](build.md)         | frame sets, the set bar, versions, how the frame places are hosted |
 | frame sets (in assets) | assets' frame sets chip | [framesets.md](framesets.md) | the game's sets in assets: size, versions, used by, remove         |
-| game                   | game                    | [game.md](game.md)           | the game place: disk, pipelines, footage sources, about            |
+| game                   | game                    | [game.md](game.md)           | the game place: disk, pipelines, sources, tags, licences, Godot    |
 | disk                   | game › disk             | [disk.md](disk.md)           | the game's disk tab; prune rules for what can be remade            |
 | pick                   | edit (pick again…)      | [pick.md](pick.md)           | choose frames from a measured set; likeness; size advisory         |
 | edit                   | edit                    | [edit.md](edit.md)           | paint, remove background, resize, normalise, anchors               |

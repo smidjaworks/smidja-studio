@@ -14,6 +14,7 @@ from workbench_core.jsonstore import JsonFile
 
 from .. import clock, godot_project, projects, sources
 from ..busy import Busy
+from ..lineage import KnownGame
 from ..studio import Studio
 
 
@@ -32,6 +33,14 @@ class KnownFolder(TypedDict):
 # The game the request being served names (``/games/<id>/…``, web/game_scope.py), as its id and
 # studio; None for a request that names none, which is served on no game (ADR 0009).
 _REQUESTED: ContextVar[tuple[str, Studio] | None] = ContextVar("requested_game", default=None)
+
+
+def _is_gone(folder: str) -> bool:
+    """Whether a listed game's folder is not found here."""
+    try:
+        return not Path(folder).is_dir()
+    except OSError:
+        return True
 
 
 def named_game() -> str | None:
@@ -150,7 +159,25 @@ class Registry:
                 projects.work_root(entry) / "out"
             )
             entry["is_open"] = entry["id"] in self._open
+            # Its folder not found here (moved, another drive, another system's path): the
+            # landing page asks where it is now instead of failing to open it.
+            entry["missing"] = _is_gone(entry["path"])
         return entries
+
+    def games(self) -> list[KnownGame]:
+        """Every game the server knows: each listed one's work root with its id in the list, then
+        each open one the list does not hold (one opened from the command line)."""
+        listed = [
+            KnownGame(projects.work_root(e), e["id"]) for e in projects.load(self.projects_path)
+        ]
+        with self._lock:
+            studios = list(self._open.values())
+        unlisted = [
+            KnownGame(Path(s.folder), None)
+            for s in studios
+            if not any(sources.same_path(g.folder, s.folder) for g in listed)
+        ]
+        return listed + unlisted
 
     def entry(self, entry_id: str) -> dict | None:
         """The listed project ``entry_id`` (as ``entries`` gives it), or None."""

@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import json
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
 
@@ -107,14 +107,16 @@ Heard = Callable[[int, int], None]
 # ---- the family ------------------------------------------------------------------
 
 
-def roots_of_item(studio: Studio, me: dict) -> tuple[list[str], list[dict[str, object]]]:
+def roots_of_item(
+    studio: Studio, me: Mapping[str, object]
+) -> tuple[list[str], list[dict[str, object]]]:
     """The lineage keys of what the item ``me`` (a ``lineage.ref``) goes back to in the game's
     history (itself when nothing is recorded), and those items as the history names them."""
     up = lineage.default(studio.folder).walk(me, "up", DEPTH)
     has_parent = {edge["child"] for edge in up["edges"]}
     tops = {key: node for key, node in up["nodes"].items() if key not in has_parent}
     if not tops:
-        return [lineage.key_of(me)], [me]
+        return [lineage.key_of(me)], [dict(me)]
     return sorted(tops), [tops[key] for key in sorted(tops)]
 
 
@@ -135,7 +137,7 @@ def sets_under(
 ) -> list[str]:
     """The frame sets of this game down from any of ``tops`` (items of the history) that are
     still there, ``apart`` left out. Newest sets as the game lists them."""
-    here = lineage.ref("frameset", studio.folder, "-")["project"]
+    here = lineage.game_of(studio.folder)
     history = lineage.default(studio.folder)
     found: set[str] = set()
     for top in tops:
@@ -192,12 +194,18 @@ class Looks:
     """The looks a game keeps, in ``recolours.json``."""
 
     def __init__(self, folder: str | Path) -> None:
+        self._folder = Path(folder)
         self._file = project_file(folder, "recolours")
 
     def _all(self) -> list[KeptLook]:
+        """Every kept look, its family's history keys in the form they have now (a key written
+        before games had ids names the game's folder; it is written back so on the next write)."""
         held = self._file.read()
         listed = held.get("looks") if isinstance(held, dict) else None
-        return cast("list[KeptLook]", listed) if isinstance(listed, list) else []
+        looks = cast("list[KeptLook]", listed) if isinstance(listed, list) else []
+        for look in looks:
+            look["family"] = [lineage.key_upgraded(key, self._folder) for key in look["family"]]
+        return looks
 
     def of(self, name: str, roots: list[str]) -> list[KeptLook]:
         """The looks the set ``name`` is offered."""

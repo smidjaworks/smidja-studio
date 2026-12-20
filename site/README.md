@@ -5,11 +5,15 @@ start, and links into this repository. One static page, plain HTML and CSS, no b
 step. Any static host can serve the folder as it is; GitHub Pages gets it from the `gh-pages`
 branch, which `task site:publish` writes ([Publishing](#publishing)).
 
-The design is board E of the project-page canvas (2026-10-24): the pixel direction in
-plum dusk, asset-workbench's everyday theme. The colour tokens at the top of `style.css`
-(written in `docs/guide/style.css`, see below) are plum dusk's values from
-[`docs/design/README.md`](../docs/design/README.md); change them there first, then in
-`docs/guide/style.css`.
+The design is the 07+ game box of the site's retro canvas
+(https://claude.ai/artifact/Njysg5SVUyXdFKR3YfdMyR, 2026-12-20): the page drawn as a boxed game
+in plum dusk, asset-workbench's everyday theme. The box itself (front and, turned over, its back),
+the back of the box in light cardboard (the features), an instruction booklet with a page for
+each place, the five stages, the parts list beside the system requirements, a note from the
+maker, and "Insert the game". The headings are Jersey 10, the small print Silkscreen, the text
+Inter and JetBrains Mono, all from Google Fonts. Its colours are plum dusk's values from
+[`docs/design/README.md`](../docs/design/README.md), written as tokens at the top of `home.css`;
+a changed dusk token is copied there by hand.
 
 ## Preview
 
@@ -23,44 +27,38 @@ Opening `index.html` straight from disk works too.
 
 ## Where the media come from
 
-The examples' `out/` folders are not tracked, so the page keeps copies. Replace a copy when its source changes.
+The page's pictures are copies; replace one when its source changes.
 
-| file                      | source                                                                                        |
-| ------------------------- | --------------------------------------------------------------------------------------------- |
-| `assets/hero.mp4`         | ten 4.8 s pieces with 0.3 s fades cut with ffmpeg from the guide's runs (`docs/guide/media/`) |
-| `assets/hero-poster.jpg`  | frame at 42.5 s of `hero.mp4`, Sii in the catalog (`ffmpeg -ss 42.5 -i hero.mp4 ...`)         |
-| `assets/stage-frame.png`  | `tools/background-remover/examples/input/frame_000005_t0.208s.png`                            |
-| `assets/stage-cutout.png` | `tools/background-remover/examples/out/cutouts/frame_000005_t0.208s.png`                      |
-| `assets/stage-halo.png`   | the same input frame through `remove-background -m halo -t 24`                                |
-| `assets/fox-walk.png`     | `pack-sprites tools/animation-builder/examples/input`: the same cutouts as `fox.gif`          |
-| `assets/fox.gif`          | `tools/animation-builder/examples/out/fox.gif`                                                |
-| `assets/logo.svg`         | `apps/asset-workbench/branding/smidja-studio/smidja-studio-logo.svg`                          |
+| file                      | source                                                                                 |
+| ------------------------- | -------------------------------------------------------------------------------------- |
+| `assets/idol.webp`        | the idol dancing: `build-animation` over her sized frames, `idol-cream.webp`           |
+| `assets/idol-still.png`   | the first frame of `idol.webp`, shown to whoever asked for less motion                 |
+| `assets/idol-sheet.png`   | her frames through `pack-sprites` (`idol-cream.png`): the cover's backdrop, stage 4    |
+| `assets/stage-frame.png`  | `frames/frame_000027_t1.125s.png`, as `extract-frames` wrote it                        |
+| `assets/stage-cutout.png` | the same frame in `cutouts/`, through `remove-background -m halo --grid auto -t 10`    |
+| `assets/stage-sized.png`  | the same frame in `sized/`, through `size-frames --to art` (177x153, art pixel 4)      |
+| `assets/maker.png`        | her first sized frame, beside the maker's note                                         |
+| `assets/logo.svg`         | `apps/asset-workbench/branding/smidja-studio/smidja-studio-logo.svg`                   |
 
-The `out/` files are what each tool's `examples/run.ps1` writes; run it to make them.
-The fox's cutouts are animation-builder's, keyed with `-m halo -t 24`: GIF keeps an edge pixel
-whole or not at all, so the pale rim a plain key leaves would show as white dots round her on
-the dark checker. sprite-packer's examples keep the plain cutouts, which its colour groups are
-written about.
+The idol is clip `eb18568b`, the fox idol dancing, cut with this repository's sprite
+tools in `J:\smidja-demo\kpop-idol`: `extract-frames`, then `remove-background -m halo --grid
+auto -t 10`, `size-frames --to art`, `pack-sprites` and `build-animation`. Its frame 27 is the
+one the five stages show. Cut it again with the same steps when the tools change what they write.
 
-The hero's pieces, in order (run, start in seconds): start-on-the-board 10 and 19,
-make-the-character 40, make-her-walk 41 and 63, sheet-and-animation 4, on-the-edit-page 30,
-sheet-and-animation 26 and 37, into-the-catalog 38; joined with `xfade` and encoded as H.264
-at CRF 30 without sound. Cut it again when the runs are recorded again.
-
-`assets/places/<place>.jpg` are the windows of the page's places section, one for each of ten
+`assets/places/<place>.jpg` are the pages of the instruction booklet, one for each of ten
 places of the app's rail (board, recipes, generate, edit, sheet, layers, assets, catalog, levels,
-story; prompts, game and guide have none): the
-running app in plum dusk at 1440x860, on a copy of the guide's game, saved as JPEG
+story; prompts, game and guide have none): the running app in plum dusk at 1440x860, on the
+isolated demo game "Sora" (`J:\smidja-demo\sora-game`), saved as JPEG
 (`ffmpeg -i shot.png -q:v 3 <place>.jpg`). Take them again when a place's look changes. A place
-added there needs its tab and its panel in `index.html`; without the page's script the panels
-stand one under the other.
+added there needs its line in the booklet's contents and its page in `index.html`; without the
+page's script the pages stand one under the other and the contents are links down to them.
 
-The features section under it ("What it does") is a wall of cards, one per thing the app does,
-each a picture, a name, a line, the place it lives in and a link to its docs page. A card's
-picture is `assets/cards/<card>.jpg`, 800x450: the one detail it names, cut from a 1440x860
-shot of the app and scaled (`ffmpeg -i shot.png -vf crop=W:H:X:Y,scale=800:450 -q:v 3`), so it
-reads at card size. A new feature is one more `a.fcard`. `assets/fox-still.png` is the first
-frame of `fox.gif`, shown to whoever asked for less motion.
+The back of the box ("what it does") is a wall of cards, one per thing the app does, each a
+picture, a name, a line, the place it lives in and a link to its docs page. A card's picture is
+`assets/cards/<card>.jpg`, 800x450: the one detail it names, cut from a 1440x860 shot of Sora
+and scaled (`ffmpeg -i shot.png -vf crop=W:H:X:Y,scale=800:450 -q:v 3`), so it reads at card
+size. A new feature is one more `a.fcard`.
+
 
 ## The GitHub address
 
@@ -83,13 +81,14 @@ writes a copy of what it builds into this folder:
 | `docs/`         | the pages (`html/docs/`), made from `src/`, and `docs.css` |
 | `assets/docs/`  | the pictures the pages show (`html/assets/docs/`)          |
 | `assets/guide/` | the guide's clips and stills (`html/assets/guide/`)        |
-| `style.css`     | the base stylesheet both use (tokens, bar, buttons, foot)  |
+| `style.css`     | the guide's base stylesheet (tokens, bar, buttons, foot)   |
 
 Never edit them here: change the source in `docs/guide/` and run
 `python docs/guide/build.py`, which rewrites both (`--check` fails on a copy edited by hand).
-What only this page draws (the hero, the stages, the places, the features, the inventory, the quick start)
-is in `home.css`, written by hand, on top of `style.css`. The page's own pictures, the places
-and the logo are this folder's own (above).
+`index.html` does not load `style.css`: what it draws (the box, the back of the box, the
+booklet, the stages, the parts list, the quick start) is all in `home.css`, written by hand and
+standing alone, so a change to the guide's look never reaches it. The page's own pictures, the
+places, the cards and the logo are this folder's own (above).
 
 ## Publishing
 

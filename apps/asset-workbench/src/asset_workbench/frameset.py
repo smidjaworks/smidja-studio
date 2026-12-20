@@ -27,6 +27,7 @@ from typing import NotRequired, TypedDict
 from PIL import Image
 
 from sprite_workbench import operations
+from sprite_workbench.names import name_problem, same_name
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 from workbench_core.jsonstore import write_atomic
 
@@ -42,17 +43,8 @@ _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}")
 
 
 # Folders the builder makes beside a set; a set called "x.building" would be wiped
-# when "x" is built. Windows also treats these device names, and a trailing dot or
-# space, as something else.
+# when "x" is built.
 _STAGING = (".building", ".replaced", ".extracting", ".removing")
-_DEVICES = {
-    "con",
-    "prn",
-    "aux",
-    "nul",
-    *(f"com{i}" for i in range(1, 10)),
-    *(f"lpt{i}" for i in range(1, 10)),
-}
 
 
 def clean_name(name: object) -> str:
@@ -64,11 +56,9 @@ def clean_name(name: object) -> str:
             "starting with a letter or digit",
         )
     cleaned = name.strip()
-    if (
-        cleaned.endswith(_STAGING)
-        or cleaned.endswith(".")
-        or cleaned.split(".")[0].strip().lower() in _DEVICES
-    ):
+    # What Windows takes for something else (a device name, a trailing dot) is refused on
+    # every system, so a game moves between them.
+    if cleaned.endswith(_STAGING) or name_problem(cleaned) is not None:
         raise Invalid(
             "frameset.name_reserved", "set name {name!r} is reserved; pick another", name=cleaned
         )
@@ -127,6 +117,35 @@ def frames_root(project: Path) -> Path:
 
 def set_path(project: Path, name: str) -> Path:
     return frames_root(project) / clean_name(name)
+
+
+def case_twin(project: Path, name: str) -> str | None:
+    """The set whose name differs from ``name`` only by case (``Hero`` for ``hero``), or None:
+    one folder on Windows and macOS, two on Linux, so a game holding both would not move."""
+    root = frames_root(project)
+    if not root.is_dir():
+        return None
+    return next(
+        (
+            folder.name
+            for folder in sorted(root.iterdir())
+            if folder.name != name
+            and same_name(folder.name, name)
+            and folder.is_dir()
+            and folder.suffix not in _STAGING
+        ),
+        None,
+    )
+
+
+def refuse_case_twin(project: Path, name: str, own: str | None = None) -> None:
+    """``frameset.exists`` when another set's name differs from ``name`` only by case; ``own``
+    is the set being renamed, which may change the case of its own name."""
+    twin = case_twin(project, name)
+    if twin is not None and twin != own:
+        raise Exists(
+            "frameset.exists", "a set called {name} already exists in this project", name=twin
+        )
 
 
 def read_set(project: Path, name: str) -> dict:
@@ -450,6 +469,7 @@ def rename_set(project: Path, name: str, to: str) -> str:
             raise Exists(
                 "frameset.exists", "a set called {name} already exists in this project", name=to
             )
+        refuse_case_twin(project, to, own=name)
         folder.rename(target)
         update_manifest(project, to, lambda manifest: {**manifest, "name": to})
     return to
@@ -514,9 +534,9 @@ def derive_set(
 
 def free_name(project: Path, wanted: str) -> str:
     """``wanted``, or ``wanted-2``, ``wanted-3`` ... whichever no set has yet."""
-    taken = {s["name"] for s in list_sets(project)}
+    taken = {s["name"].casefold() for s in list_sets(project)}
     name, n = wanted, 1
-    while name in taken or set_path(project, name).exists():
+    while name.casefold() in taken or set_path(project, name).exists():
         n += 1
         name = f"{wanted}-{n}"
     return name
@@ -596,6 +616,7 @@ def _write_set_locked(
         raise Exists(
             "frameset.exists", "a set called {name} already exists in this project", name=name
         )
+    refuse_case_twin(project, name)
 
     notes: list[str] = []
     previous: dict | None = None

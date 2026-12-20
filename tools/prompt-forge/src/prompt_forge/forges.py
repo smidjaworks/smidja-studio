@@ -208,7 +208,8 @@ def forge_files(path: str | Path) -> list[Path]:
     """The forge files ``path`` names: itself, or a folder's ``.md`` files by name."""
     path = Path(path)
     if path.is_dir():
-        return sorted(p for p in path.iterdir() if p.suffix.lower() == ".md" and p.is_file())
+        found = (p for p in path.iterdir() if p.suffix.lower() == ".md" and p.is_file())
+        return sorted(found, key=lambda p: p.name)
     return [path]
 
 

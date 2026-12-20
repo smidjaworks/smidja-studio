@@ -10,10 +10,14 @@ from __future__ import annotations
 
 import json
 import re
+import tempfile
 from dataclasses import dataclass
+from pathlib import Path
+from urllib.parse import urlsplit
 
-from conftest import SRC, open_section
+from conftest import SRC, get_json, open_section, post_json
 from e2e.conftest import open_activity, open_jobs
+from playwright.sync_api import Page
 
 from atlas.acts import (
     Act,
@@ -26,6 +30,8 @@ from atlas.acts import (
     hover,
     item,
     key,
+    missing_footage,
+    missing_game,
     open_edited,
     rclick,
     rclick_at,
@@ -118,6 +124,28 @@ WORKING = TOASTS.replace(
 
 GAME_MENU = click(".title-bar .game-crumb > button")
 
+
+def listed(*names: str) -> Act:
+    """Games put on the list (a folder each, made once), and the page read again to show them."""
+
+    def run(page: Page) -> None:
+        address = urlsplit(page.url)
+        base = f"{address.scheme}://{address.netloc}"
+        paths = {entry["path"] for entry in get_json(base, "/projects.json")["entries"]}
+        for name in names:
+            folder = Path(tempfile.gettempdir()) / "atlas-games" / name
+            folder.mkdir(parents=True, exist_ok=True)
+            if folder.as_posix() not in paths and str(folder) not in paths:
+                post_json(base, "/projects/add", {"path": str(folder)})
+        page.reload()
+        page.locator(".shell, .landing, #app > *").first.wait_for()
+
+    return run
+
+
+GAMES = listed("forest", "meadow")
+CARD_MENU = chain(GAMES, button("more for forest"))
+
 SHELL = [
     s("shell-palette", "shell", "command palette", "#/board", key("Control+k")),
     s("shell-palette-commands", "shell", "command palette › commands", "#/board",
@@ -129,6 +157,8 @@ SHELL = [
     s("shell-jobs-page", "shell", "jobs page", "#/projects/generate", open_jobs),
     s("shell-history", "shell", "history bar", "#/projects/generate", open_activity),
     s("shell-game-menu", "shell", "this game menu", "#/board", GAME_MENU),
+    s("shell-game-window", "shell", "another game › where it opens", "#/board",
+      chain(listed("meadow"), GAME_MENU, item(re.compile("^meadow")))),
     s("shell-game-sources", "shell", "the game's sources", "#/board", chain(GAME_MENU, item(re.compile("^sources")))),
     s("shell-open-folder", "shell", "open a folder", "#/board",
       chain(GAME_MENU, item(re.compile("open a folder")))),
@@ -140,6 +170,10 @@ SHELL = [
       button(re.compile("from an idea")), scene="landing"),
     s("landing-from-footage", "shell", "landing › from footage", "#/",
       button(re.compile("from footage")), scene="landing"),
+    s("landing-games", "shell", "the games page › games listed", "#/", GAMES, scene="landing"),
+    s("landing-game-card-menu", "shell", "the games page › a card's ⋯", "#/", CARD_MENU, scene="landing"),
+    s("landing-game-remove", "shell", "the games page › remove from the list", "#/",
+      chain(CARD_MENU, item(re.compile("^remove from the list"))), scene="landing"),
 ]  # fmt: skip
 
 DOCK = ".bd-dock"
@@ -271,7 +305,7 @@ ASSETS = [
     # The players as item 12 sized them (TODO canvas 2026-12-19, t12a, t12b): the clip's player as
     # wide as the clip with zoom on its corner, the track's player and song in one reading width.
     s("assets-clip-player", "assets", "a clip in the viewer: its player and volume", f"{ASSETS_ALL}&kind=clip",
-      chain(click(".gallery-tile .thumb img"), wait(".clip-player .volume-ctl"))),
+      chain(dblclick(".gallery-tile .thumb img"), wait(".clip-player .volume-ctl"))),
     s("assets-track-viewer", "assets", "a track in the viewer", f"{ASSETS_ALL}&item={{track}}",
       wait(".track-player .volume-ctl")),
     # The details pane and the details view (desktop look canvas 2026-12-04, row L). The view is
@@ -529,4 +563,9 @@ STATES: list[State] = [
     *WRITTEN,
     *REDRAWN,
     *EDITOR,  # last: the picture editor makes its one-picture set the current one
-]
+    # After every other state of their scenes: the listing they add to stays answered so.
+    State("landing-missing", "landing", "a game made elsewhere, not found here", "#/",
+          scene="landing", act=missing_game),
+    s("game-sources-missing", "game", "tab › sources, a footage folder not found here",
+      "#/game?tab=sources", missing_footage),
+]  # fmt: skip

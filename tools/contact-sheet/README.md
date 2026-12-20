@@ -90,9 +90,9 @@ sheets/
 ```json
 {
   "sheet": { "file": "exported-contact.png", "width": 560, "height": 704 },
-  "source": "J:\\...\\exported",
+  "source": "../exported",
   "settings": { "columns": 2, "tile": 256, "caption": "prompt",
-                "captions_from": "exported\\manifest.json", "sort": "natural" },
+                "captions_from": "../exported/manifest.json", "sort": "natural" },
   "count": 4,
   "skipped": [],
   "images": [
@@ -102,7 +102,9 @@ sheets/
 ```
 
 `tile` is the image's place on the sheet, counted along each row; `skipped`
-names the files that would not open.
+names the files that would not open. `source` and `captions_from` are `/`-separated and seen
+from the sheet's own folder (absolute only on another drive), so the json reads the same on any
+system and after the whole tree moves. The file is written with LF line ends everywhere.
 
 ## As a library
 

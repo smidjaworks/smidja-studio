@@ -12,7 +12,7 @@ from sprite_workbench.web.errors import Missing
 
 from .... import activity_days, godot_project, projects, sources
 from ....projectdir import DIRNAME
-from ....services import godot_move
+from ....services import game_relocate, godot_move
 from ....services.registry import Registry
 from ....services.thumbs_cache import ThumbCache
 from ....web.deps import get_registry, get_thumb_cache
@@ -184,6 +184,19 @@ def move(body: MoveBody, registry: Registry = Depends(get_registry)) -> dict[str
     """Move a game's work into the project's smidja/ and list it as a Godot game; the page opens
     it again. Refused while a render or a job runs in it."""
     return godot_move.move(registry, body.id, body.folder)
+
+
+class RelocateBody(BaseModel):
+    id: str
+    folder: str
+
+
+@router.post("/projects/relocate")
+def relocate(body: RelocateBody, registry: Registry = Depends(get_registry)) -> dict[str, object]:
+    """A listed game found at another place (moved, another drive, made on another system): its
+    entry points there and every path it keeps under its old folder follows. Refused when the
+    folder holds another game or none; the page opens it again."""
+    return dict(game_relocate.relocate_game(registry, body.id, body.folder))
 
 
 class RenameBody(BaseModel):

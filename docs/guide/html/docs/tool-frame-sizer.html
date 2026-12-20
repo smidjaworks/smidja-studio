@@ -150,7 +150,7 @@ uv sync</code></pre>
     manifest.json</code></pre>
 <p>Every frame is written as a PNG under its own name. <code>manifest.json</code> records the folder that was read, what was done, and for each frame its size before and after and how much it was scaled.</p>
 <p>A frame with no transparent pixels at all has not had its background removed, so the tool cannot tell the character from the background and measures the whole frame. It tells you how many such frames it found; run background-remover on them first.</p>
-<p>If the folder holds the anchors placed in Smidja Studio's edit (<code>anchors.json</code>: where the character stands and where it can be hit), they are not copied, because the frames moved and the marks would no longer fit them. The tool says so. Place them again on the new frames.</p>
+<p>If the folder holds anchors placed in Smidja Studio's <a href="app-edit.html">edit</a> (an <code>anchors.json</code>: where the character stands and where it can be hit), they are not copied, because the frames moved and the marks would no longer fit them. The tool says so; place them again on the new frames.</p>
 <p>The examples page shows each of these commands run on the sample cutouts, with what they printed.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/tool-frame-sizer.md"><code>docs/guide/src/tool-frame-sizer.md</code></a>.</p>
   </main>

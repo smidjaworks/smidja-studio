@@ -49,7 +49,7 @@ class LibraryEntry(SQLModel, table=True):
         default="kept",
         sa_column=Column(VARCHAR(12), nullable=False, server_default="kept"),
     )
-    # The rest of the entry as it was recorded: seed, params, provenance, sizes, the project's folder.
+    # The rest of the entry as it was recorded: seed, params, provenance, sizes, the game's id.
     extra: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
 
 

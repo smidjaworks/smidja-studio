@@ -5,6 +5,7 @@ from prompt_forge.forges import (
     Forge,
     ForgeError,
     builtin_forges,
+    forge_files,
     load_forges,
     parse_forge,
     parse_forge_bytes,
@@ -173,3 +174,10 @@ def test_a_forge_is_a_value():
     forge = Forge("a", "A", "an a", "image", "rules")
 
     assert forge.builtin and not forge.song
+
+
+def test_a_folder_of_forges_is_read_in_name_order_whatever_the_case(tmp_path):
+    # By the name's characters, as on Linux: a Path sorts without case on Windows only.
+    for name in ("a.md", "B.md"):
+        write(tmp_path, name, forge_text())
+    assert [p.name for p in forge_files(tmp_path)] == ["B.md", "a.md"]

@@ -54,7 +54,8 @@ func (s *shell) tray(icon []byte) {
 	s.trayView = view
 }
 
-// trayIcons is the icon for each tone: the plain one for quiet, a dotted one for the others (the
+// trayIcons is the icon for each tone, in the form the system's tray takes (trayicon.System: the
+// .ico on Windows, a PNG elsewhere): the plain one for quiet, a dotted one for the others (the
 // plain one again when it cannot be drawn).
 func trayIcons(icon []byte) map[traystate.Tone][]byte {
 	icons := map[traystate.Tone][]byte{traystate.Quiet: icon}
@@ -62,7 +63,7 @@ func trayIcons(icon []byte) map[traystate.Tone][]byte {
 		traystate.Working: trayicon.Ok, traystate.Waiting: trayicon.Warn, traystate.Failed: trayicon.Danger,
 	} {
 		icons[tone] = icon
-		if dotted, err := trayicon.Dotted(icon, colour); err == nil {
+		if dotted, err := trayicon.DottedSystem(icon, colour); err == nil {
 			icons[tone] = dotted
 		}
 	}

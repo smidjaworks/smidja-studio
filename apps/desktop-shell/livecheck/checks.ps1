@@ -1,7 +1,7 @@
 # The window's checks, in order: what only a real Windows can show. Names are the English interface's.
 # A page's menu closes when UI Automation presses its item, so a check goes by buttons.
 
-New-Item -ItemType Directory C:\games\fox-run, C:\games\footage | Out-Null
+New-Item -ItemType Directory C:\games\fox-run, C:\games\moss-cave, C:\games\footage | Out-Null
 Set-Content C:\games\fox-run\project.godot "config_version=5`n[application]`nconfig/name=`"Fox Run`""
 Set-Content C:\games\footage\walk.mp4 'not a video'
 Set-Content C:\games\footage\notes.txt 'not offered'
@@ -59,18 +59,27 @@ Step 'the video picked is the path in the field' {
     } | Out-Null
 }
 
-# The first window's page: the server's own address, its place after the hash.
-$GamesPage = ':8765/(#.*)?$'
+# The first window opened fox-run in itself, so its page is fox-run's own address (ADR 0009).
+function Get-GameId([string] $folder) {
+    $game = (Invoke-RestMethod "$Base/projects.json").entries | Where-Object { $_.path -like "*$folder" } | Select-Object -First 1
+    if (-not $game) { throw "$folder is not listed" }
+    $game.id
+}
 
-Step 'a game opens in a window of its own, once' {
-    $game = (Invoke-RestMethod "$Base/projects.json").entries | Where-Object { $_.label -eq 'fox-run' -or $_.path -like '*fox-run' } | Select-Object -First 1
-    if (-not $game) { throw 'the game is not listed' }
-    $script:Game = $game.id
+Step 'the first window became the game it opened' {
+    $fox = Get-GameId 'fox-run'
+    $script:FirstPage = "/games/$fox/(#.*)?$"
+    Wait-For 'fox-run''s page' { Get-Pages | Where-Object { $_.url -match $script:FirstPage } } | Out-Null
+}
+
+Step 'another game opens in a window of its own, once' {
+    $added = Invoke-RestMethod -Method Post "$Base/projects/add" -ContentType 'application/json' -Body (@{ path = 'C:\games\moss-cave' } | ConvertTo-Json)
+    $script:Game = $added.id
     $before = (Get-ShellWindows).Count
-    Invoke-InPage $GamesPage "chrome.webview.postMessage('game:open:$($script:Game)')"
+    Invoke-InPage $script:FirstPage "chrome.webview.postMessage('game:open:$($script:Game)')"
     Wait-For 'the game''s window' { (Get-ShellWindows).Count -eq $before + 1 } | Out-Null
     Wait-For 'its page' { Get-Pages | Where-Object { $_.url -match "/games/$($script:Game)/(#.*)?$" } } | Out-Null
-    Invoke-InPage $GamesPage "chrome.webview.postMessage('game:open:$($script:Game)')"
+    Invoke-InPage $script:FirstPage "chrome.webview.postMessage('game:open:$($script:Game)')"
     Start-Sleep 2
     if ((Get-ShellWindows).Count -ne $before + 1) { throw 'a second window for the same game' }
     $kept = Get-Content -Raw C:\home\windows.json | ConvertFrom-Json

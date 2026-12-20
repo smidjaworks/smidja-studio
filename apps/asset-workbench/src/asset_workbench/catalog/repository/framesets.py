@@ -13,7 +13,6 @@ every link.
 
 from __future__ import annotations
 
-import os
 from collections.abc import Mapping
 from pathlib import Path
 from typing import TypedDict
@@ -23,6 +22,7 @@ from sqlmodel import Session, col, select
 from sprite_workbench.web.errors import Gone, Invalid, Missing
 
 from ...sources import norm_file
+from ...stored_paths import from_stored, to_stored
 from ..db import (
     Animation,
     AnimType,
@@ -132,20 +132,16 @@ def built_folder(name: str) -> str:
 
 def relative_folder(folder: str | Path, root: Path | None) -> str:
     """``folder`` as a row keeps it: from ``root`` with forward slashes when inside it, else
-    absolute (a footage folder of the person's own, which does not move with the game)."""
-    if root is None:
-        return str(folder)
-    held, base = norm_file(folder), norm_file(root)
-    if held == base or held.startswith(base.rstrip(os.sep) + os.sep):
-        return Path(os.path.relpath(Path(folder).resolve(), Path(root).resolve())).as_posix()
-    return str(folder)
+    absolute with forward slashes (a footage folder of the person's own, which does not move
+    with the game)."""
+    return to_stored(Path(folder).resolve(), root.resolve() if root is not None else None)
 
 
 def folder_path(row: FrameSet | SetRow, root: Path | None) -> Path:
-    """Where a row's frames are: its folder read against ``root``."""
+    """Where a row's frames are: its folder read against ``root``. A folder kept absolute on
+    another system (``C:/...`` read on Linux) stays that folder, missing here."""
     folder = row["folder"] if isinstance(row, dict) else row.folder
-    held = Path(folder)
-    return held if held.is_absolute() or root is None else root / held
+    return from_stored(folder, root)
 
 
 class FrameSetRepository:
@@ -194,7 +190,8 @@ class FrameSetRepository:
         if whose and self.session.get(Character, whose) is None:
             whose = None
         held = self.named(name)
-        if held is not None and held.folder == folder:
+        if held is not None and self._same_folder(held.folder, folder):
+            held.folder = folder  # a folder kept before in its old form takes the new one
             self.claim(held.id, whose)
             return held
         if held is not None:
@@ -216,6 +213,13 @@ class FrameSetRepository:
         self.session.add(row)
         self.session.flush()
         return row
+
+    def _same_folder(self, held: str, folder: str) -> bool:
+        """Whether two kept folders are one: the same text, or the same folder once read (one
+        kept in the old form, with backslashes)."""
+        if held == folder:
+            return True
+        return norm_file(from_stored(held, self.root)) == norm_file(from_stored(folder, self.root))
 
     def _character_of(self, set_id: str | None) -> str | None:
         """A set made from another is its source's character's."""

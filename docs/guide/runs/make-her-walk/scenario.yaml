@@ -5,11 +5,11 @@ theme: dusk
 needs_comfy: true
 # Carries on in the game the runs before it made (opened in place, so back it up before a take). Each caption
 # scene is one step on the guide page; a click that leaves the page opens the next scene.
-# The clip's frames go into a frame set whole (every frame as a set…), which opens on pick; the
+# The clip's frames go into a frame set (decode frames…), which opens on pick; the
 # saved picks are the set's version 2, and edit opens on them. The frames named in the last scene
 # (frame_000 to frame_018) and its count of picks follow the clip: the video on the page is
 # joined from two recordings, the clip (scenes 1-3) and the pick steps (scenes 4-6) recorded
-# again on its game once the clip was looked at (docs/guide/README.md).
+# again on its game once the clip was looked at (pick-steps.yaml, docs/guide/README.md).
 project: "J:/smidja-demo/sii2-game"
 start: "/?stage=generate"
 scenes:
@@ -52,7 +52,7 @@ scenes:
       - wait_for: {css: ".job-title", has_text: "Rendered", timeout: 2400}
     hold: 60
 
-  - caption: "Open the clip in assets and take its frames as a frame set"
+  - caption: "Open the clip in assets and decode its frames into a frame set"
     speed: 3
     actions:
       - click: {css: ".step-handoff"}
@@ -61,13 +61,14 @@ scenes:
       - click: {role: button, name: "enlarge and show details", within: {css: ".gallery-tile:has(.media-badge.k-video)"}}
       - wait_for: {role: region, name: "clip player", timeout: 30}
       - pause: 4
-      - click: {role: button, name: "every frame as a set…"}
-      - wait_for: {role: dialog, name: "import frames"}
-      - fill: {label: "frame set name", text: "sii-walk", within: {role: dialog, name: "import frames"}}
-      - pause: 0.6
-      - click: {role: button, name: import, exact: true, within: {role: dialog, name: "import frames"}}
-      - wait_for: {role: dialog, name: "import frames", state: hidden, timeout: 600}
-      # A new set of every frame opens on pick, under edit.
+      - click: {role: button, name: "decode frames…"}
+      - wait_for: {role: dialog, name: "decode frames"}
+      - pause: 1.5
+      - fill: {label: "frame set name", text: "sii-walk", within: {role: dialog, name: "decode frames"}}
+      - pause: 1.5
+      - click: {role: button, name: "decode · go on to pick →", within: {role: dialog, name: "decode frames"}}
+      - wait_for: {role: dialog, name: "decode frames", state: hidden, timeout: 600}
+      # The new set opens on pick, under edit, with the frames pick suggests.
       - wait_for: {css: ".grid > div[title^='frame_100']", timeout: 120}
       - pause: 1.5
     hold: 6

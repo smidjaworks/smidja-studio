@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from PIL import Image
 
-from asset_workbench import lineage
+from asset_workbench import game_ids, lineage
 from asset_workbench.services.catalog_database import CatalogDatabase
 
 
@@ -21,9 +21,11 @@ def store(tmp_path):
     db.close()
 
 
-def test_a_ref_names_a_render_by_its_project_folder_and_a_library_entry_by_no_project(tmp_path):
+def test_a_ref_names_a_render_by_its_games_id_and_a_library_entry_by_no_project(tmp_path):
+    (tmp_path / "proj").mkdir()
     render = lineage.ref("render", tmp_path / "proj", "a1b2")
-    assert render == {"kind": "render", "project": str((tmp_path / "proj").resolve()), "id": "a1b2"}
+    game = game_ids.read(tmp_path / "proj")
+    assert game and render == {"kind": "render", "project": game, "id": "a1b2"}
     assert lineage.ref("library", tmp_path, "c3d4")["project"] is None
     with pytest.raises(ValueError):
         lineage.ref("prompt", tmp_path, "x")

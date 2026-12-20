@@ -62,3 +62,7 @@ func devtools(getenv func(string) string) []string {
 	}
 	return []string{"--remote-debugging-port=" + strconv.Itoa(port)}
 }
+
+// endSignals: none. A windowsgui exe has no console, and Windows ends it with the window's own
+// messages, which Wails turns into a quit; the job ends the server.
+func endSignals() []os.Signal { return nil }

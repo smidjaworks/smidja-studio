@@ -1,6 +1,8 @@
 // A project is a game (canvas 2026-10-24, G3 and G4). The sources dialog lists the folders the
 // open game reads: its own, which keeps its prompts, renders, library and catalog, and footage
-// folders, which only bring frames (each opens as a set).
+// folders, which only bring frames (each opens as a set). A footage folder not found here (moved, or
+// a path of another system's) is a missing row with *choose…*: the folder chosen where it is now,
+// and the paths kept under its old place follow (canvas "A game made elsewhere", A).
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
@@ -23,11 +25,14 @@ type SourceListed = Listing["sources"][number];
 
 type SourceRowProps = {
   icon: typeof IconFolder; label: string; kind: string; path: string; what: string;
-  onRemove?: (() => void) | null; isBusy?: boolean;
+  onRemove?: (() => void) | null; onChoose?: (() => void) | null; isBusy?: boolean;
 };
 
-function SourceRow({ icon, label, kind, path, what, onRemove, isBusy }: SourceRowProps): JSX.Element {
-  return <ListRow icon={icon} name={label} kind={kind} line={path} mono what={what}>
+// `onChoose` is a missing row's: its folder is not found here, and *choose…* says where it is now.
+function SourceRow({ icon, label, kind, path, what, onRemove, onChoose, isBusy }: SourceRowProps): JSX.Element {
+  return <ListRow icon={icon} name={label} kind={kind} line={path} mono what={onChoose ? t("not found here") : what} className={onChoose ? "missing" : ""}>
+    {onChoose && <button type="button" class="btn tonal small" disabled={isBusy} title={t("say where this folder is now; the paths kept under it follow")}
+      onClick={onChoose}>{t("choose…")}</button>}
     {onRemove && <button type="button" class="btn text small" disabled={isBusy} title={t("stop reading this folder; nothing in it is deleted")}
       onClick={onRemove}>{t("remove…")}</button>}
   </ListRow>;
@@ -44,6 +49,8 @@ function useSources({ adding: startAdding = false, onChanged, onBusy }: SourcesO
   const read = useAnswer(() => api.sources.list(), []);
   const [isAdding, setAdding] = useState(startAdding);
   const [removing, setRemoving] = useState<SourceListed | null>(null);
+  // A missing footage folder whose new place is being chosen.
+  const [relocating, setRelocating] = useState<SourceListed | null>(null);
   const folder = useFolder("folder");
   const { busy: isBusy, problem, run } = useAction({ inline: true });
   useEffect(() => { onBusy && onBusy(isBusy); }, [isBusy]);
@@ -52,7 +59,13 @@ function useSources({ adding: startAdding = false, onChanged, onBusy }: SourcesO
   const add = () => run(() => api.sources.add(folder.path), { onDone: (answer) => { changed(answer); setAdding(false); } });
   // A refused remove is said by the RemoveDialog that asked.
   const remove = (id: string) => api.sources.remove(id).then(changed);
-  return { read, listing: read.answer, isAdding, setAdding, removing, setRemoving, folder, isBusy, problem, add, remove };
+  const choose = (row: SourceListed | null) => { folder.setPath(""); setAdding(false); setRelocating(row); };
+  const relocate = (row: SourceListed) => run(() => api.sources.relocate(row.id, folder.path.trim()), {
+    say: (answer) => tn(answer.moved, "{name} read from its new place: {n} path moved", "{name} read from its new place: {n} paths moved", { name: row.label }),
+    onDone: (answer) => { changed(answer); setRelocating(null); },
+  });
+  const commit = () => (relocating ? relocate(relocating) : add());
+  return { read, listing: read.answer, isAdding, setAdding, removing, setRemoving, relocating, choose, commit, folder, isBusy, problem, add, remove };
 }
 
 type Sources = ReturnType<typeof useSources>;
@@ -60,7 +73,7 @@ type Sources = ReturnType<typeof useSources>;
 // The folders read: reading, a failed read with a retry, or the main folder and the footage folders,
 // each footage folder with its remove….
 function SourceList({ sources }: { sources: Sources }): JSX.Element {
-  const { read, listing, removing, setRemoving, isBusy, remove } = sources;
+  const { read, listing, removing, setRemoving, isBusy, remove, choose } = sources;
   if (!listing) {
     return read.error
       ? <CouldNotLoad inline title={t("could not read the folders")} error={read.error} onRetry={read.reload} />
@@ -70,7 +83,8 @@ function SourceList({ sources }: { sources: Sources }): JSX.Element {
     <SourceRow icon={IconFolder} label={listing.main.label} kind={t("main folder")} path={listing.main.path}
       what={tn(listing.main.sets, "{n} set", "{n} sets")} />
     {listing.sources.map((row) => <SourceRow key={row.id || row.path} icon={IconFilm} label={row.label} kind={t("footage")}
-      path={row.path} what={tn(row.sets ?? 0, "{n} set", "{n} sets")} isBusy={isBusy} onRemove={row.id ? () => setRemoving(row) : null} />)}
+      path={row.path} what={tn(row.sets ?? 0, "{n} set", "{n} sets")} isBusy={isBusy} onRemove={row.id ? () => setRemoving(row) : null}
+      onChoose={row.missing && row.id ? () => choose(row) : null} />)}
   </ListRows>
   {removing && <RemoveDialog what={t("the footage folder {name}", { name: removing.label })} kind={t("source")}
     goes={[[t("frame sets this game stops listing"), removing.sets ?? 0]]}
@@ -80,9 +94,14 @@ function SourceList({ sources }: { sources: Sources }): JSX.Element {
     onConfirm={() => remove(removing.id || "")} onClose={() => setRemoving(null)} />}</>;
 }
 
-// The folder being added, or the button that starts adding one; `captioned` puts its word above it
-// (the tab), else a row says it (the dialog).
+// The folder being added, or where a missing one is now, or the button that starts adding one;
+// `captioned` puts its word above it (the tab), else a row says it (the dialog).
 function AddFolder({ sources, captioned }: { sources: Sources; captioned: boolean }): JSX.Element {
+  const { relocating } = sources;
+  if (relocating) {
+    const where = t("where {name} is now", { name: relocating.label });
+    return <FolderField key={relocating.id} folder={sources.folder} open label={captioned ? where : null} name={where} />;
+  }
   if (sources.isAdding) {
     return <FolderField folder={sources.folder} open label={captioned ? t("footage folder") : null} name={t("footage folder")} />;
   }
@@ -97,15 +116,22 @@ function SourcesBody({ sources }: { sources: Sources }): JSX.Element {
   </div>;
 }
 
+// The foot while a folder is chosen: cancel, and add it or read the missing one from there.
 function AddButtons({ sources }: { sources: Sources }): JSX.Element {
-  return <><button type="button" class="btn text" onClick={() => sources.setAdding(false)}>{t("cancel")}</button>
-    <button type="button" class="btn filled" disabled={!sources.folder.path || sources.isBusy} aria-busy={sources.isBusy} onClick={sources.add}>{t("add this folder")}</button></>;
+  const { folder, isBusy } = sources;
+  return <><button type="button" class="btn text" onClick={() => sources.choose(null)}>{t("cancel")}</button>
+    <button type="button" class="btn filled" disabled={!folder.path.trim() || isBusy} aria-busy={isBusy} onClick={sources.commit}>
+      {commitWord(sources)}</button></>;
 }
+
+// Whether a folder is being chosen, so the foot is AddButtons; and what its yes says.
+const isChoosing = (sources: Sources): boolean => sources.isAdding || sources.relocating !== null;
+const commitWord = (sources: Sources): string => (sources.relocating ? t("read it from here") : t("add this folder"));
 
 export function SourcesPanel(props: SourcesOptions): JSX.Element {
   const sources = useSources(props);
   return <><SourcesBody sources={sources} />
-    {sources.isAdding && <div class="src-add-foot"><AddButtons sources={sources} /></div>}</>;
+    {isChoosing(sources) && <div class="src-add-foot"><AddButtons sources={sources} /></div>}</>;
 }
 
 type SourcesDialogProps = { game: string; adding?: boolean; onChanged?: (() => void) | null; onClose: () => void };
@@ -119,12 +145,13 @@ export function SourcesDialog({ game, adding = false, onChanged, onClose }: Sour
     <DialogHeader title={t("{game} · sources", { game })} onClose={onClose} />
     <FormRows>
       <FormRow label={t("folders")} wide><SourceList sources={sources} /></FormRow>
-      <FormRow label={t("footage folder")} hint={t("its frames open as sets")}><AddFolder sources={sources} captioned={false} /></FormRow>
+      <FormRow label={sources.relocating ? t("where {name} is now", { name: sources.relocating.label }) : t("footage folder")}
+        hint={sources.relocating ? null : t("its frames open as sets")}><AddFolder sources={sources} captioned={false} /></FormRow>
       <DialogError error={sources.problem} />
     </FormRows>
-    {sources.isAdding
-      ? <DialogFoot onCancel={() => sources.setAdding(false)} commit={t("add this folder")} onCommit={sources.add}
-        disabled={!sources.folder.path} busy={sources.isBusy} />
+    {isChoosing(sources)
+      ? <DialogFoot onCancel={() => sources.choose(null)} commit={commitWord(sources)} onCommit={sources.commit}
+        disabled={!sources.folder.path.trim()} busy={sources.isBusy} />
       : <DialogFoot onCancel={onClose} cancelLabel={t("close")} />}
   </Dialog>;
 }

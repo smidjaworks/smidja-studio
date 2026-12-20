@@ -244,3 +244,10 @@ def test_cli_dry_run_says_what_it_would_export(frames, tmp_path):
     assert result.returncode == 0
     assert "aseprite: would write" in result.stderr
     assert list(tmp_path.iterdir()) == [frames]
+
+
+def test_the_atlas_and_engine_files_are_written_with_lf_on_every_system(frames, tmp_path):
+    out = tmp_path / "deer.png"
+    write_sheet(frames, out, exports=["godot", "unity", "aseprite"])
+    for name in ("deer.json", "deer.tres", "deer.png.meta", "deer.aseprite.json"):
+        assert b"\r\n" not in (tmp_path / name).read_bytes(), name

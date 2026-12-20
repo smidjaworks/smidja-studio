@@ -262,12 +262,19 @@ next stage in the chain trace a frame back to its moment in the video.
 
 ### Manifests
 
-A manifest names the folder it was made from as `source.dir`, relative to the manifest's own
-folder (absolute only when no relative path reaches it, another drive), so a manifest names no
-drive or home folder and still reads when the whole tree moves. sprite-packer
-(`paths.folder_seen_from`), animation-builder and frame-sizer do this. frame-picker (`source.folder` as
-given), contact-sheet (`source` absolute) and frame-extractor (`path` absolute) do not yet: each
-moves to `source.dir` when it is next changed, keeping the old key readable for a while.
+A path a manifest writes is `/`-separated on every system, and one naming the folder or file it
+was made from is relative to the manifest's own folder (absolute only when no relative path
+reaches it, another drive), so a manifest names no drive or home folder and still reads when the
+whole tree moves or is opened on another system. sprite-packer (`paths.folder_seen_from`),
+animation-builder and frame-sizer write `source.dir`; frame-picker writes `source.folder` and each
+frame's `source`, frame-extractor `source.path` (the video), contact-sheet `source` and
+`settings.captions_from`, comfy-batch `source.prompts_file`, the same way under their old keys.
+comfy-batch's `saved_as` is the file as written (from where the run started) and
+palette-extractor's `source` stays absolute, as its schema says; both are `/`-separated.
+contact-sheet, the one tool that reads paths back from a manifest, splits them on `\` as well as
+`/`, so a manifest written before still reads. Every text file a tool writes is written with
+`newline="\n"` (LF on every system, as the export adapters' goldens are), and a natural sort
+breaks a tie of case (`Walk_1`, `walk_1`) on the exact name.
 
 ## Flags
 

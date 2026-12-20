@@ -35,44 +35,50 @@ Before writing markup for a control, take it from this table. A hand-rolled
 version of something listed here is a bug, however small: it misses the keyboard,
 the theme, the clipping fix and the tests the shared one already has.
 
-| the page needs                                      | use                                                                   | not                                              |
-| --------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
-| one value from a list                               | `Select` (with its label) / `SelectBox`                               | `<select>`, a button with a popover              |
-| a button that is only an icon                       | `IconButton` (`label` is its tooltip too; `look` for another part's look) | a `<button>` holding only an `<Icon…/>`, any class |
-| one value from a long list (runs, sets, files)      | `SelectBox` (searches by itself past 8)                               | a scrolling `<div>` of buttons                   |
-| a list choice dressed as a filter chip              | `SelectBox variant="chip"`                                            | a `.fchip` that opens a popover                  |
-| several values from a list (a filter's pipelines)   | `SelectBox multiple` (with `variant="chip"` in a filter bar)          | a `Chip` per value, which runs off the bar       |
-| a value a picture says best (a set's version)       | `SelectBox` with a `thumb` on each option (`VersionSelect`)           | cards or a `Segmented` per value                 |
-| free text with suggestions                          | `Combo` / `ComboBox`                                                  | `<input list>` with a `<datalist>`               |
-| a number                                            | `NumberField` (`stepper={false}` for ids)                             | `<input type="number">`                          |
-| a short line of text                                | `TextField`                                                           | a bare `<input>` styled in place                 |
-| a name renamed where it stands (a title, a tag)     | `InlineName` (`ui/inline_name.tsx`)                                   | a button swapped for a `TextField` by hand       |
-| lines of text (a prompt, an instruction, a note)    | `TextArea` (`ui/fields.tsx`)                                          | a bare `<textarea>`, a `label.field` per form    |
-| on / off                                            | `Switch`                                                              | `<input type="checkbox">`                        |
-| tick rows in a list                                 | `Check`                                                               | a bare checkbox                                  |
-| files chosen from disk (*choose files…*)            | `useFileInput` (`ui/file_input.tsx`)                                  | a hidden `<input type="file">` and its ref       |
-| a modal                                             | `Dialog` (`ui/dialog.tsx`); `ConfirmDialog` for a question            | a `.dialog-scrim` and an Escape listener         |
-| a side panel beside the page                        | `Drawer` (`ui/drawer.tsx`)                                            | an `aside` with its own Escape listener          |
-| keys a view answers                                 | `useKeys` (`lib/keys.ts`)                                             | a `window`/`document` `keydown` listener         |
-| a picture, clip or track at size                    | `Media` (`shared/media.tsx`)                                          | a local `<img>` / `<video>` switch               |
-| a render or library picture as a card               | `ImageTile` (`shared/imagetile.tsx`)                                  | `.gallery-tile` / `.rtile` markup per view       |
-| two to four views of the same thing                 | `Segmented`                                                           | a hand-written `.fseg`, tabs, radio inputs       |
-| the parts of a dialog, each its own panel           | `Tabs` (`ui/tabs.tsx`)                                                | a `.fseg`, a row of `.btn`s                      |
-| the keyboard shortcuts of a grid or view            | `KeyHints` (`ui/key_hints.tsx`), with `useGridCursor` for the cursor  | a hand-written `.key-hints` div                  |
-| a way into the ctrl+K palette from a bar            | `CommandSearch` (`ui/command_search.tsx`)                             | a field that searches on its own                 |
-| a place's count and selection at the window's foot  | `usePlaceStatus` (`lib/place_status.ts`)                              | a footer of the place's own                      |
-| what is watched, at the window's foot               | an entry in `app/status_bar_items.ts` (`StatusBar`)                   | a title-bar mark per service                     |
-| the desktop window's minimise, maximise, close      | `WindowControls` (`ui/window_controls.tsx`)                           | a post to `chrome.webview` by hand               |
-| a filter that is on or off                          | `Chip` with `on` (`ui/chip.tsx`), a row of them `ChipGroup`           | a checkbox, a hand-written `.fchip`              |
-| an icon                                             | an export of `ui/icons.tsx`, sized `xs`–`xl`                          | an inline `<svg>`, a glyph (▾ ⋯ ✕), a font       |
-| telling the user anything                           | `useBanner()`                                                         | `alert()`, a stage-local message line            |
-| removing a thing                                    | `ItemMenu`'s last line; `RemoveSelected` in a bar                     | a trash icon on a tile, "delete"                 |
-| a request that takes a while                        | `useProgress()` / `useJob(stage)`                                     | a stage-local spinner and poll loop              |
-| what kind a pipeline is (image, video, audio, text) | `KindTag` / `PipelineIcon` / `makesLine` (`shared/pipeline_kind.tsx`) | a grey badge with the word, a local icon map     |
-| an image looked at large                            | `Lightbox` / `RenderLightbox`                                         | a second viewer                                  |
-| two to four renders weighed against each other      | `CompareView` (`shared/compare_view.tsx`)                             | a lightbox per render, a page's own columns      |
-| a prompt's images rendered from its row             | `useRowRender` with `RowRender`                                       | a render button wired to `api.generate`          |
-| star, tags, a filter bar and bulk marks             | `Marks` with `useMarked`                                              | a page's own selection and tag code              |
+| the page needs                                               | use                                                                            | not                                                   |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| one value from a list                                        | `Select` (with its label) / `SelectBox`                                        | `<select>`, a button with a popover                   |
+| a button that is only an icon                                | `IconButton` (`label` is its tooltip too; `look` for another part's look)      | a `<button>` holding only an `<Icon…/>`, any class    |
+| one value from a long list (runs, sets, files)               | `SelectBox` (searches by itself past 8)                                        | a scrolling `<div>` of buttons                        |
+| a list choice dressed as a filter chip                       | `SelectBox variant="chip"`                                                     | a `.fchip` that opens a popover                       |
+| several values from a list (a filter's pipelines)            | `SelectBox multiple` (with `variant="chip"` in a filter bar)                   | a `Chip` per value, which runs off the bar            |
+| a value a picture says best (a set's version)                | `SelectBox` with a `thumb` on each option (`VersionSelect`)                    | cards or a `Segmented` per value                      |
+| free text with suggestions                                   | `Combo` / `ComboBox`                                                           | `<input list>` with a `<datalist>`                    |
+| a number                                                     | `NumberField` (`stepper={false}` for ids)                                      | `<input type="number">`                               |
+| a short line of text                                         | `TextField`                                                                    | a bare `<input>` styled in place                      |
+| a name renamed where it stands (a title, a tag)              | `InlineName` (`ui/inline_name.tsx`)                                            | a button swapped for a `TextField` by hand            |
+| lines of text (a prompt, an instruction, a note)             | `TextArea` (`ui/fields.tsx`)                                                   | a bare `<textarea>`, a `label.field` per form         |
+| on / off                                                     | `Switch`                                                                       | `<input type="checkbox">`                             |
+| tick rows in a list                                          | `Check`                                                                        | a bare checkbox                                       |
+| files chosen from disk (*choose files…*)                     | `useFileInput` (`ui/file_input.tsx`)                                           | a hidden `<input type="file">` and its ref            |
+| a folder or a file on disk, by its path                      | `FolderField` (`shared/folder_browser.tsx`): typed, or the system's own window | a folder list drawn in the page                       |
+| a modal                                                      | `Dialog` (`ui/dialog.tsx`); `ConfirmDialog` for a question                     | a `.dialog-scrim` and an Escape listener              |
+| a dialog's foot: the outcome, cancel, the commit             | `DialogFoot` (`ui/dialog_foot.tsx`)                                            | a `.dialog-footer` by hand, key hints in it           |
+| a form in a dialog, one decision a row                       | `FormRows` of `FormRow` (`ui/form_rows.tsx`)                                   | knobs stacked in a `.form-col`                        |
+| a tool's or a picker's body: looked at left, decisions right | `TwoPane` (`ui/two_pane.tsx`)                                                  | a flex row with inline widths in a body               |
+| a side panel beside the page                                 | `Drawer` (`ui/drawer.tsx`)                                                     | an `aside` with its own Escape listener               |
+| keys a view answers                                          | `useKeys` (`lib/keys.ts`)                                                      | a `window`/`document` `keydown` listener              |
+| a picture, clip or track at size                             | `Media` (`shared/media.tsx`)                                                   | a local `<img>` / `<video>` switch                    |
+| play / pause, a seek bar, a speed in a player                | `PlayButton`, `SeekSlider`, `SpeedChoice` (`shared/play_controls.tsx`)         | a `.track-btn` by hand, a `role=slider` of its own    |
+| how loud a player plays                                      | `VolumeControl` (`ui/volume.tsx`)                                              | a mute button alone, a range beside a mute of its own |
+| a render or library picture as a card                        | `ImageTile` (`shared/imagetile.tsx`)                                           | `.gallery-tile` / `.rtile` markup per view            |
+| two to four views of the same thing                          | `Segmented`                                                                    | a hand-written `.fseg`, tabs, radio inputs            |
+| the parts of a dialog, each its own panel                    | `Tabs` (`ui/tabs.tsx`)                                                         | a `.fseg`, a row of `.btn`s                           |
+| the keyboard shortcuts of a grid or view (never in a dialog) | `KeyHints` (`ui/key_hints.tsx`), with `useGridCursor` for the cursor           | a hand-written `.key-hints` div                       |
+| a way into the ctrl+K palette from a bar                     | `CommandSearch` (`ui/command_search.tsx`)                                      | a field that searches on its own                      |
+| a place's count and selection at the window's foot           | `usePlaceStatus` (`lib/place_status.ts`)                                       | a footer of the place's own                           |
+| what is watched, at the window's foot                        | an entry in `app/status_bar_items.ts` (`StatusBar`)                            | a title-bar mark per service                          |
+| the desktop window's minimise, maximise, close               | `WindowControls` (`ui/window_controls.tsx`)                                    | a post to `chrome.webview` by hand                    |
+| a filter that is on or off                                   | `Chip` with `on` (`ui/chip.tsx`), a row of them `ChipGroup`                    | a checkbox, a hand-written `.fchip`                   |
+| an icon                                                      | an export of `ui/icons.tsx`, sized `xs`–`xl`                                   | an inline `<svg>`, a glyph (▾ ⋯ ✕), a font            |
+| telling the user anything                                    | `useBanner()`                                                                  | `alert()`, a stage-local message line                 |
+| removing a thing                                             | `ItemMenu`'s last line; `RemoveSelected` in a bar                              | a trash icon on a tile, "delete"                      |
+| a request that takes a while                                 | `useProgress()` / `useJob(stage)`                                              | a stage-local spinner and poll loop                   |
+| what kind a pipeline is (image, video, audio, text)          | `KindTag` / `PipelineIcon` / `makesLine` (`shared/pipeline_kind.tsx`)          | a grey badge with the word, a local icon map          |
+| an image looked at large                                     | `Lightbox` / `RenderLightbox`                                                  | a second viewer                                       |
+| two to four renders weighed against each other               | `CompareView` (`shared/compare_view.tsx`)                                      | a lightbox per render, a page's own columns           |
+| a prompt's images rendered from its row                      | `useRowRender` with `RowRender`                                                | a render button wired to `api.generate`               |
+| star, tags, a filter bar and bulk marks                      | `Marks` with `useMarked`                                                       | a page's own selection and tag code                   |
 
 Patterns without a component yet are written the same way everywhere. Copy an
 existing one rather than inventing a variant:
@@ -191,31 +197,32 @@ wraps one control (its wrapper is `display: contents`, so a row or grid keeps it
 
 Tests find controls by role and name, so the roles are part of the API:
 
-| control            | roles                                                                                                           |
-| ------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `SelectBox`        | trigger `button[role=combobox]` with `aria-expanded`, `aria-controls`; `listbox`, `option` with `aria-selected` |
-| `ComboBox`         | the `input[role=combobox]`; the same list; Enter in it presses a dialog's yes while the list is closed          |
-| `QueryInput`       | the `input[role=combobox]`; its chips are `button`s named `remove {term}`; suggestions are `option`s            |
-| the lit row        | an `option` with an `id`, named by its box or field's `aria-activedescendant` while the list is open            |
-| its search field   | a text input labelled `search {label}`                                                                          |
-| `MenuButton`       | a `button`, `aria-haspopup=menu`, `aria-expanded`, `aria-activedescendant` (the lit row); `menu`, `menuitem`    |
-| `ContextMenu`      | a focused `menu` with `aria-activedescendant`; `menuitem` (`menuitemcheckbox`); closed, the focus goes back     |
-| `Tabs`             | `tablist`, `tab` with `aria-selected`; given `panel`, `aria-controls` and a `tabpanel` named by its tab         |
-| `TabStrip`         | a `toolbar` with an `aria-label`; a tab a `button` with `aria-pressed`, × a `button` named `close {name}`       |
-| a toggle button    | `aria-pressed`                                                                                                  |
-| a dialog           | `role=dialog` with an `aria-label`                                                                              |
-| a hover card       | `role=tooltip` (`HoverTip`), named in its control's `aria-describedby` while it shows                           |
-| a group of toggles | `role=group` with an `aria-label`                                                                               |
-| `CouldNotLoad`     | `role=alert` holding its title and why, with a `button` *try again*; `EmptyState needs` is a `note`             |
-| `ChipGroup` of one | `radiogroup` / `tablist`: one tab stop (the chosen chip); ←→↑↓ Home End move and choose                         |
-| `NumberField`      | `aria-invalid` while out of range, with `aria-describedby` naming the line that says why                        |
-| a dialog's close   | a `button` named by `DialogHeader`'s `closeTitle` (*close* unless closing does more)                            |
-| `DataTable`        | a `table` with an `aria-label`; a sortable heading a `button` in a `th` with `aria-sort`; cursor `aria-current` |
-| a selected row     | said by its `check` box (a plain table's row is never `aria-selected`)                                          |
-| `DetailsPane`      | an `aside` with an `aria-label`; its fold a `button` with `aria-expanded`                                       |
-| `StatusBar`        | a `footer` named *status bar*; an item a `button`, with `aria-expanded` while it opens a panel                  |
-| `CommandSearch`    | a `button` named *search or run a command*, `aria-haspopup=dialog`; its `kbd` hidden                            |
-| `WindowControls`   | `role=group` named *window*; `button`s *minimise*, *maximise* or *restore*, *close*                             |
+| control            | roles                                                                                                                                           |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SelectBox`        | trigger `button[role=combobox]` with `aria-expanded`, `aria-controls`; `listbox`, `option` with `aria-selected`                                 |
+| `ComboBox`         | the `input[role=combobox]`; the same list; Enter in it presses a dialog's yes while the list is closed                                          |
+| `QueryInput`       | the `input[role=combobox]`; its chips are `button`s named `remove {term}`; suggestions are `option`s                                            |
+| the open list      | a `listbox` carrying the id its box or field's `aria-controls` names                                                                            |
+| the lit row        | an `option` with an `id`, named by its box or field's `aria-activedescendant` while the list is open                                            |
+| its search field   | a text input labelled `search {label}`                                                                                                          |
+| `MenuButton`       | a `button`, `aria-haspopup=menu`, `aria-expanded`; open, its `menu` takes the focus and names the lit row (`aria-activedescendant`); `menuitem` |
+| `ContextMenu`      | a focused `menu` with `aria-activedescendant`; `menuitem` (`menuitemcheckbox`); closed, the focus goes back                                     |
+| `Tabs`             | `tablist`, `tab` with `aria-selected`; given `panel`, `aria-controls` and a `tabpanel` named by its tab                                         |
+| `TabStrip`         | a `toolbar` with an `aria-label`; a tab a `button` with `aria-pressed`, × a `button` named `close {name}`                                       |
+| a toggle button    | `aria-pressed`                                                                                                                                  |
+| a dialog           | `role=dialog` with an `aria-label`                                                                                                              |
+| a hover card       | `role=tooltip` (`HoverTip`), named in its control's `aria-describedby` while it shows                                                           |
+| a group of toggles | `role=group` with an `aria-label`                                                                                                               |
+| `CouldNotLoad`     | `role=alert` holding its title and why, with a `button` *try again*; `EmptyState needs` is a `note`                                             |
+| `ChipGroup` of one | `radiogroup` of `radio` chips (`aria-checked`): one tab stop (the chosen chip, else the first); ←→↑↓ Home End move and choose                   |
+| `NumberField`      | `aria-invalid` while out of range, with `aria-describedby` naming the line that says why                                                        |
+| a dialog's close   | a `button` named by `DialogHeader`'s `closeTitle` (*close* unless closing does more)                                                            |
+| `DataTable`        | a `table` with an `aria-label`; a sortable heading a `button` in a `th` with `aria-sort`; cursor `aria-current`                                 |
+| a selected row     | said by its `check` box (a plain table's row is never `aria-selected`)                                                                          |
+| `DetailsPane`      | an `aside` with an `aria-label`; its fold a `button` with `aria-expanded`                                                                       |
+| `StatusBar`        | a `footer` named *status bar*; an item a `button`, with `aria-expanded` while it opens a panel                                                  |
+| `CommandSearch`    | a `button` named *search or run a command*, `aria-haspopup=dialog`; its `kbd` hidden                                                            |
+| `WindowControls`   | `role=group` named *window*; `button`s *minimise*, *maximise* or *restore*, *close*                                                             |
 
 ### Tables and the details pane
 
@@ -277,8 +284,8 @@ one layer, the innermost.
   first. The lightbox (`.lbx-scrim`) handles Escape itself and is left to close before any
   dialog; `Dialog` checks for it.
 - **A dialog busy with a job** is `locked`: neither Escape, a click on the scrim nor its header's
-  × closes it (`DialogHeader` reads `locked` from the `Dialog` round it); its stop button says how
-  to end it.
+  × closes it (`DialogHeader` reads `locked` from the `Dialog` round it), and a `DialogFoot` that is
+  `busy` locks it too (`useDialogLock`); its stop button says how to end it.
 - **A question** (`ConfirmDialog`, `RemoveDialog`) focuses its yes as it opens (`useYesFocus`), so
   Enter is the focused button's own or `Dialog`'s; it has no key handler of its own. Like every
   dialog it is a modal key layer, so the page's own keys never see a key while it is open.

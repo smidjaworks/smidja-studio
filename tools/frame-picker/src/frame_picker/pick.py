@@ -14,6 +14,7 @@ hash distance by default, a colour cut, both, or whatever the caller hands in.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
@@ -457,7 +458,7 @@ def write_selected(
 
     manifest = {
         "source": {
-            "folder": str(folder),
+            "folder": _seen_from(folder, output),
             "frames_found": frames_found,
             "recursive": recursive,
             "sort": sort,
@@ -468,7 +469,7 @@ def write_selected(
         "frames": [
             {
                 "file": names[item.path],
-                "source": str(item.path),
+                "source": _seen_from(item.path, output),
                 "index": item.index,
                 "hash": item.stats.hex,
                 "sharpness": round(item.stats.sharpness, 3),
@@ -480,5 +481,17 @@ def write_selected(
     }
 
     if not dry_run:
-        (output / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        (output / "manifest.json").write_text(
+            json.dumps(manifest, indent=2), encoding="utf-8", newline="\n"
+        )
     return manifest
+
+
+def _seen_from(path: Path, here: Path) -> str:
+    """``path`` as a ``/``-separated path from ``here`` (the manifest's folder): relative, or
+    absolute when no relative path reaches it (another drive). The same as sprite-packer's
+    ``paths.folder_seen_from``, kept here since tools stand alone."""
+    try:
+        return Path(os.path.relpath(path.resolve(), here.resolve())).as_posix()
+    except ValueError:
+        return path.resolve().as_posix()

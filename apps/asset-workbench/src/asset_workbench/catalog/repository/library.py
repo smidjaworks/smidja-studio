@@ -6,21 +6,35 @@ the transaction. An entry goes in and comes out as the dict the JSON library hel
 columns the database searches by, the rest as it was given (``extra``), its marks and its state.
 Every reader that does not say otherwise reads the kept rows alone, so what knew the library
 (pickers, the catalog, the save flow) still sees the library.
+
+An entry's ``file`` is kept as ``stored_paths`` keeps a path: from the game's work root (the folder
+the catalog's file is in, ``catalog_root``) when inside it, else absolute with forward slashes. It
+goes in and comes out as this system's absolute path; a row kept before, native and absolute,
+reads as it is and takes the new form when it is next written.
+
+The game an entry's render was made in (``project_path``) and the game a sheet or animation was
+packed in (``provenance.project_path``) are kept as the game's id (``game_keys``) and go in and
+come out as the game's folder where it is now; a row kept before ids holds the folder, is found by
+either form, and is named by the id by ``game_keys.upgrade``.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime, time, timedelta
+from pathlib import Path
 
 from sqlalchemy import ColumnElement, func, literal_column, not_, or_
 from sqlmodel import Session, col, select
 
 from sprite_workbench.web.errors import Invalid, Missing
 
+from ...game_keys import GameKeys
+from ...stored_paths import from_stored, to_stored
 from .. import library_query
 from ..db import LibraryEntry
 from ..db.base import now
+from .framesets import catalog_root
 from .prompt_outputs import PromptOutputRepository
 from .tags import Owner, Source, TagRepository, has_tag
 
@@ -54,7 +68,10 @@ SEED = _extra("$.seed")
 WIDTH = func.coalesce(_extra("$.width"), _extra("$.params.width"))
 HEIGHT = func.coalesce(_extra("$.height"), _extra("$.params.height"))
 FILE_SIZE = _extra("$.file_size")
+# The game a render was made in, and the game a sheet or animation was packed in: its id
+# (``game_keys``), or its folder in a row kept before ids.
 PROJECT_PATH = _extra("$.project_path")
+MADE_IN = _extra("$.provenance.project_path")
 # A file brought in from the person's disk (import into the assets, or a source picture held in
 # the gallery): JSON true reads as 1.
 IMPORTED = func.coalesce(_extra("$.imported"), 0) == 1
@@ -82,13 +99,61 @@ SORTS = {
 }
 
 
-def _as_dict(row: LibraryEntry, tags: list[str]) -> dict:
-    entry = {"id": row.id, "file": row.file}
+def _read(file: str, root: Path | None) -> str:
+    """A kept ``file`` as this system's path: a relative one from ``root``."""
+    return str(from_stored(file, root))
+
+
+def _kept(file: str, root: Path | None) -> str:
+    """``file`` (this system's path) as a row keeps it."""
+    return to_stored(file, root)
+
+
+def _forms(file: str, root: Path | None) -> list[str]:
+    """The ways a row may hold ``file``: as kept now, and as kept before (native, absolute)."""
+    return list(dict.fromkeys([_kept(file, root), file]))
+
+
+def _as_dict(
+    row: LibraryEntry, tags: list[str], root: Path | None, games: GameKeys
+) -> dict[str, object]:
+    entry = {"id": row.id, "file": _read(row.file, root)}
     for name in COLUMNS:
         value = getattr(row, name)
         if value is not None:
             entry[name] = value
-    return {**entry, **row.extra, "starred": row.starred, "tags": tags, "state": row.state}
+    extra = _with_games(_with_manifest(row.extra, lambda file: _read(file, root)), games.folder)
+    return {**entry, **extra, "starred": row.starred, "tags": tags, "state": row.state}
+
+
+def _with_games(extra: Mapping[str, object], change: Callable[[str], str]) -> dict[str, object]:
+    """``extra`` with the games it names (``project_path`` and ``provenance.project_path``)
+    changed: a folder to the key kept, or back."""
+    changed = {**extra}
+    held = changed.get("project_path")
+    if isinstance(held, str):
+        changed["project_path"] = change(held)
+    provenance = changed.get("provenance")
+    if isinstance(provenance, Mapping):
+        made_in = provenance.get("project_path")
+        if isinstance(made_in, str):
+            changed["provenance"] = {**provenance, "project_path": change(made_in)}
+    return changed
+
+
+def _with_manifest(extra: Mapping[str, object], change: Callable[[str], str]) -> dict[str, object]:
+    """``extra`` with its ``manifest_file`` (a sheet's atlas, an animation's timing) changed."""
+    file = extra.get("manifest_file")
+    return {**extra, "manifest_file": change(file)} if isinstance(file, str) else {**extra}
+
+
+def _extra_kept(
+    entry: Mapping[str, object], root: Path | None, games: GameKeys
+) -> dict[str, object]:
+    """What of ``entry`` is kept in ``extra``: all it has no column for, its manifest's path kept
+    as ``file`` is and the games it names by their ids."""
+    extra = {k: v for k, v in entry.items() if k not in _OWN}
+    return _with_games(_with_manifest(extra, lambda file: _kept(file, root)), games.key)
 
 
 _SOURCES: dict[str, Source] = {"hand": "hand", "rule": "rule", "app": "app"}
@@ -192,6 +257,11 @@ def _measure_conds(q: library_query.LibraryQuery) -> list[ColumnElement[bool]]:
 class LibraryRepository:
     def __init__(self, session: Session) -> None:
         self.session = session
+        # The game's work root the files are kept from; None for a file not in a game.
+        held = catalog_root(session)
+        self.root = held.resolve() if held is not None else None
+        # The games the entries name, between their folders and the ids kept.
+        self.games = GameKeys(self.root)
 
     def _next(self) -> int:
         top = self.session.exec(select(func.max(LibraryEntry.position))).one()
@@ -214,12 +284,16 @@ class LibraryRepository:
             select(LibraryEntry).where(LibraryEntry.state == KEPT).order_by(LibraryEntry.position)
         ).all()
         tags = self._tags_for(None)
-        return [_as_dict(row, tags.get(row.id, [])) for row in rows]
+        return [_as_dict(row, tags.get(row.id, []), self.root, self.games) for row in rows]
 
     def entry(self, entry_id: str) -> dict | None:
         """One row, in whatever state: a render to review is drawn and opened by its id too."""
         row = self.session.get(LibraryEntry, entry_id)
-        return None if row is None else _as_dict(row, self._tags_for([entry_id]).get(entry_id, []))
+        return (
+            None
+            if row is None
+            else _as_dict(row, self._tags_for([entry_id]).get(entry_id, []), self.root, self.games)
+        )
 
     def rows(self, ids: list[str]) -> list[dict]:
         """The rows of ``ids`` that there are, in any state, in the order asked."""
@@ -232,7 +306,9 @@ class LibraryRepository:
             ).all()
         }
         tags = self._tags_for(list(found))
-        return [_as_dict(found[i], tags.get(i, [])) for i in ids if i in found]
+        return [
+            _as_dict(found[i], tags.get(i, []), self.root, self.games) for i in ids if i in found
+        ]
 
     def oldest_first(self, ids: set[str]) -> list[dict[str, object]]:
         """The rows of ``ids``, the oldest first; made in one second, in the order they came."""
@@ -241,7 +317,8 @@ class LibraryRepository:
 
     def files(self) -> list[str]:
         """The files the kept entries point at."""
-        return list(self.session.exec(select(LibraryEntry.file).where(LibraryEntry.state == KEPT)))
+        held = self.session.exec(select(LibraryEntry.file).where(LibraryEntry.state == KEPT))
+        return [_read(file, self.root) for file in held]
 
     def render_rows(self) -> list[tuple[str, str | None, str | None, str, str]]:
         """``(id, render_id, project_path, state, file)`` of every row, in any state: what
@@ -253,7 +330,14 @@ class LibraryRepository:
             LibraryEntry.state,
             LibraryEntry.file,
         )
-        return [tuple(r) for r in self.session.exec(stmt).all()]
+        return [
+            (i, render, self._folder(project), state, _read(file, self.root))
+            for i, render, project, state, file in self.session.exec(stmt).all()
+        ]
+
+    def _folder(self, project: object) -> str | None:
+        """A game an entry names, as read from ``extra``: its folder (None for none)."""
+        return self.games.folder(project) if isinstance(project, str) else None
 
     def row_of(self, render_id: str, project_path: str) -> str | None:
         """The row a render of the game in ``project_path`` has, in any state (an entry kept
@@ -262,7 +346,7 @@ class LibraryRepository:
             select(LibraryEntry.id)
             .where(
                 LibraryEntry.render_id == render_id,
-                or_(project_path == PROJECT_PATH, PROJECT_PATH.is_(None)),
+                or_(PROJECT_PATH.in_(self.games.forms(project_path)), PROJECT_PATH.is_(None)),
             )
             .order_by(col(LibraryEntry.position))
         ).first()
@@ -277,7 +361,7 @@ class LibraryRepository:
             select(LibraryEntry.render_id, LibraryEntry.id)
             .where(
                 col(LibraryEntry.render_id).in_(wanted),
-                or_(PROJECT_PATH.in_([project_path]), PROJECT_PATH.is_(None)),
+                or_(PROJECT_PATH.in_(self.games.forms(project_path)), PROJECT_PATH.is_(None)),
             )
             .order_by(col(LibraryEntry.position))
         ).all()
@@ -286,6 +370,29 @@ class LibraryRepository:
             if render_id:
                 found.setdefault(str(render_id), str(row_id))
         return found
+
+    def folders(self) -> list[str]:
+        """The folders entries still name a game by (kept before games had ids), any state."""
+        found: set[str] = set()
+        for named in (PROJECT_PATH, MADE_IN):
+            slashed = or_(func.instr(named, "/") > 0, func.instr(named, "\\") > 0)
+            found |= {str(f) for f in self.session.exec(select(named).where(slashed)).all() if f}
+        return sorted(found)
+
+    def adopt(self, ids: Mapping[str, str]) -> int:
+        """Name by the game's id every entry naming it by one of the folders ``ids`` maps (a row
+        kept before games had ids); how many changed. Nothing else of the row changes."""
+        folders = list(ids)
+        if not folders:
+            return 0
+        rows = self.session.exec(
+            select(LibraryEntry).where(or_(PROJECT_PATH.in_(folders), MADE_IN.in_(folders)))
+        ).all()
+        for row in rows:
+            row.extra = _with_games(row.extra, lambda held: ids.get(held, held))
+            self.session.add(row)
+        self.session.flush()
+        return len(rows)
 
     def unsized(
         self, limit: int, skip: set[str] | frozenset[str] = frozenset()
@@ -296,7 +403,7 @@ class LibraryRepository:
         if skip:
             stmt = stmt.where(col(LibraryEntry.id).not_in(list(skip)))
         rows = self.session.exec(stmt.order_by(LibraryEntry.position).limit(limit)).all()
-        return [tuple(r) for r in rows]
+        return [(i, _read(file, self.root)) for i, file in rows]
 
     # ---- searching ---------------------------------------------------------------------
 
@@ -340,7 +447,10 @@ class LibraryRepository:
             stmt = stmt.offset(max(0, offset)).limit(-1)
         rows = self.session.exec(stmt).all()
         tags = self._tags_for([r.id for r in rows])
-        return {"entries": [_as_dict(r, tags.get(r.id, [])) for r in rows], "total": total}
+        return {
+            "entries": [_as_dict(r, tags.get(r.id, []), self.root, self.games) for r in rows],
+            "total": total,
+        }
 
     def _narrowed(
         self,
@@ -367,12 +477,8 @@ class LibraryRepository:
         self, q: library_query.LibraryQuery, states: tuple[str, ...] | None = (KEPT,)
     ) -> list[tuple[str, str]]:
         """``(id, file)`` of every entry that fits ``q``, for the checks only the disk can answer."""
-        return [
-            tuple(r)
-            for r in self.session.exec(
-                select(LibraryEntry.id, LibraryEntry.file).where(*self._matches(q, states))
-            ).all()
-        ]
+        stmt = select(LibraryEntry.id, LibraryEntry.file).where(*self._matches(q, states))
+        return [(i, _read(file, self.root)) for i, file in self.session.exec(stmt).all()]
 
     def picked(
         self, q: library_query.LibraryQuery, states: tuple[str, ...] | None = (KEPT,)
@@ -383,7 +489,13 @@ class LibraryRepository:
             LibraryEntry.id, LibraryEntry.file, LibraryEntry.render_id, PROJECT_PATH, KIND
         ).where(*self._matches(q, states))
         return [
-            {"id": i, "file": f, "render_id": r, "project_path": p, "kind": k}
+            {
+                "id": i,
+                "file": _read(f, self.root),
+                "render_id": r,
+                "project_path": self._folder(p),
+                "kind": k,
+            }
             for i, f, r, p, k in self.session.exec(stmt).all()
         ]
 
@@ -472,13 +584,15 @@ class LibraryRepository:
         position = self._next()
         for entry in entries:
             held = self.session.exec(
-                select(LibraryEntry).where(LibraryEntry.file == entry["file"])
+                select(LibraryEntry).where(
+                    col(LibraryEntry.file).in_(_forms(entry["file"], self.root))
+                )
             ).first()
             if held is None and entry.get("render_id") and entry.get("project_path"):
                 held = self.session.exec(
                     select(LibraryEntry).where(
                         LibraryEntry.render_id == entry["render_id"],
-                        entry["project_path"] == PROJECT_PATH,
+                        PROJECT_PATH.in_(self.games.forms(entry["project_path"])),
                         LibraryEntry.state != KEPT,
                     )
                 ).first()
@@ -487,7 +601,7 @@ class LibraryRepository:
                     held.position = position
                     position += 1
                 held.state = entry.get("state", KEPT)
-                held.file = entry["file"]
+                held.file = _kept(entry["file"], self.root)
                 self._update(held, entry)
                 entry["id"] = held.id
                 self._pair_kept(held)
@@ -505,20 +619,23 @@ class LibraryRepository:
         project = row.extra.get("project_path")
         if row.state != KEPT or not row.render_id or not isinstance(project, str):
             return
+        made_in = tuple(self.games.forms(project))
         PromptOutputRepository(self.session).copy(
-            ("render", project, row.render_id), ("library", "", row.id), source="kept", at=now()
+            ("render", made_in, row.render_id), ("library", "", row.id), source="kept", at=now()
         )
 
     def id_of(self, file: str) -> str | None:
         """The kept entry that holds ``file``, if one does."""
         return self.session.exec(
-            select(LibraryEntry.id).where(LibraryEntry.file == file, LibraryEntry.state == KEPT)
+            select(LibraryEntry.id).where(
+                col(LibraryEntry.file).in_(_forms(file, self.root)), LibraryEntry.state == KEPT
+            )
         ).first()
 
     def _update(self, row: LibraryEntry, entry: dict) -> None:
         for name in COLUMNS:
             setattr(row, name, entry.get(name))
-        row.extra = {k: v for k, v in entry.items() if k not in _OWN}
+        row.extra = _extra_kept(entry, self.root, self.games)
         row.starred = row.starred or bool(entry.get("starred", False))
         self.session.add(row)
         self._tag_repo.add_tags(
@@ -530,11 +647,11 @@ class LibraryRepository:
             LibraryEntry(
                 id=entry["id"],
                 position=position,
-                file=entry["file"],
+                file=_kept(entry["file"], self.root),
                 **{name: entry.get(name) for name in COLUMNS},
                 starred=bool(entry.get("starred", False)),
                 state=entry.get("state", KEPT),
-                extra={k: v for k, v in entry.items() if k not in _OWN},
+                extra=_extra_kept(entry, self.root, self.games),
             )
         )
         self.session.flush()
@@ -551,7 +668,7 @@ class LibraryRepository:
             return
         for name in COLUMNS:
             setattr(row, name, entry.get(name))
-        row.extra = {k: v for k, v in entry.items() if k not in _OWN}
+        row.extra = _extra_kept(entry, self.root, self.games)
         row.starred = bool(entry.get("starred", False))
         self.session.add(row)
 
@@ -589,7 +706,7 @@ class LibraryRepository:
         row = self.session.get(LibraryEntry, entry_id)
         if row is None:
             raise Missing("library.missing", "no library entry {id}", id=entry_id)
-        row.file = file
+        row.file = _kept(file, self.root)
         row.extra = {**row.extra, **facts}
         self.session.add(row)
         self.session.flush()
@@ -619,17 +736,18 @@ class LibraryRepository:
         for row in rows:
             provenance = dict(row.extra.get("provenance") or {})
             if provenance.get("set") != set_name or not same_project(
-                str(provenance.get("project_path") or "")
+                self.games.folder(str(provenance.get("project_path") or ""))
             ):
                 continue
             provenance["set"] = to
             extra = {**row.extra, "provenance": provenance}
-            if isinstance(extra.get("manifest_file"), str):
-                extra["manifest_file"] = moved(extra["manifest_file"])
+            extra = _with_manifest(
+                extra, lambda file: _kept(moved(_read(file, self.root)), self.root)
+            )
             row.extra = extra
             if row.label == set_name:
                 row.label = to
-            row.file = moved(row.file)
+            row.file = _kept(moved(_read(row.file, self.root)), self.root)
             self.session.add(row)
             changed += 1
         self.session.flush()

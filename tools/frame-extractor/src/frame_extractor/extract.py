@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from fractions import Fraction
@@ -156,21 +157,25 @@ def write_frames(
             }
         )
 
-    manifest = _build_manifest(path, records, decoded=decoded, dry_run=dry_run, **kwargs)
+    manifest = _build_manifest(
+        path, output_dir, records, decoded=decoded, dry_run=dry_run, **kwargs
+    )
     if not dry_run:
-        (output_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        (output_dir / "manifest.json").write_text(
+            json.dumps(manifest, indent=2), encoding="utf-8", newline="\n"
+        )
     return manifest
 
 
 def _build_manifest(
-    path: Path, records: list[dict], *, decoded: int, dry_run: bool, **kwargs
+    path: Path, output_dir: Path, records: list[dict], *, decoded: int, dry_run: bool, **kwargs
 ) -> dict:
     with av.open(str(path)) as container:
         stream = container.streams.video[0]
         rate = stream.average_rate or stream.guessed_rate
         duration = float(container.duration / av.time_base) if container.duration else None
         source = {
-            "path": str(path.resolve()),
+            "path": _seen_from(path, output_dir),
             "duration_s": round(duration, 4) if duration else None,
             "fps": round(float(rate), 4) if rate else None,
             "width": stream.codec_context.width,
@@ -190,3 +195,13 @@ def _build_manifest(
         "frames_extracted": len(records),
         "frames": records,
     }
+
+
+def _seen_from(path: Path, here: Path) -> str:
+    """``path`` as a ``/``-separated path from ``here`` (the manifest's folder): relative, or
+    absolute when no relative path reaches it (another drive). The same as sprite-packer's
+    ``paths.folder_seen_from``, kept here since tools stand alone."""
+    try:
+        return Path(os.path.relpath(path.resolve(), here.resolve())).as_posix()
+    except ValueError:
+        return path.resolve().as_posix()

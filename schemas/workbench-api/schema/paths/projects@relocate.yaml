@@ -1,0 +1,32 @@
+post:
+  tags:
+  - Projects
+  summary: Say where a game made elsewhere is now
+  description: >-
+    For a listed game whose folder is not found here (moved, another drive, made on another
+    system). The folder chosen must be the same game: the id its `.asset-workbench/game.json`
+    keeps is the entry's (`project.not_that_game` otherwise); one that keeps no id is taken when
+    it holds a `.asset-workbench/` (`checked: looks`), else `project.not_a_game`. Its entry then
+    points there, and every path its catalog, its state files and the home's catalog keep under
+    the old folder names the new one. The game is closed meanwhile; the page opens it again.
+    Refused while a render or a job runs in it (`busy`).
+  operationId: relocateProject
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/projects.yaml#/RelocateProjectBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/projects.yaml#/RelocatedProject
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

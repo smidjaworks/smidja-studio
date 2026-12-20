@@ -65,6 +65,10 @@ BASE = [
     # setting's choices and the prompts stage both read them.
     "forges",
     "frameset",
+    # A game's id, kept in its folder so what names the game (the history) survives a move.
+    "game_ids",
+    # The library and the prompt pairings name a game by that id too, read back as its folder.
+    "game_keys",
     # A game in a Godot project: its work in smidja/, the project.godot read (ADR 0006).
     "godot_project",
     "gallery",
@@ -91,6 +95,8 @@ BASE = [
     # A game's frame sets as catalog rows: made, listed, renamed and removed with their folders.
     "set_rows",
     "sources",
+    # Paths as the files and the catalog keep them: relative to a root, else with forward slashes.
+    "stored_paths",
     # Housekeeping for the SQLite files: compacted and analysed on open, optimised on close.
     "sqlite_upkeep",
     "studio",
@@ -108,6 +114,7 @@ BASE = [
     "services/feature_service",
     "services/file_facts",
     # A game made before moved into a Godot project (ADR 0006).
+    "services/game_relocate",
     "services/godot_move",
     "services/library_keeper",
     "services/llm_reply",

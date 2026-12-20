@@ -14,7 +14,7 @@ The view starts with the list of the sheet's animations, each with its number of
 
 The order of the list is the order the engine files list the animations in. Drag an animation by its grip to move it, or press **alt+↑** or **alt+↓** on it.
 
-An animation you have changed and not saved is marked with a **•**. Unsaved changes survive a reload of the page, but they are gone once you close the app's tab. **save to sheet** keeps the animation.
+An animation you have changed and not saved is marked with a **•**. Unsaved changes survive a reload of the page, but they are gone once you close the window. **save to sheet** keeps the animation.
 
 While you work on an animation, **Ctrl+Z** takes your last change back and **Ctrl+Shift+Z** does it again. Each animation you have open has its own history, and it covers everything you set here: the timing, which frames play and how often, the runs, and a loop seam you said was fine.
 

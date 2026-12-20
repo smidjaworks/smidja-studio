@@ -14,7 +14,7 @@ from sprite_workbench.web.errors import Missing
 
 from ..catalog.db import SavedPrompt
 from ..catalog.repository import PromptOutputRepository, PromptRepository
-from ..catalog.repository.prompt_outputs import Output, PromptBehind
+from ..catalog.repository.prompt_outputs import Output, Project, PromptBehind
 from ..catalog.repository.prompts import MAX_PROMPT_LENGTH  # noqa: F401
 from .tag_service import Owner, TagService
 
@@ -92,7 +92,7 @@ class PromptLibrary:
 
         return self._read(read, nothing)
 
-    def prompts_of(self, kind: str, project: str, item_id: str) -> list[PromptBehind]:
+    def prompts_of(self, kind: str, project: Project, item_id: str) -> list[PromptBehind]:
         """The saved prompts a render (of ``project``) or a library entry was made from."""
         return self._read(
             lambda r: PromptOutputRepository(r.session).prompts_of(kind, project, item_id), list

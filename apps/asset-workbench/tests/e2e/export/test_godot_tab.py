@@ -9,6 +9,7 @@ import re
 import pytest
 from conftest import get_json, post_json, problems_beyond_no_project
 from export.test_godot_sync import _approved_idle, _godot, _open
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from playwright.sync_api import expect
 
 from e2e.conftest import shown_game
@@ -101,7 +102,12 @@ def test_the_sync_dialog_says_a_failed_read_and_a_refused_sync_in_itself(
     expect(dialog.get_by_text("reading what a sync would write…")).to_have_count(0)
 
     page.unroute("**/catalog/export/godot/plan")
-    failed.get_by_role("button", name="try again").click()
+    # The dialog may read again by itself (the game's id written into its folder on a first read
+    # counts as a change), so *try again* can be gone before it is pressed: either way it reads.
+    try:
+        failed.get_by_role("button", name="try again").click(timeout=5000)
+    except PlaywrightTimeoutError:
+        pass
     expect(dialog.get_by_role("table", name="files to sync")).to_contain_text("res://art/")
     page.route("**/catalog/export/godot", _refuse)
     dialog.get_by_role("button", name=re.compile(r"^sync \d+ files?$")).click()

@@ -245,6 +245,8 @@ export const projects = {
   // A game made before, moved into a Godot project: what would move (nothing does), and the move.
   movePlan: (id: string, folder: string): Promise<Answer<"planMoveIntoGodot">> => postJson("/projects/godot/move/plan", { id, folder }),
   moveIntoGodot: (id: string, folder: string): Promise<Answer<"moveIntoGodot">> => postJson("/projects/godot/move", { id, folder }),
+  // A game made elsewhere (its folder not found here) found at `folder`: its kept paths follow.
+  relocate: (id: string, folder: string): Promise<Answer<"relocateProject">> => postJson("/projects/relocate", { id, folder }),
 };
 
 // An edit still on its way (the prompts step applies what was changed as it is left); a read
@@ -256,6 +258,8 @@ export const sources = {
   list: (): Promise<Answer<"listSources">> => getJson("/sources.json"),
   add: (path: string, extra: Partial<BodyOf<"addSource">> = {}): Promise<Answer<"addSource">> => postJson("/sources/add", { path, ...extra }),
   remove: (id: string): Promise<Answer<"removeSource">> => postJson("/sources/remove", { id }),
+  // A footage folder not found here, read from where it is now: its kept paths follow.
+  relocate: (id: string, path: string): Promise<Answer<"relocateSource">> => postJson("/sources/relocate", { id, path }),
 };
 
 // Another game's library and prompts, read under its own prefix, to copy from into the open one.

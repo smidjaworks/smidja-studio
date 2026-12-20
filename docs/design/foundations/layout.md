@@ -21,33 +21,36 @@ Gaps of 10px and 6px are as common as 8px and 12px in the stylesheets; the old
 "4 · 8 · 12 · 16" rule never held, so the scale above is the one in use. An odd
 step (3, 5, 7) is drift unless it is an inner radius or a 1px border sum.
 
+A row or a column of things N apart is laid out with the helpers, `.row` or `.stack` and a
+`.gap-N` (2 to 10), not a rule of the place's own ([layout helpers](../components.md#layout-helpers)).
+
 ## Fixed sizes
 
 The shell's bands have fixed heights so their rules meet across columns.
 
-| element                     | size                         | note                                                     |
-| --------------------------- | ---------------------------- | -------------------------------------------------------- |
-| title bar (`.title-bar`)    | 44px tall                    | `--bg-bar`, hairline under                               |
-| places rail (`.places`)     | 64px wide, a place 56px tall | icon over a 10.5px label                                 |
-| stepper (`.stepper`)        | 58px tall                    | the catalog's tab row is the same height                 |
-| set bar (`.setbar`)         | 46px tall                    | the rail header's height, so the rules meet              |
-| history rail (`.rail`)      | min(340px, 92%) wide         | slides in from under the title bar                       |
-| drawer (`.cat-drawer`)      | min(440px, 100%) wide        | from the right edge of the page                          |
-| item drawer (library, sets) | min(380px, 100%) wide        | over the grid's right edge                               |
-| bottom sheet (`.bottom`)    | min(68%, 760px) tall         | full width, top corners `--radius-md`                    |
-| log dock, folded            | 30px tall                    |                                                          |
-| control (`.dd-box`, inputs) | `--control-md`, 34px tall    | `size="sm"` (`.small`): `--control-sm`, 28px             |
-| list option (`.dd-opt`)     | 30px min                     | two-line options pad 6px instead                         |
-| button (`.btn`)             | at least `--control-md`      | `.small` at least `--control-sm`; 16px sides (filled 18) |
-| icon button (`.icon-btn`)   | `--control-sm`, 28px square  | `size` sm or xs (`.small`): `--control-xs`, 24px         |
-| switch                      | 30 by 17 track, 13 thumb     |                                                          |
-| toast stack                 | min(440px, 100vw − 32px)     | 52px from the top, centred                               |
-| dialog question / rows      | 440 / 680 wide               | as tall as they need, up to min(760px, 90vh)             |
-| dialog chooser / tool       | 880 / 1120 wide              | one height, min(760px, 90vh)                             |
-| dialog, `wide`              | min(1600px, 94vw) wide       | a chooser or a tool of pictures or clips                 |
-| dialog of its own width     | 620 wide                     | ctrl+K                                                   |
-| menu (`.dd-list[role=menu]`) | 220–320px wide              | under its button and at the pointer alike                |
-| empty state                 | 480px max, 56px glyph square | 56px top padding                                         |
+| element                      | size                         | note                                                     |
+| ---------------------------- | ---------------------------- | -------------------------------------------------------- |
+| title bar (`.title-bar`)     | 44px tall                    | `--bg-bar`, hairline under                               |
+| places rail (`.places`)      | 64px wide, a place 56px tall | icon over a 10.5px label                                 |
+| stepper (`.stepper`)         | 58px tall                    | the catalog's tab row is the same height                 |
+| set bar (`.setbar`)          | 46px tall                    | the rail header's height, so the rules meet              |
+| history rail (`.rail`)       | min(340px, 92%) wide         | slides in from under the title bar                       |
+| drawer (`.cat-drawer`)       | min(440px, 100%) wide        | from the right edge of the page                          |
+| item drawer (library, sets)  | min(380px, 100%) wide        | over the grid's right edge                               |
+| bottom sheet (`.bottom`)     | min(68%, 760px) tall         | full width, top corners `--radius-md`                    |
+| log dock, folded             | 30px tall                    |                                                          |
+| control (`.dd-box`, inputs)  | `--control-md`, 34px tall    | `size="sm"` (`.small`): `--control-sm`, 28px             |
+| list option (`.dd-opt`)      | 30px min                     | two-line options pad 6px instead                         |
+| button (`.btn`)              | at least `--control-md`      | `.small` at least `--control-sm`; 16px sides (filled 18) |
+| icon button (`.icon-btn`)    | `--control-sm`, 28px square  | `size` sm or xs (`.small`): `--control-xs`, 24px         |
+| switch                       | 30 by 17 track, 13 thumb     |                                                          |
+| toast stack                  | min(440px, 100vw − 32px)     | 52px from the top, centred                               |
+| dialog question / rows       | 440 / 680 wide               | as tall as they need, up to min(760px, 90vh)             |
+| dialog chooser / tool        | 880 / 1120 wide              | one height, min(760px, 90vh)                             |
+| dialog, `wide`               | min(1600px, 94vw) wide       | a chooser or a tool of pictures or clips                 |
+| dialog of its own width      | 620 wide                     | ctrl+K                                                   |
+| menu (`.dd-list[role=menu]`) | 220–320px wide               | under its button and at the pointer alike                |
+| empty state                  | 480px max, 56px glyph square | 56px top padding                                         |
 
 ### Two control heights
 
@@ -85,10 +88,10 @@ Radii of 10, 12, 13 and 14px are drift outside the empty state's glyph square
 Two ways to lift: a border step (most things) or a shadow (only what floats over
 the page). There is no third.
 
-| level | what                                                    | how                                            |
-| ----- | ------------------------------------------------------- | ---------------------------------------------- |
-| 0     | the page, its panels and tiles                          | surface tokens and hairlines, `--shadow-panel` |
-| 1     | a sticky bar inside the page (key hints, a drawer)      | `--bg-bar`, `--border-strong` top or left      |
+| level | what                                                   | how                                            |
+| ----- | ------------------------------------------------------ | ---------------------------------------------- |
+| 0     | the page, its panels and tiles                         | surface tokens and hairlines, `--shadow-panel` |
+| 1     | a sticky bar inside the page (key hints, a drawer)     | `--bg-bar`, `--border-strong` top or left      |
 | 2     | what floats: toast, dialog, menu, history rail, drawer | `--shadow-snackbar`                            |
 
 The `z-index` values are a short ladder; take a rung, do not invent one.
@@ -97,9 +100,9 @@ The `z-index` values are a short ladder; take a rung, do not invent one.
 | --------- | ----------------------------------------------------------------------------------- |
 | 1–6       | inside a component (a badge on a tile, a sticky head); a drawer without a scrim (4) |
 | 19–20     | a drawer and its scrim                                                              |
-| 24–25     | the history rail's layer and the dialog scrim                                      |
+| 24–25     | the history rail's layer and the dialog scrim                                       |
 | 30        | the viewer (lightbox) and compare                                                   |
-| 32        | the ctrl+K palette; the jobs popover                                                |
+| 32        | the ctrl+K palette                                                                  |
 | 35        | a confirm asked over the viewer                                                     |
 | 40        | toasts, above every dialog so an error from one is seen                             |
 | 1100–1300 | popover lists and pickers, positioned fixed to the page                             |

@@ -815,5 +815,7 @@ def recolour_folder(
         "files": files,
     }
     if not dry_run:
-        (output / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        (output / MANIFEST).write_text(
+            json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n"
+        )
     return manifest

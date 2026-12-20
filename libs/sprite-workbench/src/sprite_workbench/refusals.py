@@ -278,6 +278,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "animate.until_turns": (),
     "animate.flip_of_itself": (),
     "animate.name_taken": ("name",),
+    "animate.name_reserved": ("name",),
     "animate.no_such_animation": ("name",),
     "animate.unsaved": ("name",),
     "animate.order_mismatch": ("names",),

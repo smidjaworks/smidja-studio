@@ -32,7 +32,7 @@ note: gif stores delays in hundredths of a second, so 7 of 7 frames moved and th
         build-animation <folder> --format webp
 ```
 
-`-o` says where the animation goes. Without it, the animation is written to `anims/`, named after the folder: `uv run build-animation cutouts` writes `anims/cutouts.gif`. Either way it plays at twelve frames a second, looping forever. The summary says how many frames it has, how long it runs, its format and its size. The note is about a limit of GIF, explained under Formats below.
+`-o` says where the animation goes. Without it, the animation is written to `anims/`, named after the folder: `uv run build-animation cutouts` writes `anims/cutouts.gif`. Unless you say otherwise it plays at twelve frames a second, looping forever. The summary says how many frames it has, how long it runs, its format and its size. The note is about a limit of GIF, explained under Formats below.
 
 `--dry-run` prints the same summary and notes and writes nothing, so the advice comes before the file does.
 
@@ -58,7 +58,7 @@ No frame can be shorter than 10 ms. In a GIF the shortest is 20 ms, because most
 
 ## Playing backwards, and there and back
 
-`--reverse` plays the frames backwards. `--boomerang` plays them forward and then back, leaving out both ends on the way back, so four frames play as 0 1 2 3 2 1. That makes a smooth loop out of a movement that only goes one way. To pause at each end as well, add `--hold first=` and `--hold last=`.
+`--reverse` plays the frames backwards. `--boomerang` plays them forward and then back, leaving out both ends on the way back, so four frames play as 0 1 2 3 2 1. That makes a smooth loop out of a movement that only goes one way. To pause at each end as well, hold both: `--hold first=300 --hold last=300`.
 
 A looping animation plays its last frame and then its first again. When those two look much further apart than neighbouring frames do elsewhere, the loop visibly jumps. The tool measures this, and when it finds a jump a note names the two frames and suggests a fix: drop the last frame if it is one step too many, or use `--boomerang`.
 

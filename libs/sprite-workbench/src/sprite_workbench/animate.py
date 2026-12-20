@@ -30,6 +30,7 @@ from __future__ import annotations
 import itertools
 import re
 import threading
+from collections.abc import Iterable
 from io import BytesIO
 from pathlib import Path
 
@@ -61,6 +62,7 @@ from sprite_packer import set_animations
 from sprite_packer.mirror import FLIPS, mirror_frames, packed_count
 
 from .knobs import whole
+from .names import name_problem, same_name
 from .pack import parse_color
 from .positions import at
 from .refusals import Exists, Invalid, invalid_on
@@ -97,7 +99,21 @@ def clean_name(value: object) -> str:
             "an animation's name is 1-64 letters, digits, spaces, '.', '-' or '_', "
             "starting with a letter or digit",
         )
+    # What Windows takes for a device (nul, com1.x) is refused on every system too.
+    if name_problem(name) is not None:
+        raise Invalid(
+            "animate.name_reserved",
+            "animation name {name!r} is reserved; pick another",
+            name=name,
+        )
     return name
+
+
+def _taken(name: str, names: Iterable[str], previous: str | None = None) -> str | None:
+    """The name among ``names`` that ``name`` would be one file with (the same, or the same
+    but for case: ``anims/<sheet>.Walk.gif`` and ``.walk.gif`` are one file on Windows), or
+    None. ``previous`` is the animation being renamed, which may change its own case."""
+    return next((held for held in names if held != previous and same_name(held, name)), None)
 
 
 # animation-builder's own grammar for ``--resize``, its complaint an ``Invalid``.
@@ -608,22 +624,24 @@ class SheetStage(AnimateStage):
         names = {a["name"] for a in animations} | {
             a["part_of"] for a in animations if a.get("part_of")
         }
-        if name != previous and name in names:
+        clash = _taken(name, names, previous)
+        if clash is not None:
             raise Invalid(
                 "animate.name_taken",
                 "the sheet already has an animation called {name!r}",
-                name=name,
+                name=clash,
             )
         place = previous if previous in names else name
         mine = [i for i, a in enumerate(animations) if place in (a["name"], a.get("part_of"))]
         others = [a for i, a in enumerate(animations) if i not in mine]
         taken = {a["name"] for a in others} | {a["part_of"] for a in others if a.get("part_of")}
         for item in items:
-            if item["name"] in taken:
+            clash = _taken(item["name"], taken)
+            if clash is not None:
                 raise Invalid(
                     "animate.name_taken",
                     "the sheet already has an animation called {name!r}",
-                    name=item["name"],
+                    name=clash,
                 )
         if len(items) > 1 and any(a.get("flip_of") == place for a in others):
             raise Invalid(
@@ -676,11 +694,12 @@ class SheetStage(AnimateStage):
             raise Invalid("animate.flip_of_itself", "a flip needs a name of its own")
         names = [a["name"] for a in animations]
         parts_of = {a["part_of"] for a in animations if a.get("part_of")}
-        if name != previous and (name in names or name in parts_of):
+        clash = _taken(name, [*names, *parts_of], previous)
+        if clash is not None:
             raise Invalid(
                 "animate.name_taken",
                 "the sheet already has an animation called {name!r}",
-                name=name,
+                name=clash,
             )
         item = {"name": name, "flip_of": of, "flip": flip, "frames": [], "durations": []}
         place = previous if previous in names else name

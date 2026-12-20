@@ -6,6 +6,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/answer"
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/desktop"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/page"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/sidecar"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/windows"
@@ -175,6 +177,10 @@ func (s *shell) closeWindow(sw *shellWindow) {
 	case windows.ShowGames:
 		s.showGames()
 	case windows.HideAll:
+		if !desktop.HasTray() { // no tray to come back from (GNOME without AppIndicator): quit, asking
+			s.askThenQuit()
+			return
+		}
 		s.hideAll()
 	case windows.Quit:
 		s.stopServer()
@@ -208,14 +214,14 @@ func (s *shell) hideAll() {
 }
 
 func (s *shell) confirmClose(sw *shellWindow) bool {
-	closing := false
+	said := answer.Ask()
 	dialog := s.app.Dialog.Question().
 		SetTitle("Close this window?").
 		SetMessage("Closing it now throws away changes this window has not saved.")
-	dialog.AddButton("Close").OnClick(func() { closing = true })
-	stay := dialog.AddButton("Keep working")
+	dialog.AddButton("Close").OnClick(func() { answer.Say(said, true) })
+	stay := dialog.AddButton("Keep working").OnClick(func() { answer.Say(said, false) })
 	dialog.SetDefaultButton(stay).SetCancelButton(stay).AttachToWindow(sw.window).Show()
-	return closing
+	return answer.Await(said)
 }
 
 // front is the window last in front, the first one when none is recorded.

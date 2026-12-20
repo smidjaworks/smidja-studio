@@ -4,7 +4,7 @@ A log of why the workbench UI looks and behaves the way it does where the answer
 is not obvious from the class list. [`README.md`](README.md) is the system,
 [`components.md`](components.md) the catalogue; this file is the reasoning, so a later
 change can see what it is overturning. The entries headed with a date first run newest first
-(2026-12-16 down to 2026-10-05); those after them, headed with the date last, were added at the
+(2026-12-20 down to 2026-10-05); those after them, headed with the date last, were added at the
 end in the order they were made.
 
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
@@ -14,7 +14,7 @@ affected it is said so.
 
 A tab is `Tabs` (the parts of a dialog, a place or a drawer, one shown at a time), `TabStrip` (a
 place's own tabs that close, rename and hold menus, a named toolbar) or `PanelTabs` (docks of tabs
-that drag); the project tabs are the window's. `ChipGroup` lost its `kind="tab"`: the saved prompts
+that drag). `ChipGroup` lost its `kind="tab"`: the saved prompts
 drawer's *prompts · styles* is a `Tabs` now, since chips choose a value and tabs show a part.
 `Tabs` and the docks share one arrow-key helper (`ui/roving.ts`); `Tabs` names the region it shows.
 
@@ -263,19 +263,19 @@ fields or in the foot, so the fields above it do not move when it comes.
 The 2026-11-01 rule (every row of an action menu has an icon) had worn: read through on
 2026-11-15, some 45 modules hold menu rows, and of their lists these mixed the two.
 
-| menu                                            | what was mixed                                         | now                         |
-| ----------------------------------------------- | ------------------------------------------------------ | --------------------------- |
-| level: the plane's, a thing's, a layer's, tiles | add, duplicate, replace, remove had icons; camera, in  | every row an icon           |
-|                                                 | front, solid, forward, back, flip, show/hide had none  |                             |
-| a saved prompt's ⋯                              | edit, variation of…, make a root bare over a red       | every row an icon           |
-|                                                 | remove… with its bin                                   |                             |
-| generate's *+ new tab*                          | a pipeline had its kind; duplicate, blank, every       | every row an icon           |
-|                                                 | pipeline…, reopen had nothing                          |                             |
-| prompts: *copy to a tab*                        | a tab had its kind; *a new tab…* nothing               | every row an icon           |
-| prompts: the batch's *more*                     | save had a bookmark; download nothing                  | every row an icon           |
-| settings: a program's ⋯                         | detect, choose had icons; *use the one found* none     | every row an icon           |
-| animate: a run's right-click                    | *play more than once* alone had an icon                | words only, as edit's menus |
-| refine: *the picture to match*, its footer      | the one footer button of 55 with an icon (a tick)      | words                       |
+| menu                                            | what was mixed                                        | now                         |
+| ----------------------------------------------- | ----------------------------------------------------- | --------------------------- |
+| level: the plane's, a thing's, a layer's, tiles | add, duplicate, replace, remove had icons; camera, in | every row an icon           |
+|                                                 | front, solid, forward, back, flip, show/hide had none |                             |
+| a saved prompt's ⋯                              | edit, variation of…, make a root bare over a red      | every row an icon           |
+|                                                 | remove… with its bin                                  |                             |
+| generate's *+ new tab*                          | a pipeline had its kind; duplicate, blank, every      | every row an icon           |
+|                                                 | pipeline…, reopen had nothing                         |                             |
+| prompts: *copy to a tab*                        | a tab had its kind; *a new tab…* nothing              | every row an icon           |
+| prompts: the batch's *more*                     | save had a bookmark; download nothing                 | every row an icon           |
+| settings: a program's ⋯                         | detect, choose had icons; *use the one found* none    | every row an icon           |
+| animate: a run's right-click                    | *play more than once* alone had an icon               | words only, as edit's menus |
+| refine: *the picture to match*, its footer      | the one footer button of 55 with an icon (a tick)     | words                       |
 
 Nothing else mixed. The lists that are words only (the board's, edit's, tabs', the set bar's)
 and those that are all icons (assets, the viewer, the catalog reel, compose's rows, the frame
@@ -602,6 +602,8 @@ The tabs sat in the column beside the places rail and vanished outside Projects.
 width under the title bar, in every place, with the rail and the page below them, the way an editor's file
 tabs sit over its side bar (ComfyUI's workflow tabs were the reference). Outside Projects no tab is lit;
 choosing one goes back to that project's steps. The title bar is unchanged.
+*Overturned 2026-12-20: a window per game and no game tabs; the game's name and menu sit in the
+title bar's middle ([ADR 0009](../adr/0009-a-window-per-game.md)).*
 
 ## 2026-10-14 · The catalog redesigned: one row, one grid
 
@@ -737,7 +739,8 @@ rendering moved one notch per finished image, so on a slow model it sat still.
   the last red button of a selection bar, red text at the start of a drawer's foot.
   Always "remove…", always asked (since 2026-10-24 with `RemoveDialog`). Opening in a program only opens.
 - **Dialogs have three sizes** (same canvas, 5A): small 480 × auto, medium 880 and large
-  1120, both one height on every tab, so clicking through tabs moves nothing.
+  1120, both one height on every tab, so clicking through tabs moves nothing. (Since 2026-12-20
+  the one set's four sizes, below.)
 - **The log is an inset terminal** (same canvas, 2B): its own darker `--bg-log` surface in
   a bordered, rounded, shadowed panel, so it is clear where it begins.
 - **Stop means stop after the current item**, not abort mid-generation, and
@@ -1097,7 +1100,8 @@ more columns. The one-off sizes went with it: the exports are large, add to the 
 its own height, a past batch is medium. What still sets a width is listed in
 [patterns](patterns.md#a-dialog) and held by a test, which fails on a new one. The board's
 character dialog stays 720 wide and as tall as its tiles (H1b, 2026-11-14): tall and mostly
-empty is what that pick left behind.
+empty is what that pick left behind. *Since 2026-12-20 the sizes are the one set's four, below;
+`wide` stays, on a chooser or a tool.*
 
 ## Settings is a dialog again, large (2026-11-15)
 
@@ -1114,7 +1118,8 @@ command per section, the links that open a section, opening with no game, Escape
 field. The section stays one 760px column and the side list is the make dialog's again, each
 scrolling on its own. *The same for every game* moved from a title to the header's quiet
 line, which is where a dialog says what it is about. The gear is under the scrim while it is
-open: a press there closes it, as a press on the scrim anywhere does.
+open: a press there closes it, as a press on the scrim anywhere does. *It has since grown to
+`Dialog size="page"`, min(1440px, 96vw) by 92vh ([patterns](patterns.md#settings)).*
 
 ## History holds what ended, jobs what runs (2026-11-15)
 
@@ -1289,7 +1294,9 @@ hovered for), the kinds as chips only while there is more than one. The pill ope
 directly; a working toast's *jobs →* opens it on its row (`?job=<id>`, lit as the cursor's row is).
 The render in full left with the right column: *open in generate →* on a render's row goes where
 it is drawn already. Leaving the place for the page loses nothing: tracked jobs are the server's,
-and the page's own work outlives the place that began it.
+and the page's own work outlives the place that began it. *The kinds' chips have since become
+five state tiles that filter (`StatTiles`), the table grouped by line, with the picked job's pane
+beside it.*
 
 ## Could not load is its own kind, tinted danger (2026-12-04)
 
@@ -1408,6 +1415,15 @@ also lays out (a media query, a modifier), so nothing moves on screen. The helpe
 sheet so they win over a rule of the same weight, as the place's rule did. The build pages'
 `build.css` rules are left: that sheet is scoped to its pages. New code lays out with the helpers;
 the rules not moved (a gap of 14 or 18, a grid) are a place's own.
+
+## Not found here is a warn edge, never a failure (2026-12-20)
+
+A listed game or a footage folder whose folder is not found here (moved, another drive, made on
+another system) is drawn, not refused: its card or row keeps its place with a 2px warn edge
+(`inset 2px 0 0 var(--accent-warn)`), a warn line saying *not found*, and one tonal button that
+says where it is now. Not danger: nothing is lost, it waits to be found. Not a toast on open: the
+landing page knows before anyone clicks (canvas "A game made elsewhere", A). The same two parts,
+`.proj-card.missing` and `.list-row.missing`, serve any later thing that can go missing.
 
 ## Where the mockups live
 

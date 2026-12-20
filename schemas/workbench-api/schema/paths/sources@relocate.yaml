@@ -1,0 +1,29 @@
+post:
+  tags:
+  - Sources
+  summary: Say where a footage folder is now
+  description: >-
+    For a footage folder of the open game that is not found here. Its row keeps its id and label
+    and reads the folder given; every path the game's files, its catalog, the home's catalog and
+    the folder's own `out/` keep under the old place names the new one. Refused while a render
+    or a job runs (`busy`).
+  operationId: relocateSource
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/sources.yaml#/RelocateSourceBody
+  responses:
+    '200':
+      description: The footage folder at its new place, and the sources as they are now.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/sources.yaml#/RelocatedSource
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

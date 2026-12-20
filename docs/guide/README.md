@@ -223,9 +223,9 @@ version; the sheet run starts from them on edit. The numbers follow the clip the
 renders, and its prompt is written by the LLM anew each take, so the same seed does not give
 the same clip: look at the picks again after a new take. The walk on the page is joined from
 two recordings for that reason, the clip of one take (steps 1-3) and the pick steps (4-6)
-recorded again on its game (a scenario of those scenes alone, starting at `/?stage=pick`,
-trimmed of the seconds pick takes to read the set); `media.py` reads the joined video's
-`manifest.json` like any other.
+recorded again on a copy of its game without the set (`runs/make-her-walk/pick-steps.yaml`:
+the set's folders and its catalog row taken out, so its name is free); `media.py` reads the joined
+video's `manifest.json` like any other.
 
 The edit run and the edit clips (`edit-background`, `edit-select`, `edit-anchors`) click points
 on the canvas, measured at the scenario's viewport: measure them again from a screenshot when
@@ -241,7 +241,7 @@ takes a blur radius under 8):
 
 ```powershell
 ffmpeg -i before-you-start.unblurred.mp4 -filter_complex "[0:v]crop=770:32:333:355,boxblur=7:3[b];[0:v][b]overlay=333:355:enable='between(t,8.75,14.0)'" -c:v libx264 -crf 18 -an before-you-start.mp4
-ffmpeg -i the-window.unblurred.mp4 -filter_complex "[0:v]crop=320:24:326:242,boxblur=5:3[a];[0:v]crop=560:46:326:307,boxblur=8:3[b];[0:v][a]overlay=326:242:enable='gte(t,16.4)'[v1];[v1][b]overlay=326:307:enable='gte(t,16.4)'" -c:v libx264 -crf 18 -an the-window.mp4
+ffmpeg -i the-window.unblurred.mp4 -filter_complex "[0:v]crop=320:24:326:272,boxblur=5:3[a];[0:v]crop=420:24:326:337,boxblur=5:3[b];[0:v][a]overlay=326:272:enable='gte(t,17.1)'[v1];[v1][b]overlay=326:337:enable='gte(t,17.1)'" -c:v libx264 -crf 18 -an the-window.mp4
 ```
 
 A run that starts on edit starts at `/?stage=edit`, never `/#/projects/edit`: in the window the

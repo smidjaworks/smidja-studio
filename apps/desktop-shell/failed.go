@@ -28,8 +28,8 @@ type failedStart struct {
 // fail shows in the window that the server could not start: what went wrong, the log's last
 // lines, and the way on (open the log, copy the details, quit, try again).
 func (s *shell) fail(err error, run *serverRun) {
-	if run != nil && run.command.Process != nil {
-		_ = run.command.Process.Kill() // one that never answered stops; one that ended stays so
+	if run != nil {
+		sidecar.Stop(run.command, run.exited) // one that never answered stops; one that ended stays so
 	}
 	log := sidecar.LogPath(s.home)
 	report := failure.Report{

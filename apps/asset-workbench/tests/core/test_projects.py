@@ -75,15 +75,13 @@ def test_a_folder_with_no_name_segment_still_gets_a_label():
 
 def test_entries_backfill_an_empty_stored_label(tmp_path):
     path = tmp_path / "projects.json"
-    path.write_text(
-        json.dumps([{"id": "x", "path": "C:\\", "label": ""}]),
-        encoding="utf-8",
-    )
+    root = str(Path(tmp_path.anchor))  # this system's drive root: C:\ or /
+    path.write_text(json.dumps([{"id": "x", "path": root, "label": ""}]), encoding="utf-8")
     registry = Registry(path)
 
     label = registry.entries()[0]["label"]
     assert label  # no longer blank
-    assert label == "C:\\"
+    assert label == root
 
 
 def test_entries_backfill_a_missing_output_root(tmp_path):

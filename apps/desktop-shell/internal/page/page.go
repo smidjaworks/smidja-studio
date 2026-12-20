@@ -6,11 +6,12 @@
 // which window (internal/windows, ADR 0009). Only the server's own page is heard; anything else in the window (a page a
 // link led to) is ignored.
 //
-// The shell's own pages (the splash, the failed start's page) are about:blank documents (the first
-// one NavigateToString, later ones written into a blank page), so WebView2 names their source
-// about:blank. From them only `failed:<ask>` is heard (Own), and only
-// while the window shows the failed start (the shell asks no more then), and `window:...` (Frame),
-// since the window has no caption but theirs while they show.
+// The shell's own pages (the splash, the failed start's page) are HTML the shell writes, whose
+// source each system names its own way (origin_*.go: about:blank in WebView2, wails:// in
+// WebKitGTK). From them only `failed:<ask>` is heard (Own), and only while the window shows the
+// failed start (the shell asks no more then), and `window:...` (Frame), since the window has no
+// caption but theirs while they show. Every message is read with the frame that sent it and the
+// window's top document, which Sources makes of what the system tells.
 package page
 
 import (
@@ -132,9 +133,9 @@ func browserAddress(address string) string {
 }
 
 // Frame reads a `window:...` message: heard from the server's page, or from the shell's own page
-// (both the sender and the top document about:blank), and from nothing else in the window.
+// (both the sender and the top document that page), and from nothing else in the window.
 func (p *Page) Frame(message, origin, topOrigin string) frame.Ask {
-	if (p.fromServer(origin) && p.fromServer(topOrigin)) || (origin == ownSource && topOrigin == ownSource) {
+	if (p.fromServer(origin) && p.fromServer(topOrigin)) || (ownPage(origin) && ownPage(topOrigin)) {
 		return frame.Parse(message)
 	}
 	return frame.Ask{}
@@ -151,9 +152,6 @@ const (
 	TryAgain     // `failed:retry`: start the server again
 )
 
-// ownSource is the source WebView2 names for a page shown with NavigateToString.
-const ownSource = "about:blank"
-
 var asks = map[string]Ask{
 	"failed:log":   OpenLog,
 	"failed:copy":  Copy,
@@ -164,7 +162,7 @@ var asks = map[string]Ask{
 // Own reads a message from the shell's own page: both the frame that sent it and the window's top
 // document have to be that page, and the message one of its four asks. Anything else is NoAsk.
 func Own(message, origin, topOrigin string) Ask {
-	if origin != ownSource || topOrigin != ownSource {
+	if !ownPage(origin) || !ownPage(topOrigin) {
 		return NoAsk
 	}
 	return asks[message]

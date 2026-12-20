@@ -30,7 +30,7 @@ from sqlalchemy import text
 from sprite_workbench.web.errors import Invalid
 from workbench_events import Kept
 
-from ... import gallery, lineage
+from ... import gallery, game_keys, lineage
 from ...catalog import library_query
 from ...catalog.repository import LibraryRepository, library_uses
 from ...services import tag_service
@@ -90,9 +90,15 @@ class AssetsService:
         """The catalog file of ``studio``'s game (the home's for none): the game the request
         or the work began on, whichever game is open by the time it writes."""
         for_folder = getattr(self._db, "for_folder", None)
-        if for_folder is None:
-            return self._db
-        return for_folder(None if studio is None else studio.folder)
+        db = (
+            self._db
+            if for_folder is None
+            else for_folder(None if studio is None else studio.folder)
+        )
+        # Rows kept before games had ids (the history's, the library's, the prompt pairings') name
+        # their games by id first: the history is read here too (made from, used in a set).
+        game_keys.upgrade_quietly(db)
+        return db
 
     def _library_of(self, studio: Studio | None) -> GalleryService:
         """The library held to ``studio``'s game, as ``_db_of``."""
@@ -238,12 +244,16 @@ class AssetsService:
     @staticmethod
     def _refs(picked: list[dict]) -> dict[tuple[str, str, str], str]:
         """Each row's history refs (``(kind, project, id)``, as ``lineage_items`` keys them) to
-        its id: a library entry by its id, a render by its folder and render id."""
+        its id: a library entry by its id, a render by its game's id and render id."""
         refs = {}
+        games: dict[str, str] = {}
         for p in picked:
             refs[("library", "", p["id"])] = p["id"]
             if p["render_id"] and p["project_path"]:
-                refs[("render", p["project_path"], p["render_id"])] = p["id"]
+                folder = p["project_path"]
+                if folder not in games:
+                    games[folder] = lineage.game_of(folder) or ""
+                refs[("render", games[folder], p["render_id"])] = p["id"]
         return refs
 
     def _used(self, repo: LibraryRepository, picked: list[dict], studio) -> dict[str, set[str]]:

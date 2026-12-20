@@ -10,6 +10,7 @@ end, and returns the same shape. The manifest keeps the key ``images`` for all o
 from __future__ import annotations
 
 import json
+import os
 import random
 import time
 from collections.abc import Callable
@@ -154,7 +155,9 @@ def run_batch(
         },
         source={
             "workflow": workflow_name,
-            "prompts_file": prompts_file,
+            "prompts_file": _seen_from(Path(prompts_file), Path(output_dir))
+            if prompts_file
+            else None,
             "prompt_count": len(prompts),
         },
     )
@@ -389,7 +392,7 @@ class _Run:
                     "subfolder": out["subfolder"],
                     "type": out["type"],
                     "media": out["media"],
-                    "saved_as": str(saved),
+                    "saved_as": saved.as_posix(),
                     "queued_at": queued_at,
                     "completed_at": completed_at,
                 }
@@ -443,7 +446,7 @@ def write_manifest(manifest: dict, output_dir: str | Path) -> Path:
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     path = output_dir / "manifest.json"
-    path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    path.write_text(json.dumps(manifest, indent=2), encoding="utf-8", newline="\n")
     return path
 
 
@@ -460,3 +463,13 @@ def _manifest(*, graph_map: NodeMap, images: list[dict], settings: dict, source:
 
 def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _seen_from(path: Path, here: Path) -> str:
+    """``path`` as a ``/``-separated path from ``here`` (the manifest's folder): relative, or
+    absolute when no relative path reaches it (another drive). The same as sprite-packer's
+    ``paths.folder_seen_from``, kept here since tools stand alone."""
+    try:
+        return Path(os.path.relpath(path.resolve(), here.resolve())).as_posix()
+    except ValueError:
+        return path.resolve().as_posix()

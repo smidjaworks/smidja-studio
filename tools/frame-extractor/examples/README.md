@@ -100,7 +100,7 @@ Every run writes a `manifest.json` beside the frames. From example 3:
 ```json
 {
   "source": {
-    "path": "J:\programming-projects\games\scripts\samples\fox-girl.mp4",
+    "path": "../../../../../samples/fox-girl.mp4",
     "duration_s": 5.167,
     "fps": 24.0,
     "width": 640,

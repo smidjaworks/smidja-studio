@@ -263,6 +263,13 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
 .proj-go { display: inline-flex; align-items: center; gap: 4px; color: var(--text-secondary); font-weight: 600; }
 .proj-card.new { cursor: default; background: none; border-style: dashed; box-shadow: none; }
 .proj-card.new:hover { background: none; border-color: var(--border-strong); }
+/* A listed game whose folder is not found here (stages/landing_missing.tsx): a warn edge, its tiles
+   dimmed, a warn line; the card is no button, its foot holds its two. */
+.proj-card.missing { cursor: default; box-shadow: inset 2px 0 0 var(--accent-warn), var(--shadow-panel); }
+.proj-card.missing:hover { background: var(--bg-panel); border-color: var(--border-strong); }
+.proj-card.missing .proj-tiles { opacity: .45; }
+.proj-card.missing .proj-foot { justify-content: flex-end; gap: 8px; }
+.proj-missing { font-size: 12px; color: var(--accent-warn); }
 .door {
   display: flex; align-items: center; gap: 12px; padding: 10px 12px; font: inherit; text-align: left;
   background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
@@ -2408,6 +2415,10 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .list-row-what { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
 .list-row-open { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
 .list-row.opens:hover .list-row-open { color: var(--text-primary); }
+/* A row whose thing is not found here (a footage folder moved, shared/games.tsx): a warn edge, and
+   what it holds says so in warn. */
+.list-row.missing { box-shadow: inset 2px 0 0 var(--accent-warn); }
+.list-row.missing .list-row-what { color: var(--accent-warn); }
 .src-more { align-self: flex-start; }
 .src-add-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 /* Copy from another game: its library as ticked tiles, or its prompts as a ticked list. */

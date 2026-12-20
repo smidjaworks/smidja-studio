@@ -30,7 +30,7 @@ from .services.file_facts import SizeBackfill
 from .services.gallery_service import GalleryService
 from .services.llm_service import LlmService
 from .services.progress import ProgressBoard
-from .services.registry import Registry
+from .services.registry import Registry, requested_folder
 from .services.saves import SaveFlow
 from .services.settings_service import SettingsService
 from .services.thumbs_cache import ThumbCache
@@ -86,8 +86,10 @@ def studio_server(
     # studios' activity logs (activity_days.default_db) use it too, spans every game.
     home_db = shared_catalog(home / CATALOG_FILENAME)
 
-    # The catalog's file is the request's game's, the one its address names (ADR 0009).
+    # The catalog's file and the history are the request's game's, the one its address names
+    # (ADR 0009): found by the request's folder, never an open game.
     catalog_db = GameDatabase(home_db)
+    lineage.use_games(requested_folder, registry.games)
     gallery_service = GalleryService(catalog_db)
 
     def tag_rules() -> list[dict]:

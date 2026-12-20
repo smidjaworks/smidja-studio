@@ -27,7 +27,7 @@ from typing import Literal
 from . import clock
 from .atomic import write_json
 from .layers import upgrade
-from .outputs import images_in
+from .outputs import images_in, name_key
 
 DIRNAME = ".edit"
 STATE = ".state.json"
@@ -190,5 +190,6 @@ def cutouts_of(output: Path, paths: list[Path]) -> Literal["none", "current", "b
     noted = state(output)["frames"]
     if noted is not None:
         return "current" if noted == frames_stamp(paths) else "behind"
-    names = {path.stem.casefold() for path in paths}
-    return "current" if {path.stem.casefold() for path in held} == names else "behind"
+    key = name_key(output)
+    names = {key(path.stem) for path in paths}
+    return "current" if {key(path.stem) for path in held} == names else "behind"

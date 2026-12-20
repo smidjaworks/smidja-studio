@@ -3,6 +3,10 @@
 Pure data in, data out, written atomically. A project is a folder its
 generated prompts and renders live under; opening one is cheap, so the list
 only remembers where they are, not their contents.
+
+Its folders are kept as ``stored_paths`` keeps a path: the game's own folder absolute with forward
+slashes, its work root from that folder and its output root (and the frames it was opened on) from
+the work root when inside it. ``load`` answers them as this system's paths, ``save`` keeps them so.
 """
 
 from __future__ import annotations
@@ -14,6 +18,7 @@ from pathlib import Path
 from workbench_core.jsonstore import JsonFile
 
 from . import clock, godot_project
+from .stored_paths import from_stored, to_stored
 
 
 def default_path() -> Path:
@@ -66,15 +71,40 @@ def load(path: Path) -> list[dict]:
     data = JsonFile(path, list).read()
     # A hand-edited entry missing its id or path cannot be opened or listed;
     # skip it here rather than let every reader trip over it as a KeyError.
-    return [e for e in data if isinstance(e, dict) and _text(e, "id") and _text(e, "path")]
+    return [
+        _read_paths(e) for e in data if isinstance(e, dict) and _text(e, "id") and _text(e, "path")
+    ]
 
 
-def _text(entry: dict, key: str) -> bool:
+def _text(entry: Mapping[str, object], key: str) -> bool:
     return isinstance(entry.get(key), str) and bool(entry[key])
 
 
 def save(entries: list[dict], path: Path) -> None:
-    JsonFile(path, list).write(entries)
+    JsonFile(path, list).write([_kept_paths(e) for e in entries])
+
+
+# An entry's folders below its own, each with the field of the folder it is kept from.
+_INNER = (("work_root", "path"), ("output_root", "work_root"), ("frames", "work_root"))
+
+
+def _read_paths(entry: Mapping[str, object]) -> dict[str, object]:
+    """``entry`` with its folders as this system's paths (an old entry's native ones too)."""
+    found = {**entry, "path": str(from_stored(str(entry["path"])))}
+    for field, base in _INNER:
+        if _text(found, field):
+            folder = from_stored(str(found[field]), str(found.get(base) or found["path"]))
+            found[field] = str(folder)
+    return found
+
+
+def _kept_paths(entry: Mapping[str, object]) -> dict[str, object]:
+    """``entry`` with its folders as the list keeps them (``stored_paths``)."""
+    kept = {**entry, "path": to_stored(str(entry["path"]))}
+    for field, base in _INNER:
+        if _text(entry, field):
+            kept[field] = to_stored(str(entry[field]), str(entry.get(base) or entry["path"]))
+    return kept
 
 
 def touch(entry: dict) -> dict:

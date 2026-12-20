@@ -16,3 +16,9 @@ func TestAnAmpersandInAMenuStaysAnAmpersand(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestWindowsAlwaysHasATray(t *testing.T) {
+	if !HasTray() {
+		t.Fatal("no tray")
+	}
+}

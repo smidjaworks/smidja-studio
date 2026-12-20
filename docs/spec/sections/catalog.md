@@ -74,7 +74,7 @@ Tabs:
   two lines for every character (S1): its portrait (56px), its name (a variation's under its
   base's, *Snow Fox Noble · Fire form*) and one line of facts (a base's role, directions, how
   much is approved and *the base of N variations*; a variation's *a variation of …* and what it
-  owns), *make ▾*, remove and save on the first; the family strip (`family_strip.tsx`) under it
+  owns), *make ▾*, ⋯ (*remove…*) and save on the first; the family strip (`family_strip.tsx`) under it
   when the character has variations or is one: a `VariationChip` for the base (its
   `variation_label`, else *the base*) and one per variation (its portrait, its name, what it owns
   and follows), then *+ a variation…*; a chip opens that character as the list does, so every
@@ -155,7 +155,8 @@ Tabs:
   of another game shows as such; `/catalog.json` names the open game's (`here`, `name`, `removed`,
   `things`).
   Per-character measured heights come from `GET /catalog/characters/{id}/sizes.json`.
-  A saved character's head has a *details / gallery n / sheets n/total / scenes n / story n / ▶ reel* switch (not remembered):
+  A saved character's head has a *details / gallery n / sheets n/total / scenes n / story n / ▶ reel /
+  sides / moves n/total / sounds n / relations n* switch (`character_head.tsx`, not remembered):
   - **gallery** (`gallery.tsx`, `gallery_panel.tsx`, `gallery_model.ts`; canvas 2026-11-17, G2a):
     every picture the character keeps: its references, its promotional and concept art. Filter
     chips *all / references / promotional / concept* with counts, then *drop pictures here, or add
@@ -352,10 +353,10 @@ Tabs:
   A click on a sprite opens the player; on an empty cell of *every animation*, the slot's drawer.
 - **Relations** (`relations.tsx`, TODO canvas 2026-11-17, R1; the model in [catalog](../catalog.md#relationships)):
   who is whose mother, sister, rival or mentor, the characters on one map, worked like a board
-  (TODO canvas 2026-11-20, R1-R3). The head says *N characters · M ties* (N: those on the map, M: the ties between them),
-  then a filter chip per group of kinds (*family*, *friends*, *mentors*,
-  *rivals and enemies*, *serves*, *other*), all on at first, one off hiding its ties (not remembered), *tidy* and *relate
-  two…* (`RelateForm` with both ends to pick). The map (`relation_graph.tsx` `RelationGraph`, on
+  (TODO canvas 2026-11-20, R1-R3). The toolbar (`.cat-tools`) holds a filter chip per group of
+  kinds (*family*, *friends*, *mentors*, *rivals and enemies*, *serves*, *other*), all on at first,
+  one off hiding its ties (not remembered), then *tidy* and *relate two…* (`RelateForm` with both
+  ends to pick). The map (`relation_graph.tsx` `RelationGraph`, on
   `shared/plane.ts`: wheel zoom, drag to pan, drag a card to move it) has a card per character
   (portrait or initials, name, role) and a curve per tie: family solid, a friend or an ally
   dotted, a rival or an enemy dashed, a mentor and who serves whom solid with an arrow at the
@@ -389,7 +390,9 @@ Tabs:
     dragged onto the plane puts her there; onto a card, beside it, and the kind picker asks the
     tie. Who is on the map is the pref `catalog.relations.cast` (`{added, removed}`): a character
     tied to another, or with a kept place, is on it unless taken off; one put on stays.
-- **Backgrounds** (`backgrounds.tsx`): areas down the side, layers across the top, each cell the
+- **Backgrounds** (`backgrounds.tsx` `BackgroundsTab`, the frame above: the areas in the list with
+  *find an area* and a status filter, the chosen one in `background_areas.tsx`). The matrix
+  (`AreaMatrix`, coverage's *backgrounds*): areas down the side, layers across the top, each cell the
   status of that layer in that area, in the same grid as the matrix. A layer preset applied to an
   area makes one background to draw per layer; layers can be added one by one; variants (night, rain)
   are rows of their own and a cell shows the lowest.

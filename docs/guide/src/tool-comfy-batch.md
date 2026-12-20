@@ -112,8 +112,6 @@ Three things to know:
 - If the key is wrong, the run stops with `error: Comfy Cloud refused the API key`. With no key at all it says the cloud `asks for an API key`. If the account is out of credits or has no active plan, the error says that.
 - Every render there spends your credits. A `--dry-run` contacts nothing, so it costs nothing.
 
-Without a key, nothing changes: comfy-batch talks to your own ComfyUI as it always has.
-
 ## Options
 
 | Option                | Meaning                                                        |

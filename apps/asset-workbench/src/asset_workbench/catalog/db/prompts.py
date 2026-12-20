@@ -140,7 +140,8 @@ class PromptOutput(SQLModel, table=True):
     )
     # render or library (`prompt_outputs.KINDS`).
     kind: str = Field(sa_column=Column(VARCHAR(20), nullable=False))
-    # The render's project folder; '' for a library entry, which belongs to no project.
+    # The render's game, by its id (`game_keys`; a folder in a row from before ids); '' for a
+    # library entry, which belongs to no game.
     project: str = Field(default="", sa_column=Column(VARCHAR(1000), nullable=False))
     item_id: str = Field(sa_column=Column(VARCHAR(100), nullable=False))
     # image, video or audio: a picture, a clip or a track.

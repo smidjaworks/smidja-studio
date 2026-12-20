@@ -168,20 +168,21 @@ its test folder and marker, and its `ALLOWED` edges with their reasons. A path c
 
 - `core/test_page_smoke.py`: one behaviour per test (select renders, build a set, the pipeline
   dialog, the generate page's latest run, retry, jobs that overlap).
-- `core/test_shell.py`: what is around the steps: the landing page and project tabs, the library
-  with nothing open, the settings dialog (saving, the connection test, the API key) and the theme.
+- `core/test_shell.py`: what is around the steps: the games page and the game's menu in the title
+  bar, the library with nothing open, the settings dialog (saving, the connection test, the API
+  key) and the theme; two games in two windows in `core/test_two_windows.py`.
 - `make/test_writer.py`: the writer model through the page: rewriting one prompt, refilling culled
   ones, and a writer that cannot be reached (in the prompts step and in a refine round).
 - `core/test_controls.py`: the shared dropdown where it is hard on it: a long list (it stays in the
   window, scrolls and can be searched), a list inside a dialog that scrolls, and closing it.
 - `core/test_journey.py`: whole paths. The build half, from a folder of images to a packed sheet,
-  and the make half, from the landing page to renders kept and a frame set on pick.
+  and the make half, from the games page to renders kept and a frame set on pick.
 
 Helpers the e2e files share (`rendered`, `open_refine`, `import_set`, `hold_comfy`, ...) are in
 `tests/e2e/conftest.py`, imported as `from e2e.conftest import ...`.
 
 All use the shared fixtures in `tests/conftest.py`: `workbench` (the running app with fakes),
-`bare_workbench` (the same with no project open, so the page starts on the landing page; check
+`bare_workbench` (the same with no project open, so the page starts on the games page; check
 `problems_beyond_no_project(page)` there, since the page learns it has no project from a 409),
 `page` (Playwright's page plus `page.problems`: console errors, uncaught exceptions and failed
 requests). The browser is the Chrome or Edge already installed (`CHROME` picks one); the e2e

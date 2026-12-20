@@ -3,6 +3,7 @@ package main
 import (
 	"time"
 
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/desktop"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/placement"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -13,10 +14,11 @@ import (
 const placeWait = 3 * time.Second
 
 // placed is the first window's first page loaded (or placeWait gone by): it is put where it last
-// was and shown, unless it starts hidden in the tray, where its first show does it.
+// was and shown, unless it starts hidden in the tray, where its first show does it. With no tray to
+// start hidden in, it shows all the same.
 func (s *shell) placed() {
 	s.putOnce(s.main)
-	if !s.options.Hidden {
+	if !s.options.Hidden || !desktop.HasTray() {
 		s.showWindow(s.main)
 	}
 }

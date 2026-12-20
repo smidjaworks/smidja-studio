@@ -5,441 +5,493 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Smidja Studio: game art from a prompt, on your own machine</title>
   <meta name="description" content="Generate game assets in the browser: prompts by an LLM, renders in your own ComfyUI, then sprite sheets, animations and Godot levels. Local and open source.">
-  <meta name="theme-color" content="#2A2226">
+  <meta name="theme-color" content="#1E171A">
   <meta property="og:title" content="Smidja Studio">
   <meta property="og:description" content="From one prompt to a playable sprite, on your own machine.">
-  <meta property="og:image" content="assets/hero-poster.jpg">
+  <meta property="og:image" content="assets/places/sheet.jpg">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="home.css">
 </head>
 <body>
 
 <header class="bar">
-  <nav class="wrap" aria-label="Site">
-    <a class="brand" href="#top"><img src="assets/logo.svg" alt="">smidja studio</a>
-    <div class="links">
-      <a href="#places">Features</a>
-      <a href="docs/guide.html">Guide</a>
-      <a href="#tools">Tools</a>
-      <a href="docs/index.html">Docs</a>
-    </div>
-    <div class="spacer"></div>
-    <a class="btn small secondary" href="#start">get it</a>
-    <a class="btn small primary" href="https://github.com/smidjaworks/smidja-studio">github ↗</a>
+  <nav class="wrap bar-nav" aria-label="Site">
+    <a class="brand px" href="#top"><img src="assets/logo.svg" alt="" width="32" height="32">smidja studio</a>
+    <span class="spacer"></span>
+    <span class="links">
+      <a href="#back">features</a><a href="#booklet">places</a><a href="#parts">tools</a><a href="docs/guide.html">guide</a><a href="docs/index.html">docs</a>
+    </span>
+    <a class="px btn-line btn-sm" href="#start">get it</a>
+    <a class="px btn-orange btn-sm bar-github" href="https://github.com/smidjaworks/smidja-studio">github ↗</a>
   </nav>
 </header>
 
-<main id="top">
-  <section class="wrap hero">
+<main>
+  <section id="top" class="wrap hero">
+    <div class="box-side">
+      <div class="box" id="box">
+        <div class="stripes spine"><span class="jy">SMIDJA STUDIO</span></div>
+        <div class="box-face box-front" id="box-front">
+          <div class="stripes box-band"><span class="px">for windows · from source</span><img src="assets/logo.svg" alt="" width="26" height="26"></div>
+          <div class="cover">
+            <img class="cover-sheet" src="assets/idol-sheet.png" alt="" width="1062" height="918">
+            <picture>
+              <source srcset="assets/idol-still.png" media="(prefers-reduced-motion: reduce)">
+              <img class="cover-star" src="assets/idol.webp" alt="the fox idol, singing and dancing" width="177" height="153">
+            </picture>
+            <div class="cover-title">
+              <div class="jy cover-name">SMIDJA<br>STUDIO</div>
+              <div class="px cover-tag">prompt · render · sprite</div>
+            </div>
+          </div>
+          <div class="box-foot"><span class="px">1 player · local · no account</span><span class="px mit">MIT</span></div>
+        </div>
+        <div class="box-face box-back" id="box-back" hidden>
+          <span class="jy box-back-title">The art for your 2D game, made on your own machine.</span>
+          <div class="box-back-shots">
+            <img src="assets/places/board.jpg" alt="the board" width="1440" height="860" loading="lazy">
+            <img src="assets/places/edit.jpg" alt="edit" width="1440" height="860" loading="lazy">
+            <img src="assets/places/sheet.jpg" alt="the sheet" width="1440" height="860" loading="lazy">
+            <img src="assets/places/levels.jpg" alt="a level" width="1440" height="860" loading="lazy">
+          </div>
+          <ul class="box-back-list">
+            <li><span>✦</span> ten places, idea to level</li><li><span>✦</span> sheets for godot, unity, aseprite</li><li><span>✦</span> eleven tools that run alone</li>
+          </ul>
+          <div class="box-requires"><b class="px">requires</b><br>ComfyUI · an LLM · Windows, or from source</div>
+        </div>
+      </div>
+      <button class="btn px btn-dark flip" id="flip" type="button" aria-controls="box" hidden>↻ <span id="flip-label">turn the box over</span></button>
+    </div>
     <div class="hero-copy">
-      <span class="chip">2d game art · local · open source</span>
-      <h1>From one prompt to a playable sprite.</h1>
-      <p>Smidja Studio helps you make the art for a 2D game: an LLM writes the prompts, your own ComfyUI renders them, and the page turns the results into sprite sheets, animations and levels your engine can load.</p>
+      <span class="px kicker">2d game art · local · open source</span>
+      <h1 class="jy">From one prompt to a playable sprite.</h1>
+      <p class="hero-lede">Smidja Studio helps you make the art for a 2D game: an LLM writes the prompts, your own ComfyUI renders them, and the page turns the results into sprite sheets, animations and levels your engine can load.</p>
       <div class="actions">
-        <a class="btn primary" href="#start">▶ quick start</a>
-        <a class="btn secondary" href="docs/guide.html">watch it made · 10 min</a>
+        <a class="px btn-orange btn-lg" href="#start">▶ quick start</a>
+        <a class="px btn-line btn-lg" href="docs/guide.html">watch it made · 10 min</a>
       </div>
-      <div class="needs-line"><span><b>needs</b> a running ComfyUI</span><span>an OpenAI-compatible LLM, local or hosted</span><span><b>runs</b> on Windows, or from source</span></div>
-    </div>
-    <figure class="window">
-      <video id="hero" src="assets/hero.mp4" poster="assets/hero-poster.jpg" muted loop playsinline controls preload="none"
-        aria-label="The workbench: notes on the board, a render, a walk clip, its frames cut out, a sprite sheet, the walk named, and the character in the catalog"></video>
-    </figure>
-  </section>
-
-  <section id="places" class="wrap section">
-    <h2>What is in it</h2>
-    <p class="lede">One page with a rail of places, in the order a game is made: ideas, renders, sprites, then what the game still needs.</p>
-    <div class="ftabs" role="tablist" aria-label="Places" hidden>
-        <button class="ftab" role="tab" id="tab-board" aria-controls="place-board" aria-selected="true">board<small>make</small></button>
-        <button class="ftab" role="tab" id="tab-recipes" aria-controls="place-recipes" aria-selected="false" tabindex="-1">recipes<small>make</small></button>
-        <button class="ftab" role="tab" id="tab-generate" aria-controls="place-generate" aria-selected="false" tabindex="-1">generate<small>make</small></button>
-        <button class="ftab" role="tab" id="tab-edit" aria-controls="place-edit" aria-selected="false" tabindex="-1">edit<small>make</small></button>
-        <button class="ftab" role="tab" id="tab-sheet" aria-controls="place-sheet" aria-selected="false" tabindex="-1">sheet<small>make</small></button>
-        <button class="ftab" role="tab" id="tab-layers" aria-controls="place-layers" aria-selected="false" tabindex="-1">layers<small>make</small></button>
-        <button class="ftab" role="tab" id="tab-assets" aria-controls="place-assets" aria-selected="false" tabindex="-1">assets<small>kept</small></button>
-        <button class="ftab" role="tab" id="tab-catalog" aria-controls="place-catalog" aria-selected="false" tabindex="-1">catalog<small>plan</small></button>
-        <button class="ftab" role="tab" id="tab-levels" aria-controls="place-levels" aria-selected="false" tabindex="-1">levels<small>plan</small></button>
-        <button class="ftab" role="tab" id="tab-story" aria-controls="place-story" aria-selected="false" tabindex="-1">story<small>plan</small></button>
-    </div>
-    <div class="places">
-      <article class="place" id="place-board" role="tabpanel" tabindex="0" aria-labelledby="tab-board">
-        <figure class="window">
-          <img src="assets/places/board.jpg" alt="the board place" loading="lazy" width="1440" height="860">
-        </figure>
-        <div class="place-copy">
-          <h3>The idea board</h3>
-          <p>Where a game starts: what it is about, before anything is made.</p>
-          <ul>
-            <li><span class="pixel">+</span>Notes, pictures, pages, colours, drawings, sounds and character cards, on several boards.</li>
-            <li><span class="pixel">+</span>Talk to the board: its model adds notes and a palette, reads a picture, and asks first.<span class="exp" title="it works, but may still change or go"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>experimental</span></li>
-            <li><span class="pixel">+</span>The chat can search the web too, with a Tavily key or a smidja-search you run yourself.<span class="exp" title="it works, but may still change or go"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>experimental</span></li>
-            <li><span class="pixel">+</span>Anything on it can become a prompt or a character.</li>
-          </ul>
-          <a class="btn small secondary" href="docs/app-board.html">board in the docs →</a>
-        </div>
-      </article>
-      <article class="place" id="place-recipes" role="tabpanel" tabindex="0" aria-labelledby="tab-recipes">
-        <figure class="window">
-          <img src="assets/places/recipes.jpg" alt="the recipes place" loading="lazy" width="1440" height="860">
-        </figure>
-        <div class="place-copy">
-          <h3>Recipes</h3>
-          <p>A named plan of steps, run on the server while you do something else.</p>
-          <ul>
-            <li><span class="pixel">+</span>Say what the board should become; the planner splits it into steps you can change.</li>
-            <li><span class="pixel">+</span>Four built in: an asset or a walk sheet from a board, a clip to a sheet, refine a picture.</li>
-            <li><span class="pixel">+</span>A run waits for you where a choice is yours. Turned on in settings › features.<span class="exp" title="it works, but may still change or go"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>experimental</span></li>
-          </ul>
-          <a class="btn small secondary" href="docs/app-recipes.html">recipes in the docs →</a>
-        </div>
-      </article>
-      <article class="place" id="place-generate" role="tabpanel" tabindex="0" aria-labelledby="tab-generate">
-        <figure class="window">
-          <img src="assets/places/generate.jpg" alt="the generate place" loading="lazy" width="1440" height="860">
-        </figure>
-        <div class="place-copy">
-          <h3>Generate</h3>
-          <p>Pipeline, prompts, render: images, clips and music through your own ComfyUI.</p>
-          <ul>
-            <li><span class="pixel">+</span>An LLM writes the batch from one idea or a picture.</li>
-            <li><span class="pixel">+</span>One tab per run; pause, stop, resume, sweep a setting, hold a palette.</li>
-            <li><span class="pixel">+</span>A character rotated to its other sides, a move from one picture.</li>
-          </ul>
-          <a class="btn small secondary" href="docs/app-generate.html">generate in the docs →</a>
-        </div>
-      </article>
-      <article class="place" id="place-edit" role="tabpanel" tabindex="0" aria-labelledby="tab-edit">
-        <figure class="window">
-          <img src="assets/places/edit.jpg" alt="the edit place" loading="lazy" width="1440" height="860">
-        </figure>
-        <div class="place-copy">
-          <h3>Edit</h3>
-          <p>A frame set's frames by hand, from a clip's frames to clean cutouts.</p>
-          <ul>
-            <li><span class="pixel">+</span>Pick the frames worth keeping from a clip; near-duplicates drop.</li>
-            <li><span class="pixel">+</span>Removes the background from one frame or all; halo keys pixel art hard.</li>
-            <li><span class="pixel">+</span>A pencil, layers, resize and anchors; recolour a set by a look.</li>
-            <li><span class="pixel">+</span>Every save is a new version of the set; the old one stays.</li>
-          </ul>
-          <a class="btn small secondary" href="docs/app-edit.html">edit in the docs →</a>
-          <a class="btn small secondary" href="docs/app-pick.html">pick frames in the docs →</a>
-        </div>
-      </article>
-      <article class="place" id="place-sheet" role="tabpanel" tabindex="0" aria-labelledby="tab-sheet">
-        <figure class="window">
-          <img src="assets/places/sheet.jpg" alt="the sheet place" loading="lazy" width="1440" height="860">
-        </figure>
-        <div class="place-copy">
-          <h3>Sheet</h3>
-          <p>Frame sets packed into a sprite sheet, with its animations named on it.</p>
-          <ul>
-            <li><span class="pixel">+</span>Grid or packed atlases, anchors, several sets on one sheet.</li>
-            <li><span class="pixel">+</span>Name an animation, set its timing, mend the loop seam.</li>
-            <li><span class="pixel">+</span>Godot, Unity and Aseprite files written beside it; gif, apng or webp out.</li>
-          </ul>
-          <a class="btn small secondary" href="docs/app-pack.html">sheet in the docs →</a>
-          <a class="btn small secondary" href="docs/app-animate.html">animate in the docs →</a>
-        </div>
-      </article>
-      <article class="place" id="place-layers" role="tabpanel" tabindex="0" aria-labelledby="tab-layers">
-        <figure class="window">
-          <img src="assets/places/layers.jpg" alt="the layers place" loading="lazy" width="1440" height="860">
-        </figure>
-        <div class="place-copy">
-          <h3>Layers</h3>
-          <p>Frame sets laid over one of the sheet's animations, made into a new set.</p>
-          <ul>
-            <li><span class="pixel">+</span>A sword on a hand, a hat, an effect: each a layer that follows the base.</li>
-            <li><span class="pixel">+</span>Move, scale, hold a frame, add a shadow; play it as it will look.</li>
-            <li><span class="pixel">+</span>The result is a frame set like any other, ready for a sheet.</li>
-          </ul>
-          <a class="btn small secondary" href="docs/app-compose.html">layers in the docs →</a>
-        </div>
-      </article>
-      <article class="place" id="place-assets" role="tabpanel" tabindex="0" aria-labelledby="tab-assets">
-        <figure class="window">
-          <img src="assets/places/assets.jpg" alt="the assets place" loading="lazy" width="1440" height="860">
-        </figure>
-        <div class="place-copy">
-          <h3>Assets</h3>
-          <p>Everything the game made, and what it keeps.</p>
-          <ul>
-            <li><span class="pixel">+</span>Review renders by run, prompt or look; keep, drop, compare.</li>
-            <li><span class="pixel">+</span>Search what is kept by tag, prompt, pipeline or seed.</li>
-            <li><span class="pixel">+</span>Make from a picture: edit, change view, moves, recolour.</li>
-            <li><span class="pixel">+</span>Each item shows what it was made from and what was made of it.</li>
-          </ul>
-          <a class="btn small secondary" href="docs/app-assets.html">assets in the docs →</a>
-        </div>
-      </article>
-      <article class="place" id="place-catalog" role="tabpanel" tabindex="0" aria-labelledby="tab-catalog">
-        <figure class="window">
-          <img src="assets/places/catalog.jpg" alt="the catalog place" loading="lazy" width="1440" height="860">
-        </figure>
-        <div class="place-copy">
-          <h3>The catalog</h3>
-          <p>What the game needs, against what exists.</p>
-          <ul>
-            <li><span class="pixel">+</span>Characters, their variations, animations and directions, backgrounds, assets.</li>
-            <li><span class="pixel">+</span>Coverage shows each gap; a gap opens the place that fills it.</li>
-            <li><span class="pixel">+</span>Exported into the game's folder for Godot or Unity.</li>
-          </ul>
-          <a class="btn small secondary" href="docs/app-catalog.html">catalog in the docs →</a>
-        </div>
-      </article>
-      <article class="place" id="place-levels" role="tabpanel" tabindex="0" aria-labelledby="tab-levels">
-        <figure class="window">
-          <img src="assets/places/levels.jpg" alt="the levels place" loading="lazy" width="1440" height="860">
-        </figure>
-        <div class="place-copy">
-          <h3>Levels</h3>
-          <p>Each area of the catalog as a level you can walk through.</p>
-          <ul>
-            <li><span class="pixel">+</span>Parallax layers, tiles, who stands where, markers.</li>
-            <li><span class="pixel">+</span>Play mode walks a character through it on the page.</li>
-            <li><span class="pixel">+</span>Out to Godot, Tiled or plain JSON.<span class="exp" title="it works, but may still change or go"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>experimental</span></li>
-          </ul>
-          <a class="btn small secondary" href="docs/app-level.html">levels in the docs →</a>
-        </div>
-      </article>
-      <article class="place" id="place-story" role="tabpanel" tabindex="0" aria-labelledby="tab-story">
-        <figure class="window">
-          <img src="assets/places/story.jpg" alt="the story place" loading="lazy" width="1440" height="860">
-        </figure>
-        <div class="place-copy">
-          <h3>Story</h3>
-          <p>The game's story, and what each beat still needs made.</p>
-          <ul>
-            <li><span class="pixel">+</span>Acts, quests and their steps, written or split from your own text.</li>
-            <li><span class="pixel">+</span>A step names who and what it needs; what is missing shows as owed.</li>
-            <li><span class="pixel">+</span>A map of where the quests happen.<span class="exp" title="it works, but may still change or go"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>experimental</span></li>
-          </ul>
-          <a class="btn small secondary" href="docs/app-story.html">story in the docs →</a>
-        </div>
-      </article>
+      <div class="mono needs-line"><span><b>needs</b> a running ComfyUI</span><span>an OpenAI-compatible LLM</span><span><b>runs</b> on Windows, or from source</span></div>
     </div>
   </section>
 
-  <section id="how" class="wrap section">
-    <h2>One clip, five stages</h2>
-    <p class="lede">The same frame of the sample clip at every step. Each stage writes a folder the next one reads; most add a manifest of what they did.</p>
-    <div class="strip-scroll" tabindex="0" role="region" aria-label="The five stages">
-      <ol class="strip">
-        <li class="stage">
-          <div class="checker"><img src="assets/stage-frame.png" alt="a frame of the sample clip"></div>
-          <div class="stage-text"><span class="pixel">frames/</span><span class="cmd">extract-frames</span><span class="out">frame_000005_t0.208s.png</span></div>
-        </li>
-        <li class="stage">
-          <div class="checker"><img src="assets/stage-cutout.png" alt="the same frame with its background removed"></div>
-          <div class="stage-text"><span class="pixel">cutouts/</span><span class="cmd">remove-background</span><span class="out">background keyed out</span></div>
-        </li>
-        <li class="stage">
-          <div class="checker"><img src="assets/stage-halo.png" alt="the same frame keyed hard by the halo method, its pale rim repainted"></div>
-          <div class="stage-text"><span class="pixel">pixel art</span><span class="cmd">remove-background -m halo</span><span class="out">hard edges, no pale rim</span></div>
-        </li>
-        <li class="stage">
-          <div class="checker"><img src="assets/fox-walk.png" alt="the packed fox sprite sheet"></div>
-          <div class="stage-text"><span class="pixel">sheets/</span><span class="cmd">pack-sprites</span><span class="out">fox-walk.png + .json</span></div>
-        </li>
-        <li class="stage">
-          <div class="checker"><picture><source srcset="assets/fox-still.png" media="(prefers-reduced-motion: reduce)"><img src="assets/fox.gif" alt="the fox animation"></picture></div>
-          <div class="stage-text"><span class="pixel">anims/</span><span class="cmd">build-animation</span><span class="out">fox.gif</span></div>
-        </li>
-      </ol>
+  <section id="back" class="back">
+    <div class="wrap back-inner">
+      <div class="back-head">
+        <span class="px back-small">the back of the box · what it does</span>
+        <h2 class="jy">Make the art for your 2D game, tonight.</h2>
+      </div>
+      <div class="shots">
+        <figure class="shot-fig">
+          <img class="shot tilt-a" src="assets/places/board.jpg" alt="the board" width="1440" height="860" loading="lazy">
+          <figcaption><span class="jy">dream it up</span><span>Notes, pictures and a chat that asks before it changes anything.</span></figcaption>
+        </figure>
+        <figure class="shot-fig">
+          <img class="shot tilt-b" src="assets/places/edit.jpg" alt="edit" width="1440" height="860" loading="lazy">
+          <figcaption><span class="jy">cut it out</span><span>Frames picked from a clip, the background keyed out, one or all.</span></figcaption>
+        </figure>
+        <figure class="shot-fig">
+          <img class="shot tilt-c" src="assets/places/levels.jpg" alt="a level" width="1440" height="860" loading="lazy">
+          <figcaption><span class="jy">walk it through</span><span>Each area as a level: parallax, tiles, play mode.</span></figcaption>
+        </figure>
+      </div>
+      <div class="fwall">
+        <a class="fcard" href="docs/app-board.html">
+          <img src="assets/cards/chat.jpg" alt="the board's chat beside its notes" loading="lazy" width="800" height="450">
+          <span class="fcard-text"><b class="jy" role="heading" aria-level="3">talk to the board</b><span>Its model adds notes and a palette, reads a picture, and asks before it changes anything.</span><small class="px">board <span class="exp" title="it works, but may still change or go"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>experimental</span></small></span>
+        </a>
+        <a class="fcard" href="docs/app-prompts.html">
+          <img src="assets/cards/batch.jpg" alt="generate: prompts and the render step" loading="lazy" width="800" height="450">
+          <span class="fcard-text"><b class="jy" role="heading" aria-level="3">a batch from one idea</b><span>An LLM writes the prompts; your own ComfyUI renders pictures, clips and music.</span><small class="px">generate</small></span>
+        </a>
+        <a class="fcard" href="docs/app-assets.html#make-moves">
+          <img src="assets/cards/moves.jpg" alt="the make moves dialog on a kept render" loading="lazy" width="800" height="450">
+          <span class="fcard-text"><b class="jy" role="heading" aria-level="3">moves from one picture</b><span>A walk, an attack, another side of the character, all from the render you kept.</span><small class="px">assets</small></span>
+        </a>
+        <a class="fcard" href="docs/app-edit.html#background">
+          <img src="assets/cards/cutout.jpg" alt="edit: a frame with its background removed" loading="lazy" width="800" height="450">
+          <span class="fcard-text"><b class="jy" role="heading" aria-level="3">cut out</b><span>The background removed from one frame or all; halo keys pixel art hard.</span><small class="px">edit</small></span>
+        </a>
+        <a class="fcard" href="docs/app-edit.html#colours">
+          <img src="assets/cards/recolour.jpg" alt="edit's colours tab, a robe turned another colour" loading="lazy" width="800" height="450">
+          <span class="fcard-text"><b class="jy" role="heading" aria-level="3">recolour</b><span>A robe, a skin, an outline changed as groups; the look is kept for the related sets.</span><small class="px">edit · assets</small></span>
+        </a>
+        <a class="fcard" href="docs/app-pack.html">
+          <img src="assets/cards/sheets.jpg" alt="the sheet place" loading="lazy" width="800" height="450">
+          <span class="fcard-text"><b class="jy" role="heading" aria-level="3">sprite sheets</b><span>Grid or packed, with Godot, Unity and Aseprite files written beside the picture.</span><small class="px">sheet</small></span>
+        </a>
+        <a class="fcard" href="docs/app-animate.html">
+          <img src="assets/cards/animate.jpg" alt="an animation named and timed on the sheet" loading="lazy" width="800" height="450">
+          <span class="fcard-text"><b class="jy" role="heading" aria-level="3">animate</b><span>Name the animations on a sheet, set their timing, mend the loop seam, write a gif.</span><small class="px">sheet</small></span>
+        </a>
+        <a class="fcard" href="docs/app-compose.html">
+          <img src="assets/cards/layers.jpg" alt="frame sets laid over an animation" loading="lazy" width="800" height="450">
+          <span class="fcard-text"><b class="jy" role="heading" aria-level="3">layers</b><span>Sets laid over an animation, a sword on a hand or a shadow, made into a new set.</span><small class="px">layers</small></span>
+        </a>
+        <a class="fcard" href="docs/app-assets.html">
+          <img src="assets/cards/review.jpg" alt="the assets place" loading="lazy" width="800" height="450">
+          <span class="fcard-text"><b class="jy" role="heading" aria-level="3">review and keep</b><span>Renders by run, prompt or look; keep, drop, compare, and see what each was made from.</span><small class="px">assets</small></span>
+        </a>
+        <a class="fcard" href="docs/app-catalog.html">
+          <img src="assets/cards/cast.jpg" alt="a character in the catalog" loading="lazy" width="800" height="450">
+          <span class="fcard-text"><b class="jy" role="heading" aria-level="3">a cast and its gaps</b><span>Characters, their animations and directions; coverage shows what is still missing.</span><small class="px">catalog</small></span>
+        </a>
+        <a class="fcard" href="docs/app-level.html">
+          <img src="assets/cards/levels.jpg" alt="a level in the editor" loading="lazy" width="800" height="450">
+          <span class="fcard-text"><b class="jy" role="heading" aria-level="3">levels</b><span>Each area as a level: parallax, tiles, who stands where; out to Godot, Tiled or JSON.</span><small class="px">levels <span class="exp" title="it works, but may still change or go"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>experimental</span></small></span>
+        </a>
+        <a class="fcard" href="docs/app-story.html">
+          <img src="assets/cards/story.jpg" alt="a quest and its steps" loading="lazy" width="800" height="450">
+          <span class="fcard-text"><b class="jy" role="heading" aria-level="3">story</b><span>Acts, quests and their steps, and what each beat still needs made.</span><small class="px">story <span class="exp" title="it works, but may still change or go"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>experimental</span></small></span>
+        </a>
+      </div>
+      <div class="px also">
+        <a href="docs/index.html">also: recipes · frame sets and versions · prompts library · log</a>
+        <span>godot · unity · aseprite · tiled · json</span>
+        <a href="docs/app-board.html#let-an-agent-work-on-it">mcp server for agents</a>
+        <span>english · czech</span>
+      </div>
     </div>
   </section>
 
-  <section id="features" class="wrap section">
-    <h2>What it does</h2>
-    <p class="lede">The things you will come back for, each with the place it lives in. A card opens its page in the docs.</p>
-    <div class="fwall">
-      <a class="fcard" href="docs/app-board.html">
-        <img src="assets/cards/chat.jpg" alt="the board's chat beside its notes" loading="lazy" width="800" height="450">
-        <span class="fcard-text"><b role="heading" aria-level="3">talk to the board</b><span>Its model adds notes and a palette, reads a picture, and asks before it changes anything.</span><small>board<span class="exp" title="it works, but may still change or go"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>experimental</span></small></span>
-      </a>
-      <a class="fcard" href="docs/app-prompts.html">
-        <img src="assets/cards/batch.jpg" alt="generate: prompts and the render step" loading="lazy" width="800" height="450">
-        <span class="fcard-text"><b role="heading" aria-level="3">a batch from one idea</b><span>An LLM writes the prompts; your own ComfyUI renders pictures, clips and music.</span><small>generate</small></span>
-      </a>
-      <a class="fcard" href="docs/app-assets.html#make-moves">
-        <img src="assets/cards/moves.jpg" alt="the make moves dialog on a kept render" loading="lazy" width="800" height="450">
-        <span class="fcard-text"><b role="heading" aria-level="3">moves from one picture</b><span>A walk, an attack, another side of the character, all from the render you kept.</span><small>assets</small></span>
-      </a>
-      <a class="fcard" href="docs/app-edit.html#background">
-        <img src="assets/cards/cutout.jpg" alt="edit: a frame with its background removed" loading="lazy" width="800" height="450">
-        <span class="fcard-text"><b role="heading" aria-level="3">cut out</b><span>The background removed from one frame or all; halo keys pixel art hard.</span><small>edit</small></span>
-      </a>
-      <a class="fcard" href="docs/app-edit.html#colours">
-        <img src="assets/cards/recolour.jpg" alt="edit's colours tab, a robe turned another colour" loading="lazy" width="800" height="450">
-        <span class="fcard-text"><b role="heading" aria-level="3">recolour</b><span>A robe, a skin, an outline changed as groups; the look is kept for the related sets.</span><small>edit · assets</small></span>
-      </a>
-      <a class="fcard" href="docs/app-pack.html">
-        <img src="assets/cards/sheets.jpg" alt="the sheet place" loading="lazy" width="800" height="450">
-        <span class="fcard-text"><b role="heading" aria-level="3">sprite sheets</b><span>Grid or packed, with Godot, Unity and Aseprite files written beside the picture.</span><small>sheet</small></span>
-      </a>
-      <a class="fcard" href="docs/app-animate.html">
-        <img src="assets/cards/animate.jpg" alt="an animation named and timed on the sheet" loading="lazy" width="800" height="450">
-        <span class="fcard-text"><b role="heading" aria-level="3">animate</b><span>Name the animations on a sheet, set their timing, mend the loop seam, write a gif.</span><small>sheet</small></span>
-      </a>
-      <a class="fcard" href="docs/app-compose.html">
-        <img src="assets/cards/layers.jpg" alt="frame sets laid over an animation" loading="lazy" width="800" height="450">
-        <span class="fcard-text"><b role="heading" aria-level="3">layers</b><span>Sets laid over an animation, a sword on a hand or a shadow, made into a new set.</span><small>layers</small></span>
-      </a>
-      <a class="fcard" href="docs/app-assets.html">
-        <img src="assets/cards/review.jpg" alt="the assets place" loading="lazy" width="800" height="450">
-        <span class="fcard-text"><b role="heading" aria-level="3">review and keep</b><span>Renders by run, prompt or look; keep, drop, compare, and see what each was made from.</span><small>assets</small></span>
-      </a>
-      <a class="fcard" href="docs/app-catalog.html">
-        <img src="assets/cards/cast.jpg" alt="a character in the catalog" loading="lazy" width="800" height="450">
-        <span class="fcard-text"><b role="heading" aria-level="3">a cast and its gaps</b><span>Characters, their animations and directions; coverage shows what is still missing.</span><small>catalog</small></span>
-      </a>
-      <a class="fcard" href="docs/app-level.html">
-        <img src="assets/cards/levels.jpg" alt="a level in the editor" loading="lazy" width="800" height="450">
-        <span class="fcard-text"><b role="heading" aria-level="3">levels</b><span>Each area as a level: parallax, tiles, who stands where; out to Godot, Tiled or JSON.</span><small>levels<span class="exp" title="it works, but may still change or go"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>experimental</span></small></span>
-      </a>
-      <a class="fcard" href="docs/app-story.html">
-        <img src="assets/cards/story.jpg" alt="a quest and its steps" loading="lazy" width="800" height="450">
-        <span class="fcard-text"><b role="heading" aria-level="3">story</b><span>Acts, quests and their steps, and what each beat still needs made.</span><small>story<span class="exp" title="it works, but may still change or go"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>experimental</span></small></span>
-      </a>
+  <section id="booklet" class="wrap booklet">
+    <div class="booklet-head">
+      <h2 class="jy">Instruction booklet</h2>
+      <p>One page with a rail of places, in the order a game is made. Each has its page in the booklet.</p>
     </div>
-    <div class="also">
-      <a class="chip" href="docs/index.html">also: recipes · frame sets and versions · prompts library · log</a>
-      <span class="chip">godot · unity · aseprite · tiled · json</span>
-      <a class="chip" href="docs/app-board.html#let-an-agent-work-on-it">mcp server for agents</a>
-      <span class="chip">english · czech</span>
+    <div class="booklet-book">
+      <nav class="paper toc-list" aria-label="contents">
+        <span class="px paper-small">contents</span>
+        <span class="jy toc-title">The ten places</span>
+        <a class="toc" href="#page-board" aria-current="page"><span class="px toc-group">make</span><span class="toc-id">board</span><span class="mono toc-page">p.4</span></a>
+        <a class="toc" href="#page-recipes"><span class="px toc-group">make</span><span class="toc-id">recipes</span><span class="mono toc-page">p.5</span></a>
+        <a class="toc" href="#page-generate"><span class="px toc-group">make</span><span class="toc-id">generate</span><span class="mono toc-page">p.6</span></a>
+        <a class="toc" href="#page-edit"><span class="px toc-group">make</span><span class="toc-id">edit</span><span class="mono toc-page">p.7</span></a>
+        <a class="toc" href="#page-sheet"><span class="px toc-group">make</span><span class="toc-id">sheet</span><span class="mono toc-page">p.8</span></a>
+        <a class="toc" href="#page-layers"><span class="px toc-group">make</span><span class="toc-id">layers</span><span class="mono toc-page">p.9</span></a>
+        <a class="toc" href="#page-assets"><span class="px toc-group">kept</span><span class="toc-id">assets</span><span class="mono toc-page">p.10</span></a>
+        <a class="toc" href="#page-catalog"><span class="px toc-group">plan</span><span class="toc-id">catalog</span><span class="mono toc-page">p.11</span></a>
+        <a class="toc" href="#page-levels"><span class="px toc-group">plan</span><span class="toc-id">levels</span><span class="mono toc-page">p.12</span></a>
+        <a class="toc" href="#page-story"><span class="px toc-group">plan</span><span class="toc-id">story</span><span class="mono toc-page">p.13</span></a>
+      </nav>
+      <div class="pages">
+        <article class="paper bpage" id="page-board" tabindex="-1">
+          <span class="px paper-small">page 4 · make</span>
+          <h3 class="jy">The idea board</h3>
+          <p class="bpage-line">Where a game starts: what it is about, before anything is made.</p>
+          <div class="bpage-body">
+            <img src="assets/places/board.jpg" alt="the board place" width="1440" height="860" loading="lazy">
+            <ul>
+              <li><span class="px">✦</span><span>Notes, pictures, pages, colours, drawings, sounds and character cards, on several boards.</span></li>
+              <li><span class="px">✦</span><span>Talk to the board: its model adds notes and a palette, reads a picture, and asks first. <span class="exp" title="it works, but may still change or go"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>experimental</span></span></li>
+              <li><span class="px">✦</span><span>The chat can search the web too, with a Tavily key or a smidja-search you run yourself. <span class="exp" title="it works, but may still change or go"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>experimental</span></span></li>
+              <li><span class="px">✦</span><span>Anything on it can become a prompt or a character.</span></li>
+              <li><a class="px" href="docs/app-board.html">board in the docs →</a></li>
+            </ul>
+          </div>
+          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-story" data-dir="prev">◀ story</a><span class="mono">1 / 10</span><a class="px btn-orange btn-sm" href="#page-recipes" data-dir="next">recipes ▶</a></div>
+        </article>
+        <article class="paper bpage" id="page-recipes" tabindex="-1">
+          <span class="px paper-small">page 5 · make</span>
+          <h3 class="jy">Recipes</h3>
+          <p class="bpage-line">A named plan of steps, run on the server while you do something else.</p>
+          <div class="bpage-body">
+            <img src="assets/places/recipes.jpg" alt="the recipes place" width="1440" height="860" loading="lazy">
+            <ul>
+              <li><span class="px">✦</span><span>Say what the board should become; the planner splits it into steps you can change.</span></li>
+              <li><span class="px">✦</span><span>Four built in: an asset or a walk sheet from a board, a clip to a sheet, refine a picture.</span></li>
+              <li><span class="px">✦</span><span>A run waits for you where a choice is yours. Turned on in settings › features. <span class="exp" title="it works, but may still change or go"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>experimental</span></span></li>
+              <li><a class="px" href="docs/app-recipes.html">recipes in the docs →</a></li>
+            </ul>
+          </div>
+          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-board" data-dir="prev">◀ board</a><span class="mono">2 / 10</span><a class="px btn-orange btn-sm" href="#page-generate" data-dir="next">generate ▶</a></div>
+        </article>
+        <article class="paper bpage" id="page-generate" tabindex="-1">
+          <span class="px paper-small">page 6 · make</span>
+          <h3 class="jy">Generate</h3>
+          <p class="bpage-line">Pipeline, prompts, render: images, clips and music through your own ComfyUI.</p>
+          <div class="bpage-body">
+            <img src="assets/places/generate.jpg" alt="the generate place" width="1440" height="860" loading="lazy">
+            <ul>
+              <li><span class="px">✦</span><span>An LLM writes the batch from one idea or a picture.</span></li>
+              <li><span class="px">✦</span><span>One tab per run; pause, stop, resume, sweep a setting, hold a palette.</span></li>
+              <li><span class="px">✦</span><span>A character rotated to its other sides, a move from one picture.</span></li>
+              <li><a class="px" href="docs/app-generate.html">generate in the docs →</a></li>
+            </ul>
+          </div>
+          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-recipes" data-dir="prev">◀ recipes</a><span class="mono">3 / 10</span><a class="px btn-orange btn-sm" href="#page-edit" data-dir="next">edit ▶</a></div>
+        </article>
+        <article class="paper bpage" id="page-edit" tabindex="-1">
+          <span class="px paper-small">page 7 · make</span>
+          <h3 class="jy">Edit</h3>
+          <p class="bpage-line">A frame set's frames by hand, from a clip's frames to clean cutouts.</p>
+          <div class="bpage-body">
+            <img src="assets/places/edit.jpg" alt="the edit place" width="1440" height="860" loading="lazy">
+            <ul>
+              <li><span class="px">✦</span><span>Pick the frames worth keeping from a clip; near-duplicates drop.</span></li>
+              <li><span class="px">✦</span><span>Removes the background from one frame or all; halo keys pixel art hard.</span></li>
+              <li><span class="px">✦</span><span>A pencil, layers, resize and anchors; recolour a set by a look.</span></li>
+              <li><span class="px">✦</span><span>Every save is a new version of the set; the old one stays.</span></li>
+              <li><a class="px" href="docs/app-edit.html">edit in the docs →</a></li>
+              <li><a class="px" href="docs/app-pick.html">pick frames in the docs →</a></li>
+            </ul>
+          </div>
+          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-generate" data-dir="prev">◀ generate</a><span class="mono">4 / 10</span><a class="px btn-orange btn-sm" href="#page-sheet" data-dir="next">sheet ▶</a></div>
+        </article>
+        <article class="paper bpage" id="page-sheet" tabindex="-1">
+          <span class="px paper-small">page 8 · make</span>
+          <h3 class="jy">Sheet</h3>
+          <p class="bpage-line">Frame sets packed into a sprite sheet, with its animations named on it.</p>
+          <div class="bpage-body">
+            <img src="assets/places/sheet.jpg" alt="the sheet place" width="1440" height="860" loading="lazy">
+            <ul>
+              <li><span class="px">✦</span><span>Grid or packed atlases, anchors, several sets on one sheet.</span></li>
+              <li><span class="px">✦</span><span>Name an animation, set its timing, mend the loop seam.</span></li>
+              <li><span class="px">✦</span><span>Godot, Unity and Aseprite files written beside it; gif, apng or webp out.</span></li>
+              <li><a class="px" href="docs/app-pack.html">sheet in the docs →</a></li>
+              <li><a class="px" href="docs/app-animate.html">animate in the docs →</a></li>
+            </ul>
+          </div>
+          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-edit" data-dir="prev">◀ edit</a><span class="mono">5 / 10</span><a class="px btn-orange btn-sm" href="#page-layers" data-dir="next">layers ▶</a></div>
+        </article>
+        <article class="paper bpage" id="page-layers" tabindex="-1">
+          <span class="px paper-small">page 9 · make</span>
+          <h3 class="jy">Layers</h3>
+          <p class="bpage-line">Frame sets laid over one of the sheet's animations, made into a new set.</p>
+          <div class="bpage-body">
+            <img src="assets/places/layers.jpg" alt="the layers place" width="1440" height="860" loading="lazy">
+            <ul>
+              <li><span class="px">✦</span><span>A sword on a hand, a hat, an effect: each a layer that follows the base.</span></li>
+              <li><span class="px">✦</span><span>Move, scale, hold a frame, add a shadow; play it as it will look.</span></li>
+              <li><span class="px">✦</span><span>The result is a frame set like any other, ready for a sheet.</span></li>
+              <li><a class="px" href="docs/app-compose.html">layers in the docs →</a></li>
+            </ul>
+          </div>
+          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-sheet" data-dir="prev">◀ sheet</a><span class="mono">6 / 10</span><a class="px btn-orange btn-sm" href="#page-assets" data-dir="next">assets ▶</a></div>
+        </article>
+        <article class="paper bpage" id="page-assets" tabindex="-1">
+          <span class="px paper-small">page 10 · kept</span>
+          <h3 class="jy">Assets</h3>
+          <p class="bpage-line">Everything the game made, and what it keeps.</p>
+          <div class="bpage-body">
+            <img src="assets/places/assets.jpg" alt="the assets place" width="1440" height="860" loading="lazy">
+            <ul>
+              <li><span class="px">✦</span><span>Review renders by run, prompt or look; keep, drop, compare.</span></li>
+              <li><span class="px">✦</span><span>Search what is kept by tag, prompt, pipeline or seed.</span></li>
+              <li><span class="px">✦</span><span>Make from a picture: edit, change view, moves, recolour.</span></li>
+              <li><span class="px">✦</span><span>Each item shows what it was made from and what was made of it.</span></li>
+              <li><a class="px" href="docs/app-assets.html">assets in the docs →</a></li>
+            </ul>
+          </div>
+          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-layers" data-dir="prev">◀ layers</a><span class="mono">7 / 10</span><a class="px btn-orange btn-sm" href="#page-catalog" data-dir="next">catalog ▶</a></div>
+        </article>
+        <article class="paper bpage" id="page-catalog" tabindex="-1">
+          <span class="px paper-small">page 11 · plan</span>
+          <h3 class="jy">The catalog</h3>
+          <p class="bpage-line">What the game needs, against what exists.</p>
+          <div class="bpage-body">
+            <img src="assets/places/catalog.jpg" alt="the catalog place" width="1440" height="860" loading="lazy">
+            <ul>
+              <li><span class="px">✦</span><span>Characters, their variations, animations and directions, backgrounds, assets.</span></li>
+              <li><span class="px">✦</span><span>Coverage shows each gap; a gap opens the place that fills it.</span></li>
+              <li><span class="px">✦</span><span>Exported into the game's folder for Godot or Unity.</span></li>
+              <li><a class="px" href="docs/app-catalog.html">catalog in the docs →</a></li>
+            </ul>
+          </div>
+          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-assets" data-dir="prev">◀ assets</a><span class="mono">8 / 10</span><a class="px btn-orange btn-sm" href="#page-levels" data-dir="next">levels ▶</a></div>
+        </article>
+        <article class="paper bpage" id="page-levels" tabindex="-1">
+          <span class="px paper-small">page 12 · plan</span>
+          <h3 class="jy">Levels</h3>
+          <p class="bpage-line">Each area of the catalog as a level you can walk through.</p>
+          <div class="bpage-body">
+            <img src="assets/places/levels.jpg" alt="the levels place" width="1440" height="860" loading="lazy">
+            <ul>
+              <li><span class="px">✦</span><span>Parallax layers, tiles, who stands where, markers.</span></li>
+              <li><span class="px">✦</span><span>Play mode walks a character through it on the page.</span></li>
+              <li><span class="px">✦</span><span>Out to Godot, Tiled or plain JSON. <span class="exp" title="it works, but may still change or go"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>experimental</span></span></li>
+              <li><a class="px" href="docs/app-level.html">levels in the docs →</a></li>
+            </ul>
+          </div>
+          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-catalog" data-dir="prev">◀ catalog</a><span class="mono">9 / 10</span><a class="px btn-orange btn-sm" href="#page-story" data-dir="next">story ▶</a></div>
+        </article>
+        <article class="paper bpage" id="page-story" tabindex="-1">
+          <span class="px paper-small">page 13 · plan</span>
+          <h3 class="jy">Story</h3>
+          <p class="bpage-line">The game's story, and what each beat still needs made.</p>
+          <div class="bpage-body">
+            <img src="assets/places/story.jpg" alt="the story place" width="1440" height="860" loading="lazy">
+            <ul>
+              <li><span class="px">✦</span><span>Acts, quests and their steps, written or split from your own text.</span></li>
+              <li><span class="px">✦</span><span>A step names who and what it needs; what is missing shows as owed.</span></li>
+              <li><span class="px">✦</span><span>A map of where the quests happen. <span class="exp" title="it works, but may still change or go"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>experimental</span></span></li>
+              <li><a class="px" href="docs/app-story.html">story in the docs →</a></li>
+            </ul>
+          </div>
+          <div class="bpage-foot"><a class="px btn-dark btn-sm" href="#page-levels" data-dir="prev">◀ levels</a><span class="mono">10 / 10</span><a class="px btn-orange btn-sm" href="#page-board" data-dir="next">board ▶</a></div>
+        </article>
+      </div>
     </div>
   </section>
 
-  <section id="tools" class="wrap section">
-    <h2>Inventory</h2>
-    <p class="lede">Ten command-line tools, eleven commands (sprite-packer also recolours), each usable without the app, from a script or as a Python library. Every one has a README, tests and an examples folder you can run.</p>
-    <div class="table-box" tabindex="0" role="region" aria-label="The tools">
-      <table class="tools">
-        <tbody>
-          <tr><td><span class="slot">1</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/prompt-forge">forge-prompts</a></td><td>one prompt in, a batch of model-tuned variations out</td><td class="kind">make</td></tr>
-          <tr><td><span class="slot">2</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/comfy-batch">batch-comfy</a></td><td>render a batch through ComfyUI, with a manifest of seeds</td><td class="kind">make</td></tr>
-          <tr><td><span class="slot">3</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/contact-sheet">contact-sheet</a></td><td>one page of renders with their prompts and seeds</td><td class="kind">make</td></tr>
-          <tr><td><span class="slot">4</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/frame-extractor">extract-frames</a></td><td>the frames of an mp4 as PNGs</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">5</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/frame-picker">pick-frames</a></td><td>drop the near-duplicates</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">6</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/background-remover">remove-background</a></td><td>key a flat background out; hard edges for pixel art</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">7</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/frame-sizer">size-frames</a></td><td>one character height across a set, or one size</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">8</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/sprite-packer">pack-sprites</a></td><td>a folder of images into a sheet plus an atlas</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">9</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/sprite-packer">recolour-sprites</a></td><td>a recoloured copy of a set, colour groups moved by a look</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">10</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/animation-builder">build-animation</a></td><td>gif, apng or animated webp</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">11</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/palette-extractor">extract-palette</a></td><td>the colours of an image or a folder, as JSON</td><td class="kind">make</td></tr>
-        </tbody>
-      </table>
-    </div>
+  <section id="how" class="wrap how">
+    <span class="px kicker">booklet p.14 · a walkthrough</span>
+    <h2 class="jy">One clip, five stages</h2>
+    <p>One frame of the idol's dance clip at every step, from the mp4 to the loop on the box. Each stage writes a folder the next one reads; most add a manifest of what they did.</p>
+    <ol class="paper stages">
+      <li class="stage">
+        <div class="stage-pic"><span class="jy">1</span><img src="assets/stage-frame.png" alt="a frame of the idol dance clip, on white" width="736" height="736" loading="lazy"></div>
+        <div class="stage-text"><span class="px">frames/</span><span class="mono stage-cmd">extract-frames</span><span class="mono">frame_000027_t1.125s.png</span></div>
+      </li>
+      <li class="stage">
+        <div class="stage-pic"><span class="jy">2</span><img src="assets/stage-cutout.png" alt="the same frame with its background removed" width="736" height="736" loading="lazy"></div>
+        <div class="stage-text"><span class="px">cutouts/</span><span class="mono stage-cmd">remove-background -m halo</span><span class="mono">white keyed out, no pale rim</span></div>
+      </li>
+      <li class="stage">
+        <div class="stage-pic"><span class="jy">3</span><img src="assets/stage-sized.png" alt="the same frame at its painted size" width="177" height="153" loading="lazy"></div>
+        <div class="stage-text"><span class="px">sized/</span><span class="mono stage-cmd">size-frames --to art</span><span class="mono">177x153, art pixel 4</span></div>
+      </li>
+      <li class="stage">
+        <div class="stage-pic"><span class="jy">4</span><img src="assets/idol-sheet.png" alt="the packed idol sprite sheet" width="1062" height="918" loading="lazy"></div>
+        <div class="stage-text"><span class="px">sheets/</span><span class="mono stage-cmd">pack-sprites</span><span class="mono">idol-cream.png + .json</span></div>
+      </li>
+      <li class="stage">
+        <div class="stage-pic"><span class="jy">5</span><picture><source srcset="assets/idol-still.png" media="(prefers-reduced-motion: reduce)"><img src="assets/idol.webp" alt="the idol dancing" width="177" height="153" loading="lazy"></picture></div>
+        <div class="stage-text"><span class="px">anims/</span><span class="mono stage-cmd">build-animation</span><span class="mono">idol-cream.webp</span></div>
+      </li>
+    </ol>
   </section>
 
-  <section id="bring" class="wrap section">
-    <h2>What you bring</h2>
-    <p class="lede">The app renders nothing and writes no prompts by itself. It drives two things you run, and keeps the rest on your machine.</p>
-    <div class="need-grid">
+  <section class="wrap parts-row">
+    <div id="parts" class="paper parts">
+      <span class="px paper-small">booklet p.16 · parts list</span>
+      <h2 class="jy">Eleven tools in the box</h2>
+      <p>Ten command-line tools, eleven commands (sprite-packer also recolours), each usable without the app, from a script or as a Python library. Every one has a README, tests and an examples folder you can run.</p>
+      <div class="tool-list">
+        <a class="tool" href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/prompt-forge"><span class="jy tool-n">1</span><span class="mono tool-cmd">forge-prompts</span><span class="tool-what">one prompt in, a batch of model-tuned variations out</span><span class="px tool-kind">make</span></a>
+        <a class="tool" href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/comfy-batch"><span class="jy tool-n">2</span><span class="mono tool-cmd">batch-comfy</span><span class="tool-what">render a batch through ComfyUI, with a manifest of seeds</span><span class="px tool-kind">make</span></a>
+        <a class="tool" href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/contact-sheet"><span class="jy tool-n">3</span><span class="mono tool-cmd">contact-sheet</span><span class="tool-what">one page of renders with their prompts and seeds</span><span class="px tool-kind">make</span></a>
+        <a class="tool" href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/frame-extractor"><span class="jy tool-n">4</span><span class="mono tool-cmd">extract-frames</span><span class="tool-what">the frames of an mp4 as PNGs</span><span class="px tool-kind">build</span></a>
+        <a class="tool" href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/frame-picker"><span class="jy tool-n">5</span><span class="mono tool-cmd">pick-frames</span><span class="tool-what">drop the near-duplicates</span><span class="px tool-kind">build</span></a>
+        <a class="tool" href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/background-remover"><span class="jy tool-n">6</span><span class="mono tool-cmd">remove-background</span><span class="tool-what">key a flat background out; hard edges for pixel art</span><span class="px tool-kind">build</span></a>
+        <a class="tool" href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/frame-sizer"><span class="jy tool-n">7</span><span class="mono tool-cmd">size-frames</span><span class="tool-what">one character height across a set, or one size</span><span class="px tool-kind">build</span></a>
+        <a class="tool" href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/sprite-packer"><span class="jy tool-n">8</span><span class="mono tool-cmd">pack-sprites</span><span class="tool-what">a folder of images into a sheet plus an atlas</span><span class="px tool-kind">build</span></a>
+        <a class="tool" href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/sprite-packer"><span class="jy tool-n">9</span><span class="mono tool-cmd">recolour-sprites</span><span class="tool-what">a recoloured copy of a set, colour groups moved by a look</span><span class="px tool-kind">build</span></a>
+        <a class="tool" href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/animation-builder"><span class="jy tool-n">10</span><span class="mono tool-cmd">build-animation</span><span class="tool-what">gif, apng or animated webp</span><span class="px tool-kind">build</span></a>
+        <a class="tool" href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/palette-extractor"><span class="jy tool-n">11</span><span class="mono tool-cmd">extract-palette</span><span class="tool-what">the colours of an image or a folder, as JSON</span><span class="px tool-kind">make</span></a>
+      </div>
+    </div>
+    <div class="needs">
+      <div class="needs-head">
+        <span class="px">system requirements</span>
+        <span>The app renders nothing and writes no prompts by itself. It drives two things you run, and keeps the rest on your machine.</span>
+      </div>
       <div class="need">
-        <h3>ComfyUI</h3>
-        <p>Your own, from <a href="https://github.com/comfyanonymous/ComfyUI">GitHub</a>, running on this machine or one you can reach. Four workflows come with the app: Qwen-Image 2.1 for pictures, MiniMax H3 for clips, MiniMax Music 3 for songs and Qwen3-VL to describe a picture. Any other you export from ComfyUI works too.</p>
-        <small>each model's own page says what GPU it needs</small>
+        <h3 class="jy">ComfyUI</h3>
+        <span>Your own, running on this machine or one you can reach. Four workflows come with the app: Qwen-Image 2.1 for pictures, MiniMax H3 for clips, MiniMax Music 3 for songs and Qwen3-VL to describe a picture. Any other you export from ComfyUI works too.</span>
+        <span class="mono need-small">each model's own page says what GPU it needs</span>
       </div>
       <div class="need">
-        <h3>An LLM</h3>
-        <p>Any OpenAI-compatible one. A local model through Ollama, LM Studio or vLLM costs nothing and needs no key; OpenAI, DeepSeek, GLM and Together AI work with a key, kept in your OS keyring.</p>
-        <small>the board's chat wants a model that can call tools</small>
+        <h3 class="jy">An LLM</h3>
+        <span>Any OpenAI-compatible one. A local model through Ollama, LM Studio or vLLM costs nothing and needs no key; OpenAI, DeepSeek, GLM and Together AI work with a key, kept in your OS keyring.</span>
+        <span class="mono need-small">the board's chat wants a model that can call tools</span>
       </div>
       <div class="need">
-        <h3>For the board's chat: a web search <span class="exp" title="it works, but may still change or go"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>experimental</span></h3>
-        <p>Only if you want the chat to look things up. A Tavily key (hosted; your searches go to Tavily), or smidja-search, a search service you run yourself, which can also bring a page's pictures onto the board.</p>
-        <small>optional · set in settings › web search</small>
+        <h3 class="jy">A web search <span class="exp" title="it works, but may still change or go"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>experimental</span></h3>
+        <span>Only if you want the chat to look things up. A Tavily key (hosted; your searches go to Tavily), or smidja-search, a search service you run yourself.</span>
+        <span class="mono need-small">optional · set in settings › web search</span>
       </div>
       <div class="need">
-        <h3>Nothing else</h3>
-        <p>No account and no server of ours. The page is served to your browser only; what leaves the machine is what you send ComfyUI, a hosted LLM or Tavily, and a check for a new version.</p>
-        <small>no AI at hand? frames, cutouts and sheets from your own footage need neither</small>
+        <h3 class="jy">Nothing else</h3>
+        <span>No account and no server of ours. What leaves the machine is what you send ComfyUI, a hosted LLM or Tavily, and a check for a new version.</span>
+        <span class="mono need-small">no AI at hand? frames, cutouts and sheets from your own footage need neither</span>
       </div>
     </div>
   </section>
 
-  <section id="why" class="wrap section">
-    <h2>What it is for</h2>
-    <p class="lede">A free, open-source hobby project, mostly vibe-coded. It is for developers who want to learn to make games but have no time for art, and for quick prototypes: a playable version of an idea before anyone draws a thing.</p>
-    <p>It is in no way meant to replace artists or the way games are usually made. What it makes is a stand-in; a game that grows past its prototype deserves an artist.</p>
+  <section id="why" class="wrap why">
+    <div class="paper why-note">
+      <div class="why-text">
+        <span class="px paper-small">back page · a note from the maker</span>
+        <h2 class="jy">What it is for</h2>
+        <p>A free, open-source hobby project, mostly vibe-coded. It is for developers who want to learn to make games but have no time for art, and for quick prototypes: a playable version of an idea before anyone draws a thing.</p>
+        <p>It is in no way meant to replace artists or the way games are usually made. What it makes is a stand-in; a game that grows past its prototype deserves an artist.</p>
+      </div>
+      <img class="why-pic" src="assets/maker.png" alt="" width="177" height="153" loading="lazy">
+    </div>
   </section>
 
-  <section id="start" class="wrap section start">
-    <div>
-      <h2>Insert coin</h2>
-      <p>Smidja Studio is a Windows app with a window of its own. Download <strong>SmidjaStudio-Setup</strong> from the <a href="https://github.com/smidjaworks/smidja-studio/releases">releases page</a> and run it: no admin rights, and it brings its own Python. Then set ComfyUI and the LLM up in settings; <a href="docs/guide.html#before-you-start">the guide's first run</a> shows how. It serves only your own computer and keeps keys in your OS keyring.</p>
-      <p>On macOS and Linux, or to change the code, run it from the repository with <a href="https://git-scm.com/">git</a>, <a href="https://docs.astral.sh/uv/">uv</a> and <a href="https://nodejs.org/">Node.js</a> 18 or newer (the page is built on its first start). It then opens in your browser.</p>
-    </div>
-    <pre class="terminal"><span class="p">&gt;</span> git clone https://github.com/smidjaworks/smidja-studio
+  <section id="start" class="start">
+    <div class="wrap start-row">
+      <div class="start-text">
+        <h2 class="jy">Insert the game</h2>
+        <p>Smidja Studio is a Windows app with a window of its own. Download <b>SmidjaStudio-Setup</b> from the <a href="https://github.com/smidjaworks/smidja-studio/releases">releases page</a> and run it: no admin rights, and it brings its own Python. Then set ComfyUI and the LLM up in settings; <a href="docs/guide.html#before-you-start">the guide's first run</a> shows how. It serves only your own computer and keeps keys in your OS keyring.</p>
+      </div>
+      <div class="start-code">
+        <span>On macOS and Linux, or to change the code: <a href="https://git-scm.com/">git</a>, <a href="https://docs.astral.sh/uv/">uv</a> and <a href="https://nodejs.org/">Node.js</a> 18 or newer. The page is built on its first start, then opens in your browser.</span>
+        <pre class="mono terminal"><span class="p">&gt;</span> git clone https://github.com/smidjaworks/smidja-studio
 <span class="p">&gt;</span> cd smidja-studio/apps/asset-workbench
 <span class="p">&gt;</span> uv sync
-<span class="p">&gt;</span> uv run asset-workbench       <span class="c"># add a game folder from the page</span></pre>
-  </section>
-
-  <section id="later" class="wrap later">
-    <a class="card open" href="docs/guide.html"><span class="pixel">guide</span><span>Nine runs with video, about ten minutes.</span><span class="state">open</span></a>
-    <a class="card open" href="docs/index.html"><span class="pixel">docs</span><span>Every section of the app, one page each.</span><span class="state">open</span></a>
-    <a class="card open" href="docs/examples.html"><span class="pixel">examples</span><span>Real runs of every tool.</span><span class="state">open</span></a>
-    <a class="card open" href="https://github.com/smidjaworks/smidja-studio/releases"><span class="pixel">releases</span><span>Each version, what changed in it, and its setup.</span><span class="state">open</span></a>
+<span class="p">&gt;</span> uv run asset-workbench   <span class="c"># add a game folder from the page</span></pre>
+      </div>
+    </div>
+    <div class="wrap later">
+      <span class="px kicker">also available</span>
+      <div class="later-grid">
+        <a class="cart" href="docs/guide.html"><span class="stripes"></span><span class="cart-text"><span class="jy">guide</span><span>Ten runs with video, about nine minutes.</span></span></a>
+        <a class="cart" href="docs/index.html"><span class="stripes"></span><span class="cart-text"><span class="jy">docs</span><span>Every section of the app, one page each.</span></span></a>
+        <a class="cart" href="docs/examples.html"><span class="stripes"></span><span class="cart-text"><span class="jy">examples</span><span>Real runs of every tool.</span></span></a>
+        <a class="cart" href="https://github.com/smidjaworks/smidja-studio/releases"><span class="stripes"></span><span class="cart-text"><span class="jy">releases</span><span>Each version, what changed in it, and its setup.</span></span></a>
+      </div>
+    </div>
+    <footer class="wrap foot">
+      <span>Smidja Studio · MIT · © 2026 ppincak</span><span class="spacer"></span>
+      <a href="https://github.com/smidjaworks/smidja-studio">GitHub</a><a href="https://github.com/smidjaworks/smidja-studio/issues">Report a bug</a><a href="https://github.com/smidjaworks/smidja-studio/releases">Releases</a><a href="https://github.com/smidjaworks/smidja-studio/blob/main/CONTRIBUTING.md">Contributing</a><a href="https://github.com/smidjaworks/smidja-studio/blob/main/LICENSE">License</a>
+    </footer>
   </section>
 </main>
 
-<footer class="foot">
-  <div class="wrap">
-    <span>Smidja Studio · MIT · © 2026 ppincak</span>
-    <div class="spacer"></div>
-    <a href="https://github.com/smidjaworks/smidja-studio">GitHub</a>
-    <a href="https://github.com/smidjaworks/smidja-studio/issues">Report a bug</a>
-    <a href="https://github.com/smidjaworks/smidja-studio/releases">Releases</a>
-    <a href="https://github.com/smidjaworks/smidja-studio/blob/main/CONTRIBUTING.md">Contributing</a>
-    <a href="https://github.com/smidjaworks/smidja-studio/blob/main/LICENSE">License</a>
-  </div>
-</footer>
-
 <script>
-  // The hero plays by itself on a wide screen for anyone who did not ask for less motion. On a
-  // phone, or without this script, the poster stands in and the video loads only when played.
-  const hero = document.getElementById("hero");
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!still && window.matchMedia("(min-width: 700px)").matches) {
-    hero.controls = false;
-    hero.preload = "auto";
-    hero.play().catch(() => { hero.controls = true; });
-  }
-
-  // The places are tabs when this runs; without it they stand one under the other.
-  const tablist = document.querySelector(".ftabs");
-  const tabs = [...tablist.querySelectorAll(".ftab")];
-  const show = (tab) => {
-    for (const other of tabs) {
-      const on = other === tab;
-      other.setAttribute("aria-selected", String(on));
-      other.tabIndex = on ? 0 : -1;
-      document.getElementById(other.getAttribute("aria-controls")).hidden = !on;
-    }
-  };
-  tablist.hidden = false;
-  show(tabs[0]);
-  tablist.addEventListener("click", (event) => {
-    const tab = event.target.closest(".ftab");
-    if (tab) show(tab);
+  // The box turns over when this runs; without it the front stands alone.
+  const box = document.getElementById("box");
+  const flip = document.getElementById("flip");
+  const flipLabel = document.getElementById("flip-label");
+  flip.hidden = false;
+  flip.addEventListener("click", () => {
+    const back = !box.classList.contains("is-back");
+    box.classList.toggle("is-back", back);
+    document.getElementById("box-front").hidden = back;
+    document.getElementById("box-back").hidden = !back;
+    flipLabel.textContent = back ? "turn to the front" : "turn the box over";
   });
-  tablist.addEventListener("keydown", (event) => {
-    const at = tabs.indexOf(document.activeElement);
-    const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[event.key];
-    if (to === undefined) return;
+
+  // The booklet shows one page at a time when this runs; without it the pages stand one under
+  // the other and its contents and arrows are links down to them.
+  const book = document.getElementById("booklet");
+  const pages = [...book.querySelectorAll(".bpage")];
+  const toc = [...book.querySelectorAll(".toc")];
+  const open = (id, focusDir) => {
+    const page = pages.find((p) => p.id === id);
+    if (!page) return false;
+    for (const p of pages) p.hidden = p !== page;
+    for (const t of toc) {
+      if (t.getAttribute("href") === "#" + id) t.setAttribute("aria-current", "page");
+      else t.removeAttribute("aria-current");
+    }
+    if (focusDir) page.querySelector(`[data-dir="${focusDir}"]`).focus();
+    return true;
+  };
+  book.classList.add("is-paged");
+  if (!open(location.hash.slice(1))) open(pages[0].id);
+  book.addEventListener("click", (event) => {
+    const link = event.target.closest('a[href^="#page-"]');
+    if (!link) return;
     event.preventDefault();
-    const next = tabs[(to + tabs.length) % tabs.length];
-    show(next);
-    next.focus();
+    open(link.getAttribute("href").slice(1), link.dataset.dir);
   });
 </script>
 </body>

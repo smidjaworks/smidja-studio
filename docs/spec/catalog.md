@@ -397,8 +397,9 @@ spelling is saved as the kept one.
 ## Storage
 
 File: `catalog.sqlite3` in the open game's `.asset-workbench/` folder (`GameDatabase` in
-`services/catalog_database.py` picks it per call, so switching the tab switches the file; work that
-outlasts a request pins its own game's file). With no game open it is the one in the workbench home
+`services/catalog_database.py` picks it per call: the request's game, the one its address names,
+else the open one ([ADR 0009](../adr/0009-a-window-per-game.md)); work that outlasts a request pins
+its own game's file). With no game open it is the one in the workbench home
 (`~/.asset-workbench`, or beside the library a test points the server at), which also keeps every
 game's activity log for the landing calendar. Every file runs the same migrations. It is the one
 state file that is not JSON, because the data is
@@ -462,7 +463,7 @@ src/asset_workbench/catalog/
   prompt_query.py      the prompt library's search string, parsed
   library_query.py     the library's search, sort and counts, run in the database
   tag_rules.py         auto-tag rules: which tags a new library entry gets
-  migrations/          env.py, script.py.mako, versions/0001_schema.py (the schema and the seeded lists)
+  migrations/          env.py, script.py.mako, versions/ (0001_schema.py the schema and the seeded lists, then 0002 on)
   alembic.ini          for the command line (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
 features/catalog/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
@@ -545,8 +546,20 @@ alone, so restoring a catalog never takes the images its links point at. `Galler
 
 - An entry keeps the columns the library is searched and joined by (`file`, `kind`, `prompt`, `label`,
   `project`, `created`, `render_id`, `starred`, `position` for the order kept in) and the rest as it was
-  recorded in `extra` (JSON: seed, params, provenance, sizes, the project's folder), so it reads back
-  as the dict that was written. A `kind` left out reads as a still.
+  recorded in `extra` (JSON: seed, params, provenance, sizes, the game it was made in), so it reads
+  back as the dict that was written. A `kind` left out reads as a still.
+- The game a render was made in (`extra`'s `project_path`) and the game a sheet or an animation was
+  packed in (`provenance.project_path`) are kept as the game's id, as the history names games (see
+  [a game's id](#a-games-id), `game_keys.py`), and the repository answers each as the game's folder
+  where it is now, so the routes and the page see a folder as before. An id no known game has is
+  answered as it is (it equals no folder); a folder kept before ids reads as it is and is matched by
+  either form. No revision: it lives in `extra`.
+- `file` (and `extra`'s `manifest_file`) is kept as `stored_paths.py` keeps a path: from the game's
+  work root (`catalog_root`) when inside it, else absolute with forward slashes (`C:/art/fox.png`,
+  never a backslash), so a game moved to another drive, machine or system finds its files. The
+  repository answers this system's absolute path; a row kept before (native and absolute) reads as it
+  is, is found by either form, and takes the new one when next written. No revision: the column's
+  type is the same. A drive path read on Linux (or a POSIX one on Windows) stays that path, missing.
 - Every entry records its file's size in bytes (`file_size`) and a picture's `width` and `height`,
   read from the disk as it is kept (`services/file_facts.py`; a clip or a track has no width). Until
   2026-10-31 only a sheet or an animation did, so a kept render had neither. Those are filled in by
@@ -676,7 +689,8 @@ model, only the store and `TagService` call `clean_tags`, and only the repositor
 Revision 0002 ([ADR 0007](../adr/0007-frame-sets-are-catalog-rows.md)): `frame_sets`, one row per
 set of the game (`catalog/db/framesets.py`, `catalog/repository/framesets.py`): `id`, `name` (unique
 among the live rows, a partial index `WHERE removed_at IS NULL`), `folder` (from the work root:
-`frames/<name>`; a footage folder outside the game keeps its absolute path), `footage` (the source's
+`frames/<name>`; a footage folder outside the game keeps its absolute path, with forward slashes,
+`stored_paths.py`), `footage` (the source's
 id, `''` for the folder the game was opened on), `character_id` (→ characters, set null),
 `made_from_set` (→ frame_sets, set null), `made_from_version`, `made_how`, `source_clip_id`,
 `source_render_id`, `removed_at`, `created`. A row is never deleted: removing a set stamps it.
@@ -702,8 +716,8 @@ written reads to them as an `OSError`, so the item stands without its link. `Lin
 from the item instead of loading every link. The `lineage.json` of earlier versions is no longer read
 (its import went on 2026-10-24, after it had run on every home).
 
-- An item is one row per `(kind, project, item_id)`, unique; `project` is the folder, `''` for a library
-  entry (as in its key `kind|project|id`). A frame set's `item_id` is its row's id (its name for an
+- An item is one row per `(kind, project, item_id)`, unique; `project` is the game's id, `''` for a
+  library entry (as in its key `kind|project|id`, and its ref `{kind, project, id}`, `lineage.Ref`). A frame set's `item_id` is its row's id (its name for an
   item recorded before revision 0002 that matched no set); `/lineage.json` takes and answers a set by its name as it is now. It keeps the snapshot the history shows once the item is gone:
   label, prompt, seed, workflow, media, file, the thumbnail's name, and `at`, when it first took part.
   A newer description wins field by field; a field it lacks keeps its old value.
@@ -715,6 +729,35 @@ from the item instead of loading every link. The `lineage.json` of earlier versi
 - `walk(ref, way, depth)` answers `{nodes, edges}` as `Lineage.graph()` has them, one query a step,
   so `LineageService._walk` reads either.
 - Outside `TABLES`, like the library: a catalog restore never rewrites history.
+
+#### A game's id
+
+A link names a game by its id, never its folder, so a game moved to another folder, drive or machine
+(Windows or Linux) keeps its history. The id is kept in the game, in its work root's
+`.asset-workbench/game.json` (`{"id": ...}`, `game_ids.py`), written once (atomically) the first time
+a link needs it: a listed game takes its entry's id in `projects.json`, any other (one opened from the
+command line) a new one. A folder that is not there gets no id; its ref keeps the path.
+
+- Back from an id to a folder (a node's state, a set's name, the page opening the item) goes through
+  the games the server knows (`Registry.games`: the listed ones and the open ones, `lineage.game_folders`).
+  `/lineage.json` and `/lineage/file` still answer `project` as the game's folder where it is now
+  (null for a game no longer known, shown from its snapshot) and take a folder or a game's id; an id
+  no known game has is refused, `lineage.game_missing`.
+- Links written before ids name the folder (`project` holds a path: a `/` or `\` in it). Every read or
+  write of a catalog's history first names each such folder that is a known game's, or the catalog's
+  own game's, by that game's id (`lineage.upgrade`): compared as the same folder on this system, or
+  the same path with either slash. An item named both ways becomes one, its links merged. A folder no
+  known game has stays as it is, read as before, tried again on the next read. The keys a game's kept
+  recolour looks hold (`recolours.json` `family`) are upgraded the same way on read and written back
+  on the next write. Each game's catalog and the home's are upgraded alike.
+- The library (`project_path`, `provenance.project_path`) and the prompt pairings
+  (`prompt_outputs.project`) name a game by its id too (`game_keys.py`). A row written before holds
+  the folder: `game_keys.upgrade` (the history's upgrade, then one query per table for the values
+  with a `/` or `\`) names each such folder that is a known game's, or the catalog's own game's, by
+  its id, as above, as the assets are read and before a set is renamed. A pairing held both ways is
+  kept once. Until then, and for a folder no known game has, every reader matches a game by its id
+  and by its folder alike. Reading back, the catalog's own game's id is its work root before any
+  other game's, so a copied game (one id in two folders) reads its own rows as its own.
 
 ### Sheets and scenes
 
@@ -763,10 +806,12 @@ indexed; checks `kind` and `two_ends`), in `catalog/db/character.py` and
 
 `prompt_outputs` (`catalog/db/prompts.py`, `catalog/repository/prompt_outputs.py`) pairs a saved
 prompt with each thing made from it: a render of one of the game's projects (a picture, a clip or a
-track; `kind` `render`, `project` its folder resolved, `item_id` the render's id) or a library entry
+track; `kind` `render`, `project` its game's id, `item_id` the render's id) or a library entry
 kept from one (`kind` `library`, `project` ''). Unique per prompt and output
 (`ux_prompt_outputs_pair`); looked up by output (`ix_prompt_outputs_item`). Beside the library and
-outside `TABLES`, like it: a catalog dump or restore leaves the pairings alone. A row keeps:
+outside `TABLES`, like it: a catalog dump or restore leaves the pairings alone. `project` is answered
+(`/prompt-library/outputs`) as the game's folder where it is now; a pairing recorded before ids holds
+the folder and is named by the id as [a game's id](#a-games-id) says. A row keeps:
 
 | Column    | Holds                                                                                                     |
 | --------- | --------------------------------------------------------------------------------------------------------- |
@@ -911,7 +956,8 @@ history bar and the waiting-renders note belong to generate and compose and are 
 jumps to a step opens that place. A link from 4.x (`#/projects/<id>/catalog/<tab>`) opens the place.
 
 Every row in the matrix is 68px and every cell 48px with its direction squares always drawn; every form
-control is 36px with its label above; directions read in compass order (clockwise from up) everywhere.
+control is on the control scale (`--control-md`, 34px) with its label above, or on its left in a
+`FormRows` form (a character's, an area's); directions read in compass order (clockwise from up) everywhere.
 
 `stages/catalog/` (the modules do not import `panels/`; the layer test enforces it):
 
@@ -945,7 +991,7 @@ control is 36px with its label above; directions read in compass order (clockwis
 | `gallery.tsx`            | the gallery view: filter chips, add or drop pictures, the grid of `GalleryTile`s                                       |
 | `gallery_panel.tsx`      | the gallery's `GalleryPanel` for the one picked, and its selection bar for several                                     |
 | `gallery_model.ts`       | the gallery's filters, counts, picking and writes                                                                      |
-| `backgrounds.tsx`        | areas by layers, apply a preset, every background in a table                                                           |
+| `backgrounds.tsx`        | the backgrounds tab (`background_areas.tsx`: an area's layers and form) and the areas-by-layers matrix coverage shows  |
 | `assets.tsx`             | the type tree and the asset table                                                                                      |
 | `item_drawer.tsx`        | a background's or an asset's editor                                                                                    |
 | `gaps.tsx`               | the gap list; the export dialog is in gaps_export.tsx                                                                  |
@@ -973,7 +1019,7 @@ control is 36px with its label above; directions read in compass order (clockwis
 | `cell_sounds.tsx`        | an animation's sounds in its drawer: the frames with a tick where one starts                                           |
 | `sound_parts.tsx`        | + sound (files, library, generate…), the library's tracks to tick, a sound's row                                   |
 | `sounds_model.ts`        | a character's sounds as the page holds them: the draft list, adding files                                              |
-| `tag_rules.tsx`          | the auto-tag rules and *run on the library*                                                                            |
+| `tag_rules.tsx`          | the auto-tag rules and *run on kept assets*                                                                            |
 | `game_export.tsx`        | export game assets: where and how, and exactly what would be written                                                   |
 | `relations.tsx`          | the relations tab: every character on one map, filter chips by kind, *tidy*, *relate two…*, the picked tie at the side |
 | `relations_view.tsx`     | a character's relations: ties grouped by kind, *relate to…* in place, the small map of hers                            |
