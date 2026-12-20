@@ -10,6 +10,7 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { SplitHandle } from "./split_handle.js";
 import { t } from "../lib/i18n.js";
+import { classes } from "../lib/format.js";
 
 export type BeforeAfterView = "split" | "side" | "flicker";
 
@@ -69,17 +70,17 @@ export function BeforeAfter({ before, after, view, className = "" }: BeforeAfter
   const [at, setAt] = useState(0.5);
   const { box, loaded } = useSizes(before, after);
   const isBefore = useFlicker(view === "flicker");
-  const classes = "before-after " + view + (className ? " " + className : "");
+  const boxClass = classes("before-after", view, className);
   const srcOf = (side: Side) => (side === "before" ? before : after);
   if (view === "side") {
-    return <div class={classes} role="group" aria-label={t("before and after")}>
+    return <div class={boxClass} role="group" aria-label={t("before and after")}>
       {(["before", "after"] as const).map((side) => <div key={side} class="before-after-cell">
         <Layer src={srcOf(side)} side={side} box={box(side)} onLoad={loaded(side)} /><Chip side={side} /></div>)}
     </div>;
   }
   // Laid over each other, both fill the box, so the same place in each stands at the same spot.
   const isSplit = view === "split";
-  return <div class={classes} role="group" aria-label={t("before and after")}>
+  return <div class={boxClass} role="group" aria-label={t("before and after")}>
     <Layer src={after} side="after" box="" onLoad={loaded("after")} isHidden={!isSplit && isBefore} />
     <Layer src={before} side="before" box="" onLoad={loaded("before")} isHidden={!isSplit && !isBefore}
       clip={isSplit ? `clip-path:inset(0 ${(1 - at) * 100}% 0 0)` : ""} />

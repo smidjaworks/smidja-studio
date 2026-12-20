@@ -4,6 +4,7 @@
 // tiles say how many, whatever is picked; the place says what each one is.
 
 import type { JSX } from "preact";
+import { classes } from "../lib/format.js";
 
 // A tile: its id, the count, its words, and its dot's tone (a class on `.stat-dot`).
 export type StatTile<T extends string> = { id: T; count: number; label: string; tone: string };
@@ -18,7 +19,7 @@ type StatTilesProps<T extends string> = {
 
 export function StatTiles<T extends string>({ label, tiles, value, onChange, className = "" }: StatTilesProps<T>): JSX.Element {
   return (
-    <div class={"stat-tiles" + (className ? " " + className : "")} role="group" aria-label={label}>
+    <div class={classes("stat-tiles", className)} role="group" aria-label={label}>
       {tiles.map((tile) => {
         const isOn = tile.id === value;
         return (

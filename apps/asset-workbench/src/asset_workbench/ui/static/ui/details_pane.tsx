@@ -15,6 +15,7 @@ import type { Fact } from "./facts.js";
 import { IconChevronLeft, IconChevronRight } from "./icons.js";
 import { isBoolean, usePref } from "../lib/prefs.js";
 import { t, w } from "../lib/i18n.js";
+import { classes } from "../lib/format.js";
 
 export const PANE_ACTIONS = { pane: { keys: ["i"], label: w("details pane") } };
 
@@ -74,7 +75,7 @@ function PaneBody(props: DetailsPaneProps): JSX.Element {
 export function DetailsPane(props: DetailsPaneProps): JSX.Element {
   const { label, open, onFold, foldKey, title, pictures = [], empty = null, className = "" } = props;
   const hasSome = !!title || pictures.length > 0;
-  return <aside class={"dpane" + (open ? "" : " folded") + (className ? " " + className : "")} aria-label={label}>
+  return <aside class={classes("dpane", !open && "folded", className)} aria-label={label}>
     <div class="dpane-head">
       {open && <span class="dpane-label">{label}</span>}
       <FoldButton open={open} onFold={onFold} foldKey={foldKey} />

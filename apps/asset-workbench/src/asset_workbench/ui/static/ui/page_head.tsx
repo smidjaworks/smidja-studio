@@ -11,6 +11,7 @@
 import type { ComponentChildren, JSX } from "preact";
 import { ExperimentalMark, type Marked } from "./experimental_mark.js";
 import { PlaceHelp } from "./place_help.js";
+import { classes } from "../lib/format.js";
 
 // count  a short tally after the title ("24 images · 3 projects")
 // hint   what the page holds, in a word or two
@@ -32,7 +33,7 @@ type PageHeadProps = {
 
 export function PageHead({ title, count, hint, aside = null, className = "", place, help = true, back = null, children }: PageHeadProps): JSX.Element {
   return (
-    <div class={"page-head" + (className ? " " + className : "")}>
+    <div class={classes("page-head", className)}>
       <div class="page-head-top">
         {back}
         <h2 class="stage-title">{title}</h2>

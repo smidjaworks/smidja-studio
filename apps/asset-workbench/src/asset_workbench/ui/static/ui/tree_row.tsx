@@ -11,6 +11,7 @@
 import type { ComponentChildren, JSX } from "preact";
 import { IconChevronRight } from "./icons.js";
 import { t } from "../lib/i18n.js";
+import { classes } from "../lib/format.js";
 
 export type TreePoint = { x: number; y: number };
 
@@ -69,5 +70,5 @@ export function TreeRow({ depth = 0, name, label, open, onFold, thumb, mark, wha
 }
 
 export function TreeRows({ label, className = "", children }: { label: string; className?: string; children?: ComponentChildren }): JSX.Element {
-  return <ul class={"tree-rows" + (className ? " " + className : "")} aria-label={label}>{children}</ul>;
+  return <ul class={classes("tree-rows", className)} aria-label={label}>{children}</ul>;
 }

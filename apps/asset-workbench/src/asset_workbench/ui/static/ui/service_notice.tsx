@@ -15,6 +15,7 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import { IconAlert, IconPause } from "./icons.js";
+import { classes } from "../lib/format.js";
 
 export type NoticeState = "down" | "key" | "untested" | "paused" | "saved";
 
@@ -31,7 +32,7 @@ const isAlert = (state: NoticeState, compact: boolean): boolean => !compact && (
 
 export function ServiceNotice({ state, compact = false, className = "", title = "", actions = null, children }: ServiceNoticeProps): JSX.Element {
   const size = compact ? "md" : "lg";
-  const names = ["service-notice", state, compact && "compact", className].filter(Boolean).join(" ");
+  const names = classes("service-notice", state, compact && "compact", className);
   return (
     <div class={names} role={isAlert(state, compact) ? "alert" : "status"}>
       {state === "paused" ? <IconPause size={size} /> : <IconAlert size={size} />}

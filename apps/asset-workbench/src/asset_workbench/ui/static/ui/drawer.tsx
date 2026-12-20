@@ -33,6 +33,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "../vendor/hooks.mo
 import { useKeys } from "../lib/keys.js";
 import { IconX } from "./icons.js";
 import { t } from "../lib/i18n.js";
+import { classes } from "../lib/format.js";
 
 // As long as style.css's rail-out and sheet-out run.
 const EXIT_MS = 180;
@@ -193,7 +194,7 @@ function useFocusInAndBack(aside: RefObject<HTMLElement | null>, isActive: boole
 }
 
 const classesOf = (side: string, isLeaving: boolean, still: boolean, docked: boolean, className: string): string =>
-  ["cat-drawer", side === "bottom" && "bottom", isLeaving && "leaving", still && "still", docked && "docked", className].filter(Boolean).join(" ");
+  classes("cat-drawer", side === "bottom" && "bottom", isLeaving && "leaving", still && "still", docked && "docked", className);
 
 export function Drawer({ title, titleTip, hint, meta = [], lead = null, actions = null, label, onClose, foot, scrim = false, scrimCloses = false,
   escape = true, autoFocus = false, closeLabel = "", open, still = false, docked = false, pressAway = true, side = "right", className = "", grip = null, style, children }: DrawerProps): JSX.Element | null {

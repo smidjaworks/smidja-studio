@@ -7,6 +7,7 @@
 // fit as many as the width allows.
 
 import type { ComponentChildren, JSX } from "preact";
+import { classes } from "../lib/format.js";
 
 type FactOptions = { mono?: boolean; wide?: boolean; dim?: boolean; title?: string };
 export type Fact = [string, ComponentChildren, FactOptions?];
@@ -22,13 +23,13 @@ type FactsProps = {
 export function Facts({ items, columns = 2, none = "—", className = "", label }: FactsProps): JSX.Element {
   const grid = columns === "auto" ? "repeat(auto-fill, minmax(150px, 1fr))" : `repeat(${columns}, minmax(0, 1fr))`;
   return (
-    <dl class={"facts" + (className ? " " + className : "")} style={`grid-template-columns: ${grid}`} aria-label={label}>
+    <dl class={classes("facts", className)} style={`grid-template-columns: ${grid}`} aria-label={label}>
       {items.filter((item): item is Fact => !!item).map(([term, value, options = {}]) => {
         const isMissing = value == null;
         return (
           <div key={term} class={"fact" + (options.wide ? " wide" : "")}>
             <dt>{term}</dt>
-            <dd class={[options.mono && "mono", (options.dim || isMissing) && "dim"].filter(Boolean).join(" ") || undefined}
+            <dd class={classes(options.mono && "mono", (options.dim || isMissing) && "dim") || undefined}
               title={options.title}>{isMissing ? none : value}</dd>
           </div>
         );
