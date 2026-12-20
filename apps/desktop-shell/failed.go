@@ -44,7 +44,7 @@ func (s *shell) fail(err error, run *serverRun) {
 	s.failed.Store(&failedStart{report: report})
 	s.trayView.show(traystate.CouldNotStart)
 	s.showOwn(report.Page(failedPage, *s.theme.Load()))
-	s.show()
+	s.showWindow(s.main)
 }
 
 // asked does what the failed start's page asks.

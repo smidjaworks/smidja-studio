@@ -1,10 +1,12 @@
 // Command workbench-mcp serves Smidja Studio's agent tools over stdio, relayed to the running
 // workbench, which runs them (README.md, docs/spec/agent-tools.md).
 //
-//	workbench-mcp [--url http://127.0.0.1:31288] [--tools board,tags]
+//	workbench-mcp [--url http://127.0.0.1:31288] [--game <id>] [--tools board,tags]
 //
 // Without --url (or WORKBENCH_URL) it finds the desktop app by its lock, at every call. Without
-// --tools (or WORKBENCH_MCP_TOOLS) it offers every tool; with it, the tools of the groups named.
+// --game (or WORKBENCH_GAME) it relays to the one game the desktop app shows in a window, and
+// refuses, naming them, when it shows several (find.Game). Without --tools (or
+// WORKBENCH_MCP_TOOLS) it offers every tool; with it, the tools of the groups named.
 package main
 
 import (
@@ -28,6 +30,7 @@ const Version = "1.0.0"
 
 func main() {
 	url := flag.String("url", "", "the workbench's address (default: WORKBENCH_URL, else the running desktop app)")
+	game := flag.String("game", "", "the game to relay to, by its id (default: WORKBENCH_GAME, else the one game open in a Smidja Studio window)")
 	picked := flag.String("tools", os.Getenv("WORKBENCH_MCP_TOOLS"), "the groups of tools to offer, apart by commas: board, catalog, tags, recipes (default: WORKBENCH_MCP_TOOLS, else every tool)")
 	version := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
@@ -39,7 +42,7 @@ func main() {
 	log.SetOutput(os.Stderr)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	client := api.New(func(ctx context.Context) (string, error) { return find.Base(ctx, *url) })
+	client := api.New(func(ctx context.Context) (string, error) { return scoped(ctx, *url, *game) })
 	server := mcp.NewServer(&mcp.Implementation{Name: "workbench-mcp", Title: "Smidja Studio boards", Version: Version}, nil)
 	// The workbench's own list when it answers now; else the one built in. Either way it is asked
 	// again every few seconds, so a tool added or removed there is added or removed here.
@@ -61,4 +64,18 @@ func main() {
 	if err := server.Run(ctx, &mcp.StdioTransport{}); err != nil && ctx.Err() == nil {
 		log.Fatal(err)
 	}
+}
+
+// scoped is the address of the game the relay calls, found again for every call.
+func scoped(ctx context.Context, url, game string) (string, error) {
+	base, err := find.Base(ctx, url)
+	if err != nil {
+		return "", err
+	}
+	fromApp := url == "" && os.Getenv("WORKBENCH_URL") == ""
+	named, err := find.Game(ctx, base, game, fromApp)
+	if err != nil {
+		return "", err
+	}
+	return find.Scoped(base, named), nil
 }

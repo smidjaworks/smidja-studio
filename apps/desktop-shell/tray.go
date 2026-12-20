@@ -121,8 +121,10 @@ func (s *shell) watchTray(address string) {
 	}
 }
 
+// readTray says what runs: /busy is every game's, the render line the game's of the window in
+// front.
 func (s *shell) readTray(address string) {
-	s.trayView.show(s.watch.Read(sidecar.Busy(address), sidecar.RenderLine(address)))
+	s.trayView.show(s.watch.Read(sidecar.Busy(address), sidecar.RenderLine(s.frontGame(address))))
 }
 
 // holdLine pauses or resumes the render line, as the menu offers, then says the line's state.
@@ -132,7 +134,7 @@ func (s *shell) holdLine() {
 	if address == "" || control == traystate.NoControl {
 		return
 	}
-	sidecar.HoldLine(address, control == traystate.Pause)
+	sidecar.HoldLine(s.frontGame(address), control == traystate.Pause)
 	s.readTray(address)
 }
 
@@ -146,22 +148,38 @@ func (s *shell) seen() {
 	}
 }
 
+// show brings back the window last in front (the tray, a second start), the games window when
+// none is recorded.
 func (s *shell) show() {
-	s.putOnce()
-	if s.maximiseOnShow.Swap(false) {
-		s.window.Maximise()
+	if _, ok := s.windows.Last(); !ok && s.serverAddress() != "" {
+		s.showGames()
+		return
 	}
-	s.window.Show()
-	if s.window.IsMinimised() {
-		s.window.UnMinimise()
+	s.showWindow(s.front())
+}
+
+// showWindow shows one window, put where its game's window last was the first time.
+func (s *shell) showWindow(sw *shellWindow) {
+	if sw == nil {
+		return
 	}
-	s.window.Focus()
+	s.putOnce(sw)
+	if sw.maximiseOnShow.Swap(false) {
+		sw.window.Maximise()
+	}
+	sw.window.Show()
+	if sw.window.IsMinimised() {
+		sw.window.UnMinimise()
+	}
+	sw.window.Focus()
+	s.windows.Front(sw.name)
 	s.seen()
 }
 
+// openInBrowser opens the window in front's page (its game's address) in the user's browser.
 func (s *shell) openInBrowser() {
 	if address := s.serverAddress(); address != "" {
-		_ = s.app.Browser.OpenURL(address)
+		_ = s.app.Browser.OpenURL(s.frontGame(address))
 	}
 }
 
