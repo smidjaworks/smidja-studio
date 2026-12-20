@@ -32,15 +32,27 @@ ForgeList:
       items:
         $ref: '#/Forge'
 ForgePreview:
-  description: A forge file read as it would be added, with the rules it holds.
-  allOf:
-    - $ref: '#/Forge'
-    - type: object
-      required: [contract]
-      properties:
-        contract:
-          type: string
-          description: The forge's rules, the Markdown after its front matter, at most 32 KB.
+  type: object
+  description: >
+    A forge file read as it would be added, with the rules it holds: a `Forge` and its `contract`.
+  additionalProperties: false
+  required: [id, name, description, kind, imported, contract]
+  properties:
+    id:
+      type: string
+      description: What `target_model` names it by.
+      pattern: '^[a-z0-9][a-z0-9_-]{0,39}$'
+    name: {type: string}
+    description: {type: string}
+    kind:
+      type: string
+      enum: [image, video, song]
+    imported:
+      type: boolean
+      description: Always true; the file would be an imported forge.
+    contract:
+      type: string
+      description: The forge's rules, the Markdown after its front matter, at most 32 KB.
 ForgeFileBody:
   type: object
   description: >

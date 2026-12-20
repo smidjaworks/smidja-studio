@@ -12,6 +12,6 @@ get:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/catalog.yaml#/Coverage
+            $ref: ../components/schemas/catalog.yaml#/CatalogCoverage
     '409':
       $ref: ../components/responses/errors.yaml#/CatalogUnreadable

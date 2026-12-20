@@ -131,7 +131,7 @@ SetVersion:
     by:
       type: string
       description: >-
-        What made it: `derive` a background removed, a resize or a normalise of the set (A1),
+        What made it: `derive` a background removed, a resize, a normalise, a crop or a redraw of the set,
         `fold` a set made that way before folded in, `remove` frames taken out in edit (edit's
         frames without them); `revert` only on a copy going back made before 2026-11-22.
       enum: [import, pick, edit, revert, derive, fold, remove]
@@ -174,7 +174,17 @@ SetVersions:
       description: >
         The number the next version takes: the newest ever made plus one, also when that one was
         forgotten since (edit's background removal names it, "save v4").
-  required: [current, edit_base, versions]
+  required: [current, edit_base, versions, next]
+
+MadeCurrent:
+  description: A set's versions after one was made current, and the version made current.
+  allOf:
+    - $ref: '#/SetVersions'
+    - type: object
+      properties:
+        made:
+          $ref: '#/SetVersion'
+      required: [made]
 
 EditMethodsRefused:
   type: object
@@ -223,17 +233,20 @@ Anchors:
     version:
       type: integer
     points:
-      type: array
-      description: The names of the points a frame may place (a hand, a head, a muzzle).
-      maxItems: 16
-      items:
-        type: string
-        pattern: '^[a-z][a-z0-9_-]{0,23}$'
+      $ref: '#/AnchorPoints'
     frames:
       type: object
       additionalProperties:
         $ref: '#/FrameAnchors'
   required: [points, frames]
+
+AnchorPoints:
+  type: array
+  description: The names of the points a frame may place (a hand, a head, a muzzle).
+  maxItems: 16
+  items:
+    type: string
+    pattern: '^[a-z][a-z0-9_-]{0,23}$'
 
 AnchorBox:
   description: >
@@ -425,7 +438,7 @@ EditWork:
     cutouts:
       type: boolean
       description: Whether there are cutouts at all.
-  required: [frames, set_aside, at, behind, cutouts]
+  required: [frames, set_aside, layout, at, behind, cutouts]
 
 EditWorkBody:
   type: object
@@ -440,11 +453,12 @@ EditWorkBody:
           - $ref: '#/FrameEdits'
       description: The frames changed since they were last kept; null for one with no work left.
     layout:
-      description: The set's layer layout, kept when sent; left out keeps the one there is.
-      $ref: '#/EditLayout'
+      description: The set's layer layout, kept when sent; null or left out keeps the one there is.
+      oneOf:
+        - type: 'null'
+        - $ref: '#/EditLayout'
     revision:
-      type: [string, 'null']
-      description: The edit stage's revision the page opened with; other frames are refused (409).
+      $ref: '#/StageRevisionAsked'
 
 EditLayout:
   type: object
@@ -508,11 +522,7 @@ EditSaveBody:
         anything is written.
       oneOf:
         - type: 'null'
-        - type: object
-          propertyNames:
-            pattern: '^\d+$'
-          additionalProperties:
-            $ref: '#/FrameEdits'
+        - $ref: '#/FrameEditsByIndex'
     size:
       description: The size the whole set is saved at; null keeps every frame's own size.
       oneOf:
@@ -529,9 +539,7 @@ EditSaveBody:
         - type: object
           properties:
             points:
-              type: array
-              items:
-                type: string
+              $ref: '#/AnchorPoints'
             frames:
               type: object
               propertyNames:
@@ -562,6 +570,14 @@ EditSaveBody:
       $ref: '#/ReplaceCurrent'
     revision:
       $ref: '#/StageRevisionAsked'
+
+FrameEditsByIndex:
+  type: object
+  description: Each edited frame's hand work, keyed by the frame's index.
+  propertyNames:
+    pattern: '^\d+$'
+  additionalProperties:
+    $ref: '#/FrameEdits'
 
 ReplaceCurrent:
   type: boolean
@@ -777,23 +793,32 @@ CropFindBody:
   type: object
   properties:
     frames:
-      $ref: '#/EditSaveBody/properties/frames'
+      description: The edit page's hand work per frame, as `/build/edit/save` takes it.
+      oneOf:
+        - type: 'null'
+        - $ref: '#/FrameEditsByIndex'
     find:
-      type: string
-      enum: [character, everything]
-      default: character
-      description: >-
-        `character`: the box of what survives the background cut (a frame with no transparency
-        keyed with the default cut first), as edit's size chip measures it; `everything`: the box
-        of any pixel that is not fully clear, specks too.
+      $ref: '#/CropFind'
     room:
-      type: integer
-      minimum: 0
-      maximum: 512
-      default: 4
-      description: Pixels of margin each box keeps around what was found, held inside the frame.
+      $ref: '#/CropRoom'
     revision:
       $ref: '#/StageRevisionAsked'
+
+CropFind:
+  type: string
+  enum: [character, everything]
+  default: character
+  description: >-
+    What a crop's box is found around. `character`: the box of what survives the background cut
+    (a frame with no transparency keyed with the default cut first), as edit's size chip
+    measures it; `everything`: the box of any pixel that is not fully clear, specks too.
+
+CropRoom:
+  type: integer
+  minimum: 0
+  maximum: 512
+  default: 4
+  description: Pixels of margin each box keeps around what was found, held inside the frame.
 
 CropFound:
   type: object
@@ -809,8 +834,7 @@ CropFound:
     union:
       $ref: '#/CropBox'
     find:
-      type: string
-      enum: [character, everything]
+      $ref: '#/CropFind'
     room:
       type: integer
     cell:
@@ -844,14 +868,9 @@ CropKnobs:
       enum: [nearest, smooth]
       default: nearest
     find:
-      type: string
-      enum: [character, everything]
-      default: character
+      $ref: '#/CropFind'
     room:
-      type: integer
-      minimum: 0
-      maximum: 512
-      default: 4
+      $ref: '#/CropRoom'
 
 SizeFrame:
   type: object
@@ -1273,7 +1292,9 @@ PackLayout:
   properties:
     sets:
       type: array
-      description: Where each set's frames sit, the open set's first.
+      description: >-
+        Where each set's frames sit, in the sheet's order, the open set's at `own_at` (first by
+        default).
       items:
         $ref: '#/SheetSet'
     sheet:
@@ -1375,6 +1396,7 @@ PackLayout:
           items:
             type: string
   required:
+    - sets
     - sheet
     - occupancy
     - frames
@@ -1515,7 +1537,8 @@ AnimateState:
     sets:
       type: array
       description: >-
-        Where each set's frames sit on a sheet other sets joined, the open set's first; empty for
+        Where each set's frames sit on a sheet other sets joined, in the sheet's order, the open
+        set's at `own_at` (first by default); empty for
         a sheet of one set. A new animation starts on the open set's frames.
       items:
         $ref: '#/SheetSet'
@@ -1525,14 +1548,21 @@ AnimateState:
         The frames the sheet step packs were written after the sheet was saved: the animations
         play the sheet as saved until it is saved again.
     revision:
-      type: string
-      description: >-
-        Changes when the sheet's picture is written again (packed again, or a flip's mirrored
-        copies put on it); image URLs carry it.
+      $ref: '#/AnimateRevision'
   required: [sheet, count, animations, sets, behind, revision]
+
+AnimateRevision:
+  type: string
+  description: >-
+    A stamp of the sheet's picture, `none` before it is saved; storing an animation leaves it,
+    packing again or a flip (its mirrored copies put on the sheet) changes it. Image URLs carry
+    it.
 
 AnimationBody:
   type: object
+  description: >-
+    An animation, for save and export alike: `previous`, `flip_of` and `flip` are read by save
+    only; export takes `name` and `knobs`.
   properties:
     name:
       type: string

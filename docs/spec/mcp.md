@@ -36,14 +36,16 @@ The architecture is drawn in `docs/spec/agent-tools.md`.
 - **Groups.** Each tool is in one or more groups (`groups` in `tools.yaml` and the list): `board`
   (the boards and what goes on them, 18 tools), `catalog` (characters written), `tags`, `recipes`,
   and `web` for the chat's own. A tool is in every group it is needed in: the lists a group's
-  tools name their ids from are in it too (`list_characters` in `board` and `catalog`;
-  `list_boards`, `read_board` and `list_pictures` in `recipes`). `--tools board,tags` (or
+  tools name their ids from are in it too (`list_characters` in `board`, `catalog` and `tags`;
+  `list_boards`, `read_board` and `list_pictures` in `recipes`; `list_pictures` in `tags`, since
+  `tag` takes a library entry by the `library_id` it gives). `--tools board,tags` (or
   `WORKBENCH_MCP_TOOLS`) offers only the tools of the groups named; left out, every tool. A group
   no tool is in stops the server at start, naming the groups. The pick holds while the list
   follows the workbench's. A tool listed with no groups (a workbench from before them) is offered
   whatever is picked.
 - **A call** is forwarded unchanged as `POST /agent/tools/{name}` with `X-Agent-Client:
-  mcp-<hex>`, one id per process. The workbench checks the arguments against the schema. Its
+  mcp-<hex>`, one id per process (the batches' client; a value that does not fit, or starts
+  `chat-`, is taken as `agent`). The workbench checks the arguments against the schema. Its
   answer is mapped: `image` to `ImageContent`, `text` to `TextContent` (the result's JSON when
   there is neither), `result` to the structured content. A refusal is the tool's error text,
   `message (code)`, followed by each problem in its `errors` (`; field: message`).
@@ -59,8 +61,8 @@ Groups: **b** board, **c** catalog, **t** tags, **r** recipes.
 | `new_board`       | a board, named; it becomes the active one                           | (`POST /board/boards`) | b      |
 | `add_note`        | a note or a page, below everything, beside `near`, or into `group`  | `put` (+ group `set`)  | b      |
 | `add_swatch`      | colours with optional names                                         | `put`                  | b      |
-| `list_pictures`   | the open game's renders, the newest first, then what else the library keeps: each one's `render_id`, `library_id` once kept, name, kind, tags and the start of its prompt; `kept`, `kind`, `limit` (40) | (read)                 | b r    |
-| `list_characters` | the open game's catalog characters: id, name, role, the start of the description, and the portrait, references and sheets of each with their `library_id` | (read)                 | b c    |
+| `list_pictures`   | the open game's renders, the newest first, then what else the library keeps: each one's `render_id`, `library_id` once kept, name, kind, tags and the start of its prompt; `kept`, `kind`, `limit` (40) | (read)                 | b r t  |
+| `list_characters` | the open game's catalog characters: id, name, role, the start of the description, and the portrait, references and sheets of each with their `library_id` | (read)                 | b c t  |
 | `add_picture`     | a picture from a `file` (uploaded), a `library_id` or a `render_id`; 240 on its long side unless `size` | `POST /board/picture`, `put` | b      |
 | `add_sound`       | a sound: a kept track by its `library_id` (`list_pictures`, `kind: track`), pointed at | `POST /board/picture`, `put` | b      |
 | `add_character`   | a catalog character's card, by its `character` (id or name, `list_characters`), nothing copied | (catalog read), `put`  | b      |

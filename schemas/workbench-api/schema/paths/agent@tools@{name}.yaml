@@ -5,8 +5,7 @@ post:
   description: >-
     Runs one tool with the arguments given, checked against its `inputSchema` first. A tool that
     changes a board sends one batch of changes, so one undo on the page; the batch's client is the
-    `X-Agent-Client` header when it is letters, digits and dashes (workbench-mcp sends `mcp-…`),
-    else `agent`.
+    `X-Agent-Client` header when it fits (workbench-mcp sends `mcp-…`), else `agent`.
   operationId: callAgentTool
   parameters:
   - name: name
@@ -15,6 +14,14 @@ post:
     schema:
       type: string
       pattern: '^[a-z_]{1,64}$'
+  - name: X-Agent-Client
+    in: header
+    required: false
+    schema:
+      type: string
+    description: >-
+      The client the batches go by: 1 to 64 letters, digits and dashes, not starting `chat-`; any
+      other value is taken as `agent`.
   requestBody:
     required: true
     content:

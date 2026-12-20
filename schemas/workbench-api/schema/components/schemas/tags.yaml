@@ -65,17 +65,11 @@ TagChange:
       required: [tag, changed]
   required: [done]
 
-NewTagBody:
-  type: object
-  properties:
-    tag: {type: string}
-  required: [tag]
-
 RenameTagBody:
   type: object
   properties:
-    tag: {type: string}
-    to: {type: string, description: Refused when another tag has that name already; that is a merge.}
+    tag: {type: string, maxLength: 200}
+    to: {type: string, maxLength: 200, description: Refused when another tag has that name already; that is a merge.}
   required: [tag, to]
 
 MergeTagsBody:
@@ -87,13 +81,13 @@ MergeTagsBody:
       maxItems: 50
       items: {type: string}
       description: The tags that go; each becomes an old spelling of `into`.
-    into: {type: string}
+    into: {type: string, maxLength: 200}
   required: [tags, into]
 
 OneTagBody:
   type: object
   properties:
-    tag: {type: string}
+    tag: {type: string, maxLength: 200}
   required: [tag]
 
 TagListBody:

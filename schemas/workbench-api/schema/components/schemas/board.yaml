@@ -32,7 +32,7 @@ Board:
       maxItems: 4000
       items:
         $ref: '#/BoardEdge'
-  required: [items, edges]
+  required: [rev, epoch, scope, items, edges]
 
 BoardItem:
   type: object
@@ -296,10 +296,12 @@ BoardList:
     boards:
       type: array
       minItems: 1
+      maxItems: 24
       items:
         $ref: '#/BoardRow'
     removed:
       type: array
+      maxItems: 8
       items:
         $ref: '#/BoardRow'
   required: [active, boards, removed]
@@ -350,9 +352,12 @@ BoardChatTurnBody:
       type: boolean
       default: false
       description: >-
-        Search the web on this line: the model is offered `web_search` (Tavily, with the key in
-        settings), and the turn proposes its changes as ask first does. Refused with
-        `board.chat.no_search_key` while no key is stored.
+        Search the web on this line with the provider chosen in settings › web search: the model
+        is offered `web_search`, and `web_read` / `add_web_picture` when the provider reads pages /
+        fetches pictures, and the turn proposes its changes as ask first does. Refused with
+        `board.chat.web_off` while web search is off in settings › features,
+        `board.chat.no_search_key` while the provider needs a key and none is stored, and
+        `board.chat.no_search_address` while it needs an address and none is stored.
   required: [text]
 
 BoardChatAskFirstBody:
@@ -365,8 +370,8 @@ BoardChatModel:
   type: object
   description: A model of a provider, as a chat names it.
   properties:
-    provider: {type: string, examples: [deepseek]}
-    id: {type: string, examples: [deepseek-chat]}
+    provider: {type: string, minLength: 1, maxLength: 64, examples: [deepseek]}
+    id: {type: string, minLength: 1, maxLength: 256, examples: [deepseek-chat]}
   required: [provider, id]
 
 BoardChatModelBody:
@@ -421,7 +426,7 @@ BoardChatMessage:
       type: array
       items: {$ref: '#/BoardChatCall'}
     stopped: {type: boolean, description: The person stopped the turn.}
-    limited: {type: boolean, description: The turn reached its 12 calls.}
+    limited: {type: boolean, description: 'The turn reached its call limit (12, or 24 on a web line).'}
     written:
       type: boolean
       description: >-
@@ -434,12 +439,8 @@ BoardChatMessage:
       $ref: '#/BoardChatModel'
       description: The chat's chosen model that answered; absent when it was the settings' model.
     error:
-      type: object
-      description: The model failed part-way (the one error shape's code, message and params); what it did before is kept.
-      properties:
-        code: {type: string}
-        message: {type: string}
-        params: {type: object}
+      $ref: './common.yaml#/Error'
+      description: The model failed part-way (the one error shape); what it did before is kept.
     proposal: {$ref: '#/BoardChatProposal'}
   required: [role, text, at]
 
@@ -448,7 +449,7 @@ BoardChatCall:
   description: One tool call the model made, as a row.
   properties:
     id: {type: string}
-    tool: {type: string, description: An agent tool's name (`GET /agent/tools`).}
+    tool: {type: string, description: "The tool called: an agent tool (`GET /agent/tools`), or a recipe step's name in a plan."}
     args: {type: object}
     status:
       type: string
@@ -463,6 +464,7 @@ BoardChatCall:
         code: {type: string}
         message: {type: string}
         params: {type: object, description: 'What the message was made from, when it was.'}
+      required: [code, message]
   required: [id, tool, args, status]
 
 BoardChatProposal:

@@ -218,6 +218,7 @@ Settings:
     - llm_base_url
     - llm_model
     - llm_models
+    - llm_timeout
     - llm_tested
     - search_tested
     - check_every
@@ -272,7 +273,9 @@ SettingDescribed:
   properties:
     key:
       type: string
-      description: The setting, as `Settings` names it (or `llm_api_key`, `search_api_key`, kept in the keyring).
+      description: >-
+        The setting, as `Settings` names it (or `llm_api_key`, `comfy_api_key`, `search_api_key`,
+        `search_service_key`, kept in the keyring).
     section:
       type: string
       enum: [comfyui, llm, web_search, gallery, library, appearance, log, updates]

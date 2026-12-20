@@ -1,3 +1,20 @@
+QuestKind:
+  type: string
+  enum: [main, side, barks]
+
+StepState:
+  type: string
+  enum: [todo, begun, done]
+
+Staging:
+  type: string
+  enum: [overlay, in_world, bark]
+
+StoryStatus:
+  type: string
+  description: planned while no step is begun; done once every step is.
+  enum: [planned, in_progress, done]
+
 Act:
   type: object
   description: A group of quests, in the story's order.
@@ -20,8 +37,7 @@ Quest:
     act_id: {type: string}
     name: {type: string}
     kind:
-      type: string
-      enum: [main, side, barks]
+      $ref: '#/QuestKind'
     summary: {type: string}
     position: {type: integer}
     map_x: {type: [integer, 'null']}
@@ -46,11 +62,9 @@ QuestStep:
       type: array
       items: {type: string}
     staging:
-      type: string
-      enum: [overlay, in_world, bark]
+      $ref: '#/Staging'
     state:
-      type: string
-      enum: [todo, begun, done]
+      $ref: '#/StepState'
     needs:
       type: array
       items: {type: string}
@@ -96,19 +110,16 @@ QuestCard:
     act_id: {type: string}
     name: {type: string}
     kind:
-      type: string
-      enum: [main, side, barks]
+      $ref: '#/QuestKind'
     position: {type: integer}
     status:
-      type: string
-      enum: [planned, in_progress, done]
-      description: planned while no step is begun; done once every step is.
+      $ref: '#/StoryStatus'
     steps: {type: integer}
     dialogs: {type: integer, description: 'How many of its steps have a dialog.'}
     states:
       type: array
       description: Each step's state, in order.
-      items: {type: string, enum: [todo, begun, done]}
+      items: {$ref: '#/StepState'}
     owed: {type: integer, description: 'How many things its steps owe, each counted once.'}
     needs:
       type: array
@@ -127,6 +138,18 @@ NamedRef:
     name: {type: string}
   required: [id, name]
 
+StoryCharacter:
+  description: A character by id and name, with its portrait (null when it has none).
+  allOf:
+  - $ref: '#/NamedRef'
+  - type: object
+    properties:
+      portrait:
+        oneOf:
+        - $ref: './catalog.yaml#/Link'
+        - type: 'null'
+    required: [portrait]
+
 StoryOverview:
   type: object
   description: The outline, and what the pickers offer.
@@ -143,8 +166,7 @@ StoryOverview:
               items: {$ref: '#/QuestCard'}
             owed: {type: integer}
             status:
-              type: string
-              enum: [planned, in_progress, done]
+              $ref: '#/StoryStatus'
           required: [quests, owed, status]
     counts:
       type: object
@@ -160,15 +182,7 @@ StoryOverview:
       items: {$ref: '#/NamedRef'}
     characters:
       type: array
-      items:
-        allOf:
-        - $ref: '#/NamedRef'
-        - type: object
-          properties:
-            portrait:
-              oneOf:
-              - $ref: './catalog.yaml#/Link'
-              - type: 'null'
+      items: {$ref: '#/StoryCharacter'}
     flags:
       type: array
       description: Every flag name the story uses, in order of first use.
@@ -186,15 +200,7 @@ QuestStepView:
         - type: 'null'
       who:
         type: array
-        items:
-          allOf:
-          - $ref: '#/NamedRef'
-          - type: object
-            properties:
-              portrait:
-                oneOf:
-                - $ref: './catalog.yaml#/Link'
-                - type: 'null'
+        items: {$ref: '#/StoryCharacter'}
       owed:
         type: array
         items: {$ref: '#/Owed'}
@@ -214,8 +220,7 @@ QuestView:
       - type: object
         properties:
           status:
-            type: string
-            enum: [planned, in_progress, done]
+            $ref: '#/StoryStatus'
           steps:
             type: array
             items: {$ref: '#/QuestStepView'}
@@ -308,14 +313,6 @@ ActBody:
     name: {type: string}
     notes: {type: string}
 
-ActOrderBody:
-  type: object
-  properties:
-    ids:
-      type: array
-      items: {type: string}
-  required: [ids]
-
 QuestBody:
   type: object
   properties:
@@ -323,8 +320,7 @@ QuestBody:
     act_id: {type: string, description: 'Left out on a new quest, the first act (made as act 1 when there is none).'}
     name: {type: string}
     kind:
-      type: string
-      enum: [main, side, barks]
+      $ref: '#/QuestKind'
     summary: {type: string}
     map_x: {type: [integer, 'null']}
     map_y: {type: [integer, 'null']}
@@ -350,11 +346,9 @@ QuestStepBody:
       type: array
       items: {type: string}
     staging:
-      type: string
-      enum: [overlay, in_world, bark]
+      $ref: '#/Staging'
     state:
-      type: string
-      enum: [todo, begun, done]
+      $ref: '#/StepState'
     needs:
       type: array
       items: {type: string}
@@ -494,14 +488,7 @@ DialogLineView:
       who:
         description: The speaker, once a character matched the name.
         oneOf:
-        - allOf:
-          - $ref: '#/NamedRef'
-          - type: object
-            properties:
-              portrait:
-                oneOf:
-                - $ref: './catalog.yaml#/Link'
-                - type: 'null'
+        - $ref: '#/StoryCharacter'
         - type: 'null'
       owed:
         type: array
@@ -590,8 +577,7 @@ DialogView:
           position: {type: integer}
           goal: {type: string}
           staging:
-            type: string
-            enum: [overlay, in_world, bark]
+            $ref: '#/Staging'
         required: [id, position, goal, staging]
       - type: 'null'
     quest:
@@ -648,15 +634,7 @@ CharacterStory:
     with a step that names it, the dialogs it speaks in, and the counts.
   properties:
     character:
-      allOf:
-      - $ref: '#/NamedRef'
-      - type: object
-        properties:
-          portrait:
-            oneOf:
-            - $ref: './catalog.yaml#/Link'
-            - type: 'null'
-        required: [portrait]
+      $ref: '#/StoryCharacter'
     counts:
       type: object
       properties:
@@ -685,11 +663,9 @@ CharacterQuest:
     id: {type: string}
     name: {type: string}
     kind:
-      type: string
-      enum: [main, side, barks]
+      $ref: '#/QuestKind'
     status:
-      type: string
-      enum: [planned, in_progress, done]
+      $ref: '#/StoryStatus'
     act:
       oneOf:
       - $ref: '#/NamedRef'
@@ -706,8 +682,7 @@ CharacterQuest:
           position: {type: integer}
           goal: {type: string}
           state:
-            type: string
-            enum: [todo, begun, done]
+            $ref: '#/StepState'
           where:
             oneOf:
             - $ref: '#/NamedRef'

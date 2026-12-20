@@ -8,31 +8,14 @@ get:
   operationId: getRenderPeaks
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/ImageId
-  - name: bars
-    in: query
-    required: false
-    description: How many steps (8 to 400).
-    schema:
-      type: integer
-      default: 160
+  - $ref: ../components/parameters/parameters.yaml#/PeakBars
   responses:
     '200':
       description: The track's peaks.
       content:
         application/json:
           schema:
-            type: object
-            properties:
-              seconds:
-                type: number
-                minimum: 0
-              peaks:
-                type: array
-                items:
-                  type: number
-                  minimum: 0
-                  maximum: 1
-            required: [seconds, peaks]
+            $ref: ../components/schemas/renders.yaml#/Peaks
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '404':

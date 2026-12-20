@@ -11,20 +11,8 @@ get:
     sheet or an animation is refused (`recolour.not_a_picture`, `render.not_a_picture`).
   operationId: pictureRecolourPlan
   parameters:
-  - name: library_id
-    in: query
-    required: false
-    description: The picture as a library entry; this or `render_id`.
-    schema:
-      type: string
-      maxLength: 200
-  - name: render_id
-    in: query
-    required: false
-    description: The picture as a render the open project holds; this or `library_id`.
-    schema:
-      type: string
-      maxLength: 200
+  - $ref: ../components/parameters/parameters.yaml#/PictureLibraryId
+  - $ref: ../components/parameters/parameters.yaml#/PictureRenderId
   responses:
     '200':
       description: OK.
@@ -37,4 +25,4 @@ get:
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':
-      $ref: ../components/responses/errors.yaml#/ProjectConflict
+      $ref: ../components/responses/errors.yaml#/CatalogNoProject

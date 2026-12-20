@@ -201,8 +201,10 @@ Step 8 of the plan (the top bar, `ok-b2`) comes after step 5: it assumes one gam
 
 The user took every advised answer (TODO canvas 2026-12-19, page "Open questions", Q21, Q22).
 
-1. **A second game** opens in a new window; when it already has one, that window shows. No
-   question each time.
+1. **A second game** asks where it opens, as IntelliJ does: *this window*, *new window* or
+   cancel, with *remember my choice*; settings › window changes a remembered choice back
+   (changed 2026-12-20; it was a new window with no question). A game that already has a
+   window shows that window without asking. A browser opens it in a new tab, as in 3.
 2. **Closing the last game's window** hides everything into the tray while a render or recipe
    runs, and otherwise shows the games window. Closing the games window with no game open quits.
 3. **A browser** gets the same pages, a game per tab; another game opens in a new tab.

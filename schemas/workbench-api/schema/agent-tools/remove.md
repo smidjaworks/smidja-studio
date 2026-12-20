@@ -1,1 +1,1 @@
-Take things or relations off a board. A thing's relations go with it; a group's things stay on the board, out of it. The person can undo it on the board. Answers the board's new `rev`, and how many ids named nothing there (`ignored`).
+Take things or relations off a board. A thing's relations go with it; a group's things stay on the board, out of it. The person can undo it on the board. Answers the board's new `rev`, and how many of its changes named something gone meanwhile (`ignored`); an id that names nothing on the board is refused (`agent.no_row`).

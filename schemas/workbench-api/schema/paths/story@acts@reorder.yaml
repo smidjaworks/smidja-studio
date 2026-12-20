@@ -10,19 +10,14 @@ post:
     content:
       application/json:
         schema:
-          $ref: ../components/schemas/story.yaml#/ActOrderBody
+          $ref: ../components/schemas/common.yaml#/IdsBody
   responses:
     '200':
       description: OK.
       content:
         application/json:
           schema:
-            type: object
-            properties:
-              ids:
-                type: array
-                items: {type: string}
-            required: [ids]
+            $ref: ../components/schemas/common.yaml#/IdsBody
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '404':

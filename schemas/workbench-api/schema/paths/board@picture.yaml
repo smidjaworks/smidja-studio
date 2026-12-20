@@ -5,7 +5,7 @@ post:
   description: >-
     A picture to put on the board: a library entry is pointed at; a render of the open game or a
     dropped file is copied into the board's own folder, so the gallery can let go of it. Places
-    nothing: the page saves the board with `PUT /board/board.json`.
+    nothing: the page puts it on the board with a change (`PATCH /board/boards/{board_id}.json`).
   operationId: chooseBoardPicture
   requestBody:
     required: true

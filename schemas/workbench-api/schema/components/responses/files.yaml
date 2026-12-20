@@ -1,0 +1,26 @@
+FrameFile:
+  description: The frame as it is on disk.
+  content:
+    image/*:
+      schema:
+        type: string
+        format: binary
+
+JpegThumb:
+  description: >
+    A JPEG thumbnail, flattened over white. One the app caches (a render's, a library entry's,
+    a sheet's) carries an `ETag`; sent back as `If-None-Match`, an unchanged one is a bodiless
+    304. A build stage's frame thumbnails carry none.
+  content:
+    image/jpeg:
+      schema:
+        type: string
+        format: binary
+
+FrameUnshowable:
+  description: >
+    The frame is a kind a browser cannot show (`compose.frame_unshowable`).
+  content:
+    application/json:
+      schema:
+        $ref: '../schemas/common.yaml#/Error'

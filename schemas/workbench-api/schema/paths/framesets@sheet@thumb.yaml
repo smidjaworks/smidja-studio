@@ -5,19 +5,10 @@ get:
   operationId: getSheetThumb
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/FrameSetProject
-  - name: name
-    in: query
-    required: true
-    schema:
-      type: string
+  - $ref: ../components/parameters/parameters.yaml#/FrameSetName
   - $ref: ../components/parameters/parameters.yaml#/ThumbWidth
   responses:
     '200':
-      description: A JPEG thumbnail, flattened over white.
-      content:
-        image/jpeg:
-          schema:
-            type: string
-            format: binary
+      $ref: ../components/responses/files.yaml#/JpegThumb
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound

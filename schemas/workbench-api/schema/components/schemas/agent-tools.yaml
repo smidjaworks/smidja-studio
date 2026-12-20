@@ -43,13 +43,10 @@ AddNoteInput:
         true for a page: a document for long or formatted text (headings, lists, sections), shown
         as a card with an excerpt and opened to read. Left out, it is a note: a short sticky.
     group:
-      $ref: '#/ThingId'
+      $ref: '#/IntoGroup'
       description: The id of a group to put it in (read_board names them).
     near:
-      $ref: '#/ThingId'
-      description: >-
-        The id of a thing to place it beside. Beside a thing in a group, it joins that group.
-        `group` wins when both are given.
+      $ref: '#/Near'
   required: [text]
 
 AddSwatchInput:
@@ -66,13 +63,9 @@ AddSwatchInput:
       $ref: 'board.yaml#/BoardItem/properties/names'
       description: A name for each colour (coat, outline), at its colour's place; "" for none.
     group:
-      $ref: '#/ThingId'
-      description: The id of a group to put it in.
+      $ref: '#/IntoGroup'
     near:
-      $ref: '#/ThingId'
-      description: >-
-        The id of a thing to place it beside. Beside a thing in a group, it joins that group.
-        `group` wins when both are given.
+      $ref: '#/Near'
   required: [colours]
 
 AddGroupInput:
@@ -188,13 +181,9 @@ AddPictureInput:
       $ref: '#/LongSide'
       description: Its long side on the board, in board pixels; 240 when left out, as the page places one.
     group:
-      $ref: '#/ThingId'
-      description: The id of a group to put it in.
+      $ref: '#/IntoGroup'
     near:
-      $ref: '#/ThingId'
-      description: >-
-        The id of a thing to place it beside. Beside a thing in a group, it joins that group.
-        `group` wins when both are given.
+      $ref: '#/Near'
 
 AddSoundInput:
   type: object
@@ -210,13 +199,9 @@ AddSoundInput:
       $ref: 'board.yaml#/BoardItem/properties/name'
       description: Its name on the board; the library's name for it when left out.
     group:
-      $ref: '#/ThingId'
-      description: The id of a group to put it in.
+      $ref: '#/IntoGroup'
     near:
-      $ref: '#/ThingId'
-      description: >-
-        The id of a thing to place it beside. Beside a thing in a group, it joins that group.
-        `group` wins when both are given.
+      $ref: '#/Near'
   required: [library_id]
 
 AddCharacterInput:
@@ -233,13 +218,9 @@ AddCharacterInput:
         A catalog character's id or name (any case; a variation by its own name or its full
         name, `Fox · Ice`), as list_characters names it.
     group:
-      $ref: '#/ThingId'
-      description: The id of a group to put it in.
+      $ref: '#/IntoGroup'
     near:
-      $ref: '#/ThingId'
-      description: >-
-        The id of a thing to place it beside. Beside a thing in a group, it joins that group.
-        `group` wins when both are given.
+      $ref: '#/Near'
   required: [character]
 
 RelateCharactersInput:
@@ -259,8 +240,7 @@ RelateCharactersInput:
       maxLength: 64
       description: The other character, by its id or name.
     kind:
-      type: string
-      enum: [family, friend, ally, rival, enemy, mentor, serves, other]
+      $ref: 'catalog.yaml#/RelationKind'
       description: >-
         What kind of tie: `family`, `friend`, `ally`, `rival`, `enemy`, `mentor` (from teaches to),
         `serves` (from serves to), or `other` when only the label says it.
@@ -331,14 +311,12 @@ GiveItemInput:
       maxLength: 64
       description: A catalog asset's id or name (a weapon, an accessory, an outfit).
     how:
-      type: string
-      enum: [attached, drawn_in]
+      $ref: 'catalog.yaml#/ItemHow'
       description: >-
         Attached rides the slot's point in every animation; drawn in means it is drawn into the
         character's own pictures. The item's usual when left out; an outfit is always drawn in.
     layer:
-      type: string
-      enum: [front, behind]
+      $ref: 'catalog.yaml#/ItemLayer'
       description: In front of its body or behind it (a cape); the item's, else the slot's.
   required: [character, slot, item]
 
@@ -354,8 +332,7 @@ CreateCharacterInput:
         The new character's name. One the catalog has already (any case) is refused: use that
         character instead.
     role:
-      type: string
-      enum: [player, npc, enemy, boss, other]
+      $ref: 'catalog.yaml#/CharacterRole'
       description: >-
         What it is in the game. Left out, `other`.
     description:
@@ -366,9 +343,7 @@ CreateCharacterInput:
       type: array
       maxItems: 12
       items:
-        type: string
-        minLength: 1
-        maxLength: 24
+        $ref: '#/Tag'
       description: Its tags; list_tags names the game's, so reuse one that says it.
   required: [name]
 
@@ -482,25 +457,19 @@ TagInput:
       type: array
       maxItems: 12
       items:
-        type: string
-        minLength: 1
-        maxLength: 24
+        $ref: '#/Tag'
       description: Tags to put on each, after what it carries.
     remove:
       type: array
       maxItems: 12
       items:
-        type: string
-        minLength: 1
-        maxLength: 24
+        $ref: '#/Tag'
       description: Tags to take off each, before any are put on.
     set:
       type: array
       maxItems: 12
       items:
-        type: string
-        minLength: 1
-        maxLength: 24
+        $ref: '#/Tag'
       description: >-
         Tags each carries instead of what it carries now (empty takes every tag off); `remove`
         and `add` then apply after it.
@@ -543,9 +512,7 @@ FindTaggedInput:
       minItems: 1
       maxItems: 12
       items:
-        type: string
-        minLength: 1
-        maxLength: 24
+        $ref: '#/Tag'
       description: The tags to look for; an old spelling is read as the tag kept for it.
     match:
       type: string
@@ -597,14 +564,10 @@ TidyTagsInput:
       minItems: 1
       maxItems: 50
       items:
-        type: string
-        minLength: 1
-        maxLength: 24
+        $ref: '#/Tag'
       description: The tag to rename or remove (one), or the tags to merge.
     to:
-      type: string
-      minLength: 1
-      maxLength: 24
+      $ref: '#/Tag'
       description: The tag a rename or merge ends on.
   required: [action, tags]
 
@@ -656,27 +619,19 @@ AddDrawingInput:
     board:
       $ref: '#/BoardChoice'
     strokes:
-      type: array
-      minItems: 1
-      maxItems: 500
+      $ref: 'board.yaml#/BoardItem/properties/strokes'
       description: >-
         The strokes, as the board keeps them: each a `pen` (pen, marker; a highlighter is see-through
         and drawn under the rest), a `colour` (#rrggbb), a `size` (its width) and `points`, flat x, y
         pairs ([x1, y1, x2, y2, …]) in any box of your own, y downwards. The drawing is moved to its
         own corner and sized on the board by `size`.
-      items:
-        $ref: 'board.yaml#/BoardStroke'
     size:
       $ref: '#/LongSide'
       description: Its long side on the board, in board pixels; as drawn (at most 480) when left out.
     group:
-      $ref: '#/ThingId'
-      description: The id of a group to put it in.
+      $ref: '#/IntoGroup'
     near:
-      $ref: '#/ThingId'
-      description: >-
-        The id of a thing to place it beside. Beside a thing in a group, it joins that group.
-        `group` wins when both are given.
+      $ref: '#/Near'
   required: [strokes]
 
 ViewPictureInput:
@@ -780,8 +735,8 @@ AddWebPictureInput:
       minLength: 8
       maxLength: 2000
       description: >-
-        The picture's address, exactly as a `web_read` with `images` listed it this turn or the
-        person wrote it; no other address is fetched.
+        The picture's address, exactly as a `web_read` with `images` listed it this turn, a search
+        answered it or the person wrote it; no other address is fetched.
     name:
       $ref: 'board.yaml#/BoardItem/properties/name'
       description: Its name on the board; the file's name when left out.
@@ -789,13 +744,9 @@ AddWebPictureInput:
       $ref: '#/LongSide'
       description: Its long side on the board, in board pixels; 240 when left out, as the page places one.
     group:
-      $ref: '#/ThingId'
-      description: The id of a group to put it in.
+      $ref: '#/IntoGroup'
     near:
-      $ref: '#/ThingId'
-      description: >-
-        The id of a thing to place it beside. Beside a thing in a group, it joins that group.
-        `group` wins when both are given.
+      $ref: '#/Near'
   required: [url]
 
 # ---- answers ---------------------------------------------------------------------------------
@@ -861,11 +812,9 @@ ItemGiven:
       type: string
       description: The item's name.
     how:
-      type: string
-      enum: [attached, drawn_in]
+      $ref: 'catalog.yaml#/ItemHow'
     layer:
-      type: string
-      enum: [front, behind]
+      $ref: 'catalog.yaml#/ItemLayer'
   required: [character_id, character, made, slot, item, how, layer]
 
 Changed:
@@ -1039,6 +988,21 @@ BoardRef:
 ThingId:
   $ref: 'board.yaml#/BoardItem/properties/id'
 
+IntoGroup:
+  $ref: '#/ThingId'
+  description: The id of a group to put it in.
+
+Near:
+  $ref: '#/ThingId'
+  description: >-
+    The id of a thing to place it beside. Beside a thing in a group, it joins that group.
+    `group` wins when both are given.
+
+Tag:
+  type: string
+  minLength: 1
+  maxLength: 24
+
 ThingIds:
   type: array
   maxItems: 200
@@ -1063,8 +1027,7 @@ ListPicturesInput:
       type: boolean
       description: '`true` lists only what was kept (the library); everything when left out.'
     kind:
-      type: string
-      enum: [still, clip, track, sheet, animation]
+      $ref: 'gallery.yaml#/LibraryKind'
       description: Only this kind; every kind when left out. A `still` is a picture.
     limit:
       type: integer
@@ -1094,8 +1057,7 @@ PicturesListed:
           name:
             type: string
           kind:
-            type: string
-            enum: [still, clip, track, sheet, animation]
+            $ref: 'gallery.yaml#/LibraryKind'
             description: >-
               `still` (a picture), `clip` (a video), `track` (audio), `sheet` (a packed sprite
               sheet) or `animation`.
@@ -1155,8 +1117,7 @@ CharactersListed:
           name:
             type: string
           role:
-            type: string
-            enum: [player, npc, enemy, boss, other]
+            $ref: 'catalog.yaml#/CharacterRole'
             description: 'What it is in the game: `player`, `npc`, `enemy`, `boss` or `other`.'
           description:
             type: string
@@ -1221,16 +1182,13 @@ RunRecipeInput:
         A render's id, for a recipe made on a clip or a still: list_pictures names it as
         `render_id` (not `library_id`). A recipe made on a board leaves it out.
     name:
+      $ref: 'recipes.yaml#/RunRecipeBody/properties/name'
       type: string
-      maxLength: 80
-      description: What to call the run; the recipe's name when left out.
     knobs:
-      type: object
+      $ref: 'recipes.yaml#/RunRecipeBody/properties/knobs'
       description: >-
         Args changed for this run, by step id: `{"<step id>": {"<arg>": value}}`. list_recipes names
         each step's id and the args it takes; a step id the recipe has not is refused.
-      additionalProperties:
-        type: object
   required: [recipe]
 
 RecipesListed:
@@ -1246,8 +1204,7 @@ RecipesListed:
           name:
             type: string
           takes:
-            type: string
-            enum: [board, prompt, clip, still]
+            $ref: 'recipes.yaml#/RecipeTakes'
           builtin:
             type: boolean
           steps:
@@ -1281,6 +1238,6 @@ RunStarted:
       type: string
       description: What the run is called on the recipes line.
     state:
-      type: string
+      $ref: 'recipes.yaml#/RecipeRun/properties/state'
       description: Where the run is on the line now; `waiting` until the line takes it.
   required: [run_id, name, state]

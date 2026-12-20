@@ -8,12 +8,7 @@ put:
     the last one. Refused with `check.every_unknown` for an interval not in `Checks.intervals`.
   operationId: setCheckEvery
   parameters:
-  - name: check_id
-    in: path
-    required: true
-    description: The check, as `CheckState.id` names it.
-    schema:
-      type: string
+  - $ref: ../components/parameters/parameters.yaml#/CheckId
   requestBody:
     required: true
     content:

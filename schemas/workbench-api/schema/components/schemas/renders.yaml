@@ -239,7 +239,6 @@ AgainBody:
       maximum: 4294967295
   required:
     - seed
-  additionalProperties: false
 
 FailedRender:
   type: object
@@ -589,7 +588,9 @@ KeepSourceBody:
   description: Exactly one of the two.
   properties:
     upload:
-      $ref: describe.yaml#/Upload
+      oneOf:
+        - type: 'null'
+        - $ref: describe.yaml#/ComfyUpload
     library_id:
       type: [string, 'null']
       description: A picture kept in the library (not an animation).
@@ -948,7 +949,6 @@ DeletedRenders:
   required:
     - deleted
     - in_library
-    - kept
     - left
 
 ContactBody:
@@ -980,3 +980,18 @@ ContactBody:
         else the name).
   required:
     - ids
+
+Peaks:
+  type: object
+  description: A track's length and its loudness in `bars` steps, each 0 to 1 against the loudest.
+  properties:
+    seconds:
+      type: number
+      minimum: 0
+    peaks:
+      type: array
+      items:
+        type: number
+        minimum: 0
+        maximum: 1
+  required: [seconds, peaks]

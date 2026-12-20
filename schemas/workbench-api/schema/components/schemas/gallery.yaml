@@ -156,10 +156,11 @@ LibraryEntry:
       type: string
       description: A kept render's project folder.
     prompt_index:
-      type: integer
+      type: [integer, 'null']
       description: >-
         The prompt row a render was made from in its project, so the assets lay it out by
-        prompt; absent for anything not rendered from a prompt row.
+        prompt; absent or null for anything not rendered from a prompt row (an imported
+        picture, an edit).
     params:
       $ref: renders.yaml#/RenderParams
     origin:
@@ -270,42 +271,22 @@ LibraryCounts:
       type: array
       description: "`[project label, count]` pairs, by name."
       items:
-        type: array
-        prefixItems:
-          - type: string
-          - type: integer
-        minItems: 2
-        maxItems: 2
+        $ref: common.yaml#/NameCount
     tags:
       type: array
       description: "`[tag, count]` pairs over the whole library, most used first; what the search box suggests."
       items:
-        type: array
-        prefixItems:
-          - type: string
-          - type: integer
-        minItems: 2
-        maxItems: 2
+        $ref: common.yaml#/NameCount
     tabs:
       type: array
       description: "`[tab id, count]` pairs: the generate tabs renders were made in."
       items:
-        type: array
-        prefixItems:
-          - type: string
-          - type: integer
-        minItems: 2
-        maxItems: 2
+        $ref: common.yaml#/NameCount
     pipelines:
       type: array
       description: "`[pipeline, count]` pairs, most used first."
       items:
-        type: array
-        prefixItems:
-          - type: string
-          - type: integer
-        minItems: 2
-        maxItems: 2
+        $ref: common.yaml#/NameCount
     runs:
       type: array
       description: "`[run, tab id, count, newest]` each, newest first: the runs renders were made in."
@@ -347,12 +328,7 @@ LibraryCounts:
           type: array
           description: "`[tag, count]` pairs, most used first."
           items:
-            type: array
-            prefixItems:
-              - type: string
-              - type: integer
-            minItems: 2
-            maxItems: 2
+            $ref: common.yaml#/NameCount
       required:
         - count
         - starred
@@ -360,8 +336,13 @@ LibraryCounts:
   required:
     - total
     - kinds
+    - imported
     - projects
     - tags
+    - tabs
+    - runs
+    - pipelines
+    - states
     - missing
     - matched
 
@@ -443,31 +424,13 @@ SoundUploadBody:
       minItems: 1
       maxItems: 20
       items:
-        type: object
-        properties:
-          name:
-            type: string
-            minLength: 1
-            maxLength: 200
-            description: The file's name; its suffix says what it is, its stem labels the track.
-          data:
-            type: string
-            description: The file's bytes, base64.
-        required: [name, data]
+        $ref: '#/ImportFile'
   required: [files]
 
 ImportFile:
-  type: object
-  properties:
-    name:
-      type: string
-      minLength: 1
-      maxLength: 200
-      description: The file's name; its suffix says what it is, its stem labels the entry.
-    data:
-      type: string
-      description: The file's bytes, base64.
-  required: [name, data]
+  description: A file handed in; its name's stem labels the entry (a sound's, the track).
+  allOf:
+    - $ref: common.yaml#/Upload
 
 ImportCheckBody:
   type: object
@@ -535,7 +498,7 @@ KeptRenders:
   properties:
     ids:
       type: array
-      description: The library entry of each render, then of each board picture, in the order asked.
+      description: The library entry of each, in the order asked.
       items:
         type: string
   required:
@@ -576,6 +539,7 @@ TurnStep:
 PictureKeep:
   type: string
   enum: [new, replace]
+  default: new
   description: >
     How a changed picture is kept: `new`, a new asset beside it (`<label> · edited`, tagged
     `edited`, made from it); `replace`, in its place (its id, marks and uses stay), the picture

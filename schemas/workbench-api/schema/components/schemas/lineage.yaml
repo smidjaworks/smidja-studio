@@ -54,7 +54,9 @@ Origin:
   properties:
     op:
       type: string
-      enum: [render, more, keep, build, extract, mirror, remove-background, resize, pack, animate, compose]
+      description: >-
+        What made it: render, more, keep, build, extract, mirror, remove-background, resize, pack,
+        animate, compose, edit, mend, split, recolour, and others as they are added.
     at:
       type: string
       format: date-time

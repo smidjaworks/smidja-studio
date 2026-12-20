@@ -62,14 +62,13 @@ export const isSort = (value: unknown): value is string => SORTS.some(([id]) => 
 export const isLayout = (value: unknown): boolean => LAYOUTS.some(([id]) => id === value);
 export const isView = (value: unknown): boolean => VIEWS.includes(value as View);
 
-// The counts while the server has not answered, and the parts an older answer may leave out.
-export type FullFacets = Facets & { states: NonNullable<Facets["states"]>; pipelines: NonNullable<Facets["pipelines"]> };
+// The counts while the server has not answered.
+export type FullFacets = Facets;
 export const NO_FACETS: FullFacets = {
-  total: 0, kinds: {}, projects: [], tabs: [], runs: [], pipelines: [], tags: [], missing: 0,
+  total: 0, kinds: {}, imported: 0, projects: [], tabs: [], runs: [], pipelines: [], tags: [], missing: 0,
   states: { to_review: 0, kept: 0, dropped: 0 }, matched: { count: 0, starred: 0, tags: [] },
 };
-export const fullFacets = (facets: Facets | null): FullFacets =>
-  ({ ...NO_FACETS, ...facets, states: facets?.states ?? NO_FACETS.states, pipelines: facets?.pipelines ?? NO_FACETS.pipelines });
+export const fullFacets = (facets: Facets | null): FullFacets => facets ?? NO_FACETS;
 
 export const norm = (path: string | null | undefined): string => String(path || "").replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
 

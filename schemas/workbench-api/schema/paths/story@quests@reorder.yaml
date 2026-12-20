@@ -17,13 +17,7 @@ post:
       content:
         application/json:
           schema:
-            type: object
-            properties:
-              ids:
-                type: array
-                items: {type: string}
-              act_id: {type: string}
-            required: [ids, act_id]
+            $ref: ../components/schemas/story.yaml#/QuestOrderBody
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '404':

@@ -10,18 +10,8 @@ get:
     `made_with`.
   operationId: getMadeWith
   parameters:
-  - name: render
-    in: query
-    required: false
-    description: A held render of the open project.
-    schema:
-      type: [string, 'null']
-  - name: library
-    in: query
-    required: false
-    description: A library entry.
-    schema:
-      type: [string, 'null']
+  - $ref: ../components/parameters/parameters.yaml#/HeldRender
+  - $ref: ../components/parameters/parameters.yaml#/LibraryEntryQuery
   responses:
     '200':
       description: OK.

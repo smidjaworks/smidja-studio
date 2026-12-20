@@ -25,6 +25,12 @@ post:
         application/json:
           schema:
             $ref: ../components/schemas/common.yaml#/Error
+    '404':
+      description: The file is not there (`pipeline.file_missing`).
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/common.yaml#/Error
     '409':
       description: >
         No project is open, or the scope holds this graph already under some name

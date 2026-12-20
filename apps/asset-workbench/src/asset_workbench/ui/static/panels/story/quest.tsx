@@ -156,7 +156,7 @@ type StepsTableProps = { view: QuestView; characters: Character[]; quest: QuestS
 function StepsTable({ view, characters, quest, onOpenDialog, onRemove }: StepsTableProps): JSX.Element {
   const { steps, unfolded, setUnfolded } = quest;
   // The quest's characters, with the portraits the overview knows.
-  const withPortraits = view.characters.map((character) => ({ ...character, portrait: characters.find((known) => known.id === character.id)?.portrait }));
+  const withPortraits = view.characters.map((character) => ({ ...character, portrait: characters.find((known) => known.id === character.id)?.portrait ?? null }));
   const nextState = (step: StepView): StepView["state"] => STATES[(STATES.indexOf(step.state) + 1) % STATES.length];
   return (
     <div class="story-steps" role="table" aria-label={t("steps")}>

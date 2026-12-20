@@ -4,11 +4,7 @@ get:
   summary: What removing a frame set would delete
   operationId: frameSetFootprint
   parameters:
-  - name: name
-    in: query
-    required: true
-    schema:
-      type: string
+  - $ref: ../components/parameters/parameters.yaml#/FrameSetName
   responses:
     '200':
       description: OK.

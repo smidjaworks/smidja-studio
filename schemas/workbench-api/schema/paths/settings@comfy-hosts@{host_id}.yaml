@@ -10,12 +10,7 @@ put:
     one is, and with `settings.host_unknown` for an id not saved.
   operationId: editComfyHost
   parameters:
-  - name: host_id
-    in: path
-    required: true
-    description: The host, as `ComfyHost.id` names it.
-    schema:
-      type: string
+  - $ref: ../components/parameters/parameters.yaml#/HostId
   requestBody:
     required: true
     content:
@@ -44,12 +39,7 @@ delete:
     with `settings.host_in_use`: put another one in use first.
   operationId: removeComfyHost
   parameters:
-  - name: host_id
-    in: path
-    required: true
-    description: The host, as `ComfyHost.id` names it.
-    schema:
-      type: string
+  - $ref: ../components/parameters/parameters.yaml#/HostId
   responses:
     '200':
       description: OK.

@@ -38,3 +38,5 @@ post:
             required: [set, count]
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

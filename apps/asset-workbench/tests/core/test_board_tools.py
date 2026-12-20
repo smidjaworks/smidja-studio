@@ -408,6 +408,13 @@ def test_a_new_board_is_answered_by_id_and_name_and_is_never_proposed():
     refused("agent.not_proposed", board.call, "new_board", name="later")
 
 
+def test_a_new_board_with_no_name_is_made_and_left_to_the_boards_to_name():
+    board = Board()
+    made = TOOLS.call("new_board", {}, caller_on(board.live)).result
+    assert made["board"] == "2"
+    assert board.live.made == [""]
+
+
 # ---- pictures and drawings (media_test.go, picture_test.go) ----------------------------------
 
 

@@ -3,8 +3,8 @@ post:
   - Catalog
   summary: Make a character from images
   description: >-
-    Keeps the chosen renders in the library, then makes a character whose portrait and
-    references are those library entries. A render no longer held is a 404; nothing chosen, or
+    Keeps the chosen renders and board pictures in the library (library entries are used as they
+    are), then makes a character whose portrait and references are those library entries. A render no longer held is a 404; nothing chosen, or
     a portrait outside the choice, is a 400, and nothing changes.
   operationId: characterFromImages
   requestBody:
@@ -25,4 +25,4 @@ post:
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':
-      $ref: ../components/responses/errors.yaml#/CatalogUnreadable
+      $ref: ../components/responses/errors.yaml#/CatalogNoProject

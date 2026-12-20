@@ -3,7 +3,8 @@ get:
   - Editors
   summary: The programs an image can be opened in
   description: >-
-    All three of them, found or not, as the server saw them when it started and any scan since.
+    Every editor, the built-in ones and those editors.yaml adds, found or not, as the server saw
+    them when it started and any scan since.
     The page offers those that are `found` and `shown`; with none it draws no button.
   operationId: getEditors
   responses:

@@ -99,7 +99,7 @@ AgentTurn:
       type: array
       description: A row per call, as the chat keeps them.
       items:
-        type: object
+        $ref: './board.yaml#/BoardChatCall'
     request_id:
       type: [string, 'null']
       description: The request it was made in (the log dock's entries share it).

@@ -92,7 +92,11 @@ ImportPaletteBody:
     A palette file extract-palette wrote (tools/palette-extractor), base64 as a FileReader hands
     it over: a JSON object, 2 MB at most, whose `colors` each carry a `hex`. A file that is not
     JSON is `palettes.import_not_json`, one with no colours `palettes.import_not_a_palette`.
-  required: [name, data]
-  properties:
-    name: {type: string}
-    data: {type: string, description: 'The file''s bytes, base64.'}
+  allOf:
+    - $ref: common.yaml#/Upload
+    - type: object
+      properties:
+        data:
+          type: string
+          maxLength: 2796204
+          description: The file's bytes, base64 (2 MB of them at most).

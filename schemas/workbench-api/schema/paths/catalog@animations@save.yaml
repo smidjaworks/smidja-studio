@@ -12,7 +12,7 @@ post:
     content:
       application/json:
         schema:
-          $ref: ../components/schemas/catalog.yaml#/AnimationBody
+          $ref: ../components/schemas/catalog.yaml#/CatalogAnimationBody
   responses:
     '200':
       description: OK.

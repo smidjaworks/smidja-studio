@@ -88,6 +88,18 @@ RefineSession:
       description: The round in flight; an uploaded picture's bytes are never sent back.
     version:
       type: integer
+    tab:
+      type: [string, 'null']
+      description: The generate tab whose prompt the loop refines; a loop from before tabs has none and is tab 1's.
+    run:
+      type: [string, 'null']
+      description: The recipe run on the game's recipes line that runs its rounds, once one was asked for.
+    auto_left:
+      type: [integer, 'null']
+      description: Rounds the auto-run still has to go, kept so an interrupted run resumes with them.
+    question:
+      type: [string, 'null']
+      description: The question every picture of the loop is asked (the describe preset's), set at its first render.
   required:
     - id
     - label
@@ -131,6 +143,8 @@ RefineForm:
       default: true
     seed:
       type: [integer, 'null']
+      minimum: 0
+      exclusiveMaximum: 4294967296
     workflow:
       type: [string, 'null']
     picture:
@@ -160,6 +174,8 @@ RefineSettings:
       default: 2
     seed:
       type: [integer, 'null']
+      minimum: 0
+      exclusiveMaximum: 4294967296
       description: The first seed; null draws one.
     workflow:
       type: [string, 'null']

@@ -31,5 +31,7 @@ get:
         application/json:
           schema:
             $ref: ../components/schemas/disk.yaml#/PrunePlan
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound

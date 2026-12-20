@@ -26,7 +26,7 @@ post:
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':
-      description: A slot points at another file or animation and `replace` is off, or the catalog's file cannot be read.
+      description: A slot points at another file or animation and `replace` is off (`catalog.slot_taken`), or the catalog's file cannot be read (`catalog.unreadable`).
       content:
         application/json:
           schema:

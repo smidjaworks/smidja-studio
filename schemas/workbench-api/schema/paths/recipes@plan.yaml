@@ -9,6 +9,8 @@ post:
     (a row each, as the chat shows them) and the plan's problems when it cannot run yet.
     Watchable (`X-Progress-Id`); a request that leaves cancels the turn.
   operationId: planRecipe
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
   requestBody:
     required: true
     content:

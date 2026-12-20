@@ -171,6 +171,7 @@ LookEditBody:
       description: The look, by its place in the saved list.
     name:
       type: [string, 'null']
+      maxLength: 200
       description: Its name, at most 40 characters (`looks.name_too_long`); blank or null is back to `look A`.
     tags:
       type: array

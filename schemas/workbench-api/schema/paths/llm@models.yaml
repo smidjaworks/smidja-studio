@@ -3,7 +3,8 @@ get:
   - Settings
   summary: Each working LLM provider's models
   description: >-
-    Each working provider (the settings' own, or one whose API key is stored, whose last
+    Each working provider (the settings' own, one whose API key is stored, or a saved connection
+    of a provider that needs no key, whose last
     connection test passed at the URL it is asked at now, `Settings.llm_tested`; the rest are
     not asked) with the models it offers: its listing (`GET {base_url}/models`, cached for ten
     minutes; `refresh` asks again), its default model, and what settings.json's `llm_models` knows

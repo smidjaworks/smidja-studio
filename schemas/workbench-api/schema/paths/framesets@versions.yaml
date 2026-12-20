@@ -3,16 +3,12 @@ get:
   - Frame sets
   summary: A frame set's versions, in any project
   description: >-
-    Every version of the set, newest first, read without opening its project: v1 its own
-    frames, each pick, edit save and going back the next.
+    Every version of the set, newest first, read without opening its project: v1 the set's
+    own frames, then each pick save, edit save, derive, fold and removal.
   operationId: getFrameSetVersions
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/FrameSetProject
-  - name: name
-    in: query
-    required: true
-    schema:
-      type: string
+  - $ref: ../components/parameters/parameters.yaml#/FrameSetName
   responses:
     '200':
       description: OK.

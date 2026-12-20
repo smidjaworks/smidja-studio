@@ -987,6 +987,29 @@ IdsBody:
   required:
     - ids
 
+Upload:
+  type: object
+  description: A file handed in, base64 as a FileReader gives it.
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: The file's name; its suffix says what it is.
+    data:
+      type: string
+      description: The file's bytes, base64.
+  required: [name, data]
+
+NameCount:
+  type: array
+  description: A name and how many carry it.
+  prefixItems:
+    - type: string
+    - type: integer
+  minItems: 2
+  maxItems: 2
+
 MarkBody:
   type: object
   description: >
@@ -1036,6 +1059,14 @@ ExportCounts:
     unchanged: {type: integer}
     changed: {type: integer}
   required: [new, update, unchanged, changed]
+
+HeldBack:
+  type: object
+  description: Something an export holds back from the game, and why.
+  properties:
+    name: {type: string}
+    why: {type: string}
+  required: [name, why]
 
 FolderExportBody:
   type: object

@@ -475,7 +475,6 @@ FrameEditBody:
   required:
     - workflow
     - instruction
-  additionalProperties: false
 
 ClipCanvas:
   type: object
@@ -507,7 +506,6 @@ ClipCanvas:
   required:
     - w
     - h
-  additionalProperties: false
 
 SweepAxis:
   type: object
@@ -580,3 +578,4 @@ StopRenderBody:
     now:
       type: boolean
       default: true
+      description: At once, interrupting the image ComfyUI is on; false lets that image finish.

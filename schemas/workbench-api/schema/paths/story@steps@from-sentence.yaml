@@ -3,7 +3,7 @@ post:
   - Story
   summary: Steps written from free text
   description: >-
-    The writer's model turns a few sentences about the quest into steps, told the quest's name, the steps it has, and the catalog's characters, areas and the story's flags by name; a place or character it named is turned into the catalog's id where one matches. Saves nothing: the page saves the steps that are ticked. An empty text, one over 2000 characters, or a reply without steps is refused.
+    The writer's model turns a few sentences about the quest into steps, told the quest's name, the steps it has, and the catalog's characters, areas and the story's flags by name; a place or character it named is turned into the catalog's id where one matches. Saves nothing: the page saves the steps that are ticked. An empty text, one over 2000 characters, or a reply without steps is refused; the writer's model failing is a 502.
   operationId: stepsFromSentence
   requestBody:
     required: true
@@ -24,3 +24,5 @@ post:
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':
       $ref: ../components/responses/errors.yaml#/CatalogUnreadable
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream

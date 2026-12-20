@@ -10,7 +10,7 @@ post:
     content:
       application/json:
         schema:
-          $ref: ../components/schemas/tags.yaml#/NewTagBody
+          $ref: ../components/schemas/tags.yaml#/OneTagBody
   responses:
     '200':
       description: OK.
@@ -21,4 +21,4 @@ post:
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '409':
-      $ref: ../components/responses/errors.yaml#/ProjectConflict
+      $ref: ../components/responses/errors.yaml#/TagConflict

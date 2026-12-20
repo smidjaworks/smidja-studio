@@ -3,10 +3,10 @@ get:
   - Catalog
   summary: The whole catalog
   description: >-
-    Every list the catalog holds, with each link told whether its target still exists. There
-    is one catalog for the whole workbench, shared by every project, and it needs no project
-    open. Until anything is added it answers the seeded lists and `exists: false`, and no file
-    is made until the first write.
+    Every list the catalog holds, with each link told whether its target still exists. Each game
+    has its own catalog (its `.asset-workbench/catalog.sqlite3`); with no game open the routes
+    read and write the workbench home's. Until anything is added it answers the seeded lists and
+    `exists: false`, and no file is made until the first write.
   operationId: getCatalog
   responses:
     '200':

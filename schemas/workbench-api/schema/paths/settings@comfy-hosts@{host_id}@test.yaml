@@ -8,12 +8,7 @@ post:
     (the title bar follows); another is asked now and nothing is kept. Changes nothing.
   operationId: testComfyHost
   parameters:
-  - name: host_id
-    in: path
-    required: true
-    description: The host, as `ComfyHost.id` names it.
-    schema:
-      type: string
+  - $ref: ../components/parameters/parameters.yaml#/HostId
   responses:
     '200':
       description: OK.

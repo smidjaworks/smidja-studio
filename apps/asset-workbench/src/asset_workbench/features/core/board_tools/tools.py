@@ -53,7 +53,7 @@ def read_board(args: dict, caller: Caller) -> Answer:
 
 
 def new_board(args: dict, caller: Caller) -> Answer:
-    listed = boards_of(caller).new_board(args["name"])
+    listed = boards_of(caller).new_board(args.get("name", ""))
     name = next((b["name"] for b in listed["boards"] if b["id"] == listed["active"]), "")
     return Answer({"board": listed["active"], "name": name})
 

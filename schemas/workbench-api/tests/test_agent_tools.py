@@ -143,6 +143,20 @@ def test_every_tool_is_in_the_groups_an_mcp_client_picks_from():
     assert {"list_boards", "read_board", "list_pictures"} <= {
         n for n, g in groups.items() if "recipes" in g
     }
+    # `tag` takes a library entry by list_pictures' `library_id`, a character by list_characters'.
+    assert {"list_pictures", "list_characters"} <= {n for n, g in groups.items() if "tags" in g}
+
+
+def test_a_shared_piece_keeps_the_words_laid_over_it_and_leaves_the_api_s_out():
+    tools = {t["name"]: t["inputSchema"]["properties"] for t in agent_tools.tools()}
+    assert tools["add_note"]["group"]["description"].endswith("(read_board names them).")
+    assert tools["add_swatch"]["group"]["description"] == "The id of a group to put it in."
+    assert tools["add_swatch"]["near"]["description"].startswith("The id of a thing")
+    assert tools["tag"]["add"]["items"] == {"type": "string", "minLength": 1, "maxLength": 24}
+    kind = tools["list_pictures"]["kind"]
+    assert kind["enum"] == ["still", "clip", "track", "sheet", "animation"]
+    assert "before kinds existed" not in kind["description"]
+    assert tools["create_character"]["role"]["description"].startswith("What it is in the game")
 
 
 @pytest.mark.parametrize(

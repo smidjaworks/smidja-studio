@@ -9,13 +9,15 @@ post:
     content:
       application/json:
         schema:
-          $ref: ../components/schemas/games.yaml#/SourceBody
+          $ref: ../components/schemas/sources.yaml#/SourceBody
   responses:
     '200':
       description: The source added, and the sources as they are now.
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/games.yaml#/AddedSource
+            $ref: ../components/schemas/sources.yaml#/AddedSource
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

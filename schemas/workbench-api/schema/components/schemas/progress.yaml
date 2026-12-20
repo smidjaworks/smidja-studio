@@ -97,8 +97,9 @@ JobItem:
       items:
         type: string
     prompt_index:
-      type: integer
+      type: [integer, 'null']
       minimum: 0
+      description: Null for an edit render's rows, which have no prompt row.
     image_index:
       type: integer
       minimum: 0

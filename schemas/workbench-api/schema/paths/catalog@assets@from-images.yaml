@@ -3,8 +3,8 @@ post:
   - Catalog
   summary: Make an asset from a picture
   description: >-
-    Keeps the chosen picture in the library, then makes an asset whose source is that library entry. A picture no longer held is a 404; nothing chosen, a source outside the
-    choice, or no area is a 400, and nothing changes.
+    Keeps the chosen picture in the library, then makes an asset whose source is that library entry. A picture no longer held is a 404; nothing chosen or a source outside the
+    choice is a 400, and nothing changes.
   operationId: assetFromImages
   requestBody:
     required: true

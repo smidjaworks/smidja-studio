@@ -6,7 +6,7 @@ get:
     The tools a model may call on the open game's boards (add a note, relate two things, read a
     board), each with its arguments' and answer's JSON Schema. workbench-mcp offers these to an
     agent, and the board's chat to its model. An agent (`for=agent`, the default) is listed the
-    tools it can call; the chat (`for=chat`) also those only a chat's turn is given, as
+    tools it can call (the recipes' only while that feature is on); the chat (`for=chat`) also those only a chat's turn is given, as
     `web_search`, so its rows can be worded.
   operationId: listAgentTools
   parameters:
@@ -25,3 +25,5 @@ get:
         application/json:
           schema:
             $ref: ../components/schemas/agent.yaml#/AgentToolList
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

@@ -113,8 +113,13 @@ class GalleryService:
                 return {
                     "total": 0,
                     "kinds": {},
+                    "imported": 0,
                     "projects": [],
+                    "tabs": [],
+                    "runs": [],
+                    "pipelines": [],
                     "tags": [],
+                    "states": dict.fromkeys(library_query.STATES, 0),
                     "missing": 0,
                     "matched": {"count": 0, "starred": 0, "tags": []},
                 }

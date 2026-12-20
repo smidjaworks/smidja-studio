@@ -59,7 +59,7 @@ FrameSetSummary:
     fold:
       description: >-
         For a set a background removal, a resize or a normalise made as a set of its own before
-        these became versions (A1): the offer to fold it into the set it was made from, until it
+        these became versions: the offer to fold it into the set it was made from, until it
         is answered. Null for every other set.
       oneOf:
         - type: 'null'
@@ -245,14 +245,18 @@ FrameSet:
     source:
       type: object
       description: >
-        What an imported, mirrored or derived set was made from; a derived one also
+        What an imported, mirrored, edited, composed or derived set was made from; a derived one also
         says the key's `method` or the `size` (`WxH`), a recoloured one its `look` and, under
         `recolour`, the moves and the group table it was made by.
       additionalProperties: true
       properties:
         kind:
           type: string
-          enum: [folder, video, mirror, copy, remove-background, resize, normalise, crop, recolour]
+          description: >-
+            Where the set came from. A derived set's kind is its derive op (remove-background,
+            resize, normalise, recolour, crop, redraw); `edit` is a set saved from an edit, `layers`
+            one made from composed layers, `picture` one made from a library picture.
+          enum: [folder, video, mirror, copy, edit, layers, picture, remove-background, resize, normalise, crop, recolour, redraw]
         path:
           type: string
         set:
@@ -394,7 +398,7 @@ SetFootprint:
       type: integer
     versions:
       type: integer
-      description: The set's versions after its own frames (picks, edit saves, goings back); they go with it.
+      description: The set's versions after its own frames (pick saves, edit saves, derives, folds and removals); they go with it.
     cutouts:
       type: integer
     hand_work:
@@ -561,14 +565,7 @@ RemovedSet:
   description: What was deleted, the sets left, and the open one.
   allOf:
     - $ref: '#/SetFootprint'
-  properties:
-    active:
-      type: [string, 'null']
-    sets:
-      type: array
-      items:
-        $ref: '#/FrameSetSummary'
-  required: [active, sets]
+    - $ref: '#/FrameSetList'
 
 RenameSetBody:
   type: object
@@ -605,17 +602,12 @@ RenamedOpenSet:
   description: A set of the open game given a new name, the sets now and the open one.
   allOf:
     - $ref: '#/RenamedSet'
-  properties:
-    sets:
-      type: array
-      items:
-        $ref: '#/FrameSetSummary'
-  required: [sets]
+    - $ref: '#/FrameSetList'
 
 DeriveBody:
   type: object
   description: >
-    The open set's frames, keyed, resized or normalised, as its next version (A1: a take of the
+    The open set's frames, keyed, resized or normalised, as its next version (a take of the
     same set is a version of it), or as a new set made from it, which is opened and leaves the
     open set as it was.
   properties:
@@ -623,10 +615,10 @@ DeriveBody:
       type: string
       enum: [remove-background, resize, normalise, recolour, crop, redraw]
     frames:
-      type: [object, 'null']
       description: The edit page's hand work per frame, baked in, as `/build/edit/save` takes it.
-      additionalProperties:
-        type: object
+      oneOf:
+        - type: 'null'
+        - $ref: './stages.yaml#/FrameEditsByIndex'
     knobs:
       type: [object, 'null']
       description: remove-background's key knobs, as `/build/edit/frame/{index}` takes them.
@@ -637,9 +629,10 @@ DeriveBody:
       items:
         type: integer
     size:
-      type: [object, 'null']
       description: resize's size, as `/build/edit/save` takes it.
-      additionalProperties: true
+      oneOf:
+        - type: 'null'
+        - $ref: './stages.yaml#/ResizeKnobs'
     normalise:
       description: >-
         normalise's character height and how to place it, as `/build/edit/size` takes it. The set
@@ -753,12 +746,14 @@ DerivedSet:
             - $ref: './stages.yaml#/VersionReplaced'
         resize:
           description: What the resize did; null for the other ways.
-          type: [object, 'null']
-          additionalProperties: true
+          oneOf:
+            - type: 'null'
+            - $ref: './stages.yaml#/ResizeInfo'
         normalise:
           description: What the normalise did (the survey and each frame's scale); null for the other ways.
-          type: [object, 'null']
-          additionalProperties: true
+          oneOf:
+            - type: 'null'
+            - $ref: './stages.yaml#/SizeSurvey'
       required:
         - version
         - replaced
@@ -822,19 +817,15 @@ FoldedSet:
 FoldAnswer:
   type: object
   description: A fold offer answered, the project's sets after it and the open one.
+  allOf:
+    - $ref: '#/FrameSetList'
   properties:
     folded:
       description: What the fold did; null when the set was kept.
       oneOf:
         - type: 'null'
         - $ref: '#/FoldedSet'
-    sets:
-      type: array
-      items:
-        $ref: '#/FrameSetSummary'
-    active:
-      type: [string, 'null']
-  required: [folded, sets, active]
+  required: [folded]
 
 NewerRenders:
   type: object
@@ -870,6 +861,7 @@ StageState:
       properties:
         input:
           type: [string, 'null']
+          description: The same as `sheet`.
         sheet:
           type: [string, 'null']
         count:
@@ -879,8 +871,7 @@ StageState:
           items:
             $ref: './stages.yaml#/SheetAnimation'
         revision:
-          type: string
-          description: A stamp of the sheet image, or `none`; storing an animation leaves it.
+          $ref: './stages.yaml#/AnimateRevision'
       required: [input, sheet, count, animations, revision]
     compose:
       description: Reads the frames pack reads; its layers come from the project's other sets.
@@ -898,6 +889,7 @@ StageState:
     - edit
     - pack
     - animate
+    - compose
 
 StageFolders:
   type: object

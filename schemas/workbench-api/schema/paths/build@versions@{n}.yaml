@@ -8,11 +8,7 @@ delete:
     a sheet, a catalog link or the library names (`versions.in_use`).
   operationId: forgetVersion
   parameters:
-  - name: n
-    in: path
-    required: true
-    schema:
-      type: integer
+  - $ref: ../components/parameters/parameters.yaml#/VersionNumber
   responses:
     '200':
       description: OK.

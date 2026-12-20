@@ -122,6 +122,7 @@ LookBody:
   properties:
     name:
       type: string
+      maxLength: 200
       description: 1 to 40 characters.
     groups:
       type: object
@@ -228,13 +229,7 @@ RecolourPlan:
       description: The catalog character the sets belong to; null when none uses them.
       oneOf:
         - type: 'null'
-        - type: object
-          properties:
-            id:
-              type: string
-            name:
-              type: string
-          required: [id, name]
+        - $ref: '#/CharacterNamed'
   required: [set, sets, looks, character]
 
 RecolourSetsBody:
@@ -301,20 +296,7 @@ RecolouredSets:
       description: The variant made or filled in; null when none was asked for or no character uses the sets.
       oneOf:
         - type: 'null'
-        - type: object
-          properties:
-            id:
-              type: string
-            name:
-              type: string
-            variant_of:
-              type: string
-            slots:
-              type: array
-              description: The animation types its slots were made for.
-              items:
-                type: string
-          required: [id, name, variant_of, slots]
+        - $ref: '#/VariantMade'
     all:
       type: array
       description: Every set of the game now.
@@ -343,13 +325,7 @@ PictureRecolourPlan:
       description: The catalog character the picture shows; null when none uses it.
       oneOf:
         - type: 'null'
-        - type: object
-          properties:
-            id:
-              type: string
-            name:
-              type: string
-          required: [id, name]
+        - $ref: '#/CharacterNamed'
     sets:
       type: array
       description: The frame sets a look made on the picture could be laid on too.
@@ -364,8 +340,9 @@ PictureGroups:
       $ref: '#/GroupTable'
   required: [table]
 
-PictureLookBody:
+PictureRef:
   type: object
+  description: One picture, by one of the two ids (`recolour.one_picture` otherwise).
   properties:
     library_id:
       type: [string, 'null']
@@ -375,74 +352,38 @@ PictureLookBody:
       type: [string, 'null']
       maxLength: 200
       description: The picture as a render the open project holds; this or `library_id`.
-    name:
-      type: string
-      description: 1 to 40 characters.
-    groups:
-      type: object
-      description: Per group id, what happens to it.
-      additionalProperties:
-        type: object
-        additionalProperties: true
-    table:
-      type: object
-      description: The `GroupTable` the ids come from.
-      additionalProperties: true
-  required: [name, groups, table]
 
-PictureLooksKept:
-  type: object
-  properties:
-    look:
-      $ref: '#/KeptLook'
-    looks:
-      type: array
-      items:
-        $ref: '#/KeptLook'
-  required: [look, looks]
-
-PictureLooksLeft:
-  type: object
-  properties:
-    removed:
-      type: string
-    looks:
-      type: array
-      items:
-        $ref: '#/KeptLook'
-  required: [removed, looks]
+PictureLookBody:
+  allOf:
+    - $ref: '#/PictureRef'
+    - $ref: '#/LookBody'
 
 PictureRecolourBody:
-  type: object
-  properties:
-    library_id:
-      type: [string, 'null']
-      maxLength: 200
-      description: The picture as a library entry; this or `render_id`.
-    render_id:
-      type: [string, 'null']
-      maxLength: 200
-      description: The picture as a render the open project holds; this or `library_id`.
-    name:
-      type: [string, 'null']
-      description: The look's name, when it has one; the new picture is `<label> · <name>`.
-    groups:
-      type: object
-      description: Per group id, what happens to it.
-      additionalProperties:
-        type: object
-        additionalProperties: true
-    table:
-      type: object
-      description: The `GroupTable` the ids come from.
-      additionalProperties: true
-    variant:
-      type: boolean
-      default: false
-    sets:
-      type: boolean
-      default: false
-  required: [groups, table]
+  allOf:
+    - $ref: '#/PictureRef'
+    - type: object
+      properties:
+        name:
+          type: [string, 'null']
+          maxLength: 200
+          description: The look's name, when it has one; the new picture is `<label> · <name>`.
+        groups:
+          type: object
+          description: Per group id, what happens to it.
+          additionalProperties:
+            type: object
+            additionalProperties: true
+        table:
+          type: object
+          description: The `GroupTable` the ids come from.
+          additionalProperties: true
+        variant:
+          type: boolean
+          default: false
+        sets:
+          type: boolean
+          default: false
+      required: [groups, table]
 
 RecolouredPicture:
   type: object
@@ -468,18 +409,32 @@ RecolouredPicture:
       description: The variant made or filled in; null when none was asked for or no character shows the picture.
       oneOf:
         - type: 'null'
-        - type: object
-          properties:
-            id:
-              type: string
-            name:
-              type: string
-            variant_of:
-              type: string
-            slots:
-              type: array
-              description: The animation types its slots were made for.
-              items:
-                type: string
-          required: [id, name, variant_of, slots]
+        - $ref: '#/VariantMade'
   required: [picture, look, sets, variant]
+
+CharacterNamed:
+  type: object
+  description: A catalog character, by id and name.
+  properties:
+    id:
+      type: string
+    name:
+      type: string
+  required: [id, name]
+
+VariantMade:
+  type: object
+  description: A variation made or filled in by a recolour.
+  properties:
+    id:
+      type: string
+    name:
+      type: string
+    variant_of:
+      type: string
+    slots:
+      type: array
+      description: The animation types its slots were made for.
+      items:
+        type: string
+  required: [id, name, variant_of, slots]

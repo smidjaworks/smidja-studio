@@ -1,3 +1,10 @@
+PruneRisk:
+  type: string
+  description: >-
+    What redoing it costs: `safe`, redrawn on use; `costly`, redo takes a run; `way-back`, the
+    only copy of a step (unticked at first).
+  enum: [safe, costly, way-back]
+
 PruneRule:
   type: object
   description: One kind of prunable thing, as the server registers it.
@@ -9,8 +16,7 @@ PruneRule:
     hint:
       type: string
     risk:
-      type: string
-      enum: [safe, costly, way-back]
+      $ref: '#/PruneRisk'
     default:
       type: boolean
       description: Whether the page ticks it for the person.
@@ -79,8 +85,7 @@ DiskSet:
           rule:
             type: string
           risk:
-            type: string
-            enum: [safe, costly, way-back]
+            $ref: '#/PruneRisk'
           bytes:
             type: integer
         required: [rule, risk, bytes]

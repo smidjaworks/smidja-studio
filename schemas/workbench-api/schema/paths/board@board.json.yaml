@@ -31,5 +31,7 @@ put:
         application/json:
           schema:
             $ref: ../components/schemas/board.yaml#/Board
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
     '409':
       $ref: ../components/responses/errors.yaml#/NoProject

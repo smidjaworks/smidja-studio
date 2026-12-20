@@ -3,8 +3,8 @@ post:
   - Catalog
   summary: Remove an animation type
   description: >-
-    What belongs to it goes with it where it would mean nothing alone (a character's
-    animations, an area's backgrounds); what only points at it keeps its place without it.
+    Every slot, requirement, sound and template entry of this type, on every character and
+    asset, goes with it.
   operationId: removeAnimationType
   requestBody:
     required: true

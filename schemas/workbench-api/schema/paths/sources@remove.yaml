@@ -16,8 +16,10 @@ post:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/games.yaml#/RemovedSource
+            $ref: ../components/schemas/sources.yaml#/RemovedSource
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

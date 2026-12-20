@@ -9,12 +9,7 @@ post:
     Not in the audit trail, as a test is not.
   operationId: runCheck
   parameters:
-  - name: check_id
-    in: path
-    required: true
-    description: The check, as `CheckState.id` names it.
-    schema:
-      type: string
+  - $ref: ../components/parameters/parameters.yaml#/CheckId
   responses:
     '200':
       description: OK.
@@ -22,7 +17,5 @@ post:
         application/json:
           schema:
             $ref: ../components/schemas/checks.yaml#/CheckState
-    '400':
-      $ref: ../components/responses/errors.yaml#/BadRequest
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound

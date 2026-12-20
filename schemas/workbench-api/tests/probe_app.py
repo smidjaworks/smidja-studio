@@ -178,6 +178,33 @@ def probe_settings_and_editors(s: Session, root: Path, ctx: Shared) -> None:
     vars(ctx).update(project=project, walk=walk)
 
 
+FORGE = """+++
+id = "flux"
+name = "FLUX.1"
+description = "one paragraph per prompt"
+kind = "image"
++++
+# FLUX.1 output contract
+
+Write one paragraph.
+"""
+
+
+def probe_forges(s: Session) -> None:
+    forge = {"name": "flux.md", "data": base64.b64encode(FORGE.encode()).decode()}
+    s.call("GET", "/forges.json")
+    s.call("POST", "/forges/check", body=forge)
+    s.call(
+        "POST", "/forges/check", body={"name": "flux.md", "data": "bm9wZQ=="}
+    )  # 400: no front matter
+    s.call("POST", "/forges/import", body=forge)
+    s.call("POST", "/forges/import", body=forge)  # 400: forge.duplicate
+    s.call("GET", "/forges.json")
+    s.call("DELETE", "/forges/{forge_id}", "/forges/flux")
+    s.call("DELETE", "/forges/{forge_id}", "/forges/qwen")  # 400: built in
+    s.call("DELETE", "/forges/{forge_id}", "/forges/nope")  # 404
+
+
 def probe_projects_and_prompts(s: Session, root: Path, ctx: Shared) -> None:
     project, walk = ctx.project, ctx.walk
     entry = s.call("POST", "/projects/add", body={"path": str(project)})
@@ -476,6 +503,15 @@ def probe_renders_assets_and_library(s: Session, ctx: Shared) -> None:
     s.call("GET", "/generate/backgrounds.json")
     s.call("POST", "/generate/queue", body={"workflow": image_ref})  # 502: ComfyUI is nowhere
     s.call("POST", "/generate/more", body={"image_id": "nope"})  # 400: never rendered
+    # A held render without ComfyUI: a picture from disk kept as a source, held in the gallery,
+    # then deleted.
+    picture = {"name": "fox.png", "data": base64.b64encode(dot.getvalue()).decode()}
+    source = s.call("POST", "/generate/sources/keep", body={"upload": picture})
+    s.call("POST", "/generate/sources/keep", body={})  # 400: neither
+    held = s.call("POST", "/generate/sources/to-gallery", body={"id": source["id"]})
+    s.call("POST", "/generate/sources/to-gallery", body={"id": "nope"})  # 400: not a ref:
+    s.call("POST", "/generate/delete", body={"ids": [held["image"]["id"]]})
+    s.call("POST", "/generate/delete", body={"ids": ["nope"]})  # 404
     s.call("GET", "/assets.json")
     s.call("GET", "/assets.json", "/assets.json?q=state%3Areview%20seed%3A1..9&limit=5")
     s.call("GET", "/assets/facets")
@@ -1003,6 +1039,7 @@ def probe_catalog_ties_and_games(s: Session, root: Path, ctx: Shared) -> None:
 def session(s: Session, root: Path) -> None:
     ctx = Shared()
     probe_settings_and_editors(s, root, ctx)
+    probe_forges(s)
     probe_projects_and_prompts(s, root, ctx)
     probe_prompt_library_and_describe(s, ctx)
     probe_generate_and_renders(s, ctx)

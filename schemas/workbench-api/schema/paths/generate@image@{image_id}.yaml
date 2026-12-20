@@ -14,7 +14,10 @@ get:
       type: string
   responses:
     '200':
-      description: The file, by its own type.
+      description: >-
+        The file, by its own type; one that is not a picture, clip or track (an `.html` a
+        pipeline wrote, say) comes as a download (`application/octet-stream`, `Content-Disposition:
+        attachment`).
       content:
         image/*:
           schema:
@@ -25,6 +28,10 @@ get:
             type: string
             format: binary
         audio/*:
+          schema:
+            type: string
+            format: binary
+        application/octet-stream:
           schema:
             type: string
             format: binary
