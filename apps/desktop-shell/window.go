@@ -1,5 +1,3 @@
-//go:build windows
-
 package main
 
 import (
@@ -81,7 +79,7 @@ func (s *shell) newGameWindow(game string) {
 	s.listen(sw)
 	var shown sync.Once
 	first := func() { shown.Do(func() { s.showWindow(sw) }) }
-	sw.window.OnWindowEvent(events.Windows.WebViewNavigationCompleted, func(*application.WindowEvent) {
+	sw.window.OnWindowEvent(pageLoaded, func(*application.WindowEvent) {
 		sw.ready.Store(true)
 		go first()
 	})

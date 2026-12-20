@@ -37,9 +37,10 @@ def _changed(board: Opened, kept) -> Answer:
 
 
 def list_boards(args: dict, caller: Caller) -> Answer:
-    listed = boards_of(caller).boards()
+    target = boards_of(caller)
+    listed = target.boards()
     rows = [{"id": b["id"], "name": b["name"], "things": b["things"]} for b in listed["boards"]]
-    return Answer({"active": listed["active"], "boards": rows})
+    return Answer({"game": target.game(), "active": listed["active"], "boards": rows})
 
 
 def read_board(args: dict, caller: Caller) -> Answer:

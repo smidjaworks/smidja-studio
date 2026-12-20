@@ -37,10 +37,31 @@ def uploaded(studio: Studio, name: str, data: bytes) -> dict:
 
 def rendered(studio: Studio, render_id: str) -> dict:
     """{source, w, h, name, file} for a render of the open game, copied in."""
-    file = Path(studio.generate.image(render_id)["file"])
+    file = render_file(studio, render_id)[0]
+    return uploaded(studio, file.name, file.read_bytes())
+
+
+def render_file(studio: Studio, render_id: str) -> tuple[Path, str]:
+    """The picture file of a render of the open game, and its name as shown. One not held is
+    ``render.missing``; one that is no picture (a clip) is refused."""
+    image = studio.generate.image(render_id)
+    file = Path(image["file"])
     if media_of(file.name) != "image" or not file.is_file():
         raise Invalid("board.picture.render_not_image", "that render is no picture")
-    return uploaded(studio, file.name, file.read_bytes())
+    return file, shown_name(image)
+
+
+def library_file(gallery: GalleryService, library_id: str) -> tuple[Path, str]:
+    """The picture file of a library entry (a sheet's whole file), and its name as shown. One
+    not there is ``library.missing``, one whose file is gone ``library.file_gone``; a clip or a
+    track is refused."""
+    entry = gallery.require(library_id)
+    file = Path(entry["file"])
+    if not file.is_file():
+        raise Gone("library.file_gone", "that picture's file is gone from the disk")
+    if media_of(file.name) != "image":
+        raise Invalid("board.picture.library_not_image", "that library entry is no picture")
+    return file, shown_name(entry)
 
 
 def _sheet_frame(entry: dict) -> tuple[int, int] | None:
@@ -140,16 +161,52 @@ def _row(found: dict, kind: str, render_id: str | None, library_id: str | None) 
     return row
 
 
-def listed(studio: Studio, gallery: GalleryService) -> list[Listed]:
+def listed(studio: Studio, gallery: GalleryService, text: str = "") -> list[Listed]:
     """What the open game has to put on a board: its renders, the newest first, each with the
-    library entry it was kept as, then the library's other kept entries, the newest first."""
+    library entry it was kept as, then the library's other kept entries, the newest first.
+    ``text`` keeps those the assets' search box finds (:func:`fitting`)."""
+    rows = _all_listed(studio, gallery)
+    return fitting(rows, studio, gallery, text) if text.strip() else rows
+
+
+def fitting(rows: list[Listed], studio: Studio, gallery: GalleryService, text: str) -> list[Listed]:
+    """The rows the assets' search box finds for ``text`` (``library_query``: words in the
+    name, prompt or tags, ``tag:``, ``kind:``, ``starred:yes`` ...), in every review state, so a
+    render not kept is found as a kept one is. A render the assets have no row for yet is not
+    found by any text."""
     here = str(Path(studio.folder).resolve())
-    entries = [e for e in gallery.annotated_entries() if e["exists"]]
-    kept_as = {
-        e["render_id"]: e["id"]
+    found = gallery.search(text, states=None)["entries"]
+    library_ids = {entry["id"] for entry in found}
+    render_ids = {
+        entry["render_id"]
+        for entry in found
+        if entry.get("render_id") and entry.get("project_path") in (here, None)
+    }
+    return [
+        row
+        for row in rows
+        if row.get("library_id") in library_ids or row.get("render_id") in render_ids
+    ]
+
+
+def _kept_as(studio: Studio, entries: list[dict[str, object]]) -> dict[str, str]:
+    here = str(Path(studio.folder).resolve())
+    return {
+        str(e["render_id"]): str(e["id"])
         for e in entries
         if e.get("render_id") and e.get("project_path") in (here, None)
     }
+
+
+def kept_as(studio: Studio, gallery: GalleryService) -> dict[str, str]:
+    """The library entry each render of the open game was kept as, by render id: what the
+    render line's and the recipe runs' answers name beside the renders they made."""
+    return _kept_as(studio, [e for e in gallery.annotated_entries() if e["exists"]])
+
+
+def _all_listed(studio: Studio, gallery: GalleryService) -> list[Listed]:
+    entries = [e for e in gallery.annotated_entries() if e["exists"]]
+    kept_as = _kept_as(studio, entries)
     rows: list[Listed] = []
     shown: set[str | None] = set()
     images = studio.generate.snapshot()

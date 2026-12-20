@@ -1,5 +1,3 @@
-//go:build windows
-
 package main
 
 import (
@@ -12,6 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/desktop"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/frame"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/launch"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/look"
@@ -136,7 +135,7 @@ func (s *shell) serve() {
 }
 
 func (s *shell) startServer(extra []string) (*serverRun, string, error) {
-	python := sidecar.Python(s.install)
+	python := desktop.Python(s.install)
 	port, err := sidecar.FreePort()
 	if err != nil {
 		return nil, "", err

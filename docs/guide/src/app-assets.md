@@ -123,7 +123,7 @@ A clip, a track or a sheet opens the same way, with the picture view alone.
 
 The pane at the right says everything known about it:
 
-- **details**: its file (size, file size, kind, when it was saved), its tags, its prompt and the parameters it was made with. A long prompt stops after six lines; **show all** under it opens the rest, and **show less** folds it again.
+- **details**: its file (size, file size, kind, when it was saved), its metadata, its tags, its prompt and the parameters it was made with. Each is a line you click to open or fold, and a folded line still says what it holds: the size of the file, the picture's id, the tags, the start of the prompt, the seed and steps. **metadata** is what the app knows the picture by: its id, the render it was kept from, its game, the prompt's row and where the file is on disk, with **copy id**, **copy path**, **copy as JSON** and, in the Smidja Studio window, **show in Explorer**. The copy at the end of the prompt's line works while it is folded. File and tags are open when the viewer opens; settings › **tiles and viewer** › **open at first** chooses which are. One you open or fold stays so for the next picture, until you close the viewer. A long prompt stops after six lines; **show all** under it opens the rest, and **show less** folds it again.
 - **history**: what it was made from and what was made from it (see [History](#history)).
 - **made from**: the chain back alone.
 - **more like this**: hands its prompt to generate, to make more. It says where the prompt goes: the pipeline that made it, and the tab.
@@ -214,7 +214,7 @@ The dialogs that render close when the renders start, so you can go on working. 
 
 ### Again, with a new seed
 
-When a render is nearly right, ask for it once more. Press **R** on it, or right-click it and choose **again, new seed**; with the picture open, the button is under its prompt. It works for pictures, clips and tracks.
+When a render is nearly right, ask for it once more. Press **R** on it, or right-click it and choose **again, new seed**; with the picture open, the button is at the top of its details, beside **keep**. It works for pictures, clips and tracks.
 
 Nothing is asked. One more goes on the render line at once, with the same words, pictures, pipeline and settings and a new random seed, and its tile appears beside the first. Until it is done, that tile shows the first picture dimmed, with how far the render is over it; press **stop** on it, or **undo** in the note, if you did not mean it.
 

@@ -58,6 +58,7 @@
 <li><a href="app-pickers.html">Pickers</a></li>
 <li><a href="app-log.html" aria-current="page">Log</a><ul class="toc"><li class="lvl2"><a href="#turning-it-on">Turning it on</a></li><li class="lvl2"><a href="#the-dock">The dock</a></li><li class="lvl3"><a href="#trail">Trail</a></li><li class="lvl3"><a href="#sessions">Sessions</a></li><li class="lvl3"><a href="#usage">Usage</a></li></ul></li>
 <li><a href="app-licences.html">Models and licences</a></li>
+<li><a href="app-agents.html">Working with an agent</a><ul class="side-sub"><li><a href="app-agent-tools.html">Its tools</a></li></ul></li>
 </ul>
 <details class="side-fold"><summary>10 command-line tools</summary><ul class="side-list">
 <li><a href="tool-prompt-forge.html">prompt-forge</a></li>
@@ -102,7 +103,7 @@
 <p>Click a row to unfold its details: the game, the ids of the request and the job it belonged to, and what was sent, with anything that looks like a password or key blanked out. A call to a language model shows the model and its tokens in and out. A failure shows the error, and the technical trace when there is one. <strong>copy</strong> copies the details, which is useful when you report a problem. <strong>all of …</strong> narrows the trail to everything that belonged to the same request or the same job, so you can follow one action from start to end.</p>
 <p>When nothing has been logged for the open game, the trail says so and offers <strong>show all games</strong>. When your filters hide everything, <strong>clear the filters</strong> brings the list back.</p>
 <h3 id="sessions">Sessions</h3>
-<p>A session is one stretch of work by an assistant. A board's chat is one session from its first message until the chat is cleared. An outside agent that works on your boards through MCP (a way for other AI programs to use the app's tools) is one session until it has been idle for 30 minutes.</p>
+<p>A session is one stretch of work by an assistant. A board's chat is one session from its first message until the chat is cleared. An <a href="app-agents.html">outside agent</a> that works in the app through MCP (a way for other AI programs to use the app's tools) is one session until it has been idle for 30 minutes.</p>
 <p>Each row shows when the session was last active, its first line (or the agent's name), the board and the model, and then how many turns it took, how many calls it made, its tokens in and out, and about what it cost. Narrow the list to <strong>chats</strong> or <strong>agents</strong>, to this game or all, or search it.</p>
 <p>Click a row to unfold its turns. A turn is one message of yours and everything the assistant did in answer. Each turn shows what was said, the calls it made, how long it took and how it ended: <em>done</em>, <em>stopped</em>, <em>call limit</em>, <em>failed</em> or <em>refused</em>. Click a turn's time to jump to the <strong>trail</strong> tab, narrowed to that turn's entries.</p>
 <p>Under the turns are three buttons.</p>

@@ -358,4 +358,15 @@ export default {
   "act on them in the bar below": "co s nimi, najdeš v liště dole",
   "Click one, or move to it with the arrows, to see what it is here.": "Klikni na jeden nebo na něj přejdi šipkami a uvidíš tu, co je zač.",
   "frame {n} of the set": "snímek {n} sady",
+  // The viewer's folds (viewer folds canvas 2026-12-20).
+  "metadata": "metadata",
+  "kept from render": "uloženo z renderu",
+  "prompt row": "řádek promptu",
+  "copy id": "kopírovat id",
+  "copy path": "kopírovat cestu",
+  "copy as JSON": "kopírovat jako JSON",
+  "copy what you asked": "kopírovat tvoje zadání",
+  "copy the negative prompt": "kopírovat negativní prompt",
+  "open at first": "otevřené na začátku",
+  "the viewer's sections open when it opens; one you fold or open there stays so until it closes": "sekce prohlížeče otevřené, když se otevře; co v něm sbalíš nebo rozbalíš, tak zůstane, dokud ho nezavřeš",
 };

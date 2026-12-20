@@ -15,10 +15,12 @@ import (
 )
 
 func TestTheServerIsTheBundledPythonForTheWindow(t *testing.T) {
-	command := Command(Python("C:/Apps/Smidja Studio"), 8765, []string{"D:/games/meadow"})
+	python := filepath.Join("C:/Apps/Smidja Studio", "runtime", "pythonw.exe")
 
-	if want := filepath.Join("C:/Apps/Smidja Studio", "runtime", "pythonw.exe"); command.Path != want {
-		t.Errorf("runs %q, want %q", command.Path, want)
+	command := Command(python, 8765, []string{"D:/games/meadow"})
+
+	if command.Path != python {
+		t.Errorf("runs %q, want %q", command.Path, python)
 	}
 	want := []string{command.Path, "-m", "asset_workbench.desktop", "--shell", "--port", "8765", "D:/games/meadow"}
 	if !slices.Equal(command.Args, want) {

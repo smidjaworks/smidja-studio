@@ -296,8 +296,9 @@ GiveItemInput:
       minLength: 1
       maxLength: 64
       description: >-
-        The name (or id) of one of the character's variations (a fire form, a winter coat); one of
-        that name is made when it has none. Left out, the character itself holds it.
+        The name (or id) of one of the character's variations (a fire form, a winter coat), as
+        list_characters names them. One it does not have is refused: add_variation makes it. Left
+        out, the character itself holds it.
     slot:
       type: string
       minLength: 1
@@ -637,28 +638,37 @@ AddDrawingInput:
 ViewPictureInput:
   type: object
   additionalProperties: false
+  description: Exactly one of `id`, `library_id` and `render_id` (a call with none or two is refused).
   properties:
     board:
       $ref: '#/BoardChoice'
     id:
       $ref: '#/ThingId'
-      description: The picture's id (read_board names it).
+      description: A picture's id on a board (read_board names it).
+    library_id:
+      $ref: '#/LookedLibraryId'
+    render_id:
+      $ref: '#/LookedRenderId'
     size:
       type: integer
       minimum: 64
       maximum: 2048
       description: The longest side it is answered at, in pixels; 1024 when left out.
-  required: [id]
 
 ReadPaletteInput:
   type: object
   additionalProperties: false
+  description: Exactly one of `id`, `library_id` and `render_id` (a call with none or two is refused).
   properties:
     board:
       $ref: '#/BoardChoice'
     id:
       $ref: '#/ThingId'
-      description: The picture's id (read_board names it).
+      description: A picture's id on a board (read_board names it).
+    library_id:
+      $ref: '#/LookedLibraryId'
+    render_id:
+      $ref: '#/LookedRenderId'
     colours:
       type: integer
       minimum: 1
@@ -670,7 +680,6 @@ ReadPaletteInput:
       description: >-
         `keep` (when left out) keeps a small bright colour, such as eyes or a gem, among the few;
         `fold` melts it into its neighbours for the colours that cover the picture best.
-  required: [id]
 
 WebSearchInput:
   type: object
@@ -755,11 +764,22 @@ BoardsAnswer:
   type: object
   description: The open game's boards; `active` is the one the workbench shows.
   properties:
+    game:
+      type: object
+      description: >-
+        The game open in the workbench, which every tool reads and writes: its id in the games
+        list (none for a folder opened that is not listed) and its name.
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required: [name]
     active:
       $ref: 'board.yaml#/BoardList/properties/active'
     boards:
       $ref: 'board.yaml#/BoardList/properties/boards'
-  required: [active, boards]
+  required: [game, active, boards]
 
 BoardText:
   type: object
@@ -803,9 +823,6 @@ ItemGiven:
     character:
       type: string
       description: Its name; a variation's full name ("Snow Fox · Fire form").
-    made:
-      type: boolean
-      description: Whether the variation was made by this call.
     slot:
       type: string
     item:
@@ -815,7 +832,7 @@ ItemGiven:
       $ref: 'catalog.yaml#/ItemHow'
     layer:
       $ref: 'catalog.yaml#/ItemLayer'
-  required: [character_id, character, made, slot, item, how, layer]
+  required: [character_id, character, slot, item, how, layer]
 
 Changed:
   type: object
@@ -832,12 +849,18 @@ Changed:
 
 PictureSeen:
   type: object
-  description: What the picture is; the picture itself comes as an image beside this.
+  description: >-
+    What the picture is, named as it was asked for (`board` and `id`, `library_id` or
+    `render_id`); the picture itself comes as an image beside this.
   properties:
     board:
       $ref: '#/BoardRef'
     id:
       $ref: '#/ThingId'
+    library_id:
+      type: string
+    render_id:
+      type: string
     name:
       type: string
     width:
@@ -845,16 +868,22 @@ PictureSeen:
       description: Its width as answered, in pixels.
     height:
       type: integer
-  required: [board, id, name, width, height]
+  required: [name, width, height]
 
 PaletteRead:
   type: object
-  description: The colours that stand for a picture, the most important first.
+  description: >-
+    The colours that stand for a picture, the most important first; the picture named as it was
+    asked for (`board` and `id`, `library_id` or `render_id`).
   properties:
     board:
       $ref: '#/BoardRef'
     id:
       $ref: '#/ThingId'
+    library_id:
+      type: string
+    render_id:
+      type: string
     name:
       type: string
     colours:
@@ -875,7 +904,7 @@ PaletteRead:
             type: number
             description: The part of the picture's visible pixels it covers, 0 to 1.
         required: [hex, role, share]
-  required: [board, id, name, colours]
+  required: [name, colours]
 
 WebResults:
   type: object
@@ -1017,15 +1046,38 @@ LongSide:
   minimum: 16
   maximum: 2000
 
+LookedLibraryId:
+  $ref: 'board.yaml#/BoardPictureBody/properties/library_id'
+  minLength: 1
+  description: >-
+    A library entry's id (list_pictures names it), to look at it without putting it on a board.
+    A sheet is answered whole.
+
+LookedRenderId:
+  $ref: 'board.yaml#/BoardPictureBody/properties/render_id'
+  minLength: 1
+  description: >-
+    A render's id in the open game (list_pictures names it), to look at it without putting it on
+    a board.
+
 # ---- what the game has to put on a board -------------------------------------------------------
 
 ListPicturesInput:
   type: object
   additionalProperties: false
   properties:
+    q:
+      type: string
+      maxLength: 500
+      description: >-
+        Only what the assets place's search box finds for these words: each word in its name,
+        prompt or tags, and its terms (`tag:fox`, `-tag:old`, `kind:sheet`, `starred:yes`,
+        `seed:40..60`, `date:week`). Everything when left out.
     kept:
       type: boolean
-      description: '`true` lists only what was kept (the library); everything when left out.'
+      description: >-
+        `true` lists only what was kept (the library), `false` only what was not; both when left
+        out.
     kind:
       $ref: 'gallery.yaml#/LibraryKind'
       description: Only this kind; every kind when left out. A `still` is a picture.
@@ -1034,6 +1086,10 @@ ListPicturesInput:
       minimum: 1
       maximum: 200
       description: How many to list at most; 40 when left out.
+    offset:
+      type: integer
+      minimum: 0
+      description: How many to skip first, to list the next ones (the last answer's `offset` plus what it listed); 0 when left out.
 
 PicturesListed:
   type: object
@@ -1076,15 +1132,29 @@ PicturesListed:
         required: [name, kind, kept, starred, tags]
     total:
       type: integer
-      description: How many there are to list; more than `pictures` holds when `limit` cut it.
-  required: [pictures, total]
+      description: How many there are to list in all, past `limit` and `offset`.
+    offset:
+      type: integer
+      description: How many were skipped before `pictures`.
+    more:
+      type: boolean
+      description: Whether more come after these; ask again with `offset` past them to list them.
+  required: [pictures, total, offset, more]
 
 # ---- the catalog's characters ------------------------------------------------------------------
 
 ListCharactersInput:
   type: object
   additionalProperties: false
-  properties: {}
+  properties:
+    character:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: >-
+        One character's id or name (any case; a variation by its own name or its full name,
+        `Fox · Ice`): only it is answered, with its whole description. Left out, every character,
+        each description cut to its start.
 
 CharacterPicture:
   type: object
@@ -1121,12 +1191,75 @@ CharactersListed:
             description: 'What it is in the game: `player`, `npc`, `enemy`, `boss` or `other`.'
           description:
             type: string
-            description: The start of how the catalog describes it, when it does.
+            description: >-
+              How the catalog describes it, when it does: its start, or the whole of it when
+              `character` named it.
           variation_of:
             type: string
             description: >-
               The name of the character it is a variation of (the same character in another
               form), for a variation.
+          variation_of_id:
+            type: string
+            description: That character's id, for a variation.
+          own:
+            type: array
+            description: >-
+              For a variation, the animation types it has its own of (add_variation's `own`); it
+              follows its base's in the rest.
+            items:
+              type: string
+          tags:
+            type: array
+            description: Its tags.
+            items:
+              type: string
+          ties:
+            type: array
+            description: >-
+              The ties it is at either end of (relate_characters makes them): `from` is `to`'s
+              `label`, both by id.
+            items:
+              type: object
+              properties:
+                id:
+                  type: string
+                from:
+                  type: string
+                  description: The id of the character the tie reads from.
+                to:
+                  type: string
+                  description: The id of the character it reads to.
+                kind:
+                  type: string
+                label:
+                  type: string
+                both_ways:
+                  type: boolean
+              required: [id, from, to, kind, label, both_ways]
+          holds:
+            type: array
+            description: What it holds or wears (give_item gives them), in its slots' order.
+            items:
+              type: object
+              properties:
+                slot:
+                  type: string
+                  description: The slot's name.
+                slot_id:
+                  type: string
+                item:
+                  type: string
+                  description: The item's name (a catalog asset).
+                item_id:
+                  type: string
+                how:
+                  $ref: 'catalog.yaml#/ItemHow'
+                  description: Attached rides the slot's point; drawn in is drawn into its pictures.
+                layer:
+                  $ref: 'catalog.yaml#/ItemLayer'
+                  description: In front of its body or behind it.
+              required: [slot, slot_id, item, item_id, how, layer]
           portrait:
             $ref: '#/CharacterPicture'
             description: The picture the catalog shows it by, when it has one.
@@ -1152,7 +1285,7 @@ CharactersListed:
                   items:
                     type: string
               required: [library_id, name, animations]
-        required: [id, name, role, references, sheets]
+        required: [id, name, role, tags, ties, holds, references, sheets]
   required: [characters]
 
 # ---- recipes ---------------------------------------------------------------------------------
@@ -1175,12 +1308,12 @@ RunRecipeInput:
     group:
       $ref: '#/ThingId'
       description: The id of a group on the board to make the run on; the whole board when left out.
-    render:
+    render_id:
       type: string
       minLength: 1
       description: >-
-        A render's id, for a recipe made on a clip or a still: list_pictures names it as
-        `render_id` (not `library_id`). A recipe made on a board leaves it out.
+        A render's id, for a recipe made on a clip or a still: list_pictures' `render_id` (not
+        a `library_id`). A recipe made on a board leaves it out.
     name:
       $ref: 'recipes.yaml#/RunRecipeBody/properties/name'
       type: string
@@ -1193,6 +1326,9 @@ RunRecipeInput:
 
 RecipesListed:
   type: object
+  description: >-
+    The recipes run_recipe starts: one made on a prompt runs from the prompts step, as its refine
+    loop, and is left out.
   properties:
     recipes:
       type: array
@@ -1221,7 +1357,9 @@ RecipesListed:
                   description: What the step does (a step tool's name).
                 args:
                   type: array
-                  description: The args it is given now, which a run's `knobs` may change.
+                  description: >-
+                    The names of the args a run's `knobs` may change (names only: what the
+                    recipe gives them is not listed).
                   items:
                     type: string
               required: [id, step, args]
@@ -1241,3 +1379,309 @@ RunStarted:
       $ref: 'recipes.yaml#/RecipeRun/properties/state'
       description: Where the run is on the line now; `waiting` until the line takes it.
   required: [run_id, name, state]
+
+ListRunsInput:
+  type: object
+  additionalProperties: false
+  properties:
+    run:
+      type: string
+      minLength: 1
+      description: Only this run, by its id (run_recipe answers it); every run when left out.
+    state:
+      $ref: 'recipes.yaml#/RecipeRun/properties/state'
+      description: Only the runs in this state (`parked` waits for the person); every state when left out.
+    limit:
+      type: integer
+      minimum: 1
+      maximum: 50
+      description: How many runs to list at most; 10 when left out.
+    offset:
+      type: integer
+      minimum: 0
+      description: How many to skip first, to list the next ones; 0 when left out.
+
+RunsListed:
+  type: object
+  description: >-
+    The game's recipe runs, the newest first, each with its steps in order and what each step
+    that is done made.
+  properties:
+    paused:
+      type: boolean
+      description: Whether the recipes line is paused (no run starts or goes on until it is resumed).
+    reason:
+      type: string
+      description: >-
+        Why it is paused, when it is (`comfy`: ComfyUI stopped answering).
+    runs:
+      type: array
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            description: The run's id (run_recipe answers it).
+          name:
+            type: string
+          recipe:
+            type: string
+            description: The id of the recipe it runs.
+          state:
+            $ref: 'recipes.yaml#/RecipeRun/properties/state'
+            description: >-
+              `waiting` for its turn, `running`, `interrupted` (cut off; it goes on when the line
+              is resumed), `parked` (it waits for the person in the recipes place), or ended:
+              `done`, `failed`, `stopped`.
+          asked_at:
+            type: string
+          ended_at:
+            type: string
+          parked:
+            type: object
+            description: Where a parked run waits and why (`recipe.wait.keep`, the person keeps what fits).
+            properties:
+              at:
+                type: string
+                description: The step it waits at.
+              why:
+                type: string
+              code:
+                type: string
+            required: [at, why]
+          error:
+            type: string
+            description: Why it failed, when it did.
+          steps:
+            type: array
+            description: Its steps in order (a loop's own steps among them).
+            items:
+              type: object
+              properties:
+                id:
+                  type: string
+                step:
+                  type: string
+                  description: What the step does.
+                done:
+                  type: boolean
+                  description: Whether it has answered.
+                made:
+                  type: object
+                  description: What it made, when it made something to name.
+                  properties:
+                    renders:
+                      type: array
+                      description: >-
+                        The renders it made or the person kept, each with its `library_id` once
+                        kept (add_picture takes either).
+                      items:
+                        $ref: '#/MadeRender'
+                    frame_set:
+                      type: string
+                      description: The frame set it made or worked on, by name.
+                    library_id:
+                      type: string
+                      description: What it saved into the library (a sheet, an animation).
+                    prompts:
+                      type: integer
+                      description: How many prompts it wrote.
+                    notes:
+                      type: integer
+                      description: How many pictures it described.
+              required: [id, step, done]
+        required: [id, name, recipe, state, steps]
+    total:
+      type: integer
+      description: How many runs there are to list in all, past `limit` and `offset`.
+    offset:
+      type: integer
+    more:
+      type: boolean
+      description: Whether more come after these; ask again with `offset` past them to list them.
+  required: [paused, runs, total, offset, more]
+
+# ---- the render line -------------------------------------------------------------------------
+
+MadeRender:
+  type: object
+  properties:
+    render_id:
+      type: string
+      description: Its id as a render of the open game (add_picture's and queue_render's `render_id`).
+    library_id:
+      type: string
+      description: Its id in the library, once the person kept it.
+  required: [render_id]
+
+QueueRenderInput:
+  type: object
+  additionalProperties: false
+  description: Exactly one of `render_id` and `library_id` (a call with none or both is refused).
+  properties:
+    way:
+      type: string
+      enum: [again, edit]
+      description: >-
+        `again`: one more of it, made as it was made (its pipeline, size and settings) with
+        another seed, or with other words (`prompt`). `edit`: the picture changed as
+        `instruction` says, through a pipeline that edits pictures.
+    render_id:
+      $ref: 'board.yaml#/BoardPictureBody/properties/render_id'
+      minLength: 1
+      description: >-
+        A render of the open game (list_pictures names it): a picture, clip or track for
+        `again`, a picture for `edit`.
+    library_id:
+      $ref: 'board.yaml#/BoardPictureBody/properties/library_id'
+      minLength: 1
+      description: >-
+        A library entry (list_pictures names it): a picture, clip or track for `again`, a
+        picture for `edit`.
+    prompt:
+      $ref: 'renders.yaml#/AgainBody/properties/prompt'
+      type: string
+      description: >-
+        For `again` only: the whole prompt to make it with instead of its own; its own when left
+        out.
+    seed:
+      $ref: 'renders.yaml#/AgainBody/properties/seed'
+      description: >-
+        The seed (an edit's first; each further picture takes the next). Left out, `again` draws
+        a new one and `edit` keeps the picture's own, as the edit dialog starts.
+    instruction:
+      $ref: 'render-queue.yaml#/FrameEditBody/properties/instruction'
+      description: >-
+        For `edit`, and needed there: what should change, said plainly ("seen from behind",
+        "holding a lantern in the left hand").
+    pipeline:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: >-
+        For `edit` only: the pipeline that edits, by its name or its ref; when left out, the one
+        the edit dialogs last used, else the first that takes a picture.
+    seeds:
+      type: integer
+      minimum: 1
+      maximum: 8
+      description: >-
+        For `edit` only: how many pictures to make, each with the next seed; as many as the edit
+        dialog last made (4 to start with) when left out.
+  required: [way]
+
+RenderQueued:
+  type: object
+  properties:
+    job_id:
+      type: string
+      description: The job's id on the render line (list_renders names it).
+    way:
+      type: string
+      enum: [again, edit]
+    label:
+      type: string
+      description: What the job is called on the render line and the jobs page.
+    state:
+      $ref: 'render-queue.yaml#/RenderEntry/properties/state'
+      description: Where the job is now; `waiting` until the line takes it.
+    ahead:
+      type: integer
+      description: How many jobs the line does before this one.
+    images:
+      type: integer
+      description: How many pictures (or clips, or tracks) it makes.
+    pipeline:
+      type: string
+      description: The pipeline it renders with, as `scope:name`.
+  required: [job_id, way, label, state, ahead, images]
+
+ListRendersInput:
+  type: object
+  additionalProperties: false
+  properties:
+    state:
+      $ref: 'render-queue.yaml#/RenderEntry/properties/state'
+      description: Only the jobs in this state; every state when left out.
+    limit:
+      type: integer
+      minimum: 1
+      maximum: 100
+      description: How many jobs to list at most; 20 when left out.
+    offset:
+      type: integer
+      minimum: 0
+      description: How many to skip first, to list the next ones; 0 when left out.
+
+RendersListed:
+  type: object
+  description: >-
+    The open game's render line, the newest job first: what runs, what waits, and the last ones
+    that ended.
+  properties:
+    paused:
+      type: boolean
+      description: Whether the line is paused (nothing new starts until the person resumes it).
+    reason:
+      type: string
+      description: >-
+        Why it is paused, when it is: `asked` (the person paused it), `restarted` (the app
+        restarted with work left), `comfy` (ComfyUI stopped answering).
+    jobs:
+      type: array
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            description: The job's id (queue_render answers it as `job_id`).
+          kind:
+            $ref: 'render-queue.yaml#/LineKind'
+            description: >-
+              What sort of job: `queue` (a generate tab's prompts), `edit` (an edit, or an again
+              of an edit), `items` (exact images: an again, a retry), `retry`, `more`,
+              `prompts`, or ComfyUI work that is no render (`describe`, `split`).
+          label:
+            type: string
+          state:
+            $ref: 'render-queue.yaml#/RenderEntry/properties/state'
+            description: >-
+              `waiting` for its turn, `running`, `interrupted` (cut off; it goes on when the line
+              is resumed), or ended: `done`, `failed`, `stopped`.
+          asked_at:
+            type: string
+          ended_at:
+            type: string
+          pipeline:
+            type: string
+            description: The pipeline it renders with, when it says.
+          words:
+            type: string
+            description: The start of what it renders, when it says (an again's words, an edit's instruction).
+          progress:
+            type: object
+            description: While it runs, how many of its pictures are done.
+            properties:
+              done:
+                type: integer
+              total:
+                type: integer
+            required: [done, total]
+          error:
+            type: string
+            description: Why it failed, when it did.
+          made:
+            type: array
+            description: What it has made so far, in order; they wait in assets for the person to keep.
+            items:
+              $ref: '#/MadeRender'
+        required: [id, kind, label, state, made]
+    total:
+      type: integer
+      description: How many jobs there are to list in all, past `limit` and `offset`.
+    offset:
+      type: integer
+    more:
+      type: boolean
+      description: Whether more come after these; ask again with `offset` past them to list them.
+  required: [paused, jobs, total, offset, more]

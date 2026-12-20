@@ -181,7 +181,7 @@ class _Cast:
 
     client = "test"
 
-    def characters(self):
+    def characters(self, whole=False):
         return [{"id": "c1", "name": "Fox", "role": "npc", "references": [], "sheets": []}]
 
 

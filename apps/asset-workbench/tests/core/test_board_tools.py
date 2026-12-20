@@ -23,6 +23,7 @@ from asset_workbench.features.core.board_characters import characters_of
 from asset_workbench.features.core.board_tools import (
     PART,
     RECIPES,
+    RENDERS,
     TOOLS,
     Scratch,
     caller_on,
@@ -101,10 +102,24 @@ class FakeLive:
     def picture_file(self, source):
         return self.file
 
-    def pictures(self):
-        return self.has
+    def render_file(self, render_id):
+        self.asked.append(("look render", render_id))
+        return self.file, "a render"
 
-    def characters(self):
+    def library_file(self, library_id):
+        self.asked.append(("look library", library_id))
+        return self.file, "a kept one"
+
+    def pictures(self, text=""):
+        # The assets' search stands in as a name holding the words.
+        self.searched = text
+        return [row for row in self.has if text in row["name"]]
+
+    def game(self):
+        return {"id": "g1", "name": "Fox Tales"}
+
+    def characters(self, whole=False):
+        self.whole = whole
         return self.cast
 
 
@@ -346,7 +361,7 @@ def test_give_item_names_what_the_catalog_lacks(workbench):
 
     for wrong in ({"slot": "tentacle"}, {"item": "Lantern"}):
         status, missing = post_json(base, "/agent/tools/give_item", {**body, **wrong})
-        assert (status, missing["code"]) == (404, "item.not_found"), missing
+        assert (status, missing["code"]) == (404, "item.missing"), missing
 
 
 def test_removing_a_group_leaves_its_things_out_of_it_and_takes_relations_by_id():
@@ -509,7 +524,7 @@ def test_what_the_game_has_is_listed_with_the_ids_a_picture_is_added_by():
         _has("fox-sheet", "sheet", library_id="e3", kept=True),
     ]
     answer = board.call("list_pictures")
-    assert answer.result == {"pictures": board.live.has, "total": 4}
+    assert answer.result == {"pictures": board.live.has, "total": 4, "offset": 0, "more": False}
     assert answer.text.split("\n") == [
         'render_id r2 · still · "fox-2": a fox girl, lantern',
         'library_id e7 · render_id r1 · still · "fox-1" · kept · starred · #hero',
@@ -518,16 +533,63 @@ def test_what_the_game_has_is_listed_with_the_ids_a_picture_is_added_by():
     ]
     kept = board.call("list_pictures", kept=True, kind="still").result
     assert [row["library_id"] for row in kept["pictures"]] == ["e7"] and kept["total"] == 1
-    cut = board.call("list_pictures", limit=1)
-    assert len(cut.result["pictures"]) == 1 and cut.result["total"] == 4
-    assert cut.text.endswith("(1 of 4; ask for a higher limit to list more)")
     assert not board.batches
+
+
+def test_not_kept_is_listed_apart_from_kept():
+    board = Board()
+    board.live.has = [
+        _has("fox-2", render_id="r2"),
+        _has("fox-1", render_id="r1", library_id="e7", kept=True),
+    ]
+    not_kept = board.call("list_pictures", kept=False).result
+    assert [row["render_id"] for row in not_kept["pictures"]] == ["r2"]
+    assert not_kept["total"] == 1
+    assert board.call("list_pictures").result["total"] == 2  # left out: both
+
+
+def test_the_list_is_paged_by_offset_and_says_what_is_left():
+    board = Board()
+    board.live.has = [_has(f"fox-{n}", render_id=f"r{n}") for n in range(5)]
+    first = board.call("list_pictures", limit=2)
+    assert [row["name"] for row in first.result["pictures"]] == ["fox-0", "fox-1"]
+    assert first.result | {"pictures": []} == {
+        "pictures": [],
+        "total": 5,
+        "offset": 0,
+        "more": True,
+    }
+    assert first.text.endswith("(1-2 of 5; offset 2 lists the next)")
+    assert "higher limit" not in first.text
+    last = board.call("list_pictures", limit=2, offset=4)
+    assert [row["name"] for row in last.result["pictures"]] == ["fox-4"]
+    assert last.result["more"] is False and last.text.endswith("(5-5 of 5)")
+    past = board.call("list_pictures", offset=9)
+    assert past.result["pictures"] == [] and past.result["total"] == 5
+    assert past.text == "nothing past the first 5"
+    refused("agent.bad_args", board.call, "list_pictures", offset=-1)
+
+
+def test_the_list_is_narrowed_by_the_assets_search():
+    board = Board()
+    board.live.has = [_has("fox-2", render_id="r2"), _has("owl", render_id="r1")]
+    found = board.call("list_pictures", q="fox")
+    assert board.live.searched == "fox"
+    assert [row["name"] for row in found.result["pictures"]] == ["fox-2"]
+    assert found.result["total"] == 1
 
 
 def test_a_game_with_nothing_made_lists_nothing():
     answer = Board().call("list_pictures")
-    assert answer.result == {"pictures": [], "total": 0} and answer.text == "nothing to list"
+    assert answer.result == {"pictures": [], "total": 0, "offset": 0, "more": False}
+    assert answer.text == "nothing to list"
     refused("agent.bad_args", Board().call, "list_pictures", kind="picture")
+
+
+def test_the_boards_say_which_game_is_open():
+    answer = Board().call("list_boards")
+    assert answer.result["game"] == {"id": "g1", "name": "Fox Tales"}
+    assert answer.result["active"] == "1"
 
 
 def _entry(entry_id, file, label=""):
@@ -549,6 +611,16 @@ def test_a_catalogs_characters_name_their_pictures_by_library_id():
                     {"kind": "library", "ref": "gone", "project": None},
                     {"kind": "frameset", "ref": "fox-run", "project": "/games/fox"},
                 ],
+                "tags": ["hero"],
+                "items": [
+                    {
+                        "slot_id": "s1",
+                        "asset_id": "a1",
+                        "how": "attached",
+                        "layer": "front",
+                        "loop_ref": None,
+                    }
+                ],
             },
             {
                 "id": "c2",
@@ -557,6 +629,8 @@ def test_a_catalogs_characters_name_their_pictures_by_library_id():
                 "description": "",
                 "portrait": None,
                 "references": [],
+                "tags": [],
+                "items": [],
             },
         ],
         "animations": [
@@ -564,6 +638,18 @@ def test_a_catalogs_characters_name_their_pictures_by_library_id():
             {"character_id": "c1", "anim_type_id": "t2", "direction": "east", "sheet_ref": "e3"},
             {"character_id": "c1", "anim_type_id": "t2", "direction": "west", "sheet_ref": None},
             {"character_id": None, "anim_type_id": "t1", "direction": "", "sheet_ref": "e3"},
+        ],
+        "item_slots": [{"id": "s1", "name": "main hand"}],
+        "assets": [{"id": "a1", "name": "Lantern"}],
+        "character_relations": [
+            {
+                "id": "r1",
+                "from_id": "c2",
+                "to_id": "c1",
+                "kind": "friend",
+                "label": "guide",
+                "mutual": False,
+            }
         ],
     }
     entries = {"e7": _entry("e7", "/lib/fox-front.png"), "e3": _entry("e3", "/lib/s.png", "fox")}
@@ -579,7 +665,61 @@ def test_a_catalogs_characters_name_their_pictures_by_library_id():
     ]
     assert fox["description"].startswith("a red fox girl with a lantern x")
     assert len(fox["description"]) == 160 and fox["description"].endswith("…")
-    assert moth == {"id": "c2", "name": "Moth", "role": "npc", "references": [], "sheets": []}
+    # Its tags, what it holds by name and id, and the ties it is at either end of.
+    assert fox["tags"] == ["hero"]
+    assert fox["holds"] == [
+        {
+            "slot": "main hand",
+            "slot_id": "s1",
+            "item": "Lantern",
+            "item_id": "a1",
+            "how": "attached",
+            "layer": "front",
+        }
+    ]
+    tie = {"id": "r1", "from": "c2", "to": "c1", "kind": "friend", "label": "guide"}
+    assert fox["ties"] == moth["ties"] == [{**tie, "both_ways": False}]
+    assert "own" not in fox  # a base owns its animations; only a variation says which
+    assert moth == {
+        "id": "c2",
+        "name": "Moth",
+        "role": "npc",
+        "tags": [],
+        "ties": moth["ties"],
+        "holds": [],
+        "references": [],
+        "sheets": [],
+    }
+    # Asked whole, the description is not cut.
+    whole, _ = characters_of(catalog, entries, whole=True)
+    assert whole["description"].endswith("x" * 200)
+
+
+def test_a_variation_says_whose_it_is_and_the_animations_it_owns():
+    catalog = {
+        "anim_types": [{"id": "t1", "name": "idle"}, {"id": "t2", "name": "walk"}],
+        "characters": [
+            {"id": c, "name": n, "role": "player", "description": "", "portrait": None}
+            | {"references": [], "tags": [], "items": [], "variant_of": of}
+            for c, n, of in (("c1", "Fox", None), ("c2", "Ice", "c1"), ("c3", "Ash", "c1"))
+        ],
+        "animations": [
+            {"character_id": "c2", "anim_type_id": t, "direction": d, "sheet_ref": None}
+            for t, d in (("t2", "east"), ("t2", "west"), ("t1", ""))
+        ],
+        "item_slots": [],
+        "assets": [],
+        "character_relations": [],
+    }
+
+    _, ice, ash = characters_of(catalog, {})
+
+    assert (ice["variation_of"], ice["variation_of_id"], ice["own"]) == (
+        "Fox",
+        "c1",
+        ["idle", "walk"],
+    )
+    assert ash["own"] == []  # it follows all of Fox's
 
 
 def test_the_characters_are_listed_as_lines_with_the_ids_a_picture_is_added_by():
@@ -594,22 +734,70 @@ def test_the_characters_are_listed_as_lines_with_the_ids_a_picture_is_added_by()
             "portrait": front,
             "references": [front, {"kind": "frameset", "name": "fox-run"}],
             "sheets": [{"library_id": "e3", "name": "fox", "animations": ["idle", "walk east"]}],
+            "tags": ["hero", "fire"],
+            "ties": [_TIE],
+            "holds": [_LANTERN],
         },
-        {"id": "c2", "name": "Moth", "role": "npc", "references": [], "sheets": []},
+        {"id": "c2", "name": "Moth", "role": "npc", "references": [], "sheets": []}
+        | {"tags": [], "ties": [_TIE], "holds": []},
+        {"id": "c3", "name": "Ice", "role": "player", "references": [], "sheets": []}
+        | {"tags": [], "ties": [], "holds": [], "variation_of": "Fox", "variation_of_id": "c1"}
+        | {"own": ["walk"]},
     ]
     answer = board.call("list_characters")
     assert answer.result == {"characters": board.live.cast}
+    assert board.live.whole is False
     assert answer.text.split("\n") == [
         'character c1 "Fox" (player): a red fox girl',
         '  portrait · library_id e7 · "fox-front"',
         '  reference · library_id e7 · "fox-front"',
         '  reference · frame set "fox-run" (frames, not a picture to add)',
         '  sheet · library_id e3 · "fox" · idle, walk east',
+        "  tags · hero, fire",
+        '  holds · "Lantern" (item_id a1) in main hand (slot_id s1), attached, front',
+        '  tie r1 · Moth is Fox\'s "guide" (friend, one way)',
         'character c2 "Moth" (npc)',
+        '  tie r1 · Moth is Fox\'s "guide" (friend, one way)',
+        'character c3 "Ice" (player, a variation of Fox (c1))',
+        "  owns · walk",
     ]
     assert not board.batches
     assert Board().call("list_characters").text == "the catalog has no characters"
     refused("agent.bad_args", Board().call, "list_characters", name="Fox")
+
+
+_TIE = {
+    "id": "r1",
+    "from": "c2",
+    "to": "c1",
+    "kind": "friend",
+    "label": "guide",
+    "both_ways": False,
+}
+_LANTERN = {
+    "slot": "main hand",
+    "slot_id": "s1",
+    "item": "Lantern",
+    "item_id": "a1",
+    "how": "attached",
+    "layer": "front",
+}
+
+
+def test_one_character_is_read_whole_by_its_id_or_name():
+    board = Board()
+    board.live.cast = [
+        {"id": c, "name": n, "role": "npc", "references": [], "sheets": []}
+        | {"tags": [], "ties": [], "holds": []}
+        for c, n in (("c1", "Fox"), ("c2", "Moth"))
+    ]
+
+    answer = board.call("list_characters", character="moth")
+
+    assert [row["id"] for row in answer.result["characters"]] == ["c2"]
+    assert board.live.whole is True
+    assert answer.text == 'character c2 "Moth" (npc)'
+    refused("agent.character.missing", board.call, "list_characters", character="nobody")
 
 
 def test_a_picture_needs_exactly_one_source_and_a_picture_file(tmp_path):
@@ -774,6 +962,28 @@ def test_a_picture_whose_file_is_no_image_is_refused(tmp_path):
     refused("agent.picture.unreadable", board.call, "view_picture", id="p")
 
 
+def test_a_kept_picture_or_a_render_is_looked_at_without_a_board(tmp_path):
+    board = _picture_board(tmp_path)
+    seen = board.call("view_picture", library_id="e7")
+    assert seen.result == {"library_id": "e7", "name": "a kept one", "width": 100, "height": 4}
+    assert seen.text == 'library_id e7 "a kept one", 100×4' and seen.image["mime"] == "image/png"
+    read = board.call("read_palette", render_id="r1", colours=3)
+    assert read.result["render_id"] == "r1" and read.result["name"] == "a render"
+    assert "board" not in read.result and "id" not in read.result
+    assert read.text.startswith('colours of render_id r1 "a render": ')
+    assert board.live.asked == [("look library", "e7"), ("look render", "r1")]
+    assert board.batches == []  # looking puts nothing on a board
+
+
+def test_a_look_names_exactly_one_picture(tmp_path):
+    board = _picture_board(tmp_path)
+    for tool in ("view_picture", "read_palette"):
+        refused("agent.look.choose_one", board.call, tool)
+        refused("agent.look.choose_one", board.call, tool, id="p", library_id="e7")
+        refused("agent.look.choose_one", board.call, tool, library_id="e7", render_id="r1")
+    assert board.live.asked == []
+
+
 def test_a_small_picture_is_answered_as_it_is():
     data = png(64, 32, (255, 255, 255))
     assert fitted(data, 1024) == (data, "image/png", 64, 32)
@@ -828,7 +1038,8 @@ def test_chat_only_marks_exactly_the_tools_an_agent_is_not_offered():
     # workbench-mcp's built-in copy of the list leaves out what is marked; the route leaves out
     # what an agent's caller cannot reach. The two have to agree.
     marked = [t["name"] for t in described() if t.get("chatOnly")]
-    reached = {t["name"] for t in TOOLS.tools(Caller("agent", {PART: None, RECIPES: None}))}
+    parts = {PART: None, RECIPES: None, RENDERS: None}
+    reached = {t["name"] for t in TOOLS.tools(Caller("agent", parts))}
     assert marked == [t["name"] for t in described() if t["name"] not in reached]
     assert marked == ["web_search", "web_read", "add_web_picture"]
 
@@ -853,7 +1064,14 @@ def test_the_tools_are_listed_and_called_over_http(workbench, tmp_path):
     listed = get_json(workbench.base, "/agent/tools")["tools"]
     # An agent is listed every tool but the chat's web search and read (test_web_search.py), and
     # the recipes' while that feature is off (test_recipe_tools.py).
-    left_out = ("web_search", "web_read", "add_web_picture", "list_recipes", "run_recipe")
+    left_out = (
+        "web_search",
+        "web_read",
+        "add_web_picture",
+        "list_recipes",
+        "run_recipe",
+        "list_runs",
+    )
     assert [t["name"] for t in listed] == [
         t["name"] for t in described() if t["name"] not in left_out
     ]
@@ -898,6 +1116,34 @@ def test_a_kept_render_is_found_in_the_list_and_put_on_the_board(workbench):
     sources = {item["id"]: item["source"] for item in board["items"]}
     assert sources[pointed["result"]["id"]] == {"kind": "library", "ref": entry["id"]}
     assert sources[copied["result"]["id"]]["kind"] == "board"
+
+
+def test_renders_are_found_by_the_assets_search_and_looked_at_where_they_are(workbench):
+    held = render(workbench, count=2)
+    old, new = held[0], held[-1]
+    post_json(workbench.base, "/assets/state", {"ids": [old["id"]], "state": "kept"})
+    entry = get_json(workbench.base, "/library.json")["entries"][0]
+
+    word = new["prompt"].split()[-1].strip(",.").lower()
+    found = _call(workbench.base, "list_pictures", {"q": word})["result"]
+    # A render not kept is found as a kept one is: the search reads every review state.
+    assert new["id"] in [row.get("render_id") for row in found["pictures"]]
+    none = _call(workbench.base, "list_pictures", {"q": "zzz-no-such-word"})["result"]
+    assert none == {"pictures": [], "total": 0, "offset": 0, "more": False}
+    not_kept = _call(workbench.base, "list_pictures", {"kept": False})["result"]["pictures"]
+    assert old["id"] not in [row["render_id"] for row in not_kept]
+
+    by_render = _call(workbench.base, "view_picture", {"render_id": new["id"]})
+    assert by_render["result"]["render_id"] == new["id"] and by_render["image"]["mime"]
+    by_entry = _call(workbench.base, "view_picture", {"library_id": entry["id"]})
+    assert by_entry["result"]["library_id"] == entry["id"] and by_entry["result"]["width"] == 1
+    # Looking put nothing on a board.
+    assert get_json(workbench.base, "/board/board.json")["items"] == []
+    status, gone = post_json(workbench.base, "/agent/tools/view_picture", {"render_id": "nope"})
+    assert status == 404 and gone["code"] == "render.missing"
+
+    game = _call(workbench.base, "list_boards", {})["result"]["game"]
+    assert isinstance(game["name"], str) and game["name"]
 
 
 def test_a_characters_reference_is_found_in_the_catalog_and_put_on_the_board(workbench):
@@ -955,6 +1201,12 @@ def test_two_characters_are_tied_in_the_catalog_and_tied_again_changes_the_tie(w
     assert again["result"]["id"] == tied["result"]["id"] and again["result"]["changed"] is True
     [kept] = get_json(workbench.base, "/catalog.json")["character_relations"]
     assert (kept["from_id"], kept["to_id"], kept["mutual"]) == (matron, mage, True)
+    # list_characters reads the tie back, on both its ends, its ends by id.
+    listed = _call(workbench.base, "list_characters", {})
+    ties = {row["id"]: row["ties"] for row in listed["result"]["characters"]}
+    tie = {"id": kept["id"], "from": matron, "to": mage, "kind": "family", "label": "mother"}
+    assert ties[matron] == ties[mage] == [{**tie, "both_ways": True}]
+    assert 'Ember Matron is Fire Mage\'s "mother" (family, both ways)' in listed["text"]
 
     status, body = post_json(
         workbench.base,

@@ -58,6 +58,7 @@
 <li><a href="app-pickers.html">Pickers</a></li>
 <li><a href="app-log.html">Log</a></li>
 <li><a href="app-licences.html">Models and licences</a></li>
+<li><a href="app-agents.html">Working with an agent</a><ul class="side-sub"><li><a href="app-agent-tools.html">Its tools</a></li></ul></li>
 </ul>
 <details class="side-fold"><summary>10 command-line tools</summary><ul class="side-list">
 <li><a href="tool-prompt-forge.html">prompt-forge</a></li>
@@ -227,12 +228,8 @@
 <p>The chip beside <strong>send</strong> picks which model this board's chat asks: the one in settings, or any model of a provider you have set up and tested in settings › LLM (its <strong>test</strong> passed). Each model says whether it calls tools. A provider with no key, one never tested at its address, or one that is not answering, is not offered. With none tested the chip says so. Each board keeps its own choice.</p>
 <p>The chat is experimental: settings › features turns it off.</p>
 <h2 id="let-an-agent-work-on-it">Let an agent work on it</h2>
-<p>An agent connected over MCP, such as Claude Code, can work on your boards while you watch. MCP is the way such an agent is given tools from another program, here the workbench.</p>
-<p>The agent can read the boards and change them: add notes, pages, swatches, pictures (from a file, the assets or a render), sounds (kept tracks), characters' cards, drawings and groups, look at the pictures, read a picture's colours, relate things, move them into groups, edit and remove them, and make a new board. It can also list the game's <a href="app-recipes.html">recipes</a> and run one on a board or a group; the run shows in recipes. It cannot remove a board, and it never asks for coordinates: the workbench places what it adds. Its changes arrive like any change made elsewhere: ringed, with <strong>undo</strong>, one undo per thing it did.</p>
-<p>To set it up you need the workbench's MCP server, a small program named <code>workbench-mcp</code> that is built from the project's source (<code>task mcp:install</code> there builds it and puts it on your path). Then tell your agent about it; for Claude Code that is one command:</p>
-<pre><code>claude mcp add smidja -- workbench-mcp</code></pre>
-<p>The server finds the running desktop app by itself, and looks again on every call. If you started the workbench from the command line instead, give the server its address: <code>workbench-mcp --url http://127.0.0.1:31288</code>.</p>
-<p>The server offers the agent every tool it has. If you only want it on your boards, give it the groups you want: <code>workbench-mcp --tools board</code> leaves out the catalog's characters, the tags and the recipes, so the agent has fewer tools to read through. The groups are <code>board</code>, <code>catalog</code>, <code>tags</code> and <code>recipes</code>, apart by commas: <code>--tools board,tags</code>.</p>
+<p>An AI agent on your computer, such as Claude Code, can work on your boards while you watch, over MCP: the way such an agent is given tools from another program, here the workbench. It reads the boards, adds pictures, notes, swatches, drawings and groups, relates things and removes them, but never removes a board, and the workbench places what it adds.</p>
+<p>Its changes arrive like any change made elsewhere: ringed, with <strong>undo</strong>, one undo per thing it did. <a href="app-agents.html">Working with an agent</a> tells how to set it up and what else it can do.</p>
 <h2 id="keys">Keys</h2>
 <ul>
 <li><strong>Ctrl+Z</strong> undoes and <strong>Ctrl+Shift+Z</strong> (or <strong>Ctrl+Y</strong>) redoes.</li>

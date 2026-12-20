@@ -43,6 +43,7 @@ from ....services.llm_models import AuditedModel
 from ....services.llm_service import LlmService, refuses_tools
 from ....services.model_service import ModelService
 from ....services.progress import ProgressBoard
+from ....services.registry import Registry
 from ....services.settings_service import SettingsService
 from ....studio import Studio
 from ....web.deps import (
@@ -51,6 +52,8 @@ from ....web.deps import (
     get_llm,
     get_models,
     get_progress_board,
+    get_registry,
+    get_render_asks,
     get_sessions,
     get_settings,
     get_studio,
@@ -61,7 +64,7 @@ from ....web.wire import MAX_UPLOAD_BYTES, Upload, base64_length, zip_response
 from .. import board_pictures
 from .. import recipe_steps as _recipe_steps  # noqa: F401 -- registers the board reading step
 from ..board_chat import MAX_READS, MAX_TEXT, BoardChat, Speaker, Talk, chat_of
-from ..board_tools import Live, Searcher, addresses_in
+from ..board_tools import Live, RenderAsker, Searcher, addresses_in, game_of
 
 MAX_BOARD_ZIP_BYTES = uploads.MAX_BOARD_ZIP_BYTES
 
@@ -344,6 +347,8 @@ async def chat_turn(
     sessions: AgentSessions = Depends(get_sessions),
     settings: SettingsService = Depends(get_settings),
     features: FeatureService = Depends(get_features),
+    registry: Registry = Depends(get_registry),
+    renders: RenderAsker = Depends(get_render_asks),
     watch: str | None = Depends(progress_id),
 ) -> dict:
     """One turn: the chat's model (or the settings') answers and calls tools until it is done.
@@ -356,7 +361,9 @@ async def chat_turn(
     chat, model, speaker, talk = await run_in_threadpool(
         _turn_makings, studio, board_id, body, llm, models, settings, features
     )
-    live = Live(studio, gallery, f"chat-{board_id}", board=board_id)
+    talk.renders = renders
+    game = await run_in_threadpool(game_of, registry, studio)  # reads the games list
+    live = Live(studio, gallery, f"chat-{board_id}", board=board_id, game=game)
     with llm.explaining(), board.job(watch, "talking to the board") as job:
         turn = chat.turn(
             model,

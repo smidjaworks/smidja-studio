@@ -31,6 +31,8 @@ type TagEditorProps = {
   onRemove: (tag: string) => void;
   inputRef?: RefObject<HTMLInputElement | null>;
   suggest?: SuggestTarget | null;
+  // Its head (*tags*, how many of how many); a fold that says them on its line leaves it out.
+  head?: boolean;
 };
 
 // The tag being typed and how a tag is added: an old spelling becomes the tag kept for it, and
@@ -56,7 +58,7 @@ function useTagAdding({ tags, onAdd, onAddAll }: Pick<TagEditorProps, "tags" | "
   return { draft, setDraft, vocabulary, aliases, isFull, add, addAll };
 }
 
-export function TagEditor({ tags, suggestions = [], onAdd, onAddAll = null, onRemove, inputRef, suggest = null }: TagEditorProps): JSX.Element {
+export function TagEditor({ tags, suggestions = [], onAdd, onAddAll = null, onRemove, inputRef, suggest = null, head = true }: TagEditorProps): JSX.Element {
   const [suggested, setSuggested] = useState<Suggested | null>(null);
   const { draft, setDraft, vocabulary, aliases, isFull, add, addAll } = useTagAdding({ tags, onAdd, onAddAll });
   const needle = draft.trim().toLowerCase();
@@ -67,8 +69,8 @@ export function TagEditor({ tags, suggestions = [], onAdd, onAddAll = null, onRe
     else if (event.key === "Backspace" && draft === "" && tags.length > 0) onRemove(tags[tags.length - 1]);
   };
   return <div class="tagedit stack gap-8">
-    <div class="lbx-block-head"><span class="lbx-label">{t("tags")}</span><span class="grow"></span>
-      <span class="hint mono">{t("{n} of {max}", { n: tags.length, max: MAX_TAGS })}</span></div>
+    {head && <div class="lbx-block-head"><span class="lbx-label">{t("tags")}</span><span class="grow"></span>
+      <span class="hint mono">{t("{n} of {max}", { n: tags.length, max: MAX_TAGS })}</span></div>}
     {tags.length > 0 && <div class="tag-row">
       {tags.map((tag) => <TagChip key={tag} tag={tag} onRemove={() => onRemove(tag)} />)}
     </div>}

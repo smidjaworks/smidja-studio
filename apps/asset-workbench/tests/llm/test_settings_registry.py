@@ -105,6 +105,20 @@ def test_a_setting_kept_out_of_the_form_cannot_be_posted(tmp_path):
         service.update({"llm_timeout": 5})
 
 
+def test_the_viewer_opens_file_and_tags_at_first_and_may_open_none(tmp_path):
+    service = SettingsService(tmp_path / "settings.json", InMemoryKeyStore())
+    assert service.get()["viewer_open"] == ["file", "tags"]
+
+    # Chips keep their rows' order; none lit is allowed here, unlike other chips.
+    assert service.update({"viewer_open": ["prompt", "metadata"]})["viewer_open"] == [
+        "metadata",
+        "prompt",
+    ]
+    assert service.update({"viewer_open": []})["viewer_open"] == []
+    with pytest.raises(ValueError):
+        service.update({"viewer_open": ["history"]})  # a tab, not a fold
+
+
 def test_a_check_grid_is_kept_in_its_rows_order_and_refuses_what_it_has_not(tmp_path):
     service = SettingsService(tmp_path / "settings.json", InMemoryKeyStore())
     assert service.get()["tile_parts"]["assets"] == ["seed", "pipeline", "marks"]

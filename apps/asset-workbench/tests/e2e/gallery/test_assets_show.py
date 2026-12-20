@@ -124,6 +124,9 @@ def test_the_viewer_has_a_file_section_and_its_eye_hides_sections(workbench, pag
     ).click()
     viewer = page.get_by_role("region", name="image details", exact=True)
     expect(viewer.get_by_role("region", name="file")).to_be_visible()
+    viewer.get_by_role("region", name="prompt", exact=True).locator(
+        ".fold-head"
+    ).click()  # folded at first
     expect(viewer.locator(".lbx-text").first).to_be_visible()  # the prompt
 
     viewer.get_by_role("button", name="show sections").click()
@@ -133,7 +136,7 @@ def test_the_viewer_has_a_file_section_and_its_eye_hides_sections(workbench, pag
     page.keyboard.press("Escape")
 
     expect(viewer.get_by_role("region", name="file")).to_have_count(0)
-    expect(viewer.locator(".lbx-block-head", has_text="prompt")).to_have_count(0)
+    expect(viewer.get_by_role("region", name="prompt", exact=True)).to_have_count(0)
 
 
 def test_made_from_is_the_chain_alone(workbench, page):
@@ -166,6 +169,9 @@ def test_the_viewers_prompt_stops_at_six_lines_and_show_all_opens_it(workbench, 
         "button", name="enlarge and show details"
     ).click()
     viewer = page.get_by_role("region", name="image details", exact=True)
+    viewer.get_by_role("region", name="prompt", exact=True).locator(
+        ".fold-head"
+    ).click()  # folded at first
     prompt = viewer.locator(".lbx-text").first
     expect(prompt).to_have_class(re.compile(r"\bclamp-text\b"))
     more = viewer.get_by_role("button", name="show all")
@@ -185,5 +191,8 @@ def test_a_short_prompt_has_no_show_all(workbench, page):
         "button", name="enlarge and show details"
     ).click()
     viewer = page.get_by_role("region", name="image details", exact=True)
+    viewer.get_by_role("region", name="prompt", exact=True).locator(
+        ".fold-head"
+    ).click()  # folded at first
     expect(viewer.locator(".lbx-text").first).to_be_visible()
     expect(viewer.get_by_role("button", name="show all")).to_have_count(0)

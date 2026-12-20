@@ -363,6 +363,7 @@ ErrorCode:
     - agent.not_proposed
     - agent.no_files
     - agent.picture.choose_one
+    - agent.look.choose_one
     - agent.picture.unshrinkable
     - agent.file.not_image
     - agent.file.too_large
@@ -533,6 +534,13 @@ ErrorCode:
     - generate.sources_short
     - render.not_a_picture
     - render.not_a_clip
+    - render.no_edit_pipeline
+    - render.pipeline_cannot_edit
+    - render.pipeline_unknown
+    - render.comfy_down
+    - render.ask_first
+    - render.instruction_needed
+    - render.arg_not_for_way
     - source.choose_one
     - source.unreadable
     - source.too_large
@@ -579,10 +587,13 @@ ErrorCode:
     - recipe.no_pipeline
     - recipe.no_prompts
     - recipe.ask_first
+    - recipe.run_missing
     - look.ask_first
     - look.not_found
     - item.ask_first
     - item.not_found
+    - item.missing
+    - item.variation_missing
     - character.ask_first
     - variation.ask_first
     - tags.ask_first

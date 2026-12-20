@@ -114,8 +114,9 @@ Its right-click menu and stray file drops are the page's to refuse (`lib/window_
 
 | path                 | holds                                                                                       |
 |----------------------|---------------------------------------------------------------------------------------------|
-| `main.go`            | the app and its first window (Windows only)                                                 |
+| `main.go`            | the app and its first window                                                                |
 | `window.go`          | a window per game and the games window: making, showing, closing them, the game messages    |
+| `window_windows.go`  | what a window asks of Wails on Windows: WebView2's data, DevTools port, title bar theme     |
 | `shell.go`           | starting, watching and stopping the server; closing                                         |
 | `build_dev.go`       | the dev build's keys and single-instance id; `build_production.go` the release's            |
 | `failed.go`          | a start that failed: its page, its buttons, trying again                                    |
@@ -137,6 +138,7 @@ Its right-click menu and stray file drops are the page's to refuse (`lib/window_
 | `internal/trayicon`  | the tray icon with a coloured dot, drawn from the app's `.ico`                              |
 | `internal/update`    | the pending setup: which names it starts, and how                                           |
 | `internal/home`      | the home folder, as the server's `settings.home()` finds it                                 |
+| `internal/desktop`   | the system outside the window: a folder opened, a file revealed, menu words, the Python     |
 | `cmd/winres`         | writes the `.syso`: icon, version, manifest                                                 |
 
 ## Build and test
@@ -159,12 +161,24 @@ from a checkout. The build passes `-tags production`, which turns WebView2's Dev
 (`build_dev.go`), since Wails turns the browser's own keys off: the window to work on the page in.
 Its single-instance id is its own, so it runs beside an installed Smidja Studio.
 `SMIDJA_DEVTOOLS_PORT=<port>` in the window's environment opens WebView2's DevTools port all the
-same (`main.go` `devtools`): the guide's recorder (`demo-record`'s `--window`) drives the page over
+same (`window_windows.go` `devtools`): the guide's recorder (`demo-record`'s `--window`) drives the page over
 it. Nobody else sets it, so a person's window has none.
 
 The tests cover `internal/`, which is everything but the window. The Docker runner runs them on
 Linux through `test.sh`. The installer's smoke test starts the staged exe hidden, finds its server
 through `desktop.lock` and quits it through `/quit`.
+
+### Per-OS files
+
+What the window asks of the operating system sits only in `*_windows.go` files, each with a
+`*_other.go` (`//go:build !windows`) of the same functions, chosen when built, as
+`internal/sidecar`'s job object does: `window_*.go` (Wails' Windows options, the page-loaded
+event, WebView2's version), `internal/desktop` (Explorer, `&&` in menus, `runtime\pythonw.exe`),
+`internal/home` (`USERPROFILE` or `HOME`), `internal/frame`, `internal/look`, `internal/placement`
+and `internal/update`. Everything else is plain Go, and the main package and every internal one
+build for every system: `GOOS=linux CGO_ENABLED=0 go vet -tags purego ./...` (Wails' cgo-free
+backend; without cgo or that tag its Linux build stops by design). The `_other` forms are stand-ins (a no-op paint,
+`xdg-open`, no kept place, no update): Linux support comes later (ADR 0010).
 
 ### Checking the window
 

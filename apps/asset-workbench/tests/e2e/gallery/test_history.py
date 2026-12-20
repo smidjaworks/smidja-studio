@@ -95,6 +95,7 @@ def test_a_kept_still_is_its_render_and_shows_what_was_made_from_it(chain, page)
         "button", name="enlarge and show details"
     ).click()
     viewer = page.get_by_role("region", name="image details", exact=True)
+    viewer.get_by_role("region", name="parameters", exact=True).locator(".fold-head").click()
     expect(viewer.locator(".lbx-params")).to_contain_text("flux.json")  # the settings came with it
     expect(page).to_have_url(re.compile(f"item={chain['still']}"))  # keeping made no new item
     viewer.get_by_role("tab", name="history").click()

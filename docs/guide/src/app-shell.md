@@ -187,7 +187,7 @@ The sections come in two groups. Under **services**:
 Under **workbench**:
 
 - **assets**: the folder where kept pictures land, and what importing from disk accepts.
-- **tiles and viewer**: what the picture tiles and the enlarged view show in each place.
+- **tiles and viewer**: what the picture tiles and the enlarged view show in each place, and with **open at first** which of the view's sections are open when it opens: file and tags to begin with. Turn every chip off and they all start folded.
 - **sound**: how loud clips and tracks play, whether a clip opens muted, how far the arrow keys move a clip or a track, and whether a clip plays its sound when you point at it in a grid. See [Sound](#sound) below.
 - **programs**: the image editors the app can open a picture in. It looks for Aseprite, Clip Studio Paint, Photoshop, GIMP, Krita and Paint.NET on your machine and lists the ones it found; you can hide one, or give the path of one installed somewhere unusual. To add a program of your own, describe it in the file `editors.yaml` in the app's data folder. A program always opens a copy of the picture, never the picture's own file, so saving there does not change what the app holds.
 - **window**: where another game opens when you pick it from your game's menu: **ask** each time (the start), **this window** or **new window**. Ticking **remember my choice** in the question sets it; set it back to **ask** here.

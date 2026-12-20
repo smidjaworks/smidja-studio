@@ -1,6 +1,6 @@
 """The board tools for pictures, sounds and drawings: list what the game has to put on a board,
 put a picture on one (a file, a library entry, a render) or a sound (a library track), draw
-strokes, look at a picture on a board and read its colours."""
+strokes, look at a picture (on a board, kept in the library or rendered) and read its colours."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import base64
 import math
 from io import BytesIO
 from pathlib import Path
-from typing import cast
+from typing import NotRequired, TypedDict, cast
 
 from palette_extractor import extract_palette
 from PIL import Image, UnidentifiedImageError
@@ -121,16 +121,28 @@ def _line(row: Listed) -> str:
 
 
 def list_pictures(args: dict, caller: Caller) -> Answer:
-    rows = boards_of(caller).pictures()
-    if args.get("kept"):
-        rows = [row for row in rows if row["kept"]]
+    rows = boards_of(caller).pictures(args.get("q") or "")
+    if "kept" in args:
+        rows = [row for row in rows if row["kept"] == args["kept"]]
     if args.get("kind"):
         rows = [row for row in rows if row["kind"] == args["kind"]]
-    shown = rows[: args.get("limit") or LISTED]
-    text = "\n".join(_line(row) for row in shown) or "nothing to list"
-    if len(shown) < len(rows):
-        text += f"\n({len(shown)} of {len(rows)}; ask for a higher limit to list more)"
-    return Answer({"pictures": shown, "total": len(rows)}, text=text)
+    offset = args.get("offset") or 0
+    shown = rows[offset : offset + (args.get("limit") or LISTED)]
+    more = offset + len(shown) < len(rows)
+    listed = {"pictures": shown, "total": len(rows), "offset": offset, "more": more}
+    return Answer(listed, text=_listed_text(shown, offset, len(rows)))
+
+
+def _listed_text(shown: list[Listed], offset: int, total: int) -> str:
+    """The rows as lines, then which of how many they are and how to list the next."""
+    if not shown:
+        return f"nothing past the first {total}" if total else "nothing to list"
+    text = "\n".join(_line(row) for row in shown)
+    last = offset + len(shown)
+    if len(shown) < total:
+        text += f"\n({offset + 1}-{last} of {total}"
+        text += f"; offset {last} lists the next)" if last < total else ")"
+    return text
 
 
 def _chosen(args: dict, caller: Caller) -> dict:
@@ -306,35 +318,60 @@ def _unreadable() -> Invalid:
     return Invalid("agent.picture.unreadable", "this picture's file cannot be read as an image")
 
 
-def _picture(args: dict, caller: Caller):
-    """The board asked for, the picture ``id`` on it, and the picture's file."""
-    board = opened(boards_of(caller), args.get("board"))
+class Looked(TypedDict):
+    """Which picture a look names, as view_picture and read_palette answer it: a board's thing
+    (``board``, ``id``), a library entry or a render, and its name."""
+
+    board: NotRequired[str]
+    id: NotRequired[str]
+    library_id: NotRequired[str]
+    render_id: NotRequired[str]
+    name: str
+
+
+def _picture(args: dict, caller: Caller) -> tuple[Looked, str, Path]:
+    """Exactly one of a board's picture ``id``, a ``library_id`` and a ``render_id``: what it
+    is, how a line names it, and the picture's file. Looking puts nothing on a board."""
+    given = [key for key in ("id", "library_id", "render_id") if args.get(key)]
+    if len(given) != 1:
+        raise Invalid("agent.look.choose_one", "give exactly one of id, library_id and render_id")
+    target = boards_of(caller)
+    if args.get("library_id"):
+        path, name = target.library_file(args["library_id"])
+        return (
+            {"library_id": args["library_id"], "name": name},
+            f"library_id {args['library_id']}",
+            path,
+        )
+    if args.get("render_id"):
+        path, name = target.render_file(args["render_id"])
+        return (
+            {"render_id": args["render_id"], "name": name},
+            f"render_id {args['render_id']}",
+            path,
+        )
+    board = opened(target, args.get("board"))
     item = board.thing(args["id"])
     if item["kind"] != "picture":
         raise Invalid(
             "agent.not_picture", "{id} is a {kind}, not a picture", id=args["id"], kind=item["kind"]
         )
-    return board, item, boards_of(caller).picture_file(item["source"])
+    looked: Looked = {"board": board.id, "id": item["id"], "name": title(item)}
+    return looked, f"picture {item['id']}", target.picture_file(item["source"])
 
 
 def view_picture(args: dict, caller: Caller) -> Answer:
-    board, item, path = _picture(args, caller)
+    looked, said, path = _picture(args, caller)
     data, mime, width, height = fitted(path.read_bytes(), args.get("size") or VIEW_SIDE)
-    seen = {
-        "board": board.id,
-        "id": item["id"],
-        "name": title(item),
-        "width": width,
-        "height": height,
-    }
+    seen = {**looked, "width": width, "height": height}
     image: ToolImage = {"data": base64.b64encode(data).decode("ascii"), "mime": mime}
     # What the picture is, beside it: for a model that reads it, and one that cannot see images.
-    about = f'picture {item["id"]} "{seen["name"]}", {width}×{height}'
+    about = f'{said} "{looked["name"]}", {width}×{height}'
     return Answer(seen, text=about, image=image)
 
 
 def read_palette(args: dict, caller: Caller) -> Answer:
-    board, item, path = _picture(args, caller)
+    looked, said, path = _picture(args, caller)
     # As the generate step's "from an image" reads one: k-means, the most important first.
     try:
         image = Image.open(path)
@@ -344,9 +381,9 @@ def read_palette(args: dict, caller: Caller) -> Answer:
     with image:
         palette = _palette(image, args)
     colours = [{"hex": c.hex, "role": c.role, "share": c.share} for c in palette.colours]
-    read = {"board": board.id, "id": item["id"], "name": title(item), "colours": colours}
+    read = {**looked, "colours": colours}
     told = ", ".join(f"{c['hex']} {c['role']} {c['share']:.0%}" for c in colours)
-    return Answer(read, text=f'colours of picture {item["id"]} "{read["name"]}": {told}')
+    return Answer(read, text=f'colours of {said} "{looked["name"]}": {told}')
 
 
 def _palette(image: Image.Image, args: dict):

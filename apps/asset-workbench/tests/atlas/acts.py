@@ -139,4 +139,4 @@ def open_edited(page: Page) -> None:
         return [one["id"] for one in images if "edited" in (one.get("tags") or [])]
 
     page.goto(f"{base}/#/assets?state=all&item={until(edited, 30)[-1]}")
-    page.locator(".lbx-text").first.wait_for()
+    page.locator(".lbx-folds").first.wait_for()

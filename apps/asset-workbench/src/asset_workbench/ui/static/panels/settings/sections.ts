@@ -30,6 +30,8 @@ export type SettingRowDef = {
   group?: string;
   kind?: Schema<"SettingDescribed">["kind"];
   options?: { value: string; label: string }[];
+  // A chips row whose chips may all be off.
+  none_ok?: boolean;
   wide?: boolean;
   rows?: Schema<"Named">[];
   columns?: Schema<"Named">[];

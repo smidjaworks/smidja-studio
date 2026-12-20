@@ -1,0 +1,65 @@
+# Working with an agent
+
+An AI agent on your computer, such as Claude Code, can work in the workbench while you watch: gather references on a board, set up the catalog's characters, tag your assets, run a recipe, or make a clip again with a new seed. It does this with the same tools the [board](app-board.md)'s chat uses, handed to it over MCP, the way agents are given tools from other programs.
+
+Everything it does shows in the app as it happens, as if you had done it yourself, and it lands in the game you have open.
+
+## Setting it up
+
+The agent talks to the workbench through a small program named `workbench-mcp`. The desktop app does not include it yet: it is built from the project's source, where `task mcp:install` builds it and puts it on your path. Then tell your agent about it once; for Claude Code that is one command:
+
+```
+claude mcp add smidja -- workbench-mcp
+```
+
+Start the workbench, then ask the agent something about your game. It finds the running desktop app by itself and looks again on every call, so you can close and reopen the app while the agent waits.
+
+A workbench started from the project's source, with `task run` or on the command line, is not found by itself. Give the program its address instead: `workbench-mcp --url http://127.0.0.1:31288`, with the address settings › **about the app** shows.
+
+## What you can ask for
+
+Ask in your own words; the agent picks the tools. A few things it does well:
+
+**Gather a board.** "Put the fox pictures from last week on a new board, grouped by outfit, with a note on each." It adds pictures, notes, swatches and drawings, groups them and draws relations between them.
+
+**Keep the cast.** "Make a character for the lantern keeper, give her the lantern blade, and tie her to the fox as her mentor." It reads the characters back to check what it did.
+
+**Tag what you have.** "Tag every kept picture of the fox in the kpop outfit with stage." It can look at a picture first when the name does not say enough.
+
+**Make something again.** "Make that dance clip again with a new seed, and once more with her waving at the end." It puts the renders on the render line and can tell you when they are done.
+
+**Edit a picture.** "Take the crown off her in this still." It sends the picture through your edit pipeline with that instruction.
+
+**Run a recipe.** "Turn this clip into a sprite sheet." It runs the [recipe](app-recipes.md) on the clip and follows the run to its end.
+
+## Watching it work
+
+What the agent adds to a board is ringed for a moment, the way another window's changes are, and **undo** takes back one thing it did at a time. Its renders and edits wait on the render line with yours, and a recipe run shows in the recipes place. Renders and runs take minutes: the agent starts them and checks on them, so you can go on working, or ask it how far they are.
+
+What it writes into the catalog, a character, a tie, an item or a tag, goes in at once, as when you do it yourself in the catalog; the board's undo does not take it back.
+
+The [log](app-log.md#sessions) keeps each agent's work as a session of its own, with every call it made.
+
+## Choosing what it may do
+
+The agent is offered every tool unless you name the groups you want. Fewer tools means less for it to read before it starts.
+
+| Group     | What it lets the agent do                                                             |
+| --------- | ------------------------------------------------------------------------------------- |
+| `board`   | Read your boards and add pictures, notes, swatches, drawings, groups and relations    |
+| `catalog` | Make characters and variations, tie them, give them items                             |
+| `tags`    | Tag characters and pictures, find what carries a tag, tidy the tag list               |
+| `recipes` | List your recipes, run one, follow its runs                                           |
+| `renders` | Make a render again with a new prompt or seed, edit a picture, follow the render line |
+
+Name them with `--tools`, apart by commas: `workbench-mcp --tools board,tags` lets the agent arrange boards and tag, and nothing else. Each group brings the lists its tools need, so a group works on its own. [Its tools](app-agent-tools.md) lists every tool by group, in plain words.
+
+## What it leaves to you
+
+Some things only the app does, because they cannot be taken back or they need you to look: removing boards, characters or assets, exporting to your game's folder, your settings and keys, and the build steps on a frame set. The agent can tell you what to do there, but it will not do it.
+
+## When it cannot reach the app
+
+If the agent says it cannot find the workbench, check that the app is open. A workbench started with `task run` or from the command line is not found by itself: start the program with `--url` and the address settings › **about the app** shows.
+
+If you open another game while the agent works, what it does next goes to that game. Ask it which game is open before a long job.

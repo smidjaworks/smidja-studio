@@ -1,8 +1,9 @@
 """The recipe tools: what a model (the board's chat, an MCP agent) may do with the game's recipes.
-``list_recipes`` names them, with each step's id and the args a run may change; ``run_recipe``
-puts a run of one on the recipes line, on a board or a group of it (or a kept render, for a
-recipe made on a clip or a still), which the person then follows in the recipes place
-(docs/spec/sections/recipes.md).
+``list_recipes`` names those it may run, with each step's id and the args a run may change
+(a recipe made on a prompt is the prompts step's refine loop, run from there, so it is left
+out); ``run_recipe`` puts a run of one on the recipes line, on a board or a group of it (or a
+render, ``render_id``, for a recipe made on a clip or a still), which the person then follows in
+the recipes place (docs/spec/sections/recipes.md).
 
 Listing reads only, so a proposed turn (ask first, or a line with the web) lists too; a run is a
 real thing, so a proposed turn is never offered ``run_recipe``, and a call is refused. A run on
@@ -73,18 +74,24 @@ def _line(row: dict) -> str:
     return f"{row['id']}: {row['name']} (on a {row['takes']}; {made}; {steps})"
 
 
+# What a recipe made on a prompt takes: the prompts step runs it, never a tool (recipe.takes_prompt).
+PROMPT = "prompt"
+
+
 def list_recipes(args: dict, caller: Caller) -> Answer:
-    rows = [_row(r) for r in _studio(caller).recipes.list()]
+    rows = [_row(r) for r in _studio(caller).recipes.list() if r["takes"] != PROMPT]
     return Answer({"recipes": rows}, text="\n".join(_line(r) for r in rows) or "no recipes")
 
 
 def _on(args: dict, recipe: dict, live: Live) -> dict:
     """What the run is made on: as asked, its board the caller's own when it names none."""
-    on = {k: args[k] for k in ("board", "group", "render") if args.get(k)}
+    on = {k: args[k] for k in ("board", "group") if args.get(k)}
+    if args.get("render_id"):
+        # The recipes line names it ``render``, as POST /recipes/{id}/run does.
+        on["render"] = args["render_id"]
+        live.studio.generate.image(on["render"])  # one not held is refused: render.missing
     if recipe["takes"] == "board" and "board" not in on:
         on["board"] = live.default_board()
-    if "render" in on:
-        live.studio.generate.image(on["render"])  # one not held is refused: render.missing
     return on
 
 

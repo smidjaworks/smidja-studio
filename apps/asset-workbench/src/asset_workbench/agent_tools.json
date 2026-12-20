@@ -2,7 +2,7 @@
   "tools": [
     {
       "name": "list_boards",
-      "description": "List the boards of the game open in Smidja Studio's workbench: each one's id, name and how many things it holds, and which board the workbench shows (`active`). Boards are where a game's ideas are collected before anything is made: notes, pages, colour swatches, pictures, sounds, character cards, drawings and groups, with relations between them.",
+      "description": "List the boards of the game open in Smidja Studio's workbench: which game that is (`game`, its id and name; every tool reads and writes that game, and it changes when the person opens another), each board's id, name and how many things it holds, and which board the workbench shows (`active`). Boards are where a game's ideas are collected before anything is made: notes, pages, colour swatches, pictures, sounds, character cards, drawings and groups, with relations between them.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -12,6 +12,21 @@
         "type": "object",
         "description": "The open game's boards; `active` is the one the workbench shows.",
         "properties": {
+          "game": {
+            "type": "object",
+            "description": "The game open in the workbench, which every tool reads and writes: its id in the games list (none for a folder opened that is not listed) and its name.",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          },
           "active": {
             "type": "string"
           },
@@ -49,6 +64,7 @@
           }
         },
         "required": [
+          "game",
           "active",
           "boards"
         ]
@@ -366,14 +382,19 @@
     },
     {
       "name": "list_pictures",
-      "description": "List what the open game has to put on a board: its renders (the assets place), the newest first, then what else its library keeps. Each has its `render_id` (a kept picture that is no render of the open game has none), its `library_id` once the person kept it (`kept`), its name, kind (`still` is a picture, and so are a `sheet` and an `animation`, drawn playing; a `clip` or a `track` is not one), tags and the start of its prompt. `kept: true` lists only what was kept, `kind` only that kind; at most `limit` of them (40 when left out) out of `total`. Read it before add_picture, to name a picture by its id, before add_sound, to name a kept `track`, and before run_recipe on a clip. Never guess an id.",
+      "description": "List what the open game has to put on a board: its renders (the assets place), the newest first, then what else its library keeps. Each has its `render_id` (a kept picture that is no render of the open game has none), its `library_id` once the person kept it (`kept`), its name, kind (`still` is a picture, and so are a `sheet` and an `animation`, drawn playing; a `clip` or a `track` is not one), tags and the start of its prompt. `q` finds by words in the name, prompt or tags and by the assets' search terms (`tag:fox`), `kept: true` lists only what was kept and `kept: false` only what was not, `kind` only that kind. It lists `limit` of them (40 when left out, 200 at most) after `offset`; `total` says how many there are in all and `more` whether more follow, listed by asking again with `offset` past these. Read it before add_picture, to name a picture by its id, before add_sound, to name a kept `track`, before view_picture, to look at one, before queue_render, to make one again or edit it, and before run_recipe on a clip. Never guess an id.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "q": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Only what the assets place's search box finds for these words: each word in its name, prompt or tags, and its terms (`tag:fox`, `-tag:old`, `kind:sheet`, `starred:yes`, `seed:40..60`, `date:week`). Everything when left out."
+          },
           "kept": {
             "type": "boolean",
-            "description": "`true` lists only what was kept (the library); everything when left out."
+            "description": "`true` lists only what was kept (the library), `false` only what was not; both when left out."
           },
           "kind": {
             "type": "string",
@@ -391,6 +412,11 @@
             "minimum": 1,
             "maximum": 200,
             "description": "How many to list at most; 40 when left out."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many to skip first, to list the next ones (the last answer's `offset` plus what it listed); 0 when left out."
           }
         }
       },
@@ -454,12 +480,22 @@
           },
           "total": {
             "type": "integer",
-            "description": "How many there are to list; more than `pictures` holds when `limit` cut it."
+            "description": "How many there are to list in all, past `limit` and `offset`."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "How many were skipped before `pictures`."
+          },
+          "more": {
+            "type": "boolean",
+            "description": "Whether more come after these; ask again with `offset` past them to list them."
           }
         },
         "required": [
           "pictures",
-          "total"
+          "total",
+          "offset",
+          "more"
         ]
       },
       "annotations": {
@@ -472,7 +508,8 @@
       "groups": [
         "board",
         "recipes",
-        "tags"
+        "tags",
+        "renders"
       ],
       "says": {
         "lines": [
@@ -489,11 +526,18 @@
     },
     {
       "name": "list_characters",
-      "description": "List the characters in the open game's catalog: each one's id, name, role and the start of its description, with the pictures it is drawn from: its `portrait`, its `references` and the `sheets` its animations are packed in (with which animations). Each picture kept in the library has a `library_id`: pass it to add_picture to put a character's reference or sheet on a board. A reference that is a frame set has no id and is not a picture to add. A variation (the same character in another form) says whose it is (`variation_of`). A character's `id` or name is what add_character, relate_characters, give_item, add_variation and tag take. Read it when the person names a character (*put Fox's references beside her notes*). Never guess an id.",
+      "description": "List the characters in the open game's catalog: each one's id, name, role and the start of its description, with the pictures it is drawn from: its `portrait`, its `references` and the `sheets` its animations are packed in (with which animations). Each picture kept in the library has a `library_id`: pass it to add_picture to put a character's reference or sheet on a board. A reference that is a frame set has no id and is not a picture to add. Each also says its `tags`, its `ties` to other characters (relate_characters makes them; `from` is `to`'s `label`, both by id) and what it `holds` (give_item gives it), each item and slot by name and id. A variation (the same character in another form) says whose it is (`variation_of`, `variation_of_id`) and the animation types it has its `own` of; it follows its base's in the rest. A character's `id` or name is what add_character, relate_characters, give_item, add_variation and tag take. Name one `character` to read only it, with its whole description. Read it when the person names a character (*put Fox's references beside her notes*). Never guess an id.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
-        "properties": {}
+        "properties": {
+          "character": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "One character's id or name (any case; a variation by its own name or its full name, `Fox · Ice`): only it is answered, with its whole description. Left out, every character, each description cut to its start."
+          }
+        }
       },
       "outputSchema": {
         "type": "object",
@@ -523,11 +567,113 @@
                 },
                 "description": {
                   "type": "string",
-                  "description": "The start of how the catalog describes it, when it does."
+                  "description": "How the catalog describes it, when it does: its start, or the whole of it when `character` named it."
                 },
                 "variation_of": {
                   "type": "string",
                   "description": "The name of the character it is a variation of (the same character in another form), for a variation."
+                },
+                "variation_of_id": {
+                  "type": "string",
+                  "description": "That character's id, for a variation."
+                },
+                "own": {
+                  "type": "array",
+                  "description": "For a variation, the animation types it has its own of (add_variation's `own`); it follows its base's in the rest.",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "tags": {
+                  "type": "array",
+                  "description": "Its tags.",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "ties": {
+                  "type": "array",
+                  "description": "The ties it is at either end of (relate_characters makes them): `from` is `to`'s `label`, both by id.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "from": {
+                        "type": "string",
+                        "description": "The id of the character the tie reads from."
+                      },
+                      "to": {
+                        "type": "string",
+                        "description": "The id of the character it reads to."
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "both_ways": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "from",
+                      "to",
+                      "kind",
+                      "label",
+                      "both_ways"
+                    ]
+                  }
+                },
+                "holds": {
+                  "type": "array",
+                  "description": "What it holds or wears (give_item gives them), in its slots' order.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "slot": {
+                        "type": "string",
+                        "description": "The slot's name."
+                      },
+                      "slot_id": {
+                        "type": "string"
+                      },
+                      "item": {
+                        "type": "string",
+                        "description": "The item's name (a catalog asset)."
+                      },
+                      "item_id": {
+                        "type": "string"
+                      },
+                      "how": {
+                        "type": "string",
+                        "description": "Attached rides the slot's point; drawn in is drawn into its pictures.",
+                        "enum": [
+                          "attached",
+                          "drawn_in"
+                        ]
+                      },
+                      "layer": {
+                        "type": "string",
+                        "description": "In front of its body or behind it.",
+                        "enum": [
+                          "front",
+                          "behind"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "slot",
+                      "slot_id",
+                      "item",
+                      "item_id",
+                      "how",
+                      "layer"
+                    ]
+                  }
                 },
                 "portrait": {
                   "type": "object",
@@ -616,6 +762,9 @@
                 "id",
                 "name",
                 "role",
+                "tags",
+                "ties",
+                "holds",
                 "references",
                 "sheets"
               ]
@@ -640,6 +789,10 @@
       ],
       "says": {
         "lines": [
+          {
+            "when": "character",
+            "say": "read character {character}"
+          },
           {
             "say": "list the characters"
           }
@@ -1020,7 +1173,7 @@
     },
     {
       "name": "give_item",
-      "description": "Give a catalog character an item to hold or wear: a staff in the main hand, a cloak on the shoulders, a circlet on the head. Name the character (its id or name, as list_characters names it), the slot (main hand, off hand, head, shoulders, back, waist, outfit, or one the game added) and the item (a catalog asset's id or name). To give it to one of the character's variations (a fire form, a winter coat: the same character in another form, sharing its name, ties and story), name the variation too; one of that name is made when it has none, and it follows the character's animations until it has its own. Attached rides the slot's point in every animation; drawn in means it is drawn into the character's own pictures. Left out, `how` and `layer` are the item's usual; an outfit is always drawn in. This writes the game's catalog for real, so a turn that only proposes cannot call it. Answers who holds it and how the item sits.",
+      "description": "Give a catalog character an item to hold or wear: a staff in the main hand, a cloak on the shoulders, a circlet on the head. Name the character (its id or name, as list_characters names it), the slot (main hand, off hand, head, shoulders, back, waist, outfit, or one the game added) and the item (a catalog asset's id or name). To give it to one of the character's variations (a fire form, a winter coat: the same character in another form, sharing its name, ties and story), name the variation too; one it does not have is refused, and add_variation makes it. Attached rides the slot's point in every animation; drawn in means it is drawn into the character's own pictures. Left out, `how` and `layer` are the item's usual; an outfit is always drawn in. This writes the game's catalog for real, so a turn that only proposes cannot call it. Answers who holds it and how the item sits; list_characters shows what each character holds.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -1035,7 +1188,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 64,
-            "description": "The name (or id) of one of the character's variations (a fire form, a winter coat); one of that name is made when it has none. Left out, the character itself holds it."
+            "description": "The name (or id) of one of the character's variations (a fire form, a winter coat), as list_characters names them. One it does not have is refused: add_variation makes it. Left out, the character itself holds it."
           },
           "slot": {
             "type": "string",
@@ -1083,10 +1236,6 @@
             "type": "string",
             "description": "Its name; a variation's full name (\"Snow Fox · Fire form\")."
           },
-          "made": {
-            "type": "boolean",
-            "description": "Whether the variation was made by this call."
-          },
           "slot": {
             "type": "string"
           },
@@ -1114,7 +1263,6 @@
         "required": [
           "character_id",
           "character",
-          "made",
           "slot",
           "item",
           "how",
@@ -2280,10 +2428,11 @@
     },
     {
       "name": "view_picture",
-      "description": "See a picture on a board: the image itself, at most `size` pixels on its long side (1024 when left out), with its name. Use it to know what a picture shows before writing about it or relating it.",
+      "description": "See a picture: the image itself, at most `size` pixels on its long side (1024 when left out), with its name. Name exactly one: a picture on a board by its `id` (read_board names it), or a picture of the game by its `library_id` or `render_id` (list_pictures names them), which is looked at without putting it on a board. Use it to know what a picture shows before writing about it, relating it, tagging it or putting it on a board.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
+        "description": "Exactly one of `id`, `library_id` and `render_id` (a call with none or two is refused).",
         "properties": {
           "board": {
             "type": "string",
@@ -2293,7 +2442,17 @@
           "id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,24}$",
-            "description": "The picture's id (read_board names it)."
+            "description": "A picture's id on a board (read_board names it)."
+          },
+          "library_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A library entry's id (list_pictures names it), to look at it without putting it on a board. A sheet is answered whole."
+          },
+          "render_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A render's id in the open game (list_pictures names it), to look at it without putting it on a board."
           },
           "size": {
             "type": "integer",
@@ -2301,14 +2460,11 @@
             "maximum": 2048,
             "description": "The longest side it is answered at, in pixels; 1024 when left out."
           }
-        },
-        "required": [
-          "id"
-        ]
+        }
       },
       "outputSchema": {
         "type": "object",
-        "description": "What the picture is; the picture itself comes as an image beside this.",
+        "description": "What the picture is, named as it was asked for (`board` and `id`, `library_id` or `render_id`); the picture itself comes as an image beside this.",
         "properties": {
           "board": {
             "type": "string",
@@ -2317,6 +2473,12 @@
           "id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,24}$"
+          },
+          "library_id": {
+            "type": "string"
+          },
+          "render_id": {
+            "type": "string"
           },
           "name": {
             "type": "string"
@@ -2330,8 +2492,6 @@
           }
         },
         "required": [
-          "board",
-          "id",
           "name",
           "width",
           "height"
@@ -2350,6 +2510,14 @@
       "says": {
         "lines": [
           {
+            "when": "library_id",
+            "say": "look at a kept picture"
+          },
+          {
+            "when": "render_id",
+            "say": "look at a render"
+          },
+          {
             "say": "look at {thing}"
           }
         ],
@@ -2363,10 +2531,11 @@
     },
     {
       "name": "read_palette",
-      "description": "Read the colour palette of a picture on a board (a picture thing; a note, swatch or sound has none): up to `colours` colours (5 when left out), the most important first, each with its role and the share of the picture it covers. Accents (eyes, a gem) are kept unless `accents` is `fold`. Use it to name a character's colours, or to put them on the board with add_swatch.",
+      "description": "Read the colour palette of a picture: up to `colours` colours (5 when left out), the most important first, each with its role and the share of the picture it covers. Name exactly one: a picture on a board by its `id` (a note, swatch or sound has no palette), or a picture of the game by its `library_id` or `render_id` (list_pictures names them), read without putting it on a board. Accents (eyes, a gem) are kept unless `accents` is `fold`. Use it to name a character's colours, or to put them on the board with add_swatch.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
+        "description": "Exactly one of `id`, `library_id` and `render_id` (a call with none or two is refused).",
         "properties": {
           "board": {
             "type": "string",
@@ -2376,7 +2545,17 @@
           "id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,24}$",
-            "description": "The picture's id (read_board names it)."
+            "description": "A picture's id on a board (read_board names it)."
+          },
+          "library_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A library entry's id (list_pictures names it), to look at it without putting it on a board. A sheet is answered whole."
+          },
+          "render_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A render's id in the open game (list_pictures names it), to look at it without putting it on a board."
           },
           "colours": {
             "type": "integer",
@@ -2392,14 +2571,11 @@
             ],
             "description": "`keep` (when left out) keeps a small bright colour, such as eyes or a gem, among the few; `fold` melts it into its neighbours for the colours that cover the picture best."
           }
-        },
-        "required": [
-          "id"
-        ]
+        }
       },
       "outputSchema": {
         "type": "object",
-        "description": "The colours that stand for a picture, the most important first.",
+        "description": "The colours that stand for a picture, the most important first; the picture named as it was asked for (`board` and `id`, `library_id` or `render_id`).",
         "properties": {
           "board": {
             "type": "string",
@@ -2408,6 +2584,12 @@
           "id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,24}$"
+          },
+          "library_id": {
+            "type": "string"
+          },
+          "render_id": {
+            "type": "string"
           },
           "name": {
             "type": "string"
@@ -2445,8 +2627,6 @@
           }
         },
         "required": [
-          "board",
-          "id",
           "name",
           "colours"
         ]
@@ -2464,6 +2644,14 @@
       "says": {
         "lines": [
           {
+            "when": "library_id",
+            "say": "read the colours of a kept picture"
+          },
+          {
+            "when": "render_id",
+            "say": "read the colours of a render"
+          },
+          {
             "say": "read the colours of {thing}"
           }
         ],
@@ -2471,6 +2659,340 @@
           "thing": {
             "arg": "id",
             "as": "name"
+          }
+        }
+      }
+    },
+    {
+      "name": "list_renders",
+      "description": "Read the open game's render line: each job, the newest first, with its id, kind, name, state (`waiting`, `running`, `interrupted`, `done`, `failed`, `stopped`), how many of its pictures are done while it runs, why it failed, and what it made: each render's `render_id`, with its `library_id` once the person kept it. Whether the line is paused, and why, comes first. `state` lists only the jobs in that state; `limit` (20 when left out) and `offset` page it. Read it after queue_render to follow the job and to name what it made (add_picture and view_picture take those ids). It only reads, so it works in a turn that proposes too.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "running",
+              "interrupted",
+              "done",
+              "failed",
+              "stopped"
+            ],
+            "description": "Only the jobs in this state; every state when left out."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "How many jobs to list at most; 20 when left out."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many to skip first, to list the next ones; 0 when left out."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "The open game's render line, the newest job first: what runs, what waits, and the last ones that ended.",
+        "properties": {
+          "paused": {
+            "type": "boolean",
+            "description": "Whether the line is paused (nothing new starts until the person resumes it)."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why it is paused, when it is: `asked` (the person paused it), `restarted` (the app restarted with work left), `comfy` (ComfyUI stopped answering)."
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "The job's id (queue_render answers it as `job_id`)."
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "queue",
+                    "retry",
+                    "more",
+                    "prompts",
+                    "items",
+                    "edit",
+                    "describe",
+                    "split"
+                  ],
+                  "description": "What sort of job: `queue` (a generate tab's prompts), `edit` (an edit, or an again of an edit), `items` (exact images: an again, a retry), `retry`, `more`, `prompts`, or ComfyUI work that is no render (`describe`, `split`)."
+                },
+                "label": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "waiting",
+                    "running",
+                    "interrupted",
+                    "done",
+                    "failed",
+                    "stopped"
+                  ],
+                  "description": "`waiting` for its turn, `running`, `interrupted` (cut off; it goes on when the line is resumed), or ended: `done`, `failed`, `stopped`."
+                },
+                "asked_at": {
+                  "type": "string"
+                },
+                "ended_at": {
+                  "type": "string"
+                },
+                "pipeline": {
+                  "type": "string",
+                  "description": "The pipeline it renders with, when it says."
+                },
+                "words": {
+                  "type": "string",
+                  "description": "The start of what it renders, when it says (an again's words, an edit's instruction)."
+                },
+                "progress": {
+                  "type": "object",
+                  "description": "While it runs, how many of its pictures are done.",
+                  "properties": {
+                    "done": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "done",
+                    "total"
+                  ]
+                },
+                "error": {
+                  "type": "string",
+                  "description": "Why it failed, when it did."
+                },
+                "made": {
+                  "type": "array",
+                  "description": "What it has made so far, in order; they wait in assets for the person to keep.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "render_id": {
+                        "type": "string",
+                        "description": "Its id as a render of the open game (add_picture's and queue_render's `render_id`)."
+                      },
+                      "library_id": {
+                        "type": "string",
+                        "description": "Its id in the library, once the person kept it."
+                      }
+                    },
+                    "required": [
+                      "render_id"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "label",
+                "state",
+                "made"
+              ]
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "How many jobs there are to list in all, past `limit` and `offset`."
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "more": {
+            "type": "boolean",
+            "description": "Whether more come after these; ask again with `offset` past them to list them."
+          }
+        },
+        "required": [
+          "paused",
+          "jobs",
+          "total",
+          "offset",
+          "more"
+        ]
+      },
+      "annotations": {
+        "title": "List renders",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "groups": [
+        "renders"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "read the render line"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "queue_render",
+      "description": "Put one render on the open game's render line, as the assets place does, and answer at once with its `job_id`, how many jobs are ahead of it and what it renders with; nothing is waited for. `way: again` makes one more of a picture, clip or track as it was made (its pipeline, size and settings), with a new seed, the `seed` given, or other words (`prompt`, the whole prompt). `way: edit` changes a picture as `instruction` says through a pipeline that edits pictures (the one the edit dialogs last used unless `pipeline` names another), making `seeds` pictures. Name the picture by exactly one of `render_id` and `library_id` (list_pictures names them; never guess one). What it makes waits in assets for the person to keep; follow it with list_renders. It is refused while ComfyUI is not answering, and a render is real work, so a turn that only proposes (ask first, or a line with the web) cannot queue one.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Exactly one of `render_id` and `library_id` (a call with none or both is refused).",
+        "properties": {
+          "way": {
+            "type": "string",
+            "enum": [
+              "again",
+              "edit"
+            ],
+            "description": "`again`: one more of it, made as it was made (its pipeline, size and settings) with another seed, or with other words (`prompt`). `edit`: the picture changed as `instruction` says, through a pipeline that edits pictures."
+          },
+          "render_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A render of the open game (list_pictures names it): a picture, clip or track for `again`, a picture for `edit`."
+          },
+          "library_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A library entry (list_pictures names it): a picture, clip or track for `again`, a picture for `edit`."
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "description": "For `again` only: the whole prompt to make it with instead of its own; its own when left out."
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "description": "The seed (an edit's first; each further picture takes the next). Left out, `again` draws a new one and `edit` keeps the picture's own, as the edit dialog starts."
+          },
+          "instruction": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "description": "For `edit`, and needed there: what should change, said plainly (\"seen from behind\", \"holding a lantern in the left hand\")."
+          },
+          "pipeline": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "For `edit` only: the pipeline that edits, by its name or its ref; when left out, the one the edit dialogs last used, else the first that takes a picture."
+          },
+          "seeds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8,
+            "description": "For `edit` only: how many pictures to make, each with the next seed; as many as the edit dialog last made (4 to start with) when left out."
+          }
+        },
+        "required": [
+          "way"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "description": "The job's id on the render line (list_renders names it)."
+          },
+          "way": {
+            "type": "string",
+            "enum": [
+              "again",
+              "edit"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "What the job is called on the render line and the jobs page."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "running",
+              "interrupted",
+              "done",
+              "failed",
+              "stopped"
+            ],
+            "description": "Where the job is now; `waiting` until the line takes it."
+          },
+          "ahead": {
+            "type": "integer",
+            "description": "How many jobs the line does before this one."
+          },
+          "images": {
+            "type": "integer",
+            "description": "How many pictures (or clips, or tracks) it makes."
+          },
+          "pipeline": {
+            "type": "string",
+            "description": "The pipeline it renders with, as `scope:name`."
+          }
+        },
+        "required": [
+          "job_id",
+          "way",
+          "label",
+          "state",
+          "ahead",
+          "images"
+        ]
+      },
+      "annotations": {
+        "title": "Queue render",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "groups": [
+        "renders"
+      ],
+      "says": {
+        "lines": [
+          {
+            "when": "instruction",
+            "say": "render an edit “{change}”"
+          },
+          {
+            "when": "prompt",
+            "say": "render it again as “{words}”"
+          },
+          {
+            "say": "render it again"
+          }
+        ],
+        "fills": {
+          "change": {
+            "arg": "instruction",
+            "as": "title"
+          },
+          "words": {
+            "arg": "prompt",
+            "as": "title"
           }
         }
       }
@@ -2830,7 +3352,7 @@
     },
     {
       "name": "list_recipes",
-      "description": "List the game's recipes: named plans of steps run on the server (asset from a board, refine a picture, and the ones the person saved), each with its id, what a run of it is made on (a board, a clip, a still, a prompt), whether it is built in, and its steps, each with its id and the args a run's `knobs` may change. Read it before run_recipe, to name a recipe by its id. It only reads, so it works in a turn that proposes too.",
+      "description": "List the game's recipes that run_recipe starts: named plans of steps run on the server (asset from a board, clip to sheet, and the ones the person saved), each with its id, what a run of it is made on (a board, a clip, a still), whether it is built in, and its steps, each with its id and the names of the args a run's `knobs` may change. A recipe made on a prompt runs from the prompts step and is not listed. Read it before run_recipe, to name a recipe by its id. It only reads, so it works in a turn that proposes too.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -2838,6 +3360,7 @@
       },
       "outputSchema": {
         "type": "object",
+        "description": "The recipes run_recipe starts: one made on a prompt runs from the prompts step, as its refine loop, and is left out.",
         "properties": {
           "recipes": {
             "type": "array",
@@ -2879,7 +3402,7 @@
                       },
                       "args": {
                         "type": "array",
-                        "description": "The args it is given now, which a run's `knobs` may change.",
+                        "description": "The names of the args a run's `knobs` may change (names only: what the recipe gives them is not listed).",
                         "items": {
                           "type": "string"
                         }
@@ -2928,7 +3451,7 @@
     },
     {
       "name": "run_recipe",
-      "description": "Run a recipe on a board, or on one group of it: the run goes on the game's recipes line and the person follows it in the recipes place, where it stops for them when a step needs them (keeping what fits). Answers at once with the run's id; nothing is waited for. With no `board`, the run is on this board (the chat's own; for an agent, the one open in the workbench). A recipe made on a clip or a still runs on a render (`render`, a `render_id` from list_pictures); one made on a prompt is the prompts step's refine loop and is refused. A board, group or render that is not there is refused now, not when the run starts. A run is real work, so a turn that only proposes (ask first, or a line with the web) cannot start one.",
+      "description": "Run a recipe on a board, or on one group of it: the run goes on the game's recipes line and the person follows it in the recipes place, where it stops for them when a step needs them (keeping what fits). Answers at once with the run's id; nothing is waited for, and list_runs follows it. With no `board`, the run is on this board (the chat's own; for an agent, the one open in the workbench). A recipe made on a clip or a still runs on a render (`render_id`, from list_pictures). A board, group or render that is not there is refused now, not when the run starts. A run is real work, so a turn that only proposes (ask first, or a line with the web) cannot start one.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -2948,10 +3471,10 @@
             "pattern": "^[A-Za-z0-9_-]{1,24}$",
             "description": "The id of a group on the board to make the run on; the whole board when left out."
           },
-          "render": {
+          "render_id": {
             "type": "string",
             "minLength": 1,
-            "description": "A render's id, for a recipe made on a clip or a still: list_pictures names it as `render_id` (not `library_id`). A recipe made on a board leaves it out."
+            "description": "A render's id, for a recipe made on a clip or a still: list_pictures' `render_id` (not a `library_id`). A recipe made on a board leaves it out."
           },
           "name": {
             "type": "string",
@@ -3020,6 +3543,235 @@
           },
           {
             "say": "run recipe {recipe}"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "list_runs",
+      "description": "Read the game's recipe runs, the newest first (or only `run`, by the id run_recipe answered): each run's state, where and why it waits for the person when it is `parked` (most often to keep what fits, in the recipes place), why it failed, and its steps, each said done or not with what it made: render ids (with the `library_id` each was kept as), a frame set's name, a library entry, how many prompts it wrote. Read it after run_recipe to know whether the run went on, stopped or finished, and what it made. It only reads, so it works in a turn that proposes too.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "run": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Only this run, by its id (run_recipe answers it); every run when left out."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "running",
+              "interrupted",
+              "parked",
+              "done",
+              "failed",
+              "stopped"
+            ],
+            "description": "Only the runs in this state (`parked` waits for the person); every state when left out."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "How many runs to list at most; 10 when left out."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many to skip first, to list the next ones; 0 when left out."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "The game's recipe runs, the newest first, each with its steps in order and what each step that is done made.",
+        "properties": {
+          "paused": {
+            "type": "boolean",
+            "description": "Whether the recipes line is paused (no run starts or goes on until it is resumed)."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why it is paused, when it is (`comfy`: ComfyUI stopped answering)."
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "The run's id (run_recipe answers it)."
+                },
+                "name": {
+                  "type": "string"
+                },
+                "recipe": {
+                  "type": "string",
+                  "description": "The id of the recipe it runs."
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "waiting",
+                    "running",
+                    "interrupted",
+                    "parked",
+                    "done",
+                    "failed",
+                    "stopped"
+                  ],
+                  "description": "`waiting` for its turn, `running`, `interrupted` (cut off; it goes on when the line is resumed), `parked` (it waits for the person in the recipes place), or ended: `done`, `failed`, `stopped`."
+                },
+                "asked_at": {
+                  "type": "string"
+                },
+                "ended_at": {
+                  "type": "string"
+                },
+                "parked": {
+                  "type": "object",
+                  "description": "Where a parked run waits and why (`recipe.wait.keep`, the person keeps what fits).",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "description": "The step it waits at."
+                    },
+                    "why": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "why"
+                  ]
+                },
+                "error": {
+                  "type": "string",
+                  "description": "Why it failed, when it did."
+                },
+                "steps": {
+                  "type": "array",
+                  "description": "Its steps in order (a loop's own steps among them).",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "step": {
+                        "type": "string",
+                        "description": "What the step does."
+                      },
+                      "done": {
+                        "type": "boolean",
+                        "description": "Whether it has answered."
+                      },
+                      "made": {
+                        "type": "object",
+                        "description": "What it made, when it made something to name.",
+                        "properties": {
+                          "renders": {
+                            "type": "array",
+                            "description": "The renders it made or the person kept, each with its `library_id` once kept (add_picture takes either).",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "render_id": {
+                                  "type": "string",
+                                  "description": "Its id as a render of the open game (add_picture's and queue_render's `render_id`)."
+                                },
+                                "library_id": {
+                                  "type": "string",
+                                  "description": "Its id in the library, once the person kept it."
+                                }
+                              },
+                              "required": [
+                                "render_id"
+                              ]
+                            }
+                          },
+                          "frame_set": {
+                            "type": "string",
+                            "description": "The frame set it made or worked on, by name."
+                          },
+                          "library_id": {
+                            "type": "string",
+                            "description": "What it saved into the library (a sheet, an animation)."
+                          },
+                          "prompts": {
+                            "type": "integer",
+                            "description": "How many prompts it wrote."
+                          },
+                          "notes": {
+                            "type": "integer",
+                            "description": "How many pictures it described."
+                          }
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "step",
+                      "done"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "recipe",
+                "state",
+                "steps"
+              ]
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "How many runs there are to list in all, past `limit` and `offset`."
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "more": {
+            "type": "boolean",
+            "description": "Whether more come after these; ask again with `offset` past them to list them."
+          }
+        },
+        "required": [
+          "paused",
+          "runs",
+          "total",
+          "offset",
+          "more"
+        ]
+      },
+      "annotations": {
+        "title": "List runs",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "groups": [
+        "recipes"
+      ],
+      "says": {
+        "lines": [
+          {
+            "when": "run",
+            "say": "read recipe run {run}"
+          },
+          {
+            "say": "list the recipe runs"
           }
         ],
         "fills": {}

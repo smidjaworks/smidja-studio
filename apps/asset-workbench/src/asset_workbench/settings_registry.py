@@ -71,6 +71,7 @@ TILE_PARTS = (
 VIEWER_SECTIONS = (
     ("make", "make from this"),
     ("file", "file"),
+    ("metadata", "metadata"),
     ("tags", "tags"),
     ("prompt", "prompt"),
     ("negative", "negative prompt"),
@@ -79,7 +80,24 @@ VIEWER_SECTIONS = (
     ("made_from", "made from"),
     ("more", "more like this"),
 )
-VIEWER_DEFAULT = ["make", "file", "tags", "prompt", "parameters", "history", "made_from", "more"]
+VIEWER_DEFAULT = [
+    "make",
+    "file",
+    "metadata",
+    "tags",
+    "prompt",
+    "parameters",
+    "history",
+    "made_from",
+    "more",
+]
+# The viewer's sections that fold (viewer folds canvas 2026-12-20, A2), and those open when it opens.
+VIEWER_FOLDS = tuple(
+    row
+    for row in VIEWER_SECTIONS
+    if row[0] in ("file", "metadata", "tags", "prompt", "negative", "parameters")
+)
+VIEWER_OPEN_DEFAULT = ["file", "tags"]
 
 
 @dataclass(frozen=True)
@@ -110,6 +128,8 @@ class Setting:
     # A choice's values and names, when the page draws them from here; a chips row's, of which
     # any number are on.
     options: tuple[tuple[str, str], ...] = ()
+    # A chips row that may have every chip off; otherwise the last one on stays on.
+    none_ok: bool = False
     wide: bool = False
     # A check grid's rows and columns (value, English name): the value maps each column to
     # the rows ticked in it.
@@ -142,6 +162,8 @@ class Setting:
             shown["group"] = self.group
         if self.options:
             shown["options"] = [{"value": v, "label": name} for v, name in self.options]
+        if self.none_ok:
+            shown["none_ok"] = True
         if self.wide:
             shown["wide"] = True
         if self.rows:
@@ -279,7 +301,8 @@ def check_grid(setting: Setting, value) -> dict[str, list[str]]:
 
 
 def some_of(setting: Setting, value) -> list[str]:
-    """A chips row: the options switched on, in the options' order; at least one stays on."""
+    """A chips row: the options switched on, in the options' order; at least one stays on, unless
+    the row says none may (``none_ok``)."""
     allowed = setting.allowed()
     if not isinstance(value, list) or any(v not in allowed for v in value):
         raise Invalid(
@@ -288,7 +311,7 @@ def some_of(setting: Setting, value) -> list[str]:
             key=setting.key,
             allowed=", ".join(allowed),
         )
-    if not value:
+    if not value and not setting.none_ok:
         raise Invalid("settings.none_on", "{key} keeps at least one switched on", key=setting.key)
     return [v for v in allowed if v in value]
 
@@ -514,6 +537,19 @@ SETTINGS: tuple[Setting, ...] = (
         rows=VIEWER_SECTIONS,
         columns=SHOW_PLACES,
         wide=True,
+    ),
+    # Which of the viewer's sections are open when it opens; one folded or opened there stays so
+    # until the viewer closes (viewer folds canvas 2026-12-20, S2).
+    Setting(
+        "viewer_open",
+        VIEWER_OPEN_DEFAULT,
+        some_of,
+        options=VIEWER_FOLDS,
+        none_ok=True,
+        section="gallery",
+        label="open at first",
+        hint="the viewer's sections open when it opens; one you fold or open there stays so until it closes",
+        kind="chips",
     ),
     # The rows each check grid had when the file was last written ({setting: [row, ...]}), so a
     # row added since is switched on where it is on by default instead of reading as switched off

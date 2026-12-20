@@ -4,7 +4,8 @@
 It writes the game's catalog for real, so a proposed turn (ask first, or a line with the web) is
 never offered it, and a call is refused, as ``run_recipe`` is. Names are matched as the person
 says them (any case); an id is matched too. The character is named as every character tool
-names one (``characters.character_named``). A variation of the name the character lacks is made.
+names one (``characters.character_named``). A variation the character lacks is refused, naming
+``add_variation``: that tool alone makes one.
 """
 
 from __future__ import annotations
@@ -53,19 +54,23 @@ def _named(session: Session, model: type[T], said: str, what: str, *where) -> T:
     """The row whose id is ``said``, else the one whose name is (any case)."""
     found = _found(session.exec(select(model).where(*where)).all(), said)
     if found is None:
-        raise Missing("item.not_found", "the catalog has no {what} {name}", what=what, name=said)
+        raise Missing("item.missing", "the catalog has no {what} {name}", what=what, name=said)
     return found  # pyright: ignore[reportReturnType]
 
 
-def _variation(repo: CatalogRepository, session: Session, base: Character, said: str):
-    """Its variation of that name (or id), made when it has none: (the variation, whether made)."""
+def _variation(session: Session, base: Character, said: str) -> Character:
+    """Its variation of that name (or id); refused, naming add_variation, when it has none."""
     held = _found(
         session.exec(select(Character).where(col(Character.variant_of) == base.id)).all(), said
     )
-    if isinstance(held, Character):
-        return held, False
-    made = repo.make_variation({"base_id": base.id, "name": said})
-    return _named(session, Character, made["id"], "variation"), True
+    if not isinstance(held, Character):
+        raise Missing(
+            "item.variation_missing",
+            "{character} has no variation {name}; add_variation makes one",
+            character=base.name,
+            name=said,
+        )
+    return held
 
 
 def give_item(args: dict, caller: Caller) -> Answer:
@@ -76,10 +81,9 @@ def give_item(args: dict, caller: Caller) -> Answer:
         character = _named(session, Character, named["id"], "character")
         slot = _named(session, ItemSlot, args["slot"], "slot")
         item = _named(session, Asset, args["item"], "item")
-        made = False
         if args.get("variation"):
             base = session.get(Character, character.variant_of) if character.variant_of else None
-            character, made = _variation(repo, session, base or character, args["variation"])
+            character = _variation(session, base or character, args["variation"])
         sent: HeldSent = {"character_id": character.id, "slot_id": slot.id, "asset_id": item.id}
         if "how" in args:
             sent["how"] = args["how"]
@@ -94,7 +98,6 @@ def give_item(args: dict, caller: Caller) -> Answer:
         result = {
             "character_id": character.id,
             "character": family.full_name(character.name, base_name),
-            "made": made,
             "slot": slot.name,
             "item": item.name,
             "how": filled.get("how", ""),

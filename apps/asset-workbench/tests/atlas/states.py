@@ -220,6 +220,8 @@ ASSETS = [
     s("assets-sheets", "assets", "sheets", f"{ASSETS_ALL}&kind=sheet"),
     s("assets-animations", "assets", "animations", f"{ASSETS_ALL}&kind=animation"),
     s("assets-viewer", "assets", "image details", VIEWER),
+    s("assets-viewer-folds", "assets", "image details › metadata, prompt and parameters open", VIEWER,
+      chain(click(".lbx-fold-metadata .fold-head"), click(".lbx-fold-prompt .fold-head"), click(".lbx-fold-parameters .fold-head"))),
     s("assets-viewer-history", "assets", "image details › history", VIEWER, tab("history")),
     s("assets-viewer-made-from", "assets", "image details › made from", VIEWER, tab("made from")),
     s("assets-viewer-more", "assets", "image details › more like this", VIEWER, tab("more like this")),
@@ -481,7 +483,7 @@ WRITTEN = [
     s("assets-ask-write", "assets", "edit in the bar › a change not written in yet", STILLS, _WRITE),
     s("assets-ask-written", "assets", "edit in the bar › the prompt written from the change", STILLS, _WRITTEN),
     s("assets-viewer-written", "assets", "image details › the prompt written from what was asked", STILLS,
-      chain(_WRITTEN, button(re.compile(r"^render \d"), within=".ask"), open_edited)),
+      chain(_WRITTEN, button(re.compile(r"^render \d"), within=".ask"), open_edited, click(".lbx-fold-prompt .fold-head"))),
 ]  # fmt: skip
 
 # The edit page with AI, also after the other places: the set remembers the way, and the last renders.

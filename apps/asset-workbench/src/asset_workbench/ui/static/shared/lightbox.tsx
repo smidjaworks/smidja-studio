@@ -3,8 +3,8 @@
 // `Lightbox` takes ready items; `RenderLightbox` looks a render's items up by id,
 // for the places that only know ids (the job panel).
 //
-// One viewer for every asset (assets canvas 2026-10-31, 7B): details (make from this, file, tags,
-// prompt, negative prompt, parameters), history, made from and more like this. A place that names itself
+// One viewer for every asset (assets canvas 2026-10-31, 7B): details (make from this, then folds for
+// file, metadata, tags, prompt, negative prompt, parameters), history, made from and more like this. A place that names itself
 // (`place`) shows the sections it chose (lib/show_parts.js), changed from the eye in the head;
 // a section with nothing to say is left out rather than shown empty. The details tab is
 // lightbox_details.tsx's.
@@ -29,6 +29,8 @@ import { indexById } from "../lib/collections.js";
 import { tagsOf } from "./filter_bar.js";
 import { useMarked } from "./marks.js";
 import { DetailsTab, MoreCard } from "./lightbox_details.js";
+import { useViewerFolds } from "./viewer_folds.js";
+import type { ViewerFolds } from "./viewer_folds.js";
 import type { MoreTo } from "./lightbox_details.js";
 import { useRenders } from "./renders.js";
 import type { HeldRender } from "./renders.js";
@@ -97,8 +99,9 @@ export type LightboxProps<T extends LightboxItem = LightboxItem> = {
   page?: LightboxPage | null;
 };
 
-// m and t switch to the tab their control is on; focus it once that tab has painted.
-function useTabFocus() {
+// m and t switch to the tab their control is on (t opens the tags' fold too); focus it once
+// that tab has painted.
+function useTabFocus(folds: ViewerFolds) {
   const [tab, setTab] = useState("details");
   const tagInput = useRef<HTMLInputElement | null>(null);
   const moreButton = useRef<HTMLButtonElement | null>(null);
@@ -108,7 +111,7 @@ function useTabFocus() {
     if (isFocusingMore.current && tab === "more" && moreButton.current) moreButton.current.focus();
     if (isFocusingTag.current && tab === "details" && tagInput.current) tagInput.current.focus();
     isFocusingMore.current = isFocusingTag.current = false;
-  }, [tab]);
+  }, [tab, folds.isOpen("tags")]);
   const showMore = () => {
     isFocusingMore.current = true;
     setTab("more");
@@ -116,6 +119,7 @@ function useTabFocus() {
   };
   const showTags = () => {
     setTab("details");
+    folds.setOpen("tags", true);
     if (tagInput.current) tagInput.current.focus();
     else isFocusingTag.current = true;
   };
@@ -217,7 +221,8 @@ function LightboxOf(props: LightboxProps): JSX.Element | null {
   const item = items[index];
   const shownHere = useShown("viewer", place || "assets");
   const shown: Set<string> = place ? shownHere.on : EVERY;
-  const focus = useTabFocus();
+  const folds = useViewerFolds();
+  const focus = useTabFocus(folds);
   const panelId = usePanelId();
   const compare = useViewerCompare(compareTarget(item, props));
   useLightboxKeys(props, item, (delta) => onIndex(clamp(index + delta, 0, items.length - 1)), focus, compare);
@@ -229,7 +234,7 @@ function LightboxOf(props: LightboxProps): JSX.Element | null {
   const stage = <LightboxStage item={item} props={props} compare={compare} />;
   const tools = <LightboxTools item={item} menu={menu} onMark={onMark} editorOf={props.editorOf} alsoOf={props.alsoOf} onDelete={props.onDelete} />;
   const strip = tabs.length > 1 && <Tabs label={t("image details")} tabs={tabs} value={shownTab} onChange={focus.setTab} panel={panelId} />;
-  const body = <LightboxPanel props={props} item={item} tab={shownTab} shown={shown} focus={focus} />;
+  const body = <LightboxPanel props={props} item={item} tab={shownTab} shown={shown} focus={focus} folds={folds} />;
   const panel = strip ? <TabPanel panel={panelId} value={shownTab}>{body}</TabPanel> : body;
   if (page) {
     return <ViewerPage label={t("image details")} title={page.title} count={count} views={page.views} tools={tools} actions={page.actions}
@@ -250,18 +255,19 @@ export function Lightbox<T extends LightboxItem>(props: LightboxProps<T>): JSX.E
   return <LightboxOf {...(props as unknown as LightboxProps)} />;
 }
 
-type LightboxPanelProps = { props: LightboxProps; item: LightboxItem; tab: string; shown: Set<string>; focus: TabFocus };
+type LightboxPanelProps = { props: LightboxProps; item: LightboxItem; tab: string; shown: Set<string>; focus: TabFocus; folds: ViewerFolds };
 
 // The tab shown. On a page the bar and the views make things of the picture, so the details have
 // no "make from this", and keep is in the head.
-function LightboxPanel({ props, item, tab, shown, focus }: LightboxPanelProps): JSX.Element | null {
+function LightboxPanel({ props, item, tab, shown, focus, folds }: LightboxPanelProps): JSX.Element | null {
   const { historyOf, onMore, onMark, knownTags = [], suggestOf = null, page = null } = props;
   if (tab === "history" && historyOf) return <History key={item.id} {...historyOf(item)} />;
   if (tab === "made_from" && historyOf) return <History key={item.id + ":back"} {...historyOf(item)} part="back" />;
   if (tab === "more" && onMore) return <MoreCard item={item} to={props.moreTo?.(item) ?? null} onMore={onMore} buttonRef={focus.moreButton} />;
   return <DetailsTab item={item} shown={shown} tagInput={focus.tagInput} knownTags={knownTags} suggestOf={suggestOf}
     isKept={!!props.kept} onKeep={page ? null : props.onKeep} onMark={onMark} again={page?.again}
-    make={!page && props.makeOf ? props.makeOf(item) : null} onMakePicked={props.onClose} />;
+    make={!page && props.makeOf ? props.makeOf(item) : null} onMakePicked={props.onClose}
+    folds={folds} revealTarget={props.editorOf ? props.editorOf(item) : null} />;
 }
 
 type RenderLightboxProps = { ids: string[]; id: string; onClose: () => void };

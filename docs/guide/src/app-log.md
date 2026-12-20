@@ -42,7 +42,7 @@ When nothing has been logged for the open game, the trail says so and offers **s
 
 ### Sessions
 
-A session is one stretch of work by an assistant. A board's chat is one session from its first message until the chat is cleared. An outside agent that works on your boards through MCP (a way for other AI programs to use the app's tools) is one session until it has been idle for 30 minutes.
+A session is one stretch of work by an assistant. A board's chat is one session from its first message until the chat is cleared. An [outside agent](app-agents.md) that works in the app through MCP (a way for other AI programs to use the app's tools) is one session until it has been idle for 30 minutes.
 
 Each row shows when the session was last active, its first line (or the agent's name), the board and the model, and then how many turns it took, how many calls it made, its tokens in and out, and about what it cost. Narrow the list to **chats** or **agents**, to this game or all, or search it.
 
