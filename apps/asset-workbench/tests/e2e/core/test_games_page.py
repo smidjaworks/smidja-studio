@@ -1,4 +1,4 @@
-"""A project is a game: the sources dialog from the game's tab, and the set list grouped by where
+"""A project is a game: the sources dialog from the game's menu, and the set list grouped by where
 each set comes from."""
 
 from __future__ import annotations
@@ -8,17 +8,16 @@ import re
 from conftest import frames
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage
+from e2e.conftest import game_menu_item, open_stage
 
 
-def test_the_tab_menu_opens_the_sources_and_a_folder_added_there_is_a_set(
+def test_the_game_menu_opens_the_sources_and_a_folder_added_there_is_a_set(
     workbench, page, tmp_path
 ):
     footage = frames(tmp_path / "clips" / "sleeping")
     open_stage(page, workbench, "pick")
 
-    page.locator(".tabs .tab.on").get_by_role("button", name="this game").click()
-    page.get_by_role("menuitem", name=re.compile("^sources")).click()
+    game_menu_item(page, re.compile("^sources"))
     dialog = page.get_by_role("dialog", name=re.compile("sources$"))
     expect(dialog.locator(".list-row")).to_have_count(1)
     dialog.get_by_role("button", name="+ add a folder…").click()

@@ -12,7 +12,7 @@ import threading
 from conftest import capture_comfy, get_json, post_json, render
 from playwright.sync_api import expect
 
-from e2e.conftest import close_jobs, eventually, open_jobs
+from e2e.conftest import close_jobs, eventually, open_jobs, switch_game
 
 # Named for the picture it splits (the first in the picker), as its job on the render line is.
 WHAT = "split · "
@@ -90,7 +90,7 @@ def test_another_game_opened_stops_a_running_task_and_says_so(workbench, page, t
     held = _held_split(workbench, page)
     before = _library(workbench)
 
-    page.locator(".tabs .tab", has_text="meadow").click()
+    switch_game(page, "meadow")
     expect(
         page.locator(".toast", has_text=re.compile(f"{WHAT}.*: stopped, another game was opened"))
     ).to_be_visible()

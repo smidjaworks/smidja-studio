@@ -268,3 +268,21 @@ def open_refine(workbench, page):
     expect(panel.get_by_role("button", name="start round 1")).to_be_disabled()
     panel.get_by_label("what you want").fill("a deer with a forest-green cloak")
     return panel
+
+
+# The game a window shows: its name, first in the title bar's middle (app/game_menu.tsx).
+def shown_game(page):
+    return page.locator(".title-bar .game-crumb-name")
+
+
+def game_menu_item(page, name: str | re.Pattern) -> None:
+    page.locator(".title-bar .game-crumb > button").click()
+    page.get_by_role("menuitem", name=name).click()
+
+
+# Another game, in this window: chosen from the game's menu, then *this window* in the question.
+def switch_game(page, name: str) -> None:
+    game_menu_item(page, re.compile("^" + re.escape(name)))
+    page.get_by_role("dialog", name=f"open {name}").get_by_role(
+        "button", name="this window"
+    ).click()

@@ -10,7 +10,7 @@ import pytest
 from conftest import get_json, post_json, problems_beyond_no_project
 from playwright.sync_api import expect
 
-from e2e.conftest import open_assets, open_stage, page_until
+from e2e.conftest import open_assets, open_stage, page_until, shown_game
 
 
 def open_catalog(workbench, page, tab="coverage"):
@@ -62,13 +62,13 @@ def test_the_catalog_is_a_place_in_the_rail_whose_tabs_sit_where_the_steps_were(
     expect(catalog_row).to_be_visible()
     expect(steps).to_have_count(0)
     expect(page.get_by_role("heading", name="No characters yet")).to_be_visible()
-    # A row of its own height in the steps' place; the project's tab stays lit.
+    # A row of its own height in the steps' place; the game stays named in the title bar.
     assert (
         catalog_row.bounding_box()["y"] == row["y"]
         and catalog_row.bounding_box()["height"] == row["height"]
     )
     expect(page.locator(".cat-tabs")).to_have_count(1)
-    expect(page.locator(".tabs .tab.on")).to_have_count(1)
+    expect(shown_game(page)).to_have_count(1)
 
     page.locator(".place-generate").click()
     expect(steps).to_be_visible()

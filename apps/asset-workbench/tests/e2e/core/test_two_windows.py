@@ -8,7 +8,7 @@ from conftest import post_json
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import import_set, open_stage
+from e2e.conftest import import_set, open_stage, shown_game, switch_game
 
 
 @pytest.mark.allow_problems
@@ -25,8 +25,7 @@ def test_a_change_sent_after_another_window_opened_another_game_is_not_made(
 
     other = page.context.new_page()
     other.goto(f"{workbench.base}/")
-    other.locator(".tabs .tab").filter(has_text="meadow").click()
-    expect(other.locator(".tabs .tab.on")).to_contain_text("meadow")
+    switch_game(other, "meadow")
 
     page.get_by_role("button", name="this set").click()
     page.get_by_role("menuitem", name="duplicate").click()
@@ -37,5 +36,5 @@ def test_a_change_sent_after_another_window_opened_another_game_is_not_made(
     expect(page.locator(".toast.warn")).to_contain_text(
         "Another window opened another game. This window shows that game now."
     )
-    expect(page.locator(".tabs .tab.on")).to_contain_text("meadow")
+    expect(shown_game(page)).to_have_text("meadow")
     assert not list(tmp_path.rglob("deer-copy"))

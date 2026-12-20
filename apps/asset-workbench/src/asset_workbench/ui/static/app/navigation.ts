@@ -15,6 +15,8 @@ import type { HistoryNode } from "../shared/history_model.js";
 import { CLI_ID, firstStepOf, halfOf, halfOfPlace, isBuildHalf, resumeBuildStep, resumeStage } from "./steps.js";
 import { keyOf } from "./stage.js";
 import { askForGame } from "./open_game.js";
+import { switchGame } from "./game_switch.js";
+import type { GameWindowAsk } from "./game_switch.js";
 import type { ShellCore } from "./core.js";
 import type { Studio } from "./projects.js";
 
@@ -170,7 +172,7 @@ function openHit(core: ShellCore, go: Visits, hit: PaletteHit, step?: string | n
   const { place, catalog, activeId } = core;
   if (hit.kind === "project") {
     place.setPlace("projects");
-    if (hit.id !== activeId) go.openEntry(hit.id, step);
+    if (hit.id !== activeId) switchGame(core, go.openEntry, { id: hit.id, label: hit.label }, step).catch((error) => core.showBanner.error(error));
     else if (step) core.steps.setStage(activeId, step);
   } else if (hit.kind === "frameset") {
     go.openFrameSet({ project_path: hit.project as string, set: hit.id }, step || "pick"); // a set's hit names its project
@@ -215,6 +217,8 @@ export function shellActions(core: ShellCore) {
   const goPlace = goPlaceOf(core);
   return {
     ...go, goPlace,
+    // Another game, in this window or a window of its own (app/game_switch.ts).
+    switchGame: (game: GameWindowAsk) => { switchGame(core, go.openEntry, game).catch((error) => core.showBanner.error(error)); },
     openHit: (hit: PaletteHit, step?: string | null) => openHit(core, go, hit, step),
     openHistoryNode: (node: HistoryNode) => openHistoryNode(core, go, node),
     // `intent` is "frames" when the footage door (or the menu's frames item) was used.
