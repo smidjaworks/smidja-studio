@@ -133,6 +133,10 @@ let listSeq = 0;
 // A fresh id for an open list or popover, which its box names in aria-controls.
 export const nextId = (prefix: string): string => `${prefix}-${++listSeq}`;
 
+// The id `Options` gives its row `at` in the list `listId`: a combobox that keeps the focus names
+// the lit one with it in aria-activedescendant.
+export const optionId = (listId: string, at: number): string => `${listId}-opt-${at}`;
+
 // A row's words, lower-cased, for typing ahead and narrowing; "" for a label that is not text.
 export const labelText = (row: OptionRow): string => (typeof row.label === "string" ? row.label.toLowerCase() : "");
 
@@ -164,6 +168,7 @@ function RemoveMark({ remove }: { remove: RowRemove }): JSX.Element {
 }
 
 type OptionLineProps = {
+  id: string;
   row: OptionRow;
   isLit: boolean;
   isOn: boolean;
@@ -172,9 +177,9 @@ type OptionLineProps = {
   onPick: () => void;
 };
 
-function OptionLine({ row, isLit, isOn, hit, onHover, onPick }: OptionLineProps): JSX.Element {
+function OptionLine({ id, row, isLit, isOn, hit, onHover, onPick }: OptionLineProps): JSX.Element {
   return (
-    <div class={"dd-opt" + (row.detail ? " two" : "") + (row.action ? " dd-action" : "") + (isLit ? " dd-hi" : "") + (isOn ? " on" : "")}
+    <div id={id} class={"dd-opt" + (row.detail ? " two" : "") + (row.action ? " dd-action" : "") + (isLit ? " dd-hi" : "") + (isOn ? " on" : "")}
       role="option" aria-selected={isOn}
       onMouseMove={() => !isLit && onHover()}
       onMouseDown={(event) => { event.preventDefault(); onPick(); }}>
@@ -216,7 +221,7 @@ export function Options({ listRef, id, style, rows, hi, isOn, onPick, onHover, h
         {rows.map((row, at) => {
           const heading = row.group && (at === 0 || rows[at - 1].group !== row.group)
             ? <div key={"g:" + row.group} class="dd-group" role="presentation">{row.group}</div> : null;
-          return [heading, <OptionLine key={row.value} row={row} isLit={at === hi} isOn={isOn(row)} hit={hit}
+          return [heading, <OptionLine key={row.value} id={optionId(id, at)} row={row} isLit={at === hi} isOn={isOn(row)} hit={hit}
             onHover={() => onHover(at)} onPick={() => onPick(row)} />];
         })}
         {rows.length === 0 && <div class="dd-empty">{empty}</div>}
