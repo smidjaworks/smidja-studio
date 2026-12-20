@@ -92,7 +92,7 @@ export function ReelView({ data, matrix, character, act, open, onOpenSet }: Reel
   const { menu, playing } = menus;
   const { off } = reel;
   return (
-    <div class="cat-section cat-reel stack">
+    <div class="cat-section cat-reel">
       <PlayBar playback={reel.playback} zooms={["fit", 1, 2, 3, 4]}
         extra={<><Switch label={t("mirror a missing side")} checked={isMirroring} onChange={() => setMirroring(!isMirroring)} />
           <span class="grow"></span>

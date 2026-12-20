@@ -3144,8 +3144,7 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
   display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-tertiary); font-size: 12px;
 }
 .handoff { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; }
-.handoff-main, .handoff-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.handoff-side { gap: 10px; }
+.handoff-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .handoff-field { display: flex; flex-direction: column; gap: 6px; }
 .handoff-field .select.text { width: 100%; }
 .handoff-free { font-size: 11px; font-family: var(--font-mono); color: var(--accent-ok); }
@@ -3644,7 +3643,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .rc-parked { margin: 0 24px; }
 .rc-planner { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; padding: 12px 24px; border-top: 1px solid var(--border-subtle); background: var(--bg-panel); min-height: 150px; }
 @media (max-width: 1100px) { .rc-planner { grid-template-columns: 1fr; } }
-.rc-planner-log { gap: 8px; min-width: 0; }
+.rc-planner-log { min-width: 0; }
 .rc-planner-head { display: flex; align-items: baseline; gap: 10px; }
 .rc-planner-compose .agent-compose-box { width: 100%; box-sizing: border-box; }
 .rc-planner-foot { display: flex; align-items: center; gap: 8px; }
@@ -3820,7 +3819,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 
 /* Edit with Qwen (stages/build/frame_edit.tsx): the frame that goes in beside the form, then the results. */
 /* The picture's column grows with the dialog: about 300 in a medium one, about 400 in a large one. */
-.fedit-body { display: grid; grid-template-columns: minmax(300px, 38%) minmax(0, 1fr); gap: 18px; }
 .fedit-in, .fedit-form, .fedit-slots { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .fedit-form { gap: 12px; }
 .fedit-form label.field { margin: 0; }
