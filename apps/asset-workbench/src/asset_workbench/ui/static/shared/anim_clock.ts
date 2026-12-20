@@ -4,13 +4,14 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { usePref } from "../lib/prefs.js";
+import { w } from "../lib/i18n.js";
 import type { Anim } from "./anim_decode.js";
 
 // A view's zoom: a whole number, or "fit" (fitZoom in anim_play.tsx).
 export type Zoom = "fit" | number;
 export type Behind = "checker" | "dark" | "light";
 
-export const BEHIND: [Behind, string][] = [["checker", "checker"], ["dark", "dark"], ["light", "light"]];
+export const BEHIND: [Behind, string][] = [["checker", w("checker")], ["dark", w("dark")], ["light", w("light")]];
 export const behindClass = (behind: Behind): string => "anim-behind-" + behind;
 export const SPEEDS: [number, string][] = [[0.5, "½×"], [1, "1×"], [2, "2×"]];
 const isSpeed = (value: unknown) => SPEEDS.some(([speed]) => speed === value);

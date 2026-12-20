@@ -8,9 +8,10 @@ import type { ComponentChildren, JSX } from "preact";
 import { MenuButton } from "../ui/menus.js";
 import { IconMore, IconTrash } from "../ui/icons.js";
 import { indexById } from "../lib/collections.js";
-import { t } from "../lib/i18n.js";
+import { t, tw, w } from "../lib/i18n.js";
 
-export const REMOVE = "remove…";
+// The menus' last row, drawn with tw().
+export const REMOVE = w("remove…");
 
 
 // One of the workbench's own actions on the item.
@@ -36,7 +37,7 @@ type ItemMenuProps = {
 function menuEntries(own: ItemAction[], hasRemove: boolean): MenuItem[] {
   const actions: MenuItem[] = own.map(({ id, label, icon, disabled, desc, group }) => ({ id, label, icon, disabled, desc, group }));
   if (!hasRemove) return actions;
-  const remove: MenuItem = { id: "remove", label: REMOVE, icon: <IconTrash size="md" />, danger: true };
+  const remove: MenuItem = { id: "remove", label: tw(REMOVE), icon: <IconTrash size="md" />, danger: true };
   return [...actions, ...(own.length ? ["divider" as const] : []), remove];
 }
 

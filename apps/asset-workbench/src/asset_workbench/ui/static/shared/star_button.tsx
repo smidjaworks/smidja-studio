@@ -29,8 +29,8 @@ export function StarButton({ on, onClick, size = "md", inline = false, readOnly 
     if (onClick) onClick();
   };
   return <button type="button" class={"star-btn" + (inline ? " inline" : "") + (on ? " on" : "")} aria-pressed={on}
-    aria-label={(on ? "unstar " : "star ") + label}
-    title={on ? "starred" : "star"}
+    aria-label={on ? t("unstar {name}", { name: label }) : t("star {name}", { name: label })}
+    title={on ? t("starred") : t("star")}
     onClick={handleClick}>
     <IconStar size={size} filled={on} />
   </button>;

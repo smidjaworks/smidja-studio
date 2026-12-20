@@ -49,7 +49,7 @@ export function LightboxTools({ item, menu, onMark, editorOf, alsoOf, onDelete }
     <>
       {menu}
       {onMark && <button type="button" class={"icon-btn" + (item.starred ? " on" : "")} aria-pressed={!!item.starred}
-        aria-label={item.starred ? "starred" : "star"} title={item.starred ? "starred (s)" : "star (s)"}
+        aria-label={item.starred ? t("starred") : t("star")} title={item.starred ? t("starred") : t("star")}
         onClick={() => onMark(item, { starred: !item.starred })}><IconStar size="md" filled={!!item.starred} /></button>}
       {editor && <OpenIn key={item.id} target={editor} file={item.file} wide />}
       <ItemMenu items={[

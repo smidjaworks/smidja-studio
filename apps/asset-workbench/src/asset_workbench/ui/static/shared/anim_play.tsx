@@ -13,7 +13,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useRef } from "../vendor/hooks.module.js";
-import { t } from "../lib/i18n.js";
+import { t, tw } from "../lib/i18n.js";
 import { Segmented, Switch } from "../ui/toggles.js";
 import { IconPause, IconPlay, IconStepBack, IconStepForward } from "../ui/icons.js";
 import { useAnim } from "./anim_decode.js";
@@ -190,7 +190,7 @@ export function ViewBar({ view, playing, onToggle, onStep, zooms = VIEW_ZOOMS, k
       {setOnion && <Switch label={t("onion skin")} checked={!!onion} onChange={() => setOnion(!onion)} />}
       {setGrid && <Switch label={t("pixel grid")} checked={!!grid} onChange={() => setGrid(!grid)} />}
       <span class="hint">{t("behind")}</span>
-      <Segmented label={t("behind")} value={behind} onChange={setBehind} options={BEHIND} />
+      <Segmented label={t("behind")} value={behind} onChange={setBehind} options={BEHIND.map(([id, name]) => [id, tw(name)])} />
       {extra}
     </div>
   );
