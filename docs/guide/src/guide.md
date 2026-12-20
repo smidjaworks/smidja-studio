@@ -2,7 +2,7 @@
 
 The workbench needs a running ComfyUI, which renders, and an LLM (a local server such as Ollama or LM Studio, or a hosted provider such as OpenAI or Anthropic), which writes. The first run sets both up. Install Smidja Studio and start it as the [overview](index.md#install) shows: the runs are filmed in its window. [Setting up ComfyUI](app-generate.md#setting-up-comfyui) says what ComfyUI needs for the bundled pipelines.
 
-A game is a folder: open one from the games page, or from the menu under the game's name in the title bar. Each game opens in a window of its own. The Sii runs follow one character through a new game, each carrying on where the one before it stopped. *Before you start* and *a board for a cast* each open a new, empty game; *on the edit page* opens a copy of Sii's. A step plays its run's video from there.
+A game is a folder: open one from the games page, or from the menu under the game's name in the title bar. Each game opens in a window of its own. The Sora runs follow one character through a new game, each carrying on where the one before it stopped. *Before you start* and *a board for a cast* each open a new, empty game; *on the edit page* opens a copy of Sora's. A step plays its run's video from there.
 
 ## Set up
 
@@ -24,16 +24,16 @@ A game is a folder: open one from the games page, or from the menu under the gam
 2. `0:06` **Its buttons.** The right end of the title bar has minimise, maximise and close. Close closes this game's window, and what runs goes on. When the last game's window closes while a render still runs, the app hides into the tray, by the clock, and the render keeps rendering. Click the tray icon to bring the window back; **Quit** in its menu ends the app, and asks first if a render still runs or a change is not saved. See [Starting and stopping](app-shell.md#starting-and-stopping).
 3. `0:14` `→ settings` **Where it runs.** Settings › **about the app** says what this copy runs on, for a bug report: its **window** line names the Smidja Studio window. Its **copy details** puts the whole page on the clipboard.
 
-## Sii, one character through a game
+## Sora, one character through a game
 
 ### Start on the board
 
 ![Run 1, 30 seconds; the model's answers are sped up](../media/start-on-the-board.mp4)
 
 1. `0:00` `→ board` **An empty board.** A new game opens on the board, the place for its ideas before anything is made. Click **talk to the board…** to open the chat. See [Board](app-board.md).
-2. `0:05` `→ board` **Say what the game is about.** Write a line or two about the character and press Enter. The board's model writes notes from it, reads a palette out of it, and puts them in one group.
-3. `0:13` `→ board` **Look at what it made.** Close the chat and click **fit the board**. The notes and the swatch are things like any you add by hand, and the list beside the board names each one.
-4. `0:21` `→ board` **Prompts from the group.** Right-click the group and choose **prompts…**. Say how many you want and click **write, open in generate**: the model writes them from what the group says, for an image pipeline, and they open in a tab of generate.
+2. `0:06` `→ board` **Say what the game is about.** Write a line or two about the character and press Enter. The board's model writes notes from it, reads a palette out of it, and puts them in one group.
+3. `0:15` `→ board` **Look at what it made.** Close the chat and click **fit the board**. The notes and the swatch are things like any you add by hand, and the list beside the board names each one.
+4. `0:22` `→ board` **Prompts from the group.** Right-click the group and choose **prompts…**. Say how many you want and click **write, open in generate**: the model writes them from what the group says, for an image pipeline, and they open in a tab of generate.
 
 ### Make the character
 
