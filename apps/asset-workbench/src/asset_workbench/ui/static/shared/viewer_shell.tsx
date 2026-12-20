@@ -11,6 +11,7 @@ import { useKeys } from "../lib/keys.js";
 import { defineKeys } from "../lib/keymap.js";
 import { IconChevronLeft, IconChevronRight, IconX } from "../ui/icons.js";
 import { NumberField } from "../ui/fields.js";
+import { useFocusInside } from "../ui/dialog.js";
 import { Transport } from "./anim_play.js";
 import { t } from "../lib/i18n.js";
 
@@ -37,9 +38,11 @@ type ViewerShellProps = {
 // label: the viewer's accessible name. main: the stage column (a `.lbx-stage`, or an `.fsv-main`
 // holding one with its bar and strip). The panel: `title` (with `titleTip`), `tools` before the
 // close button, `tabs` under the head, children as the body, `foot` (with `footClass`) at the foot.
+// Focus moves onto the scrim as it opens and back to what had it (the tile pressed) as it closes.
 export function ViewerShell({ label, className = "", main, panelLabel, title, titleTip, tools = null, tabs = null, foot = null, footClass = "", onClose, children }: ViewerShellProps): JSX.Element {
+  const scrimRef = useFocusInside();
   return (
-    <div class={"lbx-scrim" + (className ? " " + className : "")} role="dialog" aria-modal="true" aria-label={label}
+    <div ref={scrimRef} tabindex={-1} class={"lbx-scrim" + (className ? " " + className : "")} role="dialog" aria-modal="true" aria-label={label}
       onClick={closeOnSelf(onClose)}>
       {main}
       <aside class="lbx-panel" aria-label={panelLabel || label}>
@@ -47,7 +50,7 @@ export function ViewerShell({ label, className = "", main, panelLabel, title, ti
           <span class="lbx-title" title={titleTip}>{title}</span>
           <span class="grow"></span>
           {tools}
-          <button type="button" class="icon-btn" aria-label={t("close")} title={t("close (esc)")} onClick={onClose}><IconX size="md" /></button>
+          <button type="button" class="icon-btn" aria-label={t("close")} title={t("close")} onClick={onClose}><IconX size="md" /></button>
         </div>
         {tabs}
         <div class="lbx-body">{children}</div>

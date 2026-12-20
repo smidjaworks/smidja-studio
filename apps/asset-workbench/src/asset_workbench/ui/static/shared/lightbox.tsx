@@ -158,18 +158,6 @@ function tabsOf({ historyOf, onMore }: LightboxProps, shown: Set<string>): [stri
     ...(onMore && shown.has("more") ? [["more", t("more like this")] as [string, string]] : [])];
 }
 
-// The keys the stage answers, said under it.
-function stageHint(item: LightboxItem, { onKeep, onMark, onMore, onDelete, onUse, useLabel = t("use this") }: LightboxProps, hasSource: boolean): string {
-  const media = mediaOf(item);
-  return [
-    hasSource ? t("c compares with what it was made from") : "",
-    t("left / right step"),
-    media === "video" ? t("space plays · , . a frame · [ ] the range") : media === "audio" ? t("space plays") : "",
-    onKeep ? t("k keeps") : "", onMark ? t("s stars · t adds a tag") : "", onMore ? t("m more like this") : "",
-    onDelete ? t("del removes") : "", onUse ? t("enter: {action}", { action: useLabel }) : "", t("esc closes"),
-  ].filter(Boolean).join(" · ");
-}
-
 // The switch for a picture made from another, on the strip under it.
 const switchOf = (compare: ViewerCompare) => (compare.source ? <CompareSwitch compare={compare} /> : null);
 
@@ -189,7 +177,6 @@ function LightboxStage({ item, props, compare }: LightboxStageProps): JSX.Elemen
           onError: (error) => showBanner.error(error) }} />}
       {!turning && compare.source && <div class="turn-strip" onClick={(event) => event.stopPropagation()}>{switchOf(compare)}</div>}
       <StageNav index={index} last={items.length - 1} onGo={(at) => onIndex(at)} />
-      {!props.page && <div class="lbx-hint">{stageHint(item, props, !!compare.source)}</div>}
     </div>
   );
 }

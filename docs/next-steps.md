@@ -488,7 +488,7 @@ so they need new defaults and a migration), about 160 more capitalised one-sente
    again; guide and Docs; game and project (the palette's foot); everywhere and GLOBAL; normalise and
    character size; licence and license; "browse…" where voice.md says choose.
 7. **Keys written three ways**: "ctrl Z" (menus), "^Z" (edit's panel buttons), ⇧ / ⌥ (combine), "Esc",
-   "Ctrl+Enter"; viewers' `.lbx-hint` prose line next to the KeyHints bar.
+   "Ctrl+Enter".
 8. **Empty states built differently** (picked: each place keeps its own; these are what to look
    at again): a "+" glyph instead of the place's icon (catalog); edit, sheet and layers share
    edit's film empty state with two filled actions; no action at all (assets, game › licences,

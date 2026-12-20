@@ -182,7 +182,6 @@ export function AnimPlayer({ url, title, status = null, facts = [], head = null,
       <AnimBar view={view} playing={play.playing} isPingpong={isPingpong} onToggle={play.toggle} onStep={play.step}
         onPingpong={() => { setPingpong(!isPingpong); play.setAt(0); }} />
       {anim && <AnimStrip anim={anim} index={play.index} behind={view.behind} msOf={play.msOf} onPick={play.go} />}
-      <div class="fsv-hint">{t("← → step · space plays · home / end first and last · o onion skin · g grid · esc closes")}</div>
     </div>
   );
   return (

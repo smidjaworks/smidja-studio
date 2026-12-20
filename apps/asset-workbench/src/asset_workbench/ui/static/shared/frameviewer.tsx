@@ -38,14 +38,13 @@ type FrameSetStageProps = {
   playing: boolean;
   fps: string;
   frameUrl: FrameUrl;
-  hasSetSteps: boolean;
   onGo: (at: number) => void;
   onToggle: () => void;
   onFps: (fps: string) => void;
   onClose: () => void;
 };
 
-function FrameSetStage({ set, count, index, playing, fps, frameUrl, hasSetSteps, onGo, onToggle, onFps, onClose }: FrameSetStageProps): JSX.Element {
+function FrameSetStage({ set, count, index, playing, fps, frameUrl, onGo, onToggle, onFps, onClose }: FrameSetStageProps): JSX.Element {
   return (
     <div class="fsv-main">
       <div class="lbx-stage" onClick={closeOnSelf(onClose)}>
@@ -56,8 +55,6 @@ function FrameSetStage({ set, count, index, playing, fps, frameUrl, hasSetSteps,
         counter={t("frame {n} / {count}", { n: index + 1, count })} fps={fps} onFps={onFps} />
       <FrameStrip count={count} index={index} onPick={onGo}
         cell={(at) => <img loading="lazy" src={frameUrl(at, STRIP)} alt="" />} />
-      <div class="fsv-hint">{hasSetSteps ? t("left / right step · space plays · [ ] previous / next set · esc closes")
-        : t("left / right step · space plays · esc closes")}</div>
     </div>
   );
 }
@@ -118,7 +115,7 @@ export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }: Frame
   });
 
   const main = <FrameSetStage set={set} count={count} index={index} playing={playing} fps={fps} frameUrl={frameUrl}
-    hasSetSteps={!!onStep} onGo={go} onToggle={toggle} onFps={setFps} onClose={onClose} />;
+    onGo={go} onToggle={toggle} onFps={setFps} onClose={onClose} />;
   const foot = (
     <>
       {onRemove && <button class="btn text remove" onClick={() => onRemove(set)}>{t("remove…")}</button>}
