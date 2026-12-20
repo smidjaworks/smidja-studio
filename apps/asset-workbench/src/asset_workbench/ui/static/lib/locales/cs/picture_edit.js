@@ -52,6 +52,8 @@ export default {
   "match size to one picture": "přizpůsobit velikost jednomu obrázku",
   "match size to another picture": "přizpůsobit velikost jinému obrázku",
   "measuring the character…": "měří se postava…",
+  "could not measure the pictures": "obrázky se nepodařilo změřit",
+  "the reference could not be measured: {why}": "vzor se nepodařilo změřit: {why}",
   "match size": "přizpůsobit velikost",
   "match {n} pictures · new assets": { one: "přizpůsobit {n} obrázek · nový podklad", few: "přizpůsobit {n} obrázky · nové podklady", other: "přizpůsobit {n} obrázků · nové podklady" },
   "match {n} pictures · in their place": { one: "přizpůsobit {n} obrázek · na jeho místě", few: "přizpůsobit {n} obrázky · na jejich místě", other: "přizpůsobit {n} obrázků · na jejich místě" },
