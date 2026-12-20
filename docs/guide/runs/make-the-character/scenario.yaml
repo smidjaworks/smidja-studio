@@ -4,73 +4,83 @@ viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: true
 # Carries on in the game the board run made (opened in place, so back it up before a take): its
-# second generate tab holds the two prompts written from the board. Each caption scene is one
-# step on the guide page; a click that leaves the page opens the next scene, since a step's
-# still is taken from the end of it.
-project: "J:/smidja-demo/sii2-game"
-start: "/?stage=prompts"
+# second generate tab holds the two prompts written from the board. Sora is made as she was made:
+# her picture in a white and silver stage outfit (an earlier render of her, crown taken off) is
+# edited by qwen image 2.1 with her recolour prompt and her seed, which gives her cream, tangerine
+# and plum outfit. The picture comes in through "from disk…": the recorder answers the page's
+# file chooser with the file DEMO_PICK names (the system's file window is not filmed). The
+# pipeline's prompt writer runs first, so the render takes minutes (seconds when ComfyUI still holds
+# the same edit from an earlier take: it answers from its cache). Each caption scene is one step
+# on the guide page; a click that leaves the page opens the next scene, since a step's still is
+# taken from the end of it.
+project: "J:/smidja-demo/sora-guide"
+start: "/?stage=generate"
 scenes:
-  - caption: "The board's prompts wait in generate, a first sketch of her"
+  - caption: "The board's prompts are a sketch; a new tab edits a picture instead"
     actions:
-      - wait_for: {css: ".prow", nth: 1, timeout: 60}
+      - wait_for: {role: button, name: "new tab", timeout: 60}
       - pause: 2
-      - hover: {css: ".prow", nth: 0}
-      - pause: 1.5
-      - hover: {css: ".prow", nth: 1}
+      - click: {role: button, name: "new tab"}
+      - pause: 0.8
+      - click: {role: menuitem, name_re: "image to image"}
+      - wait_for: {role: button, name: "write my own", timeout: 60}
       - pause: 1.5
     hold: 2
 
-  - caption: "Describe her exactly; the writer replaces them with two that differ only in the eyes"
+  - caption: "Write the edit as your own prompt: recolour her outfit, keep the rest"
     speed: 4
     actions:
-      - type: {label: "anchor prompt (or a rough idea)", text: "chibi, anime style chibi artwork, game artwork, female, young adult woman, fox ears, fluffy tail, long ember-orange hair with glowing star motes, molten amber eyes, flowing char-black and orange oracle gown with gold runic trim and molten cracks along the sleeves, one palm raised beneath a floating fire orb, wuthering waves chibi, game asset, sprite, white background, pixel art, elegant clothes, centered, even flat lighting, crisp clean pixel edges. The variations may change only the eye color and nothing else.", delay: 15}
-      - fill: {label: "how many", text: "2"}
+      - click: {role: button, name: "write my own"}
+      - wait_for: {role: dialog, name: "add your own prompts"}
       - pause: 0.6
-      - click: {role: button, name: "what generate does"}
-      - pause: 0.8
-      - click: {role: menuitem, name_re: "^replace all"}
-      - pause: 0.8
-      - click: {role: button, name_re: "^replace all", within: {css: ".writer"}}
-      - wait_for: {css: ".prow", has_text: "ember-orange", nth: 1, timeout: 600}
+      - type: {role: textbox, name: "your prompt", text: "recolour her outfit only, keeping every piece and its shape the same: the cropped jacket becomes warm cream with tangerine orange sequin fringe on the shoulders, the crop top becomes sparkly tangerine orange, the high-waisted shorts become deep plum purple with a copper chain belt, and the knee-high platform boots become warm cream with tangerine orange soles and laces; nothing on her head; keep her face, long red hair, white fox ears, fluffy white tail, pose, chibi proportions, crisp pixel-art style and the plain white background exactly the same", delay: 12}
+      - pause: 0.6
+      - type: {role: textbox, name: "label (optional)", text: "Sora", delay: 60}
+      - pause: 0.6
+      - click: {role: button, name_re: "^add 1 prompt"}
+      - wait_for: {css: ".prow", has_text: "Sora", timeout: 30}
       - pause: 1
-    hold: 12
+    hold: 3
 
-  - caption: "One size and one seed, so only the prompts differ"
+  - caption: "The picture to edit, her size and her seed"
     speed: 2
     actions:
       - click: {css: ".step", has_text: "render"}
       - pause: 0.8
+      - click: {role: button, name: "choose from assets"}
+      - pause: 1
+      - click: {role: button, name: "from disk…"}
+      - wait_for: {role: button, name: "add to assets", timeout: 30}
+      - pause: 1.5
       - fill: {role: combobox, name: "size (optional, W×H)", text: "768x768"}
       - pause: 0.4
-      - fill: {label: "seed", exact: true, text: "3307096032"}
+      - fill: {label: "seed", exact: true, text: "1286604431"}
       - pause: 0.6
       - click: {role: combobox, name: "seed strategy"}
       - click: {role: option, name_re: "^fixed"}
-      - pause: 0.6
-      - click: {css: ".fold-head", has_text: "optional parameters"}
-      - wait_for: {label: negative, exact: true, timeout: 120}
-      - pause: 0.6
-      - type: {label: negative, exact: true, text: "16-bit, 16-bit colour, dithering, low resolution", delay: 15}
-      - pause: 0.8
-    hold: 6
+      - pause: 1.5
+    hold: 3
 
-  - caption: "Both render through ComfyUI"
+  - caption: "It renders through ComfyUI: the same picture, dressed again"
     speed: 8
     actions:
-      - click: {role: button, name_re: "^render \\d+ images?$", within: {role: main}}
-      - wait_for: {css: ".rbox img", nth: 0, timeout: 900}
+      - click: {role: button, name_re: "^render 1 image$", within: {role: main}}
+      - wait_for: {css: ".rbox img", nth: 0, timeout: 1800}
+      - wait_for: {css: ".job-title", has_text: "Rendered", timeout: 1800}
       - scroll: {css: ".rbox img", nth: 0}
-      - wait_for: {css: ".rbox img", nth: 1, timeout: 900}
-      - wait_for: {css: ".job-title", has_text: "Rendered", timeout: 900}
-    hold: 16
+    hold: 24
 
-  - caption: "Review them in assets and keep the one she will be"
+  - caption: "Review her in assets and keep her"
     actions:
       - click: {css: ".step-handoff"}
-      - wait_for: {css: ".gallery-tile", nth: 1, timeout: 60}
+      - wait_for: {css: ".gallery-tile", nth: 0, timeout: 60}
       - pause: 2
       - click: {css: ".gallery-tile .thumb img", nth: 0}
       - pause: 1
       - press: {key: "k"}
+      - pause: 1.5
+      # With one picture the review list is empty once she is kept: show what is kept.
+      - click: {css: "button", has_text: "kept"}
+      - wait_for: {css: ".gallery-tile", nth: 0, timeout: 30}
       - pause: 2
     hold: 4

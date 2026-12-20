@@ -5,7 +5,7 @@ theme: dusk
 needs_comfy: false
 # A new game; the runs after it carry on in a copy of it (docs/guide/README.md). Each caption scene is
 # one step on the guide page. The board's model names and words things as it likes: the line asks
-# for one group called Sii so the last scene can find it.
+# for one group called Sora so the last scene can find it.
 project: empty
 start: "/#/board"
 scenes:
@@ -21,7 +21,7 @@ scenes:
   - caption: "Say what the game is about; notes and a palette land"
     speed: 3
     actions:
-      - type: {role: textbox, name: "ask the board", text: "Sii is a chibi fox-girl fire oracle, a pixel-art game sprite on a plain white background. Start the board with a few notes (who she is, what she wears, the fire orb she carries) and her palette, in one group called Sii.", delay: 15}
+      - type: {role: textbox, name: "ask the board", text: "Sora is a chibi fox-girl K-pop idol, a pixel-art game sprite on a plain white background: long red hair, white fox ears, a fluffy white tail, a cream cropped jacket with tangerine sequin fringe, a tangerine crop top, plum shorts with a copper chain belt, cream platform boots and a small copper microphone. Start the board with a few notes (who she is, what she wears, the microphone she sings into) and her palette, in one group called Sora.", delay: 15}
       - pause: 0.6
       - press: {role: textbox, name: "ask the board", key: Enter}
       - wait_for: {css: ".agent-call.done", timeout: 300}

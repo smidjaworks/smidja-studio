@@ -4,9 +4,9 @@ viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: false
 # Carries on in the game the runs before it made (opened in place, so back it up before a take):
-# "make her walk" saved its picks as version 2 of sii-walk, and edit opens on them.
+# "make her walk" saved its picks as version 2 of sora-walk, and edit opens on them.
 # Each caption scene is one step on the guide page.
-project: "J:/smidja-demo/sii2-game"
+project: "J:/smidja-demo/sora-guide"
 start: "/?stage=edit"
 scenes:
   - caption: "On edit, halo on the pixel grid cuts every frame out, as the set's next version"

@@ -100,7 +100,7 @@ def test_the_palette_opens_the_guide(workbench, page):
     expect(drawer).to_be_visible()
     expect(drawer.locator("iframe.guide-frame")).to_have_attribute("src", "/guide/docs/index.html")
     expect(
-        page.frame_locator("iframe.guide-frame").get_by_role("heading", name="Docs")
+        page.frame_locator("iframe.guide-frame").get_by_role("heading", name="Instruction booklet")
     ).to_be_visible()
     page.keyboard.press("Escape")
     expect(drawer).to_have_count(0)
@@ -109,7 +109,7 @@ def test_the_palette_opens_the_guide(workbench, page):
 def test_the_guide_places_start_page_is_called_the_guide_as_the_rail_says(workbench, page):
     page.goto(workbench.base + "/#/guide")
     expect(
-        page.frame_locator("iframe.guide-frame").get_by_role("heading", name="Docs")
+        page.frame_locator("iframe.guide-frame").get_by_role("heading", name="Instruction booklet")
     ).to_be_visible()
     expect(page.locator(".guide-place .stage-title")).to_have_text("guide")
 

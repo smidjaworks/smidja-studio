@@ -122,7 +122,7 @@ GROUPS = [
             ("catalog", "Catalog", "what the game needs, and exporting it to the game"),
             ("level", "Levels", "each area as a level, exported to Godot, Tiled or JSON"),
             ("story", "Story", "acts, quests and their steps, what each owes, and the map"),
-            ("game", "Game", "a game's folder: pipelines, footage sources, tags, licences, about"),
+            ("game", "Game", "a game's folder: pipelines, footage sources, tags, licences, Godot"),
             ("disk", "Disk", "what a game takes on disk, and what can be cleared and remade"),
             (
                 "godot",
@@ -137,7 +137,7 @@ GROUPS = [
             (
                 "shell",
                 "Shell and settings",
-                "the title bar, game tabs and rail; jobs, history, help, keys, every setting",
+                "the title bar, the games window and the rail; jobs, history, help, keys, every setting",
             ),
             ("pickers", "Pickers", "the one way a picture is chosen, everywhere"),
             (
@@ -214,7 +214,7 @@ MAP_IN = [("a prompt", "prompts"), ("a picture", "board"), ("a video clip", "pic
 MAP_OUT = ["sprite sheets", "gifs", "Godot scenes"]
 
 FONTS = (
-    "https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700"
+    "https://fonts.googleapis.com/css2?family=Jersey+10&family=Silkscreen:wght@400;700"
     "&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
 )
 
@@ -728,6 +728,8 @@ class Site:
         self.help: dict[str, str] = {}  # "<page>#<heading id>" -> the section's help line
         self.search: list[Section] = []  # every section of the app's and tools' pages, every run
         self.guide_summary = guide_summary(self.read("docs/guide/src/guide.md"))
+        self.booklet = booklet()
+        self.number = {name: n for n, (name, _, _) in enumerate(self.booklet, 1)}
 
     def asset(self, path: str) -> str:
         """The src of a tracked picture or clip, copied beside the pages: a run's media into
@@ -746,7 +748,10 @@ class Site:
         def link(href: str, label: str, note: str = "") -> str:
             here = ' aria-current="page"' if href == current else ""
             small = f" <small>{esc(note)}</small>" if note else ""
-            entry = f'<li><a href="{href}"{here}>{esc(label)}{small}</a>'
+            entry = (
+                f'<li><a href="{href}"{here}><span class="label">{esc(label)}{small}</span>'
+                f'<span class="pno" aria-hidden="true">p.{self.number[href]}</span></a>'
+            )
             if href == current and toc:
                 inner = "".join(
                     f'<li class="lvl{level}"><a href="#{hid}">{re.sub(r"<[^>]+>", "", text)}</a></li>'
@@ -757,7 +762,7 @@ class Site:
             return entry + "</li>"
 
         guide = (
-            '<a class="guide-link" href="guide.html"><span class="pixel">guide →</span>'
+            '<a class="guide-link" href="guide.html"><span class="pixel">the guide ▶</span>'
             f"<small>{esc(self.guide_summary)} · start here</small></a>"
         )
         parts = [guide, '<ul class="side-list">', link("index.html", "Overview"), "</ul>"]
@@ -794,12 +799,47 @@ class Site:
                 f'<p class="source">Made from <a href="{GITHUB}/blob/main/{source}">'
                 f"<code>{esc(source)}</code></a>.</p>"
             )
-        content = DOCS_CONTENT.format(nav=self.nav(name, toc), body=body, foot=foot)
-        return self.shell(title, content)
+        n = self.number[name]
+        content = DOCS_CONTENT.format(
+            nav=self.nav(name, toc),
+            n=n,
+            body=self.folio(name) + "\n" + body,
+            foot=foot + self.pager(name),
+        )
+        return self.shell(title, content, name)
 
-    def shell(self, title: str, content: str) -> str:
+    def folio(self, name: str) -> str:
+        """The line above a page's title: its number in the booklet and the part it is in."""
+        _, _, part = self.booklet[self.number[name] - 1]
+        return f'<p class="folio"><span>page {self.number[name]} · {esc(part)}</span></p>'
+
+    def pager(self, name: str) -> str:
+        """The pages either side, and where this one stands, at the foot of a page."""
+        n = self.number[name]
+        back = self.booklet[n - 2] if n > 1 else None
+        on = self.booklet[n] if n < len(self.booklet) else None
+        parts = ['<nav class="pager" aria-label="Pages either side">']
+        if back:
+            parts.append(f'<a class="back" href="{back[0]}">◀ {esc(back[1].lower())}</a>')
+        parts.append(f'<span class="count">p.{n} of {len(self.booklet)}</span>')
+        if on:
+            parts.append(f'<a class="on" href="{on[0]}">{esc(on[1].lower())} ▶</a>')
+        return "\n".join([*parts, "</nav>"])
+
+    def shell(self, title: str, content: str, current: str = "") -> str:
         """Every page's head, bar and foot around its content."""
-        return PAGE.format(title=esc(title), fonts=esc(FONTS, True), github=GITHUB, content=content)
+        here = ' aria-current="page"'
+        links = "\n".join(
+            f'      <a href="{href}"{here if href == current else ""}>{label}</a>'
+            for href, label in (
+                ("index.html", "Docs"),
+                ("guide.html", "Guide"),
+                ("examples.html", "Examples"),
+            )
+        )
+        return PAGE.format(
+            title=esc(title), fonts=esc(FONTS, True), github=GITHUB, content=content, links=links
+        )
 
     def build(self) -> dict[Path, bytes]:
         files: dict[Path, bytes] = {}
@@ -807,7 +847,7 @@ class Site:
         def put(name: str, text: str) -> None:
             files[OUT / name] = text.encode("utf-8")
 
-        put("index.html", self.page("index.html", "Docs", index_body(), []))
+        put("index.html", self.page("index.html", "Docs", index_body(self.number), []))
         put("guide.html", self.guide())
 
         def written(name: str, title: str, note: str = "") -> None:
@@ -887,9 +927,12 @@ class Site:
             [
                 '<div class="wrap guide">',
                 '<nav class="runs" aria-label="Runs">',
+                f'<p class="runs-kicker">page {self.number["guide.html"]} · start here</p>',
                 title,
-                f'<p class="runs-meta">{len(runs)} runs · {round(total / 60)} min</p>',
+                f'<p class="runs-meta">{len(runs)} runs · {round(total / 60)} min · filmed in the app</p>',
+                '<div class="run-list">',
                 *rows,
+                "</div>",
                 f'<div class="runs-foot">{intro}<p><a href="index.html">All docs →</a></p></div>',
                 "</nav>",
                 '<main class="doc guide-main">',
@@ -900,7 +943,7 @@ class Site:
                 GUIDE_SCRIPT,
             ]
         )
-        return self.shell("Guide", content)
+        return self.shell("Guide", content, "guide.html")
 
     def guide_runs(self, lines: list[str], ctx: Ctx, src: str) -> list[Run]:
         """Each `### run` under its `## chapter`: title, id, chapter, length and steps."""
@@ -1134,7 +1177,23 @@ def guide_summary(text: str) -> str:
     return f"{len(seconds)} runs · {round(sum(seconds) / 60)} min"
 
 
-def map_body() -> str:
+def booklet() -> list[tuple[str, str, str]]:
+    """Every page in the booklet's order, numbered from 1: (file, title, the part it is in).
+
+    >>> pages = booklet()
+    >>> pages[:3]
+    [('index.html', 'Overview', 'the overview'), ('guide.html', 'The guide', 'start here'), ('app-board.html', 'Board', 'make')]
+    >>> pages[-1]
+    ('examples.html', 'Examples', 'real runs')
+    """
+    pages = [("index.html", "Overview", "the overview"), ("guide.html", "The guide", "start here")]
+    for title, sections in GROUPS:
+        pages += [(f"app-{key}.html", label, title.lower()) for key, label, _ in sections]
+    pages += [(f"tool-{tool}.html", tool, "command-line tools") for tool, _, _ in TOOLS]
+    return [*pages, ("examples.html", "Examples", "real runs")]
+
+
+def map_body(number: dict[str, int]) -> str:
     """The places as a flow: what a person starts with, make, kept and plan, what comes out."""
     around = next(group for group in GROUPS if group[0] == AROUND)
     stages = [
@@ -1144,8 +1203,10 @@ def map_body() -> str:
     ]
 
     def box(key: str, label: str, blurb: str) -> str:
+        href = f"app-{key}.html"
         return (
-            f'<a class="map-box" href="app-{key}.html">{esc(label)}<small>{esc(blurb)}</small></a>'
+            f'<a class="map-box" href="{href}">{esc(label)}'
+            f'<span class="pno" aria-hidden="true">p.{number[href]}</span><small>{esc(blurb)}</small></a>'
         )
 
     def chips(head: str, links: list[tuple[str, str]]) -> str:
@@ -1181,30 +1242,25 @@ def map_body() -> str:
     )
 
 
-def index_body() -> str:
-    groups = []
-    for title, sections in GROUPS:
-        cards = "".join(
-            f'<a class="card open" href="app-{key}.html"><span class="pixel">{esc(label)}</span>'
-            f"<span>{esc(blurb)}</span></a>"
-            for key, label, blurb in sections
-        )
-        groups.append(f'<h2>{esc(title)}</h2>\n<div class="cards">{cards}</div>')
+def index_body(number: dict[str, int]) -> str:
+    """The overview: what the app is, the guide, the map of its places, installing, the tools."""
     rows = "".join(
         f'<tr><td class="cmd"><a href="tool-{tool}.html">{tool}</a></td>'
-        f"<td><code>{command}</code></td><td>{esc(what)}</td></tr>"
+        f"<td><code>{command}</code></td><td>{esc(what)}</td>"
+        f'<td class="pno">p.{number[f"tool-{tool}.html"]}</td></tr>'
         for tool, command, what in TOOLS
     )
-    return f"""<h1 id="docs">Docs</h1>
+    return f"""<h1 id="docs">Instruction booklet</h1>
 <p class="lede">Smidja Studio helps you make the art for a 2D game. You describe what you need,
 it renders pictures, clips and music, and you turn the ones you like into sprite sheets,
-animations and levels your engine can load. It runs on your own computer and opens in your
-browser, and each game you work on is a folder on your disk.</p>
+animations and levels your engine can load. It runs on your own computer in a window of its own,
+and each game you work on is a folder on your disk.</p>
 <p>If you are new, start with the guide: it follows one character from a first idea to a
-finished sprite sheet. The pages below explain each part of the app on its own, for when you
+finished sprite sheet. The other pages explain each part of the app on its own, for when you
 want to know what something does.</p>
-<div class="cards"><a class="card open" href="guide.html"><span class="pixel">guide</span>
-<span>Start a game, step by step, with a video of each run.</span></a></div>
+<div class="cards"><a class="card open lead" href="guide.html"><span class="pixel">The guide ▶</span>
+<span>Start a game, step by step, with a video of each run.</span>
+<small>page {number["guide.html"]}</small></a></div>
 <h2 id="what-it-is-for">What it is for</h2>
 <p>Smidja Studio is a free, open-source hobby project, and most of it was written with the help
 of AI coding agents. It is made for you if you want to learn to make games but have no time to
@@ -1215,48 +1271,44 @@ draws a thing.</p>
 makes as a stand-in: when your game grows past its prototype, its art deserves an artist.</p>
 <h2 id="how-it-connects">How it connects</h2>
 <p>Work moves from left to right: you make things, keep the good ones, and plan what the game
-still needs. Click a box to read about it.</p>
-{map_body()}
+still needs. Each box is a page of this booklet.</p>
+{map_body(number)}
 <h2 id="install">Install</h2>
 <p>Smidja Studio is a Windows app. Download <strong>SmidjaStudio-Setup</strong> from the
 <a href="{GITHUB}/releases">releases page</a> and run it. It needs no admin rights and installs
-for you alone, into your own programs folder; it brings its own Python, so there is nothing else
-to set up. The setup is not signed yet, so Windows may stop it with <em>Windows protected your
-PC</em>: click <strong>More info</strong>, then <strong>Run anyway</strong>. Setup offers a
-desktop shortcut, and to start the app when you sign in to Windows. The window draws its page
-with Microsoft Edge WebView2, which Windows 11 has and Windows 10 gets with its updates; if it is
+for you alone; it brings its own Python, so there is nothing else to set up. The setup is not
+signed yet, so Windows may stop it with <em>Windows protected your PC</em>: click
+<strong>More info</strong>, then <strong>Run anyway</strong>. The window draws its page with
+Microsoft Edge WebView2, which Windows 11 has and Windows 10 gets with its updates; if it is
 missing, setup says so and opens its download page.</p>
-<p>Start <strong>Smidja Studio</strong> from the Start menu. Its window shows <em>starting</em>
-for a few seconds, then the app. Closing the window hides it into the tray, by the clock, and
-what runs goes on; <strong>Quit</strong> in the tray's menu ends the app. An update is offered
-in the app and installs itself. Uninstalling keeps your settings, your library and your game
-folders.</p>
+<p>Start <strong>Smidja Studio</strong> from the Start menu. It opens on your games, and each game
+opens in a window of its own. When you close the last game while something still runs, such as
+a render, the app goes on in the tray by the clock; <strong>Quit</strong> in the tray's menu ends
+it. An update is offered in the app and installs itself. Uninstalling keeps your settings, your
+library and your game folders.</p>
 <p>The app renders nothing by itself. It asks two programs that you run:
-<strong>ComfyUI</strong>, which makes the pictures, clips and music, and a language model that
-speaks the OpenAI API (a local one such as ollama or LM Studio, or a cloud provider), which
-writes and improves prompts. Tell the app where both are in settings; the
+<strong>ComfyUI</strong>, which makes the pictures, clips and music, and a language model, which
+writes and improves prompts: a local one such as Ollama or LM Studio, or a cloud provider such as
+Anthropic, OpenAI or DeepSeek. Tell the app where both are in settings; the
 <a href="guide.html#before-you-start">guide's first run</a> shows how.</p>
 <p>On macOS and Linux, or to change the code, run it from its repository instead. You need
 <a href="https://git-scm.com/">git</a>, <a href="https://docs.astral.sh/uv/">uv</a>, which brings
-the right Python by itself, and <a href="https://nodejs.org/">Node.js</a> 18 or newer, whose
-<code>npx</code> builds the page the first time the app starts (that first start needs the
-internet). It then opens in your browser rather than a window of its own:</p>
+the right Python by itself, and <a href="https://nodejs.org/">Node.js</a> 18 or newer, which
+builds the page the first time the app starts (that first start needs the internet). It then
+opens in your browser rather than a window of its own:</p>
 <pre class="terminal"><span class="p">&gt;</span> git clone {GITHUB}
 <span class="p">&gt;</span> cd smidja-studio/apps/asset-workbench
 <span class="p">&gt;</span> uv sync
 <span class="p">&gt;</span> uv run asset-workbench       <span class="c"># add a game folder from the page</span></pre>
 <p>To update it later, stop the app and run <code>git pull</code> and <code>uv sync</code> in the
 same folder.</p>
-{chr(10).join(groups)}
 <h2 id="tools">Tools</h2>
 <p>Every step the app does to a clip or a folder of frames is also a small command-line tool.
 You do not need them to use the app, but they are there when you would rather script a job,
 and each one works without the others. They run from the same repository, cloned as under
-<a href="#install">Install</a>, with <a href="https://docs.astral.sh/uv/">uv</a>.</p>
+<a href="#install">Install</a>. <a href="examples.html">Examples</a> shows each one run for
+real, with what it printed.</p>
 <div class="table-box"><table><tbody>{rows}</tbody></table></div>
-<h2>Examples</h2>
-<div class="cards"><a class="card open" href="examples.html"><span class="pixel">examples</span>
-<span>Every tool run for real, with what it printed.</span></a></div>
 """
 
 
@@ -1280,10 +1332,9 @@ PAGE = """<!doctype html>
 <header class="bar">
   <nav class="wrap" aria-label="Site">
     <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <span class="booklet-tag">instruction booklet</span>
     <div class="links">
-      <a href="index.html">Docs</a>
-      <a href="guide.html">Guide</a>
-      <a href="examples.html">Examples</a>
+{links}
     </div>
     <div class="spacer"></div>
     <a class="btn small primary" href="{github}">github ↗</a>
@@ -1294,7 +1345,8 @@ PAGE = """<!doctype html>
 
 <footer class="foot">
   <div class="wrap">
-    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <span class="pixel">smidja studio · instruction booklet</span>
+    <span>MIT · © 2026 ppincak</span>
     <div class="spacer"></div>
     <a href="../index.html">Home</a>
     <a href="{github}">GitHub</a>
@@ -1320,7 +1372,7 @@ DOCS_CONTENT = """<div class="wrap docs">
 {nav}
     </nav>
   </details>
-  <main class="doc">
+  <main class="doc" style="--pn: '{n}'">
 {body}
 {foot}
   </main>

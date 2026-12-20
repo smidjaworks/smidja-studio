@@ -20,7 +20,7 @@ folder is fixed (`drift.md` lists what is known to disagree today).
 | the system drawn            | [`reference.html`](reference.html), the live stylesheet with a theme switch                                                                                                              | it loads `style.css`, so it cannot drift                                                                                                                           |
 | the system in Claude Design | [Smidja Studio](https://claude.ai/artifact/QAfyb5a8BhExZJw7agD4cS), a Design System artifact: these tokens, the README and static previews of the shared components in the page's markup | `python scripts/design-system-artifact.py <folder>` writes its tokens and stylesheet when they move (previews by hand); canvases draw with it; resynced 2026-12-20 |
 | why it is the way it is     | [`decisions.md`](decisions.md), dated                                                                                                                                                    | a non-obvious choice is written down when it is made                                                                                                               |
-| the project site            | `docs/guide/style.css` (the guide's and the site's), a hand copy of plum dusk ([below](#the-project-site))                                                                               | nothing: a changed dusk token is copied by hand                                                                                                                    |
+| the project site            | `site/home.css`, `docs/guide/style.css` + `docs.css`, hand copies of plum dusk ([below](#the-project-site))                                                                           | nothing: a changed dusk token is copied by hand                                                                                                                    |
 | a feature's proposal        | a Claude Design canvas (see CLAUDE.md, Design)                                                                                                                                           | a proposal, not a record                                                                                                                                           |
 
 ## The documents
@@ -114,15 +114,18 @@ regenerated, never edited.
 ## The project site
 
 `site/` is the public page, static HTML and CSS with no build step, and nothing in
-the repo imports from it. It and the guide (`docs/guide/`, which the app also shows in
-its drawer) share one stylesheet, `docs/guide/style.css` (the site carries a generated
-copy, [docs/guide](../guide/README.md)). It repeats plum dusk's tokens by hand (the
-values in [`foundations/colour.md`](foundations/colour.md)) and adds its own: a
-pixel face for headings (`--font-pixel`, Silkscreen), Inter and JetBrains Mono
-first in its stacks, `--shadow-ink`, a 15px body. It has dusk only, no light or
-dark. It is a page about the app, not the app, so it is held to the colours and
-not to the components; a changed dusk token is copied there by hand. In the app's
-drawer the guide takes the app's own tokens instead, by the same names.
+the repo imports from it. Both it and the guide (`docs/guide/`, which the app also shows in its
+drawer) are drawn as a boxed game and its instruction booklet (the 07+ game box of the site
+canvas, 2026-12-20): cream paper on the plum desk, hard offset shadows, Jersey 10 headings,
+Silkscreen labels. The site's own page stands alone in `site/home.css`, its colours as tokens at
+its top. The guide's pages use `docs/guide/style.css` (base tokens, buttons, the terminal) and
+`docs/guide/docs.css` (the booklet: paper tokens such as `--paper` and `--ink`, page numbers);
+the site carries a generated copy of both ([docs/guide](../guide/README.md)). They repeat plum
+dusk's tokens by hand (the values in [`foundations/colour.md`](foundations/colour.md)). It is
+dusk only, no light or dark. It is a page about the app, not the app, so it is held to the
+colours and not to the components; a changed dusk token is copied there by hand. In the app's
+drawer the guide takes the app's own tokens instead: the frame sets the base tokens by the same
+names, and `guide_frame.css` maps the paper tokens onto the app's panels.
 
 ## How the build pages fit
 
