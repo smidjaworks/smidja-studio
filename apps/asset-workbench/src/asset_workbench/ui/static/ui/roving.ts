@@ -3,7 +3,7 @@
 // `rovingKeys`. An arrow chooses the item before or after (wrapping round) and moves the focus
 // there; the items are the focused one's siblings that carry `data-rove` with their id.
 //
-//   <button data-rove={id} tabindex={on ? 0 : -1} onKeyDown={(e) => rovingKeys(e, ids, id, onChange)}>
+//   <button class="tab" data-rove={id} tabindex={on ? 0 : -1} onKeyDown={(e) => rovingKeys(e, ids, id, onChange)}>
 //
 // `axis` says which arrows move: "row" ← →, "column" ↑ ↓, "both" all four (a radio row). Home and
 // End go to the first and the last item on every axis.

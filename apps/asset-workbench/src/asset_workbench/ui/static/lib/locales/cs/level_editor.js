@@ -14,6 +14,7 @@ export default {
   "level|tiles": "dlaždice",
   "1 moves with the ground, 0 stays put; blank uses {n}, from its place in the stack.": "1 se hýbe se zemí, 0 stojí na místě; prázdné použije {n} podle místa ve stohu.",
   "1 of 2 · choose a picture": "1 ze 2 · vyber obrázek",
+  "2 of 2 · ask": "2 ze 2 · zeptej se",
   "2 of 2 · split": "2 ze 2 · rozdělení",
   "A character's standing height (catalog › characters) is drawn {n} px tall here; a sprite's scale multiplies it.": "Výška postavy ve stoje (katalog › postavy) se tu kreslí {n} px vysoká; měřítko spritu ji násobí.",
   "A level is an area of the catalog: its backgrounds are the parallax layers, and the sprites placed in it are the catalog's slots.": "Úroveň je oblast katalogu: její pozadí jsou vrstvy paralaxy a sprity v ní rozmístěné jsou sloty katalogu.",

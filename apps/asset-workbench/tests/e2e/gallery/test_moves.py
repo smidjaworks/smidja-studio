@@ -693,7 +693,8 @@ def test_under_reduced_motion_a_clip_plays_only_from_its_play_mark(workbench, pa
     page.emulate_media(reduced_motion="reduce")
     dialog, walk = _two_walks(workbench, page, tmp_path, seeds="1")
     tile = walk.locator(".fedit-result").first
-    tile.locator(".rbox").hover()
+    # The play mark sits over the still's middle, beside the tile's button: point at a corner.
+    tile.locator(".rbox").hover(position={"x": 4, "y": 4})
     play = tile.get_by_role("button", name="play the clip")
     expect(play).to_be_visible()
     expect(dialog.locator("video")).to_have_count(0)

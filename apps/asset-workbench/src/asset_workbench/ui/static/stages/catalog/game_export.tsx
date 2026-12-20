@@ -244,7 +244,7 @@ function GameMain({ exporting }: { exporting: Exporting }): JSX.Element {
       <Tabs label={t("what the export writes")} value={tab} onChange={setTab} panel={panel}
         tabs={[["rows", <>{t("what will be written")} <span class="mono">{plan ? plan.rows.length : ""}</span></>], ["manifest", t("assets.json")]]} />
       <TabPanel panel={panel} value={tab}>{tab === "manifest"
-        ? <pre class="cat-preview game-manifest" aria-label={t("assets.json")}>{plan ? plan.manifest : ""}</pre>
+        ? <pre class="cat-preview game-manifest">{plan ? plan.manifest : ""}</pre>
         : <><WhichBar exporting={exporting} /><PlanList exporting={exporting} /></>}</TabPanel>
     </>
   );

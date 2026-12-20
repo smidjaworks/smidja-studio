@@ -138,6 +138,7 @@ def test_arrowing_through_a_list_names_the_lit_row_to_a_screen_reader(workbench,
 
 
 def test_a_row_of_choice_chips_is_one_tab_stop_its_arrows_choose(workbench, page):
+    seed_prompts(workbench, 3)
     assert post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})[0] == 200
     open_assets(page, workbench)
     kinds = page.get_by_role("radiogroup", name="kind")
