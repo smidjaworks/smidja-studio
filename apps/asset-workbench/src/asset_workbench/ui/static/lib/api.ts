@@ -36,9 +36,72 @@ export async function failure(response: Response): Promise<ServerError> {
 
 // What a call answers is the route's to say: its `Promise<Answer<…>>` names the type these return.
 export async function getJson<T>(url: string, headers?: RequestHeaders): Promise<T> {
-  const response = await fetch(url, headers ? { headers } : undefined);
+  const response = await fetch(addressOf(url), headers ? { headers } : undefined);
   if (!response.ok) throw await failure(response);
   return response.json();
+}
+
+// ---- the game this page shows: its address (ADR 0009) ---------------------
+// The page is served at /games/<id>/ and every game route it asks for goes under that prefix, so
+// two windows on two games each read and write their own. The routes that belong to no game stay
+// unprefixed: the same list as the server's (web/game_scope.py NO_GAME; a test holds them equal).
+const NO_GAME = [
+  "/health", "/busy", "/quit", "/projects", "/settings", "/features", "/providers", "/connections",
+  "/checks", "/audit", "/guide", "/static",
+];
+const GAME_PREFIX = "/games/";
+const belongsToNoGame = (path: string): boolean =>
+  NO_GAME.some((route) => path === route || path.startsWith(route + "/") || path.startsWith(route + "."));
+
+// The game the page's address names, or null at `/` (no game named: the server answers for the
+// one it opened last while the migration runs).
+export function addressGame(): string | null {
+  if (!location.pathname.startsWith(GAME_PREFIX)) return null;
+  const id = location.pathname.slice(GAME_PREFIX.length).split("/")[0];
+  return id ? decodeURIComponent(id) : null;
+}
+
+// The page's own address for a game, or `/` for none.
+export const gameAddress = (id: string | null): string => (id ? `${GAME_PREFIX}${encodeURIComponent(id)}/` : "/");
+
+// Where a route is asked for: a game route under the game's prefix, anything else as it is (a
+// route of no game, an address already prefixed, a blob: or an absolute one).
+export function addressOf(route: string): string {
+  const game = addressGame();
+  if (!game || !route.startsWith("/") || route.startsWith("//") || route.startsWith(GAME_PREFIX)) return route;
+  if (belongsToNoGame(route.split(/[?#]/, 1)[0])) return route;
+  return gameAddress(game).slice(0, -1) + route;
+}
+
+const shownGameListeners = new Set<() => void>();
+// `listener()` when the page's address names another game (one opened here): a live stream reopens
+// under the new prefix.
+export function onShownGame(listener: () => void): () => void {
+  shownGameListeners.add(listener);
+  return () => { shownGameListeners.delete(listener); };
+}
+let addressSeen = addressGame();
+// The page shows `id` from now on: its address says so, the place and the hash kept.
+function showGame(id: string | null): void {
+  const path = gameAddress(id);
+  addressSeen = id;
+  if (location.pathname === path) return;
+  history.replaceState(history.state, "", path + location.search + location.hash);
+  for (const listener of [...shownGameListeners]) listener();
+}
+// Back or forward to an address of another game than the one shown: the page loads it whole.
+addEventListener("popstate", () => { if (addressGame() !== addressSeen) location.reload(); });
+
+// Before anything is read: the address and the server agree on the game. An address naming a game
+// opens it on the server (the MCP relay and the addresses the server writes still follow the one
+// opened last, until step 4); `/` with a game open takes that game's address.
+export async function settleAddressGame(): Promise<void> {
+  const listed = await getJson<Answer<"listProjects">>("/projects.json").catch(() => null);
+  if (!listed) return;
+  const named = addressGame();
+  if (named === null) { showGame(listed.active); return; }
+  if (listed.active === named) return;
+  await postJson("/projects/open", { id: named }).catch(() => showGame(listed.active));
 }
 
 // The game this window shows, by its id: what the server had open when the page first read the
@@ -79,7 +142,7 @@ async function movingGame<T>(move: () => Promise<T>, shown: (answer: T) => strin
 // The list said which game the server has open: the first time that is the game this window
 // shows; later, another one means another window opened it.
 function heardOpenGame(active: string | null, movesBefore: number): void {
-  if (movesBefore !== gameMoves) return;
+  if (movesBefore !== gameMoves || addressGame() !== null) return; // an address that names its game is not moved
   if (shownGame === undefined) shownGame = active;
   else if (active !== shownGame) gameChanged();
 }
@@ -87,9 +150,9 @@ function heardOpenGame(active: string | null, movesBefore: number): void {
 // A request that changes something, naming the game this window shows. A refusal because the
 // server has another open tells the listeners, unless this page moved on itself meanwhile.
 export async function send(url: string, init: RequestInit & { headers?: RequestHeaders }): Promise<Response> {
-  const shown = shownGame;
+  const shown = addressGame() ?? shownGame;
   const movesBefore = gameMoves;
-  const response = await fetch(url, shown ? { ...init, headers: { ...init.headers, "X-Game": shown } } : init);
+  const response = await fetch(addressOf(url), shown ? { ...init, headers: { ...init.headers, "X-Game": shown } } : init);
   if (response.status === 409 && shown && movesBefore === gameMoves && !movesUnderWay) {
     const refusal: Partial<Schema<"Error">> = await response.clone().json().catch(() => ({}));
     if (refusal.code === "project.changed") gameChanged();
@@ -131,7 +194,7 @@ async function postBlob(url: string, payload: unknown): Promise<Blob> {
 
 // A GET whose answer is a file the page offers for download, or a picture.
 export async function getBlob(url: string): Promise<Blob> {
-  const response = await fetch(url);
+  const response = await fetch(addressOf(url));
   if (!response.ok) throw await failure(response);
   return response.blob();
 }
@@ -174,6 +237,8 @@ export const audit = {
   usage: (params: Record<string, QueryValue> = {}): Promise<Answer<"auditUsage">> => getJson("/audit/usage.json" + query(params)),
   stream: (afterId?: number | null): EventSource => new EventSource("/audit/stream" + query({ after_id: afterId })),
 };
+// What changed on the server, live, for this page's game (lib/sync/stream.ts).
+export const syncStream = (): EventSource => new EventSource(addressOf("/sync/stream"));
 export const progress = (id: string): Promise<Answer<"getProgress">> => getJson("/progress/" + encodeURIComponent(id));
 export const cancelJob = (id: string): Promise<Answer<"cancelJob">> => postJson("/progress/" + encodeURIComponent(id) + "/cancel", {});
 
@@ -194,10 +259,18 @@ export function beforeProjectChange(wait: BeforeChange): () => void {
   return () => { beforeChanges.splice(beforeChanges.indexOf(wait), 1); };
 }
 
+// The list as this page sees it: the game its address names is the one it has open, whichever
+// another window opened last.
+function asShown(answer: Answer<"listProjects">): Answer<"listProjects"> {
+  const named = addressGame();
+  if (named === null) return answer;
+  return { ...answer, active: named, entries: answer.entries.map((entry) => ({ ...entry, is_active: entry.id === named })) };
+}
+
 export const projects = {
   list: (): Promise<Answer<"listProjects">> => {
     const movesBefore = gameMoves;
-    return getJson<Answer<"listProjects">>("/projects.json").then((answer) => { heardOpenGame(answer.active, movesBefore); return answer; });
+    return getJson<Answer<"listProjects">>("/projects.json").then((answer) => { heardOpenGame(answer.active, movesBefore); return asShown(answer); });
   },
   // What each saved project holds, by id: counts, milestones and how many previews exist.
   summaries: (): Promise<Answer<"summarizeProjects">> => getJson("/projects/summaries.json"),
@@ -205,10 +278,11 @@ export const projects = {
   activity: (days: number): Promise<Answer<"projectActivity">> => getJson(`/projects/activity.json${query({ days })}`),
   // The prompts a saved project holds, read from its folder (it need not be open).
   previewUrl: (id: string, index: number, w?: number, v?: number | string): string =>
-    `/projects/${encodeURIComponent(id)}/preview/${index}${query({ w, v })}`,
+    addressOf(`/projects/${encodeURIComponent(id)}/preview/${index}${query({ w, v })}`),
+  // Opening a game moves this page's address to it: what is asked for next is that game's.
   open: (id: string): Promise<Answer<"openProject">> =>
     changing(() => movingGame(() => postJson<Answer<"openProject">>("/projects/open", { id }), () => id), () => beforeChange(id))
-      .then((answer) => { openedProject = id; return answer; }),
+      .then((answer) => { openedProject = id; showGame(id); return answer; }),
   // The project the page last opened, so something applied on leaving a step can tell the
   // project is still the one it was made in (the server writes to whichever is open).
   opened: (): string | null => openedProject,
@@ -220,8 +294,10 @@ export const projects = {
   // Closing the game this window shows leaves none open: the next list read says so. Only that
   // one is a change edit's looks wait on (looks.ts); closing another leaves its frames open.
   remove: (id: string): Promise<Answer<"removeProject">> => {
-    const move = () => movingGame(() => postJson<Answer<"removeProject">>("/projects/remove", { id }), () => (id === shownGame ? undefined : shownGame));
-    return id === shownGame ? changing(move) : move();
+    const shown = addressGame() ?? shownGame;
+    const move = () => movingGame(() => postJson<Answer<"removeProject">>("/projects/remove", { id }), () => (id === shown ? undefined : shown));
+    if (id !== shown) return move();
+    return changing(move).then((answer) => { showGame(null); return answer; });
   },
   openPath: (path: string, extra?: Partial<BodyOf<"addProject">>): Promise<[Answer<"openProject">, string]> =>
     projects.add(path, extra).then((entry) =>
@@ -248,7 +324,7 @@ export const sources = {
 // Another game's library and prompts, read under its own prefix, to copy from into the open one.
 export const games = {
   library: (id: string, q = ""): Promise<Answer<"listLibrary">> => getJson(`/games/${encodeURIComponent(id)}/library.json${query({ q: q || undefined, sort: "newest", limit: 120 })}`),
-  libraryThumb: (id: string, entry: string, w = 200): string => `/games/${encodeURIComponent(id)}/library/thumb/${encodeURIComponent(entry)}?w=${w}`,
+  libraryThumb: (id: string, entry: string, w = 200): string => addressOf(`/games/${encodeURIComponent(id)}/library/thumb/${encodeURIComponent(entry)}?w=${w}`),
   copyLibrary: (id: string, ids: string[]): Promise<Answer<"copyLibraryEntries">> => postJson("/library/copy", { game: id, ids }),
   prompts: (id: string, q = ""): Promise<Answer<"listLibraryPrompts">> => getJson(`/games/${encodeURIComponent(id)}/prompt-library.json${query({ q: q || undefined, limit: 200 })}`),
   copyPrompts: (id: string, ids: string[]): Promise<Answer<"copyLibraryPrompts">> => postJson("/prompt-library/copy", { game: id, ids }),
@@ -278,7 +354,7 @@ export const prompts = {
   // One prompt with only the change asked for made; `turns` is the thread so far.
   chatEdit: (body: BodyOf<"chatEditPrompt">, progressId?: ProgressId): Promise<Answer<"chatEditPrompt">> => postJson("/prompts/chat-edit", body, watching(progressId)),
   // The copy of that picture kept in the project, by its `references/<name>` path.
-  referenceUrl: (file: string, w?: number): string => `/prompts/reference/${encodeURIComponent(String(file).split("/").pop() ?? "")}/thumb${query({ w })}`,
+  referenceUrl: (file: string, w?: number): string => addressOf(`/prompts/reference/${encodeURIComponent(String(file).split("/").pop() ?? "")}/thumb${query({ w })}`),
 };
 
 // The game's recipes (named plans of steps) and the runs on its recipes line (panels/recipes/).
@@ -376,13 +452,13 @@ export const generate = {
   prompts: (body: BodyOf<"renderPrompts">, progressId?: ProgressId): Promise<Answer<"renderPrompts">> => postJson("/generate/prompts", body, watching(progressId)),
   // Which of these renders do not look like the same character as the rest.
   likeness: (body: BodyOf<"checkRenderLikeness">, progressId?: ProgressId): Promise<Answer<"checkRenderLikeness">> => postJson("/generate/likeness", body, watching(progressId)),
-  thumbUrl: (id: string, w?: number): string => `/generate/thumb/${id}${query({ w })}`,
-  imageUrl: (id: string): string => `/generate/image/${id}`,
+  thumbUrl: (id: string, w?: number): string => addressOf(`/generate/thumb/${id}${query({ w })}`),
+  imageUrl: (id: string): string => addressOf(`/generate/image/${id}`),
   // A track's waveform as `{peaks, seconds}`, `bars` loudnesses.
   peaks: (id: string, bars: number): Promise<Answer<"getRenderPeaks">> => getJson(`/generate/peaks/${id}${query({ bars })}`),
   // A clip's frame count, rate and size, and one of its frames (the clip player's strip).
   clip: (id: string): Promise<Answer<"getRenderClip">> => getJson(`/generate/clip/${id}`),
-  frameUrl: (id: string, at: number, w?: number): string => `/generate/frame/${id}${query({ at, w })}`,
+  frameUrl: (id: string, at: number, w?: number): string => addressOf(`/generate/frame/${id}${query({ at, w })}`),
   mark: (ids: string[], change: Omit<BodyOf<"markRenders">, "ids">): Promise<Answer<"markRenders">> => postJson("/generate/mark", { ids, ...change }),
   // Out of the gallery and off the disk; library copies stay.
   remove: (ids: string[]): Promise<Answer<"deleteRenders">> => postJson("/generate/delete", { ids }),
@@ -462,8 +538,8 @@ export const library = {
   mark: (ids: string[], change: Omit<BodyOf<"markLibrary">, "ids">): Promise<Answer<"markLibrary">> => postJson("/library/mark", { ids, ...change }),
   exportZip: (ids: string[]): Promise<Blob> => postBlob("/library/export", { ids }),
   exportFolder: (ids: string[], folder: string): Promise<Answer<"exportLibraryToFolder">> => postJson("/library/export-folder", { ids, folder }),
-  thumbUrl: (id: string, w?: number): string => `/library/thumb/${encodeURIComponent(id)}${query({ w })}`,
-  imageUrl: (id: string): string => `/library/image/${encodeURIComponent(id)}`,
+  thumbUrl: (id: string, w?: number): string => addressOf(`/library/thumb/${encodeURIComponent(id)}${query({ w })}`),
+  imageUrl: (id: string): string => addressOf(`/library/image/${encodeURIComponent(id)}`),
   peaks: (id: string, bars: number): Promise<Answer<"getLibraryPeaks">> => getJson(`/library/peaks/${encodeURIComponent(id)}${query({ bars })}`),
   // Saved queries over the library's renders, each with how many it matches.
   collections: (): Promise<Answer<"listLibraryCollections">> => getJson("/library-collections.json"),
@@ -475,7 +551,7 @@ export const library = {
 // project is the open project's; a library entry has none.
 export const lineage = {
   history: (kind: string, id: string, project?: string | null): Promise<Answer<"getHistory">> => getJson(`/lineage.json${query({ kind, id, project })}`),
-  fileUrl: (kind: string, id: string, project?: string | null): string => `/lineage/file${query({ kind, id, project })}`,
+  fileUrl: (kind: string, id: string, project?: string | null): string => addressOf(`/lineage/file${query({ kind, id, project })}`),
 };
 
 // The game's saved prompts (not the images in `library`).
@@ -761,10 +837,10 @@ export const framesets = {
   // Whose a set is (*belongs to…*): the set by its id, a character of the game or null for nobody.
   setCharacter: (project: string | null, body: BodyOf<"setFrameSetCharacter">): Promise<Answer<"setFrameSetCharacter">> =>
     postJson("/framesets/character" + query({ project }), body),
-  sheetThumbUrl: (project: string, name: string, w?: number): string => "/framesets/sheet/thumb" + query({ project, name, w }),
+  sheetThumbUrl: (project: string, name: string, w?: number): string => addressOf("/framesets/sheet/thumb" + query({ project, name, w })),
   // One frame of a set (its first unless `index`), of a version when `version` is given; `project` is its project's folder.
   thumbUrl: (project: string | null | undefined, name: string, w?: number, index?: number, version?: number | null): string =>
-    "/catalog/frameset/thumb" + query({ project, name, w, index, version: version ?? undefined }),
+    addressOf("/catalog/frameset/thumb" + query({ project, name, w, index, version: version ?? undefined })),
   // A set's versions in any project (versions.py), and one made the current again.
   versions: (project: string, name: string): Promise<Answer<"getFrameSetVersions">> => getJson("/framesets/versions" + query({ project, name })),
   makeCurrent: (project: string, name: string, n: number): Promise<Answer<"makeFrameSetVersionCurrent">> =>
@@ -802,7 +878,7 @@ export const board = {
   // Changes as operations (lib/sync/), applied to the board as it is when they arrive.
   change: (id: string, body: BodyOf<"changeBoardById">): Promise<Answer<"changeBoardById">> => sendJson("PATCH", `/board/boards/${encodeURIComponent(id)}.json`, body),
   picture: (body: BodyOf<"chooseBoardPicture">): Promise<Answer<"chooseBoardPicture">> => postJson("/board/picture", body),
-  pictureUrl: (ref: string): string => "/board/picture/" + encodeURIComponent(ref),
+  pictureUrl: (ref: string): string => addressOf("/board/picture/" + encodeURIComponent(ref)),
   // A board's chat: its model changes the board with the agent tools (docs/spec/agent-tools.md).
   chat: {
     read: (id: string): Promise<Answer<"readBoardChat">> => getJson(chatPath(id)),

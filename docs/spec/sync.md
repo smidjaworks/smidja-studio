@@ -70,6 +70,9 @@ asset-workbench's `docsync.py` (one store and one bus for the process), `feature
   - Then it sends events as they happen, with a ping after 15 s of quiet.
   - The browser reconnects by itself; when it gives up for good (an answer it cannot read, as
     while the server restarts) the page opens it again 5 s later (`lib/sync/stream.ts`).
+  - The page asks for it under its game's prefix (`/games/<id>/sync/stream`, built by
+    `lib/api.ts`'s `syncStream`) and opens it again under the new prefix when it opens another
+    game (ADR 0009).
 
 ## The page
 

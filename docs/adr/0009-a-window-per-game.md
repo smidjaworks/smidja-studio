@@ -155,6 +155,12 @@ Each step is a branch of its own, green before the next, and the app works after
    *Server half done 2026-12-20 (branch `s7-server`): every address an answer writes (levels'
    pictures, lineage thumbnails) goes through `web/game_scope.address`, which puts the request's
    prefix before it, and `tests/core/test_game_scope.py` refuses one written by hand.*
+   *Page half done 2026-12-20 (branch `s7-page`): served at `/games/<id>/`, its files loaded from
+   the root; `addressGame`/`addressOf` in `lib/api.ts` prefix every fetch, the sync stream and the
+   image addresses (the build steps' through the same helper); `tests/ui/test_game_addresses.py`;
+   opening a game moves the address in place (`history.replaceState`), and, until step 4, still
+   opens it on the server too (the relay and the server's own addresses follow it). The server's
+   half (its answers' addresses through one helper) is branch `s7-server`'s.*
 4. **The server forgets the open game.** `active_id`, `X-Game`, `SameGame`, `project.changed` and
    the page's `onGameChanged` go; an unprefixed game route is refused with `game.unnamed`
    (`CODES`, `ErrorCode`, Czech in `lib/locales/cs/errors.js`); `/projects/close` is added.
