@@ -66,17 +66,17 @@ type AssignDialogProps = {
 // The sheet's animation chosen: the one picked, or the one called like the anim type, or the first.
 function useSheetAnimation(entry: AssignEntry | null, chosen: string, typeName: string | undefined) {
   const isSheet = entry?.kind === "sheet";
-  const [ofSheet] = useAnswer(() => (isSheet && entry ? api.catalog.animations.ofSheet(entry.id) : Promise.resolve({ animations: [] })),
+  const ofSheet = useAnswer(() => (isSheet && entry ? api.catalog.animations.ofSheet(entry.id) : Promise.resolve({ animations: [] })),
     [entry?.id], { empty: { animations: [] } });
-  const named = ofSheet?.animations || [];
+  const named = ofSheet.answer?.animations || [];
   const animation = isSheet ? (named.find((one) => one.name === chosen) || named.find((one) => one.name === typeName) || named[0] || null) : null;
-  return { isSheet, named, animation };
+  return { isSheet, named, animation, sheetUnread: ofSheet.error };
 }
 
 // What is being assigned to what, as chosen so far, and the assign itself.
 function useAssignDialog({ entry: given = null, owner: givenOwner = null, animTypeId = "", directions: givenDirections = null, onDone }: AssignDialogProps) {
-  const [catalogAnswer] = useAnswer(() => api.catalog.read(), [], { empty: EMPTY_CATALOG });
-  const catalog = catalogAnswer || EMPTY_CATALOG;
+  const catalogAsked = useAnswer(() => api.catalog.read(), [], { empty: EMPTY_CATALOG });
+  const catalog = catalogAsked.answer || EMPTY_CATALOG;
   const [entry, setEntry] = useState<AssignEntry | null>(given);
   const [owner, setOwner] = useState(ownerKey(givenOwner));
   const [typeId, setTypeId] = useState(animTypeId);
@@ -104,8 +104,10 @@ function useAssignDialog({ entry: given = null, owner: givenOwner = null, animTy
     }), { onDone: (answer) => { if (answer) onDone(answer.animations); } });
   };
   const choose = (item: AssignEntry) => { setEntry(item); setChosen(""); };
+  const unread = catalogAsked.error ? t("the catalog could not be read: {why}", { why: errorText(catalogAsked.error) })
+    : sheet.sheetUnread ? t("the sheet's animations could not be read: {why}", { why: errorText(sheet.sheetUnread) }) : "";
   return {
-    catalog, entry, setEntry, choose, owner, setOwner, typeId, setTypeId, setPicked, setChosen, taken, ...sheet, ...action, who, names, directions,
+    unread, catalog, entry, setEntry, choose, owner, setOwner, typeId, setTypeId, setPicked, setChosen, taken, ...sheet, ...action, who, names, directions,
     use, already, assign, usedBy: entry ? usedByOf(catalog, entry.id, sheet.animation) : [], isReady: !!(entry && who && typeId && directions.length > 0),
   };
 }
@@ -177,7 +179,7 @@ function SlotFields({ assigning }: { assigning: Assigning }): JSX.Element {
 export function AssignDialog(props: AssignDialogProps): JSX.Element {
   const { onClose } = props;
   const assigning = useAssignDialog(props);
-  const { busy, problem, isSheet, already, taken, animation, isReady } = assigning;
+  const { busy, problem, unread, isSheet, already, taken, animation, isReady } = assigning;
   const isReplacing = already.length > 0 || !!taken;
   return (
     <Dialog size="medium" label={t("assign to the catalog")} onClose={onClose} locked={busy}>
@@ -187,7 +189,7 @@ export function AssignDialog(props: AssignDialogProps): JSX.Element {
         <div class="assign-fields">
           {isSheet && <AnimationField assigning={assigning} />}
           <SlotFields assigning={assigning} />
-          <DialogError error={problem} />
+          <DialogError error={problem || unread} />
         </div>
       </div>
       <div class="dialog-footer">
