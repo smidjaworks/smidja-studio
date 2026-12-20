@@ -118,7 +118,7 @@ function CardPicture({ item, src, playSrc, badge, overlay, selected = false, onO
       ? <TrackTile id={item.id ?? ""} src={playSrc} lyrics={item.lyrics}
           label={item.label || (item.seed != null ? t("seed {seed}", { seed: item.seed }) : t("the track"))} />
       : src && isNear ? <img loading="lazy" decoding="async" src={src} alt={item.prompt ?? undefined} /> : null}
-    {clip.layer}
+    {clip.layer}{clip.mark}
     {badge === undefined ? <MediaBadge item={item} /> : badge}
     {overlay}
     {onSelect && <PickTick on={selected} onClick={onSelect} />}
@@ -263,11 +263,15 @@ function Compact({ status = "done", item = {}, src, playSrc, alt, caption, skipp
   const body = <><CompactBody status={status} item={item} src={src} playSrc={playSrc} alt={alt} skipping={skipping}
     error={error} onRetry={onRetry} retryLabel={retryLabel} />{clip.layer}</>;
   // The whole tile is pointed at: reaching for a corner mark does not stop the clip.
+  // The play mark sits beside the square, not in it: the square may be a button itself.
   return <div class="rtile" {...clip.on}>
-    {isShown && (onLook || onOpen)
-      ? <div class={classes + (onLook ? "" : " lbx-open")} role="button" tabindex={0} aria-label={onLook ? lookLabel : t("enlarge image")}
-          onClick={onLook || onOpen || undefined} onKeyDown={compactKeys(onLook || onOpen, onPick)}>{body}</div>
-      : <div class={classes}>{body}</div>}
+    <div class="rtile-pic">
+      {isShown && (onLook || onOpen)
+        ? <div class={classes + (onLook ? "" : " lbx-open")} role="button" tabindex={0} aria-label={onLook ? lookLabel : t("enlarge image")}
+            onClick={onLook || onOpen || undefined} onKeyDown={compactKeys(onLook || onOpen, onPick)}>{body}</div>
+        : <div class={classes}>{body}</div>}
+      {clip.mark}
+    </div>
     {isShown && <CompactMarks item={item} onOpen={onOpen} onStar={onStar} onPick={onPick} picked={picked} enlarge={enlarge} />}
     <div class="rcap">{caption}</div>
   </div>;

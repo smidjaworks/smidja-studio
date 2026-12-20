@@ -1829,6 +1829,7 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .rtext-base { color: var(--text-secondary); opacity: .8; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rtiles { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .rtile { width: 130px; display: flex; flex-direction: column; gap: 6px; position: relative; }
+.rtile-pic { position: relative; }
 .rbox {
   width: 130px; height: 130px; border-radius: var(--radius-sm); overflow: hidden; display: flex;
   align-items: center; justify-content: center; background: var(--bg-panel-raised); border: 1px dashed var(--border-input);

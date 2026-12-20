@@ -44,7 +44,7 @@ function RowPicture({ item }: { item: Entry }): JSX.Element {
   return <span class="dt-pic" {...clip.on}>
     {media === "audio" ? <TrackWave src={api.library.imageUrl(item.id)} />
       : <Thumb src={api.library.thumbUrl(item.id, 160)} alt="" fallback="" />}
-    {clip.layer}
+    {clip.layer}{clip.mark}
     {item.state === "to_review" && <span class="review-dot" title={t("to review")}></span>}
   </span>;
 }

@@ -36,7 +36,7 @@ export function ClipTake({ take, label, isOn, onClick }: TakeProps): JSX.Element
   const hover = useClipHover(api.library.imageUrl(take.id), label);
   return (
     <button type="button" class={"pic-take clip" + (isOn ? " on" : "")} aria-pressed={isOn} aria-label={label} onClick={onClick} {...hover.on}>
-      <Thumb src={api.library.thumbUrl(take.id, 160)} alt="" />{hover.isPlaying && hover.layer}</button>
+      <Thumb src={api.library.thumbUrl(take.id, 160)} alt="" />{hover.layer}</button>
   );
 }
 

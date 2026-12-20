@@ -121,8 +121,10 @@ type HoverHandlers = {
   onPointerEnter?: () => void; onPointerLeave?: () => void;
   onFocusIn?: () => void; onFocusOut?: (event: FocusEvent) => void;
 };
-// `on` goes on the element that holds the still; `layer` is drawn inside it, after the still.
-export type ClipHover = { on: HoverHandlers; layer: JSX.Element | null; isPlaying: boolean };
+// `on` goes on the element that holds the still; `layer` is drawn inside it, after the still;
+// `mark`, the play button under reduced motion, over the still but never inside another control
+// (a tile that is itself a button draws it beside, as compact tiles do).
+export type ClipHover = { on: HoverHandlers; layer: JSX.Element | null; mark: JSX.Element | null; isPlaying: boolean };
 
 // The play mark under reduced motion: the clip plays on a click of it, and stops on another.
 function PlayMark({ isPlaying, as, onToggle }: { isPlaying: boolean; as: HoverPlay; onToggle: () => void }): JSX.Element {
@@ -153,10 +155,8 @@ export function useClipHover(src: string | null | undefined, label: string = t("
     if (!(event.currentTarget as Element).contains(event.relatedTarget as Node | null)) stop();
   };
   useEffect(() => stop, [src]);
-  if (!src) return { on: {}, layer: null, isPlaying: false };
-  const layer = <>
-    {isPlaying && (as === "animation" ? <AnimHoverLayer src={src} label={label} /> : <ClipHoverLayer src={src} label={label} />)}
-    {still && <PlayMark isPlaying={isPlaying} as={as} onToggle={() => setPlaying((now) => !now)} />}
-  </>;
-  return { on: { onPointerEnter: start, onPointerLeave: stop, onFocusIn: start, onFocusOut: handleFocusOut }, layer, isPlaying };
+  if (!src) return { on: {}, layer: null, mark: null, isPlaying: false };
+  const layer = isPlaying ? (as === "animation" ? <AnimHoverLayer src={src} label={label} /> : <ClipHoverLayer src={src} label={label} />) : null;
+  const mark = still ? <PlayMark isPlaying={isPlaying} as={as} onToggle={() => setPlaying((now) => !now)} /> : null;
+  return { on: { onPointerEnter: start, onPointerLeave: stop, onFocusIn: start, onFocusOut: handleFocusOut }, layer, mark, isPlaying };
 }
