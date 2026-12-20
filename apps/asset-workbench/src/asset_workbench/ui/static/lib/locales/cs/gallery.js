@@ -278,6 +278,7 @@ export default {
   "focus a column": "zaměřit sloupec",
   "give this look a tag": "dát tomuto vzhledu štítek",
   "group again": "seskupit znovu",
+  "the looks could not be read": "vzhledy nejde přečíst",
   "group the first {n} by look": "seskupit prvních {n} podle vzhledu",
   "group the first {n} selected": "seskupit prvních {n} vybraných",
   "group the {n} selected again": { one: "znovu seskupit {n} vybraný", few: "znovu seskupit {n} vybrané", other: "znovu seskupit {n} vybraných" },

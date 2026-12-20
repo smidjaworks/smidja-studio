@@ -404,7 +404,9 @@ step and the library place of before are this one place.
   `looks.json` (who is in each, its summary, name and id; its tags are the catalog's rows,
   `look_tags`, so renaming or removing a tag reaches a look with no file written), can be
   renamed (the group's tag chip is an `InlineName`: Enter keeps, Esc or leaving gives up) or merged, and tag their renders (`look-a` unless renamed) so a look filters in any
-  layout and stays on a kept render. Renders that arrived since wait under *not grouped yet*.
+  layout and stays on a kept render. Renders that arrived since wait under *not grouped yet*. When
+  `looks.json` cannot be read the looks bar says so with *try again* (`CouldNotLoad`), never offers
+  grouping afresh over looks it could not see.
   - *A look's name and tags* (canvas K4dmxgN4 2026-11-16, GB; `gallery_look_tags.tsx`): the writer
     also names each character (*fox noble*; none shows *look A*) and picks up to 6 tags for what
     makes it that character (hair, outfit, accessories, colours; never a `look-…` tag), and a
