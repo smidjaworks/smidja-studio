@@ -6,6 +6,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useTypedQuery } from "../../lib/hooks.js";
 import { costText, whenText } from "../../lib/format.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
@@ -25,17 +26,6 @@ import type { AgentSession, SessionKind } from "./sessions_state.js";
 import { SessionTurns, TurnsDialog } from "./sessions_turns.js";
 
 const KINDS: SessionKind[] = ["all", "chat", "mcp"];
-
-// The words searched, asked a pause after typing.
-function useTypedQuery() {
-  const [typed, setTyped] = useState("");
-  const [q, setQ] = useState("");
-  useEffect(() => {
-    const timer = setTimeout(() => setQ(typed.trim()), 250);
-    return () => clearTimeout(timer);
-  }, [typed]);
-  return { typed, setTyped, q };
-}
 
 type ControlsProps = {
   filters: Filters;

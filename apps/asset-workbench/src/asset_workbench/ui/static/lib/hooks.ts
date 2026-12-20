@@ -24,6 +24,21 @@ export function useDebounced<Args extends unknown[]>(callback: (...args: Args) =
   };
 }
 
+export type TypedQuery = { typed: string; setTyped: (text: string) => void; q: string; searchNow: (text: string) => void };
+
+// A search box's words as typed, and `q`, the trimmed words asked a pause (`ms`) after the typing
+// stops; `searchNow` sets both at once (a search started from elsewhere).
+export function useTypedQuery(ms = 250): TypedQuery {
+  const [typed, setTyped] = useState("");
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setQ(typed.trim()), ms);
+    return () => clearTimeout(timer);
+  }, [typed, ms]);
+  const searchNow = (text: string): void => { setTyped(text); setQ(text); };
+  return { typed, setTyped, q, searchNow };
+}
+
 // Requests that must land in the order the user made them: each one is sent only once the one
 // before it has answered, failed or not, so a quick second save cannot overtake the first.
 export function useInOrder(): <T>(send: () => Promise<T>) => Promise<T> {
