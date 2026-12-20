@@ -32,7 +32,7 @@ export function ShellDialogs({ shell, gameLabel }: ShellDialogsProps): JSX.Eleme
         <SourcesDialog game={gameLabel || t("this game")} adding={asks.sourcesAsk.adding}
           onChanged={projects.bump} onClose={() => asks.setSourcesAsk(null)} />}
       {asks.gameWindowAsk && <GameWindowDialog game={asks.gameWindowAsk} onClose={() => asks.setGameWindowAsk(null)}
-        onPick={(where) => openGameIn(asks.gameWindowAsk!.id, where, actions.openEntry)} />}
+        onPick={(where) => openGameIn(asks.gameWindowAsk!.id, where, actions.openHere)} />}
     </>
   );
 }

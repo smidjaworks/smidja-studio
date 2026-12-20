@@ -51,6 +51,8 @@ function projectOpeners(core: ShellCore) {
   };
   return {
     landOn, openEntry,
+    // Another game in this window, as a game tab did: the place shown stays unless a step is asked for.
+    openHere: (id: string, step?: string | null) => openEntry(id, step, !step),
     // A tab keeps the place shown: every place is the open project's.
     selectTab: (id: string) => { if (id !== core.activeId) openEntry(id, undefined, true); },
     // A project closed from its tab, opened again with the label and output folder it had.
@@ -172,7 +174,7 @@ function openHit(core: ShellCore, go: Visits, hit: PaletteHit, step?: string | n
   const { place, catalog, activeId } = core;
   if (hit.kind === "project") {
     place.setPlace("projects");
-    if (hit.id !== activeId) switchGame(core, go.openEntry, { id: hit.id, label: hit.label }, step).catch((error) => core.showBanner.error(error));
+    if (hit.id !== activeId) switchGame(core, go.openHere, { id: hit.id, label: hit.label }, step).catch((error) => core.showBanner.error(error));
     else if (step) core.steps.setStage(activeId, step);
   } else if (hit.kind === "frameset") {
     go.openFrameSet({ project_path: hit.project as string, set: hit.id }, step || "pick"); // a set's hit names its project
@@ -218,7 +220,7 @@ export function shellActions(core: ShellCore) {
   return {
     ...go, goPlace,
     // Another game, in this window or a window of its own (app/game_switch.ts).
-    switchGame: (game: GameWindowAsk) => { switchGame(core, go.openEntry, game).catch((error) => core.showBanner.error(error)); },
+    switchGame: (game: GameWindowAsk) => { switchGame(core, go.openHere, game).catch((error) => core.showBanner.error(error)); },
     openHit: (hit: PaletteHit, step?: string | null) => openHit(core, go, hit, step),
     openHistoryNode: (node: HistoryNode) => openHistoryNode(core, go, node),
     // `intent` is "frames" when the footage door (or the menu's frames item) was used.

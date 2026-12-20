@@ -126,7 +126,9 @@ def test_the_games_menu_is_in_the_title_bar_in_every_place(workbench, page):
     open_stage(page, workbench, "prompts")
     # The middle reads "game › place › step"; the game's part opens its menu.
     where = page.locator(".title-bar .title-where")
-    expect(where.locator(".command-search-text")).to_have_text("generate › prompts")
+    expect(where.locator(".command-search-text")).to_have_text(
+        "generateprompts"
+    )  # a › icon between
     page.locator(".places").get_by_role("button", name="catalog").click()
     expect(where.locator(".command-search-text")).to_have_text("catalog")
     expect(shown_game(page)).to_have_count(1)
@@ -1111,10 +1113,10 @@ def test_the_title_bar_groups_history_then_theme_and_settings(workbench, page):
     open_stage(page, workbench, "prompts")
     bar = page.locator(".title-bar")
     names = ["search or run a command", "history", "dark mode", "settings"]
-    xs = [
-        bar.get_by_role("button", name=re.compile("^" + re.escape(n))).bounding_box()["x"]
-        for n in names
-    ]
+    buttons = [bar.get_by_role("button", name=re.compile("^" + re.escape(n))) for n in names]
+    for button in buttons:
+        expect(button).to_be_visible()
+    xs = [button.bounding_box()["x"] for button in buttons]
     assert xs == sorted(xs)
     # One rule between the game's (history) and the app's (dark mode, settings); the log adds its own.
     expect(bar.locator(".bar-rule")).to_have_count(1)
