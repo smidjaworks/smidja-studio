@@ -17,6 +17,7 @@
 import type { JSX } from "preact";
 import { useEffect, useRef } from "../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
 import { Tabs } from "../../ui/tabs.js";
 import { TextField } from "../../ui/fields.js";
 import { IconSearch } from "../../ui/icons.js";
@@ -173,10 +174,7 @@ export function Settings({ settings, section = null, onChanged, onSection, onClo
             {found ? <SearchResults state={state} found={found} /> : <SectionPage state={state} section={page} />}
           </div>
         </div>
-        <div class="dialog-footer">
-          <span class="hint grow">{t("each change is kept as you make it")}</span>
-          <button type="button" class="btn text" onClick={onClose}>{t("close")}</button>
-        </div>
+        <DialogFoot outcome={t("each change is kept as you make it")} onCancel={onClose} cancelLabel={t("close")} />
       </Dialog>
       <SettingsAsks state={state} />
     </>

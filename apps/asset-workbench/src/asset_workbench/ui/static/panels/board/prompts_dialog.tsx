@@ -17,9 +17,11 @@ import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
 import { Check } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
-import { Captioned, NumberField } from "../../ui/fields.js";
+import { NumberField } from "../../ui/fields.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
+import { FormNote, FormRow, FormRows } from "../../ui/form_rows.js";
 import { useProgress } from "../../state/progress.js";
 import { openDialog, useSessionState } from "../../state/dialog_sessions.js";
 import { noteUndo, registerUndo, useTask } from "../../state/dialog_tasks.js";
@@ -184,15 +186,18 @@ function PromptsWhere({ dialog }: { dialog: PromptsState }): JSX.Element {
   const tabOptions: Choice[] = [["new", t("a new tab")], ...open.map((one): Choice => [one.id, t("tab {id}", { id: one.id }),
     one.pipeline ? titleOfPipeline(pipelines.find((workflow) => workflow.ref === one.pipeline) || { ref: one.pipeline }) : t("no pipeline")])];
   return (
-    <div class="bd-make-row">
-      <NumberField label={t("how many")} value={count} min={1} max={MAX_COUNT} disabled={busy} onInput={(e) => update({ count: e.currentTarget.value })} />
-      <Captioned label={t("into")}>
-        <SelectBox label={t("into tab")} value={into} disabled={busy} options={tabOptions}
-          onChange={(e) => update({ into: e.currentTarget.value })} /></Captioned>
-      {into === "new" && <Captioned label={t("for")} className="grow">
+    <>
+      <FormRow label={t("how many")} narrow>
+        <span class="set-knob"><NumberField label={t("how many")} value={count} min={1} max={MAX_COUNT} disabled={busy} onInput={(e) => update({ count: e.currentTarget.value })} /></span>
+      </FormRow>
+      <FormRow label={t("into")}>
+        <SelectBox label={t("into tab")} value={into} disabled={busy} options={tabOptions} onChange={(e) => update({ into: e.currentTarget.value })} />
+      </FormRow>
+      {into === "new" && <FormRow label={t("for")}>
         <SelectBox label={t("pipeline")} value={pipeline} disabled={busy || !pipelines.length} placeholder={t("no pipelines yet")}
-          options={pipelines.map((workflow): Choice => [workflow.ref, titleOfPipeline(workflow)])} onChange={(e) => update({ pipeline: e.currentTarget.value })} /></Captioned>}
-    </div>
+          options={pipelines.map((workflow): Choice => [workflow.ref, titleOfPipeline(workflow)])} onChange={(e) => update({ pipeline: e.currentTarget.value })} />
+      </FormRow>}
+    </>
   );
 }
 
@@ -215,21 +220,15 @@ function PromptsFooter({ dialog, finish, onClose }: { dialog: PromptsState; fini
   const { busy, why, write } = dialog;
   const { step, made } = dialog.state;
   if (made) {
-    return (
-      <div class="dialog-footer">
-        <span class="hint grow">{t("wrote {what}; they wait in generate", { what: made.label })}</span>
-        <button type="button" class="btn text" onClick={() => finish(false)}>{t("close")}</button>
-        <button type="button" class="btn filled" onClick={() => finish(true)}>{t("open in generate →")}</button>
-      </div>
-    );
+    return <DialogFoot outcome={t("wrote {what}; they wait in generate", { what: made.label })} onCancel={() => finish(false)} cancelLabel={t("close")}
+      commit={t("open in generate →")} onCommit={() => finish(true)} />;
   }
+  // Not `busy`: the foot's close stays pressable while the writer works, and the writing goes on.
   return (
-    <div class="dialog-footer">
-      <span class="hint grow">{busy ? t("{step} close this and it goes on; the title bar says when it is ready", { step }) : why}</span>
-      <button type="button" class="btn text" onClick={onClose}>{busy ? t("close") : t("cancel")}</button>
-      <button type="button" class="btn tonal" disabled={busy || !!why} onClick={() => write(false)}>{t("write, stay here")}</button>
-      <button type="button" class="btn filled" disabled={busy || !!why} aria-busy={busy} onClick={() => write(true)}>{t("write, open in generate →")}</button>
-    </div>
+    <DialogFoot outcome={busy ? t("{step} close this and it goes on; the title bar says when it is ready", { step }) : why}
+      onCancel={onClose} cancelLabel={busy ? t("close") : t("cancel")}
+      second={{ label: t("write, stay here"), disabled: busy || !!why, onClick: () => write(false) }}
+      commit={t("write, open in generate →")} disabled={busy || !!why} onCommit={() => write(true)} />
   );
 }
 
@@ -245,20 +244,20 @@ export function PromptsDialog(props: PromptsDialogProps): JSX.Element {
   const reads = readsOf(parts);
   const prompts = tn(howMany, "{n} prompt", "{n} prompts");
   return (
-    <Dialog label={t("prompts from the board")} size="form" className="bd-make-dialog" onClose={onClose}>
+    <Dialog label={t("prompts from the board")} size="rows" onClose={onClose}>
       <DialogHeader title={t("prompts from {what}", { what: name || tn(open.things, "{n} thing", "{n} things") })} onClose={onClose} />
-      <div class="dialog-body bd-make">
+      <FormRows>
         <ModelNotice what={t("writing prompts")} />
-        <div class="handoff-field"><span class="field-cap">{t("the writer reads")}</span>
+        <FormRow label={t("the writer reads")} wide>
           {reads.length ? reads.map(([key, label]) => <Check key={key} label={label} checked={read[key]} disabled={isHeld}
             onChange={() => update((was) => ({ read: { ...was.read, [key]: !was.read[key] } }))} />)
             : <span class="hint">{t("only the name: put notes or pictures in it first")}</span>}
-        </div>
+        </FormRow>
         <PromptsWhere dialog={{ ...dialog, busy: isHeld }} />
-        <span class="hint">{read.pictures && parts.pictures.length ? t("Each picture is described by the describe pipeline, then the writer writes {prompts} for {target}; they wait in the tab's prompts step.", { prompts, target })
-          : t("The writer writes {prompts} for {target}; they wait in the tab's prompts step.", { prompts, target })}</span>
+        <FormNote>{read.pictures && parts.pictures.length ? t("Each picture is described by the describe pipeline, then the writer writes {prompts} for {target}; they wait in the tab's prompts step.", { prompts, target })
+          : t("The writer writes {prompts} for {target}; they wait in the tab's prompts step.", { prompts, target })}</FormNote>
         <DialogError error={problem} />
-      </div>
+      </FormRows>
       <PromptsFooter dialog={dialog} finish={finish} onClose={onClose} />
     </Dialog>
   );

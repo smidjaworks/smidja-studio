@@ -8,6 +8,7 @@ import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
 import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
 import { Facts } from "../../ui/facts.js";
@@ -42,7 +43,8 @@ function useForgeFile(onRead: (read: Read) => void) {
   return useFileInput(take, { accept: ".md,text/markdown", label: t("a forge file to import") });
 }
 
-// What a forge file holds, read-only, before it is kept: "add forge" keeps it, "cancel" does not.
+// What a forge file holds, read-only, before it is kept (a rows dialog: its facts, then its rules):
+// "add forge" keeps it, "cancel" does not.
 function ForgePreviewDialog({ read, onClose }: { read: Read; onClose: () => void }): JSX.Element {
   const { forge, file } = read;
   const showBanner = useBanner();
@@ -53,19 +55,16 @@ function ForgePreviewDialog({ read, onClose }: { read: Read; onClose: () => void
   } });
   const title = t("add the forge {name}?", { name: forge.name });
   return (
-    <Dialog size="medium" label={title} locked={busy} onClose={onClose}>
+    <Dialog size="rows" label={title} locked={busy} onClose={onClose}>
       <DialogHeader title={title} onClose={onClose} />
-      <div class="dialog-body">
+      <div class="dialog-body form-col">
         <Facts items={[[t("id"), forge.id, { mono: true }], [t("name"), forge.name], [t("kind"), forge.kind],
           [t("what it writes"), forge.description, { wide: true }]]} />
         <TextArea label={t("its rules")} value={forge.contract} rows={14} readOnly
           hint={t("sent to the writer's model before every batch; the reply's shape stays the workbench's own")} />
         <DialogError error={problem} />
       </div>
-      <div class="dialog-footer">
-        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy} aria-busy={busy} onClick={add}>{t("add forge")}</button>
-      </div>
+      <DialogFoot onCancel={onClose} commit={t("add forge")} busy={busy} onCommit={add} />
     </Dialog>
   );
 }

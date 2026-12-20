@@ -6,6 +6,7 @@
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
 import { ImageTile } from "../../shared/imagetile.js";
@@ -56,21 +57,19 @@ function BatchGrid({ images, onOpen, onStar }: BatchGridProps): JSX.Element {
 
 type BatchViewProps = { event: BatchEvent; onClose: () => void };
 
+// A grid of the batch to look at, one height (a chooser's), so it scrolls and the foot stays; closing is all it commits.
 export function BatchView({ event, onClose }: BatchViewProps): JSX.Element {
   const { images, marked } = useBatchImages(event);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const total = (event.image_ids || []).length;
   return (
-    <Dialog size="medium" label={t("rendered {n}", { n: total })} onClose={onClose}>
+    <Dialog size="chooser" label={t("rendered {n}", { n: total })} onClose={onClose}>
       <DialogHeader title={`${t("rendered {n}", { n: total })} · ${event.workflow || ""}`} onClose={onClose} />
       <div class="dialog-body">
         <BatchGrid images={images} onOpen={setOpenIndex}
           onStar={(image) => marked.apply([image.id], { starred: !image.starred })} />
       </div>
-      <div class="dialog-footer">
-        <span class="grow"></span>
-        <button type="button" class="btn text" onClick={onClose}>{t("close")}</button>
-      </div>
+      <DialogFoot onCancel={onClose} cancelLabel={t("close")} />
       {openIndex !== null && images && <Lightbox
         items={images.map((image) => ({ ...image, src: api.generate.imageUrl(image.id) }))}
         index={openIndex} onIndex={setOpenIndex} onClose={() => setOpenIndex(null)}

@@ -257,8 +257,8 @@ def test_the_character_dialog_searches_and_marks_who_is_on_the_board(workbench, 
     dialog = page.get_by_role("dialog", name="a character for the board")
     tiles = dialog.locator(".bd-cast-tile")
     expect(tiles).to_have_count(3)
-    # The dialog is as big as what it holds: one row of tiles, not a library's height.
-    assert dialog.bounding_box()["height"] < 400
+    # A chooser of the one set: 880 wide and one height, the grid scrolling in it.
+    expect(dialog).to_have_class(re.compile(r"\bchooser\b"))
     # The one with a card here is marked and is no button.
     there = dialog.locator(".bd-cast-tile.there")
     expect(there).to_have_count(1)
