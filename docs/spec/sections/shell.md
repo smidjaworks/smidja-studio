@@ -108,7 +108,8 @@ another branch.
   question *open meadow* with *this window* (tonal), *new window* (filled) and cancel, and a
   *remember my choice* check that sets the pref. *new window* posts `game:open:<id>` in the desktop
   and opens the game's page (`/games/<id>/`) in a new tab in a browser; *this window* posts
-  `game:here:<id>` and opens the game here. *all games…* posts `game:games` (the games window); in a
+  `game:here:<id>` in the desktop, and the shell loads `/games/<id>/` into that window (the page
+  does not navigate itself there); in a browser this tab opens the game. *all games…* posts `game:games` (the games window); in a
   browser it opens the games page in a new tab.
 - **Open**: in the game's menu (in every place): *open a folder…*, *start from frames or
   video…*. In the desktop window those two, the landing

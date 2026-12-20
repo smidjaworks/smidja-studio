@@ -337,5 +337,11 @@ def test_another_game_asks_where_it_opens_and_a_new_window_is_the_shells(workben
     # This window stays on its game; nothing was asked of the server.
     expect(shown_game(page)).not_to_have_text("meadow")
 
+    # This window: the shell loads the game into it; the page does not move by itself.
+    game_menu_item(page, re.compile("^meadow"))
+    page.get_by_role("dialog", name="open meadow").get_by_role("button", name="this window").click()
+    page_until(page, lambda: any(m.startswith("game:here:") for m in posted(page)))
+    expect(shown_game(page)).not_to_have_text("meadow")
+
     game_menu_item(page, "all games…")
     page_until(page, lambda: "game:games" in posted(page))
