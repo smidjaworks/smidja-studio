@@ -25,17 +25,13 @@ case-sensitive, `/`-only system. Take an item out when it is built.
 
 | # | What | Where | Fix |
 |---|---|---|---|
-| L1 | Renaming set `Hero` → `hero` skips the "outputs already there" check; `old.rename(new)` then overwrites `sheets/hero.*`, or fails halfway after the set moved. | `services/set_admin.py:369,381` | `samefile` as `frameset.py:447` does. |
-| L2 | Stale outputs survive when names differ only by case (`casefold`). | `sprite_workbench/outputs.py:28-31`, `work.py:193-194` | Compare exact names on a case-sensitive system (ask the folder, not the OS: `os.path.normcase` or a probe). |
 | L3 | No built-in editor is ever found: every `exe` is a Windows name; `.endswith(".exe")` tests. | `features/core/editors.py:142-210,384,427` | An `exe` per OS in `EditorSpec`; `platforms` gives the roots (Flatpak, `~/.local/bin`, `/opt`, Steam `~/.steam/steam/steamapps/common`, AppImages) and `is_program` = executable bit. |
 | L4 | `editors.yaml`'s `search_dirs` expand `%VAR%` only: `~/Applications`, `$HOME/bin` are taken literally. | `editors.py:345-346,409` | `expanduser` + `expandvars` too. |
 | L5 | The program picker shows only `*.exe`; the server refuses a non-`.exe` with "(.exe)". | `shared/folder_browser.tsx:34`, `editors.py` `editor.not_a_program` | The page asks the server which kind a program is (an `executable` kind, no extension); the words per OS. Schema change. |
 | L6 | Exports into a game folder whose `assets/` is a symlink are held as "outside the folder" (`resolve()` before the containment check). | `workbench_export/names.py:61-63` | Check containment on the lexical path (normpath), resolve only to refuse `..` escapes. |
-| L7 | `glob("*.png")`, `glob("*.json")` miss `.PNG`, `.JSON`. | `services/sheets.py:195`, `comfy_service.py:539,725` | `iterdir()` + `suffix.lower()`. |
 | L8 | The page compares folders lowercased with `\`→`/`: two games differing in case count as one. | `stages/assets/assets_model.ts:73-77`, `shared/godot_model.ts:75-81` | Compare as the server sends them (or ask the server). |
 | L9 | Pasted `file:///home/...` and typed `~/games` are not turned into paths everywhere; `strip()` breaks names ending in a space. | `folder_browser.tsx:66-69`; server routes | One server-side "typed path" reader. |
 | L10 | GTK file filters are case-sensitive: `CLIP.MP4` hidden. | `internal/pick/pick.go:57` | Add upper-case forms. |
-| L11 | Nine of ten `tools/*/examples/run.sh` are mode 644 in git. | tools | `git update-index --chmod=+x`. |
 | L12 | Clipboard image copy awaits before `clipboard.write`: WebKit refuses (no user gesture left). | `stages/build/edit/frame_menu_acts.ts:113-116` | Pass a Promise of the blob to `ClipboardItem`. |
 
 ## 3. A home or game folder moved between Windows and Linux
@@ -50,21 +46,6 @@ POSIX already. Decide whether moving between systems is supported; if so:
   `generate_stage.py:937`, `features/core/summary.py:31`, `framesets.py:148`. At least say it.
 - `services/godot_move.py:161-180` already rewrites path prefixes in JSON and every SQLite text
   column: a "this game moved" repair could reuse it.
-- Names that differ only by case (`Hero`, `hero` sets; sheets; animations) collide on Windows:
-  refuse them on every system. One shared portable-name function (device names, trailing dot or
-  space, control characters, 255 bytes): today `frameset.clean_name` is strict, while
-  `sprite_workbench/animate.py:92`, `services/saves.py:42`, `sprite_workbench/services/saves.py:30`
-  and `board.py:151` each do less.
-- Tools: manifests carry `str()` paths (backslashes, absolute): `frame-picker/pick.py:461,471`,
-  `frame-extractor/extract.py:173`, `contact-sheet/sheet.py:279,284`, `comfy-batch/batch.py:392`,
-  `cli.py:274`; cross-drive fallbacks `sprite-packer/paths.py:18`, `animation-builder/animate.py:274`.
-  `as_posix()` and relative to the manifest. `tools/contact-sheet/examples/result/exported.json`
-  holds a `J:\\...` path today.
-- Tools write text with `write_text` and no `newline=` (CRLF on Windows, LF on Linux), including
-  the engine exports `sprite-packer/engines.py:82`: `newline="\n"` everywhere, as the goldens are LF.
-- Sort ties: `natural_key` lowercases; `Walk_1.png` and `walk_1.png` tie and fall back to
-  `iterdir()` order (ext4 hash order). Break ties on the exact name. `prompt-forge/forges.py:211`
-  sorts `Path`s (case-insensitive on Windows only): sort by name.
 - Sidecars found by exact name (`anchors.json`, the atlas json): fine, but say the name.
 
 ## 4. Degrades in a WebKitGTK window
@@ -116,7 +97,7 @@ POSIX already. Decide whether moving between systems is supported; if so:
 ## Suggested order
 
 1. W1-W3 + W2's page finder: then the window talks on Linux at all (try it in Docker with Xvfb).
-2. W4-W8: it behaves (quit, lifetime, tray, signals).
-3. L1-L12: shared fixes, each testable in the existing Linux suite.
+3. The L items left: shared fixes, each testable in the existing Linux suite.
+4. Section 3 if moving between systems is in scope.
 4. Section 3 if moving between systems is in scope; tools' LF and POSIX manifests either way.
 5. Packaging, updates, the guide.

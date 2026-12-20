@@ -17,6 +17,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TypedDict, cast
 
+from sprite_workbench.names import same_name
 from workbench_core.jsonstore import JsonFile, JsonObject, read_json
 
 from .. import frameset
@@ -42,6 +43,15 @@ class SheetRow(TypedDict):
     # The version of its set it was last packed from (``packed_version``); None when the atlas
     # does not say (not packed yet, or packed from a folder that is no version).
     version: int | None
+
+
+def files_of(folder: Path, suffix: str) -> list[Path]:
+    """The files of ``folder`` ending ``suffix`` in any case (a ``.PNG`` from Windows, which a
+    glob misses where case is told apart), by name; none when it is not there."""
+    if not folder.is_dir():
+        return []
+    found = (f for f in folder.iterdir() if f.suffix.lower() == suffix and f.is_file())
+    return sorted(found, key=lambda f: f.name)
 
 
 def owners(output_root: Path, ids: Mapping[str, str] | None = None) -> dict[str, str]:
@@ -85,7 +95,7 @@ def joined_into(output_root: Path, set_name: str) -> list[str]:
     sheet's atlas says so (its ``sets``). Those sheets stay as packed, but cannot be packed again
     with it."""
     found = []
-    for file in sorted((Path(output_root) / "sheets").glob("*.json")):
+    for file in files_of(Path(output_root) / "sheets", ".json"):
         if file.stem == set_name or file.name == OWNERS:
             continue
         spans = read_json(file).get("sets")
@@ -143,7 +153,7 @@ def list_sheets(
     started = owners(output_root, ids)
     known = set(set_names)
     rows: dict[str, SheetRow] = {}
-    for picture in sorted(folder.glob("*.png")) if folder.is_dir() else []:
+    for picture in files_of(folder, ".png"):
         atlas_file = picture.with_suffix(".json")
         if not atlas_file.is_file():
             continue
@@ -168,11 +178,12 @@ def owner_of(
 
 
 def free(output_root: Path, sheet: str) -> bool:
-    """Whether no sheet has the name ``sheet`` yet."""
+    """Whether no sheet has the name ``sheet`` yet, nor one that differs from it only by case
+    (``sheets/Hero.png`` and ``sheets/hero.png`` are one file on Windows)."""
     name = frameset.clean_name(sheet)
-    return not (Path(output_root) / "sheets" / f"{name}.png").exists() and name not in owners(
-        output_root
-    )
+    if (Path(output_root) / "sheets" / f"{name}.png").exists():
+        return False
+    return not any(same_name(name, held) for held in names(output_root))
 
 
 def of_set(output_root: Path, set_name: str, set_id: str | None = None) -> list[str]:
@@ -192,7 +203,7 @@ def of_set(output_root: Path, set_name: str, set_id: str | None = None) -> list[
 def names(output_root: Path) -> set[str]:
     """Every sheet's name: the pictures in ``sheets/``, and the sheets started."""
     folder = Path(output_root) / "sheets"
-    packed = {f.stem for f in folder.glob("*.png")} if folder.is_dir() else set()
+    packed = {f.stem for f in files_of(folder, ".png")}
     return packed | set(owners(output_root))
 
 

@@ -187,6 +187,13 @@ uv run asset-workbench
   caches (`LockedLRU`, a least-recently-used cache safe across request threads).
 - `knobs.py` checks the numbers a page's knobs carry (`is_number`, `whole`, `maybe_whole`),
   for pack, animate, edit and compose alike; a bad one is an `Invalid`, never a bare builtin.
+- `names.py` is what a name must be to be a file on every system, so a game made on Linux opens
+  on Windows: `name_problem` (Windows' forbidden characters, control characters, device names
+  with or without an extension, a trailing dot or space, over 255 bytes), `same_name` (two names
+  one file where case is not told apart), and `portable_part`/`portable_name` to mend a label.
+  The stages and asset-workbench check set, sheet and animation names with it, and refuse two
+  that differ only by case. `outputs.ignores_case` asks a folder (not the system) whether its
+  file system tells case apart, so a save drops stale files by their exact names on Linux.
 - `services/saves.py` is the `SaveFlow`: everything after a stage's save,
   the re-aiming, the copy of a finished sheet or preview file
   into a library folder (a sheet packed again, or an animation stored on it, copies

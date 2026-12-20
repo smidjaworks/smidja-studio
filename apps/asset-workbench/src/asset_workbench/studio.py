@@ -530,6 +530,7 @@ class Studio:
             raise Exists(
                 "frameset.exists", "a set called {name} already exists in this project", name=name
             )
+        frameset.refuse_case_twin(self.folder, name)
         scratch = frameset.frames_root(self.folder) / (name + ".extracting")
         shutil.rmtree(scratch, ignore_errors=True)
         try:

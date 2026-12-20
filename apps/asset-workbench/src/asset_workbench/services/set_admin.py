@@ -276,6 +276,17 @@ def repointer(base: Path, moves: list[tuple[Path, Path]]) -> Callable[[str], str
     return repoint
 
 
+def _taken_by_another(old: Path, new: Path) -> bool:
+    """Whether ``new`` is a file or folder of its own, not ``old`` under another case (a change
+    of case where the file system does not tell case apart)."""
+    if not new.exists():
+        return False
+    try:
+        return not new.samefile(old)
+    except OSError:
+        return True
+
+
 def rename_moves(
     output_root: Path, name: str, to: str, others: set[str]
 ) -> list[tuple[Path, Path]]:
@@ -366,8 +377,7 @@ def rename(folder: Path, output_root: Path, name: str, to: str) -> dict:
     others = {s["name"] for s in frameset.list_sets(folder)}
     root = Path(output_root)
     moves = rename_moves(root, name, to, others)
-    same_case = to.lower() == name.lower()
-    if not same_case and any(new.exists() for _, new in moves):
+    if any(_taken_by_another(old, new) for old, new in moves):
         raise Exists(
             "frameset.outputs_taken",
             "work saved for an earlier set called {name} is still there; remove it first",

@@ -110,6 +110,7 @@ export default {
   "animate.flip_of_itself": "zrcadlení potřebuje vlastní název",
   "animate.frames_not_list": "frames musí být seznam čísel snímků",
   "animate.name_taken": "list už má animaci „{name}“",
+  "animate.name_reserved": "název animace „{name}“ je vyhrazený; vyber jiný",
   "animate.order_mismatch": "pořadí musí jmenovat každou animaci listu jednou: {names}",
   "animate.no_frame": "snímek „{frame}“ není; snímků je {count}",
   "animate.no_such_animation": "list nemá animaci „{name}“",

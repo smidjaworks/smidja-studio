@@ -169,6 +169,7 @@ ErrorCode:
     - animate.until_turns
     - animate.flip_of_itself
     - animate.name_taken
+    - animate.name_reserved
     - animate.order_mismatch
     - animate.no_such_animation
     - animate.unsaved

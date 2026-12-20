@@ -15,12 +15,12 @@ from __future__ import annotations
 
 import filecmp
 import os
-import re
 import uuid
 from collections.abc import Callable, Collection, Sequence
 from pathlib import Path
 from typing import Literal, TypedDict
 
+from sprite_workbench.names import portable_part
 from sprite_workbench.web.errors import Gone, Invalid
 
 from .. import clock, gallery
@@ -38,8 +38,6 @@ from .settings_service import SettingsService
 OnSave = Callable[[str, int, Path | None], None]
 # How far a save has got: images done, of how many.
 Report = Callable[[int, int], None]
-
-_UNSAFE_IN_NAMES = re.compile(r'[<>:"/\\|?*]')
 
 # A file from the person's disk: its name, its bytes and its media (``image`` or ``audio``).
 DiskFile = tuple[str, bytes, str]
@@ -273,7 +271,7 @@ class SaveFlow:
     def _landing_stem(self, studio: Studio) -> str:
         """What a file copied into the library folder is named with first: ``<project label>-``."""
         _, label = self._registry.project_identity(studio.folder.name)
-        return _UNSAFE_IN_NAMES.sub("_", label) + "-"
+        return portable_part(label) + "-"
 
     def _kept_files(
         self,
@@ -334,7 +332,7 @@ class SaveFlow:
         """
         root = self._settings.library_root()
         _, label = self._registry.project_identity(studio.folder.name)
-        safe_label = _UNSAFE_IN_NAMES.sub("_", label)
+        safe_label = portable_part(label)
         library = self._library(studio)
         held = library.files()
 
