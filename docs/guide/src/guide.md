@@ -67,12 +67,12 @@ A game is a folder: open one from the games page, or from the menu under the gam
 
 ### Sheet and animation
 
-![Run 5, 45 seconds; the background removal is sped up](../media/sheet-and-animation.mp4)
+![Run 5, 44 seconds; the background removal is sped up](../media/sheet-and-animation.mp4)
 
 1. `0:00` `→ edit` **Cut them out.** On edit, the **background** tab removes the background. Choose **all 15** to work on every frame. For pixel art, choose **halo** and, under **more**, set **pixel grid** to **auto**: it keys hard on the art's own grid and leaves no pale rim. Click **remove background**. The cut frames are the set's next version, and the version before stays as it was. See [Edit](app-edit.md).
-2. `0:18` `→ sheet` **Save the sheet.** Open **sheet**: the frames are packed into a sprite sheet. Click **save sheet** to write the picture and its atlas. See [Sheet](app-pack.md).
-3. `0:26` `→ sheet` **Name the animation.** Click **make one →**, call the animation walk, set **fps** to 8 and click **save to sheet**. See [Animate](app-animate.md).
-4. `0:37` `→ sheet` **Write a gif.** Open **preview file** and click **write gif file**. It writes a preview of the animation into the game's folder.
+2. `0:17` `→ sheet` **Save the sheet.** Open **sheet**: the frames are packed into a sprite sheet. Click **save sheet** to write the picture and its atlas. See [Sheet](app-pack.md).
+3. `0:25` `→ sheet` **Name the animation.** Click **make one →**, call the animation walk, set **fps** to 8 and click **save to sheet**. See [Animate](app-animate.md).
+4. `0:35` `→ sheet` **Write a gif.** Open **preview file** and click **write gif file**. It writes a preview of the animation into the game's folder.
 
 ### Into the catalog
 
