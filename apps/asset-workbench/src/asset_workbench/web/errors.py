@@ -711,6 +711,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "sheet.exists": ("name",),
     "lineage.thumb_missing": ("name",),
     "lineage.file_missing": ("id",),
+    "lineage.game_missing": ("game",),
     "settings.keyring_store": ("reason",),
     "settings.keyring_remove": ("reason",),
     "update.checksum": ("name",),

@@ -125,6 +125,8 @@ def test_a_project_pipeline_is_read_from_the_project_its_render_is_in(workbench,
     # The same name in two projects: the render's own is the one read, not the open game's.
     _own_pipeline(other, "own.json", "qwen_image_2.1_int8.safetensors")
     _own_pipeline(workbench.project, "own.json", "unheard_of_model.safetensors")
+    # The render's game is found by its id among the games the workbench knows.
+    post_json(workbench.base, "/projects/add", {"path": str(other)})
     child = lineage.node(lineage.ref("frameset", workbench.project, "idle-set"), label="idle-set")
     parent = lineage.node(lineage.ref("render", other, "r9"), workflow="project:own.json")
     lineage.default(workbench.project).record(child, [{**parent, "role": "frames of"}], op="build")

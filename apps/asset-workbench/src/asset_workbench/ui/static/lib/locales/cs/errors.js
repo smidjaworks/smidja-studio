@@ -932,6 +932,7 @@ export default {
   "sheet.exists": "list {name} už existuje",
   "lineage.thumb_missing": "náhled historie {name} není",
   "lineage.file_missing": "soubor, ze kterého je {id}, už na disku není",
+  "lineage.game_missing": "žádná známá hra nemá id {game}",
   "settings.keyring_store": "klíč se nepodařilo uložit do klíčenky systému: {reason}",
   "settings.keyring_remove": "klíč se nepodařilo odebrat z klíčenky systému: {reason}",
   "update.checksum": "stažený soubor {name} nesouhlasí se svým kontrolním součtem",

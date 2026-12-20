@@ -45,9 +45,11 @@ read; the next write stores the new form. Left:
 
 - `is_foreign_absolute` exists but nothing tells the person yet ("this was made on another system");
   the "where is this now?" repair is being designed.
-- Still native: lineage keys and `prompt_outputs.project_of` (a key, another change), the library's
-  `project_path` and `provenance.project_path` (matched as `str(folder.resolve())` in SQL and in
-  ~15 places: a key, goes with lineage's), `closed_projects.json`, a folder setting
+- Lineage names a game by the id in its folder (`game_ids.py`, `docs/spec/catalog.md`); links made
+  before a game moved keep the old folder until the repair rewrites them.
+- Still native: `prompt_outputs.project_of`, the library's `project_path` and
+  `provenance.project_path` (matched as `str(folder.resolve())` in SQL and in ~15 places: to become
+  the game id as lineage did), `closed_projects.json`, a folder setting
   (`settings_registry.folder`) and an export's target folder (this machine's own places).
 - `services/godot_move.py:161-180` already rewrites path prefixes in JSON and every SQLite text
   column: a "this game moved" repair could reuse it.

@@ -81,7 +81,9 @@ HistoryProject:
   name: project
   in: query
   required: false
-  description: The project folder holding a render or frame set; left out, the open project.
+  description: >
+    The folder of the game holding a render or frame set, or that game's id; left out, the open
+    game. An id no known game has is refused (lineage.game_missing).
   schema:
     type: string
 

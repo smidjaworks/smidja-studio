@@ -696,8 +696,8 @@ written reads to them as an `OSError`, so the item stands without its link. `Lin
 from the item instead of loading every link. The `lineage.json` of earlier versions is no longer read
 (its import went on 2026-10-24, after it had run on every home).
 
-- An item is one row per `(kind, project, item_id)`, unique; `project` is the folder, `''` for a library
-  entry (as in its key `kind|project|id`). A frame set's `item_id` is its row's id (its name for an
+- An item is one row per `(kind, project, item_id)`, unique; `project` is the game's id, `''` for a
+  library entry (as in its key `kind|project|id`, and its ref `{kind, project, id}`, `lineage.Ref`). A frame set's `item_id` is its row's id (its name for an
   item recorded before revision 0002 that matched no set); `/lineage.json` takes and answers a set by its name as it is now. It keeps the snapshot the history shows once the item is gone:
   label, prompt, seed, workflow, media, file, the thumbnail's name, and `at`, when it first took part.
   A newer description wins field by field; a field it lacks keeps its old value.
@@ -709,6 +709,27 @@ from the item instead of loading every link. The `lineage.json` of earlier versi
 - `walk(ref, way, depth)` answers `{nodes, edges}` as `Lineage.graph()` has them, one query a step,
   so `LineageService._walk` reads either.
 - Outside `TABLES`, like the library: a catalog restore never rewrites history.
+
+#### A game's id
+
+A link names a game by its id, never its folder, so a game moved to another folder, drive or machine
+(Windows or Linux) keeps its history. The id is kept in the game, in its work root's
+`.asset-workbench/game.json` (`{"id": ...}`, `game_ids.py`), written once (atomically) the first time
+a link needs it: a listed game takes its entry's id in `projects.json`, any other (one opened from the
+command line) a new one. A folder that is not there gets no id; its ref keeps the path.
+
+- Back from an id to a folder (a node's state, a set's name, the page opening the item) goes through
+  the games the server knows (`Registry.games`: the listed ones and the open ones, `lineage.game_folders`).
+  `/lineage.json` and `/lineage/file` still answer `project` as the game's folder where it is now
+  (null for a game no longer known, shown from its snapshot) and take a folder or a game's id; an id
+  no known game has is refused, `lineage.game_missing`.
+- Links written before ids name the folder (`project` holds a path: a `/` or `\` in it). Every read or
+  write of a catalog's history first names each such folder that is a known game's, or the catalog's
+  own game's, by that game's id (`lineage.upgrade`): compared as the same folder on this system, or
+  the same path with either slash. An item named both ways becomes one, its links merged. A folder no
+  known game has stays as it is, read as before, tried again on the next read. The keys a game's kept
+  recolour looks hold (`recolours.json` `family`) are upgraded the same way on read and written back
+  on the next write. Each game's catalog and the home's are upgraded alike.
 
 ### Sheets and scenes
 

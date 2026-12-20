@@ -928,6 +928,7 @@ ErrorCode:
     - sheet.exists
     - lineage.thumb_missing
     - lineage.file_missing
+    - lineage.game_missing
     - settings.keyring_store
     - settings.keyring_remove
     - update.checksum

@@ -70,6 +70,7 @@ def _follow(registry: Registry, project: KnownFolder, name: str, to: str) -> int
     links = 0
     for game in {str(Path(g).resolve()): g for g in [*games, str(folder)]}.values():
         db = for_project(game)
+        lineage.upgrade_quietly(db)
         if db.exists():
             with db.writing() as session:
                 links += CatalogRepository(session).rename_frameset(here, name, to)

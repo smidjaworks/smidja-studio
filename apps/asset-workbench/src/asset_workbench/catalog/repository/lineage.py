@@ -8,7 +8,9 @@ reads the same from either.
 
 from __future__ import annotations
 
-from sqlalchemy import delete
+from collections.abc import Mapping
+
+from sqlalchemy import delete, or_, text
 from sqlmodel import Session, col, select
 
 from ... import lineage
@@ -21,7 +23,7 @@ def _summary(item: dict) -> dict:
     return {k: item[k] for k in SUMMARY if item.get(k) not in (None, "")}
 
 
-def _ref_part(item: dict) -> dict:
+def _ref_part(item: Mapping[str, object]) -> dict[str, object]:
     return {"kind": item["kind"], "project": item.get("project"), "id": item["id"]}
 
 
@@ -61,7 +63,7 @@ class LineageRepository:
     def __init__(self, session: Session) -> None:
         self.session = session
 
-    def _row(self, ref: dict) -> LineageItem | None:
+    def _row(self, ref: Mapping[str, object]) -> LineageItem | None:
         return self.session.exec(
             select(LineageItem).where(
                 LineageItem.kind == ref["kind"],
@@ -134,7 +136,7 @@ class LineageRepository:
         self.session.flush()
         return {"op": op, "at": at, **({"detail": detail} if detail else {}), "inputs": inputs}
 
-    def rename(self, ref: dict, to: str, file: str | None = None) -> bool:
+    def rename(self, ref: Mapping[str, object], to: str, file: str | None = None) -> bool:
         """The item ``ref`` known by the id ``to`` from now on (a frame set renamed), its links
         kept, so its history follows it; its label says ``to`` when it said the old id. An item
         already known as ``to`` (a set of that name removed earlier) keeps its history apart under
@@ -156,7 +158,7 @@ class LineageRepository:
         self.session.flush()
         return True
 
-    def relabel(self, ref: dict[str, object], label: str, file: str | None = None) -> bool:
+    def relabel(self, ref: Mapping[str, object], label: str, file: str | None = None) -> bool:
         """The item ``ref`` (a frame set keyed by its id) shows as ``label`` from now on, its
         picture at ``file`` when given. False when no link names it."""
         row = self._row(ref)
@@ -169,17 +171,48 @@ class LineageRepository:
         self.session.flush()
         return True
 
+    def adopt(self, folder: str, game_id: str) -> None:
+        """Name by ``game_id`` every item named by the game's ``folder`` (a link recorded before
+        games had ids). An item already named both ways is one: the old row's links move onto the
+        new one (a link both have is kept once) and the old row goes."""
+        rows = self.session.exec(select(LineageItem).where(LineageItem.project == folder)).all()
+        for row in rows:
+            twin = self._row({"kind": row.kind, "project": game_id, "id": row.item_id})
+            if twin is None:
+                row.project = game_id
+                self.session.add(row)
+            else:
+                self._merge(row, twin)
+        self.session.flush()
+
+    def _merge(self, old: LineageItem, into: LineageItem) -> None:
+        """``old``'s links onto ``into``, then ``old`` gone with any link ``into`` had already."""
+        for end in ("child_id", "parent_id"):
+            self.session.execute(
+                text(f"UPDATE OR IGNORE lineage_links SET {end} = :into WHERE {end} = :old"),
+                {"into": into.id, "old": old.id},
+            )
+        self.session.delete(old)
+        self.session.flush()
+
     # ---- reading -----------------------------------------------------------------------
+
+    def folders(self) -> list[str]:
+        """The folders items are still named by (links recorded before games had ids)."""
+        stored = select(LineageItem.project).where(
+            or_(col(LineageItem.project).contains("/"), col(LineageItem.project).contains("\\"))
+        )
+        return sorted(set(self.session.exec(stored.distinct()).all()))
 
     def held(self) -> bool:
         """Is there any history at all?"""
         return self.session.exec(select(LineageItem.id).limit(1)).first() is not None
 
-    def node(self, ref: dict) -> dict | None:
+    def node(self, ref: Mapping[str, object]) -> dict[str, object] | None:
         row = self._row(ref)
         return None if row is None else _as_node(row)
 
-    def origin(self, ref: dict) -> dict | None:
+    def origin(self, ref: Mapping[str, object]) -> dict[str, object] | None:
         """Where the item came from, as ``record`` last gave it: the links it made then (the
         newest), without the parents' snapshots. None for an item made from nothing recorded."""
         row = self._row(ref)
@@ -211,7 +244,7 @@ class LineageRepository:
             ],
         }
 
-    def walk(self, ref: dict, way: str, depth: int) -> dict:
+    def walk(self, ref: Mapping[str, object], way: str, depth: int) -> lineage.Walked:
         """The items and links within ``depth`` steps of the item, up to what it was made from
         (``"up"``) or down to what was made from it (``"down"``): ``{"nodes", "edges"}`` as
         ``Lineage.graph()`` has them, so the history walks it the same way. One query a step."""

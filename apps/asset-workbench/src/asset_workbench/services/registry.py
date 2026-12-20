@@ -14,6 +14,7 @@ from workbench_core.jsonstore import JsonFile
 
 from .. import clock, godot_project, projects, sources
 from ..busy import Busy
+from ..lineage import KnownGame
 from ..studio import Studio
 
 
@@ -145,6 +146,21 @@ class Registry:
             entry["is_open"] = entry["id"] in self._open
             entry["is_active"] = entry["id"] == self.active_id
         return entries
+
+    def games(self) -> list[KnownGame]:
+        """Every game the server knows: each listed one's work root with its id in the list, then
+        each open one the list does not hold (one opened from the command line)."""
+        listed = [
+            KnownGame(projects.work_root(e), e["id"]) for e in projects.load(self.projects_path)
+        ]
+        with self._lock:
+            studios = list(self._open.values())
+        unlisted = [
+            KnownGame(Path(s.folder), None)
+            for s in studios
+            if not any(sources.same_path(g.folder, s.folder) for g in listed)
+        ]
+        return listed + unlisted
 
     def entry(self, entry_id: str) -> dict | None:
         """The listed project ``entry_id`` (as ``entries`` gives it), or None."""

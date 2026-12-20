@@ -26,7 +26,8 @@ class LineageItem(SQLModel, table=True):
     )
     # render, library or frameset (`lineage.KINDS`).
     kind: str = Field(sa_column=Column(VARCHAR(20), nullable=False))
-    # The project's folder; '' for a library entry, which belongs to no project (as in its key).
+    # The game's id (game_ids.py), or the folder of a link recorded before games had ids whose
+    # game is not known; '' for a library entry, which belongs to no game (as in its key).
     project: str = Field(default="", sa_column=Column(VARCHAR(1000), nullable=False))
     item_id: str = Field(sa_column=Column(VARCHAR(100), nullable=False))
     label: str | None = Field(default=None, sa_column=Column(Text, nullable=True))

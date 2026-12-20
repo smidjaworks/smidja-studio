@@ -137,11 +137,22 @@ def _history(folder: Path, name: str) -> list[Node]:
 PipelineKey = tuple[str, str]
 
 
+def _render_folder(game: object, folders: dict[str, Path]) -> str | None:
+    """The folder of the game a history node names (``game``, its id), or the id itself when no
+    known game has it; None for a node that names no game."""
+    if not isinstance(game, str) or not game:
+        return None
+    found = lineage.folder_of(game, folders)
+    return str(found) if found is not None else game
+
+
 def _pipelines_of(made_from: list[Node], folder: Path) -> list[PipelineKey]:
     """The pipelines ``made_from`` names, once each, each with the project its render is in (the
-    set's ``folder`` when the node names none): a ``project:`` pipeline is that project's."""
+    set's ``folder`` when the node names none): a ``project:`` pipeline is that project's. A
+    render of a game no longer known keeps its game's id, a folder no pipeline is found in."""
+    folders = lineage.game_folders()
     keys = {
-        (str(n.get("project") or folder), str(n["workflow"]))
+        (_render_folder(n.get("project"), folders) or str(folder), str(n["workflow"]))
         for n in made_from
         if n.get("workflow")
     }
