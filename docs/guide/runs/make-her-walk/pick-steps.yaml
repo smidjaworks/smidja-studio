@@ -8,7 +8,7 @@ needs_comfy: false
 # game once the clip was looked at: the video on the page joins scenes 1-3 of a whole take to
 # these (docs/guide/README.md). The game is a copy of Sora's game as the walk left it, without the
 # sora-walk frame set (its folders and its catalog row), so the name is free again.
-project: "J:/sdw/r5/sora-guide-pick"
+project: "J:/smidja-demo/sora-guide"
 start: "/#/assets"
 scenes:
   - caption: "Open the clip in assets and decode its frames into a frame set"
@@ -42,19 +42,19 @@ scenes:
       - pause: 0.5
       - click: {role: option, name_re: "^first"}
       - pause: 0.8
-      - fill: {role: slider, name: "t", exact: true, text: "2"}
+      - fill: {role: slider, name: "t", exact: true, text: "7"}
       - pause: 2
     hold: 2
 
-  # At t 2 the first pick, frame_000, is her front pose before she turns; the count on the save
-  # button follows (14 here).
+  # At t 7 the first pick, frame_000, is her front pose before she turns; the count on the save
+  # button follows (15 here). t and the count follow the clip: look at the picks after a new take.
   - caption: "Drop the front pose and save the picks; they are the set's next version"
     actions:
       - click: {css: ".grid > div[title^='frame_000']"}
       - pause: 1.2
       - scroll: {y: 400}
       - pause: 1.5
-      - click: {role: button, name_re: '^save 14 picks'}
+      - click: {role: button, name_re: '^save 15 picks'}
       - wait_for: {css: "canvas.pixels", timeout: 120}
       - pause: 2.5
     hold: 4

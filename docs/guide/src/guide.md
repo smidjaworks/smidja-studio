@@ -59,17 +59,17 @@ A game is a folder: open one from the games page, or from the menu under the gam
 ![Run 4, 75 seconds; the clip render is sped up](../media/make-her-walk.mp4)
 
 1. `0:00` `→ generate` **A tab for the clip.** Click **new tab** and choose the picture-to-video pipeline. It opens beside the other tabs, in the same game.
-2. `0:07` `→ generate` **Start from a render.** Click **choose pictures…** and choose her picture as the clip's first frame. Under **what moves**, say what happens: here, a side-on walk as in a platformer. The LLM writes the clip prompt from the prompt that made the picture.
+2. `0:08` `→ generate` **Start from a render.** Click **choose pictures…** and choose her picture as the clip's first frame. Under **what moves**, say what happens: here, a side-on walk as in a platformer. The LLM writes the clip prompt from the prompt that made the picture.
 3. `0:16` `→ generate` **Render the clip.** On **render**, type a seed and click **render 1 clip**. It is one clip, a few seconds long, and it takes a few minutes.
-4. `0:32` `→ assets` **Take its frames.** Open the clip in the assets and click **decode frames…**. Name the frame set and click **decode · go on to pick →**: the clip's frames go into it, and it opens for picking.
-5. `0:49` `→ edit` **Let pick choose.** Pick groups the frames into runs and keeps one frame of each. A smooth clip makes long runs, so click the line that starts with **runs**, set **compare** to **first** and lower **t**: finer runs keep a frame every few steps of the walk. See [Pick](app-pick.md).
-6. `0:59` `→ edit` **Drop what is not the walk.** Click a picked frame to unpick it: here her front pose, before she turns. The tray plays the picks as a loop. Click **save 14 picks →**: the picks become the set's next version, and edit opens on them.
+4. `0:39` `→ assets` **Take its frames.** Open the clip in the assets and click **decode frames…**. Name the frame set and click **decode · go on to pick →**: the clip's frames go into it, and it opens for picking.
+5. `0:51` `→ edit` **Let pick choose.** Pick groups the frames into runs and keeps one frame of each. A smooth clip makes long runs, so click the line that starts with **runs**, set **compare** to **first** and set **t**, here 7: runs measured against their first frame keep a frame every few steps of the walk. See [Pick](app-pick.md).
+6. `1:01` `→ edit` **Drop what is not the walk.** Click a picked frame to unpick it: here her front pose, before she turns. The tray plays the picks as a loop. Click **save 15 picks →**: the picks become the set's next version, and edit opens on them.
 
 ### Sheet and animation
 
 ![Run 5, 45 seconds; the background removal is sped up](../media/sheet-and-animation.mp4)
 
-1. `0:00` `→ edit` **Cut them out.** On edit, the **background** tab removes the background. Choose **all 14** to work on every frame. For pixel art, choose **halo** and, under **more**, set **pixel grid** to **auto**: it keys hard on the art's own grid and leaves no pale rim. Click **remove background**. The cut frames are the set's next version, and the version before stays as it was. See [Edit](app-edit.md).
+1. `0:00` `→ edit` **Cut them out.** On edit, the **background** tab removes the background. Choose **all 15** to work on every frame. For pixel art, choose **halo** and, under **more**, set **pixel grid** to **auto**: it keys hard on the art's own grid and leaves no pale rim. Click **remove background**. The cut frames are the set's next version, and the version before stays as it was. See [Edit](app-edit.md).
 2. `0:18` `→ sheet` **Save the sheet.** Open **sheet**: the frames are packed into a sprite sheet. Click **save sheet** to write the picture and its atlas. See [Sheet](app-pack.md).
 3. `0:26` `→ sheet` **Name the animation.** Click **make one →**, call the animation walk, set **fps** to 8 and click **save to sheet**. See [Animate](app-animate.md).
 4. `0:37` `→ sheet` **Write a gif.** Open **preview file** and click **write gif file**. It writes a preview of the animation into the game's folder.

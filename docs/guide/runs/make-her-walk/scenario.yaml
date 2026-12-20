@@ -7,7 +7,7 @@ needs_comfy: true
 # scene is one step on the guide page; a click that leaves the page opens the next scene.
 # The clip's frames go into a frame set (decode frames…), which opens on pick; the
 # saved picks are the set's version 2, and edit opens on them. The frames named in the last scene
-# (frame_000 to frame_018) and its count of picks follow the clip: the video on the page is
+# (frame_000) and its count of picks follow the clip: the video on the page is
 # joined from two recordings, the clip (scenes 1-3) and the pick steps (scenes 4-6) recorded
 # again on its game once the clip was looked at (pick-steps.yaml, docs/guide/README.md).
 project: "J:/smidja-demo/sora-guide"
@@ -74,7 +74,7 @@ scenes:
     hold: 6
 
   # Pick's default runs (t 5, vs last) fold a smooth clip into a couple of runs; finer runs,
-  # each measured against its first frame, keep a frame every few steps of the walk (33 at t 2).
+  # each measured against its first frame, keep a frame every few steps of the walk (16 at t 7).
   - caption: "Pick groups the frames into runs; finer runs keep the stride"
     actions:
       - pause: 1.5
@@ -84,21 +84,20 @@ scenes:
       - pause: 0.5
       - click: {role: option, name_re: "^first"}
       - pause: 0.8
-      - fill: {role: slider, name: "t", exact: true, text: "2"}
+      - fill: {role: slider, name: "t", exact: true, text: "7"}
       - pause: 2
     hold: 2
 
-  # At t 2 the first pick, frame_000, is her front pose before she turns (frames 013-014 are the
-  # turn, which t 2 leaves out); her picture and the clip decide it (the clip's prompt is written
+  # At t 7 the first pick, frame_000, is her front pose before she turns; her picture and the clip decide it (the clip's prompt is written
   # anew each take), so another clip needs it looked at again, and the count on the save button
-  # with it (14 here).
+  # with it (15 here).
   - caption: "Drop the front pose and save the picks; they are the set's next version"
     actions:
       - click: {css: ".grid > div[title^='frame_000']"}
       - pause: 1.2
       - scroll: {y: 400}
       - pause: 1.5
-      - click: {role: button, name_re: '^save 14 picks'}
+      - click: {role: button, name_re: '^save 15 picks'}
       - wait_for: {css: "canvas.pixels", timeout: 120}
       - pause: 2.5
     hold: 4
