@@ -3,11 +3,11 @@
 // (InlineName, in ui/inline_name.tsx, imported through here).
 
 import type { ComponentChildren, ComponentType, JSX, Ref, RefObject, TargetedEvent } from "preact";
-import { useEffect, useRef } from "../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { IconMinus, IconPlus } from "./icons.js";
 import type { IconProps } from "./icons.js";
 import { t } from "../lib/i18n.js";
-import { changed } from "./anchored_list.js";
+import { changed, nextId } from "./anchored_list.js";
 
 export { InlineName } from "./inline_name.js";
 
@@ -68,6 +68,7 @@ export function NumberField({
   const text = String(value ?? "");
   const typed = number(text);
   const isBad = text.trim() !== "" && (typed === null || typed < low || typed > high);
+  const [errId] = useState(() => nextId("num-err"));
   const nudge = (direction: number, isBig: boolean) =>
     onInput(changed(String(fit((typed ?? (Number.isFinite(low) ? low : 0)) + direction * by * (isBig ? 10 : 1)))));
   const handleBlur = () => {
@@ -84,10 +85,11 @@ export function NumberField({
     <div class="knob" title={title || (range ? t("{range}, step {by}", { range, by }) : "")}>
       <span class="knob-label">{label}</span>
       <div class="dd">
-        <div class={"dd-box num" + (isBad ? " err" : "")} aria-disabled={disabled} style={disabled ? "opacity:.5;pointer-events:none" : ""}>
+        <div class={"dd-box num" + (isBad ? " err" : "") + (disabled ? " off" : "")}>
           {stepper && <StepButton label={t("decrease")} disabled={typed !== null && typed <= low} onClick={() => nudge(-1, false)}><IconMinus size="sm" /></StepButton>}
           <input type="text" inputmode="decimal" class={"num-input" + (stepper ? "" : " left")}
-            value={text} placeholder={placeholder} aria-label={label as string} aria-invalid={isBad} disabled={disabled}
+            value={text} placeholder={placeholder} aria-label={label as string} aria-invalid={isBad}
+            aria-describedby={isBad ? errId : undefined} disabled={disabled}
             onInput={(event) => onInput(changed(event.currentTarget.value))} onBlur={handleBlur} onKeyDown={handleKeyDown} />
           {unit && <span class="num-unit">{unit}</span>}
           {stepper && <StepButton label={t("increase")} disabled={typed !== null && typed >= high} onClick={() => nudge(1, false)}><IconPlus size="sm" /></StepButton>}
@@ -96,7 +98,7 @@ export function NumberField({
               disabled={action.disabled} onClick={action.onClick}><action.icon size="md" /></button>
           )}
         </div>
-        {isBad && <span class="dd-err">{typed === null ? t("enter a number") : t("must be {range}", { range })}</span>}
+        {isBad && <span class="dd-err" id={errId}>{typed === null ? t("enter a number") : t("must be {range}", { range })}</span>}
       </div>
     </div>
   );

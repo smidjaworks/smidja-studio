@@ -1,7 +1,7 @@
 // A picture against the one it was made from (canvas Fn4GGNfo, S1 and S2): `split` draws the
 // source over the result, cut at the shared `SplitHandle` (before on the left, after on the
-// right); `flicker` swaps them twice a second; `side` puts the two side by side. A small chip on
-// the picture says which is which, on the --on-media-* wash. Laid over each other both fill the
+// right); `flicker` swaps them twice a second (once in 1.5 s under reduced motion); `side` puts
+// the two side by side. A small chip on the picture says which is which, on the --on-media-* wash. Laid over each other both fill the
 // box; side by side they are scaled the same: each is fitted into its cell at the share of it
 // that its own size takes of the larger one, so a source half the result's size shows at half
 // its size, not blown up to match.
@@ -40,12 +40,15 @@ function useSizes(before: string, after: string) {
   return { box: (side: Side) => boxOf(sizes[side], sizes[other(side)]), loaded };
 }
 
-// Twice a second, before or after, while `on`.
+const isMotionReduced = (): boolean =>
+  typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Twice a second, before or after, while `on`; under prefers-reduced-motion once in 1.5 s.
 function useFlicker(on: boolean): boolean {
   const [isBefore, setBefore] = useState(false);
   useEffect(() => {
     if (!on) return undefined;
-    const timer = setInterval(() => setBefore((now) => !now), 500);
+    const timer = setInterval(() => setBefore((now) => !now), isMotionReduced() ? 1500 : 500);
     return () => clearInterval(timer);
   }, [on]);
   return isBefore;

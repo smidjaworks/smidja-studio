@@ -11,7 +11,7 @@ import { t, tn } from "../lib/i18n.js";
 import type { GuidePlace } from "../lib/guide_link.js";
 import { placeOfEntry, searchGuide, useGuideEntries, wordsOf } from "../lib/guide_search.js";
 import type { GuideHit } from "../lib/guide_search.js";
-import { Options, nextId, useAnchoredList, useScrollToHighlight } from "../ui/anchored_list.js";
+import { Options, activeOption, nextId, useAnchoredList, useScrollToHighlight } from "../ui/anchored_list.js";
 import type { OptionRow } from "../ui/anchored_list.js";
 import { IconSearch } from "../ui/icons.js";
 
@@ -89,7 +89,8 @@ export function GuideSearch({ onPick }: { onPick: (place: GuidePlace) => void })
       <div class={"dd-box combo" + (isShown ? " open" : "")} ref={boxRef}>
         <IconSearch size="sm" />
         <input type="text" class="dd-input" value={query} placeholder={t("search the guide")} aria-label={t("search the guide")}
-          role="combobox" aria-expanded={isShown} aria-controls={id} onInput={handleInput} onFocus={() => list.setOpen(true)}
+          role="combobox" aria-expanded={isShown} aria-controls={id}
+          aria-activedescendant={activeOption(id, isShown, list.hi, hits.length)} onInput={handleInput} onFocus={() => list.setOpen(true)}
           onKeyDown={searchKeys(list, hits.length, open)} />
       </div>
       {isShown && <Hits listRef={listRef} boxRef={boxRef} id={id} rows={hitRows(hits, query)} list={list} query={query} isFailed={isFailed} onOpen={open} />}

@@ -5,7 +5,8 @@
 //
 //   <button data-rove={id} tabindex={on ? 0 : -1} onKeyDown={(e) => rovingKeys(e, ids, id, onChange)}>
 //
-// `axis` says which arrows move: "row" ← →, "column" ↑ ↓, "both" all four (a radio row).
+// `axis` says which arrows move: "row" ← →, "column" ↑ ↓, "both" all four (a radio row). Home and
+// End go to the first and the last item on every axis.
 
 export type RovingAxis = "row" | "column" | "both";
 
@@ -17,8 +18,11 @@ const STEPS: Record<RovingAxis, Record<string, number>> = {
 
 // The id an arrow key moves to from `from` among `ids`, or null for any other key.
 export function rovedTo(key: string, ids: ReadonlyArray<string>, from: string, axis: RovingAxis = "row"): string | null {
+  if (!ids.length) return null;
+  if (key === "Home") return ids[0];
+  if (key === "End") return ids[ids.length - 1];
   const step = STEPS[axis][key];
-  if (!step || !ids.length) return null;
+  if (!step) return null;
   return ids[(ids.indexOf(from) + step + ids.length) % ids.length];
 }
 
@@ -27,7 +31,7 @@ export function rovingKeys(
   event: KeyboardEvent, ids: ReadonlyArray<string>, from: string, onPick: (id: string) => void, axis: RovingAxis = "row",
 ): void {
   const next = rovedTo(event.key, ids, from, axis);
-  if (next === null) return;
+  if (next === null || event.altKey || event.ctrlKey || event.metaKey) return;
   event.preventDefault();
   onPick(next);
   const group = (event.currentTarget as HTMLElement).parentElement;

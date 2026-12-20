@@ -192,8 +192,9 @@ Tests find controls by role and name, so the roles are part of the API:
 | control            | roles                                                                                                           |
 | ------------------ | --------------------------------------------------------------------------------------------------------------- |
 | `SelectBox`        | trigger `button[role=combobox]` with `aria-expanded`, `aria-controls`; `listbox`, `option` with `aria-selected` |
-| `ComboBox`         | the `input[role=combobox]`; the same list                                                                       |
+| `ComboBox`         | the `input[role=combobox]`; the same list; Enter in it presses a dialog's yes while the list is closed          |
 | `QueryInput`       | the `input[role=combobox]`; its chips are `button`s named `remove {term}`; suggestions are `option`s            |
+| the lit row        | an `option` with an `id`, named by its box or field's `aria-activedescendant` while the list is open            |
 | its search field   | a text input labelled `search {label}`                                                                          |
 | `MenuButton`       | a `button`, `aria-haspopup=menu`, `aria-expanded`, `aria-activedescendant` (the lit row); `menu`, `menuitem`    |
 | `ContextMenu`      | a focused `menu` with `aria-activedescendant`; `menuitem` (`menuitemcheckbox`); closed, the focus goes back     |
@@ -204,7 +205,11 @@ Tests find controls by role and name, so the roles are part of the API:
 | a hover card       | `role=tooltip` (`HoverTip`), named in its control's `aria-describedby` while it shows                           |
 | a group of toggles | `role=group` with an `aria-label`                                                                               |
 | `CouldNotLoad`     | `role=alert` holding its title and why, with a `button` *try again*; `EmptyState needs` is a `note`             |
-| `DataTable`        | a `table` with an `aria-label`; a sortable heading a `button` in a `th` with `aria-sort`; a row `aria-selected` |
+| `ChipGroup` of one | `radiogroup` / `tablist`: one tab stop (the chosen chip); ←→↑↓ Home End move and choose                         |
+| `NumberField`      | `aria-invalid` while out of range, with `aria-describedby` naming the line that says why                        |
+| a dialog's close   | a `button` named by `DialogHeader`'s `closeTitle` (*close* unless closing does more)                            |
+| `DataTable`        | a `table` with an `aria-label`; a sortable heading a `button` in a `th` with `aria-sort`; cursor `aria-current` |
+| a selected row     | said by its `check` box (a plain table's row is never `aria-selected`)                                          |
 | `DetailsPane`      | an `aside` with an `aria-label`; its fold a `button` with `aria-expanded`                                       |
 | `StatusBar`        | a `footer` named *status bar*; an item a `button`, with `aria-expanded` while it opens a panel                  |
 | `CommandSearch`    | a `button` named *search or run a command*, `aria-haspopup=dialog`; its `kbd` hidden                            |

@@ -71,8 +71,9 @@ function useFocusInside(): { current: HTMLDivElement | null } {
   return boxRef;
 }
 
-// Where Enter is the focused thing's own: a button, a link, a select's box or list, a textarea.
-const TAKES_ENTER = "button, a[href], select, textarea, [role=combobox], [role=option], [role=listbox], [contenteditable]";
+// Where Enter is the focused thing's own: a button, a link, a select's box or list, a textarea, a
+// field whose suggestions are open. A ComboBox with its list closed is a text field: Enter says yes.
+const TAKES_ENTER = "button, a[href], select, textarea, [role=combobox][aria-expanded=true], [role=option], [role=listbox], [contenteditable]";
 
 // Enter pressed the yes: the last filled button in the box's own foot, while it can be pressed.
 function pressYes(box: HTMLElement | null, event: KeyboardEvent): boolean {
@@ -135,7 +136,7 @@ export function DialogHeader({ title, step, onClose, disabled = false, closeTitl
     <div class="dialog-header">
       <span>{title}{step && <span class="dsc-step">{step}</span>}</span>
       {children}
-      <button type="button" class="icon-btn" title={closeTitle} aria-label={t("close")} disabled={disabled || locked} onClick={onClose}><IconX size="md" /></button>
+      <button type="button" class="icon-btn" title={closeTitle} aria-label={closeTitle} disabled={disabled || locked} onClick={onClose}><IconX size="md" /></button>
     </div>
   );
 }
