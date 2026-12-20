@@ -240,3 +240,38 @@ def test_the_stream_without_a_prefix_tells_every_games_changes(bare_workbench, t
         lines = read_stream_until(stream, '"client": "tab-deer"')
 
     assert any("tab-fox" in line for line in lines)
+
+
+def test_a_closed_game_lets_go_and_stays_listed(bare_workbench, tmp_path):
+    fox, deer = two_games(bare_workbench.base, tmp_path)
+    get_answer(bare_workbench.base, f"/games/{deer}/prompt-library.json")
+
+    status, answer = post_json(bare_workbench.base, "/projects/close", {"id": deer})
+
+    assert (status, answer) == (200, {"id": deer, "closed": True, "running": None})
+    listed = get_json(bare_workbench.base, "/projects.json")
+    assert next(e for e in listed["entries"] if e["id"] == deer)["is_open"] is False
+    assert next(e for e in listed["entries"] if e["id"] == fox)["is_open"] is True
+    # Asked again under its prefix, it opens again.
+    assert get_answer(bare_workbench.base, f"/games/{deer}/prompt-library.json")[0] == 200
+
+
+def test_closing_a_game_that_is_not_listed_is_refused(bare_workbench):
+    status, refused = post_json(bare_workbench.base, "/projects/close", {"id": "nowhere"})
+
+    assert (status, refused["code"]) == (404, "project.missing")
+
+
+def test_a_game_with_work_running_stays_open_when_closed(tmp_path, monkeypatch):
+    (tmp_path / "deer").mkdir()
+    registry = Registry(tmp_path / "projects.json")
+    deer = registry.add(tmp_path / "deer")["id"]
+    studio = registry.open(deer)
+    monkeypatch.setattr(studio, "busy", lambda: "2 renders running")
+
+    assert registry.close(deer) == "2 renders running"
+    assert registry.current() is studio
+
+    monkeypatch.setattr(studio, "busy", lambda: None)
+    assert registry.close(deer) is None
+    assert registry.current() is None

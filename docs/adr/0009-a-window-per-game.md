@@ -159,6 +159,7 @@ Each step is a branch of its own, green before the next, and the app works after
    the page's `onGameChanged` go; an unprefixed game route is refused with `game.unnamed`
    (`CODES`, `ErrorCode`, Czech in `lib/locales/cs/errors.js`); `/projects/close` is added.
    `workbench-mcp` takes `--game <id>` (below).
+   *`/projects/close` added 2026-12-20 (branch `s7-server`), ahead of the rest of the step.*
 5. **The page without tabs.** `app/project_tabs.tsx` goes; the title bar carries the game's name
    and menu (`w1`); the landing page becomes the games page (`w2`). In a browser a game opens
    in a tab.

@@ -866,7 +866,10 @@ another branch.
   pictures, an item's history thumbnails) goes through `game_scope.address`, which puts the
   request's prefix before it, so the picture comes from the same game; a test refuses one written
   by hand. The sync bus names each event's game, and `/sync/stream` under a prefix tells only
-  that game's ([sync](../sync.md)). A request without the
+  that game's ([sync](../sync.md)). `POST /projects/close {id}` lets a game go when its last
+  window closes (the desktop window posts it): its studio lets go of its files and it stays
+  listed; one with renders or recipes running stays open until they end (`closed: false`,
+  `running` says what), and a request under its prefix opens it again. A request without the
   prefix is answered for the open game, as below; the page sends none yet. Another game's
   library and saved prompts, to copy from, are read under its prefix
   (`/games/<id>/library.json`, `/games/<id>/prompt-library.json`, `…/library/thumb/<entry>`).

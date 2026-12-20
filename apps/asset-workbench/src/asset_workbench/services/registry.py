@@ -289,6 +289,28 @@ class Registry:
             if self.active_id == entry_id:
                 self.active_id = None
 
+    def close(self, entry_id: str) -> str | None:
+        """Let the listed game ``entry_id`` go (its last window closed): its studio lets go of its
+        files, and it stays listed. A game with something running stays open until it ends:
+        that is answered, in a few words; None when it went, or was not open."""
+        with self._lock:
+            studio = self._open.get(entry_id)
+            listed = any(e["id"] == entry_id for e in projects.load(self.projects_path))
+            if studio is None and not listed:
+                raise Missing("project.missing", "no project {id}", id=entry_id)
+            if studio is None:
+                return None
+            running = studio.busy()
+            if running:
+                return running
+            del self._open[entry_id]
+            # Two ids can share one studio (the same folder listed twice); the other still needs it.
+            if not any(s is studio for s in self._open.values()):
+                studio.close()
+            if self.active_id == entry_id:
+                self.active_id = None
+            return None
+
     def forget(self, entry_ids: list[str]) -> None:
         """Take projects off the list for good (they became footage of a game): not offered
         among the closed ones, and their studios let go."""
