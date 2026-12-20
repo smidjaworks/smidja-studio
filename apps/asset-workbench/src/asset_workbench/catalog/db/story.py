@@ -17,7 +17,7 @@ dragged to, on the row that starts it. The screen, the export and the languages 
 
 from __future__ import annotations
 
-from sqlalchemy import VARCHAR, CheckConstraint, Column, ForeignKey, Integer, Text
+from sqlalchemy import VARCHAR, CheckConstraint, Column, ForeignKey, Index, Integer, Text
 from sqlmodel import Field, SQLModel, UniqueConstraint
 
 from .base import new_id, now
@@ -42,7 +42,10 @@ class Act(SQLModel, table=True):
 
 class Quest(SQLModel, table=True):
     __tablename__ = "quests"
-    __table_args__ = (CheckConstraint("kind IN ('main', 'side', 'barks')", name="kind"),)
+    __table_args__ = (
+        CheckConstraint("kind IN ('main', 'side', 'barks')", name="kind"),
+        Index("ix_quests_act_id", "act_id"),
+    )
 
     id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
     act_id: str = Field(
@@ -64,6 +67,8 @@ class QuestStep(SQLModel, table=True):
     __table_args__ = (
         CheckConstraint("staging IN ('overlay', 'in_world', 'bark')", name="staging"),
         CheckConstraint("state IN ('todo', 'begun', 'done')", name="state"),
+        Index("ix_quest_steps_quest_id", "quest_id"),
+        Index("ix_quest_steps_area_id", "area_id"),
     )
 
     id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
@@ -90,6 +95,7 @@ class QuestStepWho(SQLModel, table=True):
     """A character in a step, in the order they were named."""
 
     __tablename__ = "quest_step_who"
+    __table_args__ = (Index("ix_quest_step_who_character_id", "character_id"),)
 
     step_id: str = Field(
         sa_column=Column(
@@ -110,6 +116,7 @@ class QuestRelation(SQLModel, table=True):
     __tablename__ = "quest_relations"
     __table_args__ = (
         UniqueConstraint("from_id", "to_id", name="uq_quest_relations_from_id_to_id"),
+        Index("ix_quest_relations_to_id", "to_id"),
     )
 
     id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
@@ -157,6 +164,9 @@ class DialogLine(SQLModel, table=True):
     __tablename__ = "dialog_lines"
     __table_args__ = (
         CheckConstraint("kind IN ('say', 'state', 'choice', 'label', 'jump', 'end')", name="kind"),
+        # A dialog's lines in their order.
+        Index("ix_dialog_lines_dialog_id_position", "dialog_id", "position"),
+        Index("ix_dialog_lines_speaker_id", "speaker_id"),
     )
 
     id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))

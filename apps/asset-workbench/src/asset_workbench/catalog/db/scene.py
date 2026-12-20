@@ -19,8 +19,8 @@ class Scene(SQLModel, table=True):
         UniqueConstraint("character_id", "name", name="uq_scenes_character_name"),
         UniqueConstraint("asset_id", "name", name="uq_scenes_asset_name"),
         CheckConstraint("(character_id IS NULL) != (asset_id IS NULL)", name="one_owner"),
-        Index("ix_scenes_character_id", "character_id"),
-        Index("ix_scenes_asset_id", "asset_id"),
+        # An owner's scenes are found by the unique constraints above, which lead with it.
+        Index("ix_scenes_source_set", "source_set"),
     )
 
     id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
@@ -54,7 +54,10 @@ class SceneLayer(SQLModel, table=True):
     """One sprite in a scene, bottom to top: a slot, or only a label when it is no slot of its own."""
 
     __tablename__ = "scene_layers"
-    __table_args__ = (Index("ix_scene_layers_scene_id", "scene_id"),)
+    __table_args__ = (
+        Index("ix_scene_layers_scene_id", "scene_id"),
+        Index("ix_scene_layers_animation_id", "animation_id"),
+    )
 
     id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
     scene_id: str = Field(

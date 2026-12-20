@@ -419,6 +419,16 @@ Rules:
   from memory (`seed.empty_catalog()`) and makes nothing. The seeds have ids derived from
   their names, so the first migration writes exactly the rows an empty read showed.
 - `PRAGMA foreign_keys = ON` and WAL mode on every connection; cascades depend on them.
+  `synchronous = NORMAL`, safe in WAL mode: a power cut may lose the last commit, never the file.
+- Opening a file tidies it (`sqlite_upkeep.py`, the audit file too): compacted (`VACUUM`) when a
+  fifth or more of it is free pages, analysed when it has no statistics; closing it runs
+  `PRAGMA optimize`. A file that cannot be tidied is used as it is.
+- Every foreign key's column has an index (SQLite makes none, and a cascade or a `SET NULL`
+  scans the child table without one), except where an index or a key leading with it already
+  is; so has every frame-set link column. An index over an expression (the library's
+  `lower(coalesce(project, ''))`, `lower(prompt)`) is used only when the query writes the same
+  expression, a literal written into the SQL rather than bound; `compare_metadata` skips those,
+  so a test reads the query plans instead.
 - A file that is not a database, or whose Alembic head is newer than the app's, is refused
   with `409` naming the path and is **never replaced**.
 - `render_as_batch` is on, because SQLite cannot `ALTER` most things; every constraint is
@@ -435,6 +445,9 @@ Rules:
 - 2026-11-23: catalog `0003` adds `frame_sets.fold_kept_at` (a set kept apart is offered to be
   folded once).
 - 2026-12-16: catalog `0004` adds `picture_sides`, the take chosen for each of a picture's sides.
+- 2026-12-20: catalog `0005` adds the foreign-key and frame-set link indexes that were missing,
+  the library's list index (`state, created, position`) and its two search expressions, and
+  drops four owner indexes a unique constraint already covered. Indexes only, no table rebuilt.
 
 ### Layout
 
