@@ -32,6 +32,7 @@ import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { useKeys } from "../lib/keys.js";
 import { IconX } from "./icons.js";
+import { useFocusInAndBack } from "./focus_back.js";
 import { t } from "../lib/i18n.js";
 
 // As long as style.css's rail-out and sheet-out run.
@@ -176,22 +177,6 @@ type DrawerProps = {
   children?: ComponentChildren;
 };
 
-// With `autoFocus` the drawer takes the focus as it shows, with preventScroll (without it the
-// browser scrolls a clipped holder to the drawer while it is still off screen), and gives it back
-// to what had it as it goes, as a Dialog does, unless the focus has meanwhile moved on outside it.
-function useFocusInAndBack(aside: RefObject<HTMLElement | null>, isActive: boolean): void {
-  useEffect(() => {
-    if (!isActive) return;
-    const before = document.activeElement as HTMLElement | null;
-    aside.current?.focus({ preventScroll: true });
-    return () => {
-      const now = document.activeElement;
-      const isInside = !now || now === document.body || Boolean(aside.current?.contains(now));
-      if (isInside && before && before !== document.body && before.isConnected) before.focus({ preventScroll: true });
-    };
-  }, [isActive]);
-}
-
 const classesOf = (side: string, isLeaving: boolean, still: boolean, docked: boolean, className: string): string =>
   ["cat-drawer", side === "bottom" && "bottom", isLeaving && "leaving", still && "still", docked && "docked", className].filter(Boolean).join(" ");
 
@@ -203,6 +188,7 @@ export function Drawer({ title, titleTip, hint, meta = [], lead = null, actions 
   useKeys((_event: KeyboardEvent, key: string) => key === "escape" && (close(), true), { typing: "escape", active: isShown && escape && !docked });
   const aside = useRef<HTMLElement | null>(null);
   useSheetPressAway(aside, side === "bottom" && !docked && pressAway, isShown, close);
+  // With `autoFocus` it takes the focus as it shows and gives it back as it goes, as a Dialog does.
   useFocusInAndBack(aside, autoFocus && isShown && !isLeaving);
   if (!isShown) return null;
   const panel = (

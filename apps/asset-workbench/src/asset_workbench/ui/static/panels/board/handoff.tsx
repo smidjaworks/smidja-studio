@@ -1,7 +1,7 @@
 // The dashed button at the board's foot, above the map (board fixes canvas 2026-11-14, H4-B): the
 // way on to generate carries the board with it. With things selected it is *make from the
 // selection…*, with none *make from the board…* (everything on it), and its line says what the
-// make would read; a press opens the same make… the selection's bar and the menus offer
+// make would read; a press opens (and a second closes) the same make… the selection's bar and the menus offer
 // (board_menus.ts `makeItems`, board_actions.ts `makeOf`). Once the board has made prompts, and
 // nothing is selected, it says how many wait in generate and goes there. A board with nothing
 // to make from, and nothing waiting, has no button.
@@ -9,10 +9,9 @@
 //   <BoardHandoff board={board} actions={actions} doc={doc} />   // board.tsx
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
-import { ContextMenu } from "../../ui/menus.js";
+import { MenuButton } from "../../ui/menus.js";
 import { t, tn } from "../../lib/i18n.js";
-import type { BoardDoc, Point } from "./model.js";
+import type { BoardDoc } from "./model.js";
 import { isContainer } from "./kinds.js";
 import { makeItems } from "./board_menus.js";
 import { readsSummary, scopeOf } from "./making.js";
@@ -54,23 +53,16 @@ export function handoffOf(doc: BoardDoc, selection: ReadonlySet<string>, cast: C
 }
 
 export function BoardHandoff({ board, actions, doc }: PartProps): JSX.Element | null {
-  const [menuAt, setMenuAt] = useState<Point | null>(null);
   const handoff = handoffOf(doc, board.sel.selection, board.cast);
   const onGenerate = board.props.onGenerate;
   if (!handoff || (!handoff.makes && !onGenerate)) return null;
-  const press = (e: MouseEvent) => {
-    if (!handoff.makes) { onGenerate?.(); return; }
-    const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    setMenuAt({ x: box.left, y: box.top });
-  };
+  const words = <><span class="bd-handoff-title">{handoff.title}</span>{handoff.line && <span class="hint">{handoff.line}</span>}</>;
+  if (!handoff.makes) {
+    return <button type="button" class="bd-handoff bd-handoff-at" title={t("go on to generate")} onClick={() => onGenerate?.()}>{words}</button>;
+  }
+  const { ids } = handoff;
   return (
-    <>
-      <button type="button" class="bd-handoff" aria-haspopup={handoff.makes ? "menu" : undefined} onClick={press}
-        title={handoff.makes ? t("make prompts, a catalog entry or a palette from it") : t("go on to generate")}>
-        <span class="bd-handoff-title">{handoff.title}</span>{handoff.line && <span class="hint">{handoff.line}</span>}
-      </button>
-      {menuAt && handoff.makes && <ContextMenu at={menuAt} label={t("make…")} items={handoff.makes}
-        onPick={(id) => actions.makeOf(id, handoff.ids)} onClose={() => setMenuAt(null)} />}
-    </>
+    <MenuButton className="bd-handoff-at" look="bd-handoff" label={words} name={handoff.title} title={t("make prompts, a catalog entry or a palette from it")}
+      items={handoff.makes} onPick={(id) => actions.makeOf(id, ids)} />
   );
 }

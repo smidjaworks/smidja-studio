@@ -63,8 +63,9 @@ another branch.
   wherever it is met, through one part, `ExperimentalMark` (`ui/experimental_mark.tsx`; experimental
   tag canvas 2026-11-04, 1A + 2C + 3A on 4A): in the rail a warn circle with a flask in the
   place's top-right corner (`.place-mark`; with a count too, the count keeps the corner and the
-  flask takes the left one) and its tooltip ending "· experimental"; in the place, a `button.badge`
-  *experimental* with the flask after its `PageHead` title, whose `ContextMenu` says *levels is
+  flask takes the left one) and its tooltip ending "· experimental"; in the place, a `MenuButton`
+  whose trigger is the badge *experimental* with the flask, after its `PageHead` title (a second
+  press closes it); its list's head says *levels is
   experimental*, *it works, but may still change or go*, *added in 1.0.0*, and leads to
   *settings › features →*; in the palette, a mini badge at the end of its row; in settings ›
   features (and that section's search hits), the full badge with the flask.

@@ -2418,7 +2418,7 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .dd-divider { height: 1px; margin: 4px; background: var(--border-strong); }
 /* ContextMenu (ui/menus.js): MenuButton's list at the pointer, a shortcut at each row's right. */
 .ctx-menu { min-width: 220px; max-width: 320px; }
-.ctx-menu .dd-main { width: 100%; }
+.ctx-menu .dd-main, .dd-main:has(> .ctx-key) { width: 100%; }
 .ctx-key { margin-left: auto; padding-left: 16px; flex: none; font: 11px var(--font-mono); color: var(--text-tertiary); }
 /* A submenu (an item's `items`): its row ends in a chevron, its list opens beside the row. */
 .ctx-key.ctx-more { display: inline-flex; padding-left: 8px; }
@@ -5916,10 +5916,11 @@ body:has(.panel-grip.dragging) { cursor: col-resize; user-select: none; }
 .bd-minimap .bd-mini-ink { background: none; border: 1px solid var(--text-tertiary); }
 .bd-minimap .bd-mini-view { background: none; border: 1px solid var(--text-secondary); }
 /* The board's hand-off (handoff.tsx): make… from the selection or the board, or the prompts that wait. */
-.bd-handoff { position: absolute; right: 16px; bottom: 152px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+.bd-handoff-at { position: absolute; right: 16px; bottom: 152px; z-index: 2; }
+.bd-handoff { display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
   padding: 8px 14px; border: 1.5px dashed var(--accent-brand); border-radius: var(--radius-md); background: var(--bg-app); color: var(--text-primary);
   font: inherit; cursor: pointer; }
-.bd-handoff:hover { background: var(--bg-panel-hover); }
+.bd-handoff:hover, .bd-handoff.open { background: var(--bg-panel-hover); }
 .bd-handoff-title { font-size: 13px; font-weight: 600; }
 
 /* Markdown, as notes draw it (lib/markdown.js). */

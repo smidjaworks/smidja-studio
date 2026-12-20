@@ -4,10 +4,10 @@
 
 import type { ComponentChildren, ComponentType, JSX, RefObject } from "preact";
 import { useRef, useState } from "../vendor/hooks.module.js";
-import { IconCheck, IconChevronDown } from "./icons.js";
+import { IconChevronDown } from "./icons.js";
 import { nextId, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
 import type { ListStyle } from "./anchored_list.js";
-import { actionsOf, firstEnabled, groupHead, nextEnabled } from "./menus_list.js";
+import { actionsOf, firstEnabled, MenuRow, menuRows, nextEnabled, rowId } from "./menus_list.js";
 import type { MenuAction } from "./menus_list.js";
 
 export { ContextMenu } from "./menus_context.js";
@@ -70,57 +70,26 @@ function useMenuButton(items: ReadonlyArray<MenuItem>, onPick: (id: string) => v
   return { isOpen, highlight, setHighlight, boxRef, show, close, pick, handleKeyDown };
 }
 
-type MenuButtonRowProps = {
-  item: MenuAction;
-  isLit: boolean;
-  onHover: () => void;
-  onPick: () => void;
-};
-
-// One action in a MenuButton's list: a tick box first for a `check` row, its mark and icon, its
-// label, a tick for the one used last, and its description on a second line.
-function MenuButtonRow({ item, isLit, onHover, onPick }: MenuButtonRowProps): JSX.Element {
-  return (
-    <div role={item.check ? "menuitemcheckbox" : "menuitem"} aria-disabled={!!item.disabled}
-      aria-checked={item.check ? !!item.on : undefined}
-      class={"dd-opt two" + (item.check ? " check" : "") + (isLit ? " dd-hi" : "") + (item.danger ? " danger" : "") + (item.disabled ? " off" : "")}
-      onMouseMove={() => !item.disabled && !isLit && onHover()}
-      onMouseDown={(event) => { event.preventDefault(); onPick(); }}>
-      <span class="dd-main">
-        {item.check && <span class={"dd-tick" + (item.on ? " on" : "")} aria-hidden="true">{item.on && <IconCheck size="xs" />}</span>}
-        {item.mark && <span class="dd-mark" aria-hidden="true">{item.mark}</span>}
-        {item.icon && <span class="dd-icon" aria-hidden="true">{item.icon}</span>}
-        <span class="dd-label">{item.label}</span>
-        {item.on && !item.check && <span class="dd-check"><IconCheck size="sm" /></span>}
-      </span>
-      {item.desc && <span class="dd-detail">{item.desc}</span>}
-    </div>
-  );
-}
-
 type MenuButtonListProps = {
   id: string;
   listRef: RefObject<HTMLDivElement | null>;
   style: ListStyle;
   label: string | undefined;
+  head: ComponentChildren;
   items: ReadonlyArray<MenuItem>;
   highlight: number;
   onHighlight: (at: number) => void;
   onPick: (item: MenuAction) => void;
 };
 
-function MenuButtonList({ id, listRef, style, label, items, highlight, onHighlight, onPick }: MenuButtonListProps): JSX.Element {
-  let place = -1;
-  const actions = actionsOf(items);
+function MenuButtonList({ id, listRef, style, label, head, items, highlight, onHighlight, onPick }: MenuButtonListProps): JSX.Element {
   return (
     <div class="dd-list" ref={listRef} id={id} style={style} tabindex={-1} role="menu" aria-label={label}>
-      {items.map((item, at) => {
-        if (item === "divider") return <div key={"d" + at} class="dd-divider" role="separator"></div>;
-        const mine = ++place;
-        const head = groupHead(actions, mine);
-        return [head && <div key={"g:" + head} class="dd-group" role="presentation">{head}</div>,
-          <MenuButtonRow key={item.id} item={item} isLit={mine === highlight} onHover={() => onHighlight(mine)} onPick={() => onPick(item)} />];
-      })}
+      {head && <div class="ctx-head">{head}</div>}
+      {menuRows(items, "d", (item, place) => (
+        <MenuRow key={item.id} id={rowId(id, place)} item={item} isLit={place === highlight}
+          onHover={() => place !== highlight && onHighlight(place)} onPick={() => onPick(item)} />
+      ))}
     </div>
   );
 }
@@ -136,7 +105,11 @@ function MenuButtonList({ id, listRef, style, label, items, highlight, onHighlig
 // while `on`, and picking it leaves the list open, so several can be changed in one go. Items that
 // share a `group` are headed by it (`.dd-group`, as a SelectBox's groups): "make from this picture".
 // `name` names a worded trigger for assistive technology when its words are shared with another
-// menu on the page (a character's head *make ▾* beside her portrait's).
+// menu on the page (a character's head *make ▾* beside her portrait's). `head` is drawn above the
+// items, as a ContextMenu's is (what the menu is about: the experimental badge's), and `look`
+// replaces the trigger's tonal-button classes with the caller's own (the badge, the board's
+// dashed hand-off); the button still opens and closes its list. The list's lit row is the
+// trigger's aria-activedescendant, since the focus stays on the trigger.
 type MenuButtonProps = {
   label: Children;
   title?: string;
@@ -147,9 +120,13 @@ type MenuButtonProps = {
   className?: string;
   icon?: ComponentChildren;
   caret?: boolean;
+  head?: ComponentChildren;
+  look?: string;
 };
 
-export function MenuButton({ label, title, name, items, onPick, disabled = false, className = "", icon = null, caret = false }: MenuButtonProps): JSX.Element {
+export function MenuButton({
+  label, title, name, items, onPick, disabled = false, className = "", icon = null, caret = false, head = null, look,
+}: MenuButtonProps): JSX.Element {
   const menu = useMenuButton(items, onPick, disabled);
   const [id] = useState(() => nextId("dd-menu"));
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -161,11 +138,12 @@ export function MenuButton({ label, title, name, items, onPick, disabled = false
   };
   return (
     <div class={"dd menu-btn" + (className ? " " + className : "")} ref={wrapRef} onKeyDown={menu.handleKeyDown} onFocusOut={handleFocusOut}>
-      <button type="button" ref={menu.boxRef} class={(icon ? "icon-btn" : "btn tonal small") + (menu.isOpen ? " open" : "")} disabled={disabled} title={title}
-        aria-haspopup="menu" aria-expanded={menu.isOpen} aria-controls={id} aria-label={icon ? (label as string) : name}
+      <button type="button" ref={menu.boxRef} class={(look ?? (icon ? "icon-btn" : "btn tonal small")) + (menu.isOpen ? " open" : "")}
+        disabled={disabled} title={title} aria-haspopup="menu" aria-expanded={menu.isOpen} aria-controls={id}
+        aria-activedescendant={menu.isOpen ? rowId(id, menu.highlight) : undefined} aria-label={icon ? (label as string) : name}
         onClick={() => (menu.isOpen ? menu.close(false) : menu.show())}>{icon || label}{!icon && caret && <IconChevronDown size="sm" />}</button>
       {menu.isOpen && (
-        <MenuButtonList id={id} listRef={listRef} style={style} label={typeof label === "string" ? label : title} items={items}
+        <MenuButtonList id={id} listRef={listRef} style={style} label={typeof label === "string" ? label : name ?? title} head={head} items={items}
           highlight={menu.highlight} onHighlight={menu.setHighlight} onPick={menu.pick} />
       )}
     </div>

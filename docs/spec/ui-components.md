@@ -195,6 +195,10 @@ Tests find controls by role and name, so the roles are part of the API:
 | `ComboBox`         | the `input[role=combobox]`; the same list                                                                       |
 | `QueryInput`       | the `input[role=combobox]`; its chips are `button`s named `remove {term}`; suggestions are `option`s            |
 | its search field   | a text input labelled `search {label}`                                                                          |
+| `MenuButton`       | a `button`, `aria-haspopup=menu`, `aria-expanded`, `aria-activedescendant` (the lit row); `menu`, `menuitem`    |
+| `ContextMenu`      | a focused `menu` with `aria-activedescendant`; `menuitem` (`menuitemcheckbox`); closed, the focus goes back     |
+| `Tabs`             | `tablist`, `tab` with `aria-selected`; given `panel`, `aria-controls` and a `tabpanel` named by its tab         |
+| `TabStrip`         | a `toolbar` with an `aria-label`; a tab a `button` with `aria-pressed`, × a `button` named `close {name}`       |
 | a toggle button    | `aria-pressed`                                                                                                  |
 | a dialog           | `role=dialog` with an `aria-label`                                                                              |
 | a hover card       | `role=tooltip` (`HoverTip`), named in its control's `aria-describedby` while it shows                           |

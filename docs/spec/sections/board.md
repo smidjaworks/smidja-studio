@@ -301,7 +301,8 @@ it into characters, prompts and palettes).
   (`handoffOf`):
   - with things selected, **make from the selection… →** over *reads 2 pictures · 1 note* (what
     the make would read, `readsSummary`); a press opens the make entries for the selection
-    (the same `makeItems` a thing's menu and a character's bar offer, as a menu at the button),
+    (the same `makeItems` a thing's menu and a character's bar offer, as a `MenuButton`'s list: a
+    second press closes it),
     and a pick does what it does there (`makeOf` in `board_actions.ts`: the prompts dialog, the
     catalog's, the palette handed over, the pictures described);
   - with nothing selected and no prompts made by this board, **make from the board… →** over

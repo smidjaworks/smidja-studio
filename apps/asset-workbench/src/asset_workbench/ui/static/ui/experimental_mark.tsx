@@ -12,15 +12,13 @@
 // comes marked from its registry's accessor (lib/route.ts `navItems`); no flag is asked here.
 
 import type { JSX } from "preact";
-import { useState } from "../vendor/hooks.module.js";
 import { t, tw } from "../lib/i18n.js";
 import { openSettings } from "../lib/settings_link.js";
 import { IconFlask } from "./icons.js";
-import { ContextMenu } from "./menus.js";
+import { MenuButton } from "./menus.js";
 
 export type Marked = { label?: string; experimental?: boolean; added_in?: string };
 export type MarkSize = "full" | "mini" | "icon";
-type Point = { x: number; y: number };
 
 type ExperimentalMarkProps = { item: Marked; size?: MarkSize; explains?: boolean };
 
@@ -38,25 +36,13 @@ export function ExperimentalMark({ item, size = "full", explains = false }: Expe
 
 type ExplainingBadgeProps = { item: Marked };
 
-// The full badge as a button: a click opens the shared ContextMenu under it.
+// The full badge as a button that opens and closes its menu: what it means, then the way to
+// settings › features.
 function ExplainingBadge({ item }: ExplainingBadgeProps): JSX.Element {
-  const [menuAt, setMenuAt] = useState<Point | null>(null);
-  const handleClick = (event: MouseEvent): void => {
-    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    setMenuAt({ x: box.left, y: box.bottom + 4 });
-  };
   return (
-    <>
-      <button type="button" class="badge warn" aria-haspopup="menu" aria-expanded={!!menuAt}
-        title={t("it works, but may still change or go")} onClick={handleClick}>
-        <IconFlask size="sm" />{t("experimental")}
-      </button>
-      {menuAt && (
-        <ContextMenu at={menuAt} label={t("experimental")} head={<MarkHead item={item} />}
-          items={[{ id: "features", label: t("settings › features →") }]}
-          onPick={() => openSettings("features")} onClose={() => setMenuAt(null)} />
-      )}
-    </>
+    <MenuButton look="badge warn" title={t("it works, but may still change or go")} name={t("experimental")}
+      label={<><IconFlask size="sm" />{t("experimental")}</>} head={<MarkHead item={item} />}
+      items={[{ id: "features", label: t("settings › features →") }]} onPick={() => openSettings("features")} />
   );
 }
 
