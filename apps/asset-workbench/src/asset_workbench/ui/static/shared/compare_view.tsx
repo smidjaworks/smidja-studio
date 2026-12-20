@@ -78,6 +78,10 @@ type ColumnsProps = {
 const columnName = (item: CompareItem, n: number): string =>
   (item.seed != null ? t("render {n}, seed {seed}", { n, seed: item.seed }) : tc("compare", "render {n}", { n }));
 
+// An overlay side's tag: "A · seed 42", or just "A" for a picture with no seed (one imported).
+const sideTag = (side: "A" | "B", item: CompareItem): string =>
+  (item.seed != null ? (side === "A" ? t("A · seed {seed}", { seed: item.seed }) : t("B · seed {seed}", { seed: item.seed })) : side);
+
 function Columns({ items, focus, onFocus, kept, onKeep, onStar, onDrop }: ColumnsProps): JSX.Element {
   return <div class="cmp-cols" style={`grid-template-columns: repeat(${items.length}, minmax(0, 1fr))`}>
     {items.map((item, i) => <section key={item.id} class={"cmp-col" + (i === focus ? " focus" : "")}
@@ -146,8 +150,8 @@ function Stack({ overlay }: { overlay: Overlaid }): JSX.Element {
       <div class="cmp-split" style={`left: ${split}%`}></div></>}
     {view === "flicker" && isBShown && <img class="cmp-layer" src={srcOf(other)} alt={"B: " + (other.prompt || "")} />}
     {view === "difference" && <img class="cmp-layer diff" src={srcOf(other)} alt={"B: " + (other.prompt || "")} />}
-    <span class="cmp-tag a">{t("A · seed {seed}", { seed: a.seed })}</span>
-    <span class="cmp-tag b">{view === "flicker" ? t("{side} showing", { side: isBShown ? "B" : "A" }) : t("B · seed {seed}", { seed: other.seed })}</span>
+    <span class="cmp-tag a">{sideTag("A", a)}</span>
+    <span class="cmp-tag b">{view === "flicker" ? t("{side} showing", { side: isBShown ? "B" : "A" }) : sideTag("B", other)}</span>
   </div>;
 }
 
@@ -164,7 +168,7 @@ function Overlay({ items, kept, onKeep }: OverlayProps): JSX.Element {
       {view === "slider" && <Slider layout="row" label={tc("compare", "split")} title={t("split between A and B")}
         min="0" max="100" value={split} unit="%" onInput={(event) => overlay.setSplit(Number(event.currentTarget.value))} />}
       {([["A", a], ["B", other]] as const).map(([name, item]) => <div class="cmp-card" key={name}>
-        <b>{name}</b> <span class="mono hint">{t("seed {seed}", { seed: item.seed })}</span>
+        <b>{name}</b> {item.seed != null && <span class="mono hint">{t("seed {seed}", { seed: item.seed })}</span>}
         <Prompt item={item} items={[a, other]} />
       </div>)}
       <div class="cmp-actions">
