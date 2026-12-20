@@ -96,9 +96,10 @@ function SyncTools({ plan, shown, onShown, synced, busy, onSync }: ToolsProps): 
   );
 }
 
-// The sync, said in a toast once done, then everything read again.
-export function useSyncRun(game: GodotGame | null, onDone: () => void) {
-  const { busy, problem, run } = useAction();
+// The sync, said in a toast once done, then everything read again. A refusal is a toast in the
+// tab, and the dialog's own line `inline`.
+export function useSyncRun(game: GodotGame | null, onDone: () => void, { inline = false } = {}) {
+  const { busy, problem, run } = useAction({ inline });
   const sync = () => run(() => api.catalog.godot.sync(), { say: (done) => syncedSaid(done, (game && game.name) || t("the game")),
     onDone: () => { godotPlanChanged(); onDone(); } });
   return { busy, problem, sync };

@@ -14,29 +14,39 @@ import { useAction } from "../ui/action.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
 import { SettingGroup, SettingRow } from "../ui/setting_row.js";
-import { Loading } from "../ui/empty.js";
+import { CouldNotLoad, Loading } from "../ui/empty.js";
 import { FolderField, useFolder } from "./folder_browser.js";
 import { GodotFacts, SyncTable, useGodotSync, useSyncRun } from "./godot_tab.js";
 import { changesLine, changing, syncedLine, writes } from "./godot_model.js";
+import type { SyncPlan } from "./godot_model.js";
 
 type MovePlan = Answer<"planMoveIntoGodot">;
 type SyncProps = { onSynced: () => void; onClose: () => void };
 
+type SyncBodyProps = { plan: SyncPlan | null; problem: unknown; onRetry: () => void };
+
+// What a sync would change; a failed read says so with a retry, never "reading…" for good.
+function SyncBody({ plan, problem, onRetry }: SyncBodyProps): JSX.Element {
+  if (problem) return <CouldNotLoad inline title={t("could not read the Godot project")} error={problem} onRetry={onRetry} />;
+  if (!plan) return <Loading inline>{t("reading what a sync would write…")}</Loading>;
+  return <SyncTable rows={changing(plan)} />;
+}
+
 // The sync as a dialog: what changes, then cancel or sync.
 function SyncDialog({ onSynced, onClose }: SyncProps): JSX.Element {
-  const { game, plan, problem } = useGodotSync();
-  const { busy, sync } = useSyncRun(game, () => { onSynced(); onClose(); });
+  const { game, plan, problem, reload } = useGodotSync();
+  const { busy, problem: refused, sync } = useSyncRun(game, () => { onSynced(); onClose(); }, { inline: true });
   const n = plan ? writes(plan) : 0;
   return (
     <Dialog size="large" label={t("sync to Godot")} locked={busy} onClose={onClose}>
       <DialogHeader title={t("sync to Godot")} onClose={onClose} />
       <div class="dialog-body">
-        {plan ? <SyncTable rows={changing(plan)} /> : <Loading inline>{t("reading what a sync would write…")}</Loading>}
-        <DialogError error={problem ? errorText(problem) : ""} />
+        <SyncBody plan={plan} problem={problem} onRetry={reload} />
+        <DialogError error={refused} />
       </div>
       <div class="dialog-footer">
         <span class="hint grow">{game ? syncedLine(game.synced) : ""}</span>
-        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
+        <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={busy || n === 0} aria-busy={busy} onClick={sync}>
           {n === 0 ? t("nothing to sync") : tn(n, "sync {n} file", "sync {n} files")}</button>
       </div>
@@ -103,7 +113,7 @@ function MoveDialog({ id, onMoved, onClose }: MoveProps): JSX.Element {
       </div>
       <div class="dialog-footer">
         <span class="hint grow">{plan ? t("{size} moves into {work}", { size: bytesText(plan.bytes), work: plan.work }) : ""}</span>
-        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
+        <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={busy || !plan} aria-busy={busy} onClick={go}>{t("move")}</button>
       </div>
     </Dialog>
