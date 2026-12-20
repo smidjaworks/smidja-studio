@@ -1,14 +1,11 @@
-//go:build windows
-
 package main
 
 import (
 	"image/color"
-	"os/exec"
-	"strings"
 	"sync"
 	"time"
 
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/desktop"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/sidecar"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/trayicon"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/traystate"
@@ -85,7 +82,7 @@ func (v *trayView) show(state traystate.State) {
 		if icon := v.icons[state.Tone]; state.Tone != previous.Tone && icon != nil {
 			v.tray.SetIcon(icon)
 		}
-		v.words.SetLabel(menuText(state.Words))
+		v.words.SetLabel(desktop.MenuText(state.Words))
 		v.line.SetLabel(map[traystate.Control]string{
 			traystate.Pause: "Pause the render line", traystate.Resume: "Resume the render line",
 		}[state.Line])
@@ -102,9 +99,6 @@ func (v *trayView) control() traystate.Control {
 	defer v.mu.Unlock()
 	return v.last.Line
 }
-
-// menuText keeps an & a plain & (Windows reads one as the next letter's shortcut).
-func menuText(words string) string { return strings.ReplaceAll(words, "&", "&&") }
 
 // watchTray asks the server what runs every few seconds, for as long as it is the one shown; one
 // that stops answering for a minute or so (hung, though it runs) is said in red, with a restart
@@ -166,5 +160,5 @@ func (s *shell) openInBrowser() {
 }
 
 func (s *shell) openHome() {
-	_ = exec.Command("explorer.exe", s.home).Start()
+	_ = desktop.OpenFolder(s.home)
 }

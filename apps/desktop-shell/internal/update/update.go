@@ -4,6 +4,10 @@
 // exits with ExitCode (asset_workbench.services.updates.EXIT_UPDATE). The window then starts that
 // setup, quiet and told to start Smidja Studio again, and quits. The setup has to outlive the app
 // it replaces, which a child of the server cannot do inside the job that kills it with the window.
+//
+// The setup is Windows' (Inno Setup): Pending and Command only read and say it, on any system, and
+// Start (start_windows.go) runs it. Elsewhere Start refuses, until Linux support comes
+// (docs/adr/0010).
 package update
 
 import (
@@ -66,13 +70,4 @@ func Command(setup string) *exec.Cmd {
 		"/LOG="+setup+".log")
 	command.Dir = filepath.Dir(setup)
 	return command
-}
-
-// Start starts the setup updates\pending.txt names, and leaves it running.
-func Start(home string) error {
-	setup, err := Pending(home)
-	if err != nil {
-		return err
-	}
-	return Command(setup).Start()
 }

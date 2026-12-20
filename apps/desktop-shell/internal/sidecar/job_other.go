@@ -4,8 +4,8 @@ package sidecar
 
 import "os/exec"
 
-// StartInJob only starts command: the window is built for Windows, where the job ties the server
-// to it. Elsewhere this is here so the package's tests build.
+// StartInJob only starts command: on Windows a job ties the server to the window. Linux support
+// comes later (docs/adr/0010); until then a server here outlives a window that is killed.
 func StartInJob(command *exec.Cmd) error {
 	return command.Start()
 }

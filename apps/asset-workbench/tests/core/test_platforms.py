@@ -1,0 +1,91 @@
+"""What the server asks of the operating system: each platform's answers, and that nobody else
+asks the system (ADR 0010)."""
+
+from __future__ import annotations
+
+import ast
+import sys
+from pathlib import Path
+
+import pytest
+
+from asset_workbench import platforms
+from asset_workbench.platforms.posix import Posix
+from asset_workbench.platforms.windows import Windows
+
+SRC = Path(__file__).resolve().parents[2] / "src" / "asset_workbench"
+OWN = SRC / "platforms"
+
+# What says which system this is, or calls one system's own API.
+ASKS_THE_SYSTEM = {"sys.platform", "os.name", "os.startfile", "ctypes.windll", "ctypes.WinDLL"}
+SYSTEM_MODULES = {"winreg", "msvcrt", "_winapi", "fcntl", "termios"}
+SYSTEM_KEYWORDS = {"creationflags", "start_new_session", "preexec_fn"}
+
+
+def _asks(tree: ast.AST) -> list[str]:
+    """What in ``tree`` asks the system itself."""
+    found = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+            if f"{node.value.id}.{node.attr}" in ASKS_THE_SYSTEM:
+                found.append(f"{node.value.id}.{node.attr}")
+        elif isinstance(node, ast.Import):
+            found += [a.name for a in node.names if a.name in SYSTEM_MODULES]
+        elif isinstance(node, ast.ImportFrom) and node.module in SYSTEM_MODULES:
+            found.append(node.module)
+        elif isinstance(node, ast.keyword) and node.arg in SYSTEM_KEYWORDS:
+            found.append(f"{node.arg}=")
+    return found
+
+
+def test_only_the_platforms_package_asks_which_system_this_is():
+    wrong = []
+    for path in sorted(SRC.rglob("*.py")):
+        if OWN in path.parents:
+            continue
+        for asked in _asks(ast.parse(path.read_text(encoding="utf-8"))):
+            wrong.append(f"{path.relative_to(SRC).as_posix()}: {asked}")
+    assert not wrong, "ask asset_workbench.platforms instead (ADR 0010):\n" + "\n".join(wrong)
+
+
+def test_the_current_platform_is_the_one_this_runs_on():
+    assert platforms.current().name == sys.platform
+
+
+@pytest.mark.parametrize("name", ["win32", "linux", "darwin"])
+def test_every_platform_loads_on_any_system(name):
+    assert platforms.for_name(name).name == name
+
+
+def test_explorer_shows_a_file_selected_its_path_always_quoted():
+    # One command line, the path always quoted: Explorer splits on a comma as on a space.
+    for path in (Path("C:/a b/c.png"), Path("C:/g/hero,idle.png")):
+        assert Windows().reveal_command(path) == f'explorer /select,"{path}"'
+
+
+def test_the_finder_shows_a_file_selected_and_linux_its_folder(tmp_path):
+    path = tmp_path / "frame.png"
+    assert Posix("darwin").reveal_command(path) == ["open", "-R", str(path)]
+    assert Posix("linux").reveal_command(path) == ["xdg-open", str(tmp_path)]
+
+
+def test_windows_programs_live_under_program_files_and_the_local_programs_folder(tmp_path):
+    env = {"PROGRAMFILES": "C:/pf", "PROGRAMFILES(X86)": "C:/pf86", "LOCALAPPDATA": "C:/me"}
+    roots = Windows().program_roots(env)
+    assert roots == [Path("C:/pf"), Path("C:/pf86"), Path("C:/me") / "Programs"]
+    assert Posix("linux").program_roots(env) == []
+
+
+def test_a_program_picked_on_windows_is_an_exe(tmp_path):
+    assert Windows().is_program(tmp_path / "Aseprite.EXE")
+    assert not Windows().is_program(tmp_path / "aseprite.sh")
+    assert Posix("linux").is_program(tmp_path / "aseprite")
+
+
+def test_the_setup_install_is_the_embeddable_python_with_its_pth(tmp_path):
+    python = tmp_path / "runtime" / "pythonw.exe"
+    python.parent.mkdir()
+    assert not Windows().is_setup_install(python)
+    (python.parent / "python311._pth").write_text("python311.zip\n.\n", encoding="utf-8")
+    assert Windows().is_setup_install(python)
+    assert not Posix("linux").is_setup_install(python)

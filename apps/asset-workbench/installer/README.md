@@ -134,6 +134,7 @@ setup did not finish.
 
 - macOS and Linux. The same shape (a standalone Python, the packages installed into it, the
   window, which Wails also builds there) would carry over, with python-build-standalone in place
-  of the embeddable zip.
+  of the embeddable zip. What is particular to Windows already sits behind per-OS seams for it
+  to fill ([ADR 0010](../../../docs/adr/0010-os-specific-code-behind-platforms.md)).
 - Opening a folder on a running copy: `Smidja Studio.exe <folder>` opens the folder only when it
   starts the server; with one running it only shows the window.

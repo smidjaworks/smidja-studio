@@ -69,6 +69,8 @@ BASE = [
     "godot_project",
     "gallery",
     "keystore",
+    # What the server asks of the operating system, one module per system (ADR 0010).
+    "platforms/*",
     "lineage",
     "marks",
     "media",

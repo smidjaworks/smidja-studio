@@ -14,6 +14,10 @@ from asset_workbench.features.core.editors import (
     find,
     reveal_command,
 )
+from asset_workbench.platforms.windows import Windows
+
+# Where Windows installs programs: these finds read Program Files, on any system.
+WINDOWS = Windows()
 
 
 def _exe(path: Path) -> Path:
@@ -29,7 +33,11 @@ def _nowhere(_exe_name: str):
 def test_an_editor_is_found_in_the_folder_its_installer_uses(tmp_path):
     exe = _exe(tmp_path / "Adobe" / "Adobe Photoshop 2026" / "Photoshop.exe")
     found = find(
-        BY_ID["photoshop"], {"ProgramFiles": str(tmp_path)}, which=_nowhere, app_path=_nowhere
+        BY_ID["photoshop"],
+        {"ProgramFiles": str(tmp_path)},
+        which=_nowhere,
+        app_path=_nowhere,
+        platform=WINDOWS,
     )
     assert found == exe
 
@@ -40,7 +48,11 @@ def test_clip_studio_paint_is_found_under_a_versioned_celsys_folder(tmp_path, na
         tmp_path / "CELSYS" / "CLIP STUDIO 1.5" / "CLIP STUDIO PAINT" / "CLIPStudioPaint.exe"
     )
     found = find(
-        BY_ID["clip-studio-paint"], {name: str(tmp_path)}, which=_nowhere, app_path=_nowhere
+        BY_ID["clip-studio-paint"],
+        {name: str(tmp_path)},
+        which=_nowhere,
+        app_path=_nowhere,
+        platform=WINDOWS,
     )
     assert found == exe
 
@@ -52,6 +64,7 @@ def test_clip_studio_alone_is_found_when_the_paint_program_is_missing(tmp_path):
         {"ProgramFiles": str(tmp_path)},
         which=_nowhere,
         app_path=_nowhere,
+        platform=WINDOWS,
     )
     assert found == exe
 
@@ -61,14 +74,20 @@ def test_the_real_environment_is_searched_whatever_case_its_names_come_in(tmp_pa
         tmp_path / "CELSYS" / "CLIP STUDIO 1.5" / "CLIP STUDIO PAINT" / "CLIPStudioPaint.exe"
     )
     monkeypatch.setenv("ProgramFiles", str(tmp_path))
-    assert find(BY_ID["clip-studio-paint"], which=_nowhere, app_path=_nowhere) == exe
+    assert (
+        find(BY_ID["clip-studio-paint"], which=_nowhere, app_path=_nowhere, platform=WINDOWS) == exe
+    )
 
 
 def test_the_newest_of_several_installed_versions_is_the_one_found(tmp_path):
     _exe(tmp_path / "Adobe" / "Adobe Photoshop 2024" / "Photoshop.exe")
     newest = _exe(tmp_path / "Adobe" / "Adobe Photoshop 2026" / "Photoshop.exe")
     found = find(
-        BY_ID["photoshop"], {"ProgramFiles": str(tmp_path)}, which=_nowhere, app_path=_nowhere
+        BY_ID["photoshop"],
+        {"ProgramFiles": str(tmp_path)},
+        which=_nowhere,
+        app_path=_nowhere,
+        platform=WINDOWS,
     )
     assert found == newest
 
@@ -83,14 +102,20 @@ def test_aseprite_is_found_in_a_steam_library_the_default_install_does_not_hold(
         encoding="utf-8",
     )
     found = find(
-        BY_ID["aseprite"], {"ProgramFiles": str(tmp_path / "pf")}, which=_nowhere, app_path=_nowhere
+        BY_ID["aseprite"],
+        {"ProgramFiles": str(tmp_path / "pf")},
+        which=_nowhere,
+        app_path=_nowhere,
+        platform=WINDOWS,
     )
     assert found == exe
 
 
 def test_an_editor_on_path_is_found_when_no_folder_holds_it(tmp_path):
     exe = _exe(tmp_path / "bin" / "Aseprite.exe")
-    found = find(BY_ID["aseprite"], {}, which=lambda name: str(exe), app_path=_nowhere)
+    found = find(
+        BY_ID["aseprite"], {}, which=lambda name: str(exe), app_path=_nowhere, platform=WINDOWS
+    )
     assert found == exe
 
 
@@ -101,6 +126,7 @@ def test_an_editor_that_is_not_installed_is_not_found(tmp_path):
             {"ProgramFiles": str(tmp_path)},
             which=_nowhere,
             app_path=_nowhere,
+            platform=WINDOWS,
         )
         is None
     )
@@ -326,16 +352,6 @@ def test_revealing_shows_the_file_itself_in_the_file_manager(tmp_path):
     assert launched == [reveal_command(image)]
     assert answer == {"file": "render.png", "folder": str(tmp_path)}
     assert not service.copies.exists()  # no copy: it is the file itself that is shown
-
-
-def test_the_file_manager_selects_the_file_where_it_can():
-    path = Path("C:/a b/c.png")
-    # One command line, the path always quoted: Explorer splits on a comma as on a space.
-    assert reveal_command(path, "win32") == f'explorer /select,"{path}"'
-    comma = Path("C:/g/hero,idle.png")
-    assert reveal_command(comma, "win32") == f'explorer /select,"{comma}"'
-    assert reveal_command(path, "darwin") == ["open", "-R", str(path)]
-    assert reveal_command(path, "linux") == ["xdg-open", str(path.parent)]
 
 
 def test_a_missing_file_manager_is_not_said_as_a_missing_file(tmp_path):

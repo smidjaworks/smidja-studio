@@ -1,12 +1,11 @@
-//go:build windows
-
 // Smidja Studio.exe: the workbench in a window of its own.
 //
 // It starts the bundled Python on `asset_workbench.desktop --shell --port N` inside a job that ends
 // it with the window, shows a splash until the server answers, then loads the server's page into a
 // WebView2 window. The page stays served by Python over HTTP; this only hosts it, keeps the tray,
-// keeps one copy running, and quits the server when the window closes. See README.md and
-// docs/adr/0008-desktop-window-wails-shell.md.
+// keeps one copy running, and quits the server when the window closes. What it asks of Windows
+// itself is in the *_windows.go files, with *_other.go stand-ins so it builds elsewhere (Linux
+// support comes later, docs/adr/0010). See README.md and docs/adr/0008-desktop-window-wails-shell.md.
 package main
 
 import (
@@ -14,7 +13,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
-	"strconv"
 	"sync"
 	"time"
 
@@ -28,7 +26,6 @@ import (
 //go:embed splash.html
 var splash string
 
-
 func main() {
 	os.Exit(run(launch.Parse(os.Args[1:])))
 }
@@ -38,7 +35,7 @@ func run(options launch.Options) int {
 	keepCrashes(s.home)
 	icon, _ := os.ReadFile(filepath.Join(s.install, "icon.ico"))
 	s.icon = icon
-	s.app = application.New(application.Options{
+	s.app = application.New(withSystemOptions(application.Options{
 		Name:        "Smidja Studio",
 		Description: "Sprite and asset workbench for games",
 		Icon:        icon,
@@ -46,12 +43,8 @@ func run(options launch.Options) int {
 			UniqueID:               uniqueID,
 			OnSecondInstanceLaunch: func(application.SecondInstanceData) { s.show() },
 		},
-		Windows: application.WindowsOptions{
-			WebviewUserDataPath:   webviewFolder(s.home),
-			AdditionalBrowserArgs: devtools(os.Getenv),
-		},
 		RawMessageHandler: s.heard,
-	})
+	}, s.home))
 	theme := look.Remembered(s.home)
 	s.window = s.app.Window.NewWithOptions(windowOptions(theme))
 	s.window.RegisterHook(events.Common.WindowClosing, s.closing)
@@ -60,7 +53,7 @@ func run(options launch.Options) int {
 	s.window.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { s.seen() })
 	var shown sync.Once
 	firstPage := func() { shown.Do(s.placed) }
-	s.window.OnWindowEvent(events.Windows.WebViewNavigationCompleted, func(*application.WindowEvent) {
+	s.window.OnWindowEvent(pageLoaded, func(*application.WindowEvent) {
 		s.loaded()
 		go firstPage()
 	})
@@ -81,11 +74,7 @@ func run(options launch.Options) int {
 // pages draw a strip of their own), which asks for the drag, the resize at the edges and the
 // buttons (internal/frame). Windows still draws its border, shadow and rounded corners.
 func windowOptions(theme look.Theme) application.WebviewWindowOptions {
-	mode := application.Light
-	if theme.Dark {
-		mode = application.Dark
-	}
-	return application.WebviewWindowOptions{
+	return withSystemWindow(application.WebviewWindowOptions{
 		Name:             "main",
 		Title:            "Smidja Studio",
 		Width:            1440,
@@ -96,13 +85,13 @@ func windowOptions(theme look.Theme) application.WebviewWindowOptions {
 		HTML:             theme.Splash(splash),
 		BackgroundColour: application.NewRGB(theme.App.R, theme.App.G, theme.App.B),
 		Frameless:        true,
-		Windows:          application.WindowsWindow{Theme: mode},
 		KeyBindings:      devKeys(),
-	}
+	}, theme.Dark)
 }
 
 // keepCrashes writes what the window says when it crashes (a panic in any goroutine, a fatal
-// error) to <home>\logs\desktop-shell-crash.log: a windowsgui exe has no console to say it on.
+// error) to <home>/logs/desktop-shell-crash.log: a window has no console to say it on (on Windows
+// the exe is built -H windowsgui).
 func keepCrashes(home string) {
 	folder := filepath.Join(home, "logs")
 	if os.MkdirAll(folder, 0o755) != nil {
@@ -115,30 +104,11 @@ func keepCrashes(home string) {
 	}
 }
 
-// installFolder is where this exe is: the bundled Python is in its runtime\.
+// installFolder is where this exe is: the bundled Python is in its runtime folder (desktop.Python).
 func installFolder() string {
 	exe, err := os.Executable()
 	if err != nil {
 		return "."
 	}
 	return filepath.Dir(exe)
-}
-
-// webviewFolder keeps WebView2's own data in the home, which an uninstall leaves, as it leaves
-// the settings and the library.
-func webviewFolder(home string) string {
-	folder := filepath.Join(home, "webview")
-	_ = os.MkdirAll(folder, 0o755)
-	return folder
-}
-
-// devtools opens WebView2's DevTools port when SMIDJA_DEVTOOLS_PORT names one: the guide's
-// recorder (.claude/skills/demo-record, --window) drives the page over it. Unset, as it always is
-// for a person, there is none.
-func devtools(getenv func(string) string) []string {
-	port, err := strconv.Atoi(getenv("SMIDJA_DEVTOOLS_PORT"))
-	if err != nil || port <= 0 || port > 65535 {
-		return nil
-	}
-	return []string{"--remote-debugging-port=" + strconv.Itoa(port)}
 }

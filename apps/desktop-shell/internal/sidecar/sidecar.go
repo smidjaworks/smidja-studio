@@ -22,12 +22,8 @@ import (
 // install is offered (services/updates.py, LAUNCHER_ENV).
 const LauncherEnv = "SMIDJA_LAUNCHER=1"
 
-// Python is the bundled interpreter, with no console, in the install folder.
-func Python(install string) string {
-	return filepath.Join(install, "runtime", "pythonw.exe")
-}
-
-// Command is the server for the window on port, with extra (a workspace folder to open) after.
+// Command is the server for the window on port, run by python (desktop.Python), with extra (a
+// workspace folder to open) after.
 func Command(python string, port int, extra []string) *exec.Cmd {
 	args := append([]string{"-m", "asset_workbench.desktop", "--shell", "--port", fmt.Sprint(port)}, extra...)
 	command := exec.Command(python, args...)

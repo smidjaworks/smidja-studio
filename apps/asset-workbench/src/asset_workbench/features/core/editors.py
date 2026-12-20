@@ -23,9 +23,10 @@ any other (``editor.cannot_open``), so a clip is never handed to a paint program
 
 A ``search_dirs`` entry ending in ``.exe`` is a whole file glob rather than a directory, for a
 program whose executable is named differently in another place. A program with the id of a
-built-in one replaces it. Where a program is looked for, in order: the Windows registry's App
-Paths, its ``search_dirs`` under every root (Program Files, the local Programs folder and the
-yaml's own ``search_dirs``), Steam's libraries, then ``PATH``. A path the user sets by hand in
+built-in one replaces it. Where a program is looked for, in order: where the system recorded it
+(Windows' App Paths), its ``search_dirs`` under every root (the system's program folders, on
+Windows Program Files and the local Programs folder, and the yaml's own ``search_dirs``), Steam's
+libraries, then ``PATH``. What differs between systems is asked of ``platforms`` (ADR 0010). A path the user sets by hand in
 the page wins over what was found.
 
 An image is opened as a *copy* in the workbench home, never the file itself: a render's file
@@ -39,8 +40,6 @@ import glob
 import os
 import re
 import shutil
-import subprocess
-import sys
 import threading
 import uuid
 from collections.abc import Callable
@@ -52,6 +51,9 @@ import yaml
 
 from sprite_workbench.web.errors import Invalid
 from workbench_core import JsonFile
+
+from ... import platforms
+from ...platforms import Command, Platform
 
 
 class Revealed(TypedDict):
@@ -217,19 +219,12 @@ BUILTIN: tuple[EditorSpec, ...] = (
 BY_ID = {spec.id: spec for spec in BUILTIN}
 
 Finder = Callable[[], "dict[str, Path]"]
-# A command as its words, or (Windows only) one command line said as it is.
-Launcher = Callable[[list[str] | str], None]
+Launcher = Callable[[Command], None]
 
 
-def reveal_command(path: Path, platform: str = sys.platform) -> list[str] | str:
-    """What shows ``path`` in the file manager: selected in Explorer or the Finder, else its folder."""
-    if platform == "win32":
-        # One command line said as it is: Explorer splits its own arguments on commas, so the path
-        # is always quoted (list2cmdline quotes only a space, and a,b.png would open Documents).
-        return f'explorer /select,"{path}"'
-    if platform == "darwin":
-        return ["open", "-R", str(path)]
-    return ["xdg-open", str(path.parent)]
+def reveal_command(path: Path) -> Command:
+    """What shows ``path`` in the file manager of the system this runs on."""
+    return platforms.current().reveal_command(path)
 
 
 def _slug(name: str) -> str:
@@ -351,16 +346,6 @@ def _expand(text: str, env: dict) -> str:
     return re.sub(r"%([^%]+)%", lambda m: env.get(m.group(1).upper(), m.group(0)), text)
 
 
-def _roots(env: dict) -> list[Path]:
-    roots = []
-    for name in ("PROGRAMFILES", "PROGRAMW6432", "PROGRAMFILES(X86)"):
-        if env.get(name):
-            roots.append(Path(env[name]))
-    if env.get("LOCALAPPDATA"):
-        roots.append(Path(env["LOCALAPPDATA"]) / "Programs")
-    return roots
-
-
 def _steam_commons(roots: list[Path]) -> list[Path]:
     """Every ``steamapps/common`` folder: the default install and the libraries it lists."""
     libraries: list[Path] = []
@@ -383,22 +368,8 @@ def _wild(text: str) -> bool:
 
 
 def _app_path(exe: str) -> Path | None:
-    """The path Windows recorded for ``exe`` when it was installed, if it did."""
-    if sys.platform != "win32" or _wild(exe):
-        return None
-    import winreg
-
-    key = rf"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{exe}"
-    for hive in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
-        try:
-            with winreg.OpenKey(hive, key) as opened:
-                value, _ = winreg.QueryValueEx(opened, "")
-        except OSError:
-            continue
-        path = Path(str(value).strip('"'))
-        if path.is_file():
-            return path
-    return None
+    """Where the system recorded ``exe`` when it was installed, if it did."""
+    return None if _wild(exe) else platforms.current().recorded_program(exe)
 
 
 def _newest(pattern: str) -> Path | None:
@@ -421,18 +392,20 @@ def find(
     which=shutil.which,
     app_path=_app_path,
     extra_dirs: tuple[str, ...] | list[str] = (),
+    platform: Platform | None = None,
 ) -> Path | None:
     """Where ``spec`` is installed, or ``None``.
 
     ``extra_dirs`` are the user's own search roots: the spec's directories are tried under
-    them as under Program Files, and so are the folders directly in them.
+    them as under Program Files, and so are the folders directly in them. ``platform`` says
+    where programs are installed (the one this runs on when not given).
     """
     # Windows names are case-insensitive, but a dict is not: upper-case them once.
     env = {name.upper(): value for name, value in (os.environ if env is None else env).items()}
     recorded = app_path(spec.exe)
     if recorded is not None:
         return recorded
-    roots = _roots(env)
+    roots = (platform or platforms.current()).program_roots(env)
     extra = [Path(_expand(d, env)) for d in extra_dirs]
     for pattern in _patterns(spec, env, roots, extra):
         hit = _newest(pattern)
@@ -470,32 +443,9 @@ def find_all(specs=BUILTIN, extra_dirs=()) -> dict[str, Path]:
     return found
 
 
-def launch(argv: list[str] | str) -> None:
-    """Start a program and leave it running on its own, whatever happens to the workbench.
-
-    On Windows it leaves the desktop window's job too (CREATE_BREAKAWAY_FROM_JOB), so quitting the
-    app does not kill an editor with unsaved work; a job that forbids leaving refuses that flag,
-    and the program then starts inside it.
-    """
-    if sys.platform != "win32":
-        _start(argv, 0)
-        return
-    detached = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
-    try:
-        _start(argv, detached | subprocess.CREATE_BREAKAWAY_FROM_JOB)
-    except PermissionError:
-        _start(argv, detached)
-
-
-def _start(argv: list[str] | str, flags: int) -> None:
-    subprocess.Popen(
-        argv,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        close_fds=True,
-        creationflags=flags,
-    )
+def launch(command: Command) -> None:
+    """Start a program and leave it running on its own, whatever happens to the workbench."""
+    platforms.current().launch_detached(command)
 
 
 class EditorService:
@@ -631,7 +581,7 @@ class EditorService:
                 chosen = Path(path.strip().strip('"'))
                 if not chosen.is_file():
                     raise Invalid("editor.not_a_file", "{path} is not a file", path=chosen)
-                if sys.platform == "win32" and chosen.suffix.lower() != ".exe":
+                if not platforms.current().is_program(chosen):
                     raise Invalid(
                         "editor.not_a_program", "{name} is not a program (.exe)", name=chosen.name
                     )

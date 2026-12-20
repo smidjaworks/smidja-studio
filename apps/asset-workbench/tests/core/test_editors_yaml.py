@@ -14,6 +14,10 @@ from asset_workbench.features.core.editors import (
     find,
     read_config,
 )
+from asset_workbench.platforms.windows import Windows
+
+# Where Windows installs programs: these finds read Program Files, on any system.
+WINDOWS = Windows()
 
 
 def _exe(path: Path) -> Path:
@@ -56,7 +60,10 @@ def test_a_program_in_the_yaml_is_found_in_its_own_directory(tmp_path):
         tmp_path,
         "programs:\n  - name: Affinity\n    exe: Photo.exe\n    search_dirs: ['Affinity/Photo*']\n",
     )
-    assert find(spec, {"ProgramFiles": str(root)}, which=_nowhere, app_path=_nowhere) == exe
+    assert (
+        find(spec, {"ProgramFiles": str(root)}, which=_nowhere, app_path=_nowhere, platform=WINDOWS)
+        == exe
+    )
 
 
 def read_config_from(tmp_path, text):
@@ -71,7 +78,15 @@ def test_a_search_directory_of_the_yaml_is_looked_in_for_every_program(tmp_path)
     tools = tmp_path / "tools"
     exe = _exe(tools / "Krita 5" / "bin" / "krita.exe")
     assert (
-        find(BY_ID["krita"], {}, which=_nowhere, app_path=_nowhere, extra_dirs=[str(tools)]) == exe
+        find(
+            BY_ID["krita"],
+            {},
+            which=_nowhere,
+            app_path=_nowhere,
+            platform=WINDOWS,
+            extra_dirs=[str(tools)],
+        )
+        == exe
     )
 
 
@@ -83,6 +98,7 @@ def test_a_search_directory_holding_the_program_directly_is_enough(tmp_path):
             {},
             which=_nowhere,
             app_path=_nowhere,
+            platform=WINDOWS,
             extra_dirs=[str(tmp_path / "tools")],
         )
         == exe
@@ -97,6 +113,7 @@ def test_an_entry_ending_in_exe_is_a_whole_file_glob(tmp_path):
             {"ProgramFiles": str(tmp_path)},
             which=_nowhere,
             app_path=_nowhere,
+            platform=WINDOWS,
         )
         == exe
     )

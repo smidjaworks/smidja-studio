@@ -1,17 +1,12 @@
-//go:build windows
-
 package main
 
 import (
 	_ "embed"
 	"encoding/base64"
-	"os"
-	"os/exec"
-	"path/filepath"
 	"strings"
-	"syscall"
 	"time"
 
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/desktop"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/failure"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/page"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/sidecar"
@@ -51,7 +46,7 @@ func (s *shell) fail(err error, run *serverRun) {
 func (s *shell) asked(failed *failedStart, ask page.Ask) {
 	switch ask {
 	case page.OpenLog:
-		s.revealLog(failed.report.LogPath)
+		_ = desktop.Reveal(failed.report.LogPath) // selected in the file browser, its folder when none
 	case page.Copy:
 		s.app.Clipboard.SetText(failed.report.Details())
 	case page.QuitApp:
@@ -77,19 +72,8 @@ func (s *shell) tryAgain(failed *failedStart) {
 	s.serve()
 }
 
-// revealLog shows the log in Explorer, selected; its folder when there is no log yet.
-func (s *shell) revealLog(log string) {
-	if _, err := os.Stat(log); err != nil {
-		_ = exec.Command("explorer.exe", filepath.Dir(log)).Start()
-		return
-	}
-	command := exec.Command("explorer.exe")
-	// Explorer reads /select, then the path in quotes; Go's own quoting puts them around both.
-	command.SysProcAttr = &syscall.SysProcAttr{CmdLine: `explorer.exe /select,"` + log + `"`}
-	_ = command.Start()
-}
-
-// versions are the app's, Windows' and WebView2's, for the copied details.
+// versions are the app's, the system's and the webview's (WebView2's on Windows), for the copied
+// details.
 func (s *shell) versions() []string {
 	versions := []string{"Smidja Studio " + version}
 	info := s.app.Env.Info()
@@ -100,8 +84,8 @@ func (s *shell) versions() []string {
 		}
 		versions = append(versions, strings.TrimSpace(name+" "+system.ID+" "+system.Version))
 	}
-	if webview, _ := info.PlatformInfo["WebView2"].(string); webview != "" {
-		versions = append(versions, "WebView2 "+webview)
+	if webview := webviewVersion(info); webview != "" {
+		versions = append(versions, webview)
 	}
 	return versions
 }

@@ -6,8 +6,8 @@
 // page holds (lib/unsaved.ts), so it can ask first, and it is told the theme painted, so its
 // frame wears the same colours. The window has no Windows caption: the page's title bar is its
 // caption, and what a caption does (minimise, maximise, close, drag, resize at the edges) the
-// page asks of the window (lib/window_frame.ts). In a browser none of this runs: only WebView2
-// gives the page `chrome.webview`. The messages are plain strings, read in the shell's
+// page asks of the window (lib/window_frame.ts). In a browser none of this runs: only a window
+// hands the page a host to post to (lib/window_host.ts). The messages are plain strings, read in the shell's
 // `internal/page`, `internal/look` and `internal/frame` packages: `open:<url>`, `unsaved:1`,
 // `unsaved:0`, `theme:<dark|light>:<--bg-app>:<--bg-bar>:<--text-primary>:<--border-strong>`,
 // `window:<minimise|maximise|close|drag>`, `window:resize:<edge>`, and `pick:<json>` for a folder or
@@ -17,13 +17,10 @@ import { holdsUnsaved } from "./unsaved.js";
 import { guardWindow } from "./window_guards.js";
 import { startWindowFrame } from "./window_frame.js";
 import type { WindowAsk } from "./window_frame.js";
+import { findWindowHost } from "./window_host.js";
+import type { WindowHost } from "./window_host.js";
 
-type WindowHost = { postMessage(message: string): void };
-
-const host: WindowHost | null =
-  typeof window === "undefined"
-    ? null
-    : ((window as unknown as { chrome?: { webview?: WindowHost } }).chrome?.webview ?? null);
+const host: WindowHost | null = findWindowHost(typeof window === "undefined" ? undefined : window);
 
 export const inDesktopWindow = (): boolean => host !== null;
 

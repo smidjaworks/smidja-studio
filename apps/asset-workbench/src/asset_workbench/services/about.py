@@ -11,9 +11,7 @@ folder* and *open the data folder* and for the tray's *open the data folder* (de
 
 from __future__ import annotations
 
-import os
 import platform
-import subprocess
 import sys
 import time
 from collections.abc import Mapping
@@ -21,7 +19,7 @@ from pathlib import Path
 from typing import Literal, TypedDict
 from urllib.parse import urlsplit, urlunsplit
 
-from .. import providers, saved_connections
+from .. import platforms, providers, saved_connections
 from . import updates
 
 LOGS = "logs"
@@ -208,15 +206,4 @@ def open_folder(folder: Path) -> None:
     """Show ``folder`` in the system's file browser (made first, so a log folder not written yet
     still opens)."""
     folder.mkdir(parents=True, exist_ok=True)
-    if hasattr(os, "startfile"):  # Windows
-        os.startfile(folder)
-        return
-    # The file manager itself, not webbrowser: a console browser there would hold the request.
-    opener = "open" if sys.platform == "darwin" else "xdg-open"
-    subprocess.Popen(
-        [opener, str(folder)],
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        start_new_session=True,
-    )
+    platforms.current().open_folder(folder)

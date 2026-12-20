@@ -103,6 +103,10 @@ Libs marked stdlib-only in their README stay that way. No lib knows the app.
   `SHAPES` entry and a regenerated `events.yaml` (a test fails until both are
   done). Change a shape by raising `v`
   and registering an upgrader, never by editing old rows ([README](libs/workbench-events/README.md)).
+- What differs between operating systems is asked of `asset_workbench.platforms` (the server), of a
+  `_windows.go`/`_other.go` pair (desktop-shell) or of `lib/window_host.ts` (the page), never with a
+  `sys.platform` check in place; `tests/core/test_platforms.py` holds the server's side
+  ([ADR 0010](docs/adr/0010-os-specific-code-behind-platforms.md)).
 - `site/` links into the repo; nothing links to or imports from it. The guide's one source is
   `docs/guide/`: the app serves its built `html/`, and `site/` carries a copy `build.py` writes,
   never edited by hand ([ADR 0003](docs/adr/0003-one-guide-in-docs-guide.md)). A setting's ?

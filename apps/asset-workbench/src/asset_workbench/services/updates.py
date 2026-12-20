@@ -33,7 +33,7 @@ from pathlib import Path
 from sprite_workbench.web.errors import Conflict, Invalid
 from workbench_core.jsonstore import JsonFile
 
-from .. import projects
+from .. import platforms, projects
 from ..projectdir import DIRNAME
 from ..settings_registry import UPDATE_CHECKS
 from .settings_service import SettingsService
@@ -72,7 +72,7 @@ def version_key(version: str) -> tuple:
 
 def install_kind() -> str:
     """``setup`` (the Windows setup's bundled Python), ``source`` (a git checkout) or ``package``."""
-    if any(Path(sys.executable).parent.glob("python*._pth")):
+    if platforms.current().is_setup_install(Path(sys.executable)):
         return "setup"
     if checkout() is not None:
         return "source"
@@ -87,34 +87,7 @@ def install_folder() -> Path:
 def other_copies(folder: Path) -> list[int]:
     """The processes running an exe from ``folder`` but this one and its launcher: another
     copy's server or launcher. The setup cannot close them (they have no window) and gives up."""
-    if sys.platform != "win32":
-        return []
-    import ctypes
-    from ctypes import wintypes
-
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    pids = (wintypes.DWORD * 4096)()
-    got = wintypes.DWORD()
-    if not kernel32.K32EnumProcesses(pids, ctypes.sizeof(pids), ctypes.byref(got)):
-        return []
-    inside = str(folder.resolve()).lower().rstrip("\\") + "\\"
-    mine = {os.getpid(), os.getppid()}
-    found = []
-    for pid in pids[: got.value // ctypes.sizeof(wintypes.DWORD)]:
-        if not pid or pid in mine:
-            continue
-        handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
-        if not handle:
-            continue
-        try:
-            name = ctypes.create_unicode_buffer(1024)
-            size = wintypes.DWORD(len(name))
-            asked = kernel32.QueryFullProcessImageNameW(handle, 0, name, ctypes.byref(size))
-            if asked and name.value.lower().startswith(inside):
-                found.append(pid)
-        finally:
-            kernel32.CloseHandle(handle)
-    return found
+    return platforms.current().copies_running_from(folder, {os.getpid(), os.getppid()})
 
 
 def checkout() -> Path | None:
