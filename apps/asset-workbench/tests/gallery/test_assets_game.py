@@ -16,19 +16,16 @@ from asset_workbench.services.settings_service import SettingsService
 
 @pytest.fixture()
 def switched(tmp_path):
-    """forest's library holds a picture; meadow is the game open now."""
+    """forest's library holds a picture; meadow is the game being served now."""
     registry = Registry(tmp_path / "projects.json")
     forest, meadow = tmp_path / "forest", tmp_path / "meadow"
     forest.mkdir()
     meadow.mkdir()
     forest_studio = registry.open(registry.add(forest)["id"])
-    registry.open(registry.add(meadow)["id"])
+    meadow_id = registry.add(meadow)["id"]
+    meadow_studio = registry.open(meadow_id)
 
-    def active_folder():
-        studio = registry.active()
-        return None if studio is None else studio.folder
-
-    db = GameDatabase(active_folder, shared(tmp_path / "home" / "catalog.sqlite3"))
+    db = GameDatabase(shared(tmp_path / "home" / "catalog.sqlite3"))
     gallery = GalleryService(db)
     picture = forest / "fox.png"
     picture.write_bytes(b"png")
@@ -36,7 +33,9 @@ def switched(tmp_path):
     settings = SettingsService(tmp_path / "settings.json", InMemoryKeyStore())
     flow = SaveFlow(registry, gallery, settings)
     assets = AssetsService(gallery, db, flow, BackgroundCheck(), lambda folder: folder.name)
-    yield assets, forest_studio, gallery, forest, meadow
+    # A request for meadow is being served while forest's assets are acted on.
+    with registry.serving(meadow_id, meadow_studio):
+        yield assets, forest_studio, gallery, forest, meadow
     registry.close_all()
     close_shared()
 

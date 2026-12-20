@@ -25,7 +25,7 @@ post:
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':
       description: >-
-        No project is open (`project.none_open`), or a sheet by that name is there already
+        No game is named in the address (`game.unnamed`), or a sheet by that name is there already
         (`sheet.exists`, `params.name`).
       content:
         application/json:

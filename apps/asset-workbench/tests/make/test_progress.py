@@ -454,7 +454,7 @@ def test_a_page_that_leaves_stops_the_writer(workbench):
     page = http.client.HTTPConnection(where.hostname, where.port)
     page.request(
         "POST",
-        "/prompts/generate",
+        where.path + "/prompts/generate",
         body=json.dumps({"anchor": "a deer", "count": 3}),
         headers={"Content-Type": "application/json", "X-Progress-Id": WATCH},
     )

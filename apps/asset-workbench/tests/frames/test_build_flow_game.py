@@ -21,7 +21,7 @@ from sprite_workbench import packed_here
 
 @pytest.fixture()
 def two_games(tmp_path):
-    """forest (with a set) and meadow, both listed; forest's set measured, then meadow opened."""
+    """forest (with a set) and meadow, both listed; forest's set measured, then meadow served."""
     registry = Registry(tmp_path / "projects.json")
     forest, meadow = tmp_path / "forest", tmp_path / "meadow"
     make_set(forest, "walk")
@@ -29,17 +29,15 @@ def two_games(tmp_path):
     forest_id = registry.add(forest)["id"]
     meadow_id = registry.add(meadow)["id"]
     bench = registry.open(forest_id).bench("walk")
-    registry.open(meadow_id)
+    meadow_studio = registry.open(meadow_id)
 
-    def active_folder():
-        studio = registry.active()
-        return None if studio is None else studio.folder
-
-    db = GameDatabase(active_folder, shared(tmp_path / "home" / "catalog.sqlite3"))
+    db = GameDatabase(shared(tmp_path / "home" / "catalog.sqlite3"))
     gallery = GalleryService(db)
     settings = SettingsService(tmp_path / "settings.json", InMemoryKeyStore())
     flow = BuildFlow(registry, gallery, settings, db)
-    yield flow, bench, registry, gallery, forest, meadow
+    # A request for meadow is being served while forest's work ends.
+    with registry.serving(meadow_id, meadow_studio):
+        yield flow, bench, registry, gallery, forest, meadow
     registry.close_all()
     close_shared()
 

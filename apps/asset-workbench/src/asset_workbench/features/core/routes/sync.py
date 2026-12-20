@@ -3,7 +3,7 @@
 Every change to a document the server writes (a board), and to a game's list of boards, is an
 event with its id ``<epoch>:<seq>``, naming its game (``scope``, ``docsync.scope_of``). Asked
 under a game's prefix (``/games/<id>/sync/stream``) the stream tells only that game's events;
-asked without one, every game's (ADR 0009, until step 4). The browser sends the last id back when it reconnects, and
+asked without one (nothing of the page does), every game's (ADR 0009). The browser sends the last id back when it reconnects, and
 the stream goes on from there; when it cannot (the server restarted, too much was missed) it
 says ``reset`` and the page rereads what it shows.
 """

@@ -23,7 +23,7 @@ def test_about_answers_the_version_python_folders_and_what_it_talks_to(workbench
     assert found["python"]["version"] == platform.python_version()
     assert found["python"]["embedded"] is (found["install"] == "setup")
     assert found["platform"] == platform.platform()
-    assert found["server"]["address"] == workbench.base + "/"
+    assert found["server"]["address"] == workbench.root + "/"
     assert found["server"]["uptime_seconds"] >= 0
     assert found["comfy"]["url"] == "http://fake:8188"
     assert found["comfy"]["name"]

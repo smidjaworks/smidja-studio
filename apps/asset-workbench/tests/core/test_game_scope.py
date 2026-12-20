@@ -1,5 +1,6 @@
 """A request names its game in its address, ``/games/<id>/<route>`` (web/game_scope.py, ADR 0009):
-it is served on that game, its prefix stripped; one without the prefix on the open game."""
+it is served on that game, its prefix stripped. The server keeps no open game: a game route
+without the prefix is refused, ``game.unnamed``."""
 
 from __future__ import annotations
 
@@ -11,18 +12,18 @@ from conftest import board_change, get_answer, get_json, note, post_json, put_op
 
 from asset_workbench.services.registry import Registry
 from asset_workbench.web.game_scope import address, belongs_to_no_game, split
-from asset_workbench.web.same_game import HEADER
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "asset_workbench"
 
 
 def two_games(base: str, tmp_path: Path) -> tuple[str, str]:
-    """Two listed games, fox and deer; fox is the open one."""
+    """Two listed games, fox and deer, both opened."""
     ids = []
     for name in ("fox", "deer"):
         (tmp_path / name).mkdir()
         ids.append(post_json(base, "/projects/add", {"path": str(tmp_path / name)})[1]["id"])
-    post_json(base, "/projects/open", {"id": ids[0]})
+    for game in ids:
+        post_json(base, "/projects/open", {"id": game})
     return ids[0], ids[1]
 
 
@@ -53,19 +54,17 @@ def test_serving_a_game_answers_it_as_the_current_one_and_lets_go_after(tmp_path
     registry = Registry(tmp_path / "projects.json")
     fox = registry.add(tmp_path / "fox")["id"]
     deer = registry.add(tmp_path / "deer")["id"]
-    opened = registry.open(fox)
+    registry.open(fox)
 
     reached = registry.reach(deer)
-    assert registry.active() is opened  # reaching a game does not move the open one
+    assert registry.current() is None  # opening a game makes it no one's "open game"
     with registry.serving(deer, reached):
         assert registry.current() is reached and registry.current_id() == deer
         assert [k["id"] for k in registry.known()] == [deer]
-    assert registry.current() is opened and registry.current_id() == fox
+    assert registry.current() is None and registry.current_id() is None
 
 
-def test_a_prefixed_write_and_read_land_in_that_game_and_leave_the_open_one(
-    bare_workbench, tmp_path
-):
+def test_a_prefixed_write_and_read_land_in_that_game_and_leave_the_other(bare_workbench, tmp_path):
     fox, deer = two_games(bare_workbench.base, tmp_path)
     body = {"values": {"build.replace": True}, "scope": "both"}
 
@@ -76,9 +75,9 @@ def test_a_prefixed_write_and_read_land_in_that_game_and_leave_the_open_one(
         "build.replace": True
     }
     assert "build.replace" not in (
-        get_json(bare_workbench.base, "/preferences.json")["project"] or {}
+        get_json(bare_workbench.base, f"/games/{fox}/preferences.json")["project"] or {}
     )
-    assert get_json(bare_workbench.base, "/projects.json")["active"] == fox
+    assert "active" not in get_json(bare_workbench.base, "/projects.json")
 
 
 def test_two_games_are_served_side_by_side_through_their_prefixes(bare_workbench, tmp_path):
@@ -97,14 +96,12 @@ def test_two_games_are_served_side_by_side_through_their_prefixes(bare_workbench
     assert saved_prompts(bare_workbench.base, f"/games/{deer}/prompt-library.json") == [
         "a deer at dawn"
     ]
-    # Without a prefix, the open game, as before.
-    assert saved_prompts(bare_workbench.base) == ["a fox in snow"]
-    assert get_json(bare_workbench.base, "/projects.json")["active"] == fox
+    # Without a prefix, no game: refused.
+    status, refused = get_answer(bare_workbench.base, "/prompt-library.json")
+    assert (status, refused["code"]) == (409, "game.unnamed")
 
 
-def test_a_game_reached_by_its_prefix_is_opened_without_becoming_the_open_one(
-    bare_workbench, tmp_path
-):
+def test_a_game_reached_by_its_prefix_is_opened(bare_workbench, tmp_path):
     (tmp_path / "deer").mkdir()
     deer = post_json(bare_workbench.base, "/projects/add", {"path": str(tmp_path / "deer")})[1][
         "id"
@@ -114,7 +111,6 @@ def test_a_game_reached_by_its_prefix_is_opened_without_becoming_the_open_one(
 
     assert status == 200
     listed = get_json(bare_workbench.base, "/projects.json")
-    assert listed["active"] is None
     assert next(e for e in listed["entries"] if e["id"] == deer)["is_open"] is True
 
 
@@ -124,36 +120,32 @@ def test_a_game_that_is_not_listed_is_refused(bare_workbench):
     assert (status, refused["code"]) == (404, "project.missing")
 
 
-def test_a_change_naming_another_game_than_its_prefix_is_refused(bare_workbench, tmp_path):
-    fox, deer = two_games(bare_workbench.base, tmp_path)
-    body = {"values": {"build.replace": True}, "scope": "both"}
+def test_a_game_route_without_the_prefix_is_refused_and_a_route_of_no_game_is_not(
+    bare_workbench, tmp_path
+):
+    two_games(bare_workbench.base, tmp_path)
 
-    status, refused = post_json(
-        bare_workbench.base, f"/games/{deer}/preferences", body, headers={HEADER: fox}
-    )
+    for path in ("/library.json", "/state.json", "/board/boards"):
+        status, refused = get_answer(bare_workbench.base, path)
+        assert (status, refused["code"]) == (409, "game.unnamed"), path
+    status, refused = post_json(bare_workbench.base, "/prompt-library/add", {"prompts": []})
+    assert (status, refused["code"]) == (409, "game.unnamed")
+    assert get_answer(bare_workbench.base, "/settings.json")[0] == 200
+    assert get_answer(bare_workbench.base, "/projects.json")[0] == 200
 
-    assert (status, refused["code"]) == (409, "project.changed")
 
-
-def test_nothing_outside_the_registry_asks_for_the_open_game():
-    """Every reader takes the request's game (``Registry.current``); ``active()`` is the
-    registry's own fallback for a request that names none (ADR 0009, step 2)."""
-    asking = re.compile(r"registry\.active\(\)|registry\.active_id\b")
+def test_nothing_asks_for_an_open_game():
+    """Every reader takes the request's game (``Registry.current``); the registry keeps no
+    open game for every window (ADR 0009, step 4)."""
+    asking = re.compile(r"\.active\(\)|\bactive_id\b")
     found = []
     for path in SRC.rglob("*.py"):
         relative = path.relative_to(SRC).as_posix()
-        if relative == "services/registry.py":
-            continue
         for line in path.read_text(encoding="utf-8").splitlines():
-            if asking.search(line):
+            if asking.search(line) and "registry" in line.lower():
                 found.append((relative, line.strip()))
-    # The list's ``active``, which the page names in X-Game, goes with it in step 4.
-    assert found == [
-        (
-            "features/core/routes/projects.py",
-            'return {"entries": registry.entries(), "active": registry.active_id}',
-        )
-    ]
+    assert found == []
+    assert not hasattr(Registry, "active")
 
 
 def test_a_prefixed_request_under_a_foreign_host_is_refused_and_opens_no_game(
@@ -270,8 +262,8 @@ def test_a_game_with_work_running_stays_open_when_closed(tmp_path, monkeypatch):
     monkeypatch.setattr(studio, "busy", lambda: "2 renders running")
 
     assert registry.close(deer) == "2 renders running"
-    assert registry.current() is studio
+    assert registry.studio_at(str(tmp_path / "deer")) is studio
 
     monkeypatch.setattr(studio, "busy", lambda: None)
     assert registry.close(deer) is None
-    assert registry.current() is None
+    assert registry.studio_at(str(tmp_path / "deer")) is None

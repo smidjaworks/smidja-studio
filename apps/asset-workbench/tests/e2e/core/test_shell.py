@@ -10,6 +10,7 @@ from conftest import (
     FakeComfyClient,
     choose,
     get_json,
+    open_game,
     post_json,
     problems_beyond_no_project,
     seed_prompts,
@@ -24,7 +25,7 @@ def add_project(workbench, folder, *, prompts: bool = False) -> str:
     folder.mkdir(exist_ok=True)
     _, entry = post_json(workbench.base, "/projects/add", {"path": str(folder)})
     if prompts:
-        post_json(workbench.base, "/projects/open", {"id": entry["id"]})
+        open_game(workbench, entry["id"])
         seed_prompts(workbench)
     return entry["id"]
 
@@ -236,9 +237,7 @@ def test_another_game_in_this_window_keeps_the_place_shown(workbench, page, tmp_
     switch_game(page, "meadow")
     expect(shown_game(page)).to_have_text("meadow")
     expect(page.locator(".place-assets")).to_have_attribute("aria-current", "page")
-    assert next(
-        e for e in get_json(workbench.base, "/projects.json")["entries"] if e["id"] == other
-    )["is_active"]
+    expect(page).to_have_url(re.compile(rf"/games/{other}/"))
 
 
 def test_generate_shows_its_steps_edit_and_sheet_are_places_and_generate_comes_back_to_its_step(
@@ -345,14 +344,14 @@ def test_the_prompts_place_edits_a_prompt_and_compares_its_versions(workbench, p
 def test_the_prompts_place_copies_prompts_from_another_game(bare_workbench, page, tmp_path):
     wb = bare_workbench
     meadow = add_project(wb, tmp_path / "meadow")
-    post_json(wb.base, "/projects/open", {"id": meadow})
+    open_game(wb, meadow)
     post_json(
         wb.base,
         "/prompt-library/add",
         {"prompts": [{"prompt": "a meadow at noon", "label": "noon", "tags": []}]},
     )
     forest = add_project(wb, tmp_path / "forest")
-    post_json(wb.base, "/projects/open", {"id": forest})
+    open_game(wb, forest)
     page.goto(f"{wb.base}/#/prompts")
     expect(page.get_by_text("saved in forest")).to_be_visible()
     expect(page.locator(".plib-page .pitem")).to_have_count(0)
@@ -384,7 +383,7 @@ def test_with_no_other_game_copy_from_another_game_is_off_and_says_why(
 ):
     wb = bare_workbench
     meadow = add_project(wb, tmp_path / "meadow")
-    post_json(wb.base, "/projects/open", {"id": meadow})
+    open_game(wb, meadow)
     page.goto(f"{wb.base}/#/prompts")
     expect(page.get_by_text("saved in meadow")).to_be_visible()
     expect(page.get_by_role("button", name="copy from another game…")).to_be_disabled()

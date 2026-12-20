@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from conftest import get_json, post_json
+from conftest import get_json, open_game, post_json
 from PIL import Image
 
 from asset_workbench import frameset
@@ -201,7 +201,7 @@ def test_a_rule_is_registered_once_with_a_known_risk(monkeypatch):
 def opened(bare_workbench, tmp_path) -> str:
     folder = game(tmp_path / "forest")
     pid = post_json(bare_workbench.base, "/projects/add", {"path": str(folder)})[1]["id"]
-    post_json(bare_workbench.base, "/projects/open", {"id": pid})
+    open_game(bare_workbench, pid)
     return str(folder)
 
 

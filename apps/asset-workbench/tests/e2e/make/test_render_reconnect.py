@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import threading
 
-from conftest import FakeComfyClient, get_json, post_json, seed_prompts
+from conftest import FakeComfyClient, get_json, open_game, post_json, seed_prompts
 from playwright.sync_api import expect
 
 from e2e.conftest import choose_pipeline, eventually, open_assets, open_jobs
@@ -169,7 +169,7 @@ def test_a_render_a_restart_cut_off_waits_on_its_earlier_prompt_instead_of_queue
 
     bare_workbench.fakes.comfy = Remembers
     added = post_json(bare_workbench.base, "/projects/add", {"path": str(bare_workbench.project)})
-    post_json(bare_workbench.base, "/projects/open", {"id": added[1]["id"]})
+    open_game(bare_workbench, added[1]["id"])
     seed_prompts(bare_workbench)
     choose_pipeline(bare_workbench)
     assert _line(bare_workbench)["entries"][0]["state"] == "interrupted"

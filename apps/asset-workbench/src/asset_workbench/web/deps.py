@@ -59,8 +59,7 @@ def get_refine_steps(request: Request) -> RefineSteps:
 def get_gallery(request: Request) -> GalleryService:
     """The library of the request's game, held to its folder (``pinned``): its catalog file is
     asked by folder, not looked up again at each read (ADR 0009)."""
-    studio = request_studio(request)
-    return request.app.state.gallery.pinned(None if studio is None else studio.folder)
+    return request.app.state.gallery.pinned(request_studio(request).folder)
 
 
 def get_assets(request: Request) -> AssetsService:
@@ -71,20 +70,20 @@ def get_lineage(request: Request) -> LineageService:
     return request.app.state.lineage
 
 
-def request_studio(request: Request) -> Studio | None:
-    """The project this request works on, looked up once: the one its address names
-    (``/games/<id>/…``, web/game_scope.py, which sets it), else the active one. Its catalog and
-    its studio both come from here, so a switch in another tab mid-request cannot pair one
-    game's catalog with another's files."""
-    if not hasattr(request.state, "studio"):
-        request.state.studio = request.app.state.registry.current()
-    return request.state.studio
+def request_studio(request: Request) -> Studio:
+    """The game this request works on: the one its address names (``/games/<id>/…``,
+    web/game_scope.py, which sets it). There is no open game for every window (ADR 0009): a game
+    route asked for without the prefix is refused, 409 ``game.unnamed``. Its catalog and its
+    studio both come from here."""
+    studio = getattr(request.state, "named_studio", None)
+    if studio is None:
+        raise Conflict("game.unnamed", "name the game in the address: /games/<id>/…")
+    return studio
 
 
 def get_catalog_db(request: Request) -> CatalogDatabase:
-    """The catalog file of the request's game (the home's when none is open)."""
-    studio = request_studio(request)
-    return request.app.state.catalog_db.for_folder(None if studio is None else studio.folder)
+    """The catalog file of the request's game."""
+    return request.app.state.catalog_db.for_folder(request_studio(request).folder)
 
 
 # A request's session lives for the request alone. ``scope="function"`` ends it, and so
@@ -218,8 +217,6 @@ def progress_id(request: Request) -> str | None:
 
 def get_studio(request: Request) -> Studio:
     studio = request_studio(request)
-    if studio is None:
-        raise Conflict("project.none_open", "no project open")
     bind_lines(request.app.state, studio)
     return studio
 

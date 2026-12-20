@@ -86,13 +86,8 @@ def studio_server(
     # studios' activity logs (activity_days.default_db) use it too, spans every game.
     home_db = shared_catalog(home / CATALOG_FILENAME)
 
-    def request_folder() -> Path | None:
-        # The folder of the request's game (the one its address names, else the open one):
-        # the catalog's file and the history are that game's (ADR 0009).
-        studio = registry.current()
-        return None if studio is None else studio.folder
-
-    catalog_db = GameDatabase(request_folder, home_db)
+    # The catalog's file is the request's game's, the one its address names (ADR 0009).
+    catalog_db = GameDatabase(home_db)
     gallery_service = GalleryService(catalog_db)
 
     def tag_rules() -> list[dict]:
@@ -121,15 +116,14 @@ def studio_server(
     backfill = SizeBackfill()
 
     def fill_sizes(studio: Studio) -> None:
-        # The folder as the game's catalog is found by (request_folder), so both share it.
+        # The folder as the game's catalog is found by (requested_folder), so both share it.
         key = studio.folder.resolve()
         backfill.start(f"library {key}", gallery_service.pinned(studio.folder).fill_sizes)
         backfill.start(f"renders {key}", studio.generate.fill_sizes)
 
     registry.when_opened(fill_sizes)
-    started = registry.current()  # outside any request: the game opened on the command line
-    if started is not None:
-        fill_sizes(started)
+    if studio is not None:  # the game opened on the command line
+        fill_sizes(studio)
     else:
         backfill.start("library home", gallery_service.pinned(None).fill_sizes)
     app.state.size_backfill = backfill
@@ -160,8 +154,11 @@ def serve_studio(
         gallery_path=gallery_path,
         settings_path=settings_path,
     )
-    # With no stage the page resumes the project on its first unfinished step.
-    url = f"http://127.0.0.1:{server.server_address[1]}/" + (
+    # With no stage the page resumes the project on its first unfinished step. A folder given on
+    # the command line is the game "cli", whose page is its own address (ADR 0009); without one
+    # the games page.
+    page = "/games/cli/" if studio is not None else "/"
+    url = f"http://127.0.0.1:{server.server_address[1]}{page}" + (
         f"?stage={start_stage}" if start_stage else ""
     )
     where = f" on {studio.folder}" if studio is not None else ""

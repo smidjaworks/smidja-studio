@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from conftest import get_answer, get_json, make_set, post_json
+from conftest import get_answer, get_json, make_set, open_game, post_json
 from PIL import Image
 
 from asset_workbench import frameset
@@ -93,9 +93,9 @@ def test_the_versions_rule_keeps_each_sets_newest_few_after_the_ones_in_use(tmp_
     assert held["last"] == 5 and not (out / "versions" / "walk" / "2").exists()
 
 
-def opened(base, folder: Path) -> str:
-    pid = post_json(base, "/projects/add", {"path": str(folder)})[1]["id"]
-    post_json(base, "/projects/open", {"id": pid})
+def opened(wb, folder: Path) -> str:
+    pid = post_json(wb.base, "/projects/add", {"path": str(folder)})[1]["id"]
+    open_game(wb, pid)
     return str(folder)
 
 
@@ -103,7 +103,7 @@ def test_the_routes_size_the_versions_and_refuse_one_in_use(bare_workbench, tmp_
     folder = tmp_path / "forest"
     out = versioned(folder)
     sheet_from(out, "walk", 3)
-    project = opened(bare_workbench.base, folder)
+    project = opened(bare_workbench, folder)
     where = f"?project={project}&name=walk"
 
     space = get_json(bare_workbench.base, "/framesets/versions/space" + where)
@@ -137,7 +137,7 @@ def test_the_routes_size_the_versions_and_refuse_one_in_use(bare_workbench, tmp_
 def test_the_plan_carries_the_knob_and_what_each_set_loses(bare_workbench, tmp_path):
     folder = tmp_path / "forest"
     versioned(folder)
-    opened(bare_workbench.base, folder)
+    opened(bare_workbench, folder)
 
     plan = get_json(bare_workbench.base, "/disk/prune-plan?keep=1")
     rule = next(r for r in plan["rules"] if r["id"] == prune.VERSIONS_RULE)
@@ -167,7 +167,7 @@ def test_a_take_that_replaces_forgets_the_current_unless_a_sheet_holds_it(bare_w
     folder = tmp_path / "forest"
     out = versioned(folder)  # v1 .. v5, v5 the current
     sheet_from(out, "walk", 5)
-    opened(bare_workbench.base, folder)
+    opened(bare_workbench, folder)
     post_json(bare_workbench.base, "/build/frames/open", {"name": "walk"})
     take = {"op": "resize", "size": {"width": 4, "height": 4, "resample": "nearest"}}
 

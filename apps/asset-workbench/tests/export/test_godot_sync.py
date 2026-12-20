@@ -7,7 +7,7 @@ import json
 from types import SimpleNamespace
 
 from catalog.test_catalog_routes import _walker_set, enemy
-from conftest import get_json, post_json
+from conftest import get_json, open_game, post_json
 
 PROJECT = """config_version=5
 
@@ -28,7 +28,7 @@ def _godot(tmp_path, name="knight-quest"):
 def _open(wb, folder, **extra):
     status, entry = post_json(wb.base, "/projects/add", {"path": str(folder), **extra})
     assert status == 200, entry
-    status, state = post_json(wb.base, "/projects/open", {"id": entry["id"]})
+    status, state = open_game(wb, entry["id"])
     assert status == 200, state
     return entry, state
 

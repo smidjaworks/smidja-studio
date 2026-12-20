@@ -148,7 +148,7 @@ type kept struct {
 // board is the board as the workbench keeps it, read past the MCP server.
 func keptBoard(t *testing.T, base, id string) kept {
 	t.Helper()
-	res, err := http.Get(base + "board/boards/" + id + ".json")
+	res, err := http.Get(base + "games/cli/board/boards/" + id + ".json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func keptBoard(t *testing.T, base, id string) kept {
 
 func TestAnAgentBuildsABoardThatTheWorkbenchKeeps(t *testing.T) {
 	wb := startWorkbench(t)
-	s := session(t, wb.bin, nil, "--url", wb.base)
+	s := session(t, wb.bin, nil, "--url", wb.base, "--game", "cli")
 
 	boards := call(t, s, "list_boards", map[string]any{})
 	if boards["active"] != "1" {
@@ -212,7 +212,7 @@ func TestAnAgentBuildsABoardThatTheWorkbenchKeeps(t *testing.T) {
 
 func TestARefusalReachesTheAgentAsText(t *testing.T) {
 	wb := startWorkbench(t)
-	s := session(t, wb.bin, nil, "--url", wb.base)
+	s := session(t, wb.bin, nil, "--url", wb.base, "--game", "cli")
 	done, err := s.CallTool(context.Background(), &mcp.CallToolParams{Name: "add_note", Arguments: map[string]any{"text": "# x", "board": "9"}})
 	if err != nil {
 		t.Fatal(err)
@@ -228,7 +228,7 @@ func TestTheDesktopAppIsFoundByItsLockAndANewBoardIsMade(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(wb.home, "desktop.lock"), []byte(port), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	s := session(t, wb.bin, []string{"ASSET_WORKBENCH_HOME=" + wb.home, "WORKBENCH_URL="})
+	s := session(t, wb.bin, []string{"ASSET_WORKBENCH_HOME=" + wb.home, "WORKBENCH_URL=", "WORKBENCH_GAME=cli"})
 	made := call(t, s, "new_board", map[string]any{"name": "the world"})
 	if made["board"] != "2" || made["name"] != "the world" {
 		t.Fatalf("%v", made)
@@ -259,7 +259,7 @@ func TestTheOneGameInADesktopWindowIsRelayedToUnderItsPrefix(t *testing.T) {
 
 func TestAnAgentPutsAPictureAndADrawingOnTheBoardAndLooksAtThePicture(t *testing.T) {
 	wb := startWorkbench(t)
-	s := session(t, wb.bin, nil, "--url", wb.base)
+	s := session(t, wb.bin, nil, "--url", wb.base, "--game", "cli")
 	img := image.NewNRGBA(image.Rect(0, 0, 1600, 800))
 	for i := range img.Pix {
 		img.Pix[i] = 200

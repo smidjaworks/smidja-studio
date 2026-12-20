@@ -203,7 +203,8 @@ def test_a_prop_is_a_library_picture_placed_as_it_is(workbench):
     _, kept = post_json(workbench.base, "/levels/save", {"area_id": area, "markers": []})
     assert kept["props"] == saved["props"]
     crate, lost = get_json(workbench.base, f"/levels/level.json?area={area}")["level"]["props"]
-    assert crate["draw"]["image"] == f"/library/image/{entry['id']}" and crate["draw"]["w"] > 0
+    assert crate["draw"]["image"] == f"/games/cli/library/image/{entry['id']}"
+    assert crate["draw"]["w"] > 0
     assert lost["draw"] is None
 
     for prop, code in (

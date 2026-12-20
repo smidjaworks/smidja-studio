@@ -8,7 +8,16 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from conftest import get_bytes, get_json, post_json, raw_status, render, save_animation
+from conftest import (
+    game_base,
+    get_answer,
+    get_bytes,
+    get_json,
+    post_json,
+    raw_status,
+    render,
+    save_animation,
+)
 
 
 def types(wb):
@@ -54,23 +63,21 @@ def test_the_first_save_makes_the_games_own_file_in_its_folder(workbench):
     assert get_json(workbench.base, "/catalog.json")["exists"] is True
 
 
-def test_with_no_project_open_the_catalog_is_read_and_written_all_the_same(bare_workbench):
+def test_without_a_game_in_the_address_the_catalog_is_refused(bare_workbench):
+    # The catalog is a game's: asked for without its prefix, it is refused (ADR 0009). Its
+    # frame sets of every game (/catalog/framesets.json) answer with none named.
     for path in (
         "/catalog.json",
         "/catalog/coverage.json",
         "/catalog/gaps.json",
         "/catalog/dump",
-        "/catalog/framesets.json",
     ):
-        get_json(bare_workbench.base, path)
-    status, area = post_json(
+        status, refused = get_answer(bare_workbench.base, path)
+        assert (status, refused.get("code")) == (409, "game.unnamed"), (path, refused)
+    status, refused = post_json(
         bare_workbench.base, "/catalog/areas/save", {"name": "Whispering Woods"}
     )
-
-    assert status == 200
-    assert [a["name"] for a in get_json(bare_workbench.base, "/catalog.json")["areas"]] == [
-        "Whispering Woods"
-    ]
+    assert (status, refused["code"]) == (409, "game.unnamed")
 
 
 def test_each_game_keeps_its_own_catalog(bare_workbench, tmp_path):
@@ -80,16 +87,12 @@ def test_each_game_keeps_its_own_catalog(bare_workbench, tmp_path):
         ids.append(
             post_json(bare_workbench.base, "/projects/add", {"path": str(tmp_path / name)})[1]["id"]
         )
-    post_json(bare_workbench.base, "/projects/open", {"id": ids[0]})
-    post_json(bare_workbench.base, "/catalog/areas/save", {"name": "Whispering Woods"})
+    forest, meadow = (game_base(bare_workbench, game) for game in ids)
+    post_json(forest, "/catalog/areas/save", {"name": "Whispering Woods"})
 
-    post_json(bare_workbench.base, "/projects/open", {"id": ids[1]})
-    assert get_json(bare_workbench.base, "/catalog.json")["areas"] == []
+    assert get_json(meadow, "/catalog.json")["areas"] == []
 
-    post_json(bare_workbench.base, "/projects/open", {"id": ids[0]})
-    assert [a["name"] for a in get_json(bare_workbench.base, "/catalog.json")["areas"]] == [
-        "Whispering Woods"
-    ]
+    assert [a["name"] for a in get_json(forest, "/catalog.json")["areas"]] == ["Whispering Woods"]
 
 
 def test_a_character_from_a_template_shows_in_the_matrix_with_its_slots_missing(workbench):
@@ -1419,7 +1422,7 @@ def test_what_a_library_entry_plays_is_read_by_its_id(workbench):
     sheet = played(files["sheet"])
     assert (sheet["kind"], sheet["animation"], sheet["frames"]) == ("sheet", "anim", 3)
     assert [a["name"] for a in sheet["animations"]] == ["anim", "slow"]
-    assert sheet["draw"]["image"] == f"/library/image/{files['sheet']}"
+    assert sheet["draw"]["image"] == f"/games/cli/library/image/{files['sheet']}"
     assert len(sheet["draw"]["frames"]) == 3 and sheet["draw"]["durations"] == [125] * 3
     slow = played(files["sheet"], "slow")
     assert slow["animation"] == "slow" and slow["draw"]["durations"] == [250] * 3

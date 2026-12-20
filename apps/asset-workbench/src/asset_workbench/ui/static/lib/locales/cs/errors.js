@@ -718,7 +718,7 @@ export default {
   "project.missing": "projekt {id} není",
   "project.no_folder": "taková složka není: {path}",
   "project.none_open": "není otevřený žádný projekt",
-  "project.changed": "v jiném okně byla otevřena jiná hra; nic se nezměnilo",
+  "game.unnamed": "adresa neříká, o kterou hru jde",
   "project.unknown": "neznámý projekt: {path}",
   "prompt.rules_too_long": "pravidla jsou delší než {max} znaků",
   "prompt.too_long": "prompt je delší než {max} znaků",

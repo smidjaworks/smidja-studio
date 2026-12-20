@@ -167,8 +167,15 @@ Each step is a branch of its own, green before the next, and the app works after
    `workbench-mcp` takes `--game <id>` (below).
    *`/projects/close` added 2026-12-20 (branch `s7-server`), ahead of the rest of the step.*
    *`--game` done 2026-12-20 (branch `s7-shell`): `--game` / `WORKBENCH_GAME`, else the one game the
-   desktop app shows in a window (its `windows.json`), several or none refused by name; no prefix
-   with `--url` alone until the unprefixed routes go.*
+   desktop app shows in a window (its `windows.json`), several or none refused by name.*
+   *Done 2026-12-20 (branch `s4-forget-open-game`): `Registry.active_id`/`active()` gone (a request
+   names its game or none; `/projects.json` has no `active`, its entries no `is_active`),
+   `request_studio` refuses a game route without the prefix (409 `game.unnamed`), `GameDatabase`
+   takes no callable (the request's folder through `registry.requested_folder()`, the home's
+   outside a request), `SameGame`/`X-Game`/`project.changed` and the page's `settleAddressGame`,
+   `onGameChanged` and its warning gone; `/` is the games page whatever another window shows. The
+   relay with `--url` and no `--game` refuses (`find.ErrUnnamed`). A folder on the command line
+   opens the browser at `/games/cli/`.*
 5. **The page without tabs.** `app/project_tabs.tsx` goes; the title bar carries the game's name
    and menu (`w1`); the landing page becomes the games page (`w2`). In a browser a game opens
    in a tab.

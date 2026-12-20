@@ -4,7 +4,7 @@ is still there, finished, after another project has been opened."""
 
 from __future__ import annotations
 
-from conftest import get_json, post_json, until, wait_run
+from conftest import get_json, open_game, post_json, until, wait_run
 
 
 def _ready(workbench):
@@ -72,9 +72,9 @@ def test_a_loop_belongs_to_its_project_and_is_there_after_another_is_opened(work
     _, entry = post_json(workbench.base, "/projects/add", {"path": str(other)})
     _, first = post_json(workbench.base, "/projects/add", {"path": str(workbench.project)})
 
-    post_json(workbench.base, "/projects/open", {"id": entry["id"]})
+    open_game(workbench, entry["id"])
     assert get_json(workbench.base, "/refine")["sessions"] == []
-    post_json(workbench.base, "/projects/open", {"id": first["id"]})
+    open_game(workbench, first["id"])
 
     assert _settled(workbench)["step"] == "awaiting"
 

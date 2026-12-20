@@ -20,12 +20,12 @@ def test_add_open_and_remove_a_project(tmp_path):
 
     studio = registry.open(entry["id"])
     assert studio.folder == folder
-    assert registry.active() is studio
-    assert registry.entries()[0]["is_active"] is True
+    assert registry.studio_at(str(folder)) is studio
+    assert registry.entries()[0]["is_open"] is True
 
     registry.remove(entry["id"])
     assert registry.entries() == []
-    assert registry.active() is None
+    assert registry.studio_at(str(folder)) is None
 
 
 def test_a_removed_project_is_remembered_as_closed_until_its_folder_is_added_again(tmp_path):
@@ -98,14 +98,14 @@ def test_entries_backfill_a_missing_output_root(tmp_path):
     assert registry.entries()[0]["output_root"] == str(folder / "out")
 
 
-def test_a_bootstrapped_studio_is_active_without_being_listed(tmp_path):
+def test_a_bootstrapped_studio_is_open_as_cli_without_being_listed(tmp_path):
     from asset_workbench.studio import Studio
 
     folder = tmp_path / "cli"
     folder.mkdir()
     registry = Registry(tmp_path / "projects.json")
     registry.bootstrap(Studio(folder))
-    assert registry.active().folder == folder
+    assert registry.reach("cli").folder == folder
     assert registry.entries() == []  # the CLI folder never touches projects.json
 
 
@@ -142,7 +142,7 @@ def test_a_project_that_is_rendering_cannot_be_removed(tmp_path):
         with pytest.raises(Busy, match="a render is running"):
             registry.remove(entry["id"])
         assert [e["id"] for e in registry.entries()] == [entry["id"]]
-        assert registry.active() is studio
+        assert registry.studio_at(str(folder)) is studio
 
     registry.remove(entry["id"])
     assert registry.entries() == []

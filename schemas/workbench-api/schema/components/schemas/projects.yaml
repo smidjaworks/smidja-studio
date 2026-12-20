@@ -49,12 +49,8 @@ ListedProject:
         is_open:
           type: boolean
           description: Loaded in this server since it started (a tab).
-        is_active:
-          type: boolean
-          description: The one the project routes answer for.
       required:
         - is_open
-        - is_active
 
 ProjectList:
   type: object
@@ -63,14 +59,10 @@ ProjectList:
       type: array
       items:
         $ref: '#/ListedProject'
-    active:
-      type: [string, 'null']
-      description: >
-        The id of the game the server has open (what a page names in `X-Game`): an entry's, or
-        `cli` for a folder opened from the command line, which is no entry. Null with none open.
+  description: >
+    The listed games. None is "the open one": a request names its game in its address (ADR 0009).
   required:
     - entries
-    - active
 
 ProjectSummary:
   type: object

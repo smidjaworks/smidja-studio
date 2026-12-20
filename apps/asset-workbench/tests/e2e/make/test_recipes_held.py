@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 
-from conftest import get_json, post_json, seed_prompts, wait_run
+from conftest import get_json, open_game, post_json, seed_prompts, wait_run
 from playwright.sync_api import expect
 
 from e2e.conftest import choose_pipeline, eventually
@@ -51,7 +51,7 @@ def _open(bare_workbench) -> None:
     entry = post_json(bare_workbench.base, "/projects/add", {"path": str(bare_workbench.project)})[
         1
     ]
-    post_json(bare_workbench.base, "/projects/open", {"id": entry["id"]})
+    open_game(bare_workbench, entry["id"])
     # A game with prompts and a pipeline opens on its steps, with no dialog over them.
     seed_prompts(bare_workbench)
     choose_pipeline(bare_workbench)

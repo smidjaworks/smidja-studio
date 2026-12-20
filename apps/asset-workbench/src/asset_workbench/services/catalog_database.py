@@ -95,26 +95,28 @@ class CatalogDatabase:
 
 
 class GameDatabase:
-    """The open game's catalog: ``catalog.sqlite3`` in its folder's ``.asset-workbench/``.
+    """The request's game's catalog: ``catalog.sqlite3`` in its folder's ``.asset-workbench/``.
 
     A game keeps its library, saved prompts, catalog, levels and item history to itself; the
     routes and services are handed this one object and each read or write lands in the file of
-    the project that is open at that moment. With none open it is the home's file, which keeps
-    what spans every game (the activity log the landing page's calendar counts).
+    the game the request being served names in its address (ADR 0009). Outside a request, or for
+    one that names no game, it is the home's file, which keeps what spans every game (the
+    activity log the landing page's calendar counts).
 
     Work that outlives a request (a render's thread) asks ``for_folder`` for its own game's file
-    up front, so switching projects meanwhile cannot send its writes to another game.
+    up front, so its writes never land in another game's.
     """
 
-    def __init__(self, active, home: CatalogDatabase) -> None:
-        self._active = active  # () -> the open project's folder, or None
+    def __init__(self, home: CatalogDatabase) -> None:
         self.home = home
 
     def for_folder(self, folder: str | Path | None) -> CatalogDatabase:
         return self.home if folder is None else for_project(folder)
 
     def current(self) -> CatalogDatabase:
-        return self.for_folder(self._active())
+        from .registry import requested_folder  # the registry's studios import this module
+
+        return self.for_folder(requested_folder())
 
     @property
     def path(self) -> Path:

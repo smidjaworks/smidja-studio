@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from conftest import get_json, post_json
+from conftest import open_game, post_json
 from playwright.sync_api import expect
 
 from e2e.conftest import open_assets, open_stage, rendered, switch_game
@@ -22,27 +22,19 @@ def two_projects(workbench, tmp_path):
     return ids
 
 
-def test_the_address_names_the_active_project_and_opening_it_from_a_link_switches(
+def test_the_address_names_the_game_and_opening_another_from_a_link_switches(
     workbench, page, tmp_path
 ):
     first, second = two_projects(workbench, tmp_path)
-    post_json(workbench.base, "/projects/open", {"id": first})
+    open_game(workbench, first)
     open_stage(page, workbench, "prompts")
     page.wait_for_url(re.compile(rf"#/projects/{first}/generate/prompts$"))
 
     page.goto(f"{workbench.base}/#/projects/{second}/generate/pipeline")
 
-    def active():
-        return next(
-            e["id"] for e in get_json(workbench.base, "/projects.json")["entries"] if e["is_active"]
-        )
+    # The hash is already what was typed; the page has switched once its address names the game.
+    page.wait_for_url(re.compile(rf"/games/{second}/#"))
 
-    # The hash is already what was typed; the project has switched once the server says so.
-    for _ in range(50):
-        if active() == second:
-            break
-        page.wait_for_timeout(100)
-    assert active() == second
     page.wait_for_timeout(300)
     assert page.url.endswith(f"#/projects/{second}/generate/pipeline")
 
@@ -111,7 +103,7 @@ def test_a_link_to_another_project_lands_on_the_step_it_names_not_the_one_it_was
     workbench, page, tmp_path
 ):
     first, second = two_projects(workbench, tmp_path)
-    post_json(workbench.base, "/projects/open", {"id": first})
+    open_game(workbench, first)
     open_stage(page, workbench, "pick")
     page.wait_for_url(re.compile(rf"#/projects/{first}/edit/pick$"))
     page.goto(f"{workbench.base}/#/projects/{second}/generate/pipeline")
@@ -129,7 +121,7 @@ def test_the_step_in_the_address_is_for_the_project_reloaded_on_not_for_the_next
     workbench, page, tmp_path
 ):
     first, second = two_projects(workbench, tmp_path)
-    post_json(workbench.base, "/projects/open", {"id": first})
+    open_game(workbench, first)
     page.goto(f"{workbench.base}/#/projects/{first}/generate/render")
     expect(current_step(page)).to_have_text("render")
 

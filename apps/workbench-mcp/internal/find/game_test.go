@@ -61,14 +61,14 @@ func TestSeveralGamesInWindowsAreRefusedByName(t *testing.T) {
 	}
 }
 
-func TestWithoutTheAppsWindowsNoGameIsNamed(t *testing.T) {
+func TestWithoutAGameNamedNoneIsGuessed(t *testing.T) {
 	keptWindows(t, "")
-	if got, err := Game(context.Background(), "", "", true); err != nil || got != "" {
-		t.Fatalf("no windows.json: %q, %v", got, err)
+	if _, err := Game(context.Background(), "", "", true); !errors.Is(err, ErrNoGame) {
+		t.Fatalf("no windows.json: %v", err)
 	}
 	keptWindows(t, `{"games":["fox","owl"]}`)
-	if got, err := Game(context.Background(), "", "", false); err != nil || got != "" {
-		t.Fatalf("an address given: %q, %v", got, err)
+	if _, err := Game(context.Background(), "", "", false); !errors.Is(err, ErrUnnamed) {
+		t.Fatalf("an address given: %v", err)
 	}
 }
 

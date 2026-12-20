@@ -35,10 +35,12 @@ def _bench(ctx: StepContext, name: str) -> Workbench:
 
 
 def _entry(ctx: StepContext, made: dict) -> str | None:
-    """The library entry of what a save made: its copy in the library, else the file itself."""
+    """The library entry of what a save made: its copy in the library, else the file itself. The
+    run's game's library, asked by its folder: a run goes on outside any request (ADR 0009)."""
+    library = ctx.app.gallery.pinned(ctx.studio.folder)
     for key in ("library_copy", "output"):
         if made.get(key):
-            found = ctx.app.gallery.id_of(made[key])
+            found = library.id_of(made[key])
             if found:
                 return found
     return None

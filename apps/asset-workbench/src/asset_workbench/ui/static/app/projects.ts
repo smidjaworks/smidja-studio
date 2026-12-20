@@ -7,7 +7,7 @@ import * as api from "../lib/api.js";
 import { NO_EVENTS, useEvents } from "../shared/use_events.js";
 import { rememberGame } from "../shared/godot_model.js";
 
-export type ProjectEntry = Answer<"listProjects">["entries"][number];
+export type ProjectEntry = api.ShownProject;
 export type ClosedProject = Answer<"listClosedProjects">["entries"][number];
 export type Studio = Answer<"getProjectState">;
 

@@ -1,6 +1,6 @@
 import json
 
-from conftest import get_json, post_json
+from conftest import game_base, get_json, post_json
 
 from asset_workbench.preferences import MAX_KEYS, Preferences
 
@@ -53,17 +53,15 @@ def test_a_project_keeps_its_own_choice_after_another_changes_the_shared_one(
         (tmp_path / name).mkdir()
         ids.append(post_json(base, "/projects/add", {"path": str(tmp_path / name)})[1]["id"])
 
-    post_json(base, "/projects/open", {"id": ids[0]})
-    post_json(base, "/preferences", {"values": {"generate.size.image": "512x512"}})
-    post_json(base, "/projects/open", {"id": ids[1]})
+    a, b = (game_base(bare_workbench, game) for game in ids)
+    post_json(a, "/preferences", {"values": {"generate.size.image": "512x512"}})
     # b chose nothing, so the page falls back to the shared value a left behind.
-    assert get_json(base, "/preferences.json") == {
+    assert get_json(b, "/preferences.json") == {
         "global": {"generate.size.image": "512x512"},
         "project": {},
     }
-    post_json(base, "/preferences", {"values": {"generate.size.image": "1024x1024"}})
-    post_json(base, "/projects/open", {"id": ids[0]})
-    data = get_json(base, "/preferences.json")
+    post_json(b, "/preferences", {"values": {"generate.size.image": "1024x1024"}})
+    data = get_json(a, "/preferences.json")
     assert data["project"] == {"generate.size.image": "512x512"}
     assert data["global"] == {"generate.size.image": "1024x1024"}
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import frames, get_json, post_json
+from conftest import frames, game_base, get_json, post_json
 from PIL import Image
 
 from asset_workbench.services.catalog_database import shared
@@ -63,12 +63,10 @@ def test_the_frame_sets_place_shows_the_game_and_its_footage_and_no_other_game(
         ids[name] = post_json(bare_workbench.base, "/projects/add", {"path": str(tmp_path / name)})[
             1
         ]["id"]
-    post_json(bare_workbench.base, "/projects/open", {"id": ids["fox"]})
-    post_json(
-        bare_workbench.base, "/sources/add", {"path": str(frames(tmp_path / "clips" / "sleeping"))}
-    )
+    fox = game_base(bare_workbench, ids["fox"])
+    post_json(fox, "/sources/add", {"path": str(frames(tmp_path / "clips" / "sleeping"))})
 
-    shown = get_json(bare_workbench.base, "/framesets/overview.json")["projects"]
+    shown = get_json(fox, "/framesets/overview.json")["projects"]
 
     assert [(p["label"], [s["name"] for s in p["sets"]]) for p in shown] == [
         ("fox", []),
@@ -90,7 +88,6 @@ def test_another_games_library_is_read_and_copied_into_the_open_one(bare_workben
     ids = two_games(bare_workbench, tmp_path)
     picture = tmp_path / "deer.png"
     Image.new("RGB", (8, 8), "brown").save(picture)
-    post_json(bare_workbench.base, "/projects/open", {"id": ids["deer"]})
     GalleryService(shared(tmp_path / "deer" / ".asset-workbench" / "catalog.sqlite3")).append(
         [
             {
@@ -102,42 +99,34 @@ def test_another_games_library_is_read_and_copied_into_the_open_one(bare_workben
             }
         ]
     )
-    post_json(bare_workbench.base, "/projects/open", {"id": ids["fox"]})
+    fox = game_base(bare_workbench, ids["fox"])
 
     found = get_json(bare_workbench.base, f"/games/{ids['deer']}/library.json")
     assert [e["id"] for e in found["entries"]] == ["d0"]
-    status, copied = post_json(
-        bare_workbench.base, "/library/copy", {"game": ids["deer"], "ids": ["d0"]}
-    )
+    status, copied = post_json(fox, "/library/copy", {"game": ids["deer"], "ids": ["d0"]})
 
     assert status == 200 and copied == {"copied": 1}
-    assert [e["prompt"] for e in get_json(bare_workbench.base, "/library.json")["entries"]] == [
-        "a deer"
-    ]
-    status, _ = post_json(bare_workbench.base, "/library/copy", {"game": ids["fox"], "ids": ["d0"]})
+    assert [e["prompt"] for e in get_json(fox, "/library.json")["entries"]] == ["a deer"]
+    status, _ = post_json(fox, "/library/copy", {"game": ids["fox"], "ids": ["d0"]})
     assert status == 400  # the open game is not another game
 
 
 def test_another_games_prompts_are_saved_in_the_open_ones_library(bare_workbench, tmp_path):
     ids = two_games(bare_workbench, tmp_path)
-    post_json(bare_workbench.base, "/projects/open", {"id": ids["deer"]})
+    fox, deer = game_base(bare_workbench, ids["fox"]), game_base(bare_workbench, ids["deer"])
     post_json(
-        bare_workbench.base,
+        deer,
         "/prompt-library/add",
         {"prompts": [{"prompt": "a deer at dawn", "label": "dawn"}]},
     )
-    post_json(bare_workbench.base, "/projects/open", {"id": ids["fox"]})
-    assert get_json(bare_workbench.base, "/prompt-library.json")["entries"] == []
+    assert get_json(fox, "/prompt-library.json")["entries"] == []
 
     (prompt,) = get_json(bare_workbench.base, f"/games/{ids['deer']}/prompt-library.json")[
         "entries"
     ]
-    status, _ = post_json(
-        bare_workbench.base, "/prompt-library/copy", {"game": ids["deer"], "ids": [prompt["id"]]}
-    )
+    status, _ = post_json(fox, "/prompt-library/copy", {"game": ids["deer"], "ids": [prompt["id"]]})
 
     assert status == 200
     assert [
-        (e["prompt"], e["label"])
-        for e in get_json(bare_workbench.base, "/prompt-library.json")["entries"]
+        (e["prompt"], e["label"]) for e in get_json(fox, "/prompt-library.json")["entries"]
     ] == [("a deer at dawn", "dawn")]

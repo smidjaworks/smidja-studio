@@ -47,6 +47,6 @@ def test_a_page_at_a_games_address_shows_that_game(workbench, page, tmp_path):
     meadow = tmp_path / "meadow"
     meadow.mkdir()
     _, entry = post_json(workbench.base, "/projects/add", {"path": str(meadow)})
-    page.goto(f"{workbench.base}/games/{entry['id']}/#/board")
+    page.goto(f"{workbench.root}/games/{entry['id']}/#/board")
     expect(shown_game(page)).to_have_text("meadow")
     expect(page).to_have_url(re.compile(rf"/games/{re.escape(entry['id'])}/#/board"))

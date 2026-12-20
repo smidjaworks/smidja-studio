@@ -133,8 +133,9 @@ The game the tools act on is looked up on every call too, and named by the route
    home's `windows.json` (`{"games": [...]}`, written by desktop-shell's `internal/windows`). With
    none it refuses (*no game is open in a Smidja Studio window*), with several it refuses naming
    each by its id and name, and asks for `--game`;
-3. else (an address given, or no `windows.json`) no prefix: the unprefixed routes, which answer for
-   the game opened last while ADR 0009's migration runs.
+3. else it refuses: with an address given (`--url`) it asks for `--game`; with no `windows.json`
+   it is the refusal of none. The workbench keeps no open game for every window, so there is no
+   unprefixed fallback (a game route without the prefix is refused, `game.unnamed`).
 
 ## Errors
 

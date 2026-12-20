@@ -33,7 +33,7 @@ import { t, tn, tw, w } from "../lib/i18n.js";
 type CopyKind = "library" | "prompts";
 // A picture or a prompt kept in the other game.
 type CopyEntry = { id: string; label?: string; prompt?: string; kind?: string };
-type Game = Answer<"listProjects">["entries"][number];
+type Game = api.ShownProject;
 
 const KINDS: Record<CopyKind, {
   count: (n: number) => string; found: (n: number) => string; word: string; foot: string;

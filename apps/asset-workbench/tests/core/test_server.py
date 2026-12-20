@@ -209,7 +209,7 @@ def test_renders_kept_one_by_one_are_in_the_library_after_the_server_starts_agai
     again = studio_server(Studio(workbench.project), port=0)
     thread = threading.Thread(target=again.serve_forever, daemon=True)
     thread.start()
-    base = f"http://127.0.0.1:{again.server_address[1]}"
+    base = f"http://127.0.0.1:{again.server_address[1]}/games/cli"
     try:
         listed = get_json(base, "/generate/images.json")
         assert set(listed["kept"]) == {ids[0], ids[2]}

@@ -9,16 +9,21 @@ A hit that belongs to a feature that can be turned off (settings › features) n
 page's own lists do: the catalog's characters and assets carry ``feature: "catalog"``. The
 server does not leave them out; the page's palette reads the hits through ``lib/commands.ts``,
 which drops those of a feature that is off, as it does the commands.
+
+Asked without a game's prefix (the games page, ADR 0009) it answers the games and their frame
+sets only: the catalog, the library and the prompts are a game's.
 """
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 
+from ....catalog.repository import CatalogRepository, PromptRepository
 from ....services.gallery_service import GalleryService
 from ....services.prompt_library import PromptLibrary
 from ....services.registry import Registry
-from ....web.deps import get_catalog, get_gallery, get_prompt_library, get_registry
+from ....studio import Studio
+from ....web.deps import get_registry
 from ...catalog.catalog_links import project_sets_of
 from ...catalog.catalog_service import CatalogService
 
@@ -163,14 +168,28 @@ def _prompts(library: PromptLibrary, q: str, limit: int) -> list[dict]:
     ]
 
 
+def _of_the_game(
+    request: Request, studio: Studio, needle: str, limit: int
+) -> list[dict[str, object]]:
+    """The hits the request's game keeps: its catalog, library and saved prompts."""
+    state = request.app.state
+    gallery: GalleryService = state.gallery.pinned(studio.folder)
+    with state.catalog_db.for_folder(studio.folder).reading() as session:
+        catalog = CatalogService(None if session is None else CatalogRepository(session))
+        library = PromptLibrary(None if session is None else PromptRepository(session), state.home)
+        return [
+            *_catalog(catalog, needle, limit),
+            *_library(gallery, needle, limit),
+            *_prompts(library, needle, limit),
+        ]
+
+
 @router.get("/search.json")
 def search(
+    request: Request,
     q: str = Query("", max_length=200),
     limit: int = Query(PER_KIND, ge=1, le=20),
     registry: Registry = Depends(get_registry),
-    catalog: CatalogService = Depends(get_catalog),
-    gallery: GalleryService = Depends(get_gallery),
-    library: PromptLibrary = Depends(get_prompt_library),
 ) -> dict:
     """``hits``: projects, catalog characters and assets, frame sets of every project, library
     entries and saved prompts that fit ``q``, up to ``limit`` of each kind, in that order.
@@ -182,11 +201,13 @@ def search(
     needle = q.strip()
     if not needle:
         return {"q": q, "hits": []}
+    studio: Studio | None = getattr(request.state, "named_studio", None)
+    game = [] if studio is None else _of_the_game(request, studio, needle, limit)
+    catalog = [hit for hit in game if hit.get("feature") == CATALOG]
     hits = [
         *_projects(registry, needle, limit),
-        *_catalog(catalog, needle, limit),
+        *catalog,
         *_framesets(registry, needle, limit),
-        *_library(gallery, needle, limit),
-        *_prompts(library, needle, limit),
+        *(hit for hit in game if hit.get("feature") != CATALOG),
     ]
     return {"q": q, "hits": hits}

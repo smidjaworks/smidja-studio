@@ -24,14 +24,13 @@ info:
     rather than repeated on 400 paths. A game that is not listed answers 404
     `project.missing`, one whose folder is gone 404 `project.folder_gone`.
 
-    A request without the prefix is answered for the open game, the one
-    `POST /projects/open` made active last, as before (the page, the MCP relay and
-    scripts send none yet). The routes that belong to no game never take it:
+    The server keeps no open game for every window: a game route asked for without
+    the prefix is refused, 409 `game.unnamed`. The routes that belong to no game never need it:
     `/health`, `/busy`, `/quit`, `/projects*`, `/settings*`, `/features*`, the
     providers and connections, `/checks*`, `/audit*`, the guide and the static files.
     An address the server writes into an answer (a level's pictures, an item's history
     thumbnails) carries the request's prefix when it had one, so it names the same game.
-    With no game open, an unprefixed game route refuses with 409 `project.none_open`. The build
+    The build
     stages also need an open frame set (`POST /build/frames/open`), and refuse with 409
     `frameset.none_open` without one.
 
@@ -49,7 +48,7 @@ info:
     | 400 | a body that does not fit (FastAPI's 422 is never sent), a bad value, or something the state does not allow |
     | 403 | a `Host` that is not loopback, or a state change from another origin (DNS rebinding and cross-site protection); code `forbidden` |
     | 404 | an id, frame, file or route that is not there |
-    | 409 | no project or frame set open, a render already running, or output that would be overwritten |
+    | 409 | no game named in the address, no frame set open, a render already running, or output that would be overwritten |
     | 415 | a frame the page cannot show (`compose.frame_unshowable`) |
     | 500 | the disk refusing, or a bug (`internal error: ...`) |
     | 502 | ComfyUI or the writer's LLM failing |
@@ -61,14 +60,10 @@ info:
 
     ## Two windows
 
-    Without the prefix, the server answers for its one open game. A page says which
-    game it shows with every request that changes something: `X-Game: <id>`, the
-    `active` of `GET /projects.json`. When another window has opened another game
-    since (or the prefix names another game than `X-Game`), the request is refused
-    before it changes anything: 409, code `project.changed`. It can come from any POST, PUT,
-    PATCH or DELETE but `/projects/open`, `/projects/add`, `/projects/remove` and
-    `/quit`, and is not repeated on each operation. A request that sends no `X-Game`
-    is not checked.
+    Each window names its game in every address it asks for (`/games/{id}/…`), so two
+    windows on two games each read and write their own, and opening a game in one moves
+    no other. A game route asked for without the prefix is refused before any route
+    sees the game: 409, code `game.unnamed`, not repeated on each operation.
 
     ## Long requests
 

@@ -606,6 +606,14 @@ class _ClientClosesHandler(urllib.request.HTTPHandler):
 urllib.request.install_opener(urllib.request.build_opener(_ClientClosesHandler))
 
 
+def url_of(base, path):
+    """``base + path``, except that an address the server wrote under a game's prefix
+    (``/games/<id>/…``, ADR 0009) is asked of the server's root, not under ``base``'s prefix again."""
+    if path.startswith("/games/") and "/games/" in base:
+        return base[: base.index("/games/")] + path
+    return base + path
+
+
 def open_url(url):
     """``urlopen``, except that an error answer lets go of its connection before it is raised.
 
@@ -623,7 +631,7 @@ def open_url(url):
 
 
 def get_json(base, path):
-    with open_url(base + path) as response:
+    with open_url(url_of(base, path)) as response:
         return json.loads(response.read())
 
 
@@ -636,13 +644,13 @@ def get_answer(base, path):
 
 
 def get_bytes(base, path):
-    with open_url(base + path) as response:
+    with open_url(url_of(base, path)) as response:
         return response.read(), response.headers.get("Content-Type")
 
 
 def post_json(base, path, payload, method="POST", headers=None):
     request = urllib.request.Request(
-        base + path,
+        url_of(base, path),
         data=json.dumps(payload).encode(),
         headers={"Content-Type": "application/json", **(headers or {})},
         method=method,
@@ -783,7 +791,9 @@ def raw_status(base, path, method="GET", headers=None) -> int:
     parts = urllib.parse.urlsplit(base)
     conn = http.client.HTTPConnection(parts.hostname, parts.port, timeout=5)
     try:
-        conn.putrequest(method, path, skip_host="Host" in (headers or {}))
+        # Under base's game prefix, as every test address is (ADR 0009).
+        under = path if path.startswith("/games/") else parts.path + path
+        conn.putrequest(method, under, skip_host="Host" in (headers or {}))
         for name, value in (headers or {}).items():
             conn.putheader(name, value)
         conn.putheader("Content-Length", "0")
@@ -876,18 +886,23 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
     )
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    base = f"http://127.0.0.1:{server.server_address[1]}"
+    root = f"http://127.0.0.1:{server.server_address[1]}"
+    # A request names its game in its address (ADR 0009): the folder opened here is the game "cli",
+    # and every route the tests ask for goes under its prefix (the routes of no game answer there
+    # too). With no game open, the root: the games page.
+    base = f"{root}/games/cli" if open_project else root
 
     # Wait for the socket to start answering.
     for _ in range(100):
         try:
-            get_json(base, "/settings.json")
+            get_json(root, "/settings.json")
             break
         except Exception:  # noqa: BLE001 -- not up yet, in any of its ways
             time.sleep(0.02)
 
     yield SimpleNamespace(
         base=base,
+        root=root,
         project=project,
         home=home,
         library=library,
@@ -905,6 +920,27 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
     model_prompts.use_layer(None)
     # And its forges' folder into the target-model choices.
     forges.use_store(None)
+
+
+def in_game(wb, game_id: str) -> SimpleNamespace:
+    """``wb`` with its base under the game ``game_id``'s prefix, ``/games/<id>`` (ADR 0009): what
+    a window on that game asks for. The server keeps no open game, so a test that opens one asks
+    under its prefix."""
+    return SimpleNamespace(**{**vars(wb), "base": f"{wb.root}/games/{game_id}"})
+
+
+def open_game(wb, game_id: str) -> tuple[int, dict]:
+    """Opens the game ``game_id`` as a window does (``POST /projects/open``), and ``wb.base`` is its
+    prefix from then on: what the test asks next is that game's, as the page's next requests are
+    (ADR 0009). The answer is the open's."""
+    answer = post_json(wb.root, "/projects/open", {"id": game_id})
+    wb.base = game_base(wb, game_id)
+    return answer
+
+
+def game_base(wb, game_id: str) -> str:
+    """The base of the game ``game_id``'s routes (``in_game``)."""
+    return f"{wb.root}/games/{game_id}"
 
 
 @pytest.fixture

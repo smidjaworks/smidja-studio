@@ -1,15 +1,15 @@
 """A request names its game in its address: ``/games/<id>/<route>`` (ADR 0009).
 
 The middleware finds the game's studio in the registry (opening it when it is listed but not
-open, without making it the active one), serves the request on it (``Registry.serving``, which
+open), serves the request on it (``Registry.serving``, which
 ``request_studio`` and every reader of the request's game ask) and strips the prefix before
 routing, so the routes keep their paths and their code. ``project.missing`` (404) or
 ``project.folder_gone`` (404) answer a game that is not listed or whose folder is gone.
 
-A request without the prefix is served on the active game, the last opened, as before: the
-page, the MCP relay, scripts and the tests go on working while the migration runs. At its end
-(step 4) a game route reached that way is refused with ``game.unnamed``; the routes that
-belong to no game are listed once here (``NO_GAME``) for that.
+The server keeps no open game for every window: a request without the prefix is served on no
+game, and a game route reached that way is refused with ``game.unnamed`` (``request_studio``,
+web/deps.py). The routes that belong to no game are listed once here (``NO_GAME``); the page
+keeps the same list.
 
 A request ``LocalOnly`` refuses (its one rule, ``workbench_core.middleware.refusal``) is never
 served on a game: it reaches ``LocalOnly`` as it came, and no game is opened for it.

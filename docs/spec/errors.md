@@ -60,7 +60,7 @@ ComfyUI's text as a string.
 | `conflict.stale`, `conflict.no_sheet` | 409 | the build stages' `StaleStage`, `NoSheet` |
 | `busy`               | 409    | a render already running                           |
 | `catalog.unreadable` | 409    | `CatalogUnreadable`                                |
-| `project.changed`    | 409    | `SameGame`: a change for a game no longer open     |
+| `game.unnamed`       | 409    | `request_studio`: a game route asked for without `/games/<id>/` |
 | `upstream.comfy`, `upstream.llm` | 502 | `ComfyError`, `LlmError`                  |
 | `comfy.key_refused`, `comfy.key_needed` | 502 | comfy-batch's `Refused`: a hosted ComfyUI would not take the key, or asks for one and none is stored |
 | `disk`               | 500    | `OSError`, a file missing from the install         |
@@ -135,9 +135,8 @@ keeps error lines). A refusal is logged at INFO, which the trail leaves out.
 ## The page
 
 `lib/api.ts` (and the build pages' `stages/build/api.ts`) throw a `ServerError` on a no:
-`message`, `status`, `code`, `params`, `errors`. Every changing request goes through `api.send`,
-which names the game the window shows (`X-Game`) and, on a `project.changed`, tells the shell to
-show the game that is open ([shell](sections/shell.md), State). Everything that shows an
+`message`, `status`, `code`, `params`, `errors`. Every request names the game the window shows in
+its address (`addressOf`, [shell](sections/shell.md), State). Everything that shows an
 error shows `errorText(e)` (`lib/i18n.ts`): the page's language's sentence for
 the code, filled from the params, or `e.message` when it has none
 ([i18n](i18n.md)). Code that decides on an error reads `e.code`.

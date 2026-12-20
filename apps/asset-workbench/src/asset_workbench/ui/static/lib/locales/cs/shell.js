@@ -16,7 +16,6 @@ export default {
   "the game is called {name} now; its folder stays": "hra se teď jmenuje {name}; její složka zůstává",
   "the game's ideas: pictures, notes and colours, and what each became": "nápady hry: obrázky, poznámky a barvy, a co z nich vzniklo",
   "generate": "tvorba",
-  "Another window opened another game. This window shows that game now.": "V jiném okně byla otevřena jiná hra. Toto okno teď ukazuje ji.",
   "the name in its window and in lists; the folder stays": "název v jejím okně a v seznamech; složka zůstává",
   "the open game's prompts, renders and assets": "prompty, rendery a podklady otevřené hry",
   "a frame set's frames by hand: cut out, paint, resize; every save a version": "snímky sady ručně: vyříznout, malovat, změnit velikost; každé uložení je verze",

@@ -53,8 +53,8 @@ const GAME_PREFIX = "/games/";
 const belongsToNoGame = (path: string): boolean =>
   NO_GAME.some((route) => path === route || path.startsWith(route + "/") || path.startsWith(route + "."));
 
-// The game the page's address names, or null at `/` (no game named: the server answers for the
-// one it opened last while the migration runs).
+// The game the page's address names, or null at `/` (the games page: no game, and a game route
+// asked for from there is refused, `game.unnamed`).
 export function addressGame(): string | null {
   if (!location.pathname.startsWith(GAME_PREFIX)) return null;
   const id = location.pathname.slice(GAME_PREFIX.length).split("/")[0];
@@ -92,72 +92,10 @@ function showGame(id: string | null): void {
 // Back or forward to an address of another game than the one shown: the page loads it whole.
 addEventListener("popstate", () => { if (addressGame() !== addressSeen) location.reload(); });
 
-// Before anything is read: the address and the server agree on the game. An address naming a game
-// opens it on the server (the MCP relay and the addresses the server writes still follow the one
-// opened last, until step 4); `/` with a game open takes that game's address.
-export async function settleAddressGame(): Promise<void> {
-  const listed = await getJson<Answer<"listProjects">>("/projects.json").catch(() => null);
-  if (!listed) return;
-  const named = addressGame();
-  if (named === null) { showGame(listed.active); return; }
-  if (listed.active === named) return;
-  await postJson("/projects/open", { id: named }).catch(() => showGame(listed.active));
-}
-
-// The game this window shows, by its id: what the server had open when the page first read the
-// list, then whichever this page opened. Undefined until the list has said. The server has one
-// open game for every window, so each request that changes something names this one (`X-Game`),
-// and the server refuses it once another window has opened another game (409 `project.changed`,
-// web/same_game.py) rather than write into a game this window does not show.
-let shownGame: string | null | undefined;
-// Counts this page's own opens and closes of a game, as they start and as they end: a list read
-// or a refusal that one of them overlaps says nothing about another window.
-let gameMoves = 0;
-let movesUnderWay = 0;
-const gameChangedListeners: (() => void)[] = [];
-// `listener()` once another window is found to have opened another game: the page reads what is
-// open again (the next list read says which game this window shows from then on).
-export function onGameChanged(listener: () => void): () => void {
-  gameChangedListeners.push(listener);
-  return () => { gameChangedListeners.splice(gameChangedListeners.indexOf(listener), 1); };
-}
-function gameChanged(): void {
-  if (shownGame === undefined) return; // said already, and not read again yet
-  shownGame = undefined;
-  for (const listener of [...gameChangedListeners]) listener();
-}
-// This page moving the server to another game (or closing one): `shown` is the game it shows after.
-async function movingGame<T>(move: () => Promise<T>, shown: (answer: T) => string | null | undefined): Promise<T> {
-  gameMoves += 1;
-  movesUnderWay += 1;
-  try {
-    const answer = await move();
-    shownGame = shown(answer);
-    return answer;
-  } finally {
-    gameMoves += 1;
-    movesUnderWay -= 1;
-  }
-}
-// The list said which game the server has open: the first time that is the game this window
-// shows; later, another one means another window opened it.
-function heardOpenGame(active: string | null, movesBefore: number): void {
-  if (movesBefore !== gameMoves || addressGame() !== null) return; // an address that names its game is not moved
-  if (shownGame === undefined) shownGame = active;
-  else if (active !== shownGame) gameChanged();
-}
-
-// A request that changes something, naming the game this window shows. A refusal because the
-// server has another open tells the listeners, unless this page moved on itself meanwhile.
+// A request that changes something. The game it changes is the one its address names, so another
+// window on another game never moves this one (ADR 0009).
 export async function send(url: string, init: RequestInit & { headers?: RequestHeaders }): Promise<Response> {
-  const shown = addressGame() ?? shownGame;
-  const movesBefore = gameMoves;
-  const response = await fetch(addressOf(url), shown ? { ...init, headers: { ...init.headers, "X-Game": shown } } : init);
-  if (response.status === 409 && shown && movesBefore === gameMoves && !movesUnderWay) {
-    const refusal: Partial<Schema<"Error">> = await response.clone().json().catch(() => ({}));
-    if (refusal.code === "project.changed") gameChanged();
-  }
-  return response;
+  return fetch(addressOf(url), init);
 }
 
 // `signal` lets the caller give the request up (a dialog's task, state/dialog_tasks.ts): the fetch
@@ -259,19 +197,18 @@ export function beforeProjectChange(wait: BeforeChange): () => void {
   return () => { beforeChanges.splice(beforeChanges.indexOf(wait), 1); };
 }
 
-// The list as this page sees it: the game its address names is the one it has open, whichever
-// another window opened last.
-function asShown(answer: Answer<"listProjects">): Answer<"listProjects"> {
+// A listed game as this page sees it: `is_active` when it is the game this page's address names.
+export type ShownProject = Answer<"listProjects">["entries"][number] & { is_active: boolean };
+export type ShownProjects = { entries: ShownProject[]; active: string | null };
+// The list as this page sees it: the game its address names is the one it has open; the server
+// keeps none open for every window.
+function asShown(answer: Answer<"listProjects">): ShownProjects {
   const named = addressGame();
-  if (named === null) return answer;
-  return { ...answer, active: named, entries: answer.entries.map((entry) => ({ ...entry, is_active: entry.id === named })) };
+  return { active: named, entries: answer.entries.map((entry) => ({ ...entry, is_active: entry.id === named })) };
 }
 
 export const projects = {
-  list: (): Promise<Answer<"listProjects">> => {
-    const movesBefore = gameMoves;
-    return getJson<Answer<"listProjects">>("/projects.json").then((answer) => { heardOpenGame(answer.active, movesBefore); return asShown(answer); });
-  },
+  list: (): Promise<ShownProjects> => getJson<Answer<"listProjects">>("/projects.json").then(asShown),
   // What each saved project holds, by id: counts, milestones and how many previews exist.
   summaries: (): Promise<Answer<"summarizeProjects">> => getJson("/projects/summaries.json"),
   // What was done on each recent day across the saved projects: counts by kind, and which projects.
@@ -279,9 +216,10 @@ export const projects = {
   // The prompts a saved project holds, read from its folder (it need not be open).
   previewUrl: (id: string, index: number, w?: number, v?: number | string): string =>
     addressOf(`/projects/${encodeURIComponent(id)}/preview/${index}${query({ w, v })}`),
-  // Opening a game moves this page's address to it: what is asked for next is that game's.
+  // Opening a game moves this page's address to it: what is asked for next is that game's. The
+  // server opens it for this page alone; no other window moves.
   open: (id: string): Promise<Answer<"openProject">> =>
-    changing(() => movingGame(() => postJson<Answer<"openProject">>("/projects/open", { id }), () => id), () => beforeChange(id))
+    changing(() => postJson<Answer<"openProject">>("/projects/open", { id }), () => beforeChange(id))
       .then((answer) => { openedProject = id; showGame(id); return answer; }),
   // The project the page last opened, so something applied on leaving a step can tell the
   // project is still the one it was made in (the server writes to whichever is open).
@@ -291,13 +229,12 @@ export const projects = {
   closed: (): Promise<Answer<"listClosedProjects">> => getJson("/projects/closed.json"),
   // The name on its tab and in lists; its folder stays.
   rename: (id: string, label: string): Promise<Answer<"renameProject">> => postJson("/projects/rename", { id, label }),
-  // Closing the game this window shows leaves none open: the next list read says so. Only that
-  // one is a change edit's looks wait on (looks.ts); closing another leaves its frames open.
+  // Closing the game this window shows leaves it on the games page. Only that one is a change
+  // edit's looks wait on (looks.ts); closing another leaves its frames open.
   remove: (id: string): Promise<Answer<"removeProject">> => {
-    const shown = addressGame() ?? shownGame;
-    const move = () => movingGame(() => postJson<Answer<"removeProject">>("/projects/remove", { id }), () => (id === shown ? undefined : shown));
-    if (id !== shown) return move();
-    return changing(move).then((answer) => { showGame(null); return answer; });
+    const remove = () => postJson<Answer<"removeProject">>("/projects/remove", { id });
+    if (id !== addressGame()) return remove();
+    return changing(remove).then((answer) => { showGame(null); return answer; });
   },
   openPath: (path: string, extra?: Partial<BodyOf<"addProject">>): Promise<[Answer<"openProject">, string]> =>
     projects.add(path, extra).then((entry) =>

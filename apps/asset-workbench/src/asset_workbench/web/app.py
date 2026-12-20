@@ -91,7 +91,6 @@ from ..services.updates import Updates
 from . import errors
 from .deps import get_bench, get_build_flow, get_layers
 from .game_scope import GameScope
-from .same_game import SameGame
 
 # Static's catch-all answers for everything unmatched, so it mounts last.
 ROUTERS = (
@@ -266,7 +265,7 @@ def _middleware(app: FastAPI, registry: Registry) -> None:
 
     def open_project() -> str | None:
         # The request's game: the one its address names (GameScope, which runs outside the
-        # trail), else the active one.
+        # trail); none for a request that names none.
         studio = registry.current()
         return str(studio.folder) if studio is not None else None
 
@@ -274,8 +273,6 @@ def _middleware(app: FastAPI, registry: Registry) -> None:
     # Only requests that change something are recorded. Quitting, the page remembering its own
     # choices (a filter, a pane's size), and the POSTs that only preview (NOT_CHANGES) are not
     # worth a line.
-    # Added before the trail's, so it runs inside it: a refused request is in the trail.
-    app.add_middleware(SameGame, open_game=registry.current_id)
     app.add_middleware(
         AuditMiddleware, project=open_project, skip=("/quit", "/preferences", *NOT_CHANGES)
     )

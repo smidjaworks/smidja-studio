@@ -151,7 +151,6 @@ BASE = [
     "web/imaging",
     "web/leaving",
     "web/game_scope",
-    "web/same_game",
     "web/scopecss",
     "web/wire",
 ]

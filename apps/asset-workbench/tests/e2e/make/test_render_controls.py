@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import re
 
-from conftest import FakeComfyClient, get_json, post_json
+from conftest import FakeComfyClient, get_json, open_game, post_json
 from playwright.sync_api import expect
 
 from e2e.conftest import (
@@ -299,7 +299,7 @@ def _open(bare_workbench):
     entry = post_json(bare_workbench.base, "/projects/add", {"path": str(bare_workbench.project)})[
         1
     ]
-    post_json(bare_workbench.base, "/projects/open", {"id": entry["id"]})
+    open_game(bare_workbench, entry["id"])
     seed_prompts(bare_workbench)
     choose_pipeline(bare_workbench)
 

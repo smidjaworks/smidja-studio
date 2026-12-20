@@ -96,8 +96,8 @@ server* where the window started it: the server is killed, the splash shows, and
 on a new port (`traystate.Silence`). The tray asks `GET /busy` and `GET /renders` every 3 s while the server
 is up (`internal/traystate` reads them, `internal/trayicon` draws the dots from `icon.ico`);
 pause and resume are the page's own `POST /renders/pause` and `/renders/resume`. The render
-line is the game's of the window in front (`/games/<id>/renders`; the server's last opened game's
-while the games window is in front); other games' work is said only in `/busy`'s words. `--no-browser`, which the start-at-sign-in shortcut passes, starts the window hidden in
+line is the game's of the window in front (`/games/<id>/renders`; none while the games window
+is in front, the server keeping no open game); other games' work is said only in `/busy`'s words. `--no-browser`, which the start-at-sign-in shortcut passes, starts the window hidden in
 the tray. Anything else on the command line (a workspace folder) goes on to the server.
 
 The server's output goes to the home's `logs\desktop.log`; past 1 MB a start begins it afresh

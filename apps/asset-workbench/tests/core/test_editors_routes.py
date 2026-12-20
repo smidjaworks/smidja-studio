@@ -49,21 +49,13 @@ def test_opening_a_render_that_does_not_exist_is_a_404_and_starts_nothing(workbe
     assert workbench.editors.launched == []
 
 
-def test_opening_a_library_image_needs_no_project_open(bare_workbench):
-    workbench = bare_workbench
-    # A library entry is put there by saving kept renders, which needs a project; here the
-    # library is asked about an id it does not hold, which is all a missing project may change.
-    status, answer = post_json(
-        workbench.base, "/editors/open", {"editor": "aseprite", "kind": "library", "id": "nope"}
-    )
-    assert status == 404, answer
-
-
-def test_opening_a_render_with_no_project_open_is_refused(bare_workbench):
-    status, answer = post_json(
-        bare_workbench.base, "/editors/open", {"editor": "aseprite", "kind": "render", "id": "x"}
-    )
-    assert status == 409 and answer["message"] == "no project open"
+def test_opening_a_picture_without_naming_its_game_is_refused(bare_workbench):
+    # The library and the renders are a game's: asked for without its prefix, refused (ADR 0009).
+    for kind in ("library", "render"):
+        status, answer = post_json(
+            bare_workbench.base, "/editors/open", {"editor": "aseprite", "kind": kind, "id": "x"}
+        )
+        assert status == 409 and answer["code"] == "game.unnamed", answer
 
 
 def test_opening_a_kept_render_from_the_library_starts_the_editor(workbench):
@@ -249,9 +241,9 @@ def test_revealing_a_render_shows_its_own_file_in_the_file_manager(workbench):
     assert workbench.editors.launched == [reveal_command(shown)]
 
 
-def test_revealing_a_library_image_that_does_not_exist_is_a_404(bare_workbench):
+def test_revealing_a_library_image_without_naming_its_game_is_refused(bare_workbench):
     status, answer = post_json(
         bare_workbench.base, "/editors/reveal", {"kind": "library", "id": "nope"}
     )
-    assert status == 404, answer
+    assert status == 409 and answer["code"] == "game.unnamed", answer
     assert bare_workbench.editors.launched == []

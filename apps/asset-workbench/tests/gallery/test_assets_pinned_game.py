@@ -1,5 +1,5 @@
-"""A route that works on a game takes the one its request began on: a switch in another tab
-mid-request must not pair one game's catalog with another's files."""
+"""A route that works on a game takes the one its request named: another window on another game
+must not pair one game's catalog with another's files."""
 
 from __future__ import annotations
 
@@ -25,10 +25,12 @@ def _parts(hint: object) -> tuple[object, ...]:
     return typing.get_args(hint) or (hint,)
 
 
-def _pinned_request(pinned: object, open_now: object) -> Request:
-    app = SimpleNamespace(state=SimpleNamespace(registry=SimpleNamespace(active=lambda: open_now)))
+def _pinned_request(pinned: object, other: object) -> Request:
+    """A request whose address named ``pinned`` (web/game_scope.py), on a server that also serves
+    ``other``."""
+    app = SimpleNamespace(state=SimpleNamespace(registry=SimpleNamespace(current=lambda: other)))
     request = Request({"type": "http", "app": app, "headers": []})
-    request.state.studio = pinned
+    request.state.studio = request.state.named_studio = pinned
     return request
 
 

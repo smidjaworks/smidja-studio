@@ -20,29 +20,34 @@ const WindowsFile = "windows.json"
 var ErrNoGame = errors.New(
 	"no game is open in a Smidja Studio window: open one, or name it with --game (or WORKBENCH_GAME)")
 
+// ErrUnnamed is answered for an address given (--url) with no game named: the workbench keeps no
+// open game for every window, so a game route asked for without one is refused (ADR 0009).
+var ErrUnnamed = errors.New(
+	"name the game the tools act on with --game <id> (or WORKBENCH_GAME)")
+
 // Game answers which game the relay calls: the one given (--game, or WORKBENCH_GAME), else, with
 // the desktop app found by its lock (fromApp), the one game it shows in a window. Several in
-// windows are refused, named; none is ErrNoGame. "" (no game, the unprefixed routes, which answer
-// for the game opened last) only when given none and the app keeps no windows.json: an address
-// given with --url, or a desktop app from before windows per game.
+// windows are refused, named; none (or an app that keeps no windows.json) is ErrNoGame. An
+// address given with --url and no game is ErrUnnamed.
 func Game(ctx context.Context, base, given string, fromApp bool) (string, error) {
 	if given == "" {
 		given = os.Getenv("WORKBENCH_GAME")
 	}
-	if given != "" || !fromApp {
+	if given != "" {
 		return given, nil
+	}
+	if !fromApp {
+		return "", ErrUnnamed
 	}
 	home, err := Home()
 	if err != nil {
-		return "", nil
+		return "", ErrNoGame
 	}
-	games, kept := shown(filepath.Join(home, WindowsFile))
-	switch {
-	case !kept:
-		return "", nil
-	case len(games) == 1:
+	games, _ := shown(filepath.Join(home, WindowsFile))
+	switch len(games) {
+	case 1:
 		return games[0], nil
-	case len(games) == 0:
+	case 0:
 		return "", ErrNoGame
 	}
 	return "", errors.New("several games are open in Smidja Studio windows (" + named(ctx, base, games) +

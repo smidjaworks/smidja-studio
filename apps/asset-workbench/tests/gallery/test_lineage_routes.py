@@ -70,7 +70,7 @@ def test_a_clip_made_from_a_still_names_it_as_its_start_frame(chain):
     assert parent["role"] == "start frame"
     assert parent["node"]["id"] == chain["still"]
     assert parent["node"]["state"] == "held"
-    assert parent["node"]["thumb"].startswith("/lineage/thumb/")
+    assert parent["node"]["thumb"].startswith("/games/cli/lineage/thumb/")
 
 
 def test_the_render_entry_carries_its_origin_too(chain):

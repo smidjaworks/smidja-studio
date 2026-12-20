@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from conftest import get_json, make_set, post_json
+from conftest import get_json, make_set, open_game, post_json
 from PIL import Image
 
 from asset_workbench.catalog.repository import CatalogRepository
@@ -23,7 +23,7 @@ def two_projects(bare_workbench, tmp_path):
         paths[name] = str(tmp_path / name)
     forest = post_json(bare_workbench.base, "/projects/add", {"path": paths["forest"]})[1]["id"]
     post_json(bare_workbench.base, "/projects/add", {"path": paths["meadow"]})
-    post_json(bare_workbench.base, "/projects/open", {"id": forest})
+    open_game(bare_workbench, forest)
     return paths
 
 

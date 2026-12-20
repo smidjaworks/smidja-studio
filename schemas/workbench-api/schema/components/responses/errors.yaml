@@ -15,7 +15,7 @@ NotFound:
         $ref: '../schemas/common.yaml#/Error'
 
 NoProject:
-  description: No project is open (`project.none_open`); open one with `POST /projects/open`.
+  description: No game is named in the address (`game.unnamed`); ask under `/games/{id}/`.
   content:
     application/json:
       schema:
@@ -33,7 +33,7 @@ CatalogUnreadable:
 
 CatalogNoProject:
   description: >
-    No project is open (`project.none_open`), or the catalog's file cannot be read
+    No game is named in the address (`game.unnamed`), or the catalog's file cannot be read
     (`catalog.unreadable`).
   content:
     application/json:
@@ -42,7 +42,7 @@ CatalogNoProject:
 
 TagConflict:
   description: >
-    No project is open (`project.none_open`), the catalog's file cannot be read
+    No game is named in the address (`game.unnamed`), the catalog's file cannot be read
     (`catalog.unreadable`), or the name is taken: a new tag the game has already (`tags.exists`)
     or writes as another (`tags.is_alias`), a rename to a tag that exists (`tags.name_taken`,
     merge instead).
@@ -71,7 +71,7 @@ RelationConflict:
 
 ProjectConflict:
   description: >
-    No project is open (`project.none_open`), no frame set is open for a route that works on the
+    No game is named in the address (`game.unnamed`), no frame set is open for a route that works on the
     open one (`frameset.none_open`), or the request would clash with what is there: a set name
     already taken (`frameset.exists`), a `revision` that no longer matches (`conflict.stale`), or
     output that would be overwritten.
@@ -82,7 +82,7 @@ ProjectConflict:
 
 StageConflict:
   description: >
-    No project is open or the stage has no folder (`project.none_open`, `stage.no_folder`), no
+    No game is named in the address or the stage has no folder (`game.unnamed`, `stage.no_folder`), no
     frame set is open (`frameset.none_open`), an animate route before the set's sheet is saved
     (`conflict.no_sheet`), a `revision` that no longer matches (`conflict.stale`), a save that
     would overwrite earlier output without `X-Overwrite: 1` (`save.exists`, `save.not_empty`,

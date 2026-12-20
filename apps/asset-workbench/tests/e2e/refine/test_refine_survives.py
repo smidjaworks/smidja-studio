@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 
-from conftest import post_json
+from conftest import open_game, post_json
 from playwright.sync_api import expect
 
 from e2e.conftest import (
@@ -41,7 +41,7 @@ def test_a_round_cut_off_by_a_stopped_server_is_offered_to_resume_and_finishes(
 ):
     wb = bare_workbench
     _, entry = post_json(wb.base, "/projects/add", {"path": str(wb.project)})
-    post_json(wb.base, "/projects/open", {"id": entry["id"]})
+    open_game(wb, entry["id"])
     seed_prompts(wb)
     _, made = post_json(wb.base, "/generate/queue", {"workflow": "flux.json"})
     choose_pipeline(wb)
@@ -90,9 +90,9 @@ def test_a_round_cut_off_by_a_stopped_server_is_offered_to_resume_and_finishes(
         json.dumps([cut]), encoding="utf-8"
     )
     # Opened again, as a restarted server would open it.
-    post_json(wb.base, "/projects/remove", {"id": entry["id"]})
-    _, entry = post_json(wb.base, "/projects/add", {"path": str(wb.project)})
-    post_json(wb.base, "/projects/open", {"id": entry["id"]})
+    post_json(wb.root, "/projects/remove", {"id": entry["id"]})
+    _, entry = post_json(wb.root, "/projects/add", {"path": str(wb.project)})
+    open_game(wb, entry["id"])
     choose_pipeline(wb)
     wb.fakes.llm = Proposes
     open_stage(page, wb, "prompts")

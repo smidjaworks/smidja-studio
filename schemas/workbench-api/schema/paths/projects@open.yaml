@@ -2,7 +2,9 @@ post:
   tags:
   - Projects
   summary: Open a saved project
-  description: Makes it the active project, the one every project route answers for.
+  description: >
+    Opens it (its studio built the first time) without moving any other window; its routes are
+    then asked for under `/games/{id}/`, which opens it as well.
   operationId: openProject
   requestBody:
     required: true

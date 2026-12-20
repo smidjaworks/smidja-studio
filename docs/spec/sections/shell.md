@@ -788,7 +788,7 @@ another branch.
   anywhere and does anything, from any place (the title bar's search opens it too), a field included (cmd+K too; a dialog open over the
   page keeps its keys). What is typed is asked of the server (`GET /search.json`: projects, catalog
   characters and assets, every project's frame sets, the library, saved prompts, a few of each;
-  a catalog hit carries `feature: "catalog"` and `searchHits` in `lib/commands.ts` leaves it out
+  on the games page, with no game in the address, the projects and frame sets only; a catalog hit carries `feature: "catalog"` and `searchHits` in `lib/commands.ts` leaves it out
   while the catalog is off)
   and of what the page offers now (`lib/commands.ts`: a part of the page calls `useCommands(group,
   list)` while it is drawn; the shell offers the places, catalog tabs, the open project's steps,
@@ -897,14 +897,17 @@ another branch.
   server answers, then gives way to *answers again*. A × keeps it shut until the next time.
 
 ## State
-- **A request names its game** (ADR 0009, steps 1-2). `/games/<id>/<route>` is `<route>`
+- **A request names its game** (ADR 0009, steps 1-4). `/games/<id>/<route>` is `<route>`
   answered for the listed game `<id>`: `web/game_scope.py` finds its studio (opening it when it
-  is listed but not open, without making it the open one; `project.missing` otherwise), serves
+  is listed but not open; `project.missing` otherwise), serves
   the request on it (`Registry.serving`) and strips the prefix, so the routes keep their paths.
   Every reader of "the game" asks the request's (`Registry.current()`, `request_studio`): the
   catalog's file and the history (`server.py`), the preferences' game half, the levels'
   workflows, the frame sets' overview, the catalog links' order, lineage, `Registry.known()`, the
-  game the audit trail records; only the registry itself asks `active()`. Lineage is asked by
+  game the audit trail records. The server keeps no open game for every window (no
+  `Registry.active_id`; `GET /projects.json` names none); the catalog's file is found by the
+  request's folder (`GameDatabase`, `registry.requested_folder()`, the home's outside a request).
+  Lineage is asked by
   folder (`lineage.default(folder)`, the home's with none) and a route's library is held to its
   game's folder (`get_gallery`, `pinned`). An address the server writes into an answer (a level's
   pictures, an item's history thumbnails) goes through `game_scope.address`, which puts the
@@ -926,29 +929,16 @@ another branch.
   image and download addresses it hands out (`thumbUrl`, `imageUrl`, …; the build steps' in
   `stages/build/api.ts` through the same helper). The routes of no game stay unprefixed: the page
   keeps the server's `NO_GAME` list, and `tests/ui/test_game_addresses.py` holds the two equal
-  and refuses a game route spelled anywhere but the two wire modules. As the page loads
-  (`settleAddressGame`, before anything of the game is read) an address naming a game opens it on
-  the server when another is open (the MCP relay and the addresses the server writes still follow
-  the one opened last, until step 4), and `/` with a game open takes that game's address in place.
-  Opening a game (a tab, the palette, a lineage, a folder) moves the address to the game's, the
-  hash and query kept (`history.replaceState`), and the sync stream opens again under the new
+  and refuses a game route spelled anywhere but the two wire modules. `/` names no game: it is
+  the games page, whatever another window shows (an old `/#/…` bookmark lands there). Opening a
+  game (a card, the menu, the palette, a lineage, a folder) opens it on the server for this page
+  alone (`POST /projects/open` moves no other window) and moves the address to the game's, the
+  hash and query kept (`history.replaceState`); the sync stream opens again under the new
   prefix; closing the game shown moves it to `/`. Back or forward to an entry of another game
-  loads that address whole. A page whose address names its game takes the list's *active* as
-  that game (`projects.list`), whichever another window opened last, so two windows on two games
-  both read and write their own; the refusal below is then never met.
-- **One open game, many windows.** Without a prefix, the server answers for one open game
-  (`Registry.active_id`). A window keeps the id of the game it shows (`lib/api.ts`: what
-  `GET /projects.json` said was `active` when the page first read it, then whichever game the page
-  opened itself) and names it on every request that changes something (`X-Game`, through
-  `api.send`; the build pages' writes too). When another window has opened another game, the
-  server refuses such a request before any route sees it (`web/same_game.py`: 409
-  `project.changed`), so nothing is written into a game the window does not show. The page then
-  says *Another window opened another game. This window shows that game now.* (a sticky warning,
-  `useGameChanged` in `app/shell.ts`) and reads the list and the state again; a list read that
-  names another game than the window shows does the same without a write. A request that names
-  no game (the MCP relay, a script) is not checked, nor are `/projects/open`, `/projects/add`,
-  `/projects/remove` and `/quit`. Reads are not checked: until its next write or list read, a
-  window left behind draws the open game's answers under the old game's tab.
+  (or of `/`) loads that address whole. The list's game shown (`is_active`, `active`) is the one
+  the address names (`projects.list`), so two windows on two games each read and write their
+  own, and none is moved by another: the server's old `X-Game` check (`project.changed`) and the
+  page's *another window opened another game* warning are gone.
 - **The address** is the route: `#/projects[/<id>]/generate[/<step>]` and
   `#/projects[/<id>]/{edit,sheet,layers}[/<step>]` with a step's name (`render`, `scene`; the
   old `compose` view still opens, on edit unless its step says another), `#/catalog[/<tab>]`,

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import base64
 
-from conftest import PNG_1x1, get_json, post_json
+from conftest import PNG_1x1, get_json, open_game, post_json
 from PIL import Image
 
 from asset_workbench.services.catalog_database import shared
@@ -63,7 +63,7 @@ def test_a_copy_from_another_game_saves_an_old_spelling_as_the_kept_tag(bare_wor
     GalleryService(shared(tmp_path / "deer" / ".asset-workbench" / "catalog.sqlite3")).append(
         [{"id": "d0", "file": str(picture), "prompt": "a deer", "tags": ["foxgirl", "deer"]}]
     )
-    _post(bare_workbench, "/projects/open", {"id": ids["fox"]})
+    open_game(bare_workbench, ids["fox"])
     _old_spelling(bare_workbench, "foxgirl", "fox-girl")
 
     _post(bare_workbench, "/library/copy", {"game": ids["deer"], "ids": ["d0"]})

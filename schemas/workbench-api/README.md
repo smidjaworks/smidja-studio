@@ -88,8 +88,8 @@ docs/api.html                  the Redoc page (generated, not tracked)
 
 The `info.description` in `service.yaml` carries these; in short:
 
-- Most routes answer for the **open project** and refuse with 409
-  `project.none_open` without one; the build stages also need an open frame set
+- Most routes answer for the **game the address names** (`/games/{id}/…`) and refuse
+  with 409 `game.unnamed` without it; the build stages also need an open frame set
   (`frameset.none_open`).
 - Every failure is `{"code", "message", "params", "errors"}`: a stable code, the
   English message, the values it is built from, and the problems behind it. 403 (not a loopback `Host`, or a

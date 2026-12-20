@@ -30,7 +30,7 @@ class KnownFolder(TypedDict):
 
 
 # The game the request being served names (``/games/<id>/…``, web/game_scope.py), as its id and
-# studio; None for a request that names none, which is served on the active game (ADR 0009).
+# studio; None for a request that names none, which is served on no game (ADR 0009).
 _REQUESTED: ContextVar[tuple[str, Studio] | None] = ContextVar("requested_game", default=None)
 
 
@@ -41,11 +41,18 @@ def named_game() -> str | None:
     return None if requested is None else requested[0]
 
 
+def requested_folder() -> Path | None:
+    """The folder of the game the request being served names in its address; None for one that
+    names none, and outside a request. The catalog's file is found by it (``GameDatabase``)."""
+    requested = _REQUESTED.get()
+    return None if requested is None else requested[1].folder
+
+
 class Registry:
     """Open studios, keyed by project id, over the persisted projects list.
 
-    A request is served on its game: the one its address names (``serving``), else the active
-    one, the last opened (``current``). Nothing outside this class asks ``active()`` (ADR 0009).
+    A request is served on the game its address names (``serving``, ``current``); there is no
+    open game for every window (ADR 0009): a request that names none is served on none.
     """
 
     # How many closed projects the tabs' open menu offers to bring back.
@@ -60,7 +67,6 @@ class Registry:
         self._lock = threading.RLock()  # add/remove/open edit projects.json in place
         # Told each studio as it is opened (``when_opened``): the server starts background work.
         self._on_open: list = []
-        self.active_id: str | None = None
 
     def bootstrap(self, studio: Studio, id: str = "cli") -> None:
         """Seed with a folder opened directly on the command line.
@@ -69,23 +75,17 @@ class Registry:
         should not silently start persisting it.
         """
         self._open[id] = studio
-        self.active_id = id
-
-    def active(self) -> Studio | None:
-        if self.active_id is None:
-            return None
-        return self._open.get(self.active_id)
 
     def current(self) -> Studio | None:
-        """The studio of the game the request being served is for: the one its address names,
-        or the active one for a request that names none (and for work outside a request)."""
+        """The studio of the game the request being served names in its address; None for a
+        request that names none, and outside a request."""
         requested = _REQUESTED.get()
-        return requested[1] if requested is not None else self.active()
+        return requested[1] if requested is not None else None
 
     def current_id(self) -> str | None:
-        """The id of the game ``current`` answers, or None with none open."""
+        """The id of the game ``current`` answers, or None."""
         requested = _REQUESTED.get()
-        return requested[0] if requested is not None else self.active_id
+        return requested[0] if requested is not None else None
 
     @contextmanager
     def serving(self, entry_id: str, studio: Studio) -> Iterator[None]:
@@ -97,13 +97,13 @@ class Registry:
             _REQUESTED.reset(token)
 
     def reach(self, entry_id: str) -> Studio:
-        """The studio of the game ``entry_id``, opened when it is listed but not open, without
-        making it the active one. ``project.missing`` or ``project.folder_gone`` otherwise."""
+        """The studio of the game ``entry_id``, opened when it is listed but not open.
+        ``project.missing`` or ``project.folder_gone`` otherwise."""
         with self._lock:
             studio = self._open.get(entry_id)
         if studio is not None:
             return studio
-        studio = self._open_entry(entry_id, activate=False)
+        studio = self._open_entry(entry_id)
         for listener in self._on_open:
             listener(studio)
         return studio
@@ -117,7 +117,7 @@ class Registry:
             )
 
     def studio_holding(self, bench: object) -> Studio | None:
-        """The open studio whose set ``bench`` (its build stages) is, whichever game is active."""
+        """The open studio whose set ``bench`` (its build stages) is."""
         with self._lock:
             studios = list(self._open.values())
         return next((s for s in studios if s.holds(bench)), None)
@@ -150,7 +150,6 @@ class Registry:
                 projects.work_root(entry) / "out"
             )
             entry["is_open"] = entry["id"] in self._open
-            entry["is_active"] = entry["id"] == self.active_id
         return entries
 
     def entry(self, entry_id: str) -> dict | None:
@@ -159,7 +158,7 @@ class Registry:
 
     def known(self) -> list[KnownFolder]:
         """The folders the request's game reads (``current``): its own, then each footage folder (see ``sources``),
-        or with no game open every game's. Each as ``{id, label, path, frames, output_root}``, and
+        or for a request that names no game every game's. Each as ``{id, label, path, frames, output_root}``, and
         ``game`` naming the game's folder; the catalog, frame sets and disk read sets from them."""
         with self._lock:
             games = [
@@ -290,8 +289,6 @@ class Registry:
             # tab still needs it.
             if closed is not None and not any(s is closed for s in self._open.values()):
                 closed.close()
-            if self.active_id == entry_id:
-                self.active_id = None
 
     def close(self, entry_id: str) -> str | None:
         """Let the listed game ``entry_id`` go (its last window closed): its studio lets go of its
@@ -311,8 +308,6 @@ class Registry:
             # Two ids can share one studio (the same folder listed twice); the other still needs it.
             if not any(s is studio for s in self._open.values()):
                 studio.close()
-            if self.active_id == entry_id:
-                self.active_id = None
             return None
 
     def forget(self, entry_ids: list[str]) -> None:
@@ -325,8 +320,6 @@ class Registry:
                 closed = self._open.pop(entry_id, None)
                 if closed is not None and not any(s is closed for s in self._open.values()):
                     closed.close()
-                if self.active_id == entry_id:
-                    self.active_id = None
 
     def relocate(
         self, entry_id: str, fields: Mapping[str, object], move: Callable[[], None]
@@ -347,8 +340,6 @@ class Registry:
             closed = self._open.pop(entry_id, None)
             if closed is not None and not any(s is closed for s in self._open.values()):
                 closed.close()
-            if self.active_id == entry_id:
-                self.active_id = None
             move()
             entry.update(fields)
             projects.save(entries, self.projects_path)
@@ -372,17 +363,17 @@ class Registry:
                 studio.close()
 
     def when_opened(self, listener) -> None:
-        """Call ``listener(studio)`` each time a project is opened, after it is the active one."""
+        """Call ``listener(studio)`` each time a project is opened."""
         self._on_open.append(listener)
 
     def open(self, entry_id: str) -> Studio:
-        """Open the entry, building its studio the first time."""
+        """Open the entry, building its studio the first time; no other game is moved."""
         studio = self._open_entry(entry_id)
         for listener in self._on_open:
             listener(studio)
         return studio
 
-    def _open_entry(self, entry_id: str, *, activate: bool = True) -> Studio:
+    def _open_entry(self, entry_id: str) -> Studio:
         with self._lock:
             entries = projects.load(self.projects_path)
             entry = next((e for e in entries if e["id"] == entry_id), None)
@@ -408,8 +399,6 @@ class Registry:
                 self._open[entry_id] = twin
             projects.touch(entry)
             projects.save(entries, self.projects_path)
-            if activate:
-                self.active_id = entry_id
             return self._open[entry_id]
 
     @staticmethod

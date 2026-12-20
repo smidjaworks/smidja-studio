@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 from catalog.test_catalog_routes import _walker_set, enemy
-from conftest import get_json, post_json
+from conftest import get_json, open_game, post_json
 from export.test_godot_sync import _godot, _open
 
 from asset_workbench.busy import Busy
@@ -47,7 +47,7 @@ def test_a_game_moves_into_a_godot_project_and_its_links_follow(bare_workbench, 
     status, moved = post_json(
         bare_workbench.base, "/projects/godot/move", {"id": entry["id"], "folder": str(project)}
     )
-    _, state = post_json(bare_workbench.base, "/projects/open", {"id": entry["id"]})
+    _, state = open_game(bare_workbench, entry["id"])
 
     work = project / "smidja"
     assert plan["name"] == "Knight Quest" and plan["work"] == str(work)

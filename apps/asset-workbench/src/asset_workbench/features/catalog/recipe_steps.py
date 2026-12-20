@@ -58,6 +58,8 @@ def assign(ctx: StepContext, args: dict) -> dict:
     ctx.check()
     with for_project(ctx.studio.folder).writing() as session:
         rows = catalog_assign.assign(
-            CatalogService(CatalogRepository(session)), ctx.app.gallery, body
+            CatalogService(CatalogRepository(session)),
+            ctx.app.gallery.pinned(ctx.studio.folder),
+            body,
         )
     return {"entry": entry, "slots": [r.get("id") for r in rows]}
