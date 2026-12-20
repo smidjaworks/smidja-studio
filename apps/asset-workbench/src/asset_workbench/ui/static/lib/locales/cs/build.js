@@ -142,7 +142,6 @@ export default {
   "duplicate the layer": "zduplikovat vrstvu",
   "each position names the frame it shows": "každá pozice určuje snímek, který ukáže",
   "edit with a pipeline": "upravit pipelinou",
-  "edit with a pipeline · pick one": "upravit pipelinou · vyber jeden",
   "edit {set} with a pipeline": "upravit {set} pipelinou",
   "every frame of {set}, one after the other · frame {n} shown": "každý snímek {set}, jeden po druhém · zobrazený snímek {n}",
   "several: one seed for all, and the results in order": "víc snímků: jeden seed pro všechny a výsledky popořadě",

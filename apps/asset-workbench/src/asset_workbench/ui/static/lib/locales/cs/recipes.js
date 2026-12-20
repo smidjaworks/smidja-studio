@@ -54,7 +54,6 @@ export default {
   "tell the planner": "řekni plánovači",
   "planning…": "plánuji…",
   "save as a recipe": "uložit jako recept",
-  "the plan, by name, among the game's recipes": "plán, pod jménem, mezi recepty hry",
   "{n} steps, made on a board or a group of it": { one: "{n} krok, na nástěnce nebo její skupině", few: "{n} kroky, na nástěnce nebo její skupině", other: "{n} kroků, na nástěnce nebo její skupině" },
   "save the recipe": "uložit recept",
   "{n} recipe runs wait for you": { one: "{n} běh receptu na tebe čeká", few: "{n} běhy receptů na tebe čekají", other: "{n} běhů receptů na tebe čeká" },

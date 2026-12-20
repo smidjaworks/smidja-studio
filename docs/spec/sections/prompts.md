@@ -64,7 +64,8 @@ written for from pictures; a video pipeline without one takes words written for 
   front; tags (the tag editor) go on every one; *also add them to the game's saved prompts* keeps
   them there too. Beside it the *ways to write several* card (hideable, `prompts.own.helper`) with
   *try* on `{red|blue} slime`, `{fire|ice} {fox|wolf}`, `{big|} slime`, a numbered list, and how
-  `\{ \| \}` are written. Ctrl Enter adds, Esc closes; the button says *add N prompts*. No model involved.
+  `\{ \| \}` are written. Ctrl Enter adds from the field; the button says *add N prompts*, and the foot's
+  left says *added as they are, no model involved* (a tool, no key hints; dialogs, one set, 2026-12-19).
 - **Prompt matrix** (canvas G3, `expand` / `matrixRows` in `prompts/own_prompts_model.ts`): a choice in braces,
   `{fire|ice|storm} {fox|wolf}`, is every combination, the first choice changing slowest. Each row
   is labelled with the words it took (`fire · fox`, `<label> · fire · fox` when a label is typed)
@@ -73,7 +74,7 @@ written for from pictures; a video pipeline without one takes words written for 
   more than `MATRIX_MAX` (512) is refused.
 - **From an image** (`prompts/describe_dialog.tsx`): pick a picture (the shared picker, `pickers.md`) and what to look for (labelled lines or
   free text, short / normal / long, temperature); the answer comes back as lines to tick and insert
-  into the anchor or the rules. It only reads; the stage owns the batch. Uses the describe pipeline,
+  into the anchor or the rules (a tool with no step line in its head; dialogs, one set, 2026-12-19). It only reads; the stage owns the batch. Uses the describe pipeline,
   in its turn on the render line, as do the refine loop's describe and clip prompts' describe of a
   picture with no prompt.
 - **Clip prompts** (`clip_sources.tsx`): choose renders (`SourcesPicker`, `pickers.md`); each becomes one clip prompt written from
@@ -109,7 +110,7 @@ written for from pictures; a video pipeline without one takes words written for 
   `description`, `kind` = image, video or song; then the rules; tools/prompt-forge/README.md#forges).
   `qwen`, `h3` and `music` are built in. Settings › LLM › *forges* lists them all under *writes
   prompts for* (`ListRows`, an *imported* mark on the person's own, *remove…* on those only) and
-  *import forge…* takes a `.md` file: the server reads it (`POST /forges/check`) and a dialog shows
+  *import forge…* takes a `.md` file: the server reads it (`POST /forges/check`) and a `rows` dialog shows
   its id, name, kind and rules read-only, then *add forge* keeps it (`POST /forges/import`) or
   *cancel* does not. A file that is no forge says why in a toast, in prompt-forge's own code
   (`forge.no_front_matter`, `forge.missing_field`, `forge.unknown_kind`, `forge.too_large`,

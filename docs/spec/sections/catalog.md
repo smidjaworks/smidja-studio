@@ -459,10 +459,12 @@ Tabs:
   status folded into one line (`left, right`, `all 8`); a line with linked slots says `next: cutout`.
   A variation's own slots are a group of their own ("Fox · Fire"), in its base's scope too.
   With nothing to list, the one empty state centred: *nothing to track yet* or *nothing is missing*.
-  The same list is the hand-off for an artist (*hand-off…*, the dialog titled *hand-off*): Markdown or CSV (`GET /catalog/export?format=,
+  The same list is the hand-off for an artist (*hand-off…*, the dialog named *hand-off*): Markdown or CSV (`GET /catalog/export?format=,
   group=, include=, scope=`), chosen as two chips captioned *format*, the chosen one's hint on
   what the file is (a page with a table per group; a row per missing thing, for a spreadsheet),
-  above group by, include and scope (desktop look canvas 2026-12-04, G).
+  above group by, include and scope (desktop look canvas 2026-12-04, G). It is a chooser (dialogs,
+  one set, 2026-12-19), titled *export the hand-off*: the preview fills the left, the choices are the
+  right column; the foot is close, *copy* and *download .md*.
 - **Setup** (`setup.tsx`): the lists the rest is built from (animation types, requirement
   templates, layer presets, item slots in `setup_slots.tsx`), auto-tag rules (`tag_rules.tsx`), and a backup of the whole catalog
   (dump / restore). Each list (TODO canvas 2026-12-19, ok-k6, ok-a2) is a head (its name, what it is
@@ -529,7 +531,9 @@ The renders go on the line of the project the linked set is in: when another pro
 open, the dialog first offers *open <project>*, which makes it the open one and leaves the catalog
 shown (`app/navigation.ts`, `openProjectAt`). Closed between steps, the dialog opens again where it was (kept by
 owner and anim type, `shared/edit_render.tsx` keeps each render by a key); a reload forgets the
-steps, while the renders stay in assets.
+steps, while the renders stay in assets. The dialog is a wide tool (dialogs, one set, 2026-12-19)
+titled *make the missing directions of <owner>'s <type>*, each step closing on the one foot: what
+starting does on the left, then cancel and the step's yes.
 
 **Playing** (`shared/anim_play.tsx`; read in `anim_decode.ts`, timed in `anim_clock.ts`): the browser decodes a gif, apng or webp (`ImageDecoder`)
 into frames with their own durations and measures the opaque box; a view's sprites share one
@@ -556,10 +560,12 @@ set), from *+ assign to any anim type*, the slot player, and the menu's *all she
 picker of the library's sheets only; a gif is a preview of one of their animations, not a choice),
 then its animation (chips `run · 4 · 12 fps` from `GET /catalog/sheet-animations`; the one called
 like the anim type, else the first, is picked, and who else uses it is said), the owner, the anim
-type (each with its status), the directions. The button says *assign run*. An animation file handed
+type (each with its status), the directions. A `tool` dialog in two panes (Dialogs, one set,
+2026-12-19): the picker or the file on a stage on the left, the choices on the right; the foot says
+*2 idle slots of Moss Imp* and the button *assign to 2 slots*. An animation file handed
 in by a library tile is still assigned as the slot's animation file. A direction already pointing
-at another file, or another animation of the sheet, is named, and the button becomes *replace and
-assign*. *make another on this sheet →* (drawn on E2) is not built.
+at another file, or another animation of the sheet, is named, and the button becomes a red
+*replace 2 slots*. *make another on this sheet →* (drawn on E2) is not built.
 - **Could not read**: when the catalog cannot be read as the place opens, the page is a
   `CouldNotLoad` (*the catalog could not be read*, the reason, *try again*); a failed read after a
   change, with the catalog shown, stays a toast (desktop look canvas 2026-12-04, A4).

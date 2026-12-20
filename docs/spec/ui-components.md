@@ -247,14 +247,16 @@ one layer, the innermost.
   chip (a collection, a saved search) asks the same. On a thing it is the last, red line of its ⋯ `ItemMenu`; `OpenIn` only opens.
   A selection bar ends with a red "remove N…". A drawer or viewer has red-text "remove…" at the
   start of its foot. It is never a trash icon on a tile and never in another menu.
-- **A dialog's size** is one of `Dialog`'s five (5A, desktop look G): `small` (480), `form`
-  (560, a few fields), `medium` (880, a table or list beside its fields), `large`, and `page` for a
-  dialog that is a set of pages of its own (settings only: 96% of the window's width, at most
-  1440px, and 92% of its height). Small, form and medium are as tall as their fields, up to
-  min(820px, 86vh), the body scrolling past it; a medium one with tabs, and the open dialog, keep
-  that height. Large keeps one height on every tab and step, which follows the window up to a ceiling
-  (1000px, 86% of the window); one whose body is a grid of pictures or clips is also `wide`. No
-  dialog sets its own width or height (`tests/ui/test_design_system.py` lists the few that do).
+- **A dialog's size** is one of the one set's four (approved 2026-12-19, "Dialogs, one set"), by
+  its job: `question` (440: a yes or no, a name), `rows` (680: a form of `FormRows`), `chooser`
+  (880: a picker of words, a list or a table beside a little) and `tool` (1120: `TwoPane`, a
+  picture or a grid to look at beside the decisions). Question and rows are as tall as they need, up
+  to min(760px, 90vh), the body scrolling past it; chooser and tool keep that one height on every
+  tab and step. A chooser or a tool whose body is a grid of pictures or clips is also `wide`
+  (min(1600px, 94vw)). `page` is settings' alone (96% of the window's width, at most 1440px, 92% of
+  its height); `large` stays only for `PickerDialog` until it moves onto `tool`. No dialog sets its
+  own width or height (`tests/ui/test_design_system.py` lists the few that do: the palette, review,
+  compare). Every foot is `DialogFoot`.
 - **Enter** in a dialog presses the filled button in its foot, its yes, once (`Dialog` does it
   for all of them): not while the focus is on a button, a link, a select or in a textarea, not
   when a field already took the key (it calls `preventDefault`: a path that browses, a
@@ -266,8 +268,9 @@ one layer, the innermost.
 - **A dialog busy with a job** is `locked`: neither Escape, a click on the scrim nor its header's
   × closes it (`DialogHeader` reads `locked` from the `Dialog` round it); its stop button says how
   to end it.
-- **`ConfirmDialog`** takes every key in the capture phase while its question is open, so the
-  page's own keys never see them.
+- **A question** (`ConfirmDialog`, `RemoveDialog`) focuses its yes as it opens (`useYesFocus`), so
+  Enter is the focused button's own or `Dialog`'s; it has no key handler of its own. Like every
+  dialog it is a modal key layer, so the page's own keys never see a key while it is open.
 
 ## Names
 

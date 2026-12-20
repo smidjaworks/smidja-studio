@@ -41,6 +41,8 @@ export default {
   "turn": "otočit",
   "flip": "převrátit",
   "angle, clockwise": "úhel, po směru hodin",
+  "turn {n} frames": { one: "otočit {n} snímek", few: "otočit {n} snímky", other: "otočit {n} snímků" },
+  "flip {n} frames": { one: "převrátit {n} snímek", few: "převrátit {n} snímky", other: "převrátit {n} snímků" },
   "a frame that grows grows every frame of the set with it, so they stay one size": "když se snímek zvětší, zvětší se s ním všechny snímky sady, aby zůstaly stejně velké",
   // ---- the menus -------------------------------------------------------------------
   "on every frame…": "na každém snímku…",

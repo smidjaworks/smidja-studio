@@ -117,12 +117,10 @@ def test_odd_spacings_do_not_grow():
 # The few that set a width or a height of their own, each with why; the list only shrinks.
 DIALOG_OWN_SIZES = {
     "cmdk": "the ctrl+K palette: a search field over a list, near the top of the window",
-    "pipe-dialog": "the pipeline chooser: one field and a list under it",
-    "bd-cast-dialog": "the board's character dialog: three character tiles to a row, no taller",
     "review-shell": "the review takes the whole window, as a place does",
     "cmp-shell": "compare takes the whole window, as a place does",
 }
-_SIZES = {"small", "form", "medium", "large", "page", "wide", "question", "rows", "chooser", "tool"}
+_SIZES = {"question", "rows", "chooser", "tool", "page", "large", "wide"}
 _SIZING = re.compile(r"(?:^|;)\s*(?:min-|max-)?(?:width|height)\s*:")
 
 
@@ -191,8 +189,6 @@ def test_every_listed_dialog_size_is_still_there():
 # cancel or close as `.btn.text`, the yes last. A tick, a choice or a field is the body's. The
 # feet that still hold one, by "module:Function", each with why; the list only shrinks.
 FOOT_CONTROLS_KEPT = {
-    "shared/rotate_pick.tsx:ClipsFoot": "the clip pipeline: change view's pick and clips feet are "
-    "to be redesigned (PickFoot, ClipsFoot)",
     "stages/prompts/describe_dialog.tsx:AnswerFoot": "the style name, typed where save style as… "
     "was pressed",
 }
@@ -263,6 +259,34 @@ def test_a_dialogs_foot_holds_no_field_and_no_tonal_cancel():
             continue
         found += [f"{where}: {fault}" for fault in foot_faults(block)]
     assert found == []
+
+
+# Every dialog's foot is DialogFoot (ui/dialog_foot.tsx; "Dialogs, one set", approved 2026-12-19).
+# The modules that still write a `.dialog-footer` by hand, each with why (docs/design/drift.md); the
+# list only shrinks.
+HAND_FEET_KEPT = {
+    "ui/dialog_foot.tsx": "DialogFoot itself",
+    "shared/picker.tsx": "PickerDialog's foot, until the picker moves onto a tool (review S-A6)",
+    "stages/build/moves.tsx": "make moves' step feet (moves_*.tsx) hand the shell markup",
+    "stages/prompts/describe_dialog.tsx": "AnswerFoot holds the style name's field and two tonal ways",
+}
+
+
+def _hand_feet() -> set[str]:
+    return {
+        module.relative_to(STATIC).as_posix()
+        for module in STATIC.rglob("*.tsx")
+        if "vendor" not in module.parts
+        and 'class="dialog-footer' in module.read_text(encoding="utf-8")
+    }
+
+
+def test_every_dialog_foot_is_dialog_foot():
+    assert sorted(_hand_feet() - set(HAND_FEET_KEPT)) == []
+
+
+def test_every_kept_hand_foot_is_still_there():
+    assert sorted(set(HAND_FEET_KEPT) - _hand_feet()) == []
 
 
 # A footer's buttons are words: no icon, except a direction arrow that is part of the words

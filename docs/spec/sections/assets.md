@@ -339,7 +339,7 @@ step and the library place of before are this one place.
     (`stages/build/lane.ts`: pick's grouping, edit's background key, the sheet's knobs). It
     stops at the first that needs a person: fewer than two picks, a refusal, or heights that
     stray past the flag (10 %) from their median; the button then opens that step (*open pick →*,
-    *open edit →*, *open the sheet →*). Closed while it runs, it stops after the step under way; *save this frame to assets* keeps the frame shown as a new picture (through
+    *open edit →*, *open the sheet →*). The lane is a `rows` dialog (680), the set's name over its steps. Closed while it runs, it stops after the step under way; *save this frame to assets* keeps the frame shown as a new picture (through
     keep-source + to-gallery). Compare and the assign dialog still use the browser's own player.
 - **Tile size** (`shared/tilesize.tsx`): S / M / L beside sort, remembered for the whole workbench
   (`assets.tiles`, global); only a
@@ -423,8 +423,9 @@ step and the library place of before are this one place.
 - **Recolour…** (`shared/recolour_picture.tsx`, `RecolourPictureDialog`; make from canvas
   2026-11-15, 5A): from a board, the catalog or a run's viewer (here it is the page's *recolour* view,
   the same work, `useRecolour`): the make list's last entry, on one still (a clip, a track or a sheet keeps it
-  disabled with the why: a recoloured sheet would lose its atlas). A large dialog: the picture big
-  on the left (`recolour_view.tsx`: *recoloured*, *as it is* or *side by side*; a click on it picks
+  disabled with the why: a recoloured sheet would lose its atlas). A `tool` dialog in two panes: the
+  picture big on the left, its size (and character) in the pane's bar (`recolour_view.tsx`:
+  *recoloured*, *as it is* or *side by side*, in that bar too; a click on it picks
   the group of the pixel under it, a hovered row lights its group), and on the right the colour
   work edit's colours tab does (`shared/colour_panel.tsx`: the groups by hue, the picked group's
   *becomes*, hue, saturation and lightness, the looks). The groups are found as the dialog opens
@@ -628,7 +629,7 @@ step and the library place of before are this one place.
   - *Add to the catalog…* (`shared/make_dialog.tsx`, catalog canvas 2026-10-28, C4; also a look
     group's button): settings' shell, the kinds in a side list on the left (a search, then
     *character*, *asset* with each asset type, *background* with each layer type), the kind's form
-    beside it. It opens at its full size and stays there whichever kind is picked; while the
+    beside it. It is a chooser (880, one height: `chooser`) and stays that size whichever kind is picked; while the
     catalog is read only *character* is offered, and under *asset* a loading line (*loading the
     kinds…*) and grey rows stand where the kinds arrive (TODO canvas 2026-12-19, 6). A character
     takes a role and every picture (one the portrait, the rest its references, *check they match*
@@ -744,7 +745,7 @@ step and the library place of before are this one place.
     keeps the picks (`POST /library/keep`, apart from what is marked kept; one there already is
     reused) and closes.
     *keep and make clips…* keeps them too, then a column per side with *how it moves* (*draft with
-    the writer*, `POST /prompts/motion`) and one clip pipeline (video, takes a picture, pref
+    the writer*, `POST /prompts/motion`) and one clip pipeline over the columns (video, takes a picture, pref
     `rotate.clip_workflow`); the picture itself has *a clip too* (on). *make N clips* is one `edit`
     render per side (`images: [view]`, one seed), labelled `<name> · <side> · clip`; each clip is built
     into its own frame set by hand. The views never make one frame set: each side is animated on its
@@ -753,7 +754,8 @@ step and the library place of before are this one place.
     it had got, across a reload too (see [shell](shell.md), *a dialog that renders*).
   - *Make moves…* (opened from a run's viewer, the catalog, a board or a frame set; here it is the page's
     *moves*; `stages/build/moves.tsx`, what its steps read `use_moves.ts`, with `moves_seam.ts`; moves canvas 2026-11-02, M1, M3,
-    M4): one picture, a clip per move. The asking is two steps (TODO canvas 2026-11-16, P2 + W1),
+    M4): one picture, a clip per move, in a `tool` dialog that is `wide` (one height, the body
+    scrolling). The asking is two steps (TODO canvas 2026-11-16, P2 + W1),
     said by the header's step line, and every open starts on the first; the pick's *← moves*
     comes back to the second.
     **1 / 2 · the picture** (`moves_picture.tsx`, `moves_canvas.ts`, `moves_canvas_view.tsx`): on
@@ -946,6 +948,7 @@ they chose. No clips.
 - **The list first** (settings › assets › import, *list the files first*): the same three ways open
   a dialog (`ImportDialog`: `FileRows` of each file's picture, name, size, and *new*, *already in
   assets* or why it is left out; *tags for all of them*; *N of M will be imported and kept*).
+  It is a form of rows (`rows`, 680; *files* a wide row, *tags* a row), *N of M…* in the foot.
   Nothing is taken until *import N*; the check is the server's own (`POST /assets/import/check`).
 - **What import takes** (settings › assets › import, *import takes*: pictures, sounds; at least one
   stays on): a kind switched off is not offered by the chooser and is refused by name.

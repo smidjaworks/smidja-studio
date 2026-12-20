@@ -128,7 +128,8 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     deselect), without one *select the whole sprite* and *its edge* (band 1 px); undo, redo, real
     size, fit, pixel grid, and *transform ›* (a submenu: flip across, flip down, turn left 90°,
     turn right 90°, turn 180°, *turn by…* — the shared dialog asking the angle, edges and pixels —
-    and *on every frame…*, the same dialog asking which transform too). A right press that moves is the tool's right drag instead.
+    and *on every frame…*, the same dialog asking which transform too; a `rows` dialog, 680, its
+    yes counting the frames: *turn N frames*, *flip N frames*). A right press that moves is the tool's right drag instead.
   - *on an anchor mark*, while the marks show (anchors tool or section): copy it to the next frame,
     the checked or every frame; snap a pivot to the foot line; a box's other shapes (rect, ellipse,
     capsule) or *make convex*; delete. The press selects the mark too. Undone with the marks' undo.
@@ -349,7 +350,8 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   its colours; the look in hand is *as on the canvas*), the look's name, the sets it is laid
   on (the open one always; every other set made from the same source, ticked or not, each
   with its new name `<set>-<look>`), *pack the sheets too* and *a variant in the catalog*.
-  Makes the sets, keeps the look and opens the open set's new one.
+  Makes the sets, keeps the look and opens the open set's new one. A form of rows (`rows`, 680:
+  *look*, *look name*, *frame sets*, *also*), titled *recolour as new sets*, its yes *recolour N sets*.
 - **Size strip** over the filmstrip: one bar per frame against the median and the drift band,
   how many are off, `guides` (median, foot line and the frame's character box drawn on the
   canvas), `normalise…` and a markdown report copied to the clipboard. A **measure** switch turns

@@ -34,6 +34,7 @@ export default {
   "checking the files…": "kontrolují se soubory…",
   "already in assets": "už je v podkladech",
   "tags for all of them, optional": "štítky pro všechny, nepovinné",
+  "for all of them, optional": "pro všechny, nepovinné",
   "{n} of {total} will be imported and kept": "importuje a ponechá se {n} z {total}",
   "import {n}": "importovat {n}",
   "imported {date}": "importováno {date}",

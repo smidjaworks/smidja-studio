@@ -60,8 +60,10 @@ it into characters, prompts and palettes).
   another group then takes the thing (`add_group` holding it, `move_into_group`), the first frame is
   fitted round what it still holds (`place.given_away`), so the two never stay over each other.
   A group left holding nothing keeps its frame. Since 2026-11-12.
-- **Move / copy to board…** on a thing's and a selection's right-click menu: a dialog lists the
-  other boards (and a field for a new one). What goes is the selection with what its groups hold;
+- **Move / copy to board…** on a thing's and a selection's right-click menu: a `rows` dialog lists the
+  other boards (a click on one sends there) and a row *a new board* for a name, which the foot's
+  filled *move to a new board* / *copy to a new board* sends to (Enter too); the foot's left says
+  what happens to the relations. What goes is the selection with what its groups hold;
   it takes the relations among itself, and a relation to a thing left behind stays behind (moved:
   it goes). It lands to the right of what the board holds, under new ids. A toast says
   "moved 2 things to the world" with *undo* (takes them off there and, moved, puts them back).
@@ -352,7 +354,8 @@ it into characters, prompts and palettes).
     notes; the swatches' colours as the palette; the firm relations, `A — label → B` and their note
     after a colon, a loose one left out; for a group, the board's notes in no group too), how many, and into *a new tab* (for a
     pipeline chosen there) or an open tab (after its own prompts). The target model follows the
-    pipeline's kind. *write, stay here* or *write, open in generate →*; the prompts are saved in the
+    pipeline's kind. A `rows` dialog: *the writer reads* (the ticks), *how many*, *into*, *for*, a
+    closing note. *write, stay here* (tonal) or the filled *write, open in generate →*; the prompts are saved in the
     tab. The hand-off then says *N prompts wait in generate →*, *from M groups*.
     The dialog does not hold the window: closed while the writer works (*close*), it goes on, the
     jobs pill holds it (*see the prompts…*) and a toast says when it is ready. The link lands on
@@ -385,8 +388,9 @@ it into characters, prompts and palettes).
   place opens whatever the add names.
 - **The character dialog** (the dock's *character…*, the board menu's *character here…*;
   `CharacterAddDialog`, `panels/board/character_pick.tsx`): the catalog's characters as a grid
-  of tiles, three to a row (`.bd-cast-tile`), in a dialog 720 px wide and as high as what it
-  holds. A tile shows what the card will: the portrait, the name, *role · 2 of 3 made* (or
+  of tiles, three to a row (`.bd-cast-tile`), in a `chooser` dialog (880 wide, one height, the
+  search and grid scrolling, the foot staying; the foot's left says how many the catalog holds
+  with *open the catalog*). A tile shows what the card will: the portrait, the name, *role · 2 of 3 made* (or
   *role · nothing made*) and the made animations small, standing still and playing while the
   tile is hovered or focused (*nothing made yet* with none). A search field over the grid
   filters by name or role. A click picks a tile, a double-click or Enter on it puts its card on
@@ -592,7 +596,8 @@ name and, for the board shown, how many things, groups, relations and pictures i
 Under it the format is chosen as chips (`ChipGroup`, captioned *format* as every export dialog's
 engine or format is), with one hint for the chosen one on what the file holds (desktop look canvas
 2026-12-04, G): *a board file* (`.smidjaboard`, chosen at first), *a board zip* (`.zip`),
-*markdown* (`.zip`); the extension shows in the file's name in the foot. The footer has the file's name at its left
+*markdown* (`.zip`); the extension shows in the file's name in the foot. A `rows` dialog: the row
+*board* (its name and what leaves), the row *format* (the chips, the hint under its word). The footer has the file's name at its left
 (`exportFile`: the board's name with anything but letters, digits, `.`, `-` and `_` made `_`,
 then the format's ending), *cancel* and the filled *export*, which closes the dialog, keeps
 this board's unsent change first, downloads the file and says so in a toast (*exported ideas
