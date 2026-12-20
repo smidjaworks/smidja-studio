@@ -189,4 +189,4 @@ def test_the_picker_keeps_one_size_on_every_tab(workbench, page, tmp_path):
         expect(tab).to_have_attribute("aria-selected", "true")
         box = dialog.bounding_box()
         sizes.append((round(box["width"]), round(box["height"])))
-    assert len(sizes) >= 3 and len(set(sizes)) == 1, sizes
+    assert len(sizes) >= 2 and len(set(sizes)) == 1, sizes  # renders, assets; from disk is a button
