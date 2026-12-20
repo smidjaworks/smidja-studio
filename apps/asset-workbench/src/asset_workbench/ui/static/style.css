@@ -495,8 +495,8 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 .tab .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-brand); flex: none; opacity: 0; }
 .tab.on .dot { opacity: 1; }
 .tab .label { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; }
-.tab .close { display: inline-flex; padding: 2px; border: none; border-radius: var(--radius-sm); background: none; color: var(--text-tertiary); cursor: pointer; }
-.tab .close:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
+.tab .close, .run-tab .close { display: inline-flex; padding: 2px; border: none; border-radius: var(--radius-sm); background: none; color: var(--text-tertiary); cursor: pointer; }
+.tab .close:hover, .run-tab .close:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
 /* "+ open ▾": the tabs' menu, a tonal button centred in the bar like the set bar's "+ import…". */
 .tabs .tab-open { align-self: center; min-width: 0; margin: 0 10px; }
 .tab-open .btn { gap: 4px; }
@@ -531,8 +531,6 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 .run-tab .rt-ring-track, .run-tab .rt-ring-fill { fill: none; stroke-width: 2; }
 .run-tab .rt-ring-track { stroke: var(--bg-panel-hover); }
 .run-tab .rt-ring-fill { stroke: var(--kind); }
-.run-tab .close { display: inline-flex; padding: 2px; border: none; border-radius: var(--radius-sm); background: none; color: var(--text-tertiary); cursor: pointer; }
-.run-tab .close:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
 .run-tabs .run-tab-new { align-self: center; margin-left: 10px; }
 .run-tabs .run-tab-new .btn { gap: 4px; }
 .run-tabs .run-line { align-self: center; font-size: 12px; color: var(--text-tertiary); white-space: nowrap; }
@@ -1005,7 +1003,6 @@ button.look-name:hover { text-decoration: underline dotted; }
    the bar pinned under the page. */
 .render-setup { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
   padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
-.render-setup .char-bar { margin-bottom: 0; }
 .render-pipe { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .render-pipe .p-icon { display: inline-flex; color: var(--accent-info); flex: none; }
 .render-pipe-name { font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1014,7 +1011,6 @@ button.look-name:hover { text-decoration: underline dotted; }
   overflow: hidden; }
 .render-folds > .fold + .fold { border-top: 1px solid var(--border-subtle); }
 .render-folds .fold-body { padding: 4px 20px 16px 40px; }
-.render-folds .sweep-bar { margin: 0; padding: 0; border: none; background: none; }
 .render-folds .adv-params { margin-top: 0; }
 .render-bar { position: sticky; bottom: 0; z-index: 5; margin-top: auto; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
   padding: 12px 24px; background: var(--bg-bar); border-top: 1px solid var(--border-strong); }
@@ -4704,10 +4700,9 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .dsc-form > .service-notice, .stage-body > .service-notice, .rot .dialog-body > .service-notice { margin: 0 0 12px; }
 
 /* Generate with a character: lines in the render step's first card. */
-.char-bar { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; margin-bottom: 12px;
+.char-bar { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
   border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-panel-raised); }
-.sweep-bar { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; margin-bottom: 12px;
-  border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-panel-raised); }
+.sweep-bar { display: flex; flex-direction: column; gap: 8px; }
 .char-line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .char-line .knob-label { width: 74px; }
 .char-pick { min-width: 200px; }
@@ -4756,7 +4751,8 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .norm-strip.onion .norm-fig img { opacity: .35; }
 .norm-line { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--accent-info); pointer-events: none; }
 .norm-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.norm-table th { text-align: left; font-weight: 500; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); padding: 4px 8px; border-bottom: 1px solid var(--border-subtle); }
+/* a dialog's table head: .ptable th's words, a tighter cell */
+.norm-table th, .match-table th { text-align: left; font-weight: 500; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); padding: 4px 8px; border-bottom: 1px solid var(--border-subtle); }
 .norm-table td { padding: 4px 8px; border-bottom: 1px solid var(--border-subtle); color: var(--text-body); }
 .norm-table .mono { font-family: var(--font-mono); }
 .norm-table .norm-apply { text-align: right; }
@@ -4782,7 +4778,6 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .match-box { position: absolute; border: 1px solid var(--accent-brand); pointer-events: none; }
 .match-line { position: absolute; left: 0; height: 0; border-top: 1px dashed var(--text-secondary); pointer-events: none; }
 .match-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.match-table th { text-align: left; font-weight: 500; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); padding: 4px 8px; border-bottom: 1px solid var(--border-subtle); }
 .match-table td { padding: 6px 8px; border-bottom: 1px solid var(--border-subtle); color: var(--text-body); }
 .match-table .mono { font-family: var(--font-mono); }
 .match-table-th { display: block; width: 40px; height: 40px; }
