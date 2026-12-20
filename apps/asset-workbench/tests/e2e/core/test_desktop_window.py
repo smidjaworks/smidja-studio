@@ -56,7 +56,7 @@ def test_the_linux_windows_webkit_host_is_found_and_told_as_webview2_is(workbenc
     assert any(m.startswith("theme:") for m in posted(page))
 
     page.evaluate("window.open('/logo.svg', '_blank', 'noopener')")
-    assert f"open:{workbench.base}/logo.svg" in posted(page)
+    assert f"open:{workbench.root}/logo.svg" in posted(page)
 
 
 def test_webkits_host_is_found_by_the_top_document_only(workbench, page):
@@ -93,8 +93,8 @@ def test_new_window_links_go_to_the_browser_and_the_page_stays(workbench, page):
 
     sent = [m for m in posted(page) if m.startswith("open:")]
     assert sent == [
-        f"open:{workbench.base}/guide/docs/index.html",
-        f"open:{workbench.base}/logo.svg",
+        f"open:{workbench.root}/guide/docs/index.html",
+        f"open:{workbench.root}/logo.svg",
     ]
     assert len(page.context.pages) == pages_before
 

@@ -56,7 +56,9 @@ function useProjectReads({ version, entryCount, refresh, setClosed, setStudio, s
     api.projects.closed().then((answer) => setClosed(answer.entries)).catch(() => setClosed([]));
   }, [version, entryCount]);
   useEffect(() => {
-    api.state()
+    // The games page (`/`) names no game: there is no studio to read (ADR 0009).
+    const read = api.addressGame() === null ? Promise.reject(new Error("no game")) : api.state();
+    read
       .then((answer) => { setStudio(answer); setHasFolder(true); })
       .catch(() => { setStudio(null); setHasFolder(false); });
   }, [version]);
