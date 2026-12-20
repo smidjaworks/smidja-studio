@@ -10,6 +10,16 @@ With no game open you see the landing page. Your games are listed newest first, 
 
 There is no rail of places yet, because every place belongs to a game.
 
+### A game that moved
+
+A game remembers where its folder was. If you move the folder, copy it to another drive, or bring it over from another computer (from Windows to Linux, or back), the landing page can no longer find it there. Its card then says **not found at this path**, with a yellow edge down its left side and its pictures greyed out, instead of failing when you click it.
+
+Click **choose where it is now…** and pick the folder where the game is now. In the desktop app your system's own folder window opens; in a browser a small window asks you to type or paste the path, and **open it from here** opens the game. The app checks that the folder you chose really is this game, so picking another game's folder by mistake is refused and nothing changes. A game made with an older version of the app carries no mark to check by; then any folder that holds a game's work is taken, and the message says so.
+
+Every place the game remembers a file by its full path is updated to the new folder, and the game opens with a message saying how many paths moved. Folders that live outside the game, such as footage folders kept on another drive, cannot be guessed. When one of those is not found either, the message says how many, and **sources →** in it opens the list where you can point each one at its new place (see [Footage sources](app-game.md#footage-sources)).
+
+If you no longer want the game, **remove from the list** takes it off the landing page. Nothing on your disk is deleted, and you can add the folder again later.
+
 ## Title bar
 
 The title bar runs along the top and stays in every place. In its middle, **search or run a command** opens the same box as **Ctrl+K** (see [Keys](#keys) below), for when you would rather click than remember the key.

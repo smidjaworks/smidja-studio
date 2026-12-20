@@ -143,7 +143,7 @@ def move(registry: Registry, entry_id: str, folder: str) -> dict[str, object]:
             shutil.move(one["path"], one["to"])
         renamed = renamer(old, work)
         for name in ("frames", "out", DIRNAME):
-            _rewrite_files(work / name, renamed)
+            rewrite_files(work / name, renamed)
         for db in (
             catalog_database.for_project(work),
             catalog_database.shared(settings.home() / catalog_database.FILENAME),
@@ -161,31 +161,51 @@ def _same(a: Path, b: Path) -> bool:
 def _forms(path: Path) -> list[str]:
     """The ways a path is written in the files: as it is, with forward slashes, JSON-escaped."""
     plain = str(path)
-    found = [plain, path.as_posix(), json.dumps(plain)[1:-1]]
-    return list(dict.fromkeys(found))
+    return [plain, path.as_posix(), json.dumps(plain)[1:-1]]
 
 
-def renamer(old: Path, new: Path) -> Callable[[str], str]:
+def _written(text: str) -> list[str]:
+    """A path's text as either system may have written it: with forward slashes, with
+    backslashes, and that JSON-escaped (a game made on Windows, read on Linux, or the other way)."""
+    forward = text.replace("\\", "/")
+    back = forward.replace("/", "\\")
+    return [forward, back, json.dumps(back)[1:-1]]
+
+
+class Renamer:
     """``rename(text)``: every path under ``old`` in ``text`` under ``new``, in each way it is
-    written; a longer folder name that begins the same (``knight-2``) is left."""
-    pairs = list(zip(_forms(old.resolve()), _forms(new.resolve()), strict=True))
-    pairs += list(zip(_forms(old), _forms(new), strict=True))
-    # A replacement's backslashes doubled, so re takes each as itself.
-    patterns = [
-        (re.compile(re.escape(was) + r"(?=[\\/\"']|$)"), now.replace("\\", "\\\\"))
-        for was, now in dict(pairs).items()
-    ]
+    written; a longer folder name that begins the same (``knight-2``) is left. A form this system
+    writes keeps its own form; one only another system writes (``old`` made elsewhere) becomes
+    ``new`` with forward slashes, which every system reads. One pass, so a ``new`` inside ``old``
+    is never renamed twice, and a path is matched only where it begins (never inside another
+    path). ``count`` is how many paths it renamed so far."""
 
-    def rename(value: str) -> str:
-        for pattern, now in patterns:
-            value = pattern.sub(now, value)
-        return value
+    def __init__(self, old: Path, new: Path) -> None:
+        pairs = list(zip(_forms(old.resolve()), _forms(new.resolve()), strict=True))
+        pairs += list(zip(_forms(old), _forms(new), strict=True))
+        pairs += [(was, new.resolve().as_posix()) for was in _written(str(old))]
+        self._to: dict[str, str] = {}
+        for was, now in pairs:
+            self._to.setdefault(was, now)
+        longest = sorted(self._to, key=len, reverse=True)
+        self._pattern = re.compile(
+            r"(?<![\w.:\\/-])(" + "|".join(re.escape(was) for was in longest) + r")(?=[\\/\"']|$)"
+        )
+        self.count = 0
 
-    return rename
+    def __call__(self, value: str) -> str:
+        after, found = self._pattern.subn(lambda hit: self._to[hit.group(1)], value)
+        self.count += found
+        return after
 
 
-def _rewrite_files(folder: Path, rename: Callable[[str], str]) -> None:
-    """Each JSON file under ``folder`` that names the old work folder, written again."""
+def renamer(old: Path, new: Path) -> Renamer:
+    """A ``Renamer`` from ``old`` to ``new``."""
+    return Renamer(old, new)
+
+
+def rewrite_files(folder: Path, rename: Callable[[str], str]) -> None:
+    """Each JSON file under ``folder`` that names the old folder, written again."""
     for file in folder.rglob("*.json") if folder.is_dir() else []:
         try:
             before = file.read_text(encoding="utf-8")

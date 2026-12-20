@@ -35,6 +35,14 @@ class KnownFolder(TypedDict):
 _REQUESTED: ContextVar[tuple[str, Studio] | None] = ContextVar("requested_game", default=None)
 
 
+def _is_gone(folder: str) -> bool:
+    """Whether a listed game's folder is not found here."""
+    try:
+        return not Path(folder).is_dir()
+    except OSError:
+        return True
+
+
 class Registry:
     """Open studios, keyed by project id, over the persisted projects list.
 
@@ -145,6 +153,9 @@ class Registry:
             )
             entry["is_open"] = entry["id"] in self._open
             entry["is_active"] = entry["id"] == self.active_id
+            # Its folder not found here (moved, another drive, another system's path): the
+            # landing page asks where it is now instead of failing to open it.
+            entry["missing"] = _is_gone(entry["path"])
         return entries
 
     def games(self) -> list[KnownGame]:

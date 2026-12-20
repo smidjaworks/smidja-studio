@@ -1,7 +1,8 @@
 // The landing page: what shows with no game open, and with no rail, since every place belongs
 // to a game (canvas 2026-10-24, G1). The games come first, newest opened on top, since most
 // visits are a return; each card previews its latest renders and says what it holds and where
-// it stands. The dashed card beside them is the way in for a new game, by idea or by footage.
+// it stands. The dashed card beside them is the way in for a new game, by idea or by footage. A
+// game whose folder is not found here draws its missing card instead (landing_missing.tsx).
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
@@ -11,8 +12,10 @@ import { ActivityGrid, KindBar, activityStats, dayLabel, kindTotals } from "../u
 import { IconFilm, IconText } from "../ui/icons.js";
 import { Thumb } from "../shared/thumb.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
+import { MissingCard } from "./landing_missing.js";
+import type { Relocate } from "./landing_missing.js";
 
-type ProjectEntry = Schema<"ProjectEntry">;
+type ProjectEntry = Schema<"ListedProject">;
 type Summary = Schema<"ProjectSummary">;
 type Day = Schema<"ProjectActivity">["days"][number];
 
@@ -134,9 +137,12 @@ function useLandingData(entryCount: number): { summaries: Record<string, Summary
   return { summaries, days };
 }
 
-type LandingProps = { entries: ProjectEntry[]; onOpen: (id: string) => void; onNew: (door: string) => void };
+type LandingProps = {
+  entries: ProjectEntry[]; onOpen: (id: string) => void; onNew: (door: string) => void;
+  onRemove: (id: string) => void; onRelocate: Relocate;
+};
 
-export function Landing({ entries, onOpen, onNew }: LandingProps): JSX.Element {
+export function Landing({ entries, onOpen, onNew, onRemove, onRelocate }: LandingProps): JSX.Element {
   const { summaries, days } = useLandingData(entries.length);
   const [picked, setPicked] = useState<string | null>(null);
   const pickedDay = days.find((d) => d.date === picked);
@@ -156,8 +162,10 @@ export function Landing({ entries, onOpen, onNew }: LandingProps): JSX.Element {
 
     {recent.length > 0 && <div class="landing-label">{t("your games")}</div>}
     <div class="proj-grid">
-      {recent.map((entry, i) => <ProjectCard key={entry.id} entry={entry} summary={summaries[entry.id]}
-        isFirst={i === 0} lit={litOf(entry.id)} onOpen={onOpen} />)}
+      {recent.map((entry, i) => (entry.missing
+        ? <MissingCard key={entry.id} entry={entry} onRemove={onRemove} onRelocate={onRelocate} />
+        : <ProjectCard key={entry.id} entry={entry} summary={summaries[entry.id]}
+          isFirst={i === 0} lit={litOf(entry.id)} onOpen={onOpen} />))}
       <NewGameCard onNew={onNew} />
     </div>
   </div>;

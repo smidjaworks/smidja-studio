@@ -40,16 +40,18 @@ else absolute with `/`; a drive or POSIX path is absolute on every system, so on
 reads as missing, never joined under a folder): the library's `file` and `manifest_file`
 (`LibraryRepository`), `sources.json`, `projects.json`, the frame-set `folder`, `images.json`, a
 set manifest's `source.path`, and sprite-workbench's library sheet `source.dir`. Old values still
-read; the next write stores the new form. Left:
+read; the next write stores the new form. The repair is built too (canvas "A game made elsewhere", A;
+`services/game_relocate.py`): a listed game or a footage folder not found here is shown missing and
+chosen again where it is now, the same game only, and every path kept under its old place follows
+(`godot_move.Renamer`, either slash), lineage links that still name the old folder among them.
+Left:
 
-- `is_foreign_absolute` exists but nothing tells the person yet ("this was made on another system");
-  the "where is this now?" repair is being designed.
-- Lineage names a game by the id in its folder (`game_ids.py`, `docs/spec/catalog.md`); links made
-  before a game moved keep the old folder until the repair rewrites them.
+- Lineage, the library's `project_path` and the prompt pairings name a game by the id in its folder
+  (`game_ids.py`, `game_keys.py`). Still keyed by folder: a reference sidecar's
+  `ReferenceOrigin.project_path` (`references.py`). The library's files outside the game are only
+  counted missing by the repair, not chosen again.
 - Still native: `closed_projects.json`, a folder setting
   (`settings_registry.folder`) and an export's target folder (this machine's own places).
-- `services/godot_move.py:161-180` already rewrites path prefixes in JSON and every SQLite text
-  column: a "this game moved" repair could reuse it.
 - Sidecars found by exact name (`anchors.json`, the atlas json): fine, but say the name.
 
 ## 4. Degrades in a WebKitGTK window

@@ -26,6 +26,8 @@ from atlas.acts import (
     hover,
     item,
     key,
+    missing_footage,
+    missing_game,
     open_edited,
     rclick,
     rclick_at,
@@ -530,4 +532,9 @@ STATES: list[State] = [
     *WRITTEN,
     *REDRAWN,
     *EDITOR,  # last: the picture editor makes its one-picture set the current one
-]
+    # After every other state of their scenes: the listing they add to stays answered so.
+    State("landing-missing", "landing", "a game made elsewhere, not found here", "#/",
+          scene="landing", act=missing_game),
+    s("game-sources-missing", "game", "tab › sources, a footage folder not found here",
+      "#/game?tab=sources", missing_footage),
+]  # fmt: skip

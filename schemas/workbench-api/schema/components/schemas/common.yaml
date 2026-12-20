@@ -829,6 +829,8 @@ ErrorCode:
     - level.split_not_picture
     - project.no_folder
     - project.folder_gone
+    - project.not_that_game
+    - project.not_a_game
     - assets.bad_state
     - assets.unknown
     - assets.import_not_media
