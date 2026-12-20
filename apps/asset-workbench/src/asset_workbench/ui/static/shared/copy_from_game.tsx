@@ -53,7 +53,7 @@ const KINDS: Record<CopyKind, {
 };
 
 // The games other than the open one; null until read (a failed read is said when `onError` is given).
-export function useOtherGames(onError?: (error: Error) => void): Game[] | null {
+function useOtherGames(onError?: (error: Error) => void): Game[] | null {
   const [games] = useAnswer<Game[]>(() => api.projects.list().then((answer) => answer.entries.filter((entry) => !entry.is_active)), [],
     { onError });
   return games;

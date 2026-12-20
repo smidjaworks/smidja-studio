@@ -101,7 +101,7 @@ function MoveKnobs({ group, move, onMove, palette, sample }: KnobsProps): JSX.El
 }
 
 // What a look's moved groups become, a few of them, for its chip.
-export function lookColours(look: Pick<Look, "groups" | "table">, most = 4): string[] {
+function lookColours(look: Pick<Look, "groups" | "table">, most = 4): string[] {
   return look.table.groups
     .filter((group) => !isStill(look.groups[group.id]))
     .slice(0, most)

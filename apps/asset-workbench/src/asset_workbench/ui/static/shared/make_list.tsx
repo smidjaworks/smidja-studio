@@ -150,7 +150,7 @@ const AGAIN_ENTRY: MakeEntry = {
 };
 
 // The list, in the order every surface shows it.
-export const MAKE_LIST: ReadonlyArray<MakeEntry> = [AGAIN_ENTRY, EDIT_ENTRY, ROTATE_ENTRY, MOVES_ENTRY, RECOLOUR_ENTRY, DIRECTIONS_ENTRY];
+const MAKE_LIST: ReadonlyArray<MakeEntry> = [AGAIN_ENTRY, EDIT_ENTRY, ROTATE_ENTRY, MOVES_ENTRY, RECOLOUR_ENTRY, DIRECTIONS_ENTRY];
 // The entries a place lists: all, but one that needs what the place does not have.
 export const listedMakes = (context: MakeContext): MakeEntry[] =>
   MAKE_LIST.filter((entry) => (!entry.when || entry.when(context)) && !(entry.isCharacters && context.plain));
@@ -162,7 +162,7 @@ const VERBS: Record<string, string> = { edit: w("edit"), rotate: w("sides"), mov
 export const isVerb = (id: string): boolean => isMake(id) && id.slice(PREFIX.length) in VERBS;
 export const makeVerb = (id: string): string => tw(VERBS[id.slice(PREFIX.length)]);
 // The head the entries stand under in a menu.
-export const makeGroup = (): string => t("make from this picture");
+const makeGroup = (): string => t("make from this picture");
 
 // The picture as a dialog is opened with it (and as its session keeps it).
 function sourceOf({ key, name, thumb, seed, render, library, step }: MakeSubject): RotateSource {

@@ -7,7 +7,7 @@
 // A volume of 0 is not heard (lib/now_playing.ts), so a player at 0 neither stops nor is stopped.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
-import { pref, setPref } from "./prefs.js";
+import { isBoolean, pref, setPref } from "./prefs.js";
 
 export type Sound = {
   // 0 to 100.
@@ -27,7 +27,6 @@ const KEYS: Record<keyof Sound, string> = {
 };
 export const SOUND_DEFAULTS: Sound = { volume: 100, muted: false, clipOpensMuted: false, hoverSound: false };
 
-const isBoolean = (value: unknown): boolean => typeof value === "boolean";
 const isVolume = (value: unknown): boolean => typeof value === "number" && value >= 0 && value <= 100;
 const listeners = new Set<() => void>();
 

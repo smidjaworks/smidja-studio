@@ -220,7 +220,7 @@ function EditResults({ id, set, asked, taken, onClose, onMade }: EditResultsProp
         <RunCompare run={run} />
       </PaneScroll>} side={<>
         <SetNameField set={setName} label={t("new frame set")} />
-        <IfTaken name={name} isTaken={setName.isTaken} mode={setName.mode} onMode={setName.setMode} />
+        <IfTaken set={setName} />
         <span class="hint">{tn(use.length, "{n} frame, linked: edited from {set}. The rest stay in assets.",
           "{n} frames, linked: edited from {set}. The rest stay in assets.", { set })}</span>
         <DialogError error={problem} />

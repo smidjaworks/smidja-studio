@@ -2,6 +2,7 @@
 // the rows (the history, then the live tail), today's tokens, and holding the tail.
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useTypedQuery } from "../../lib/hooks.js";
 import { useBanner } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
 import { usePref } from "../../lib/prefs.js";
@@ -17,16 +18,10 @@ export function useLogFilters(project: string | null) {
   const [level, setLevel] = usePref<Level>("log.level", "info", { scope: "global", valid: (value) => typeof value === "string" && value in RANK });
   const [sources, setSources] = usePref<Source[]>("log.sources", SOURCES, { scope: "global", valid: Array.isArray });
   const [scope, setScope] = usePref("log.scope", "project", { scope: "global" });
-  const [typed, setTyped] = useState("");
-  const [q, setQ] = useState("");
-  useEffect(() => {
-    const timer = setTimeout(() => setQ(typed.trim()), 250);
-    return () => clearTimeout(timer);
-  }, [typed]);
+  const { typed, setTyped, q, searchNow } = useTypedQuery();
   const filters: LogFilters = { level, sources, project: scope === "project" ? project : null, q };
   // Finding a request's or a job's entries searches its id at once.
-  const find = (text: string): void => { setTyped(text); setQ(text); };
-  return { filters, level, setLevel, sources, setSources, scope, setScope, typed, setTyped, find };
+  return { filters, level, setLevel, sources, setSources, scope, setScope, typed, setTyped, find: searchNow };
 }
 
 // The history for these filters, then the live tail from where it ends; while the tail is held

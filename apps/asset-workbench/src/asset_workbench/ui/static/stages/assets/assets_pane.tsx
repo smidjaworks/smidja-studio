@@ -16,7 +16,7 @@ import { DetailsPane } from "../../ui/details_pane.js";
 import type { Fact } from "../../ui/facts.js";
 import { Thumb } from "../../shared/thumb.js";
 import { StarButton } from "../../shared/star_button.js";
-import { KeepButton } from "../../shared/lightbox_details.js";
+import { KeepButton } from "../../shared/marks.js";
 import { TagEditor } from "../../shared/tag_editor.js";
 import { OpenIn } from "../../shared/open_in.js";
 import { AgainWords } from "../../shared/again_words.js";

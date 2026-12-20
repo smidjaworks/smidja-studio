@@ -32,7 +32,7 @@ import { folderName } from "../../lib/format.js";
 import { NumberField } from "../../ui/fields.js";
 import { Check } from "../../ui/toggles.js";
 import { t, tc, tw, w } from "../../lib/i18n.js";
-import { IfTaken, SetNameRow, takenLine, useSetName } from "../../shared/replace_set.js";
+import { IfTaken, SetNameRow, modeWord, takenLine, useSetName } from "../../shared/replace_set.js";
 import type { SetNameState } from "../../shared/replace_set.js";
 import { MoreFold } from "../../ui/fold_section.js";
 import { ClipLane } from "./clip_lane.js";
@@ -225,10 +225,9 @@ function ImportFields({ state, render }: ImportFieldsProps): JSX.Element {
 
 // What a taken name does, under *more*: held open while the name is taken, so it is answered.
 function TakenFold({ setName }: { setName: SetNameState }): JSX.Element {
-  const words: Record<string, string> = { add: t("add to it"), replace: t("replace it"), new: t("new name") };
   return (
-    <MoreFold summary={t("if the name is taken: {what}", { what: words[setName.mode] ?? setName.mode })} open={setName.isTaken}>
-      <IfTaken name={setName.clean} isTaken={setName.isTaken} mode={setName.mode} onMode={setName.setMode} />
+    <MoreFold summary={t("if the name is taken: {what}", { what: modeWord(setName.mode) })} open={setName.isTaken}>
+      <IfTaken set={setName} />
     </MoreFold>
   );
 }
@@ -238,14 +237,14 @@ function RangeRows({ fields, isClip }: { fields: Fields; isClip: boolean }): JSX
   return (
     <>
       <FormRow label={t("range")} hint={isClip ? t("seconds of the clip to decode") : t("seconds of the video to decode")}>
-        <span class="set-knob"><NumberField label={t("start")} unit="s" min={0} step={0.1} stepper={false} placeholder="0"
+        <span class="set-knob"><NumberField hideLabel label={t("start")} unit="s" min={0} step={0.1} stepper={false} placeholder="0"
           value={fields.start} onInput={(e) => fields.setStart(e.currentTarget.value)} /></span>
         <span class="hint">{tc("range", "to")}</span>
-        <span class="set-knob"><NumberField label={t("end")} unit="s" min={0} step={0.1} stepper={false} placeholder={t("the end")}
+        <span class="set-knob"><NumberField hideLabel label={t("end")} unit="s" min={0} step={0.1} stepper={false} placeholder={t("the end")}
           value={fields.end} onInput={(e) => fields.setEnd(e.currentTarget.value)} /></span>
       </FormRow>
       <FormRow label={t("at most")} hint={t("frames kept; empty keeps all")}>
-        <span class="set-knob"><NumberField label={t("max frames")} min={1} stepper={false} placeholder={t("all")}
+        <span class="set-knob"><NumberField hideLabel label={t("max frames")} min={1} stepper={false} placeholder={t("all")}
           value={fields.cap} onInput={(e) => fields.setCap(e.currentTarget.value)} /></span>
       </FormRow>
     </>

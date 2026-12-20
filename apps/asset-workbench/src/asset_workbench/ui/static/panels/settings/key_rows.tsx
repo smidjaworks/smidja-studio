@@ -61,7 +61,7 @@ type KnobNumberProps = { knob: KnobState; label: string; value: number; unit?: s
 function KnobNumber({ knob, label, value, unit = knob.unit, onValue }: KnobNumberProps): JSX.Element {
   return (
     <span class="set-knob">
-      <NumberField label={label} value={value} min={knob.min} max={knob.max} step={knob.step} unit={unit}
+      <NumberField label={label} hideLabel value={value} min={knob.min} max={knob.max} step={knob.step} unit={unit}
         onInput={(e) => { const typed = Number(e.currentTarget.value); if (Number.isFinite(typed) && e.currentTarget.value.trim() !== "") onValue(typed); }} />
     </span>
   );

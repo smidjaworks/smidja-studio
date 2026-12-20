@@ -16,6 +16,7 @@ import { defineKeys, handle } from "../lib/keymap.js";
 import { isTyping } from "../lib/keys.js";
 import { t, w } from "../lib/i18n.js";
 import { IconGrip } from "./icons.js";
+import { classes } from "../lib/format.js";
 
 // Heard on the item that has the focus (or holds it), never on the page.
 defineKeys("lists", {
@@ -212,7 +213,7 @@ export function ReorderList<T>({
 }: ReorderListProps<T>): JSX.Element {
   const reorder = useReorder(onMove, { count: items.length, grip: true, disabled: items.length < 2 });
   return (
-    <div class={"reorder-list" + (className ? " " + className : "")} role={role} aria-label={label}>
+    <div class={classes("reorder-list", className)} role={role} aria-label={label}>
       {items.map((item, at) => {
         const it = reorder.item(at);
         return (

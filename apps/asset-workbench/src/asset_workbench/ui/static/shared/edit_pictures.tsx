@@ -297,8 +297,6 @@ export function EditSent({ id, onResults, onClose }: { id: string; onResults: ((
   return null;
 }
 
-// Putting the edit on the line: a picture that is no render here is copied into the project
-// first; then the dialog closes and the jobs pill follows the renders.
 // A look's body: her picture worked on, the items in the pipeline's references; the server gives
 // the first result to the character `look.id` (a variation) as it lands, no page needed.
 export function lookBody(form: EditForm, images: string[], look: LookOpen): Record<string, unknown> {
@@ -306,7 +304,8 @@ export function lookBody(form: EditForm, images: string[], look: LookOpen): Reco
   return { ...bodyOf(form, [her]), slots: lookSlotsBody(form.slots, form.pictureSlots.chosen, items), portrait_of: look.id };
 }
 
-
+// Putting the edit on the line: a picture that is no render here is copied into the project
+// first; then the dialog closes and the jobs pill follows the renders.
 function useBegin(id: string, pictures: EditPicture[], form: EditForm, onAsked: (asked: EditAsk) => void) {
   const track = useProgress();
   const launch = useLaunch(id);

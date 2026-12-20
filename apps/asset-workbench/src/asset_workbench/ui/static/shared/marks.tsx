@@ -9,6 +9,7 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { IconCheck } from "../ui/icons.js";
 import { t } from "../lib/i18n.js";
 import { indexById, toggled } from "../lib/collections.js";
+import { classes } from "../lib/format.js";
 import { useBanner } from "../ui/banner.js";
 import type { Toaster } from "../ui/banner.js";
 import { FilterBar, NO_FILTER, applyFilter, tagsOf } from "./filter_bar.js";
@@ -39,6 +40,15 @@ export function TagChips({ tags }: TagChipsProps): JSX.Element | null {
     {tags.slice(0, 2).map((tag) => <span class="tag-chip" key={tag}>{tag}</span>)}
     {more > 0 && <span class="tag-chip mono">+{more}</span>}
   </div>;
+}
+
+type KeepButtonProps = { isKept: boolean; onKeep: () => void; label?: string; small?: boolean };
+
+// Keep, or *kept ✓* once kept (a toggle): a viewer's foot, a compare column, the assets pane.
+// `label` is the word while not kept.
+export function KeepButton({ isKept, onKeep, label, small = false }: KeepButtonProps): JSX.Element {
+  return <button type="button" class={classes("btn", small && "small", isKept ? "tonal on" : "filled")} aria-pressed={isKept}
+    onClick={onKeep}>{isKept ? <><IconCheck size="sm" /> {t("kept")}</> : label || t("keep")}</button>;
 }
 
 // Swap in the items a mark call returned, keeping the list's order.

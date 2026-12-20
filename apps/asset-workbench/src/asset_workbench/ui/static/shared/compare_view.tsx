@@ -9,7 +9,6 @@ import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { Segmented } from "../ui/toggles.js";
 import { Slider } from "../ui/slider.js";
-import { IconCheck } from "../ui/icons.js";
 import { isPicture } from "./pipeline_kind.js";
 import { Media } from "./media.js";
 import type { MediaItem } from "./media.js";
@@ -21,6 +20,7 @@ import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { clamp } from "../lib/format.js";
 import { indexById } from "../lib/collections.js";
 import { StarButton } from "./star_button.js";
+import { KeepButton } from "./marks.js";
 import { t, tc, tn, tw, w } from "../lib/i18n.js";
 
 // The compare view's keys (lib/keymap.ts): the columns' first, the flicker's pause, and Escape.
@@ -61,11 +61,6 @@ function Prompt({ item, items }: { item: CompareItem; items: ReadonlyArray<Compa
     part.isDifferent ? <mark key={i}>{part.text}</mark> : part.text)}</p>;
 }
 
-function KeepButton({ isKept, onClick, label }: { isKept: boolean; onClick: () => void; label?: string }): JSX.Element {
-  return <button type="button" class={"btn small " + (isKept ? "tonal on" : "filled")} aria-pressed={isKept}
-    onClick={onClick}>{isKept ? <><IconCheck size="sm" /> {t("kept")}</> : label || t("keep")}</button>;
-}
-
 const srcOf = (item: CompareItem): string => item.src || api.generate.imageUrl(item.id);
 
 type ColumnsProps = {
@@ -93,7 +88,7 @@ function Columns({ items, focus, onFocus, kept, onKeep, onStar, onDrop }: Column
         {onStar && <StarButton inline on={!!item.starred} label={tc("compare", "render {n}", { n: i + 1 })} onClick={() => onStar(item)} />}
         {items.length > COMPARE_MIN && <button type="button" class="btn text small"
           onClick={(event) => { event.stopPropagation(); onDrop(item); }}>{t("remove")}</button>}
-        {onKeep && <KeepButton isKept={kept.has(item.id)} onClick={() => onKeep(item, !kept.has(item.id))} />}
+        {onKeep && <KeepButton small isKept={kept.has(item.id)} onKeep={() => onKeep(item, !kept.has(item.id))} />}
       </div>
     </section>)}
   </div>;
@@ -173,8 +168,8 @@ function Overlay({ items, kept, onKeep }: OverlayProps): JSX.Element {
         <Prompt item={item} items={[a, other]} />
       </div>)}
       <div class="cmp-actions">
-        {onKeep && <KeepButton isKept={kept.has(a.id)} label={t("keep A")} onClick={() => onKeep(a, !kept.has(a.id))} />}
-        {onKeep && <KeepButton isKept={kept.has(other.id)} label={t("keep B")} onClick={() => onKeep(other, !kept.has(other.id))} />}
+        {onKeep && <KeepButton small isKept={kept.has(a.id)} label={t("keep A")} onKeep={() => onKeep(a, !kept.has(a.id))} />}
+        {onKeep && <KeepButton small isKept={kept.has(other.id)} label={t("keep B")} onKeep={() => onKeep(other, !kept.has(other.id))} />}
         <span class="grow"></span>
         {items.length > 2 && <button type="button" class="btn tonal small" onClick={overlay.nextB}>{t("next B")}</button>}
       </div>

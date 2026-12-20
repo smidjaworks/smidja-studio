@@ -73,7 +73,7 @@ function FolderSetting({ name, value, kept, onChange, onKeep }: FolderSettingPro
 // and its accent.
 function ThemeArt({ look }: { look: string }): JSX.Element {
   return (
-    <span class={"theme-art " + look}>
+    <span class="theme-art" data-theme={look}>
       <span class="ta-bar"></span>
       <span class="ta-main"><span class="ta-rail"></span>
         <span class="ta-tiles"><span></span><span class="on"></span><span></span></span></span>

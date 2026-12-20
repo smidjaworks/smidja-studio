@@ -34,9 +34,10 @@ import { useKeys } from "../lib/keys.js";
 import { IconX } from "./icons.js";
 import { useFocusInAndBack } from "./focus_back.js";
 import { t } from "../lib/i18n.js";
+import { classes } from "../lib/format.js";
 
 // As long as style.css's rail-out and sheet-out run.
-export const EXIT_MS = 180;
+const EXIT_MS = 180;
 
 // Something drawn while `open`, and for `ms` after it turns false, so it can slide away:
 // `shown` says whether to draw it, `leaving` whether it is on its way out (its CSS class).
@@ -178,7 +179,7 @@ type DrawerProps = {
 };
 
 const classesOf = (side: string, isLeaving: boolean, still: boolean, docked: boolean, className: string): string =>
-  ["cat-drawer", side === "bottom" && "bottom", isLeaving && "leaving", still && "still", docked && "docked", className].filter(Boolean).join(" ");
+  classes("cat-drawer", side === "bottom" && "bottom", isLeaving && "leaving", still && "still", docked && "docked", className);
 
 export function Drawer({ title, titleTip, hint, meta = [], lead = null, actions = null, label, onClose, foot, scrim = false, scrimCloses = false,
   escape = true, autoFocus = false, closeLabel = "", open, still = false, docked = false, pressAway = true, side = "right", className = "", grip = null, style, children }: DrawerProps): JSX.Element | null {

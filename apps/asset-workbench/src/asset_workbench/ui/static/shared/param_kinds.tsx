@@ -31,7 +31,7 @@ const parsed = (read: (raw: string) => number) => (raw: RawValue): number | unde
 const numberField = (step: string) => ({ field, value, onChange }: ParamFieldProps): JSX.Element =>
   <NumberField label={field.label} value={value as string | number | null | undefined} step={step} onInput={(event) => onChange(event.currentTarget.value)} />;
 
-export const PARAM_KINDS: Record<string, ParamKind> = {
+const PARAM_KINDS: Record<string, ParamKind> = {
   int: { parse: parsed((raw) => parseInt(raw, 10)), number: Math.round, Field: numberField("1") },
   float: { parse: parsed((raw) => parseFloat(raw)), number: (typed) => typed, Field: numberField("0.1") },
   bool: {

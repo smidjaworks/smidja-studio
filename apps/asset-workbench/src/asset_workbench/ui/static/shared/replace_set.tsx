@@ -32,21 +32,24 @@ function goesLine(found: Footprint): string {
   return parts.length ? t("Replacing {name} drops what was made of its frames: {what}.", { name: found.name, what: parts.join(", ") }) : "";
 }
 
-type IfTakenProps = { name: string; isTaken: boolean; mode: SetMode; onMode: (mode: SetMode) => void };
+// What replacing the taken name drops, read once *replace it* is chosen; "" otherwise.
+function useGoesLine(set: SetNameState): string {
+  const isReplacing = set.isTaken && set.mode === "replace";
+  const [found] = useAnswer(() => (isReplacing ? api.build.footprint(set.clean) : null), [isReplacing, set.clean], { empty: null });
+  return isReplacing && found ? goesLine(found) : "";
+}
 
-// The chips, and under them what a replace drops (read for a taken name once replace is chosen).
-export function IfTaken(props: IfTakenProps): JSX.Element {
-  return <Captioned label={t("if the name is taken")}><IfTakenChips {...props} /></Captioned>;
+// The chips, and under them what a replace drops.
+export function IfTaken({ set }: { set: SetNameState }): JSX.Element {
+  return <Captioned label={t("if the name is taken")}><IfTakenChips set={set} /></Captioned>;
 }
 
 // The same without its caption, for a form's row that says "if the name is taken" on its left.
-export function IfTakenChips({ name, isTaken, mode, onMode }: IfTakenProps): JSX.Element {
-  const isReplacing = isTaken && mode === "replace";
-  const [found] = useAnswer(() => (isReplacing ? api.build.footprint(name) : null), [isReplacing, name], { empty: null });
-  const goes = isReplacing && found ? goesLine(found) : "";
+function IfTakenChips({ set }: { set: SetNameState }): JSX.Element {
+  const goes = useGoesLine(set);
   return (
     <>
-      <ModeChips mode={mode} onMode={onMode} />
+      <ModeChips mode={set.mode} onMode={set.setMode} />
       {goes && <span class="hint warn if-taken-goes">{goes}</span>}
     </>
   );
@@ -66,12 +69,12 @@ export function SetNameRow({ set, label, title, maxLength }: SetNameFieldProps):
 export function IfTakenRow({ set }: { set: SetNameState }): JSX.Element {
   return (
     <FormRow label={t("if the name is taken")}>
-      <IfTakenChips name={set.clean} isTaken={set.isTaken} mode={set.mode} onMode={set.setMode} />
+      <IfTakenChips set={set} />
     </FormRow>
   );
 }
 
-function ModeChips({ mode, onMode }: Pick<IfTakenProps, "mode" | "onMode">): JSX.Element {
+function ModeChips({ mode, onMode }: { mode: SetMode; onMode: (mode: SetMode) => void }): JSX.Element {
   return <ChipGroup className="handoff-choices" label={t("if the name is taken")} value={mode} onChange={onMode}
     options={MODES.map(([id, label]) => [id, tw(label)])} />;
 }
@@ -79,11 +82,28 @@ function ModeChips({ mode, onMode }: Pick<IfTakenProps, "mode" | "onMode">): JSX
 // The chips alone, for a bar that has no room for a caption: it shows them only while the name is
 // taken (shared/build_bar.tsx), and *replace it* says what it drops in its title.
 export function TakenChips({ set }: { set: SetNameState }): JSX.Element {
-  const isReplacing = set.isTaken && set.mode === "replace";
-  const [found] = useAnswer(() => (isReplacing ? api.build.footprint(set.clean) : null), [isReplacing, set.clean], { empty: null });
-  const goes = isReplacing && found ? goesLine(found) : "";
+  const goes = useGoesLine(set);
   return <span class="ask-taken" title={goes || undefined}><ModeChips mode={set.mode} onMode={set.setMode} />
     {goes && <span class="hint warn" role="status">{t("drops what was made of it")}</span>}</span>;
+}
+
+// A mode's word, as its chip says it (*add to it*, *replace it*, *new name*).
+export const modeWord = (mode: SetMode): string => tw(MODES.find(([id]) => id === mode)?.[1] ?? mode);
+
+// The yes of a dialog that makes the set under its name: make it, add to it, or replace it.
+export function makeVerb(set: SetNameState): string {
+  const name = set.clean;
+  if (!name) return t("make it");
+  if (set.sent === "replace") return t("replace {name}", { name });
+  return set.sent === "add" ? t("add to {name}", { name }) : t("make {name}", { name });
+}
+
+// Where `n` frames go by the mode sent: added to the set, in its place, or in a new one.
+export function madeLine(set: SetNameState, n: number): string {
+  const name = set.clean;
+  if (set.sent === "add") return tn(n, "{n} frame added to {name}", "{n} frames added to {name}", { name });
+  if (set.sent === "replace") return tn(n, "{n} frame in place of {name}", "{n} frames in place of {name}", { name });
+  return tn(n, "{n} frame in a new set", "{n} frames in a new set");
 }
 
 // The mode a make sends: the one chosen while the name is taken, else a new set.

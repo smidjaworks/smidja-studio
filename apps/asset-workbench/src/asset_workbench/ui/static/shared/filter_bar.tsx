@@ -25,7 +25,7 @@ export function tagsOf(item: FilterItem): string[] {
 }
 
 // [name, count] pairs, most used first.
-export function tagCounts(items: ReadonlyArray<FilterItem>): TagCount[] {
+function tagCounts(items: ReadonlyArray<FilterItem>): TagCount[] {
   const counts = new Map<string, number>();
   for (const item of items) for (const tag of tagsOf(item)) counts.set(tag, (counts.get(tag) || 0) + 1);
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
@@ -33,7 +33,7 @@ export function tagCounts(items: ReadonlyArray<FilterItem>): TagCount[] {
 
 export const NO_FILTER: Filter = { starredOnly: false, tags: [], text: "" };
 
-export function isFiltering(filter: Filter): boolean {
+function isFiltering(filter: Filter): boolean {
   return filter.starredOnly || filter.tags.length > 0 || filter.text.trim() !== "";
 }
 

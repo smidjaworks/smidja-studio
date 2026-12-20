@@ -54,7 +54,7 @@ export function changedWords(field: RenderField, value: unknown): string {
 
 // What the fold's bar says of these knobs, in the order they are drawn.
 // A size left empty is said only when nothing is sent smaller: "sent at 1024 px" says it then.
-export function knobsSummary({ size, strategy, params, send }: EditKnobs): string[] {
+function knobsSummary({ size, strategy, params, send }: EditKnobs): string[] {
   const sized = size.trim() ? size.trim().replace(/\s*x\s*/i, "×") : send.side ? "" : t("as the source");
   return [
     sendSummary(send),
@@ -84,7 +84,7 @@ function ParamsNote({ params }: { params: RenderParams }): JSX.Element | null {
   return null;
 }
 
-export function EditKnobFields({ knobs }: { knobs: EditKnobs }): JSX.Element {
+function EditKnobFields({ knobs }: { knobs: EditKnobs }): JSX.Element {
   const { size, setSize, strategy, setStrategy, params, send } = knobs;
   return <>
     <div class="fields">

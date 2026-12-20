@@ -80,10 +80,10 @@ function ContactRows({ knobs, onChange, children }: ContactRowsProps): JSX.Eleme
   return (
     <FormRows>
       <FormRow label={t("columns")} hint={t("how many across, 1 to 12")} error={columnsFit(knobs.columns) ? null : t("from 1 to 12")}>
-        <span class="set-knob"><NumberField label={t("columns")} min="1" max="12" value={knobs.columns}
+        <span class="set-knob"><NumberField hideLabel label={t("columns")} min="1" max="12" value={knobs.columns}
           onInput={(event) => onChange({ ...knobs, columns: event.currentTarget.value })} /></span></FormRow>
       <FormRow label={t("tile")} hint={t("the size of each picture")} error={tileFits(knobs.tile) ? null : t("from 64 to 1024 px")}>
-        <span class="set-knob"><NumberField label={t("tile")} unit="px" min="64" max="1024" step="32" value={knobs.tile}
+        <span class="set-knob"><NumberField hideLabel label={t("tile")} unit="px" min="64" max="1024" step="32" value={knobs.tile}
           onInput={(event) => onChange({ ...knobs, tile: event.currentTarget.value })} /></span></FormRow>
       <FormRow label={t("under each")}>
         <Segmented label={t("under each")} value={knobs.caption} options={captions()}

@@ -13,6 +13,7 @@
 // choose it (`rovingKeys`).
 
 import { toggledIn } from "../lib/collections.js";
+import { classes } from "../lib/format.js";
 import type { ComponentChildren, JSX } from "preact";
 import { IconCheck, IconX } from "./icons.js";
 import { t } from "../lib/i18n.js";
@@ -45,16 +46,16 @@ function chipState(role: ChipRole | undefined, on: boolean | undefined): Record<
 }
 
 export function Chip({ on, onClick, onRemove, removeLabel, role, count, title, disabled, expanded, className = "", label, tabIndex, rove, onKeyDown, children }: ChipProps): JSX.Element {
-  const classes = "fchip" + (on ? " on" : "") + (className ? " " + className : "");
+  const chipClass = classes("fchip", on && "on", className);
   const body = <>{children}{count != null && count !== false && <> <span class="mono">{count}</span></>}</>;
   if (onRemove) {
     return (
-      <span class={classes}>{body}
+      <span class={chipClass}>{body}
         <button type="button" aria-label={removeLabel || t("clear {what}", { what: label || "" })} onClick={onRemove}><IconX size="xs" /></button></span>
     );
   }
   return (
-    <button type="button" class={classes} role={role ?? undefined} title={title} aria-label={label} disabled={disabled} tabIndex={tabIndex}
+    <button type="button" class={chipClass} role={role ?? undefined} title={title} aria-label={label} disabled={disabled} tabIndex={tabIndex}
       data-rove={rove} aria-expanded={expanded} onClick={onClick} onKeyDown={onKeyDown} {...chipState(role, on)}>{body}</button>
   );
 }
@@ -104,20 +105,25 @@ export function ChipGroup<V>({ label, options, value, onChange, kind = "radio", 
         <Chip key={String(option.value)} role={isMany ? null : kind} tabIndex={isMany ? undefined : at === stop ? 0 : -1}
           rove={isMany ? undefined : String(option.value)} onKeyDown={rove(String(option.value))}
           on={many ? many.includes(option.value) : value === option.value} count={option.count} title={option.title}
-          disabled={disabled || option.disabled} className={[chipClass, option.className].filter(Boolean).join(" ")}
+          disabled={disabled || option.disabled} className={classes(chipClass, option.className)}
           onClick={() => toggle(option.value)}>{option.label}</Chip>
       ))}
     </div>
   );
 }
 
-type TagChipProps = { tag: ComponentChildren; onRemove: () => void; removeLabel?: string };
+type TagChipProps = {
+  tag: ComponentChildren;
+  onRemove: (event: MouseEvent) => void;
+  removeLabel?: string;
+  className?: string;
+};
 
-// A tag that is set, with its clear button (`.tag-chip.live`): the tag editor's tags and a saved
-// prompt's. `onRemove` clears it.
-export function TagChip({ tag, onRemove, removeLabel }: TagChipProps): JSX.Element {
+// A tag that is set, with its clear button (`.tag-chip.live`): the tag editor's tags, a saved
+// prompt's and a search's terms (ui/query_input.tsx). `onRemove` clears it.
+export function TagChip({ tag, onRemove, removeLabel, className }: TagChipProps): JSX.Element {
   return (
-    <span class="tag-chip live">{tag}
+    <span class={classes("tag-chip live", className)}>{tag}
       <button type="button" aria-label={removeLabel || t("remove tag {tag}", { tag })} onClick={onRemove}><IconX size="xs" /></button></span>
   );
 }

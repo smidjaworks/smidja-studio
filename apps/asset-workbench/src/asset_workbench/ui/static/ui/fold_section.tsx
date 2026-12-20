@@ -9,6 +9,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { usePref } from "../lib/prefs.js";
 import { t } from "../lib/i18n.js";
 import { IconChevronRight, IconPin } from "./icons.js";
+import { classes } from "../lib/format.js";
 
 export type FoldState = { open?: boolean; pinned?: boolean };
 export type Folds = Record<string, FoldState>;
@@ -37,9 +38,9 @@ type FoldSectionProps = {
 
 export function FoldSection({ title, summary, changed = false, open, pinned = false, onOpen, onPin, className = "", children }: FoldSectionProps): JSX.Element {
   const isShown = open || pinned;
-  const classes = "fold" + (isShown ? " open" : "") + (pinned ? " pinned" : "") + (className ? " " + className : "");
+  const boxClass = classes("fold", isShown && "open", pinned && "pinned", className);
   return (
-    <section class={classes} aria-label={title}>
+    <section class={boxClass} aria-label={title}>
       <div class="fold-bar">
         <button type="button" class="fold-head" aria-expanded={isShown}
           title={pinned ? t("pinned open; unpin it to fold it") : undefined}

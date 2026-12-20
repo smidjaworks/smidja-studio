@@ -11,8 +11,7 @@ import { Segmented } from "../ui/toggles.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { useAction } from "../ui/action.js";
-import { IfTakenRow, SetNameRow, takenLine, useSetName } from "./replace_set.js";
-import type { SetMode } from "./replace_set.js";
+import { IfTakenRow, SetNameRow, makeVerb, takenLine, useSetName } from "./replace_set.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
 type Flip = BodyOf<"mirrorFrameSet">["flip"];
@@ -56,15 +55,9 @@ export function MirrorSheet({ set, taken, onClose, onDone }: MirrorSheetProps): 
         <DialogError error={problem} />
       </FormRows>
       <DialogFoot outcome={takenLine(setName) || t("a new set · {set} stays as it is", { set })} onCancel={onClose}
-        commit={makeLabel(clean, sent)} disabled={!clean || setName.needsChoice} busy={busy} busyLabel={t("mirroring…")} onCommit={make} />
+        commit={makeVerb(setName)} disabled={!clean || setName.needsChoice} busy={busy} busyLabel={t("mirroring…")} onCommit={make} />
     </Dialog>
   );
-}
-
-// The yes, by what it does to the name: make it, add to it, or replace it.
-function makeLabel(name: string, mode: SetMode): string {
-  if (!name) return t("make it");
-  return mode === "replace" ? t("replace {name}", { name }) : mode === "add" ? t("add to {name}", { name }) : t("make {name}", { name });
 }
 
 // What a host says once the mirrored copy is made.

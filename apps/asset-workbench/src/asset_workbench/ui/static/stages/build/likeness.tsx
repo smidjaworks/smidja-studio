@@ -13,8 +13,7 @@ import { useContext, useEffect, useState } from "../../vendor/hooks.module.js";
 import { useBanner } from "../../ui/banner.js";
 import { jobLine, useJob, useProgress } from "../../state/progress.js";
 import { Segmented } from "../../ui/toggles.js";
-import { Select } from "../../ui/select.js";
-import { describeOption } from "../../shared/pipeline_kind.js";
+import { DescribePipelineSelect, useDescribePipelines } from "../../shared/describe_pick.js";
 import { noDescribePipeline } from "../../shared/pipeline_needs.js";
 import * as api from "../../lib/api.js";
 import * as buildApi from "./api.js";
@@ -76,16 +75,6 @@ export function useLikeness(set: string | null) {
   };
 }
 
-// The describe pipelines to choose from (null while read), and the one chosen.
-function useDescribePipelines() {
-  const [pipelines, setPipelines] = useState<Pipelines | null>(null);
-  const [workflow, setWorkflow] = useState("");
-  useEffect(() => {
-    api.describe.state().then((state) => { setPipelines(state.workflows); setWorkflow(state.workflow || ""); }).catch(() => setPipelines([]));
-  }, []);
-  return { pipelines, workflow, setWorkflow };
-}
-
 // The check button's words: again or not, and how many frames go in (none while it cannot run).
 function checkLabel(isAgain: boolean, count: number | null, isPicked: boolean): string {
   if (count == null) return isAgain ? t("check again") : t("check likeness");
@@ -108,7 +97,8 @@ type LikenessBarProps = { frames: unknown[]; revision: string; selected: Selecte
 export function LikenessBar({ frames, revision, selected, setSelected }: LikenessBarProps): JSX.Element | null {
   const like = useContext(LikenessContext);
   const { job, cancel } = useJob("likeness");
-  const { pipelines, workflow, setWorkflow } = useDescribePipelines();
+  const pick = useDescribePipelines(like?.result?.workflow); // the one checked with before, while it is set up
+  const { pipelines, workflow } = pick;
   const isComfyDown = useComfyDown(); // the check describes through a pipeline: off while ComfyUI is down
   if (!like) return null;
   const { result, odd, filter, running } = like;
@@ -125,8 +115,7 @@ export function LikenessBar({ frames, revision, selected, setSelected }: Likenes
         <button type="button" class="btn tonal small" disabled={running || !!why || isComfyDown} title={why}
           onClick={() => like.run(indices, workflow)}>
           {checkLabel(!!result, why ? null : indices.length, isPicked)}</button>
-        {pipelines && pipelines.length > 1 && <Select label={t("describe pipeline")} value={workflow} disabled={running}
-          options={pipelines.map(describeOption)} onChange={(e) => setWorkflow(e.currentTarget.value)} />}
+        <DescribePipelineSelect pick={pick} disabled={running} />
         {running && <><span class="hint">{progress || t("describing the frames…")}</span>
           <button type="button" class="btn text small" onClick={() => cancel()}>{t("stop")}</button></>}
         {!running && result && <LikenessSummary like={like} result={result} count={frames.length} />}

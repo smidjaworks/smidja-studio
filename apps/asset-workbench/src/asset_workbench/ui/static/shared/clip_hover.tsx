@@ -33,7 +33,7 @@ export const isStill = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // "1.2 / 3.0 s": how far a clip is and how long; the length is "–" until the file has said it.
-export function clipTimeText(time: number, length: number): string {
+function clipTimeText(time: number, length: number): string {
   const known = Number.isFinite(length) && length > 0;
   return t("{at} / {length} s", { at: (known ? Math.min(time, length) : time).toFixed(1), length: known ? length.toFixed(1) : "–" });
 }

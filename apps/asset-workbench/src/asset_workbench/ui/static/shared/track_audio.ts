@@ -8,7 +8,7 @@
 
 import type { RefObject } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
-import { usePref } from "../lib/prefs.js";
+import { isBoolean, usePref } from "../lib/prefs.js";
 import { gainOf, setSound, useSound } from "../lib/sound.js";
 import { clamp } from "../lib/format.js";
 import * as api from "../lib/api.js";
@@ -53,7 +53,6 @@ function useAudioState(ref: AudioRef): AudioState {
   return state;
 }
 
-const isBoolean = (value: unknown) => typeof value === "boolean";
 
 function useAudioPrefs(ref: AudioRef) {
   const [loop, setLoop] = usePref("track.loop", false, { valid: isBoolean });

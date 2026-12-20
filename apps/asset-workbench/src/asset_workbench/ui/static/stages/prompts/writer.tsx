@@ -118,7 +118,7 @@ export function Writer({ line, idea, anchorRef, onDescribe, isFromPictures, clip
         : <IdeaField line={line} cue={idea} anchorRef={anchorRef} onDescribe={onDescribe} />}
       <div class="writer-model"><SelectBox label={t("target model")} value={line.target} options={targetOptions(line.forges)}
         onChange={(event) => line.pickTarget(event.currentTarget.value)} /></div>
-      {!isFromPictures && <div class="writer-count"><NumberField label={t("how many")} min="1"
+      {!isFromPictures && <div class="writer-count"><NumberField hideLabel label={t("how many")} min="1"
         value={toWrite} disabled={isRefill}
         onInput={(event) => line.setCount(event.currentTarget.value)} /></div>}
       <SplitButton filled danger={button.isDanger} label={button.label}

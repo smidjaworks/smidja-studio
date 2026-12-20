@@ -8,6 +8,7 @@
 // columns   lay the cards in that many columns instead of one
 
 import type { ComponentChildren, JSX } from "preact";
+import { classes } from "../lib/format.js";
 import { rovingKeys } from "./roving.js";
 
 export type OptionCard = { id: string; title: ComponentChildren; body?: ComponentChildren; art?: ComponentChildren };
@@ -26,7 +27,7 @@ export function OptionCards({ label, options, value, onChange, className = "", c
   const isKnown = options.some((option) => option.id === value);
   const ids = options.map((option) => option.id);
   return (
-    <div class={"opt-cards" + (grid ? " grid" : "") + (className ? " " + className : "")} style={grid}
+    <div class={classes("opt-cards", !!grid && "grid", className)} style={grid}
       role="radiogroup" aria-label={label}>
       {options.map((option, at) => (
         <button type="button" key={option.id} data-rove={option.id} role="radio" aria-checked={value === option.id}
