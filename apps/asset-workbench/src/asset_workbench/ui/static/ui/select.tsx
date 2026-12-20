@@ -8,7 +8,7 @@ import { toggledIn } from "../lib/collections.js";
 import { IconChevronDown } from "./icons.js";
 import { t, tx } from "../lib/i18n.js";
 import {
-  LIST_MAX, OptionThumb, Options, SEARCH_AFTER, changed, labelText, matches, nextId, normalize, useAnchoredList, useScrollToHighlight,
+  LIST_MAX, OptionThumb, Options, SEARCH_AFTER, activeOption, changed, labelText, matches, nextId, normalize, useAnchoredList, useScrollToHighlight,
 } from "./anchored_list.js";
 import type { OptionRow } from "./anchored_list.js";
 
@@ -166,9 +166,11 @@ export function SelectBox(props: SelectBoxProps): JSX.Element {
   const style = useAnchoredList(boxRef, listRef, isOpen, isChip ? LIST_MAX : undefined);
   useEffect(() => { if (isOpen && select.hasSearch && searchRef.current) searchRef.current.focus(); }, [isOpen]);
   const isLit = multiple ? values.length > 0 : !!value;
+  const lit = activeOption(id, isOpen, select.highlight, select.shown.length);
   const search = select.hasSearch && (
     <input ref={searchRef} type="text" class="dd-search" value={select.query}
       placeholder={t("search")} aria-label={t("search {what}", { what: label || t("options") })} aria-controls={id}
+      aria-activedescendant={lit}
       onInput={(event) => { select.setQuery(event.currentTarget.value); select.setHighlight(0); }} />
   );
   // Focus leaving the whole control (a click elsewhere, Tab) closes the list; the list itself
@@ -181,7 +183,7 @@ export function SelectBox(props: SelectBoxProps): JSX.Element {
       onKeyDown={selectKeyHandler(select, !!disabled)} onFocusOut={handleFocusOut}>
       <button type="button" ref={boxRef} disabled={disabled} role="combobox"
         class={isChip ? "fchip dd-chipbox" + (isLit ? " on" : "") + (isOpen ? " open" : "") : "dd-box" + (isOpen ? " open" : "")}
-        aria-haspopup="listbox" aria-expanded={isOpen} aria-controls={id} aria-label={label} data-value={multiple ? values.join(",") : String(value ?? "")}
+        aria-haspopup="listbox" aria-expanded={isOpen} aria-controls={id} aria-activedescendant={lit} aria-label={label} data-value={multiple ? values.join(",") : String(value ?? "")}
         onClick={() => (isOpen ? select.close(false) : select.show())}>
         <span class="dd-value">{boxText(rows, value, values, multiple, placeholder)}</span>
         <span class={"dd-chev" + (isOpen ? " up" : "")}><IconChevronDown size={isChip ? "sm" : "md"} /></span>

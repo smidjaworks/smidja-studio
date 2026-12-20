@@ -5,7 +5,7 @@ import type { JSX, TargetedEvent } from "preact";
 import { useRef, useState } from "../vendor/hooks.module.js";
 import { IconChevronDown } from "./icons.js";
 import { t } from "../lib/i18n.js";
-import { Options, changed, labelText, nextId, normalize, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
+import { Options, activeOption, changed, labelText, nextId, normalize, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
 import type { OptionRow } from "./anchored_list.js";
 
 // The suggestions' open state, highlight (-1 for none) and whether they list everything: opened
@@ -84,6 +84,7 @@ export function ComboBox({ value, options, onInput, placeholder, label }: ComboB
       <div class={"dd-box combo" + (list.isOpen ? " open" : "")} ref={boxRef}>
         <input type="text" class="dd-input" value={text} placeholder={placeholder}
           role="combobox" aria-expanded={list.isOpen} aria-controls={id} aria-label={label}
+          aria-activedescendant={activeOption(id, list.isOpen, list.highlight, shown.length)}
           onInput={handleInput} onKeyDown={comboKeyHandler(list, shown, pick)} />
         {text && !isKnown && !list.isOpen && rows.length > 0 && <span class="dd-tag">{t("custom")}</span>}
         {rows.length > 0 && (
