@@ -26,7 +26,9 @@ SOURCES = {
 }
 OUT = ROOT / "docs/design/tokens.json"
 THEMES = ("dusk", "dark", "light")
-BLOCK = re.compile(r':root(?:\[data-theme="(\w+)"\])?(?:\s*,\s*\[data-theme="\w+"\])?\s*\{([^}]*)\}')
+BLOCK = re.compile(
+    r':root(?:\[data-theme="(\w+)"\])?(?:\s*,\s*\[data-theme="\w+"\])?\s*\{([^}]*)\}'
+)
 DECL = re.compile(r"(--[\w-]+)\s*:\s*([^;]+);")
 
 

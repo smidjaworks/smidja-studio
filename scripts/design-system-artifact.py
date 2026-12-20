@@ -35,7 +35,9 @@ COLOUR_DOC = ROOT / "docs/design/foundations/colour.md"
 SCOPECSS = ROOT / "apps/asset-workbench/src/asset_workbench/web/scopecss.py"
 NAME = "Smidja Studio"
 THEMES = [("dusk", "Plum dusk"), ("dark", "Dark"), ("light", "Light")]
-TOKEN_BLOCK = re.compile(r':root(?:\[data-theme="\w+"\])?(?:\s*,\s*\[data-theme="\w+"\])?\s*\{[^}]*\}\s*')
+TOKEN_BLOCK = re.compile(
+    r':root(?:\[data-theme="\w+"\])?(?:\s*,\s*\[data-theme="\w+"\])?\s*\{[^}]*\}\s*'
+)
 UNREADABLE = re.compile(r"var\(|gradient\(|color-mix\(")
 
 
