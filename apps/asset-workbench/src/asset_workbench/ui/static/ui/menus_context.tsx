@@ -14,7 +14,7 @@ import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { EDGE, nextId, useScrollToHighlight } from "./anchored_list.js";
 import type { ListStyle } from "./anchored_list.js";
-import { actionsOf, firstEnabled, MenuRow, menuRows, nextEnabled, rowId } from "./menus_list.js";
+import { actionsOf, firstEnabled, MenuRow, menuRows, rowId, staysOpen, steppedTo } from "./menus_list.js";
 import { useFocusInAndBack } from "./focus_back.js";
 import type { MenuAction } from "./menus_list.js";
 
@@ -117,9 +117,8 @@ function contextKeyHandler(
     event.stopPropagation();
     const isInSub = !!sub && subHighlight >= 0;
     const isAction = event.key === "Enter" || event.key === " ";
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      const by = event.key === "ArrowDown" ? 1 : -1;
-      const next = nextEnabled(isInSub ? subActions : actions, isInSub ? subHighlight : highlight, by);
+    const next = steppedTo(event.key, isInSub ? subActions : actions, isInSub ? subHighlight : highlight);
+    if (next !== null || event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") {
       if (!isInSub) submenu.closeSub();
       if (next !== null) (isInSub ? submenu.setSubHighlight : setHighlight)(next);
     } else if (event.key === "ArrowRight" && !isInSub) {
@@ -163,7 +162,7 @@ export function ContextMenu({ at, label, items, head = null, onPick, onClose }: 
   const pick = (item: MenuAction) => {
     if (item.disabled) return;
     if (item.items) return submenu.openSub(item, true);
-    onClose();
+    if (!staysOpen(item)) onClose();
     onPick(item.id);
   };
   // The pointer on a row lights it, and opens its submenu or closes another's.

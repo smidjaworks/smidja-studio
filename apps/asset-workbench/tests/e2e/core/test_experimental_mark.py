@@ -55,9 +55,11 @@ def test_the_levels_head_badge_opens_what_experimental_means(workbench, page):
     badge.click()
     menu = page.get_by_role("menu", name="experimental")
     expect(menu).to_be_visible()
-    # The badge is a menu button: its lit row is its active descendant, and a second press closes it.
+    # The badge is a menu button: its open list takes the focus and names its lit row, and a second
+    # press closes it.
     expect(badge).to_have_attribute("aria-expanded", "true")
-    expect(badge).to_have_attribute("aria-activedescendant", re.compile(r"-0$"))
+    expect(menu).to_be_focused()
+    expect(menu).to_have_attribute("aria-activedescendant", re.compile(r"-0$"))
     badge.click()
     expect(menu).to_have_count(0)
     expect(badge).to_have_attribute("aria-expanded", "false")

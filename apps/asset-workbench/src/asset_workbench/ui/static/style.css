@@ -2381,8 +2381,9 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .dd-opt.danger .dd-icon { color: var(--accent-danger); }
 .dd-opt.off { opacity: .45; cursor: default; }
 .dd-divider { height: 1px; margin: 4px; background: var(--border-strong); }
-/* ContextMenu (ui/menus.js): MenuButton's list at the pointer, a shortcut at each row's right. */
-.ctx-menu { min-width: 220px; max-width: 320px; }
+/* A menu is one width under its button (MenuButton) and at the pointer (ContextMenu, ui/menus.js),
+   a shortcut at each row's right. */
+.dd-list[role=menu] { min-width: 220px; max-width: 320px; }
 .ctx-menu .dd-main, .dd-main:has(> .ctx-key) { width: 100%; }
 .ctx-key { margin-left: auto; padding-left: 16px; flex: none; font: 11px var(--font-mono); color: var(--text-tertiary); }
 /* A submenu (an item's `items`): its row ends in a chevron, its list opens beside the row. */
