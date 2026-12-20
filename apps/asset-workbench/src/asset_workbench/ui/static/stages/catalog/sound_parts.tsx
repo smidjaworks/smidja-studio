@@ -11,6 +11,7 @@ import * as api from "../../lib/api.js";
 import { t, tn } from "../../lib/i18n.js";
 import { MenuButton } from "../../ui/menus.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
 import { Check } from "../../ui/toggles.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconVolume, IconX } from "../../ui/icons.js";
@@ -79,7 +80,7 @@ function TrackPickDialog({ onPick, onClose }: TrackPickDialogProps): JSX.Element
   const tracks = (entries || []).filter((entry) => entry.kind === "track" && entry.exists !== false);
   const toggle = (id: string) => setTicked((now) => toggledIn(now, id));
   return (
-    <Dialog label={t("choose sounds from assets")} onClose={onClose} size="medium">
+    <Dialog label={t("choose sounds from assets")} onClose={onClose} size="chooser">
       <DialogHeader title={t("choose sounds from assets")} onClose={onClose} />
       <div class="dialog-body snd-pick">
         {tracks.length === 0
@@ -91,11 +92,8 @@ function TrackPickDialog({ onPick, onClose }: TrackPickDialogProps): JSX.Element
               <span class="snd-name">{entry.label || entry.prompt || entry.id}</span>
             </div>))}
       </div>
-      <div class="dialog-footer">
-        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={!ticked.length} onClick={() => onPick(ticked)}>
-          {ticked.length > 1 ? tn(ticked.length, "add {n} sound", "add {n} sounds") : t("add")}</button>
-      </div>
+      <DialogFoot onCancel={onClose} disabled={!ticked.length} onCommit={() => onPick(ticked)}
+        commit={ticked.length > 1 ? tn(ticked.length, "add {n} sound", "add {n} sounds") : t("add")} />
     </Dialog>
   );
 }
