@@ -43,8 +43,7 @@ case-sensitive, `/`-only system. Take an item out when it is built.
 Absolute paths are stored as native strings, so a copied home or game breaks; relative ones are
 POSIX already. Decide whether moving between systems is supported; if so:
 
-- Stored absolute paths: `gallery.py:46`, `services/saves.py:444`, `lineage.py:95` (lineage keys hold
-  the folder), `sources.py:70-71`, `projects.py:38,44`, `catalog/repository/framesets.py:143`,
+- Stored absolute paths: `gallery.py:46`, `services/saves.py:444`, `sources.py:70-71`, `projects.py:38,44`, `catalog/repository/framesets.py:143`,
   `studio.py:123,269,316,489,497`. A Windows path read on Linux is "relative" (`C:\...` is not
   absolute there) and gets joined under the folder, then silently missing:
   `generate_stage.py:937`, `features/core/summary.py:31`, `framesets.py:148`. At least say it.

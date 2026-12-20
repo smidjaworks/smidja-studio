@@ -13,7 +13,10 @@ ItemRef:
       $ref: '#/ItemKind'
     project:
       type: [string, 'null']
-      description: The project folder holding a render or frame set; null for a library entry.
+      description: >
+        The id of the game holding a render or frame set, kept in the game's folder so a link
+        outlives the folder moving; null for a library entry. A link recorded before games had
+        ids, whose folder is no known game's, still holds that folder.
     id:
       type: string
       description: A render's or library entry's id, or a frame set's name.
@@ -98,6 +101,9 @@ ItemHistoryNode:
       type: string
     project:
       type: [string, 'null']
+      description: >
+        The folder of the game holding it, where it is now; null for a library entry, or for a
+        game no longer known.
     project_name:
       type: [string, 'null']
     here:

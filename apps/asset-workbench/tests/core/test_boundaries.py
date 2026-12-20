@@ -65,6 +65,8 @@ BASE = [
     # setting's choices and the prompts stage both read them.
     "forges",
     "frameset",
+    # A game's id, kept in its folder so what names the game (the history) survives a move.
+    "game_ids",
     # A game in a Godot project: its work in smidja/, the project.godot read (ADR 0006).
     "godot_project",
     "gallery",

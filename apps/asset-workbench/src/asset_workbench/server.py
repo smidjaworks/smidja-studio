@@ -93,7 +93,7 @@ def studio_server(
         return None if studio is None else studio.folder
 
     catalog_db = GameDatabase(request_folder, home_db)
-    lineage.use_games(request_folder)
+    lineage.use_games(request_folder, registry.games)
     gallery_service = GalleryService(catalog_db)
 
     def tag_rules() -> list[dict]:
