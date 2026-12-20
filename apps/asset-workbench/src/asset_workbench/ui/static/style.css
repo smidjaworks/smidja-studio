@@ -412,7 +412,7 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 /* A dialog's body as one column of fields (desktop look canvas 2026-12-04, G): each field its
    caption, its control and at most one hint line, 12px between fields. */
 .dialog-body.form-col { display: flex; flex-direction: column; gap: 12px; }
-.form-col label.field, .form-col div.field, .form-col .folder-field label.field { margin: 0; }
+.form-col label.field, .form-col div.field { margin: 0; }
 .form-col .field-col > .hint, .form-col .folder-field > .hint { margin-top: 4px; }
 .form-col > .check-row { align-self: flex-start; }
 .form-col > .field-cap + .check-row { margin-top: -10px; }
@@ -1830,6 +1830,7 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .rtext-base { color: var(--text-secondary); opacity: .8; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rtiles { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .rtile { width: 130px; display: flex; flex-direction: column; gap: 6px; position: relative; }
+.rtile-pic { position: relative; }
 .rbox {
   width: 130px; height: 130px; border-radius: var(--radius-sm); overflow: hidden; display: flex;
   align-items: center; justify-content: center; background: var(--bg-panel-raised); border: 1px dashed var(--border-input);
@@ -2477,6 +2478,7 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 
 /* Lightbox (shared/lightbox.js): the full image beside what it was rendered with. */
 .lbx-scrim { position: fixed; inset: 0; z-index: 30; display: flex; background: var(--scrim); }
+.lbx-scrim:focus { outline: none; }
 .lbx-stage { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 24px; }
 .lbx-img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); }
 video.lbx-img { background: #000; }
@@ -2606,8 +2608,6 @@ video.lbx-img { background: #000; }
 .lbx-nav { position: absolute; top: 50%; margin-top: -16px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; padding: 0; }
 .lbx-nav.prev { left: 16px; }
 .lbx-nav.next { right: 16px; }
-.lbx-hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); max-width: calc(100% - 32px); width: max-content;
-  padding: 2px 12px; border-radius: 999px; background: var(--bg-panel); text-align: center; font-size: 12px; color: var(--text-secondary); }
 .lbx-panel { width: 360px; flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--bg-panel); border-left: 1px solid var(--border-subtle); }
 .lbx-head, .lbx-foot { display: flex; align-items: center; gap: 8px; padding: 10px 14px; }
 .lbx-head { padding: 8px 8px 8px 14px; gap: 4px; border-bottom: 1px solid var(--border-subtle); }
@@ -3381,7 +3381,6 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .fsv-cell img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .fsv-cell:hover { opacity: 1; }
 .fsv-cell.on { opacity: 1; border-color: var(--accent-info); box-shadow: inset 0 0 0 1px var(--accent-info); }
-.fsv-hint { padding: 0 24px 12px; text-align: center; font-size: 12px; color: var(--text-secondary); }
 
 /* History (shared/history.tsx): a rail down the chain of what an item was made from, a pill
    on it for how each step was used, then a strip of what was made from the item. */
@@ -3988,7 +3987,8 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .dirs-row.head { background: none; padding-block: 0; font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
   color: var(--text-tertiary); }
 .dirs-row.has { opacity: .75; }
-.dirs-row .fseg { justify-self: start; }
+.dirs-row > [role="cell"] { min-width: 0; }
+.dirs-row .fseg { width: max-content; }
 .dirs-span { grid-column: span 2; }
 .dirs-clip { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .dirs-clip .btn { align-self: flex-start; }
@@ -5990,6 +5990,7 @@ body:has(.panel-grip.dragging) { cursor: col-resize; user-select: none; }
 .story-step { display: grid; grid-template-columns: 28px minmax(0, 1fr) 130px minmax(140px, 220px) 70px; gap: 12px; align-items: center; min-height: 36px; padding: 4px 12px; background: var(--bg-bar); border-top: 1px solid var(--border-subtle); cursor: pointer; }
 .story-step.head { min-height: 28px; background: var(--bg-panel); border-top: none; cursor: default; }
 .story-step.lit { background: var(--bg-panel-hover); outline: 2px solid var(--accent-info); outline-offset: -2px; }
+.story-step:focus-visible { outline: 2px solid var(--accent-brand); outline-offset: -2px; }
 .story-step-goal { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--text-primary); }
 .story-step-goal > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .story-pip { flex: none; width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 1.5px solid var(--text-tertiary); background: none; cursor: pointer; }
@@ -6083,6 +6084,7 @@ button.owed-chip:hover { border-color: var(--text-primary); }
 .script-row { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr) 24px; gap: 8px; align-items: start; padding: 6px 4px; border-left: 3px solid transparent; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; cursor: text; }
 .script-row:hover { background: var(--bg-panel-hover); }
 .script-row.lit { border-left-color: var(--accent-info); background: var(--accent-info-bg); }
+.script-row:focus-visible { outline: 2px solid var(--accent-brand); outline-offset: -2px; }
 .script-row.editing, .script-row.new { cursor: default; }
 .script-row.new:hover { background: none; }
 .script-n { padding-top: 4px; text-align: right; font-size: 11px; }

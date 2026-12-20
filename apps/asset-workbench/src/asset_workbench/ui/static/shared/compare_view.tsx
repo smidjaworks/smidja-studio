@@ -128,8 +128,10 @@ function useOverlay(items: CompareItem[]) {
       setPaused((now) => !now);
     },
   });
+  // A press holds the pointer, so the drag goes on past the picture's edge.
   const drag = (event: PointerEvent) => {
     if (!box.current || (event.type === "pointermove" && event.buttons !== 1)) return;
+    if (event.type === "pointerdown") box.current.setPointerCapture(event.pointerId);
     const rect = box.current.getBoundingClientRect();
     setSplit(Math.round(clamp(((event.clientX - rect.left) / rect.width) * 100, 0, 100)));
   };

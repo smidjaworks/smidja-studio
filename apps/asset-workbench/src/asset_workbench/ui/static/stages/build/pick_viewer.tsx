@@ -73,7 +73,6 @@ function PickViewerStage({ picks, play, revision, onSize, onClose }: PickViewerS
       <FrameStrip count={picks.length} index={at} onPick={go} label={t("your picks")}
         cellLabel={(k) => t("pick {n}, frame {frame}", { n: k + 1, frame: picks[k] + 1 })}
         cell={(k) => <Thumb src={api.pick.thumbUrl(picks[k], STRIP, revision)} />} />
-      <div class="fsv-hint">{t("left / right step · space plays · esc closes")}</div>
     </div>
   );
 }

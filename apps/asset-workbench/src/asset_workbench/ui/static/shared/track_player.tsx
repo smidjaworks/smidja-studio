@@ -64,7 +64,7 @@ function TilePlay({ label, state, isHeard, onToggle }: TilePlayProps): JSX.Eleme
   const done = state.length > 0 ? state.at / state.length : 0;
   if (!isHeard) {
     return (
-      <button type="button" class="track-btn big" aria-label={t("play {name}", { name: label })} title={t("play here (p)")}
+      <button type="button" class="track-btn big" aria-label={t("play {name}", { name: label })} title={t("play here")}
         onClick={(event) => { stop(event); onToggle(); }} onDblClick={stop}><IconPlay size="xl" /></button>
     );
   }

@@ -58,7 +58,8 @@ type DialogProps = Sized & {
 const LockedContext = createContext(false);
 
 // Focus into the box as it opens, unless a field inside took it; back to what had it as it closes.
-function useFocusInside(): { current: HTMLDivElement | null } {
+// The box takes `tabindex={-1}`; the full-size viewers (shared/viewer_shell.tsx) use it too.
+export function useFocusInside(): { current: HTMLDivElement | null } {
   const boxRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;

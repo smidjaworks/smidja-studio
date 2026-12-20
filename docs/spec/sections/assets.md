@@ -178,7 +178,7 @@ step and the library place of before are this one place.
     quick turn and before / after; under it its edits (`EditsLine`: what it is an edit of first, then
     every edit of either, then what is on its way), a click opening one in its place; at the foot the
     ask bar (below), without back and the pictures, since the page says both. No key hints under the
-    stage, a clip's or a track's neither (the viewer over a place keeps them). Space held shows what it was made
+    stage, a clip's or a track's neither (no viewer says its keys: settings › keys lists them). Space held shows what it was made
     from. One the list does not hold (an edit that waits to review while *kept* is shown) opens all
     the same, a guest after the one it was reached from (`use_viewer.ts`).
   - The pane beside: *details* (*file*: size, file size, kind, saved; tags, prompt with *copy* and
@@ -233,7 +233,7 @@ step and the library place of before are this one place.
   the left, after on the right, each named by a small chip on the `--on-media-*` wash); *side by
   side* shows the two scaled the same. The choice is a pref (`viewer.compare`, *this* first) that
   holds from picture to picture; `c` (viewer scope, *before / after*) turns before / after on and
-  off, and over a dialog's viewer the stage's hint opens with *c compares with what it was made from*. With no source
+  off. With no source
   the switch is not shown and `c` does nothing. A step of the quick turn shows the turned picture
   as before.
 - **Tiles** (`shared/asset_tile.tsx`, `AssetTile` over `shared/imagetile.tsx`'s card; one tile for
@@ -311,10 +311,13 @@ step and the library place of before are this one place.
     (frames counted from 1; `GET /generate/frame/{id}?at=&w=160`, frame-exact). A picture is
     asked for only when the frame pointed at changes, one at a time, and the one before stays
     shown while the next loads. A library file without that info has no range, and its preview
-    says only the time. The keyboard never shows a preview.
+    says only the time. The keyboard never shows a preview. Focused, the bar takes ←/→ (a frame,
+    or the players' *seek* seconds for a clip with no frame facts) and Home / End, so the viewer's
+    arrows do not step the item; it says *frame N of M* (or *m:ss of m:ss*) to a screen reader.
   - The player is as wide as the clip is shown (measured, it follows the viewer and the zoom), at
     least 640 and never wider than the stage, centred under the clip (TODO canvas 2026-12-19, t12a).
-  - Controls, on one line: first, previous frame (`,`), play (space), next frame (`.`), last;
+  - Controls, on one line: first, previous frame (`,`), play (space), next frame (`.`), last (the
+    keys in settings › keys, never in a title);
     *frame N / M* with the time and fps; speed ¼ ½ 1 2×, loop (`l`), `VolumeControl`. Zoom fit /
     1:1 / 2× (pixelated) and full screen sit on the clip's top-right corner (`ClipCorner`). Speed,
     loop and zoom are remembered; the volume and mute are every player's.

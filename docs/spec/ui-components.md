@@ -288,7 +288,8 @@ one layer, the innermost.
 - Hooks a component needs and nothing else uses stay private in its module. What
   several list controls share (`useAnchoredList`, `useScrollToHighlight`, `Options`,
   `normalize`, the `changed` event) is exported from `ui/anchored_list.tsx` for its
-  siblings; a page outside `ui/` takes only `useAnchoredList` from it.
+  siblings; a page outside `ui/` takes only `useAnchoredList` from it (and `Options` with
+  `optionId`, for a combobox that keeps the focus and names its lit row, as the guide's search).
 
 ## Adding a general component
 

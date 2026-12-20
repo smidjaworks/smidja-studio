@@ -43,7 +43,7 @@ one with no picture, a jump to a dialog that is not there.
   state pip and goal with a quote mark when the step has a dialog, where, who, owed) and, under
   them, *+ step* (an empty step, unfolded) and *+ steps from writing…*; the quest's **owed
   strip** (`OwedStrip`) along the foot.
-- **A step's row unfolds** (2D): a click on a row opens its form right under it, two columns
+- **A step's row unfolds** (2D): a click on a row (or Enter / Space on it, a tab stop) opens its form right under it, two columns
   wide, the other rows staying: *goal* (textarea), *where* (a `SelectBox` of the areas, *not
   said*), *staging* (`Segmented`), *who* (`Chip`s with an `Avatar` each and a `MenuButton` *+ a
   character…*), *dialog* (the dialog's name as a button that opens its page, how many lines, an
@@ -93,7 +93,7 @@ one with no picture, a jump to a dialog that is not there.
   choice in the choice colour with → where it goes and *if …* its condition; a label as a rule
   across the column (`== name`); a jump (→ the dialog, *open* when it is there); the end (*ends ·
   gives …*). What a row owes rides on it as a warn chip (*no such character*, *no portrait*, *no
-  picture*, *no such area*, *no such dialog*). A click on a row turns it into its text, the one
+  picture*, *no such area*, *no such dialog*). A click on a row (or Enter / Space on it, a tab stop) turns it into its text, the one
   **grammar** (`features/catalog/dialog_script.py`): `Name (expression) [cue]: words`; `♪ tense theme`,
   `▣ mill yard`, `🔊 door creak` (or `music:`, `background:` / `bg:`, `sound:` / `sfx:`); `‣ "I'll
   clear them." → clear if imps cleared` (`>` and `-` start an option too; no → falls through to

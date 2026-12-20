@@ -1,6 +1,7 @@
 // The keys of the player on the viewer's stage. The viewer owns the keyboard (useViewerKeys), so
 // the player shown registers what its keys do and the viewer asks it first: space plays, and a
-// clip's , . step a frame and [ ] set its range. One player is on the stage at a time.
+// clip's , . step a frame and [ ] set its range. The newest player mounted answers; as it goes,
+// the one before answers again (a stack, so one leaving never silences another still shown).
 
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { defineKeys } from "../lib/keymap.js";
@@ -15,7 +16,7 @@ defineKeys("players", {
 
 export type KeyHandler = (event: KeyboardEvent, key: string) => boolean;
 
-let current: KeyHandler | null = null;
+const players: KeyHandler[] = [];
 
 // `handler(event, key)` answers true when the key was the player's.
 export function usePlayerKeys(handler: KeyHandler): void {
@@ -23,9 +24,12 @@ export function usePlayerKeys(handler: KeyHandler): void {
   latest.current = handler;
   useEffect(() => {
     const mine: KeyHandler = (event, key) => latest.current(event, key);
-    current = mine;
-    return () => { if (current === mine) current = null; };
+    players.push(mine);
+    return () => { players.splice(players.indexOf(mine), 1); };
   }, []);
 }
 
-export const playerKey = (event: KeyboardEvent, key: string): boolean => !!(current && current(event, key));
+export const playerKey = (event: KeyboardEvent, key: string): boolean => {
+  const current = players[players.length - 1];
+  return !!(current && current(event, key));
+};

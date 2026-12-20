@@ -102,13 +102,15 @@ function AskBody({ dirs, props, base }: AskBodyProps): JSX.Element {
     <>
       <Pipelines dirs={dirs} />
       <div class="dirs-table" role="table" aria-label={t("directions")}>
-        <div class="dirs-row head" role="row"><span>{t("direction")}</span><span>{t("made by")}</span><span>{t("start frame and view")}</span><span>{t("the clip")}</span></div>
+        <div class="dirs-row head" role="row"><span role="columnheader">{t("direction")}</span><span role="columnheader">{t("made by")}</span>
+          <span role="columnheader">{t("start frame and view")}</span><span role="columnheader">{t("the clip")}</span></div>
         {directions.filter(dirs.linked).map((d) => (
           <div key={d} class="dirs-row has" role="row">
-            <b>{directionText(d)}</b><span class="hint">{t("has it")}</span><span>{dirs.linked(d)?.ref}</span><span class="hint">{rows[d] && statusMeta(rows[d].status).label}</span></div>
+            <b role="rowheader">{directionText(d)}</b><span role="cell" class="hint">{t("has it")}</span><span role="cell">{dirs.linked(d)?.ref}</span>
+            <span role="cell" class="hint">{rows[d] && statusMeta(rows[d].status).label}</span></div>
         ))}
         {dirs.order.map((d) => <AskRow key={d} direction={d} row={dirs.session.rows[d]} dirs={dirs} />)}
-        {dirs.order.length === 0 && <p class="hint">{t("Every direction is linked or approved.")}</p>}
+        {dirs.order.length === 0 && <div role="row"><p class="hint" role="cell">{t("Every direction is linked or approved.")}</p></div>}
       </div>
       <div class="dirs-opts">
         <NumberField label={t("start frame")} value={dirs.start} min={1} onInput={(e) => dirs.setStart(e.currentTarget.value)} />
@@ -146,18 +148,18 @@ function AskRow({ direction: d, row, dirs }: AskRowProps): JSX.Element {
   const canMirror = !!(OPPOSITE[d] && opposite);
   return (
     <div class="dirs-row" role="row">
-      <b>{directionText(d)}</b>
-      <Segmented label={t("{direction} made by", { direction: directionText(d) })} value={row.choice} onChange={(choice) => dirs.setRow(d, { choice })}
+      <b role="rowheader">{directionText(d)}</b>
+      <div role="cell"><Segmented label={t("{direction} made by", { direction: directionText(d) })} value={row.choice} onChange={(choice) => dirs.setRow(d, { choice })}
         options={[{ value: "mirror", label: t("mirror"), disabled: !canMirror, title: canMirror ? t("{ref}, flipped", { ref: opposite?.ref }) : t("no {direction} to flip", { direction: directionText(OPPOSITE[d] || "opposite") }) },
-          ["edit", "edit + clip"], ["skip", "skip"]]} />
+          ["edit", "edit + clip"], ["skip", "skip"]]} /></div>
       {row.choice === "mirror"
-        ? <span class="dirs-span hint">{opposite?.ref}, flipped: the same frames, no clip; at once, for review</span>
-        : row.choice === "skip" ? <span class="dirs-span hint">{t("left as it is")}</span>
+        ? <span role="cell" class="dirs-span hint">{opposite?.ref}, flipped: the same frames, no clip; at once, for review</span>
+        : row.choice === "skip" ? <span role="cell" class="dirs-span hint">{t("left as it is")}</span>
         : (
           <>
-            <TextField label={t("{side} view", { side: directionText(d) })} value={row.instruction}
-              onInput={(e) => dirs.setRow(d, { instruction: e.currentTarget.value })} />
-            <div class="dirs-clip">
+            <div role="cell"><TextField label={t("{side} view", { side: directionText(d) })} value={row.instruction}
+              onInput={(e) => dirs.setRow(d, { instruction: e.currentTarget.value })} /></div>
+            <div class="dirs-clip" role="cell">
               <TextField label={t("{side} clip", { side: directionText(d) })} value={row.motion} onInput={(e) => dirs.setRow(d, { motion: e.currentTarget.value })} />
               <button type="button" class="btn text small" disabled={dirs.drafting !== null}
                 title={t("ask the writer for the clip's prompt")} onClick={() => dirs.draft(d)}>{dirs.drafting === d ? t("drafting…") : t("draft with the writer")}</button>

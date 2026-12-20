@@ -9,6 +9,7 @@ import * as api from "../lib/api.js";
 import { clamp, playText } from "../lib/format.js";
 import { Segmented } from "../ui/toggles.js";
 import { VolumeControl } from "../ui/volume.js";
+import { knob } from "../lib/knobs.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 import { IconFirst, IconFullscreen, IconLast, IconPause, IconPlay, IconRepeat, IconStepBack,
   IconStepForward } from "../ui/icons.js";
@@ -138,10 +139,22 @@ function RangeMarks({ clip }: { clip: ClipFrames }): JSX.Element {
     <>
       {!isWhole && <span class="clip-out" style={`left: 0; width: ${percent(rangeStart)}%`}></span>}
       {!isWhole && <span class="clip-out" style={`left: ${percent(rangeEnd)}%; right: 0`}></span>}
-      <span class="clip-end" data-end="a" style={`left: ${percent(rangeStart)}%`} title={t("range start ([)")}></span>
-      <span class="clip-end b" data-end="b" style={`left: ${percent(rangeEnd)}%`} title={t("range end (])")}></span>
+      <span class="clip-end" data-end="a" style={`left: ${percent(rangeStart)}%`} title={t("range start")}></span>
+      <span class="clip-end b" data-end="b" style={`left: ${percent(rangeEnd)}%`} title={t("range end")}></span>
     </>
   );
+}
+
+// Where a key moves the seek bar, as a fraction of it: a frame (or the players' seek knob's seconds
+// for a clip with no frame facts) back or on, its first or last; null for any other key.
+function keyFraction(clip: ClipFrames, time: number, seconds: number, key: string): number | null {
+  const { frames, last, frame } = clip;
+  if (key === "Home") return 0;
+  if (key === "End") return 1;
+  const by = key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : 0;
+  if (!by) return null;
+  if (frames) return last ? clamp(frame + by, 0, last) / last : 0;
+  return seconds > 0 ? clamp((time + by * knob<number>("players", "seek", 5)) / seconds, 0, 1) : null;
 }
 
 type SeekBarProps = {
@@ -161,10 +174,20 @@ export function ClipSeekBar({ clip, time, seconds, onGoFraction, onSetEnd }: See
   const done = frames ? (last ? frame / last : 0) : seconds > 0 ? clamp(time / seconds, 0, 1) : 0;
   const preview = point && previewAt(clip, seconds, point.fraction);
   const slider = frames
-    ? { "aria-label": t("frame"), "aria-valuemin": 1, "aria-valuemax": frames, "aria-valuenow": frame + 1 }
-    : { "aria-label": t("position in the clip"), "aria-valuemin": 0, "aria-valuemax": Math.round(seconds) || 0, "aria-valuenow": Math.round(time) };
+    ? { "aria-label": t("frame"), "aria-valuemin": 1, "aria-valuemax": frames, "aria-valuenow": frame + 1,
+      "aria-valuetext": t("frame {n} of {count}", { n: frame + 1, count: frames }) }
+    : { "aria-label": t("position in the clip"), "aria-valuemin": 0, "aria-valuemax": Math.round(seconds) || 0, "aria-valuenow": Math.round(time),
+      "aria-valuetext": t("{at} of {length}", { at: playText(time), length: playText(seconds) }) };
+  // The bar's own keys: the viewer's arrows step the item, not here.
+  const handleKey = (event: KeyboardEvent) => {
+    const fraction = keyFraction(clip, time, seconds, event.key);
+    if (fraction == null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onGoFraction(fraction);
+  };
   return (
-    <div class="clip-seek" role="slider" tabindex={0} {...slider}
+    <div class="clip-seek" role="slider" tabindex={0} {...slider} onKeyDown={handleKey}
       onPointerDown={drag.down} onPointerMove={(event) => { setPoint(seekPoint(event)); drag.move(event); }}
       onPointerUp={(event) => { drag.up(); if (event.pointerType !== "mouse") setPoint(null); }}
       onPointerLeave={() => setPoint(null)}>
@@ -187,15 +210,15 @@ function ClipPlayButtons({ clip, isPlaying, time, seconds, onToggle, onGoFrame }
         <>
           <button type="button" class="icon-btn" aria-label={t("first frame")} title={t("first frame")}
             onClick={() => onGoFrame(isWhole ? 0 : rangeStart)}><IconFirst size="md" /></button>
-          <button type="button" class="icon-btn" aria-label={t("previous frame")} title={t("previous frame (,)")}
+          <button type="button" class="icon-btn" aria-label={t("previous frame")} title={t("previous frame")}
             onClick={() => onGoFrame(frame - 1)}><IconStepBack size="md" /></button>
         </>
       )}
-      <button type="button" class="track-btn big" aria-label={isPlaying ? t("pause") : t("play")} title={isPlaying ? t("pause (space)") : t("play (space)")}
+      <button type="button" class="track-btn big" aria-label={isPlaying ? t("pause") : t("play")} title={isPlaying ? t("pause") : t("play")}
         onClick={onToggle}>{isPlaying ? <IconPause size="lg" /> : <IconPlay size="lg" />}</button>
       {frames > 0 && (
         <>
-          <button type="button" class="icon-btn" aria-label={t("next frame")} title={t("next frame (.)")}
+          <button type="button" class="icon-btn" aria-label={t("next frame")} title={t("next frame")}
             onClick={() => onGoFrame(frame + 1)}><IconStepForward size="md" /></button>
           <button type="button" class="icon-btn" aria-label={t("last frame")} title={t("last frame")}
             onClick={() => onGoFrame(isWhole ? last : rangeEnd)}><IconLast size="md" /></button>

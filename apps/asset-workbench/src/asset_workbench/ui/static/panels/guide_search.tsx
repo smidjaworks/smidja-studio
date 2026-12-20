@@ -89,7 +89,7 @@ export function GuideSearch({ onPick }: { onPick: (place: GuidePlace) => void })
       <div class={"dd-box combo" + (isShown ? " open" : "")} ref={boxRef}>
         <IconSearch size="sm" />
         <input type="text" class="dd-input" value={query} placeholder={t("search the guide")} aria-label={t("search the guide")}
-          role="combobox" aria-expanded={isShown} aria-controls={id}
+          role="combobox" aria-expanded={isShown} aria-controls={id} aria-autocomplete="list"
           aria-activedescendant={activeOption(id, isShown, list.hi, hits.length)} onInput={handleInput} onFocus={() => list.setOpen(true)}
           onKeyDown={searchKeys(list, hits.length, open)} />
       </div>
