@@ -66,6 +66,13 @@ It finds the running desktop app through `desktop.lock` in the workbench home, a
 every call. A workbench started from the command line writes no lock, so pass its address:
 `workbench-mcp --url http://127.0.0.1:31288` (or set `WORKBENCH_URL`).
 
+The tools act on one game, called under its prefix, `/games/<id>/` (ADR 0009). `--game <id>` (or
+`WORKBENCH_GAME`) names it; without it the relay takes the one game the desktop app shows in a
+window (the home's `windows.json`, which the app writes), and refuses, naming each, when it shows
+several, or none. With `--url` and no `--game`, or a desktop app that keeps no `windows.json`, it
+calls the unprefixed routes, which answer for the game opened last while the migration runs
+(`internal/find`, `game.go`).
+
 Every tool is offered unless `--tools` (or `WORKBENCH_MCP_TOOLS`) names groups of them, apart by
 commas: `board` (the boards and what goes on them, 18 tools), `catalog` (characters written),
 `tags` and `recipes`. A tool is in every group that needs it, so each group stands on its own:

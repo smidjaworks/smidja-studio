@@ -22,7 +22,7 @@ another branch.
   maximise (restore) and close (`ui/window_controls.tsx`, 46px, close `--window-close` on hover)
   above a dialog's scrim; a scrim (a dialog's, the viewer's, compare's, review's) still covers the
   bar, but what it holds starts under the bar's 44px, so its close is never under the window's. Each posts `window:<ask>` through `lib/shell.ts`; the shell checks the
-  origin as for every message. Close is the window's close, which hides the window into the tray.
+  origin as for every message. Close is the window's close (*Starting and quitting* says what follows it).
   Windows 11's snap layouts on hovering maximise are not offered (see `apps/desktop-shell`'s
   README); Aero snap by dragging and Win+arrows are Windows' own. In a browser there are no window
   buttons and nothing drags.
@@ -799,13 +799,27 @@ another branch.
   start; none when nothing runs. A server that stops answering `GET /health` for about a minute
   while it still runs (hung) turns the dot red, *the server does not answer*, with *Restart the
   server* where the window started it (the splash, then a new server). The tray asks `GET /busy` and `GET /renders` every 3 s while the
-  server is up. Closing the window hides it into the tray once the page shows (the server and
-  its renders go on; the icon's click brings it back); on the splash or a failed start it quits.
-  The tray's *Quit* quits: when the page holds work only it has (`lib/unsaved.ts`) or `GET /busy`
-  names something running, the window comes back and asks first (*Quit* or *Keep working*). The server's own quit ends the window too. One runs at a time: a second start
-  shows the first one's window. Started at sign-in (`--no-browser`) it waits hidden in the tray.
-  The window opens where it last was, maximised if it was (kept in the home's
-  `window-place.json` when it hides or quits); a place no screen shows any more is not used.
+  server is up; the render line it says and pauses is the game's of the window in front, and
+  *Open in browser* opens that window's page. A window per game ([ADR 0009](../../adr/0009-a-window-per-game.md)):
+  the first window shows the games page (`/`) once the server answers, and each game opens in a
+  window of its own at `/games/<id>/`. The page asks through `lib/shell.ts`: `game:open:<id>`
+  shows that game's window, or makes one; `game:here:<id>` loads the game in the window that
+  asked (a game another window shows shows that window instead); `game:games` shows the games
+  window, the first window back as it when it went (`internal/windows` keeps which window shows
+  which game). Every other message is heard for the window that sent it: its unsaved work, its
+  file window, its caption; a theme paints them all. Closing a game's window asks first when its
+  page holds work only it has (*Close* or *Keep working*), then it goes, and its game is let go
+  (`POST /projects/close`) when no other window shows it; after the last game's window the games
+  window shows, or, while something runs, every window hides into the tray (the icon's click
+  brings the last one back). Closing the games window with no game open quits, or hides into the
+  tray while something runs. On the splash or a failed start closing quits.
+  The tray's *Quit* quits: when a window's page holds work only it has (`lib/unsaved.ts`) or `GET /busy`
+  names something running, the window in front comes back and asks first (*Quit* or *Keep working*). The server's own quit ends the windows too. One runs at a time: a second start
+  shows the window last in front. Started at sign-in (`--no-browser`) it waits hidden in the tray.
+  Each window opens where its game's window last was, maximised if it was (kept by game in the
+  home's `window-places.json` when it closes, hides or quits; the one window's `window-place.json`
+  of before is read for a window with none); a place no screen shows any more is not used. The
+  games shown in a window are kept in the home's `windows.json`, which `workbench-mcp` reads.
   In the window every *choose…* of a `FolderField` (and *choose files…* for a workflow, a video or a
   program) is the system's own file window, opened at the path shown (`lib/shell_pick.ts` posts
   `pick:<json>`, `internal/pick` reads it, the answer is a `smidja:picked` event); a field that
