@@ -34,6 +34,13 @@ class KnownFolder(TypedDict):
 _REQUESTED: ContextVar[tuple[str, Studio] | None] = ContextVar("requested_game", default=None)
 
 
+def named_game() -> str | None:
+    """The id of the game the request being served names in its address (``/games/<id>/…``);
+    None for one that names none, and outside a request."""
+    requested = _REQUESTED.get()
+    return None if requested is None else requested[0]
+
+
 class Registry:
     """Open studios, keyed by project id, over the persisted projects list.
 

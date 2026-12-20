@@ -1,7 +1,9 @@
 """What changed, live: one stream of server-sent events for the whole page (docs/spec/sync.md).
 
 Every change to a document the server writes (a board), and to a game's list of boards, is an
-event with its id ``<epoch>:<seq>``. The browser sends the last id back when it reconnects, and
+event with its id ``<epoch>:<seq>``, naming its game (``scope``, ``docsync.scope_of``). Asked
+under a game's prefix (``/games/<id>/sync/stream``) the stream tells only that game's events;
+asked without one, every game's (ADR 0009, until step 4). The browser sends the last id back when it reconnects, and
 the stream goes on from there; when it cannot (the server restarted, too much was missed) it
 says ``reset`` and the page rereads what it shows.
 """
@@ -9,12 +11,13 @@ says ``reset`` and the page rereads what it shows.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 
 from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
 
-from ....docsync import BUS
+from ....docsync import BUS, scope_of
+from ....studio import Studio
 
 router = APIRouter()
 
@@ -40,12 +43,23 @@ def _event(name: str, data: Mapping[str, object], seq: int | None = None) -> str
     return f"{head}event: {name}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
+def _told_here(request: Request) -> Callable[[Mapping[str, object]], bool]:
+    """Which events this stream tells: under a game's prefix (web/game_scope.py puts its studio
+    on the request) that game's and those of no game; without one, all of them."""
+    studio: Studio | None = getattr(request.state, "named_studio", None)
+    if studio is None:
+        return lambda _event: True
+    scope = scope_of(studio.folder)
+    return lambda event: event.get("scope") in (None, scope)
+
+
 @router.get("/sync/stream")
 async def stream(request: Request):
     """``hello`` first (``{epoch, seq}``), or ``reset`` for a page that cannot go on from where it
     left off; then ``doc`` (``{doc, rev, client, batch}``) and ``list`` events as they come."""
     last_event_id = request.headers.get("last-event-id")  # the schema names it; FastAPI does not
     resumed = _resumed(last_event_id)
+    told_here = _told_here(request)
 
     async def events():
         last = BUS.last if resumed is None else resumed
@@ -59,12 +73,16 @@ async def stream(request: Request):
                 last = BUS.last
                 yield _event("reset", {"epoch": BUS.epoch, "seq": last}, last)
                 continue
+            said = False
             for event in found:
                 # The bus numbers every event it tells, and the host names its kind.
                 seq = event["seq"]
                 last = seq if isinstance(seq, int) else last
-                yield _event(str(event["kind"]), event, last)
-            quiet = 0.0 if found else quiet + WAIT_S
+                if told_here(event):
+                    said = True
+                    yield _event(str(event["kind"]), event, last)
+            # Another game's events say nothing here: the stream is still quiet.
+            quiet = 0.0 if said else quiet + WAIT_S
             if quiet >= PING_S:
                 quiet = 0.0
                 yield ": ping\n\n"

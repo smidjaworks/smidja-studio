@@ -29,6 +29,8 @@ info:
     scripts send none yet). The routes that belong to no game never take it:
     `/health`, `/busy`, `/quit`, `/projects*`, `/settings*`, `/features*`, the
     providers and connections, `/checks*`, `/audit*`, the guide and the static files.
+    An address the server writes into an answer (a level's pictures, an item's history
+    thumbnails) carries the request's prefix when it had one, so it names the same game.
     With no game open, an unprefixed game route refuses with 409 `no project open`. The build stages also
     need an open frame set (`POST /build/frames/open`), and refuse with 409 `no frame
     set is open` without one.

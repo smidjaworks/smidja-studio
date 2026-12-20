@@ -860,7 +860,13 @@ another branch.
   Every reader of "the game" asks the request's (`Registry.current()`, `request_studio`): the
   catalog's file and the history (`server.py`), the preferences' game half, the levels'
   workflows, the frame sets' overview, the catalog links' order, lineage, `Registry.known()`, the
-  game the audit trail records; only the registry itself asks `active()`. A request without the
+  game the audit trail records; only the registry itself asks `active()`. Lineage is asked by
+  folder (`lineage.default(folder)`, the home's with none) and a route's library is held to its
+  game's folder (`get_gallery`, `pinned`). An address the server writes into an answer (a level's
+  pictures, an item's history thumbnails) goes through `game_scope.address`, which puts the
+  request's prefix before it, so the picture comes from the same game; a test refuses one written
+  by hand. The sync bus names each event's game, and `/sync/stream` under a prefix tells only
+  that game's ([sync](../sync.md)). A request without the
   prefix is answered for the open game, as below; the page sends none yet. Another game's
   library and saved prompts, to copy from, are read under its prefix
   (`/games/<id>/library.json`, `/games/<id>/prompt-library.json`, `…/library/thumb/<entry>`).

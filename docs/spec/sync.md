@@ -49,12 +49,15 @@ asset-workbench's `docsync.py` (one store and one bus for the process), `feature
 - `ChangeBus` numbers every event with `seq` and keeps the last 1000.
   - A listener resuming from an older `seq`, or from another `epoch` (a new process), is told
     `reset`.
-  - Events are `doc {doc, rev, client, batch}` (e.g. `doc: "board/2"`) and `list {list}`.
+  - Events are `doc {doc, rev, client, batch, scope}` (e.g. `doc: "board/2"`) and
+    `list {list, scope}`. `scope` names the game (`docsync.scope_of(folder)`, the token a board's
+    answer carries too): the store is told it on every read and write (`scope=`) and puts it on
+    the event. One bus serves every game; its `seq` counts them all.
 
 ## The wire
 
-- `GET /board/boards/{id}.json` answers the board, plus `rev`, `epoch`, and `scope` (the open
-  game as a short token).
+- `GET /board/boards/{id}.json` answers the board, plus `rev`, `epoch`, and `scope` (the
+  request's game as a short token, the one its events carry).
 - `PATCH` (same path) takes `{v, client, seq, ops}` and answers the board as kept, plus `rev`,
   `ignored` and `repeated`.
 - A bad batch is refused with `sync.bad_op`, `sync.batch_too_large` or `sync.bad_version`.
@@ -62,6 +65,8 @@ asset-workbench's `docsync.py` (one store and one bus for the process), `feature
 - `GET /sync/stream` is server-sent events with ids of the form `<epoch>:<seq>`.
   - It starts with `hello`, or with `reset` when the `Last-Event-ID` sent back cannot be resumed
     from.
+  - Under a game's prefix (`/games/<id>/sync/stream`, ADR 0009) it tells that game's events only
+    (and any that name no game); without one, every game's, until the unprefixed routes go.
   - Then it sends events as they happen, with a ping after 15 s of quiet.
   - The browser reconnects by itself; when it gives up for good (an answer it cannot read, as
     while the server restarts) the page opens it again 5 s later (`lib/sync/stream.ts`).

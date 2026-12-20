@@ -4,12 +4,13 @@ it is served on that game, its prefix stripped; one without the prefix on the op
 from __future__ import annotations
 
 import re
+import urllib.request
 from pathlib import Path
 
-from conftest import get_answer, get_json, post_json, raw_status
+from conftest import board_change, get_answer, get_json, note, post_json, put_op, raw_status
 
 from asset_workbench.services.registry import Registry
-from asset_workbench.web.game_scope import belongs_to_no_game, split
+from asset_workbench.web.game_scope import address, belongs_to_no_game, split
 from asset_workbench.web.same_game import HEADER
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "asset_workbench"
@@ -169,3 +170,73 @@ def test_a_prefixed_request_under_a_foreign_host_is_refused_and_opens_no_game(
 
     listed = get_json(bare_workbench.base, "/projects.json")
     assert next(e for e in listed["entries"] if e["id"] == deer)["is_open"] is False
+
+
+def test_an_address_an_answer_writes_carries_the_prefix_the_request_named(tmp_path):
+    (tmp_path / "deer").mkdir()
+    registry = Registry(tmp_path / "projects.json")
+    deer = registry.add(tmp_path / "deer")["id"]
+
+    assert address("/library/image/a1") == "/library/image/a1"
+    with registry.serving(deer, registry.reach(deer)):
+        assert address("/library/image/a1") == f"/games/{deer}/library/image/a1"
+        assert address("/sheet/thumb?w=8") == f"/games/{deer}/sheet/thumb?w=8"
+    assert address("/library/image/a1") == "/library/image/a1"
+
+
+# An image or download address written into an answer: a game route under /thumb, /image, ...
+GAME_ADDRESS = re.compile(
+    r"""f?["'](/[a-z-]+)+/(thumb|image|images|file|files|download|media|picture|pictures)\b"""
+)
+
+
+def test_every_address_written_into_an_answer_goes_through_the_helper():
+    """Routes keep their paths (decorators and route lists are no answer); an address the server
+    writes for the page is built by ``game_scope.address``, so it names the request's game."""
+    found = []
+    for path in SRC.rglob("*.py"):
+        relative = path.relative_to(SRC).as_posix()
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for at, line in enumerate(lines):
+            stripped = line.strip()
+            if not GAME_ADDRESS.search(line) or relative == "web/app.py":
+                continue
+            if stripped.startswith(("@router", "router = APIRouter")):
+                continue
+            if "address(" not in line and "address(" not in lines[at - 1]:
+                found.append((relative, stripped))
+    assert found == []
+
+
+def read_stream_until(stream, needle: str) -> list[str]:
+    lines: list[str] = []
+    while not any(needle in line for line in lines):
+        lines.append(stream.readline().decode().strip())
+    return lines
+
+
+def test_the_stream_under_a_prefix_tells_only_that_games_changes(bare_workbench, tmp_path):
+    fox, deer = two_games(bare_workbench.base, tmp_path)
+    under_deer = f"{bare_workbench.base}/games/{deer}"
+
+    with urllib.request.urlopen(f"{under_deer}/sync/stream", timeout=10) as stream:
+        read_stream_until(stream, "event: hello")
+        board_change(f"{bare_workbench.base}/games/{fox}", [put_op(note("a"))], client="tab-fox")
+        board_change(under_deer, [put_op(note("b"))], client="tab-deer")
+        lines = read_stream_until(stream, '"client": "tab-deer"')
+
+    assert not any("tab-fox" in line for line in lines)
+    told = next(line for line in lines if "tab-deer" in line)
+    assert '"scope": ' in told
+
+
+def test_the_stream_without_a_prefix_tells_every_games_changes(bare_workbench, tmp_path):
+    fox, deer = two_games(bare_workbench.base, tmp_path)
+
+    with urllib.request.urlopen(f"{bare_workbench.base}/sync/stream", timeout=10) as stream:
+        read_stream_until(stream, "event: hello")
+        board_change(f"{bare_workbench.base}/games/{fox}", [put_op(note("a"))], client="tab-fox")
+        board_change(f"{bare_workbench.base}/games/{deer}", [put_op(note("b"))], client="tab-deer")
+        lines = read_stream_until(stream, '"client": "tab-deer"')
+
+    assert any("tab-fox" in line for line in lines)
