@@ -1,6 +1,7 @@
 package sidecar
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -85,6 +86,7 @@ func TestStopEndsTheServerAndWhatItStarted(t *testing.T) {
 
 func TestStopKillsAServerThatWillNotEnd(t *testing.T) {
 	command, exited := started(t, "trap '' TERM; sleep 30 & wait")
+	ignoresTerm(t, command.Process.Pid) // else TERM could land before the trap is set
 	begun := time.Now()
 	Stop(command, exited)
 	if !groupGone(command.Process.Pid) {
@@ -118,4 +120,24 @@ func TestAProgramInASessionOfItsOwnOutlivesTheGroup(t *testing.T) {
 	if err := syscall.Kill(editor.Process.Pid, 0); err != nil {
 		t.Fatalf("the editor ended with the server: %v", err)
 	}
+}
+
+// ignoresTerm waits until the process says, in /proc, that it ignores SIGTERM.
+func ignoresTerm(t *testing.T, pid int) {
+	t.Helper()
+	const term = uint64(1) << (15 - 1)
+	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		status, err := os.ReadFile(fmt.Sprintf("/proc/%d/status", pid))
+		if err != nil {
+			continue
+		}
+		for _, line := range strings.Split(string(status), "\n") {
+			if hex, ok := strings.CutPrefix(line, "SigIgn:"); ok {
+				if mask, err := strconv.ParseUint(strings.TrimSpace(hex), 16, 64); err == nil && mask&term != 0 {
+					return
+				}
+			}
+		}
+	}
+	t.Fatal("the server never set its TERM trap")
 }

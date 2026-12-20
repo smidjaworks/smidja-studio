@@ -112,6 +112,7 @@ BASE = [
     "services/feature_service",
     "services/file_facts",
     # A game made before moved into a Godot project (ADR 0006).
+    "services/game_relocate",
     "services/godot_move",
     "services/library_keeper",
     "services/llm_reply",

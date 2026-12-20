@@ -66,7 +66,7 @@ def _put_old(db: CatalogDatabase, entry_id: str, extra: dict) -> None:
     with closing(sqlite3.connect(db.path)) as raw, raw:
         raw.execute(
             "INSERT INTO library_entries (id, position, file, render_id, starred, state, extra)"
-            " VALUES (?, 99, ?, ?, 0, 'kept', ?)",
+            " VALUES (?, (SELECT COALESCE(MAX(position), 0) + 1 FROM library_entries), ?, ?, 0, 'kept', ?)",
             (entry_id, f"library/{entry_id}.png", f"r-{entry_id}", json.dumps(extra)),
         )
 
