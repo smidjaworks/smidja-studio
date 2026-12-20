@@ -4,12 +4,12 @@ viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: true
 # A clip, not a run: one task, one caption scene (docs/guide/README.md, Clips). On a fresh copy
-# of J:/smidja-demo/sii2-game-edit-src at sii2-game-edit, opened in place: it opens on the cut
-# walk (sii-walk's v3, nobg), whose frames still stand on their floor shadow. Points are pixels
+# of J:/smidja-demo/sora-guide-edit-src at sora-guide-edit, opened in place: it opens on the cut
+# walk (sora-walk's v3, nobg), whose frames still stand on their floor shadow. Points are pixels
 # from the top-left of the edit canvas at fit (493x493 at 1440x860): the shadow at (130, 452),
 # the loose wisp over the flame at (372, 67). The lasso is left out: a drag here is one straight line.
 # The card scene only hides the page while it loads: media.py cuts from the caption scene on.
-project: "J:/smidja-demo/sii2-game-edit"
+project: "J:/smidja-demo/sora-guide-edit"
 start: "/?stage=edit"
 scenes:
   - card: "Edit\nselect with the wand and erase"

@@ -37,13 +37,13 @@ A game is a folder: open one from the games page, or from the menu under the gam
 
 ### Make the character
 
-![Run 2, 58 seconds; the writer and the render are sped up](../media/make-the-character.mp4)
+![Run 2, 36 seconds; the render is sped up](../media/make-the-character.mp4)
 
-1. `0:00` `→ generate` **A first sketch.** The board's prompts wait in a tab of generate. They are a start, but a character you mean to keep wants one exact description. See [Generate](app-generate.md).
-2. `0:08` `→ generate` **Describe her once.** Write the character in the **write about** box, say what the variations may change (here only her eyes), and set how many you want. Open the menu beside the button and choose **replace all**: the two prompts the LLM writes take the place of the board's. See [Prompts](app-prompts.md).
-3. `0:16` `→ generate` **One size and seed.** On **render**, set the size, type a seed and set **seed strategy** to **fixed**, so the two pictures differ only where the prompts do. **optional parameters** holds the workflow's own settings, the negative prompt among them.
-4. `0:24` `→ generate` **Render.** Click **render 2 images**. Each prompt renders through ComfyUI, and each picture shows up as it finishes.
-5. `0:46` `→ assets` **Keep one.** Click **review 2 in assets →**. Both pictures wait for review there, with the seed that made them. Select the one she will be and press **K** to keep it. See [Assets](app-assets.md).
+1. `0:00` `→ generate` **A tab that edits a picture.** The board's prompts wait in a tab of generate. They are a start, but a character you mean to keep is best made once and exactly. Here she exists already, in a white and silver stage outfit, so click **new tab** and choose the image-to-image pipeline: it changes a picture you give it. See [Generate](app-generate.md).
+2. `0:08` `→ generate` **Say the change.** Click **write my own** and write the edit as the prompt: here, recolour her outfit to cream, tangerine and plum and keep everything else. Give it a label, her name, and click **add 1 prompt**. No model is needed for a prompt of your own. See [Prompts](app-prompts.md).
+3. `0:12` `→ generate` **The picture, the size and the seed.** On **render**, click **choose from assets** under **picture to edit**, then **from disk…**, and choose her picture. Set the size, type a seed and set **seed strategy** to **fixed**: the same picture, prompt and seed give the same result again.
+4. `0:19` `→ generate` **Render.** Click **render 1 image**. The edit renders through ComfyUI and shows up under **this run** when it finishes.
+5. `0:22` `→ assets` **Keep her.** Click **review 1 in assets →**. The picture waits for review there, with the seed that made it. Select it and press **K** to keep it; **kept** then shows her. See [Assets](app-assets.md).
 
 ### More of the board
 

@@ -6,9 +6,9 @@ theme: dusk
 needs_comfy: false
 # The steps of scenario.yaml from taking the clip's frames on (scenes 4-6), recorded again on its
 # game once the clip was looked at: the video on the page joins scenes 1-3 of a whole take to
-# these (docs/guide/README.md). The game is a copy of Sii's game as the walk left it, without the
-# sii-walk frame set (its folders and its catalog row), so the name is free again.
-project: "J:/sdw/sii2-game"
+# these (docs/guide/README.md). The game is a copy of Sora's game as the walk left it, without the
+# sora-walk frame set (its folders and its catalog row), so the name is free again.
+project: "J:/sdw/r5/sora-guide-pick"
 start: "/#/assets"
 scenes:
   - caption: "Open the clip in assets and decode its frames into a frame set"
@@ -22,7 +22,7 @@ scenes:
       - click: {role: button, name: "decode frames…"}
       - wait_for: {role: dialog, name: "decode frames"}
       - pause: 1.5
-      - fill: {label: "frame set name", text: "sii-walk", within: {role: dialog, name: "decode frames"}}
+      - fill: {label: "frame set name", text: "sora-walk", within: {role: dialog, name: "decode frames"}}
       - pause: 1.5
       - click: {role: button, name: "decode · go on to pick →", within: {role: dialog, name: "decode frames"}}
       - wait_for: {role: dialog, name: "decode frames", state: hidden, timeout: 600}

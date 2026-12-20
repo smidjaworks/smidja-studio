@@ -10,7 +10,7 @@ needs_comfy: true
 # (frame_000 to frame_018) and its count of picks follow the clip: the video on the page is
 # joined from two recordings, the clip (scenes 1-3) and the pick steps (scenes 4-6) recorded
 # again on its game once the clip was looked at (pick-steps.yaml, docs/guide/README.md).
-project: "J:/smidja-demo/sii2-game"
+project: "J:/smidja-demo/sora-guide"
 start: "/?stage=generate"
 scenes:
   - caption: "A new tab with the picture-to-video pipeline"
@@ -34,7 +34,7 @@ scenes:
       - pause: 0.6
       - click: {role: button, name: "use 1 picture"}
       - pause: 0.6
-      - type: {label: "what moves", text: "she turns to her right and walks to the right in side view, like a character in a 2D platformer or a metroidvania game: a clear side-scrolling walk cycle, her legs stepping out from under the gown one after the other, the hem swinging with each stride, her body bobbing a little, her fluffy tail swaying behind her and her long hair bouncing; a cute happy face; the fire orb floating along above her raised palm; she stays centred in the frame as if the camera follows her, one smooth looping stride on the plain white background", delay: 15}
+      - type: {label: "what moves", text: "she turns to her right and walks to the right in side view, like a character in a 2D platformer or a metroidvania game: a clear side-scrolling walk cycle, her legs in the plum shorts and cream platform boots stepping one after the other, her body bobbing a little, her fluffy white tail swaying behind her and her long red hair bouncing; she holds her small copper microphone at her chest; a cute happy face; she stays centred in the frame as if the camera follows her, one smooth looping stride on the plain white background", delay: 15}
       - click: {role: button, name: "write 1 clip prompt"}
       - wait_for: {css: ".prow .row-source-tag", timeout: 600}
       - scroll: {css: ".prow .row-source-tag"}
@@ -64,7 +64,7 @@ scenes:
       - click: {role: button, name: "decode frames…"}
       - wait_for: {role: dialog, name: "decode frames"}
       - pause: 1.5
-      - fill: {label: "frame set name", text: "sii-walk", within: {role: dialog, name: "decode frames"}}
+      - fill: {label: "frame set name", text: "sora-walk", within: {role: dialog, name: "decode frames"}}
       - pause: 1.5
       - click: {role: button, name: "decode · go on to pick →", within: {role: dialog, name: "decode frames"}}
       - wait_for: {role: dialog, name: "decode frames", state: hidden, timeout: 600}
