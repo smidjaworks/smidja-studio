@@ -63,6 +63,8 @@ step and the library place of before are this one place.
   adds the range. A press between the tiles, or Esc, picks none. An arrow carries a tile a click
   picked along with the cursor, shift and an arrow extend from it; what ctrl, shift or `x` put
   together stays while the cursor walks on. The key hints say the four presses (`GESTURES`).
+  A filter that hides selected items takes them out of the selection (`useMarked`), so a bulk
+  action never acts on what is not shown.
 - **Right-click menu** (`asset_menu.tsx`, the board's `ContextMenu`; assets menu canvas 2026-12-16,
   1B), on a tile or a row. On one that is not selected it selects that one first; on one that is it
   acts on everything selected, headed *N selected*. One: *open*, *open in* (a submenu of the programs
