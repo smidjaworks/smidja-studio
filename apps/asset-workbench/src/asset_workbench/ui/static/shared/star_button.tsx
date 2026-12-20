@@ -4,6 +4,8 @@ import type { JSX } from "preact";
 import { IconStar } from "../ui/icons.js";
 import type { IconSize } from "../ui/icons.js";
 import { t } from "../lib/i18n.js";
+import { IconButton } from "../ui/icon_button.js";
+import { classes } from "../lib/format.js";
 
 type StarButtonProps = {
   on: boolean;
@@ -20,10 +22,7 @@ export function StarButton({ on, onClick, size = "md", inline = false, label = t
     if (!inline) event.stopPropagation();
     if (onClick) onClick();
   };
-  return <button type="button" class={"star-btn" + (inline ? " inline" : "") + (on ? " on" : "")} aria-pressed={on}
-    aria-label={on ? t("unstar {name}", { name: label }) : t("star {name}", { name: label })}
-    title={on ? t("starred") : t("star")}
-    onClick={handleClick}>
-    <IconStar size={size} filled={on} />
-  </button>;
+  return <IconButton icon={IconStar} size={size} filled={on} look={classes("star-btn", inline && "inline", on && "on")} aria-pressed={on}
+    label={on ? t("unstar {name}", { name: label }) : t("star {name}", { name: label })} hint={on ? t("starred") : t("star")}
+    onClick={handleClick} />;
 }

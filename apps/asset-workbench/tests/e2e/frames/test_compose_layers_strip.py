@@ -88,7 +88,7 @@ def test_the_base_is_a_row_layers_cross_it_are_named_locked_and_moved_by_the_men
     page.keyboard.press("ArrowRight")
     # The unlock goes to the server after them, in the same document: once it is there, a move
     # the drag or the arrow had made would be there too.
-    row(page, "Halo").get_by_role("button", name="unlock Halo").click()
+    row(page, "Halo").get_by_role("button", name="lock Halo", exact=True).click()
     settled(page, workbench, lambda ls: any(l["id"] == "glow" and not l["lock"] for l in ls))
     assert next(l for l in layers(workbench) if l["id"] == "glow")["frames"] == {}
 

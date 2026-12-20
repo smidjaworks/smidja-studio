@@ -16,6 +16,7 @@ import type { AnchorSettings } from "./settings.js";
 import type { Size } from "./model/types.js";
 import { t, tn } from "../../../lib/i18n.js";
 import { firstKeyOf } from "../../../lib/keymap.js";
+import { IconButton } from "../../../ui/icon_button.js";
 
 // The host's MenuButton (ui/menus), handed in through the stage.
 export type MenuButtonType = ComponentType<{
@@ -43,7 +44,7 @@ const boxChip = (value: MarkBox): string => {
 type RemoveProps = { title: string; onClick: () => void };
 
 function RemoveButton({ title, onClick }: RemoveProps): JSX.Element {
-  return <button type="button" class="mark-x" title={title} aria-label={title} onClick={onClick}><IconX size="sm" /></button>;
+  return <IconButton icon={IconX} size="sm" look="mark-x" label={title} onClick={onClick} />;
 }
 
 type MarkRowProps = { markKey: string; kind: MarkKind; name: string; chip: string; isOn: boolean; onSelect: (key: string) => void; children?: ComponentChildren };

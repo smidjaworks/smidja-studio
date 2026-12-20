@@ -54,7 +54,7 @@ def test_the_palette_fold_says_what_it_holds_and_its_pin_outlives_a_reload(workb
     expect(summary).to_have_class(re.compile(r"\bchanged\b"))
 
     fold.get_by_role("button", name="pin palette open").click()
-    expect(fold.get_by_role("button", name="unpin palette")).to_have_attribute(
+    expect(fold.get_by_role("button", name="pin palette open")).to_have_attribute(
         "aria-pressed", "true"
     )
     # pinned, the head does not fold it
@@ -65,13 +65,13 @@ def test_the_palette_fold_says_what_it_holds_and_its_pin_outlives_a_reload(workb
     open_stage(page, workbench, "generate")
     fold = page.get_by_role("region", name="palette")
     expect(fold.get_by_role("group", name="palette")).to_be_visible()
-    expect(fold.get_by_role("button", name="unpin palette")).to_have_attribute(
+    expect(fold.get_by_role("button", name="pin palette open")).to_have_attribute(
         "aria-pressed", "true"
     )
     expect(fold.locator(".fold-sum")).to_have_class(re.compile(r"\bchanged\b"))
 
-    # unpinned, it folds again, and stays folded across a reload
-    fold.get_by_role("button", name="unpin palette").click()
+    # unpinned (the same button, one label, its pressed state saying it holds), it folds again, and stays folded across a reload
+    fold.get_by_role("button", name="pin palette open").click()
     fold.locator(".fold-head").click()
     expect(fold.get_by_role("group", name="palette")).to_have_count(0)
     page.reload()

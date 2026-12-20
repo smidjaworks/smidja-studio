@@ -14,7 +14,6 @@ export default {
   "lock: {hint}": "zamknout: {hint}",
   "locked: {hint}": "zamčeno: {hint}",
   "lock {name}": "zamknout {name}",
-  "unlock {name}": "odemknout {name}",
   "hide {name}": "skrýt {name}",
   "show {name}": "ukázat {name}",
   "hide (alt+click: show only this)": "skrýt (alt+klik: ukázat jen tuto)",

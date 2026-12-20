@@ -213,8 +213,7 @@ function ClipPlayButtons({ clip, isPlaying, time, seconds, onToggle, onGoFrame }
           <IconButton icon={IconStepBack} label={t("previous frame")} onClick={() => onGoFrame(frame - 1)} />
         </>
       )}
-      <button type="button" class="track-btn big" aria-label={isPlaying ? t("pause") : t("play")} title={isPlaying ? t("pause") : t("play")}
-        onClick={onToggle}>{isPlaying ? <IconPause size="lg" /> : <IconPlay size="lg" />}</button>
+      <IconButton icon={isPlaying ? IconPause : IconPlay} size="lg" look="track-btn big" label={isPlaying ? t("pause") : t("play")} onClick={onToggle} />
       {frames > 0 && (
         <>
           <IconButton icon={IconStepForward} label={t("next frame")} onClick={() => onGoFrame(frame + 1)} />

@@ -16,6 +16,7 @@ import type { Picking, Repeats, Run, Seam } from "./animate_model.js";
 import { t } from "../../../lib/i18n.js";
 import { Thumb } from "../../../shared/thumb.js";
 import { useScrollAlong } from "../../../lib/hooks.js";
+import { IconButton } from "../../../ui/icon_button.js";
 
 type Where = { x: number; y: number };
 // A run's outline (or the frames being picked, `run` -1) over the tiles, in the strip's pixels.
@@ -98,13 +99,13 @@ function StripTile({ src, inside, now, times, steppers, title, it, tabbable, v, 
       {inside && times > 1 ? <span class="times">×{times}</span> : null}
       <div class="bar">
         {steppers
-          ? <button type="button" class="step-btn" title={t("play this frame less often")} aria-label={t("less often")} disabled={times <= 1}
-              onClick={(event) => { event.stopPropagation(); onCount(times - 1); }}><IconMinus size="xs" /></button>
+          ? <IconButton icon={IconMinus} size="xs" look="step-btn" label={t("less often")} hint={t("play this frame less often")} disabled={times <= 1}
+              onClick={(event) => { event.stopPropagation(); onCount(times - 1); }} />
           : null}
         <span class="src">{src + 1}</span>
         {steppers
-          ? <button type="button" class="step-btn" title={t("play this frame more often")} aria-label={t("more often")}
-              onClick={(event) => { event.stopPropagation(); onCount(times + 1); }}><IconPlus size="xs" /></button>
+          ? <IconButton icon={IconPlus} size="xs" look="step-btn" label={t("more often")} hint={t("play this frame more often")}
+              onClick={(event) => { event.stopPropagation(); onCount(times + 1); }} />
           : null}
       </div>
     </div>

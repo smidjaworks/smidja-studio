@@ -17,6 +17,7 @@ import { useReorderDrag } from "../../lib/hooks.js";
 import { moved, toggled } from "../../lib/collections.js";
 import { kindWords } from "./model.js";
 import type { OverviewAct, QuestCardData } from "./model.js";
+import { IconButton } from "../../ui/icon_button.js";
 
 // What the place's name dialog is asked for: a new act or quest (a quest in an act), or a rename.
 export type NamingAsk = { kind: "act" | "quest"; actId?: string | null; item?: { id: string; name: string } };
@@ -81,8 +82,8 @@ function ActHead({ act, index, isOpen, onFold, onAsk, onRemove }: ActHeadProps):
   return (
     <div class="story-act">
       <span class="story-grip" aria-hidden="true" title={t("drag to reorder")}><IconGrip size="xs" /></span>
-      <button type="button" class="story-fold" aria-label={isOpen ? t("fold {name}", { name: act.name }) : t("unfold {name}", { name: act.name })}
-        onClick={onFold}>{isOpen ? <IconChevronDown size="xs" /> : <IconChevronRight size="xs" />}</button>
+      <IconButton icon={isOpen ? IconChevronDown : IconChevronRight} size="xs" look="story-fold"
+        label={isOpen ? t("fold {name}", { name: act.name }) : t("unfold {name}", { name: act.name })} onClick={onFold} />
       <span class="micro">{t("act {n}", { n: index + 1 })}</span>
       <b class="story-act-name">{act.name}</b>
       <span class="hint">{tn(act.quests.length, "{n} quest", "{n} quests")}</span>

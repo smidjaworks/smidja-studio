@@ -63,8 +63,8 @@ type SmallPlayProps = { label: string; isPlaying: boolean; onToggle: () => void 
 
 // The small play / pause of a track that has been heard: a tile's pill and a track line.
 function SmallPlay({ label, isPlaying, onToggle }: SmallPlayProps): JSX.Element {
-  return <button type="button" class="track-btn small" aria-label={isPlaying ? t("pause {name}", { name: label }) : t("play {name}", { name: label })}
-    onClick={onToggle}>{isPlaying ? <IconPause size="xs" /> : <IconPlay size="xs" />}</button>;
+  return <IconButton icon={isPlaying ? IconPause : IconPlay} size="xs" look="track-btn small"
+    label={isPlaying ? t("pause {name}", { name: label }) : t("play {name}", { name: label })} onClick={onToggle} />;
 }
 
 // While a tile's track has been heard: a small pill with play and the time, and a bar along the
@@ -73,8 +73,8 @@ function TilePlay({ label, state, isHeard, onToggle }: TilePlayProps): JSX.Eleme
   const done = state.length > 0 ? state.at / state.length : 0;
   if (!isHeard) {
     return (
-      <button type="button" class="track-btn big" aria-label={t("play {name}", { name: label })} title={t("play here")}
-        onClick={(event) => { stop(event); onToggle(); }} onDblClick={stop}><IconPlay size="xl" /></button>
+      <IconButton icon={IconPlay} size="xl" look="track-btn big" label={t("play {name}", { name: label })} hint={t("play here")}
+        onClick={(event) => { stop(event); onToggle(); }} onDblClick={stop} />
     );
   }
   return (
@@ -150,8 +150,8 @@ function TrackControls({ audio, seconds }: TrackControlsProps): JSX.Element {
   const { state, loop, setLoop, muted, setMuted, volume, setVolume } = audio;
   return (
     <div class="track-controls">
-      <button type="button" class="track-btn big" aria-label={state.isPlaying ? t("pause") : t("play")} title={state.isPlaying ? t("pause") : t("play")}
-        onClick={audio.toggle}>{state.isPlaying ? <IconPause size="lg" /> : <IconPlay size="lg" />}</button>
+      <IconButton icon={state.isPlaying ? IconPause : IconPlay} size="lg" look="track-btn big" label={state.isPlaying ? t("pause") : t("play")}
+        onClick={audio.toggle} />
       <span class="track-time">{playText(state.at)} / {playText(state.length > 0 ? state.length : seconds)}</span>
       <span class="grow"></span>
       <IconButton icon={IconRepeat} pressed={loop} label={t("loop")} onClick={() => setLoop(!loop)} />

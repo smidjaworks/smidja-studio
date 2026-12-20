@@ -18,6 +18,7 @@ import type { ComponentChildren, JSX } from "preact";
 import { IconCheck, IconX } from "./icons.js";
 import { t } from "../lib/i18n.js";
 import { rovingKeys } from "./roving.js";
+import { IconButton } from "./icon_button.js";
 
 type ChipRole = "radio" | null;
 
@@ -51,7 +52,7 @@ export function Chip({ on, onClick, onRemove, removeLabel, role, count, title, d
   if (onRemove) {
     return (
       <span class={chipClass}>{body}
-        <button type="button" aria-label={removeLabel || t("clear {what}", { what: label || "" })} onClick={onRemove}><IconX size="xs" /></button></span>
+        <IconButton icon={IconX} size="xs" look="" label={removeLabel || t("clear {what}", { what: label || "" })} onClick={onRemove} /></span>
     );
   }
   return (
@@ -124,7 +125,7 @@ type TagChipProps = {
 export function TagChip({ tag, onRemove, removeLabel, className }: TagChipProps): JSX.Element {
   return (
     <span class={classes("tag-chip live", className)}>{tag}
-      <button type="button" aria-label={removeLabel || t("remove tag {tag}", { tag })} onClick={onRemove}><IconX size="xs" /></button></span>
+      <IconButton icon={IconX} size="xs" look="" label={removeLabel || t("remove tag {tag}", { tag })} onClick={onRemove} /></span>
   );
 }
 
@@ -136,8 +137,7 @@ type KeptTagChipProps = { tag: string; struck: boolean; onToggle: () => void };
 export function KeptTagChip({ tag, struck, onToggle }: KeptTagChipProps): JSX.Element {
   const label = struck ? t("keep tag {tag}", { tag }) : t("strike tag {tag}", { tag });
   return (
-    <span class={"tag-chip " + (struck ? "struck" : "live")}>{struck ? <s>{tag}</s> : tag}
-      <button type="button" aria-label={label} title={label} onClick={onToggle}>
-        {struck ? <IconCheck size="xs" /> : <IconX size="xs" />}</button></span>
+    <span class={classes("tag-chip", struck ? "struck" : "live")}>{struck ? <s>{tag}</s> : tag}
+      <IconButton icon={struck ? IconCheck : IconX} size="xs" look="" label={label} onClick={onToggle} /></span>
   );
 }

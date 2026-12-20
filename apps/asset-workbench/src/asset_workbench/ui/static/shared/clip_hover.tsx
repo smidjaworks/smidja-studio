@@ -21,6 +21,7 @@ import { percentOf } from "../lib/format.js";
 import { isAnythingHeard, register } from "../lib/now_playing.js";
 import { gainOf, sound } from "../lib/sound.js";
 import { t } from "../lib/i18n.js";
+import { IconButton } from "../ui/icon_button.js";
 
 // A pointer passing over a tile on its way elsewhere starts nothing.
 const WAIT_MS = 120;
@@ -130,9 +131,8 @@ export type ClipHover = { on: HoverHandlers; layer: JSX.Element | null; mark: JS
 function PlayMark({ isPlaying, as, onToggle }: { isPlaying: boolean; as: HoverPlay; onToggle: () => void }): JSX.Element {
   const handleClick = (event: MouseEvent) => { event.stopPropagation(); onToggle(); };
   const words = as === "animation" ? [t("stop the animation"), t("play the animation")] : [t("stop the clip"), t("play the clip")];
-  return <button type="button" class="clip-hover-play" aria-pressed={isPlaying}
-    aria-label={isPlaying ? words[0] : words[1]} onClick={handleClick}
-    onKeyDown={(event) => event.stopPropagation()}>{isPlaying ? <IconPause size="md" /> : <IconPlay size="md" />}</button>;
+  return <IconButton icon={isPlaying ? IconPause : IconPlay} look="clip-hover-play" aria-pressed={isPlaying}
+    label={isPlaying ? words[0] : words[1]} onClick={handleClick} onKeyDown={(event) => event.stopPropagation()} />;
 }
 
 /**

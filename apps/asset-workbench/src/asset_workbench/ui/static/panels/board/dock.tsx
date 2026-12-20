@@ -13,6 +13,7 @@ import { knob } from "../../lib/knobs.js";
 import { ADDS } from "./kinds.js";
 import type { KindAdd } from "./kinds.js";
 import { t, tw } from "../../lib/i18n.js";
+import { IconButton } from "../../ui/icon_button.js";
 
 const tipOf = (add: KindAdd): string => tw(add.desc) + (add.key ? ` · ${add.key}` : "");
 
@@ -41,10 +42,10 @@ export function BoardDock({ onAdd, zoom, onZoom, onFit, canFit, chat }: BoardDoc
         <entry.icon size="md" />{tw(entry.label)}<ExperimentalMark item={entry} size="icon" /></button>}
       <span class="bd-dock-rule"></span>
       <div class="bd-dock-zoom" role="group" aria-label={t("zoom")}>
-        <button type="button" class="bd-tool icon" aria-label={t("zoom out")} title={t("zoom out")} onClick={() => onZoom(1 / step())}><IconZoomOut size="md" /></button>
+        <IconButton icon={IconZoomOut} look="bd-tool icon" label={t("zoom out")} onClick={() => onZoom(1 / step())} />
         <span class="mono">{Math.round(zoom * 100)}%</span>
-        <button type="button" class="bd-tool icon" aria-label={t("zoom in")} title={t("zoom in")} onClick={() => onZoom(step())}><IconZoomIn size="md" /></button>
-        <button type="button" class="bd-tool icon" aria-label={t("fit the board")} title={t("fit the board · F")} disabled={!canFit} onClick={onFit}><IconExpand size="md" /></button>
+        <IconButton icon={IconZoomIn} look="bd-tool icon" label={t("zoom in")} onClick={() => onZoom(step())} />
+        <IconButton icon={IconExpand} look="bd-tool icon" label={t("fit the board")} hint={t("fit the board · F")} disabled={!canFit} onClick={onFit} />
       </div>
     </div>
   );
