@@ -146,5 +146,6 @@ def test_the_menu_opens_from_the_keyboard_and_on_the_details_rows(workbench, pag
     expect(rows).to_have_count(8)
     rows.nth(3).locator("td.dt-col-seed").click(button="right")
     expect(menu.get_by_role("menuitem", name="edit", exact=True)).to_be_visible()
-    expect(rows.nth(3)).to_have_attribute("aria-selected", "true")
+    expect(rows.nth(3)).to_have_class(re.compile(r"\bselected\b"))
+    expect(rows.nth(3).locator(".dt-check input")).to_be_checked()
     assert page.problems == []

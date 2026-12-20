@@ -15,7 +15,8 @@
 // up and down the rows as it does along tiles, and `cursor` is the row it is on. A click on a row
 // that is not on one of its controls calls `onRowClick` (the caller picks, as a tile's click
 // does), a double-click `onOpen`. `check` adds the check column (and the heading's tick for
-// every row, `check.all`). `size` (s, m, l) is the row's height, as a picture cell (`.dt-pic`)
+// every row, `check.all`): a row's tick is how its selection is said (a plain table's row cannot
+// be `aria-selected`), and the cursor's row is `aria-current`. `size` (s, m, l) is the row's height, as a picture cell (`.dt-pic`)
 // is drawn: 22, 32 or 64 px. No rows draws `empty` instead (an EmptyState or a NoMatch).
 //
 // A row edited in place (setup's lists, TODO canvas 2026-12-19, ok-a2): `replace(row)` answers the
@@ -112,7 +113,7 @@ function Row<R>({ props, row }: { props: DataTableProps<R>; row: R }): JSX.Eleme
   const at = atOf(row);
   const isOn = !!isSelected && isSelected(row);
   const classes = ["dt-row", at === cursor && "cursor", isOn && "selected", rowClass && rowClass(row)].filter(Boolean).join(" ");
-  return <tr class={classes} data-at={at} aria-selected={isOn}
+  return <tr class={classes} data-at={at} aria-current={at === cursor ? "true" : undefined}
     onClick={onRowClick ? (event) => { if (!isOnControl(event)) onRowClick(event, row, at); } : undefined}
     onContextMenu={onRowMenu ? (event) => onRowMenu(event, row, at) : undefined}
     onDblClick={onOpen ? (event) => { if (!isOnControl(event)) onOpen(row, at); } : undefined}>
