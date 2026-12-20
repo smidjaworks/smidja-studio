@@ -542,7 +542,8 @@ clock (`usePlayback`, `PlayBar`: play, step, speed, zoom with *fit*, what is beh
 Where the browser cannot decode, a sprite is the file in an `<img>`, on its own clock. A click on a
 reel or line-up sprite opens the **player** (`shared/anim_player.tsx`, wrapped for a slot by
 `slot_player.tsx`): one file big, frame by frame, onion skin, pixel grid, there and back, a strip of
-the frames with their ms that scrolls to keep the one shown in view, *try a speed* (preview only), the character's other animations and
+the frames with their ms that scrolls to keep the one shown in view, one speed in its row (½× 1× 2× scale
+the file's own timings, 6–15 fps plays every frame alike; preview only), the character's other animations and
 directions, and *open the slot*, *assign another file…*, *open in the scene →* (as the reel's, disabled
 for a slot that is only an animation file), *open its animations* (animate). It is built on
 `shared/viewer_shell.tsx`, as the lightbox and the frame set viewer are.

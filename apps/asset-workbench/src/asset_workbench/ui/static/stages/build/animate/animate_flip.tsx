@@ -109,7 +109,7 @@ function FlipPlayer({ source, flip, v }: { source: SheetAnimation; flip: string 
           style={`max-width: 100%; image-rendering: pixelated; ${mirror}`} /> : null}
       </div>
       <div class="controls">
-        <Transport playing={playing} onToggle={() => setPlaying((p) => !p)} onStep={player.step} disabled={frames.length < 2} keys="space">
+        <Transport playing={playing} onToggle={() => setPlaying((p) => !p)} onStep={player.step} disabled={frames.length < 2}>
           {frames.length ? position + 1 : 0} / {frames.length}</Transport>
       </div>
     </div>

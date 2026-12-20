@@ -2480,7 +2480,6 @@ video.lbx-img { background: #000; }
   font-size: 11px; background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: 4px; padding: 1px 6px;
   color: var(--text-primary); white-space: nowrap; }
 .track-controls { display: flex; align-items: center; gap: 8px; }
-.track-speed { font-family: var(--font-mono); min-width: 44px; }
 .track-song { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 28px; min-height: 0; overflow: auto;
   padding: 16px 18px; border-radius: var(--radius-sm); background: var(--bg-panel); border: 1px solid var(--border-strong); }
 .track-song:not(:has(.track-lyrics)) { grid-template-columns: minmax(0, 1fr); }

@@ -6,6 +6,7 @@
 //
 // The track plays on its <audio> element's own clock, not lib/player.ts's loop of drawn frames.
 
+import { isPlaySpeed } from "./play_controls.js";
 import type { RefObject } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { isBoolean, usePref } from "../lib/prefs.js";
@@ -33,7 +34,6 @@ export function useTrackToggle(id: string, toggle: () => void): void {
   });
 }
 
-const SPEEDS = [1, 1.25, 1.5, 0.75];
 const EVENTS = ["play", "pause", "ended", "timeupdate", "loadedmetadata", "durationchange"];
 
 export type AudioState = { isPlaying: boolean; at: number; length: number };
@@ -56,7 +56,7 @@ function useAudioState(ref: AudioRef): AudioState {
 
 function useAudioPrefs(ref: AudioRef) {
   const [loop, setLoop] = usePref("track.loop", false, { valid: isBoolean });
-  const [speed, setSpeed] = usePref("track.speed", 1, { valid: (value: unknown) => SPEEDS.includes(value as number) });
+  const [speed, setSpeed] = usePref("track.speed", 1, { valid: isPlaySpeed });
   const { volume, muted } = useSound();
   useEffect(() => {
     const audio = ref.current;
@@ -66,10 +66,9 @@ function useAudioPrefs(ref: AudioRef) {
     audio.volume = gainOf(volume);
     audio.muted = muted;
   }, [loop, speed, muted, volume]);
-  const nextSpeed = () => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]);
   const setMuted = (isMuted: boolean) => setSound({ muted: isMuted });
   const setVolume = (next: number) => setSound({ volume: next });
-  return { loop, setLoop, speed, nextSpeed, muted, setMuted, volume, setVolume };
+  return { loop, setLoop, speed, setSpeed, muted, setMuted, volume, setVolume };
 }
 
 export type Audio = ReturnType<typeof useAudio>;
@@ -89,11 +88,7 @@ export function useAudio(ref: AudioRef) {
     const audio = ref.current;
     if (audio && audio.duration > 0) audio.currentTime = clamp(fraction, 0, 1) * audio.duration;
   };
-  const nudge = (seconds: number) => {
-    const audio = ref.current;
-    if (audio && audio.duration > 0) audio.currentTime = clamp(audio.currentTime + seconds, 0, audio.duration);
-  };
-  return { state, toggle, seekTo, nudge, ...prefs };
+  return { state, toggle, seekTo, ...prefs };
 }
 
 export type Peaks = { peaks: number[]; seconds: number };
