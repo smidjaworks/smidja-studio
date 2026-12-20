@@ -113,6 +113,6 @@ Every frame is written as a PNG under its own name. `manifest.json` records the 
 
 A frame with no transparent pixels at all has not had its background removed, so the tool cannot tell the character from the background and measures the whole frame. It tells you how many such frames it found; run background-remover on them first.
 
-If the folder holds the anchors placed in Smidja Studio's edit (`anchors.json`: where the character stands and where it can be hit), they are not copied, because the frames moved and the marks would no longer fit them. The tool says so. Place them again on the new frames.
+If the folder holds anchors placed in Smidja Studio's [edit](app-edit.md) (an `anchors.json`: where the character stands and where it can be hit), they are not copied, because the frames moved and the marks would no longer fit them. The tool says so; place them again on the new frames.
 
 The examples page shows each of these commands run on the sample cutouts, with what they printed.

@@ -82,7 +82,7 @@
 <p class="note">Command: <code>pick-frames</code></p>
 <p>frame-picker thins a folder of frames down to the ones worth keeping. A video gives hundreds of stills, and most of them are the frame before again. This tool finds the few that really differ: it gathers neighbouring frames that look alike into a group and keeps one frame from each group, the sharpest one if you ask.</p>
 <p>It sits in the middle of the sprite chain. <a href="tool-frame-extractor.html"><code>frame-extractor</code></a> fills a folder with frames, frame-picker thins it, and <a href="tool-background-remover.html"><code>background-remover</code></a> or <a href="tool-sprite-packer.html"><code>sprite-packer</code></a> takes the smaller folder from there. It writes the kept frames to a new folder with a <code>manifest.json</code> that says which frame each pick stands for and why.</p>
-<p>If you would sooner choose with your own eyes, Smidja Studio's <a href="app-pick.html">pick step</a> shows the same groups as thumbnails and lets you click the frames to keep.</p>
+<p>If you would sooner choose with your own eyes, Smidja Studio's <a href="app-pick.html">pick</a> shows the same groups as thumbnails and lets you click the frames to keep.</p>
 <h2 id="setting-it-up">Setting it up</h2>
 <p>The tools run from the project's repository. You need it cloned to your disk (the <a href="index.html#install">overview</a> shows how) and <a href="https://docs.astral.sh/uv/">uv</a>, which runs them. Each tool is a project of its own, so install it once from its folder:</p>
 <pre><code>cd tools/frame-picker
@@ -101,6 +101,7 @@ dry run: nothing written</code></pre>
 <p><code>--unique</code> groups near-duplicates. The tool reduces each frame to a tiny fingerprint of how it looks, which ignores compression noise and a one-pixel wobble but notices the subject moving. A frame starts a new group when its fingerprint differs from the one before by more than the threshold, <code>-t</code>. A threshold of 0 groups only frames that are identical in miniature, 2 is strict, 5 is the default and a good start, and 10 is loose. Giving <code>-t</code> alone turns <code>--unique</code> on, so you need not write both.</p>
 <p><code>--scenes</code> starts a new group at a hard cut, where the colours of the picture change all at once. <code>--scene-threshold</code> (0 to 1, default 0.25) says how big a change counts as a cut, and giving it alone turns <code>--scenes</code> on. Use it for footage with several shots, when you want one frame per shot.</p>
 <p>With both, a group ends on whichever notices a change first.</p>
+<p>To find out whether the threshold suits your footage, look at <code>group_size</code> in the manifest, which says how many frames each pick stands for. If every group has one frame, the threshold is too tight. One enormous group means it is too loose.</p>
 <p><code>--compare</code> decides what each frame is measured against:</p>
 <div class="table-box"><table>
 <thead><tr><th><code>--compare</code></th><th>Measured against</th></tr></thead>
@@ -116,14 +117,13 @@ dry run: nothing written</code></pre>
 <pre><code>4 of 16 frames
 written to examples\out\picked</code></pre>
 <h2 id="skipping-blurred-frames">Skipping blurred frames</h2>
-<p>Grouping keeps what differs, and nothing differs more from the frame before it than a frame a quick move smeared. Each frame of a fast move starts a group of its own, so it is kept whatever <code>--pick</code> says, and the frame that opens the still pose after the move is often still settling, which is the one <code>first</code> keeps. <code>--skip-blur</code> stops that:</p>
+<p>Grouping keeps what differs, and nothing differs more from the frame before it than a frame a quick move smeared. Each frame of a fast move starts a group of its own, so it is kept whatever <code>--pick</code> says, and the frame that opens the still pose after the move is often still settling, which is the one <code>first</code> keeps. <code>--skip-blur</code> stops that (here <code>--blur-margin</code>, explained below, turns it on):</p>
 <pre><code>uv run pick-frames examples/input --unique --blur-margin 0.01 -o examples/out/sharp</code></pre>
 <pre><code>2 of 16 frames
 written to examples\out\sharp</code></pre>
 <p>It gives every frame a blur score, from 0 for crisp to 1 for smeared: how little blurring the frame a second time softens its edges. Unlike sharpness, the score does not grow with how much the picture holds. A frame scoring more than <code>--blur-margin</code> (0.03 unless you say) above the crispest frame of its own group is never the one kept. A frame alone in its group is also compared with the nearest group of two or more frames on each side, the poses it came from and went to; when it is that much blurrier, its group gives up nothing: it is a move passing through, and the groups either side hold its two ends. Giving <code>--blur-margin</code> alone turns <code>--skip-blur</code> on.</p>
 <p>The sample frames are only 128 pixels wide, where a smear covers less than a pixel and scores less, so the command above lowers the margin to 0.01. <code>--unique</code> alone keeps four frames there, three of them mid-move; with the lower margin it keeps the two poses. On full-size video frames the default is the one to start from.</p>
 <p>The comparison is with the frames nearby, so footage that is soft all the way through keeps its frames, and so does footage where every frame is a group of its own: there is no held pose to be blurrier than. Unlike <code>--min-sharpness</code>, which needs a number that suits each clip, the margin only changes with the size of the frames. Leave it off when the move is what you want, such as a fast swing whose every frame is smeared.</p>
-<p>To find out whether the threshold suits your footage, look at <code>group_size</code> in the manifest, which says how many frames each pick stands for. If every group has one frame, the threshold is too tight. One enormous group means it is too loose.</p>
 <h2 id="other-ways-to-thin">Other ways to thin</h2>
 <ul>
 <li><code>--every N</code> looks at only every Nth frame. It works without any grouping (<code>--every 5</code> alone keeps every fifth frame), but it picks by counting and not by looking, so it can miss a quick movement and keep several copies of a still pose.</li>

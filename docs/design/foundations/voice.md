@@ -50,21 +50,21 @@ person is putting it off, not cancelling anything.
 What a job, a render or a run came to is said with one word each, wherever it shows. The server's
 own names (`aborted`, `interrupted`, `parked`, `needs_review`, `todo`, `begun`) are never drawn.
 
-| state                                              | the one word                               | not                                          | where it shows                                                        |
-| -------------------------------------------------- | ------------------------------------------ | -------------------------------------------- | --------------------------------------------------------------------- |
-| it was tried and an error ended it                 | **failed** (*the edit failed: …*)          | did not run, did not work, stopped           | a tile, a job's legend, a run's state, a dialog's line, a toast       |
-| you ended it while it ran; what it made is kept    | **stopped** (the button: *stop*)           | cancelled, interrupted                       | a job's result, a run's state, a toast (*…: stopped*)                 |
+| state                                              | the one word                               | not                                          | where it shows                                                         |
+| -------------------------------------------------- | ------------------------------------------ | -------------------------------------------- | ---------------------------------------------------------------------- |
+| it was tried and an error ended it                 | **failed** (*the edit failed: …*)          | did not run, did not work, stopped           | a tile, a job's legend, a run's state, a dialog's line, a toast        |
+| you ended it while it ran; what it made is kept    | **stopped** (the button: *stop*)           | cancelled, interrupted                       | a job's result, a run's state, a toast (*…: stopped*)                  |
 | you took it out before it started; nothing is made | *take it off* (the line), *clear the line* | stop, cancel (*cancel* only closes a dialog) | the jobs page's waiting rows, the job panel's rows, the held notes     |
-| the one image *stop now* ended half-made           | **interrupted**                            | failed, aborted (it is not a failure)        | its tile, a job's legend (*1 interrupted*), the result's hint         |
+| the one image *stop now* ended half-made           | **interrupted**                            | failed, aborted (it is not a failure)        | its tile, a job's legend (*1 interrupted*), the result's hint          |
 | a restart or a reload ended it; it can go on       | **cut off** (*cut off by a restart*)       | interrupted, stopped                         | a recipe run's state and step, refine's row, the jobs page, held notes |
 | it stands until you let it go on                   | **paused** (a line, a render)              | stopped, held (*held* is one prompt's row)   | the job panel, the jobs page, the held notes                           |
 | it stands because it needs your answer             | **waits for you**                          | parked, paused                               | a recipe run, the jobs page's group                                    |
-| it stands because ComfyUI stopped answering        | **waits for ComfyUI**                      | reconnecting, offline, stuck, failed         | a running render's row on the jobs page and its stage's strip                 |
-| ComfyUI does not answer                            | **not reachable** (*offline* as a state)   | stopped answering, down, did not answer      | `ServiceNotice`s, the held notes; *offline* on the marks and bars     |
-| made or delivered, and it needs your yes or no     | **to review**                              | review, in review, needs review              | assets' state, a catalog status, the export's *+ to review*           |
-| agreed, nothing made yet                           | **planned**                                | to do (a count of gaps is *N to do*)         | a catalog status, a quest, a story step                               |
-| somebody is on it                                  | **in progress**                            | begun, started                               | a catalog status, a quest, a story step                               |
-| a render you said no to (its file stays)           | **dropped** (*drop*, *drop the rest*)      | discarded, removed (*remove…* deletes)       | assets, the review stage                                              |
+| it stands because ComfyUI stopped answering        | **waits for ComfyUI**                      | reconnecting, offline, stuck, failed         | a running render's row on the jobs page and its stage's strip          |
+| ComfyUI does not answer                            | **not reachable** (*offline* as a state)   | stopped answering, down, did not answer      | `ServiceNotice`s, the held notes; *offline* on the marks and bars      |
+| made or delivered, and it needs your yes or no     | **to review**                              | review, in review, needs review              | assets' state, a catalog status, the export's *+ to review*            |
+| agreed, nothing made yet                           | **planned**                                | to do (a count of gaps is *N to do*)         | a catalog status, a quest, a story step                                |
+| somebody is on it                                  | **in progress**                            | begun, started                               | a catalog status, a quest, a story step                                |
+| a render you said no to (its file stays)           | **dropped** (*drop*, *drop the rest*)      | discarded, removed (*remove…* deletes)       | assets, the review stage                                               |
 
 *review* alone is the verb: the review stage, a button that opens something to decide on.
 
@@ -97,6 +97,12 @@ the settings search shows a row without its section. Never "service" on its own,
   and its action goes there. **Loading** says what it reads: *reading the sheet…*, never a bare
   *loading…*.
 - **A hint** is one line under what it explains, `--text-tertiary`.
+- **A dialog's outcome**, the line at the left of its foot, is a lowercase fragment with no
+  period: what is made and what is left ("a new set · deer-walk stays as it is";
+  `tests/ui/test_dialog_outcomes.py`). A dialog of steps counts them one way, "1 of 2 · the
+  picture".
+- **No key hints in a dialog.** A dialog (the palette, compare and review too) names no key in
+  its title, body or foot, and a player's play title names none; the keys are in settings › keys.
 
 ## Numbers
 

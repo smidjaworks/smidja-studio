@@ -1,6 +1,6 @@
 # Game
 
-The game place holds the open game's own setup: what it takes on disk, the ComfyUI pipelines it can use, the footage folders it reads, its tags, and how the game is seen. You find it at the foot of the rail, apart from the places where you make things. Come here when something about the game as a whole needs looking after. Settings that hold for every game, such as where ComfyUI runs, the language model, the look of the app and the keys, stay in the title bar's settings.
+The game place holds the open game's own setup: what it takes on disk, the ComfyUI pipelines it can use, the footage folders it reads, its tags, what the models behind its art allow, and how the game is seen. You find it at the foot of the rail, apart from the places where you make things. Come here when something about the game as a whole needs looking after. Settings that hold for every game, such as where ComfyUI runs, the language model, the look of the app and the keys, stay in the title bar's settings.
 
 The place has six tabs: **disk**, **pipelines**, **footage sources**, **tags**, **licences** and **about**. A game opened on its Godot project has a seventh, **Godot**, before **about**: see [Working in a Godot project](app-godot.md).
 
@@ -31,7 +31,7 @@ A workflow saved with ComfyUI's plain **Save** is refused, because the app canno
 
 ## Footage sources
 
-The **footage sources** tab lists the folders the game reads frames from, besides its own. Removing one only stops listing it: nothing on disk is deleted. Before it goes, the question shows which frame sets will no longer be listed and, when the game's catalog links to any of them, how many of those links will then point at nothing.
+The **footage sources** tab lists the folders the game reads frames from, besides its own, with how many frame sets each brings. **+ add a folder…** adds one: choose the folder and press **add this folder**, and its frames open as frame sets. Removing one only stops listing it: nothing on disk is deleted. Before it goes, the question shows which frame sets will no longer be listed and, when the game's catalog links to any of them, how many of those links will then point at nothing.
 
 A footage folder that was moved, renamed, or lives on a drive that is not plugged in shows **not found here**, with a yellow edge down its left side. So does one the game remembers from another computer, after you bring the game over from Windows to Linux or back. Click **choose…** on its row, pick the folder where it is now, and click **read it from here**. The row keeps its name, and everything the game remembered inside the old folder, such as the frame sets built from it, follows to the new one.
 
@@ -66,6 +66,6 @@ The tab reads each pipeline as it is now, since a render keeps only the pipeline
 
 The **about** tab shows the game's name and folder, and its **view**: how the game is seen. Choose **side view** for a platformer's camera, where characters face left and right, or **top-down** or **isometric** for a game seen from above, where a character faces four or eight ways. It is saved as soon as you choose.
 
-The view matters in three places. In the [Catalog](app-catalog.md), the **sides** view lays each character out by it, and a new character is offered the numbers of directions that fit. And when you ask for a character from another side with **change view**, each side is asked for as that camera sees it. Left at **not set**, the catalog lays characters out as it does for top-down.
+The view matters in three places. In the [Catalog](app-catalog.md), the **sides** view lays each character out by it, and a new character is offered the numbers of directions that fit. And when you ask for a character from another side, with **change view** or by filling in a catalog character's missing directions, each side is asked for as that camera sees it. Left at **not set**, the catalog lays characters out as it does for top-down.
 
 Below the view, a game in a Godot project says how many files changed since the last sync, with **sync to Godot…**. Any other game offers **move into a Godot project…**, which moves its work into a Godot project you choose. Both are told in [Working in a Godot project](app-godot.md).

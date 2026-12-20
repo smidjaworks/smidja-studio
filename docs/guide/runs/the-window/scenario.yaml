@@ -19,7 +19,7 @@ scenes:
       - pause: 1.5
     hold: 2
 
-  - caption: "Its right end: minimise, maximise, and close, which hides it into the tray"
+  - caption: "Its right end: minimise, maximise, and close, which closes this game's window"
     actions:
       - hover: {role: button, name: "minimise"}
       - pause: 1.2

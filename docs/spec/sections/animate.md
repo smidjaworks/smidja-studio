@@ -12,7 +12,7 @@ Nothing is encoded to show it: the page plays the sheet's frames at the duration
 store; the server mirrors `write_animation`'s arithmetic (gif's rounding included).
 
 ## What the person sees
-- With no saved sheet: *Animations are made on a sheet* and *back to the sheet*. Every route but
+- With no saved sheet: *animations are made on a sheet* and *back to the sheet*. Every route but
   `state.json` answers 409 (`no saved sheet yet; pack it first`).
 - **List** of the sheet's animations (name · frames · ms · loops), *+ new animation*, and
   *duplicate "X"*. An animation changed and left unsaved keeps its draft and shows `•`. The drafts are held for the

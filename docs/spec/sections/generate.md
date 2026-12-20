@@ -14,7 +14,7 @@ can become frames to build with (a clip one at a time, through the pick dialog),
 
 ## Tabs
 Several run setups side by side (canvas 2026-10-24, https://claude.ai/artifact/JoywvvxhS2S3ui4DQDNCey,
-A + D + F + G): a strip between the project tabs and the stepper (`stages/generate_tabs.tsx` on the shared `ui/tab_strip.tsx`), one tab
+A + D + F + G): a strip over the stepper (`stages/generate_tabs.tsx` on the shared `ui/tab_strip.tsx`), one tab
 per setup, shown on every generate step.
 - A **tab** holds its own name, pipeline, prompts, last recipe and How-card knobs. The pipeline,
   prompts and render steps are the active tab's; its renders are reviewed in the assets (`tab:` a
@@ -310,7 +310,8 @@ per setup, shown on every generate step.
 ## Routes
 `features/make/routes/`: `tabs.py` (list, new, active, rename, close, reopen, copy prompts), `generate.py` (workflows, compat, import, pipeline, params, knobs, sources,
 images.json, backgrounds.json, mark, delete, export*, queue, retry, more, prompts, coverage,
-thumb, image, palette/extract, sources/keep, sources/to-gallery), `renders.py` (list, add, sweep, get, delete, pause, resume, stop, stop one,
+thumb, image, palette/extract, sources/keep, sources/to-gallery, made-with, again), `written.py`
+(written-prompt), `renders.py` (list, add, sweep, get, delete, pause, resume, stop, stop one,
 per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
 
 ## Code map

@@ -40,11 +40,11 @@ one kind or the other (`tests/ui/test_pagebuild.py`). `compiled/manifest.json` k
 source's SHA-256: the server compiles on start when one changed (through node's `npx`, or an
 `esbuild` of that version on the PATH) and stops with the command to run when it cannot.
 
-| command                       | what                                                           |
-| ----------------------------- | -------------------------------------------------------------- |
-| `task workbench:page`         | compile what changed (`uv run asset-workbench-page`)           |
-| `task workbench:page:watch`   | compile again on every save, beside `task workbench:dev`       |
-| `task workbench:types`        | the type check, in Docker (`tests/ui/test_types.py`)           |
+| command                     | what                                                     |
+| --------------------------- | -------------------------------------------------------- |
+| `task workbench:page`       | compile what changed (`uv run asset-workbench-page`)     |
+| `task workbench:page:watch` | compile again on every save, beside `task workbench:dev` |
+| `task workbench:types`      | the type check, in Docker (`tests/ui/test_types.py`)     |
 
 node is for compiling and checking, never for serving: the installer compiles before it packs
 and the install carries the compiled `.js`, so it never needs node. The Docker test image has
@@ -142,18 +142,18 @@ each line does.
 The shared modules and their jobs (kept in folders; see
 [`preact-structure.md`](preact-structure.md)):
 
-| module          | owns                                                                                                               |
-| --------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `app.tsx`       | mounts everything else; its `app/` holds what is open and which step is current (the host's)                       |
-| `api.ts`        | the wire: every route the server answers, named by surface, each typed by its operation                            |
-| `hooks.ts`      | shared hooks (`useDebounced`, `useAnswer`, `useFileDrop`; the host's `useTheme`)                                   |
-| `banner.tsx`    | the one snackbar, via a context provider and `useBanner()`                                                         |
-| `progress.tsx`  | the one progress bar, via a context provider and `useProgress()` (the host's)                                      |
-| `chrome.tsx`    | `StageHead`, the heading row every stage opens with; the title bar, tabs and stepper are the host's                |
-| `zoom_box.tsx`, …  | the build pages' own pieces, one file each (`zoom_box.tsx`, `height_bars.tsx`, `frame_lightbox.tsx`)            |
-| `format.ts`     | small pure formatters (path tail; the host's byte count and date)                                                  |
-| `icons.tsx`     | inline Lucide SVGs, each drawn in `currentColor`                                                                   |
-| `stages/*`      | one module per step; a step that grows past one file becomes a folder                                              |
+| module            | owns                                                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------------------------- |
+| `app.tsx`         | mounts everything else; its `app/` holds what is open and which step is current (the host's)         |
+| `api.ts`          | the wire: every route the server answers, named by surface, each typed by its operation              |
+| `hooks.ts`        | shared hooks (`useDebounced`, `useAnswer`, `useFileDrop`; the host's `useTheme`)                     |
+| `banner.tsx`      | the one snackbar, via a context provider and `useBanner()`                                           |
+| `progress.tsx`    | the one progress bar, via a context provider and `useProgress()` (the host's)                        |
+| `chrome.tsx`      | `StageHead`, the heading row every stage opens with; the title bar, tabs and stepper are the host's  |
+| `zoom_box.tsx`, … | the build pages' own pieces, one file each (`zoom_box.tsx`, `height_bars.tsx`, `frame_lightbox.tsx`) |
+| `format.ts`       | small pure formatters (path tail; the host's byte count and date)                                    |
+| `icons.tsx`       | inline Lucide SVGs, each drawn in `currentColor`                                                     |
+| `stages/*`        | one module per step; a step that grows past one file becomes a folder                                |
 
 Once a front-end has more than a dozen modules it stops being flat: see
 [`preact-structure.md`](preact-structure.md) for the folders (`lib/`, `ui/`, `state/`,
@@ -187,8 +187,9 @@ export function StageHead({ title, count, actions }: StageHeadProps): JSX.Elemen
 - Conditionals are `{cond && <p />}` or a ternary; a falsy branch renders nothing. Return
   `null` for "draw nothing at all".
 - Lists are `array.map(...)` with a stable `key={...}` on each item.
-- A dynamic class is a string expression: `class={"cell" + (on ? " selected" : "")}`.
-  Class names are the real ones from `style.css` — see [`../design/components.md`](../design/components.md).
+- A dynamic class is joined with `classes()` (`lib/format.ts`), which drops the names that do not
+  apply: `class={classes("cell", on && "selected", className)}`. Class names are the real ones
+  from `style.css` — see [`../design/components.md`](../design/components.md).
 
 ## Components
 
@@ -242,8 +243,8 @@ export const pick = {
 ```
 
 - **JSON in, JSON or an image out.** `getJson` / `postJson` for data, `getBlob`
-  / `postImage` for pictures. `postImage` returns an object URL; the caller
-  revokes it when done.
+  for a file; the build steps' `postImage` (`stages/build/api.ts`) for a preview picture.
+  `postImage` returns an object URL; the caller revokes it when done.
 - **A refusal is a `ServerError` carrying the server's error.** The helpers read
   `{code, message, params, errors}` off a non-OK response and throw it (`status`,
   `code`, `params`, `errors`, and the message as `e.message`), so a stage's `.catch`
@@ -251,22 +252,22 @@ export const pick = {
   page's language ([errors](errors.md), [i18n](i18n.md)).
 - **`query(params)`** builds the query string, dropping `null` / `undefined` —
   the one place params are serialised.
-- Routes are grouped into an object per surface (sprite-workbench's `pick`,
-  `edit`, `pack`, `compose`, `animate`; asset-workbench's `gallery`, `settings`,
-  `projects` and the rest). Add a route to its group; do
+- Routes are grouped into an object per surface (the build steps' `pick`,
+  `edit`, `pack`, `compose`, `animate`, in `stages/build/api.ts` over `lib/api.ts`'s transport;
+  `gallery`, `settings`, `projects` and the rest in `lib/api.ts`). Add a route to its group; do
   not inline a path in a stage.
 
 ## Singletons via context: banner and progress
 
 Two things there is exactly one of — the snackbar and the progress bar — are
 held by a provider mounted once at the root in `app.tsx`
-(`<FlagsProvider><BannerProvider><ServerHealthProvider><ComfyHealthProvider><UpdatesProvider><ProgressProvider><RefineProvider><App/>`), and reached anywhere
+(`<FlagsProvider><BannerProvider><ServerHealthProvider><ComfyHealthProvider><ChecksProvider><UpdatesProvider><ProgressProvider><RefineProvider><App/>`), and reached anywhere
 through a hook.
 
 - **`useBanner()`** returns the toaster, `showBanner`: say the kind,
   `showBanner.done(text)` for a finished write, `.error(textOrError)` for a
   refused save or a bad value (it stays until closed), `.warn` and `.info`.
-  Each takes `ToastOptions` (`action`, `sticky`, `ms`, `key`) and answers a
+  Each takes `ToastOptions` (`action`, `link`, `sticky`, `ms`, `key`) and answers a
   function that closes the toast. This is the one way the page reports
   anything. Never fail silently.
 - **`useProgress()`** returns `track(label, (id) => api.call(..., id))` for the
@@ -277,12 +278,15 @@ through a hook.
 
 ## Shared hooks
 
-`lib/hooks.ts` holds the patterns more than one stage needs:
+`lib/hooks.ts` holds the patterns more than one stage needs (the build steps' own sit in
+`stages/build/stage_hooks.ts`):
 
 - **`useDebounced(callback, ms)`** — the latest callback fires after the delay,
   so a closure over fresh state is safe to pass on every render.
-- **`useKnobs(defaults, onChange, { ms, initial })`** — the store-then-refetch
-  pattern pick, pack and animate share: knob values live locally (strings for
+- **`useTypedQuery(ms)`** — a search box's words as typed (`typed`, `setTyped`) and `q`, the
+  trimmed words asked a pause after the typing stops; `searchNow` sets both at once.
+- **`useKnobs(defaults, onChange, { ms, initial, key })`** (`stages/build/stage_hooks.ts`) —
+  the store-then-refetch pattern pick, pack and animate share: knob values live locally (strings for
   number fields, so an empty one can mean "auto"), `set(name, value)` stores one
   and tells `onChange` the whole set a debounced moment later, and `setKnobs`
   takes the server's own values back. The knobs arrive with the data and re-run
@@ -321,10 +325,12 @@ a text glyph.
 ## Accessibility and interaction
 
 - Give interactive non-button elements a `role`, `tabIndex` and key handlers
-  (the project tab is a `div` because its close control is a nested button, so
-  it wires `Enter` / `Space` itself).
+  (a compact `ImageTile`'s picture is a `div` with `role="button"`, so it wires
+  `Enter` / `Space` itself).
 - Manage focus with a ref when the keyboard drives a grid or a lightbox, and
-  `event.preventDefault()` on keys the page handles (arrows, space).
+  `event.preventDefault()` on keys the page handles (arrows, space). Something that takes the
+  focus as it shows and gives it back as it goes uses `useFocusInAndBack` (`ui/focus_back.ts`);
+  a group where one item is chosen keeps one tab stop and moves by the arrows (`ui/roving.ts`).
 - Progress and other live regions carry the right ARIA (`role="progressbar"`,
   `aria-valuenow`).
 - `loading="lazy"` and `draggable="false"` on grid thumbnails; `alt` from the

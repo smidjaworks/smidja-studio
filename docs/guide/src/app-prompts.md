@@ -27,7 +27,7 @@ Inside the idea field sits **from an image**. Pick a picture and say what to loo
 
 You do not have to wait with the dialog open. Close it and the describing goes on; the jobs page holds it and a message says when it is ready. It takes its turn in the render line, the queue of work waiting for ComfyUI: asked while renders wait, the dialog says its place in line, and you can take it off the line again.
 
-A question you ask often can be saved as a preset by naming it. Describing from an image has not yet been tried with a real model.
+A question you ask often can be saved as a preset by naming it.
 
 ### Clip prompts
 
@@ -87,7 +87,7 @@ A prompt of your own or from the saved prompts also has **write variations of th
 
 Refine improves a prompt by looking at what it renders. Say what you want, and each round renders the prompt, describes the render and improves the prompt from the difference. Before the first round, the left of the panel shows the prompt you start from and what a round does; after it, the rounds sit at the top of the left, and a click on one shows it. What you want and how a round runs are in the column on the right. You run rounds one at a time, or pick how many to run by themselves (up to 5) and press **auto-run** beside that number; the column also sets the images per round, the seed and the describe pipeline. Refine only proposes: **use round N** puts that round's prompt on the row, and the old one stays for **keep old**. You can compare the rounds in a table, and you can have it match a reference picture instead of a description.
 
-Refine loops run in the app, so they survive a reload of the page or a switch to another game. A round cut off by a restart comes back as interrupted, to resume without rendering again or to discard. Refine does not apply to songs, since nothing describes a track.
+A refine loop goes on while you work elsewhere in the app. A round cut off by a restart comes back as interrupted, to resume without rendering again or to discard. Refine does not apply to songs, since nothing describes a track.
 
 A prompt sent here from the assets, by **more like this** or by a variant opened in generate, is added after the rows you have as one of your own, and a message says so. One from **more like this** is marked **from assets**, with its seed and the pipeline that made it beside the mark. When the tab's pipeline starts from a picture, the row carries the picture, and the message has a **render it** button for about 15 seconds. After that you render the row as any other.
 
@@ -114,11 +114,9 @@ For a music pipeline, a prompt is a song's caption, the short description of how
 
 A song's row shows the caption on one line, then its sections and how many lines are sung. Editing a song opens **caption** and **lyrics** tabs, and a strip of section names puts a section mark on its own line where the cursor is.
 
-A music pipeline has not yet been tried on a real ComfyUI.
-
 ## Your own target models
 
-Each target model is a *forge*: the rules the writer follows to word a prompt for one generator. Three come with the workbench, and you can add your own for a generator it does not know yet, such as FLUX or SDXL.
+Each target model is a *forge*: the rules the writer follows to word a prompt for one generator. Three come with Smidja Studio, and you can add your own for a generator it does not know yet, such as FLUX or SDXL.
 
 A forge is a Markdown file (`.md`). It starts with a short head between two `+++` lines that names it, and the rules follow in plain words:
 
@@ -134,17 +132,17 @@ kind = "image"
 Write each prompt as one paragraph of 40 to 80 words ...
 ```
 
-The `id` is a short name of lower-case letters, digits and dashes. The `kind` is `image`, `video` or `song`; a song forge writes a caption and lyrics, as the music writer does. Write only how a prompt should be worded: the shape of the writer's answer is the workbench's own and cannot be changed by a forge. The rules may run to 32 KB.
+The `id` is a short name of lower-case letters, digits and dashes. The `kind` is `image`, `video` or `song`; a song forge writes a caption and lyrics, as the music writer does. Write only how a prompt should be worded: the shape of the writer's answer is fixed and cannot be changed by a forge. The rules may run to 32 KB.
 
-To add one, open **settings › LLM**. Under **writes prompts for**, **forges** lists every forge, yours with an *imported* mark. Press **import forge…** and choose the file. The workbench reads it first and shows its id, name, kind and rules; **add forge** keeps it, **cancel** leaves it out. A file that is not a forge says why, for example when the head is missing or the kind is not one of the three. A skill's SKILL.md is not a forge, even though it is Markdown too.
+To add one, open **settings › LLM**. Under **writes prompts for**, **forges** lists every forge, yours with an *imported* mark. Press **import forge…** and choose the file. Smidja Studio reads it first and shows its id, name, kind and rules; **add forge** keeps it, **cancel** leaves it out. A file that is not a forge says why, for example when the head is missing or the kind is not one of the three. A skill's SKILL.md is not a forge, even though it is Markdown too.
 
-From then on the forge is a target model in the writer and in **writes prompts for**, in every game. **remove…** on its row takes it away again; if it was your default, the default goes back to Qwen image. The three that come with the workbench cannot be removed. To change a forge of your own, remove it and import the changed file.
+From then on the forge is a target model in the writer and in **writes prompts for**, in every game. **remove…** on its row takes it away again; if it was your default, the default goes back to Qwen image. The three that come with Smidja Studio cannot be removed. To change a forge of your own, remove it and import the changed file.
 
 ## Moving prompts elsewhere
 
 In the selection bar, **copy to tab** puts the selected prompts after the prompts of another generate tab, or into **a new tab with these prompts…**, which opens on its pipeline step. The menu says what each tab's pipeline will want of them, such as a start picture or lyrics. The prompts stay in this tab too.
 
-Under **⋯** in the list's head, **download prompts.json** saves the batch as a file for the `forge-prompts` and `batch-comfy` command-line tools.
+Under **⋯** in the list's head, **download prompts.json** saves the batch as a file for the command-line tools [prompt-forge](tool-prompt-forge.md) and [comfy-batch](tool-comfy-batch.md).
 
 ## Keys
 

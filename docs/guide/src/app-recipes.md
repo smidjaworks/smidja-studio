@@ -107,5 +107,5 @@ A run leaves its work in the places you already know:
 - Prompts go into a generate tab named after the run. The renders are that tab's, and you review them in the assets.
 - A sheet and its animation are kept in the assets. The *into the catalog* step puts them into a character's or an asset's slot.
 - A frame set a run makes is a new one named after the run. It never changes a set you have open.
-- While a run is on its way it is a row on the jobs page in the title bar, with a way to open it, stop it or answer it.
-- Every run is a line in the history rail: started, waits for you, ran, stopped, failed.
+- While a run is on its way it is a row on the jobs page, with a way to open it, stop it or answer it.
+- Every run is a line in the **history** timeline: started, waits for you, ran, stopped, failed.

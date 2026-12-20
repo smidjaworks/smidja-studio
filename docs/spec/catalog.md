@@ -397,8 +397,9 @@ spelling is saved as the kept one.
 ## Storage
 
 File: `catalog.sqlite3` in the open game's `.asset-workbench/` folder (`GameDatabase` in
-`services/catalog_database.py` picks it per call, so switching the tab switches the file; work that
-outlasts a request pins its own game's file). With no game open it is the one in the workbench home
+`services/catalog_database.py` picks it per call: the request's game, the one its address names,
+else the open one ([ADR 0009](../adr/0009-a-window-per-game.md)); work that outlasts a request pins
+its own game's file). With no game open it is the one in the workbench home
 (`~/.asset-workbench`, or beside the library a test points the server at), which also keeps every
 game's activity log for the landing calendar. Every file runs the same migrations. It is the one
 state file that is not JSON, because the data is
@@ -462,7 +463,7 @@ src/asset_workbench/catalog/
   prompt_query.py      the prompt library's search string, parsed
   library_query.py     the library's search, sort and counts, run in the database
   tag_rules.py         auto-tag rules: which tags a new library entry gets
-  migrations/          env.py, script.py.mako, versions/0001_schema.py (the schema and the seeded lists)
+  migrations/          env.py, script.py.mako, versions/ (0001_schema.py the schema and the seeded lists, then 0002 on)
   alembic.ini          for the command line (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
 features/catalog/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
@@ -955,7 +956,8 @@ history bar and the waiting-renders note belong to generate and compose and are 
 jumps to a step opens that place. A link from 4.x (`#/projects/<id>/catalog/<tab>`) opens the place.
 
 Every row in the matrix is 68px and every cell 48px with its direction squares always drawn; every form
-control is 36px with its label above; directions read in compass order (clockwise from up) everywhere.
+control is on the control scale (`--control-md`, 34px) with its label above, or on its left in a
+`FormRows` form (a character's, an area's); directions read in compass order (clockwise from up) everywhere.
 
 `stages/catalog/` (the modules do not import `panels/`; the layer test enforces it):
 
@@ -989,7 +991,7 @@ control is 36px with its label above; directions read in compass order (clockwis
 | `gallery.tsx`            | the gallery view: filter chips, add or drop pictures, the grid of `GalleryTile`s                                       |
 | `gallery_panel.tsx`      | the gallery's `GalleryPanel` for the one picked, and its selection bar for several                                     |
 | `gallery_model.ts`       | the gallery's filters, counts, picking and writes                                                                      |
-| `backgrounds.tsx`        | areas by layers, apply a preset, every background in a table                                                           |
+| `backgrounds.tsx`        | the backgrounds tab (`background_areas.tsx`: an area's layers and form) and the areas-by-layers matrix coverage shows  |
 | `assets.tsx`             | the type tree and the asset table                                                                                      |
 | `item_drawer.tsx`        | a background's or an asset's editor                                                                                    |
 | `gaps.tsx`               | the gap list; the export dialog is in gaps_export.tsx                                                                  |
@@ -1017,7 +1019,7 @@ control is 36px with its label above; directions read in compass order (clockwis
 | `cell_sounds.tsx`        | an animation's sounds in its drawer: the frames with a tick where one starts                                           |
 | `sound_parts.tsx`        | + sound (files, library, generate…), the library's tracks to tick, a sound's row                                   |
 | `sounds_model.ts`        | a character's sounds as the page holds them: the draft list, adding files                                              |
-| `tag_rules.tsx`          | the auto-tag rules and *run on the library*                                                                            |
+| `tag_rules.tsx`          | the auto-tag rules and *run on kept assets*                                                                            |
 | `game_export.tsx`        | export game assets: where and how, and exactly what would be written                                                   |
 | `relations.tsx`          | the relations tab: every character on one map, filter chips by kind, *tidy*, *relate two…*, the picked tie at the side |
 | `relations_view.tsx`     | a character's relations: ties grouped by kind, *relate to…* in place, the small map of hers                            |

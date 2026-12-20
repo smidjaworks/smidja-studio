@@ -158,8 +158,8 @@ step and the library place of before are this one place.
   here). The pipeline badge still shows only while more than one pipeline made what is listed.
 - **An asset opened** (in the window canvas 2026-12-16, row p): Enter, a double-click, the enlarge
   button, *details ↵* or `?item=<id>` opens it **in the window, not over it** (`shared/viewer_page.tsx`
-  `ViewerPage`): the page covers the place's column (`.work-col`), the rail, the tabs and the status bar
-  stay, and the place underneath is kept as it was, inert, so Esc or back finds the same spot. Left and
+  `ViewerPage`): the page covers the place's column (`.work-col`), the title bar, the rail and the
+  status bar stay, and the place underneath is kept as it was, inert, so Esc or back finds the same spot. Left and
   right go to the next one in the order listed; the app's own keys still answer.
   - **Head**: back, the name and *3 of 8*, the views *picture · recolour* (a still picture only;
     `?view=colours`; an old `?view=sides|moves` opens the picture), the eye, star, *open in*,
@@ -342,7 +342,7 @@ step and the library place of before are this one place.
     and the same with `item` the clip, to set the range again. *start the pick with* (pref
     `import.pick_start`) chooses whether pick opens on its suggested frames or on every frame.
   - *build sprites* on one clip opens no dialog: the clip is decoded under a free name (the prompt,
-    `-2`, `-3`… when taken) as the progress strip's job (*stopped: nothing was added*), and pick
+    `-2`, `-3`… when taken) as a job of the jobs page (*stopped: nothing was added*), and pick
     opens on it under the same band. One decode at a time.
     The dialog's *then · on to a sheet* (pref `import.lane`) runs
     the clip lane once the frames are out (canvas C7, `stages/build/clip_lane.tsx`): four steps in
@@ -384,8 +384,9 @@ step and the library place of before are this one place.
   open*. After the check the frames that differ are marked where they stand (a warm border and
   *differs*), and *all N · differ N* beside the count shows only them, each with why and *leave
   out*; a frame left out can be put back from the bar. The foot says where the frames go (*N frames
-  in a new set*, *added to <set>*, *in place of <set>*) and that the renders stay; the commit is
-  *build the set*. One clip chosen by itself still opens pick on its frames.
+  in a new set*, *N frames added to <set>*, *N frames in place of <set>*) and that the renders stay;
+  the commit says the same (`setCommitWords`, `shared/replace_set.tsx`): *make <set>*, *add to
+  <set>* or a red *replace <set>*. One clip chosen by itself still opens pick on its frames.
 - **Item dialog** (the lightbox): tabs *details*, *history*, *more like this*; actions in the header;
   an *open in* menu to external programs (Aseprite, Clip Studio Paint, Photoshop, ... from
   `editors.yaml`; the program works on a copy). A program is offered only for the file types it
@@ -436,7 +437,7 @@ step and the library place of before are this one place.
     first, then what fits, and is named in `untagged`.
 - **Recolour…** (`shared/recolour_picture.tsx`, `RecolourPictureDialog`; make from canvas
   2026-11-15, 5A): from a board, the catalog or a run's viewer (here it is the page's *recolour* view,
-  the same work, `useRecolour`): the make list's last entry, on one still (a clip, a track or a sheet keeps it
+  the same work, `useRecolour`): the make list's entry after *make moves…*, on one still (a clip, a track or a sheet keeps it
   disabled with the why: a recoloured sheet would lose its atlas). A `tool` dialog in two panes: the
   picture big on the left, its size (and character) in the pane's bar (`recolour_view.tsx`:
   *recoloured*, *as it is* or *side by side*, in that bar too; a click on it picks
@@ -468,7 +469,9 @@ step and the library place of before are this one place.
   1A + 1B): what a picture can become is one list, read by every surface, so the entries, their
   order and their words are the same everywhere: *edit…* (one entry since TODO canvas
   2026-11-18, E1, for what were *a variant…* and *edit with a pipeline…*; it keeps the variant's
-  icon), *change view…*, *make moves…*, *recolour…*. It is in a tile's right-click menu (*make from this picture*)
+  icon), *change view…*, *make moves…*, *recolour…*; *again, new seed* leads it where the place
+  offers it (assets alone, `MakeContext.again`) and *missing directions…* ends it where the place
+  knows them (the catalog). It is in a tile's right-click menu (*make from this picture*)
   before the keep lines; and it is in the selection bar. In this place, as on the board
   (`MakeContext.plain`), *change view* and *make moves* are left out: they are a character's
   (*sides and moves…*, above); *recolour* is a view of the picture's page and *edit* is the bar's
@@ -600,7 +603,7 @@ step and the library place of before are this one place.
   prompt is the whole prompt sent. Launched, it closes and the jobs page follows it (*see the
   variants…*), as every make dialog. It is one session with the picture's edit,
   `edit:<the picture's key>`; what was asked keeps `variant: true` (`asked.variant`), from which
-  the jobs strip says *a variant of …* and *see the variants…*, and its results are searched by
+  the jobs page's row says *a variant of …* and *see the variants…*, and its results are searched by
   `tag:variant`. A session kept before E1, `variant:<the picture's key>`, is still drawn,
   followed and opened again (by its kind) in this way.
   - **The picture's own prompt** (`GET /generate/own-prompt?render=` or `?library=`,
@@ -655,7 +658,7 @@ step and the library place of before are this one place.
     reused); the catalog then opens on what was made (a character's form, an asset's or a
     background's drawer). See [catalog](catalog.md).
   - **Edit…** (`shared/edit_pictures.tsx`, `EditPicturesDialog`; canvas G2, once *edit with a
-    pipeline…*; a large dialog), from the make list, for pictures (with a clip or a track among them it is disabled, saying so): a
+    pipeline…*; a `tool` dialog, 1120), from the make list, for pictures (with a clip or a track among them it is disabled, saying so): a
     held render as it is, a kept or a board picture copied into the project's references first
     (`POST /generate/sources/keep`); one `edit` render (`images`) through an image
     pipeline that takes a picture (pref `frame_edit.workflow`, shared with a frame set's edit).
@@ -708,7 +711,7 @@ step and the library place of before are this one place.
     the library (`ref:`) has no thumbnail here, and *again* does not offer its own seed.
   - *Change view…* (`shared/rotate_dialog.tsx`, *rotate* in the code, prefs and tags; rotate character
     canvas 2026-10-27, 2A), from a run's viewer, the catalog or a board (here the page's *sides*). Its ask (change view canvas 2026-11-17,
-    C2a, `shared/rotate_ask.tsx`, `shared/rotate_sides.tsx`) keeps the dialog large and wide: on
+    C2a, `shared/rotate_ask.tsx`, `shared/rotate_sides.tsx`) is a `tool` dialog that is `wide`: on
     the left, about 440px, *what goes in*, the picture large and square (its full image, contained
     on the raised panel) with *this picture faces* under it (front unless changed); on the right the
     pipeline, then the **direction pad** (`DirectionPad`, `shared/direction_pad.tsx`): the eight
@@ -763,7 +766,7 @@ step and the library place of before are this one place.
     `rotate.clip_workflow`); the picture itself has *a clip too* (on). *make N clips* is one `edit`
     render per side (`images: [view]`, one seed), labelled `<name> · <side> · clip`; each clip is built
     into its own frame set by hand. The views never make one frame set: each side is animated on its
-    own. *render N directions* and *make N clips* close the dialog, which the jobs page's strip
+    own. *render N directions* and *make N clips* close the dialog, which the jobs page's row
     (*pick the views…*, *see the clips…*), the toasts and the picture's own entry open again where
     it had got, across a reload too (see [shell](shell.md), *a dialog that renders*).
   - *Make moves…* (opened from a run's viewer, the catalog, a board or a frame set; here it is the page's
@@ -871,7 +874,7 @@ step and the library place of before are this one place.
     heights) and packs the moves that went through onto one sheet, the first set's, the others
     joined (`own_animation` and `sets`). A move that needs a person stops (*needs you*, with *open
     <set> →*) and the others go on. The build is the page's own work, so it is a row of the jobs
-    bar while it goes (*build the sheet · <name>*, counted in moves, under *here, on this page*;
+    page while it goes (*build the sheet · <name>*, counted in moves, under *here, on this page*;
     [shell](shell.md)): *open* opens the dialog again and *stop* is heard between two moves (the
     frame sets made so far stay, the sheet is not packed, and the dialog says *stopped before
     <move>*). Then *into the catalog*: each move whose name is an anim type is

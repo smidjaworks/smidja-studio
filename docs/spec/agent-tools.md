@@ -269,10 +269,11 @@ flowchart LR
   it `made` (its answer's `run_image_ids`, else the pictures so far), each render id with the
   `library_id` it was kept as; the line's `paused` and `reason` first. `state`, `limit` (20, at
   most 100) and `offset` narrow and page it. It only reads, under ask first too.
-- **Which game** (2026-12-20). Every tool acts on the game open in the workbench, and a game
-  opened in the window moves an agent's next call there. `list_boards` says which it is, `game`:
-  its id in the games list and its name (`board_tools.game_of`, the registry's `identity_of`; a
-  folder opened that is not listed has no id and is named by its folder). The routes hand it to
+- **Which game** (2026-12-20). Every tool acts on the game its call names by the routes' prefix,
+  `/games/<id>/` (ADR 0009; the relay's `--game`, [mcp](mcp.md#finding-the-workbench)), and a call
+  without one on the game opened last (`web/deps.request_studio`). `list_boards` says which it
+  is, `game`: its id in the games list and its name (`board_tools.game_of`, the registry's
+  `identity_of`; a folder opened that is not listed has no id and is named by its folder). The routes hand it to
   `Live` (`/agent/tools/{name}` and a chat's turn).
 - **A removed board** is refused by every tool that names it (`agent.board_removed`). `read_board`
   marks the board a tool naming none acts on ("the board you are on"), which in the chat is the

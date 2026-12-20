@@ -21,7 +21,7 @@ the next; a border, not a shadow, separates them.
 
 | token               | what it is                                                                |
 | ------------------- | ------------------------------------------------------------------------- |
-| `--bg-app`          | the page behind everything, and the project tabs' band                    |
+| `--bg-app`          | the page behind everything                                                |
 | `--bg-bar`          | the title bar, the places rail, the set bar, a dialog's or palette's foot |
 | `--bg-panel`        | panels, toolbars, dialogs, drawers, the current tab                       |
 | `--bg-panel-raised` | what sits on a panel: tiles, cells, chips, tonal buttons, a toast         |

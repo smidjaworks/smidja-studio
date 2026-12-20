@@ -91,7 +91,7 @@ You can add a paint layer with **+** or a mask with **+ mask**, and duplicate, r
 
 ## Panel
 
-The panel on the right holds the tabs **background**, **selection**, **colours**, **size**, **anchors**, **frames** and **history**. They are arranged in **docks** stacked down the panel, as in Photoshop. Each dock shows one of its tabs, so two tabs, say background and size, can be open at the same time.
+The panel on the right holds the tabs **background**, **selection**, **size**, **anchors**, **frames**, **history** and **versions**, and **colours**, which takes the whole panel while it is open. They are arranged in **docks** stacked down the panel, as in Photoshop. Each dock shows one of its tabs, so two tabs, say background and size, can be open at the same time.
 
 You can arrange the docks to suit you. Drag a tab onto another dock to move it there, or onto the bar between two docks to give it a dock of its own. Right-click a tab (or press **shift+F10** on it) to move it without dragging. A dock folds down to its row of tabs, the bar between two open docks can be dragged to share out their height, and the whole panel folds to a column of icons. Tabs that do not fit in a row wait behind **»**. Your layout is remembered.
 
@@ -216,7 +216,7 @@ Some versions cannot be removed, and say why: the current one, the set's own fra
 
 If you save often and only care about the last few, turn on **after each save keep the newest** and set how many. After every save or take, the older versions beyond that number are removed, except the ones that must stay, and the message after the save says how many went. It is off until you turn it on, and the choice holds for every set.
 
-## Colours
+### Colours
 
 The **colours** tab changes a set's colours as groups: a robe from red to blue, a skin tone, an outline. It takes the whole panel while it is shown, and **back to two docks** brings the other tabs back as they were. **this set ▾ › recolour…** in the bar above opens it too.
 
@@ -301,7 +301,7 @@ If you had saved hand work on the version you were on, the frames that stay are 
 
 ## Editing one picture
 
-Edit also opens on a single picture: **edit…** in an asset's viewer (see [Assets](app-assets.md)). Everything above works the same, but there is no filmstrip and no size strip, since there is only one frame.
+Edit also opens on a single picture: **edit…** in an asset's viewer, or **open in the editor →** from its quick turn (see [Assets](app-assets.md)). Everything above works the same, but there is no filmstrip and no size strip, since there is only one frame.
 
 A row over the picture turns it left or right, flips it and crops it. To crop, drag a box on the picture. The crop is applied when the picture is kept, and **no crop** drops it. **match size to…** scales the character to the height it has in another picture, so two pictures made apart fit side by side.
 
@@ -346,6 +346,6 @@ The tool keys are in the table under Tools. The rest:
 | **F2**                           | rename the layer                                                                       |
 | **O** (held, on the colours tab) | show the frame without the recolour                                                    |
 
-Your browser may keep **Ctrl+Shift+I** for itself. The selection tab's **invert** does the same.
+If **Ctrl+Shift+I** does nothing, the selection tab's **invert** does the same.
 
 Most of these keys can be changed in settings › **keys** (see [Shell](app-shell.md#keys)).

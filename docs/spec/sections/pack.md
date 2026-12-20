@@ -48,7 +48,7 @@ place of the rail; its step's id stays `pack`.
 - **Sets on this sheet** (canvas C2, a character atlas), the settings card's first part: the open
   set's row, then each set that joined it, a row each with its tint, frame count, the name of the
   animation it brings (its set's when empty; the open set's row has one once another set joins)
-  and × to take it off. *+ add a set* (`MenuButton`) lists the project's other sets with frames
+  and × to take it off. *+ add* (`MenuButton`) lists the project's other sets with frames
   (`GET /pack/sets`, through the host's `Layers`, the same one compose's layers use). The rows are
   a `ReorderList`: with two or more, each drags by its grip (alt+↑/↓ on a focused row), the open
   set's row too, and the sheet packs their frames in the rows' order (knob `sets: [{set,

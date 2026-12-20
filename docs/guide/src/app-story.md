@@ -44,9 +44,9 @@ A field is saved when you leave it, and a chip at once. One step is open at a ti
 
 ### Steps from writing
 
-**+ steps from writing…** takes a few sentences about the quest and has the writer's model break them into steps. The steps are listed first, each with the place, the characters and the flags it named. A place or a character the catalog has is shown in green. One the model made up is shown in amber, and the step is added without it. Tick the steps you want and press **add n steps**; nothing you did not tick is added. **write again** asks once more.
+**+ steps from writing…** takes a few sentences about the quest and has the LLM you set up in settings › LLM break them into steps. The steps are listed first, each with the place, the characters and the flags it named. A place or a character the catalog has is shown in green. One the model made up is shown in amber, and the step is added without it. Tick the steps you want and press **add n steps**; nothing you did not tick is added. **write again** asks once more.
 
-While no model is known to be ready (no key stored, a failed test, or never tested), the dialog says so and links to settings › LLM. Steps written and not yet added wait while the page is open, and the browser asks before a reload would lose them.
+While no model is known to be ready (no key stored, a failed test, or never tested), the dialog says so and links to settings › LLM. Steps written and not yet added wait until you add them or close the window.
 
 ## What a step owes
 

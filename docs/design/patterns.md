@@ -28,8 +28,9 @@ says how every view is laid out.
 └──────┴───────────────────────────────────────────────────────────────────┘
 ```
 
-- The **title bar** and **project tabs** span the window in every place. The
-  title bar's actions come in scope groups (project, ComfyUI, app) with a 16px
+- The **title bar** spans the window in every place. There are no game tabs (a window per game,
+  ADR 0009): its middle names the game, whose name opens the game's menu (`.game-crumb`), and
+  where the window stands. Its actions come in scope groups (game, ComfyUI, app) with a 16px
   `.bar-rule` between them.
 - The **places rail** is `NavRail` over `lib/nav.json`. The current place is
   brand with a 3px edge bar. Its places come in runs, each a card of its own
@@ -49,7 +50,7 @@ says how every view is laid out.
   app, opened at a section by a setting's ? or at the overview from the palette. It is over the
   dialogs too (settings among them), so a ? in one opens it beside it, and it never pins.
   Opening it closes a rail open as a drawer, and a rail opened closes it.
-- With no game open there is no rail and no tabs' content: the landing page.
+- With no game open there is no rail: the games page.
 
 ## A place
 
@@ -82,11 +83,12 @@ picks, save the sheet). Everything else is tonal or text.
 
 ## A dialog
 
-`Dialog` + `DialogHeader` + `.dialog-body` + `.dialog-footer`.
+`Dialog` + `DialogHeader` + a body (`FormRows`, `TwoPane` or `.dialog-body`) + `DialogFoot`
+(`.dialog-footer`).
 
 Concise (desktop look canvas 2026-12-04, G):
 
-- A dialog is as big as its fields (the sizes below); a form is one column (`.form-col`).
+- A dialog is as big as its fields (the sizes below); a form is one column of rows (`FormRows`).
 - Two to four short choices are chips (`ChipGroup`, or `Segmented` for views) with one hint
   line for the chosen one, never `OptionCards` with a sentence each. Cards stay where a card
   carries a picture (a theme), or where more than a sentence is truly needed
