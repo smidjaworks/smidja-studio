@@ -22,8 +22,8 @@ import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { ChipGroup } from "../ui/chip.js";
 import { renderRef, Thumb } from "./thumb.js";
-import { ImageTile } from "./imagetile.js";
-import { TileSize, tileClass, useTileSize } from "./tilesize.js";
+import { ImageTile, PickGrid } from "./imagetile.js";
+import { TileSize, useTileSize } from "./tilesize.js";
 import { useAction } from "../ui/action.js";
 import { pad } from "../lib/format.js";
 import { Captioned } from "../ui/fields.js";
@@ -101,10 +101,10 @@ function FramesPane({ sheet }: { sheet: Sheet }): JSX.Element {
         <span class="grow"></span>
         <TileSize value={size} onChange={setSize} />
       </PaneBar>
-      <PaneScroll><div class={"pkr handoff-grid " + tileClass(size)}><div class="pkr-grid">
+      <PaneScroll><PickGrid size={size} className="handoff-grid">
         {shown.map((image) => <FrameTile key={image.id} image={image} index={frames.indexOf(image)} odd={match.checked(image.id) ? match.oddOf(image.id) : null}
           isWhy={isWhy} onLeaveOut={() => setLeftOut((now) => new Set([...now, image.id]))} />)}
-      </div></div></PaneScroll>
+      </PickGrid></PaneScroll>
     </>
   );
 }

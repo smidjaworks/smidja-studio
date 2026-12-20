@@ -19,7 +19,7 @@
 //   chosen in order, the number it was chosen as.
 //   the mini tile (`pick mini`): `.ptile-mini`, a small square toggle of a picture alone, in a row
 //   of them (a picker's "used before", a character's references); `className` sets its size.
-// The pick and mini tiles are pick_tile.tsx's.
+// The pick and mini tiles are pick_tile.tsx's, and so is PickGrid, the grid they stand in.
 
 import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
@@ -36,6 +36,7 @@ import { MiniTile, PickTile } from "./pick_tile.js";
 import type { MiniProps, PickProps } from "./pick_tile.js";
 import { t } from "../lib/i18n.js";
 
+export { PickGrid } from "./pick_tile.js";
 export type { MiniProps, PickProps } from "./pick_tile.js";
 
 // A caption button must not also select or focus the tile under it.
