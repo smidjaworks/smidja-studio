@@ -4,11 +4,11 @@ viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: true
 # A clip, not a run: one task, one caption scene (docs/guide/README.md, Clips). On a fresh copy
-# of J:/smidja-demo/sii2-game-edit-src at sii2-game-edit, opened in place: it opens on sii-walk's
-# v3 (the cut from the sheet run), so the card goes back to v2, the walk's 14 picks still on their
+# of J:/smidja-demo/sora-guide-edit-src at sora-guide-edit, opened in place: it opens on sora-walk's
+# v3 (the cut from the sheet run), so the card goes back to v2, the walk's 15 picks still on their
 # white background. "use this" on halo saves v4, the frame in view cut out.
 # The card scene only hides the page while it loads: media.py cuts from the caption scene on.
-project: "J:/smidja-demo/sii2-game-edit"
+project: "J:/smidja-demo/sora-guide-edit"
 start: "/?stage=edit"
 scenes:
   - card: "Edit\nremove a frame's background"

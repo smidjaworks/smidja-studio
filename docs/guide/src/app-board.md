@@ -4,7 +4,7 @@ The board is where a game starts, before anything is generated. It is a free can
 
 A board is not only a pinboard. What is on it can be turned into characters, prompts and palettes, so the ideas you collect here carry on into the rest of the app. To see a board started and put to use, watch [Start on the board](guide.md#start-on-the-board) and [A board for a cast](guide.md#a-board-for-a-cast) in the guide.
 
-![a board with a character's notes, two colour swatches and her picture, joined by named relations; the list of everything on the board is on the left, the dock for adding things is at the foot, and a small map of the board sits in the corner](../figures/place-board.png)
+![a board with a group holding a character's picture, two notes and her colours, her second look joined to it by a relation and more notes beside it; the list of everything on the board is on the left, the dock for adding things is at the foot, and a small map of the board sits in the corner](../figures/place-board.png)
 
 ## Boards
 

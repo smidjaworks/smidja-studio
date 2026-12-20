@@ -6,29 +6,29 @@ needs_comfy: false
 # Carries on in the game the runs before it made (opened in place, so back it up before a take).
 # The catalog lives in the home, which every recording starts afresh, so the whole of it is made
 # here. Each caption scene is one step on the guide page.
-project: "J:/smidja-demo/sii2-game"
+project: "J:/smidja-demo/sora-guide"
 start: "/#/assets"
 scenes:
-  - caption: "Make Sii a character from her kept render"
+  - caption: "Make Sora a character from her kept render"
     actions:
       - wait_for: {css: ".gallery-tile", timeout: 60}
       - pause: 1.5
       - click: {role: button, name_re: "^kept [0-9]"}
-      - wait_for: {css: ".gallery-tile", has_text: "seed 3307096032", timeout: 30}
+      - wait_for: {css: ".gallery-tile", has_text: "seed 1286604431", timeout: 30}
       - pause: 1
-      - click: {css: ".thumb img", within: {css: ".gallery-tile", has_text: "seed 3307096032"}}
+      - click: {css: ".thumb img", within: {css: ".gallery-tile", has_text: "seed 1286604431"}}
       - pause: 0.8
       - click: {role: button, name: more, exact: true, within: {role: group, name: "selected images"}}
       - pause: 0.5
       - click: {role: menuitem, name: "add to the catalog…"}
       - wait_for: {role: dialog, name: "add to the catalog"}
       - pause: 1
-      - type: {label: name, exact: true, text: "Sii", delay: 90, within: {role: dialog, name: "add to the catalog"}}
+      - type: {label: name, exact: true, text: "Sora", delay: 90, within: {role: dialog, name: "add to the catalog"}}
       - pause: 0.6
       - click: {role: button, name: player, exact: true, within: {role: dialog, name: "add to the catalog"}}
       - pause: 0.8
       - click: {role: button, name: "make character", exact: true}
-      - wait_for: {css: ".cat-item", has_text: "Sii", timeout: 60}
+      - wait_for: {css: ".cat-item", has_text: "Sora", timeout: 60}
       - pause: 2
     hold: 3
 
@@ -44,7 +44,7 @@ scenes:
       - pause: 1
       - click: {role: combobox, name: "character or asset"}
       - pause: 0.4
-      - click: {role: option, name_re: "^Sii"}
+      - click: {role: option, name_re: "^Sora"}
       - pause: 0.8
       - click: {role: radio, name_re: "^walk", within: {role: radiogroup, name: "anim type"}}
       - pause: 1
@@ -53,12 +53,12 @@ scenes:
       - pause: 1
     hold: 2.5
 
-  - caption: "Sii in the catalog, walking"
+  - caption: "Sora in the catalog, walking"
     actions:
       - click: {css: ".place-catalog"}
-      - wait_for: {css: ".cat-item", has_text: "Sii", timeout: 30}
+      - wait_for: {css: ".cat-item", has_text: "Sora", timeout: 30}
       - pause: 0.8
-      - click: {css: ".cat-item", has_text: "Sii"}
+      - click: {css: ".cat-item", has_text: "Sora"}
       - pause: 1.2
       - click: {css: ".cat-views button", has_text: "reel"}
       - pause: 2

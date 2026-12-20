@@ -67,7 +67,7 @@ The **magic wand** and the **lasso** select pixels, much as they do in Photoshop
 
 The selection is drawn as a moving dashed outline, and a chip on the picture counts its pixels. While pixels are selected, every tool paints only inside the selection. Press **Del** to erase the selected pixels and **Esc** to drop the selection. With the wand or the lasso in hand, the arrow keys nudge the selection.
 
-![the wand selecting a shadow and a loose wisp of flame, and Del erasing them, 21 seconds](../media/edit-select.mp4)
+![the wand selecting two loose puffs of dust, and Del erasing them, 21 seconds](../media/edit-select.mp4)
 
 When several frames are checked, the selection is made on each of them, so one click of the wand can pick the same stray colour out of a whole batch.
 
@@ -117,7 +117,7 @@ A method that cannot work on this frame is greyed out, and its card says why. **
 
 **compare methods…** shows the frame with every method side by side and large, with zoom and pan linked, and **use this** takes the one you like.
 
-![comparing the methods on a frame, then removing its background, 24 seconds](../media/edit-background.mp4)
+![comparing the methods on a frame, then removing its background, 21 seconds](../media/edit-background.mp4)
 
 By default the background colour is found for you (**auto**). Choose **colour key** to name the colour yourself. The checker and outline methods need no colour. **tolerance** says how close to that colour a pixel must be to count as background: raise it when bits of background stay, lower it when the sprite is being eaten. The smooth method adds **edge feather** (how wide the fading edge is), **defringe** (clears the pale rim of background colour left on edge pixels) and **despill faded edges** (takes the background's tint out of them). The outline method has no tolerance: it has **outline darkness** (how dark a pixel must be to count as outline) and **close gaps** (how wide a break in the outline it bridges) instead. Halo adds **halo width** and **halo tolerance**, which say how much of the rim is repainted. A few rarely needed settings wait behind **more**.
 
@@ -194,7 +194,7 @@ To place one, choose it under **+ add** in the tab, or take the anchors tool and
 
 Animations rarely need a different mark on every frame. **copy previous** (**Ctrl+D**) copies the previous frame's anchors onto this one, and **apply to** places a mark on this frame, the checked frames or all frames at once. A frame without anchors uses those of the first frame that has some. With the anchors tool in hand, the arrow keys nudge the selected mark and **Del** removes it.
 
-![a pivot and a hurtbox placed on a frame, then copied to the next, 27 seconds](../media/edit-anchors.mp4)
+![a pivot and a hurtbox placed on a frame, then copied to the next, 24 seconds](../media/edit-anchors.mp4)
 
 The sheet can write these anchors into its data file (see [Sheet](app-pack.md)), and in [Layers](app-compose.md) an attached sprite follows a named point.
 

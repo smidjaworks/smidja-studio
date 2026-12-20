@@ -43,7 +43,7 @@ A layer whose frame set has been removed stays in the list, marked *its set is g
 
 Every change you make in this place can be undone: **Ctrl+Z** takes the last one back and **Ctrl+Shift+Z** does it again.
 
-![the layers place with a shadow under a walk: the layers list on the left with the base and the shadow, the preview in the middle with the row that plays it, and on the right the selected shadow's settings, its size, softness, look and place](../figures/place-layers.png)
+![the layers place with a shadow under a dance: the layers list on the left with the base and the shadow, the preview in the middle with the row that plays it, and on the right the selected shadow's settings, its size, softness, look and place](../figures/place-layers.png)
 
 ## Where a layer sits
 
