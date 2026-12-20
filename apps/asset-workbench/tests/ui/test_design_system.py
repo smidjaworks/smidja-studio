@@ -116,7 +116,6 @@ def test_odd_spacings_do_not_grow():
 # A dialog's box takes one of Dialog's sizes, and `wide` (docs/design/patterns.md, A dialog).
 # The few that set a width or a height of their own, each with why; the list only shrinks.
 DIALOG_OWN_SIZES = {
-    "confirm-dialog": "a question (ConfirmDialog, RemoveDialog): narrower than small",
     "cmdk": "the ctrl+K palette: a search field over a list, near the top of the window",
     "pipe-dialog": "the pipeline chooser: one field and a list under it",
     "bd-cast-dialog": "the board's character dialog: three character tiles to a row, no taller",

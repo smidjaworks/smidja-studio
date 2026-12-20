@@ -1311,7 +1311,6 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .cmdk-foot { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-top: 1px solid var(--border-subtle); background: var(--bg-bar); }
 .cmdk-foot .key-hints { position: static; margin: 0; padding: 0; border: 0; background: none; }
 .cmdk-scope { margin-left: auto; color: var(--text-tertiary); font-size: 11px; text-align: right; }
-.confirm-dialog { width: min(400px, 90vw); }
 
 /* Settings (panels/settings/settings.tsx, canvas "Settings redesign" 2026-10-26, 1B″; a large
    Dialog again since the TODO canvas 2026-11-15, 2B): a side list of sections with a search at
@@ -3139,9 +3138,6 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .file-row-words b { font-weight: 500; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-row-words .hint { font-size: 11px; }
 .file-row.off .file-row-words b { color: var(--text-tertiary); }
-/* The list of files before an import (stages/assets/import_dialog.tsx). */
-.import-dialog .dialog-body > .knob { display: flex; align-items: center; gap: 10px; }
-.import-dialog .dialog-body > .knob .select.text { flex: 1; min-width: 0; }
 .run-group .group-head { align-items: center; }
 .query-chip-key { color: var(--text-tertiary); }
 .query-chip-value { color: var(--text-primary); font-weight: 500; }
