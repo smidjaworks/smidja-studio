@@ -5,7 +5,9 @@
    to localStorage; lib/hooks.js changes it. Dark is the base; plum dusk (the default
    everyday theme) and light are overrides, and dark mode shows the base. */
 
-:root {
+/* A theme's block also holds for an element that names it (settings › appearance draws each
+   theme's card in that theme's own tokens). */
+:root, [data-theme="dark"] {
   --bg-app: #14161a;
   --bg-bar: #181a1f;
   --bg-log: #0f1114;
@@ -61,7 +63,7 @@
   --font-mono: "SF Mono", "Roboto Mono", monospace;
 }
 
-:root[data-theme="light"] {
+:root[data-theme="light"], [data-theme="light"] {
   --bg-app: #f4f4f2;
   --bg-bar: #ffffff;
   --bg-log: #f3f0ec;
@@ -100,7 +102,7 @@
 
 /* Plum dusk, the everyday theme: the dark's greys tinted plum-brown from the brand
    orange, a warm white, and the orange a step brighter. Dark mode shows the plain dark. */
-:root[data-theme="dusk"] {
+:root[data-theme="dusk"], [data-theme="dusk"] {
   --bg-app: #2a2226;
   --bg-bar: #2f262a;
   --bg-log: #1e1719;
@@ -1506,17 +1508,14 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .set-dark.on { border-style: solid; border-color: var(--accent-info); }
 /* A theme's preview in its own colours: data here, since they are what the theme is. */
 .theme-art { display: flex; flex-direction: column; height: 76px; border-radius: var(--radius-sm); overflow: hidden;
-  border: 1px solid rgba(0, 0, 0, .25); background: var(--ta-panel); }
-.ta-bar { height: 12px; background: var(--ta-bar); border-bottom: 1px solid var(--ta-line); }
+  border: 1px solid rgba(0, 0, 0, .25); background: var(--bg-panel); }
+.ta-bar { height: 12px; background: var(--bg-bar); border-bottom: 1px solid var(--border-subtle); }
 .ta-main { flex: 1; display: flex; }
-.ta-rail { width: 16px; background: var(--ta-app); }
+.ta-rail { width: 16px; background: var(--bg-app); }
 .ta-tiles { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 8px; align-content: start; }
-.ta-tiles span { height: 20px; border-radius: 3px; background: var(--ta-raised); }
-.ta-tiles span.on { box-shadow: 0 0 0 1.5px var(--ta-info) inset; }
-.ta-accent { align-self: flex-end; width: 36px; height: 7px; margin: 0 8px 8px 0; border-radius: 3px; background: var(--ta-brand); }
-.theme-art.dusk { --ta-app: #2a2226; --ta-bar: #2f262a; --ta-panel: #33292d; --ta-raised: #3d3135; --ta-line: #3a2f33; --ta-info: #7a9cf5; --ta-brand: #f08a4b; }
-.theme-art.light { --ta-app: #f4f4f2; --ta-bar: #ffffff; --ta-panel: #ffffff; --ta-raised: #eceeec; --ta-line: #e0e1de; --ta-info: #2f7de0; --ta-brand: #e2793f; }
-.theme-art.dark { --ta-app: #14161a; --ta-bar: #181a1f; --ta-panel: #1b1e24; --ta-raised: #20232a; --ta-line: #24262c; --ta-info: #5e8cf5; --ta-brand: #e2793f; }
+.ta-tiles span { height: 20px; border-radius: 3px; background: var(--bg-panel-raised); }
+.ta-tiles span.on { box-shadow: 0 0 0 1.5px var(--accent-info) inset; }
+.ta-accent { align-self: flex-end; width: 36px; height: 7px; margin: 0 8px 8px 0; border-radius: 3px; background: var(--accent-brand); }
 
 /* Toasts (ui/banner.js): what was done and what went wrong, dropping from under the title
    bar in the middle, newest last. Above dialogs, so an error from one is seen. */
