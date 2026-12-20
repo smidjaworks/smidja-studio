@@ -94,6 +94,22 @@ def test_a_clip_steps_by_frame_and_its_range_is_set_with_brackets(workbench, pag
     expect(player).to_contain_text("range: the whole clip")
 
 
+def test_the_seek_bar_s_own_keys_move_the_frame_not_the_item(workbench, page, fox_clip):
+    player = _open(page, workbench)
+    bar = player.get_by_role("slider", name="frame")
+    bar.focus()
+
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("ArrowRight")
+    # The bar's arrows step the frame, not the viewer's item (whose player would start again).
+    expect(player).to_contain_text("frame 3 / 124")
+    expect(bar).to_have_attribute("aria-valuetext", "frame 3 of 124")
+    page.keyboard.press("End")
+    expect(player).to_contain_text("frame 124 / 124")
+    page.keyboard.press("Home")
+    expect(player).to_contain_text("frame 1 / 124")
+
+
 def _range_of_four(page, workbench):
     player = _open(page, workbench)
     for _ in range(3):

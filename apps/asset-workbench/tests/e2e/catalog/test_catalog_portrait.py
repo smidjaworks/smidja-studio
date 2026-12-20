@@ -169,8 +169,11 @@ def test_escape_in_the_viewer_closes_only_the_viewer_not_the_picker(workbench, p
     page.get_by_role("button", name="choose a portrait…").click()
     dialog = page.get_by_role("dialog", name="choose a file to link")
     dialog.locator(".ptile").first.hover()
-    dialog.locator(".ptile").first.get_by_role("button", name="enlarge").click()
+    enlarge = dialog.locator(".ptile").first.get_by_role("button", name="enlarge")
+    enlarge.click()
     expect(page.get_by_role("dialog", name="image details")).to_be_visible()
+    # The viewer takes the focus as it opens and gives it back to the button as it closes.
+    expect(page.get_by_role("dialog", name="image details")).to_be_focused()
 
     # Key listeners are attached after the first paint; give the viewer its moment.
     page.wait_for_timeout(300)
@@ -178,6 +181,7 @@ def test_escape_in_the_viewer_closes_only_the_viewer_not_the_picker(workbench, p
 
     expect(page.get_by_role("dialog", name="image details")).to_have_count(0)
     expect(dialog).to_be_visible()
+    expect(enlarge).to_be_focused()
 
 
 def test_a_portrait_whose_file_is_gone_is_shown_as_such(workbench, page):

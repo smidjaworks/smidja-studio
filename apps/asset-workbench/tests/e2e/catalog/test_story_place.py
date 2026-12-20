@@ -9,6 +9,16 @@ from conftest import get_json, post_json
 from playwright.sync_api import expect
 
 
+def _the_row_opens_from_the_keyboard(page, card, form):
+    """A step's row is a tab stop: Enter unfolds it, Escape folds it again."""
+    row = card.get_by_role("row").filter(has_text="talk to the miller")
+    row.press("Enter")
+    expect(form).to_be_visible()
+    expect(row).to_have_attribute("aria-expanded", "true")
+    page.keyboard.press("Escape")
+    expect(form).to_have_count(0)
+
+
 def test_a_quest_is_made_its_step_filled_in_the_unfolded_row_and_mapped(workbench, page):
     post_json(
         workbench.base,
@@ -56,6 +66,7 @@ def test_a_quest_is_made_its_step_filled_in_the_unfolded_row_and_mapped(workbenc
     # Escape folds the row; the pip moves the step on and the quest is in progress.
     page.keyboard.press("Escape")
     expect(form).to_have_count(0)
+    _the_row_opens_from_the_keyboard(page, card, form)
     page.locator(".story-pip").click()
     expect(page.locator(".story-pip.begun")).to_have_count(1)
     expect(card).to_contain_text("in progress")
