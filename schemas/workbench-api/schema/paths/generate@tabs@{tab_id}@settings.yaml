@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Tabs
+  summary: Set a tab to render as an asset did (its size, knobs and pictures, never its seed)
+  operationId: takeTabSettings
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/TabId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/tabs.yaml#/TabSettingsBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/tabs.yaml#/TabSettingsTaken
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

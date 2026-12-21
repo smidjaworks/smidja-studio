@@ -305,8 +305,8 @@ The assets (and their frame sets chip) and pick are grids of tiles.
   double-click opens it in the viewer (`Lightbox`). Assets select as a file explorer does, the same
   way: a click one, ctrl-click adds or takes one, shift-click up to here, the space between none. Where the
   grid gathers for a pick (the sources picker, the references dialog, pick's frames) a plain click adds or drops one and shift-click adds the range to what is
-  gathered. Either way the grid's `KeyHints` say what a click does (*click: show it alone ·
-  ctrl-click: add or drop it · shift-click: a range*), and the selection bar is its `dock`.
+  gathered. The assets' grid says what a click does in its `KeyHints`, whose `dock` is the
+  selection bar; the catalog names no keys, so its gallery floats the bar alone (TODO 2026-12-21).
 - A tile that holds a clip plays it in place while pointed at or focused (`useClipHover`,
   through `ImageTile`'s `playSrc`): muted, looping, a thin line at the tile's foot and a mono
   readout on the `--on-media-*` wash. Nothing is loaded before that, and under reduced motion

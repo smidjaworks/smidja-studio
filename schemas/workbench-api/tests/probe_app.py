@@ -341,6 +341,13 @@ def probe_generate_and_renders(s: Session, ctx: Shared) -> None:
         "/generate/tabs/2/prompts",
         body={"prompts": [{"prompt": "a fox"}]},
     )
+    s.call(
+        "POST",
+        "/generate/tabs/{tab_id}/settings",
+        "/generate/tabs/2/settings",
+        body={"render": "nope"},
+    )  # 404
+    s.call("POST", "/generate/tabs/{tab_id}/settings", "/generate/tabs/2/settings", body={})  # 400
     s.call("DELETE", "/generate/tabs/{tab_id}", "/generate/tabs/2")
     s.call("DELETE", "/generate/tabs/{tab_id}", "/generate/tabs/1")  # 400: the last one
     s.call("POST", "/generate/tabs/{tab_id}/reopen", "/generate/tabs/2/reopen")

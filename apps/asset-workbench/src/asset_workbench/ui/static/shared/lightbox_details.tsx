@@ -266,7 +266,7 @@ export function MoreCard({ item, to, onMore, buttonRef }: MoreCardProps): JSX.El
       {to && <section class="lbx-block lbx-more-to">
         <div class="lbx-label">{t("goes to")}</div>
         <Facts items={[[t("pipeline"), to.pipeline], [t("tab"), to.tab]]} />
-        <p class="hint">{t("the picture goes along as the row's source only when that pipeline takes one; a pipeline no longer in the game falls back to an open tab of the same kind")}</p>
+        <p class="hint">{t("its settings go along, never its seed, and the picture (or the one a clip started from) when that pipeline takes one; a pipeline no longer in the game falls back to an open tab of the same kind")}</p>
       </section>}
       <button type="button" ref={buttonRef} class="btn filled" onClick={() => onMore(item)}>
         {t("add to prompts →")}</button>

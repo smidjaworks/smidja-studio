@@ -3,8 +3,8 @@
 // visits are a return; each card previews its latest renders and says what it holds and where
 // it stands. The dashed card beside them is the way in for a new game, by idea or by footage.
 // In the desktop it is the games window (TODO canvas 2026-12-19, w2; ADR 0009): a game with a
-// window says so and *show its window*, the others *open in a new window*; in a browser a card
-// opens its game in this tab. Each card's ⋯ removes its game from the list, its folder left on
+// window says so and *show its window*; any other opens in this window, which shows no game yet
+// (TODO 2026-12-21), and in a browser in this tab. Each card's ⋯ removes its game from the list, its folder left on
 // disk (a game's tab did, before a window per game). A game whose folder is not found here draws
 // its missing card instead (landing_missing.tsx).
 
@@ -21,7 +21,7 @@ import { t, tn, tw, w } from "../lib/i18n.js";
 import { MissingCard } from "./landing_missing.js";
 import type { Relocate } from "./landing_missing.js";
 import { useGamesInWindows } from "../lib/game_window.js";
-import { inDesktopWindow, openGameWindow } from "../lib/shell.js";
+import { inDesktopWindow, loadGameHere } from "../lib/shell.js";
 
 type ProjectEntry = Schema<"ListedProject">;
 type Summary = Schema<"ProjectSummary">;
@@ -107,10 +107,10 @@ type ProjectCardProps = {
   entry: ProjectEntry; summary: Summary | undefined; isFirst: boolean; lit: string; isInWindow: boolean; onOpen: (id: string) => void;
 };
 
-// What a card's foot offers: in the desktop, its window or a new one; in a browser, the game here.
+// What a card's foot offers: the window its game already has in the desktop, else the game here.
 function goWords(isFirst: boolean, isInWindow: boolean): string {
-  if (!inDesktopWindow()) return isFirst ? t("continue") : t("open");
-  return isInWindow ? t("show its window") : t("open in a new window");
+  if (isInWindow && inDesktopWindow()) return t("show its window");
+  return isFirst ? t("continue") : t("open");
 }
 
 function ProjectCard({ entry, summary, isFirst, lit, isInWindow, onOpen }: ProjectCardProps): JSX.Element {
@@ -191,8 +191,8 @@ export function Landing({ entries, onOpen, onNew, onRemoved, onRelocate }: Landi
   const { summaries, days } = useLandingData(entries.length);
   const [removing, setRemoving] = useState<ProjectEntry | null>(null);
   const inWindows = useGamesInWindows(entries.length);
-  // In the desktop a game opens in its own window: the shell shows the one it has or makes one.
-  const handleOpen = (id: string): void => (inDesktopWindow() ? openGameWindow(id) : onOpen(id));
+  // In the desktop the shell loads the game into this window, or shows the window it already has.
+  const handleOpen = (id: string): void => (inDesktopWindow() ? loadGameHere(id) : onOpen(id));
   const [picked, setPicked] = useState<string | null>(null);
   const pickedDay = days.find((d) => d.date === picked);
   const litOf = (id: string) => (pickedDay ? (pickedDay.projects.includes(id) ? " lit" : " dim") : "");

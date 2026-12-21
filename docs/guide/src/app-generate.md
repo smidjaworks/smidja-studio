@@ -154,7 +154,7 @@ While a run is going you can:
 
 The renders wait for review in the [Assets](app-assets.md). **review N →** beside *this run* opens the review of just this run's renders; when none of them wait any more it reads **review in assets →** and shows the tab's.
 
-In the assets, **more like this** on a picture, a clip or a track puts its prompt back on the prompts step of the pipeline that made it, to render again from there: in a tab already on that pipeline, or a new one. When the pipeline starts from a picture, the picture goes along as the row's source.
+In the assets, **more like this** on a picture, a clip or a track puts its prompt back on the prompts step of the pipeline that made it, to render again from there: in a tab already on that pipeline, or a new one. The tab takes its settings as well, all but the seed. When the pipeline starts from a picture, the picture goes along as the row's source; a clip brings the picture it started from.
 
 ### When a run is interrupted
 

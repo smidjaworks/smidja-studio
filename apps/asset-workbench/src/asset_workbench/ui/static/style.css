@@ -4279,7 +4279,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 /* The catalog's frame (TODO canvas 2026-12-19, approved 13, ok-k1 to ok-k10): one toolbar a tab
    (search and filters left, one tonal action right, no title row), then a thing tab's 280 list
    beside the detail with its one head, or a view tab's view at full width. */
-.cat-page.cat-frame { padding: 16px 24px 24px; gap: 14px; max-width: 1600px; box-sizing: border-box; }
+.cat-page.cat-frame { padding: 16px 24px 24px; gap: 14px; box-sizing: border-box; }
 .cat-tools { display: flex; align-items: center; gap: 10px; min-height: 36px; flex-wrap: nowrap; }
 .cat-tools .cat-search { width: 220px; flex: none; }
 .cat-tools > .hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -4308,8 +4308,15 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .cat-detail { padding: 4px 0 0 24px; border-left: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 16px;
   min-width: 0; min-height: calc(100vh - 262px); box-sizing: border-box; }
 .cat-detail > .cat-head > .cat-row.head { min-height: 52px; margin: 0; }
-/* A thing's fields as FormRows (ui/form_rows.tsx), 680 wide, its picture in a column beside them (ok-k1). */
-.cat-detail-cols { display: grid; grid-template-columns: minmax(0, 680px) 220px; gap: 40px; align-items: start; }
+/* A thing's fields as FormRows (ui/form_rows.tsx), its picture in a column beside them (ok-k1). They
+   take the detail's whole width (TODO 2026-12-21); where it is wide the short rows stand two to a
+   line, so a word is never far from its control, and a wide row keeps the line. */
+.cat-detail-cols { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) clamp(220px, 20%, 320px); gap: 40px; align-items: start; }
+.cat-detail-cols.one { grid-template-columns: minmax(0, 1fr); }
+@container (min-width: 1240px) {
+  .cat-detail-cols > .form-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
+  .cat-detail-cols > .form-rows > :is(.set-row.wide, :not(.set-row)) { grid-column: 1 / -1; }
+}
 .cat-detail .dialog-body.form-rows { padding: 0; }
 .cat-detail-cols .form-rows .set-row-control > .dd { flex: 1; min-width: 0; }
 .cat-section { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
@@ -4858,7 +4865,8 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
   background: var(--bg-app); border-radius: var(--radius-sm); }
 .cat-gpanel-pic .pic { object-fit: contain; }
 .cat-gpanel-ways { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.cat-gallery > .key-hints.cat-gallery-keys { margin: auto 0 0; border-radius: 8px; border: 1px solid var(--border-strong); }
+/* The selection bar's place: nothing of its own, stuck to the foot, the bar floating over it. */
+.cat-gallery-dock { position: sticky; bottom: 0; z-index: 4; margin: auto 0 0; }
 @media (max-width: 1100px) { .cat-gallery-body { grid-template-columns: minmax(0, 1fr); } .cat-gpanel { position: static; } }
 .cat-sheets, .cat-scenes { display: flex; flex-direction: column; gap: 12px; }
 .cat-sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }

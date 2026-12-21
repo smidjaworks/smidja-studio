@@ -124,7 +124,7 @@ The pane at the right says everything known about it:
 - **details**: its file (size, file size, kind, when it was saved), its metadata, its tags, its prompt and the parameters it was made with. Each is a line you click to open or fold, and a folded line still says what it holds: the size of the file, the picture's id, the tags, the start of the prompt, the seed and steps. **metadata** is what the app knows the picture by: its id, the render it was kept from, its game, the prompt's row and where the file is on disk, with **copy id**, **copy path**, **copy as JSON** and **show in Explorer**. The copy at the end of the prompt's line works while it is folded. File and tags are open when the viewer opens; settings › **tiles and viewer** › **open at first** chooses which are. One you open or fold stays so for the next picture, until you close the viewer. A long prompt stops after six lines; **show all** under it opens the rest, and **show less** folds it again.
 - **history**: what it was made from and what was made from it (see [History](#history)).
 - **made from**: the chain back alone.
-- **more like this**: hands its prompt to generate, to make more. It says where the prompt goes: the pipeline that made it, and the tab.
+- **more like this**: hands its prompt and settings to generate, to make more. It says where the prompt goes: the pipeline that made it, and the tab.
 
 The eye at the top hides the sections you do not want to see. A section with nothing to say is left out. **open in** sends a copy of the file to another program, such as Aseprite or Photoshop. Only the programs that open that kind of file are offered. The **⋯** menu has **open full file**, **add to the catalog…**, **drop** or **restore**, **assign to catalog…** and **remove…**.
 
@@ -228,7 +228,7 @@ On the jobs page, a render asked again says its pipeline and its words, and **it
 
 ### More like this
 
-To make more of something you like with new words, right-click it and choose **more like this…**, just under **again, new seed**. Its prompt goes to the prompts step of the pipeline that made it, as a new row you can change before you render. If a generate tab is already on that pipeline, the row goes there; otherwise a new tab opens on it. Only the words go: the seed and the settings stay behind, so what comes out is new. When the pipeline starts from a picture, the picture goes along too.
+To make more of something you like with new words, right-click it and choose **more like this…**, just under **again, new seed**. Its prompt goes to the prompts step of the pipeline that made it, as a new row you can change before you render. If a generate tab is already on that pipeline, the row goes there; otherwise a new tab opens on it. Its settings go along too: the size, a clip's length and steps, and whatever else was changed for it. They take the place of the settings that tab had. Only the seed stays behind, so what comes out is new. When the pipeline starts from a picture, the picture goes along; for a clip, that is the picture the clip was made from.
 
 The prompts step opens with the row marked **from assets**, and a message says which row it is, with **render it** to render it at once. It works for pictures, clips and tracks. With several selected, the menu says **more like these N…**: each gets a row, in a tab on its own pipeline. If the pipeline that made it is no longer in the game, the row goes to a tab of the same kind, and the message says so.
 

@@ -21,6 +21,10 @@ const NONE_HIDDEN: ReadonlySet<string> = new Set<string>();
 
 type Recipe = NonNullable<Answer<"getCoverage">["recipe"]>;
 
+// The recipe when the tab took it from an asset ("more like this") and is still on its pipeline.
+export const assetRecipe = (recipe: Recipe | null, pipeline: string | null | undefined): Recipe | null =>
+  (recipe?.from_asset && recipe.workflow === pipeline ? recipe : null);
+
 const isCharacter = (value: unknown): boolean =>
   value === null || (typeof value === "object" && typeof (value as { id?: unknown }).id === "string");
 
@@ -95,10 +99,12 @@ export type Settings = ReturnType<typeof useSettings>;
 // The optional parameters: the fields come from the loaded workflow (and ComfyUI's node info), so
 // they are specific to the pipeline. Read once their fold is first opened, and kept while it is
 // folded again, so what was changed still goes with the render. They leave out what the card shows.
-export function useParams(pipeline: string | null | undefined, isOpen: boolean, knobs: Settings["knobs"]) {
+// A tab that took an asset's settings reads them at once and starts on the asset's.
+export function useParams(pipeline: string | null | undefined, isOpen: boolean, { knobs, recipe }: Pick<Settings, "knobs" | "recipe">) {
   const [isWanted, setWanted] = useState(false);
   useEffect(() => { if (isOpen) setWanted(true); }, [isOpen]);
-  return useRenderParams(pipeline, isWanted, knobs ? knobKeys(knobs) : NONE_HIDDEN);
+  const start = assetRecipe(recipe, pipeline)?.overrides ?? null;
+  return useRenderParams(pipeline, isWanted || !!start, knobs ? knobKeys(knobs) : NONE_HIDDEN, start);
 }
 
 export type Params = RenderParams;

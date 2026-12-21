@@ -81,7 +81,7 @@ Filter chips show one kind at a time. Drop pictures on the gallery, or use **+ p
 
 Click a picture to see it large beside the grid. There you can give it a caption, say what it is, make it the portrait with **use as portrait**, show it with **open in assets →**, or **take out of the gallery…**, which removes it from the character only: the picture stays in your assets.
 
-To work on several at once, shift-click a range, or ctrl-click or tick pictures one by one, as the hints under the grid say. A bar comes up that sets what they all are, opens them in the assets or takes them out. A double-click opens a picture big in the same viewer the assets use, where the arrows step through the gallery.
+To work on several at once, shift-click a range, or ctrl-click or tick pictures one by one. A bar comes up that sets what they all are, opens them in the assets or takes them out. A double-click opens a picture big in the same viewer the assets use, where the arrows step through the gallery.
 
 The **references** section in the details shows the gallery's references only, and **gallery →** on it opens the gallery.
 

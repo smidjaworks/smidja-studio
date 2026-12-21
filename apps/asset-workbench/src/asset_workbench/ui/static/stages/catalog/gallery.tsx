@@ -3,8 +3,7 @@
 // `.gallery-grid`, S · M · L remembered like the assets'), with filter chips over them.
 // A double-click (or a tile's enlarge button) opens the assets' viewer on them (gallery_viewer.tsx).
 // One picked shows in the panel beside the grid (gallery_panel.tsx); several picked bring up the
-// selection bar, docked on the key hints that say what a click does, which sets what they are,
-// opens them in assets or takes them out. Only a reference
+// selection bar, floating at the foot, which sets what they are, opens them in assets or takes them out. Only a reference
 // is ever sent to a render. Files dropped on it are added as what the filter shows (a reference
 // under *all*); *+ pictures* is the references picker. The model is gallery_model.ts.
 
@@ -13,7 +12,6 @@ import { useState } from "../../vendor/hooks.module.js";
 import { usePlaceDrop } from "../../lib/hooks.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { DropVeil } from "../../ui/drop_veil.js";
-import { KeyHints } from "../../ui/key_hints.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconImage } from "../../ui/icons.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
@@ -38,13 +36,6 @@ const addedAs = (filter: GalleryFilter): RefRole => (filter === "all" ? DRAWN_FR
 
 const isPortraitOf = (character: Character, ref: GalleryRef): boolean => !!character.portrait
   && character.portrait.kind === ref.kind && character.portrait.ref === ref.ref && (character.portrait.project || null) === (ref.project || null);
-
-// What a click does here, said under the grid: a grid beside a detail panel picks one, so a plain
-// click shows it alone (docs/design/patterns.md, a grid with a selection; canvas 2026-11-18, 10B).
-const PICK_KEYS = (): Array<[string, string]> => [
-  ["click", t("show it alone")], ["ctrl-click", t("add or drop it")], ["shift-click", t("a range")],
-  ["double-click", t("open it big")],
-];
 
 type GalleryViewProps = { character: Character; act: Act };
 
@@ -80,7 +71,7 @@ export function GalleryView({ character, act }: GalleryViewProps): JSX.Element {
         {picked.length === 1 ? <GalleryPanel {...ways} link={picked[0]} isPortrait={isPortraitOf(character, picked[0])} />
           : <aside class="cat-gpanel"><p class="hint">{picked.length ? tn(picked.length, "{n} picked", "{n} picked") : t("pick a picture to see it here")}</p></aside>}
       </div>
-      <KeyHints className="cat-gallery-keys" keys={PICK_KEYS()} dock={picked.length > 1 && <GalleryBulk {...ways} links={picked} />} />
+      {picked.length > 1 && <div class="cat-gallery-dock"><div class="bulk-dock"><GalleryBulk {...ways} links={picked} /></div></div>}
       {viewing !== null && shown.length > 0 && <GalleryViewer character={character} shown={shown} byId={byId} at={viewing}
         onIndex={setViewing} onClose={() => setViewing(null)} onTakeOut={(ids) => setLeaving(ids)} />}
       {isAdding && <ReferencesDialog character={character} act={act} role={addedAs(filter)} onClose={() => setAdding(false)} />}

@@ -658,7 +658,6 @@ export default {
   "all games…": "všechny hry…",
   "every game, and which has a window": "všechny hry a které mají okno",
   "show its window": "ukázat její okno",
-  "open in a new window": "otevřít v novém okně",
   "window open": "okno otevřené",
   "where another game opens: this window, a new one, or ask each time": "kde se otevře jiná hra: v tomto okně, v novém, nebo se pokaždé zeptat",
   "another game opens": "jiná hra se otevře",

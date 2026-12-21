@@ -104,8 +104,8 @@ One process, one server, one window per open game and one games window, all `Web
 the same Wails application, sharing WebView2's data folder.
 
 - **The games window** (`w2`) loads `/`: *your games* as cards, each with its counts and what is
-  running; *show its window* for a game with a window, *open in a new window* for the rest;
-  *start a new game*. It is today's landing page, which grows those two buttons.
+  running; *show its window* for a game with a window, the others open in this window (since
+  2026-12-21, see [answer 1](#answered-2026-12-19)); *start a new game*. It is today's landing page, which grows those two buttons.
 - **A game's window** (`w1`) loads `/games/<id>/`. Its title bar carries the game's name and
   menu in place of the tabs row. *Other games* in that menu, and a card in the games window, post
   `game:open:<id>`; the shell shows that game's window when it has one and makes one otherwise.
@@ -142,6 +142,8 @@ The user took every advised answer (TODO canvas 2026-12-19, page "Open questions
    cancel, with *remember my choice*; settings › window changes a remembered choice back
    (changed 2026-12-20; it was a new window with no question). A game that already has a
    window shows that window without asking. A browser opens it in a new tab, as in 3.
+   A card of the games window opens its game in that window, since it shows no game (changed
+   2026-12-21; it was a new window).
 2. **Closing the last game's window** hides everything into the tray while a render or recipe
    runs, and otherwise shows the games window. Closing the games window with no game open quits.
 3. **A browser** gets the same pages, a game per tab; another game opens in a new tab.

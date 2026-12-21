@@ -380,3 +380,17 @@ def test_another_game_asks_where_it_opens_and_a_new_window_is_the_shells(workben
 
     game_menu_item(page, "all games…")
     page_until(page, lambda: "game:games" in posted(page))
+
+
+def test_a_card_of_the_games_page_opens_its_game_in_this_window(bare_workbench, page, tmp_path):
+    meadow = tmp_path / "meadow"
+    meadow.mkdir()
+    entry = post_json(bare_workbench.base, "/projects/add", {"path": str(meadow)})[1]
+    page.add_init_script(FAKE_WEBVIEW)
+    page.goto(f"{bare_workbench.root}/")
+    card = page.locator(".proj-card", has_text="meadow")
+    expect(card.locator(".proj-go")).to_contain_text("continue")
+    card.click()
+    # No game is open here, so the shell loads it into this window (TODO 2026-12-21).
+    page_until(page, lambda: f"game:here:{entry['id']}" in posted(page))
+    assert not any(m.startswith("game:open:") for m in posted(page))

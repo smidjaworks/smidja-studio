@@ -35,7 +35,9 @@ function useSlots(pipeline: string | null | undefined) {
   };
 }
 
-type UseSourcesOptions = { pipeline: string | null | undefined; prompts: Prompt[]; images: Render[]; setImages: (change: (now: Render[]) => Render[]) => void };
+type UseSourcesOptions = { pipeline: string | null | undefined; prompts: Prompt[]; images: Render[]; setImages: (change: (now: Render[]) => Render[]) => void;
+  // The pictures of the asset the tab took its settings from, by node ("more like this").
+  start?: Schema<"Sources"> | null };
 
 // Clip prompts written from pictures (stages/clip_sources.tsx) carry the render each starts
 // from. With one picture to edit, those are the choice until the person changes it (references
@@ -54,13 +56,27 @@ function usePromptPictures(toEdit: Source[], prompts: Prompt[], sources: Source[
   return { fromPrompts, promptPictures: count };
 }
 
-export function useSources({ pipeline, prompts, images, setImages }: UseSourcesOptions) {
+// The pictures an asset was made with fill the slots nothing else does: several pictures to edit,
+// and the references beside them, which then show. One picture to edit is the row's own.
+function useStartPictures(slots: ReturnType<typeof useSlots>, start: UseSourcesOptions["start"], setChosen: (change: (now: Chosen) => Chosen) => void) {
+  const { sources, toEdit, setAdded } = slots;
+  useEffect(() => {
+    if (!start) return;
+    const filled = sources.filter((source) => typeof start[source.node] === "string" && (isReference(source) || toEdit.length > 1));
+    if (!filled.length) return;
+    setAdded((now) => [...new Set([...now, ...filled.filter(isReference).map((source) => source.node)])]);
+    setChosen((all) => filled.reduce((now, { node }) => (now[node] ? now : withOne(now, node, start[node] as string)), all));
+  }, [sources.map((source) => source.node).join(" "), start]);
+}
+
+export function useSources({ pipeline, prompts, images, setImages, start = null }: UseSourcesOptions) {
   const showBanner = useBanner();
   const slots = useSlots(pipeline);
   const [chosen, setChosen] = useState<Chosen>({});
   const [picking, setPicking] = useState<Picking | null>(null);
   // Source pictures from disk or the library, kept in the project and chosen by a `ref:` id.
   const keep = useKeptSources();
+  useStartPictures(slots, start, setChosen);
   const fromPrompts = usePromptPictures(slots.toEdit, prompts, slots.sources, setChosen);
   // A render only while it is in the gallery; a kept picture by its id, named as this page kept it
   // or as the prompt written from it says.

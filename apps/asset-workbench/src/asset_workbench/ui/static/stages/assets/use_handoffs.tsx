@@ -33,10 +33,11 @@ export type RenderRow = Omit<Entry, "id"> & { id: string; src: string; range?: C
 export const asRender = (item: Entry): RenderRow => ({ ...item, id: item.render_id || "", src: api.library.imageUrl(item.id) });
 
 // One asset's "more like this": its label and words (a track's lyrics too), its picture, the
-// pipeline that made it (`workflow`), what it is (`media`) and its seed as said.
+// pipeline that made it (`workflow`), what it is (`media`), its seed as said, and the asset itself
+// (`asset`), whose settings and start picture are asked of the server.
 export type MoreLike = {
   label: string; prompt: string; own?: string; lyrics?: string; picture?: { render?: string; library?: string; name?: string } | null;
-  workflow?: string | null; media?: string | null; seed?: string;
+  workflow?: string | null; media?: string | null; seed?: string; asset?: { render?: string; library?: string };
 };
 // Where its row will land: the pipeline, and the tab (the viewer's "more like this" tab says it).
 export type MoreTo = { pipeline: string; tab: string };
@@ -217,7 +218,7 @@ export function useHandoffs(list: AssetsList, viewer: Viewer, states: States, wa
 export type Handoffs = ReturnType<typeof useHandoffs>;
 
 // An asset's "more like this": its words, and the picture as the row's source for a pipeline that
-// takes one. Its seed and settings stay behind: another seed is what "more like" is.
+// takes one. Its seed stays behind: another seed is what "more like" is.
 function moreLikeOf(item: Entry, isHere: boolean): MoreLike {
   const { render, library, name } = pictureSource(item, isHere);
   const params = item.params || {};
@@ -225,7 +226,8 @@ function moreLikeOf(item: Entry, isHere: boolean): MoreLike {
   const lyrics = typeof sung === "string" && sung ? sung : undefined;
   const seed = item.seed != null ? t("seed {seed}", { seed: item.seed }) : undefined;
   return { label: t("More like seed {seed}", { seed: item.seed ?? "" }), prompt: item.prompt || "", own: item.prompt || "", lyrics,
-    picture: isPicture(item) ? { render, library, name } : null, workflow: (params.workflow as string | undefined) ?? null, media: mediaOf(item), seed };
+    picture: isPicture(item) ? { render, library, name } : null, workflow: (params.workflow as string | undefined) ?? null, media: mediaOf(item), seed,
+    asset: render ? { render } : { library } };
 }
 
 // One clip of this project's: decode frames… (TODO canvas 2026-12-19, item 5), one entry in place

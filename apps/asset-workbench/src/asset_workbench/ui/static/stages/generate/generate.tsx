@@ -29,7 +29,7 @@ import { LineView, RunLightbox, RunView, SourcePickerDialog } from "./run_view.j
 import { RenderSetup } from "./setup.js";
 import { isRefsOn, useRenderCalls } from "./use_render_calls.js";
 import { useRenderLine, useRun } from "./use_run.js";
-import { useParams, useSettings } from "./use_settings.js";
+import { assetRecipe, useParams, useSettings } from "./use_settings.js";
 import { useSources } from "./use_sources.js";
 import { t, tn } from "../../lib/i18n.js";
 
@@ -62,8 +62,9 @@ function useGenerateStage({ pipeline, tab, onChanged }: UseGenerateOptions) {
   const settings = useSettings(tab, pipeline, preset);
   // The folds under the essentials, open and pinned as this person left them (every project).
   const folds = useFolds("generate.folds");
-  const params = useParams(pipeline, !!folds.fold("params").open, settings.knobs);
-  const sources = useSources({ pipeline, prompts: run.prompts, images: run.images, setImages: run.setImages });
+  const params = useParams(pipeline, !!folds.fold("params").open, settings);
+  const sources = useSources({ pipeline, prompts: run.prompts, images: run.images, setImages: run.setImages,
+    start: assetRecipe(settings.recipe, pipeline)?.sources ?? null });
   const calls = useRenderCalls({ pipeline, settings, params, sources, run }, onChanged);
   const [sweepAxes, setSweepAxes] = useState(NO_SWEEP);
   const [openAt, setOpenAt] = useState<number | null>(null);

@@ -74,7 +74,7 @@ export default {
   "no pipeline made this, so it cannot be made again": "tohle nevyrobila žádná pipeline, takže to nejde udělat znovu",
   // More like this (app/variant_generate.ts, stages/assets/asset_menu.tsx, shared/lightbox_details.tsx).
   "opens the prompts step of the pipeline that made this, with this prompt added; you launch it from there": "otevře krok promptů pipeline, která tohle vyrobila, s přidaným tímto promptem; spustíš ho odtamtud",
-  "the picture goes along as the row's source only when that pipeline takes one; a pipeline no longer in the game falls back to an open tab of the same kind": "obrázek jde s sebou jako zdroj řádku, jen když ho ta pipeline bere; pipeline, která už ve hře není, nahradí otevřená záložka stejného druhu",
+  "its settings go along, never its seed, and the picture (or the one a clip started from) when that pipeline takes one; a pipeline no longer in the game falls back to an open tab of the same kind": "nastavení jde s sebou, seed nikdy, a obrázek (nebo ten, ze kterého klip začal), když ho ta pipeline bere; pipeline, která už ve hře není, nahradí otevřená záložka stejného druhu",
   "more like this…": "víc takových…",
   "more like these {n}…": "víc takových jako těchto {n}…",
   "its prompt to the prompts step of {pipeline}, the pipeline that made it": "jeho prompt do kroku promptů pipeline {pipeline}, která ho vyrobila",
@@ -88,6 +88,7 @@ export default {
   "in {tab}: the pipeline that made it is no longer in the game": "v záložce {tab}: pipeline, která ho vyrobila, už ve hře není",
   "in a new tab on {pipeline}, the pipeline that made it": "v nové záložce na {pipeline}, pipeline, která ho vyrobila",
   "in {tab}, on {pipeline}, the pipeline that made it": "v záložce {tab}, na {pipeline}, pipeline, která ho vyrobila",
+  "{where}, with its settings": "{where}, s jeho nastavením",
   "made by {pipeline}": "vyrobila {pipeline}",
   "{n} more tabs took the rest, each on the pipeline that made them": { one: "{n} další záložka vzala zbytek, na pipeline, která je vyrobila", few: "{n} další záložky vzaly zbytek, každá na pipeline, která je vyrobila", other: "{n} dalších záložek vzalo zbytek, každá na pipeline, která je vyrobila" },
   "{what}’s prompt is row {row}, {where}. Change it, then render.": "Prompt ({what}) je řádek {row}, {where}. Změň ho a pak vykresli.",

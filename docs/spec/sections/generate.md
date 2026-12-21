@@ -205,7 +205,10 @@ per setup, shown on every generate step.
   tab's are under `tabs/<id>/`. `Studio.prompts` and `Studio.pipeline` are the *current* tab's: the
   active one on a request, or the one a render or a refine loop was asked in on its thread
   (`GenerateTabs.using`). A line entry carries its `tab`, and so does every image it makes; the
-  last run, the recipe and the coverage are per tab.
+  last run, the recipe and the coverage are per tab. A recipe taken from an asset (*more like
+  this*, assets.md) is marked `from_asset`: the step then starts on its optional parameters and its
+  reference pictures too, until the tab renders from here. A row's own render starts from the row's
+  own picture (`source`) before the one the tab rendered last (`render_jobs.with_own_pictures`).
 - Renders run on the **server**, in a line that belongs to the project (`features/make/render_queue.py`,
   kept in `render_queue.json`); a worker takes them in order. A reload, a project switch or a
   server restart loses nothing: a render cut short comes back as `interrupted` with the images it

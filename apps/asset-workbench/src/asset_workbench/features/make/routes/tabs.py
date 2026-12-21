@@ -6,12 +6,17 @@ the pipeline, prompts and render steps act on the active one.
 
 from __future__ import annotations
 
+from typing import TypedDict
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from ....services.comfy_service import ComfyService
+from ....services.gallery_service import GalleryService
 from ....studio import Studio
-from ....web.deps import get_comfy, get_studio
+from ....web.deps import get_comfy, get_gallery, get_studio
+from ..more_like import recipe_like
+from ..render_asks import asset_named, held_render, made_with_answer
 from ..render_queue import CALLED
 
 router = APIRouter()
@@ -40,6 +45,18 @@ class NameBody(BaseModel):
 
 class CopyPromptsBody(BaseModel):
     prompts: list[dict] = Field(min_length=1, max_length=200)
+
+
+class SettingsLikeBody(BaseModel):
+    # Exactly one: a held render of the open project, or a library entry.
+    render: str | None = None
+    library: str | None = None
+
+
+class SettingsTaken(TypedDict):
+    # Whether the asset's settings were recorded, so the tab took them; and its size.
+    taken: bool
+    size: str | None
 
 
 @router.get("/generate/tabs")
@@ -87,3 +104,24 @@ def reopen_tab(tab_id: str, studio: Studio = Depends(get_studio)) -> dict:
 def copy_prompts(tab_id: str, body: CopyPromptsBody, studio: Studio = Depends(get_studio)) -> dict:
     """Put copies of the prompts after another tab's own; the active tab is left as it is."""
     return studio.tabs.add_prompts(tab_id, body.prompts)
+
+
+@router.post("/generate/tabs/{tab_id}/settings", response_model=None)
+def take_settings(
+    tab_id: str,
+    body: SettingsLikeBody,
+    studio: Studio = Depends(get_studio),
+    gallery: GalleryService = Depends(get_gallery),
+) -> SettingsTaken:
+    """The tab renders from now on as the asset did (``more_like.py``): its next render starts on
+    the asset's size, knobs and pictures. One whose settings were not recorded changes nothing."""
+    tab = studio.tabs.tab(tab_id)
+    entry = asset_named(body.render, body.library, studio, gallery)
+    answer = made_with_answer(entry, studio, held_render(entry, body.render, studio))
+    before = tab.recipe_file.read()
+    recipe = recipe_like(answer, tab.pipeline, before) if tab.pipeline else None
+    if recipe is None:
+        return {"taken": False, "size": None}
+    tab.recipe_file.write(recipe)
+    size = recipe["size"]
+    return {"taken": True, "size": size if isinstance(size, str) else None}

@@ -58,6 +58,7 @@ from ..backgrounds import BackgroundCheck
 from ..character_use import CharacterUse, resolved_body
 from ..flows import render_and_wait
 from ..made_with import MadeAnswer, written_of
+from ..more_like import FROM_ASSET
 from ..palette_use import PaletteUse, extract
 from ..render_asks import (
     again_asked,
@@ -523,6 +524,9 @@ def coverage(studio: Studio = Depends(get_studio)) -> dict:
         summary = {
             key: recipe.get(key) for key in ("workflow", "size", "images_per_prompt", "overrides")
         }
+        # Taken from an asset ("more like this"): the generate step starts on its pictures too.
+        if recipe.get(FROM_ASSET):
+            summary |= {FROM_ASSET: True, "sources": recipe.get("sources")}
     return {**studio.generate.coverage(prompt_texts(studio)), "recipe": summary}
 
 

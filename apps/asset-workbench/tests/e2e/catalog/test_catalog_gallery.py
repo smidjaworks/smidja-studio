@@ -11,7 +11,7 @@ from make.test_source_images import _img2img
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_portrait import library_of_three, open_characters, open_fold
-from e2e.conftest import choose_pipeline, eventually, open_stage
+from e2e.conftest import choose_pipeline, eventually, open_stage, page_until
 
 
 def gallery_of_three(workbench):
@@ -131,24 +131,17 @@ def test_the_gallery_is_the_apps_grid_of_pictures_with_its_tile_size_and_ticks(w
     expect(tiles.nth(1)).not_to_have_class(re.compile("picked"))
 
 
-def test_the_gallery_says_what_a_click_does_and_docks_its_bar_on_the_hints(workbench, page):
+def test_the_gallery_names_no_keys_and_floats_its_bar_at_the_foot(workbench, page):
     # A grid beside a detail panel picks one (dialog consistency canvas 2026-11-18, 10B).
     gallery_of_three(workbench)
     open_gallery(workbench, page)
-    hints = page.locator(".cat-gallery-keys")
-    expect(hints.locator(":scope > span")).to_have_text(
-        [
-            "click show it alone",
-            "ctrl-click add or drop it",
-            "shift-click a range",
-            "double-click open it big",
-        ]
-    )
     tiles = page.locator(".cat-gallery-grid .gallery-tile")
     tiles.nth(0).click()
+    # The catalog says no keys anywhere (TODO 2026-12-21).
+    expect(page.locator(".cat-view .key-hints")).to_have_count(0)
     tiles.nth(2).click(modifiers=["Shift"])
     expect(
-        hints.locator(".bulk-dock").get_by_role("group", name="picked pictures")
+        page.locator(".cat-gallery .bulk-dock").get_by_role("group", name="picked pictures")
     ).to_contain_text("3 selected")
     # A plain click shows the one alone again.
     tiles.nth(1).click()
@@ -189,7 +182,6 @@ def test_a_double_click_opens_the_picture_in_the_assets_viewer(workbench, page):
     open_gallery(workbench, page)
     tiles = page.locator(".cat-gtile")
     expect(tiles).to_have_count(3)
-    expect(page.locator(".cat-gallery-keys")).to_contain_text("open it big")
 
     tiles.nth(1).locator(".thumb").dblclick()
     viewer = page.get_by_role("dialog", name="image details")
@@ -200,3 +192,20 @@ def test_a_double_click_opens_the_picture_in_the_assets_viewer(workbench, page):
     page.keyboard.press("Escape")
     expect(viewer).to_have_count(0)
     expect(tiles).to_have_count(3)
+
+
+def test_a_characters_page_takes_the_width_of_a_wide_window(workbench, page):
+    gallery_of_three(workbench)
+    page.set_viewport_size({"width": 2100, "height": 1200})
+    open_characters(workbench, page)
+    view, cols = page.locator(".cat-view").bounding_box(), page.locator(".cat-detail-cols")
+    box = cols.bounding_box()
+    # To the page's own padding on the right: no empty third (TODO 2026-12-21).
+    assert view["x"] + view["width"] - (box["x"] + box["width"]) <= 40
+    # The short rows stand two to a line, a wide one keeps the line.
+    rows = cols.locator(".form-rows > .set-row:not(.wide)")
+    first, second = rows.nth(0).bounding_box(), rows.nth(1).bounding_box()
+    assert abs(first["y"] - second["y"]) < 2 and second["x"] > first["x"]
+
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page_until(page, lambda: rows.nth(1).bounding_box()["y"] > rows.nth(0).bounding_box()["y"] + 10)

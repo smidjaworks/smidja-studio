@@ -881,6 +881,16 @@ Coverage:
               oneOf:
                 - type: 'null'
                 - $ref: '#/RenderOverrides'
+            from_asset:
+              type: boolean
+              description: >
+                Present and true when the tab took its settings from an asset (*more like this*,
+                `POST /generate/tabs/{tab_id}/settings`) and has not rendered from generate since.
+            sources:
+              description: With `from_asset`, the pictures the asset was made with, by node.
+              oneOf:
+                - type: 'null'
+                - $ref: '#/Sources'
           required:
             - workflow
             - size

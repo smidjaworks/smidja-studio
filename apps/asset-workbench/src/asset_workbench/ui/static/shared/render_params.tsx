@@ -51,16 +51,17 @@ export function paramOverrides(changed: ReadonlyArray<RenderField>, values: Reco
 const NO_FIELDS: RenderField[] = [];
 
 // The fields of `pipeline`, read once `isWanted` and kept after, so what was changed still goes
-// with the render; `hidden` are the keys shown elsewhere (generate's clip knobs).
-export function useRenderParams(pipeline: string | null | undefined, isWanted: boolean, hidden: ReadonlySet<string>) {
+// with the render; `hidden` are the keys shown elsewhere (generate's clip knobs), `start` the
+// values to start on in place of the workflow's saved ones (an asset's, "more like this").
+export function useRenderParams(pipeline: string | null | undefined, isWanted: boolean, hidden: ReadonlySet<string>, start: Overrides | null = null) {
   const showBanner = useBanner();
   const isAsked = isWanted && !!pipeline;
   const read = useAnswer(() => (pipeline && isWanted ? api.generate.params(pipeline) : null), [pipeline, isWanted],
     { onError: (error) => showBanner.error(error), empty: null });
   const [values, setValues] = useState<Record<string, unknown>>({});
   useEffect(() => {
-    setValues(Object.fromEntries((read.answer?.fields ?? []).map((field) => [paramKey(field), field.value])));
-  }, [read.answer]);
+    setValues(Object.fromEntries((read.answer?.fields ?? []).map((field) => [paramKey(field), start?.[field.node]?.[field.widget] ?? field.value])));
+  }, [read.answer, start]);
   const fields = read.answer?.fields ?? NO_FIELDS;
   const isLive = read.answer?.live ?? true;
   const isLoading = isAsked && read.loading;

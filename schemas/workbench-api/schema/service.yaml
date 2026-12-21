@@ -496,6 +496,8 @@ paths:
     $ref: ./paths/generate@tabs@{tab_id}@reopen.yaml
   /generate/tabs/{tab_id}/prompts:
     $ref: ./paths/generate@tabs@{tab_id}@prompts.yaml
+  /generate/tabs/{tab_id}/settings:
+    $ref: ./paths/generate@tabs@{tab_id}@settings.yaml
   /generate/knobs:
     $ref: ./paths/generate@knobs.yaml
   /generate/params:

@@ -383,6 +383,27 @@ def reused_recipe(studio, comfy, indices: list[int]) -> dict:
     }
 
 
+def with_own_pictures(
+    recipe: Mapping[str, object], own: list[str | None], needed: list[str], indices: list[int]
+) -> dict[str, object]:
+    """``recipe`` with the picture of each prompt that has one of its own (``own``, by prompt) in
+    place of the one the last render gave it: a row handed over with its picture starts from that
+    picture, not from what the tab rendered before. Only for a pipeline that needs exactly one
+    picture (``needed``, its nodes); with several, which one a prompt's is for cannot be told."""
+    kept = dict(recipe)
+    if len(needed) != 1 or not any(own[i] for i in indices if 0 <= i < len(own)):
+        return kept
+    sources = cast("Mapping[str, str | list[str | None]]", recipe.get("sources") or {})
+    given = sources.get(needed[0])
+    last = [given] * len(own) if isinstance(given, str) else list(given or [])
+    last += [None] * (len(own) - len(last))
+    picked = [mine or before for mine, before in zip(own, last, strict=False)]
+    if not all(picked[i] for i in indices if 0 <= i < len(picked)):
+        return kept  # refused by the render, which says which prompt has none
+    filler = next(one for one in picked if one)
+    return {**kept, "sources": {**sources, needed[0]: [one or filler for one in picked]}}
+
+
 # An event of a render, as ComfyUI's batch reports it: its keys depend on its kind.
 Event = dict[str, Any]  # pyright: ignore[reportExplicitAny] -- keys depend on the kind
 
@@ -618,6 +639,14 @@ class RenderJobs:
         lyrics = prompt_lyrics(studio)
         wanted = sorted(set(body.indices))
         recipe = reused_recipe(studio, self.comfy, wanted)
+        own = [
+            (p.get("source") or {}).get("render_id")
+            for p in studio.prompts.prompts
+            if p["prompt"].strip()
+        ]
+        path = self.comfy.resolve_workflow(recipe["workflow"], studio.folder)
+        needed = [w["node"] for w in studio.generate.sources(path) if w.get("role") != "reference"]
+        recipe = with_own_pictures(recipe, own, needed, wanted)
         _check_prompts_body(body, wanted, len(prompts))
         spread = len(wanted) * body.count
         base = body.seed if body.seed is not None else secrets.randbelow(SEED_LIMIT - spread)

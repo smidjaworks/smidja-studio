@@ -112,3 +112,29 @@ CopyPromptsBody:
         additionalProperties: true
   required:
     - prompts
+
+TabSettingsBody:
+  type: object
+  description: The asset whose settings the tab takes; exactly one of the two.
+  properties:
+    render:
+      type: [string, 'null']
+      description: A held render of the open project.
+    library:
+      type: [string, 'null']
+      description: A library entry.
+
+TabSettingsTaken:
+  type: object
+  properties:
+    taken:
+      type: boolean
+      description: >
+        Whether the tab took them. False when the asset does not say what it was asked with, or
+        the tab has no pipeline; the tab's own then stay.
+    size:
+      type: [string, 'null']
+      description: The size the asset was asked with, like 768x768; null for the pipeline's own.
+  required:
+    - taken
+    - size

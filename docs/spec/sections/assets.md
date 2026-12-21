@@ -630,9 +630,15 @@ step and the library place of before are this one place.
     `app/variant_generate.ts`, `sendMoreLike`): the active tab when it is on that pipeline, else an
     open tab on it, else a new tab on it (`POST /generate/tabs`, `blank` with its `pipeline`). A
     pipeline no longer in the game lands in a tab of the same kind (image, video, audio; the active
-    one first), else the active tab, and the toast says so. Only the words go (a track's lyrics
-    too), never the seed or the settings; the picture goes as the row's source only when the
-    landing pipeline takes one (`canEdit`). Pictures, clips and tracks alike. With several
+    one first), else the active tab, and the toast says so. The words go (a track's lyrics too), and the tab takes the asset's settings, never its seed
+    (TODO 2026-12-21; before, only the words went): `POST /generate/tabs/{id}/settings` writes the
+    tab's recipe from the asset's `made_with` (`features/make/more_like.py`: size, changed knobs,
+    node map, snap, pictures by node), an open tab's own giving way, and the toast says *with its
+    settings*. An asset from before `made_with` was kept, or whose pipeline is gone, leaves the
+    tab's. The row's source is the picture itself when the landing pipeline takes one (`canEdit`),
+    and for a clip the picture it started from, while the project holds it and the pipeline needs
+    exactly one; with several (a first and a last frame) they fill generate's slots instead.
+    Several assets: each row its own picture, the settings the first one's. With several
     selected, the menu's *more like these N…* adds one row each, one tab per pipeline: the active
     tab's group is shown, the others are written into their tabs first (a new tab with
     `prompts`, an open one by `PUT /generate/tabs/active` and `POST /prompts/edit`), and a toast

@@ -25,7 +25,9 @@ width. Built so far: the toolbars of characters (*find a character*, the role, *
 assets (*find an asset*, *+ asset*), backgrounds (*find an area*, status, *+ area*), coverage
 (first a *characters / backgrounds* switch, `coverage of`), gaps (*collapse all* and *hand-off…*,
 none filled), line-up and relations. Characters: the list and the detail, its fields as `FormRows`
-(`ui/form_rows.tsx`) 680 wide with the portrait in a 220 column beside them (`.cat-detail-cols`).
+(`ui/form_rows.tsx`) with the portrait in a column beside them (220 to 320, `.cat-detail-cols`).
+The frame takes the window's whole width (it stopped at 1600, which left a wide window a third
+empty; TODO 2026-12-21); where the detail is 1240 or wider the short rows stand two to a line.
 Backgrounds (`background_areas.tsx`): the areas in the list (kind, approved/total), the chosen
 area's head (*+ background*, ⋯), its layers in the one table (`DataTable`, a click opens the
 background's drawer) and its form as FormRows (name, kind, a layer preset, notes; *save* shows when
@@ -168,8 +170,7 @@ Tabs:
     *portrait* at the top-right on the media wash, its caption in the card's caption row (its name
     when it has none), the picked one ringed in accent-info. A click picks one alone (a grid beside a detail
     panel picks one: patterns.md), shift-click the range in its place, ctrl-click or a tile's tick
-    adds or drops one; its `KeyHints` under the grid say so (*click: show it alone · ctrl-click: add
-    or drop it · shift-click: a range · double-click: open it big*; dialog consistency canvas 2026-11-18, 10B). A double-click
+    adds or drops one. No key hints under the grid, as nowhere in the catalog (TODO 2026-12-21). A double-click
     or a tile's enlarge button opens the assets' viewer (`GalleryViewer`, `gallery_viewer.tsx`, a
     `Lightbox` with the assets' sections; TODO canvas 2026-11-18-b, G2) on the pictures the filter
     shows, *gallery of Fox Girl · 2 of 5*: a library picture's star and tags, history, made from,
@@ -180,8 +181,8 @@ Tabs:
     Enter), *this picture is* reference / promotional / concept (`Segmented`), the hint *promotional
     and concept pictures are never sent to a render*, *use as portrait* (tonal; written at once),
     *open in assets →* (the assets on `character:<name>`, the picture open) and *take out of the
-    gallery…* (asks; the picture stays in assets). Several picked bring up the selection bar, docked on the key
-    hints: *they are …* (`Segmented`), *open in assets →* and *take out…*. Roles and captions go
+    gallery…* (asks; the picture stays in assets). Several picked bring up the selection bar, floating at the foot
+    (`.cat-gallery-dock`): *they are …* (`Segmented`), *open in assets →* and *take out…*. Roles and captions go
     by `POST /catalog/characters/refs/update`. An *export…* of the promotional pictures was not built.
   - **sheets** (`sheets.tsx`): a card per anim type it requires or has rows for, a line per
     direction with the file it plays (*play*) or its sheet (*sheet*), what it points at

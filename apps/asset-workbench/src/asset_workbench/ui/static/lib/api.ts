@@ -360,6 +360,8 @@ export const generate = {
   reopenTab: (id: string): Promise<Answer<"reopenGenerateTab">> => postJson(`/generate/tabs/${encodeURIComponent(id)}/reopen`, {}),
   renameTab: (id: string, name: string): Promise<Answer<"renameGenerateTab">> => sendJson("PUT", `/generate/tabs/${encodeURIComponent(id)}/name`, { name }),
   copyPrompts: (id: string, prompts: BodyOf<"copyPromptsToTab">["prompts"]): Promise<Answer<"copyPromptsToTab">> => postJson(`/generate/tabs/${encodeURIComponent(id)}/prompts`, { prompts }),
+  // The tab renders from now on as the asset did: its size, knobs and pictures ("more like this").
+  takeSettings: (id: string, asset: BodyOf<"takeTabSettings">): Promise<Answer<"takeTabSettings">> => postJson(`/generate/tabs/${encodeURIComponent(id)}/settings`, asset),
   setKind: (ref: string, kind: string): Promise<Answer<"setWorkflowKind">> => sendJson("PUT", "/generate/workflows/kind", { ref, kind }),
   params: (workflow: string): Promise<Answer<"getRenderFields">> => getJson(`/generate/params${query({ workflow })}`),
   sources: (workflow: string): Promise<Answer<"getSourceFields">> => getJson(`/generate/sources${query({ workflow })}`),
