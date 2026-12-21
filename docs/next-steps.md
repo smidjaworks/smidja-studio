@@ -344,9 +344,6 @@ What is left before it is supported, the window by hand first and packaging last
   at the end of its own answer (`calls_line` in workbench-agent's `log.py`), and it ends a new
   answer with such a line, once with no call made at all: *ask first* then said the page and the
   note were made and offered nothing to apply. Tell the past calls some other way than in its voice.
-- **Stills with the old Edit page or the board's old dock** (before 2026-12-21): the guide's
-  `place-board.png` and `place-catalog.png`, the site's `places/edit.jpg`, `board.jpg` and
-  `catalog.jpg`; its `cards/` were not looked at.
 - **The server stopped answering `/health` for 8 s or more twice while the guide was filmed**
   (2026-12-08, in the window; and once for over a minute on 2026-12-21, headless, on the board
   while another take's server and a test run were busy): once through sheet-and-animation's halo cut of 14 frames (the scene
