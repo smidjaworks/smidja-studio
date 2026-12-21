@@ -13,17 +13,16 @@ scenes:
     actions:
       - wait_for: {css: ".bd-note", timeout: 60}
       - pause: 1.5
-      - click: {role: button, name_re: "^pictures", within: {css: ".bd-dock"}}
-      - wait_for: {role: dialog, timeout: 30}
+      - click: {role: button, name: "add…", within: {css: ".bd-dock"}}
+      - wait_for: {css: ".shelf .ptile-pick", timeout: 30}
       - pause: 1.5
       # What she kept is under assets.
-      - click: {role: tab, name_re: "^assets", within: {role: dialog}}
+      - click: {role: button, name_re: "^assets", within: {css: ".shelf"}}
       - pause: 1.2
-      - click: {css: ".dialog .ptile-pick", nth: 0}
-      - pause: 1
-      - click: {css: ".dialog .dialog-footer .btn.filled"}
+      - click: {css: ".shelf .ptile-pick", nth: 0}
       - wait_for: {css: ".bd-picture", timeout: 60}
       - pause: 1
+      - click: {role: button, name: "close", within: {css: ".shelf"}}
       - drag: {css: ".bd-picture img", dx: 300, dy: -60}
       - pause: 1
       - click: {role: button, name: "fit the board"}

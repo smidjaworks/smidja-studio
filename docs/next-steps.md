@@ -343,6 +343,9 @@ What is left before it is supported, the window by hand first and packaging last
 - **The Edit videos show the page as it was before 2026-12-21**: the on-the-edit-page run and the
   guide's `edit-select.mp4`, `edit-background.mp4` and `edit-anchors.mp4` have the old filmstrip,
   panel and save. The scenario's words are updated; film them again.
+- **The board videos add a picture through the old dialog** (before 2026-12-21): the
+  more-of-the-board run opens *pictures…* where the dock's *add…* now opens the shelf. The guide's
+  words and the scenario are updated (the scenario untried); film it again.
 - **The server stopped answering `/health` for 8 s or more twice while the guide was filmed**
   (2026-12-08, in the window): once through sheet-and-animation's halo cut of 14 frames (the scene
   waited five minutes, the cut itself was saved), once on the board with nothing running. The page
