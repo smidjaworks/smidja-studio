@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from conftest import get_json, problems_beyond_no_project
+from conftest import game_base, get_json, problems_beyond_no_project
 from PIL import Image
 from playwright.sync_api import expect
 
@@ -120,6 +120,8 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
     # board's things on, and there are none): the rail goes on to generate.
     expect(page.get_by_role("heading", name="board")).to_be_visible()
     expect(page.locator(".bd-handoff")).to_have_count(0)
+    # The window is on the game's own address, and what the test asks is that game's (ADR 0009).
+    game = game_base(wb, page.url.split("/games/")[1].split("/")[0])
     page.locator(".place-generate").click()
 
     # Generate starts on the pipeline, with the chooser already open.
@@ -137,7 +139,7 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
     expect(page.locator(".prow")).to_have_count(8)
     expect(page.locator(".ptext").first).to_have_text("a sprite variation 1")
     # Saved as edited: wait for the list to reach the server.
-    eventually(lambda: len(get_json(wb.base, "/prompts.json")["prompts"]) == 8)
+    eventually(lambda: len(get_json(game, "/prompts.json")["prompts"]) == 8)
     expect(step(page, "render")).to_be_enabled()
     step(page, "render").click()
 
@@ -165,9 +167,9 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
     )
     expect(page.locator('.build-scope .grid img[src*="/build/pick/thumb/"]')).to_have_count(3)
     assert problems_beyond_no_project(page) == []
-    assert [s["name"] for s in get_json(wb.base, "/build/frames/sets")["sets"]] == ["deer-run"]
+    assert [s["name"] for s in get_json(game, "/build/frames/sets")["sets"]] == ["deer-run"]
 
     # The project is on the list, and the saved prompts are under .asset-workbench and the renders in its folder.
     assert [e["path"] for e in get_json(wb.base, "/projects.json")["entries"]] == [str(wb.project)]
     assert (wb.project / ".asset-workbench" / "prompts.json").is_file()
-    assert len(get_json(wb.base, "/generate/images.json")["images"]) == 8
+    assert len(get_json(game, "/generate/images.json")["images"]) == 8
