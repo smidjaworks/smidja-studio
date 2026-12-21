@@ -120,7 +120,9 @@ def test_on_this_set_recolours_every_frame_as_one_undo_step(workbench, page, tmp
     expect(tab.locator(".colour-row").first.locator(".colour-name")).to_have_text("green")
     assert is_green(canvas(page)[AT_RED])
     page.locator(".film-tile").nth(1).click()
-    page.wait_for_function("() => document.querySelector('.hud-chip').textContent.includes('2 /')")
+    page.wait_for_function(
+        "() => document.querySelector('.film-head .anim-at').textContent.includes('2 /')"
+    )
     page.wait_for_function(
         "() => { const d = document.querySelector('canvas.pixels').getContext('2d').getImageData(3, 3, 1, 1).data; return d[1] > d[0]; }"
     )
@@ -131,7 +133,9 @@ def test_on_this_set_recolours_every_frame_as_one_undo_step(workbench, page, tmp
         "() => { const d = document.querySelector('canvas.pixels').getContext('2d').getImageData(3, 3, 1, 1).data; return d[0] > d[1]; }"
     )
     page.locator(".film-tile").first.click()
-    page.wait_for_function("() => document.querySelector('.hud-chip').textContent.includes('1 /')")
+    page.wait_for_function(
+        "() => document.querySelector('.film-head .anim-at').textContent.includes('1 /')"
+    )
     page.wait_for_function(
         f"() => document.querySelector('canvas.pixels').getContext('2d').getImageData({AT_RED[0]}, {AT_RED[1]}, 1, 1).data[0] === {RED[0]}"
     )
@@ -179,7 +183,7 @@ def test_recolour_new_set_makes_a_linked_set_with_the_pixels_the_canvas_showed(
             )
     # The look is kept with the game, and the new set is offered it too.
     kept = page.evaluate(
-        "() => fetch('/build/recolour/looks.json').then((answer) => answer.json())"
+        "() => import('/lib/api.js').then((api) => api.getJson('/build/recolour/looks.json'))"
     )
     assert kept["set"] == "deer-green-robe" and [look["name"] for look in kept["looks"]] == [
         "green robe"

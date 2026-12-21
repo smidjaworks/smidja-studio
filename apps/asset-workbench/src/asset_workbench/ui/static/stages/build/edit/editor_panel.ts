@@ -3,19 +3,18 @@
 
 import { routes } from "./routes.js";
 import { bgKnobs } from "./settings.js";
-import { APPLY, countOf } from "./anchors.js";
-import { touched } from "./store.js";
+import { countOf, marked } from "./anchors.js";
 import { setSteps } from "./set_steps.js";
 import { recolourHere } from "./colour_acts.js";
-import { batchOf, canStep, cleanedOf, compareKeyOf, frameScope, jumpAt, opaqueSource, thumbOf } from "./editor_derived.js";
+import { batchOf, compareKeyOf, frameScope, jumpAt, opaqueSource, thumbOf } from "./editor_derived.js";
 import type { Editor } from "./editor.js";
 import type { PanelDots, PanelFoot, PanelParts } from "./panel.js";
 import type { BackgroundTabProps } from "./panel_background.js";
 import type { SelectionTabProps } from "./panel_selection.js";
 import type { AnchorsTabProps } from "./panel_anchors.js";
-import type { FramesTabProps } from "./panel_frames.js";
+import type { Scope } from "./panel_parts.js";
 import type { VersionsTabProps } from "./panel_versions.js";
-import { t, tw } from "../../../lib/i18n.js";
+import { t } from "../../../lib/i18n.js";
 import { folderName } from "../../../lib/format.js";
 
 // The name "save as a new set…" offers: the set's, then what the take did (`fox-nobg`).
@@ -39,7 +38,7 @@ function backgroundPart(e: Editor): BackgroundTabProps {
   const knobs = bgKnobs(settings.bg);
   return {
     bg: settings.bg, setBg: e.setBg, busy, hasFrame: !!frame, target: batchOf(e).target, bgPreview: e.bgPreview, derives: !!e.onDerive,
-    palette: pointer.framePalette, sample: e.sample, scope: frameScope(e),
+    palette: pointer.framePalette, sample: e.sample,
     onTogglePreview: () => e.setBgPreview((p) => !p),
     comparing: e.comparing, onToggleCompare: () => e.setComparing((c) => !c),
     onRemove: () => actions.removeBackground(),
@@ -60,7 +59,7 @@ function selectionPart(e: Editor): SelectionTabProps {
   return {
     select: settings.select, setSelect: e.setSelect, how: settings.selectHow, setHow: (selectHow) => setSettings({ selectHow }),
     count: frame ? frame.selectionCount || 0 : 0, active: e.active,
-    outline: e.store.outline || null, target: batchOf(e).target, hasFrame: !!frame, scope: frameScope(e),
+    outline: e.store.outline || null, target: batchOf(e).target, hasFrame: !!frame,
     colour: settings.colour, setColour: (colour) => setSettings({ colour }), palette: pointer.framePalette, sample: e.sample,
     onSelect: selecting.selectNow, onInvert: selecting.invertSelection, onNone: selecting.dropSelection, onAct: selecting.onSelection,
     frame: frame || null, frameKey: frame ? `${e.active}:${frame.version}` : "",
@@ -68,26 +67,10 @@ function selectionPart(e: Editor): SelectionTabProps {
 }
 
 function anchorsPart(e: Editor): AnchorsTabProps {
-  const { settings, frame, frames, checked } = e;
+  const { settings, frame, frames } = e;
   return {
     held: e.held, active: e.active, size: frame ? { width: frame.width, height: frame.height } : null, anchors: settings.anchors,
     setAnchors: e.setAnchors, act: e.work.placing.anchorActs, frameCount: frames.length, MenuButton: e.MenuButton,
-    scope: {
-      label: t("place marks on"), lead: t("on"), value: settings.anchors.apply,
-      options: APPLY.map(([key, text]) => [key, key === "checked" ? t("checked {n}", { n: checked.size }) : key === "all" ? t("all {n}", { n: frames.length }) : tw(text)]),
-      onChange: (apply) => e.setAnchors({ apply }),
-    },
-  };
-}
-
-function framesPart(e: Editor): FramesTabProps {
-  const { frames, checked, setChecked } = e;
-  const cleaned = cleanedOf(e.store);
-  return {
-    frames, cleaned, checked, active: e.active, thumbOf: (index) => thumbOf(e.store, index), onToggle: e.work.toggleChecked,
-    onCheckAll: e.work.pointer.checkAll, onCheckNone: () => setChecked(new Set()),
-    onCheckUncleaned: () => setChecked(new Set(frames.map((f) => f.index).filter((i) => !cleaned.has(i)))),
-    onResetChecked: () => [...checked].forEach((i) => e.work.menus.menuActs.resetOn(i)),
   };
 }
 
@@ -103,8 +86,8 @@ function versionsPart(e: Editor): VersionsTabProps {
 }
 
 export function panelParts(e: Editor): PanelParts {
-  const { settings, frames, busy } = e;
-  const { selecting, actions, menus } = e.work;
+  const { settings, frame, frames, busy } = e;
+  const { actions, menus } = e.work;
   return {
     background: backgroundPart(e),
     selection: selectionPart(e),
@@ -113,7 +96,8 @@ export function panelParts(e: Editor): PanelParts {
       palette: e.work.pointer.framePalette, sample: e.sample, onHere: () => { recolourHere(e); }, onNewSet: () => e.setRecolouring(true),
     },
     size: {
-      resize: settings.resize, setResize: e.setResize, info: e.isResizeReady ? e.resizeInfo : null, frameCount: frames.length,
+      source: frame ? `${frame.width}×${frame.height}` : "", resize: settings.resize, setResize: e.setResize,
+      info: e.isResizeReady ? e.resizeInfo : null, frameCount: frames.length,
       derives: !!e.onDerive, ready: e.isResizeReady, busy, onResize: actions.resizeSet, thumb: thumbOf(e.store, e.active),
       next: e.version ? e.version.next : null,
       onNewSet: e.onDerive ? () => e.setNewSetAsk({ body: actions.resizeAsked(), name: newSetName(e, sizeSuffix(e)) }) : null,
@@ -121,27 +105,31 @@ export function panelParts(e: Editor): PanelParts {
       MenuButton: e.MenuButton || null,
     },
     anchors: anchorsPart(e),
-    frames: framesPart(e),
     versions: versionsPart(e),
     history: {
       frame: e.frame, onJump: menus.jumpHistory, steps: setSteps(e.store), onJumpAt: (targets) => jumpAt(e, targets),
-      onUndo: selecting.undo, onRedo: selecting.redo, canUndo: canStep(e, -1), canRedo: canStep(e, 1),
     },
   };
 }
+
+// The *work on* row over the docks; none with a single frame.
+export const panelScope = (e: Editor): Scope | null => (e.single || e.frames.length < 2 ? null : frameScope(e));
 
 export function panelDots(e: Editor): PanelDots {
   const { frame } = e;
   return {
     selection: frame && frame.selection ? ["info", t("pixels selected on this frame")] : null,
     colours: e.colours.paint ? ["info", t("a look is in hand: the canvas shows it, the frames are as they were")] : null,
-    anchors: frame && countOf(e.held, "all", e.active) === 0 ? ["warn", t("this frame has no anchors")] : null,
+    // Only a set that has some: one that uses no anchors is not missing any.
+    anchors: frame && marked(e.held) > 0 && countOf(e.held, "all", e.active) === 0 ? ["warn", t("this frame has no anchors")] : null,
   };
 }
 
 export function panelFoot(e: Editor): PanelFoot {
   return {
-    canReset: touched(e.frame), onReset: e.work.selecting.reset, busy: e.busy, saved: e.saved, keep: e.kept.keep,
-    onSaveAndContinue: e.work.menus.saveAndContinue, choice: e.saveChoice, MenuButton: e.MenuButton || null,
+    busy: e.busy, saved: e.saved, keep: e.kept.keep, onSave: () => { void e.work.menus.save(); },
+    onSheet: () => { if (e.onContinue) e.onContinue(); }, onSaveAndSheet: () => { void e.work.menus.saveAndSheet(); },
+    onNewSet: e.onDerive ? () => e.setNewSetAsk({ body: { op: "edit" }, name: newSetName(e, "edit") }) : null,
+    choice: e.saveChoice, MenuButton: e.MenuButton || null,
   };
 }

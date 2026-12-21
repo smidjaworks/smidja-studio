@@ -99,7 +99,7 @@ scenes:
     actions:
       - click: {role: tab, name: anchors}
       - pause: 0.8
-      - click: {role: button, name: "all 15", within: {role: group, name: "place marks on"}}
+      - click: {role: button, name: "all 15", within: {role: group, name: "work on"}}
       - click: {role: button, name: "+ add"}
       - click: {role: menuitem, name: "pivot on the feet"}
       - pause: 1
@@ -146,13 +146,13 @@ scenes:
     actions:
       - click: {role: button, name: cancel, within: {role: dialog}}
       - pause: 0.8
-      - click: {role: button, name_re: "^save & continue"}
+      - click: {role: button, name_re: "^save v"}
       # The sheet run saved these cutouts once already: the bar asks before it writes over them.
       - wait_for: {role: button, name: replace, exact: true, timeout: 30}
       - pause: 1.5
       - click: {role: button, name: replace, exact: true}
       - pause: 2
-      - click: {role: button, name_re: "continue to sheet"}
+      - click: {role: button, name_re: "^open the sheet"}
       - wait_for: {css: ".place-sheet.on", timeout: 60}
       - pause: 2
     hold: 2

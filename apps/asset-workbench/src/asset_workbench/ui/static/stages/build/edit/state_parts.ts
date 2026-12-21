@@ -5,7 +5,8 @@
 
 import { useRef, useState } from "../../../vendor/hooks.module.js";
 import { remember, remembered } from "../stage_hooks.js";
-import { conformDocks, showTab as showIn, shownTabs } from "../../../ui/panel_tabs.js";
+import { conformDocks, laidOut, showTab as showIn, shownTabs } from "../../../ui/panel_tabs.js";
+import { useLowWindow } from "../../../lib/low_window.js";
 import type { DockLayout } from "../../../ui/panel_tabs.js";
 import type { Sampler } from "../../../ui/color_box.js";
 import { SETTINGS, copied, patched, recallSettings, rememberSettings } from "./settings.js";
@@ -58,12 +59,14 @@ export function useEditSettings(store: EditStore, isDeriving: boolean, setSaved:
 }
 
 // Every key a kept layout may hold: what is read back is laid over this, and a key it lacks is dropped.
-const noDocks = (): DockLayout => ({ docks: [], folded: false, solo: "" });
+const noDocks = (): DockLayout => ({ docks: [], folded: false, solo: "", front: "" });
 
-export type DocksState = { docks: DockLayout; setDocks: (next: DockLayout) => void; showTab: (id: string) => void; shown: string[] };
+export type DocksState = { docks: DockLayout; setDocks: (next: DockLayout) => void; showTab: (id: string) => void; shown: string[]; isLow: boolean };
 
-// Where the panel's tabs sit (ui/panel_tabs.tsx): the person's, in every project.
+// Where the panel's tabs sit (ui/panel_tabs.tsx): the person's, in every project. In a low window one
+// dock is open at a time (`isLow`), so `shown` is what is on screen.
 export function useDocks(): DocksState {
+  const isLow = useLowWindow();
   const [docks, setDocksState] = useState<DockLayout>(() => conformDocks(remembered("edit.docks", noDocks(), { global: true }), TAB_IDS, DEFAULT_DOCKS));
   const setDocks = (next: DockLayout) => {
     remember("edit.docks", next, { global: true });
@@ -74,7 +77,7 @@ export function useDocks(): DocksState {
     remember("edit.docks", next, { global: true });
     return next;
   });
-  return { docks, setDocks, showTab, shown: shownTabs(docks) };
+  return { docks, setDocks, showTab, shown: shownTabs(laidOut(docks, isLow)), isLow };
 }
 
 // A take of the set is its next version (sets and characters canvas 2026-11-22, A1); "save as a new

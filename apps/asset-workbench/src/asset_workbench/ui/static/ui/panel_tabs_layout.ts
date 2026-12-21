@@ -8,7 +8,8 @@ import type { IconProps } from "./icons.js";
 import { t } from "../lib/i18n.js";
 
 export type Dock = { tabs: string[]; active: string; folded?: boolean; grow?: number };
-export type DockLayout = { docks: Dock[]; folded?: boolean; solo?: string };
+// `front` is the tab shown or picked last: its dock is the one open where one is open at a time.
+export type DockLayout = { docks: Dock[]; folded?: boolean; solo?: string; front?: string };
 export type PanelTab = {
   id: string;
   label: string;
@@ -57,7 +58,8 @@ export function conformDocks(saved: unknown, ids: ReadonlyArray<string>, fallbac
     if (docks.length) docks[docks.length - 1].tabs.push(...missing);
     else docks.push({ tabs: [...missing], active: missing[0], folded: false, grow: 1 });
   }
-  const laid: DockLayout = { docks, folded: !!source.folded };
+  const front = typeof source.front === "string" && seen.has(source.front) ? source.front : undefined;
+  const laid: DockLayout = { docks, folded: !!source.folded, front };
   const solo = typeof source.solo === "string" ? source.solo : undefined;
   return soloDock({ ...laid, solo }) >= 0 ? { ...laid, solo } : laid;
 }
@@ -87,7 +89,7 @@ export function moveTab(layout: DockLayout, id: string, to: DockTarget): DockLay
       return { ...dock, tabs, active: tabs.includes(dock.active) ? dock.active : tabs[0] };
     })
     .filter((dock) => dock.tabs.length > 0);
-  return { ...layout, docks: kept };
+  return { ...layout, docks: kept, front: id };
 }
 
 // The layout with `id` shown: active in its dock, the dock and the panel unfolded. With
@@ -96,6 +98,7 @@ export function showTab(layout: DockLayout, id: string, takesColumn = false): Do
   return {
     ...layout,
     folded: false,
+    front: id,
     solo: takesColumn ? id : undefined,
     docks: layout.docks.map((dock) => (dock.tabs.includes(id) ? { ...dock, active: id, folded: false } : dock)),
   };
@@ -112,7 +115,7 @@ export function shownTabs(layout: DockLayout): string[] {
 // The layout with tab `id` picked on dock `at`'s strip; a solo tab takes the column (picked again
 // after going back, it takes it again).
 export function pickedTab(layout: DockLayout, at: number, id: string, takesColumn = false): DockLayout {
-  return { ...patchedDock(layout, at, { active: id, folded: false }), solo: takesColumn ? id : layout.solo };
+  return { ...patchedDock(layout, at, { active: id, folded: false }), front: id, solo: takesColumn ? id : layout.solo };
 }
 
 // The layout with the docks sharing the column again, each as it was.
@@ -121,6 +124,24 @@ export const backToDocks = (layout: DockLayout): DockLayout => ({ ...layout, sol
 // The layout with dock `at` changed by `patch`.
 export function patchedDock(layout: DockLayout, at: number, patch: Partial<Dock>): DockLayout {
   return { ...layout, docks: layout.docks.map((dock, i) => (i === at ? { ...dock, ...patch } : dock)) };
+}
+
+// The layout as it is drawn where one dock is open at a time (`oneOpen`, a low window): the docks
+// besides the front tab's folded to their strips, the layout itself untouched, so a taller window
+// shows them again. Unchanged with one dock open, a solo tab or the panel folded.
+export function laidOut(layout: DockLayout, oneOpen: boolean): DockLayout {
+  if (!oneOpen || layout.folded || soloDock(layout) >= 0) return layout;
+  const isOpen = (dock: Dock): boolean => !dock.folded;
+  if (layout.docks.filter(isOpen).length < 2) return layout;
+  const front = layout.docks.findIndex((dock) => isOpen(dock) && dock.tabs.includes(layout.front ?? ""));
+  const open = front >= 0 ? front : layout.docks.findIndex(isOpen);
+  return { ...layout, docks: layout.docks.map((dock, i) => (i === open ? dock : { ...dock, folded: true })) };
+}
+
+// The layout with dock `at` folded or, unfolded, brought to the front; `oneOpen` as it is drawn.
+export function foldedDock(layout: DockLayout, at: number, oneOpen = false): DockLayout {
+  const isFolded = !!laidOut(layout, oneOpen).docks[at].folded;
+  return { ...patchedDock(layout, at, { folded: !isFolded }), front: isFolded ? layout.docks[at].active : layout.front };
 }
 
 // The layout with docks `below - 1` and `below` taking `aboveGrow` and `belowGrow` of the height.
@@ -164,14 +185,14 @@ export function dockMenuItems(layout: DockLayout, id: string, canSolo = false): 
 }
 
 // The layout after `pick` from tab `id`'s menu (dockMenuItems' ids); unchanged for an unknown one.
-export function pickedFromDockMenu(layout: DockLayout, id: string, pick: string): DockLayout {
+export function pickedFromDockMenu(layout: DockLayout, id: string, pick: string, oneOpen = false): DockLayout {
   const at = layout.docks.findIndex((dock) => dock.tabs.includes(id));
   const isLast = at === layout.docks.length - 1;
   if (pick === "up") return moveTab(layout, id, { dock: at - 1 });
   // From the last dock, "below" is a dock of its own under it.
   if (pick === "down") return moveTab(layout, id, isLast ? { newDock: at + 1 } : { dock: at + 1 });
   if (pick === "new") return moveTab(layout, id, { newDock: at + 1 });
-  if (pick === "fold") return patchedDock(layout, at, { folded: !layout.docks[at].folded });
+  if (pick === "fold") return foldedDock(layout, at, oneOpen);
   if (pick === "panel") return { ...layout, folded: true };
   if (pick === "solo") return layout.solo === id && soloDock(layout) === at ? backToDocks(layout) : showTab(layout, id, true);
   return layout;

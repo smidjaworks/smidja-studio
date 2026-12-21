@@ -1,72 +1,99 @@
-// The filmstrip under the workspace: one tile per frame in the folder,
-// showing the edited pixels once the frame has been touched and the
-// server's thumbnail until then, with a check to put it in the batch.
-// Select all and clear lead the strip, so the batch is one click away
-// whichever panel section is open. A right click on a tile is its menu (`onMenu`, menus.tsx).
+// The filmstrip under the workspace, by hand and with AI (canvas 6rWxswnqEiCdUcnMXLvfmu, A): its head
+// (film_head.tsx) over one cell per frame. A cell is the picture, bare but for a chip of what the
+// frame carries (anchors, hand work), showing the edited pixels once the frame has been touched and
+// the server's thumbnail until then; under it a tick that checks it, its number and the character's
+// height. The open frame is always scrolled into view, whatever opened it: a key, the play, a step of
+// the history. A shift-click checks the range from the last frame checked. A right click is the
+// frame's menu (`onMenu`, menus.tsx).
 
 import type { JSX } from "preact";
+import { useEffect, useRef } from "../../../vendor/hooks.module.js";
 import { routes } from "./routes.js";
-import { IconCheck, IconDiamond } from "../../../ui/icons.js";
-import type { FrameEntry, Survey } from "./live.js";
-import type { HeldFrames, Point } from "./model/types.js";
-import { FilmPlayBar } from "./film_play_bar.js";
+import { IconBrush, IconCheck, IconDiamond } from "../../../ui/icons.js";
+import { FilmHead } from "./film_head.js";
+import type { FilmHeights } from "./film_head.js";
 import type { FilmPlay } from "./film_play.js";
+import type { FrameEntry, Survey } from "./live.js";
+import type { Frame, HeldFrames, Point } from "./model/types.js";
+import type { MenuButtonType } from "./panel_anchors.js";
+import { touched } from "./store.js";
+import { percent } from "../sizes.js";
 import * as api from "../../../lib/api.js";
+import { toggled } from "../../../lib/collections.js";
+import { useRangePick } from "../../../lib/range_pick.js";
 import { t } from "../../../lib/i18n.js";
 
-type SizeEntry = Survey["frames"][number];
-// The layer painted on, and the indices held that have something on it.
-type Painted = { name: string; frames: Set<number> };
+type FrameHeight = Survey["frames"][number];
 
 type FilmstripProps = {
   frames: FrameEntry[];
+  // The store's map of loaded frames, read for the pictures and the hand work.
   held: HeldFrames;
   revision: string | undefined;
   active: number;
   checked: Set<number>;
-  sizes?: SizeEntry[] | null;
-  marks?: Set<number> | null;
-  painted?: Painted | null;
+  setChecked: StateSetter<Set<number>>;
+  // The frames cleaned here, a key or hand work on them.
+  cleaned: Set<number>;
+  // The frames that carry anchors.
+  marks: Set<number>;
   onSelect: (index: number) => void;
-  onToggleChecked: (index: number) => void;
-  onCheckAll: () => void;
-  onClearChecked: () => void;
-  onMenu?: ((index: number, at: Point) => void) | null;
-  film?: FilmPlay | null;
+  onMenu: (index: number, at: Point) => void;
+  film: FilmPlay;
+  heights: FilmHeights;
+  MenuButton: MenuButtonType | null;
   // The new pictures not saved yet, by frame (redraw/): shown in their frames' places.
   redrawn?: Map<number, string> | null;
 };
 
-type FilmTileProps = Omit<FilmstripProps, "frames" | "onCheckAll" | "onClearChecked" | "film"> & { frame: FrameEntry };
+// A frame picked is known by its index.
+const ownKey = (index: number): number => index;
 
-function FilmTile({ frame: f, held, revision, active, checked, sizes = null, marks = null, painted = null, redrawn = null, onSelect, onToggleChecked, onMenu = null }: FilmTileProps): JSX.Element {
-  const loaded = held.get(f.index);
-  const isOn = f.index === active;
-  const isChecked = checked.has(f.index);
-  const isDim = checked.size > 0 && !isChecked && !isOn;
-  const size = sizes && sizes[f.index];
-  const isNew = redrawn?.get(f.index);
-  const handleMenu = onMenu && ((event: MouseEvent) => { event.preventDefault(); onMenu(f.index, { x: event.clientX, y: event.clientY }); });
-  const handleCheck = (event: MouseEvent) => {
-    event.stopPropagation();
-    onToggleChecked(f.index);
-  };
+const numberText = (index: number): string => String(index + 1).padStart(3, "0");
+
+// What the frame carries, over its picture's corner: anchors, hand work.
+function CellMarks({ hasAnchors, isWorked }: { hasAnchors: boolean; isWorked: boolean }): JSX.Element | null {
+  if (!hasAnchors && !isWorked) return null;
   return (
-    <div class={"film-tile" + (isOn ? " on" : "") + (isDim ? " dim" : "") + (size && size.off ? " off" : "") + (isNew ? " new" : "")}
-      title={f.name} onClick={() => onSelect(f.index)} onContextMenu={handleMenu || undefined}>
-      <img src={isNew ? api.generate.thumbUrl(isNew, 128) : loaded && loaded.thumb ? loaded.thumb : routes.sourceUrl(f.index, 128, revision)}
-        alt={f.name} draggable={false} loading="lazy" />
-      {isNew && <span class="film-new" title={t("a new frame, not saved yet")}>{t("new")}</span>}
-      {!isNew && loaded && loaded.sourceOp && <span class="keyed-mark" title={t("keyed")}><IconCheck size="xs" /></span>}
-      {size && size.height > 0 && <span class="film-height" title={t("the character's height in this frame")}>{size.height}</span>}
-      {marks && <span class={"film-marks" + (marks.has(f.index) ? " on" : "")}
-        title={marks.has(f.index) ? t("this frame carries anchors") : t("no anchors on this frame")}><IconDiamond size="xs" filled={marks.has(f.index)} /></span>}
-      <button class={"tile-check" + (isChecked ? " on" : "")} title={isChecked ? t("uncheck") : t("check for a batch")}
-        aria-pressed={isChecked} onClick={handleCheck}>
-        {isChecked && <IconCheck size="xs" />}
-      </button>
-      <span class="tile-num">{String(f.index + 1).padStart(3, "0")}</span>
-      {painted && painted.frames.has(f.index) && <span class="film-painted" title={t("{name} has pixels on this frame", { name: painted.name })}></span>}
+    <span class="film-marks">
+      {hasAnchors && <span class="has-anchors" title={t("this frame carries anchors")}><IconDiamond size="xs" /></span>}
+      {isWorked && <span class="has-work" title={t("this frame was changed here")}><IconBrush size="xs" /></span>}
+    </span>
+  );
+}
+
+// The character's height in the frame; off the set's, which way it is off.
+function CellHeight({ size }: { size: FrameHeight }): JSX.Element | null {
+  if (!(size.height > 0)) return null;
+  const title = size.off ? t("the character is {n} px here, {pct} of the set", { n: size.height, pct: percent(size.drift) })
+    : t("the character's height in this frame");
+  return <span class="film-height" title={title}>{size.off ? (size.drift < 0 ? "↓" : "↑") : ""}{size.height}</span>;
+}
+
+type FilmCellProps = {
+  frame: FrameEntry; loaded: Frame | undefined; revision: string | undefined; isOpen: boolean; isChecked: boolean;
+  size: FrameHeight | null; hasAnchors: boolean; redrawn: string | undefined;
+  onClick: (event: MouseEvent) => void; onCheck: (event: MouseEvent) => void; onMenu: (at: Point) => void;
+};
+
+function FilmCell({ frame, loaded, revision, isOpen, isChecked, size, hasAnchors, redrawn, onClick, onCheck, onMenu }: FilmCellProps): JSX.Element {
+  const picture = redrawn ? api.generate.thumbUrl(redrawn, 128) : loaded && loaded.thumb ? loaded.thumb : routes.sourceUrl(frame.index, 128, revision);
+  return (
+    <div class={"film-tile" + (isOpen ? " on" : "") + (isChecked ? " checked" : "") + (size && size.off ? " off" : "") + (redrawn ? " new" : "")}
+      title={frame.name} onClick={onClick} onContextMenu={(event) => { event.preventDefault(); onMenu({ x: event.clientX, y: event.clientY }); }}>
+      <span class="film-pic">
+        <img src={picture} alt={frame.name} draggable={false} loading="lazy" />
+        {redrawn && <span class="film-new" title={t("a new frame, not saved yet")}>{t("new")}</span>}
+        <CellMarks hasAnchors={hasAnchors} isWorked={!!loaded && (touched(loaded) || !!loaded.sourceOp)} />
+      </span>
+      <span class="film-cap">
+        <button type="button" class={"tile-check" + (isChecked ? " on" : "")} aria-pressed={isChecked}
+          title={isChecked ? t("uncheck frame {n}", { n: frame.index + 1 }) : t("check frame {n}", { n: frame.index + 1 })} onClick={onCheck}>
+          {isChecked && <IconCheck size="xs" />}
+        </button>
+        <span class="tile-num">{numberText(frame.index)}</span>
+        {size && <CellHeight size={size} />}
+      </span>
     </div>
   );
 }
@@ -77,27 +104,43 @@ export function leaveFilmstrip(): void {
   if (focused instanceof HTMLElement && focused.closest(".filmstrip")) focused.blur();
 }
 
-// `held` is the store's map of loaded frames, read for thumbs and key marks.
-// `sizes` is the size survey's frames ([{height, off}] by index) or null while it is measured.
-// `painted` is the layer painted on ({ name, frames }: the indices held that have something on it),
-// marked under each such tile.
-// `film` is the set played in place (film_play.ts), its controls at the strip's end.
-// The strip takes the focus (a tile clicked, or tabbed to), so its keys (Del removes a frame) are
-// heard there and not on the canvas: a press on the canvas leaves it (`leaveFilmstrip`), since the
+// The open frame's cell brought into view as it changes.
+function useFollow(active: number, count: number) {
+  const strip = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const open = strip.current && strip.current.querySelector(".film-tile.on");
+    if (open) open.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [active, count]);
+  return strip;
+}
+
+// The tiles take the focus (one clicked, or tabbed to), so their keys (Del removes a frame) are
+// heard there and not on the canvas: a press on the canvas leaves them (`leaveFilmstrip`), since the
 // canvas keeps the pointer from moving the focus.
-export function Filmstrip({ frames, checked, onCheckAll, onClearChecked, film = null, ...tile }: FilmstripProps): JSX.Element {
-  const isAll = frames.length > 0 && frames.every((f) => checked.has(f.index));
+export function Filmstrip({ frames, held, revision, active, checked, setChecked, cleaned, marks, onSelect, onMenu, film, heights, MenuButton, redrawn = null }: FilmstripProps): JSX.Element {
+  const strip = useFollow(active, frames.length);
+  const every = frames.map((frame) => frame.index);
+  const pick = useRangePick(ownKey, {
+    plain: "toggle",
+    onToggle: (index) => setChecked((was) => toggled(was, index)),
+    onRange: (range) => setChecked((was) => new Set([...was, ...range])),
+  });
+  const handleClick = (index: number) => (event: MouseEvent) => (event.shiftKey ? pick.click(index, event, every) : onSelect(index));
+  const handleCheck = (index: number) => (event: MouseEvent) => { event.stopPropagation(); pick.click(index, event, every); };
+  const sizes = heights.isOn && heights.survey ? heights.survey.frames : null;
+  const checks = {
+    every, checked, off: sizes ? every.filter((index) => sizes[index] && sizes[index].off) : [], uncleaned: every.filter((index) => !cleaned.has(index)),
+    onCheck: (indices: number[]) => setChecked(new Set(indices)),
+  };
   return (
-    <div class="filmstrip" tabIndex={0} aria-label={t("filmstrip")}>
-      <div class="film-batch" role="group" aria-label={t("batch")}>
-        <span class="film-count">{t("{n}/{count} checked", { n: checked.size, count: frames.length })}</span>
-        <button type="button" class="btn tonal small" title={t("check every frame (ctrl+A)")}
-          disabled={isAll} onClick={onCheckAll}>{t("select all")}</button>
-        <button type="button" class="btn text small" disabled={checked.size === 0}
-          onClick={onClearChecked}>{t("deselect")}</button>
+    <div class="film">
+      <FilmHead checks={checks} film={film} heights={heights} MenuButton={MenuButton} />
+      <div class="filmstrip" ref={strip} tabIndex={0} aria-label={t("filmstrip")}>
+        {frames.map((frame) => <FilmCell key={frame.index} frame={frame} loaded={held.get(frame.index)} revision={revision}
+          isOpen={frame.index === active} isChecked={checked.has(frame.index)} size={(sizes && sizes[frame.index]) || null}
+          hasAnchors={marks.has(frame.index)} redrawn={redrawn?.get(frame.index)}
+          onClick={handleClick(frame.index)} onCheck={handleCheck(frame.index)} onMenu={(at) => onMenu(frame.index, at)} />)}
       </div>
-      {frames.map((f) => <FilmTile key={f.index} frame={f} checked={checked} {...tile} />)}
-      {film && <FilmPlayBar film={film} />}
     </div>
   );
 }

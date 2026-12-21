@@ -118,7 +118,7 @@ def _clear_the_frame_and_save(page):
     page.keyboard.press("Control+z")
 
     with page.expect_response("**/build/edit/save") as saved:
-        page.get_by_role("button", name=re.compile(r"^save & continue")).click()
+        page.get_by_role("button", name=re.compile(r"^save v\d")).click()
     answer = saved.value.json()
     written = json.loads((Path(answer["output"]) / "anchors.json").read_text(encoding="utf-8"))
     first = written["frames"]["frame_000"]
@@ -170,7 +170,7 @@ def test_an_outline_is_kept_as_drawn_and_the_list_selects_the_marks(workbench, p
     expect(section).to_contain_text("copy previous")
 
     with page.expect_response("**/build/edit/save") as saved:
-        page.get_by_role("button", name=re.compile(r"^save & continue")).click()
+        page.get_by_role("button", name=re.compile(r"^save v\d")).click()
     written = json.loads(
         (Path(saved.value.json()["output"]) / "anchors.json").read_text(encoding="utf-8")
     )

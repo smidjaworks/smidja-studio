@@ -644,8 +644,8 @@ class Studio:
         something keeps it (``replaced`` in the answer: which, and why it stayed; null when not
         asked or for a new set).
 
-        ``frames`` is the edit page's hand work, baked in; ``key`` with ``indices`` is "remove
-        background" on those frames (every one when None), ``size`` is a resize of the whole
+        ``frames`` is the edit page's hand work, baked in (an ``edit`` lays on nothing else); ``key``
+        with ``indices`` is "remove background" on those frames (every one when None), ``size`` is a resize of the whole
         set, ``normalise`` brings the character in every frame to one height (see
         ``sprite_workbench.size``), ``crop`` cuts the frames in ``indices`` to one box, the
         set's anchors moved with them (see ``sprite_workbench.crop``), ``recolour`` moves its colour groups by a look (see
@@ -674,6 +674,7 @@ class Studio:
             )
         operation = operations.get(op)
         knobs = {
+            "frames": frames or {},
             "key": key,
             "size": size,
             "normalise": normalise,

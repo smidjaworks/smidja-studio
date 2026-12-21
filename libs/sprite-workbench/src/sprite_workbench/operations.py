@@ -143,6 +143,20 @@ def _normalised_height(knobs: dict, info: dict | None):
 
 register(
     Operation(
+        name="edit",
+        scope="set",
+        run=lambda stage, frames, knobs, indices: stage.composed_set(frames),
+        suffix=lambda knobs, info: "edit",
+        detail=lambda knobs, info: {"what": "by hand"},
+        role="edited from",
+        needs="an edit needs the frames' hand work",
+        field="frames",
+        done="edited",
+    )
+)
+
+register(
+    Operation(
         name="remove-background",
         scope="frame",
         run=lambda stage, frames, knobs, indices: stage.composed_set(

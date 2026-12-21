@@ -24,7 +24,7 @@ export function nudgeKey(ctx: ToolCtx, event: KeyboardEvent, key: string): boole
 
 const lasso: Tool = {
   id: "lasso", label: w("lasso"), Icon: IconLasso,
-  hint: w("drag a loop to select · shift adds · alt takes away · arrows nudge · ctrl+d deselects"),
+  hint: w("lasso: drag a loop to select what is in it"),
   Options: HowOptions,
   down(ctx, event, p) {
     const how = howOf(event, ctx.settings.get().selectHow);

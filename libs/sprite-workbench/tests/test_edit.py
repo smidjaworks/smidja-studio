@@ -493,6 +493,7 @@ def test_every_operation_runs_through_the_registry_and_an_unknown_one_names_them
     from sprite_workbench import operations
 
     assert set(operations.REGISTRY) == {
+        "edit",
         "remove-background",
         "resize",
         "normalise",
@@ -506,7 +507,7 @@ def test_every_operation_runs_through_the_registry_and_an_unknown_one_names_them
         operations.run(stage, "resize", {}, None)
     with pytest.raises(
         ValueError,
-        match="op must be one of remove-background, resize, normalise, recolour, crop, redraw",
+        match="op must be one of edit, remove-background, resize, normalise, recolour, crop, redraw",
     ):
         operations.get("blur")
 
@@ -644,3 +645,16 @@ def test_a_key_on_a_turned_frame_keys_the_turned_picture(stage):
     every = [(x, y) for x in range(SIZE) for y in range(SIZE)]
     solid = next(xy for xy in every if reference.getpixel(xy)[:3] == (200, 30, 30))
     assert images[1].getpixel(solid)[3] == 255
+
+
+def test_an_edit_is_the_hand_work_laid_on_and_nothing_else(stage):
+    from sprite_workbench import operations
+
+    paint = {0: {"paint": layer({(2, 3): (10, 20, 30, 255)})}}
+    images, info = operations.run(stage, "edit", paint, paint)
+
+    assert len(images) == FRAMES and images[0].getpixel((2, 3)) == (10, 20, 30, 255)
+    assert images[1].getpixel((2, 3)) == (255, 255, 255, 255)
+    assert operations.get("edit").suffix(paint, info) == "edit"
+    # A set with no hand work is still one to make: a copy of its frames.
+    assert len(operations.run(stage, "edit", {}, {})[0]) == FRAMES

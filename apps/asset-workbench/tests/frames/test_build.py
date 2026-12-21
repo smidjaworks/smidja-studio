@@ -467,6 +467,26 @@ def test_removing_the_background_into_a_set_makes_a_new_set_from_the_open_one(wo
     assert (status, odd["code"]) == (400, "frameset.into_unknown")
 
 
+def test_the_hand_work_alone_makes_a_new_set_named_after_the_open_one(workbench):
+    ids = [image["id"] for image in render(workbench)[:2]]
+    made = post_json(
+        workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"}
+    )[1]
+    before = {p.name: p.read_bytes() for p in Path(made["path"]).iterdir()}
+
+    status, edited = post_json(
+        workbench.base, "/build/frames/derive", {"op": "edit", "frames": {}, "into": "set"}
+    )
+
+    assert status == 200, edited
+    assert edited["name"] == "deer-walk-edit" and edited["version"] is None
+    assert edited["source"] == {"kind": "edit", "set": "deer-walk", "what": "by hand"}
+    assert len(edited["frames"]) == 2
+    assert {p.name: p.read_bytes() for p in Path(made["path"]).iterdir()} == before
+    history = get_json(workbench.base, "/lineage.json?kind=frameset&id=deer-walk-edit")
+    assert "edited from" in json.dumps(history)
+
+
 def test_normalising_into_a_set_makes_a_new_set_at_one_character_height(workbench):
     ids = [image["id"] for image in render(workbench)[:3]]
     source = Path(

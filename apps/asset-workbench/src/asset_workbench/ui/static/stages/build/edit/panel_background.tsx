@@ -11,8 +11,7 @@ import type { SaveChoice } from "./save_choice.js";
 import { Check, checkedOf, Segmented, Switch } from "../../../ui/toggles.js";
 import { ColorBox } from "../../../ui/color_box.js";
 import { Pills } from "./pills.js";
-import { Body, Cap, GuideLine, Range } from "./panel_parts.js";
-import type { Scope } from "./panel_parts.js";
+import { Body, Cap, GuideLine, Range, TabFoot } from "./panel_parts.js";
 import type { BgSettings } from "./settings.js";
 import type { OnSample } from "./tools/index.js";
 import type { MenuButtonType } from "./panel_anchors.js";
@@ -225,7 +224,7 @@ type BgFootProps = Pick<BackgroundTabProps, "busy" | "hasFrame" | "target" | "bg
 
 function BgFoot({ busy, hasFrame, target, bgPreview, onTogglePreview, comparing, onToggleCompare, onRemove, derives, version, onNewSet, MenuButton }: BgFootProps): JSX.Element {
   return (
-    <div class="tab-foot">
+    <TabFoot>
       <div class="pair">
         <button type="button" class={"btn tonal small" + (comparing ? " on" : "")} disabled={!hasFrame}
           title={comparing ? t("close compare") : t("compare methods: the frame keyed every way, side by side")}
@@ -239,10 +238,10 @@ function BgFoot({ busy, hasFrame, target, bgPreview, onTogglePreview, comparing,
           <IconContrast size="sm" /> {bgPreview ? t("preview on") : t("preview")}
         </button>
       </div>
-      <SaveSplitButton stacked disabled={busy || !hasFrame} onClick={onRemove} MenuButton={onNewSet ? MenuButton : null} onNewSet={onNewSet}
+      <SaveSplitButton filled={false} stacked disabled={busy || !hasFrame} onClick={onRemove} MenuButton={onNewSet ? MenuButton : null} onNewSet={onNewSet}
         label={(choice) => <><span>{removeLabel(derives, version, choice)}</span>
-          <small>{derives ? t("from {target}", { target }) : t("applies to {target}", { target })}</small></>} />
-    </div>
+          <small>{derives ? t("from {target}", { target }) : t("on {target}", { target })}</small></>} />
+    </TabFoot>
   );
 }
 
@@ -250,20 +249,20 @@ export type BackgroundTabProps = {
   bg: BgSettings; setBg: SetBg; busy: boolean; hasFrame: boolean; target: string;
   bgPreview: boolean; onTogglePreview: () => void; comparing: boolean; onToggleCompare: () => void; onRemove: () => void;
   more: boolean; onToggleMore: () => void; derives: boolean; palette: () => string[]; sample: OnSample | null;
-  scope: Scope; keyed: KeyedBy; thumbKey: string; askRefused: AskRefused; refusedKey: string;
+  keyed: KeyedBy; thumbKey: string; askRefused: AskRefused; refusedKey: string;
   // The set's next version, which the removal is saved as (null with no host, or a set without
   // versions); `onNewSet` asks a name and makes a new set of it instead (null with no host).
   version: NextVersion | null; onNewSet: (() => void) | null; MenuButton: MenuButtonType | null;
 };
 
 export function BackgroundTab(props: BackgroundTabProps): JSX.Element {
-  const { bg, setBg, palette, sample, scope, keyed, thumbKey } = props;
+  const { bg, setBg, palette, sample, keyed, thumbKey } = props;
   const thumbs = useMethodThumbs(thumbKey, keyed);
   const refused = useRefusedMethods(props.refusedKey, props.askRefused);
   // checker samples its two colours and outline keys none, so neither has a colour to pick.
   const isKeyedMethod = bg.method !== "checker" && bg.method !== "outline";
   return (
-    <Body scope={scope} className="bg-tab">
+    <Body className="bg-tab">
       <Cap>{t("method")}<HelpTip title={t("method")} guide={{ page: "tool-background-remover", anchor: "pixel-art-and-other-methods" }} /></Cap>
       <MethodTiles method={bg.method} thumbs={thumbs} refused={refused} setBg={setBg} />
       <GuideLine section={METHODS[bg.method] || METHODS.smooth} />

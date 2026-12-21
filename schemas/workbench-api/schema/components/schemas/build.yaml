@@ -254,7 +254,7 @@ FrameSet:
           type: string
           description: >-
             Where the set came from. A derived set's kind is its derive op (remove-background,
-            resize, normalise, recolour, crop, redraw); `edit` is a set saved from an edit, `layers`
+            resize, normalise, recolour, crop, redraw); `edit` is a set made of another's hand work, `layers`
             one made from composed layers, `picture` one made from a library picture.
           enum: [folder, video, mirror, copy, edit, layers, picture, remove-background, resize, normalise, crop, recolour, redraw]
         path:
@@ -613,7 +613,8 @@ DeriveBody:
   properties:
     op:
       type: string
-      enum: [remove-background, resize, normalise, recolour, crop, redraw]
+      description: What is done to the frames; `edit` lays the hand work on them and nothing else.
+      enum: [edit, remove-background, resize, normalise, recolour, crop, redraw]
     frames:
       description: The edit page's hand work per frame, baked in, as `/build/edit/save` takes it.
       oneOf:

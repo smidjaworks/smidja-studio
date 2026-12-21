@@ -28,7 +28,7 @@ function WandOptions(props: ToolOptionsProps): JSX.Element {
 
 const wand: Tool = {
   id: "wand", label: w("magic wand"), Icon: IconWand, sep: true,
-  hint: w("click a colour region to select it · shift adds · alt takes away · del erases · ctrl+d deselects"),
+  hint: w("magic wand: click a colour region to select it"),
   Options: WandOptions,
   down(ctx, event, p) {
     const x = Math.floor(p.x);

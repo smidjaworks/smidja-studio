@@ -42,7 +42,7 @@ def test_replace_saves_the_next_version_and_forgets_the_current_unless_kept(
     page.get_by_role("menuitemcheckbox", name=re.compile("^remember for deer")).click()
     page.keyboard.press("Escape")
 
-    save = foot(page).get_by_role("button", name=re.compile("^replace v3 · continue to sheet"))
+    save = foot(page).get_by_role("button", name=re.compile("^replace v3"))
     expect(save).to_contain_text("v3 goes, its number is not used again")
     save.click()
 
@@ -55,7 +55,7 @@ def test_replace_saves_the_next_version_and_forgets_the_current_unless_kept(
     erase_a_stroke(page)
     # The cutouts are there from the first save: say once that a save may write over them.
     page.get_by_text("replace without asking").click()
-    foot(page).get_by_role("button", name=re.compile("^replace v4 · continue to sheet")).click()
+    foot(page).get_by_role("button", name=re.compile("^replace v4")).click()
     expect(page.locator(".toast", has_text="replaced v4")).to_be_visible()
     assert numbers(workbench) == [5, 3, 2, 1]
 
@@ -69,9 +69,9 @@ def test_a_save_is_a_new_version_unless_replace_is_chosen(workbench, page, tmp_p
     expect(menu.get_by_role("menuitem", name=re.compile("^replace v2"))).to_be_visible()
     page.keyboard.press("Escape")
 
-    foot(page).get_by_role("button", name="save & continue to sheet →").click()
+    foot(page).get_by_role("button", name=re.compile(r"^save v\d")).click()
 
-    expect(page.locator(".toast", has_text="written to")).to_be_visible()
+    expect(page.locator(".toast", has_text="saved v3 · 1 frame")).to_be_visible()
     assert numbers(workbench) == [3, 2, 1]
 
 
@@ -124,7 +124,7 @@ def test_keep_the_newest_removes_the_older_unheld_versions_after_a_save(workbenc
     tab.get_by_label("versions kept").fill("1")
     tab.locator("label.switch", has_text="after each save keep the newest").click()
 
-    foot(page).get_by_role("button", name="save & continue to sheet →").click()
+    foot(page).get_by_role("button", name=re.compile(r"^save v\d")).click()
 
     # v5 the newest; v4 (edit's base) and v1 stay; v3 and v2 go.
     expect(page.locator(".toast", has_text="removed 2 older versions")).to_be_visible()

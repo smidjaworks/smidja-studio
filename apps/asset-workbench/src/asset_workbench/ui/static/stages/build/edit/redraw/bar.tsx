@@ -41,7 +41,7 @@ function useScope(e: Editor) {
   const frames = scope === "one" ? [e.active] : scope === "checked" ? checked : e.frames.map((frame) => frame.index);
   const tooMany = (count: number) => (count > MAX_FRAMES ? { disabled: true, title: t("at most {n} frames at once; check the ones to send", { n: MAX_FRAMES }) } : {});
   const options: Segment[] = [
-    { value: "one", label: t("this one") },
+    { value: "one", label: t("this frame") },
     ...(hasChecked ? [{ value: "checked", label: t("checked ({n})", { n: checked.length }), ...tooMany(checked.length) }] : []),
     ...(e.frames.length > 1 ? [{ value: "all", label: t("all {n}", { n: e.frames.length }), ...tooMany(e.frames.length) }] : []),
   ];

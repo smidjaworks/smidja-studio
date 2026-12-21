@@ -13,7 +13,7 @@ from the viewer's *edit…* or the quick turn's *open in the editor →*, at `#/
 The server makes the picture a working set of one frame, `picture-<id>` (`POST
 /assets/picture/edit`, `Studio.import_picture`), and opens it; the page drops it as it leaves
 (`edit/close`), opening the set that was open before, so the frame sets chip never lists it.
-In this mode there is no size strip and no filmstrip; a turn row (`TurnRow`, the quick turn's)
+In this mode there is no filmstrip; a turn row (`TurnRow`, the quick turn's)
 sits under the options bar: turn left or right and flip are the editor's own steps on the frame
 (undone with the rest), *crop* is a box dragged on the frame, laid on last as the picture is kept
 (*cropped to W × H as it is kept*, *no crop* drops it; a turn after it drops it too), and *match
@@ -29,11 +29,11 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
 ## What the person sees
 - **The way** (window canvas 2026-12-16, rows *redraw*; `edit/redraw/`): a switch first in the options
   bar, *by hand* | *with AI*, on a set kept in versions (`canRedraw`; not on one picture). By hand is
-  everything else on this page. *With AI* the rail, layers strip, panels and size strip are gone; the
-  frame, a bar docked under it and the filmstrip are left. A drag moves the frame whatever tool was in
-  hand, there is no right-click menu, and of the keys only the ones that move about or look are heard
+  everything else on this page. *With AI* the rail, layers strip
+  and panels are gone; the frame, a bar docked under it and the filmstrip (its head too) are left. A drag moves the frame whatever tool was in
+  hand, the canvas has no right-click menu (a filmstrip cell has), and of the keys only the ones that move about or look are heard
   (`AI_KEYS`, `editkeys.ts`; hold *show original* is *before*). The bar (`RedrawBar`) is in one of three phases:
-  - *ask*: *this one* | *checked (n)* (two or more, not all) | *all N* (at most 64), the words, a
+  - *ask*: *this frame* | *checked (n)* (two or more, not all) | *all N* (at most 64), the words, a
     reference, the chip with how it renders. One frame goes as many times as *pictures* says; several go
     once each from one seed. What goes is the frame as shown, hand work and all: `keepWork`, then
     `POST /build/frames/shown` keeps the composed frames as source pictures, and the edit render names them
@@ -51,11 +51,14 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   centred). A model answers without see-through: the backdrop is taken off by hand afterwards.
   What was asked and chosen is a dialog session (`redraw:<set>`), so it outlives a reload.
 - **Options bar** (top) follows the tool in hand: brush size, hardness, opacity, pen pressure,
-  colour; magic wand tolerance and contiguous, and for the wand and the lasso `new | add shift |
-  take alt`; for anchors, the shape row, *apply to* (this
-  frame / checked / all frames), follow-the-feet for the pivot; for the transform, the flips and
-  quarter turns, the angle, *edges* (grow canvas / crop), *pixels* (nearest / smooth) and *apply to*
-  (this frame and the checked / selection / every frame). Undo and redo sit here.
+  colour; magic wand tolerance and contiguous, and for the wand and the lasso `new | add |
+  take`; for anchors, the shape row, follow-the-feet for the pivot; for the transform, the flips and
+  quarter turns (icon buttons), the angle, *edges* (grow canvas / crop) and *pixels* (nearest /
+  smooth). The tool's part scrolls sideways when the window is narrow (`.tool-options`); undo and redo
+  are pinned at the right end. No key is written on the page: the rail's letters and the options' key
+  words are gone, a tooltip still names its key. What the tool in hand does is said at the window's
+  foot (`edit_status.ts` over `lib/place_status.ts`), beside where the work goes (*4 frames checked:
+  what you do goes to them*), the play and the last save.
 - **Tool rail** (left): hand `h`, restore brush `b`, eraser `e`, colour brush `c`, magic wand
   `w`, lasso `l`, pencil `p`, picker `i`, anchors `a`, transform `t`. Space holds the hand, the middle button pans
   under any tool, alt turns the eraser into the restore brush and the pencil and the colour brush
@@ -64,9 +67,8 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   mask, so what is erased is gone from the frame (F1), whichever layer is picked.
 - **Transform** (canvas 2026-10-30, 11A + 11B; `transforming.ts`, the arithmetic in
   `model/transform.ts`): flip across `shift+H`, flip down `shift+V`, turn left 90° `ctrl+[`, turn
-  right 90° `ctrl+]`, keys of the edit scope heard with any tool in hand. With the tool in hand they
-  act on its *apply to*; otherwise on the selection when this frame has one, else on this frame and
-  the checked. Flips and quarter turns land at once. A free angle (typed in the options bar, or
+  right 90° `ctrl+]`, keys of the edit scope heard with any tool in hand. They act
+  on the selection when this frame has one, else on this frame and the checked (`byKey`). Flips and quarter turns land at once. A free angle (typed in the options bar, or
   dragged round the frame, shift in 15° steps) shows a dashed box with a rotate handle over a
   preview of the turn; `enter` applies it, `esc` drops it, a change of tool or frame drops it.
   Positive is clockwise. *nearest* keeps the frame's own colours (flips and quarter turns are exact
@@ -125,7 +127,7 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     *key this colour out* (sets the key colour and removes the background, not for `checker` or
     `outline`), *select this region* or *this colour everywhere* (the wand at the tolerance in the
     settings); with a selection its actions (erase, fill, recolour, darker, lighter, invert,
-    deselect), without one *select the whole sprite* and *its edge* (band 1 px); undo, redo, real
+    *clear the selection*), without one *select the whole sprite* and *its edge* (band 1 px); undo, redo, real
     size, fit, pixel grid, and *transform ›* (a submenu: flip across, flip down, turn left 90°,
     turn right 90°, turn 180°, *turn by…* — the shared dialog asking the angle, edges and pixels —
     and *on every frame…*, the same dialog asking which transform too; a `rows` dialog, 680, its
@@ -135,29 +137,35 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     capsule) or *make convex*; delete. The press selects the mark too. Undone with the marks' undo.
   - *on a filmstrip tile*: check or uncheck it, check from it to the end, check every frame; copy
     anchors from the frame before, take its anchors off, remove the background on that frame alone,
-    reset its hand work; copy it as a PNG; *flip the N checked frames* and *turn the N checked
+    *undo its hand work* (its key too, one undoable step, after which it counts as not worked on;
+    *undo the checked frames' hand work* with some checked); copy it as a PNG; *flip the N checked frames* and *turn the N checked
     frames…* (*flip this frame*, *turn this frame…* with none checked); then, after a line and only
     in a host that keeps versions, *remove this frame…* (key hint *del*; off, *a set keeps at least
     one frame*, on a set of one) and, with two or more checked, *remove the N checked frames…*
     (*saves v<n> without them*): both ask the remove dialog of [removing frames](#removing-frames).
 - **Canvas**: the frame at its own pixels on a checkerboard; zoom 0.25x-32x (`+ - 0 1`, wheel; from
   1x up in whole steps), `1:1` in the zoom box for the real size, and a pixel grid switch (`#`,
-  drawn from 8x). HUD chips for frame number, size, the saved size, batch size, the character's
-  height and a readout of the pixel under the pointer (x, y, colour). The
-  *saved size / source* toggle swaps the canvas for the frame at the size a save would write
+  drawn from 8x). HUD chips for the frame's size, the character's
+  height, the pixels selected and a readout of the pixel under the pointer (x, y, colour); the frame's
+  number and the checked count are the filmstrip's. While the size tab shows and a size is picked, a
+  chip says *preview 32×32* (a save does not resize; on one picture, whose save does, *→ 32×32* always).
+  The *resized / source* toggle swaps the canvas for the frame at that size
   (`resized.tsx`), drawn at that size (one saved pixel to a page pixel, the canvas's 100%; until
   2026-11-23 it was blown up to the largest whole zoom), smaller only when it would not fit; its
   chip says the size and the scale (`32×32 · 100%`).
 - **Panel** (right), docks of tabs (`ui/panel_tabs.tsx` `PanelTabs`, canvas 2026-10-31 9B): the
-  tabs **background**, **selection**, **size**, **anchors**, **frames**, **history**, **versions** sit in docks
-  stacked down the panel, each dock showing its one active tab, so two are on screen at once
+  tabs **background**, **selection**, **size**, **anchors**, **history**, **versions** sit in docks
+  stacked down the panel, each dock showing its one active tab: two on screen at once in a tall window, and in a window under
+  1000 px high one, the other docks folded to their strips (`oneOpen`, `lib/low_window.ts`): a tab of a
+  folded dock opens it and folds the open one, so the open one has the height. The person's own folds
+  are kept and come back in a taller window
   (**colours** is a *solo* tab, make from canvas 2026-11-15 5B: picked, or shown by *this set ›
   recolour…*, it takes the whole column, the other docks waiting untouched behind *back to two
   docks* on its strip; back, the docks are exactly as they were, and a click on the tab or its
   menu's *take the whole column* gives it the column again. Another tab of its dock picked, its
   dock folded, or a tab of a waiting dock asked for (the HUD's chips) ends it. It is kept with
   the layout, `solo` in `edit.docks`). They
-  start as background, selection over size, anchors, frames, history, versions (a layout kept from
+  start as background, selection over size, anchors, history, versions (a layout kept from
   before versions gains it at the end of its last dock). A tab drags to another
   dock's strip (a line shows where) or onto the bar between two docks (or above the first, below
   the last, while dragging) to make a dock of its own; a dock left empty goes. A tab's menu
@@ -168,22 +176,27 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   a strip wait behind `» N` at its end; the active one is always on the strip. The layout (docks,
   order, active tab, folds, heights) is a pref, `edit.docks`, global: the person's in every project.
   A tab's title says what it is set to (what a folded head said). A **dot** on a tab: blue on
-  selection while this frame holds selected pixels, amber on anchors while this frame has no mark.
-  Each tab body scrolls on its own; the save foot is under every dock, always. The first save
-  press writes, the second continues to the next step.
+  selection while this frame holds selected pixels, amber on anchors while this frame has no mark and
+  other frames of the set do.
+  Each tab body scrolls on its own, a tab's one button standing at the foot of the tab in sight
+  (`TabFoot`, tonal); the save foot is under every dock, always, and holds the page's one filled
+  button: *save v<n+1>*, which saves and stays; once saved it reads *open the sheet →* until something
+  changes.
   - **What a save makes** (TODO canvas 2026-11-24, 3A; `save_choice.ts`, ADR 0004 amended
     2026-11-24). In a host whose set keeps versions the save foot's filled button is a
     `SplitButton` with its caret (*more save choices*; `SaveSplitButton`, `new_set_menu.tsx`), the
     same one the takes have: *save as v<n+1>* (*a new
     version on top; v<n> stays to go back to*, the default), *replace v<n>* (*the work goes into
     v<n+1> and v<n> is removed; kept if a sheet or a link uses it*), both radio rows ticking the
-    chosen; *save as a new set…* where the take offers it (not on the foot); and a tick row
+    chosen; *save as a new set…* (on the foot a derive `op: "edit"`, *<set>-edit* offered: the frames
+    with the hand work baked in, without the anchors, as every take into a new set); on the foot also
+    *save v<n+1> and open the sheet →*; and a tick row
     *remember for <set>*, which keeps the choice for that set in the pref `edit.save.how` (a choice
     per set, the project's). Not remembered, the page starts on a new version every time (it is
     made again after every save). The choice is the page's (`SaveChoiceProvider`), so the foot's,
     the background tab's, the size tab's and the normalise dialog's caret say and change the same
     one, and every save and take of the page sends `replace` with it (a take *as a new set* never
-    does). On *replace* the filled button reads *replace v<n> · continue to sheet →* over the
+    does). On *replace* the filled button reads *replace v<n>* over the
     small line *v<n> goes, its number is not used again* (`.btn.stacked`); the takes' buttons say
     it too, *resize · replace v<n>*, *remove background · replace v<n>*, *normalise N frames ·
     replace v<n>* (they are saved as v<n+1> all the same). The toast says what came of it: *saved v6 ·
@@ -196,13 +209,12 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     forget is never refused for a held one; the toast adds *removed N older versions*. A trim
     refused meanwhile leaves every version and the save stands. Global pref `edit.versions.keep`
     (`{on, n}`, off, 3).
-  - A **scope row** (`ScopeRow`) heads a tab that acts on frames. Background and selection: *on
-    this frame / checked N / all N*, which is the batch itself (the filmstrip's checks): "this
-    frame" unchecks, "all" checks every frame, "checked" puts back the last partial batch.
-    A selection made, inverted or acted on waits for the checked frames to load first
-    (`selecting.ts` `onTargets`), so a frame checked a moment before is never left out.
-    Anchors: the anchors tool's *apply to* (`anchors.apply`, the same state as the options bar's
-    pills). History: *this frame / the set*.
+  - One **scope row** (`ScopeRow`, *work on*) stands over the docks (`PanelTabs`' `head`): *this frame |
+    N checked | all N*, which is the batch itself (the filmstrip's checks): "this frame" unchecks,
+    "all" checks every frame, "checked" puts back the last partial batch. Every tab and tool reads it;
+    no tab or tool has an *apply to* of its own. A selection made, inverted or acted on waits for the
+    checked frames to load first (`selecting.ts` `onTargets`), so a frame checked a moment before is
+    never left out. History keeps its own *this frame / the set*, which chooses what is listed.
   - *background* (9C): method as **method tiles** (a `Segmented` `tiles`, each the active frame
     keyed that way, small; fetched while the tab shows, once the frame and the knobs have stood
     still for a moment, never while busy, and only for a frame with no see-through pixel; checker is never
@@ -223,7 +235,7 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     never words of the code's), key auto / colour key with its `ColorBox`, tolerance, edge feather,
     defringe, despill as a switch, the method's own knobs (halo width / tolerance, outline
     darkness / gap), and behind *more*: sample depth, everywhere, pixel grid / cell. At the foot
-    *compare methods…* and *preview*, then the one filled button, *remove background · save v<n>*
+    *compare methods…* and *preview*, then the tab's button, *remove background · save v<n>*
     in a host whose set keeps versions (*remove background* without a host), a `SplitButton` whose
     caret (`SaveSplitButton`, `stages/build/edit/new_set_menu.tsx`: drawn with the host's
     `MenuButton`, in its island) holds what the save makes (*save as v<n+1>* / *replace v<n>*, *remember for
@@ -262,15 +274,17 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     name, a `HoverTip` on each with the rule's guide section (`app-edit#band`,
     `#mismatch`, `#outside`; `MODES` names them), under the tiles that section's help line and
     *read more in the guide →* (`GuideLine`, shared with background), and a `HelpTip` on the caption
-    (`app-edit#selection`); then width, tolerance for mismatch, *combine* new / add shift / take alt
-    (the wand's and lasso's `selectHow`, which the filled *select by <rule> · applies to <target>*
-    also lays its pick on by; shift and alt on the button still add and take),
-    keep outline colour with its swatch, then *do to it*: erase (Del), fill, recolour, darker,
-    lighter, invert (ctrl+shift+i), none (Esc), with the shared colour and the step.
+    (`app-edit#selection`); then width, tolerance for mismatch, *combine* new / add / take
+    (the wand's and lasso's `selectHow`, which *select by <rule> · on <target>* also lays its pick on
+    by; shift and alt on the button still add and take),
+    keep outline colour with its swatch, then *do to it*: erase, fill, recolour, darker,
+    lighter, invert, clear, with the shared colour and the step.
   - *size*: preset *source / art / side / custom* (a side is 256…16 in a list, 64 first; custom is
     width × height), fit (`pad`, `crop`, `stretch`), anchor as an **anchor grid** (3×3; only
     centre and feet are offered, what `resize.py` knows) with a caption, resample (`snap` by
-    default, `nearest`, `smooth`), trim, a before → after at one scale and the readout; the foot
+    default, `nearest`, `smooth`), trim, a before → after at one scale and the readout. On
+    *source* (the default) one line says the size the frames came at and there is no button; with a size
+    picked the foot has
     *resize · save v<n>* (the set's next version; *resize · replace v<n>* on *replace*), the same
     `SaveSplitButton` with its caret on one row, *save as a new set…*
     (*<set>-art*, *<set>-32*, *<set>-32x48* offered); under it *crop…* (below).
@@ -305,21 +319,19 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   - *anchors*: `+ add ▾`, *copy previous* (ctrl+d), `clear ▾`; a list of marks in their colours
     with one inspector for the selected one (shape, x · y, w · h); named points (hand, head,
     muzzle); a line on how many frames carry anchors.
-  - *frames*: `N / M cleaned · K checked` (cleaned: a frame held with a key or hand work), a tile
-    per frame to check, *check all* (ctrl+a), *check none*, *check uncleaned*, *reset checked*
-    (each checked frame's hand work and key off, one undoable step per frame).
   - *history*: the frame's steps with their times (an op's `at`), the current lit, later ones
     faded, a click jumps there; *the set* lists every frame held's steps and the layers' changes,
     oldest first, a click on a frame's step opens that frame at it; a step taken on several frames
-    at once (a transform's `group`) is one row, and a click takes every one of them there. Undo and redo at the foot.
+    at once (a transform's `group`) is one row, and a click takes every one of them there. Undo and redo are the options
+    bar's.
   - *versions* (TODO canvas 2026-11-24, 3B; `panel_versions.tsx`, title *v<current> of <count>*):
-    a head line *<set> · N versions · <bytes>*, then the set's versions newest first in the remove
-    dialog's rows (`.version-ticks` / `.version-tick`): a `Check` (disabled on one that stays), *v<n>*,
-    its mark (`.chip.mark`), what made it, its size (`GET /build/versions/space.json`), and at the
+    a head line *<set> · N versions · <bytes>*, then the set's versions newest first, two
+    lines each (`.version-tick`): a `Check` (disabled on one that stays), *v<n>*, its mark (`.chip.mark`), what made it, its size (`GET /build/versions/space.json`), and at the
     end why it stays (`keptText`: *kept: the current*, *kept: the set's own frames*, *kept: sheet
     <name> uses it*, …) or, on an older one, *make current*, the set bar's switch (`POST
     /build/versions/{n}/current`, the hand work kept first). The current row is lit, the others that
-    stay dim. *remove N versions…* asks with the host's `RemoveVersionsDialog` with the ticked ones
+    stay dim. *remove N versions…* at the tab's foot (*remove…*, off, with none ticked)
+    asks with the host's `RemoveVersionsDialog` with the ticked ones
     ticked (`ticked`). The hint *tick older versions to remove them; the current, the set's own
     frames and what a sheet uses stay*, and the switch *after each save keep the newest* with its
     number (*versions kept*, a `NumberField`). On a picture's own edit page the tab says it keeps
@@ -352,25 +364,34 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   with its new name `<set>-<look>`), *pack the sheets too* and *a variant in the catalog*.
   Makes the sets, keeps the look and opens the open set's new one. A form of rows (`rows`, 680:
   *look*, *look name*, *frame sets*, *also*), titled *recolour as new sets*, its yes *recolour N sets*.
-- **Size strip** over the filmstrip: one bar per frame against the median and the drift band,
-  how many are off, `guides` (median, foot line and the frame's character box drawn on the
-  canvas), `normalise…` and a markdown report copied to the clipboard. A **measure** switch turns
-  it off for a set that holds an item or a tile and no character; it then folds to one line and
-  nothing is measured (kept per set in `edit.measure`).
-- **Filmstrip**: a tile per frame (edited pixels once touched), a check for the batch, a mark on
-  frames that carry anchors. At its right end, sticky, **play** (canvas RpGRbqPZ, E1;
-  `film_play.ts` over lib/player.ts, `film_play_bar.tsx`): the shared `Transport` (step back, play /
-  pause, step on) with *n/N* of what plays on one row, and fps 6 / 12 / 24 (its *fps* unit beside
-  it) and *all · checked* (checked needs two or more) on a second, both `Segmented`s at the panel's
-  compact size, centred on the strip; kept as the global pref `edit.play` (`{fps, over}`). Each tick makes the next frame the
-  active one, so the canvas plays the set in place with every layer and no onion skin (edit has
-  none); frames are loaded as play starts. **K** plays and pauses (`playFrames`; space pans). A
-  pointer down on the canvas (any tool's click or stroke), another tool, a tile picked or a key's
-  frame step stops it on the frame shown. The strip takes the focus (a tile clicked, or Tab; a ring
-  only for the keyboard), and its keys are heard before the editor's while it has it: **Del**
-  removes the checked frames when two or more are, else the frame on show (the keymap's
-  `edit.filmstrip` scope, `removeFrames`; on the canvas Del still erases the selection, and a press
-  on the canvas takes the focus off the strip, `leaveFilmstrip`).
+- **Filmstrip** (edit page review canvas 2026-12-21, A; `filmstrip.tsx`, its head `film_head.tsx`): one
+  head over one cell a frame, the same by hand and with AI.
+  - *Checking*, at the head's left: *check ▾* (*every frame*, *the N off size*, *the N not cleaned* (no
+    background removed and no hand work), *turn the checks round*, *uncheck*), *4 of 30 checked* (or
+    *30 frames*) and *uncheck*. A shift-click on a check or on a picture checks the range from the last
+    one checked (`useRangePick`). What is checked is the batch: tools, tabs and the transform act on it
+    and the open frame.
+  - *Playing*, beside it (canvas RpGRbqPZ, E1; `film_play.ts` over lib/player.ts): the shared
+    `Transport`, `quiet` (no filled button: the page's one is the save), *n / N* of what plays, fps 6 /
+    12 / 24, *all · checked* (checked needs two or more); kept as the global pref `edit.play`
+    (`{fps, over}`). Each tick makes the next frame the open one, so the canvas plays the set in place
+    with every layer and no onion skin (edit has none); frames are loaded as play starts. **K** plays
+    and pauses (`playFrames`; space pans). A pointer down on the canvas (any tool's click or stroke),
+    another tool, a cell picked or a key's frame step stops it on the frame shown.
+  - *Heights*, at the right: the median, *N off size* (a chip that checks those frames, pressed again
+    it unchecks them; *even* with none), *normalise…*, and `…` with *guides on the canvas* (median,
+    foot line and the frame's character box), *measure the character* (off for a set that holds an item
+    or a tile: nothing is measured, kept per set in `edit.measure`) and *copy the heights* (a markdown
+    table).
+  - *A cell*: the picture (edited pixels once touched) and under it a caption: the check, the number,
+    the character's height (↓ or ↑ and amber when it is off), and marks for hand work or a key
+    (`.has-work`) and anchors (`.has-anchors`), each only when there is one. Nothing lies over the
+    picture but *new*. The open frame is outlined and always in view: the strip scrolls to it when a
+    key, play or a tab moves it.
+  - The strip takes the focus (a cell clicked, or Tab; a ring only for the keyboard), and its keys are
+    heard before the editor's while it has it: **Del** removes the checked frames when two or more are,
+    else the frame on show (the keymap's `edit.filmstrip` scope, `removeFrames`; on the canvas Del still
+    erases the selection, and a press on the canvas takes the focus off the strip, `leaveFilmstrip`).
 - **Normalise dialog** (host): target height (the median, a typed height, the catalog
   character's `standing`, or *a frame*: one frame's own height, TODO canvas 2026-11-18-b, S3;
   frame 001 first, a click on a frame's number in the table makes it the reference, its row
@@ -390,8 +411,7 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   cell, the band's hint. The foot (`DialogFoot`) says *a new version at <h> px · the versions
   before it stay*, or, when no frame would change, why: *every frame is within <band>% of <h> px
   · tick one to rescale it anyway*, the button held at *normalise 0 frames*.
-  Reached from the size strip
-  or the set bar's *character size…*, and opened once after a pick saved with *normalise on save*.
+  Reached from the filmstrip's head or the set bar's *character size…*, and opened once after a pick saved with *normalise on save*.
 
 ## Removing frames
 
@@ -462,7 +482,8 @@ they step frames as before.
 
 The selection is a 0/1 array on the frame record (`frame.selection`), drawn as marching ants (an SVG
 of its outline, `antsPath`, over the canvas; still under reduced motion), with a `N px selected ✕`
-chip in the HUD: the count shows the selection tab, the ✕ drops it. It stays through every tool and colour
+chip in the HUD: the count shows the selection tab, the ✕ clears it (*clear the selection*; the frames
+are *unchecked*). It stays through every tool and colour
 change, and while it is held every tool paints inside it only (`paint.ts` `inside`; there is no
 switch). Making, inverting or dropping it is not a history step; every action on it is one
 (an edit session on `cut` and `paint`, one patch). Erase clears mask and paint as the pencil does; fill, recolour, darker
@@ -557,7 +578,7 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   save before is a version to go back to. Refuses
   existing cutouts (or `anchors.json`) unless overwrite is on; kept work alone does not count.
   Cutouts saved from fewer frames drop the old ones. Each save is the set's next version
-  (`note_saved_edit`). Once saved, the foot's button reads *continue to sheet →*. A save may name
+  (`note_saved_edit`). Once saved, the foot's button reads *open the sheet →*. A save may name
   `made` (`{op, knobs}`): what the page laid on the frames for it, which the version says it was
   made by (`operations.made_line`: *background removed · smooth*), checked before anything is
   written (`edit.op_unknown`).
@@ -627,16 +648,17 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   canvas `pointer_reads.ts`), `keptwork.ts`, `selecting.ts` (the selection's actions, undo, redo,
   reset), `frame_menus.ts` (the right-click menus opened and answered, save; what their items do
   `frame_menu_acts.ts`), `editkeys.ts`, `actions.ts` (remove background, resize as the next
-  version, either asked as a new set, the report), `view.ts` (zoom and pan), `placing.ts` (the anchors tool's placing work; the marks held
+  version, either asked as a new set, the heights copied), `view.ts` (zoom and pan), `placing.ts` (the anchors tool's placing work; the marks held
   and `put` `placing_marks.ts`, the anchors section's buttons `placing_acts.ts`), `layering.ts`,
   `transforming.ts` (flips and turns; its preview `turn_preview.ts`). `editor_ctx.ts` is the tools'
   `ctx`, `editor_derived.ts` and `editor_panel.ts` what the layout reads off the editor.
   Rendering, props only (`{ editor }` for the workspace's own parts): `viewport.tsx` (the frame and
-  what is drawn over it, compare, the saved size), `hud.tsx` (the corner chips), `dialogs.tsx`,
+  what is drawn over it, compare, the resized frame), `hud.tsx` (the corner chips), `dialogs.tsx`,
   `toolbars.tsx`, `panel.tsx` (`EditPanel`) with a file per tab (`panel_background.tsx`,
-  `panel_selection.tsx`, `panel_size.tsx`, `panel_anchors.tsx`, `panel_marks.tsx`, `panel_frames.tsx`,
+  `panel_selection.tsx`, `panel_size.tsx`, `panel_anchors.tsx`, `panel_marks.tsx`, `panel_history.tsx`,
   `panel_versions.tsx`, shared rows `panel_parts.tsx`; the save's split button `new_set_menu.tsx` with its
-  choice `save_choice.ts`, and `../version_keep.ts` for what follows a save), `filmstrip.tsx` (its play: `film_play.ts`, `film_play_bar.tsx`), `sizestrip.tsx`, `resized.tsx`, `compare.tsx`,
+  choice `save_choice.ts`, and `../version_keep.ts` for what follows a save), `filmstrip.tsx` (its head `film_head.tsx`, its play `film_play.ts`), `edit_status.ts` (the line at the
+  window's foot), `resized.tsx`, `compare.tsx`,
   `overlays.tsx` (freehand popover, size guides, transform box), `bg_preview_layer.tsx` (the
   background preview over the frame; its pictures `bg_preview.ts`), `anchor_layer.tsx` (the marks over
   the frame), `select_ants.tsx` (the ants), `pills.tsx` (a captioned `Segmented`), `layers_strip.tsx`
@@ -654,13 +676,13 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   `transform.ts` (flip and turn geometry, resampling, the anchors' mapping)
 - `static/stages/build/edit/tools/`: one record per tool (`hand.ts`, `brush.tsx` for restore /
   eraser / colour, `wand.tsx`, `lasso.ts` (and the arrows' nudge), `pencil.tsx`, `picker.tsx`,
-  `anchors.tsx`, `transform.tsx`), `paint.ts` (the maths), `options.tsx` (swatch, hint), `types.ts`
+  `anchors.tsx`, `transform.tsx`), `paint.ts` (the maths), `options.tsx` (swatch, combine), `types.ts`
   (the record and its `ctx`, documented there) and `index.ts` (`TOOLS` in rail order)
 - `panel.tsx` `EditPanel`: the tabs are one list (`TABS`, with `DEFAULT_DOCKS`) and one part each;
-  `editor_panel.ts` hands each its props as `parts[id]`, the dots as `dots`, the layout and the
-  save row as `foot`, so a new tab is one entry and one part. The docks themselves are
+  `editor_panel.ts` hands each its props as `parts[id]`, the dots as `dots`, the layout, the scope row as
+  `head` and the save row as `foot`, so a new tab is one entry and one part. The docks themselves are
   `ui/panel_tabs.tsx` (`PanelTabs`, `ScopeRow`, `TabCap`, and the layout's arithmetic: `conformDocks`,
-  `moveTab`, `showTab`, `shownTabs`; a solo tab's `soloDock`, `pickedTab`, `backToDocks` are
+  `moveTab`, `showTab`, `shownTabs`, `laidOut` (one dock open); a solo tab's `soloDock`, `pickedTab`, `backToDocks` are
   `ui/panel_tabs_layout.ts`); the size anchor is `ui/anchor_grid.tsx`
 - `libs/sprite-workbench/src/sprite_workbench/`: `edit.py` (EditStage), `layers.py` (layer kinds and
   the fold), `operations.py` (what a set can be made by), `work.py` (kept work), `resize.py`, `size.py`,
@@ -685,7 +707,7 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   test_anchor_shapes,test_character_size,test_edit_after_new_picks,test_pixel_pencil,
   test_edit_tools,test_edit_select,test_edit_context_menu,test_edit_work,test_edit_model,
   test_edit_layers,test_edit_transform,test_edit_bg_preview,test_edit_bg_save_as,
-  test_edit_method_help,test_edit_film_play,test_edit_methods_refused}.py`.
+  test_edit_method_help,test_edit_film_play,test_edit_filmstrip,test_edit_methods_refused}.py`.
 
 ## Adding a tool
 A tool is one record in `tools/`: its name, glyph and hint, its options-bar part, and what a
@@ -798,7 +820,7 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   merging shades into one colour, and feeding the grouping into `ColorBox`'s *in this frame* list.
 - 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
   (I2, S2, N2, L2): the anchors fold's *no marks on this frame* is an inline `EmptyState`; the
-  canvas waits with *reading the frame…*, the steps with *reading the steps…* and the size strip
+  canvas waits with *reading the frame…*, the steps with *reading the steps…* and the heights
   with *measuring the frames…*, all `Loading`.
 - 2026-10-30, transform (canvas https://claude.ai/artifact/Yb8yx3ZZhxehEorkVy9zib, 11A + 11B
   built): a tool on the rail and the same operations in the frame's and the filmstrip's menus.
@@ -806,7 +828,7 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   size the brush). The turn happens on the page and its result is sent as the frame's source, not
   replayed on the server, so the saved frame is the one shown. A set keeps one size: grow canvas
   grows every frame to the largest, centred (sprite sheets want one cell). `ContextMenu` grew
-  submenus for it. Open: *reset frame* does not take a turn's anchors back; the history panel's jump
+  submenus for it. Open: *undo its hand work* does not take a turn's anchors back; the history panel's jump
   is per frame, not by group.
 - 2026-11-16, TODO canvas (2), EA: the stage edits one picture of the assets through a working
   set of one frame rather than a second editor or a picture mode in the routes: every tool, the
@@ -829,3 +851,10 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   words, the chosen one said in full under them; the title names the set.
 - 2026-12-19, TODO canvas, D20: normalise is a tool of the one set; its table gained *all ·
   rescaled*, and the foot says why when nothing would change.
+- 2026-12-21, edit page review (canvas https://claude.ai/artifact/6rWxswnqEiCdUcnMXLvfmu): the filmstrip
+  A (one head, captions under the pictures) over B (a lane of heights) and C (the old strip put
+  right); the panel P1 (the docks kept, one open at a time in a low window) over P2 (one column); and
+  the bars and canvas whole. The size strip, the frames tab and the tools' *apply to* went into the
+  strip's head and the one *work on* row. *save & continue to sheet* became *save v<n>*, then *open the
+  sheet*: saving and leaving are two acts. Left alone: the set bar (editor tabs will replace it), the
+  layers list, the tool order, the crop and normalise dialogs, and what *with AI* asks.

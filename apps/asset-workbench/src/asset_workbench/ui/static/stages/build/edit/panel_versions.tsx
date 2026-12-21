@@ -18,7 +18,7 @@ import { keptText } from "../../../shared/version_remove.js";
 import { versionLabel } from "../../../shared/frameset_versions.js";
 import { keepNewestNow, rememberKeepNewest } from "../version_keep.js";
 import type { KeepNewest } from "../version_keep.js";
-import { Body } from "./panel_parts.js";
+import { Body, TabFoot } from "./panel_parts.js";
 
 type Versions = Answer<"getVersions">;
 type Version = Versions["versions"][number];
@@ -45,20 +45,21 @@ type RowProps = {
   onToggle: () => void; onMakeCurrent: ((n: number) => void) | null;
 };
 
-// One version: its tick (none to give while it stays), its words, its size, and why it stays or
-// "make current".
+// One version on two lines: its tick (none to give while it stays), its words and its size; under
+// them why it stays, or "make current".
 function VersionRow({ version, row, isCurrent, ticked, busy, onToggle, onMakeCurrent }: RowProps): JSX.Element {
   const kept = row ? row.kept : null;
   const canGo = !!row && !kept;
-  const end = kept ? keptText(kept)
-    : !isCurrent && onMakeCurrent ? <button type="button" class="btn text small" disabled={busy} onClick={() => onMakeCurrent(version.n)}>{t("make current")}</button>
-    : "";
+  const canSwitch = !isCurrent && !!onMakeCurrent;
   return (
     <li class={"version-tick" + (isCurrent ? " on" : kept ? " kept" : "")}>
       <Check checked={canGo && ticked} disabled={!canGo} ariaLabel={versionLabel(version.n)} onChange={onToggle}
-        label={<><b class="mono">{versionLabel(version.n)}</b> <span class="chip mark">{version.mark}</span> {version.what}</>} />
+        label={<><b class="mono">{versionLabel(version.n)}</b> <span class="chip mark">{version.mark}</span> <span class="version-what" title={version.what}>{version.what}</span></>} />
       <span class="mono version-size">{row ? bytesText(row.bytes) : ""}</span>
-      <span class="hint version-kept">{end}</span>
+      {(kept || canSwitch) && <span class="version-more">
+        {kept && <span class="hint version-kept">{keptText(kept)}</span>}
+        {canSwitch && <button type="button" class="btn text small" disabled={busy} onClick={() => onMakeCurrent!(version.n)}>{t("make current")}</button>}
+      </span>}
     </li>
   );
 }
@@ -68,9 +69,9 @@ function KeepNewestRow(): JSX.Element {
   const [keep, setKeep] = useState<KeepNewest>(keepNewestNow);
   const change = (patch: Partial<KeepNewest>) => { const next = { ...keep, ...patch }; setKeep(next); rememberKeepNewest(next); };
   return (
-    <div class="tab-inline">
+    <div class="keep-row">
       <Switch label={t("after each save keep the newest")} checked={keep.on} onChange={(e) => change({ on: checkedOf(e) })} />
-      <NumberField label={t("versions kept")} min="1" max="99" value={keep.n} stepper={false}
+      <NumberField label={t("versions kept")} hideLabel min="1" max="99" value={keep.n} stepper={false}
         onInput={(e) => { const n = Number(e.currentTarget.value); if (n >= 1) change({ n: Math.round(n) }); }} />
     </div>
   );
@@ -95,10 +96,10 @@ export function VersionsTab({ held, set, busy, onMakeCurrent, onRemove }: Versio
         </ul>
         <p class="panel-hint">{t("tick older versions to remove them; the current, the set's own frames and what a sheet uses stay")}</p>
         <KeepNewestRow />
-        {onRemove && <div class="pair tab-foot">
-          <button type="button" class="btn tonal small danger" disabled={busy || chosen.length === 0} onClick={() => onRemove(chosen)}>
-            {tn(chosen.length, "remove {n} version…", "remove {n} versions…")}</button>
-        </div>}
+        {onRemove && <TabFoot>
+          <button type="button" class="btn tonal small stopper" disabled={busy || chosen.length === 0} onClick={() => onRemove(chosen)}>
+            {chosen.length ? tn(chosen.length, "remove {n} version…", "remove {n} versions…") : t("remove…")}</button>
+        </TabFoot>}
       </Body>
     </>
   );

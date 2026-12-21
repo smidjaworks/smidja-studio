@@ -194,7 +194,7 @@ export function useNormaliseAsk(s: EditorState): void {
   }, [survey]);
   useEffect(() => {
     if (!sizeAsk) return;
-    if (!s.measure) s.showBanner.error(t("character size is off for this set; turn it on in the size strip"));
+    if (!s.measure) s.showBanner.error(t("character size is off for this set; turn on measure the character in the filmstrip's menu"));
     else if (Normalise && onDerive) s.setNormalising(true);
   }, [sizeAsk]);
 }

@@ -24,7 +24,7 @@ import type { Editor } from "./editor.js";
 import type { Turn } from "./turn_preview.js";
 import type { Tool } from "./tools/index.js";
 import type { Frame } from "./model/types.js";
-import { t, tw } from "../../../lib/i18n.js";
+import { t } from "../../../lib/i18n.js";
 import { IconButton } from "../../../ui/icon_button.js";
 
 // From this zoom a pixel is big enough for the grid between pixels to be worth drawing.
@@ -34,14 +34,15 @@ const stop = (event: Event) => event.stopPropagation();
 
 type EditorProps = { editor: Editor };
 
-// Source to edit, saved size to see what the save writes; only with a size set.
+// Source to edit, the other to see the size asked for: what the save writes, or for a set what the
+// size tab's resize would make, there only while that tab is open.
 function SizeToggle({ editor: e }: EditorProps): JSX.Element | null {
-  if (!e.isResizeReady) return null;
+  if (!e.isSizeShown) return null;
   // Inside the viewport, whose pointerdown would start a stroke and capture the click.
   return (
     <div class="hud bottom-centre" onPointerDown={stop}>
       <Segmented className="size-toggle" label={t("show the frame at")} value={e.sizeView} onChange={e.setSizeView}
-        options={[["saved", t("saved size")], ["source", t("source")]]} />
+        options={[["saved", e.isResizePreview ? t("resized") : t("saved size")], ["source", t("source")]]} />
     </div>
   );
 }
@@ -85,13 +86,15 @@ function BrushCursor({ editor: e, tool }: CursorProps): JSX.Element | null {
 
 export function ZoomHud({ editor: e }: EditorProps): JSX.Element {
   const { view, frame, settings, setSettings } = e;
+  const canGrid = e.zoom >= GRID_ZOOM;
   return (
     <ZoomBox className="hud bottom-right" zoom={e.zoom} onZoom={view.zoomBy} keys onPointerDown={stop}>
       <span class="vsep"></span>
       <button type="button" class="fit" title={t("real size (1)")} onClick={() => view.actualSize(frame)}>1:1</button>
       <button type="button" class="fit" title={t("fit (0)")} onClick={() => view.fit(frame)}>{t("fit")}</button>
       <span class="vsep"></span>
-      <IconButton icon={IconGrid} size="sm" look="gridtoggle" pressed={settings.pixelGrid} label={t("pixel grid")} hint={t("pixel grid, from 8× (#)")}
+      <IconButton icon={IconGrid} size="sm" look="gridtoggle" pressed={canGrid && settings.pixelGrid} disabled={!canGrid} label={t("pixel grid")}
+        hint={canGrid ? t("pixel grid (#)") : t("pixel grid: shown from 800%")}
         onClick={() => setSettings({ pixelGrid: !settings.pixelGrid })} />
     </ZoomBox>
   );
@@ -102,7 +105,6 @@ type ViewportProps = { editor: Editor; tool: Tool; turn: Turn };
 function EditViewport({ editor: e, tool, turn }: ViewportProps): JSX.Element {
   const { frame, settings, loop, work } = e;
   const { pointer } = work;
-  const isSelected = !!frame && !!frame.selection;
   return (
     <div class={"edit-viewport" + (e.sampling ? " sampling" : tool.viewClass ? " " + tool.viewClass : "")} ref={e.viewport}
       onPointerDown={(event) => { e.film.stop(); leaveFilmstrip(); pointer.onPointerDown(event); }} onMouseDown={(event) => event.button === 1 && event.preventDefault()}
@@ -118,7 +120,6 @@ function EditViewport({ editor: e, tool, turn }: ViewportProps): JSX.Element {
           onAgain={() => e.setLoop(null)} onAccept={work.placing.acceptLoop} />}
       <HudChips editor={e} current={tool.id} />
       <ZoomHud editor={e} />
-      <div class="hud bottom-left hud-hint">{tw(tool.hint)}{isSelected && !/ctrl\+d/.test(tool.hint) ? " · " + t("inside the selection · ctrl+d deselects") : ""}</div>
       {!frame && <Loading inline className="hud centre">{t("reading the frame…")}</Loading>}
       <SizeToggle editor={e} />
     </div>

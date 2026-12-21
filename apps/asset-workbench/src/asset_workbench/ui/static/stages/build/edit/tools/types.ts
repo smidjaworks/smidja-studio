@@ -26,12 +26,10 @@ export type PixelColour = { x: number; y: number; alpha: number; hex: string };
 // A colour picker's pipette, armed or dropped (ColorBox onSample).
 export type OnSample = (sampler: Sampler | null) => void;
 
-// The transform tool's part of the options bar: the angle typed or dragged, how many frames it
-// lands on, and its actions (index.tsx's).
+// The transform tool's part of the options bar: the angle typed or dragged and its actions (index.tsx's).
 export type TransformBar = {
   text: string;
   setText: (text: string) => void;
-  count: number;
   pending: boolean;
   run: (spec: Spec) => void;
   apply: () => void;
@@ -89,7 +87,6 @@ export type ToolOptionsProps = {
   tool: Tool;
   settings: EditSettings;
   setSettings: (patch: SettingsPatch) => void;
-  checkedCount: number;
   palette: () => string[];
   sample: OnSample | null;
   shades: NearbyShades | null;

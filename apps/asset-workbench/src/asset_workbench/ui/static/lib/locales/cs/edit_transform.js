@@ -10,7 +10,6 @@
 export default {
   // ---- the tool and its options bar ------------------------------------------------
   "transform": "transformace",
-  "drag to turn freely (shift: 15° steps) · enter applies · esc cancels": "tažením otočíš volně (shift: po 15°) · enter použije · esc zruší",
   "flip across": "převrátit vodorovně",
   "flip down": "převrátit svisle",
   "turn left 90°": "otočit doleva o 90°",

@@ -4,10 +4,12 @@
 // transforming.ts's, reached through `ctx.transform`; its keys are the edit scope's, heard with any
 // tool in hand.
 
-import type { JSX } from "preact";
-import { t, tn, w } from "../../../../lib/i18n.js";
+import type { ComponentType, JSX } from "preact";
+import { t, tw, w } from "../../../../lib/i18n.js";
 import { keyOf } from "../../../../lib/keymap.js";
-import { IconRotate } from "../../../../ui/icons.js";
+import { IconFlipAcross, IconFlipDown, IconRotate, IconTurnLeft, IconTurnRight } from "../../../../ui/icons.js";
+import type { IconProps } from "../../../../ui/icons.js";
+import { IconButton } from "../../../../ui/icon_button.js";
 import { SPECS } from "../model/transform.js";
 import type { Spec } from "../model/transform.js";
 import { Pills } from "../pills.js";
@@ -15,27 +17,19 @@ import { NumberField } from "../../../../ui/fields.js";
 import type { TransformSettings } from "../settings.js";
 import type { Tool, ToolOptionsProps, TransformBar } from "./types.js";
 
-// The quick ones, as the options bar draws them: [spec, the edit scope's action].
-const QUICK: [Spec, string][] = [
-  [SPECS.flipX, "flipAcross"],
-  [SPECS.flipY, "flipDown"],
-  [SPECS.left, "turnLeft"],
-  [SPECS.right, "turnRight"],
+// The quick ones, as the options bar draws them: [spec, the edit scope's action, its icon, its words].
+const QUICK: [Spec, string, ComponentType<IconProps>, string][] = [
+  [SPECS.flipX, "flipAcross", IconFlipAcross, w("flip across")],
+  [SPECS.flipY, "flipDown", IconFlipDown, w("flip down")],
+  [SPECS.left, "turnLeft", IconTurnLeft, w("turn left 90°")],
+  [SPECS.right, "turnRight", IconTurnRight, w("turn right 90°")],
 ];
 
 function QuickButtons({ transform }: { transform: TransformBar }): JSX.Element {
-  const words: Record<string, string> = {
-    flipAcross: t("flip across"),
-    flipDown: t("flip down"),
-    turnLeft: t("turn left 90°"),
-    turnRight: t("turn right 90°"),
-  };
   return (
     <>
-      {QUICK.map(([spec, id]) => (
-        <button type="button" key={id} class="btn tonal small"
-          title={`${words[id]} (${keyOf("edit", id)})`} onClick={() => transform.run(spec)}>{words[id]}</button>
-      ))}
+      {QUICK.map(([spec, id, Icon, words]) => <IconButton key={id} icon={Icon} label={tw(words)} hint={`${tw(words)} (${keyOf("edit", id)})`}
+        onClick={() => transform.run(spec)} />)}
     </>
   );
 }
@@ -64,12 +58,12 @@ function AngleField({ transform }: { transform: TransformBar }): JSX.Element {
   );
 }
 
-// `transform` is index.tsx's: the angle typed or dragged (`text`, setText), `count` (this frame and
-// the checked), run(spec), apply(), cancel(), `pending`.
+// `transform` is index.tsx's: the angle typed or dragged (`text`, setText), run(spec),
+// apply(), cancel(), `pending`. What it turns is the page's: the selection when this frame has one,
+// else the frames the panel's *work on* says.
 function TransformOptions({ settings, setSettings, transform }: ToolOptionsProps): JSX.Element | null {
   if (!transform) return null;
   const knobs = settings.transform;
-  const here = transform.count > 1 ? tn(transform.count, "{n} frame", "{n} frames") : t("this frame");
   const set = (patch: Partial<TransformSettings>) => setSettings({ transform: patch });
   return (
     <>
@@ -80,9 +74,6 @@ function TransformOptions({ settings, setSettings, transform }: ToolOptionsProps
       <Pills value={knobs.edges} options={[["grow", t("grow canvas")], ["crop", t("crop")]]} onPick={(edges) => set({ edges })} />
       <span class="option-label">{t("pixels")}</span>
       <Pills value={knobs.pixels} options={[["nearest", t("nearest")], ["smooth", t("smooth")]]} onPick={(pixels) => set({ pixels })} />
-      <span class="option-label">{t("apply to")}</span>
-      <Pills value={knobs.on} options={[["frame", here], ["selection", t("selection")], ["every", t("every frame")]]}
-        onPick={(on) => set({ on })} />
     </>
   );
 }
@@ -91,7 +82,7 @@ const transform: Tool = {
   id: "transform",
   label: w("transform"),
   Icon: IconRotate,
-  hint: w("drag to turn freely (shift: 15° steps) · enter applies · esc cancels"),
+  hint: w("transform: drag to turn, type an angle or press a button"),
   viewClass: "transforming",
   Options: TransformOptions,
   // A drag anywhere turns about the box's middle, from the angle it had.

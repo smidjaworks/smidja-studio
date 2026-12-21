@@ -1,12 +1,11 @@
-// The chips in the canvas's top-left corner: which frame, its size and the size it is saved at, the
-// batch, a hidden or soloed layer, the selection, the character's height, recolour's preview, and the pixel readout the
+// The chips in the canvas's top-left corner: the frame's size and, while the size tab is open, the
+// size a resize would give it, a hidden or soloed layer, the selection, the character's height, recolour's preview, and the pixel readout the
 // pointer writes as it moves.
 
 import type { JSX } from "preact";
 import { IconX } from "../../../ui/icons.js";
 import { percent } from "../sizes.js";
 import { slotOf } from "./model/layout.js";
-import { batchOf } from "./editor_derived.js";
 import type { Editor } from "./editor.js";
 import { t } from "../../../lib/i18n.js";
 import { IconButton } from "../../../ui/icon_button.js";
@@ -43,7 +42,7 @@ function SelectionChip({ editor: e }: EditorProps): JSX.Element {
     <span class="hud-chip selected" onPointerDown={stop}>
       <button type="button" class="sel-count" title={t("pixels selected on this frame; click for the selection tab")}
         onClick={() => e.showTab("selection")}>{t("{n} px selected", { n: e.frame ? e.frame.selectionCount : 0 })}</button>
-      <IconButton icon={IconX} size="xs" look="deselect" label={t("deselect")} hint={t("deselect (ctrl+d)")} onClick={e.work.selecting.dropSelection} />
+      <IconButton icon={IconX} size="xs" look="deselect" label={t("clear the selection")} hint={t("clear the selection (ctrl+d)")} onClick={e.work.selecting.dropSelection} />
     </span>
   );
 }
@@ -77,16 +76,14 @@ function RecolourChip({ editor: e }: EditorProps): JSX.Element | null {
 
 export function HudChips({ editor: e, current }: HudProps): JSX.Element {
   const { frame, resizeInfo } = e;
-  const { isBatch, batchCount } = batchOf(e);
   const to = resizeInfo && resizeInfo.to;
+  const size = to ? `${to[0]}×${to[1]}` : "";
   return (
     <div class="hud top-left">
-      <span class="hud-chip">{t("frame {n} / {count}", { n: e.active + 1, count: e.frames.length })}</span>
       {frame && <span class="hud-chip">{frame.width}×{frame.height}</span>}
-      {e.isResizeReady && resizeInfo &&
-        <button type="button" class="hud-chip saved-size" title={t("the size every frame is saved at")}
-          onPointerDown={stop} onClick={() => e.showTab("size")}>→ {to && to[0]}×{to && to[1]}</button>}
-      {isBatch && <span class="hud-chip batch">{t("batch · {n} frames", { n: batchCount })}</span>}
+      {e.isSizeShown && size &&
+        <button type="button" class="hud-chip saved-size" title={e.isResizePreview ? t("the size in the size tab; resize makes it") : t("the size every frame is saved at")}
+          onPointerDown={stop} onClick={() => e.showTab("size")}>{e.isResizePreview ? t("preview {size}", { size }) : `→ ${size}`}</button>}
       <LayerNotes editor={e} current={current} />
       {frame && frame.selection && <SelectionChip editor={e} />}
       <SizeChip editor={e} />

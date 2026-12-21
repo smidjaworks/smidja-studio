@@ -58,6 +58,10 @@ export type Editor = EditorState & {
   held: Marks;
   resizeNow: ResizeKnobs | null;
   isResizeReady: boolean;
+  // The size asked for is on the canvas: the save writes it, or (`isResizePreview`) the size tab is
+  // open and only its resize would make it.
+  isSizeShown: boolean;
+  isResizePreview: boolean;
   showSaved: boolean;
   resizeInfo: Answer<"previewResize"> | null;
   bgShown: BgPreview | null;
@@ -95,11 +99,11 @@ function makeWork(s: EditorState, view: View, kept: KeptWork, frame: Frame | nul
   const ctx = makeToolCtx(s, pointer, placing, () => ({ selecting, transforming, applyTurn }));
   s.ctxRef.current = ctx;
   const transforming = makeTransforming({ ...s, ctx, finishOps, frameCount, targetFrames, targetIndices });
-  // The free turn waiting, applied on what the tool's "apply to" says.
+  // The free turn waiting, applied as the quick ones are.
   const applyTurn = () => {
     const angle = number(s.live.current.turnText);
     s.setTurnText("");
-    if ((angle ?? 0) % 360) transforming.apply(turnBy(angle), s.live.current.settings.transform.on);
+    if ((angle ?? 0) % 360) transforming.byKey(turnBy(angle));
   };
   const actions = makeActions({ ...s, finishOps, keepWork: kept.keepWork, survey: s.survey, targetIndices, saveMade: (made) => menus.save(made) });
   const selecting = makeSelecting({ ...s, ctx, finishOps, frame, targetFrames, targetIndices });
@@ -131,7 +135,9 @@ export function useEditor(props: EditStageProps): Editor {
   const resizeNow = resizeKnobs(s.settings.resize);
   // A custom size half typed in is not a size yet.
   const isResizeReady = !!resizeNow && ("art" in resizeNow || (resizeNow.width >= 1 && resizeNow.height >= 1));
-  const showSaved = isResizeReady && s.sizeView === "saved" && !s.isAi;
+  const isSizeShown = isResizeReady && !s.isAi && (!s.onDerive || s.shown.includes("size"));
+  const isResizePreview = isSizeShown && !!s.onDerive;
+  const showSaved = isSizeShown && s.sizeView === "saved";
   writeLive(s);
   const kept = useKeptWork({ ...s, bump: s.bump });
   useSetLoad(s);
@@ -154,5 +160,5 @@ export function useEditor(props: EditStageProps): Editor {
   const keys = useWorkKeys(s, view, work, colours, film);
   // The set bar's "recolour…": the colours tab, shown.
   useEffect(() => { if (s.recolourAsk) { s.redraw.change({ way: "hand" }); s.showTab("colours"); } }, [s.recolourAsk]);
-  return { ...s, frame, held, resizeNow, isResizeReady, showSaved, resizeInfo, bgShown, film, view, kept, colours, work, keys };
+  return { ...s, frame, held, resizeNow, isResizeReady, isSizeShown, isResizePreview, showSaved, resizeInfo, bgShown, film, view, kept, colours, work, keys };
 }

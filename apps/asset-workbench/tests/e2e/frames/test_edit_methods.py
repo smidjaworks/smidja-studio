@@ -136,7 +136,7 @@ def test_the_new_set_a_removal_opens_is_measured_without_a_stale_refusal(workben
     page.on("response", lambda r: r.url.endswith("/build/edit/size") and measured.append(r.status))
     open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
-    page.get_by_role("group", name="batch").get_by_role("button", name="select all").click()
+    page.keyboard.press("Control+a")
     # A big set's stage comes back slowly: hold it past the survey's pause, as 26 large frames do.
     slow = []
 

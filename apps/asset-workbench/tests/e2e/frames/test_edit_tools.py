@@ -34,18 +34,11 @@ def test_the_rail_keeps_its_order_and_separators_and_each_tool_brings_its_option
 ):
     open_edit(workbench, page, tmp_path)
     rail = page.locator(".tool-rail")
-    assert rail.locator(".tool .tool-key").all_inner_texts() == [
-        "H",
-        "B",
-        "E",
-        "C",
-        "W",
-        "L",
-        "P",
-        "I",
-        "A",
-        "T",
-    ]
+    keys = rail.locator(".tool").evaluate_all(
+        "els => els.map((el) => /\\((\\w)\\)/.exec(el.title)[1].toUpperCase()).join('')"
+    )
+    assert keys == "HBECWLPIAT"
+    assert rail.inner_text().strip() == ""  # the keys are the tooltips', not on the rail
     expect(rail.locator(".rail-sep")).to_have_count(4)
 
     options = page.locator(".edit-options")
@@ -57,11 +50,13 @@ def test_the_rail_keeps_its_order_and_separators_and_each_tool_brings_its_option
     pick(page, "w", "magic wand")
     expect(options.get_by_text("contiguous")).to_be_visible()
     pick(page, "l", "lasso")
-    expect(options.get_by_role("button", name="add shift")).to_be_visible()
+    expect(options.get_by_role("button", name="add", exact=True)).to_be_visible()
     pick(page, "a", "anchors")
-    expect(options.get_by_text("apply to")).to_be_visible()
+    # Where a mark lands is the panel's *work on*, never a word of the tool's own.
+    expect(options.get_by_text("apply to")).to_have_count(0)
     pick(page, "h", "hand")
-    expect(options.locator(".option-hint")).to_contain_text("drag to pan")
+    # What a tool does is said at the window's foot.
+    expect(page.locator(".status-bar")).to_contain_text("hand: drag to move the frame")
 
 
 def test_the_eraser_clears_alt_restores_and_each_stroke_is_one_undo_step(workbench, page, tmp_path):

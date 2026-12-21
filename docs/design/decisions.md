@@ -10,6 +10,19 @@ end in the order they were made.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-12-21 · Edit: one strip head, one scope, one filled button
+
+The review of the edit page (canvas 6rWxswnqEiCdUcnMXLvfmu) found one thing said in several places:
+what the work goes to in five (a scope row a tab, two *apply to*s, the frames tab, a batch chip), the
+frame's number in three, the heights in two strips. Each is said once now: the frames in the
+filmstrip's head and the panel's *work on* row, which are one state. A tab's take is tonal and the
+save is the page's one filled button, so `Transport` got `quiet` and `SaveSplitButton` `filled`. The
+save names the version it makes and stays; the sheet is a press of its own. In a window under 1000 px
+high `PanelTabs` opens one dock (`oneOpen`), because two left neither tab the room to show its own
+button; the person's layout is kept for a taller one. Edit holds two things that could be
+*deselected*, pixels and frames, so there it is *clear the selection* and *uncheck*; everywhere else
+*deselect* stands. No key is written on the edit page; tooltips, menus and settings › keys name them.
+
 ## 2026-12-20 · Tabs are three parts, not four
 
 A tab is `Tabs` (the parts of a dialog, a place or a drawer, one shown at a time), `TabStrip` (a

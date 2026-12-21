@@ -10,12 +10,10 @@ import { boundsOf, entryOf, marked, shapeOf, summary as markSummary } from "./an
 import type { MarkBox, MarkEntry, MarkKind, Marks } from "./anchors.js";
 import { MarkInspector, PointAdder, addItems, clearItems, clearPicked } from "./panel_marks.js";
 import { Body } from "./panel_parts.js";
-import type { Scope } from "./panel_parts.js";
 import type { AnchorActs } from "./placing_acts.js";
 import type { AnchorSettings } from "./settings.js";
 import type { Size } from "./model/types.js";
 import { t, tn } from "../../../lib/i18n.js";
-import { firstKeyOf } from "../../../lib/keymap.js";
 import { IconButton } from "../../../ui/icon_button.js";
 
 // The host's MenuButton (ui/menus), handed in through the stage.
@@ -120,7 +118,7 @@ function AnchorsHead({ entry, held, active, size, anchors, act, setAnchors, onNa
       <span class="mark-tools">
         {MenuButton && <MenuButton label={t("+ add")} caret title={t("place a pivot, a box or a named point")} items={addItems(entry, size)} onPick={addPick} />}
         <button type="button" class="btn tonal small" disabled={active < 1 || !carried}
-          title={t("copy the previous frame's marks onto this one (ctrl+d)")} onClick={act.copyPrevious}>{t("copy previous")} <kbd class="sel-key">{firstKeyOf("edit.tools", "anchorCopy")}</kbd></button>
+          title={t("copy the previous frame's marks onto this one (ctrl+d)")} onClick={act.copyPrevious}>{t("copy previous")}</button>
       </span>
       {MenuButton && carried > 0 &&
         <MenuButton label={t("clear")} caret title={t("take marks off this frame or the whole set")} items={clearItems(held, active, entry, anchors)} onPick={(id) => clearPicked(act, id)} />}
@@ -130,10 +128,10 @@ function AnchorsHead({ entry, held, active, size, anchors, act, setAnchors, onNa
 
 export type AnchorsTabProps = {
   held: Marks; active: number; size: Size | null; anchors: AnchorSettings; setAnchors: (patch: Partial<AnchorSettings>) => void;
-  act: AnchorActs; frameCount: number; MenuButton?: MenuButtonType | null; scope: Scope;
+  act: AnchorActs; frameCount: number; MenuButton?: MenuButtonType | null;
 };
 
-export function AnchorsTab({ held, active, size, anchors, setAnchors, act, frameCount, MenuButton = null, scope }: AnchorsTabProps): JSX.Element {
+export function AnchorsTab({ held, active, size, anchors, setAnchors, act, frameCount, MenuButton = null }: AnchorsTabProps): JSX.Element {
   const [isNaming, setNaming] = useState(false);
   const entry = entryOf(held, active);
   const selected = anchors.place === "point" ? "point:" + anchors.point : anchors.place;
@@ -142,7 +140,7 @@ export function AnchorsTab({ held, active, size, anchors, setAnchors, act, frame
   const count = (entry.pivot ? 1 : 0) + (entry.hurtbox ? 1 : 0) + (entry.hitbox ? 1 : 0) + placed;
   const carried = marked(held);
   return (
-    <Body scope={scope} className="anchors-section">
+    <Body className="anchors-section">
       <AnchorsHead entry={entry} held={held} active={active} size={size} anchors={anchors} act={act} setAnchors={setAnchors}
         onNaming={() => setNaming(true)} MenuButton={MenuButton} />
       <span class="cap">{tn(count, "this frame · {n} mark", "this frame · {n} marks")}</span>

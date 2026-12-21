@@ -105,7 +105,7 @@ function PickerOptions({ settings, setSettings, palette, shades, sample }: ToolO
 
 const picker: Tool = {
   id: "picker", label: w("picker"), Icon: IconPipette,
-  hint: w("click a pixel to take its colour"),
+  hint: w("picker: click a pixel to take its colour"),
   cursor: "pixel",
   cursorSide: () => 1,
   Options: PickerOptions,

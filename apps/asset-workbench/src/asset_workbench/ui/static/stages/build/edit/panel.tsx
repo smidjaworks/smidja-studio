@@ -2,15 +2,16 @@
 // canvas 2026-10-31 9B): background removal as an explicit action with its knobs, the selection,
 // the set's colours as groups and the look laid on them (canvas 2026-11-13, F1),
 // the size the whole set is resized to (or saved at when the host keeps no sets), the anchors,
-// the batch of checked frames, the history and the set's versions (3B). Each dock shows its one tab, so two are on screen
-// at once; where they sit is the person's (a pref). A tab that acts on frames says on which at its
-// head (the scope row), and one that holds something live has a dot (9C). The save foot stays
-// under every dock. Props only; the arithmetic behind every button lives in index.tsx and store.ts.
+// the history and the set's versions (3B). Each dock shows its one tab: two are on screen at once in
+// a tall window, one in a low one (canvas 6rWxswnqEiCdUcnMXLvfmu, P1); where they sit is the person's
+// (a pref). Over the docks the *work on* row says which frames the tabs' acts land on, the same for
+// every tab and tool; a tab that holds something live has a dot (9C). The save foot, the page's one
+// filled button, stays under every dock. Props only; the arithmetic behind every button lives in index.tsx and store.ts.
 // Each tab is a panel_*.tsx of its own.
 
 import type { JSX } from "preact";
-import { IconAnchor, IconCheck, IconClock, IconContrast, IconExpand, IconFilm, IconHistory, IconLasso, IconPalette } from "../../../ui/icons.js";
-import { PanelTabs } from "../../../ui/panel_tabs.js";
+import { IconAnchor, IconCheck, IconClock, IconContrast, IconExpand, IconHistory, IconLasso, IconPalette } from "../../../ui/icons.js";
+import { PanelTabs, ScopeRow } from "../../../ui/panel_tabs.js";
 import type { DockLayout, PanelTab } from "../../../ui/panel_tabs.js";
 import { BackgroundTab, bgSummary } from "./panel_background.js";
 import type { BackgroundTabProps } from "./panel_background.js";
@@ -22,8 +23,8 @@ import { SizeTab, sizeSummary } from "./panel_size.js";
 import type { SizeTabProps } from "./panel_size.js";
 import { AnchorsTab, anchorsSummary } from "./panel_anchors.js";
 import type { AnchorsTabProps } from "./panel_anchors.js";
-import { FramesTab, HistoryTab } from "./panel_frames.js";
-import type { FramesTabProps, HistoryTabProps } from "./panel_frames.js";
+import { HistoryTab } from "./panel_history.js";
+import type { HistoryTabProps } from "./panel_history.js";
 import { VersionsTab, versionsSummary } from "./panel_versions.js";
 import type { VersionsTabProps } from "./panel_versions.js";
 import { SaveSplitButton } from "./new_set_menu.js";
@@ -31,6 +32,7 @@ import { replacesNow } from "./save_choice.js";
 import type { SaveChoice } from "./save_choice.js";
 import type { MenuButtonType } from "./panel_anchors.js";
 import { clock } from "./panel_parts.js";
+import type { Scope } from "./panel_parts.js";
 import type { KeepState } from "./keptwork.js";
 import { t, tw, w } from "../../../lib/i18n.js";
 import { IconButton } from "../../../ui/icon_button.js";
@@ -43,7 +45,6 @@ export const TABS: PanelTab[] = [
   { id: "colours", label: w("colours"), Icon: IconPalette, solo: true },
   { id: "size", label: w("size"), Icon: IconExpand },
   { id: "anchors", label: w("anchors"), Icon: IconAnchor },
-  { id: "frames", label: w("frames"), Icon: IconFilm },
   { id: "history", label: w("history"), Icon: IconClock },
   { id: "versions", label: w("versions"), Icon: IconHistory },
 ];
@@ -51,7 +52,7 @@ export const TAB_IDS = TABS.map((tab) => tab.id);
 export const DEFAULT_DOCKS: DockLayout = {
   docks: [
     { tabs: ["background", "selection", "colours"], active: "background", folded: false, grow: 1 },
-    { tabs: ["size", "anchors", "frames", "history", "versions"], active: "size", folded: false, grow: 1 },
+    { tabs: ["size", "anchors", "history", "versions"], active: "size", folded: false, grow: 1 },
   ],
   folded: false,
 };
@@ -63,7 +64,6 @@ export type PanelParts = {
   colours: ColoursTabProps;
   size: SizeTabProps;
   anchors: AnchorsTabProps;
-  frames: FramesTabProps;
   history: HistoryTabProps;
   versions: VersionsTabProps;
 };
@@ -72,23 +72,24 @@ type TabId = keyof PanelParts;
 // A tab holding something live: the dot's kind and why.
 export type PanelDots = Partial<Record<TabId, ["info" | "warn", string] | null>>;
 
-// The save foot: reset, save and what the hand work's keeping says; with a host that keeps versions,
-// `choice` (what the save makes of the current, 3A) and the MenuButton its "…" is drawn with.
+// The save foot: the save and what the hand work's keeping says; with a host that keeps versions,
+// `choice` (what the save makes of the current, 3A), the save as a new set and the MenuButton its
+// caret is drawn with. `onSheet` goes on to the sheet once saved, `onSaveAndSheet` does both at once.
 export type PanelFoot = {
-  canReset: boolean; onReset: () => void; busy: boolean; saved: boolean; keep: KeepState; onSaveAndContinue: () => void;
+  busy: boolean; saved: boolean; keep: KeepState; onSave: () => void; onSheet: () => void; onSaveAndSheet: () => void;
+  onNewSet: (() => void) | null;
   choice: SaveChoice | null; MenuButton: MenuButtonType | null;
 };
 
 // What each tab is set to, in the few words its title has room for (a tab says it on hover).
 function titles(parts: PanelParts): Record<TabId, string> {
-  const { selection: sel, frames: fr, history: hist } = parts;
+  const { selection: sel, history: hist } = parts;
   return {
     background: bgSummary(parts.background.bg),
     selection: sel.count ? `${sel.count} px · ${tw(sel.select.mode)}` : `${t("none")} · ${tw(sel.select.mode)} ${sel.select.width}px`,
     colours: coloursSummary(parts.colours.colours),
     size: sizeSummary(parts.size.resize, parts.size.info),
     anchors: anchorsSummary(parts.anchors.held, parts.anchors.active, parts.anchors.frameCount),
-    frames: t("{n}/{count} cleaned", { n: fr.cleaned.size, count: fr.frames.length }),
     history: hist.frame ? t("{n}/{count} steps", { n: hist.frame.cursor, count: hist.frame.ops.length }) : "",
     versions: versionsSummary(parts.versions.held),
   };
@@ -103,7 +104,6 @@ function PanelPart({ id, parts }: PanelPartProps): JSX.Element {
   if (id === "colours") return <ColoursTab {...parts.colours} />;
   if (id === "size") return <SizeTab {...parts.size} />;
   if (id === "anchors") return <AnchorsTab {...parts.anchors} />;
-  if (id === "frames") return <FramesTab {...parts.frames} />;
   if (id === "versions") return <VersionsTab {...parts.versions} />;
   return <HistoryTab {...parts.history} />;
 }
@@ -123,31 +123,36 @@ function KeepNote({ keep }: KeepNoteProps): JSX.Element | null {
   );
 }
 
-// What the save button says: moving on once saved, else what the save makes (3A).
-function saveLabel(foot: PanelFoot): string {
-  if (foot.saved) return t("continue to sheet →");
-  if (foot.choice && replacesNow(foot.choice)) return t("replace v{n} · continue to sheet →", { n: foot.choice.current });
-  return t("save & continue to sheet →");
+// What the filled button says: what the save makes of the current version (3A), and once it is
+// made, the way on.
+function saveLabel({ saved, choice }: PanelFoot): string {
+  if (saved) return t("open the sheet →");
+  if (!choice) return t("save");
+  return replacesNow(choice) ? t("replace v{n}", { n: choice.current }) : t("save v{n}", { n: choice.next });
 }
 
 type SaveButtonProps = { foot: PanelFoot; label: string };
 
-// The filled save, and joined to it the caret saying what it makes of the current version (new_set_menu.tsx).
+// The page's one filled button: the save, and joined to it the caret with what it makes of the
+// current version and the other ways to save (new_set_menu.tsx); once saved, the way to the sheet.
 function SaveButton({ foot, label }: SaveButtonProps): JSX.Element {
   const { choice } = foot;
-  const replacing = !foot.saved && !!choice && replacesNow(choice);
-  return <SaveSplitButton stacked={replacing} disabled={foot.busy} onClick={foot.onSaveAndContinue}
-    MenuButton={choice && !foot.saved ? foot.MenuButton : null}
+  if (foot.saved) return <button type="button" class="btn filled" disabled={foot.busy} onClick={foot.onSheet}>{label}</button>;
+  const replacing = !!choice && replacesNow(choice);
+  return <SaveSplitButton filled stacked={replacing} disabled={foot.busy} onClick={foot.onSave} onSaveAndSheet={foot.onSaveAndSheet} onNewSet={foot.onNewSet}
+    MenuButton={choice ? foot.MenuButton : null}
     label={() => (replacing ? <><span>{label}</span><small>{t("v{n} goes, its number is not used again", { n: choice!.current })}</small></> : label)} />;
 }
 
 // `own`, the edit page of one picture's foot (single.tsx), takes the save's place.
-type EditPanelProps = { layout: DockLayout; onLayout: (layout: DockLayout) => void; parts: PanelParts; dots: PanelDots; foot: PanelFoot; own?: JSX.Element | null };
+type EditPanelProps = {
+  layout: DockLayout; onLayout: (layout: DockLayout) => void; isLow: boolean; scope: Scope | null; parts: PanelParts; dots: PanelDots; foot: PanelFoot; own?: JSX.Element | null;
+};
 
 // `layout` is where the tabs sit (ui/panel_tabs.tsx), `onLayout` hears a change; `parts[id]` are each
-// tab's props; `dots` ({ id: [kind, why] }) the tabs holding something live; `foot` is
-// {canReset, onReset, busy, saved, keep, onSaveAndContinue}.
-export function EditPanel({ layout, onLayout, parts, dots, foot, own = null }: EditPanelProps): JSX.Element {
+// tab's props; `dots` ({ id: [kind, why] }) the tabs holding something live; `scope` the *work on* row,
+// null with one frame to work on.
+export function EditPanel({ layout, onLayout, isLow, scope, parts, dots, foot, own = null }: EditPanelProps): JSX.Element {
   const words = titles(parts);
   const tabs = TABS.map((tab) => {
     const dot = dots[tab.id as TabId]; // TABS lists the parts' ids
@@ -155,16 +160,14 @@ export function EditPanel({ layout, onLayout, parts, dots, foot, own = null }: E
   });
   const save = saveLabel(foot);
   return <PanelTabs className="edit-panel" label={t("properties")} tabs={tabs} layout={layout} onLayout={onLayout}
+    oneOpen={isLow} head={scope && <ScopeRow {...scope} />}
     render={(id) => <PanelPart key={id} id={id as TabId} parts={parts} />} // the dock renders the tabs TABS lists
     foot={own || <div class="panel-foot">
       <KeepNote keep={foot.keep} />
-      <button class="btn tonal small" disabled={!foot.canReset} onClick={foot.onReset}>
-        {t("reset frame")}
-      </button>
       <SaveButton foot={foot} label={save} />
     </div>}
     footFolded={own || <div class="panel-foot folded">
       <IconButton icon={IconCheck} size="sm" look="btn filled square" disabled={foot.busy} aria-busy={foot.busy} label={save}
-        onClick={foot.onSaveAndContinue} />
+        onClick={foot.saved ? foot.onSheet : foot.onSave} />
     </div>} />;
 }

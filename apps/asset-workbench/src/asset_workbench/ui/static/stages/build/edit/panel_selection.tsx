@@ -9,6 +9,7 @@ import type { JSX } from "preact";
 import { Check, checkedOf, Segmented } from "../../../ui/toggles.js";
 import { ColorBox } from "../../../ui/color_box.js";
 import { Pills } from "./pills.js";
+import { inWords } from "./anchors.js";
 import { HOWS, MODES } from "./select.js";
 import type { How, SelectRule } from "./select.js";
 import { Body, Cap, GuideLine, Range } from "./panel_parts.js";
@@ -18,21 +19,19 @@ import type { RulePicture, RuleThumbs } from "./rule_thumbs.js";
 import type { Frame } from "./model/types.js";
 import { HelpTip } from "../../../ui/help_tip.js";
 import { HoverTip } from "../../../ui/hover_tip.js";
-import type { Scope } from "./panel_parts.js";
 import type { OnSample } from "./tools/index.js";
 import type { SelectionAct } from "./selecting.js";
 import { t, tw } from "../../../lib/i18n.js";
 import { useSelectionTiles } from "../../../lib/selection_tiles.js";
 import type { RuleTilePicture } from "../../../lib/selection_tiles.js";
-import { firstKeyOf } from "../../../lib/keymap.js";
 
-type ActButtonProps = { kind: SelectionAct; label: string; keyName: string; title: string; isDanger?: boolean; isNone: boolean; onAct: (kind: SelectionAct) => void };
+type ActButtonProps = { kind: SelectionAct; label: string; title: string; isDanger?: boolean; isNone: boolean; onAct: (kind: SelectionAct) => void };
 
-function ActButton({ kind, label, keyName, title, isDanger = false, isNone, onAct }: ActButtonProps): JSX.Element {
+function ActButton({ kind, label, title, isDanger = false, isNone, onAct }: ActButtonProps): JSX.Element {
   return (
     <button type="button" class={"btn tonal small sel-act" + (isDanger ? " removes" : "")} disabled={isNone}
       title={title} onClick={() => onAct(kind)}>
-      {keyName && <kbd class="sel-key">{keyName}</kbd>}<span>{label}</span>
+      <span>{label}</span>
     </button>
   );
 }
@@ -44,15 +43,15 @@ function SelectionActs({ shade, isNone, hasFrame, onAct, onInvert, onNone }: Sel
   const act = { isNone, onAct };
   return (
     <div class="selection-acts" role="group" aria-label={t("on the selection")}>
-      <ActButton kind="erase" label={t("erase")} keyName={firstKeyOf("edit", "erase")} title={t("clear the selected pixels (del)")} isDanger {...act} />
-      <ActButton kind="fill" label={t("fill")} keyName="" title={t("paint the selected pixels the colour, whole")} {...act} />
-      <ActButton kind="recolour" label={t("recolour")} keyName="" title={t("the colour's hue on the selected pixels, their lightness kept")} {...act} />
-      <ActButton kind="darker" label={t("darker")} keyName="" title={t("{n}% of the way to black", { n: shade })} {...act} />
-      <ActButton kind="lighter" label={t("lighter")} keyName="" title={t("{n}% of the way to white", { n: shade })} {...act} />
+      <ActButton kind="erase" label={t("erase")} title={t("clear the selected pixels (del)")} isDanger {...act} />
+      <ActButton kind="fill" label={t("fill")} title={t("paint the selected pixels the colour, whole")} {...act} />
+      <ActButton kind="recolour" label={t("recolour")} title={t("the colour's hue on the selected pixels, their lightness kept")} {...act} />
+      <ActButton kind="darker" label={t("darker")} title={t("{n}% of the way to black", { n: shade })} {...act} />
+      <ActButton kind="lighter" label={t("lighter")} title={t("{n}% of the way to white", { n: shade })} {...act} />
       <button type="button" class="btn tonal small sel-act" disabled={!hasFrame} title={t("select what is not selected (ctrl+shift+i)")}
-        onClick={onInvert}><kbd class="sel-key">{firstKeyOf("edit", "invert")}</kbd><span>{t("invert")}</span></button>
-      <button type="button" class="btn tonal small sel-act" disabled={isNone} title={t("deselect (ctrl+d, esc)")}
-        onClick={onNone}><kbd class="sel-key">{firstKeyOf("edit", "cancel")}</kbd><span>{t("deselect")}</span></button>
+        onClick={onInvert}><span>{t("invert")}</span></button>
+      <button type="button" class="btn tonal small sel-act" disabled={isNone} title={t("clear the selection (ctrl+d, esc)")}
+        onClick={onNone}><span>{t("clear")}</span></button>
     </div>
   );
 }
@@ -113,14 +112,14 @@ export type SelectionTabProps = {
   select: SelectRule; setSelect: (patch: Partial<SelectRule>) => void; how: How; setHow: (how: How) => void;
   count: number; outline: string | null; target: string; active: number; hasFrame: boolean;
   colour: string; setColour: (colour: string) => void; palette: () => string[]; sample: OnSample | null;
-  onSelect: (event?: MouseEvent) => void; onInvert: () => void; onNone: () => void; onAct: (kind: SelectionAct) => void; scope: Scope;
+  onSelect: (event?: MouseEvent) => void; onInvert: () => void; onNone: () => void; onAct: (kind: SelectionAct) => void;
   // The frame in view, for the rule tiles' pictures, and what says it changed (its index, version).
   frame: Frame | null; frameKey: string; ruleTilePicture?: RuleTilePicture;
 };
 
 export function SelectionTab({
   select, setSelect, how, setHow, count, outline, target, active, hasFrame, colour, setColour, palette, sample,
-  onSelect, onInvert, onNone, onAct, scope, frame, frameKey, ruleTilePicture,
+  onSelect, onInvert, onNone, onAct, frame, frameKey, ruleTilePicture,
 }: SelectionTabProps): JSX.Element {
   const isMismatch = select.mode === "mismatch";
   const chosen = useSelectionTiles();
@@ -128,7 +127,7 @@ export function SelectionTab({
   const thumbs = useRuleThumbs(frame, frameKey, select, shows === "frame");
   const rule = MODES.find((mode) => mode.value === select.mode) || MODES[0];
   return (
-    <Body scope={scope} className="selection-section">
+    <Body className="selection-section">
       <div class="tab-count">
         <b class="tab-big">{count ? `${count} px` : t("none")}</b>
         <span class="panel-hint">{count ? t("selected on frame {n} · ants on the picture", { n: active + 1 }) : t("nothing selected on this frame")}</span>
@@ -140,11 +139,11 @@ export function SelectionTab({
       {isMismatch &&
         <Range label={t("tolerance")} title={t("how unlike the pixel further in an edge pixel must be (a Lab distance)")}
           min="1" max="100" value={select.tolerance} onInput={(tolerance) => setSelect({ tolerance })} />}
-      <Pills label={t("combine")} value={how} options={HOWS} onPick={setHow} />
-      <button type="button" class="btn filled stacked" disabled={!hasFrame} title={t("shift adds to the selection, alt takes from it")}
+      <Pills label={t("combine")} value={how} options={inWords(HOWS)} onPick={setHow} />
+      <button type="button" class="btn tonal stacked" disabled={!hasFrame} title={t("shift adds to the selection, alt takes from it")}
         onClick={onSelect}>
         <span>{t("select by {rule}", { rule: tw(rule.label) })}</span>
-        <small>{t("applies to {target}", { target })}</small>
+        <small>{t("on {target}", { target })}</small>
       </button>
       {isMismatch && <KeepOutline select={select} outline={outline} setSelect={setSelect} />}
       <Cap>{t("do to it")}</Cap>
@@ -155,7 +154,7 @@ export function SelectionTab({
       </div>
       <Range label={t("step")} unit="%" title={t("how far darker and lighter go toward black or white")} min="5" max="60"
         value={select.shade} onInput={(shade) => setSelect({ shade })} />
-      <p class="panel-hint tab-foot">{t("tools paint inside it · each action is one undo step; making or dropping it is not")}</p>
+      <p class="panel-hint tab-foot">{t("tools paint inside it · each action is one undo step; making or clearing it is not")}</p>
     </Body>
   );
 }

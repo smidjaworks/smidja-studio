@@ -21,7 +21,7 @@ def test_new_picks_saved_over_old_ones_replace_the_frames_edit_holds(workbench, 
     assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 1]})[0] == 200
     open_stage(page, workbench, "edit")
     hud = page.locator(".edit-viewport .hud.top-left")
-    expect(hud).to_contain_text("frame 1 / 2")
+    expect(page.locator(".film-head .anim-at")).to_have_text("1 / 2")
     expect(hud).to_contain_text("40×40")
     expect(page.locator(".film-tile")).to_have_count(2)
     # Both thumbnails are in before the picks change under them; one still on its way would
@@ -44,10 +44,10 @@ def test_new_picks_saved_over_old_ones_replace_the_frames_edit_holds(workbench, 
     page.evaluate(r"location.hash = location.hash.replace(/\/pick$/, '/edit')")
     expect(page).to_have_url(re.compile(r"/edit/edit$"))
 
-    expect(hud).to_contain_text("frame 1 / 1")
+    expect(page.locator(".film-head .anim-at")).to_have_text("1 / 1")
     expect(hud).to_contain_text("80×40")
     tile = page.locator(".film-tile img")
     expect(tile).to_have_count(1)
     expect(tile).to_have_js_property("complete", True)
     assert tile.evaluate("img => img.naturalWidth / img.naturalHeight") == 2
-    expect(page.get_by_role("button", name="save & continue to sheet")).to_be_visible()
+    expect(page.get_by_role("button", name=re.compile(r"^save v\d"))).to_be_visible()

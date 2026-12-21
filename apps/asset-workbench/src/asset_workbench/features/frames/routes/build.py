@@ -123,8 +123,8 @@ class DuplicateBody(BaseModel):
 
 
 class DeriveBody(BaseModel):
-    # "remove-background", "resize", "normalise", "crop", "recolour" or "redraw"; the studio
-    # checks it.
+    # "edit" (the hand work alone), "remove-background", "resize", "normalise", "crop", "recolour"
+    # or "redraw"; the studio checks it.
     op: str
     # The edit page's hand work per frame, as /build/edit/save takes it.
     frames: dict[int, dict] | None = None

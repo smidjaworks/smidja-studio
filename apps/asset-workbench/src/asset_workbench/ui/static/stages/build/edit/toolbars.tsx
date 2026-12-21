@@ -22,7 +22,6 @@ type OptionsBarProps = {
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
-  checkedCount?: number;
   palette: () => string[];
   sample?: OnSample | null;
   shades?: NearbyShades | null;
@@ -32,22 +31,24 @@ type OptionsBarProps = {
 };
 
 // `tool` is the record of the tool in effect -- the hand while space is
-// held, the restore brush while alt is -- not just the one selected.
+// held, the restore brush while alt is -- not just the one selected. Too many options for the
+// window scroll in their own part; undo and redo stay at the bar's end.
 export function OptionsBar({
-  tool, settings, setSettings, canUndo, canRedo, onUndo, onRedo, checkedCount = 0, palette, sample = null, shades = null, transform = null, way = null,
+  tool, settings, setSettings, canUndo, canRedo, onUndo, onRedo, palette, sample = null, shades = null, transform = null, way = null,
 }: OptionsBarProps): JSX.Element {
   const Options = tool.Options;
   return (
     <div class="edit-options">
-      {way}
-      <span class="tool-name">
-        <span class="tool-glyph"><tool.Icon size="sm" /></span>
-        {tw(tool.label)}
-      </span>
-      <span class="vsep"></span>
-      {Options &&
-        <Options tool={tool} settings={settings} setSettings={setSettings} checkedCount={checkedCount} palette={palette} sample={sample} shades={shades} transform={transform} />}
-      <span class="grow"></span>
+      <div class="tool-options">
+        {way}
+        <span class="tool-name">
+          <span class="tool-glyph"><tool.Icon size="sm" /></span>
+          {tw(tool.label)}
+        </span>
+        <span class="vsep"></span>
+        {Options &&
+          <Options tool={tool} settings={settings} setSettings={setSettings} palette={palette} sample={sample} shades={shades} transform={transform} />}
+      </div>
       <IconButton icon={IconUndo} look="square-btn" label={t("undo")} hint={t("undo (ctrl+z)")} disabled={!canUndo} onClick={onUndo} />
       <IconButton icon={IconRedo} look="square-btn" label={t("redo")} hint={t("redo (ctrl+shift+z)")} disabled={!canRedo} onClick={onRedo} />
     </div>
@@ -68,7 +69,6 @@ export function ToolRail({ current, onPick }: ToolRailProps): JSX.Element {
             onClick={() => onPick(tool.id)}
           >
             <tool.Icon size="lg" />
-            <span class="tool-key">{keyOf("edit.tools", "tool." + tool.id)}</span>
           </button>
         </Fragment>
       ))}

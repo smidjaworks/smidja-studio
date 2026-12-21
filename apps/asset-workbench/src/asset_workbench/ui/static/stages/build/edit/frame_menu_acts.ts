@@ -66,11 +66,10 @@ export function tileActs(env: MenusEnv): TileActs {
     copyAnchors: (from, to) => changeMarks(env, (held) => marks.copyFrom(held, from, to)),
     clearAnchors: (index) => changeMarks(env, (held) => marks.clearKind(held, "all", [index])),
     removeOn: (index) => env.removeBackground({}, [index]),
-    resetOn: (index) => {
-      const f = env.store.frames.get(index);
-      if (!f) return;
-      resetFrame(f);
-      env.finishOps([f]);
+    resetOn: (indices) => {
+      const held = indices.map((index) => env.store.frames.get(index)).filter((f): f is Frame => !!f);
+      held.forEach(resetFrame);
+      if (held.length) env.finishOps(held);
     },
     // A flip of the checked or of one tile.
     flipChecked: () => late().transforming.apply(SPECS.flipX, "frame", [...live.current.checked]),

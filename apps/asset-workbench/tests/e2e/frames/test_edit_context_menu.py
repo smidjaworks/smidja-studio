@@ -118,13 +118,13 @@ def test_a_filmstrip_tiles_menu_checks_from_it_to_the_end(workbench, page, tmp_p
     page.locator(".film-tile").nth(1).click(button="right")
     menu = page.get_by_role("menu", name="frame 2 menu")
     menu.get_by_role("menuitem", name="check 2 → 4").click()
-    expect(page.locator(".film-count")).to_have_text("3/4 checked")
+    expect(page.locator(".film-count")).to_have_text("3 of 4 checked")
 
     page.locator(".film-tile").nth(2).click(button="right")
     page.get_by_role("menu", name="frame 3 menu").get_by_role(
         "menuitem", name="uncheck this frame"
     ).click()
-    expect(page.locator(".film-count")).to_have_text("2/4 checked")
+    expect(page.locator(".film-count")).to_have_text("2 of 4 checked")
 
 
 def test_an_anchor_marks_menu_copies_it_to_every_frame_and_deletes_it(workbench, page, tmp_path):
@@ -138,15 +138,15 @@ def test_an_anchor_marks_menu_copies_it_to_every_frame_and_deletes_it(workbench,
     page.mouse.click(*corner(page, x, y), button="right")
     menu = page.get_by_role("menu", name="pivot menu")
     menu.get_by_role("menuitem", name="copy to every frame").click()
-    expect(page.locator(".film-marks.on")).to_have_count(3)
+    expect(page.locator(".film-marks .has-anchors")).to_have_count(3)
 
     page.mouse.click(*corner(page, x, y), button="right")
     page.get_by_role("menu", name="pivot menu").get_by_role(
         "menuitem", name=re.compile("^remove")
     ).click()
-    expect(page.locator(".film-marks.on")).to_have_count(2)
+    expect(page.locator(".film-marks .has-anchors")).to_have_count(2)
     page.keyboard.press("Control+z")  # with the anchors tool in hand, the marks' own undo
-    expect(page.locator(".film-marks.on")).to_have_count(3)
+    expect(page.locator(".film-marks .has-anchors")).to_have_count(3)
 
 
 def test_the_pipette_takes_a_pixels_colour_and_esc_puts_it_back(workbench, page, tmp_path):

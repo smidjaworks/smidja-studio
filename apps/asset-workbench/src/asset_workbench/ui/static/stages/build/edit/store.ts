@@ -113,8 +113,11 @@ export async function ensureLoaded(folder: string, index: number): Promise<Frame
 
 export { canRedo, canUndo, jumpTo };
 
+// Whether the frame carries hand work: a step made on it, unless the last one took it all off.
 export function touched(frame: Frame | null | undefined): boolean {
-  return !!frame && frame.cursor > 1;
+  if (!frame || frame.cursor <= 1) return false;
+  const last = frame.ops[frame.cursor - 1];
+  return !(last.type === "swap" && last.bare);
 }
 
 // ---- what actions do to a frame ---------------------------------------
@@ -127,13 +130,13 @@ export function applyKey(frame: Frame, keyed: ImageData, knobs: Record<string, s
 
 // Back to the original pixels, as one undoable op.
 export function resetFrame(frame: Frame): void {
-  recordSwap(frame, t("reset frame"), (f) => {
+  recordSwap(frame, t("undo its hand work"), (f) => {
     if (f.width !== f.origSize.width || f.height !== f.origSize.height) {
       Object.assign(f, f.origSize, { selection: null, selectionCount: 0, selectionPath: "" });
     }
     setSource(f, f.orig.slice(), null);
     for (const layer of f.layers) layer.data = KINDS[layer.kind].initial(f);
-  });
+  }, true);
 }
 
 type KeptEntry = Schema<"FrameWork">;

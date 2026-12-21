@@ -25,7 +25,7 @@ export type Side = "before" | "after";
 type OpBase = { label: string; seq: number; at: number; group?: number };
 export type OpenOp = OpBase & { type: "open" };
 export type PatchOp = OpBase & { type: "patch"; rect: Rect; layers: Record<string, { before: Pixels; after: Pixels }> };
-export type SwapOp = OpBase & { type: "swap"; before: Snapshot; after: Snapshot };
+export type SwapOp = OpBase & { type: "swap"; before: Snapshot; after: Snapshot; bare?: boolean };
 export type TransformOp = OpBase & {
   type: "transform";
   group: number;

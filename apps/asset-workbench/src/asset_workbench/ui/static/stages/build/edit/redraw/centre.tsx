@@ -28,12 +28,11 @@ function ShownFrame({ editor: e, redraw }: CentreProps): JSX.Element | null {
   );
 }
 
-// Which frame is shown, and whether it is the one the set has or a new one.
+// The frame's size, and whether it is the one the set has or a new one.
 function ShownChips({ editor: e, redraw }: CentreProps): JSX.Element {
   const hasNew = redraw.looked.has(e.active);
   return (
     <div class="hud top-left">
-      <span class="hud-chip">{t("frame {n} / {count}", { n: e.active + 1, count: e.frames.length })}</span>
       {e.frame && <span class="hud-chip">{e.frame.width}×{e.frame.height}</span>}
       {hasNew && <span class="hud-chip">{redraw.isBefore ? t("before") : t("after · not saved")}</span>}
     </div>

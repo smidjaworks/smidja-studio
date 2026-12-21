@@ -136,20 +136,22 @@ type TransportProps = {
   onToggle: () => void;
   onStep: (by: number) => void;
   disabled?: boolean;
+  quiet?: boolean;
   children?: Children;
 };
 
 // A frame back, play / pause and a frame on: the one play control under every picture (sheet
 // canvas, P2). Their titles name no key (no key hints on the page). `disabled` greys all three
-// (nothing to play); `children`, the "6 / 11" counter, sits after them.
-export function Transport({ playing, onToggle, onStep, disabled = false, children = null }: TransportProps): JSX.Element {
+// (nothing to play); `children`, the "6 / 11" counter, sits after them. `quiet` leaves play an icon
+// among icons, on a page whose one filled button is something else (edit's save).
+export function Transport({ playing, onToggle, onStep, disabled = false, quiet = false, children = null }: TransportProps): JSX.Element {
   const back = t("a frame back");
   const forward = t("a frame on");
   const play = playing ? t("pause") : t("play");
   return (
     <span class="anim-transport">
       <IconButton icon={IconStepBack} label={back} disabled={disabled} onClick={() => onStep(-1)} />
-      <IconButton icon={playing ? IconPause : IconPlay} className="anim-play" label={play} disabled={disabled}
+      <IconButton icon={playing ? IconPause : IconPlay} className={quiet ? "anim-play quiet" : "anim-play"} label={play} disabled={disabled}
         onClick={onToggle} />
       <IconButton icon={IconStepForward} label={forward} disabled={disabled} onClick={() => onStep(1)} />
       {children != null && children !== false && <span class="count anim-at">{children}</span>}

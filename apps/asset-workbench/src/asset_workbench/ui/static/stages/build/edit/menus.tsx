@@ -81,7 +81,7 @@ function selectionItems(selected: boolean, hasFrame: boolean, colour: string, ac
       { id: "lighter", label: t("lighter"), run: () => acts.onSelection("lighter") },
       "divider",
       { id: "invert", label: t("invert"), key: keyOf("edit", "invert"), run: acts.invert },
-      { id: "deselect", label: t("deselect"), key: keyOf("edit", "deselect"), run: acts.deselect },
+      { id: "deselect", label: t("clear the selection"), key: keyOf("edit", "deselect"), run: acts.deselect },
     ];
   }
   if (!hasFrame) return [];
@@ -138,7 +138,7 @@ export type TileActs = {
   copyAnchors: (from: number, to: number) => void;
   clearAnchors: (index: number) => void;
   removeOn: (index: number) => void;
-  resetOn: (index: number) => void;
+  resetOn: (indices: number[]) => void;
   flipChecked: () => void;
   flipOn: (index: number) => void;
   turnBy: (indices: number[] | null, checkedOnes?: boolean) => void;
@@ -152,7 +152,7 @@ export type TileActs = {
 // versions: then a frame is not removed here.
 type TileMenuAbout = {
   index: number; count: number; checked: boolean; carries: boolean; hasPrevious: boolean;
-  touched: boolean; busy: boolean; checkedCount?: number; checkedFrames?: number[]; saves?: number | null;
+  touched: boolean; busy: boolean; checkedCount?: number; checkedFrames?: number[]; workedChecked?: number[]; saves?: number | null;
 };
 
 // "remove this frame…" and, with two or more checked, "remove the N checked frames…": the ask is
@@ -186,7 +186,7 @@ function tileTransformItems(index: number, busy: boolean, checkedCount: number, 
 // On a filmstrip tile: the batch checks, then that frame's own actions.
 // `checkedCount` frames checked: the flip and the turn land on them, else on this tile's frame.
 export function tileMenu(about: TileMenuAbout, acts: TileActs): EditMenu {
-  const { index, count, checked, carries, hasPrevious, touched, busy, checkedCount = 0 } = about;
+  const { index, count, checked, carries, hasPrevious, touched, busy, checkedCount = 0, workedChecked = [] } = about;
   return {
     label: t("frame {n} menu", { n: index + 1 }),
     head: <span>{t("frame {n} of {count}", { n: index + 1, count })}</span>,
@@ -200,7 +200,9 @@ export function tileMenu(about: TileMenuAbout, acts: TileActs): EditMenu {
       },
       carries && { id: "no-anchors", label: t("take this frame's anchors off"), run: () => acts.clearAnchors(index) },
       { id: "bg", label: t("remove background on this frame"), disabled: busy, run: () => acts.removeOn(index) },
-      { id: "reset", label: t("reset its hand work"), disabled: !touched, run: () => acts.resetOn(index) },
+      { id: "reset", label: t("undo its hand work"), disabled: !touched, run: () => acts.resetOn([index]) },
+      workedChecked.length > 0 && { id: "reset-checked", label: t("undo the checked frames' hand work"), desc: tn(workedChecked.length, "{n} frame", "{n} frames"),
+        run: () => acts.resetOn(workedChecked) },
       "divider",
       ...tileTransformItems(index, busy, checkedCount, acts),
       acts.cropFrom && { id: "crop", label: t("crop…"), desc: t("one box, found around the character"), disabled: busy, run: () => acts.cropFrom!(index) },

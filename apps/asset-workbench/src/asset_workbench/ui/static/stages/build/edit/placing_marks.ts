@@ -85,13 +85,8 @@ export function marksHeld({ store, setSaved, bump }: PlacingEnv): MarksHeld {
 
 export const frameIndices = (at: PlaceCtx): number[] => at.live.current.frames.map((f) => f.index);
 
-// The frames a mark lands on, by the options bar's "apply to".
-export function anchorTargets(at: PlaceCtx): number[] {
-  const apply = at.live.current.settings.anchors.apply;
-  if (apply === "all") return frameIndices(at);
-  if (apply === "checked") return at.targetIndices();
-  return [at.live.current.active];
-}
+// The frames a mark lands on: this one and the checked, as every other act of the page.
+export const anchorTargets = (at: PlaceCtx): number[] => at.targetIndices();
 
 export function frameSize(at: PlaceCtx): Size | null {
   const f = at.store.frames.get(at.live.current.active);

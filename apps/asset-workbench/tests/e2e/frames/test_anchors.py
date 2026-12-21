@@ -76,10 +76,10 @@ def _name_and_place_a_point(page, panel):
 
 def _copy_and_nudge_marks(page):
     """ctrl+d copies the previous frame's marks onto the one after it."""
-    expect(page.locator(".film-marks.on")).to_have_count(1)
+    expect(page.locator(".film-marks .has-anchors")).to_have_count(1)
     page.locator(".film-tile").nth(1).click()
     page.keyboard.press("Control+d")
-    expect(page.locator(".film-marks.on")).to_have_count(2)
+    expect(page.locator(".film-marks .has-anchors")).to_have_count(2)
     expect(page.locator(".mark-chip", has_text="hurtbox")).to_have_text("hurtbox 18×60")
     # Arrow keys nudge the selected mark (the point) instead of stepping frames.
     page.keyboard.press("ArrowRight")
@@ -88,7 +88,7 @@ def _copy_and_nudge_marks(page):
 
 def _save_the_anchors(page):
     with page.expect_response("**/build/edit/save") as saved:
-        page.get_by_role("button", name=re.compile(r"^save & continue")).click()
+        page.get_by_role("button", name=re.compile(r"^save v\d")).click()
     answer = saved.value.json()
     # Two marked frames, and the other four get a pivot on their feet.
     assert answer["anchors"] == 6

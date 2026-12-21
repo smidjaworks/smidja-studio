@@ -15,7 +15,9 @@
 // under the icon column. The layout's pure functions are ui/panel_tabs_layout.ts, one dock is
 // ui/panel_tabs_dock.tsx; this module is the one the page imports.
 //
-// ScopeRow is the one-line head of a tab that acts on frames: what it acts on, as a Segmented.
+// `head` sits over every dock, for all the tabs: what their acts land on (a ScopeRow). `oneOpen`
+// leaves one dock open and draws the others as their strips, the caller's layout untouched: a window
+// too low for two (lib/low_window.ts). ScopeRow is that one line, or a tab's own head: what it acts on, as a Segmented.
 // TabCap is the small caption over a group of a tab's knobs.
 
 import type { JSX, RefObject } from "preact";
@@ -28,13 +30,13 @@ import { indexById } from "../lib/collections.js";
 import { dragOnWindow } from "../lib/pointer.js";
 import { DockView } from "./panel_tabs_dock.js";
 import {
-  MIN_DOCK, backToDocks, conformDocks, dockMenuItems, moveTab, nudgedHeight, patchedDock, pickedFromDockMenu, pickedTab,
+  MIN_DOCK, backToDocks, conformDocks, dockMenuItems, foldedDock, laidOut, moveTab, nudgedHeight, patchedDock, pickedFromDockMenu, pickedTab,
   sharedHeight, showTab, soloDock,
 } from "./panel_tabs_layout.js";
 import type { DockLayout, DockTarget, PanelTab } from "./panel_tabs_layout.js";
 import { IconButton } from "./icon_button.js";
 
-export { conformDocks, moveTab, showTab, shownTabs } from "./panel_tabs_layout.js";
+export { conformDocks, laidOut, moveTab, showTab, shownTabs } from "./panel_tabs_layout.js";
 export type { Dock, DockLayout, PanelTab } from "./panel_tabs_layout.js";
 
 // Where a dragged tab would land: in dock `dock` before tab `at`, or in the gap `gap`.
@@ -163,10 +165,14 @@ type PanelTabsProps = {
   render: (id: string) => Children;
   foot?: Children;
   footFolded?: Children;
+  // Over the docks, for all of them: what the tabs' acts land on (a ScopeRow).
+  head?: Children;
+  // One dock open at a time, the others folded to their strips (lib/low_window.ts).
+  oneOpen?: boolean;
   className?: string;
 };
 
-export function PanelTabs({ label, tabs, layout, onLayout, render, foot = null, footFolded = null, className = "" }: PanelTabsProps): JSX.Element {
+export function PanelTabs({ label, tabs, layout, onLayout, render, foot = null, footFolded = null, head = null, oneOpen = false, className = "" }: PanelTabsProps): JSX.Element {
   const byId = indexById(tabs);
   const setLayout = (next: DockLayout) => onLayout(conformDocks(next, tabs.map((tab) => tab.id), layout));
   const drag = useTabDrag(layout, setLayout);
@@ -177,26 +183,28 @@ export function PanelTabs({ label, tabs, layout, onLayout, render, foot = null, 
     return <FoldedPanel label={label} tabs={tabs} className={className} footFolded={footFolded}
       onUnfold={() => setLayout({ ...layout, folded: false })} onShow={(id) => setLayout(showTab(layout, id, isSolo(id)))} />;
   }
+  const laid = laidOut(layout, oneOpen);
   const alone = soloDock(layout);
   const gap = (place: number) => (
-    <DockGap key={"gap" + place} place={place} layout={layout} isDragging={!!drag.dragging}
+    <DockGap key={"gap" + place} place={place} layout={laid} isDragging={!!drag.dragging}
       isDropTarget={!!drag.hint && drag.hint.gap === place} docksRef={docksRef} onLayout={setLayout}
       onHint={() => drag.hintGap(place)} onDrop={() => drag.drop({ newDock: place })} />
   );
   const pickFromMenu = (id: string, pick: string) => {
-    const next = pickedFromDockMenu(layout, id, pick);
+    const next = pickedFromDockMenu(layout, id, pick, oneOpen);
     if (next !== layout) setLayout(next);
   };
   return (
     <div class={"ptabs" + (drag.dragging ? " dragging" : "") + (className ? " " + className : "")} aria-label={label}>
+      {head}
       <div class="ptabs-docks" ref={docksRef}>
-        {layout.docks.flatMap((dock, place) => (alone >= 0 && place !== alone ? [] : [
+        {laid.docks.flatMap((dock, place) => (alone >= 0 && place !== alone ? [] : [
           alone < 0 && gap(place),
           <DockView key={dock.tabs.join(",")} dock={dock} place={place} byId={byId} render={render}
             dragging={drag.dragging} hint={drag.hint && drag.hint.dock === place ? drag.hint.at : null}
             waiting={alone >= 0 ? layout.docks.length : 0} onBack={() => setLayout(backToDocks(layout))}
             onPick={(id) => setLayout(pickedTab(layout, place, id, isSolo(id)))}
-            onFold={() => setLayout(patchedDock(layout, place, { folded: !dock.folded }))}
+            onFold={() => setLayout(foldedDock(layout, place, oneOpen))}
             onFoldPanel={() => setLayout({ ...layout, folded: true })}
             onMenu={(id, at) => setMenu({ id, at })} onDragStart={drag.setDragging} onDragEnd={drag.endDrag}
             onHint={(at) => drag.hintDock(place, at)} onDrop={(at) => drag.drop({ dock: place, at })} />,
@@ -206,7 +214,7 @@ export function PanelTabs({ label, tabs, layout, onLayout, render, foot = null, 
       {foot}
       {menu && byId.has(menu.id) && (
         <ContextMenu at={menu.at} label={t("{name} tab", { name: byId.get(menu.id)?.label || menu.id })}
-          items={dockMenuItems(layout, menu.id, isSolo(menu.id))} onPick={(pick: string) => pickFromMenu(menu.id, pick)} onClose={() => setMenu(null)} />
+          items={dockMenuItems(laid, menu.id, isSolo(menu.id))} onPick={(pick: string) => pickFromMenu(menu.id, pick)} onClose={() => setMenu(null)} />
       )}
     </div>
   );
@@ -220,7 +228,8 @@ type ScopeRowProps<T extends string> = {
   onChange: (value: T) => void;
 };
 
-// The head of a tab that acts on frames: a word ("on", "copy to") and what it acts on.
+// The head of a tab, or of a whole panel (PanelTabs' `head`), that acts on frames: a word ("work on",
+// "copy to") and what it acts on.
 export function ScopeRow<T extends string>({ label, lead = "", value, options, onChange }: ScopeRowProps<T>): JSX.Element {
   return (
     <div class="ptabs-scope">

@@ -1,5 +1,5 @@
 // The edit stage on one picture of the assets (TODO canvas 2026-11-16 (2), EA; the host is
-// stages/assets/picture_editor.tsx): no size strip and no filmstrip, a turn row over the frame
+// stages/assets/picture_editor.tsx): no filmstrip, a turn row over the frame
 // (the shared `TurnRow`: a turn or flip is the editor's own step, undone with the rest; a crop is a
 // box drawn on the frame, laid on when the picture is kept; *match size to…* (TODO canvas
 // 2026-11-18-b, S1) brings the character to a reference's height, laid on as it is kept, before

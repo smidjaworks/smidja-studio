@@ -55,7 +55,7 @@ def select(panel, mode, width=1, keep=None):
     if keep is not None:
         panel.get_by_label("keep outline colour").set_checked(keep)
     button = panel.get_by_role("button", name=f"select by {mode}")
-    expect(button).to_contain_text("applies to this frame")
+    expect(button).to_contain_text("on this frame")
     button.click()
 
 
@@ -240,7 +240,7 @@ def test_the_lasso_selects_what_its_loop_encloses_and_arrows_nudge_it(workbench,
     page.keyboard.press("ArrowRight")
     expect(chip(page)).to_have_text("16 px selected")
     expect(
-        page.locator(".hud-chip", has_text="frame 1 / 1")
+        page.locator(".film-head .anim-at", has_text="1 / 1")
     ).to_be_visible()  # it moved the selection, not the frame
     assert ants(page).get_attribute("d") != first
 
@@ -264,12 +264,12 @@ def test_a_selection_is_made_and_used_on_every_checked_frame(workbench, page, tm
         "button", name="mismatch", exact=True
     ).click()
     button = panel.get_by_role("button", name="select by mismatch")
-    expect(button).to_contain_text("applies to 2 frames")
+    expect(button).to_contain_text("on 2 frames")
     button.click()
     expect(chip(page)).to_have_text("6 px selected")
     page.keyboard.press("Delete")
     page.keyboard.press("ArrowRight")
-    expect(page.locator(".hud-chip", has_text="frame 2 / 2")).to_be_visible()
+    expect(page.locator(".film-head .anim-at", has_text="2 / 2")).to_be_visible()
     expect(chip(page)).to_have_text("6 px selected")
     page.wait_for_function(
         "document.querySelector('canvas.pixels').getContext('2d').getImageData(12, 7, 1, 1).data[3] === 0"

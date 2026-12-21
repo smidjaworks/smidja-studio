@@ -33,11 +33,6 @@ export const PLACES: [MarkKind, string][] = [
   ["hitbox", w("hitbox")],
   ["point", w("point")],
 ];
-export const APPLY: [string, string][] = [
-  ["frame", w("this frame")],
-  ["checked", w("checked")],
-  ["all", w("all frames")],
-];
 export const SHAPES: [string, string][] = [
   ["rect", w("rect")],
   ["ellipse", w("ellipse")],

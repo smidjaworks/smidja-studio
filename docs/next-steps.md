@@ -552,7 +552,7 @@ Build sprites: frames named from frame_000; "build and open pick". Compare: "rem
 from the comparison". The ⋯ menu runs past the window's foot. The viewer's ‹ sits over the rail; its
 title bar is cut off at the right ("open in Clip Studio Paint"). The editor's "back to two docks".
 
-**Edit.** "save & continue to sheet →" wraps; remove older versions' rows wrap and misalign;
+**Edit.** Remove older versions' rows wrap and misalign (the dialog's);
 normalise's subtitle is developer text and its foot has a ⋯; import frames lists dot-folders;
 pick's tile size is a slider, not S·M·L; "runs: t 5 · vs last · no cuts ▾".
 

@@ -25,7 +25,7 @@ import type { ToolCtx } from "./tools/index.js";
 import type { FrameEntry, Live, LiveState, Survey } from "./live.js";
 import type { FrameWork, Point } from "./model/types.js";
 
-// The host's normalise dialog (stages/build/normalise.js), behind the size strip's "normalise…".
+// The host's normalise dialog (stages/build/normalise.js), behind the filmstrip's "normalise…".
 export type NormaliseProps = {
   character: CharacterSettings;
   standing: { name: string; height: number } | null;
@@ -43,7 +43,7 @@ export type NormaliseProps = {
   onNewSet?: ((knobs: NormaliseKnobs, goal: number | string) => void) | null;
 };
 
-// `Normalise`, when the host passes one with `onDerive`, is the dialog behind the size strip's
+// `Normalise`, when the host passes one with `onDerive`, is the dialog behind the filmstrip's
 // "normalise…"; it is handed the knobs, the hand work and what to derive with. `sizeAsk` is a count
 // the host raises to open it from outside (the set bar's "character size…").
 // `onRecolour(body)` lays a look on sets as new sets (the colours tab's "recolour · new set…");

@@ -55,12 +55,13 @@ def test_with_ai_has_no_hand_tools_and_by_hand_has_them_back(workbench, page, tm
     ways(page).get_by_role("button", name="with AI").click()
 
     expect(bar(page)).to_be_visible()
-    for gone in (".tool-rail", ".edit-panel", ".layers-strip", ".size-strip"):
+    for gone in (".tool-rail", ".edit-panel", ".layers-strip"):
         expect(page.locator(gone)).to_have_count(0)
     page.locator(".film-tile").nth(1).click()
     page.keyboard.press("b")  # the brush's key does nothing here
     page.locator(".film-tile").nth(1).click(button="right")
-    expect(page.get_by_role("menu")).to_have_count(0)
+    expect(page.get_by_role("menu", name="frame 2 menu")).to_be_visible()  # the strip is the same
+    page.keyboard.press("Escape")
     bar(page).get_by_title("how it renders").click()
     expect(page.get_by_role("group", name="how it renders")).to_be_visible()
     shot(page, "ask")

@@ -28,10 +28,11 @@ def reopen(page):
 
 
 def save(page) -> Path:
-    page.get_by_role("button", name="save & continue to sheet →").click()
-    banner = page.get_by_text(re.compile(r"^written to "))
-    expect(banner).to_be_visible()
-    return Path(re.match(r"written to (.+?) \(", banner.inner_text()).group(1))
+    with page.expect_response("**/build/edit/save") as saved:
+        page.get_by_role("button", name=re.compile(r"^save v\d")).click()
+    body = saved.value.json()
+    expect(page.locator(".toast", has_text=f"saved v{body['version']['n']}")).to_be_visible()
+    return Path(body["output"])
 
 
 def test_a_reload_puts_the_hand_work_back_and_one_undo_takes_it_off(workbench, page, tmp_path):
@@ -60,7 +61,7 @@ def test_saving_again_after_a_reload_keeps_the_saved_work(workbench, page, tmp_p
     reopen(page)
     # The cutouts are up to date with the work, so the button moves on; a touch on the other frame
     # makes it save again, and the first frame's erase must survive that save.
-    expect(page.get_by_role("button", name="continue to sheet →")).to_be_visible()
+    expect(page.get_by_role("button", name="open the sheet →")).to_be_visible()
     page.keyboard.press("ArrowRight")
     pick(page, "c", "colour brush")
     page.mouse.click(*centre(page, 2, 2))

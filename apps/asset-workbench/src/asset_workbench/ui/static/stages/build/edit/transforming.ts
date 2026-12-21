@@ -27,7 +27,7 @@ import type { Box, Geometry, Spec } from "./model/transform.js";
 import { ensureLoaded } from "./store.js";
 import type { EditStore } from "./store.js";
 import type { ToolCtx } from "./tools/index.js";
-import type { TransformOn, TransformSettings } from "./settings.js";
+import type { TransformSettings } from "./settings.js";
 import type { Toaster } from "../../../ui/banner.js";
 import type { Live } from "./live.js";
 import type { Frame, Pixels, Point, Rect, Side } from "./model/types.js";
@@ -53,7 +53,9 @@ export type TransformingEnv = {
 
 // The frame as a free turn would leave it: its picture, its size, where its corner sits on the frame.
 export type TurnPreview = { data: Pixels; width: number; height: number; dx: number; dy: number };
-export type TransformKnobs = Partial<Pick<TransformSettings, "edges" | "pixels">>;
+export type TransformKnobs = Partial<TransformSettings>;
+// What a turn lands on: this frame and the checked, the selected pixels, or every frame.
+export type TransformOn = "frame" | "selection" | "every";
 
 export type Transforming = {
   apply: (spec: Spec, on?: TransformOn, indices?: number[] | null, knobs?: TransformKnobs | null) => Promise<void>;
@@ -202,10 +204,10 @@ async function apply(env: TransformingEnv, spec: Spec, on: TransformOn = "frame"
 }
 
 // What a free turn turns about, in the frame's pixels, and the box drawn round it: the selection's
-// when the tool works on it and this frame has one, else the frame's.
+// when this frame has one, else the frame's.
 function boxOf(env: TransformingEnv, f: Frame | null | undefined): Rect | null {
   if (!f) return null;
-  const r = env.live.current.settings.transform.on === "selection" && f.selection ? sel.rectOf(f.selection, f.width) : null;
+  const r = f.selection ? sel.rectOf(f.selection, f.width) : null;
   return r || { x: 0, y: 0, w: f.width, h: f.height };
 }
 
@@ -215,7 +217,7 @@ function previewOf(env: TransformingEnv, f: Frame, angle: number): TurnPreview {
   const set = env.live.current.settings.transform;
   const smooth = set.pixels === "smooth";
   const spec = turnBy(angle);
-  if (set.on === "selection" && f.selection) {
+  if (f.selection) {
     const clone = { ...f, source: f.source, layers: f.layers.map((l) => ({ ...l, data: l.data.slice() })) };
     const g = geometry(f.width, f.height, spec, "crop", null, centreOf(selectionBox(f, f.selection)));
     liftAndTurn(clone, rolesOf(clone), f.selection, g, smooth);
@@ -228,13 +230,11 @@ function previewOf(env: TransformingEnv, f: Frame, angle: number): TurnPreview {
 export function makeTransforming(env: TransformingEnv): Transforming {
   return {
     apply: (spec, on, indices, knobs) => apply(env, spec, on, indices, knobs),
-    // A flip or a turn key, anywhere in edit: with the tool in hand, on what its "on" says; else on
-    // the selection when this frame has one, or this frame and the checked.
+    // A flip or a turn, by the tool or its keys anywhere in edit: on the selection when this frame
+    // has one, else on this frame and the checked.
     byKey: (spec) => {
-      const set = env.live.current.settings;
       const here = env.store.frames.get(env.live.current.active);
-      const on = set.tool === "transform" ? set.transform.on : here && here.selection ? "selection" : "frame";
-      return apply(env, spec, on);
+      return apply(env, spec, here && here.selection ? "selection" : "frame");
     },
     boxOf: (f) => boxOf(env, f),
     previewOf: (f, angle) => previewOf(env, f, angle),

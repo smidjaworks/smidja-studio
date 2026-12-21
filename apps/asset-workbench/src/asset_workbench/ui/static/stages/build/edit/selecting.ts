@@ -1,6 +1,6 @@
 // The selection's actions as the editor runs them (the arithmetic is select.ts and model/mask.ts):
 // pick, nudge, invert and drop it, an action on the selected pixels as one edit session; undo, redo,
-// step frames and reset, which the selection's keys share.
+// step frames, which the selection's keys share.
 
 import type { RefObject } from "preact";
 import { hexToRgb } from "./pixels.js";
@@ -8,7 +8,7 @@ import * as sel from "./select.js";
 import type { How } from "./select.js";
 import { toolById } from "./tools/index.js";
 import type { ToolCtx } from "./tools/index.js";
-import { canRedo, canUndo, ensureLoaded, jumpTo, resetFrame } from "./store.js";
+import { canRedo, canUndo, ensureLoaded, jumpTo } from "./store.js";
 import type { EditStore } from "./store.js";
 import { redoable, stepLayout, undoable } from "./model/layout.js";
 import { stepGroup } from "./model/history.js";
@@ -38,7 +38,6 @@ export type Selecting = {
   dropSelection: () => void;
   nudgeSelection: (dx: number, dy: number) => boolean;
   onSelection: (kind: SelectionAct) => void;
-  reset: () => void;
   step: (dir: number) => void;
   undo: () => void;
   redo: () => void;
@@ -167,11 +166,6 @@ export function makeSelecting(env: SelectingEnv): Selecting {
     },
     nudgeSelection: (dx, dy) => nudgeSelection(env, dx, dy),
     onSelection: (kind) => onSelection(env, kind),
-    reset: () => {
-      if (!frame) return;
-      resetFrame(frame);
-      finishOps([frame]);
-    },
     step: (dir) => step(env, dir),
     undo: () => step(env, -1),
     redo: () => step(env, 1),

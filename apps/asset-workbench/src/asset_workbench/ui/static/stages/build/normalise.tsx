@@ -1,4 +1,4 @@
-// "normalise…" on edit's size strip, and "character size…" in the set bar: the open set's frames brought to one
+// "normalise…" on edit's filmstrip, and "character size…" in the set bar: the open set's frames brought to one
 // character height, as the set's next version (A1: the same road as resize and remove background; "…" beside the
 // button saves it as a new set instead, under a name asked for).
 // The dialog asks for the height and the line the frames stand on, shows every frame before and

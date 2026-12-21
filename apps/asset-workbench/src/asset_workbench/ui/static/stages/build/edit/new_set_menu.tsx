@@ -10,7 +10,7 @@
 import type { ComponentChildren, JSX } from "preact";
 import { t } from "../../../lib/i18n.js";
 import { SplitButton } from "../../../ui/menus.js";
-import { useSaveChoiceHere } from "./save_choice.js";
+import { replacesNow, useSaveChoiceHere } from "./save_choice.js";
 import type { SaveChoice } from "./save_choice.js";
 import type { MenuButtonType } from "./panel_anchors.js";
 
@@ -31,36 +31,47 @@ function rememberItem(choice: SaveChoice): MenuItem {
   return { id: "remember", label: t("remember for {set}", { set: choice.set }), desc, check: true, on: choice.remember };
 }
 
-// The menu's rows: how a version is saved, a new set where the save offers one, and remembering.
-export function saveMenuItems(choice: SaveChoice | null, newSet: boolean): MenuItem[] {
+// The version a save makes and the sheet opened with it, in one press.
+const sheetItem = (choice: SaveChoice): MenuItem =>
+  ({ id: "sheet", label: replacesNow(choice) ? t("replace v{n} and open the sheet →", { n: choice.current }) : t("save v{n} and open the sheet →", { n: choice.next }) });
+
+// The menu's rows: how a version is saved, the save that opens the sheet and a new set where the
+// save offers them, and remembering.
+export function saveMenuItems(choice: SaveChoice | null, newSet: boolean, sheet = false): MenuItem[] {
   const items: MenuItem[] = choice ? howItems(choice) : [];
-  if (newSet) items.push(...(items.length ? ["divider" as const] : []), { id: "new-set", label: t("save as a new set…") });
+  if (items.length && (newSet || sheet)) items.push("divider");
+  if (choice && sheet) items.push(sheetItem(choice));
+  if (newSet) items.push({ id: "new-set", label: t("save as a new set…") });
   if (choice) items.push("divider", rememberItem(choice));
   return items;
 }
 
 // What picking a row does.
-const pickOf = (choice: SaveChoice | null, onNewSet: (() => void) | null) => (id: string) => {
+const pickOf = (choice: SaveChoice | null, onNewSet: (() => void) | null, onSaveAndSheet: (() => void) | null) => (id: string) => {
   if (id === "new-set" && onNewSet) onNewSet();
+  else if (id === "sheet" && onSaveAndSheet) onSaveAndSheet();
   else if (id === "remember" && choice) choice.toggleRemember();
   else if ((id === "version" || id === "replace") && choice) choice.choose(id);
 };
 
 // `label` says what the save makes, given the choice (*resize · save v3*, *resize · replace v2*);
 // `MenuButton` null (or nothing to choose) leaves the filled button alone; `danger` makes it red (a
-// removal saved as a version: *remove frame 2 · save v8*).
+// removal saved as a version: *remove frame 2 · save v8*). `filled` false (a tab's take on the edit
+// page) leaves the page's one filled button to the save foot.
 type SaveSplitButtonProps = {
   label: (choice: SaveChoice | null) => ComponentChildren; onClick: () => void; MenuButton: MenuButtonType | null;
   onNewSet?: (() => void) | null; disabled?: boolean; stacked?: boolean; title?: string; danger?: boolean;
+  onSaveAndSheet?: (() => void) | null; filled?: boolean;
 };
 
-export function SaveSplitButton({ label, onClick, MenuButton, onNewSet = null, disabled = false, stacked = false, title, danger = false }: SaveSplitButtonProps): JSX.Element {
+export function SaveSplitButton({ label, onClick, MenuButton, onNewSet = null, disabled = false, stacked = false, title, danger = false, onSaveAndSheet = null, filled = true }: SaveSplitButtonProps): JSX.Element {
   const choice = useSaveChoiceHere();
-  const items = saveMenuItems(choice, !!onNewSet);
+  const items = saveMenuItems(choice, !!onNewSet, !!onSaveAndSheet);
+  const look = filled ? "btn filled" : "btn tonal";
   const words = label(choice);
   if (!MenuButton || !items.length) {
-    return <button type="button" class={"btn filled" + (danger ? " danger" : "") + (stacked ? " stacked" : "")} disabled={disabled} title={title} onClick={onClick}>{words}</button>;
+    return <button type="button" class={look + (danger ? " danger" : "") + (stacked ? " stacked" : "")} disabled={disabled} title={title} onClick={onClick}>{words}</button>;
   }
-  return <SplitButton filled danger={danger} stacked={stacked} className="save-split" label={words} onClick={onClick} disabled={disabled} title={title}
-    menuLabel={t("more save choices")} menuDisabled={disabled} items={items} onPick={pickOf(choice, onNewSet)} Menu={MenuButton} />;
+  return <SplitButton filled={filled} danger={danger} stacked={stacked} className="save-split" label={words} onClick={onClick} disabled={disabled} title={title}
+    menuLabel={t("more save choices")} menuDisabled={disabled} items={items} onPick={pickOf(choice, onNewSet, onSaveAndSheet)} Menu={MenuButton} />;
 }

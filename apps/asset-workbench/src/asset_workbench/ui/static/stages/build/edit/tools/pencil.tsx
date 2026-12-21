@@ -5,7 +5,7 @@ import type { JSX } from "preact";
 import { IconPencil } from "../../../../ui/icons.js";
 import { Pills } from "../pills.js";
 import { dab, inside, line, pencilFor } from "./paint.js";
-import { Hint, Swatch } from "./options.js";
+import { Swatch } from "./options.js";
 import type { Session } from "../model/session.js";
 import type { Point } from "../model/types.js";
 import type { Gesture, Tool, ToolCtx, ToolOptionsProps } from "./types.js";
@@ -24,7 +24,6 @@ function PencilOptions({ tool, settings, setSettings, palette, sample }: ToolOpt
       <Swatch settings={settings} setSettings={setSettings} palette={palette} sample={sample} />
       <span class="vsep"></span>
       <Pills value={settings.pencilMode} options={PENCIL_MODES} onPick={(pencilMode) => setSettings({ pencilMode })} />
-      <Hint tool={tool} />
     </>
   );
 }
@@ -55,7 +54,7 @@ function start(ctx: ToolCtx, event: PointerEvent, p: Point, erase: boolean): Ges
 
 const pencil: Tool = {
   id: "pencil", label: w("pencil"), Icon: IconPencil, sep: true, alt: "picker",
-  hint: w("click paints one pixel · drag draws a line · right-drag erases · right-click for the menu · alt picks a colour · [ ] resize"),
+  hint: w("pencil: a click paints one pixel, a drag a line, a right drag erases"),
   cursor: "pixel",
   cursorSide: (settings) => settings.pixelSize,
   Options: PencilOptions,

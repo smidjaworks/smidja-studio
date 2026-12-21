@@ -31,9 +31,7 @@ def _key_the_background_away(page, panel):
     method_tile(panel, "pixel").click()
     panel.get_by_role("button", name=re.compile(r"^more ·")).click()
     panel.locator(".pills button", has_text="auto").last.click()  # the pixel grid, not the key mode
-    open_section(panel, "frames")
-    panel.get_by_role("button", name="check all").click()
-    open_section(panel, "background")
+    page.keyboard.press("Control+a")
     remove = panel.get_by_role("button", name="remove background")
     expect(remove).to_contain_text("from 3 frames")
     with page.expect_response("**/build/edit/save") as keyed:
@@ -46,7 +44,8 @@ def _resize_to_a_side_and_a_size(page, panel):
     """A size shows the frame as resized, with a note on what does not fit; the size section."""
     open_section(panel, "size")
     size = panel.locator(".size-section")
-    expect(size.get_by_text("pick a size to resize to.")).to_be_visible()
+    expect(size.get_by_text("192×192, as it came. A set has one size")).to_be_visible()
+    expect(size.get_by_role("button", name=re.compile("^resize"))).to_have_count(0)
     # A side is one of the sizes a game asks for most, in its list (64 first).
     with page.expect_response("**/build/edit/resize"):
         size.locator(".pills button", has_text="side").click()
@@ -57,7 +56,7 @@ def _resize_to_a_side_and_a_size(page, panel):
     expect(size.locator(".size-readout")).to_have_text("192×192 · 8 px grid → 14×16 → 32×32")
     # 14x16 into 32 is twice over: every art pixel 2x2, nothing to warn about.
     expect(size.locator(".size-note")).to_have_count(0)
-    expect(page.locator(".hud-chip.saved-size")).to_have_text("→ 32×32")
+    expect(page.locator(".hud-chip.saved-size")).to_have_text("preview 32×32")
     # Before and after at one scale.
     expect(size.locator(".ba")).to_have_attribute("aria-label", "before 192×192, after 32×32")
     with page.expect_response("**/build/edit/resize"):
@@ -69,7 +68,7 @@ def _resize_to_a_side_and_a_size(page, panel):
 
 
 def _show_the_saved_size(page):
-    page.locator(".size-toggle").get_by_role("button", name="saved size").click()
+    page.locator(".size-toggle").get_by_role("button", name="resized").click()
     shown = page.locator(".resized-frame")
     expect(shown).to_be_visible()
     # The answer reaches the test before the page has drawn it: wait for the 32 one.
@@ -135,7 +134,7 @@ def test_a_custom_size_waits_for_both_sides_and_a_size_is_remembered(workbench, 
         width.fill("40")
         height.fill("20")
     assert answer.value.request.post_data_json["size"]["width"] == 40
-    expect(page.locator(".hud-chip.saved-size")).to_have_text("→ 40×20")
+    expect(page.locator(".hud-chip.saved-size")).to_have_text("preview 40×20")
 
     # The size is remembered, and the size tab is still the one its dock shows.
     page.reload()

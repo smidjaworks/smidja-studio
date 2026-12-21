@@ -361,7 +361,6 @@ EDIT_STATES = [
       chain(evaluate('import("/lib/selection_tiles.js").then((m) => m.setSelectionTiles("frame"))'),
             frame_set("deer-walk"), section("colours"))),
     s("edit-anchors-tab", "edit", "panel › anchors", EDIT, section("anchors")),
-    s("edit-frames-tab", "edit", "panel › frames", EDIT, section("frames")),
     s("edit-history-tab", "edit", "panel › history", EDIT, section("history")),
     s("edit-versions-tab", "edit", "panel › versions", EDIT, section("versions")),
     s("edit-save-choices", "edit", "save choices", EDIT, button("more save choices", within=".edit-panel .panel-foot")),
@@ -369,6 +368,10 @@ EDIT_STATES = [
       chain(section("background"), lambda page: page.locator(".edit-panel").get_by_role("group", name="method")
             .get_by_role("button", name="pixel", exact=True).hover())),
     s("edit-canvas-menu", "edit", "the frame's menu", EDIT, rclick_at("canvas.pixels", 120, 120)),
+    s("edit-film-check", "edit", "the filmstrip › check", EDIT, button("check", within=".film-head")),
+    s("edit-film-more", "edit", "the filmstrip › more", EDIT, button(re.compile("^more: guides"), within=".film-head")),
+    s("edit-film-checked", "edit", "the filmstrip › a few frames checked", EDIT,
+      chain(click(".film-tile .tile-check", nth=1), click(".film-tile .tile-check", nth=2))),
     s("edit-film-menu", "edit", "a film tile's menu", EDIT, rclick(".film-tile", nth=1)),
     s("edit-remove-frame", "edit", "remove a frame", EDIT,
       chain(rclick(".film-tile", nth=1), item("remove this frame…"))),

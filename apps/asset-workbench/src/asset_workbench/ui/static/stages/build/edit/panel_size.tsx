@@ -11,7 +11,7 @@ import { Pills } from "./pills.js";
 import { SaveSplitButton } from "./new_set_menu.js";
 import { replacesNow } from "./save_choice.js";
 import type { SaveChoice } from "./save_choice.js";
-import { Body, Cap } from "./panel_parts.js";
+import { Body, TabFoot, Cap } from "./panel_parts.js";
 import type { ResizeSettings } from "./settings.js";
 import type { MenuButtonType } from "./panel_anchors.js";
 import { t, tw, w } from "../../../lib/i18n.js";
@@ -141,6 +141,8 @@ function ResizeReadout({ info, thumb }: ResizeReadoutProps): JSX.Element {
 // `next` is the number the set's next version takes, which a resize is saved as (A1); `onNewSet`
 // asks a name and makes a new set of it instead.
 export type SizeTabProps = {
+  // The frames' own size, "384×384".
+  source: string;
   resize: ResizeSettings; setResize: SetResize; info: ResizeInfo | null; frameCount: number;
   derives: boolean; ready: boolean; busy: boolean; onResize: () => void; thumb: string;
   next: number | null; onNewSet: (() => void) | null; MenuButton: MenuButtonType | null;
@@ -154,7 +156,14 @@ function resizeLabel(next: number | null, choice: SaveChoice | null): string {
   return next ? t("resize · save v{n}", { n: next }) : t("resize · save a version");
 }
 
-export function SizeTab({ resize, setResize, info, frameCount, derives, ready, busy, onResize, thumb, next, onNewSet, MenuButton, onCrop = null }: SizeTabProps): JSX.Element {
+// With *source* chosen: the size the frames are, and that another one lands on them all.
+function sourceLine(source: string, frameCount: number, derives: boolean): string {
+  if (!derives) return t("frames are saved at their own size.");
+  const set = frameCount > 1 && t("A set has one size: another one resizes all {n} frames.", { n: frameCount });
+  return [t("{size}, as it came.", { size: source }), set].filter(Boolean).join(" ");
+}
+
+export function SizeTab({ source, resize, setResize, info, frameCount, derives, ready, busy, onResize, thumb, next, onNewSet, MenuButton, onCrop = null }: SizeTabProps): JSX.Element {
   const isArt = resize.preset === "art";
   const isResizing = resize.preset !== "source";
   return (
@@ -164,13 +173,14 @@ export function SizeTab({ resize, setResize, info, frameCount, derives, ready, b
       {isResizing && <Switch label={t("trim to the sprite first")} checked={resize.trim} onChange={(e) => setResize({ trim: checkedOf(e) })} />}
       {isArt && <p class="panel-hint">{t("one pixel per painted block, nothing scaled")}</p>}
       {isResizing && info && <ResizeReadout info={info} thumb={thumb} />}
-      {!isResizing && <p class="panel-hint">{derives ? t("pick a size to resize to.") : t("frames are saved at their own size.")}</p>}
-      {derives &&
-        <div class="tab-foot">
-          <SaveSplitButton label={(choice) => resizeLabel(next, choice)} onClick={onResize} disabled={busy || !ready}
+      {!isResizing && <p class="panel-hint">{sourceLine(source, frameCount, derives)}</p>}
+      {derives && isResizing && frameCount > 1 && <p class="panel-hint">{t("A set has one size, so this resizes all {n} frames.", { n: frameCount })}</p>}
+      {derives && isResizing &&
+        <TabFoot>
+          <SaveSplitButton filled={false} label={(choice) => resizeLabel(next, choice)} onClick={onResize} disabled={busy || !ready}
             title={t("all {n} frames at this size, as the set's next version; the versions before it stay", { n: frameCount })}
             MenuButton={onNewSet ? MenuButton : null} onNewSet={onNewSet} />
-        </div>}
+        </TabFoot>}
       {onCrop && <button type="button" class="btn tonal small" disabled={busy} onClick={onCrop}
         title={t("cut the frames to one box, found around the character")}>{t("crop…")}</button>}
     </Body>

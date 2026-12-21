@@ -727,7 +727,6 @@ export default {
   "nothing new starts on this line": "v této frontě nic nového nezačne",
 
   // ---- small words across the page ----
-  "check all": "zaškrtnout vše",
   "click to write": "klikni a piš",
   "copy previous": "kopírovat předchozí",
   "decrease": "snížit",

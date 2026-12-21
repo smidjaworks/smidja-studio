@@ -46,6 +46,12 @@ export function Body({ scope = null, className = "", children }: BodyProps): JSX
   );
 }
 
+// A tab's own act, in sight at the tab's foot while its knobs scroll under it; tonal, the page's one
+// filled button being the save.
+export function TabFoot({ children }: { children?: ComponentChildren }): JSX.Element {
+  return <div class="tab-foot pinned">{children}</div>;
+}
+
 // The chosen option's line from the guide, under its tiles, and a link to the rest of its section
 // (background's method, selection's rule): the words are the guide's, never the code's.
 export function GuideLine({ section }: { section: GuideSection }): JSX.Element {

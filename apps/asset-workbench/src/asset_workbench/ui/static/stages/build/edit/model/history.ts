@@ -125,11 +125,12 @@ function restore(frame: Frame, state: Snapshot): void {
   }
 }
 
-// `change(frame)` replaces the source or the layers wholesale; recorded as one step.
-export function recordSwap(frame: Frame, label: string, change: (frame: Frame) => void): void {
+// `change(frame)` replaces the source or the layers wholesale; recorded as one step. `bare` says the
+// step leaves the frame as it was opened from, with no hand work on it.
+export function recordSwap(frame: Frame, label: string, change: (frame: Frame) => void, bare = false): void {
   const before = snapshot(frame);
   change(frame);
-  push(frame, { type: "swap", label, before, after: snapshot(frame) });
+  push(frame, { type: "swap", label, before, after: snapshot(frame), bare });
 }
 
 // `change(frame)` turns, flips or regrows the frame; recorded as one step of `group`, with `also`.

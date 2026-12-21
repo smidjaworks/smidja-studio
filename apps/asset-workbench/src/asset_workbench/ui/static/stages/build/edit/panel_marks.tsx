@@ -16,7 +16,8 @@ const BOX_SHAPES = SHAPES.filter(([key]) => key === "rect" || key === "ellipse" 
 
 type MarkFieldsProps = { fields: string[]; value: number[]; onChange: (value: number[]) => void };
 
-// A pair or quad of whole numbers on one mark of the active frame. `fields` names them in order.
+// A pair or quad of whole numbers on one mark of the active frame, two on a line so each is read
+// whole. `fields` names them in order.
 function MarkFields({ fields, value, onChange }: MarkFieldsProps): JSX.Element {
   const typed = (i: number, text: string) => {
     const n = Math.round(Number(text));

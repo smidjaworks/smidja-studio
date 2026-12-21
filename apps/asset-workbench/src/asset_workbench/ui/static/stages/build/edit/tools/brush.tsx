@@ -88,18 +88,18 @@ function brush({ action, stroke: strokeLabel, ...rest }: BrushSpec): Tool {
 
 export const restore = brush({
   id: "restore", label: w("restore brush"), Icon: IconBrush, sep: true,
-  hint: w("paint to bring back the original pixels · [ ] resize"),
+  hint: w("restore brush: paint to bring back the original pixels"),
   action: "restore", stroke: w("restore brush"),
 });
 
 export const eraser = brush({
   id: "eraser", label: w("eraser"), Icon: IconEraser, alt: "restore",
-  hint: w("paint to erase · [ ] resize · alt restores"),
+  hint: w("eraser: paint to erase"),
   action: "erase", stroke: w("eraser stroke"),
 });
 
 export const colour = brush({
   id: "colour", label: w("colour brush"), Icon: IconPalette, alt: "picker",
-  hint: w("paint a colour · [ ] resize · alt picks a colour"),
+  hint: w("colour brush: paint a colour"),
   action: "paint", stroke: w("colour brush"),
 });

@@ -79,7 +79,6 @@ export default {
   "brush bigger": "větší štětec",
   "brush size step": "krok velikosti štětce",
   "brush smaller": "menší štětec",
-  "cancel the sampler, leave compare, deselect": "zrušit kapátko, opustit porovnání, zrušit výběr",
   "centre": "střed",
   "change it on the sheet →": "změnit to na listu →",
   "character height of each frame against the set median": "výška postavy v každém snímku proti mediánu sady",
@@ -536,4 +535,5 @@ export default {
   "copying {name}…": "kopíruji {name}…",
   "adding {n} renders to {set}…": { one: "přidávám {n} vykreslený obrázek do {set}…", few: "přidávám {n} vykreslené obrázky do {set}…", other: "přidávám {n} vykreslených obrázků do {set}…" },
   "reading the frames…": "čtu snímky…",
+  "cancel the sampler, leave compare, clear the selection": "zrušit kapátko, opustit porovnání, zrušit výběr",
 };

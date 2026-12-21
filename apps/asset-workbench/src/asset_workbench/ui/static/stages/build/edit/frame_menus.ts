@@ -25,7 +25,7 @@ import type { RightPress } from "./pointer.js";
 import type { Toaster } from "../../../ui/banner.js";
 import type { Live, Survey } from "./live.js";
 import type { Frame, Point, Size } from "./model/types.js";
-import { t } from "../../../lib/i18n.js";
+import { t, tn } from "../../../lib/i18n.js";
 import { replacedText, trimVersions, trimmedText } from "../version_keep.js";
 import { removalNumber, removalOf, removeFrames } from "./remove_frames.js";
 import type { SetVersionNumbers } from "./save_choice.js";
@@ -67,7 +67,6 @@ export type MenusEnv = {
   pickSelection: (pick: (frame: Frame) => Uint8Array, how: sel.How) => void;
   redo: () => void;
   removeBackground: (patch?: Partial<BgSettings>, only?: number[] | null) => Promise<void>;
-  saved: boolean;
   setActive: StateSetter<number>;
   setAnchors: (patch: Partial<AnchorSettings>) => void;
   setBg: (patch: Partial<BgSettings>) => void;
@@ -106,12 +105,11 @@ export type Menus = {
   stepFrame: (delta: number) => void;
   // `made`: what the page laid on the frames for this save, which the version says (the background tab).
   save: (made?: Made | null) => Promise<boolean>;
-  saveAndContinue: () => Promise<void>;
+  // The save, then the sheet.
+  saveAndSheet: () => Promise<void>;
   // Frames taken out of the set as its next version (remove_frames.ts); a refusal is thrown.
   removeFrames: (indices: number[]) => Promise<void>;
 };
-
-const pct = (share: number): string => `${Math.round(share * 100)}%`;
 
 // A right click on the frame: the menu of the mark under it while the marks show, else the frame's.
 function openFrameMenu(env: MenusEnv, right: RightPress): void {
@@ -152,6 +150,7 @@ function menuProps(env: MenusEnv, menu: MenuAsk, acts: MenuActs): EditMenu {
       index: menu.index, count: env.frames.length, checked: checked.has(menu.index),
       carries: !!held.frames[menu.index], hasPrevious: !!held.frames[menu.index - 1],
       touched: touched(env.store.frames.get(menu.index)), busy: env.busy, checkedCount: checked.size,
+      workedChecked: [...checked].filter((i) => touched(env.store.frames.get(i))),
       checkedFrames: removalOf(menu.index, checked), saves: removalSaves(env),
     }, acts);
   }
@@ -166,24 +165,19 @@ function menuProps(env: MenusEnv, menu: MenuAsk, acts: MenuActs): EditMenu {
   return canvasMenuOf(env, menu.on === "canvas" ? menu.px : null, acts);
 }
 
-// What the save wrote, as the banner says it.
-function savedText(data: Answer<"saveCutouts">): string {
-  const resize = data.resize;
-  const to = resize ? resize.to! : []; // a resize says the size it saved at
-  const words = { output: data.output, n: data.written, keyed: data.keyed, edited: data.edited, cleared: pct(data.cleared) };
-  const text = resize
-    ? t("written to {output} ({n} images, {keyed} keyed, {edited} edited by hand, {cleared} cleared, at {size} ({resample}))",
-      { ...words, size: `${to[0]}×${to[1]}`, resample: resize.resample_used })
-    : t("written to {output} ({n} images, {keyed} keyed, {edited} edited by hand, {cleared} cleared)", words);
-  return text + (resize && resize.note ? `. ${resize.note}` : "");
-}
-
-// The toast after a save: what was written (or the version made), what its `replace` came to, and
-// how many older versions the keep-the-newest switch removed (version_keep.ts).
+// The toast after a save: the version made and its frames (the size, where the save writes one), what
+// its `replace` came to, and how many older versions the keep-the-newest switch removed (version_keep.ts).
 function savedLine(data: Answer<"saveCutouts">, made: Made | null, trimmed: number): string {
-  const head = made ? t("background removed, saved as v{n}", { n: data.version.n })
-    : data.replaced ? t("saved v{n}", { n: data.version.n }) : savedText(data);
-  return [head, data.replaced ? replacedText(data.replaced) : "", trimmedText(trimmed)].filter(Boolean).join(" · ");
+  const n = data.version.n;
+  const resize = data.resize;
+  return [
+    made ? t("background removed, saved as v{n}", { n }) : t("saved v{n}", { n }),
+    tn(data.written, "{n} frame", "{n} frames"),
+    resize && resize.to ? `${resize.to[0]}×${resize.to[1]}` : "",
+    resize && resize.note,
+    data.replaced ? replacedText(data.replaced) : "",
+    trimmedText(trimmed),
+  ].filter(Boolean).join(" · ");
 }
 
 async function save(env: MenusEnv, made: Made | null = null): Promise<boolean> {
@@ -232,14 +226,8 @@ export function makeMenus(env: MenusEnv): Menus {
     },
     save: (made) => save(env, made),
     removeFrames: (indices) => removeFrames(env, indices),
-    // One button, two presses: the first saves and says what was written,
-    // the second moves on -- a re-save would only be refused anyway.
-    saveAndContinue: async () => {
-      if (env.saved) {
-        if (env.onContinue) env.onContinue();
-      } else {
-        await save(env);
-      }
+    saveAndSheet: async () => {
+      if (await save(env) && env.onContinue) env.onContinue();
     },
   };
 }

@@ -9,7 +9,8 @@ post:
     `nobg`, `64x48`, `h64`), the set staying open. Edit's "crop…" is `crop`: the frames named
     in `indices` (every one when left out) cut to one box, its mark `crop`, the set's anchors
     moved with the pixels. Edit's *with AI* is `redraw`: the renders chosen in `redraw` in the
-    places of their frames, its mark `redraw`. With `into: set` they are a new set instead,
+    places of their frames, its mark `redraw`. `edit` is the hand work alone (*save as a new set…*,
+    `<set>-edit`). With `into: set` they are a new set instead,
     named `name` or after the set (`<set>-nobg`, `<set>-64`, `<set>-h64`, `-2` and on when
     taken), recorded as made from it at its current version and opened. `recolour` moves the
     set's colour groups by a look, always into a new set `<set>-<look>` (a variation; several

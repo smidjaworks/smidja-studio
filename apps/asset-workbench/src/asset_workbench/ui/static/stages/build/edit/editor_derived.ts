@@ -1,6 +1,5 @@
 // What the edit stage's render reads off its state: the batch and what it is called, whether undo
-// and redo can go, a frame's thumb, which frames are cleaned, the scope row of the tabs that act on
-// frames, and a history row's jump.
+// and redo can go, a frame's thumb, which frames are cleaned, the *work on* row, and a history row's jump.
 
 import { routes } from "./routes.js";
 import { bgKnobs } from "./settings.js";
@@ -62,19 +61,19 @@ export function opaqueSource(f: Frame): boolean {
 export const cleanedOf = (store: EditStore): Set<number> =>
   new Set([...store.frames.values()].filter((f) => f.sourceOp || touched(f)).map((f) => f.index));
 
-// The scope row of background and selection is the batch itself (this frame and the checked ones,
-// as the filmstrip's checks say): "this frame" unchecks, "checked" puts back the last partial batch,
+// The *work on* row: the frames every tab and tool act on, which are the filmstrip's checks (this
+// frame and the checked ones): "this frame" unchecks, "checked" puts back the last partial batch,
 // "all" checks every frame. It reads the checks, as the filmstrip's count does.
 export function frameScope(e: Editor): Scope {
   const { checked, frames, setChecked } = e;
   const lastBatch = checked.size > 0 && checked.size < frames.length ? checked : e.lastChecked.current;
   return {
     label: t("work on"),
-    lead: t("on"),
+    lead: t("work on"),
     value: frames.length > 0 && checked.size === frames.length ? "all" : checked.size > 0 ? "checked" : "frame",
     options: [
       ["frame", t("this frame")],
-      { value: "checked", label: t("checked {n}", { n: lastBatch.size }), disabled: lastBatch.size === 0 },
+      { value: "checked", label: t("{n} checked", { n: lastBatch.size }), disabled: lastBatch.size === 0 },
       ["all", t("all {n}", { n: frames.length })],
     ],
     onChange: (to) => {

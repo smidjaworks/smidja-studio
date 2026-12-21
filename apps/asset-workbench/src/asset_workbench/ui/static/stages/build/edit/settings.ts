@@ -24,9 +24,8 @@ export type CharacterSettings = {
   target: string; height: number | string; anchor: Schema<"NormaliseKnobs">["anchor"]; flag: number | string;
   resample: Schema<"NormaliseKnobs">["resample"]; grow: boolean; reference?: number;
 };
-export type AnchorSettings = { place: MarkKind; apply: string; point: string; follow: boolean; shape: string; simplify: number; convex: boolean };
-export type TransformOn = "frame" | "selection" | "every";
-export type TransformSettings = { edges: Edges; pixels: string; on: TransformOn };
+export type AnchorSettings = { place: MarkKind; point: string; follow: boolean; shape: string; simplify: number; convex: boolean };
+export type TransformSettings = { edges: Edges; pixels: string };
 
 export type EditSettings = {
   tool: string; size: number; hardness: number; opacity: number; pressure: boolean; colour: string;
@@ -85,13 +84,12 @@ export const SETTINGS: EditSettings = {
   // The character's size across the set (size.py): the height frames are brought to ("median", or
   // a typed `height`), where they stand, how far off is off, and how a rescaled frame is resampled.
   character: { target: "median", height: 64, anchor: "feet", flag: 10, resample: "nearest", grow: false },
-  // The anchors tool (anchors.ts): what a click places, which frames it lands on, the selected point's
+  // The anchors tool (anchors.ts): what a click places, the selected point's
   // name, and whether a frame with no pivot is saved with one on its feet.
-  anchors: { place: "pivot", apply: "frame", point: "", follow: true, shape: "rect", simplify: 50, convex: false },
+  anchors: { place: "pivot", point: "", follow: true, shape: "rect", simplify: 50, convex: false },
   // The transform tool (transforming.ts): what a turn does at the edges ("grow" the canvas or
-  // "crop"), how a free angle resamples ("nearest" keeps pixel art crisp, "smooth"), and what it
-  // lands on ("frame": this frame and the checked, "selection", "every" frame).
-  transform: { edges: "grow", pixels: "nearest", on: "frame" },
+  // "crop"), how a free angle resamples ("nearest" keeps pixel art crisp, "smooth").
+  transform: { edges: "grow", pixels: "nearest" },
 };
 
 // What the host remembers is laid over SETTINGS once, on the first mount of

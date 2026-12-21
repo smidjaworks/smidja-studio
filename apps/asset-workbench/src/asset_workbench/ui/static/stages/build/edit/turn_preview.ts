@@ -21,9 +21,9 @@ export function useTurnPreview(e: Editor, current: string): Turn {
   return { angle, box, preview: previewRef.current.preview };
 }
 
-export function transformBarOf(e: Editor, turn: Turn, batchCount: number): TransformBar {
+export function transformBarOf(e: Editor, turn: Turn): TransformBar {
   return {
-    text: e.turnText, setText: e.setTurnText, count: batchCount, pending: !!(turn.angle % 360),
-    run: (spec) => e.work.transforming.apply(spec, e.settings.transform.on), apply: e.work.applyTurn, cancel: () => e.setTurnText(""),
+    text: e.turnText, setText: e.setTurnText, pending: !!(turn.angle % 360),
+    run: (spec) => e.work.transforming.byKey(spec), apply: e.work.applyTurn, cancel: () => e.setTurnText(""),
   };
 }

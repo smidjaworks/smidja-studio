@@ -45,7 +45,7 @@ def test_the_removal_is_the_sets_next_version_and_the_set_stays_open(workbench, 
     expect(page.locator(".setbar-from")).to_have_count(0)
     expect(remove).to_contain_text("save v3")
     # The key is on the frame, one step undo takes back.
-    expect(page.locator(".film-tile").first.locator(".keyed-mark")).to_be_visible()
+    expect(page.locator(".film-tile").first.locator(".has-work")).to_be_visible()
     # The version select names the version's kind in a small tag.
     page.locator(".setbar-version [role=combobox]").click()
     expect(page.locator(".dd-list .chip.mark", has_text="nobg")).to_be_visible()

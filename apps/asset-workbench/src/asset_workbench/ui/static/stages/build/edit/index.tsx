@@ -22,13 +22,11 @@
 
 import type { JSX } from "preact";
 import { nearbyShades } from "./pixels.js";
-import { slotOf } from "./model/layout.js";
-import * as marks from "./anchors.js";
 import { useEditor } from "./editor.js";
 import type { Editor } from "./editor.js";
 import type { EditStageProps } from "./editor_state.js";
-import { batchOf, canStep } from "./editor_derived.js";
-import { panelDots, panelFoot, panelParts } from "./editor_panel.js";
+import { canStep, cleanedOf } from "./editor_derived.js";
+import { panelDots, panelFoot, panelParts, panelScope } from "./editor_panel.js";
 import { transformBarOf, useTurnPreview } from "./turn_preview.js";
 import type { Turn } from "./turn_preview.js";
 import { toolById } from "./tools/index.js";
@@ -40,7 +38,7 @@ import type { LayerActs } from "./layers_strip.js";
 import { EditPanel } from "./panel.js";
 import { EditCentre } from "./viewport.js";
 import { EditDialogs } from "./dialogs.js";
-import { SizeStrip } from "./sizestrip.js";
+import { EditStatus } from "./edit_status.js";
 import { Filmstrip } from "./filmstrip.js";
 import { SingleBar, SingleFoot, useSingleSteps } from "./single.js";
 import type { SinglePicture } from "./single.js";
@@ -69,8 +67,8 @@ function EditOptions({ editor: e, tool, turn, redraw }: BarProps): JSX.Element {
     ? nearbyShades(display.current, hover.x, hover.y, settings.pickerWindow, settings.pickerClose)
     : null;
   return <OptionsBar tool={tool} settings={settings} setSettings={e.setSettings} canUndo={canStep(e, -1)} canRedo={canStep(e, 1)}
-    onUndo={e.work.selecting.undo} onRedo={e.work.selecting.redo} checkedCount={e.checked.size} palette={e.work.pointer.framePalette}
-    sample={e.sample} shades={shades} transform={transformBarOf(e, turn, batchOf(e).batchCount)} way={<WayOf editor={e} redraw={redraw} />} />;
+    onUndo={e.work.selecting.undo} onRedo={e.work.selecting.redo} palette={e.work.pointer.framePalette}
+    sample={e.sample} shades={shades} transform={transformBarOf(e, turn)} way={<WayOf editor={e} redraw={redraw} />} />;
 }
 
 type EditorProps = { editor: Editor };
@@ -87,23 +85,16 @@ function EditLayers({ editor: e }: EditorProps): JSX.Element {
     stamp={`${e.tick}:${frame ? frame.version : 0}:${store.layout.version}`} nameAsk={e.nameAsk} />;
 }
 
-// The size strip and the filmstrip under the workspace.
-function EditStrips({ editor: e }: EditorProps): JSX.Element {
-  const { store, survey, held, checked, work } = e;
-  const activeSlot = slotOf(store.layout, store.layout.active);
-  return (
-    <>
-      <SizeStrip measure={e.measure} onMeasure={e.setMeasure} survey={survey} active={e.active} onPick={e.setActive}
-        guides={e.settings.guides} onGuides={(guides) => e.setSettings({ guides })}
-        canNormalise={!!(e.onDerive && e.Normalise)} busy={e.busy} onNormalise={() => e.setNormalising(true)} onReport={work.actions.report} />
-      <Filmstrip frames={e.frames} held={store.frames} revision={store.revision} active={e.active} checked={checked}
-        sizes={survey ? survey.frames : null}
-        marks={marks.isEmpty(held) ? null : new Set(Object.keys(held.frames).map(Number))}
-        painted={activeSlot ? { name: activeSlot.name, frames: work.layering.paintedFrames(activeSlot.id) } : null}
-        onSelect={e.setActive} onToggleChecked={work.toggleChecked} onCheckAll={work.pointer.checkAll}
-        onClearChecked={() => e.setChecked(new Set())} onMenu={(index, at) => e.setMenu({ on: "tile", at, index })} film={e.film} />
-    </>
-  );
+// The filmstrip under the workspace, the same in both ways; `redrawn` the new frames with AI.
+function EditFilm({ editor: e, redrawn = null }: EditorProps & { redrawn?: Map<number, string> | null }): JSX.Element {
+  const { store } = e;
+  return <Filmstrip frames={e.frames} held={store.frames} revision={store.revision} active={e.active} checked={e.checked} setChecked={e.setChecked}
+    cleaned={cleanedOf(store)} marks={new Set(Object.keys(e.held.frames).map(Number))} film={e.film} MenuButton={e.MenuButton || null} redrawn={redrawn}
+    onSelect={e.setActive} onMenu={(index, at) => e.setMenu({ on: "tile", at, index })}
+    heights={{
+      isOn: e.measure, survey: e.survey, guides: e.settings.guides, busy: e.busy, onMeasure: e.setMeasure, onCopy: e.work.actions.report,
+      onGuides: (guides) => e.setSettings({ guides }), onNormalise: e.onDerive && e.Normalise ? () => e.setNormalising(true) : null,
+    }} />;
 }
 
 type HandPageProps = BarProps & { single: SinglePicture | null; steps: ReturnType<typeof useSingleSteps> };
@@ -118,15 +109,15 @@ function HandPage({ editor: e, tool, turn, redraw, single, steps }: HandPageProp
         <ToolRail current={tool.id} onPick={(id) => e.setSettings({ tool: id })} />
         <EditLayers editor={e} />
         <EditCentre editor={e} tool={tool} turn={turn} />
-        <EditPanel layout={e.docks} onLayout={e.setDocks} dots={panelDots(e)} parts={panelParts(e)} foot={panelFoot(e)}
+        <EditPanel layout={e.docks} onLayout={e.setDocks} isLow={e.isLow} scope={panelScope(e)} dots={panelDots(e)} parts={panelParts(e)} foot={panelFoot(e)}
           own={single && <SingleFoot editor={e} single={single} steps={steps} />} />
       </div>
-      {!single && <EditStrips editor={e} />}
+      {!single && <EditFilm editor={e} />}
     </>
   );
 }
 
-// *With AI*: the tools, the layers, the panels and the size strip are gone; the frame, the bar
+// *With AI*: the tools, the layers and the panels are gone; the frame, the bar
 // under it and the filmstrip are left, the new frames in their places on it.
 function RedrawPage({ editor: e, redraw }: Pick<BarProps, "editor" | "redraw">): JSX.Element {
   return (
@@ -137,9 +128,7 @@ function RedrawPage({ editor: e, redraw }: Pick<BarProps, "editor" | "redraw">):
           : t("say what should change. your frames stay as they are until you use the result.")}</span>
       </div>
       <div class="edit-body"><RedrawCentre editor={e} redraw={redraw} /></div>
-      <Filmstrip frames={e.frames} held={e.store.frames} revision={e.store.revision} active={e.active} checked={e.checked}
-        redrawn={redraw.isBefore ? null : redraw.used} onSelect={e.setActive} onToggleChecked={e.work.toggleChecked}
-        onCheckAll={e.work.pointer.checkAll} onClearChecked={() => e.setChecked(new Set())} film={e.film} />
+      <EditFilm editor={e} redrawn={redraw.isBefore ? null : redraw.used} />
     </>
   );
 }
@@ -157,6 +146,7 @@ export function EditStage(props: EditStageProps): JSX.Element {
   return (
     <SaveChoiceProvider value={e.saveChoice}>
       <div class={"edit-page" + (single ? " single" : "")}>
+        <EditStatus editor={e} tool={tool} />
         {e.isAi ? <RedrawPage editor={e} redraw={redraw} /> : <HandPage editor={e} tool={tool} turn={turn} redraw={redraw} single={single} steps={steps} />}
         <EditDialogs editor={e} />
       </div>

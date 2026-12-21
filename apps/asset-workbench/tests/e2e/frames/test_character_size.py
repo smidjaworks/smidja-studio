@@ -46,16 +46,22 @@ def test_edit_measures_every_frame_flags_the_two_off_size_and_normalise_makes_a_
     source = import_set(workbench, tmp_path, walker, count=6) / "deer"
     before = {p.name: p.read_bytes() for p in source.iterdir()}
     open_stage(page, workbench, "edit")
-    # The survey is on the strip over the filmstrip, not in the panel.
+    # The survey is on the filmstrip's head, not in the panel.
     expect(page.locator(".edit-panel .character-section")).to_have_count(0)
-    strip = page.locator(".size-strip")
-    expect(strip).to_contain_text("median 64 px")
-    expect(strip).to_contain_text("2 of 6 off size")
-    expect(strip.locator(".height-bars .hb-bar")).to_have_count(6)
-    expect(strip.locator(".height-bars .hb-bar.off")).to_have_count(2)
+    strip = page.locator(".film-head")
+    expect(strip.locator(".film-median")).to_have_text("64 px")
+    # The chip says how many are off size and checks them; pressed again it unchecks them.
+    off = strip.get_by_role("button", name="2 off size")
+    off.click()
+    expect(strip.locator(".film-count")).to_have_text("2 of 6 checked")
+    expect(page.locator(".film-tile.checked.off")).to_have_count(2)
+    off.click()
+    expect(strip.locator(".film-count")).to_have_text("6 frames")
 
     # The filmstrip carries a height per frame, amber on the two; the canvas draws the guides.
-    expect(page.locator(".film-height")).to_have_text([str(h) for h in HEIGHTS])
+    expect(page.locator(".film-height")).to_have_text(
+        [("↓" if h == 44 else "↑" if h == 74 else "") + str(h) for h in HEIGHTS]
+    )
     expect(page.locator(".film-tile.off")).to_have_count(2)
     expect(page.locator(".hud-chip.size-chip")).to_have_text("character 64 px")
     expect(page.locator(".size-guides")).to_have_count(0)
@@ -77,7 +83,7 @@ def test_edit_measures_every_frame_flags_the_two_off_size_and_normalise_makes_a_
         "every frame is within 40% of 64 px · tick one to rescale it anyway"
     )
     dialog.get_by_label("flag past").fill("10")
-    expect(strip).to_contain_text("2 of 6 off size")
+    expect(strip).to_contain_text("2 off size")
     expect(dialog.locator(".norm-table tbody tr")).to_have_count(6)
     expect(dialog.locator(".norm-strip")).to_have_count(2)
     footer = dialog.get_by_role("button", name=re.compile(r"^normalise \d+ frames? · save v\d+$"))
@@ -225,13 +231,13 @@ def test_edit_and_pick_offer_the_characters_height_as_the_target(workbench, page
     expect(page.locator(".stage-head .size-chip")).to_contain_text("Knight 60")
 
     open_stage(page, workbench, "edit")
-    strip = page.locator(".size-strip")
+    strip = page.locator(".film-head")
     strip.get_by_role("button", name="normalise…").click()
     dialog = page.get_by_role("dialog", name="normalise character size")
     dialog.get_by_role("button", name="Knight 60").click()
     expect(dialog.get_by_role("button", name="Knight 60")).to_have_attribute("aria-pressed", "true")
     # 60 ± 10%: 54-66. Frames 4 (44) and 6 (74) are still out; so is nothing else.
-    expect(strip).to_contain_text("2 of 6 off size")
+    expect(strip).to_contain_text("2 off size")
     with page.expect_response("**/build/frames/derive") as made:
         dialog.get_by_role(
             "button", name=re.compile(r"^normalise \d+ frames? · save v\d+$")
@@ -240,10 +246,16 @@ def test_edit_and_pick_offer_the_characters_height_as_the_target(workbench, page
     assert all(abs(h - 60) <= 6 for h in heights_in(Path(made.value.json()["path"])))
 
 
+def measure(page):
+    """The filmstrip's *measure the character*, on or off."""
+    page.locator(".film-head").get_by_role("button", name=re.compile("^more: guides")).click()
+    page.get_by_role("menuitemcheckbox", name=re.compile("^measure the character")).click()
+
+
 def test_character_size_opens_from_the_set_bar_and_turns_off_for_an_item(workbench, page, tmp_path):
     import_set(workbench, tmp_path, walker, count=6)
     open_stage(page, workbench, "edit")
-    expect(page.locator(".size-strip")).to_contain_text("2 of 6 off size")
+    expect(page.locator(".film-head")).to_contain_text("2 off size")
 
     page.get_by_role("button", name="this set").click()
     page.get_by_role("menuitem", name=re.compile(r"character size")).click()
@@ -251,17 +263,18 @@ def test_character_size_opens_from_the_set_bar_and_turns_off_for_an_item(workben
     page.get_by_role("button", name="cancel").click()
 
     # An item has no character: off measures nothing, and the chip, heights and strip go.
-    page.locator(".size-strip label.check-row", has_text="measure").click()
-    expect(page.locator(".size-strip.off")).to_contain_text("off for this set")
+    measure(page)
+    expect(page.locator(".film-median")).to_have_count(0)
     expect(page.locator(".film-height")).to_have_count(0)
     expect(page.locator(".hud-chip.size-chip")).to_have_count(0)
 
     # It is remembered with the set across a reload, and switches back on.
     page.reload()
     open_stage(page, workbench, "edit")
-    expect(page.locator(".size-strip.off")).to_be_visible()
-    page.locator(".size-strip label.check-row", has_text="measure character size").click()
-    expect(page.locator(".size-strip")).to_contain_text("2 of 6 off size")
+    expect(page.locator(".film-tile")).to_have_count(6)
+    expect(page.locator(".film-median")).to_have_count(0)
+    measure(page)
+    expect(page.locator(".film-head")).to_contain_text("2 off size")
 
 
 def test_the_set_bar_buttons_sit_ten_pixels_apart(workbench, page, tmp_path):
@@ -278,7 +291,7 @@ def test_normalise_to_a_frame_brings_the_others_to_the_frame_chosen_in_the_table
     # TODO canvas 2026-11-18-b, S3: the target "a frame" is one frame's own height.
     import_set(workbench, tmp_path, walker, count=6)
     open_stage(page, workbench, "edit")
-    page.locator(".size-strip").get_by_role("button", name="normalise…").click()
+    page.locator(".film-head").get_by_role("button", name="normalise…").click()
     dialog = page.get_by_role("dialog", name="normalise character size")
     dialog.get_by_role("button", name="a frame", exact=True).click()
     expect(dialog.locator(".two-pane-side")).to_contain_text("frame 001, measured 64 px tall")
