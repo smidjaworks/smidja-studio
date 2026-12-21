@@ -398,61 +398,15 @@ ships with the app; the library brings one.)
   restart), calling the same `ToolRegistry`. PydanticAI's durable-execution integrations make an
   agent run durable, but a recipe plan is data the model writes, so they do not fit it.
 
-## Phases
+## Built
 
-Each phase is its own worktree and branch, fast-forwarded to main.
+In phases, which comments and docs name by number: 0 the spike, 1 workbench-agent on PydanticAI,
+2 the app on it, 3 native providers, 4 the calls outside the chat, 5 recording sessions and
+tokens, 6 the design canvas, 7 its pages, 8 web search, 9 the recipes planner. All are on main but
+Gemini and the provider's own search (3, put off) and recording the planner's turns (9); what is
+left is in [next-steps](../next-steps.md).
 
-| Phase | What                                                                                                                                                                                       | Waits on          |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
-| 0     | Spike, a day at most: the checks below, on a scratch branch. Its findings go into this ADR, which is then accepted or rejected                                                             | nothing           |
-| 1     | workbench-agent 2.0: the toolset, the wrapper, `run_turn` on `Agent`, `WrittenModel`, the sticky `Fallback`, the `Recorder` protocol; its tests moved to `FunctionModel`/`TestModel`       | 0                 |
-| 2     | The app on it: `llm_models.py`, `LlmService.model(use=)`, `AuditedModel`, PydanticAI errors in `explaining`, `board_chat.py` switched; OpenAI-compatible providers only                    | 1                 |
-| 3     | Native providers: `Provider.api`, Anthropic and Gemini presets and their model sources, Czech words for any new setting line                                                               | 2                 |
-| 4     | Calls outside the chat through the direct API adapter, each with its `use`; prompt-forge's `complete_tools` no longer used by the app (kept for its CLI or removed with a note)            | 2                 |
-| 5     | Recording: audit revisions `0003_agent_sessions` and `0004_token_use`, the app's `Recorder`, MCP sessions by client, the sessions and `usage.json` routes with their schema                | 2                 |
-| 6     | Design canvas: settings › agent sessions, settings › usage, and the web search marks in the chat drawer (the switch, search rows, sources, a "searched, so proposed" turn); the user picks | 0                 |
-| 7     | The two pages as picked, their parts added to the design system, their Czech, `docs/spec/sections/` and the site's settings page                                                           | 5, 6              |
-| 8     | Web search: the `web` part, the provider's built-in search, the `web_search` tool over Tavily, the feature flag, searched turns proposed, rows and sources                                 | 3, 6              |
-| 9     | Recipes planning (recording caller) on the bridge, as recipes P1                                                                                                                           | 2, recipes canvas |
-
-Progress (2026-11-07): phases 0, 1, 2, 4, 5, 6, 7 and 8 are on main (6: the canvas, 1B 2B 3B 4B
-picked; 7: the log dock's tabs trail · sessions · usage; 8: `web_search` over Tavily on every
-provider, the *web* chip by send, `web-search` off by default, rows, sources and the proposed
-turn). Phase 3 was put off, Anthropic and Gemini not being needed then (the user). Since
-2026-11-23 its Anthropic half is on main: `Provider.api` (`openai` or `anthropic`), the
-`anthropic` preset, `AnthropicModels` (Anthropic's `/v1/models`, which also says each model's
-window and whether it sees and thinks), and `AnthropicModel` in `llm_models.py`. With it, what a
-model can do is written down in the app's `model_catalog.json` (workbench-llm's `ModelCatalog`),
-which replaced the id guess for seeing, and a model that refuses sampling settings is sent no
-temperature. Gemini, and the provider's own search, are still put off. Phase 9: the recipes planner runs on the bridge
-(`recipes/planner.py`, a `Table` with the caller `planner`, on main since 2026-11-08), but its
-turns are not recorded: `POST /recipes/plan` passes no `recorder`, and an agent session's kind is
-`chat` or `mcp` only (`audit/sessions.py`, `KINDS`). What is left of phase 9 is that recording
-caller: a session kind for the planner and its turns in the log's sessions tab.
-
-The spike checks, each a yes or no written into this ADR:
-
-1. `Tool.from_schema` takes every `inputSchema` in `agent_tools.json` as it is, for the OpenAI,
-   Anthropic and Gemini formats. Gemini accepts only a subset of JSON Schema; anything it
-   refuses is listed.
-2. A turn on Ollama (qwen3) and LM Studio makes the same calls as today's loop, on the existing
-   `tests/core/test_board_chat.py` scenarios replayed live.
-3. A refusal goes back to the model and the run goes on: `ModelRetry` with a raised retry budget,
-   or `ToolFailed`, whichever tells the model its message.
-4. `view_picture`'s image reaches the model as an image (`ToolReturn` with `BinaryContent`) on
-   OpenAI-compatible and native APIs.
-5. `agent.iter()` under `asyncio.run` in a thread-pool thread, and cancelling after a node,
-   behave as *stop* does today.
-6. A 400 for "this model does not take tools" is told apart on each API, and `WrittenModel` runs
-   as a custom `Model`.
-7. Token usage and the audit lines match today's, and the TLS proxy is trusted.
-8. How much the Docker image and the installer grow with `anthropic` and `google-genai`.
-9. What a run's usage carries on each API (requests, tokens in and out, cache reads, search
-   uses), so the new columns are filled and not guessed.
-10. The provider's built-in search on Anthropic and on OpenAI's Responses API: its events give
-    the query and the sources for a row.
-
-### Spike findings (2026-11-06, pydantic-ai-slim 2.66.0)
+## Spike findings (2026-11-06, pydantic-ai-slim 2.66.0)
 
 Run against `agent_tools.json` as it is. Requests were captured with a mock transport (`httpx2`)
 unless marked live. No Anthropic or Gemini key and no Ollama or LM Studio were at hand, so those
@@ -523,15 +477,3 @@ coded refusals, rows and stop, model prompts as files, the relay.
   and fit hand-written JSON schemas less well than PydanticAI does.
 - **LiteLLM behind prompt-forge's client.** It gives provider breadth alone. It is the fallback if
   phase 0 rejects PydanticAI but native providers are still wanted.
-
-## Docs to update when built
-
-- `docs/spec/agent-tools.md`: the diagrams, *The library*, the `web` part and chat-only tools.
-- `docs/spec/mcp.md`: no change expected; checked.
-- `docs/spec/sections/log.md`: the token counts' new columns, sessions in the audit store.
-- New section specs for settings › agent sessions and settings › usage.
-- `docs/spec/errors.md`: `agent.no_session`, and any web search codes.
-- `libs/workbench-agent/README.md` and `libs/workbench-llm/README.md`.
-- CLAUDE.md: the workbench-agent dependency line, and workbench-llm in the layout (on main).
-- `docs/next-steps.md`.
-- The site's settings page and its two new sections, then `python site/build-docs.py`.

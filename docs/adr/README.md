@@ -2,7 +2,8 @@
 
 One file per decision that changes how the projects fit together: its context, what was decided,
 how it works with the rest, and what it costs. A record is *proposed* until it is accepted or
-rejected, and is not edited afterwards except to mark it *superseded* by a later one.
+rejected, and is not edited afterwards except to mark it *superseded* by a later one, and to cut
+its build plan (phases, files to change) down to a short *Built* once it is on main.
 
 | ADR                                                | Decision                                                                                                      | Status   |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | -------- |
