@@ -59,7 +59,9 @@ def test_the_models_view_has_a_row_per_model_with_its_links(workbench, tmp_path,
     expect(table).to_contain_text("video_minimax_h3_image_to_video")
     expect(table).to_contain_text("not in the EU")
     link = table.get_by_role("link", name="MiniMax H3's licence")
-    expect(link).to_have_attribute("href", "https://comfy.org/minimax/license.md")
+    expect(link).to_have_attribute(
+        "href", "https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE"
+    )
 
 
 def test_settings_models_opens_on_the_supported_ones_and_shows_every_known_one(workbench, page):

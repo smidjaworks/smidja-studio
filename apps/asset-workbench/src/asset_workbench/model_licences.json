@@ -16,7 +16,7 @@
       "verdict": "condition",
       "credit": "MiniMax-Music3",
       "terms": "a commercial product shows the name MiniMax-Music3; above US$20M a year needs MiniMax's written permission",
-      "url": "https://comfy.org/minimax/license.md"
+      "url": "https://huggingface.co/MiniMaxAI/MiniMax-Music3/blob/main/LICENSE"
     },
     "minimax-h3": {
       "name": "MiniMax H3 community licence",
@@ -29,7 +29,7 @@
         "kr"
       ],
       "from_press": true,
-      "url": "https://comfy.org/minimax/license.md"
+      "url": "https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE"
     },
     "stability-community": {
       "name": "Stability community licence",
