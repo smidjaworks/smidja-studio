@@ -20,15 +20,15 @@
     },
     "minimax-h3": {
       "name": "MiniMax H3 community licence",
-      "verdict": "ok",
-      "terms": "free under US$20M a year; gives no rights in the EU, the US, the UK and South Korea",
+      "verdict": "condition",
+      "credit": "MiniMax H3",
+      "terms": "a commercial product shows the name MiniMax H3; above US$20M a year needs MiniMax's written permission; gives no rights in the EU, the US, the UK and South Korea, and what it makes may not be used or shown there either",
       "outside": [
         "eu",
         "us",
         "uk",
         "kr"
       ],
-      "from_press": true,
       "url": "https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE"
     },
     "stability-community": {
@@ -41,7 +41,7 @@
       "name": "LTX-2 community licence",
       "verdict": "condition",
       "terms": "free while the studio makes under US$10M a year",
-      "url": "https://huggingface.co/Lightricks/LTX-2.3/blob/main/LICENSE"
+      "url": "https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2"
     },
     "krea-2-community": {
       "name": "Krea 2 community licence",
@@ -54,7 +54,7 @@
       "verdict": "not_commercial",
       "terms": "research and testing only; a game you sell needs Alibaba's commercial licence",
       "from_press": true,
-      "url": "https://github.com/QwenLM/Qwen-Image-2.1"
+      "url": "https://github.com/QwenLM/Qwen-Image-2.1/blob/main/LICENSE"
     },
     "flux-non-commercial": {
       "name": "FLUX non-commercial licence",

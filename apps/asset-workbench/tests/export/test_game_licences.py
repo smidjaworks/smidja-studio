@@ -78,7 +78,7 @@ def test_the_models_view_has_a_row_per_model_with_its_pipelines_files_and_links(
     assert all(u["page"].startswith("https://") and u["url"].startswith("https://") for u in uses)
 
 
-def test_outside_the_eu_h3_is_clear_and_the_check_follows_the_setting(workbench, tmp_path):
+def test_outside_the_eu_h3_has_its_condition_and_the_check_follows_the_setting(workbench, tmp_path):
     body = _exported(workbench, tmp_path)
     _made_with(workbench.project, "attack-set", "c1", H3, media="video")
     status, _ = post_json(workbench.base, "/settings", {"studio_region": "elsewhere"})
@@ -88,11 +88,11 @@ def test_outside_the_eu_h3_is_clear_and_the_check_follows_the_setting(workbench,
 
     files = _files(answer)
     assert answer["region"] == "elsewhere"
-    assert files["moss_imp/attack"]["verdict"] == "ok"
+    assert files["moss_imp/attack"]["verdict"] == "condition"
     # idle has no render in its history: no model made it, and it comes last.
     assert files["moss_imp/idle"]["verdict"] == "none"
     assert [f["id"] for f in answer["files"]] == ["moss_imp/attack", "moss_imp/idle"]
-    assert answer["counts"] == {"look": 0, "condition": 0, "ok": 1, "none": 1}
+    assert answer["counts"] == {"look": 0, "condition": 1, "ok": 0, "none": 1}
 
 
 def test_a_pipeline_that_is_gone_is_not_known(workbench, tmp_path):
@@ -173,4 +173,4 @@ def test_settings_models_lists_every_known_model_read_for_the_studios_region(wor
     assert rows["Krea 2"]["verdict"] == "condition" and rows["Krea 2"]["support"] == "works"
     post_json(workbench.base, "/settings", {"studio_region": "elsewhere"})
     again = {r["name"]: r for r in get_json(workbench.base, "/settings/models")["models"]}
-    assert again["MiniMax H3"]["verdict"] == "ok"
+    assert again["MiniMax H3"]["verdict"] == "condition"

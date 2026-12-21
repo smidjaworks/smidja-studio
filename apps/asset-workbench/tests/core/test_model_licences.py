@@ -19,7 +19,7 @@ def _starter(name: str) -> dict:
     ("starter", "eu", "elsewhere"),
     [
         ("image_qwen_image_2_1_edit.json", "not_commercial", "not_commercial"),
-        ("video_minimax_h3_image_to_video.json", "not_here", "ok"),
+        ("video_minimax_h3_image_to_video.json", "not_here", "condition"),
         ("audio_minimax_music_3_text_to_song.json", "condition", "condition"),
         ("describe-qwen3vl.json", "ok", "ok"),
     ],
@@ -122,8 +122,10 @@ def test_the_list_puts_the_supported_models_first_with_their_verdict_for_the_reg
     assert [r["name"] for r in rows[: len(supported)]] == supported
     assert supported == ["MiniMax H3", "MiniMax Music 3", "Qwen-Image 2.1", "Qwen3-VL"]
     by_name = {r["name"]: r for r in rows}
-    assert by_name["MiniMax H3"]["verdict"] == "not_here" and by_name["MiniMax H3"]["from_press"]
-    assert model_licences.rows("elsewhere")[0]["verdict"] == "ok"
+    h3 = by_name["MiniMax H3"]
+    assert h3["verdict"] == "not_here" and h3["credit"] == "MiniMax H3"
+    assert "from_press" not in h3 and by_name["Qwen-Image 2.1"]["from_press"]
+    assert model_licences.rows("elsewhere")[0]["verdict"] == "condition"
     assert by_name["MiniMax Music 3"]["credit"] == "MiniMax-Music3"
 
 

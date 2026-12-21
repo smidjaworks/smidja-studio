@@ -35,7 +35,7 @@ def test_the_tab_opens_on_the_files_to_look_at_and_folds_the_clear_ones(workbenc
 
     page.get_by_role("button", name="every file").click()
     expect(table.get_by_role("row")).to_have_count(3)
-    expect(table).to_contain_text("commercial ok")
+    expect(table).to_contain_text("with a condition")
     expect(page.get_by_role("button", name="copy disclosure")).to_be_visible()
     expect(page.locator(".card")).to_contain_text("MiniMax H3")
 
@@ -74,6 +74,7 @@ def test_settings_models_opens_on_the_supported_ones_and_shows_every_known_one(w
     expect(table.get_by_role("link", name="Qwen3-VL's page")).to_have_attribute(
         "href", "https://github.com/QwenLM/Qwen3-VL"
     )
+    expect(table.get_by_role("row").filter(has_text="Qwen3-VL")).to_contain_text("commercial ok")
 
     page.get_by_role("button", name="every known model").click()
     krea = table.get_by_role("row").filter(has_text="Krea 2")
