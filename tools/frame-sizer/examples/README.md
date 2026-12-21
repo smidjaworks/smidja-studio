@@ -1,6 +1,6 @@
 # frame-sizer examples
 
-`input/` holds the seven cutouts `remove-background` produced from `samples/fox-girl.mp4`
+`input/` holds the seven cutouts `remove-background` produced from a short clip
 (the same seven sprite-packer's examples pack): 128x128 RGBA, the character keyed off its white
 background, each frame still on its full canvas.
 

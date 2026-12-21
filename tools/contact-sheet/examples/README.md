@@ -1,7 +1,7 @@
 # contact-sheet examples
 
 `input/` holds the seven cutouts `remove-background` produced from
-`samples/fox-girl.mp4`: 128x128 RGBA, each on its full canvas. `exported/` holds
+a short clip of a character: 128x128 RGBA, each on its full canvas. `exported/` holds
 four of them laid out the way asset-workbench's export writes a folder: numbered
 files and a `manifest.json` giving each one's prompt, seed, star and tags.
 

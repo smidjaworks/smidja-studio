@@ -141,7 +141,7 @@ not hold, and it is measured against the nearest run of two or more frames on
 each side too, the held poses it came from and went to: that catches the move
 itself, and such a run, nothing but blur, gives up nothing. Footage where every
 frame is a run of its own has no held pose and keeps everything. On
-`samples/fox-girl.mp4` the default `--unique` keeps frames 0, 18, 19, 20, 40, 41
+a 124-frame clip of a character the default `--unique` keeps frames 0, 18, 19, 20, 40, 41
 and 42, six of them mid-move (blur 0.40 to 0.44, against 0.35 to 0.38 for the
 held poses); with `--skip-blur` it keeps 0, 22 and 45, the three poses.
 

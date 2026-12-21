@@ -28,7 +28,7 @@ next version ([build](build.md), *Versions*), which every frame place reads from
   most from its neighbour (a run of one) and the frame opening the pose after it is still settling.
 - Help: a `HelpTip` after *near-duplicates* opens the guide's `app-pick#how-the-suggestion-is-made`,
   one after *skip blurred* `app-pick#skipping-blurred-frames`; the page's words there, with real
-  picks of `samples/fox-girl.mp4` as its example.
+  picks of a clip as its example.
 - Keys (the `pick` scope of the keymap, rebound in settings › keys; arrows, space, Enter and
   Escape fixed): arrows move, space or click picks, shift-click takes a range, ctrl+a (`pickAll`,
   while the grid has the focus) picks every frame shown, `l` or double-click enlarges, ctrl+z

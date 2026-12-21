@@ -1,7 +1,7 @@
 # frame-picker examples
 
 `input/` holds 16 consecutive frames — source frames 16 to 31, the stretch from
-0.667s to 1.292s of `samples/fox-girl.mp4`, downscaled to 128x128. The
+0.667s to 1.292s of a short clip, downscaled to 128x128. The
 character moves twice in that stretch and stands still for the rest of it, which
 is exactly the shape the picker exists for.
 

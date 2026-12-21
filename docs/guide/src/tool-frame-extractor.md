@@ -17,10 +17,10 @@ Then run the commands below from that folder. The video decoder (FFmpeg) comes i
 
 ## A first run
 
-Ask how many frames there are before you fill a folder. Every frame becomes a file, so a minute of 60 fps video is 3600 PNGs. `--dry-run` counts them and writes nothing. Here it is on the sample clip that comes with the project, a five-second clip at 24 frames a second:
+Ask how many frames there are before you fill a folder. Every frame becomes a file, so a minute of 60 fps video is 3600 PNGs. `--dry-run` counts them and writes nothing. Here it is on a five-second clip at 24 frames a second:
 
 ```
-uv run extract-frames ../../samples/fox-girl.mp4 --dry-run
+uv run extract-frames capture.mp4 --dry-run
 ```
 
 ```
@@ -41,7 +41,7 @@ The frames go to `frames/capture/`, a folder named after the video. `-o` names a
 Often only a stretch of the clip is worth keeping. `--start` and `--end` give a range in seconds, and only the frames inside it are written:
 
 ```
-uv run extract-frames ../../samples/fox-girl.mp4 --start 0.7 --end 1.3 -o examples/out/stretch
+uv run extract-frames capture.mp4 --start 0.7 --end 1.3 -o examples/out/stretch
 ```
 
 ```

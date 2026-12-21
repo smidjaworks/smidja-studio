@@ -36,7 +36,7 @@ docs/                     design/ (design system), spec/ (conventions), adr/ (de
                           research/, guide/ (the user docs and guide: sources, build.py, the built html/)
                           two sets: everything but guide/ is for whoever changes the code,
                           guide/src is for whoever uses the app, in another voice
-samples/                  fox-girl.mp4 (the documented runs), workflows/ (ComfyUI exports)
+samples/                  workflows/ (ComfyUI exports)
 site/                     the public project page: static HTML + CSS, published by hand to
                           gh-pages; its docs/ are a copy docs/guide/build.py writes
 ```

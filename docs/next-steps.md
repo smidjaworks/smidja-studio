@@ -27,25 +27,24 @@ the H3 card note); `THIRD_PARTY_NOTICES.md` and the vendored Preact's licence.
    render from the starters alone; three of the four starters' models also limit commercial use
    (PG14). Ship one text-to-image workflow on a model a mid-range card runs, under a licence that
    allows selling (pick it first), with its row in `model_licences.json`.
-4. **`sheet_file` and `\` paths** in the Godot and Aseprite adapters (§6 L1-L3): Windows exports.
-5. **Upgrades of a checkout (`git pull`)**:
+4. **Upgrades of a checkout (`git pull`)**:
    - Back up `catalog.sqlite3` and `audit.sqlite3` before a migration whenever the revision
      changes. Today only the setup install backs up (`services/updates.py` `back_up`).
    - Keep unknown keys in `settings.json` on save. Today an older commit erases newer settings.
    - The update check: from a checkout it compares the pyproject version, so a checkout many
      commits behind reads "up to date". Make it off by default for a checkout, or compare
      commits. `server.py`'s "nothing leaves the machine" leaves the check out.
-6. **First start**: `npx --yes esbuild@0.28.2` has no lockfile or integrity check
+5. **First start**: `npx --yes esbuild@0.28.2` has no lockfile or integrity check
    (`ui/pagebuild.py`), and an offline or proxied first start fails with npm's error. Pin it
    (`package-lock.json`), and print a troubleshooting line.
-7. **workbench-mcp from a checkout**: the CLI start writes no `desktop.lock`, so the relay finds
+6. **workbench-mcp from a checkout**: the CLI start writes no `desktop.lock`, so the relay finds
    no app without `--url`. `apps/workbench-mcp/Taskfile.yml` builds amd64 only.
-8. **A per-run token** for the routes that start programs (`/editors/{id}/path`, `/editors/open`)
+7. **A per-run token** for the routes that start programs (`/editors/{id}/path`, `/editors/open`)
    and the agent tools. Today the `LocalOnly` Host/Origin check is the only guard. Limit the
    agent's `add_picture` to project and library folders. Design first.
-9. **Rights of the bundled media**: where `samples/fox-girl.mp4` and the Sii media
-   (`docs/guide/media`, `site/assets`) came from, and the licence they ship under.
-10. **Release it**: write the notes, then `task release -- 1.0.0 --notes notes.md` (installer README,
+8. **The bundled media's licence**: say it, for the guide's and the examples' pictures, beside
+   `THIRD_PARTY_NOTICES.md`.
+9. **Release it**: write the notes, then `task release -- 1.0.0 --notes notes.md` (installer README,
     *Release*) builds the setup, tags it and attaches it with the notes to the tag's GitHub release.
 
 Built since the ideas were written, so gone from here: 13A ctrl+K, 4A make the missing directions
@@ -616,7 +615,7 @@ underlined breadcrumb; ♪ ▣ and 🔊 as icons.
 | D9             | `features/catalog/routes/catalog.py` (13 `remove_*`), `routes/story.py` (6)                                              | same-shaped remove and reorder routes: a route factory                                                                                                                                                                      |
 | B1-B6, L8, L9  | `SW/pick.py`, `SW/animate.py`, `SW/pack.py`, `SW/web/routes/`, `tools/frame-picker/.../pick.py`                          | `save.exists` ×3, `uniqueness_from_flags` ×4, thumb and frame routes per stage: one `frames.py` (`thumbs.py` shares the rest)                                                                                               |
 | L10            | `SW` animate, compose, edit, layers, operations, pack, pick, resize, size                                                | "must be one of" refused long-hand 14 times: `refusals.one_of`                                                                                                                                                              |
-| L1-L3, L5      | `libs/export-{godot,unity,aseprite,json,tiled}`, `libs/workbench-export/{names,bundle}.py`                               | five free-name counters; `PICTURES` per adapter (tiled has `.bmp` for `.webp`); `sheet_file` mishandles a `\` path in godot and aseprite (a bug); `_render` shims                                                           |
+| L1-L3, L5      | `libs/export-{godot,unity,aseprite,json,tiled}`, `libs/workbench-export/{names,bundle}.py`                               | five free-name counters; `PICTURES` per adapter (tiled has `.bmp` for `.webp`); `_render` shims                                                                                                                                         |
 | L4, T1         | `libs/export-*/tests/golden/`                                                                                            | golden inputs copied per adapter, drifted from `libs/export-model/tests/fixtures/atlas.json`                                                                                                                                |
 | L6, L7, L13    | `export-model/adapter.py`, `workbench-llm/registry.py`; `APP/services/llm_reply.py`; llm, audit, sync                    | registry words not aligned (`names()`, `_by_id`); `reply_object` copies `written_object`; unused `LayeredModels`, `audited_class`, `diff`                                                                                   |
 | L11            | `libs/workbench-sync/src/workbench_sync/store.py`                                                                        | the set-aside name `.corrupt-<epoch>`, not workbench-core's format                                                                                                                                                          |

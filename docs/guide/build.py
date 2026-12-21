@@ -196,7 +196,7 @@ TOOLS = [
 # example writes only into its untracked out/ is kept in docs/guide/figures/.
 FRAME = "tools/background-remover/examples/input/frame_000005_t0.208s.png"
 FIGURES = {
-    "frame-extractor": [(FRAME, "a frame of samples/fox-girl.mp4")],
+    "frame-extractor": [(FRAME, "a frame of the clip")],
     "background-remover": [
         (FRAME, "in: a frame on white"),
         ("docs/guide/figures/stage-cutout.png", "out: example 4, --soft 40 --despill"),
@@ -1041,7 +1041,7 @@ class Site:
         parts = [
             '<h1 id="examples">Examples</h1>',
             '<p class="lede">Each tool run for real, with what it printed: the frame tools on '
-            "frames of <code>samples/fox-girl.mp4</code>, prompt-forge and comfy-batch as dry runs "
+            "frames of a short clip, prompt-forge and comfy-batch as dry runs "
             "on a prompt of their own. To run them, use <code>pwsh examples/run.ps1</code> or "
             "<code>bash examples/run.sh</code> in a tool's folder.</p>",
         ]

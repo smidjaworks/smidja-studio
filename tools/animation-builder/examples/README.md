@@ -1,7 +1,7 @@
 # animation-builder examples
 
 `input/` holds the seven cutouts `remove-background` produced from
-`samples/fox-girl.mp4`: 128x128 RGBA, the character keyed off its white
+a short clip of a character: 128x128 RGBA, the character keyed off its white
 background with `-m halo -t 24`, which repaints the pale rim a plain key leaves along
 the outline. GIF's one-bit alpha keeps every edge pixel or none, so a rim left there
 would show as a white dotted line round her on a dark page.

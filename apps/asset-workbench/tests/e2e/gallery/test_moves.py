@@ -11,12 +11,12 @@ import re
 
 import pytest
 from conftest import (
-    SAMPLES,
     WORKFLOW,
     FakeCompleter,
     MediaComfyClient,
     capture_comfy,
     get_json,
+    long_clip,
     post_json,
 )
 from make.test_h3_pipeline import _h3
@@ -31,10 +31,8 @@ from e2e.gallery.test_add_to_catalog import _gallery
 
 @pytest.fixture
 def fox(monkeypatch):
-    """Clips that are the fox-girl clip, 124 frames at 24 fps, once the fake renders video."""
-    monkeypatch.setattr(
-        MediaComfyClient, "_bytes", {"video": (SAMPLES / "fox-girl.mp4").read_bytes()}
-    )
+    """Clips of 124 frames at 24 fps, once the fake renders video."""
+    monkeypatch.setattr(MediaComfyClient, "_bytes", {"video": long_clip()})
 
 
 PICK = {

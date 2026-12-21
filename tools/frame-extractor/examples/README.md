@@ -1,22 +1,20 @@
 # frame-extractor examples
 
-Worked examples over `samples/fox-girl.mp4`, the clip in the root of the
-repository: 640x640, 5.167 seconds, 24 fps, 124 frames of a chibi fox character
-animating against white.
+Worked examples over `clip.mp4`: 640x640, 5.167 seconds, 24 fps, 124 frames of a
+character animating against white.
 
-The image tools' examples start from frames of the same clip. It is not copied
-into frame-extractor's own `examples/` folder; the commands below point back up at it.
+Give the scripts a clip of your own, by its path from the project folder; the counts will be its own.
 
 Run them all:
 
 ```powershell
-pwsh examples/run.ps1
+pwsh examples/run.ps1 clip.mp4
 ```
 
 or, from bash:
 
 ```bash
-bash examples/run.sh
+bash examples/run.sh clip.mp4
 ```
 
 Everything lands in `examples/out/`, which is not tracked. Each command below
@@ -28,7 +26,7 @@ Ask before you fill a folder. A minute of 60 fps footage is 3600 PNGs, and this
 writes one file per decoded frame with no way to take it back.
 
 ```powershell
-uv run extract-frames ../../samples/fox-girl.mp4 --dry-run
+uv run extract-frames clip.mp4 --dry-run
 ```
 
 ```
@@ -39,7 +37,7 @@ dry run: nothing written
 ## 2. Every frame
 
 ```powershell
-uv run extract-frames ../../samples/fox-girl.mp4 -o examples/out/frames
+uv run extract-frames clip.mp4 -o examples/out/frames
 ```
 
 ```
@@ -48,14 +46,14 @@ written to examples\out\frames
 ```
 
 124 PNGs at 640x640, about 30MB. Without `-o` it would have gone to
-`frames/fox-girl/`, named after the clip.
+`frames/clip/`, named after the clip.
 
 ## 3. One stretch of it
 
 The interesting half-second, and nothing else:
 
 ```powershell
-uv run extract-frames ../../samples/fox-girl.mp4 --start 0.7 --end 1.3 -o examples/out/stretch
+uv run extract-frames clip.mp4 --start 0.7 --end 1.3 -o examples/out/stretch
 ```
 
 ```
@@ -82,7 +80,7 @@ still frame 17 no matter which stretch it came out of.
 ## 4. Just the opening
 
 ```powershell
-uv run extract-frames ../../samples/fox-girl.mp4 --max-frames 8 -o examples/out/first
+uv run extract-frames clip.mp4 --max-frames 8 -o examples/out/first
 ```
 
 ```
@@ -100,7 +98,7 @@ Every run writes a `manifest.json` beside the frames. From example 3:
 ```json
 {
   "source": {
-    "path": "../../../../../samples/fox-girl.mp4",
+    "path": "../../../clip.mp4",
     "duration_s": 5.167,
     "fps": 24.0,
     "width": 640,
@@ -128,5 +126,4 @@ the three decimal places the filename has room for.
 ## Next
 
 `frame-picker` thins a folder like `examples/out/frames` down to the frames that
-are actually different. Its own examples folder carries a slice of this clip
-ready to run on.
+are actually different. Its own examples folder has frames ready to run on.

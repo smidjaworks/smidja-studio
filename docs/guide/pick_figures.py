@@ -1,10 +1,11 @@
-"""The pick page's figures: what pick-frames keeps of samples/fox-girl.mp4, before and after
-skipping blur, drawn as strips into figures/.
+"""The pick page's figures: what pick-frames keeps of a clip, before and after skipping blur,
+drawn as strips into figures/. For another clip, choose CLOSE and
+CLOSE_FRAMES again.
 
 Real picks, never drawn by hand. Extract the clip's frames first, then run this with
 frame-picker's environment, from the repository's root:
 
-    uv run --project tools/frame-extractor extract-frames samples/fox-girl.mp4 -o out/fox
+    uv run --project tools/frame-extractor extract-frames path/to/clip.mp4 -o out/fox
     uv run --project tools/frame-picker python docs/guide/pick_figures.py out/fox
 """
 

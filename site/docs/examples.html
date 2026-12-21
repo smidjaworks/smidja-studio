@@ -81,7 +81,7 @@
   <main class="doc" style="--pn: '37'">
 <p class="folio"><span>page 37 · real runs</span></p>
 <h1 id="examples">Examples</h1>
-<p class="lede">Each tool run for real, with what it printed: the frame tools on frames of <code>samples/fox-girl.mp4</code>, prompt-forge and comfy-batch as dry runs on a prompt of their own. To run them, use <code>pwsh examples/run.ps1</code> or <code>bash examples/run.sh</code> in a tool's folder.</p>
+<p class="lede">Each tool run for real, with what it printed: the frame tools on frames of a short clip, prompt-forge and comfy-batch as dry runs on a prompt of their own. To run them, use <code>pwsh examples/run.ps1</code> or <code>bash examples/run.sh</code> in a tool's folder.</p>
 <section class="example">
 <h2 id="ex-prompt-forge">prompt-forge</h2>
 <p class="note"><code>forge-prompts</code> · <a href="tool-prompt-forge.html">the tool's page</a> · <a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/prompt-forge/examples">the folder on GitHub</a></p>
@@ -170,7 +170,7 @@ dry run: nothing written</code></pre>
 <h2 id="ex-contact-sheet">contact-sheet</h2>
 <p class="note"><code>contact-sheet</code> · <a href="tool-contact-sheet.html">the tool's page</a> · <a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/contact-sheet/examples">the folder on GitHub</a></p>
 <div class="figures"><figure><div class="checker"><img src="../assets/docs/contact-sheet-examples-result-exported.png" alt="result/exported.png"></div><figcaption>result/exported.png</figcaption></figure></div>
-<p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from <code>samples/fox-girl.mp4</code>: 128x128 RGBA, each on its full canvas. <code>exported/</code> holds four of them laid out the way asset-workbench's export writes a folder: numbered files and a <code>manifest.json</code> giving each one's prompt, seed, star and tags.</p>
+<p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from a short clip of a character: 128x128 RGBA, each on its full canvas. <code>exported/</code> holds four of them laid out the way asset-workbench's export writes a folder: numbered files and a <code>manifest.json</code> giving each one's prompt, seed, star and tags.</p>
 <p><code>result/exported.png</code> and <code>result/exported.json</code> are example 3's output, committed so the sheet can be looked at without running anything.</p>
 <p>Run every example:</p>
 <pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
@@ -210,27 +210,27 @@ written to examples\out\seeds.png and examples\out\seeds.json</code></pre>
 <section class="example">
 <h2 id="ex-frame-extractor">frame-extractor</h2>
 <p class="note"><code>extract-frames</code> · <a href="tool-frame-extractor.html">the tool's page</a> · <a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/frame-extractor/examples">the folder on GitHub</a></p>
-<div class="figures"><figure><div class="checker"><img src="../assets/docs/background-remover-examples-input-frame_000005_t0.208s.png" alt="a frame of samples/fox-girl.mp4"></div><figcaption>a frame of samples/fox-girl.mp4</figcaption></figure></div>
-<p>Worked examples over <code>samples/fox-girl.mp4</code>, the clip in the root of the repository: 640x640, 5.167 seconds, 24 fps, 124 frames of a chibi fox character animating against white.</p>
-<p>The image tools' examples start from frames of the same clip. It is not copied into frame-extractor's own <code>examples/</code> folder; the commands below point back up at it.</p>
+<div class="figures"><figure><div class="checker"><img src="../assets/docs/background-remover-examples-input-frame_000005_t0.208s.png" alt="a frame of the clip"></div><figcaption>a frame of the clip</figcaption></figure></div>
+<p>Worked examples over <code>clip.mp4</code>: 640x640, 5.167 seconds, 24 fps, 124 frames of a character animating against white.</p>
+<p>Give the scripts a clip of your own, by its path from the project folder; the counts will be its own.</p>
 <p>Run them all:</p>
-<pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
+<pre><code class="language-powershell">pwsh examples/run.ps1 clip.mp4</code></pre>
 <p>or, from bash:</p>
-<pre><code class="language-bash">bash examples/run.sh</code></pre>
+<pre><code class="language-bash">bash examples/run.sh clip.mp4</code></pre>
 <p>Everything lands in <code>examples/out/</code>, which is not tracked. Each command below also stands on its own from the project folder.</p>
 <h3 id="1-how-many-frames-is-that">1. How many frames is that?</h3>
 <p>Ask before you fill a folder. A minute of 60 fps footage is 3600 PNGs, and this writes one file per decoded frame with no way to take it back.</p>
-<pre><code class="language-powershell">uv run extract-frames ../../samples/fox-girl.mp4 --dry-run</code></pre>
+<pre><code class="language-powershell">uv run extract-frames clip.mp4 --dry-run</code></pre>
 <pre><code>124 of 124 decoded frames
 dry run: nothing written</code></pre>
 <h3 id="2-every-frame">2. Every frame</h3>
-<pre><code class="language-powershell">uv run extract-frames ../../samples/fox-girl.mp4 -o examples/out/frames</code></pre>
+<pre><code class="language-powershell">uv run extract-frames clip.mp4 -o examples/out/frames</code></pre>
 <pre><code>124 of 124 decoded frames
 written to examples\out\frames</code></pre>
-<p>124 PNGs at 640x640, about 30MB. Without <code>-o</code> it would have gone to <code>frames/fox-girl/</code>, named after the clip.</p>
+<p>124 PNGs at 640x640, about 30MB. Without <code>-o</code> it would have gone to <code>frames/clip/</code>, named after the clip.</p>
 <h3 id="3-one-stretch-of-it">3. One stretch of it</h3>
 <p>The interesting half-second, and nothing else:</p>
-<pre><code class="language-powershell">uv run extract-frames ../../samples/fox-girl.mp4 --start 0.7 --end 1.3 -o examples/out/stretch</code></pre>
+<pre><code class="language-powershell">uv run extract-frames clip.mp4 --start 0.7 --end 1.3 -o examples/out/stretch</code></pre>
 <pre><code>15 of 33 decoded frames
 written to examples\out\stretch</code></pre>
 <p>Two numbers, because they mean different things. Decoding cannot start in the middle of the file, so it seeks to the nearest keyframe before <code>--start</code> and decodes forward from there: 33 frames went through the decoder, 15 of them fell in range and were written.</p>
@@ -241,7 +241,7 @@ frame_000031_t1.292s.png
 manifest.json</code></pre>
 <p>The filenames carry the source frame number and its timestamp, so frame 17 is still frame 17 no matter which stretch it came out of.</p>
 <h3 id="4-just-the-opening">4. Just the opening</h3>
-<pre><code class="language-powershell">uv run extract-frames ../../samples/fox-girl.mp4 --max-frames 8 -o examples/out/first</code></pre>
+<pre><code class="language-powershell">uv run extract-frames clip.mp4 --max-frames 8 -o examples/out/first</code></pre>
 <pre><code>8 of 8 decoded frames
 written to examples\out\first</code></pre>
 <p>Decoding stops at the eighth frame rather than running to the end and throwing the rest away, so this is quick whatever the clip's length.</p>
@@ -249,7 +249,7 @@ written to examples\out\first</code></pre>
 <p>Every run writes a <code>manifest.json</code> beside the frames. From example 3:</p>
 <pre><code class="language-json">{
   "source": {
-    "path": "../../../../../samples/fox-girl.mp4",
+    "path": "../../../clip.mp4",
     "duration_s": 5.167,
     "fps": 24.0,
     "width": 640,
@@ -271,12 +271,12 @@ written to examples\out\first</code></pre>
 }</code></pre>
 <p><code>time_s</code> is the frame's presentation timestamp, at full precision rather than the three decimal places the filename has room for.</p>
 <h3 id="next">Next</h3>
-<p><code>frame-picker</code> thins a folder like <code>examples/out/frames</code> down to the frames that are actually different. Its own examples folder carries a slice of this clip ready to run on.</p>
+<p><code>frame-picker</code> thins a folder like <code>examples/out/frames</code> down to the frames that are actually different. Its own examples folder has frames ready to run on.</p>
 </section>
 <section class="example">
 <h2 id="ex-frame-picker">frame-picker</h2>
 <p class="note"><code>pick-frames</code> · <a href="tool-frame-picker.html">the tool's page</a> · <a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/frame-picker/examples">the folder on GitHub</a></p>
-<p><code>input/</code> holds 16 consecutive frames — source frames 16 to 31, the stretch from 0.667s to 1.292s of <code>samples/fox-girl.mp4</code>, downscaled to 128x128. The character moves twice in that stretch and stands still for the rest of it, which is exactly the shape the picker exists for.</p>
+<p><code>input/</code> holds 16 consecutive frames — source frames 16 to 31, the stretch from 0.667s to 1.292s of a short clip, downscaled to 128x128. The character moves twice in that stretch and stands still for the rest of it, which is exactly the shape the picker exists for.</p>
 <p>Run every example:</p>
 <pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
 <p>or, from bash:</p>
@@ -351,7 +351,7 @@ frame_000022_t0.917s.png</code></pre>
 <h2 id="ex-background-remover">background-remover</h2>
 <p class="note"><code>remove-background</code> · <a href="tool-background-remover.html">the tool's page</a> · <a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/background-remover/examples">the folder on GitHub</a></p>
 <div class="figures"><figure><div class="checker"><img src="../assets/docs/background-remover-examples-input-frame_000005_t0.208s.png" alt="in: a frame on white"></div><figcaption>in: a frame on white</figcaption></figure><figure><div class="checker"><img src="../assets/docs/stage-cutout.png" alt="out: example 4, --soft 40 --despill"></div><figcaption>out: example 4, --soft 40 --despill</figcaption></figure><figure><div class="checker"><img src="../assets/docs/background-remover-examples-pixel-art-fox-on-white.png" alt="in: pixel art on white"></div><figcaption>in: pixel art on white</figcaption></figure><figure><div class="checker"><img src="../assets/docs/stage-pixel.png" alt="out: -m pixel, hard edges"></div><figcaption>out: -m pixel, hard edges</figcaption></figure></div>
-<p><code>input/</code> holds the seven frames <code>pick-frames</code> kept from <code>samples/fox-girl.mp4</code>, downscaled to 128x128. The character is drawn on flat white, and the whites of the eyes are the same flat white, which is the case a plain colour replacement gets wrong.</p>
+<p><code>input/</code> holds the seven frames <code>pick-frames</code> kept from a short clip of a character, downscaled to 128x128. The character is drawn on flat white, and the whites of the eyes are the same flat white, which is the case a plain colour replacement gets wrong.</p>
 <p><code>pixel-art/</code> holds one of those frames turned into pixel art the way an image model paints it: 32x32 art pixels, each a soft-edged block of eight, with a little grain and the background blended into the rim. It is there three times, on flat white, on a painted transparency checkerboard and on a gradient. <code>make_pixel_art.py</code> made them, and makes the same files again if run.</p>
 <p>Run every example:</p>
 <pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
@@ -433,7 +433,7 @@ written to examples\out\pixel-outline.png</code></pre>
 <section class="example">
 <h2 id="ex-frame-sizer">frame-sizer</h2>
 <p class="note"><code>size-frames</code> · <a href="tool-frame-sizer.html">the tool's page</a> · <a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/frame-sizer/examples">the folder on GitHub</a></p>
-<p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from <code>samples/fox-girl.mp4</code> (the same seven sprite-packer's examples pack): 128x128 RGBA, the character keyed off its white background, each frame still on its full canvas.</p>
+<p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from a short clip (the same seven sprite-packer's examples pack): 128x128 RGBA, the character keyed off its white background, each frame still on its full canvas.</p>
 <p>Run every example:</p>
 <pre><code class="language-powershell">powershell -File examples/run.ps1</code></pre>
 <p>or, from bash:</p>
@@ -503,7 +503,7 @@ written to examples\out\framed</code></pre>
 <h2 id="ex-sprite-packer">sprite-packer</h2>
 <p class="note"><code>pack-sprites</code> · <a href="tool-sprite-packer.html">the tool's page</a> · <a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/sprite-packer/examples">the folder on GitHub</a></p>
 <div class="figures"><figure><div class="checker"><img src="../assets/docs/sprite-packer-examples-result-fox.png" alt="result/fox.png"></div><figcaption>result/fox.png</figcaption></figure></div>
-<p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from <code>samples/fox-girl.mp4</code>: 128x128 RGBA, the character keyed off its white background, each frame still on its full canvas.</p>
+<p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from a short clip of a character: 128x128 RGBA, the character keyed off its white background, each frame still on its full canvas.</p>
 <p><code>result/fox.png</code> and <code>result/fox.json</code> are example 2's output, committed so the sheet can be looked at without running anything; <code>result/fox-blue.png</code> is the first frame of example 9.</p>
 <p>Run every example:</p>
 <pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
@@ -661,7 +661,7 @@ anchors: carried from anchors.json, a pivot on every frame</code></pre>
 <h2 id="ex-animation-builder">animation-builder</h2>
 <p class="note"><code>build-animation</code> · <a href="tool-animation-builder.html">the tool's page</a> · <a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/animation-builder/examples">the folder on GitHub</a></p>
 <div class="figures"><figure><div class="checker"><img src="../assets/docs/animation-builder-examples-result-fox.gif" alt="result/fox.gif"></div><figcaption>result/fox.gif</figcaption></figure></div>
-<p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from <code>samples/fox-girl.mp4</code>: 128x128 RGBA, the character keyed off its white background with <code>-m halo -t 24</code>, which repaints the pale rim a plain key leaves along the outline. GIF's one-bit alpha keeps every edge pixel or none, so a rim left there would show as a white dotted line round her on a dark page. <code>packed/</code> is the same seven packed by <code>sprite-packer</code> (example 8).</p>
+<p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from a short clip of a character: 128x128 RGBA, the character keyed off its white background with <code>-m halo -t 24</code>, which repaints the pale rim a plain key leaves along the outline. GIF's one-bit alpha keeps every edge pixel or none, so a rim left there would show as a white dotted line round her on a dark page. <code>packed/</code> is the same seven packed by <code>sprite-packer</code> (example 8).</p>
 <p><code>result/fox.gif</code> and <code>result/fox.json</code> are example 2's output, committed so the animation can be played without running anything.</p>
 <p>Run every example:</p>
 <pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
@@ -771,7 +771,7 @@ note: the loop jumps from frame_000040_t1.667s back to frame_000030_t1.250s (0.1
 <section class="example">
 <h2 id="ex-palette-extractor">palette-extractor</h2>
 <p class="note"><code>extract-palette</code> · <a href="tool-palette-extractor.html">the tool's page</a> · <a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/palette-extractor/examples">the folder on GitHub</a></p>
-<p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from <code>samples/fox-girl.mp4</code>: 128x128 RGBA, each on its full canvas.</p>
+<p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from a short clip of a character: 128x128 RGBA, each on its full canvas.</p>
 <p><code>result/fox-girl-15bit.png</code> is example 2's swatch, committed so the palette can be looked at without running anything.</p>
 <p>Run every example:</p>
 <pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>

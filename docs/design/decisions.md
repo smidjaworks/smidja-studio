@@ -639,7 +639,7 @@ not alphabetically, and the drawer lays them out as a compass.
 character, area or asset has a round mark (initials on one of six colours, until a portrait is linked).
 
 The sample world in placeholders, examples and tests is the Fox Girl one (Fox Girl, Fox Girl - Ember, Moss Imp,
-Old Tinker, Stag King; Whispering Woods; Lantern), matching `samples/fox-girl.mp4`.
+Old Tinker, Stag King; Whispering Woods; Lantern), matching the character in the tools' examples.
 
 ## 2026-10-05 · Consistency pass
 

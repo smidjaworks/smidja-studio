@@ -49,7 +49,7 @@ scenes:
 - `empty`: a new empty folder (the app shows its first step, "choose a pipeline").
 - `"path/to/folder"` (relative to the repo root): opened **in place**. The app writes its
   state into that folder's `.asset-workbench/`, so only point at a throwaway folder.
-- `{seed: samples/fox-girl.mp4}`: a new folder with that file (or folder) copied in. This
+- `{seed: path/to/clip.mp4}`: a new folder with that file (or folder) copied in. This
   is the way to give the build steps footage to work on.
 
 Inside text, `{{project}}` expands to the project folder's absolute path and `{{repo}}` to

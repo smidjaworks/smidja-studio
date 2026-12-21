@@ -40,8 +40,9 @@ PNGs. Use `--dry-run` first if you are not sure what you are pointing at.
 ## Examples
 
 [`examples/`](examples/README.md) works through the flags above against
-`samples/fox-girl.mp4`, the clip in the root of the repository, with the
-output each command printed. `pwsh examples/run.ps1` or `bash examples/run.sh` runs the lot.
+`clip.mp4`, a five-second clip, with the output each
+command printed. `pwsh examples/run.ps1 <clip>` or `bash examples/run.sh <clip>` runs the lot
+on a clip of yours.
 
 ## Options
 

@@ -1,9 +1,9 @@
 # Runs every command in examples/README.md, writing to examples/out/.
-# From the project folder:  pwsh examples/run.ps1
+# From the project folder:  pwsh examples/run.ps1 clip.mp4
+param([Parameter(Mandatory)][string]$Clip)  # its path from the project folder
 $ErrorActionPreference = "Stop"
 
 $project = Split-Path -Parent $PSScriptRoot
-$clip = "../../samples/fox-girl.mp4"
 
 function Step($text) {
     Write-Host ""
@@ -15,7 +15,7 @@ try {
     Step "1  how many frames is that?"
     uv run extract-frames $clip --dry-run
 
-    Step "2  every frame (124 PNGs, about 30MB)"
+    Step "2  every frame"
     uv run extract-frames $clip -o examples/out/frames --force
 
     Step "3  just the 0.7s-1.3s stretch"

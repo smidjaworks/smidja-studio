@@ -11,11 +11,11 @@ import tempfile
 from pathlib import Path
 
 from conftest import (
-    SAMPLES,
     FakeComfyClient,
     MediaComfyClient,
     TrackComfyClient,
     get_json,
+    long_clip,
     post_json,
     put_json,
     seed_prompts,
@@ -172,7 +172,7 @@ def _track(workbench) -> None:
 
 def _clips(workbench) -> None:
     """Two clips of the fox girl, rendered last so the first renders stay pictures."""
-    MediaComfyClient._bytes = {"video": (SAMPLES / "fox-girl.mp4").read_bytes()}
+    MediaComfyClient._bytes = {"video": long_clip(tuple(Image.open(path) for path in FOX))}
     workbench.fakes.comfy = MediaComfyClient
     seed_prompts(workbench, 2, "the fox girl walks")
     post_json(workbench.base, "/generate/queue", {"workflow": "flux.json", "images_per_prompt": 1})

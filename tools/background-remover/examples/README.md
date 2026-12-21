@@ -1,7 +1,7 @@
 # background-remover examples
 
 `input/` holds the seven frames `pick-frames` kept from
-`samples/fox-girl.mp4`, downscaled to 128x128. The character is drawn
+a short clip of a character, downscaled to 128x128. The character is drawn
 on flat white, and the whites of the eyes are the same flat white, which is the
 case a plain colour replacement gets wrong.
 

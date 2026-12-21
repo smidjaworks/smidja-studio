@@ -15,6 +15,7 @@ from conftest import (
     TrackComfyClient,
     capture_comfy,
     get_json,
+    long_clip,
     open_url,
     post_json,
 )
@@ -212,9 +213,7 @@ def test_a_library_track_s_peaks_are_read_as_a_render_s_are(workbench, tmp_path)
 
 
 def test_a_clip_s_facts_and_any_of_its_frames(workbench, monkeypatch):
-    monkeypatch.setattr(
-        MediaComfyClient, "_bytes", {"video": (SAMPLES / "fox-girl.mp4").read_bytes()}
-    )
+    monkeypatch.setattr(MediaComfyClient, "_bytes", {"video": long_clip()})
     capture_comfy(workbench, MediaComfyClient)
     post_json(
         workbench.base,

@@ -26,11 +26,12 @@ import time
 import urllib.error
 import urllib.request
 from contextlib import asynccontextmanager, contextmanager
+from functools import cache
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw
 from pydantic_ai.messages import (
     ModelRequest,
     ModelResponse,
@@ -510,6 +511,28 @@ def write_clip(path, colour=(200, 40, 40), frames=3, size=(64, 48), codec="libx2
         for packet in stream.encode():
             container.mux(packet)
     return Path(path)
+
+
+@cache
+def long_clip(pictures: tuple[Image.Image, ...] = ()) -> bytes:
+    """A real video as long as a rendered one, 124 frames at 24 fps, 640x640: a disc crossing a
+    white page, or ``pictures`` in turn, each held for six frames."""
+    import av
+
+    out = io.BytesIO()
+    with av.open(out, "w", format="mp4") as container:
+        stream = container.add_stream("libx264", rate=24)
+        stream.width = stream.height = 640
+        stream.pix_fmt = "yuv420p"
+        for n in range(124):
+            if pictures:
+                shown = pictures[n // 6 % len(pictures)].convert("RGB").resize((640, 640))
+            else:
+                shown = Image.new("RGB", (640, 640), "white")
+                ImageDraw.Draw(shown).ellipse((4 * n, 240, 4 * n + 144, 384), fill="#c82828")
+            container.mux(stream.encode(av.VideoFrame.from_image(shown)))
+        container.mux(stream.encode())
+    return out.getvalue()
 
 
 def write_track(path, seconds=0.5, rate=8000):

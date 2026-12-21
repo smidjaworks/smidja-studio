@@ -1,7 +1,7 @@
 # sprite-packer examples
 
 `input/` holds the seven cutouts `remove-background` produced from
-`samples/fox-girl.mp4`: 128x128 RGBA, the character keyed off its white
+a short clip of a character: 128x128 RGBA, the character keyed off its white
 background, each frame still on its full canvas.
 
 `result/fox.png` and `result/fox.json` are example 2's output, committed so the

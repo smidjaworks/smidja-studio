@@ -52,7 +52,7 @@ uv run size-frames cutouts/run --crop 20,4,88,120 --after fit
 
 ## Examples
 
-[`examples/`](examples/README.md) runs each of these on a set cut from `samples/fox-girl.mp4`, with
+[`examples/`](examples/README.md) runs each of these on a set cut from a short clip, with
 what they printed.
 
 ## How it decides

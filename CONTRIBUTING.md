@@ -322,7 +322,7 @@ That last rule is what `examples/` is for. Every command in an
 `examples/README.md` also appears in `examples/run.ps1` and `examples/run.sh`,
 and the block quoted under it is what the scripts print. When a flag changes,
 rerun the script and paste the new output rather than editing the old one by
-hand. The sample images all come from `samples/fox-girl.mp4`, downscaled to
+hand. The sample images all come from one clip, downscaled to
 128x128 so that a folder of them is small enough to commit.
 
 Update the root README when a tool joins the chain or a stage's role changes.

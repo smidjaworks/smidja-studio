@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from conftest import SAMPLES, MediaComfyClient, get_json, post_json, seed_prompts
+from conftest import MediaComfyClient, get_json, long_clip, post_json, seed_prompts
 from playwright.sync_api import expect
 
 from e2e.conftest import PICK_THUMBS, open_assets
@@ -17,10 +17,8 @@ from e2e.conftest import PICK_THUMBS, open_assets
 
 @pytest.fixture
 def fox_clip(workbench, monkeypatch):
-    """Renders that are the fox-girl clip: 124 frames at 24 fps."""
-    monkeypatch.setattr(
-        MediaComfyClient, "_bytes", {"video": (SAMPLES / "fox-girl.mp4").read_bytes()}
-    )
+    """Renders that are clips of 124 frames at 24 fps."""
+    monkeypatch.setattr(MediaComfyClient, "_bytes", {"video": long_clip()})
     workbench.fakes.comfy = MediaComfyClient
     seed_prompts(workbench, 2)
     post_json(workbench.base, "/generate/queue", {"workflow": "flux.json", "images_per_prompt": 1})

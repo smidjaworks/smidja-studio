@@ -110,24 +110,24 @@ Each tool's README covers every flag, and each tool has an `examples/` folder yo
 
 ### Example: a video to a sprite sheet
 
-`samples/fox-girl.mp4` is a 5-second clip of a character against white:
+Run on `clip.mp4`, a 5-second clip of a character against white; put one of your own in its place:
 
 ```powershell
 cd tools/frame-extractor
 
-uv run extract-frames ../../samples/fox-girl.mp4
-uv run --project ../frame-picker pick-frames frames/fox-girl --unique --pick sharpest
-uv run --project ../background-remover remove-background picked/fox-girl --soft 40 --despill
+uv run extract-frames clip.mp4
+uv run --project ../frame-picker pick-frames frames/clip --unique --pick sharpest
+uv run --project ../background-remover remove-background picked/clip --soft 40 --despill
 uv run --project ../sprite-packer pack-sprites cutouts --trim
 uv run --project ../animation-builder build-animation cutouts --fps 8 --hold last=400
 ```
 
 ```
 124 of 124 decoded frames
-written to frames\fox-girl
+written to frames\clip
 
 7 of 124 frames
-written to picked\fox-girl
+written to picked\clip
 
 frame_000004_t0.167s.png: 640x640, #ffffff: 52% cleared (209590 pixels, 3054 faded)
 ...
@@ -160,7 +160,7 @@ libs/                   sprite-workbench (the build stages), the workbench-* lib
 schemas/workbench-api/  the app's HTTP API as an OpenAPI 3.1 schema, and its agent tools
 docs/                   design system, specs, decisions, next steps, and guide/: the user docs
                         and guide the app and the site show
-samples/                the clip above, and real ComfyUI workflows the tests load
+samples/                real ComfyUI workflows the tests load
 site/                   the project page (its docs are a copy of docs/guide/)
 ```
 

@@ -1,7 +1,7 @@
 # palette-extractor examples
 
 `input/` holds the seven cutouts `remove-background` produced from
-`samples/fox-girl.mp4`: 128x128 RGBA, each on its full canvas.
+a short clip of a character: 128x128 RGBA, each on its full canvas.
 
 `result/fox-girl-15bit.png` is example 2's swatch, committed so the palette can
 be looked at without running anything.

@@ -1,9 +1,9 @@
-"""Make examples/pixel-art/ from one frame of the sample clip.
+"""Make examples/pixel-art/ from one frame of examples/input.
 
 The methods other than smooth are for pixel art as an image model paints it:
 each art pixel a soft-edged block of eight, a little grain, and whatever is
-behind the sprite blended into its rim. This turns a frame of
-samples/fox-girl.mp4 (already in examples/input) into exactly that, three
+behind the sprite blended into its rim. This turns a frame
+of examples/input into exactly that, three
 times over: on flat white, on a painted transparency checkerboard, and on a
 gradient. Deterministic, so rerunning it changes nothing.
 

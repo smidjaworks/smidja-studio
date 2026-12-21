@@ -61,8 +61,9 @@ Then decide what state the demo needs. The recorder starts from an **empty isola
 - Anything that needs prompts, renders or library items has to be **made on camera** first,
   in setup scenes (choose pipeline → write prompts → render). These scenes can still be good
   to watch. Speed up their waits with `speed`.
-- A build-half demo needs footage: use `project: {seed: samples/fox-girl.mp4}`, or
-  `{seed: tools/background-remover/examples/input}` for a folder of 128x128 frames.
+- A build-half demo needs footage: use `project: {seed: <a clip of the user's>}`, or
+  `{seed: tools/background-remover/examples/input}` for a folder of 128x128 frames. The
+  repository ships no clip.
 - When the demo neither renders nor describes, set `needs_comfy: false`.
 - A real pipeline name isn't known in advance. Pick the chooser's first entry by position:
   `{css: ".dialog[aria-label='choose a pipeline'] .btn", nth: 0}`. Check the chooser's markup
