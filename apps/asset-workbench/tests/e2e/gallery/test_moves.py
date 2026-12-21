@@ -178,7 +178,7 @@ def _open_moves(page, tile=1, on_moves=True):
     catalog/test_character_moves.py): on to the moves, or (`on_moves` false) left on the picture, where
     every open starts."""
     # Generate lists what its pipeline makes: the pictures, not the clips the moves are made with.
-    base = page.evaluate("location.origin")
+    base = re.match(r".*/games/[^/?#]+", page.url)[0]
     page.request.put(f"{base}/generate/pipeline", data={"pipeline": "global:flux.json"})
     page.goto(f"{base}/?stage=generate")
     page.wait_for_load_state("networkidle")
