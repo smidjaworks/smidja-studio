@@ -45,13 +45,18 @@ tools in `J:\smidja-demo\kpop-idol`: `extract-frames`, then `remove-background -
 auto -t 10`, `size-frames --to art`, `pack-sprites` and `build-animation`. Its frame 27 is the
 one the five stages show. Cut it again with the same steps when the tools change what they write.
 
-`assets/places/<place>.jpg` are the pages of the instruction booklet, one for each of ten
-places of the app's rail (board, recipes, generate, edit, sheet, layers, assets, catalog, levels,
-story; prompts, game and guide have none): the running app in plum dusk at 1440x860, on the
-isolated demo game "Sora" (`J:\smidja-demo\sora-game`), saved as JPEG
+`assets/places/<place>.jpg` are the pages of the instruction booklet, one for each of six
+places of the app's rail (board, generate, edit, layers, assets, catalog): the running app in plum
+dusk at 1440x860, on the isolated demo game "Sora" (`J:\smidja-demo\sora-game`), saved as JPEG
 (`ffmpeg -i shot.png -q:v 3 <place>.jpg`). Take them again when a place's look changes. A place
 added there needs its line in the booklet's contents and its page in `index.html`; without the
 page's script the pages stand one under the other and the contents are links down to them.
+
+The page shows nothing experimental (what `feature_registry.py` marks so: recipes, levels, story,
+the board's chat, web search, Comfy Cloud), so take the shots with those switched off in settings ›
+features. The sheet place and animate have no page or card either, by the owner's choice
+(2026-12-21), though the app cannot switch the sheet off and its rail shows it. All of them stay in
+the docs and the guide.
 
 The back of the box ("what it does") is a wall of cards, one per thing the app does, each a
 picture, a name, a line, the place it lives in and a link to its docs page. A card's picture is

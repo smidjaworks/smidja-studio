@@ -18,8 +18,6 @@
   --accent-brand-deep: #E07636;
   --accent-brand-text: #1F1208;
   --accent-info: #7A9CF5;
-  --accent-warn: #f0bb5a;
-  --accent-warn-bg: #4a3a22;
   --shadow-ink: #0E0A0C;
   /* the paper of the booklet */
   --paper: #F2E6DF;
@@ -79,14 +77,6 @@ img { max-width: 100%; }
 .btn-line:hover { border-color: var(--accent-brand); }
 .btn-dark { background: var(--paper-ink); color: var(--text-primary); }
 .btn-dark:hover { background: var(--bg-raised); color: var(--text-primary); }
-
-/* What is experimental carries the app's own mark: a warn badge with the flask */
-
-.exp {
-  display: inline-flex; align-items: center; gap: 4px; padding: 0 7px;
-  border: 1px solid var(--accent-warn); border-radius: 999px; background: var(--accent-warn-bg);
-  color: var(--accent-warn); font: 600 11px/18px var(--font-ui); white-space: nowrap; vertical-align: 1px;
-}
 
 /* The bar */
 
