@@ -1,7 +1,7 @@
 // A listed game whose folder is not found here (canvas "A game made elsewhere", A): moved, on a
 // drive not plugged in, or made on another system. Its card says so in the warn colour, its tiles
 // dimmed, and asks where it is now: in the desktop window the system's own folder window, in a
-// browser a small dialog with the path to type. *remove from the list* asks, as a card's ⋯ does
+// browser a small dialog with the path to type. *remove…* asks, as a card's ⋯ does
 // (RemoveGame); nothing on disk is touched.
 
 import type { JSX } from "preact";
@@ -70,7 +70,7 @@ export function MissingCard({ entry, onRemove, onRelocate }: MissingCardProps): 
       <span class="proj-path">{entry.path}</span>
       <span class="proj-missing">{t("not found at this path")}</span>
       <span class="proj-foot">
-        <button type="button" class="btn text small" onClick={() => onRemove(entry)}>{t("remove from the list…")}</button>
+        <button type="button" class="btn text small" title={t("remove from the list…")} onClick={() => onRemove(entry)}>{t("remove…")}</button>
         <button type="button" class="btn tonal small" onClick={where.ask}>{t("choose where it is now…")}</button>
       </span>
     </div>

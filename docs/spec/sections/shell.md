@@ -154,7 +154,7 @@ another branch.
   found here (moved, a drive not plugged in, or a path of another system's: made on Windows, listed
   on Linux) is listed with `missing` (`GET /projects.json`), and the landing page draws its card in
   a missing state instead of failing to open it (`stages/landing_missing.tsx`, `.proj-card.missing`:
-  a warn left edge, tiles dimmed, *not found at this path*, *remove from the list* and *choose where
+  a warn left edge, tiles dimmed, *not found at this path*, *remove…* and *choose where
   it is now…*). Choosing asks the system's folder window in the desktop window, a small dialog with
   the path to type in a browser. `POST /projects/relocate` (`services/game_relocate.py`) takes the
   folder only when it is the same game: the id its `.asset-workbench/game.json` keeps is the

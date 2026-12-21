@@ -22,7 +22,7 @@ Click **choose where it is now…** and pick the folder where the game is now. I
 
 Every place the game remembers a file by its full path is updated to the new folder, and the game opens with a message saying how many paths moved. Folders that live outside the game, such as footage folders kept on another drive, cannot be guessed. When one of those is not found either, the message says how many; in the game's footage sources each one is marked not found, with **choose…** to point it at its new place (see [Footage sources](app-game.md#footage-sources)). In a browser, **sources →** in the message opens that list.
 
-If you no longer want the game, **remove from the list…** takes it off the landing page, asking first. Nothing on your disk is deleted, and you can add the folder again later.
+If you no longer want the game, **remove…** takes it off the landing page, asking first. Nothing on your disk is deleted, and you can add the folder again later.
 
 ## Title bar
 

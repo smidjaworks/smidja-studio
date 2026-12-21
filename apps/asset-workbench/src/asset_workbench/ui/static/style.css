@@ -265,8 +265,8 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
 .proj-card.new:hover { background: none; border-color: var(--border-strong); }
 /* A listed game whose folder is not found here (stages/landing_missing.tsx): a warn edge, its tiles
    dimmed, a warn line; the card is no button, its foot holds its two. */
-.proj-card.missing { cursor: default; box-shadow: inset 2px 0 0 var(--accent-warn), var(--shadow-panel); }
-.proj-card.missing:hover { background: var(--bg-panel); border-color: var(--border-strong); }
+.proj-card.missing { cursor: default; border-left: 2px solid var(--accent-warn); }
+.proj-card.missing:hover { background: var(--bg-panel); border-color: var(--border-strong); border-left-color: var(--accent-warn); }
 .proj-card.missing .proj-tiles { opacity: .45; }
 .proj-card.missing .proj-foot { justify-content: flex-end; gap: 8px; }
 .proj-missing { font-size: 12px; color: var(--accent-warn); }
