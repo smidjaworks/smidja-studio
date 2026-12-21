@@ -245,7 +245,7 @@ export function PickerMain({ picker, options }: PickerPartProps): JSX.Element {
   return (
     <>
       {all.length > 0 && <>
-        {options.inline && <FilterBar items={narrowed} filter={picker.filter} onChange={picker.setFilter} shown={picker.shown.length} searchable={true} />}
+        {options.inline && <FilterBar starChip={!!options.shelf} items={narrowed} filter={picker.filter} onChange={picker.setFilter} shown={picker.shown.length} searchable={true} />}
         {hasScopes && <ScopeBar images={all} kept={NO_KEPT} scope={picker.scope} onChange={picker.setScope} />}
       </>}
       {picker.lead.length > 0 && <PickerRecent picker={picker} onUse={options.onUse} />}

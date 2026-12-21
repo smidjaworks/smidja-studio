@@ -300,7 +300,7 @@ def test_a_thing_added_from_the_dock_lands_in_free_space(workbench, page, tmp_pa
     expect(dialog.get_by_role("button", name="from disk…")).to_be_visible()
     file = tmp_path / "lantern.png"
     Image.new("RGB", (120, 90), (240, 190, 90)).save(file, "PNG")
-    dialog.get_by_label("choose an image file").set_input_files(str(file))
+    dialog.get_by_label("choose image files").set_input_files(str(file))
     assert _landed_free(workbench.base, page, 8)["kind"] == "picture"
     # The shelf stays, and its dock button closes it.
     add = dock.get_by_role("button", name="add…", exact=True)

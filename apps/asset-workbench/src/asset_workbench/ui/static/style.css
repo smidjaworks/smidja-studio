@@ -4734,6 +4734,11 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .shelf-panel .fseg button { padding: 2px 8px; }
 .pkr.on-shelf { --pick: 100px; }
 .pkr.on-shelf .pkr-scroll { max-height: none; overflow: visible; padding: 0; }
+.pkr.on-shelf .fbar { margin: 0 0 10px; padding: 0; background: none; border: 0; }
+.pkr.on-shelf .fbar-search { max-width: none; }
+.pkr.on-shelf section + section { margin-top: 14px; }
+.shelf .bd-cast-head .bd-char-portrait { width: 44px; height: 44px; }
+.shelf .bd-cast-who .hint { white-space: normal; }
 .shelf-sounds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .shelf-sound { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
   background: var(--bg-panel); cursor: grab; }
@@ -5416,6 +5421,7 @@ body:has(.panel-grip.dragging) { cursor: col-resize; user-select: none; }
 .bd-relations.inline .bd-relation { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 6px 8px; font-size: 12px; }
 .bd-relations.inline .bd-relation span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bd-body:has(> .bd-list:not(.folded)) .bd-dock { max-width: calc(100% - 420px); }
+.bd-body:has(> .cat-drawer.shelf) .bd-dock { max-width: calc(100% - 32px); }
 .bd-item.hover:not(.on) { outline: 2px solid var(--accent-info); outline-offset: 2px; }
 /* Changed elsewhere (board_sync.ts): the hover's ring, fading out. */
 .bd-item.changed:not(.on) { outline: 2px solid var(--accent-info); outline-offset: 2px; animation: bd-changed 2.2s ease-in forwards; }

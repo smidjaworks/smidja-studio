@@ -68,6 +68,8 @@ type FilterBarProps = {
   onChange: (filter: Filter) => void;
   shown: number;
   searchable?: boolean;
+  // The star as one chip, not *all / starred*: beside another switch that says *all* (a shelf's).
+  starChip?: boolean;
 };
 
 // The tag chips a bar shows: the most used (or those matching `needle`), and the picked ones the
@@ -79,7 +81,7 @@ function chipsOf(counts: TagCount[], needle: string, pickedTags: string[]) {
   return { chips, picked, hidden: needle ? 0 : counts.length - chips.length };
 }
 
-export function FilterBar({ items, totals, filter, onChange, shown, searchable = false }: FilterBarProps): JSX.Element {
+export function FilterBar({ items, totals, filter, onChange, shown, searchable = false, starChip = false }: FilterBarProps): JSX.Element {
   const [query, setQuery] = useState("");
   const counts = totals ? totals.tags : tagCounts(items);
   const starCount = totals ? totals.starred : items.filter((item) => item.starred).length;
@@ -96,9 +98,10 @@ export function FilterBar({ items, totals, filter, onChange, shown, searchable =
       placeholder={t("search prompts, tags, seeds")} value={filter.text}
       onInput={(event) => onChange({ ...filter, text: event.currentTarget.value })} />}
     <div class="fbar-row">
-      <Segmented label={t("show")} value={filter.starredOnly} onChange={(starredOnly: boolean) => onChange({ ...filter, starredOnly })}
+      {starChip ? <Chip on={filter.starredOnly} count={starCount} onClick={() => onChange({ ...filter, starredOnly: !filter.starredOnly })}><IconStar size="xs" filled={true} /> {t("starred")}</Chip>
+        : <Segmented label={t("show")} value={filter.starredOnly} onChange={(starredOnly: boolean) => onChange({ ...filter, starredOnly })}
         options={[[false, <>{t("all")} <span class="mono">{all}</span></>],
-          [true, <><IconStar size="xs" filled={true} /> {t("starred")} <span class="mono">{starCount}</span></>]]} />
+          [true, <><IconStar size="xs" filled={true} /> {t("starred")} <span class="mono">{starCount}</span></>]]} />}
       {(chips.length > 0 || picked.length > 0) && <span class="fbar-sep"></span>}
       {[...picked, ...chips].map(([tag, count]) => <Chip key={tag} on={filter.tags.includes(tag)} count={count}
         onClick={() => toggleTag(tag)}>{tag}</Chip>)}

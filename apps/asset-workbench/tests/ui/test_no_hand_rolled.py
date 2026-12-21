@@ -219,6 +219,11 @@ PATTERNS = {
             "app:ui/panel_tabs.tsx",  # a tab dragged to another dock, not rows into an order
             "app:ui/panel_tabs_dock.tsx",  # the same, on the dock's strip
             "app:ui/list_row.tsx",  # a plain row dragged out of its list, not into an order
+            # a thing dragged from the shelf onto the canvas beside it (shared/shelf_drag.ts)
+            "app:shared/pick_tile.tsx",
+            "app:shared/shelf_sounds.tsx",
+            "app:panels/board/character_pick.tsx",
+            "app:panels/level/shelf.tsx",
             "app:stages/catalog/relation_cast.tsx",  # a cast row dragged onto the relations map
         },
     ),
