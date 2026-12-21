@@ -514,19 +514,20 @@ def write_clip(path, colour=(200, 40, 40), frames=3, size=(64, 48), codec="libx2
 
 
 @cache
-def long_clip(pictures: tuple[Image.Image, ...] = ()) -> bytes:
+def long_clip(pictures: tuple[Path, ...] = ()) -> bytes:
     """A real video as long as a rendered one, 124 frames at 24 fps, 640x640: a disc crossing a
-    white page, or ``pictures`` in turn, each held for six frames."""
+    white page, or the ``pictures`` files in turn, each held for six frames."""
     import av
 
+    opened = [Image.open(path).convert("RGB").resize((640, 640)) for path in pictures]
     out = io.BytesIO()
     with av.open(out, "w", format="mp4") as container:
         stream = container.add_stream("libx264", rate=24)
         stream.width = stream.height = 640
         stream.pix_fmt = "yuv420p"
         for n in range(124):
-            if pictures:
-                shown = pictures[n // 6 % len(pictures)].convert("RGB").resize((640, 640))
+            if opened:
+                shown = opened[n // 6 % len(opened)]
             else:
                 shown = Image.new("RGB", (640, 640), "white")
                 ImageDraw.Draw(shown).ellipse((4 * n, 240, 4 * n + 144, 384), fill="#c82828")

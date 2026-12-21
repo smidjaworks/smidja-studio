@@ -172,7 +172,7 @@ def _track(workbench) -> None:
 
 def _clips(workbench) -> None:
     """Two clips of the fox girl, rendered last so the first renders stay pictures."""
-    MediaComfyClient._bytes = {"video": long_clip(tuple(Image.open(path) for path in FOX))}
+    MediaComfyClient._bytes = {"video": long_clip(tuple(FOX))}
     workbench.fakes.comfy = MediaComfyClient
     seed_prompts(workbench, 2, "the fox girl walks")
     post_json(workbench.base, "/generate/queue", {"workflow": "flux.json", "images_per_prompt": 1})
