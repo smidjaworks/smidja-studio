@@ -70,10 +70,15 @@ def start(home: Path):
 class Session:
     def __init__(self, base: str) -> None:
         self.base = base
+        # The game the requests name in their address (ADR 0009), once one is open.
+        self.game: str | None = None
         self.answers: list[dict] = []
 
     def call(self, method: str, template: str, path: str | None = None, body=None) -> object:
-        url = self.base + (path or template)
+        address = path or template
+        if self.game and not address.startswith("/games/"):
+            address = f"/games/{self.game}{address}"
+        url = self.base + address
         data = None if body is None else json.dumps(body).encode()
         request = urllib.request.Request(url, data=data, method=method)
         if data is not None:
@@ -210,6 +215,7 @@ def probe_projects_and_prompts(s: Session, root: Path, ctx: Shared) -> None:
     entry = s.call("POST", "/projects/add", body={"path": str(project)})
     s.call("POST", "/projects/add", body={"path": str(root / "gone")})  # 400
     s.call("POST", "/projects/open", body={"id": entry["id"]})
+    s.game = entry["id"]
     s.call("POST", "/projects/open", body={})  # 400
     s.call("GET", "/projects.json")
     s.call("GET", "/projects/summaries.json")
@@ -1039,6 +1045,7 @@ def probe_catalog_ties_and_games(s: Session, root: Path, ctx: Shared) -> None:
     s.call("POST", "/prompt-library/copy", body={"game": other["id"], "ids": []})
     s.call("POST", "/prompt-library/copy", body={"game": "nobody", "ids": []})  # 404
 
+    s.game = None  # it closes: nothing is asked under it any more
     s.call("POST", "/projects/remove", body={"id": entry["id"]})
     s.call("GET", "/projects/closed.json")  # the project just closed
 
