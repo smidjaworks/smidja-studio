@@ -340,6 +340,9 @@ What is left before it is supported, the window by hand first and packaging last
   takes a scrollbar flush with it; a dialog's scrim covers the caption, so the window cannot be
   dragged while one is open; a column sort reshuffles as the next page loads by itself; and the
   place status line's "last drawn wins" moves a speaker whose line empties and comes back.
+- **The Edit videos show the page as it was before 2026-12-21**: the on-the-edit-page run and the
+  guide's `edit-select.mp4`, `edit-background.mp4` and `edit-anchors.mp4` have the old filmstrip,
+  panel and save. The scenario's words are updated; film them again.
 - **The server stopped answering `/health` for 8 s or more twice while the guide was filmed**
   (2026-12-08, in the window): once through sheet-and-animation's halo cut of 14 frames (the scene
   waited five minutes, the cut itself was saved), once on the board with nothing running. The page
