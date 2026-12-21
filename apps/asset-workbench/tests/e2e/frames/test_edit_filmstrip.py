@@ -100,3 +100,29 @@ def test_undo_and_redo_stay_in_sight_whatever_the_tool_has(workbench, page, tmp_
             button = bar.get_by_role("button", name=name, exact=True).bounding_box()
             assert box and button
             assert button["x"] + button["width"] <= box["x"] + box["width"]
+
+
+def test_the_picture_is_fitted_above_the_strip_when_the_frames_are_listed_late(
+    workbench, page, tmp_path
+):
+    """Fitted before the filmstrip had its height, the picture ran on under it."""
+
+    def tall(n):
+        return painted_art(n, block=40)  # 960x960: fitted below 1x, so every pixel of height counts
+
+    import_set(workbench, tmp_path, tall)
+    held = []
+    page.route("**/build/edit/frames*", lambda route: held.append(route))
+    open_stage(page, workbench, "edit")
+    page.locator(".edit-viewport").wait_for()
+    page.wait_for_timeout(1500)  # long enough for the frame itself to have been loaded and fitted
+    assert held, "the page asked for its frames some other way"
+    for route in held:
+        route.continue_()
+    expect(page.locator(".film-tile")).to_have_count(3)
+    expect(page.locator("canvas.pixels")).to_be_visible()
+    page.wait_for_timeout(300)
+    view = page.locator(".edit-viewport").bounding_box()
+    picture = page.locator("canvas.pixels").bounding_box()
+    assert picture["y"] >= view["y"]
+    assert picture["y"] + picture["height"] <= view["y"] + view["height"]

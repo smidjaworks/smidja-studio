@@ -6,7 +6,7 @@ needs_comfy: true
 # A clip, not a run: one task, one caption scene (docs/guide/README.md, Clips). On a fresh copy
 # of J:/smidja-demo/sora-guide-edit-src at sora-guide-edit, opened in place: it opens on the cut
 # walk (sora-walk's v3, nobg). Points are pixels from the top-left of the edit canvas at fit
-# (538x538 at 1440x860): her feet at (285, 462), the hurtbox dragged from (40, 50) to (390, 472).
+# (527x527 at 1440x860): her feet at (279, 453), the hurtbox dragged from (39, 49) to (382, 462).
 # The card scene only hides the page while it loads: media.py cuts from the caption scene on.
 project: "J:/smidja-demo/sora-guide-edit"
 start: "/?stage=edit"
@@ -16,7 +16,9 @@ scenes:
       - wait_for: {role: combobox, name: "version", has_text: "nobg", timeout: 90}
       - wait_for: {css: "canvas.pixels", timeout: 60}
       - wait_for: {css: ".film-tile", nth: 5, timeout: 60}
-      - pause: 2
+      # Every cell drawn and the heights measured, so nothing still fills in on camera.
+      - wait_for: {css: ".film-head", has_text: "even", timeout: 60}
+      - pause: 1
     hold: 1
 
   - caption: "Place a pivot and a hurtbox, then copy them to the next frame"
@@ -27,10 +29,10 @@ scenes:
       - press: {key: a}
       - pause: 1.5
       - click: {role: button, name: pivot, exact: true, within: {css: ".edit-options"}}
-      - click: {css: "canvas.pixels", at: {x: 285, y: 462}}
+      - click: {css: "canvas.pixels", at: {x: 279, y: 453}}
       - pause: 2.5
       - click: {role: button, name: hurtbox, exact: true, within: {css: ".edit-options"}}
-      - drag: {css: "canvas.pixels", at: {x: 40, y: 50}, dx: 350, dy: 422}
+      - drag: {css: "canvas.pixels", at: {x: 39, y: 49}, dx: 343, dy: 413}
       - pause: 3
       - click: {css: ".film-tile", nth: 1}
       - pause: 2.5

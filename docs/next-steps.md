@@ -339,14 +339,17 @@ What is left before it is supported, the window by hand first and packaging last
   takes a scrollbar flush with it; a dialog's scrim covers the caption, so the window cannot be
   dragged while one is open; a column sort reshuffles as the next page loads by itself; and the
   place status line's "last drawn wins" moves a speaker whose line empties and comes back.
-- **The Edit videos show the page as it was before 2026-12-21**: the on-the-edit-page run and the
-  guide's `edit-select.mp4`, `edit-background.mp4` and `edit-anchors.mp4` have the old filmstrip,
-  panel and save. The scenario's words are updated; film them again.
-- **The board videos add a picture through the old dialog** (before 2026-12-21): the
-  more-of-the-board run opens *pictures…* where the dock's *add…* now opens the shelf. The guide's
-  words and the scenario are updated (the scenario untried); film it again.
+- **The board's model copies the `(calls: …)` line instead of calling** (seen 2026-12-21, filming
+  more-of-the-board on deepseek-chat): an earlier turn goes back to it with its calls told as text
+  at the end of its own answer (`calls_line` in workbench-agent's `log.py`), and it ends a new
+  answer with such a line, once with no call made at all: *ask first* then said the page and the
+  note were made and offered nothing to apply. Tell the past calls some other way than in its voice.
+- **Stills with the old Edit page or the board's old dock** (before 2026-12-21): the guide's
+  `place-board.png` and `place-catalog.png`, the site's `places/edit.jpg`, `board.jpg` and
+  `catalog.jpg`; its `cards/` were not looked at.
 - **The server stopped answering `/health` for 8 s or more twice while the guide was filmed**
-  (2026-12-08, in the window): once through sheet-and-animation's halo cut of 14 frames (the scene
+  (2026-12-08, in the window; and once for over a minute on 2026-12-21, headless, on the board
+  while another take's server and a test run were busy): once through sheet-and-animation's halo cut of 14 frames (the scene
   waited five minutes, the cut itself was saved), once on the board with nothing running. The page
   then says *not answering*; a retake did not repeat it. `/health` is a sync route, so a full
   threadpool or the GIL held by pixel work (`/frames/derive`) would both do it, as would the

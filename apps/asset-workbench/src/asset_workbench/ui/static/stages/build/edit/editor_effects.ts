@@ -32,9 +32,10 @@ export function useSetLoad(s: EditorState): void {
   }, []);
 }
 
-// The active frame: load it, fit it the first time its size is seen. A partial batch is kept, so
-// the scope row's "checked" can put it back after "this frame". Checked frames are stroke targets,
-// so they have to be in memory.
+// The active frame: load it, fit it the first time its size is seen, once the frames are listed:
+// before that the filmstrip has no height and the picture would run under it. A partial batch is
+// kept, so the scope row's "checked" can put it back after "this frame". Checked frames are stroke
+// targets, so they have to be in memory.
 export function useFramesLoad(s: EditorState, fit: (frame: Size) => void): void {
   const { folder, active, checked, frames } = s;
   useEffect(() => {
@@ -43,7 +44,7 @@ export function useFramesLoad(s: EditorState, fit: (frame: Size) => void): void 
       .then((loaded) => {
         if (cancelled) return;
         const size = loaded.width + "x" + loaded.height;
-        if (s.fitted.current !== size) {
+        if (frames.length && s.fitted.current !== size) {
           s.fitted.current = size;
           fit(loaded);
         }
@@ -53,7 +54,7 @@ export function useFramesLoad(s: EditorState, fit: (frame: Size) => void): void 
     return () => {
       cancelled = true;
     };
-  }, [folder, active]);
+  }, [folder, active, frames.length > 0]);
   useEffect(() => {
     if (checked.size > 0 && checked.size < frames.length) s.lastChecked.current = checked;
   }, [checked, frames.length]);

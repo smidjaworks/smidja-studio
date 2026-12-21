@@ -47,12 +47,12 @@ A game is a folder: open one from the games page, or from the menu under the gam
 
 ### More of the board
 
-![Run 3, 54 seconds; the model's answers are sped up](../media/more-of-the-board.mp4)
+![Run 3, 52 seconds; the model's answers are sped up](../media/more-of-the-board.mp4)
 
 1. `0:00` `→ board` **Put her on the board.** Click **add…** in the dock. A shelf opens beside the board with what you kept and, under it, the game's renders. Click her picture and it lands in free space, or drag it straight to where it belongs.
-2. `0:16` `→ board` **Ask about what is selected.** Select the picture and open the chat. The model reads what is selected as "this": here it reads the picture's colours and adds them as a swatch beside it.
-3. `0:25` `→ board` **Ask first.** Turn **ask first** on and the model only proposes: here a page, a note and a relation. Nothing changes until you click **apply 3 changes**, and only what you left ticked lands.
-4. `0:39` `→ board` **Find things.** Everything on the board is in the list beside it, and **find on the board** narrows the list as you type. A click on a row selects the thing and brings it into view when it is off screen. A double-click fills the view with it, or renames it when it is a picture or a group.
+2. `0:14` `→ board` **Ask about what is selected.** Select the picture and open the chat. The model reads what is selected as "this": here it reads the picture's colours and adds them as a swatch beside it.
+3. `0:24` `→ board` **Ask first.** Turn **ask first** on and the model only proposes: here a page, a note and what relates them, each with a tick. Nothing changes until you click **apply**, which counts them (here **apply 7 changes**), and only what you left ticked lands.
+4. `0:37` `→ board` **Find things.** Everything on the board is in the list beside it, and **find on the board** narrows the list as you type. A click on a row selects the thing and brings it into view when it is off screen. A double-click fills the view with it, or renames it when it is a picture or a group.
 
 ### Make her walk
 
@@ -100,15 +100,15 @@ A game is a folder: open one from the games page, or from the menu under the gam
 
 ### On the edit page
 
-![Run 8, 95 seconds; the background removal and the size preview are sped up](../media/on-the-edit-page.mp4)
+![Run 8, 97 seconds; the background removal and the size preview are sped up](../media/on-the-edit-page.mp4)
 
 1. `0:00` `→ edit` **Open edit on a set.** On edit, choose the frame set in the bar above the picture, and beside it the version: each step you save is the set's next version, and the versions before it stay. Here it goes back to v2, her picks before the sheet run cut them out. You see the frames one at a time, with the tools on the left, the layers beside them and the tabs on the right. See [Edit](app-edit.md).
-2. `0:09` `→ edit` **Compare methods.** On the **background** tab, click **compare methods…** to see the frame with every method applied, side by side. **use this** takes the one you like. A method that cannot work on the frame says why. Here that is checker, because the frames were never on a checkerboard.
-3. `0:15` `→ edit` **Remove the background from all of them.** Choose **all 15** under **work on** at the top of the panel, then click **remove background · save v4**. The cut frames are the set's next version, and the version before stays as it was.
-4. `0:23` `→ edit` **Select and erase.** Press **W** for the magic wand and click an area of one colour, here a puff of dust behind her, and shift-click to add another. **Del** erases what is selected and **Esc** clears the selection.
-5. `0:34` `→ edit` **Paint by hand.** Press **E** for the eraser and paint over stray pixels to remove them. Hold **alt** to paint them back, and press **[** or **]** to change the brush size.
+2. `0:08` `→ edit` **Compare methods.** On the **background** tab, click **compare methods…** to see the frame with every method applied, side by side. **use this** takes the one you like. A method that cannot work on the frame says why. Here that is checker, because the frames were never on a checkerboard.
+3. `0:13` `→ edit` **Remove the background from all of them.** Choose **all 15** under **work on** at the top of the panel, then click **remove background · save v4**. The cut frames are the set's next version, and the version before stays as it was.
+4. `0:22` `→ edit` **Select and erase.** Choose **this frame** again, so what you do by hand stays on the frame you see. Press **W** for the magic wand and click an area of one colour, here a puff of dust behind her, and shift-click to add another. **Del** erases what is selected and **Esc** clears the selection.
+5. `0:35` `→ edit` **Paint by hand.** Press **E** for the eraser and paint over stray pixels to remove them. Hold **alt** to paint them back, and press **[** or **]** to change the brush size.
 6. `0:42` `→ edit` **Flip, then step back.** **Shift+H** flips the frame across, whatever tool you hold. The **history** tab lists the steps you took on the frame. Click one to go back to it.
-7. `0:50` `→ edit` **Anchors.** With **all 15** still chosen under **work on**, open the **anchors** tab. Then **+ add** places a pivot on the feet and a hurtbox around her on every frame. For a named point, choose **point…** under **+ add**, type its name (*hand*), click **+ point**, and click the frame with the anchors tool (**A**).
+7. `0:50` `→ edit` **Anchors.** Open the **anchors** tab and choose **all 15** under **work on** again. Then **+ add** places a pivot on the feet and a hurtbox around her on every frame. For a named point, choose **point…** under **+ add**, type its name (*hand*), click **+ point**, and click the frame with the anchors tool (**A**).
 8. `1:05` `→ edit` **Size.** On the **size** tab, choose a preset, here **side** at 64 pixels. After a moment the tab shows the frame before and after. **resize · save** saves the frames at that size as the set's next version.
-9. `1:12` `→ edit` **Even out her height.** Click **normalise…** at the right end of the filmstrip's head. The dialog measures her in every frame against the set's median, and frames close to the median keep their pixels. Lower **flag past** to catch smaller differences, and choose **onion skin** to see before and after laid over each other. The evened frames are saved as the set's next version.
+9. `1:13` `→ edit` **Even out her height.** Click **normalise…** at the right end of the filmstrip's head. The dialog measures her in every frame against the set's median, and frames close to the median keep their pixels. Lower **flag past** to catch smaller differences, and choose **onion skin** to see before and after laid over each other. The evened frames are saved as the set's next version.
 10. `1:24` `→ edit` **Save.** Click **save** at the foot of the panel to write the cutouts. Here the sheet run saved them once already, so a bar asks first: **replace** writes over them, **keep the old one** leaves them. The button then reads **open the sheet →**, and a second click takes you to the sheet. See [Sheet](app-pack.md).

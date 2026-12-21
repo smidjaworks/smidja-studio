@@ -13,7 +13,7 @@ theme: dusk                   # dusk | light | dark (dark mode)
 needs_comfy: true             # false skips the ComfyUI preflight (no render, no describe)
 project: empty                # see "project" below
 stage: pipeline               # --stage for the launch: open, pipeline, prompts, generate, gallery only
-start: /                      # the first address, relative to the app
+start: /                      # the first address, relative to the game's page
 scenes:
   - card: "asset-workbench 5.1\nthe page keeps its place"
     hold: 3
@@ -77,7 +77,7 @@ Each action is a one-key mapping.
 
 | action       | argument                                  | what it does                                              |
 | ------------ | ----------------------------------------- | --------------------------------------------------------- |
-| `goto`       | `"#/library"`, `"/?stage=pick"`, full URL | navigate; `#…` and `/…` are joined to the app's URL       |
+| `goto`       | `"#/library"`, `"/?stage=pick"`, full URL | navigate; `#…` and `/…` are joined to the game's URL      |
 | `reload`     | `true`                                    | reload the page                                           |
 | `back`       | `true`                                    | browser Back                                              |
 | `click`      | a target (+ `modifiers`, e.g. `[Shift]`)  | move the visible cursor there, then click                 |

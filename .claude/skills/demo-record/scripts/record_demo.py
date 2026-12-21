@@ -310,6 +310,12 @@ def start_app(project: Path, home: Path, run: Path, stage: str | None):
     raise UsageError(f"asset-workbench did not answer on {base}; see {run / 'app.log'}")
 
 
+def game_page(base: str) -> str:
+    """The recorded game's own address: the one named on the command line is the game "cli"
+    (ADR 0009). `start:` and `goto:` are joined to it; the server's root is the games page."""
+    return base + "/games/cli"
+
+
 # ---- driving the page -------------------------------------------------------
 
 
@@ -624,6 +630,7 @@ def drive(page, scenario: dict, base: str, run: Path, context_vars: dict, timing
     """Walk the page through the scenes, timing each from t0; answers the failure, or None."""
     failure = None
     first = scenario["scenes"][0]
+    base = game_page(base)
     page.goto(base + scenario.get("start", "/"))
     page.evaluate(
         "s => window.__demo.set(s)",

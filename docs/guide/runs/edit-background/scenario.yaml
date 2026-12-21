@@ -20,8 +20,8 @@ scenes:
       - click: {role: option, name_re: "^v2"}
       - wait_for: {role: combobox, name: "version", has_text: "pick", timeout: 60}
       - wait_for: {css: ".film-tile", nth: 5, timeout: 60}
-      - pause: 1.5
-      - click: {role: button, name: "fold this dock", within: {role: tablist, name: "dock 2"}}
+      # Every cell drawn and the heights measured, so nothing still fills in on camera.
+      - wait_for: {css: ".film-head", has_text: "even", timeout: 60}
       - pause: 1
     hold: 1
 

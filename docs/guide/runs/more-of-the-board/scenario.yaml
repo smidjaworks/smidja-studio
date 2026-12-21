@@ -23,7 +23,7 @@ scenes:
       - wait_for: {css: ".bd-picture", timeout: 60}
       - pause: 1
       - click: {role: button, name: "close", within: {css: ".shelf"}}
-      - drag: {css: ".bd-picture img", dx: 300, dy: -60}
+      - drag: {css: ".bd-picture img", dx: 610, dy: -60}
       - pause: 1
       - click: {role: button, name: "fit the board"}
       - pause: 1.5
@@ -53,7 +53,7 @@ scenes:
       - type: {role: textbox, name: "ask the board", text: "write a page called Backstory with her backstory, add a note for her rival, a silver wolf-girl idol, and relate the rival to her", delay: 20}
       - pause: 0.5
       - press: {role: textbox, name: "ask the board", key: Enter}
-      - wait_for: {role: button, name_re: "^apply \\d+ changes?", timeout: 300}
+      - wait_for: {role: button, name_re: "^apply \\d+ changes?", timeout: 90}
       - pause: 5
       - click: {role: button, name_re: "^apply \\d+ changes?"}
       - wait_for: {text: "applied", timeout: 60}

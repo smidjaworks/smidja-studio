@@ -194,7 +194,8 @@ earlier render of her) recoloured on qwen image 2.1 with her prompt and seed. Th
 through **from disk…**, which opens the system's file window; a take answers it with the file
 `DEMO_PICK` names (the window run never shows the file window).
 
-The takes of 2026-12-20 (runs 0-8 but the window run, and the clips) were filmed headless, not in
+The takes of 2026-12-20 (runs 0-8 but the window run, and the clips) and of 2026-12-21
+(*more of the board*, the edit run and the clips again) were filmed headless, not in
 the window, since nothing may open a window on the desktop and Windows Sandbox reaches neither
 ComfyUI nor the LLM's key. A small wrapper outside the repository ran `record_demo.py` with the
 page told it stands in the window (a stand-in `chrome.webview` that answers nothing, so the page
