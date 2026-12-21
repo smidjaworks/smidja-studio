@@ -1,9 +1,6 @@
 # Next steps: what is still not done
 
-Everything below was checked against main on 2026-10-27, on 2026-11-16, on 2026-11-17
-(after the build places rethink), on 2026-11-18, on 2026-12-18 and on 2026-12-20 (done items
-taken out). It replaces `feature-ideas.md`, `feature-ideas-discussion.md`, `edit-next-steps.md`
-and `test-cleanup.md`; what those listed and is now built is left out. The designs are on the
+Last checked against main on 2026-12-20; what is built is taken out. The designs are on the
 [feature ideas canvas](https://claude.ai/artifact/WRzpAJSvEEJmELdka4gzUD), each board found by its
 code at the start of its title. A picked item follows the usual flow: its section spec, a
 worktree, main fast-forwarded at the end.
@@ -269,6 +266,21 @@ export played once through as one; exporting its parts to the game folder, chain
 - **The sheet's settings card is 440px:** it no longer resizes between tabs, but on a wide
   window it is narrower than before and *snap to the art's grid* wraps. A wider fixed track, or
   one set by the window, was not tried.
+
+### Left from the TODO of 2026-12-19 ([canvas](https://claude.ai/artifact/VAxeGpyTrTsRQwPkjiuXsE))
+
+Every approved step is on main. Not answered yet:
+
+- **Dialogs redrawn, not approved:** D15 (choose a pipeline) and D17; whether D31 and D35 take the
+  two-pane tool layout; D14, D32 and D43 in part. Until then each keeps today's layout.
+- **Dialogs to remove:** D37 to D43, and maybe D2, D28 and D29.
+- **Q20** on the canvas's *Open questions* page.
+- **Untried live:** again with other words, *more like this…* and refine, on a real ComfyUI and LLM.
+
+### Linux
+
+What is left before it is supported, the window by hand first and packaging last, is its own list:
+[docs/research/linux-support-2026-12-20.md](research/linux-support-2026-12-20.md).
 
 ## 3 · Owed checks
 
