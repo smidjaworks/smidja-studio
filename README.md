@@ -84,9 +84,10 @@ video.mp4                                    an idea
   | extract-frames     every frame to PNG      | forge-prompts   N variation prompts (LLM)
   | pick-frames        drop near-duplicates    | batch-comfy     render them in ComfyUI
   | remove-background  key the background out  | contact-sheet   one page of what came back
-  | size-frames        one height, one size    v
-  | pack-sprites       a sheet + an atlas      
-  | build-animation    gif, apng or webp       renders/
+  | clean-sprites      stray pixels out        v
+  | size-frames        one height, one size    renders/
+  | pack-sprites       a sheet + an atlas
+  | build-animation    gif, apng or webp
   v
 sheets/  anims/
 ```
@@ -96,6 +97,7 @@ sheets/  anims/
 | [`frame-extractor`](tools/frame-extractor/README.md)       | `extract-frames`    | extract the frames of an mp4 as PNGs                           |
 | [`frame-picker`](tools/frame-picker/README.md)             | `pick-frames`       | thin a folder of frames down to the ones worth keeping         |
 | [`background-remover`](tools/background-remover/README.md) | `remove-background` | key a flat background out; hard-edged methods for pixel art    |
+| [`sprite-cleaner`](tools/sprite-cleaner/README.md)         | `clean-sprites`     | take stray pixels out of cutouts: specks, pinholes, leftovers  |
 | [`frame-sizer`](tools/frame-sizer/README.md)               | `size-frames`       | bring a set to one character height, or to one pixel-art size  |
 | [`sprite-packer`](tools/sprite-packer/README.md)           | `pack-sprites`      | pack images into a sprite sheet plus an atlas (engine formats) |
 | [`sprite-packer`](tools/sprite-packer/README.md)           | `recolour-sprites`  | find a set's colour groups; write a recoloured copy by a look  |
@@ -154,7 +156,7 @@ note: gif stores delays in hundredths of a second, so 6 of 7 frames moved and th
 apps/asset-workbench/   Smidja Studio: the app (FastAPI + Preact, TypeScript per file)
 apps/workbench-mcp/     an MCP server (Go) that offers an agent the app's board tools
 apps/desktop-shell/     the installed app's window (Go, Wails v3): starts the server, shows its page
-tools/                  the ten command-line tools
+tools/                  the eleven command-line tools
 libs/                   sprite-workbench (the build stages), the workbench-* libraries, and
                         export-model with one export-* adapter per engine
 schemas/workbench-api/  the app's HTTP API as an OpenAPI 3.1 schema, and its agent tools

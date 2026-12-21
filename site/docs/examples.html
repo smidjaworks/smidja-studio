@@ -61,25 +61,26 @@
 <li><a href="app-licences.html"><span class="label">Models and licences</span><span class="pno" aria-hidden="true">p.24</span></a></li>
 <li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li></ul></li>
 </ul>
-<details class="side-fold"><summary>10 command-line tools</summary><ul class="side-list">
+<details class="side-fold"><summary>11 command-line tools</summary><ul class="side-list">
 <li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.27</span></a></li>
 <li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.28</span></a></li>
 <li><a href="tool-contact-sheet.html"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.29</span></a></li>
 <li><a href="tool-frame-extractor.html"><span class="label">frame-extractor</span><span class="pno" aria-hidden="true">p.30</span></a></li>
 <li><a href="tool-frame-picker.html"><span class="label">frame-picker</span><span class="pno" aria-hidden="true">p.31</span></a></li>
 <li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.32</span></a></li>
-<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.33</span></a></li>
-<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.34</span></a></li>
-<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.35</span></a></li>
-<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.36</span></a></li>
+<li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.33</span></a></li>
+<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.34</span></a></li>
+<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.35</span></a></li>
+<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.36</span></a></li>
+<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.37</span></a></li>
 </ul></details>
 <ul class="side-list side-last">
-<li><a href="examples.html" aria-current="page"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.37</span></a><ul class="toc"><li class="lvl2"><a href="#ex-prompt-forge">prompt-forge</a></li><li class="lvl2"><a href="#ex-comfy-batch">comfy-batch</a></li><li class="lvl2"><a href="#ex-contact-sheet">contact-sheet</a></li><li class="lvl2"><a href="#ex-frame-extractor">frame-extractor</a></li><li class="lvl2"><a href="#ex-frame-picker">frame-picker</a></li><li class="lvl2"><a href="#ex-background-remover">background-remover</a></li><li class="lvl2"><a href="#ex-frame-sizer">frame-sizer</a></li><li class="lvl2"><a href="#ex-sprite-packer">sprite-packer</a></li><li class="lvl2"><a href="#ex-animation-builder">animation-builder</a></li><li class="lvl2"><a href="#ex-palette-extractor">palette-extractor</a></li></ul></li>
+<li><a href="examples.html" aria-current="page"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.38</span></a><ul class="toc"><li class="lvl2"><a href="#ex-prompt-forge">prompt-forge</a></li><li class="lvl2"><a href="#ex-comfy-batch">comfy-batch</a></li><li class="lvl2"><a href="#ex-contact-sheet">contact-sheet</a></li><li class="lvl2"><a href="#ex-frame-extractor">frame-extractor</a></li><li class="lvl2"><a href="#ex-frame-picker">frame-picker</a></li><li class="lvl2"><a href="#ex-background-remover">background-remover</a></li><li class="lvl2"><a href="#ex-sprite-cleaner">sprite-cleaner</a></li><li class="lvl2"><a href="#ex-frame-sizer">frame-sizer</a></li><li class="lvl2"><a href="#ex-sprite-packer">sprite-packer</a></li><li class="lvl2"><a href="#ex-animation-builder">animation-builder</a></li><li class="lvl2"><a href="#ex-palette-extractor">palette-extractor</a></li></ul></li>
 </ul>
     </nav>
   </details>
-  <main class="doc" style="--pn: '37'">
-<p class="folio"><span>page 37 · real runs</span></p>
+  <main class="doc" style="--pn: '38'">
+<p class="folio"><span>page 38 · real runs</span></p>
 <h1 id="examples">Examples</h1>
 <p class="lede">Each tool run for real, with what it printed: the frame tools on frames of a short clip, prompt-forge and comfy-batch as dry runs on a prompt of their own. To run them, use <code>pwsh examples/run.ps1</code> or <code>bash examples/run.sh</code> in a tool's folder.</p>
 <section class="example">
@@ -429,6 +430,83 @@ written to examples\out\pixel-outline.png</code></pre>
 <p>No colour can key a gradient. <code>outline</code> does not try: the sprite's dark outline is the wall, and everything outside it goes. The 576 pixels fewer than on white are nine blocks of gradient in the gaps between legs, arms and tail, closed off by the outline (or by the outline and the picture's edge). Like the eyes in example 3 they are walled off from the border, so they are kept; paint them out on edit, or key that render another way.</p>
 <h3 id="next-2">Next</h3>
 <p><code>sprite-packer</code> lays cutouts like these onto one sheet, and <code>animation-builder</code> plays them back. Both carry this folder's output as their own example input.</p>
+</section>
+<section class="example">
+<h2 id="ex-sprite-cleaner">sprite-cleaner</h2>
+<p class="note"><code>clean-sprites</code> · <a href="tool-sprite-cleaner.html">the tool's page</a> · <a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/sprite-cleaner/examples">the folder on GitHub</a></p>
+<p><code>input/</code> holds seven frames of a short clip, 128x128, as <code>remove-background</code> cuts them off their flat white sheet with its default settings. The character has white eyes and white streaks in her hair, and the cut left white dots along her outline.</p>
+<p><code>pixel-art/fox-strays.png</code> is a render of pixel art, an art pixel a block of eight, cut out on its grid and given three strays: a block floating beside it, a see-through one in the dress and a green one in the hair. <code>make_pixel_art.py</code> made it, and makes the same file again if run.</p>
+<p>Run every example:</p>
+<pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
+<p>or, from bash:</p>
+<pre><code class="language-bash">bash examples/run.sh</code></pre>
+<p>Output goes to <code>examples/out/</code>, which is not tracked.</p>
+<h3 id="1-specks-and-pinholes">1. Specks and pinholes</h3>
+<pre><code class="language-powershell">uv run clean-sprites examples/input/frame_000005_t0.208s.png -o examples/out/plain.png</code></pre>
+<pre><code>128x128: 4 pinholes filled (4 px)
+written to examples\out\plain.png</code></pre>
+<p>Four pixels the key punched out of the dark hair and the legs are closed again. Nothing floats loose in this frame, and the white dots stay: they touch the character, so by shape alone they are part of her.</p>
+<h3 id="2-name-the-background">2. Name the background</h3>
+<pre><code class="language-powershell">uv run clean-sprites examples/input/frame_000005_t0.208s.png --background white -o examples/out/background.png</code></pre>
+<pre><code>128x128: 26 leftovers cleared (52 px), 4 pinholes filled (6 px)
+written to examples\out\background.png
+
+note: 16 background-coloured patches inside the sprite stayed, since eyes and teeth
+      look the same. To clear them too: --enclosed</code></pre>
+<p>Told what the sheet's colour was, it knows the dots for what they are. The eyes are as white, and stay, because the face closes them in on every side.</p>
+<h3 id="3-a-tighter-match">3. A tighter match</h3>
+<pre><code class="language-powershell">uv run clean-sprites examples/input/frame_000005_t0.208s.png --background white --tolerance 24 -o examples/out/tight.png</code></pre>
+<pre><code>128x128: 15 leftovers cleared (41 px), 4 pinholes filled (6 px)
+written to examples\out\tight.png
+
+note: 20 background-coloured patches inside the sprite stayed, since eyes and teeth
+      look the same. To clear them too: --enclosed</code></pre>
+<p>Half the tolerance finds fewer: the dots are blends of the sheet and the outline, so many are light grey rather than white.</p>
+<h3 id="4-what-would-the-whole-folder-do">4. What would the whole folder do?</h3>
+<pre><code class="language-powershell">uv run clean-sprites examples/input --background white --dry-run</code></pre>
+<pre><code>frame_000005_t0.208s.png: 128x128: 26 leftovers cleared (52 px), 4 pinholes filled (6 px)
+frame_000018_t0.750s.png: 128x128: 27 leftovers cleared (39 px)
+frame_000019_t0.792s.png: 128x128: 17 leftovers cleared (17 px), 2 pinholes filled (2 px)
+frame_000030_t1.250s.png: 128x128: 31 leftovers cleared (37 px), 2 pinholes filled (4 px)
+frame_000040_t1.667s.png: 128x128: 24 leftovers cleared (24 px), 1 pinhole filled (1 px)
+frame_000041_t1.708s.png: 128x128: 26 leftovers cleared (28 px)
+frame_000067_t2.792s.png: 128x128: 37 leftovers cleared (56 px)
+7 images: 188 leftovers cleared (253 px), 9 pinholes filled (13 px)
+dry run: nothing written
+
+note: 96 background-coloured patches inside the sprite stayed, since eyes and teeth
+      look the same. To clear them too: --enclosed</code></pre>
+<p>The last frame has pale sweat drops floating beside the character, and some of their pixels are near enough to white to count. A lower <code>--tolerance</code> spares them.</p>
+<h3 id="5-the-whole-folder-1">5. The whole folder</h3>
+<pre><code class="language-powershell">uv run clean-sprites examples/input --background white -o examples/out/run</code></pre>
+<pre><code>frame_000005_t0.208s.png: 128x128: 26 leftovers cleared (52 px), 4 pinholes filled (6 px)
+frame_000018_t0.750s.png: 128x128: 27 leftovers cleared (39 px)
+frame_000019_t0.792s.png: 128x128: 17 leftovers cleared (17 px), 2 pinholes filled (2 px)
+frame_000030_t1.250s.png: 128x128: 31 leftovers cleared (37 px), 2 pinholes filled (4 px)
+frame_000040_t1.667s.png: 128x128: 24 leftovers cleared (24 px), 1 pinhole filled (1 px)
+frame_000041_t1.708s.png: 128x128: 26 leftovers cleared (28 px)
+frame_000067_t2.792s.png: 128x128: 37 leftovers cleared (56 px)
+7 images: 188 leftovers cleared (253 px), 9 pinholes filled (13 px)
+written to examples\out\run
+
+note: 96 background-coloured patches inside the sprite stayed, since eyes and teeth
+      look the same. To clear them too: --enclosed</code></pre>
+<p><code>manifest.json</code> beside the frames lists every find with its box.</p>
+<h3 id="6-pixel-art-pixel-by-pixel">6. Pixel art, pixel by pixel</h3>
+<pre><code class="language-powershell">uv run clean-sprites examples/pixel-art/fox-strays.png --dry-run</code></pre>
+<pre><code>256x256: nothing stray
+dry run: nothing written</code></pre>
+<p>The block beside the fox is 64 screen pixels, far over the limit of 4.</p>
+<h3 id="7-pixel-art-on-its-grid">7. Pixel art on its grid</h3>
+<pre><code class="language-powershell">uv run clean-sprites examples/pixel-art/fox-strays.png --grid auto -o examples/out/fox.png</code></pre>
+<pre><code>256x256, 8px grid: 1 speck cleared (1 px), 1 pinhole filled (1 px)
+written to examples\out\fox.png</code></pre>
+<p>On the grid it is one art pixel, and so is the gap in the dress.</p>
+<h3 id="8-odd-colours-too">8. Odd colours too</h3>
+<pre><code class="language-powershell">uv run clean-sprites examples/pixel-art/fox-strays.png --grid auto --odd --dry-run</code></pre>
+<pre><code>256x256, 8px grid: 1 speck cleared (1 px), 1 pinhole filled (1 px), 1 odd pixel repainted (1 px)
+dry run: nothing written</code></pre>
+<p>The green pixel is unlike the eight around it, which are all dark hair.</p>
 </section>
 <section class="example">
 <h2 id="ex-frame-sizer">frame-sizer</h2>
@@ -837,7 +915,7 @@ dry run: nothing written</code></pre>
 </section>
 <nav class="pager" aria-label="Pages either side">
 <a class="back" href="tool-palette-extractor.html">◀ palette-extractor</a>
-<span class="count">p.37 of 37</span>
+<span class="count">p.38 of 38</span>
 </nav>
   </main>
 </div>

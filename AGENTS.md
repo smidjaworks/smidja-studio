@@ -13,6 +13,7 @@ tools/                    command-line tools, each importable and runnable
   frame-extractor -> frame-picker -> background-remover -> cutouts/ -> frame-sizer -> sized/
                                                                                     |-> sprite-packer
                                                                                     `-> animation-builder
+  sprite-cleaner          cutouts/ -> cleaned/, stray pixels taken out; optional, before frame-sizer
   prompt-forge -> comfy-batch -> renders/ -> contact-sheet
   palette-extractor       any image(s) -> palettes/<name>.json
 schemas/

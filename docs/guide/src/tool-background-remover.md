@@ -2,7 +2,7 @@
 
 background-remover erases a flat background colour from a picture and gives you a *cutout*: the subject alone, with real transparency around it. Removing a background by its colour is often called a *chroma key*, or keying, and the colour removed is the *key*. The tool works on one picture or a whole folder.
 
-In the sprite chain it comes after [`frame-picker`](tool-frame-picker.md): the frames you kept still stand on the white or green they were drawn on, and a game needs them without it. The cutouts it writes go on to [`sprite-packer`](tool-sprite-packer.md) for a sprite sheet or to [`animation-builder`](tool-animation-builder.md) for an animation, through [`frame-sizer`](tool-frame-sizer.md) first when the character's size drifts from frame to frame.
+In the sprite chain it comes after [`frame-picker`](tool-frame-picker.md): the frames you kept still stand on the white or green they were drawn on, and a game needs them without it. The cutouts it writes go on to [`sprite-packer`](tool-sprite-packer.md) for a sprite sheet or to [`animation-builder`](tool-animation-builder.md) for an animation, through [`sprite-cleaner`](tool-sprite-cleaner.md) first when stray pixels are left behind, and [`frame-sizer`](tool-frame-sizer.md) when the character's size drifts from frame to frame.
 
 ## Setting it up
 

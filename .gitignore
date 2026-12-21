@@ -37,6 +37,8 @@ wheels/
 /*/*/renders/
 /palettes/
 /*/*/palettes/
+/cleaned/
+/*/*/cleaned/
 /sized/
 /*/*/sized/
 # out/ stays ignored everywhere: examples write examples/out/.

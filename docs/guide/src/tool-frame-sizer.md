@@ -2,7 +2,7 @@
 
 frame-sizer keeps a character the same size from frame to frame. Frames cut from a video, or painted one by one by an image model, seldom hold the character at one height: the camera zooms a little, or the model draws one frame a head taller. Played back, the sprite seems to shrink for a moment. frame-sizer measures the character in every frame, tells you which frames are off, and brings them back to the set's height with the feet on one line. It can also bring a whole set to one size, such as 32 by 32, put pixel art back on the grid it was painted on, and cut every frame down to the box around the character.
 
-It works on *cutouts*: frames with the background already taken out, as [`background-remover`](tool-background-remover.md) writes them, because the character is whatever the background removal kept. Run it after background-remover and before [`sprite-packer`](tool-sprite-packer.md) or [`animation-builder`](tool-animation-builder.md).
+It works on *cutouts*: frames with the background already taken out, as [`background-remover`](tool-background-remover.md) writes them, because the character is whatever the background removal kept. Run it after background-remover (and [`sprite-cleaner`](tool-sprite-cleaner.md), if you use it) and before [`sprite-packer`](tool-sprite-packer.md) or [`animation-builder`](tool-animation-builder.md).
 
 ## Setting it up
 

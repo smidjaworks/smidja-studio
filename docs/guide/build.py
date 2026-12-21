@@ -182,6 +182,7 @@ TOOLS = [
         "remove-background",
         "key a flat background out; hard edges for pixel art",
     ),
+    ("sprite-cleaner", "clean-sprites", "stray pixels out of a cutout: specks, pinholes, leftovers"),
     ("frame-sizer", "size-frames", "a set brought to one character height, or one size"),
     (
         "sprite-packer",

@@ -66,6 +66,21 @@ This is the stage most worth looking at. The numbers won't show a halo.
   the lighting drifts over the clip.
 - The folder output lands in `cutouts/`.
 
+## clean-sprites
+
+Optional, straight after the cutouts and before `size-frames` (a resize blends strays in).
+Reach for it when the probe shows white dots on the outline, crumbs beside the sprite or tiny
+holes in it.
+
+- Name the background that was removed: `--background <colour>`, the one the
+  `remove-background` summary printed. Without it only loose specks and pinholes are found.
+- `--dry-run` first. A `note:` that more than 5% of a frame went, or pale effects (sweat, sparks,
+  dust) in the frames, → a lower `--tolerance` (24) or `--speck-size`.
+- Upscaled pixel art → `--grid auto`, as for the key.
+- `--enclosed` only when the subject has no eye whites, teeth or other part of that colour.
+- `--odd` can take a glint in an eye. Only when asked for, and check the result by eye.
+- Output: `cleaned/<folder>/`, which the later stages read like cutouts.
+
 ## size-frames
 
 Optional, between the cutouts and the pack. Always survey first: `size-frames <cutouts>` with

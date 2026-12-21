@@ -1,6 +1,6 @@
 # Contributing
 
-The ten tools are separate projects that happen to live in one repository.
+The eleven tools are separate projects that happen to live in one repository.
 Work happens inside a tool's folder, not at the root.
 
 ## Setup
@@ -199,7 +199,7 @@ before the commit; after it, `git reset --hard HEAD~1` undoes an unpublished rel
 
 ## How a tool is put together
 
-All ten have the same shape:
+All eleven have the same shape:
 
 ```
 sprite-packer/
@@ -237,7 +237,7 @@ Copy the shape above. The details that are easy to miss:
   TLS-inspecting proxy, so uv has to trust the system certificate store rather
   than its own bundled roots. Every project carries it with a comment saying so.
 - The tool's `.gitignore` lists its own output folder. The root `.gitignore`
-  also catches `frames/`, `picked/`, `cutouts/`, `anims/`, `sheets/`,
+  also catches `frames/`, `picked/`, `cutouts/`, `cleaned/`, `anims/`, `sheets/`,
   `prompts/`, `renders/` and `palettes/` at the repo root and at each project's top level
   (where the tools are run from), and `out/` anywhere; a code folder of the
   same name deeper down (`features/frames/`) stays tracked.
@@ -266,7 +266,7 @@ A path a manifest writes is `/`-separated on every system, and one naming the fo
 was made from is relative to the manifest's own folder (absolute only when no relative path
 reaches it, another drive), so a manifest names no drive or home folder and still reads when the
 whole tree moves or is opened on another system. sprite-packer (`paths.folder_seen_from`),
-animation-builder and frame-sizer write `source.dir`; frame-picker writes `source.folder` and each
+animation-builder, frame-sizer and sprite-cleaner write `source.dir`; frame-picker writes `source.folder` and each
 frame's `source`, frame-extractor `source.path` (the video), contact-sheet `source` and
 `settings.captions_from`, comfy-batch `source.prompts_file`, the same way under their old keys.
 comfy-batch's `saved_as` is the file as written (from where the run started) and
@@ -298,9 +298,9 @@ each copy by hand.
 
 | What                                                                                                                                                              | Where                                                                                                                                                                                                                                                     | Why it stays                                                                                                                                                                          |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `images.py`                                                                                                                                                       | animation-builder, background-remover, comfy-batch, contact-sheet, frame-picker, frame-sizer, palette-extractor, sprite-packer; grown to each tool's needs                                                                                                | tools stand alone and share no package                                                                                                                                                |
+| `images.py`                                                                                                                                                       | animation-builder, background-remover, comfy-batch, contact-sheet, frame-picker, frame-sizer, palette-extractor, sprite-cleaner, sprite-packer; grown to each tool's needs                                                                                | tools stand alone and share no package                                                                                                                                                |
 | the CLI helpers (`UsageError`, `_make_progress`, `parse_color`, `parse_size`, `_require_directory`, `_refuse_existing`, `_refuse_dirty_dir`, `_add_shared_flags`) | the tools' `cli.py` (sprite-packer's `parse_cell`/`parse_color` and animation-builder's `parse_size` in their `parsing.py`); their shapes are in [cli-conventions](docs/spec/cli-conventions.md#helpers-that-are-copied-never-shared)                     | the same; the copies keep one name, signature and why-comment                                                                                                                         |
-| grid detection                                                                                                                                                    | `background-remover/grid.py` and `frame-sizer/pixelsnap.py`, copied from `sprite-packer/pixelsnap.py` (each says so)                                                                                                                                      | the same                                                                                                                                                                              |
+| grid detection                                                                                                                                                    | `background-remover/grid.py`, `sprite-cleaner/grid.py` and `frame-sizer/pixelsnap.py`, copied from `sprite-packer/pixelsnap.py` (each says so)                                                                                                            | the same                                                                                                                                                                              |
 | `tests/test_style.py`, `tests/test_types.py`                                                                                                                      | every project, byte for byte (asset-workbench's in `tests/core/`); a basedpyright pin bump changes every `test_types.py`                                                                                                                                  | each project checks itself                                                                                                                                                            |
 | the alembic `env.py` and migrations setup                                                                                                                         | `asset_workbench/catalog/migrations/` and `asset_workbench/audit/migrations/`                                                                                                                                                                             | the audit trail is kept apart from the catalog                                                                                                                                        |
 | the registry pattern (listed twice refused, `Unknown*` errors, overrides applied on top)                                                                          | workbench-flags, workbench-prompts, workbench-llm, export-model's `Registry`, workbench-websearch's `ProviderRegistry`                                                                                                                                    | libs share no code they do not already depend on; keep the vocabulary alike (websearch's, the fifth, came with no ADR: it now speaks llm's words); a sixth copy is an ADR for one lib |

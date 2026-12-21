@@ -79,6 +79,7 @@ known-first-party = [
     "frame_extractor",
     "frame_picker",
     "prompt_forge",
+    "sprite_cleaner",
     "sprite_packer",
 ]
 
