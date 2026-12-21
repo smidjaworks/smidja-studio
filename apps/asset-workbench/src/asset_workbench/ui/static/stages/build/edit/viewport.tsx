@@ -16,6 +16,7 @@ import type { Variant } from "./compare.js";
 import { ResizedView } from "./resized.js";
 import { HudChips } from "./hud.js";
 import { BgPreviewLayer } from "./bg_preview_layer.js";
+import { StrayMarks } from "./stray_marks.js";
 import { leaveFilmstrip } from "./filmstrip.js";
 import { bgSummary } from "./panel_background.js";
 import { bgKnobs } from "./settings.js";
@@ -58,6 +59,8 @@ function FrameLayer({ editor: e, frame, current, turn }: FrameLayerProps): JSX.E
       style={`left:${pan.x}px;top:${pan.y}px;width:${frame.width * zoom}px;height:${frame.height * zoom}px`}>
       <canvas class="pixels" ref={e.canvas}></canvas>
       {e.bgShown && <BgPreviewLayer preview={e.bgShown} split={e.split} onSplit={e.setSplit} what={bgSummary(settings.bg)} />}
+      {!e.bgShown && e.strays.preview && <BgPreviewLayer preview={e.strays.preview} split={e.split} onSplit={e.setSplit} what={t("strays out")} />}
+      {e.strays.isOn && !e.strays.preview && <StrayMarks strays={e.strays} zoom={zoom} />}
       {(frame.selection || e.selLoop) && <SelectionAnts path={frame.selectionPath} loop={e.selLoop} zoom={zoom} />}
       {settings.pixelGrid && zoom >= GRID_ZOOM && <div class="pixel-grid" style={`background-size:${zoom}px ${zoom}px`}></div>}
       {turn.box && <TransformBox box={turn.box} angle={turn.angle} zoom={zoom} preview={turn.preview} />}

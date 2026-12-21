@@ -171,6 +171,7 @@ NOT_CHANGES = (
     "/build/compose/plan",
     "/build/edit/resize",
     "/build/edit/size",
+    "/build/edit/strays",
     "/build/edit/work",
     "/catalog/export/game/plan",
     # Game › licences reads the game's folder and the pipelines' models; nothing is written.

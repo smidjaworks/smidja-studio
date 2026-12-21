@@ -27,21 +27,30 @@ export type CharacterSettings = {
 export type AnchorSettings = { place: MarkKind; point: string; follow: boolean; shape: string; simplify: number; convex: boolean };
 export type TransformSettings = { edges: Edges; pixels: string };
 
+// `mode` is where the background's colour comes from: "removed" (read off the frame before its cut)
+// or "colour" (chosen); `more` whether the seldom-touched knobs are shown.
+export type StraySettings = {
+  leftover: boolean; speck: boolean; pinhole: boolean; odd: boolean; mode: string; colour: string; tolerance: number;
+  speckSize: number; leftoverSize: number; enclosed: boolean; grid: string; cell: number; more: boolean;
+};
+
 export type EditSettings = {
   tool: string; size: number; hardness: number; opacity: number; pressure: boolean; colour: string;
   pixelSize: number; pencilMode: string; pixelGrid: boolean; pickerWindow: number; pickerClose: number;
   tolerance: number; contiguous: boolean; selectHow: How; select: SelectRule; moreKnobs: boolean; guides: boolean;
   bg: BgSettings; resize: ResizeSettings; character: CharacterSettings; anchors: AnchorSettings; transform: TransformSettings;
+  strays: StraySettings;
 };
 
 // A change to the settings: any knob, and part of a nested group.
-export type SettingsPatch = Partial<Omit<EditSettings, "bg" | "resize" | "character" | "anchors" | "select" | "transform">> & {
+export type SettingsPatch = Partial<Omit<EditSettings, "bg" | "resize" | "character" | "anchors" | "select" | "transform" | "strays">> & {
   bg?: Partial<BgSettings>;
   resize?: Partial<ResizeSettings>;
   character?: Partial<CharacterSettings>;
   anchors?: Partial<AnchorSettings>;
   select?: Partial<SelectRule>;
   transform?: Partial<TransformSettings>;
+  strays?: Partial<StraySettings>;
 };
 
 export const SETTINGS: EditSettings = {
@@ -90,6 +99,11 @@ export const SETTINGS: EditSettings = {
   // The transform tool (transforming.ts): what a turn does at the edges ("grow" the canvas or
   // "crop"), how a free angle resamples ("nearest" keeps pixel art crisp, "smooth").
   transform: { edges: "grow", pixels: "nearest" },
+  // The strays tab (strays.ts): what is looked for, and what counts; sprite-cleaner's own defaults.
+  strays: {
+    leftover: true, speck: true, pinhole: true, odd: false, mode: "removed", colour: "#ffffff", tolerance: 48,
+    speckSize: 4, leftoverSize: 16, enclosed: false, grid: "off", cell: 8, more: false,
+  },
 };
 
 // What the host remembers is laid over SETTINGS once, on the first mount of
@@ -99,9 +113,9 @@ let recalled = false;
 export function recallSettings(): EditSettings {
   if (recalled) return SETTINGS;
   recalled = true;
-  const { tool, bg, resize, character, anchors, select, transform, ...rest } = SETTINGS;
-  const saved = remembered("edit.settings", { ...rest, bg: null, resize: null, character: null, anchors: null, select: null, transform: null });
-  const { bg: savedBg, resize: savedResize, character: savedCharacter, anchors: savedAnchors, select: savedSelect, transform: savedTransform, ...kept } = saved;
+  const { tool, bg, resize, character, anchors, select, transform, strays, ...rest } = SETTINGS;
+  const saved = remembered("edit.settings", { ...rest, bg: null, resize: null, character: null, anchors: null, select: null, transform: null, strays: null });
+  const { bg: savedBg, resize: savedResize, character: savedCharacter, anchors: savedAnchors, select: savedSelect, transform: savedTransform, strays: savedStrays, ...kept } = saved;
   Object.assign(SETTINGS, kept);
   SETTINGS.bg = layOver(bg, savedBg);
   SETTINGS.resize = layOver(resize, savedResize);
@@ -109,6 +123,7 @@ export function recallSettings(): EditSettings {
   SETTINGS.anchors = layOver(anchors, savedAnchors);
   SETTINGS.select = layOver(select, savedSelect);
   SETTINGS.transform = layOver(transform, savedTransform);
+  SETTINGS.strays = layOver(strays, savedStrays);
   return SETTINGS;
 }
 
@@ -121,7 +136,7 @@ export function rememberSettings(settings: EditSettings): void {
 export function copied(now: EditSettings): EditSettings {
   return {
     ...now, bg: { ...now.bg }, resize: { ...now.resize }, character: { ...now.character }, anchors: { ...now.anchors },
-    select: { ...now.select }, transform: { ...now.transform },
+    select: { ...now.select }, transform: { ...now.transform }, strays: { ...now.strays },
   };
 }
 
@@ -136,6 +151,7 @@ export function patched(was: EditSettings, patch: SettingsPatch): EditSettings {
     anchors: { ...was.anchors, ...(patch.anchors || {}) },
     select: { ...was.select, ...(patch.select || {}) },
     transform: { ...was.transform, ...(patch.transform || {}) },
+    strays: { ...was.strays, ...(patch.strays || {}) },
   };
 }
 

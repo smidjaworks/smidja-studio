@@ -89,7 +89,7 @@ function EditLayers({ editor: e }: EditorProps): JSX.Element {
 function EditFilm({ editor: e, redrawn = null }: EditorProps & { redrawn?: Map<number, string> | null }): JSX.Element {
   const { store } = e;
   return <Filmstrip frames={e.frames} held={store.frames} revision={store.revision} active={e.active} checked={e.checked} setChecked={e.setChecked}
-    cleaned={cleanedOf(store)} marks={new Set(Object.keys(e.held.frames).map(Number))} film={e.film} MenuButton={e.MenuButton || null} redrawn={redrawn}
+    cleaned={cleanedOf(store)} marks={new Set(Object.keys(e.held.frames).map(Number))} film={e.film} MenuButton={e.MenuButton || null} redrawn={redrawn} strays={e.strays.frames}
     onSelect={e.setActive} onMenu={(index, at) => e.setMenu({ on: "tile", at, index })}
     heights={{
       isOn: e.measure, survey: e.survey, guides: e.settings.guides, busy: e.busy, onMeasure: e.setMeasure, onCopy: e.work.actions.report,

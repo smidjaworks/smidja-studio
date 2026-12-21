@@ -614,7 +614,7 @@ DeriveBody:
     op:
       type: string
       description: What is done to the frames; `edit` lays the hand work on them and nothing else.
-      enum: [edit, remove-background, resize, normalise, recolour, crop, redraw]
+      enum: [edit, remove-background, resize, normalise, recolour, crop, clean, redraw]
     frames:
       description: The edit page's hand work per frame, baked in, as `/build/edit/save` takes it.
       oneOf:
@@ -626,7 +626,7 @@ DeriveBody:
       additionalProperties: true
     indices:
       type: [array, 'null']
-      description: The frames remove-background keys, or a crop cuts; every frame when left out.
+      description: The frames remove-background keys, a crop cuts or a clean looks at; every frame when left out.
       items:
         type: integer
     size:
@@ -648,6 +648,14 @@ DeriveBody:
       oneOf:
         - type: 'null'
         - $ref: './stages.yaml#/CropKnobs'
+    clean:
+      description: >-
+        clean's knobs and the finds kept, as `/build/edit/strays` takes them. The version's mark is
+        `clean`, its line how many strays went, a new set `<set>-clean`, recorded as cleaned from
+        the open one. With nothing to take out it is `clean.nothing_found`.
+      oneOf:
+        - type: 'null'
+        - $ref: './stages.yaml#/CleanKnobs'
     recolour:
       description: >-
         recolour's look. The set is named `<set>-<look>` and recorded as recoloured from the

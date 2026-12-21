@@ -722,6 +722,27 @@ canvas.pixels {
 .film-marks { position: absolute; top: 3px; right: 3px; display: inline-flex; align-items: center; gap: 2px; height: 14px; padding: 0 2px; border-radius: 3px;
   background: var(--on-media-bg); color: var(--accent-ok); }
 
+/* Edit's strays tab (panel_strays.tsx, stray_marks.tsx): a mark round each find in its kind's
+   colour, dashed and in the picture's text colour once kept; a kind's row, its key the same colour,
+   its count at the right. The count on a film tile is a HUD chip in the corner the marks leave. */
+.stray-marks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.stray-mark, .stray-key { --stray: var(--accent-danger); }
+.stray-mark.speck, .stray-key.speck { --stray: var(--accent-warn); }
+.stray-mark.pinhole, .stray-key.pinhole { --stray: var(--accent-info); }
+.stray-mark.odd, .stray-key.odd { --stray: var(--accent-ok); }
+.stray-mark { fill: transparent; stroke: var(--stray); stroke-width: 1.5px; pointer-events: all; cursor: pointer; }
+.stray-mark.kept { stroke: var(--on-media-text); stroke-dasharray: 3 3; }
+.stray-mark:hover, .stray-mark.at { stroke-width: 2.5px; }
+.stray-mark:focus { outline: none; }
+.stray-mark:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+.stray-key { flex: none; width: 8px; height: 8px; border: 1.5px solid var(--stray); border-radius: 2px; }
+.strays-section .check-row { display: flex; }
+.strays-section .check-row > span { flex: 1; min-width: 0; }
+.stray-kind { display: flex; align-items: center; gap: 8px; }
+.stray-kind > span { flex: 1; min-width: 0; }
+.stray-kept { display: flex; align-items: center; justify-content: space-between; }
+.film-strays { position: absolute; left: 3px; bottom: 3px; }
+
 /* The pick grid: thumbnails on a panel, lifted when picked. */
 .grid {
   display: grid;

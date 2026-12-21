@@ -23,6 +23,8 @@ dependencies = [
     # The stages open, draw and save frames themselves, not only through the tools.
     "pillow>=11.0.0",
     "pydantic>=2.7.0",
+    # Edit's strays tab: what a background removal left behind, found and taken out.
+    "sprite-cleaner>=1.0.0",
     "sprite-packer>=0.1.0",
     # Saves are recorded in the host's activity log as these typed events.
     "workbench-events>=0.1.0",
@@ -53,6 +55,7 @@ background-remover = { path = "../../tools/background-remover", editable = true 
 frame-extractor = { path = "../../tools/frame-extractor", editable = true }
 frame-picker = { path = "../../tools/frame-picker", editable = true }
 frame-sizer = { path = "../../tools/frame-sizer", editable = true }
+sprite-cleaner = { path = "../../tools/sprite-cleaner", editable = true }
 sprite-packer = { path = "../../tools/sprite-packer", editable = true }
 workbench-events = { path = "../workbench-events", editable = true }
 # sprite-packer's own sources, repeated: uv reads path sources from the root project only.

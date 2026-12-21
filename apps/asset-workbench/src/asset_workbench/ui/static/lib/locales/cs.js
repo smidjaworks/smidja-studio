@@ -24,6 +24,7 @@ import catalogRelations from "./cs/catalog_relations.js";
 import compose from "./cs/compose.js";
 import edit from "./cs/edit.js";
 import editColours from "./cs/edit_colours.js";
+import editStrays from "./cs/edit_strays.js";
 import editTransform from "./cs/edit_transform.js";
 import errors from "./cs/errors.js";
 import gallery from "./cs/gallery.js";
@@ -57,5 +58,5 @@ import pictureEdit from "./cs/picture_edit.js";
 /** @type {import("../i18n.js").Catalog} */
 export default {
   errors,
-  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...moves, ...edit, ...editTransform, ...editColours, ...generate, ...prompts, ...gallery, ...updates, ...lineup, ...catalogSides, ...catalogRelations, ...story, ...lane, ...tags, ...licences, ...godot, ...compose, ...level, ...sheet, ...build, ...editStep, ...catalog, ...shared, ...levelEditor, ...promptsStep, ...generateStep, ...places, ...recipes, ...variant, ...help, ...pictureEdit },
+  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...moves, ...edit, ...editTransform, ...editStrays, ...editColours, ...generate, ...prompts, ...gallery, ...updates, ...lineup, ...catalogSides, ...catalogRelations, ...story, ...lane, ...tags, ...licences, ...godot, ...compose, ...level, ...sheet, ...build, ...editStep, ...catalog, ...shared, ...levelEditor, ...promptsStep, ...generateStep, ...places, ...recipes, ...variant, ...help, ...pictureEdit },
 };

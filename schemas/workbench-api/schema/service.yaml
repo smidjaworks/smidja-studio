@@ -856,6 +856,8 @@ paths:
     $ref: ./paths/build@edit@size.yaml
   /build/edit/crop/find:
     $ref: ./paths/build@edit@crop@find.yaml
+  /build/edit/strays:
+    $ref: ./paths/build@edit@strays.yaml
   /build/edit/work.json:
     $ref: ./paths/build@edit@work.json.yaml
   /build/edit/work:

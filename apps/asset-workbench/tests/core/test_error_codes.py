@@ -12,6 +12,7 @@ import yaml
 import animation_builder
 import frame_sizer
 import prompt_forge
+import sprite_cleaner
 import sprite_packer
 import sprite_workbench
 from asset_workbench.web.errors import CODES
@@ -25,6 +26,8 @@ SOURCES = (
     # resize.*), animation-builder's ParseError (animate.resize_*).
     Path(sprite_packer.__file__).resolve().parent,
     Path(frame_sizer.__file__).resolve().parent,
+    # sprite-cleaner's CleanError (clean.*): edit's strays tab.
+    Path(sprite_cleaner.__file__).resolve().parent,
     Path(animation_builder.__file__).resolve().parent,
     # prompt-forge's ForgeError (forge.*): a forge file the person imports, refused.
     Path(prompt_forge.__file__).resolve().parent,
@@ -48,6 +51,7 @@ KINDS = {
     "Conflict",
     "AnchorError",
     "SizeError",
+    "CleanError",
     "ForgeError",
     "ParseError",
 }

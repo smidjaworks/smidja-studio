@@ -9,6 +9,7 @@
   "app-edit#mismatch": "Mismatch takes the edge pixels that look unlike the pixels just inside them: the pale fringe or halo a background removal leaves. Erase them and the edge is clean.",
   "app-edit#outside": "Outside takes the see-through pixels around the sprite, up to width steps away. Fill them with a colour to draw a new outline.",
   "app-edit#selection": "Selects pixels by a rule instead of by hand: band takes the sprite's edge, mismatch the fringe a background removal left on it, outside the empty ring around it.",
+  "app-edit#strays": "Finds the stray pixels a background removal leaves: background still on the sprite's edge, loose specks, pinholes and single odd colours. You see each one marked before anything is taken out.",
   "app-generate#seed-scope": "How often the seed changes: for every image, once for each prompt, or once for the whole run.",
   "app-generate#seed-strategy": "How the seed changes from one image to the next: increment adds one, fixed keeps it, random draws a new one.",
   "app-generate#send-it-as-a-picture": "Sends a strip of the colours as the picture the pipeline reads. Only a pipeline with a source picture titled “palette” takes it.",

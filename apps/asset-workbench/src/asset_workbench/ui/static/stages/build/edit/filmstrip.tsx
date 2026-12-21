@@ -17,11 +17,12 @@ import type { FrameEntry, Survey } from "./live.js";
 import type { Frame, HeldFrames, Point } from "./model/types.js";
 import type { MenuButtonType } from "./panel_anchors.js";
 import { touched } from "./store.js";
+import type { StrayFrame } from "./strays.js";
 import { percent } from "../sizes.js";
 import * as api from "../../../lib/api.js";
 import { toggled } from "../../../lib/collections.js";
 import { useRangePick } from "../../../lib/range_pick.js";
-import { t } from "../../../lib/i18n.js";
+import { t, tn } from "../../../lib/i18n.js";
 
 type FrameHeight = Survey["frames"][number];
 
@@ -44,6 +45,8 @@ type FilmstripProps = {
   MenuButton: MenuButtonType | null;
   // The new pictures not saved yet, by frame (redraw/): shown in their frames' places.
   redrawn?: Map<number, string> | null;
+  // What the strays tab found in each frame it looked at; empty while the tab is not on screen.
+  strays: Map<number, StrayFrame>;
 };
 
 // A frame picked is known by its index.
@@ -72,11 +75,11 @@ function CellHeight({ size }: { size: FrameHeight }): JSX.Element | null {
 
 type FilmCellProps = {
   frame: FrameEntry; loaded: Frame | undefined; revision: string | undefined; isOpen: boolean; isChecked: boolean;
-  size: FrameHeight | null; hasAnchors: boolean; redrawn: string | undefined;
+  size: FrameHeight | null; hasAnchors: boolean; redrawn: string | undefined; strays: number | undefined;
   onClick: (event: MouseEvent) => void; onCheck: (event: MouseEvent) => void; onMenu: (at: Point) => void;
 };
 
-function FilmCell({ frame, loaded, revision, isOpen, isChecked, size, hasAnchors, redrawn, onClick, onCheck, onMenu }: FilmCellProps): JSX.Element {
+function FilmCell({ frame, loaded, revision, isOpen, isChecked, size, hasAnchors, redrawn, strays, onClick, onCheck, onMenu }: FilmCellProps): JSX.Element {
   const picture = redrawn ? api.generate.thumbUrl(redrawn, 128) : loaded && loaded.thumb ? loaded.thumb : routes.sourceUrl(frame.index, 128, revision);
   return (
     <div class={"film-tile" + (isOpen ? " on" : "") + (isChecked ? " checked" : "") + (size && size.off ? " off" : "") + (redrawn ? " new" : "")}
@@ -84,6 +87,7 @@ function FilmCell({ frame, loaded, revision, isOpen, isChecked, size, hasAnchors
       <span class="film-pic">
         <img src={picture} alt={frame.name} draggable={false} loading="lazy" />
         {redrawn && <span class="film-new" title={t("a new frame, not saved yet")}>{t("new")}</span>}
+        {strays !== undefined && <span class="hud-chip film-strays" title={tn(strays, "{n} stray on this frame", "{n} strays on this frame")}>{strays}</span>}
         <CellMarks hasAnchors={hasAnchors} isWorked={!!loaded && (touched(loaded) || !!loaded.sourceOp)} />
       </span>
       <span class="film-cap">
@@ -117,7 +121,7 @@ function useFollow(active: number, count: number) {
 // The tiles take the focus (one clicked, or tabbed to), so their keys (Del removes a frame) are
 // heard there and not on the canvas: a press on the canvas leaves them (`leaveFilmstrip`), since the
 // canvas keeps the pointer from moving the focus.
-export function Filmstrip({ frames, held, revision, active, checked, setChecked, cleaned, marks, onSelect, onMenu, film, heights, MenuButton, redrawn = null }: FilmstripProps): JSX.Element {
+export function Filmstrip({ frames, held, revision, active, checked, setChecked, cleaned, marks, onSelect, onMenu, film, heights, MenuButton, redrawn = null, strays }: FilmstripProps): JSX.Element {
   const strip = useFollow(active, frames.length);
   const every = frames.map((frame) => frame.index);
   const pick = useRangePick(ownKey, {
@@ -138,7 +142,7 @@ export function Filmstrip({ frames, held, revision, active, checked, setChecked,
       <div class="filmstrip" ref={strip} tabIndex={0} aria-label={t("filmstrip")}>
         {frames.map((frame) => <FilmCell key={frame.index} frame={frame} loaded={held.get(frame.index)} revision={revision}
           isOpen={frame.index === active} isChecked={checked.has(frame.index)} size={(sizes && sizes[frame.index]) || null}
-          hasAnchors={marks.has(frame.index)} redrawn={redrawn?.get(frame.index)}
+          hasAnchors={marks.has(frame.index)} redrawn={redrawn?.get(frame.index)} strays={strays.get(frame.index)?.finds.length}
           onClick={handleClick(frame.index)} onCheck={handleCheck(frame.index)} onMenu={(at) => onMenu(frame.index, at)} />)}
       </div>
     </div>

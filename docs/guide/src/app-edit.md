@@ -28,7 +28,7 @@ Small chips in the corners of the picture tell you the frame's size, the charact
 Nothing forces an order, but this one works for most sets:
 
 1. Remove the background, in the **background** tab.
-2. Clean up what the removal left: paint with the eraser and the restore brush, or select a fringe in the **selection** tab and erase it.
+2. Clean up what the removal left: the **strays** tab finds stray pixels and takes them out. For the rest, paint with the eraser and the restore brush, or select a fringe in the **selection** tab and erase it.
 3. If the character changes height between frames, even it out with **normalise…** on the filmstrip.
 4. If the game needs a fixed frame size, resize in the **size** tab.
 5. Place anchors in the **anchors** tab.
@@ -95,7 +95,7 @@ You can add a paint layer with **+** or a mask with **+ mask**, and duplicate, r
 
 ## Panel
 
-The panel on the right holds the tabs **background**, **selection**, **size**, **anchors**, **history** and **versions**, and **colours**, which takes the whole panel while it is open. They are arranged in **docks** stacked down the panel, as in Photoshop. Each dock shows one of its tabs, so in a tall window two tabs, say background and size, are open at the same time. In a lower window one dock is open at a time, so it has room: click a tab of a folded dock to open that one instead.
+The panel on the right holds the tabs **background**, **strays**, **selection**, **size**, **anchors**, **history** and **versions**, and **colours**, which takes the whole panel while it is open. They are arranged in **docks** stacked down the panel, as in Photoshop. Each dock shows one of its tabs, so in a tall window two tabs, say background and size, are open at the same time. In a lower window one dock is open at a time, so it has room: click a tab of a folded dock to open that one instead.
 
 You can arrange the docks to suit you. Drag a tab onto another dock to move it there, or onto the bar between two docks to give it a dock of its own. Right-click a tab (or press **shift+F10** on it) to move it without dragging. A dock folds down to its row of tabs, the bar between two open docks can be dragged to share out their height, and the whole panel folds to a column of icons. Tabs that do not fit in a row wait behind **»**. Your layout is remembered.
 
@@ -132,6 +132,36 @@ Normally only background that touches the frame's edge is removed, so white eyes
 The button at the foot of the tab does it, and says the version it saves, such as **remove background · save v4**. It removes the background from the frame in view, or the checked frames, right here, saves your other work along with it, and keeps the set open: it is now at v4, which says *background removed* and the method, tagged **nobg** in the version list, and v3 is one choice away in the set's versions if you want it back.
 
 When you want both side by side instead, open the arrow at the end of the button and choose **save as a new set…**. It asks for a name, offering the set's own with `-nobg`, then keeps the set as it is and makes a new one beside it, in which those frames have their background removed and the rest are copied as they are, with your painting kept. The new set opens.
+
+### Strays
+
+> help: Finds the stray pixels a background removal leaves: background still on the sprite's edge, loose specks, pinholes and single odd colours. You see each one marked before anything is taken out.
+
+Removing a background rarely gets every pixel. Open this tab afterwards and it looks over the frame in view, or the checked frames, and draws a small box round everything it finds. Nothing has changed yet: the boxes only show what would go. The number at the top says how many there are, and with several frames checked, each one shows its own number on the filmstrip.
+
+Under **look for** you choose what counts. Each kind has its own colour, the same in the list and on the frame:
+
+| Kind                        | What it is                                                                       | What happens to it                |
+| --------------------------- | -------------------------------------------------------------------------------- | --------------------------------- |
+| background left on the edge | a small patch in about the old background's colour, touching the see-through part | it is taken out                   |
+| loose specks                | a few pixels floating apart from the sprite                                      | they are taken out                |
+| pinholes                    | a tiny see-through gap inside the sprite                                         | it is filled with a colour beside it |
+| single odd colours          | one pixel unlike all of its neighbours                                           | it is repainted to match them     |
+
+**single odd colours** is off to start with, because a one-pixel highlight in an eye looks just the same. Turn it on when you see odd dots, and look through what it finds.
+
+The tool works from colour and size, so it can be wrong: a pale drop of sweat on a white background looks like background. **Click a box to keep** what is in it. Its box turns dashed and it is left alone. Click it again to change your mind, or press **keep none** to give them all back. **next find** takes you from one find to the next, close up, through all the frames you are working on.
+
+The rest of the settings say how strict to be:
+
+- **background** is the colour the leftovers are looked for by. **as removed** reads it from the frame as it was before the background went. If the frames came to you already cut out, there is nothing to read, and the tab asks you to choose the **colour** yourself. It only has to be close.
+- **tolerance** is how close. Raise it when bits of background are missed, lower it when parts of the sprite are marked.
+- **speck size** is the largest group of pixels that counts as a speck or a pinhole.
+- Behind **more**, **leftover size** is the largest patch of background that counts, and **inside the character too** also takes patches the sprite surrounds, which are normally left alone because eyes and teeth look the same. Turn on **pixel grid** for pixel art drawn large, so sizes are counted in the art's own pixels.
+
+**preview** shows the frame cleaned, with a line you can drag to compare before and after.
+
+The button at the foot, such as **take out 30 strays · save v3**, does it and saves the set's next version. The version before it stays, so you can always go back. The arrow at the end of the button has **save as a new set…**, as on the background tab.
 
 ### Selection
 

@@ -380,6 +380,7 @@ What is left before it is supported, the window by hand first and packaging last
   - crop…: a new set made from a crop does not carry the moved anchors (a version does), a
     compose's layer offsets are not moved, and the frame-sizer CLI does not move a folder's
     `anchors.json`;
+  - edit's strays tab is for a frame set only: one picture's edit page does not offer it;
   - removing frames renumbers layers at once and a sheet's animations at its next pack; layers
     playing a sheet animation (`anim:`), compose's holds and the catalog's sound `frame`s are not
     moved;

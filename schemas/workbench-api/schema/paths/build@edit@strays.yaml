@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Edit
+  summary: The stray pixels a clean would take out of the frames
+  description: >-
+    Each frame composed as a save would (its key, mask and paint), and in it what a background
+    removal left behind: background still on the cut's edge, loose specks, pinholes and, when
+    asked, single odd colours. Finds named in `keep` are answered as `kept`. With `preview`, that
+    frame as the clean would leave it, as a PNG data URL. Nothing is written: the clean itself is
+    `/build/frames/derive` with `op: clean`.
+  operationId: findStrays
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/stages.yaml#/StraysBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/StraysFound
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

@@ -1,5 +1,6 @@
 // The properties panel at the right of the edit workspace, as docks of tabs (ui/panel_tabs.tsx,
-// canvas 2026-10-31 9B): background removal as an explicit action with its knobs, the selection,
+// canvas 2026-10-31 9B): background removal as an explicit action with its knobs, the strays it
+// left (canvas 4iZcsUGqedUDkCD4tNUeX3, A; only where the host makes takes of the set), the selection,
 // the set's colours as groups and the look laid on them (canvas 2026-11-13, F1),
 // the size the whole set is resized to (or saved at when the host keeps no sets), the anchors,
 // the history and the set's versions (3B). Each dock shows its one tab: two are on screen at once in
@@ -10,11 +11,13 @@
 // Each tab is a panel_*.tsx of its own.
 
 import type { JSX } from "preact";
-import { IconAnchor, IconCheck, IconClock, IconContrast, IconExpand, IconHistory, IconLasso, IconPalette } from "../../../ui/icons.js";
-import { PanelTabs, ScopeRow } from "../../../ui/panel_tabs.js";
+import { IconAnchor, IconCheck, IconClock, IconContrast, IconExpand, IconHistory, IconLasso, IconPalette, IconStrays } from "../../../ui/icons.js";
+import { PanelTabs, ScopeRow, conformDocks } from "../../../ui/panel_tabs.js";
 import type { DockLayout, PanelTab } from "../../../ui/panel_tabs.js";
 import { BackgroundTab, bgSummary } from "./panel_background.js";
 import type { BackgroundTabProps } from "./panel_background.js";
+import { StraysTab, straysSummary } from "./panel_strays.js";
+import type { StraysTabProps } from "./panel_strays.js";
 import { SelectionTab } from "./panel_selection.js";
 import type { SelectionTabProps } from "./panel_selection.js";
 import { ColoursTab, coloursSummary } from "./panel_colours.js";
@@ -40,6 +43,7 @@ import { IconButton } from "../../../ui/icon_button.js";
 // The tabs, and the docks they start in: what acts on the pixels above, what reads the set below.
 export const TABS: PanelTab[] = [
   { id: "background", label: w("background"), Icon: IconContrast },
+  { id: "strays", label: w("strays"), Icon: IconStrays },
   { id: "selection", label: w("selection"), Icon: IconLasso },
   // The colour work is long (groups, knobs, looks): shown, it has the whole column.
   { id: "colours", label: w("colours"), Icon: IconPalette, solo: true },
@@ -51,7 +55,7 @@ export const TABS: PanelTab[] = [
 export const TAB_IDS = TABS.map((tab) => tab.id);
 export const DEFAULT_DOCKS: DockLayout = {
   docks: [
-    { tabs: ["background", "selection", "colours"], active: "background", folded: false, grow: 1 },
+    { tabs: ["background", "strays", "selection", "colours"], active: "background", folded: false, grow: 1 },
     { tabs: ["size", "anchors", "history", "versions"], active: "size", folded: false, grow: 1 },
   ],
   folded: false,
@@ -60,6 +64,7 @@ export const DEFAULT_DOCKS: DockLayout = {
 // Each tab's props, by its id.
 export type PanelParts = {
   background: BackgroundTabProps;
+  strays: StraysTabProps | null;
   selection: SelectionTabProps;
   colours: ColoursTabProps;
   size: SizeTabProps;
@@ -86,6 +91,7 @@ function titles(parts: PanelParts): Record<TabId, string> {
   const { selection: sel, history: hist } = parts;
   return {
     background: bgSummary(parts.background.bg),
+    strays: parts.strays ? straysSummary(parts.strays.settings) : "",
     selection: sel.count ? `${sel.count} px · ${tw(sel.select.mode)}` : `${t("none")} · ${tw(sel.select.mode)} ${sel.select.width}px`,
     colours: coloursSummary(parts.colours.colours),
     size: sizeSummary(parts.size.resize, parts.size.info),
@@ -100,6 +106,7 @@ type PanelPartProps = { id: TabId; parts: PanelParts };
 // One tab's body, by its id, with its props.
 function PanelPart({ id, parts }: PanelPartProps): JSX.Element {
   if (id === "background") return <BackgroundTab {...parts.background} />;
+  if (id === "strays") return parts.strays ? <StraysTab {...parts.strays} /> : <></>;
   if (id === "selection") return <SelectionTab {...parts.selection} />;
   if (id === "colours") return <ColoursTab {...parts.colours} />;
   if (id === "size") return <SizeTab {...parts.size} />;
@@ -154,12 +161,14 @@ type EditPanelProps = {
 // null with one frame to work on.
 export function EditPanel({ layout, onLayout, isLow, scope, parts, dots, foot, own = null }: EditPanelProps): JSX.Element {
   const words = titles(parts);
-  const tabs = TABS.map((tab) => {
+  const held = TABS.filter((tab) => parts[tab.id as TabId]); // TABS lists the parts' ids
+  const docks = held.length < TABS.length ? conformDocks(layout, held.map((tab) => tab.id), DEFAULT_DOCKS) : layout;
+  const tabs = held.map((tab) => {
     const dot = dots[tab.id as TabId]; // TABS lists the parts' ids
     return { ...tab, label: tw(tab.label), title: words[tab.id as TabId], dot: dot ? dot[0] : null, dotTitle: dot ? dot[1] : undefined }; // the same
   });
   const save = saveLabel(foot);
-  return <PanelTabs className="edit-panel" label={t("properties")} tabs={tabs} layout={layout} onLayout={onLayout}
+  return <PanelTabs className="edit-panel" label={t("properties")} tabs={tabs} layout={docks} onLayout={onLayout}
     oneOpen={isLow} head={scope && <ScopeRow {...scope} />}
     render={(id) => <PanelPart key={id} id={id as TabId} parts={parts} />} // the dock renders the tabs TABS lists
     foot={own || <div class="panel-foot">

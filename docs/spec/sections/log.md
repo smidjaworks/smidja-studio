@@ -104,8 +104,8 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
   `/assets/import/check`, match size measuring a picture `/assets/picture/measure`, what still
   uses an asset `/assets/uses`, pack layout and previews (`/build/pack/layout`,
   `/build/pack/preview`, `/build/pack/snap-preview`), pick regroup `/build/pick/group`, animate
-  and compose plans (`/build/animate/plan`, `/build/compose/plan`), edit resize, size and work
-  (`/build/edit/resize`, `/build/edit/size`, `/build/edit/work`), the game and level export plans
+  and compose plans (`/build/animate/plan`, `/build/compose/plan`), edit resize, size, strays and work
+  (`/build/edit/resize`, `/build/edit/size`, `/build/edit/strays`, `/build/edit/work`), the game and level export plans
   (`/catalog/export/game/plan`, `/levels/export/plan`), game › licences' read of the game's
   folder `/catalog/export/game/licences`, the palette read off a picture
   `/generate/palette/extract`, a prompt a pipeline writes to be read first

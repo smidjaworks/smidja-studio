@@ -47,6 +47,7 @@ PATTERNS = {
             "app:shared/track_player.tsx",  # a track's waveform, a chart
             "app:stages/build/edit/anchor_layer.tsx",  # the anchor marks drawn over the frame
             "app:stages/build/edit/select_ants.tsx",  # the selection's marching ants over the frame
+            "app:stages/build/edit/stray_marks.tsx",  # the strays' marks drawn over the frame
             "app:stages/build/edit/rule_glyph.tsx",  # a selection rule's picture, drawn from select.ts's distances
             "app:panels/board/canvas_edges.tsx",  # the relations drawn between the board's things
             "app:panels/board/catalog_ties.tsx",  # the catalog's ties drawn between character cards

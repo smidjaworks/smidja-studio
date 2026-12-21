@@ -629,6 +629,7 @@ class Studio:
         size: dict | None = None,
         normalise: dict | None = None,
         crop: dict[str, object] | None = None,
+        clean: dict[str, object] | None = None,
         recolour: dict | None = None,
         redraw: Mapping[int, str] | None = None,
         revision: str | None = None,
@@ -648,7 +649,8 @@ class Studio:
         with ``indices`` is "remove background" on those frames (every one when None), ``size`` is a resize of the whole
         set, ``normalise`` brings the character in every frame to one height (see
         ``sprite_workbench.size``), ``crop`` cuts the frames in ``indices`` to one box, the
-        set's anchors moved with them (see ``sprite_workbench.crop``), ``recolour`` moves its colour groups by a look (see
+        set's anchors moved with them (see ``sprite_workbench.crop``), ``clean``
+        takes the strays out of the frames in ``indices`` (see ``sprite_workbench.strays``), ``recolour`` moves its colour groups by a look (see
         ``sprite_workbench.colours``), ``redraw`` puts held renders in the places of frames,
         by frame (see ``sprite_workbench.redraw``). A take of the same set is a version of it (sets and
         characters canvas 2026-11-22, A1): ``into`` is ``version`` unless said, except for a
@@ -679,6 +681,7 @@ class Studio:
             "size": size,
             "normalise": normalise,
             "crop": crop,
+            "clean": clean,
             "recolour": recolour,
             "redraw": self._redrawn(redraw),
         }[operation.field]

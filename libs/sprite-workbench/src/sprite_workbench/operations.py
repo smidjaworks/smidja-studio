@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, cast
 
 from PIL import Image
 
-from . import colours, crop, redraw
+from . import colours, crop, redraw, strays
 from .refusals import Invalid
 
 if TYPE_CHECKING:  # the stage imports this module
@@ -240,5 +240,19 @@ register(
         needs="a redraw needs the redrawn frames",
         field="redraw",
         done="redrawn",
+    )
+)
+
+register(
+    Operation(
+        name="clean",
+        scope="set",
+        run=strays.run,
+        suffix=strays.suffix,
+        detail=strays.detail,
+        role="cleaned from",
+        needs="a clean needs what to look for",
+        field="clean",
+        done="strays taken out",
     )
 )

@@ -12,6 +12,7 @@ import type { PanelDots, PanelFoot, PanelParts } from "./panel.js";
 import type { BackgroundTabProps } from "./panel_background.js";
 import type { SelectionTabProps } from "./panel_selection.js";
 import type { AnchorsTabProps } from "./panel_anchors.js";
+import type { StraysTabProps } from "./panel_strays.js";
 import type { Scope } from "./panel_parts.js";
 import type { VersionsTabProps } from "./panel_versions.js";
 import { t } from "../../../lib/i18n.js";
@@ -66,6 +67,21 @@ function selectionPart(e: Editor): SelectionTabProps {
   };
 }
 
+// Only where the host makes takes of the set: a clean is its next version.
+function straysPart(e: Editor): StraysTabProps | null {
+  if (!e.onDerive) return null;
+  const { settings, setSettings, strays } = e;
+  const { pointer, actions } = e.work;
+  const { target, batchCount } = batchOf(e);
+  return {
+    strays, settings: settings.strays, setStrays: (patch) => setSettings({ strays: patch }), busy: e.busy,
+    target, frameCount: batchCount, palette: pointer.framePalette, sample: e.sample,
+    next: e.version ? e.version.next : null, onClean: () => { void actions.cleanStrays(strays.keep); },
+    onNewSet: () => e.setNewSetAsk({ body: actions.cleanAsked(strays.keep), name: newSetName(e, "clean") }),
+    MenuButton: e.MenuButton || null,
+  };
+}
+
 function anchorsPart(e: Editor): AnchorsTabProps {
   const { settings, frame, frames } = e;
   return {
@@ -90,6 +106,7 @@ export function panelParts(e: Editor): PanelParts {
   const { actions, menus } = e.work;
   return {
     background: backgroundPart(e),
+    strays: straysPart(e),
     selection: selectionPart(e),
     colours: {
       colours: e.colours, busy, frameCount: frames.length, makesSets: !!e.onRecolour, isSampling: e.sampling,

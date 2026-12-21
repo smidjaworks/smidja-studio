@@ -872,6 +872,150 @@ CropKnobs:
     room:
       $ref: '#/CropRoom'
 
+StrayKnobs:
+  type: object
+  description: >
+    What a clean looks for. Sizes are in pixels, art pixels on a `grid`. A bad value is a 400
+    naming it.
+  properties:
+    leftover:
+      type: boolean
+      default: true
+      description: Background the removal missed, on the cut's edge, known by about its colour.
+    speck:
+      type: boolean
+      default: true
+      description: A few pixels floating apart from the sprite.
+    pinhole:
+      type: boolean
+      default: true
+      description: A tiny see-through gap inside the sprite, filled with a colour beside it.
+    odd:
+      type: boolean
+      default: false
+      description: One pixel unlike the eight around it, repainted as they are.
+    background:
+      type: [string, 'null']
+      description: >-
+        About the colour that was removed. Null or left out reads it off each frame before it was
+        cut; a frame with none left to read has no leftovers looked for.
+    tolerance:
+      type: integer
+      minimum: 0
+      maximum: 255
+      default: 48
+      description: How far off the background's colour a pixel may be and still be left from it.
+    speck_size:
+      type: integer
+      minimum: 1
+      default: 4
+      description: The largest group of pixels that is a speck or a pinhole.
+    leftover_size:
+      type: integer
+      minimum: 1
+      default: 16
+      description: The largest patch of the background's colour that is a leftover.
+    enclosed:
+      type: boolean
+      default: false
+      description: Leftovers walled in by the sprite too, where drawn whites (eyes, teeth) are.
+    grid:
+      type: [string, integer, 'null']
+      default: 'off'
+      description: "`off`, `auto`, or how many pixels one art pixel spans."
+
+StrayKeep:
+  type: object
+  description: The finds left alone, their ids by frame (from 0).
+  additionalProperties:
+    type: array
+    items:
+      type: string
+
+CleanKnobs:
+  allOf:
+    - $ref: '#/StrayKnobs'
+    - type: object
+      properties:
+        keep:
+          $ref: '#/StrayKeep'
+
+StraysBody:
+  type: object
+  properties:
+    frames:
+      description: The edit page's hand work per frame, as `/build/edit/save` takes it.
+      oneOf:
+        - type: 'null'
+        - $ref: '#/FrameEditsByIndex'
+    knobs:
+      $ref: '#/StrayKnobs'
+    indices:
+      type: [array, 'null']
+      description: The frames to look at, from 0; every frame when left out.
+      items:
+        type: integer
+    keep:
+      $ref: '#/StrayKeep'
+    preview:
+      type: [integer, 'null']
+      description: A frame to answer as the clean would leave it.
+    revision:
+      $ref: '#/StageRevisionAsked'
+
+StrayFind:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Names the find by its kind and place, the same when the frame is looked at again.
+    kind:
+      type: string
+      enum: [leftover, speck, pinhole, odd]
+    box:
+      $ref: '#/CropBox'
+    pixels:
+      type: integer
+  required: [id, kind, box, pixels]
+
+StrayFrame:
+  type: object
+  properties:
+    frame:
+      type: integer
+    finds:
+      type: array
+      description: What the clean would take out.
+      items:
+        $ref: '#/StrayFind'
+    kept:
+      type: array
+      description: Found, and left alone as `keep` asks.
+      items:
+        $ref: '#/StrayFind'
+    enclosed:
+      type: integer
+      description: Patches of the background's colour inside the sprite, left alone.
+    background:
+      type: [string, 'null']
+      description: The colour leftovers were looked for by; null when none was named or could be read.
+    cut:
+      type: boolean
+      description: Whether anything in the frame is see-through; a frame not cut yet has no finds.
+  required: [frame, finds, kept, enclosed, background, cut]
+
+StraysFound:
+  type: object
+  properties:
+    frames:
+      type: array
+      items:
+        $ref: '#/StrayFrame'
+    image:
+      type: [string, 'null']
+      description: The previewed frame cleaned, as a PNG data URL.
+  required: [frames, image]
+
 SizeFrame:
   type: object
   description: The character's box in one frame, in the frame's own pixels. Zero or null when the frame holds no character.

@@ -123,12 +123,13 @@ class DuplicateBody(BaseModel):
 
 
 class DeriveBody(BaseModel):
-    # "edit" (the hand work alone), "remove-background", "resize", "normalise", "crop", "recolour"
-    # or "redraw"; the studio checks it.
+    # "edit" (the hand work alone), "remove-background", "resize", "normalise", "crop", "clean",
+    # "recolour" or "redraw"; the studio checks it.
     op: str
     # The edit page's hand work per frame, as /build/edit/save takes it.
     frames: dict[int, dict] | None = None
-    # remove-background: the key's knobs, and the frames it keys, or a crop cuts (all when absent).
+    # remove-background: the key's knobs, and the frames it keys, a crop cuts or a clean
+    # looks at (all when absent).
     knobs: dict | None = None
     indices: list[int] | None = None
     # resize: the size, as /build/edit/save takes it.
@@ -138,6 +139,8 @@ class DeriveBody(BaseModel):
     normalise: dict | None = None
     # crop: the box and what the frames become (box, after, resample, find, room).
     crop: dict[str, object] | None = None
+    # clean: what to look for and the finds kept, by frame, as /build/edit/strays takes them.
+    clean: dict[str, object] | None = None
     # recolour: a look, as {name, groups, table} (see /build/recolour/looks).
     recolour: dict | None = None
     # redraw: the render that takes each frame's place, by frame.
@@ -318,7 +321,7 @@ def rename_set(
 
 @router.post("/frames/derive")
 def derive(body: DeriveBody, studio: Studio = Depends(get_studio)) -> dict:
-    """The open set with its background removed, resized, normalised, cropped or redrawn, as its next
+    """The open set with its background removed, resized, normalised, cropped, cleaned or redrawn, its next
     version (or a new set made from it, opened)."""
     return studio.derive(
         body.op,
@@ -328,6 +331,7 @@ def derive(body: DeriveBody, studio: Studio = Depends(get_studio)) -> dict:
         size=body.size,
         normalise=body.normalise,
         crop=body.crop,
+        clean=body.clean,
         recolour=body.recolour,
         redraw=body.redraw,
         revision=body.revision,

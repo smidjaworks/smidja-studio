@@ -246,6 +246,12 @@ ErrorCode:
     - crop.no_frames
     - crop.keep_some
     - crop.nothing_found
+    - clean.negative
+    - clean.out_of_range
+    - clean.grid
+    - clean.no_frame
+    - clean.keep_malformed
+    - clean.nothing_found
     - redraw.no_frame
     - redraw.nothing_chosen
     - pick.method_unknown

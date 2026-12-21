@@ -727,6 +727,20 @@ export function IconEraser(props: IconProps): JSX.Element {
   );
 }
 
+// A sprite's block with pixels loose round it: edit's strays tab.
+export function IconStrays(props: IconProps): JSX.Element {
+  return (
+    <Icon {...props}>
+      <rect x="8" y="8" width="8" height="8" rx="1" />
+      <path d="M4 4h.01" />
+      <path d="M20 6h.01" />
+      <path d="M5 19h.01" />
+      <path d="M12 21h.01" />
+      <path d="M20 18h.01" />
+    </Icon>
+  );
+}
+
 export function IconHighlighter(props: IconProps): JSX.Element {
   return (
     <Icon {...props}>

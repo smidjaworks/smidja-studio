@@ -42,6 +42,8 @@ import { replacesNow } from "./save_choice.js";
 import { removalOf } from "./remove_frames.js";
 import { useBgPreview } from "./bg_preview.js";
 import type { BgPreview } from "./bg_preview.js";
+import { useStrays } from "./strays.js";
+import type { Strays } from "./strays.js";
 import type { EditStageProps, EditorState } from "./editor_state.js";
 import { toolById } from "./tools/index.js";
 import type { Tool, ToolCtx } from "./tools/index.js";
@@ -65,6 +67,7 @@ export type Editor = EditorState & {
   showSaved: boolean;
   resizeInfo: Answer<"previewResize"> | null;
   bgShown: BgPreview | null;
+  strays: Strays;
   film: FilmPlay;
   view: View;
   kept: KeptWork;
@@ -154,11 +157,12 @@ export function useEditor(props: EditStageProps): Editor {
   const bgShown = useBgPreview(s, frame);
   const film = useFilmPlay(s);
   const work = makeWork(s, view, kept, frame, held);
+  const strays = useStrays(s, work.pointer.targetIndices());
   // The tool or the frame changes: a turn waiting is dropped.
   // Before the next event, not after the paint: a typed angle must not be wiped by a late reset.
   useLayoutEffect(() => s.setTurnText(""), [s.settings.tool, s.active]);
   const keys = useWorkKeys(s, view, work, colours, film);
   // The set bar's "recolour…": the colours tab, shown.
   useEffect(() => { if (s.recolourAsk) { s.redraw.change({ way: "hand" }); s.showTab("colours"); } }, [s.recolourAsk]);
-  return { ...s, frame, held, resizeNow, isResizeReady, isSizeShown, isResizePreview, showSaved, resizeInfo, bgShown, film, view, kept, colours, work, keys };
+  return { ...s, frame, held, resizeNow, isResizeReady, isSizeShown, isResizePreview, showSaved, resizeInfo, bgShown, strays, film, view, kept, colours, work, keys };
 }

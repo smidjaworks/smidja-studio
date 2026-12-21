@@ -171,6 +171,9 @@ export const edit = {
   // Each frame's box and their union, for the crop dialog (sprite_workbench.crop).
   cropFind: (body: BodyOf<"findCropBox">) =>
     look(body.revision ?? null, () => postJson<Answer<"findCropBox">>(BUILD + "/edit/crop/find", body)),
+  // The strays a clean would take out of each frame, and one frame cleaned (sprite_workbench.strays).
+  strays: (body: BodyOf<"findStrays">, signal?: AbortSignal) =>
+    look(body.revision ?? null, () => postJson<Answer<"findStrays">>(BUILD + "/edit/strays", body, {}, signal)),
   // `w` null is the frame at its own size.
   sourceUrl: (index: number, w: number | null, v?: Version): string => addressOf(`${BUILD}/edit/source/${index}${query({ w, v })}`),
 };

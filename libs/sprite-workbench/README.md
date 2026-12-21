@@ -144,6 +144,12 @@ uv run asset-workbench
   set's anchors with them (`sprite_packer.anchors.moved`), which a version made of the frames
   carries. The pixels are frame-sizer's (`frame_sizer.crop`, `size-frames --crop`); its
   `SizeError` is said as an `Invalid` with the same code.
+- `strays.py` is edit's *strays* tab: `find` answers what a background removal left in each composed
+  frame (`cleaned_png` one frame without it) for `POST edit/strays`, and the `clean` operation takes
+  it out of the frames asked for, but for the finds kept. The work is sprite-cleaner's
+  (`sprite_cleaner.clean`, `clean-sprites`); its `CleanError` is said as an `Invalid` with the same
+  code. The background's colour, when none is named, is the one that was removed
+  (`EditStage.background_of`: the frame's own edge, else the set's first version's).
 - `redraw.py` is edit's *with AI*: `shown` composes frames as the page shows them, to send to a model;
   the `redraw` operation puts the pictures that came back in their frames' places, each fitted to the
   frame's size (`fitted`: snapped when it has a pixel grid, else smooth), the others left as composed.

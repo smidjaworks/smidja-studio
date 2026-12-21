@@ -8,6 +8,8 @@ import { imageDataOf } from "./pixels.js";
 import { t, tn } from "../../../lib/i18n.js";
 import { applyKey, ensureLoaded, exportStore } from "./store.js";
 import { bgKnobs, resizeKnobs } from "./settings.js";
+import { strayKnobs } from "./strays.js";
+import type { Strays } from "./strays.js";
 import type { EditStore } from "./store.js";
 import type { Made } from "./routes.js";
 import type { BgSettings } from "./settings.js";
@@ -42,6 +44,9 @@ export type Actions = {
   // The take a "save as a new set…" names: the removal on the frames it would key, or the resize.
   removalAsked: () => DeriveAsk;
   resizeAsked: () => DeriveAsk;
+  // The strays taken out of the frames the work goes to, but the finds kept.
+  cleanStrays: (keep: Strays["keep"]) => Promise<void>;
+  cleanAsked: (keep: Strays["keep"]) => DeriveAsk;
   report: () => Promise<void>;
 };
 
@@ -136,7 +141,11 @@ async function report(env: ActionsEnv): Promise<void> {
 }
 
 export function makeActions(env: ActionsEnv): Actions {
+  const cleanAsked = (keep: Strays["keep"]): DeriveAsk =>
+    ({ op: "clean", clean: { ...strayKnobs(env.live.current.settings.strays), keep }, indices: env.targetIndices() });
   return {
+    cleanAsked,
+    cleanStrays: (keep) => derive(env, cleanAsked(keep)),
     removeBackground: (patch, only) => removeBackground(env, patch, only),
     derive: (body, throws) => derive(env, body, throws),
     resizeSet: () => derive(env, { op: "resize", size: resizeKnobs(env.live.current.settings.resize) }),

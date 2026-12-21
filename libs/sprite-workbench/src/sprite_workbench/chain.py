@@ -170,6 +170,7 @@ class Workbench:
                 recursive=self.recursive,
                 sort=self.sort,
                 force=self.force,
+                first=self.versions.folder_of(1),
             )
         self.pack = PackStage(
             current,

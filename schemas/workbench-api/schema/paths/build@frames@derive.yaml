@@ -1,14 +1,15 @@
 post:
   tags:
   - Frame sets
-  summary: Remove the background from, resize, normalise, crop, recolour or redraw the open set
+  summary: Remove the background from, resize, normalise, crop, clean, recolour or redraw the open set
   description: >
     Edit's "remove background", "resize" and "normalise": the open set's frames, with the edit
     page's hand work, keyed, resized or brought to one character height as the set's next version
     (A1: a take of the same set is a version; `version` in the answer, `by: derive`, its mark
     `nobg`, `64x48`, `h64`), the set staying open. Edit's "crop…" is `crop`: the frames named
     in `indices` (every one when left out) cut to one box, its mark `crop`, the set's anchors
-    moved with the pixels. Edit's *with AI* is `redraw`: the renders chosen in `redraw` in the
+    moved with the pixels. Edit's strays tab is `clean`: the stray pixels of the frames in
+    `indices` taken out, its mark `clean`. Edit's *with AI* is `redraw`: the renders chosen in `redraw` in the
     places of their frames, its mark `redraw`. `edit` is the hand work alone (*save as a new set…*,
     `<set>-edit`). With `into: set` they are a new set instead,
     named `name` or after the set (`<set>-nobg`, `<set>-64`, `<set>-h64`, `-2` and on when

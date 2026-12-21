@@ -7,7 +7,7 @@ import { IconX } from "../../../ui/icons.js";
 import { percent } from "../sizes.js";
 import { slotOf } from "./model/layout.js";
 import type { Editor } from "./editor.js";
-import { t } from "../../../lib/i18n.js";
+import { t, tn } from "../../../lib/i18n.js";
 import { IconButton } from "../../../ui/icon_button.js";
 
 const stop = (event: Event) => event.stopPropagation();
@@ -74,6 +74,18 @@ function RecolourChip({ editor: e }: EditorProps): JSX.Element | null {
   );
 }
 
+// The strays on this frame, and those kept, while their tab is on screen.
+function StrayChips({ editor: e }: EditorProps): JSX.Element | null {
+  const { here } = e.strays;
+  if (!here || !here.cut) return null;
+  return (
+    <>
+      <span class="hud-chip">{tn(here.finds.length, "{n} stray", "{n} strays")}</span>
+      {here.kept.length > 0 && <span class="hud-chip">{t("{n} kept", { n: here.kept.length })}</span>}
+    </>
+  );
+}
+
 export function HudChips({ editor: e, current }: HudProps): JSX.Element {
   const { frame, resizeInfo } = e;
   const to = resizeInfo && resizeInfo.to;
@@ -88,6 +100,7 @@ export function HudChips({ editor: e, current }: HudProps): JSX.Element {
       {frame && frame.selection && <SelectionChip editor={e} />}
       <SizeChip editor={e} />
       <RecolourChip editor={e} />
+      <StrayChips editor={e} />
       <span class="hud-chip readout" ref={e.readoutEl} style="visibility:hidden">
         <i class="readout-swatch" ref={e.readoutSwatch}></i><span ref={e.readoutText}></span>
       </span>

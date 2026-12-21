@@ -258,6 +258,31 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     in the right one. Nothing is shown for a turned frame (the key is of the original) or while
     comparing. The preview changes nothing: the canvas under it takes strokes as ever. Before
     2026-11-22 *preview* showed the cut mask, which the layer strip's alt+click on its eye still does.
+  - *strays* (canvas 4iZcsUGqedUDkCD4tNUeX3, A; `panel_strays.tsx`, `strays.ts`, `stray_marks.tsx`),
+    between background and selection, only for a host that derives (one picture's edit has no such
+    tab): what a background removal left behind, found by sprite-cleaner through
+    `sprite_workbench.strays`. While the tab is on screen, the frames the work goes to are looked at
+    (`POST edit/strays`, 300 ms after the knobs, the hand work or the kept finds stood still, not
+    while busy; an older look is aborted) with the hand work laid on. The count and its pixels; a
+    hint (the refusal; the frame not cut yet; no colour to read; how many patches inside the
+    character are left alone); *look for*, a `Check` a kind with its colour and count: *background
+    left on the edge* (`leftover`, --accent-danger), *loose specks* (`speck`, --accent-warn),
+    *pinholes* (`pinhole`, --accent-info), *single odd colours* (`odd`, --accent-ok, off at first);
+    *background* as removed / colour with its `ColorBox` (moving it chooses the colour), tolerance,
+    speck size (pinholes' too), and behind *more* leftover size, inside the character too, pixel
+    grid / cell. *As removed* is `EditStage.background_of`: the commonest colour on the edge of the
+    frame edit works on, else, once that is cut (under half its edge still opaque), of the set's
+    first version's frame of the same name; with neither, leftovers are not looked for.
+    - On the canvas each find has a 1.5px box in its kind's colour, 10px at least; a click keeps it
+      (dashed) or gives it back, a press anywhere else is the tool's. Kept finds are held by frame
+      until the set's version changes. HUD chips say the frame's strays and the kept; each frame
+      looked at has its count on its film tile. *next find* goes through every frame's finds in
+      order, opening the frame and bringing the find to the middle at 8× at least.
+    - *preview* shows the cleaned frame under background's `SplitHandle`, the marks hidden.
+    - The foot's *take out N strays · save v<n>* (`SaveSplitButton`; *replace v<n>*) derives `clean`:
+      the frames in `indices` cleaned but for the kept finds, the rest copied with their hand work,
+      anchors kept, the version's mark `clean`; *save as a new set…* offers *<set>-clean*. With
+      nothing to take out the button is off, and the server refuses `clean.nothing_found`.
   - *selection*: the count (`N px`, where), *pick by* the rule (see [Selection](#selection)) as
     tiles drawn as background's methods are (`Segmented` `.tiles`, 2026-11-25, canvas
     Av9UErvhCUZhjEPSGzscG4 B): each this frame, dimmed, with the pixels the rule would take lit in
@@ -620,7 +645,7 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
 `edit/source/{i}`, `edit/frame/{i}` (a keyed preview; the knobs ride in the query), `edit/methods/{i}` (the
 methods that would be refused), `edit/resize`
 (preview, POST because the set's hand work rides along), `edit/size` (the survey), `edit/crop/find`
-(each frame's box for crop…, POST for the same reason), `edit/work.json` and `edit/work` (the kept
+(each frame's box for crop…, POST for the same reason), `edit/strays` (the strays tab's finds and its preview, the same), `edit/work.json` and `edit/work` (the kept
 work), `edit/save`, `edit/remove` (frames taken out as the next version).
 Host: `/build/frames/derive`, `/build/frames/shown` (frames kept as shown, for a redraw), and recolour's `features/frames/routes/recolour.py` under
 `/build/recolour`: `groups.json`, `groups/find` (watchable), `PUT groups`, `looks.json`, `looks`,

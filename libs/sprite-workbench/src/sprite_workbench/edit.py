@@ -30,12 +30,13 @@ import hashlib
 import json
 import re
 import threading
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
 from typing import cast
 
+import numpy as np
 from PIL import Image
 
 from background_remover import (
@@ -43,6 +44,7 @@ from background_remover import (
     Cutout,
     parse_color,
     remove_background,
+    sample_background,
     sample_key,
 )
 from background_remover.cutout import DEFAULT_DEFRINGE, DEFAULT_METHOD, Key
@@ -84,6 +86,9 @@ SOURCE_OPS = ("remove-background", "transform")
 MAX_NAME = 40  # characters of a layer's name
 
 RGB = tuple[int, int, int]
+
+# How much of a frame's edge must still be there for its colour to be the background's.
+UNCUT_EDGE = 0.5
 
 
 @dataclass(frozen=True)
@@ -384,6 +389,17 @@ def decode_layout(raw: object) -> tuple[Slot, ...] | None:
     return tuple(slots)
 
 
+def _edge_colour(path: Path) -> RGB | None:
+    """The background of the picture at ``path``, read off its edge; None once it is cut away."""
+    with Image.open(path) as opened:
+        image = opened.convert("RGBA")
+    alpha = np.asarray(image.getchannel("A"))
+    edge = np.concatenate([alpha[0], alpha[-1], alpha[:, 0], alpha[:, -1]])
+    if (edge > 0).mean() < UNCUT_EDGE:
+        return None
+    return sample_background(image)
+
+
 def _cleared_share(image: Image.Image) -> float:
     """How much alpha is gone: 0 for a fully opaque frame, 1 for an empty one."""
     histogram = image.getchannel("A").histogram()
@@ -403,8 +419,11 @@ class EditStage:
         recursive: bool = False,
         sort: str = "natural",
         force: bool = False,
+        first: str | Path | None = None,
     ) -> None:
         self.folder = Path(folder)
+        # The set's own frames, its first version: where a cut frame's background is still seen.
+        self.first = None if first is None else Path(first)
         self.output = Path(output)
         self.recursive = recursive
         self.sort = sort
@@ -416,6 +435,7 @@ class EditStage:
             KEYED_CACHE
         )
         self._measures: dict[tuple[int, str], Measure] = {}
+        self._backgrounds: dict[int, RGB | None] = {}
 
     @property
     def count(self) -> int:
@@ -529,6 +549,33 @@ class EditStage:
         if edit is None:
             return image
         return layer_kinds.fold(image, layer_kinds.conform(image, edit.layers, self.layout()))
+
+    def composed_some(
+        self, frames: dict[int | str, object] | None, indices: Sequence[int]
+    ) -> Iterator[tuple[int, Image.Image]]:
+        """The frames ``indices`` with the page's hand work laid on, one at a time. Never writes."""
+        edits = self.decode_edits(self._with_work(frames))
+        for index in indices:
+            yield index, self._composed(index, edits.get(index))
+
+    def background_of(self, index: int) -> RGB | None:
+        """The colour frame ``index`` stood on before it was cut: read off the edge of the frame
+        edit works on, else of the set's own frame of that name; None when neither has one left."""
+        if index not in self._backgrounds:
+            path = at(self.paths, index)
+            found = _edge_colour(path)
+            if found is None and self.first is not None:
+                own = next(
+                    (
+                        p
+                        for p in find_images(self.first, recursive=self.recursive)
+                        if p.stem == path.stem
+                    ),
+                    None,
+                )
+                found = None if own is None else _edge_colour(own)
+            self._backgrounds[index] = found
+        return self._backgrounds[index]
 
     def composed_frames(self) -> Iterator[Image.Image]:
         """Each frame with the kept hand work laid on, one at a time, so a long set is never

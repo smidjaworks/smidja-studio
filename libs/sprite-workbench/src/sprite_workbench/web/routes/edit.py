@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from ... import crop as cropping
+from ... import strays
 from ...chain import Workbench
 from ...remove import FramesRemoved
 from ...services.saves import SaveFlow
@@ -188,6 +189,37 @@ def crop_find(
     workbench.require_revision("edit", body.revision)
     found = cropping.find(workbench.edit, body.edits(), {"find": body.find, "room": body.room})
     return dict(found)
+
+
+class StraysBody(BaseModel):
+    """The hand work, what to look for (``knobs``), the frames to look at (every one when left
+    out) and the finds kept, by frame. ``preview`` asks for one frame as the clean leaves it."""
+
+    frames: dict[int, FrameEditsBody] | None = None
+    knobs: dict[str, object] = {}
+    indices: list[int] | None = None
+    keep: dict[int, list[str]] = {}
+    preview: int | None = None
+    revision: str | None = None
+
+    def edits(self) -> dict[int | str, object]:
+        return {index: body.spec() for index, body in (self.frames or {}).items()}
+
+
+@router.post("/edit/strays")
+def find_strays(
+    body: StraysBody, workbench: Workbench = Depends(get_workbench)
+) -> dict[str, object]:
+    """What the clean would take out of each frame, for the strays tab to mark, and the previewed
+    frame cleaned. The hand work rides along, as the size survey's."""
+    workbench.require_revision("edit", body.revision)
+    stage, edits = workbench.edit, body.edits()
+    found = strays.find(stage, edits, body.knobs, body.indices, body.keep)
+    image = None
+    if body.preview is not None:
+        png = strays.cleaned_png(stage, edits, body.knobs, body.preview, body.keep)
+        image = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+    return {**found, "image": image}
 
 
 class KeepWorkBody(BaseModel):
