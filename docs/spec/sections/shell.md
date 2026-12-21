@@ -1227,7 +1227,7 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
 - Title bar: since v6.0 project tabs span the window under the title bar, in every place (the library
   pinned-tab option A was superseded; the tabs went 2026-12-20, below). Redesign A (scope groups) built.
 - Open step removed; B (`+ open` on the tabs, projects only) with an open dialog and closed projects built.
-- Activity rail slide: A built (7026a22).
+- Activity rail slide: A built (4111172).
 - 2026-10-25, idea board canvas (https://claude.ai/artifact/8JrGvQe8wsNAQjRyfEwaoS): R2, the board
   first on the rail and the flow marked, built ([board](board.md)).
 - 2026-10-26, places rail canvas (https://claude.ai/artifact/MtdcLB4eK1paCyf2v1sJib): prompts sat
@@ -1321,7 +1321,7 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   pipeline…*; the pictures' edit and variant became one session kind (`edit`), what was asked
   saying which. Old `variant:` sessions keep their kind and are drawn by the same dialog.
 - 2026-11-18, TODO: settings had shrunk as a large dialog (min(1120px, 94vw) × min(1000px, 86vh),
-  since 0db3b193) after being the whole window. It is `Dialog`'s fourth size, `page`, now:
+  since f1b0d891) after being the whole window. It is `Dialog`'s fourth size, `page`, now:
   min(1440px, 96vw) × 92vh, its sections up to 900px wide. Only settings is a `page`.
 - 2026-11-21, canvas https://claude.ai/artifact/4EPkR2t7A5vDZTf3HcdaHB, row 6: picked S3 (one
   status icon and a count, and the status panel). ComfyUI's always-shown mark, the mark per

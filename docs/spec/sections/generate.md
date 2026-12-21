@@ -342,12 +342,12 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
   `FoldSection`s. The palette was a popover button and is now a fold; the sweep's *vary a
   setting* chip is its fold's head. A pin keeps a fold open across visits; an open fold is
   remembered too, so the pin's own meaning is that the head cannot fold it by accident.
-- Run controls (stop, pause, resume) are built (f31adaa, 3e6a452) on the server-kept line.
+- Run controls (stop, pause, resume) are built (8570dec, 43f6acf) on the server-kept line.
 - Base prompt on the generate page: option C, built. Video "how" card (H3 knobs): A, built.
 - Music pipeline (canvas 2026-10-23): A3 track card built. A per-prompt estimated length list was
   drawn but not built: only the model knows a song's length, so the card sets a cap.
-- Sweeps built (18489e6); "more like this" sends the prompt to the prompts step instead of
-  rendering at once (cbcb7a9), with the picture as the row's source when the tab's pipeline takes
+- Sweeps built (9cef70d); "more like this" sends the prompt to the prompts step instead of
+  rendering at once (03da558), with the picture as the row's source when the tab's pipeline takes
   one (2026-11-15). `POST /generate/more` is left as it was: the page no longer calls it, and it
   refuses a render held under no prompt (every edit and variant).
 - Palette (canvas 2026-10-22, option C, off by default). Qwen-Image-2512 takes no picture, so for it

@@ -174,7 +174,7 @@ def test_a_background_asks_for_an_area_and_can_make_a_new_one(workbench, page):
     dialog = page.get_by_role("dialog", name="add to the catalog")
 
     dialog.get_by_label("search kinds").fill("tiles")
-    # While the catalog is read only a character is offered (df3c886b): Enter once tileset is listed.
+    # While the catalog is read only a character is offered (6b9fa85f): Enter once tileset is listed.
     expect(dialog.locator(".set-nav-name", has_text="tileset")).to_be_visible()
     dialog.get_by_label("search kinds").press("Enter")
     expect(dialog.locator(".set-head h3")).to_have_text("tileset")

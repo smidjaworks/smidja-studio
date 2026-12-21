@@ -780,16 +780,16 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   next / checked / all*, there being no "next" state; W × H is not linked; *reset checked* asks
   nothing, being undoable. Open: a splitter only between unfolded docks; the method tiles ask the
   server once per method.
-- Resize and remove background make a new linked set (since 0bbd09f), never an in-place edit.
+- Resize and remove background make a new linked set (since 18a4a42), never an in-place edit.
 - Kept work (2026-10-25): the hand work lived only in the tab, so a set reopened the next day
   started from its frames, and its save wrote 13 cleaned cutouts back to their sources. Of
   reopening from the cutouts, keeping the work on disk, a new set per save, or only refusing the
   overwrite, the user picked keeping the work: cutouts are only ever an output. The op history is
   not kept across a reload (one "kept work" op stands for it).
-- Character size moved from the panel to the strip over the filmstrip (5b7e701), with a measure
+- Character size moved from the panel to the strip over the filmstrip (4c324f1), with a measure
   switch; its knobs live in the normalise dialog.
-- Anchors: shapes and clearing (a190721); the shape row is always in the options bar (d5cd9e2);
-  outlines as drawn, convex optional, and the fold as a list of marks (6d04151).
+- Anchors: shapes and clearing (6ed1f0d); the shape row is always in the options bar (eb9d29d);
+  outlines as drawn, convex optional, and the fold as a list of marks (2c0b096).
 - Pixel pencil: A (a tool in the rail, the grid in the zoom box) built; the "pixel mode" switch (B)
   was not picked. A pencil stroke is one history step that can change mask and paint together
   (one edit session's patch); erasing clears both. `[ ]` step the pencil through its sizes (1-4, its own

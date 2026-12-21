@@ -732,8 +732,8 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
   (that is still the missing directions' clip). Only a library portrait's view can be changed; one that
   is a frame set cannot yet.
 - Catalog redesign canvas drawn, nothing picked.
-- Character references and make-character (1B menu, 1A, 1C, dialog 2B) built (09e54fb).
-- Game-asset boards 1 (size) and 2 (anchors, game export) built (81b0184); **3** (palette, style,
+- Character references and make-character (1B menu, 1A, 1C, dialog 2B) built (4a93011).
+- Game-asset boards 1 (size) and 2 (anchors, game export) built (9cd4dcd); **3** (palette, style,
   pixel art) and **4** (tiles, scene, expressions, 9-slice) designed, unbuilt, not picked.
 - Sheets per animation, assigning a real file to an anim type, and scenes (sprites + sound cues):
   canvas https://claude.ai/artifact/MwULbBz7jkq8S54dJSv9po, all boards taken, built step by step.
@@ -753,8 +753,8 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
 - Animation viewer canvas https://claude.ai/artifact/WD4mWT87uAzVjAX2vnWbYC: A (reel), B
   (line-up) and D (player) built; C (coverage in play mode) not picked. Area backgrounds behind
   the sprites (drawn as *Forest ▾*) not built.
-- Readiness stages on matrix cells (c11cecb); a character's standing height as a target in pick,
-  edit and normalise (01c219c).
+- Readiness stages on matrix cells (4a379a5); a character's standing height as a target in pick,
+  edit and normalise (e1e4901).
 - 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): every page's head is a `PageHead` on two lines (title and
   what it is, then its filters and tools; gaps' two rows became one tool row), an empty page an
   `EmptyState` (centred, icon, one action). A delete asks first only when something uses the item,

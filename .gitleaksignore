@@ -1,4 +1,4 @@
 # Findings looked at and let stand, one gitleaks fingerprint per line, each with why.
 # A scratch screenshot test, deleted later, held a path under the author's home folder;
 # the folder name is the public GitHub handle, so history is not rewritten for it.
-2362601afac2663bb28739d37bc121dab81f93d0:asset-workbench/tests/e2e/test_zz_shots_tmp.py:windows-home-path:5
+59c84ec56d4584938b56f1c112a5eb9e400efadd:asset-workbench/tests/e2e/test_zz_shots_tmp.py:windows-home-path:5

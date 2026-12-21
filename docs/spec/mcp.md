@@ -187,7 +187,7 @@ All of these are the tool's error text, which a model can act on.
   workbench-api and run in Python (`features/core/board_tools/`); this server became a relay of
   `/agent/tools`, and `schemas/workbench-mcp`, `internal/{board,place,picture,contract,tools}` and
   go-jsonschema went. The integration test stayed as it was and passes.
-- 2026-11-08. `list_recipes` and `run_recipe` joined the list (recipes canvas, E1, 97bdd5ec): an
+- 2026-11-08. `list_recipes` and `run_recipe` joined the list (recipes canvas, E1, 5bf19763): an
   agent starts a run the person follows in the recipes place, so the server is no longer boards
   only. They came through the relay unchanged; the tables here caught up on 2026-11-11.
 - 2026-11-11 (review). The list is kept in step with the workbench's for as long as the relay

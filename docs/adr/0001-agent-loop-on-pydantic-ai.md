@@ -2,7 +2,7 @@
 
 - **Status:** accepted (2026-11-06), after the phase 0 spike (*Spike findings*, below).
 - **Deciders:** ppincak
-- **Touches:** `libs/workbench-agent`, `libs/workbench-llm` (on main since 4ae035bc),
+- **Touches:** `libs/workbench-agent`, `libs/workbench-llm` (on main since 7a237505),
   `apps/asset-workbench` (`services/llm_service.py`, `features/core/board_chat.py`,
   the audit trail `audit/`, two new settings sections), `schemas/workbench-api`,
   `tools/prompt-forge` (only to stop being the chat's client)

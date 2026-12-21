@@ -234,7 +234,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("atlas", type=Path, help="the capture's folder (AW_ATLAS_OUT)")
     parser.add_argument("root", type=Path, help="the canvas's folder, holding project/")
     parser.add_argument("--previous", type=Path, help="the canvas's canvas.json as it is now")
-    parser.add_argument("--ref", default="main", help="what was captured, e.g. main@4db7413c")
+    parser.add_argument("--ref", default="main", help="what was captured, e.g. main@3df20692")
     args = parser.parse_args(argv)
     if args.step == "stage":
         stage(args.atlas, args.root)

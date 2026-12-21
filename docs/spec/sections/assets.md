@@ -1144,7 +1144,7 @@ file shown in the file manager: the pane's *show in Explorer*). `features/make/r
 - Pick / pack / gallery canvas: all eight boards built (v2.1 / v3.0).
 - Ideas canvas (2026-10-12): 1A, 2B, 3A, 3B and 3C were built (the refine table, background
   refine, likeness on pick and hand-off, the gallery by look); its sweep boards were not picked.
-- Item history: A (the viewer tab) built and on main (c3d0e82); B and C open.
+- Item history: A (the viewer tab) built and on main (d8781c3); B and C open.
 - Gallery tiles canvas (2026-10-22): A3 (today's card fixed: icon actions on their own row),
   B1 (contain on the checker, in a square) and C1 (S / M / L segmented, `-` / `=`) built. A1, A2
   (actions on hover, info on the picture), B2 (the picture's edge colour behind it), B3 (cover),
@@ -1156,7 +1156,7 @@ file shown in the file manager: the pane's *show in Explorer*). `features/make/r
   name, text badges for clips and tracks and no hover. It takes the gallery's look at its width
   and hides the seed. `tests/ui/test_no_hand_rolled.py` sends back a render or library card put
   together from `ImageTile` by hand (the batch viewer's, which has no marks or menu, may).
-- Gallery item dialog tabs (22dfbfd) and the selection bar grouping (5181c7b) are the current shape.
+- Gallery item dialog tabs (543c3ad) and the selection bar grouping (3b02653) are the current shape.
 - 2026-10-31: most files showed *size: not recorded*. A render's size was the one asked for, which
   is none unless overridden (a workflow's size is mostly wired, so it was not read), and a kept
   render's library entry recorded no size at all; only sheets and animations did. Now the file says:

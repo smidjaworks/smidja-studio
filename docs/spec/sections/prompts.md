@@ -284,7 +284,7 @@ refine loops (`/refine`, run, stop, resume, discard, improve-again).
   (versions) are on main; **4C** (a renders link on each prompt) is still to plan.
 - Prompts place redesign (canvas 2026-10-22): B (list and detail) picked and built. Left out until
   asked for: send to project and the renders count (4C), which need new routes.
-- Prompts follow the pipeline kind (video canvas); built with refine-on-server in 9ff330c; 1B open.
+- Prompts follow the pipeline kind (video canvas); built with refine-on-server in ada1c6b; 1B open.
 - Describe-from-image is built but untested on a real ComfyUI.
 - Music prompts (canvas 2026-10-23): B3 built. The drawn per-song length estimate is left out
   (only the model knows a song's length); the row says how many lines are sung instead.

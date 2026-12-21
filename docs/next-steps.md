@@ -433,7 +433,7 @@ What is left before it is supported, the window by hand first and packaging last
   when the machine runs two looped suites at once; alone on `-n 3` they passed 64 of 64.
 - The 2026-10-19 test audit's phases 2-4 (redundant tests, shared helpers in conftest, splitting
   `core/test_server.py` and `e2e/core/test_page_smoke.py`) and the weak assertions left in phase
-  1. Line numbers are stale; the list is in `git show 4cea5ff:docs/test-cleanup.md`.
+  1. Line numbers are stale; the list is in `git show 82111d8:docs/test-cleanup.md`.
 
 ## 5 · Housekeeping
 
@@ -442,7 +442,7 @@ What is left before it is supported, the window by hand first and packaging last
   whether one is. `POST /generate/more` has no caller left on the page (`api.generate.more`) and
   refuses a render held under no prompt (every edit and variant): drop both, or let it take them.
 - Model prompts (`docs/spec/model-prompts.md`, Still to move): the block heads of the builders'
-  data lists. (The page's own pieces are model prompts since b1618f7e; a user's edits, settings ›
+  data lists. (The page's own pieces are model prompts since 9fe29bb7; a user's edits, settings ›
   model prompts, since 2026-11-06.)
 
 - **The prompts step forgets an unsent anchor and rules when it is left** (any place, and the
@@ -451,7 +451,7 @@ What is left before it is supported, the window by hand first and packaging last
 
 ## 6 · Left from the reviews (2026-11-08 to 2026-11-19)
 
-Checked against main on 2026-11-19 (63a4cdd5). The review files are gone; the ids are theirs:
+Checked against main on 2026-11-19 (4da24320). The review files are gone; the ids are theirs:
 `L`/`P`/`U`/`T`/`S`/`K` from 2026-11-08 (duplicates and shape; it also carried the 2026-10-30
 duplicate review's `B`-`H` and the 2026-11-07 review's leftovers), `BE`/`UI` from 2026-11-10. The
 2026-11-19 review's batches 1-5 are on main. None of these change

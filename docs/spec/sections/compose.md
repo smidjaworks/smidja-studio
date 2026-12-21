@@ -219,10 +219,10 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
   opens an animation here as the base (*open in scene*). The base is written to the document
   before landing rather than passed in the address, so a reload keeps it and the page needs no
   new parameter.
-- 2026-10-23, canvas *pack · animate · compose*, board D (redrawn on 9527a2f): compose rides a
+- 2026-10-23, canvas *pack · animate · compose*, board D (redrawn on 18990ba): compose rides a
   sheet animation, and a sheet animation is a layer source at its own timing. A layer is sampled
   at the base's positions, so a frame of it shorter than a base frame can be skipped.
-- Shipped as 9785ea3. The attach-layers canvas had A / B / C layouts plus D / E / F drawn with
+- Shipped as 052b6bb. The attach-layers canvas had A / B / C layouts plus D / E / F drawn with
   nothing picked at the time; the built page is its own take, so ask before reshaping it.
 - 2026-10-25: a scene position can be held longer. Holds are compose's own (not written to the
   sheet's animation) and only stretch a position; inserting repeated positions or freezing one
