@@ -108,9 +108,14 @@ function AddCell({ row, character, sounds, act, onSoundTab, keep }: RowProps & {
 const startText = (sound: SoundDraft): string =>
   sound.voice ? t("any time") : sound.frame == null ? t("as it starts") : t("frame {n}", { n: sound.frame + 1 });
 
+// The voice line's name being typed, by character: a sound kept on another action makes this view
+// afresh (characters.tsx, the form's key), and what was typed meanwhile stays.
+const typedNames = new Map<string, string>();
+
 // + a voice line: its name, then its first sound.
 function NewVoice({ character, sounds, act, onSoundTab, keep }: RowProps): JSX.Element {
-  const [name, setName] = useState("");
+  const [name, setShownName] = useState(typedNames.get(character.id) ?? "");
+  const setName = (typed: string) => { typedNames.set(character.id, typed); setShownName(typed); };
   const voice = name.trim().replace(/\s+/g, " ").slice(0, 48);
   const action: SoundAction = { voice };
   const isTaken = !!voice && sounds.all.some(isFor(action));

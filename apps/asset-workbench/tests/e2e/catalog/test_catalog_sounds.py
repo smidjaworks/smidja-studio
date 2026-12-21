@@ -73,19 +73,27 @@ def test_the_sounds_view_adds_a_library_track_and_a_voice_line(workbench, page):
     rows = page.locator(".snd-tr:not(.head)")
     expect(rows).to_have_count(2)  # idle and attack, from the template
     page.get_by_role("button", name="missing 2").click()
+    voice = page.get_by_label("a voice line")
+    voice.fill("greet")
 
     idle = rows.filter(has_text="idle")
     idle.get_by_role("button", name=re.compile(r"sound$")).click()
     page.get_by_role("menuitem", name="choose from assets…").click()
     dialog = page.get_by_role("dialog", name="choose sounds from assets")
     dialog.get_by_role("checkbox", name="add growl").click()
-    dialog.get_by_role("button", name="add", exact=True).click()
+    with page.expect_response("**/catalog/coverage.json"):
+        dialog.get_by_role("button", name="add", exact=True).click()
     # A pick is kept at once and a toast says so (TODO canvas 2026-12-19, ok-a4).
     expect(page.locator(".toast", has_text="added 1 sound to idle")).to_be_visible()
     expect(rows).to_have_count(1)  # only attack is missing now
 
     page.get_by_role("group", name="show").get_by_role("button", name="all", exact=True).click()
-    page.get_by_label("a voice line").fill("greet")
+    # The catalog read again made the view afresh; the name typed before it is still there.
+    page.evaluate(
+        "() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame("
+        "() => setTimeout(done, 0))))"
+    )
+    expect(voice).to_have_value("greet")
     page.get_by_role("button", name="+ sound").click()
     page.get_by_role("menuitem", name="choose from assets…").click()
     dialog.get_by_role("checkbox", name="add growl").click()
