@@ -9,7 +9,7 @@ import json
 import re
 import threading
 
-from conftest import capture_comfy, get_json, post_json, render
+from conftest import capture_comfy, game_base, get_json, post_json, render
 from playwright.sync_api import expect
 
 from e2e.conftest import close_jobs, eventually, open_jobs, switch_game
@@ -86,7 +86,7 @@ def test_the_pills_stop_gives_the_task_up_and_the_server_stops_with_it(workbench
 def test_another_game_opened_stops_a_running_task_and_says_so(workbench, page, tmp_path):
     meadow = tmp_path / "meadow"
     meadow.mkdir()
-    post_json(workbench.base, "/projects/add", {"path": str(meadow)})
+    _, entry = post_json(workbench.base, "/projects/add", {"path": str(meadow)})
     held = _held_split(workbench, page)
     before = _library(workbench)
 
@@ -98,7 +98,9 @@ def test_another_game_opened_stops_a_running_task_and_says_so(workbench, page, t
 
     # Nothing of the split lands anywhere: not in the game that asked, not in the one now open.
     _ended_keeping_nothing(workbench, page, held, before)
-    assert get_json(workbench.base, "/state.json")["folder"] == str(meadow)
+    opened = game_base(workbench, entry["id"])
+    assert page.url.startswith(f"{opened}/")
+    assert get_json(opened, "/library.json")["entries"] == []
 
 
 def test_a_reload_cuts_a_task_off_and_the_next_page_says_so(workbench, page):
