@@ -32,7 +32,7 @@ export type PickerItem = {
   [field: string]: unknown;
 };
 
-export type PlaceId = "renders" | "library" | "frameset" | "disk";
+export type PlaceId = "all" | "renders" | "library" | "frameset" | "disk";
 // A place the caller fills itself: its label and its items, null while they load.
 export type CustomPlace = { label: string; items: PickerItem[] | null };
 // A group of tiles under a heading (no heading for a plain list).
@@ -44,6 +44,7 @@ type FrameSetProject = { path: string; label: string; sets: { id?: string | null
 
 // Each place's tab label and the kind its items have.
 export const TABS: Record<PlaceId, [string, string | null]> = {
+  all: [w("all"), null],
   renders: [w("renders"), "render"], library: [w("assets"), "library"], frameset: [w("frame sets"), "frameset"], disk: [w("from disk"), null],
 };
 
@@ -75,9 +76,17 @@ function projectGroups(shown: PickerItem[]): PickerGroup[] {
   return [...byProject].map(([title, items]) => ({ id: title, title, hint: String(items.length), items }));
 }
 
+// The assets first, then the renders under their runs (a shelf's *all*).
+function allGroups(shown: PickerItem[]): PickerGroup[] {
+  const kept = shown.filter((item) => item.from === "library");
+  const renders = shown.filter((item) => item.from !== "library");
+  return [...(kept.length ? [{ id: "kept", title: t("kept in assets"), hint: String(kept.length), items: kept }] : []), ...runGroups(renders)];
+}
+
 // Renders sit under their runs, newest first; a library is one list, or its starred first; frame sets
 // sit under their project.
 export function groupsOf(tab: string, shown: PickerItem[], starredFirst: boolean): PickerGroup[] {
+  if (tab === "all") return allGroups(shown);
   if (tab === "renders") return runGroups(shown);
   if (tab === "frameset") return projectGroups(shown);
   const starred = starredFirst ? shown.filter((item) => item.starred) : [];

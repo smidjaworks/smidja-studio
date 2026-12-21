@@ -1,6 +1,7 @@
-// A picture for the level (canvas 2026-10-25, board 3): the shared PicturePicker (renders, library,
-// disk) in a dialog: the sheet's picker (D18, approved 2026-12-19), a tool's two panes. *place it* sends the choice to /levels/picture, which answers it as a library
-// entry (a render or a file is kept as a new one); the editor then places it as a prop or a layer.
+// Another picture for a prop or a background layer: the shared PicturePicker (renders, library, disk)
+// in a dialog, a tool's two panes (D18, approved 2026-12-19), since it fills a field; what is added
+// anew comes from the shelf (shelf.tsx). *use it* sends the choice to /levels/picture, which answers
+// it as a library entry (a render or a file is kept as a new one).
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
@@ -9,24 +10,16 @@ import { useAction } from "../../ui/action.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { DialogFoot } from "../../ui/dialog_foot.js";
-import { PicturePicker, rememberPicture } from "../../shared/picturepicker.js";
+import { PicturePicker, pictureSource, rememberPicture } from "../../shared/picturepicker.js";
 import type { PictureChoice } from "../../shared/picturepicker.js";
-import { isSendable, sourceOf } from "../../shared/sources.js";
 import { t } from "../../lib/i18n.js";
 
 export type PlacedPicture = Answer<"chooseLevelPicture">;
-// How a chosen picture is sent: a render or library entry by its id, else the file itself.
-export type PictureSource = { render_id?: string; library_id?: string; upload?: { name: string; data: string } };
 
-export function pictureSource(choice: PictureChoice): PictureSource {
-  if (isSendable(choice.kind)) return { [sourceOf(choice).field as string]: choice.id }; // a sendable source always names its field
-  return { upload: { name: choice.name, data: choice.data as string } }; // a choice that is not sendable is a file read, which carries its data
-}
-
-type LevelPictureDialogProps = { areaId: string; title: string; step: string; onPlaced: (answer: PlacedPicture) => void; onClose: () => void };
+type LevelPictureDialogProps = { areaId: string; title: string; onPlaced: (answer: PlacedPicture) => void; onClose: () => void };
 
 // `onPlaced({entry_id, w, h, name})` once the picture is in the library.
-export function LevelPictureDialog({ areaId, title, step, onPlaced, onClose }: LevelPictureDialogProps): JSX.Element {
+export function LevelPictureDialog({ areaId, title, onPlaced, onClose }: LevelPictureDialogProps): JSX.Element {
   const [picked, setPicked] = useState<PictureChoice | null>(null);
   const { busy: isBusy, problem, run } = useAction({ inline: true });
 
@@ -37,10 +30,10 @@ export function LevelPictureDialog({ areaId, title, step, onPlaced, onClose }: L
 
   return (
     <Dialog size="tool" className="lv-picture" label={title} locked={isBusy} onClose={onClose}>
-      <DialogHeader title={title} step={step} onClose={onClose} />
+      <DialogHeader title={title} step={t("replace")} onClose={onClose} />
       <PicturePicker picked={picked} onPick={setPicked} onUse={(choice) => { setPicked(choice); place(choice); }}
         aside={<DialogError error={problem} />} />
-      <DialogFoot onCancel={onClose} commit={t("place it")} busy={isBusy} busyLabel={t("placing…")}
+      <DialogFoot onCancel={onClose} commit={t("use it")} busy={isBusy} busyLabel={t("placing…")}
         disabled={!picked} onCommit={() => place(picked)} />
     </Dialog>
   );

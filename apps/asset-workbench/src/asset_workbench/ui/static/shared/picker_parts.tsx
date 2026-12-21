@@ -18,6 +18,7 @@ import { ShowMenu } from "./show_menu.js";
 import { FilterBar, FilterNoMatch, NO_FILTER } from "./filter_bar.js";
 import { TABS, nameOf, tileLabel, wordsOf } from "./picker_model.js";
 import type { CustomPlace, PickerGroup, PickerItem, PlaceId } from "./picker_model.js";
+import { Segmented } from "../ui/toggles.js";
 import { DropVeil } from "../ui/drop_veil.js";
 import { useFileInput } from "../ui/file_input.js";
 import { useProgressive } from "../lib/hooks.js";
@@ -78,6 +79,9 @@ type PickerOptions = {
   onTake?: ((file: File) => void) | null;
   detail?: boolean;
   inline?: boolean;
+  shelf?: boolean;
+  noteOf?: ((item: PickerItem) => string | null) | null;
+  onHold?: ((item: PickerItem) => (event: DragEvent) => void) | null;
   empty?: Record<string, string>;
   custom?: Record<string, CustomPlace>;
   side?: ReadonlyArray<SideEntry> | null;
@@ -105,6 +109,13 @@ export function PickerTop({ picker, options }: PickerPartProps): JSX.Element {
   );
 }
 
+// A shelf's row over the grid: where the pictures are, as one switch (the shelf's own tabs are above).
+export function PickerSources({ picker, options }: PickerPartProps): JSX.Element | null {
+  if (options.places.length < 2) return null;
+  return <Segmented label={t("where the pictures are")} value={picker.tab} onChange={picker.choose}
+    options={options.places.map((id) => ({ value: id, label: counted(labelOf(id, options.custom), picker.counted(id)) }))} />;
+}
+
 // The bar as two plain lines (D18, approved 2026-12-19): where the pictures are from, with "from
 // disk…" a button that opens the system's window; then search, the filter, and the view. A side
 // list of places (`side`) stands in for the tabs.
@@ -129,7 +140,7 @@ export function PickerLines({ picker, options }: PickerPartProps): JSX.Element {
 }
 
 // "from disk…": the system's own window, never a list the app draws; a file is used once.
-function FromDisk({ multi, onTake }: { multi: boolean; onTake: (file: File) => void }): JSX.Element {
+export function FromDisk({ multi, onTake }: { multi: boolean; onTake: (file: File) => void }): JSX.Element {
   const take = (files: File[]) => (multi ? files : files.slice(0, 1)).forEach((file) => onTake(file));
   const files = useFileInput(take, { accept: "image/*", multiple: multi, label: multi ? t("choose image files") : t("choose an image file") });
   return <><button type="button" class="btn tonal small" title={t("A file from disk is used once and is not remembered.")}
@@ -149,20 +160,21 @@ export function PickerPlaces({ picker, options }: PickerPartProps): JSX.Element 
   );
 }
 
-type PickerTileProps = { item: PickerItem; picker: PickerView; refuse: PickerOptions["refuse"]; onUse: PickerOptions["onUse"] };
+type PickerTileProps = { item: PickerItem; picker: PickerView; options: PickerOptions };
 
 // One picture to choose: its caption and small line by the parts shown, its place in the order.
-function PickerTile({ item, picker, refuse, onUse }: PickerTileProps): JSX.Element {
+function PickerTile({ item, picker, options }: PickerTileProps): JSX.Element {
+  const { refuse, onUse, noteOf, onHold } = options;
   const chosenAt = picker.chosen.indexOf(item.key);
   const refused = (refuse && refuse(item)) || null;
   const words = wordsOf(item, picker.parts);
   return (
     <ImageTile pick thumb={<Thumb item={thumbRef(item)} w={320} alt={item.prompt || ""} />}
-      caption={words[0] || ""} sub={words.slice(1).join(" · ")} on={chosenAt >= 0} order={picker.multi && chosenAt >= 0 ? chosenAt + 1 : null}
+      caption={words[0] || ""} sub={[...words.slice(1), noteOf?.(item)].filter(Boolean).join(" · ")} on={chosenAt >= 0} order={picker.multi && chosenAt >= 0 ? chosenAt + 1 : null}
       refused={refused} starred={!!item.starred && picker.parts.has("marks")} title={item.prompt || nameOf(item)}
       label={tileLabel(item, refused, chosenAt, picker.multi)}
       onClick={(event: MouseEvent) => picker.handleClick(item, event)} onDblClick={onUse ? () => onUse(item) : undefined}
-      onEnlarge={() => picker.enlarge(item)} pointer={picker.pointed.handlers(item.key)} />
+      onEnlarge={() => picker.enlarge(item)} pointer={picker.pointed.handlers(item.key)} onHold={onHold?.(item)} />
   );
 }
 
@@ -215,7 +227,7 @@ function PickerTiles({ picker, options, groups, count }: PickerTilesProps): JSX.
       {groupsUpTo(groups, batches.limit).map((group) => (
         <section key={group.id}>
           {group.title && <div class="pkr-grp">{group.title}{group.hint && <> <span class="hint">{group.hint}</span></>}</div>}
-          <PickGrid>{group.items.map((item) => <PickerTile key={item.key} item={item} picker={picker} refuse={options.refuse} onUse={options.onUse} />)}</PickGrid>
+          <PickGrid>{group.items.map((item) => <PickerTile key={item.key} item={item} picker={picker} options={options} />)}</PickGrid>
         </section>
       ))}
       {batches.held > 0 && <div class="lib-more" ref={(element) => { batches.sentinelRef.current = element; }}>

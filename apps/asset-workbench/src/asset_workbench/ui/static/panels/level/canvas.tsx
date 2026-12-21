@@ -12,6 +12,8 @@ import type { Bounds, CellMap, TileTool } from "./tiles_paint.js";
 import { LayerView, PlayerView, PropView, SpriteView, TileLayers } from "./canvas_parts.js";
 import type { Rect } from "./canvas_parts.js";
 import { clamp } from "../../lib/format.js";
+import { carriesHeld, heldIn } from "../../shared/shelf_drag.js";
+import type { HeldThing } from "../../shared/shelf_drag.js";
 import type { Layer, Level, Point, Selection, Slot, Stamp, ThingKind, TileLayer } from "./model.js";
 
 export { ScreenStrip, propRect, spriteRect, spriteScale } from "./canvas_parts.js";
@@ -175,6 +177,7 @@ export type LevelCanvasProps = {
   zoom: number; cameraX: number; hasGrid: boolean; isSnapped: boolean; isAnimated: boolean;
   tileImage: (layer: TileLayer) => string | null; paint: Paint | null; showSeams: boolean; onBegin: () => void;
   player: Player | null; onMenu: ((ask: CanvasMenuAsk) => void) | null;
+  onHeld: (thing: HeldThing, point: Point) => void;
 };
 
 // What the world holds, back to front.
@@ -211,20 +214,28 @@ function framing(level: Level, zoom: number, cameraX: number, isPlaying: boolean
 // `selection` is {kind: "sprite"|"prop"|"marker", index}; `onMove(kind, index, x, y)` while dragging,
 // `onDone()` when let go (a drag or a paint stroke); `onBegin()` before a drag or a stroke changes
 // anything. `tileImage(layer)` is a tile layer's tileset picture. With `player`, the stage takes no
-// pointer. `onMenu` on a right click.
+// pointer. `onMenu` on a right click; `onHeld(thing, point)` when a thing dragged from the shelf is let go.
 export function LevelCanvas(props: LevelCanvasProps): JSX.Element {
   const { level, zoom, player, paint, onMenu, onSelect } = props;
   const ms = useTicker(props.isAnimated);
   const drag = useThingDrag({ level, zoom, isSnapped: props.isSnapped, onSelect, onBegin: props.onBegin, onMove: props.onMove });
   const painting = useTilePainting({ level, zoom, paint, onBegin: props.onBegin });
+  const pointOf = (e: MouseEvent): Point => {
+    const box = stageOf(e).getBoundingClientRect();
+    return { x: clamp(Math.round((e.clientX - box.left) / zoom), 0, level.w), y: clamp(Math.round((e.clientY - box.top) / zoom), 0, level.h) };
+  };
+  const drop = (e: DragEvent): void => {
+    const held = heldIn(e);
+    if (!held || player) return;
+    e.preventDefault();
+    props.onHeld(held, pointOf(e));
+  };
   const menu = (kind: ThingKind | "level", index: number) => (e: MouseEvent): void => {
     e.preventDefault();
     e.stopPropagation();
     if (!onMenu || player) return;
     if (kind !== "level") onSelect({ kind, index });
-    const box = stageOf(e).getBoundingClientRect();
-    const point = { x: clamp(Math.round((e.clientX - box.left) / zoom), 0, level.w), y: clamp(Math.round((e.clientY - box.top) / zoom), 0, level.h) };
-    onMenu({ kind, index, point, at: { x: e.clientX, y: e.clientY } });
+    onMenu({ kind, index, point: pointOf(e), at: { x: e.clientX, y: e.clientY } });
   };
   const handleUp = (): void => { if (drag.end()) props.onDone(); if (painting.end()) props.onDone(); };
   const ghost = paint && painting.hover ? ghostOf(paint, painting.hover, painting.stroke.current) : null;
@@ -234,6 +245,7 @@ export function LevelCanvas(props: LevelCanvasProps): JSX.Element {
       onPointerDown={player ? undefined : paint ? painting.down(paint) : () => onSelect(null)}
       onPointerMove={player ? undefined : paint ? painting.move(paint) : drag.move}
       onPointerUp={handleUp} onPointerCancel={handleUp} onPointerLeave={() => paint && !painting.stroke.current && painting.setHover(null)}
+      onDragOver={(e) => { if (!player && carriesHeld(e)) e.preventDefault(); }} onDrop={drop}
       onContextMenu={player ? undefined : menu("level", -1)}>
       <div class="lv-world" style={`width:${level.w}px;height:${level.h}px;${world}`}>
         <World props={props} ms={ms} ghost={ghost} on={{ down: drag.down, menu }} />

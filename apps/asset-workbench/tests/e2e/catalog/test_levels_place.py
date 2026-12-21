@@ -380,13 +380,11 @@ def test_a_right_click_adds_a_marker_and_a_prop_where_it_was_pressed_and_acts_on
         page.get_by_role("group", name="show").get_by_role("button", name="markers 1")
     ).to_have_attribute("aria-pressed", "true")
 
-    # A prop: a render chosen in the picker, kept in the library and stood where the menu opened.
+    # A prop: a render clicked on the shelf, kept in the library and stood where the menu opened.
     page.mouse.click(stage["x"] + 300, stage["y"] + 280, button="right")
     page.get_by_role("menuitem", name="prop…").click()
-    dialog = page.get_by_role("dialog", name="a picture for a prop")
-    dialog.locator(".ptile-pick").first.click()
-    dialog.get_by_role("button", name="place it").click()
-    expect(dialog).to_be_hidden()
+    shelf = page.get_by_role("complementary", name="add to the level")
+    shelf.locator(".ptile-pick").first.click()
     expect(page.locator(".lv-prop")).to_have_count(1)
     expect(page.locator(".lv-empty")).to_have_count(0)
     expect(page.locator(".lv-saved")).to_have_text("saved")
@@ -398,6 +396,25 @@ def test_a_right_click_adds_a_marker_and_a_prop_where_it_was_pressed_and_acts_on
     assert prop["picture"] in {
         e["id"] for e in get_json(workbench.base, "/library.json")["entries"]
     }
+
+    # The shelf stays for the next, in the inspector's place, until it is closed. Two clicks in a
+    # row are two props, each clear of the other; one dragged stands where it is let go.
+    expect(page.get_by_label("inspector")).to_have_count(0)
+    shelf.locator(".ptile-pick").first.click()
+    shelf.locator(".ptile-pick").nth(1).click()
+    expect(page.locator(".lv-prop")).to_have_count(3)
+    shelf.locator(".ptile").first.drag_to(
+        page.locator(".lv-stage"), target_position={"x": 120, "y": 60}
+    )
+    expect(page.locator(".lv-prop")).to_have_count(4)
+    eventually(lambda: len(saved_level(workbench, area_id)["props"]) == 4)
+    placed = [(p["x"], p["y"]) for p in saved_level(workbench, area_id)["props"]]
+    assert len(set(placed)) == 4 and placed[3] == (120, 60)
+    for _ in range(3):
+        page.keyboard.press("Control+z")
+    expect(page.locator(".lv-prop")).to_have_count(1)
+    shelf.get_by_role("button", name="close").click()
+    expect(page.get_by_label("inspector")).to_be_visible()
 
     # Its own menu: in front of the characters, then a copy with ctrl+d.
     box = page.locator(".lv-prop").bounding_box()

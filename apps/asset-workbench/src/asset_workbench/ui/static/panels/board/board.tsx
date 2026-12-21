@@ -1,6 +1,6 @@
 // The board place: the open game's ideas before anything is made (idea board canvas 2026-10-25:
-// R2 + A + N + E). An endless plane of pictures (dropped, pasted, or chosen from the renders, the
-// library or the disk), markdown notes (a long one is a page), colour swatches and groups, with
+// R2 + A + N + E). An endless plane of pictures (dropped, pasted, or put on from the shelf beside
+// it, shelf.tsx), markdown notes (a long one is a page), colour swatches and groups, with
 // named relations drawn between them (Fox Girl → favourite weapon → the sword).
 //
 // A game has one or more boards (multiple boards canvas 2026-10-26, A + D-F), a tab each on a
@@ -41,6 +41,7 @@ import { ChatPanel } from "./chat.js";
 import { proposedOf } from "./use_board_chat.js";
 import type { BoardList as BoardListAnswer } from "./boards.js";
 import { Relations, BoardSelectionBar } from "./selection_bar.js";
+import { BoardShelf } from "./shelf.js";
 import { BoardList } from "./list.js";
 import { LiveProvider } from "./live.js";
 import { CastProvider } from "./character.js";
@@ -108,6 +109,7 @@ function BoardEditor(props: BoardEditorProps): JSX.Element {
             </div>
             {board.talk.isPinned && <BoardChat board={board} doc={doc} docked />}
           </div>
+          <BoardShelf board={board} doc={doc} />
         </div>
         <BoardHints board={board} />
         <BoardDialogs board={board} actions={actions} doc={doc} />
@@ -160,7 +162,8 @@ function BoardPlane({ board, actions, doc }: PartProps): JSX.Element {
   );
 }
 
-// What floats over the canvas: the selection's bar and relations, the dock or the pen's bar, the map.
+// What floats over the canvas: the selection's bar and relations, the dock or the pen's bar, and the map,
+// which folds away while the shelf stands beside the board.
 function BoardOver({ board, actions, doc }: PartProps): JSX.Element {
   const { sel, docs, views, pen, lists } = board;
   const isFree = !pen.pen;
@@ -174,8 +177,8 @@ function BoardOver({ board, actions, doc }: PartProps): JSX.Element {
       {pen.pen
         ? <PenBar pen={pen.pen} colours={pen.penColours} onPen={pen.penWith} onDone={pen.stopPen} />
         : <BoardDock onAdd={(id) => putInView(board, id)} chat={{ isShown: board.talk.isShown, onToggle: board.talk.toggle }}
-          zoom={views.view.zoom} onZoom={views.zoomBy} onFit={() => views.fit(doc.items)} canFit={doc.items.length > 0} />}
-      <Minimap frames={doc.items} view={views.view} size={views.size} label={t("the whole board")} onView={views.setView} />
+          zoom={views.view.zoom} onZoom={views.zoomBy} onFit={() => views.fit(doc.items)} canFit={doc.items.length > 0} isShelfOpen={board.shelf.isOpen} />}
+      {!board.shelf.isOpen && <Minimap frames={doc.items} view={views.view} size={views.size} label={t("the whole board")} onView={views.setView} />}
     </>
   );
 }

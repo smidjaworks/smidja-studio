@@ -15,6 +15,7 @@ import { PageHead } from "../../ui/page_head.js";
 import { IconBoard } from "../../ui/icons.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { NameDialog } from "../../shared/name_dialog.js";
+import { carriesHeld, heldIn } from "../../shared/shelf_drag.js";
 import { SavePaletteDialog } from "../../shared/saved_palettes.js";
 import { namedColoursOf, scopeName } from "./making.js";
 import { t, tn, tw } from "../../lib/i18n.js";
@@ -24,7 +25,6 @@ import { BoardTabs, SendDialog, carried } from "./boards.js";
 import { AddButtons } from "./dock.js";
 import { CatalogDialog } from "./make.js";
 import { LiveSwitch } from "./live.js";
-import { ADDS } from "./kinds.js";
 import { menuItems } from "./board_menus.js";
 import { showChat, putInView } from "./board_actions.js";
 import type { BoardActions } from "./board_actions.js";
@@ -77,15 +77,21 @@ export function BoardEmpty({ board }: PartProps): JSX.Element {
   );
 }
 
-// A drop of files on the board: pictures where they were let go.
+// A drop on the board: a thing from the shelf, or files as pictures, where they were let go.
 export function dropOn(board: BoardState, e: DragEvent): void {
+  const held = heldIn(e);
+  if (held) {
+    e.preventDefault();
+    board.shelf.drop(held, board.views.pointAt(e.clientX, e.clientY));
+    return;
+  }
   const files = [...(e.dataTransfer?.files || [])];
   if (!files.length) return;
   e.preventDefault();
   board.edits.upload(files, board.views.pointAt(e.clientX, e.clientY));
 }
 
-export const allowDrop = (e: DragEvent): void => { if (dragsFiles(e)) e.preventDefault(); };
+export const allowDrop = (e: DragEvent): void => { if (carriesHeld(e) || dragsFiles(e)) e.preventDefault(); };
 
 // A double-click on the plane adds what settings › behaviour says: a note, a page or nothing.
 export function addOnDoubleClick(board: BoardState, point: { x: number; y: number }): void {
@@ -134,12 +140,11 @@ function BoardExport({ board, doc }: PartProps): JSX.Element | null {
 }
 
 // The menus and dialogs over the board: its context menu, the make dialogs, a tab's menu, the
-// boards' questions, where things are sent, the picture dialog.
+// boards' questions, where things are sent.
 export function BoardDialogs({ board, actions, doc }: PartProps): JSX.Element {
-  const { props, sel, menu, setMenu, making, others, picking, setPicking, edits } = board;
+  const { props, sel, menu, setMenu, making, others } = board;
   const asking = others.asking;
   const opened = making.making;
-  const Picker = picking && ADDS.find((add) => add.id === picking.id)?.Dialog;
   return (
     <>
       {menu && <ContextMenu at={menu.at} label={t("the board")} items={menuItems(menu, doc, sel.selection, board.cast)} onPick={actions.pickMenu} onClose={() => setMenu(null)} />}
@@ -153,8 +158,6 @@ export function BoardDialogs({ board, actions, doc }: PartProps): JSX.Element {
       <BoardExport board={board} actions={actions} doc={doc} />
       {asking?.what === "send" && <SendDialog list={props.list} count={carried(doc.items, asking.ids).size} copy={asking.copy}
         onPick={(target) => others.send(target, asking.ids, asking.copy)} onClose={() => others.setAsking(null)} />}
-      {picking && Picker && <Picker at={picking.at} things={doc.items} cast={board.cast} onClose={() => setPicking(null)}
-        onPut={(item) => { edits.add(item, picking.isFree ? { near: picking.at } : {}); setPicking(null); }} />}
     </>
   );
 }

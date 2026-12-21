@@ -15,14 +15,36 @@ hand-built pickers with four tile markups, three thumbnail sizes and three kinds
 | catalog: portrait, references, item sources    | `stages/catalog/link_field.tsx` (`LinkDialog`)              | choose, then "use"; returns a pointer, not an image          | one     | assets, frame sets                                                   |
 | catalog: a character's references              | `stages/catalog/references_dialog.tsx` (`ReferencesDialog`) | side list of places, picked under the picture; shift-click   | several | its board, its references, renders, assets, frame sets, boards, disk |
 | catalog: assign a sheet to a slot              | `shared/assign_dialog.tsx` (`PickerBody inline`)            | picks a library sheet, then its animation; inline            | one     | assets (sheets)                                                      |
-| board: a picture for the board                 | `panels/board/picture_dialog.tsx` (`PicturePicker moving`)  | choose, then use; animations offered too                     | one     | renders, assets, disk                                                |
-| board: a sound for the board                   | `panels/board/picture_dialog.tsx` (`PicturePicker tracks`)  | choose, then use; tracks only                                | one     | assets (tracks)                                                      |
-| levels: a picture for the level                | `panels/level/picture.tsx` (`PicturePicker`)                | choose, then use                                             | one     | renders, assets, disk                                                |
+| board: what is kept, added to it               | `panels/board/shelf.tsx` (`ShelfPictures`)                  | a shelf: a click adds, a drag places, it stays open          | one     | assets, renders, disk; its animations tab: assets                    |
+| levels: a prop or a background layer added     | `panels/level/shelf.tsx` (`ShelfPictures`)                  | a shelf: a click adds, a drag places, it stays open          | one     | assets, renders, disk                                                |
+| levels: another picture for a prop or a layer  | `panels/level/picture.tsx` (`PicturePicker`)                | choose, then use                                             | one     | renders, assets, disk                                                |
 | levels: the picture to split                   | `panels/level/split.tsx` (`PicturePicker`)                  | choose, then use                                             | one     | renders, assets, disk                                                |
 | sheet: a picture on the sheet                  | `stages/build/pack/pack_picture.tsx` (`PicturePicker`)      | choose, then use; one cell, an animation of one frame        | one     | renders, assets, disk                                                |
 | match size: the reference                      | `shared/match_size_side.tsx` (`PickOneDialog`)              | a click picks and closes                                     | one     | assets                                                               |
 
+**A dialog fills a field, a shelf fills a canvas.** Where a picture goes into one place (a portrait, a
+source, another picture for a prop) it is chosen in a dialog, or inline in the step it belongs to.
+Where things are put on a canvas (the board, a level) they come from the shelf beside it
+(`Shelf`, `shared/shelf.tsx`; *The shelf*, below).
+
 The assets place's own selection is not a picker (it selects to act on, with `ImageTile` cards).
+
+## The shelf
+`Shelf` (`shared/shelf.tsx`) is a docked `Drawer`, 384 px wide, at the right of the canvas: its title,
+its `Tabs` (none for one tab), the open tab's things scrolling, and a foot that says what a click and a
+drag do, with *from disk…* where a file can be added. It has no commit button: a click adds, and it
+stays open until × (or the button that opened it) closes it. The second click of a double-click adds
+nothing more. Enter and space on a tile are the tile's; the canvas's keys work otherwise.
+
+- **Pictures** (`ShelfPictures`): the same `PickerBody` in a narrow shape (`shelf` with `inline`): the
+  search and filter as everywhere, the places one switch (*all*, *assets*, *renders*), three tiles to a
+  row. *All* is the assets under *kept in assets*, then the renders by run. `noteOf` adds a word
+  under a tile (*on this board*), `onHold` makes it draggable.
+- **Sounds** (`ShelfSounds`, `shared/shelf_sounds.tsx`): the kept tracks as rows, each its name, *sung* or
+  *instrumental* (by its lyrics), a `TrackLine` to hear it by, and *add*. A search, and a switch *all*,
+  *sung*, *instrumental*, *starred* with counts.
+- **Dragging** (`shared/shelf_drag.ts`): a tile or a row carries which thing it is (`holds`); the canvas
+  takes it (`carriesHeld`, `heldIn`) where it is let go.
 
 ## What the person sees
 Every picker in a dialog is the one shape, the two panes (D18, approved 2026-12-19); the same grid
@@ -117,6 +139,13 @@ inline (**C**) in compose's drawer and the assign dialog.
 - 2026-11-14: the board's *sound…* picks a track kept in assets. `PicturePicker` took a `tracks`
   prop for it (only the assets tab, `keep` only audio, no recents, no disk), again rather than a
   second picker: a track's tile is its waveform already, and the pane and search are the same.
+
+- 2026-12-21, board dialogs canvas (https://claude.ai/artifact/9H3sokdNautRSsWnoQQgTA), B: the board's
+  picture, sound and character dialogs and the level's picture dialog and character drawer became
+  one shelf. A dialog covered the canvas it was filling and closed after each thing; the shelf
+  stays open beside it. `PicturePicker` lost `moving` and `tracks`, which only the board used.
+  The assets and the renders are one list on the shelf alone; the other pickers keep their tabs,
+  since what they are for (a run's render, a kept picture) is part of the choice there.
 
 ## Open
 - Not eyeballed on real data beyond the test fixtures.

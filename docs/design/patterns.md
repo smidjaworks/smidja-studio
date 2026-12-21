@@ -198,7 +198,7 @@ parent that stops drawing it after a save just removes it, and one taking over f
 drawer already open is drawn `still`, in place. Escape closes it; a `scrim` dims the
 page lightly and still lets it be clicked. A drawer that may stay is pinnable
 (`PinButton` in its head): pinned, it is `docked`, a column of its page (the history
-rail) or a band under it (the board's chat). `side="bottom"` makes it a sheet over its
+rail, the shelf) or a band under it (the board's chat). `side="bottom"` makes it a sheet over its
 page's foot for the one thing it opened on (a board page, a swatch's colours): a press on the page
 around it also closes it, as Escape would, and still reaches the page; a side drawer
 stays and follows the tile picked (see [`foundations/interaction.md`](foundations/interaction.md#closing-what-is-open)). What it focuses on opening takes the focus with
@@ -423,6 +423,10 @@ the space, chrome floats over it.
 - Tools in a vertical rail; the current tool on `--rail-on-bg` / `--rail-on-fg`.
 - Zoom at the pointer with the wheel, pan with space or the middle button, a
   minimap in a corner, the zoom readout in mono.
+- What is put on it comes from a **shelf** beside it (`Shelf`: pictures, sounds, characters), never
+  a dialog over it: the canvas stays in view, a click adds, a drag places, and the shelf stays open
+  for the next. A dialog is for filling one field (a portrait, a source, another picture for a
+  prop). The shelf is the right column, in the place of an inspector where there is one.
 - Selection is marching ants or an `--accent-info` box; a selection bar per kind
   floats near it.
 - Right-click is the add and act menu; keys are in `KeyHints`.

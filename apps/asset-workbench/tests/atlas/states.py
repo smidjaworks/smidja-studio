@@ -177,6 +177,16 @@ SHELL = [
 ]  # fmt: skip
 
 DOCK = ".bd-dock"
+
+
+def shelf_tab(name):
+    """The board's shelf (the dock's *add…*), on one of its tabs."""
+    return chain(
+        button("add…", within=DOCK),
+        lambda page: page.locator(".shelf").get_by_role("tab", name=name).click(),
+    )
+
+
 GROUP_MENU = rclick(".bd-group-title", has_text="the fox girl")
 CHAT = button(re.compile("talk to the board"), within=DOCK)
 
@@ -207,14 +217,15 @@ BOARD = [
     s("board-colours", "board", "a swatch's colours", "#/board", button(re.compile("^colours"), within=DOCK)),
     s("board-colour-picker", "board", "a colour", "#/board",
       chain(button(re.compile("^colours"), within=DOCK), button("add a colour"), item("a new colour…"))),
-    s("board-pictures", "board", "a picture for the board", "#/board", button(re.compile("^pictures"), within=DOCK)),
-    s("board-sound", "board", "a sound for the board", "#/board", button(re.compile("^sound"), within=DOCK)),
-    s("board-character", "board", "a character for the board", "#/board", button(re.compile("^character"), within=DOCK)),
+    s("board-pictures", "board", "the shelf · pictures", "#/board", shelf_tab("pictures")),
+    s("board-animations", "board", "the shelf · animations", "#/board", shelf_tab("animations")),
+    s("board-sound", "board", "the shelf · sounds", "#/board", shelf_tab("sounds")),
+    s("board-character", "board", "the shelf · characters", "#/board", shelf_tab("characters")),
     s("board-recolour", "board", "recolour a picture", "#/board",
       chain(rclick('[data-id="fox"]'), item(re.compile("^recolour")))),
     s("board-character-menu", "board", "a character card's menu", "#/board",
-      chain(button(re.compile("^character"), within=DOCK), lambda page: page.locator(".bd-cast-tile").filter(has_text="Old Tinker").click(),
-            button("put it on the board"), rclick(".bd-char-card"))),
+      chain(shelf_tab("characters"), lambda page: page.locator(".bd-cast-tile").filter(has_text="Old Tinker").click(),
+            button("close", within=".shelf"), rclick(".bd-char-card"))),
 ]  # fmt: skip
 
 RECIPES = [
@@ -483,8 +494,8 @@ LEVELS = [
     s("levels-play", "levels", "play mode", LEVEL, segment("mode", "play")),
     s("levels-budget", "levels", "budget mode", LEVEL, segment("mode", "budget")),
     s("levels-add-menu", "levels", "add to the level", LEVEL, rclick_at(".lv-stage", 200, 100)),
-    s("levels-prop", "levels", "a picture for a prop", LEVEL, chain(rclick_at(".lv-stage", 200, 100), item(re.compile("^prop")))),
-    s("levels-add-character", "levels", "add a character or NPC", LEVEL,
+    s("levels-prop", "levels", "the shelf · props", LEVEL, chain(rclick_at(".lv-stage", 200, 100), item(re.compile("^prop")))),
+    s("levels-add-character", "levels", "the shelf · characters", LEVEL,
       chain(button("+ add", within=".lv-list-foot"), item("character or NPC…"))),
     s("levels-export", "levels", "export level", LEVEL, button("export…")),
     s("levels-split", "levels", "split a picture into layers", LEVEL,

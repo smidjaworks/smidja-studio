@@ -62,9 +62,9 @@ type Act = (fn: (one: BoardItem | null) => unknown) => (e: KeyboardEvent) => boo
 // Each action, when the board itself has the keys (no menu, dialog or page over it); one that
 // answers false leaves the key alone.
 function actWhenFree(board: BoardState): Act {
-  const { docs, picking, menu, others, making, sel } = board;
+  const { docs, menu, others, making, sel } = board;
   return (fn) => (e) => {
-    if (!docs.doc || picking || menu || others.tabMenu || making.making || others.asking || sel.pageOpen) return false;
+    if (!docs.doc || menu || others.tabMenu || making.making || others.asking || sel.pageOpen) return false;
     if (fn(oneSelected(board)) === false) return false;
     e.preventDefault();
     return true;
@@ -124,10 +124,10 @@ function usePenScope(board: BoardState, act: Act) {
 
 // A paste: pictures go on the board in free space near the middle of the view, text becomes a note there.
 function usePaste(board: BoardState) {
-  const { picking, sel, edits, views } = board;
+  const { sel, edits, views } = board;
   const pasteRef = useRef<(e: ClipboardEvent) => void>(() => {});
   pasteRef.current = (e) => {
-    if (isTyping(e) || picking || sel.pageOpen || document.querySelector(".dialog-scrim")) return;
+    if (isTyping(e) || sel.pageOpen || document.querySelector(".dialog-scrim")) return;
     const files = [...(e.clipboardData?.files || [])];
     if (files.length) { e.preventDefault(); edits.upload(files, views.centreOfView(), true); return; }
     const text = e.clipboardData?.getData("text/plain");

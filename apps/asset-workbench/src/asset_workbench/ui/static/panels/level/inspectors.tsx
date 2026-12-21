@@ -1,6 +1,6 @@
 // The level editor's right-hand side (editor.tsx): what is selected, inspected and changed there (a
 // character's sprite, a marker, a prop, a background layer with its seam check, or the level's own
-// numbers when nothing is), and the drawer that adds a character. A tile layer's is tile_inspector.tsx.
+// numbers when nothing is). A tile layer's is tile_inspector.tsx.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
@@ -10,8 +10,7 @@ import { useAction } from "../../ui/action.js";
 import { checkedOf, Segmented, Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { Knob, NumberField, TextField } from "../../ui/fields.js";
-import { Drawer } from "../../ui/drawer.js";
-import { EmptyState, GoTo, Loading } from "../../ui/empty.js";
+import { EmptyState, Loading } from "../../ui/empty.js";
 import * as api from "../../lib/api.js";
 import type { Layer, Level, LevelPatch, Marker, Prop, Slot, Sprite } from "./model.js";
 import { sizeText } from "../../lib/format.js";
@@ -23,7 +22,7 @@ const NUMBERS: [NumberKey, string, number, number, number][] = [
   ["view_h", w("camera height"), 16, 8192, 16], ["tile", w("tile"), 4, 256, 1], ["actor_h", w("a character stands"), 4, 2048, 1],
 ];
 export const STATUS_WORDS: Record<string, string> = { approved: w("approved"), needs_review: w("to review"), in_progress: w("in progress"), planned: w("planned"), missing: w("missing") };
-const statusOf = (status: string): string => tw(STATUS_WORDS[status] || status);
+export const statusOf = (status: string): string => tw(STATUS_WORDS[status] || status);
 const slotLabel = (slot: Slot): string => `${slot.owner} · ${slot.animation}${slot.direction ? ` · ${slot.direction}` : ""}`;
 // A number typed into a field, or null while it is not one yet.
 export const typed = (text: string): number | null => (String(text).trim() === "" || Number.isNaN(Number(text)) ? null : Number(text));
@@ -33,33 +32,6 @@ const numberTo = <T,>(onChange: (patch: Partial<T>) => void) => (key: keyof T): 
   const value = typed(e.currentTarget.value);
   if (value !== null) onChange({ [key]: value } as Partial<T>); // one of T's number fields
 };
-
-// A slot's first frame, fitted into a 40 px square.
-function SlotPicture({ slot }: { slot: Slot }): JSX.Element | null {
-  const draw = slot.draw;
-  if (!draw) return null;
-  const frame = draw.frames[0];
-  const scale = 40 / Math.max(frame.w, frame.h);
-  return <span style={`width:${frame.w * scale}px;height:${frame.h * scale}px;background-image:url("${draw.image}");` +
-    `background-size:${(draw.sheet_w ?? 0) * scale}px ${(draw.sheet_h ?? 0) * scale}px;background-position:${-frame.x * scale}px ${-frame.y * scale}px`}></span>;
-}
-
-type SlotDrawerProps = { slots: Slot[]; onPick: (slot: Slot) => void; onClose: () => void };
-
-export function SlotDrawer({ slots, onPick, onClose }: SlotDrawerProps): JSX.Element {
-  return (
-    <Drawer title={t("add a character or NPC")} hint={t("every slot of the catalog that has a sheet; it stays a pointer to the slot")}
-      label={t("add a character")} onClose={onClose}>
-      {slots.length === 0
-        ? <EmptyState inline needs title={t("needs a character with a sheet")} action={<GoTo href="#/catalog">{t("catalog")}</GoTo>}>{t("A pack or animate save of a slot's frame set gives it one, or assign a kept sheet to it in the catalog.")}</EmptyState>
-        : <div class="lv-slots stack gap-6">{slots.map((slot) => <button type="button" key={slot.id} class="lv-slot" onClick={() => onPick(slot)}>
-            <span class="lv-slot-pic">{slot.draw && <SlotPicture slot={slot} />}</span>
-            <span class="lv-slot-text"><b>{slot.owner}</b><span class="hint">{slot.animation}{slot.direction ? ` · ${slot.direction}` : ""}</span></span>
-            <span class={"chip" + (slot.status === "approved" ? " ok" : " warn")}>{statusOf(slot.status)}</span>
-          </button>)}</div>}
-    </Drawer>
-  );
-}
 
 type SpriteInspectorProps = { sprite: Sprite; slot: Slot | null; slots: Slot[]; onChange: (patch: Partial<Sprite>) => void; onRemove: () => void };
 

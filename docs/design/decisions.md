@@ -1438,6 +1438,16 @@ says where it is now. Not danger: nothing is lost, it waits to be found. Not a t
 landing page knows before anyone clicks (canvas "A game made elsewhere", A). The same two parts,
 `.proj-card.missing` and `.list-row.missing`, serve any later thing that can go missing.
 
+## A dialog fills a field, a shelf fills a canvas (2026-12-21)
+
+The board opened three dialogs (a picture, a sound, a character) and a level a dialog and a drawer, each
+covering what it was filling and closing after one thing, so ten pictures were ten trips. Both now
+have one `Shelf`: a docked column of what is kept that stays open while things are clicked or dragged onto
+the canvas (canvas "Board dialogs", B). It is drawn from what was there (`Drawer`, `Tabs`, the shared
+picker in a narrow shape), so a tile, a search and a filter are the same as in every picker. Dialogs
+stay where one field is filled, replacing a prop's picture among them: there the choice ends the
+task. In edit's layers the list of layers is itself the panel, so it has no shelf.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

@@ -1,5 +1,6 @@
 // The board's dock (board add canvas 2026-10-26, D): one bar floating at the canvas' foot with what
-// can be put on the board (each kind's adds, kinds.tsx), then the chat's button with its label
+// can be put on the board (each kind's adds, kinds.tsx; what is kept is one *add…*, which opens the
+// shelf beside the board, shelf.tsx), then the chat's button with its label
 // (chat_entry.ts; pressed while the chat shows), then the zoom: the chat is a sheet at the foot, where
 // the dock is.
 // The empty board's buttons are the same adds, then the chat (AddButtons; chat_entry.ts).
@@ -10,7 +11,7 @@ import { ExperimentalMark } from "../../ui/experimental_mark.js";
 import { chatEntry } from "./chat_entry.js";
 import { keyOf } from "../../lib/keymap.js";
 import { knob } from "../../lib/knobs.js";
-import { ADDS } from "./kinds.js";
+import { ADD_KEPT, DOCK_ADDS } from "./kinds.js";
 import type { KindAdd } from "./kinds.js";
 import { t, tw } from "../../lib/i18n.js";
 import { IconButton } from "../../ui/icon_button.js";
@@ -23,18 +24,20 @@ type BoardDockProps = {
   onZoom: (factor: number) => void;
   onFit: () => void;
   canFit: boolean;
+  // Whether the shelf shows: its button is pressed.
+  isShelfOpen: boolean;
   // The chat: whether it shows, and the press that opens or closes it (undocking a pinned one).
   chat: { isShown: boolean; onToggle: () => void };
 };
 
 // onAdd(id) puts an add in free space near the middle of the view.
-export function BoardDock({ onAdd, zoom, onZoom, onFit, canFit, chat }: BoardDockProps): JSX.Element {
+export function BoardDock({ onAdd, zoom, onZoom, onFit, canFit, isShelfOpen, chat }: BoardDockProps): JSX.Element {
   const step = () => knob<number>("canvas", "zoom_step");
   const entry = chatEntry();
   return (
     <div class="bd-dock">
       <div class="bd-dock-adds" role="toolbar" aria-label={t("add to the board")}>
-        {ADDS.map((add) => <button key={add.id} type="button" class="bd-tool" title={tipOf(add)} onClick={() => onAdd(add.id)}>
+        {DOCK_ADDS.map((add) => <button key={add.id} type="button" class="bd-tool" title={tipOf(add)} aria-pressed={add.id === ADD_KEPT.id ? isShelfOpen : undefined} onClick={() => onAdd(add.id)}>
           <add.icon size="md" />{tw(add.label)}</button>)}
       </div>
       {entry && <button type="button" class="bd-tool bd-chat-btn" aria-pressed={chat.isShown}
@@ -60,7 +63,7 @@ export function AddButtons({ onAdd, onChat }: AddButtonsProps): JSX.Element {
   return (
     <>
       <span class="bd-empty-actions">
-        {ADDS.map((add) => <button key={add.id} type="button" class="btn tonal" title={tipOf(add)} onClick={() => onAdd(add.id)}>
+        {DOCK_ADDS.map((add) => <button key={add.id} type="button" class="btn tonal" title={tipOf(add)} onClick={() => onAdd(add.id)}>
           <add.icon size="md" />{tw(add.label)}</button>)}
         {chat && <button type="button" class="btn filled" title={tw(chat.desc)} onClick={onChat}>
           <chat.icon size="md" />{tw(chat.label)}</button>}

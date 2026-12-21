@@ -8,7 +8,7 @@ import { readImageFile } from "../../shared/picker.js";
 import { about, bounds, coloursOf, freeSpot, newId, pictureUrl } from "./model.js";
 import type { BoardItem, PictureItem, Point } from "./model.js";
 import { KINDS, isContainer, kindFor, pickedItem } from "./kinds.js";
-import type { BoardPicture } from "./picture_dialog.js";
+import type { BoardPicture } from "./kinds.js";
 import { movedInto, regroup, reversed, toBack, toFront, ungrouped, withItems, without } from "./board_model.js";
 import type { DocState, Selection } from "./board_doc.js";
 import type { ViewState } from "./board_view.js";

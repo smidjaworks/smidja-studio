@@ -6,6 +6,15 @@
 /** @type {Record<string, import("../../i18n.js").Words>} */
 export default {
   "(chosen)": "(vybráno)",
+  "add…": "přidat…",
+  "click to add, or drag to a place": "klepnutím přidáš, nebo přetáhni na místo",
+  "could not read the sounds": "zvuky se nepodařilo načíst",
+  "find by name, caption or tag": "najdi podle názvu, popisu nebo štítku",
+  "no sound matches": "žádný zvuk neodpovídá",
+  "reading the sounds…": "načítají se zvuky…",
+  "could not read the catalog": "katalog se nepodařilo načíst",
+  "use it": "použít",
+  "what to add": "co přidat",
   "+ add a folder…": "+ přidat složku…",
   "+ save this search": "+ uložit toto hledání",
   "+{n} more, search for them": "+{n} dalších, vyhledej je",

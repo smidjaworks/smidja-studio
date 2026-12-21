@@ -12,7 +12,7 @@ from conftest import get_json, post_json, put_json, until
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_playing import cast
-from e2e.conftest import board_until
+from e2e.conftest import board_until, open_shelf
 
 
 def _links(workbench, character, check):
@@ -55,12 +55,10 @@ FIT = """(card) => {
 HEAD = 62
 
 
-def _put_fox_girl_from_the_dialog(page):
-    """The dock's *character…*: Fox Girl's tile says what her card will, is picked and put on."""
-    page.get_by_role("toolbar", name="add to the board").get_by_role(
-        "button", name="character…"
-    ).click()
-    dialog = page.get_by_role("dialog", name="a character for the board")
+def _put_fox_girl_from_the_shelf(page):
+    """The shelf's characters: Fox Girl's tile says what her card will; a click puts it on, and
+    the shelf stays open with her marked."""
+    dialog = open_shelf(page, "characters")
     tiles = dialog.locator(".bd-cast-tile")
     expect(tiles).to_have_count(3)
     # A tile says what the card will: the role, how much is made, the made animations.
@@ -68,12 +66,9 @@ def _put_fox_girl_from_the_dialog(page):
     expect(tile.locator(".hint").first).to_have_text("player · 2 of 3 made")
     expect(tile.locator(".bd-cast-anims canvas")).to_have_count(2)
     expect(dialog).to_contain_text("3 characters in the catalog")
-    # Nothing is picked yet; a click picks, and the filled button puts it on.
-    put = dialog.get_by_role("button", name="put it on the board")
-    expect(put).to_be_disabled()
     tile.click()
-    expect(tile).to_have_attribute("aria-pressed", "true")
-    put.click()
+    expect(dialog.locator(".bd-cast-tile.there")).to_contain_text("Fox Girl")
+    dialog.get_by_role("button", name="close").click()
     expect(dialog).to_have_count(0)
 
 
@@ -94,7 +89,7 @@ def test_a_characters_card_shows_it_as_the_catalog_has_it_and_links_the_board(
     )
 
     page.goto(workbench.base + "/#/board")
-    _put_fox_girl_from_the_dialog(page)
+    _put_fox_girl_from_the_shelf(page)
 
     card = page.locator(".bd-item .bd-char-card")
     expect(card.locator(".bd-char-name")).to_have_text("Fox Girl")
@@ -244,21 +239,16 @@ def test_a_card_takes_the_catalogs_name_and_is_dashed_once_the_character_is_gone
     board_until(workbench.base, lambda b: b["items"] == [])
 
 
-def test_the_character_dialog_searches_and_marks_who_is_on_the_board(workbench, page):
+def test_the_shelfs_characters_are_searched_and_marks_who_is_on_the_board(workbench, page):
     _card(workbench, "Moss Imp")
     for name, role in (("Ember", "player"), ("Old Guard", "npc")):
         body = {"name": name, "role": role}
         assert post_json(workbench.base, "/catalog/characters/save", body)[0] == 200
     page.goto(workbench.base + "/#/board")
     expect(page.locator('[data-id="c1"] .bd-char-card')).to_be_visible()
-    page.get_by_role("toolbar", name="add to the board").get_by_role(
-        "button", name="character…"
-    ).click()
-    dialog = page.get_by_role("dialog", name="a character for the board")
+    dialog = open_shelf(page, "characters")
     tiles = dialog.locator(".bd-cast-tile")
     expect(tiles).to_have_count(3)
-    # A chooser of the one set: 880 wide and one height, the grid scrolling in it.
-    expect(dialog).to_have_class(re.compile(r"\bchooser\b"))
     # The one with a card here is marked and is no button.
     there = dialog.locator(".bd-cast-tile.there")
     expect(there).to_have_count(1)
@@ -270,7 +260,6 @@ def test_the_character_dialog_searches_and_marks_who_is_on_the_board(workbench, 
 
     # The search reads names and roles; nothing matching says so and clears.
     search = dialog.get_by_label("search a name or a role")
-    expect(search).to_be_focused()
     search.fill("zzz")
     expect(tiles).to_have_count(0)
     dialog.get_by_role("button", name="clear the search").click()
@@ -280,18 +269,20 @@ def test_the_character_dialog_searches_and_marks_who_is_on_the_board(workbench, 
     expect(tiles).to_contain_text("Old Guard")
     # Enter in the search puts on the one it leaves.
     search.press("Enter")
-    expect(dialog).to_have_count(0)
     board = board_until(workbench.base, lambda b: len(b["items"]) == 2)
     assert board["items"][1]["name"] == "Old Guard"
 
-    # A double-click on a tile puts it on too.
-    page.get_by_role("toolbar", name="add to the board").get_by_role(
-        "button", name="character…"
-    ).click()
+    # The shelf is still open for the next; one dragged lands where it is let go.
+    search.fill("")
     expect(dialog.locator(".bd-cast-tile.there")).to_have_count(2)
-    tiles.filter(has_text="Ember").dblclick()
-    expect(dialog).to_have_count(0)
-    board_until(workbench.base, lambda b: len(b["items"]) == 3)
+    plane = page.locator(".bd-holder")
+    tiles.filter(has_text="Ember").drag_to(plane, target_position={"x": 300, "y": 120})
+    board = board_until(workbench.base, lambda b: len(b["items"]) == 3)
+    card = page.locator(f'[data-id="{board["items"][2]["id"]}"]').bounding_box()
+    at = plane.bounding_box()
+    assert abs(card["x"] + card["width"] / 2 - at["x"] - 300) < 4
+    # Every one is on the board now, so none of the tiles is a button.
+    expect(dialog.locator(".bd-cast-tile.there")).to_have_count(3)
 
 
 def test_a_new_card_lands_clear_of_its_own_bar(workbench, page):
@@ -304,12 +295,8 @@ def test_a_new_card_lands_clear_of_its_own_bar(workbench, page):
     assert put_json(workbench.base, "/board/board.json", {"items": [floor], "edges": []})[0] == 200
     page.goto(workbench.base + "/#/board")
     expect(page.locator('[data-id="floor"]')).to_be_visible()
-    page.get_by_role("toolbar", name="add to the board").get_by_role(
-        "button", name="character…"
-    ).click()
-    dialog = page.get_by_role("dialog", name="a character for the board")
-    dialog.locator(".bd-cast-tile").dblclick()
-    expect(dialog).to_have_count(0)
+    dialog = open_shelf(page, "characters")
+    dialog.locator(".bd-cast-tile").click()
     card = page.locator(".bd-item .bd-char-card")
     expect(card).to_be_visible()
     bar = page.locator(".bd-bar")

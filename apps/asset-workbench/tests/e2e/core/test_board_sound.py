@@ -1,5 +1,5 @@
 """A sound on a board (board prototyping canvas 2026-11-13, M1 step 2): a track kept in assets,
-put on from the dock's *sound…*, drawn as a card a person plays. A press on play is the button's:
+put on from the shelf beside the board, drawn as a card a person plays. A press on play is the button's:
 the card is neither selected nor moved. The track is a real WAV, so the page reads its length."""
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ import base64
 from conftest import post_json, put_json, write_track
 from playwright.sync_api import expect
 
-from e2e.conftest import board_until
+from e2e.conftest import board_until, open_shelf
 
 
 def _track(workbench, tmp_path, name="growl.wav") -> str:
@@ -24,13 +24,15 @@ def _track(workbench, tmp_path, name="growl.wav") -> str:
 def test_a_kept_track_is_put_on_the_board_as_a_sound_and_played_there(workbench, page, tmp_path):
     track = _track(workbench, tmp_path)
     page.goto(workbench.base + "/#/board")
-    page.get_by_role("toolbar", name="add to the board").get_by_role(
-        "button", name="sound…"
-    ).click()
-    dialog = page.get_by_role("dialog", name="a sound for the board")
-    expect(dialog.locator(".ptile")).to_have_count(1)
-    dialog.locator(".ptile .ptile-pick").first.dblclick()
-    expect(dialog).to_have_count(0)
+    # Its row can be heard before it is put on, and says so once it is.
+    shelf = open_shelf(page, "sounds")
+    row = shelf.get_by_role("listitem").filter(has_text="growl")
+    expect(row.get_by_role("button", name="play growl")).to_be_visible()
+    expect(row).to_contain_text("instrumental")
+    row.get_by_role("button", name="add growl").click()
+    expect(row).to_contain_text("on this board")
+    shelf.get_by_role("button", name="close").click()
+    expect(shelf).to_have_count(0)
 
     card = page.locator(".bd-item.bd-sound")
     expect(card.locator(".bd-sound-name")).to_have_text("growl")
@@ -59,7 +61,7 @@ def test_a_kept_track_is_put_on_the_board_as_a_sound_and_played_there(workbench,
     assert (after["x"], after["y"]) == (sound["x"], sound["y"])
 
 
-def test_the_picture_dialog_does_not_offer_a_track_and_the_list_names_a_sound(
+def test_the_shelfs_pictures_do_not_offer_a_track_and_the_list_names_a_sound(
     workbench, page, tmp_path
 ):
     track = _track(workbench, tmp_path, "steps.wav")
@@ -71,9 +73,6 @@ def test_the_picture_dialog_does_not_offer_a_track_and_the_list_names_a_sound(
     expect(page.locator('[data-id="s1"] .bd-sound-name')).to_have_text("steps")
     expect(page.locator(".layer-row").filter(has_text="steps")).to_contain_text("sound")
 
-    page.get_by_role("toolbar", name="add to the board").get_by_role(
-        "button", name="pictures…"
-    ).click()
-    dialog = page.get_by_role("dialog", name="a picture for the board")
-    expect(dialog).to_be_visible()
-    expect(dialog.locator(".ptile")).to_have_count(0)
+    shelf = open_shelf(page, "pictures")
+    expect(shelf.get_by_role("group", name="where the pictures are")).to_be_visible()
+    expect(shelf.locator(".ptile")).to_have_count(0)

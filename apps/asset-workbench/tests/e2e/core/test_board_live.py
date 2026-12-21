@@ -11,7 +11,7 @@ from conftest import choose, get_json, post_json, put_json, save_animation
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_playing import drawn, figure
-from e2e.conftest import board_until, eventually, import_set, step
+from e2e.conftest import board_until, eventually, import_set, open_shelf, step
 
 
 def _kept(workbench, tmp_path) -> dict[str, str]:
@@ -105,17 +105,16 @@ def test_an_animation_is_put_on_the_board_from_assets_and_its_bar_says_what_it_s
     # A board with nothing that plays has no switch.
     expect(page.locator(".page-head .switch")).to_have_count(0)
 
-    # The picture dialog offers the sheet and the animation; each lands as what it is.
+    # The shelf's animations hold the sheet and the animation; each lands as what it is, one after
+    # the other, and is marked as on this board.
+    shelf = open_shelf(page, "animations")
+    expect(shelf.locator(".ptile")).to_have_count(2)
     for at in (0, 1):
-        page.get_by_role("toolbar", name="add to the board").get_by_role(
-            "button", name="pictures…"
-        ).click()
-        dialog = page.get_by_role("dialog", name="a picture for the board")
-        expect(dialog.locator(".ptile")).to_have_count(2)
-        dialog.locator(".ptile .ptile-pick").nth(at).dblclick()
-        expect(dialog).to_have_count(0)
+        shelf.locator(".ptile .ptile-pick").nth(at).click()
+        expect(shelf.locator(".ptile").nth(at)).to_contain_text("on this board")
         expect(page.locator(".bd-picture .bd-live canvas")).to_have_count(at + 1)
     board = board_until(workbench.base, lambda b: len(b["items"]) == 2)
+    shelf.get_by_role("button", name="close").click()
     by_media = {item["source"]["media"]: item for item in board["items"]}
     assert sorted(by_media) == ["animation", "sheet"]
     # One 12 × 22 frame, grown by a whole number until it can be seen: not the whole sheet.

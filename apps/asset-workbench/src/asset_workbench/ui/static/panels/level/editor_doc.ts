@@ -87,10 +87,16 @@ export function useLevelDoc(areaId: string, version: number) {
   const known = slotsById(data);
   const store = useStore(areaId, setSaved, setWritten);
   const { history, remember, travel } = useLevelHistory();
-  const keep = (next: Level): void => { setLevel(next); setSaved("saving…"); store(next); };
+  const keep = (next: Level): void => { latest.current = next; setLevel(next); setSaved("saving…"); store(next); };
   const step = (move: (present: Level) => Level | undefined): void => { const next = travel(move, latest.current as Level); if (next) keep(next); }; // a step needs a level
-  // A change to the level, kept as a step back and saved.
-  const change = (patch: LevelPatch): void => { remember(level as Level, true); keep({ ...(level as Level), ...patch }); }; // a change needs a level
+  // A change to the level as it is now (an answer that comes late builds on what came before it),
+  // kept as a step back and saved.
+  // Quick ones share a step; `isOwnStep` keeps one apart (each thing added is undone by itself).
+  const change = (patch: LevelPatch, isOwnStep = false): void => {
+    const now = latest.current as Level; // a change needs a level
+    remember(now, !isOwnStep);
+    keep({ ...now, ...patch });
+  };
   return {
     data, level, setLevel, layers, setLayers, saved, setSaved, written, setWritten, latest, store, remember, change,
     canUndo: history.canUndo, canRedo: history.canRedo, undo: () => step(history.undo), redo: () => step(history.redo),

@@ -43,6 +43,17 @@ def page_until(page, check, seconds: float = 10.0):
         page.wait_for_timeout(50)
 
 
+def open_shelf(page, tab: str):
+    """The board's shelf on a tab (*add…* in the dock, unless it is open already): the shelf."""
+    shelf = page.get_by_role("complementary", name="add to the board")
+    if not shelf.count():
+        page.get_by_role("toolbar", name="add to the board").get_by_role(
+            "button", name="add…", exact=True
+        ).click()
+    shelf.get_by_role("tab", name=tab).click()
+    return shelf
+
+
 def board_until(base, check, board: str = "1"):
     """The board as the server keeps it, once ``check(doc)`` holds: the page sends a change a
     moment after it is made."""

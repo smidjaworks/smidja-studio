@@ -7,11 +7,11 @@ import { useBanner } from "../../ui/banner.js";
 import { useLayerChanges, useLevelDoc } from "./editor_doc.js";
 import type { LevelDoc } from "./editor_doc.js";
 import { middleOf, useLevelActs } from "./editor_acts.js";
-import type { Adding, LevelEdits, Picking } from "./editor_acts.js";
+import type { LevelEdits, Picking } from "./editor_acts.js";
 import { useLevelKeys } from "./editor_keys.js";
 import type { EditorMode } from "./editor_keys.js";
 import { addItems, layerMenu, levelMenu, thingMenu, tilesMenu } from "./menus.js";
-import type { Menu } from "./menus.js";
+import type { LevelShelfTab, Menu } from "./menus.js";
 import { openSplit } from "./split.js";
 import { playable, usePlay } from "./play.js";
 import type { PlaySettings } from "./play.js";
@@ -36,13 +36,13 @@ function useLook() {
   return { zoomMode, setZoomMode, hasGrid, setGrid, isSnapped, setSnap, isAnimated, setAnimate, showSeams, setShowSeams };
 }
 
-// What is open over the editor: a menu, the picture dialog, the character drawer, export.
+// What is open over the editor (a menu, the picture dialog, export) and beside the level (the shelf, on a tab).
 function useOpen() {
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   const [picking, setPicking] = useState<Picking | null>(null);
-  const [adding, setAdding] = useState<Adding | null>(null);
+  const [shelf, setShelf] = useState<LevelShelfTab | null>(null);
   const [isExporting, setExporting] = useState(false);
-  return { menu, setMenu, picking, setPicking, adding, setAdding, isExporting, setExporting };
+  return { menu, setMenu, picking, setPicking, shelf, setShelf, isExporting, setExporting };
 }
 
 // The tile layer painted: the tool, the stamp, and whether a click marks a tile solid instead.
@@ -135,7 +135,7 @@ export function useEditor(areaId: string, version: number) {
   const split = (): void => openSplit({ id: areaId, name: doc.data?.area.name || "" }, doc.layers, { onPlaced: doc.reread });
   useLevelCommands(doc, ui, edits, split);
   useLevelKeys({
-    level: doc.level, mode: ui.mode, setMode: ui.setMode, isQuiet: !doc.level || !!ui.adding || !!ui.picking || !!ui.menu,
+    level: doc.level, mode: ui.mode, setMode: ui.setMode, isQuiet: !doc.level || !!ui.picking || !!ui.menu,
     selection: ui.selection, setSelection: ui.setSelection, paintIndex: ui.paintIndex, setTool: ui.setTool, undo: doc.undo, redo: doc.redo, edits,
   });
   const viewRef = useRef<HTMLDivElement | null>(null);

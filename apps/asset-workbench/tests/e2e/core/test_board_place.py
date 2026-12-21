@@ -12,7 +12,7 @@ from conftest import get_json, png, post_json, put_json, render, upload
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import board_until
+from e2e.conftest import board_until, open_shelf
 
 SHOTS = os.environ.get("BOARD_SHOTS")
 
@@ -181,7 +181,7 @@ def test_the_dock_adds_and_zooms_and_the_empty_board_offers_the_same(workbench, 
     page.goto(workbench.base + "/#/board")
     empty = page.locator(".bd-empty-actions")
     dock = page.get_by_role("toolbar", name="add to the board")
-    names = ["note", "page", "pictures…", "colours"]
+    names = ["note", "page", "add…", "colours"]
     for name in names:
         expect(empty.get_by_role("button", name=name, exact=True)).to_be_visible()
         expect(dock.get_by_role("button", name=name, exact=True)).to_be_visible()
@@ -296,14 +296,17 @@ def test_a_thing_added_from_the_dock_lands_in_free_space(workbench, page, tmp_pa
     dock.get_by_role("button", name="colours", exact=True).click()
     assert _landed_free(workbench.base, page, 7)["kind"] == "swatch"
 
-    dock.get_by_role("button", name="pictures…", exact=True).click()
-    dialog = page.get_by_role("dialog", name="a picture for the board")
+    dialog = open_shelf(page, "pictures")
     expect(dialog.get_by_role("button", name="from disk…")).to_be_visible()
     file = tmp_path / "lantern.png"
     Image.new("RGB", (120, 90), (240, 190, 90)).save(file, "PNG")
     dialog.get_by_label("choose an image file").set_input_files(str(file))
-    expect(dialog).to_have_count(0)
     assert _landed_free(workbench.base, page, 8)["kind"] == "picture"
+    # The shelf stays, and its dock button closes it.
+    add = dock.get_by_role("button", name="add…", exact=True)
+    expect(add).to_have_attribute("aria-pressed", "true")
+    add.click()
+    expect(dialog).to_have_count(0)
 
     # The N key's note has no point either.
     page.keyboard.press("n")

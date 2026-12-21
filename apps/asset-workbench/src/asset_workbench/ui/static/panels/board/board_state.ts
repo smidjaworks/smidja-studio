@@ -14,6 +14,7 @@ import { useBoardDoc, useSelection } from "./board_doc.js";
 import type { DocState, Selection } from "./board_doc.js";
 import { useBoardView } from "./board_view.js";
 import type { ViewState } from "./board_view.js";
+import { useBoardShelf } from "./use_board_shelf.js";
 import { useBoardEdits } from "./board_edits.js";
 import { useBoardPen } from "./board_pen.js";
 import { useBoardMaking } from "./board_making.js";
@@ -122,9 +123,7 @@ export function useBoardState(props: BoardEditorProps) {
   const cast = useBoardCast(hasCards(docs.doc?.items));
   const making = useBoardMaking({ boardId, workflows: props.workflows ?? [], docs, cast, tabs, onTabs, onOpenTab });
   const others = useOtherBoards({ boardId, list, onList, docs, sel });
-  // An add's dialog (kinds.tsx, `Dialog`: the picture dialog, the sounds), open for a point: the
-  // board menu's, or (`isFree`) the middle of the view, from the dock. `id` is the add's.
-  const [picking, setPicking] = useState<{ id: string; at: Point; isFree: boolean } | null>(null);
+  const shelf = useBoardShelf({ docs, edits, views, cast });
   const [menu, setMenu] = useState<BoardMenu | null>(null);
   const lists = useListState();
   const talk = useTalk(boardId);
@@ -135,7 +134,7 @@ export function useBoardState(props: BoardEditorProps) {
   useCastLinks(boardId, docs.doc?.items, cast);
   useContentHeights(docs, cast);
   useStartFocus(start, docs, sel, views);
-  return { props, docs, sel, views, edits, pen, making, others, picking, setPicking, menu, setMenu, lists, talk, live, cast };
+  return { props, docs, sel, views, edits, pen, making, others, shelf, menu, setMenu, lists, talk, live, cast };
 }
 
 export type BoardState = ReturnType<typeof useBoardState>;

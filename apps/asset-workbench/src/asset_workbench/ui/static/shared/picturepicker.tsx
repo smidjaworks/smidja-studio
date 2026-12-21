@@ -6,7 +6,7 @@
 import type { ComponentChildren, JSX } from "preact";
 import { useBanner } from "../ui/banner.js";
 import { pipelineOf, runLabel, runOf } from "./gallery_scope.js";
-import { isPicture, mediaOf } from "./pipeline_kind.js";
+import { isPicture } from "./pipeline_kind.js";
 import { pref, setPref } from "../lib/prefs.js";
 import { PickerBody, readImageFile } from "./picker.js";
 import type { PickerItem } from "./picker.js";
@@ -50,6 +50,14 @@ function choiceOf(item: PickerItem): PictureChoice {
   return { kind, id: item.id, name: folderName(item.file) || item.id, detail: ["assets", item.project, made].filter(Boolean).join(" · "), preview };
 }
 
+// How a chosen picture is sent: a render or library entry by its id, else the file itself.
+export type PictureSource = { render_id?: string; library_id?: string; upload?: { name: string; data: string } };
+
+export function pictureSource(choice: Pick<PictureChoice, "kind" | "id" | "name" | "data">): PictureSource {
+  if (isSendable(choice.kind)) return { [sourceOf(choice).field as string]: choice.id }; // a sendable source always names its field
+  return { upload: { name: choice.name, data: choice.data as string } }; // a choice that is not sendable is a file read, which carries its data
+}
+
 const EMPTY = {
   renders: t("no renders held in this game yet; render something, or pick from assets"),
   library: t("nothing kept in assets yet; keep some renders there first"),
@@ -57,7 +65,7 @@ const EMPTY = {
 
 // Only pictures: a clip or a track is not something the workflow can load as one, and an animation
 // is not a single picture either (a sheet is fine to describe).
-const isPictureItem = (item: PickerItem): boolean => isPicture(item) && item.kind !== "animation";
+export const isPictureItem = (item: PickerItem): boolean => isPicture(item) && item.kind !== "animation";
 
 // The pictures used before that the open place holds.
 function recentIn(tab: string, all: PickerItem[]): PickerItem[] {
@@ -66,26 +74,17 @@ function recentIn(tab: string, all: PickerItem[]): PickerItem[] {
   return readRecent().filter((recent) => recent.kind === from && byId.has(recent.id)).map((recent) => byId.get(recent.id) as PickerItem);
 }
 
-const EMPTY_TRACKS = { library: t("no sounds kept in assets yet; keep a track made on an audio pipeline, or add sound files there") };
-const isTrackItem = (item: PickerItem): boolean => mediaOf(item) === "audio";
-
-// `moving`: the place takes what moves too, so the library's animation files are offered beside
-// its pictures and sheets (the board plays them).
-// `tracks`: the place takes a sound, not a picture: only the tracks kept in assets are offered
-// (the board's sounds), and nothing from disk or the renders.
 // The picker is a dialog's whole body, in two panes (D18, approved 2026-12-19): the bar in two
 // plain lines, "from disk…" a button, and the picture chosen with its prompt in the right column,
 // `aside` under it (the dialog's error).
 type PicturePickerProps = {
-  moving?: boolean;
-  tracks?: boolean;
   aside?: ComponentChildren;
   picked: PictureRef | null;
   onPick: (choice: PictureChoice) => void;
   onUse: (choice: PictureChoice) => void;
 };
 
-export function PicturePicker({ moving = false, tracks = false, aside = null, picked, onPick, onUse }: PicturePickerProps): JSX.Element {
+export function PicturePicker({ aside = null, picked, onPick, onUse }: PicturePickerProps): JSX.Element {
   const showBanner = useBanner();
   const handleTake = (file: File) => {
     if (!file) return;
@@ -93,12 +92,8 @@ export function PicturePicker({ moving = false, tracks = false, aside = null, pi
       .catch((error: Error) => showBanner.error(error));
   };
   const chosen = picked ? [keyOf({ kind: picked.kind, id: picked.id })] : [];
-  if (tracks) {
-    return <PickerBody places={["library"]} keep={isTrackItem} empty={EMPTY_TRACKS} chosen={chosen} aside={aside}
-      onClick={(item) => onPick(choiceOf(item))} onUse={(item) => onUse(choiceOf(item))} />;
-  }
   return (
-    <PickerBody places={["renders", "library", "disk"]} keep={moving ? isPicture : isPictureItem} recent={recentIn} empty={EMPTY}
+    <PickerBody places={["renders", "library", "disk"]} keep={isPictureItem} recent={recentIn} empty={EMPTY}
       chosen={chosen} aside={aside}
       onClick={(item) => onPick(choiceOf(item))} onUse={(item) => onUse(choiceOf(item))} onTake={handleTake} />
   );

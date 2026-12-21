@@ -1,6 +1,8 @@
 # Pickers
 
-A picker is the dialog that opens whenever the app asks you to choose a picture it already holds: a source image to generate from, a portrait for a character, a picture for the board. It looks and works the same in every place, so once you know it here you know it everywhere.
+A picker is the dialog that opens whenever the app asks you to choose a picture it already holds: a source image to generate from, a portrait for a character, another picture for a prop. It looks and works the same in every place, so once you know it here you know it everywhere.
+
+The board and a level are filled from a shelf instead, which stays open beside them while you add things: see [the board](app-board.md#the-shelf).
 
 ## Choosing a picture
 

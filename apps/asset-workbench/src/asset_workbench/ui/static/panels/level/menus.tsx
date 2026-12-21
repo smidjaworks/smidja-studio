@@ -14,13 +14,15 @@ import { t, tw, tc } from "../../lib/i18n.js";
 export type RunItem = Exclude<MenuItem, "divider"> & { run: () => void };
 type Row = RunItem | "divider";
 export type Menu = { label: string; head: JSX.Element; items: Row[] };
-// A picture to choose: for a new prop or layer (at a point), a prop's (by index) or a layer's (by id).
-export type PictureMode = "prop" | "layer" | "replace" | "layer-picture";
+// A picture to choose in place of another: a prop's (by index) or a layer's (by id).
+export type PictureMode = "replace" | "layer-picture";
+// What the shelf (shelf.tsx) adds: a picture as a prop or as a background layer, a character.
+export type LevelShelfTab = "prop" | "character" | "layer";
 
 // What the menus ask of the editor.
 export type LevelActs = {
-  pickPicture: (mode: PictureMode, extra?: Point | { index: number } | { id: string }) => void;
-  addCharacter: (point?: Point) => void;
+  pickPicture: (mode: PictureMode, of: { index: number } | { id: string }) => void;
+  openShelf: (tab: LevelShelfTab, point: Point) => void;
   addMarker: (point?: Point) => void;
   addTiles: () => void;
   cameraTo: (x: number) => void;
@@ -42,9 +44,9 @@ const icon = (Icon: ComponentType<IconProps>): JSX.Element => <Icon size="md" />
 // What can be added: the "+ add" button's list and the level menu's, `at` the point it goes to.
 export function addItems(acts: LevelActs, at: Point): RunItem[] {
   return [
-    { id: "prop", label: t("prop…"), icon: icon(IconImage), run: () => acts.pickPicture("prop", at) },
-    { id: "character", label: t("character or NPC…"), icon: icon(IconHand), run: () => acts.addCharacter(at) },
-    { id: "layer", label: t("background layer…"), icon: icon(IconLayers), run: () => acts.pickPicture("layer", at) },
+    { id: "prop", label: t("prop…"), icon: icon(IconImage), run: () => acts.openShelf("prop", at) },
+    { id: "character", label: t("character or NPC…"), icon: icon(IconHand), run: () => acts.openShelf("character", at) },
+    { id: "layer", label: t("background layer…"), icon: icon(IconLayers), run: () => acts.openShelf("layer", at) },
     { id: "marker", label: tc("level", "marker"), icon: icon(IconPin), run: () => acts.addMarker(at) },
     { id: "tiles", label: t("tile layer"), icon: icon(IconGrid), run: () => acts.addTiles() },
   ];

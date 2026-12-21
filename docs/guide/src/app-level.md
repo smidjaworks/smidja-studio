@@ -22,11 +22,13 @@ The editor has a head and three columns. The head shows the level's name and num
 
 A new level is empty, and says so. Right-click the level where you want something and choose from **add here**:
 
-- **prop…**: any picture, placed as it is. Choose it from your renders, the assets or disk, then **place it**. A very tall picture starts smaller, so a large render does not fill the level.
-- **character or NPC…**: opens the list of every animation in the catalog that has a sheet. What you place stays tied to that animation.
+- **prop…**: any picture, placed as it is, from your renders, the assets or disk. A very tall picture starts smaller, so a large render does not fill the level.
+- **character or NPC…**: every animation in the catalog that has a sheet. What you place stays tied to that animation.
 - **background layer…**: a picture that becomes a new background of the area. It repeats across the level when it is narrower than the level.
 - **marker**: a named point the game looks up, such as *spawn*.
 - **tile layer**: a grid you paint with tiles (see [Tiles](#tiles)).
+
+The first three open a shelf at the right of the level, where the numbers of the selected thing usually are. Click a thing on it and it goes where you right-clicked; each one after that goes to the middle of the camera. Or drag a thing straight to its place. The shelf stays open while you add more; close it with **×** to get back to the numbers.
 
 **+ add** at the foot of the list on the left adds the same things in the middle of the view, and **Ctrl+K** offers them too.
 

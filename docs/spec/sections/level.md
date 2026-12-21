@@ -50,14 +50,21 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
     then *remove from the level* (del). On a layer row: *show* / *hide*, *move in front of / behind
     the play plane* (its type becomes overlay, or parallax), *replace the picture…* (or *choose…*); on
     a tile layer row, *remove the tile layer*.
-  - **Pictures** (`panels/level/picture.tsx`): *prop…*, *background layer…* and every *replace the
-    picture…* open a `Dialog` with the shared `PicturePicker` (a render of the open project, the
-    library, or disk); *place it* (or a double click) answers it as a library entry
-    (`/levels/picture`). A prop starts at scale 1, or smaller when its picture is over twice
-    `actor_h` tall (so a 1024 px render is not a wall), named after the file. A background layer is a
-    new parallax background of the area at the front of those behind, repeating when narrower than
-    the level. *character or NPC…* opens the `Drawer` of every slot with a sheet (its first frame,
-    owner, animation, direction, a status chip).
+  - **The shelf** (`panels/level/shelf.tsx`; board dialogs canvas 2026-12-21, B): *prop…*, *character or
+    NPC…* and *background layer…* open the shared `Shelf` ([pickers](pickers.md#the-shelf)), *add to the
+    level*, in the inspector's place (`.lv-body.with-shelf`), on the tab *props*, *characters* or *background
+    layers*. A click adds where the menu was opened, then in the middle of the camera, each a tile
+    further along while something stands there; one dragged stands where it is let go. It stays open
+    until it is closed, which brings the inspector back, and is drawn in edit mode only. Each prop and
+    character added is its own step back. A picture is answered as a library entry
+    (`/levels/picture`; `level_puts.ts`). A prop starts at scale 1, or smaller when its picture is over
+    twice `actor_h` tall (so a 1024 px render is not a wall), named after the file. A background layer
+    is a new parallax background of the area at the back, repeating when narrower than the level. The
+    characters are every slot with a sheet (its first frame, owner, animation, direction, a status
+    chip), with a search.
+  - **Another picture** (`panels/level/picture.tsx`): every *replace the picture…* fills a field, so it
+    is a `Dialog` with the shared `PicturePicker` (a render of the open project, the library, or disk)
+    and *use it* (or a double click).
   - **ctrl+K** offers *add a prop…*, *add a character…*, *add a background layer…*, *add a marker*, *add
     a tile layer* (at the camera's centre) and *split a picture into layers…*, under *in <level>*.
   - A level with no drawn picture, no tiles and nothing placed says, in its middle, to right-click it.
@@ -230,11 +237,12 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   shapes and the pure list changes: `withCopy`, `restacked`, `layerDepths`, `propsReordered`), `editor.tsx`
   (`LevelEditor`), `editor_state.ts` (`useEditor`: what the editor shows, play and budget mode, the menus,
   ctrl+K), `editor_doc.ts` (the level read, saved and undone; a layer's changes), `editor_acts.ts` (the
-  menus' actions: add, patch, duplicate, restack, reorder, place a picture, paint), `editor_keys.ts` (the
+  menus' actions: add, patch, duplicate, restack, reorder, paint), `editor_keys.ts` (the
   level scope's keys), `editor_parts.tsx` (head, tool rows, key hints, the inspector column),
-  `inspectors.tsx` (the inspectors, `SeamCheck`, `SlotDrawer`), `tile_inspector.tsx`, `list.tsx`
+  `inspectors.tsx` (the inspectors, `SeamCheck`), `tile_inspector.tsx`, `list.tsx`
   (`LevelList`) and `list_rows.tsx`, `menus.tsx` (`addItems`, `levelMenu`, `thingMenu`, `layerMenu`,
-  `tilesMenu`), `picture.tsx` (`LevelPictureDialog`, `pictureSource`), `canvas.tsx` (`LevelCanvas`,
+  `tilesMenu`), `shelf.tsx` (`LevelShelf`) and `level_puts.ts` (what it puts on
+  the level), `picture.tsx` (`LevelPictureDialog`), `canvas.tsx` (`LevelCanvas`,
   dragging, painting) and `canvas_parts.tsx` (`ScreenStrip`, `spriteScale`, `spriteRect`, `propRect`, the
   sprite, prop and layer drawn), `tiles.tsx` (`useTileset`, `TileLayerCanvas`, `TilePalette`) and
   `tiles_paint.ts` (`seams`, the paint tools `stampAt` / `boxOf` / `fillFrom` / `eraseAt`), `export.tsx`
@@ -320,7 +328,7 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   every picture to place as board 4 drew. Props are new: a library picture placed as it is, in the
   level's doc (no migration), a `Sprite2D` in Godot (in a `StaticBody2D` with a box when solid,
   after the sprites when in front); an overlay background is drawn and exported over the sprites.
-  Not built: a character without a sheet placed as its picture (the drawer still lists only slots
+  Not built: a character without a sheet placed as its picture (the shelf lists only slots
   with a sheet), multi-select, scale handles on the level, dragging sprites in the list.
 - Not yet: patrol paths, a placed catalog Scene, the layer's *variant* field of L3. The layers-apart,
   scroll and seams views of L3 are not built; the eye, the strip and the wraps check stand in for them.

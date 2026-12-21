@@ -34,7 +34,8 @@ it into characters, prompts and palettes).
   motion, `prefers-reduced-motion`) and remembered for every game (pref `board.animate`).
 - **The dock** at the canvas' foot (`panels/board/dock.tsx`, `BoardDock`), centred between the
   relations panel and the minimap: each kind's adds (`adds` in `board/kinds.tsx`, each with its icon:
-  note, page, pictures…, sound…, character…, colours, draw), put in free space near the middle of the view (below);
+  note, page, add…, colours, draw; *add…* stands for the kinds chosen from what is kept, `DOCK_ADDS`, and
+  opens the shelf, below; pressed while it is open, it closes it), put in free space near the middle of the view (below);
   right after them the chat's
   button with its label, *talk to the board…* (`bd-chat-btn`, its entry `chat_entry.ts`, there only
   while the chat is on; since 2026-11-10, before that an icon after the zoom): pressed while the
@@ -320,8 +321,8 @@ it into characters, prompts and palettes).
   are any, else no button. An empty board, or one nothing can be made of, has no button. The
   button never counts generate's own prompts.
 - Right-click menus (`ContextMenu`) on the plane, a thing, a selection and a relation; the empty
-  board asks *what is the game about?* with the dock's adds (`AddButtons`: note, page, pictures…,
-  sound…, character…, colours) and, while the chat is on, **talk to the board…** as the one filled button, with a hint
+  board asks *what is the game about?* with the dock's adds (`AddButtons`: note, page, add…,
+  colours) and, while the chat is on, **talk to the board…** as the one filled button, with a hint
   of what it does for a board that holds nothing (`chat_entry.ts`, so nothing is
   offered while the feature is off). The empty board's words take no press (`.bd-empty`,
   `pointer-events: none`, since 2026-11-14): a double-click on them writes a note and the pen
@@ -373,34 +374,31 @@ it into characters, prompts and palettes).
     no link is kept: the palette lives in the home, offered by generate's palette fold and every
     `ColorBox` (the swatch's own, the pen's).
   - *describe the pictures*: what the describe pipeline sees in each picture, as a note under it.
-- **The picture dialog** (`panels/board/picture_dialog.tsx`, the dock's *pictures…* and the board
-  menu's *pictures here…*): the shared `PicturePicker` ([pickers](pickers.md)) asked for what
-  moves too (`moving`), so its assets tab offers the game's kept animations beside its pictures
-  and sheets. A sheet or an animation chosen lands as a moving picture: `POST /board/picture`
-  answers its `source` with `media` and the size of one frame (not the whole sheet's), and a
-  frame under 96 px on its long side is grown by a whole number until it is (`frameOf`,
-  `model.ts`; the agent tools' `add_picture` does the same, `board_tools/media.py`), so pixel
-  art lands big enough to see and its pixels stay square. A sheet with no atlas to cut frames
-  from lands as a still picture of itself, as before.
-- **The sound dialog** (the dock's *sound…*, the board menu's *sound here…*): the same dialog
-  and picker with `sounds` (`PicturePicker tracks`): only the assets tab, only the tracks kept
-  there. The one chosen is asked of the same route, which answers a track as a sound (`kind:
-  "sound"`, its card's size), and the page puts a `sound` on the board (`pickedItem`,
-  `kinds.tsx`). Which dialog an add opens is the add's own (`Dialog` in its `adds` entry); the
-  place opens whatever the add names.
-- **The character dialog** (the dock's *character…*, the board menu's *character here…*;
-  `CharacterAddDialog`, `panels/board/character_pick.tsx`): the catalog's characters as a grid
-  of tiles, three to a row (`.bd-cast-tile`), in a `chooser` dialog (880 wide, one height, the
-  search and grid scrolling, the foot staying; the foot's left says how many the catalog holds
-  with *open the catalog*). A tile shows what the card will: the portrait, the name, *role · 2 of 3 made* (or
-  *role · nothing made*) and the made animations small, standing still and playing while the
-  tile is hovered or focused (*nothing made yet* with none). A search field over the grid
-  filters by name or role. A click picks a tile, a double-click or Enter on it puts its card on
-  and closes the dialog, as the footer's filled *put it on the board* does for the one picked
-  (disabled with none); Enter in the search puts on the one picked, or the only one the search
-  leaves. A character with a card on this board already is marked *on this board* and cannot
-  be picked. The footer's left says how many characters the catalog holds, with the way to it.
-  A catalog with none says so and points at the catalog.
+- **The shelf** (`panels/board/shelf.tsx`, its state `use_board_shelf.ts`; board dialogs canvas
+  2026-12-21, B): the shared `Shelf` ([pickers](pickers.md#the-shelf)) at the right of the canvas,
+  *add to the board*, with four tabs: *pictures*, *animations* (kept animations and sheets), *sounds*
+  and *characters*. The dock's *add…* opens it on the tab last open, the board menu's *pictures
+  here…*, *sound here…* and *character here…* on theirs. A click adds in free space near the middle
+  of the view; the first after a *… here* goes at the point the menu was opened at; one dragged
+  goes where it is let go. It stays open for the next. What this board already points at is marked
+  *on this board* and, but for a character, can be added again. The minimap is folded away while it
+  is open, and the board's keys work beside it.
+  - A **picture** goes through `POST /board/picture`, as a dropped file does.
+  - A sheet or an **animation** lands as a moving picture: the route
+    answers its `source` with `media` and the size of one frame (not the whole sheet's), and a
+    frame under 96 px on its long side is grown by a whole number until it is (`frameOf`,
+    `model.ts`; the agent tools' `add_picture` does the same, `board_tools/media.py`), so pixel
+    art lands big enough to see and its pixels stay square. A sheet with no atlas to cut frames
+    from lands as a still picture of itself.
+  - A **sound** is asked of the same route, which answers a track as a sound (`kind: "sound"`, its
+    card's size), and the page puts a `sound` on the board (`pickedItem`, `kinds.tsx`).
+  - A **character** (`CastShelf`, `panels/board/character_pick.tsx`): the catalog's characters as
+    tiles, two to a row (`.bd-cast-tile`). A tile shows what the card will: the portrait, the name,
+    *role · 2 of 3 made* (or *role · nothing made*) and the made animations small, standing still and
+    playing while the tile is hovered or focused (*nothing made yet* with none). A search filters by
+    name or role; Enter in it puts on the only one it leaves. A character with a card on this board
+    is marked *on this board* and cannot be put on twice. Under the tiles, how many the catalog holds
+    and *open the catalog*.
 - **Keys**: the `board` scope of the keymap (`lib/keymap.ts`, declared in `board_keys.ts`;
   rebound in settings › keys), defaults: ctrl+Z / ctrl+shift+Z (ctrl+Y), ctrl+G group,
   ctrl+shift+G ungroup, ctrl+A, Delete, F fit, L relate the two selected, N a note; fixed: Escape,
@@ -424,7 +422,7 @@ it into characters, prompts and palettes).
   `ChatGrip`: drag to make it shorter, double-click for the full height again; the pref
   `board.chat.height`, every game; never under 260 px). `.bd-chat-up` on the holder still says
   the chat is open. The dock keeps 480 px of the canvas' width free (600 before), so its adds
-  stay in one row at 1456 px with *sound…* and *character…* among them. A
+  stay in one row at 1456 px. A
   press on the canvas does not close it (`pressAway={false}`): what is selected there is what
   the model reads. Pinned by the pin in its head (`PinButton`), it is a band under the canvas
   (`Drawer docked` in `.bd-main`, 260 px at once, fading in: the head one row, the log at the left, the

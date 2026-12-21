@@ -21,6 +21,7 @@ import { IconButton } from "../ui/icon_button.js";
 //   onClick, onDblClick  choose it, use it at once
 //   onEnlarge            the full-size button, and the space key on the tile
 //   pointer              the hover/focus handlers a detail pane follows (usePointed)
+//   onHold               the tile can be dragged onto the canvas beside it: its dragstart (shelf_drag.ts)
 //   badge, foot          a mark on the picture; more under the caption (why, and a way out)
 export type PickProps = {
   thumb: ComponentChildren;
@@ -38,13 +39,14 @@ export type PickProps = {
   onDblClick?: ((event: MouseEvent) => void) | null;
   onEnlarge?: (() => void) | null;
   pointer?: Partial<PointHandlers>;
+  onHold?: ((event: DragEvent) => void) | null;
 };
 
-export function PickTile({ thumb, caption, sub, on = false, order = null, refused = null, starred = false, title, label, badge, foot, onClick, onDblClick, onEnlarge, pointer = {} }: PickProps): JSX.Element {
+export function PickTile({ thumb, caption, sub, on = false, order = null, refused = null, starred = false, title, label, badge, foot, onClick, onDblClick, onEnlarge, pointer = {}, onHold = null }: PickProps): JSX.Element {
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.key === " " && onEnlarge) { event.preventDefault(); onEnlarge(); }
   };
-  return <div class={"ptile" + (on ? " on" : "") + (refused ? " refused" : "")}>
+  return <div class={"ptile" + (on ? " on" : "") + (refused ? " refused" : "")} draggable={onHold ? true : undefined} onDragStart={onHold ?? undefined}>
     <button type="button" class="ptile-pick" aria-pressed={on} disabled={!!refused} title={refused || title}
       aria-label={label} onClick={onClick ?? undefined} onDblClick={onDblClick ?? undefined}
       onKeyDown={handleKeyDown}

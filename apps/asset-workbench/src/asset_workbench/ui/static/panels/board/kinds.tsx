@@ -35,15 +35,15 @@
 //   bar(item, ctx)      the bar's controls while it alone is selected
 //   menu(item)          the entries of its own in its right-click menu; act(id, item, ctx) does one
 //   adds                its entries in the board's dock, the empty board and the board's menu:
-//                       {id, label, here, icon, key?, desc, put(point, ctx), Dialog?}; `Dialog`
-//                       is what `ctx.pick(point)` opens for the add: it chooses what to put
-//                       there and hands the thing made to `onPut`
+//                       {id, label, here, icon, key?, desc, put(point, ctx), kept?}; one that is
+//                       `kept` is chosen on the shelf (`ctx.shelf(tab, point)`), and in the dock and
+//                       on the empty board they are all the one *add…* (DOCK_ADDS)
 //   icon(item)          its icon in the board's list (list.tsx), drawn in its thumbnail's place
 //   line(item)          what the list says under its name (a note's words, a drawing's strokes)
 //   thumb(item)         its thumbnail in the list, when it is more than its icon (a picture, a swatch)
 //
 // `ctx` is the place's: patch(patch, opts), edit(), draw() (the pen, into it), remove(), coloursFrom(), count(id) (what a container holds),
-// nameField (the bar's), add(item, {write?}), pick(point) (the add's own dialog, for there),
+// nameField (the bar's), add(item, {write?}), shelf(tab, point) (the shelf, its first thing for there),
 // pictures (the board's), colours(picture) (a picture's colours), boardColours (the swatches'),
 // things (everything on the board), put(items) (several things at once, one step of undo),
 // makes and make(id) (the make… entries for it and a pick of one), openCatalog(kind, id).
@@ -52,25 +52,27 @@
 import type { ComponentChildren, ComponentType, JSX } from "preact";
 import { countsOf, titleOf } from "../../lib/markdown.js";
 import type { MarkdownOptions } from "../../lib/markdown.js";
-import { IconImage, IconNote, IconPage, IconPalette, IconPencil, IconRectDashed, IconUser, IconVolume } from "../../ui/icons.js";
+import { IconImage, IconNote, IconPage, IconPalette, IconPencil, IconPlus, IconRectDashed, IconUser, IconVolume } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
 import { t, tn, w } from "../../lib/i18n.js";
 import { frameOf, isMoving, newId } from "./model.js";
 import type {
   BoardItem, ChangeOptions, CharacterItem, Frame, GroupItem, InkItem, ItemPatch, NoteItem, PictureItem, PictureSource, Point, SoundItem, SwatchItem,
 } from "./model.js";
-import { BoardPictureDialog } from "./picture_dialog.js";
-import type { BoardPicture } from "./picture_dialog.js";
 import { SoundBar, SoundBody } from "./sound.js";
 import { createCharacter, heightOf, readingsOf } from "./cast.js";
-import type { Cast, CastRead } from "./cast.js";
+import type { CastRead } from "./cast.js";
 import { CharacterBar, CharacterBody } from "./character.js";
-import { CharacterAddDialog } from "./character_pick.js";
 import { Ink } from "./ink.js";
 import { FIRST_COLOUR, swatchWidth } from "./swatch_model.js";
 import {
   GroupBar, InkBar, NoteBar, NoteBody, PictureBar, PictureBody, PictureThumb, SwatchBar, SwatchBody, SwatchThumb, asPage, sizeOf,
 } from "./kind_parts.js";
+
+// What the server answers for a picture or a sound put on the board.
+export type BoardPicture = Answer<"chooseBoardPicture">;
+// The shelf's tabs (shelf.tsx).
+export type ShelfTab = "pictures" | "animations" | "sounds" | "characters";
 
 export type Reads = "pictures" | "notes" | "colours";
 
@@ -98,14 +100,9 @@ export type KindContext = {
 // (`view`: sides, moves).
 export type OnCatalog = (kind: string, id: string, view?: "sides" | "moves") => void;
 export type MenuContext = Pick<KindContext, "patch" | "coloursFrom" | "draw" | "openCatalog">;
-// What an add is handed: `add` puts a thing on the board (`write`: written at once), `pick` opens
-// the add's own dialog for a point, `draw` picks the pen up.
-export type AddContext = { add: (item: BoardItem, opts?: { write?: boolean }) => void; pick: (point: Point) => void; draw: () => void };
-// An add's dialog: what is chosen in it is made a thing at `at` and handed to `onPut`; `things` is
-// what the board holds (the character dialog marks those already on it), `cast` the catalog the
-// board reads (cast.ts; the character dialog's characters).
-export type AddDialogProps = { at: Point; things: ReadonlyArray<BoardItem>; cast: Cast; onPut: (item: BoardItem) => void; onClose: () => void };
-
+// What an add is handed: `add` puts a thing on the board (`write`: written at once), `shelf` opens
+// the shelf on a tab (null: the last one) for a point, `draw` picks the pen up.
+export type AddContext = { add: (item: BoardItem, opts?: { write?: boolean }) => void; shelf: (tab: ShelfTab | null, point: Point) => void; draw: () => void };
 export type BodyProps<I> = {
   item: I;
   zoom: number;
@@ -123,7 +120,7 @@ export type KindAdd = {
   key?: string;
   desc: string;
   put: (point: Point, ctx: AddContext) => void;
-  Dialog?: ComponentType<AddDialogProps>;
+  kept?: boolean;
 };
 
 // A kind's entry, for items of the kind `I`. Its functions are written as methods so an entry for
@@ -256,8 +253,7 @@ export const KINDS = {
     },
     adds: [
       { id: "pictures", label: w("pictures…"), here: w("pictures here…"), icon: IconImage, desc: w("renders, assets or a file; or drop or paste them"),
-        put: (p, ctx) => ctx.pick(p),
-        Dialog: ({ at, onPut, onClose }) => <BoardPictureDialog onClose={onClose} onPicked={(answer) => onPut(pickedItem(answer, at))} /> },
+        kept: true, put: (p, ctx) => ctx.shelf("pictures", p) },
     ],
   },
   sound: {
@@ -271,8 +267,7 @@ export const KINDS = {
     bar: (it, ctx) => <SoundBar item={it} ctx={ctx} />,
     adds: [
       { id: "sounds", label: w("sound…"), here: w("sound here…"), icon: IconVolume, desc: w("a track kept in assets, to play on the board"),
-        put: (p, ctx) => ctx.pick(p),
-        Dialog: ({ at, onPut, onClose }) => <BoardPictureDialog sounds onClose={onClose} onPicked={(answer) => onPut(pickedItem(answer, at))} /> },
+        kept: true, put: (p, ctx) => ctx.shelf("sounds", p) },
     ],
   },
   character: {
@@ -296,7 +291,7 @@ export const KINDS = {
     },
     adds: [
       { id: "characters", label: w("character…"), here: w("character here…"), icon: IconUser, desc: w("a character of the catalog, as a card that shows it as it is now"),
-        put: (p, ctx) => ctx.pick(p), Dialog: CharacterAddDialog },
+        kept: true, put: (p, ctx) => ctx.shelf("characters", p) },
     ],
   },
   swatch: {
@@ -374,3 +369,11 @@ export function reading(items: ReadonlyArray<BoardItem>, what: Reads, cast: Cast
 
 // Every kind's add entries, in the order of KINDS.
 export const ADDS: KindAdd[] = Object.values(BY_NAME).flatMap((kind) => kind?.adds || []);
+
+// The one way to what is kept, in the dock and on the empty board: the shelf, on the tab last open.
+export const ADD_KEPT: KindAdd = {
+  id: "kept", label: w("add…"), here: w("add…"), icon: IconPlus, desc: w("pictures, animations, sounds and characters, on a shelf beside the board"),
+  put: (p, ctx) => ctx.shelf(null, p),
+};
+const firstKept = ADDS.findIndex((add) => add.kept);
+export const DOCK_ADDS: KindAdd[] = ADDS.flatMap((add, at) => (at === firstKept ? [ADD_KEPT] : add.kept ? [] : [add]));

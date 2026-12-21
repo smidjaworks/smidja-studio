@@ -4,9 +4,10 @@
 // moment after it is made: the level through /levels/save, a layer's scroll, repeat, depth and
 // picture as that background (editor_doc.ts). A right click on the level adds a prop, a character, a
 // background layer, a marker or a tile layer where it was pressed; on a thing or a row it acts on
-// that (menus.tsx, canvas 2026-10-25; the acts are editor_acts.ts). A prop or a layer's picture is
-// chosen with the shared PicturePicker (picture.tsx); a character is a slot of the catalog, listed
-// when it has a sheet. Selecting a tile layer turns the pointer into its paint tool (tiles.tsx).
+// that (menus.tsx, canvas 2026-10-25; the acts are editor_acts.ts). A prop, a
+// layer's picture and a character (a slot of the catalog that has a sheet) come from the shelf, in the
+// inspector's place while it is open (shelf.tsx); another picture for one is chosen in a dialog
+// (picture.tsx). Selecting a tile layer turns the pointer into its paint tool (tiles.tsx).
 // Ctrl+Z steps back through the level's changes (editor_keys.ts). *Play* runs a character through
 // the level instead (play.tsx); nothing is changed while playing. *Budget* weighs what it loads in
 // memory (budget.tsx). A layer that repeats is checked for a seam and can be mended; a picture can be
@@ -25,7 +26,7 @@ import { LevelPictureDialog } from "./picture.js";
 import { LevelExportDialog } from "./export.js";
 import { slotFor } from "./play.js";
 import { BudgetMain } from "./budget.js";
-import { SlotDrawer } from "./inspectors.js";
+import { LevelShelf } from "./shelf.js";
 import { middleOf } from "./editor_acts.js";
 import { useEditor } from "./editor_state.js";
 import type { EditorState } from "./editor_state.js";
@@ -34,10 +35,8 @@ import type { Layer, Level, TileLayer } from "./model.js";
 import { t, tw, w } from "../../lib/i18n.js";
 
 const PICTURE_TITLES = {
-  prop: [w("a picture for a prop"), w("add a prop")],
-  layer: [w("a picture for a background layer"), w("add a layer")],
-  replace: [w("another picture for the prop"), w("replace")],
-  "layer-picture": [w("a picture for the layer"), w("replace")],
+  replace: w("another picture for the prop"),
+  "layer-picture": w("a picture for the layer"),
 } as const;
 
 // The zoom that fits `width` game pixels into the view.
@@ -77,6 +76,7 @@ function LevelStage({ editor, level, paint, zoom, tileImage }: StageProps): JSX.
         onSelect={ui.setSelection} zoom={zoom} cameraX={player ? player.cameraX : ui.cameraX} hasGrid={ui.hasGrid && !isPlaying} isSnapped={ui.isSnapped}
         isAnimated={ui.isAnimated || isPlaying} tileImage={tileImage} paint={isPlaying ? null : paint} showSeams={ui.showSeams && !isPlaying}
         player={player} onBegin={() => doc.remember(doc.latest.current as Level)} onMenu={isPlaying ? null : menus.canvasMenu} // a drag needs a level
+        onHeld={editor.edits.drop}
         onMove={(kind, index, x, y) => doc.setLevel((now) => {
           const current = now as Level; // a drag needs a level
           const key = kind === "sprite" ? "sprites" : kind === "prop" ? "props" : "markers";
@@ -108,15 +108,14 @@ function LevelMain({ editor, level, paint, zoom, tileImage }: MainProps): JSX.El
   );
 }
 
-// What opens over the editor: the character drawer, the picture dialog, a menu and export (split is the shell's).
+// What opens over the editor: the picture dialog, a menu and export (split is the shell's).
 function EditorDialogs({ editor, areaId, level }: { editor: EditorState; areaId: string; level: Level }): JSX.Element {
   const { ui, doc, edits } = editor;
   const { menu, picking } = ui;
   return (
     <>
-      {ui.adding && <SlotDrawer slots={doc.slots} onPick={edits.addSprite} onClose={() => ui.setAdding(null)} />}
-      {picking && <LevelPictureDialog areaId={areaId} title={tw(PICTURE_TITLES[picking.mode][0])} step={tw(PICTURE_TITLES[picking.mode][1])}
-        onPlaced={edits.placed} onClose={() => ui.setPicking(null)} />}
+      {picking && <LevelPictureDialog areaId={areaId} title={tw(PICTURE_TITLES[picking.mode])}
+        onPlaced={edits.replacePicture} onClose={() => ui.setPicking(null)} />}
       {menu && <ContextMenu at={menu.at} label={menu.label} head={menu.head} items={menu.items}
         onPick={(id) => runItem(menu.items, id)} onClose={() => ui.setMenu(null)} />}
       {ui.isExporting && <LevelExportDialog areaId={areaId} level={level} onClose={() => ui.setExporting(false)}
@@ -137,18 +136,19 @@ export function LevelEditor({ areaId, version, onBack }: LevelEditorProps): JSX.
   const tilesets: Layer[] = doc.layers.filter((layer) => layer.type === "tileset");
   const tileImage = (layer: TileLayer): string | null => tilesets.find((each) => each.id === layer.tileset_id)?.image || null;
   const paint = editor.ui.paintIndex >= 0 ? paintOf(editor, level) : null;
+  const isShelfOpen = !!ui.shelf && ui.mode === "edit";
   const adds = addItems(edits.acts, middleOf(level, ui.cameraX));
   return (
     <div class="stage lv-editor">
       <EditorHead editor={editor} level={level} onBack={onBack} />
-      <div class="lv-body">
+      <div class={"lv-body" + (isShelfOpen ? " with-shelf" : "")}>
         <LevelList view={ui.view} onView={ui.setView} layers={doc.layers} level={level} slotOf={doc.slotOf} selection={ui.selection}
           hidden={ui.hidden} onToggle={edits.toggle} onSelect={ui.setSelection} onMenu={editor.menus.listMenu} onReorder={edits.reorder}
           addItems={adds} onAdd={(id) => adds.find((item) => item.id === id)?.run()} onSplit={editor.split} />
         {ui.mode === "budget"
           ? <div class="lv-main"><BudgetMain budget={editor.play.budget} budgetMb={level.budget_mb} /></div>
           : <LevelMain editor={editor} level={level} paint={paint} zoom={zoom} tileImage={tileImage} />}
-        <Inspector editor={editor} level={level} tilesets={tilesets} />
+        {isShelfOpen ? <LevelShelf editor={editor} /> : <Inspector editor={editor} level={level} tilesets={tilesets} />}
       </div>
       <EditorDialogs editor={editor} areaId={areaId} level={level} />
     </div>

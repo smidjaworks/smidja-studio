@@ -27,7 +27,7 @@ An export is always one whole board. A picture whose file is gone is left out. S
 ## What goes on a board
 
 - **Pictures**: from the assets, a render, or a file dropped or pasted.
-- **Animations and sheets**: a kept animation or sheet chosen in the picture dialog plays on the board (see *Animations on the board*).
+- **Animations and sheets**: a kept animation or sheet added from the shelf plays on the board (see *Animations on the board*).
 - **Sounds**: a track kept in the assets, as a small card you can play (see *Sounds on the board*).
 - **Characters**: a character of the catalog, as a card that shows it as it is now (see *Characters on the board*).
 - **Notes**: short stickies written in markdown, for a thought or a comment on something.
@@ -39,11 +39,11 @@ An export is always one whole board. A picture whose file is gone is left out. S
 
 ## Adding things
 
-The dock at the foot of the board has a button for each kind of thing: **note**, **page**, **pictures…**, **sound…**, **character…**, **colours** and **draw**. An empty board asks *what is the game about?* and offers the same buttons in its middle.
+The dock at the foot of the board has a button for each kind of thing you make on the spot: **note**, **page**, **colours** and **draw**. **add…** is for everything you already have: it opens the shelf. An empty board asks *what is the game about?* and offers the same buttons in its middle.
 
 What you add from the dock lands in free space near the middle of the view, beside what is already there and outside any group, and the view moves just enough to show it. The same goes for a note added with **N** and for anything you paste. To make the new thing part of a group, drag it in.
 
-When you want a thing in an exact spot, put it there directly: double-click the canvas to write a note at that point, drop a file where you want the picture, or right-click the canvas and choose one of the *… here* lines.
+When you want a thing in an exact spot, put it there directly: double-click the canvas to write a note at that point, drop a file where you want the picture, drag a thing there from the shelf, or right-click the canvas and choose one of the *… here* lines.
 
 Pasting works anywhere on the board. A pasted file becomes a picture, and pasted text becomes a note.
 
@@ -107,9 +107,17 @@ Everything on the board is listed in a strip at its left, the way the editor lis
 
 The strip follows the size of your screen. To make it wider or narrower, drag its right edge, or click the edge and press the left and right arrow keys. The width you set is kept on every board and in every game; double-click the edge to let the strip follow the screen again.
 
+## The shelf
+
+Click **add…** in the dock and a shelf opens beside the board, with your pictures, animations, sounds and characters in tabs. The board stays in view and you can go on working on it.
+
+- **Click** a thing to add it near the middle of the view, or **drag** it to the place you want.
+- The shelf stays open, so you can add as many things as you like. Close it with **×**, or click **add…** again.
+- Things already here are marked *on this board*.
+
 ## Pictures
 
-Choose **pictures…** in the dock to add a picture from the assets, from the game's renders or from disk. Its name is shown under it, and you can change the name in its bar.
+On the shelf's **pictures** tab, the pictures you kept come first and the game's renders follow, newest run first. Switch to **assets** or **renders** to see only those, or search. **from disk…** at the foot adds files from your computer. A picture's name is shown under it, and you can change the name in its bar.
 
 Right-click a picture and its menu opens with **make from this picture**: edit and recolour, the same list a picture has in the [Assets](app-assets.md). A picture's other sides and its moves belong to a character: make it one with **add to the catalog…**, then use the character's card. A picture the board holds itself (one you pasted or dropped) is kept in the assets first. A recoloured picture is put beside the one it was made from, and the two are related. The same list is under **make** on the bar of a selected picture, beside **its colours**, each line saying what it makes.
 
@@ -117,7 +125,7 @@ If a picture's file is later deleted, the picture keeps its place on the board a
 
 ## Animations on the board
 
-The picture dialog behind **pictures…** also offers the animations and sheets kept in the assets. A sheet is a sprite sheet: one picture that holds an animation's frames. One you choose lands as a picture that plays, the size of one frame; small pixel art is enlarged by a whole number so its pixels stay square.
+The shelf's **animations** tab has the animations and sheets kept in the assets. A sheet is a sprite sheet: one picture that holds an animation's frames. One you add lands as a picture that plays, the size of one frame; small pixel art is enlarged by a whole number so its pixels stay square.
 
 - An animation plays its file. A sheet plays one of its animations: select it and choose which in its bar. Until you choose, it plays the sheet's first.
 - **animate** at the top right of the board stops and starts everything that plays. Stopped, each shows its first frame. The switch appears once the board holds something that plays, and its setting is remembered. It starts off if your system asks for reduced motion.
@@ -129,7 +137,7 @@ A gif dropped or pasted onto the board stays a still picture. Keep it in the ass
 
 ## Sounds on the board
 
-Choose **sound…** in the dock to see the tracks kept in the assets. The one you choose lands as a small card with its name, a play button, its waveform and its length.
+The shelf's **sounds** tab lists the tracks kept in the assets, each with a play button, so you can listen before you choose. Show only the sung ones, the instrumental ones or the starred ones, or search. **add** puts a track on the board as a small card with its name, a play button, its waveform and its length.
 
 - Press play to hear it. A sound never starts by itself, and only one thing is heard at a time: starting it pauses any other track or clip.
 - Pressing play does not select or move the card. Take the card anywhere else to move it. Selected, its bar shows its length and lets you rename it.
@@ -138,7 +146,7 @@ Choose **sound…** in the dock to see the tracks kept in the assets. The one yo
 
 ## Characters on the board
 
-Choose **character…** in the dock to see the characters of the catalog as tiles. Each tile has the character's portrait, its role, how much of it is made, and its made animations, which play while you point at the tile. Search by name or role. Click a tile and press **put on the board**, or double-click it. A character already on this board is marked and cannot be put on twice.
+The shelf's **characters** tab shows the characters of the catalog as tiles. Each tile has the character's portrait, its role, how much of it is made, and its made animations, which play while you point at the tile. Search by name or role, and click a tile to put the character on the board. A character already on this board is marked and cannot be put on twice.
 
 The one you choose lands as a card: its portrait, its name, and a line with its role, its standing height and how many of its animations are made.
 

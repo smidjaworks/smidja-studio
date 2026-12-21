@@ -27,7 +27,7 @@ import { useShown } from "../lib/show_parts.js";
 import { applyFilter, NO_FILTER } from "./filter_bar.js";
 import { groupsOf, ofLibrary, ofRenders, ofSets } from "./picker_model.js";
 import type { CustomPlace, PickerItem } from "./picker_model.js";
-import { PickerLines, PickerMain, PickerPlaces, PickerTop } from "./picker_parts.js";
+import { PickerLines, PickerMain, PickerPlaces, PickerSources, PickerTop } from "./picker_parts.js";
 import type { PickerView, SideEntry, Unread } from "./picker_parts.js";
 import { imageFileOf } from "./picker_disk.js";
 import { heldRenders } from "./renders.js";
@@ -43,7 +43,7 @@ const NO_KEPT = new Set<string>();
 
 // Lists a caller already holds, used instead of asking the server again.
 type GivenPictures = { renders?: ReadonlyArray<Schema<"Render">> | null; library?: ReadonlyArray<Schema<"LibraryEntry">> | null };
-type Held = { renders: PickerItem[] | null; library: PickerItem[] | null; frameset: PickerItem[] | null };
+type Held = { renders: PickerItem[] | null; library: PickerItem[] | null; frameset: PickerItem[] | null; all: PickerItem[] | null };
 
 type Pictures = { held: Held; unread: Partial<Record<keyof Held, Unread>> };
 
@@ -64,8 +64,10 @@ function usePictures(places: ReadonlyArray<string>, given: GivenPictures = {}): 
     renders: given.renders ? ofRenders(given.renders) : renders.answer && ofRenders(renders.answer),
     library: given.library ? ofLibrary(given.library) : library.answer && ofLibrary(library.answer),
     frameset: sets.answer,
+    all: null,
   };
-  return { held, unread: { renders: unreadOf(renders), library: unreadOf(library), frameset: unreadOf(sets) } };
+  if (held.library && held.renders) held.all = [...held.library, ...held.renders];
+  return { held, unread: { renders: unreadOf(renders), library: unreadOf(library), frameset: unreadOf(sets), all: unreadOf(renders) ?? unreadOf(library) } };
 }
 
 type UsePickerViewOptions = { places: ReadonlyArray<string>; pictures: Record<string, PickerItem[] | null>; first: string | null; place: string };
@@ -115,6 +117,9 @@ type PickerBodyProps = {
   heading?: string;
   place?: string;
   inline?: boolean;
+  shelf?: boolean;
+  noteOf?: ((item: PickerItem) => string | null) | null;
+  onHold?: ((item: PickerItem) => (event: DragEvent) => void) | null;
   empty?: Record<string, string>;
   custom?: Record<string, CustomPlace>;
   side?: ReadonlyArray<SideEntry> | null;
@@ -144,6 +149,9 @@ function usePaneDrop(onTake: ((file: File) => void) | null, multi: boolean, isOn
 //   chosen       the keys chosen, in order; `multi` numbers them
 //   onClick(item, event)   a click on a tile; onUse(item) a double click or Enter, for pickers that
 //                          choose first and use after
+//   shelf        with `inline`, the shape of a shelf beside a canvas (shelf.tsx): the places are one
+//                switch, among them "all" (the assets, then the renders), and the tiles one size
+//   noteOf(item) a word more under a tile ("on this board"); onHold(item) its dragstart
 //   detail       inline only: the pane beside the grid that reads the prompt of the picture pointed at
 //   starredFirst the library tab leads with its starred
 //   recent(tab, items)     items to offer again above the grid
@@ -157,7 +165,7 @@ function usePaneDrop(onTake: ((file: File) => void) | null, multi: boolean, isOn
 //   aside        under the picture in the right column (what is picked, the dialog's error)
 export function PickerBody(props: PickerBodyProps): JSX.Element {
   const { places, given, keep = null, chosen = [], multi = false, onClick, onUse = null, starredFirst = false, recent = null,
-    onTake = null, onMark, useLabel, heading, place = "picker", inline = false, custom = {}, side = null, first = null, aside = null } = props;
+    onTake = null, onMark, useLabel, heading, place = "picker", inline = false, shelf = false, custom = {}, side = null, first = null, aside = null } = props;
   const { held, unread } = usePictures(places, given);
   const panel = usePanelId();
   const pictures: Record<string, PickerItem[] | null> = { ...held, ...Object.fromEntries(Object.entries(custom).map(([id, own]) => [id, own.items])) };
@@ -174,7 +182,7 @@ export function PickerBody(props: PickerBodyProps): JSX.Element {
     ...view, all, narrowed, shown, groups, chosen, multi, pointed,
     isLoading: pictures[view.tab] === null,
     unread: unread[view.tab as keyof Held] ?? null,
-    panel: hasTabs(places, side, inline) ? panel : null,
+    panel: !shelf && hasTabs(places, side, inline) ? panel : null,
     lead: recent ? recent(view.tab, all) : [],
     counted: (id: string) => (pictures[id] ? ` ${kept(pictures[id] || []).length}` : ""),
     handleClick: (item: PickerItem, event: MouseEvent) => { pointed.clicked(item.key); onClick(item, event, flat); },
@@ -182,12 +190,12 @@ export function PickerBody(props: PickerBodyProps): JSX.Element {
     isDropOver,
   };
   const body = (
-    <div class={"pkr " + tileClass(view.size) + (inline ? " inline" : "")} {...(inline ? {} : drop)}
+    <div class={"pkr " + tileClass(view.size) + (inline ? " inline" : "") + (shelf ? " on-shelf" : "")} {...(inline ? {} : drop)}
       onPaste={onTake ? (event) => { const file = imageFileOf(event); if (file) { event.preventDefault(); onTake(file); } } : undefined}
       onKeyDown={onUse ? (event) => {
         if (event.key === "Enter" && pointed.shown && (event.target as HTMLElement).closest(".ptile-pick")) { event.preventDefault(); onUse(pointed.shown); }
       } : undefined}>
-      {inline ? <PickerTop picker={picker} options={props} /> : <PickerLines picker={picker} options={props} />}
+      {shelf ? <PickerSources picker={picker} options={props} /> : inline ? <PickerTop picker={picker} options={props} /> : <PickerLines picker={picker} options={props} />}
       <PickerMain picker={picker} options={props} />
       {view.open !== null && <PickerLightbox items={flat} open={view.open} onOpen={view.setOpen} heading={heading} onMark={onMark} onUse={onUse} useLabel={useLabel} />}
     </div>

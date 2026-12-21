@@ -13,7 +13,7 @@ import type { RecolourLive } from "../../shared/recolour_open.js";
 import type { BoardItem, ItemPatch, MadeLink, Point } from "./model.js";
 import { freeSpot } from "./model.js";
 import { withRecolour } from "./board_model.js";
-import { ADDS, isContainer, kindFor, nameOf, pickedItem } from "./kinds.js";
+import { ADDS, ADD_KEPT, isContainer, kindFor, nameOf, pickedItem } from "./kinds.js";
 import { scopeOf } from "./making.js";
 import { IN_CATALOG } from "./board_making.js";
 import type { BoardState } from "./board_state.js";
@@ -187,14 +187,18 @@ export function showChat(board: BoardState): void {
 // the empty board put in free space near `p`, the middle of the view (board_edits.ts, `near`).
 export function putAt(board: BoardState, id: string, p: Point, isFree = false): void {
   const near = isFree ? { near: p } : {};
-  ADDS.find((add) => add.id === id)?.put(p, {
+  [...ADDS, ADD_KEPT].find((add) => add.id === id)?.put(p, {
     add: (item, opts) => board.edits.add(item, { ...opts, ...near }),
-    pick: (at) => board.setPicking({ id, at, isFree }),
+    shelf: (tab, at) => board.shelf.open(tab, isFree ? null : at),
     draw: () => board.pen.startPen(),
   });
 }
 
-export const putInView = (board: BoardState, id: string): void => putAt(board, id, board.views.centreOfView(), true);
+// The dock's *add…* closes the shelf it opened.
+export function putInView(board: BoardState, id: string): void {
+  if (id === ADD_KEPT.id && board.shelf.isOpen) board.shelf.close();
+  else putAt(board, id, board.views.centreOfView(), true);
+}
 
 export function useBoardActions(board: BoardState) {
   const { props } = board;
