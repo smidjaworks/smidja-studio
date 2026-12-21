@@ -19,6 +19,7 @@ const KIND_WORDS: Record<StrayKind, string> = {
 const ROOM = 2;
 const LEAST = 10;
 
+// `tabindex` in small letters: an svg element keeps the case it is given, and tabIndex is not one.
 type MarkProps = { find: StrayFind; zoom: number; isKept: boolean; isAt: boolean; onToggle: (id: string) => void };
 
 function StrayMark({ find, zoom, isKept, isAt, onToggle }: MarkProps): JSX.Element {
@@ -35,7 +36,7 @@ function StrayMark({ find, zoom, isKept, isAt, onToggle }: MarkProps): JSX.Eleme
   return (
     <rect class={`stray-mark ${find.kind}` + (isKept ? " kept" : "") + (isAt ? " at" : "")} rx="2"
       x={(x + width / 2) * zoom - wide / 2} y={(y + height / 2) * zoom - tall / 2} width={wide} height={tall}
-      role="button" tabIndex={isAt ? 0 : -1} aria-pressed={isKept} aria-label={what}
+      role="button" tabindex={isAt ? 0 : -1} aria-pressed={isKept} aria-label={what}
       onPointerDown={(event) => { if (event.button === 0) event.stopPropagation(); }}
       onClick={() => onToggle(find.id)} onKeyDown={handleKey}>
       <title>{isKept ? t("{what}, kept: click to take it out", { what }) : t("{what}: click to keep it", { what })}</title>

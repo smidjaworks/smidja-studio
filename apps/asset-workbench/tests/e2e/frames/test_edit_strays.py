@@ -76,7 +76,15 @@ def test_next_find_goes_near_and_the_preview_hides_the_marks(workbench, page, tm
     expect(page.locator(".stray-mark")).to_have_count(3)
     panel.get_by_role("button", name="next find").click()
     expect(page.locator(".stray-mark.at")).to_have_count(1)
-    expect(page.locator(".stray-mark.at")).to_be_in_viewport()
+    at = page.locator(".stray-mark.at")
+    expect(at).to_be_in_viewport()
+    # The find stood on takes the focus and is kept with a key, and given back.
+    at.focus()
+    expect(at).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.locator(".stray-mark.kept")).to_have_count(1)
+    panel.get_by_role("button", name="keep none").click()
+    expect(page.locator(".stray-mark.kept")).to_have_count(0)
 
     panel.get_by_role("button", name="preview the clean").click()
     expect(page.locator(".bg-preview-keyed")).to_be_visible()

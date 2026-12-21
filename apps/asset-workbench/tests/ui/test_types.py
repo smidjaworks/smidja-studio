@@ -14,9 +14,13 @@ image's) is used as it is, without npx."""
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
+import tempfile
+import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -70,13 +74,37 @@ def errors_in(output: str, suffixes: tuple[str, ...]) -> list[str]:
     return kept
 
 
+@contextmanager
+def _one_worker_at_a_time():
+    """The run's workers take turns: two npx installing one package at once break each other's cache
+    (ENOTEMPTY), and the second finds the types made. The folder is this run's own (xdist's id), so
+    one left by a killed run is never waited on."""
+    held = (
+        Path(tempfile.gettempdir())
+        / f"aw-types-{os.environ.get('PYTEST_XDIST_TESTRUNUID', os.getpid())}"
+    )
+    deadline = time.monotonic() + 600
+    while True:
+        try:
+            held.mkdir()
+            break
+        except FileExistsError:
+            assert time.monotonic() < deadline, f"{held} was held for 10 minutes"
+            time.sleep(0.2)
+    try:
+        yield
+    finally:
+        held.rmdir()
+
+
 @pytest.fixture(scope="module")
 def tsc():
     if not (NPX and SH):
         pytest.skip("needs node (npx) and sh")
-    if _schema_changed_since(API_TYPES):
-        made = _run([SH, "generate-types.sh"], SCHEMA)
-        assert made.returncode == 0, made.stdout + made.stderr
+    with _one_worker_at_a_time():
+        if _schema_changed_since(API_TYPES):
+            made = _run([SH, "generate-types.sh"], SCHEMA)
+            assert made.returncode == 0, made.stdout + made.stderr
     return _tsc()
 
 
