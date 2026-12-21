@@ -51,6 +51,13 @@ def test_trimming_is_recorded_as_aseprite_does():
     assert frame["sourceSize"] == {"w": 32, "h": 32}
 
 
+def test_a_windows_path_names_the_file_and_is_written_with_slashes():
+    assert ADAPTER.sheet.file_of("C:\\art\\v1.2\\fox.png") == "fox.aseprite.json"
+    atlas = _atlas()
+    atlas["sheet"]["file"] = "art\\fox.png"
+    assert sheet_json(atlas)["meta"]["image"] == "art/fox.png"
+
+
 def test_the_adapter_writes_beside_the_sheet_and_knows_no_folder():
     assert ADAPTER.sheet.file_of("fox.png") == "fox.aseprite.json"
     assert ADAPTER.recognises is None

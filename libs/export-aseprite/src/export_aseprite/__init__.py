@@ -64,7 +64,7 @@ def sheet_json(
         "meta": {
             "app": "sprite-packer",
             "version": "1",
-            "image": atlas["sheet"]["file"],
+            "image": atlas["sheet"]["file"].replace("\\", "/"),
             "format": "RGBA8888",
             "size": {"w": atlas["sheet"]["width"], "h": atlas["sheet"]["height"]},
             "scale": "1",
@@ -80,8 +80,9 @@ def _render(
 
 
 def sheet_file(sheet: str) -> str:
-    """The JSON beside ``sheet``: ``fox.png`` -> ``fox.aseprite.json``."""
-    return PurePosixPath(sheet).with_suffix(".aseprite.json").name
+    """The JSON beside ``sheet``: ``fox.png`` -> ``fox.aseprite.json``, whichever way its
+    folders are written (``/`` or ``\\``)."""
+    return PurePosixPath(sheet.replace("\\", "/")).with_suffix(".aseprite.json").name
 
 
 ADAPTER = Adapter(

@@ -12,8 +12,9 @@ PROJECT_FILE = "project.godot"
 
 
 def sheet_file(sheet: str) -> str:
-    """The ``SpriteFrames`` beside ``sheet``: ``fox.png`` -> ``fox.tres``."""
-    return PurePosixPath(sheet).with_suffix(".tres").name
+    """The ``SpriteFrames`` beside ``sheet``: ``fox.png`` -> ``fox.tres``, whichever way its
+    folders are written (``/`` or ``\\``)."""
+    return PurePosixPath(sheet.replace("\\", "/")).with_suffix(".tres").name
 
 
 def is_project(root: Path) -> bool:

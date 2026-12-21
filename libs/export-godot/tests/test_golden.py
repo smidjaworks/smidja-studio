@@ -49,6 +49,13 @@ def test_the_file_is_as_it_was(name):
     assert CASES[name]().encode("utf-8") == (GOLDEN / name).read_bytes()
 
 
+def test_a_windows_path_names_the_file_and_is_written_with_slashes():
+    assert ADAPTER.sheet.file_of("C:\\art\\v1.2\\fox.png") == "fox.tres"
+    atlas = _json("atlas.json")
+    atlas["sheet"]["file"] = "art\\fox.png"
+    assert 'path="art/fox.png"' in ADAPTER.sheet.render(atlas)
+
+
 def test_the_adapter_writes_the_sheet_beside_it_and_knows_a_project(tmp_path):
     writer = ADAPTER.sheet
     assert writer.file_of("fox.png") == "fox.tres"

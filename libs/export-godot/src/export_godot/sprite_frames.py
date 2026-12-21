@@ -28,10 +28,12 @@ def sprite_frames(
     """The sheet as a Godot 4 ``SpriteFrames`` ``.tres``, one entry per animation."""
     animations = played(atlas, animation, fps, loop)
     frames = atlas["frames"]
+    # Godot reads only "/" in a resource path, on Windows too.
+    texture = atlas["sheet"]["file"].replace("\\", "/")
     lines = [
         f'[gd_resource type="SpriteFrames" load_steps={len(frames) + 2} format=3]',
         "",
-        f'[ext_resource type="Texture2D" path={quoted(atlas["sheet"]["file"])} id="1"]',
+        f'[ext_resource type="Texture2D" path={quoted(texture)} id="1"]',
         "",
     ]
     for i, frame in enumerate(frames):
