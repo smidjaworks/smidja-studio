@@ -202,7 +202,7 @@ export function Landing({ entries, onOpen, onNew, onRemoved, onRelocate }: Landi
   );
   return <div class="landing">
     <div class="hero">
-      <img class="hero-mark" src="./logo.svg" alt="" />
+      <img class="hero-mark" src="/logo.svg" alt="" />
       <h1>{recent.length ? t("pick up where you left off") : t("make something worth animating")}</h1>
       <p>{t("write prompts, render them, then turn the keepers into sprite sheets and animations.")}</p>
     </div>

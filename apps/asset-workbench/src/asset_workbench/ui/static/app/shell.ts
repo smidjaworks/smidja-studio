@@ -59,7 +59,8 @@ function useShellCore(start: Start, place: Place) {
   const { activity } = useEdgeRails();
   const projects = useProjects();
   const { listedActive, activeId } = activeIds(projects);
-  const catalog = useCatalog(place.isCatalogOpen);
+  // With no game open the games page shows, whatever place the address names: no catalog to read.
+  const catalog = useCatalog(place.isCatalogOpen && projects.hasFolder === true);
   useEffect(() => { if (start.route?.place === "catalog" && start.route.tab) catalog.setTab(start.route.tab); }, []);
   const address = useAddressRefs(start);
   const steps = useStepState(activeId);

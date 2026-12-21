@@ -34,7 +34,7 @@ export function TitleBar({ shell }: TitleBarProps): JSX.Element {
     where={game ? whereCrumbs(shell) : []} />;
   return (
     <header class="title-bar">
-      <img class="app-mark" src="./logo.svg" alt="" />
+      <img class="app-mark" src="/logo.svg" alt="" />
       <span class="title">smidja studio</span>
       <span class="grow"></span>
       {game ? <span class="title-where"><GameMenu core={core} actions={shell.actions} game={game} />{search}</span> : search}

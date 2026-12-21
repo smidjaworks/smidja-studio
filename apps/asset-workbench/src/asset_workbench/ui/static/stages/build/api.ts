@@ -9,7 +9,7 @@ import type { QueryValue } from "../../lib/api.js";
 import type { Plan } from "./animate/animate_model.js";
 import type { Layout } from "./pack/pack_model.js";
 import { t } from "../../lib/i18n.js";
-import { look } from "../../lib/looks.js";
+import { changing, look } from "../../lib/looks.js";
 
 export { ServerError, getBlob, getJson };
 
@@ -153,8 +153,9 @@ export const edit = {
       { frames, size, anchors, revision, ...(made ? { made } : {}), ...(replace ? { replace } : {}) }),
   // Frames taken out of the set (remove.py), by index: its next version without them. `anchors`
   // are the page's, as a save sends them; `replace` forgets the version current before (3A).
+  // The frames move under the looks, so those wait for the version it makes (lib/looks.ts).
   remove: (indices: number[], anchors: BodyOf<"removeFrames">["anchors"] = null, revision: Revision = null, replace = false) =>
-    postJson<Answer<"removeFrames">>(BUILD + "/edit/remove", { indices, anchors, revision, replace }),
+    changing(() => postJson<Answer<"removeFrames">>(BUILD + "/edit/remove", { indices, anchors, revision, replace })),
   // The hand work kept for the set (work.py), and keeping it: frames that changed since, null for
   // one that has none any more.
   work: () => getJson<Answer<"getEditWork">>(BUILD + "/edit/work.json"),

@@ -585,7 +585,7 @@ def test_the_logo_is_served_as_an_svg_and_the_page_uses_it_as_its_icon_and_title
     assert b'rel="icon" type="image/svg+xml" href="/logo.svg"' in page
     # The title bar is app/title_bar.tsx, served compiled: the mark is an attribute pair there.
     bar, _ = get_bytes(workbench.base, "/app/title_bar.js")
-    assert b'class: "app-mark", src: "./logo.svg"' in bar
+    assert b'class: "app-mark", src: "/logo.svg"' in bar
 
 
 def _post_for_zip(base, path, payload):
