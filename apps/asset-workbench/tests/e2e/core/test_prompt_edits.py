@@ -56,6 +56,7 @@ def test_a_variable_goes_in_at_the_cursor_and_a_refusal_is_said(workbench, page)
     box.fill("now: ")
     dialog.locator(".mp-var", has_text="$ask").click()
     expect(box).to_have_value("now: $ask")
+    expect(box).to_be_focused()  # the cursor goes back into the box a frame after the press
     expect(dialog.locator(".mp-preview")).to_contain_text("now: make it red")
 
     box.fill("nothing asked")

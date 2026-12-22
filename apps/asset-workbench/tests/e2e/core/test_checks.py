@@ -87,7 +87,8 @@ def test_an_llm_that_stops_answering_is_marked_with_no_toast_and_its_answer_clea
     llm = _row(dialog, "LLM")
     workbench.fakes.llm = _Down
     llm.get_by_role("button", name="check LLM now").click()
-    expect(llm.locator(".conn.err")).to_have_text("no answer")  # short beside the controls
+    # Short beside the controls. A worker's first ask of a model loads the client: seconds.
+    expect(llm.locator(".conn.err")).to_have_text("no answer", timeout=20000)
     # why, on its own line under the row
     expect(llm.locator(".set-row-error")).to_contain_text("the model is not there")
     status = _llm(page)

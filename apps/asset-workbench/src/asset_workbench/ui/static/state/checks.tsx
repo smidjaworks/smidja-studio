@@ -58,8 +58,10 @@ function useAnswers() {
   const seen = useRef(new Map<string, string>());
   return useCallback((checks: CheckState[]) => {
     for (const check of checks) {
-      if (!check.last || seen.current.get(check.id) === check.last.at) continue;
-      seen.current.set(check.id, check.last.at);
+      // The time is in whole seconds: one that failed and answered within a second is new too.
+      const answer = check.last && `${check.last.at} ${check.last.ok}`;
+      if (!answer || seen.current.get(check.id) === answer) continue;
+      seen.current.set(check.id, answer);
       for (const hear of answeredListeners) hear(check);
     }
   }, []);

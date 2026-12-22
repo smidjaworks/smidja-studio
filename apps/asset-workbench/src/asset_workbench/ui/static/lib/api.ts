@@ -719,7 +719,9 @@ export const build = {
   remove: (name: string): Promise<Answer<"removeFrameSet">> => sendJson("DELETE", `/build/frames/sets/${encodeURIComponent(name)}`),
   rename: (name: string, to: string): Promise<Answer<"renameFrameSet">> => postJson(`/build/frames/sets/${encodeURIComponent(name)}/rename`, { to }),
   // A set made the old way (a derive as a new set) folded into its source as the next version, or kept.
-  fold: (name: string, answer: "fold" | "keep"): Promise<Answer<"foldFrameSet">> => postJson(`/build/frames/sets/${encodeURIComponent(name)}/fold`, { answer }),
+  // Folding opens the source set on its new version, so it is a change of what is open as well.
+  fold: (name: string, answer: "fold" | "keep"): Promise<Answer<"foldFrameSet">> =>
+    changing(() => postJson(`/build/frames/sets/${encodeURIComponent(name)}/fold`, { answer }), () => beforeChange(openedProject)),
   // The kept renders the open set was not built from.
   newer: (): Promise<Answer<"listNewerRenders">> => getJson("/build/frames/newer"),
   importFrames: (body: BodyOf<"importFrameSet">, progressId?: ProgressId): Promise<Answer<"importFrameSet">> => postJson("/build/frames/import", body, watching(progressId)),

@@ -121,6 +121,9 @@ def test_a_variant_opens_on_the_pictures_prompt_and_its_renders_are_followed(
     page.reload()
     strip = open_jobs(page).locator(".jstrip")
     expect(strip).to_contain_text("a variant of")
+    # Ended first: its menu gains "review 2 →" on top, which would take a click on its way.
+    ended = page.locator(".jobs-pane").get_by_role("button", name="review 2 →")
+    expect(ended).to_be_visible(timeout=20000)
     job_button(strip, "see the variants…").click()
     # No results step (gaps canvas 6B): they wait in assets, under a band that names the picture.
     band = page.locator(".source-group")
