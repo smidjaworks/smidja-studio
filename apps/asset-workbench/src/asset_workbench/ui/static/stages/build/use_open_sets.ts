@@ -8,9 +8,10 @@ import * as api from "../../lib/api.js";
 import { workingWhile } from "../../ui/banner.js";
 import type { Toaster } from "../../ui/banner.js";
 import { t } from "../../lib/i18n.js";
-import { closed, isMode, isSame, neighbour, readOpenSets, reconciled, writeOpenSets } from "./open_tabs.js";
+import { closed, isMode, isSame, nearestLeft, readOpenSets, reconciled, writeOpenSets } from "./open_tabs.js";
 import type { Mode, OpenSets, Recent } from "./open_tabs.js";
 import type { BuildState } from "./build_setbar.js";
+import { afterUnmount, useTabMoves } from "./use_tab_moves.js";
 
 type OpenSetsFrom = {
   state: BuildState | null; step: string; reread: () => void; leave: () => void; showBanner: Toaster;
@@ -39,29 +40,29 @@ function useHeldTabs() {
 
 export function useOpenSets({ state, step, reread, leave, showBanner, onStart }: OpenSetsFrom) {
   const { open, held, commit } = useHeldTabs();
-  // The set a tab is opening: until the state says it is open, the step shown is not its mode yet.
-  const opening = useRef<string | null>(null);
+  const moves = useTabMoves(state, reread, showBanner);
   useEffect(() => {
     if (!state || (!state.active && !held.current)) return;
-    if (opening.current && state.active === opening.current) opening.current = null;
-    commit(reconciled(held.current, new Set(state.sets.map((set) => set.name)), state.active, opening.current ? "" : step));
+    // On its way to another tab, the state still names the one before, and the step may be its mode.
+    const [active, mode] = moves.isSettled() ? [state.active, step] : [null, ""];
+    commit(reconciled(held.current, new Set(state.sets.map((set) => set.name)), active, mode));
   }, [state, step]);
-  const failed = (error: unknown) => showBanner.error(error as Error);
-  const openSet = (name: string, mode?: Mode) => {
-    opening.current = name;
-    return workingWhile(showBanner, t("opening {name}…", { name }), api.build.open(name))
-      .then(() => { reread(); if (mode && isMode(step) && mode !== step && onStart) onStart(mode); })
-      .catch((error) => { opening.current = null; failed(error); });
+  const openSet = async (name: string, mode?: Mode) => {
+    const isOpen = await moves.go(name, () => workingWhile(showBanner, t("opening {name}…", { name }), api.build.open(name)));
+    if (isOpen && mode && isMode(step) && mode !== step && onStart) onStart(mode);
   };
   const openTab = (name: string) => openSet(name, held.current?.sets.find((tab) => tab.name === name)?.mode);
-  const closeTab = (name: string) => {
+  // Several tabs closed as one step: when the open one is among them, the nearest left opens.
+  const closeTabs = (names: ReadonlyArray<string>) => {
     const now = held.current;
     if (!now || !state) return;
-    const at = now.sets.findIndex((tab) => tab.name === name);
-    const isShown = name === state.active;
-    commit(closed(now, name, { mode: now.sets[at]?.mode, ...(isShown ? aboutOpen(state) : {}) }));
-    if (!isShown) return;
-    const next = neighbour(now.sets, at);
+    const shown = moves.target(state.active);
+    commit(names.reduce((left, name) => {
+      const mode = left.sets.find((tab) => tab.name === name)?.mode;
+      return closed(left, name, { mode, ...(name === state.active ? aboutOpen(state) : {}) });
+    }, now));
+    if (shown === null || !names.includes(shown)) return;
+    const next = nearestLeft(now.sets, (tab) => tab.name === shown, (tab) => names.includes(tab.name));
     if (next) openSet(next.name, next.mode);
     else closeLast();
   };
@@ -70,9 +71,9 @@ export function useOpenSets({ state, step, reread, leave, showBanner, onStart }:
   // for another set).
   const closeLast = () => {
     leave();
-    setTimeout(() => api.build.close().then(reread).catch(failed), 0);
+    moves.go(null, () => afterUnmount().then(api.build.close));
   };
-  return { open, openSet, openTab, closeTab };
+  return { open, openSet, openTab, closeTabs };
 }
 
 export type OpenSetTabs = ReturnType<typeof useOpenSets>;

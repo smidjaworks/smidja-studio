@@ -148,3 +148,66 @@ def test_the_sheet_place_holds_sheets_as_tabs(workbench, page, tmp_path):
     expect(sheets.locator(".run-tab.on .rt-name")).to_have_text("deer-wide")
     sheets.locator(".run-tab").filter(has_text="deer").first.locator(".rt-open").click()
     expect(sheets.locator(".run-tab.on .rt-name")).to_have_text("deer")
+
+
+def slow_state(page) -> None:
+    """The state read a moment late, as with a large set: what is shown still names the set before."""
+
+    def later(route):
+        page.wait_for_timeout(250)
+        route.continue_()
+
+    page.route(re.compile(r"/build/state\.json"), later)
+
+
+def test_a_closed_tab_stays_closed_with_the_next_on_the_other_mode(workbench, page, tmp_path):
+    two_sets(workbench, tmp_path)
+    open_stage(page, workbench, "edit")
+    open_set_tab(page, "deer")
+    mode(page, "pick")
+    expect(page).to_have_url(re.compile(r"/edit/pick$"))
+
+    slow_state(page)
+    close_tab(page, "deer")
+    expect(open_tab(page)).to_have_text("fox")
+    expect(page).to_have_url(re.compile(r"/edit/edit$"))
+    page.wait_for_timeout(600)
+    expect(tabs(page).locator(".rt-name")).to_have_text(["fox"])
+
+
+def test_two_tabs_closed_one_right_after_the_other_both_stay_closed(workbench, page, tmp_path):
+    two_sets(workbench, tmp_path)
+    import_set(workbench, tmp_path, plain, count=2, name="owl", prefix="h")
+    open_stage(page, workbench, "edit")
+    for name in ("deer", "fox"):
+        open_set_tab(page, name)
+    expect(tabs(page).locator(".rt-name")).to_have_text(["owl", "deer", "fox"])
+
+    slow_state(page)
+    # fox is open: its close goes to deer, which closes before the page shows it.
+    close_tab(page, "fox")
+    close_tab(page, "deer")
+    expect(open_tab(page)).to_have_text("owl")
+    page.wait_for_timeout(600)
+    expect(tabs(page).locator(".rt-name")).to_have_text(["owl"])
+    assert get_json(workbench.base, "/build/state.json")["active"] == "owl"
+
+
+def test_a_closed_sheet_stays_closed_and_the_last_leaves_nothing_open(workbench, page, tmp_path):
+    import_set(workbench, tmp_path, plain, count=3, name="deer", prefix="f")
+    assert post_json(workbench.base, "/build/pack/save", {"mode": "grid"})[0] == 200
+    open_stage(page, workbench, "pack")
+    sheets = page.get_by_role("toolbar", name="open sheets")
+    expect(sheets.locator(".rt-name")).to_have_text(["deer"])
+    post_json(workbench.base, "/build/sheets/new", {"name": "deer-wide", "set": "deer"})
+    page.reload()
+    expect(sheets.locator(".rt-name")).to_have_text(["deer", "deer-wide"])
+
+    slow_state(page)
+    sheets.get_by_role("button", name="close deer-wide").click()
+    expect(sheets.locator(".run-tab.on .rt-name")).to_have_text("deer")
+    page.wait_for_timeout(600)
+    expect(sheets.locator(".rt-name")).to_have_text(["deer"])
+    sheets.get_by_role("button", name="close deer").click()
+    expect(page.get_by_role("heading", name="no frame set open")).to_be_visible()
+    expect(sheets.locator(".run-tab")).to_have_count(0)

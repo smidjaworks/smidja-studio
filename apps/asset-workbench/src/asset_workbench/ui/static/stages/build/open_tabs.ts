@@ -63,9 +63,12 @@ export function closed(open: OpenSets, name: string, about: Omit<Recent, "name" 
   return { sets, active: open.active === name ? null : open.active, recent };
 }
 
-// The tab that takes the place of a closed one: the next, else the one before; none for the last.
-export function neighbour<T>(list: ReadonlyArray<T>, at: number): T | null {
-  return list[at + 1] ?? list[at - 1] ?? null;
+// The tab that takes the place of the shown one when it closes, others perhaps with it: the next
+// that stays, else the nearest before; none when all go.
+export function nearestLeft<T>(list: ReadonlyArray<T>, isShown: (one: T) => boolean, isClosing: (one: T) => boolean): T | null {
+  const at = list.findIndex(isShown);
+  const stays = (one: T) => !isClosing(one);
+  return list.slice(at + 1).find(stays) ?? list.slice(0, Math.max(at, 0)).reverse().find(stays) ?? null;
 }
 
 export function sheetsReconciled(open: OpenSheets | null, names: ReadonlySet<string>, shown: string | null): OpenSheets {
