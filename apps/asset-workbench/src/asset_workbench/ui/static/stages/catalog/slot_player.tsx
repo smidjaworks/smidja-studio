@@ -21,13 +21,25 @@ import type { Act, CatalogAnimation, CatalogData, CatalogDrawer, CatalogLink, Ch
 
 type Slot = CatalogAnimation | null | undefined;
 type Fact = [string, Children];
-// Where a slot's animation opens in the scene step, or why it cannot.
-export type SceneWay = { lineage?: Lineage; why?: string };
+// Where a slot's frame set opens (in edit, in the scene step, ...), or why it cannot.
+export type SetWay = { lineage?: Lineage; why?: string };
+export type SceneWay = SetWay;
 
 const fileName = (entry: LibraryEntry | null | undefined): string => (entry ? folderName(entry.file) : "");
 
 // What a slot plays is shared with the board's character card (shared/catalog_slots.ts).
 export { playsOf };
+
+// The frame set behind a slot: the one its library sheet was saved from, else the one the slot was
+// made from, with or without a sheet; or why there is none to open.
+export function setOf(slot: Slot, byId: LibraryById | null): SetWay {
+  const entry = slot && slot.sheet_ref && slot.sheet_ok !== false && byId ? byId.get(slot.sheet_ref) : null;
+  const made = entry ? entry.provenance : null;
+  if (made && made.project_path && made.set) return { lineage: { project_path: made.project_path, set: made.set } };
+  const source = slot && slot.source && slot.source.kind === "frameset" && slot.source.ok !== false ? slot.source : null;
+  if (source) return { lineage: { project_path: source.project, set: source.ref } };
+  return { why: t("the frame set its sheet was made from is not known") };
+}
 
 // Where a slot's animation opens in compose's scene step: its sheet's set (the set the library sheet
 // was saved from, else the frame set the slot was made from), with the sheet animation it names as
@@ -37,13 +49,8 @@ export function sceneOf(slot: Slot, byId: LibraryById | null): SceneWay {
   if (!slot || !slot.sheet_ref || slot.sheet_ok === false) {
     return { why: t("only an animation file: a scene rides an animation of a sheet") };
   }
-  const entry = byId ? byId.get(slot.sheet_ref) : null;
-  const made = entry ? entry.provenance : null;
-  const source = slot.source && slot.source.kind === "frameset" && slot.source.ok !== false ? slot.source : null;
-  const lineage = made && made.project_path && made.set ? { project_path: made.project_path, set: made.set }
-    : source ? { project_path: source.project, set: source.ref } : null;
-  if (!lineage) return { why: t("the frame set its sheet was made from is not known") };
-  return { lineage: { ...lineage, base: slot.anim_name || null } };
+  const { lineage, why } = setOf(slot, byId);
+  return lineage ? { lineage: { ...lineage, base: slot.anim_name || null } } : { why };
 }
 
 // A variation's slot of a type it follows is its base's (variation_model.ts, ownerOfType).

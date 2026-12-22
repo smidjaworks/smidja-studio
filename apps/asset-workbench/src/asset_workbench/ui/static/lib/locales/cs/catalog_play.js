@@ -27,6 +27,9 @@ export default {
   // ---- the ways on --------------------------------------------------------------------
   "open the slot": "otevřít slot",
   "assign another file…": "přiřadit jiný soubor…",
+  "edit its frames →": "upravit její snímky →",
+  "pick its frames →": "vybrat její snímky →",
+  "open {set} in edit": "otevřít {set} v úpravách",
   "open its animations": "otevřít její animace",
   "open in the scene →": "otevřít ve scéně →",
   "open in {step} →": "otevřít v kroku {step} →",
