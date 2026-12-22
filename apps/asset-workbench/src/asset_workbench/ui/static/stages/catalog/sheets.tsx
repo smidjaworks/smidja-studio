@@ -1,119 +1,92 @@
-// A character's sheets: one card per anim type it requires (or has rows for), one line per
-// direction, each showing the animation playing and what it points at: a sheet and which of its
-// animations (`fox-run.png › idle`). Saving that animation on the sheet page links it by itself, or
-// it is assigned by hand: "assign a sheet…" on a line with none, "change" on the others, each a
-// menu of the newest sheets' animations (shared/assign_menu.tsx). A slot from before sheets named animations shows its animation file.
+// A character's sheets: a card per anim type it requires (or has rows for), with its status and,
+// per direction, the animation playing large, its frames and fps, *edit* and the slot's menu
+// (sheet_slot.tsx, slot_menu.tsx; canvas AGq8XE5ZR9MD7tpmjruUWp, S2). Saving an animation on the
+// sheet page links it by itself, or it is assigned by hand: "assign a sheet…" on a slot with none,
+// "assign another file…" in the menu of the others.
 // A variation's view (variations canvas 2026-11-17) shows its own cards as these, a type it follows
 // as the base's card, faded, and one it does not need as a slim row (sheets_variation.tsx); *the
 // family*, the third way to show, is every one of the family against every slot (family_grid.tsx).
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
-import { EmptySlot } from "../../ui/empty.js";
-import { IconFilm } from "../../ui/icons.js";
 import { Segmented } from "../../ui/toggles.js";
 import { StatusTag, directionText, statusMeta } from "../../shared/catalog_status.js";
-import { underButton, useAssign } from "../../shared/assign_dialog.js";
-import type { Point } from "../../shared/assign_dialog.js";
+import { usePlayback } from "../../shared/anim_play.js";
+import type { Clock } from "../../shared/anim_play.js";
 import { useLibrary } from "./portrait.js";
 import { FamilyGrid } from "./family_grid.js";
 import { FollowedCard, NotNeededRow, useVariationTypes } from "./sheets_variation.js";
 import type { VariationTypes } from "./sheets_variation.js";
 import { cellKind, familyOf, rowOf } from "./variation_model.js";
-import type { LibraryById, LibraryEntry } from "./portrait.js";
-import * as api from "../../lib/api.js";
-import { folderName } from "../../lib/format.js";
-import type { Act, AnimType, CatalogAnimation, CatalogData, Character, CoverageMatrix } from "./state.js";
-import { t, tn } from "../../lib/i18n.js";
+import { SheetSlot } from "./sheet_slot.js";
+import type { SheetShow } from "./sheet_slot.js";
+import { useSlotMenu } from "./slot_menu.js";
+import type { SlotAt, SlotWays } from "./slot_menu.js";
+import type { LibraryById } from "./portrait.js";
+import type { Act, AnimType, CatalogAnimation, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenSet } from "./state.js";
+import { t, tx } from "../../lib/i18n.js";
 
 type Slot = Schema<"Slot">;
 type Cell = Schema<"Cell">;
-// "play" shows each line's animation first, "sheet" its sheet, "family" the family's grid.
-type Show = "play" | "sheet" | "family";
-
-type FileLineProps = {
-  slot: Slot;
-  row: CatalogAnimation | undefined;
-  byId: LibraryById;
-  show: Show;
-  onAssign?: (direction: string, at: Point) => void;
-};
-
-// One direction's line; without `onAssign` (the base's line on a followed card) it only shows.
-function FileLine({ slot, row, byId, show, onAssign }: FileLineProps): JSX.Element {
-  const direction = directionText(slot.direction) || t("single direction");
-  const anim = row?.anim_ref && row.anim_ok !== false ? byId.get(row.anim_ref) : undefined;
-  const sheet = row?.sheet_ref && row.sheet_ok !== false ? byId.get(row.sheet_ref) : undefined;
-  const pic = show === "sheet" ? sheet || anim : anim || sheet;
-  if (!row || !pic) {
-    const isBroken = (row?.anim_ref && row.anim_ok === false) || (row?.sheet_ref && row.sheet_ok === false);
-    return (
-      <EmptySlot small className="cat-sheet-line" icon={IconFilm}
-        action={onAssign && <button type="button" class="btn tonal small" aria-haspopup="menu" onClick={(event) => onAssign(slot.direction, underButton(event))}>{t("assign a sheet…")}</button>}>{direction}
-        · {isBroken ? t("its file is gone") : t("no sheet yet")}</EmptySlot>
-    );
-  }
-  const facts = [direction, row.frames && tn(row.frames, "{n} frame", "{n} frames"), row.fps && `${row.fps} fps`].filter(Boolean).join(" · ");
-  return (
-    <div class="cat-sheet-line">
-      <span class="cat-sheet-pic checker"><img class="px" src={api.library.imageUrl(pic.id)} alt={`${direction}, ${pic.kind}`} /></span>
-      <SheetFacts facts={facts} row={row} sheet={sheet} anim={anim} />
-      {onAssign && <button type="button" class="btn text small" aria-haspopup="menu" onClick={(event) => onAssign(slot.direction, underButton(event))}
-        title={t("assign another animation to this direction")}>{t("change")}</button>}
-    </div>
-  );
-}
-
-type SheetFactsProps = { facts: string; row: CatalogAnimation; sheet: LibraryEntry | undefined; anim: LibraryEntry | undefined };
-
-// What a line points at: the sheet and its animation's name, or the files, and what is wrong.
-function SheetFacts({ facts, row, sheet, anim }: SheetFactsProps): JSX.Element {
-  const isNamed = !!(sheet && row.anim_name);
-  const isGone = isNamed && row.anim_name_ok === false;
-  return (
-    <span class="cat-sheet-facts">
-      <span class="hint">{facts}</span>
-      <span class="cat-sheet-files">{isNamed && sheet
-        ? <><span class="cat-sheet-name">{folderName(sheet.file)}</span> <span class="cat-sheet-anim">› {row.anim_name}</span></>
-        : [sheet, anim].filter((entry): entry is LibraryEntry => !!entry).map((entry) => folderName(entry.file)).join(" · ")}</span>
-      {isGone && <span class="badge warn">{t("{name} is gone from the sheet", { name: row.anim_name })}</span>}
-      {!isNamed && !anim && <span class="badge warn">{t("no animation")}</span>}{!sheet && <span class="badge">{t("no sheet")}</span>}
-    </span>
-  );
-}
+// The cards playing or showing their sheets, or the family's grid.
+type Show = SheetShow | "family";
 
 type SheetCardProps = {
+  character: Character;
   type: AnimType;
   cell: Cell;
   rows: Map<string, CatalogAnimation>;
   byId: LibraryById;
-  show: Show;
-  onAssign: (direction: string, at: Point) => void;
+  show: SheetShow;
+  clock: Clock;
+  ways: SlotWays;
 };
 
-function SheetCard({ type, cell, rows, byId, show, onAssign }: SheetCardProps): JSX.Element {
-  const meta = statusMeta(cell.status);
+// The slots of a card, one under its name or, with several directions, side by side. Without
+// `ways` they only show.
+function CardSlots({ character, type, cell, rows, byId, show, clock, ways }: Omit<SheetCardProps, "ways"> & { ways?: SlotWays }): JSX.Element {
+  const shownOf = ({ direction, animation_id: id }: Slot): SlotAt => ({
+    typeId: type.id, direction, slot: id ? rows.get(id) : undefined,
+    label: [character.name, type.name, directionText(direction)].filter(Boolean).join(" "),
+  });
   return (
-    <div class={"cat-sheet-card " + meta.cls}>
-      <div class="cat-row"><b class="grow">{type.name}</b><StatusTag status={cell.status} /></div>
-      {cell.slots.map((slot) => <FileLine key={slot.direction} slot={slot} row={slot.animation_id ? rows.get(slot.animation_id) : undefined}
-        byId={byId} show={show} onAssign={onAssign} />)}
+    <div class="cat-sheet-slots">
+      {cell.slots.map((slot) => <SheetSlot key={slot.direction} shown={shownOf(slot)} byId={byId} show={show} clock={clock} ways={ways}
+        onAssign={ways && ((at) => ways.assign({ character, animTypeId: type.id, directions: [slot.direction], at }))} />)}
     </div>
   );
 }
 
-type SheetsViewProps = { data: CatalogData; matrix: CoverageMatrix; character: Character; act: Act; onChoose?: (id: string) => void };
-
-// What the line over the cards says.
-function sheetsHint(character: Character, show: Show): string {
-  if (show === "family") return t("Every one of the family against every slot: what it owns, what it plays of the base's, what nobody has yet.");
-  if (character.variant_of) return t("{name}'s own sheets; where it has none, the base's plays (shown faded).", { name: character.name });
-  return t("Each slot points at one animation of a sheet. Saving that animation on the sheet page links it by itself; or assign one by hand.");
+function SheetCard(props: SheetCardProps): JSX.Element {
+  const { type, cell } = props;
+  return (
+    <div class={"cat-sheet-card " + statusMeta(cell.status).cls}>
+      <div class="cat-row"><b class="grow">{type.name}</b><StatusTag status={cell.status} /></div>
+      <CardSlots {...props} />
+    </div>
+  );
 }
 
-export function SheetsView({ data, matrix, character, act, onChoose }: SheetsViewProps): JSX.Element {
+type SheetsViewProps = {
+  data: CatalogData;
+  matrix: CoverageMatrix;
+  character: Character;
+  act: Act;
+  open: (drawer: CatalogDrawer) => void;
+  onOpenSet?: OpenSet;
+  onChoose?: (id: string) => void;
+};
+
+// What the line over the cards says.
+function sheetsHint(character: Character, show: Show): Children {
+  if (show === "family") return t("Every one of the family against every slot: what it owns, what it plays of the base's, what nobody has yet.");
+  if (character.variant_of) return t("{name}'s own sheets; where it has none, the base's plays (shown faded).", { name: character.name });
+  return tx("A click plays an animation. {edit} opens its frames; a right-click, or the menu beside it, has the rest.", { edit: <b>{t("edit")}</b> }) as Children;
+}
+
+export function SheetsView({ data, matrix, character, act, open, onOpenSet, onChoose }: SheetsViewProps): JSX.Element {
   const [chosen, setShow] = useState<Show>("play");
-  const { dialog, assign } = useAssign(act);
+  const ways = useSlotMenu({ data, character, act, open, onOpenSet });
   const hasFamily = !!character.variant_of || familyOf(data, character).variations.length > 0;
   const show = chosen === "family" && !hasFamily ? "play" : chosen;
   const options: Segment[] = [["play", t("play")], ["sheet", t("sheet")], ...(hasFamily ? [["family", t("the family")] as Segment] : [])];
@@ -125,21 +98,22 @@ export function SheetsView({ data, matrix, character, act, onChoose }: SheetsVie
       </div>
       {show === "family"
         ? <FamilyGrid data={data} matrix={matrix} character={character} act={act} onChoose={onChoose} />
-        : <SheetCards data={data} matrix={matrix} character={character} act={act} show={show} assign={assign} />}
-      {show !== "family" && <button type="button" class="cat-sheet-more" onClick={() => assign({ character, animTypeId: "", directions: null })}>
+        : <SheetCards data={data} matrix={matrix} character={character} act={act} show={show} ways={ways} />}
+      {show !== "family" && <button type="button" class="cat-sheet-more" onClick={() => ways.assign({ character, animTypeId: "", directions: null })}>
         {t("+ assign to any anim type, one the template lacks too (it is added as an extra)")}</button>}
-      {dialog}
+      {ways.over}
     </div>
   );
 }
 
-type Assign = ReturnType<typeof useAssign>["assign"];
-type SheetCardsProps = { data: CatalogData; matrix: CoverageMatrix; character: Character; act: Act; show: Show; assign: Assign };
+type SheetCardsProps = { data: CatalogData; matrix: CoverageMatrix; character: Character; act: Act; show: SheetShow; ways: SlotWays };
 
-// A card per type: its own, the base's it follows, and a slim row per type it does not need.
-function SheetCards({ data, matrix, character, act, show, assign }: SheetCardsProps): JSX.Element {
+// A card per type: its own, the base's it follows, and a slim row per type it does not need. Every
+// picture plays on one clock.
+function SheetCards({ data, matrix, character, act, show, ways }: SheetCardsProps): JSX.Element {
   const { byId } = useLibrary();
-  const ways = useVariationTypes(character, act);
+  const { clock } = usePlayback("catalog.sheets");
+  const typeWays = useVariationTypes(character, act);
   const row = rowOf(matrix, character.id);
   const rows = new Map(data.animations.map((a) => [a.id, a]));
   const columns = matrix.anim_types.filter((a) => row && row.cells[a.id]);
@@ -147,21 +121,19 @@ function SheetCards({ data, matrix, character, act, show, assign }: SheetCardsPr
   const skipped = columns.filter((a) => cellKind(row.cells[a.id]) === "not_needed");
   return (
     <>
-      <div class="cat-sheet-grid">{columns.filter((a) => !skipped.includes(a)).map((a) => <TypeCard key={a.id} type={a} cell={row.cells[a.id]} rows={rows}
-        byId={byId} show={show} ways={ways} onAssign={(direction, at) => assign({ character, animTypeId: a.id, directions: [direction], at })} />)}</div>
-      {skipped.map((a) => <NotNeededRow key={a.id} type={a} ways={ways} />)}
+      <div class="cat-sheet-grid">{columns.filter((a) => !skipped.includes(a)).map((a) => <TypeCard key={a.id} character={character} type={a}
+        cell={row.cells[a.id]} rows={rows} byId={byId} show={show} clock={clock} ways={ways} typeWays={typeWays} />)}</div>
+      {skipped.map((a) => <NotNeededRow key={a.id} type={a} ways={typeWays} />)}
     </>
   );
 }
 
-type TypeCardProps = Omit<SheetCardProps, "onAssign"> & { ways: VariationTypes; onAssign: (direction: string, at: Point) => void };
-
-// An own type's card, or a followed one's: the base's lines, shown only.
-function TypeCard({ type, cell, rows, byId, show, ways, onAssign }: TypeCardProps): JSX.Element {
-  if (cellKind(cell) === "own") return <SheetCard type={type} cell={cell} rows={rows} byId={byId} show={show} onAssign={onAssign} />;
+// An own type's card, or a followed one's: the base's slots, shown only.
+function TypeCard({ typeWays, ...card }: SheetCardProps & { typeWays: VariationTypes }): JSX.Element {
+  if (cellKind(card.cell) === "own") return <SheetCard {...card} />;
   return (
-    <FollowedCard type={type} cell={cell} ways={ways}>
-      {cell.slots.map((slot) => <FileLine key={slot.direction} slot={slot} row={slot.animation_id ? rows.get(slot.animation_id) : undefined} byId={byId} show={show} />)}
+    <FollowedCard type={card.type} cell={card.cell} ways={typeWays}>
+      <CardSlots {...card} ways={undefined} />
     </FollowedCard>
   );
 }

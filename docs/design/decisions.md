@@ -1487,6 +1487,15 @@ for each theme. Its colours are the mark's, so no theme changes them. Inline, in
 button the ring stays: under 24px a hammer is a smudge. Reduced motion shows the logo, still. Not
 picked: 1B, a sword forged in three blows, since a start is often over before the sword.
 
+## A sheet card fits its character to the picture (2026-12-22)
+
+A slot's picture on a sheet card was 72px with the whole frame, or the whole sheet, shrunk into it:
+too small to tell a walk from a run. The card's picture is now 132px high and plays, cut to what is
+opaque in the animation and scaled until that fills it (sheet cards canvas, S2). So two cards' sizes do not
+compare, on purpose: comparing heights is the reel's work, at one zoom on one floor. A card has two
+buttons, *edit* and ⋯; the rest is one menu shared with the right-click (`useSlotMenu`), not a
+button per way. Files' names went to the tooltip, as the picture says which animation it is.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

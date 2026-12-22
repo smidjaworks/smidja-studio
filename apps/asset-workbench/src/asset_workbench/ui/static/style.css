@@ -4390,6 +4390,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .cat-cell.skipped { justify-content: center; }
 .cat-sheet-card.follows { border-style: dashed; border-left-width: 1px; background: none; }
 .cat-sheet-card.follows .follows-body { opacity: .55; }
+.cat-sheet-card.follows .cat-row > .hint { flex-basis: 100%; }
 .cat-sheet-skip { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 12px; border: 1px dashed var(--border-subtle); border-radius: 10px; }
 .var-details { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .var-own, .var-follows { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -4924,24 +4925,30 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .cat-gallery-dock { position: sticky; bottom: 0; z-index: 4; margin: auto 0 0; }
 @media (max-width: 1100px) { .cat-gallery-body { grid-template-columns: minmax(0, 1fr); } .cat-gpanel { position: static; } }
 .cat-sheets, .cat-scenes { display: flex; flex-direction: column; gap: 12px; }
-.cat-sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.cat-sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 12px; }
 .cat-sheet-card, .cat-scene-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--bg-panel-raised);
   border: 1px solid var(--border-subtle); border-left: 3px solid var(--text-tertiary); border-radius: 10px; min-width: 0; }
 .cat-sheet-card.missing, .cat-scene-card.missing { border-left-color: var(--accent-danger); }
 .cat-sheet-card.wip, .cat-scene-card.wip { border-left-color: var(--accent-info); }
 .cat-sheet-card.review, .cat-scene-card.review { border-left-color: var(--accent-warn); }
 .cat-sheet-card.done, .cat-scene-card.done { border-left-color: var(--accent-ok); }
-.cat-sheet-line { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.cat-sheet-line.empty-slot { padding: 8px 10px; }
-.cat-sheet-line.empty-slot .empty-slot-word { flex: 1; }
+/* A card's slots: one, or a direction each, two to a row on a card two columns wide. */
+.cat-sheet-card:has(.cat-sheet-slots > :nth-child(2)) { grid-column: span 2; }
+.cat-sheet-slots { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.cat-sheet-slots:has(> :nth-child(2)) { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.cat-sheet-slot { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.cat-sheet-slot > .cat-sheet-pic, .cat-sheet-none { width: 100%; height: 132px; }
+.cat-sheet-side { font-size: 12px; color: var(--text-secondary); }
+.cat-sheet-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; width: 100%; min-height: 28px; }
+.cat-sheet-foot .hint { flex: 1 0 auto; }
+/* The picture stands at the foot; a scene's card has the small one, still or playing. */
 .cat-sheet-pic { flex: none; width: 72px; height: 72px; border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .cat-sheet-pic img { width: 100%; height: 100%; object-fit: contain; }
-.cat-sheet-facts { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-.cat-sheet-files { font-family: var(--font-mono, monospace); font-size: 11px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* A sheet animation's line: the sheet's name gives way, the animation's stays whole. */
-.cat-sheet-files:has(.cat-sheet-anim) { display: flex; white-space: pre; }
-.cat-sheet-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.cat-sheet-anim { color: var(--accent-brand); flex: none; }
+.cat-sheet-slot > .cat-sheet-pic { align-items: flex-end; box-sizing: border-box; padding: 6px; border: 0; }
+button.cat-sheet-pic { cursor: pointer; }
+button.cat-sheet-pic:hover { outline: 1px solid var(--border-input); }
+button.cat-sheet-pic:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+.cat-sheet-fit { position: relative; flex: none; overflow: hidden; }
 .assign-anims .cat-chips { margin-top: 4px; }
 .cat-sheet-more { padding: 10px; border: 1px dashed var(--border-input); border-radius: var(--radius-md); background: none; color: var(--text-secondary); cursor: pointer; }
 .cat-sheet-more:hover { color: var(--text-primary); border-color: var(--text-tertiary); }
@@ -4967,6 +4974,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .cat-scene-bar { align-items: center; gap: 10px; }
 .cat-scene-ruler .cat-scene-head { position: absolute; top: -6px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--accent-brand); }
 .cat-sheet-pic .anim-sprite { max-width: 100%; max-height: 100%; }
+.cat-sheet-pic .cat-sheet-fit .anim-sprite { position: absolute; max-width: none; max-height: none; }
 
 /* "Add to catalog as a scene", after compose's save: the file beside whose scene it becomes. */
 

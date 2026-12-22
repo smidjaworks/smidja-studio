@@ -114,7 +114,7 @@ function CharacterView({ data, matrix, character, story, view, act, open, onOpen
   if (view === "story") return <StoryView story={story} />;
   if (view === "gallery") return <GalleryView key={character.id} character={character} act={act} />;
   if (view === "sounds") return <SoundsView data={data} matrix={matrix} character={character} act={act} onSoundTab={onSoundTab} />;
-  if (view === "sheets") return <SheetsView data={data} matrix={matrix} character={character} act={act} onChoose={onChoose} />;
+  if (view === "sheets") return <SheetsView data={data} matrix={matrix} character={character} act={act} open={open} onOpenSet={onOpenSet} onChoose={onChoose} />;
   if (view === "scenes") return <ScenesView data={data} character={character} act={act} onOpenSet={onOpenSet} />;
   if (view === "moves") return <MovesTab character={character} owed={owedOf(data, rowOf(matrix, character.id))} onOpenSet={onOpenSet} onDetails={onDetails} />;
   if (view === "reel") return <ReelView data={data} matrix={matrix} character={character} act={act} open={open} onOpenSet={onOpenSet} />;

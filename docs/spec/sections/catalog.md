@@ -184,12 +184,19 @@ Tabs:
     gallery…* (asks; the picture stays in assets). Several picked bring up the selection bar, floating at the foot
     (`.cat-gallery-dock`): *they are …* (`Segmented`), *open in assets →* and *take out…*. Roles and captions go
     by `POST /catalog/characters/refs/update`. An *export…* of the promotional pictures was not built.
-  - **sheets** (`sheets.tsx`): a card per anim type it requires or has rows for, a line per
-    direction with the file it plays (*play*) or its sheet (*sheet*), what it points at
-    (`fox-run.png › idle`: the sheet and which of its animations; a slot from before names shows
-    its file names) and status. A named animation the sheet no longer carries says so. A line
-    with no file offers *assign a sheet…*, one with a file *change*, each a menu under the button
-  (`shared/assign_menu.tsx`, as on the reel, the sides and the line-up); *+ assign to any anim type* adds an extra one.
+  - **sheets** (`sheets.tsx`): a grid of cards, one per anim type it requires or has rows for
+    (sheet cards canvas, S2), each its name, its status and a slot per direction
+    (`sheet_slot.tsx`; with several directions the card is two columns wide and each slot says its
+    direction). A slot is its picture large: the animation playing (*play*, what the reel plays, all
+    on one clock, cut to its opaque box and fitted to the picture) or its sheet (*sheet*). A click
+    opens the player. What it points at is the picture's tooltip (`fox-run.png › idle`: the sheet
+    and which of its animations; a slot from before names shows its file names). Under it *n frames
+    · fps*, *edit* (its frame set in edit, greyed with the reason when the set is not known) and ⋯, the slot's menu
+    (`slot_menu.tsx`; a right-click on the picture opens it too): the player, its frames in edit and
+    in pick, its sheet, the scene, the slot's drawer, *assign another file…* (the assign dialog). A named
+    animation the sheet no longer carries says so. A slot with no file offers *assign a sheet…*, a
+    menu under the button (`shared/assign_menu.tsx`, as on the reel, the sides and the line-up);
+    *+ assign to any anim type* adds an extra one.
   - **story** (`story_view.tsx`, `story_said.tsx`; make from canvas 2026-11-15, 6B): where the
     story names the character, read with the story's own rows (`shared/story_rows.tsx`) and
     filtered to it; nothing is edited here. The tab's count is its quests plus its dialogs, read
@@ -401,7 +408,7 @@ Tabs:
   the looks view is gone: each look became a variation; the list, the head,
   the family strip and a variation's details are under *Characters* above. A variation's **sheets**
   view (`sheets.tsx`, `sheets_variation.tsx`) shows its own types as a base's cards; a type it
-  follows as the base's card, dashed and faded, the base's lines shown only, a `FollowsMark`, *not
+  follows as the base's card, dashed and faded, the base's slots shown only, a `FollowsMark`, *not
   needed* (its requirement removed, `POST /catalog/requirements/set` `remove`) and *make its own*
   (a planned row in each of the base's directions, `POST /catalog/animations/save` with the
   variation's id: the type is its own from then); and a type it does not need as a slim row with
@@ -659,7 +666,7 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
   `character_details.tsx`, `character_requires.tsx`, `character_links.tsx`; the gallery `gallery.tsx` with
   `gallery_panel.tsx` and `gallery_model.ts`), `lineup.tsx`
   (`lineup_model.ts`, `lineup_check.tsx`, `lineup_every.tsx`, `lineup_head.tsx`), `reel.tsx` and
-  `sides.tsx` (`reel_model.ts`, `sides_model.ts`, the layout each draws); a drawer or tab past it the same:
+  `sides.tsx` (`reel_model.ts`, `sides_model.ts`, the layout each draws), `sheets.tsx` (`sheet_slot.tsx`, a card's slot; `slot_menu.tsx`, a slot's *edit* and ⋯); a drawer or tab past it the same:
   `cell_drawer.tsx` (`cell_drawer_parts.tsx`, `cell_sounds.tsx`), `gaps.tsx` (`gaps_export.tsx`, the hand-off dialog);
   a character's sounds: `sounds_model.ts` (the draft list), `sound_parts.tsx` (add, the library's
   tracks, a sound's row; `TrackLine` is `shared/track_player.tsx`'s), `sounds_view.tsx`
@@ -783,7 +790,7 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
   (I2, S2, N2, L2): characters, line-up, scene cues and the game export's empty lines are inline
   `EmptyState`s with titles; coverage with no template is a needs note going to characters, its
   filters hiding every row a `NoMatch`; assets' search a `NoMatch`; the reel's and the line-up's
-  missing cells, the sheets tab's *no sheet yet* line, a scene's *no picture* and a link field's
+  missing cells, the sheets tab's *no sheet yet* slot, a scene's *no picture* and a link field's
   *nothing linked* are `EmptySlot`s; directions' missing pipelines are needs notes going to the
   pipelines tab, and it says *looking at the open project…* as a `Loading`; gaps reads *reading the
   gaps…* and its preview waits in a slot.
@@ -810,3 +817,7 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
   from the jobs page (*pick the views…*, *see the clips…*), the toasts or the cell's *make N
   more*; the shell draws it (`app/session_dialogs.tsx`), reading the catalog when the catalog
   place was never shown.
+- 2026-12-22, sheet cards canvas https://claude.ai/artifact/AGq8XE5ZR9MD7tpmjruUWp, S2 built: a
+  card's picture was 72px, a sheet's thin strip shrunk into it when the slot had no animation file,
+  and nothing led from a card to its frames. The picture is large and plays, *edit* is a button and
+  the rest a menu; *change* went, *assign another file…* in the menu does it.

@@ -57,6 +57,11 @@ def open_view(workbench, page, view):
     page.locator(".cat-views").get_by_role("button", name=re.compile(rf"^\W*{view}")).click()
 
 
+def picture(card):
+    """A card's picture, the button that opens the player."""
+    return card.locator("button.cat-sheet-pic")
+
+
 def test_the_sheets_view_shows_the_files_a_save_linked_and_offers_to_assign_the_rest(
     workbench, page
 ):
@@ -66,22 +71,62 @@ def test_the_sheets_view_shows_the_files_a_save_linked_and_offers_to_assign_the_
     cards = page.locator(".cat-sheet-card")
     expect(cards).to_have_count(2)
     idle = cards.filter(has_text="idle")
-    expect(idle.locator("img")).to_have_count(1)
+    expect(idle.locator("canvas.anim-sprite")).to_have_count(1)
     # The save named the slot after the sheet's animation, the set's only anim type.
-    expect(idle.locator(".cat-sheet-files")).to_have_text("deer-walk-deer-walk.png › anim")
+    expect(picture(idle)).to_have_attribute("title", "deer-walk-deer-walk.png › anim")
     attack = cards.filter(has_text="attack")
     expect(attack).to_contain_text("no sheet yet")
     expect(page.locator(".cat-views")).to_contain_text("sheets 1/2")
 
-    # The idle's sheet is shown when "sheet" is chosen; the play view shows the animation.
-    animation = idle.locator("img").get_attribute("src")
+    # The idle plays until "sheet" is chosen, which shows its sheet's picture.
     page.get_by_role("group", name="show", exact=True).last.get_by_role(
         "button", name="sheet"
     ).click()
-    expect(idle.locator("img")).not_to_have_attribute("src", animation)
+    sheet = entries(workbench)["sheet"]["id"]
+    expect(idle.locator("img")).to_have_attribute("src", re.compile(re.escape(sheet)))
+    expect(idle.locator("canvas")).to_have_count(0)
 
 
-def test_an_empty_card_assigns_an_animation_from_its_menu_and_change_ticks_it(workbench, page):
+def test_a_card_opens_the_player_its_frames_in_edit_and_a_menu_with_the_rest(workbench, page):
+    built(workbench)
+    open_view(workbench, page, "sheets")
+    idle = page.locator(".cat-sheet-card").filter(has_text="idle")
+
+    picture(idle).click()
+    player = page.get_by_role("dialog")
+    expect(player.locator(".anim-stage")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(player).to_have_count(0)
+
+    # The same menu under ⋯ and under a right-click on the picture.
+    menu = page.get_by_role("menu", name="Moss Imp idle")
+    idle.get_by_role("button", name="more for Moss Imp idle").click()
+    expect(menu).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(menu).to_have_count(0)
+    picture(idle).click(button="right")
+    for name in ("open the player", "edit its frames →", "pick its frames →", "open the sheet →"):
+        expect(menu.get_by_role("menuitem", name=name)).to_be_enabled()
+    for name in ("open the slot", "assign another file…"):
+        expect(menu.get_by_role("menuitem", name=name)).to_be_visible()
+    page.keyboard.press("Escape")
+
+    idle.get_by_role("button", name="edit", exact=True).click()
+    expect(page.locator(".set-tabs .run-tab.on")).to_contain_text("deer-walk")
+
+
+def test_a_card_with_directions_has_a_picture_and_buttons_for_each(workbench, page):
+    built(workbench, directions=2)
+    open_view(workbench, page, "sheets")
+    idle = page.locator(".cat-sheet-card").filter(has_text="idle")
+
+    expect(idle.locator(".cat-sheet-side")).to_have_text(["left", "right"])
+    expect(idle.locator("canvas.anim-sprite")).to_have_count(2)
+    idle.get_by_role("button", name="more for Moss Imp idle right").click()
+    expect(page.get_by_role("menu", name="Moss Imp idle right")).to_be_visible()
+
+
+def test_an_empty_card_assigns_an_animation_from_its_menu(workbench, page):
     goblin, kinds = built(workbench)
     open_view(workbench, page, "sheets")
     card = page.locator(".cat-sheet-card").filter(has_text="attack")
@@ -101,13 +146,19 @@ def test_an_empty_card_assigns_an_animation_from_its_menu_and_change_ticks_it(wo
 
     button.click()
     row.click()
-    expect(card.locator(".cat-sheet-files")).to_have_text("deer-walk-deer-walk.png › anim")
+    expect(picture(card)).to_have_attribute("title", "deer-walk-deer-walk.png › anim")
+    expect(card.locator(".cat-sheet-foot")).to_contain_text("3 frames · 8 fps")
     expect(page.locator(".toast")).to_contain_text("attack")
     attack = slots(workbench, goblin, kinds["attack"])
     assert len(attack) == 1 and attack[0]["sheet_ref"] == entries(workbench)["sheet"]["id"]
 
-    card.get_by_role("button", name=re.compile("^change")).click()
-    expect(menu.locator(".dd-check")).to_have_count(1)
+    # Once assigned, another file goes on it from its menu.
+    card.get_by_role("button", name="more for Moss Imp attack").click()
+    page.get_by_role("menuitem", name="assign another file…").click()
+    dialog = page.get_by_role("dialog", name="assign to the catalog")
+    expect(dialog.get_by_role("radio", name=re.compile(r"^attack"))).to_have_attribute(
+        "aria-checked", "true"
+    )
 
 
 def test_the_menus_all_sheets_assigns_in_the_dialog_and_the_card_shows_it(workbench, page):
@@ -135,7 +186,7 @@ def test_the_menus_all_sheets_assigns_in_the_dialog_and_the_card_shows_it(workbe
 
     expect(dialog).to_have_count(0)
     attack_card = page.locator(".cat-sheet-card").filter(has_text="attack")
-    expect(attack_card.locator(".cat-sheet-files")).to_have_text("deer-walk-deer-walk.png › anim")
+    expect(picture(attack_card)).to_have_attribute("title", "deer-walk-deer-walk.png › anim")
     attack = slots(workbench, goblin, kinds["attack"])
     assert len(attack) == 1 and attack[0]["sheet_ref"] == entries(workbench)["sheet"]["id"]
     assert attack[0]["anim_name"] == "anim" and attack[0]["status"] == "planned"
