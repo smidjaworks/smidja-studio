@@ -460,6 +460,8 @@ box, so it moves, groups, relates and scales like any other thing. The plane's c
 The bar is centred by its margins, not a transform, so its `ColorBox` list is placed from the page.
 
 ## 2026-10-29 · A character's animations stand on one floor
+(The reel's strips gave way to tiles and a stage on 2026-12-22, below; the sides and the line-up stand.)
+
 The reel puts every animation of a direction side by side on one floor strip at one zoom, each
 standing by its lowest opaque pixel, its height and fps under it, a dashed warn line at the set
 standing height, so a figure off by a tenth is seen, not read. A missing side shows its opposite
@@ -1486,6 +1488,15 @@ does `Loading` on a whole place, at 48px. It is one sheet of the logo's own pixe
 for each theme. Its colours are the mark's, so no theme changes them. Inline, in a slot and on a
 button the ring stays: under 24px a hammer is a smudge. Reduced motion shows the logo, still. Not
 picked: 1B, a sword forged in three blows, since a start is often over before the sword.
+
+## The reel is tiles and a stage (2026-12-22)
+
+One floor strip held every animation at one zoom, so a dozen of them ran off the page and none was
+big enough to judge. The reel is a column of tiles to choose from and one stage (canvas *Reel, sheet
+cards and strays*, R2). What the strip was for, seeing a figure that grew, the stage does with the idle
+faint behind the chosen one and the difference in words. The fit zoom is taken from every animation
+of the direction, not from the chosen one, so choosing another never changes the scale. A zoom too
+big for the stage scrolls inside it.
 
 ## Where the mockups live
 

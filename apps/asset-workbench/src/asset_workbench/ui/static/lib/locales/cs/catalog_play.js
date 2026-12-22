@@ -22,7 +22,13 @@ export default {
   "assign a sheet…": "přiřadit list…",
   "open the player": "otevřít přehrávač",
   "It requires no animation yet: give it a template under details.": "Zatím nevyžaduje žádnou animaci: dej jí šablonu v podrobnostech.",
-  "Every animation of the character on one floor at one zoom, standing by its lowest opaque pixel, on one clock. A click opens the player.": "Všechny animace postavy na jedné podlaze v jednom zvětšení, každá stojí na svém nejnižším neprůhledném pixelu, na jedněch hodinách. Kliknutí otevře přehrávač.",
+  "edit its frames": "upravit její snímky",
+  "{n} px under {type}": "o {n} px nižší než {type}",
+  "{n} px over {type}": "o {n} px vyšší než {type}",
+  "{n} px under its set height": "o {n} px nižší než nastavená výška",
+  "{n} px over its set height": "o {n} px vyšší než nastavená výška",
+  "nothing plays here yet": "zatím tu nic nehraje",
+  "Assign a sheet to one of the animations.": "Přiřaď list některé z animací.",
 
   // ---- the ways on --------------------------------------------------------------------
   "open the slot": "otevřít slot",
