@@ -195,6 +195,9 @@ def test_every_address_written_into_an_answer_goes_through_the_helper():
                 continue
             if stripped.startswith(("@router", "router = APIRouter")):
                 continue
+            # A route asked from inside the app (web/inside.py) is a call, not an answer's address.
+            if any(".ask(" in near for near in lines[max(0, at - 2) : at + 1]):
+                continue
             if "address(" not in line and "address(" not in lines[at - 1]:
                 found.append((relative, stripped))
     assert found == []
