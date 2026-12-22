@@ -402,6 +402,14 @@ class Workbench:
                 "(another tab, or a new version saved); reload the page"
             )
 
+    def require_sheet(self, sheet: str | None) -> None:
+        """Refuse a sheet saved from a page that shows another one: two sheets of one set read
+        the same frames, so the revision cannot tell them apart. None is not checked."""
+        if sheet is not None and sheet != self.sheet_name:
+            raise StaleStage(
+                f"the sheet {self.sheet_name} is open now, not {sheet}; reload the page"
+            )
+
     def state(self) -> dict:
         """The whole workbench as the page sees it."""
         return {

@@ -6,7 +6,7 @@ post:
     The chosen frames become the set's next version, with the manifest `pick-frames` writes
     (`"mode": "manual"`); edit, the sheet and layers read it from then on. A version is never
     written over, so the save is never refused for what it would replace (409 only when no
-    project or frame set is open).
+    project or frame set is open, or another one than `revision` names).
   operationId: savePicks
   requestBody:
     required: true

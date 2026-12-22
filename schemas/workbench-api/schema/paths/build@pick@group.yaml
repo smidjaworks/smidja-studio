@@ -9,7 +9,7 @@ post:
     content:
       application/json:
         schema:
-          $ref: ../components/schemas/stages.yaml#/PickKnobs
+          $ref: ../components/schemas/stages.yaml#/PickRegroupBody
   responses:
     '200':
       description: OK.

@@ -313,6 +313,7 @@ function StepPage({ build, state }: { build: Build; state: BuildState }): JSX.El
     recolourAsk={name === "edit" ? sheets.recolourAsk : undefined}
     Gallery={name === "compose" ? HostGallery : undefined}
     onStep={name === "compose" ? props.onStart : undefined}
+    sheet={name === "pack" ? state.sheet ?? state.active : undefined}
     startView={name === "pack" && (props.animationsAsk || 0) > 0 ? "animations" : undefined}
     onAssign={offersAssign(state, name) ? () => actions.thisSet("assign") : undefined}
     standing={standing}

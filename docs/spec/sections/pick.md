@@ -92,7 +92,8 @@ next version ([build](build.md), *Versions*), which every frame place reads from
 - What pick chooses from is `Versions.pick_source`: what the current version was picked from
   when it is a pick, else the current version, so picking again offers every frame, not only the
   ones kept.
-- Save: `POST /pick/save {indices}` writes the picked frames and the `pick-frames` manifest
+- Save: `POST /pick/save {indices, revision}` (and `pick/group`) is refused as `conflict.stale`
+  when `revision` is not the open set's: another set was opened since. It writes the picked frames and the `pick-frames` manifest
   (`settings.mode = manual`, the grouping, or the number and its stretch, recorded as advice) to the scratch
   `versions/<set>/.pick/` (`PICK_SCRATCH`), which `note_saved_picks` moves in as the set's next
   version (`services/saves.py`); edit works on it from then on (`edit_base`), and pack, animate

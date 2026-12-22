@@ -86,6 +86,7 @@ def remove(body: IdBody, studio: Studio = Depends(get_studio)) -> dict:
     ):
         left = studio.sets()
         studio.active_set = left[0]["name"] if left else None
+        studio.active_sheet = None
     return {"removed": gone, **listing(studio)}
 
 

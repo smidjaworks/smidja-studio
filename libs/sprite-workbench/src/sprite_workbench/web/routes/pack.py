@@ -17,6 +17,14 @@ from ..wire import FRAME_CACHE, KnobBody
 router = APIRouter()
 
 
+class PackSaveBody(KnobBody):
+    """The knobs, and what the page shows: a save meant for other frames, or for another sheet
+    of the set, is refused (409). Left out, neither is checked."""
+
+    revision: str | None = None
+    sheet: str | None = None
+
+
 @router.post("/pack/layout")
 def layout(
     body: KnobBody,
@@ -100,9 +108,11 @@ def picture(name: str, workbench: Workbench = Depends(get_workbench)) -> Respons
 
 @router.post("/pack/save")
 def save(
-    body: KnobBody,
+    body: PackSaveBody,
     workbench: Workbench = Depends(get_workbench),
     flow: SaveFlow = Depends(get_save_flow),
     layers: Layers = Depends(get_layers),
 ) -> dict:
+    workbench.require_revision("pack", body.revision)
+    workbench.require_sheet(body.sheet)
     return flow.pack(workbench, body.knobs(), layers=layers)

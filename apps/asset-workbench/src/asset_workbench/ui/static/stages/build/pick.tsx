@@ -183,7 +183,7 @@ function usePick({ stage, only = null, standing = null, setName = null }: PickSt
   const note = useClipPick();
   const name = setName || setOfFolder(stage.input).name;
   const isEvery = !!note && !!note.isEvery && note.set === name;
-  const { knobs, isReading, counting } = usePickKnobs({ selectionKey, setName: name, isEvery, onAnswer: setAnswer, hold: selection.hold, follow: selection.follow });
+  const { knobs, isReading, counting } = usePickKnobs({ selectionKey, setName: name, revision: stage.revision, isEvery, onAnswer: setAnswer, hold: selection.hold, follow: selection.follow });
   const stretch = stretchAt(counting.within);
   const sizes = usePickSizes(stage.revision);
   const settings = useSizeSettings();
@@ -204,7 +204,7 @@ export function PickStage(props: PickStageProps): JSX.Element {
   const frameMenu = useFrameMenu(props.setName);
   const showBanner = useBanner();
   const saving = useAction();
-  const save = () => saving.run(() => api.pick.save([...selected].sort((a, b) => a - b)), {
+  const save = () => saving.run(() => api.pick.save([...selected].sort((a, b) => a - b), stage.revision), {
     onDone: (data) => {
       showBanner.done(tn(data.written, "written to {output} ({n} frame)", "written to {output} ({n} frames)", { output: data.output }));
       // Edit opens on its normalise dialog once, for the picks just saved.

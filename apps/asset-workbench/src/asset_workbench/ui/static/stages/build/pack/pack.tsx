@@ -36,7 +36,9 @@ import { t, tn } from "../../../lib/i18n.js";
 export { DEFAULTS, payload } from "./pack_model.js";
 
 type PackStageProps = {
-  stage: { input: string; count: number };
+  stage: { input: string; count: number; revision?: string };
+  // The open sheet's name, which a save says, so it is never written to another one.
+  sheet?: string;
   onSaved?: () => void;
   // The host's "assign to catalog…" for the saved sheet; left out where it is not offered.
   onAssign?: () => void;
@@ -69,12 +71,14 @@ function onwardOf(data: Saved, { onAssign, onAnimate }: Onward) {
 
 // The saves: each writes the sheet, its atlas and the exports, and counts, so the animations
 // read the sheet anew after each one.
-function usePackSave(knobs: PackKnobs, joining: { current: Joining }, onward: Onward, onSaved?: () => void) {
+type Shown = { revision?: string; sheet?: string };
+
+function usePackSave(knobs: PackKnobs, joining: { current: Joining }, shown: Shown, onward: Onward, onSaved?: () => void) {
   const showBanner = useBanner();
   const [saves, setSaves] = useState(0);
   const save = async () => {
     try {
-      const data = await api.pack.save({ ...payload(knobs), ...joinedBody(joining.current) });
+      const data = await api.pack.save({ ...payload(knobs), ...joinedBody(joining.current), ...shown });
       // Lost frames are an error and stay; a plain save's toast stays long enough to take its way on.
       if (data.changed.length) showBanner.error(savedLine(data));
       else showBanner.done(savedLine(data), { action: onwardOf(data, onward), ms: 15000 });
@@ -113,14 +117,14 @@ function toMakeOf(sets: ReturnType<typeof useSheetSets>, name: string, animation
     : [];
 }
 
-export function PackStage({ stage, onSaved, onAssign, startView = "sheet" }: PackStageProps): JSX.Element {
+export function PackStage({ stage, sheet: sheetName, onSaved, onAssign, startView = "sheet" }: PackStageProps): JSX.Element {
   // The preview card shows the sheet, plays it through its atlas, lists its frame data,
   // or makes the saved sheet's animations.
   const [view, setView] = useState(startView);
   const joining = useRef<Joining>({ joined: [], own: "", ownAt: 0, order: {}, leftOut: {} });
   const sheetImg = useRef<HTMLImageElement | null>(null);
   const { knobs, set, notify, layout, preview, snapPair } = usePackLayout(joining);
-  const { saves, save } = usePackSave(knobs, joining, { onAssign, onAnimate: () => setView("animations") }, onSaved);
+  const { saves, save } = usePackSave(knobs, joining, { revision: stage.revision, sheet: sheetName }, { onAssign, onAnimate: () => setView("animations") }, onSaved);
   const sets = useSheetSets(joining, () => notify(knobs), saves);
   const saved = useSavedAnimations(saves, view === "animations");
   const exporting = knobs.exports.length;

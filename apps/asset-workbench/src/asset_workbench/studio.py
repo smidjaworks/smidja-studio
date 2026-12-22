@@ -704,8 +704,9 @@ class Studio:
             if replaced is not None and replaced["kept"] is None:
                 version = held.versions.get(version.n)
             self.events.record(Built(set=source, count=version.count, mode="version", source=op))
-            if opens:
+            if opens and self.active_set != source:
                 self.active_set = source
+                self.active_sheet = None
             # Where the version's frames are, not the set's own folder (v1).
             built = frameset.as_built(self.folder, source, held.versions.folder_of(version.n))
             return {
@@ -817,6 +818,7 @@ class Studio:
         if self.active_set == name:
             left = self.sets()
             self.active_set = left[0]["name"] if left else None
+            self.active_sheet = None
         self.events.record(Removed(set=name, frames=gone["frames"]))
         return {**gone, "active": self.active_set}
 
@@ -900,6 +902,7 @@ class Studio:
         self._row_of(built)
         if opens:
             self.active_set = built["name"]
+            self.active_sheet = None
         self.events.record(
             Built(set=built["name"], count=len(built["frames"]), mode=mode, source=source)
         )

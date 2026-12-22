@@ -123,7 +123,8 @@ export const pick = {
   group: (knobs: BodyOf<"regroupFrames">) => postJson<Answer<"regroupFrames">>(BUILD + "/pick/group", knobs),
   // How tall the character is in every frame of the folder (see size.py).
   sizes: (flag: number) => getJson<Answer<"getPickSizes">>(BUILD + "/pick/sizes.json" + query({ flag })),
-  save: (indices: number[]) => postJson<Answer<"savePicks">>(BUILD + "/pick/save", { indices }),
+  // `revision` is the stage's: with another set open by now, the picks are refused, not saved on it.
+  save: (indices: number[], revision: string | null = null) => postJson<Answer<"savePicks">>(BUILD + "/pick/save", { indices, revision }),
   // `v` as edit's: the set under the same folder can change, and these are cached.
   thumbUrl: (index: number, w: number, v?: Version): string => addressOf(`${BUILD}/pick/thumb/${index}${query({ w, v })}`),
   frameUrl: (index: number, v?: Version): string => addressOf(`${BUILD}/pick/frame/${index}${query({ v })}`),

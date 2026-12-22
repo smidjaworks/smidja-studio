@@ -28,7 +28,7 @@ place of the rail; its step's id stays `pack`.
   set (`POST /build/sheets/new`; a name another sheet has, or has but for case, is `sheet.exists`), and *all sheets, in assets →*. Choosing one opens it (`POST /build/sheets/open`): the set it is
   packed from opens, and pack and its animations work on that sheet (`Workbench.use_sheet`). A
   sheet named apart keeps its set in `sheets/sheets.json`; opening a set from elsewhere opens it
-  on its own sheet again.
+  on its own sheet again, as does a set made, or opened because the open one was removed.
 - **Settings card**: layout (`grid` or `packed`) with columns / rows / cell for a grid or max width
   for packed. *cell* is a `Select` of the sizes the frames suggest (sheet grid canvas, G1): the
   frames' own (the largest canvas, what an empty knob packs to), square, a power of two each way,
@@ -144,6 +144,8 @@ catalog is not offered. A save that cost animations frames stays as an error, wi
 `pack/snap-preview`, `pack/save`, `pack/sets` (the sets on the saved sheet and those that may
 join; `own_order` and each joined row's `order` bring a frame order back), `pack/pictures/{name}`
 (POST an image body: kept for the sheet, answers `{picture, width, height}`; GET: the kept PNG).
+`pack/save` also takes the page's `revision` and `sheet` (the open sheet's name), and is refused
+as `conflict.stale` when another set or sheet is open by then.
 Bodies are the knobs, as `KnobBody`; layout, preview and save take the host's `Layers`.
 
 ## Code map

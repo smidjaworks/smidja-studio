@@ -36,6 +36,34 @@ def test_a_sheet_started_from_a_set_packs_under_its_own_name(workbench):
     assert listed == {"deer-walk": True, "forest": True}
 
 
+def test_a_sheet_saved_from_a_page_on_another_sheet_is_refused(workbench):
+    ids = [image["id"] for image in render(workbench)[:3]]
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})
+    post_json(workbench.base, "/build/sheets/new", {"name": "forest", "set": "deer-walk"})
+
+    # Both sheets read the same frames: the name is what tells the pages apart.
+    status, body = post_json(
+        workbench.base, "/build/pack/save", {"mode": "grid", "sheet": "deer-walk"}
+    )
+    assert status == 409 and body["code"] == "conflict.stale"
+    assert not (workbench.project / "out" / "sheets" / "forest.png").exists()
+
+
+def test_a_set_made_or_removed_lets_go_of_the_open_sheet(workbench):
+    base = workbench.base
+    ids = [image["id"] for image in render(workbench)[:3]]
+    post_json(base, "/build/frames/build", {"render_ids": ids, "name": "deer"})
+    post_json(base, "/build/sheets/new", {"name": "deer-wide", "set": "deer"})
+    assert post_json(base, "/build/frames/mirror", {"name": "deer-left"})[0] == 200
+    now = get_json(base, "/build/state.json")
+    assert (now["active"], now["sheet"]) == ("deer-left", None)
+
+    post_json(base, "/build/sheets/new", {"name": "left-wide", "set": "deer-left"})
+    assert post_json(base, "/build/frames/remove", {"name": "deer-left"})[0] == 200
+    now = get_json(base, "/build/state.json")
+    assert (now["active"], now["sheet"]) == ("deer", None)
+
+
 def test_a_sheet_name_taken_or_unknown_is_refused(workbench):
     ids = [image["id"] for image in render(workbench)[:2]]
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})

@@ -594,6 +594,28 @@ def test_deriving_from_picks_says_so_and_a_stale_page_is_refused(workbench):
     assert status == 409 and "have changed since this page opened" in body["message"]
 
 
+def test_picks_and_a_sheet_of_a_page_on_another_set_are_refused(workbench):
+    ids = [image["id"] for image in render(workbench)[:3]]
+    base = workbench.base
+    post_json(base, "/build/frames/build", {"render_ids": ids, "name": "deer"})
+    page = get_json(base, "/build/state.json")["stages"]
+    post_json(base, "/build/frames/build", {"render_ids": ids[:2], "name": "fox"})
+
+    for path, body in [
+        ("/build/pick/save", {"indices": [0], "revision": page["pick"]["revision"]}),
+        ("/build/pack/save", {"mode": "grid", "revision": page["pack"]["revision"]}),
+    ]:
+        status, refused = post_json(base, path, body)
+        assert status == 409 and refused["code"] == "conflict.stale", (path, refused)
+    assert not (workbench.project / "out" / "sheets" / "fox.png").exists()
+
+    now = get_json(base, "/build/state.json")["stages"]
+    saved = {"mode": "grid", "revision": now["pack"]["revision"], "sheet": "fox"}
+    assert post_json(base, "/build/pack/save", saved)[0] == 200
+    picks = {"indices": [0], "revision": now["pick"]["revision"]}
+    assert post_json(base, "/build/pick/save", picks)[0] == 200
+
+
 def test_duplicating_the_open_set_copies_its_frames_and_opens_the_copy(workbench):
     ids = [image["id"] for image in render(workbench)[:3]]
     source = Path(

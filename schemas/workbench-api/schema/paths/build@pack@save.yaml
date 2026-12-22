@@ -13,7 +13,7 @@ post:
     content:
       application/json:
         schema:
-          $ref: ../components/schemas/stages.yaml#/PackKnobs
+          $ref: ../components/schemas/stages.yaml#/PackSaveBody
   responses:
     '200':
       description: OK.

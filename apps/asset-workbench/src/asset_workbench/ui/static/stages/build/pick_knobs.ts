@@ -18,6 +18,8 @@ type Range = [number, number];
 type PickKnobsAsk = {
   selectionKey: string;
   setName: string;
+  // The pick stage's, so a regroup asked as another set opens is refused, not run on that set.
+  revision: string;
   // The set was just decoded with "start the pick with: every frame" (shared/clip_pick.ts).
   isEvery: boolean;
   onAnswer: (answer: PickAnswer) => void;
@@ -25,8 +27,8 @@ type PickKnobsAsk = {
   follow: () => void;
 };
 
-const ask = (knobs: PickKnobs, within: Range | null): Promise<PickAnswer> =>
-  api.pick.group({ ...knobs, count: clamp(knobs.count, 1, MOST_PICKS), within });
+const ask = (knobs: PickKnobs, within: Range | null, revision: string): Promise<PickAnswer> =>
+  api.pick.group({ ...knobs, count: clamp(knobs.count, 1, MOST_PICKS), within, revision });
 
 // What a set opens on: a number of frames until "what differs" is chosen, as many as the movement
 // its name says was last given, or the movement last chosen. The clip lane picks with these too.
@@ -37,17 +39,21 @@ export function openingKnobs(held: PickKnobs, setName: string): { knobs: PickKno
   return { movement, knobs: { ...remembered<PickKnobs>("pick.knobs", { ...held, by: "count" }), ...counts[movement] } };
 }
 
-export function usePickKnobs({ selectionKey, setName, isEvery, onAnswer, hold, follow }: PickKnobsAsk) {
+export function usePickKnobs({ selectionKey, setName, revision, isEvery, onAnswer, hold, follow }: PickKnobsAsk) {
   const showBanner = useBanner();
   const [isReading, setReading] = useState(true);
   const [movement, setMovementNow] = useState<MovementId>("walk");
   const [within, setWithinNow] = useState<Range | null>(null);
   const range = useRef<Range | null>(null); // `within` as the next ask sends it
   const latestAsk = useLatestAsk(); // a regroup answered after a newer one was asked is dropped
+  // The page gone (another set open), what a knob or a drag still had to ask is dropped.
+  const isGone = useRef(false);
+  useEffect(() => () => { isGone.current = true; }, []);
   const knobs = useKnobs<PickKnobs>(EMPTY_KNOBS, async (next) => {
+    if (isGone.current) return;
     const isLatest = latestAsk();
     try {
-      const answer = await ask(next, range.current);
+      const answer = await ask(next, range.current, revision);
       if (isLatest()) onAnswer(answer);
     } catch (error) {
       if (isLatest()) showBanner.error(error as Error); // what an api call throws
@@ -64,14 +70,14 @@ export function usePickKnobs({ selectionKey, setName, isEvery, onAnswer, hold, f
     knobs.setKnobs(opening.knobs);
     const isHeld = JSON.stringify(opening.knobs) === JSON.stringify(held);
     // Refused (a knob remembered from an older version), the frames still show, as the server has them.
-    const answer = isHeld ? data : await ask(opening.knobs, range.current).catch((error) => { showBanner.error(error); return data; });
+    const answer = isHeld ? data : await ask(opening.knobs, range.current, revision).catch((error) => { showBanner.error(error); return data; });
     onAnswer(answer);
     const kept = heldSelection(selectionKey, answer.frames.length);
     if (kept) hold(kept);
     else if (isEvery) hold(new Set(answer.frames.map((frame) => frame.index)));
   };
   useEffect(() => {
-    open().catch((error) => showBanner.error(error)).finally(() => setReading(false));
+    open().catch((error) => { if (!isGone.current) showBanner.error(error); }).finally(() => setReading(false));
   }, []);
 
   // A change to what is asked for: the picks follow it, whatever was picked by hand before (an

@@ -36,6 +36,8 @@ class RegroupBody(BaseModel):
     count: Annotated[int, Field(ge=1)] = 8
     loop: bool = False
     within: tuple[int, int] | None = None
+    # The pick stage's revision the page opened with; other frames are refused (409).
+    revision: str | None = None
 
     @model_validator(mode="after")
     def _every_knob_must_be_there(self) -> RegroupBody:
@@ -50,6 +52,7 @@ class RegroupBody(BaseModel):
 
 class PickSaveBody(BaseModel):
     indices: list[int] | None = None
+    revision: str | None = None
 
     @model_validator(mode="after")
     def _something_must_be_selected(self) -> PickSaveBody:
@@ -98,6 +101,7 @@ def frame(index: int, workbench: Workbench = Depends(get_workbench)) -> Response
 
 @router.post("/pick/group")
 def group(body: RegroupBody, workbench: Workbench = Depends(get_workbench)) -> dict:
+    workbench.require_revision("pick", body.revision)
     workbench.pick.regroup(**body.knobs())
     return workbench.pick.payload()
 
@@ -108,4 +112,5 @@ def save(
     workbench: Workbench = Depends(get_workbench),
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
+    workbench.require_revision("pick", body.revision)
     return flow.pick(workbench, body.selected)

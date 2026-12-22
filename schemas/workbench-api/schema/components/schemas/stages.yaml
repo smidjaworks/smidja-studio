@@ -62,6 +62,18 @@ PickKnobs:
     - scene_threshold
     - pick
 
+PickRegroupBody:
+  description: The knobs, and which frames the page shows.
+  allOf:
+    - $ref: '#/PickKnobs'
+    - type: object
+      properties:
+        revision:
+          type: [string, 'null']
+          description: >-
+            The pick stage's `revision` the page opened with; 409 `conflict.stale` when other
+            frames are open now. Left out, it is not checked.
+
 PickFrames:
   type: object
   description: The open set's frames, grouped into runs, with the suggested one of each.
@@ -141,6 +153,11 @@ PickSaveBody:
       items:
         type: integer
         minimum: 0
+    revision:
+      type: [string, 'null']
+      description: >-
+        The pick stage's `revision` the page opened with; 409 `conflict.stale` when other frames
+        are open now. Left out, it is not checked.
   required:
     - indices
 
@@ -1262,6 +1279,23 @@ FramesRemoved:
       items:
         type: string
   required: [version, made, removed, count, replaced, compose]
+
+PackSaveBody:
+  description: The knobs, and which frames and sheet the page shows.
+  allOf:
+    - $ref: '#/PackKnobs'
+    - type: object
+      properties:
+        revision:
+          type: [string, 'null']
+          description: >-
+            The pack stage's `revision` the page opened with; 409 `conflict.stale` when other
+            frames are open now. Left out, it is not checked.
+        sheet:
+          type: [string, 'null']
+          description: >-
+            The name of the sheet the page shows; 409 `conflict.stale` when another sheet is open
+            now. Left out, it is not checked.
 
 PackKnobs:
   type: object
