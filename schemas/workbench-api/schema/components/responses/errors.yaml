@@ -73,7 +73,7 @@ ProjectConflict:
   description: >
     No game is named in the address (`game.unnamed`), no frame set is open for a route that works on the
     open one (`frameset.none_open`), or the request would clash with what is there: a set name
-    already taken (`frameset.exists`), a `revision` that no longer matches (`conflict.stale`), or
+    already taken (`frameset.exists`, by a sheet named apart `frameset.sheet_exists`), a `revision` that no longer matches (`conflict.stale`), or
     output that would be overwritten.
   content:
     application/json:

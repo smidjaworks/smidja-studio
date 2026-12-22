@@ -26,7 +26,7 @@ def _set_name(ctx: StepContext, asked: str | None) -> str:
     """The set's name: the one asked, else the run's, as a set name can hold it, and free (a
     second run on the same clip makes ``<name>-2``)."""
     wanted = frameset.slug((asked or "").strip() or ctx.name, room=60)
-    return frameset.free_name(ctx.studio.folder, wanted)
+    return ctx.studio.free_set_name(wanted)
 
 
 def _bench(ctx: StepContext, name: str) -> Workbench:

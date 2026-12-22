@@ -371,11 +371,12 @@ def rename(folder: Path, output_root: Path, name: str, to: str) -> dict:
     and the other sheets' atlases, scenes and animation records, the sets made from it) names
     the new one. The answer is the new name, the old one and how many outputs moved.
 
-    Refused before anything moves: a bad or taken name, or output of an earlier set of the new
+    Refused before anything moves: a bad or taken name (a set's, or a sheet's), or output of an earlier set of the new
     name still there."""
     name, to = frameset.clean_name(name), frameset.clean_name(to)
     others = {s["name"] for s in frameset.list_sets(folder)}
     root = Path(output_root)
+    sheets.refuse_set_name(root, to)
     moves = rename_moves(root, name, to, others)
     if any(_taken_by_another(old, new) for old, new in moves):
         raise Exists(

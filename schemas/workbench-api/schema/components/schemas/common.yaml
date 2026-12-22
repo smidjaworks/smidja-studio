@@ -798,6 +798,7 @@ ErrorCode:
     - frameset.derived_same_name
     - frameset.mode_unknown
     - frameset.exists
+    - frameset.sheet_exists
     - frameset.all_present
     - frameset.rename_same
     - frameset.rename_footage
@@ -935,6 +936,7 @@ ErrorCode:
     - sheet.missing
     - sheet.no_such
     - sheet.exists
+    - sheet.set_exists
     - lineage.thumb_missing
     - lineage.file_missing
     - lineage.game_missing

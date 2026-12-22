@@ -25,7 +25,7 @@ place of the rail; its step's id stays `pack`.
   game's (`frames.open_sheets`). *open a sheet ▾* lists the game's sheets with no tab (`GET
   /build/sheets`: its frame count, or *not packed yet*, the sets on it), *+ new sheet from <set>…*,
   a `NameDialog` (*sheet name*, `<set>-sheet` to start) that starts a sheet packed from the open
-  set (`POST /build/sheets/new`; a name another sheet has, or has but for case, is `sheet.exists`), and *all sheets, in assets →*. Choosing one opens it (`POST /build/sheets/open`): the set it is
+  set (`POST /build/sheets/new`; a name another sheet has, or has but for case, is `sheet.exists`; one another set has, whose own sheet it would be, is `sheet.set_exists`), and *all sheets, in assets →*. Choosing one opens it (`POST /build/sheets/open`): the set it is
   packed from opens, and pack and its animations work on that sheet (`Workbench.use_sheet`). A
   sheet named apart keeps its set in `sheets/sheets.json`; opening a set from elsewhere opens it
   on its own sheet again, as does a set made, or opened because the open one was removed.

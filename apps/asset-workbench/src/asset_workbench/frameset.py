@@ -19,7 +19,7 @@ import json
 import re
 import shutil
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import NotRequired, TypedDict
@@ -532,9 +532,9 @@ def derive_set(
     )
 
 
-def free_name(project: Path, wanted: str) -> str:
-    """``wanted``, or ``wanted-2``, ``wanted-3`` ... whichever no set has yet."""
-    taken = {s["name"].casefold() for s in list_sets(project)}
+def free_name(project: Path, wanted: str, also: Iterable[str] = ()) -> str:
+    """``wanted``, or ``wanted-2``, ``wanted-3`` ... whichever no set has yet, nor is in ``also``."""
+    taken = {name.casefold() for name in [*(s["name"] for s in list_sets(project)), *also]}
     name, n = wanted, 1
     while name.casefold() in taken or set_path(project, name).exists():
         n += 1

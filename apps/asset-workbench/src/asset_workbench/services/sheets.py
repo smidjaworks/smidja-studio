@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import TypedDict, cast
 
 from sprite_workbench.names import same_name
+from sprite_workbench.web.errors import Exists
 from workbench_core.jsonstore import JsonFile, JsonObject, read_json
 
 from .. import frameset
@@ -184,6 +185,19 @@ def free(output_root: Path, sheet: str) -> bool:
     if (Path(output_root) / "sheets" / f"{name}.png").exists():
         return False
     return not any(same_name(name, held) for held in names(output_root))
+
+
+def refuse_set_name(output_root: Path, name: str) -> None:
+    """``frameset.sheet_exists`` when a sheet started under a name of its own is called ``name``
+    (or so but for case): the set's own sheet would be that sheet's file."""
+    clean = frameset.clean_name(name)
+    taken = next((held for held in owners(output_root) if same_name(held, clean)), None)
+    if taken is not None:
+        raise Exists(
+            "frameset.sheet_exists",
+            "a sheet called {name} is there already, and a set's own sheet has the set's name",
+            name=taken,
+        )
 
 
 def of_set(output_root: Path, set_name: str, set_id: str | None = None) -> list[str]:

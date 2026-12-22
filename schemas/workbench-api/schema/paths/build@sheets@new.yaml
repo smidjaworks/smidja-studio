@@ -4,7 +4,7 @@ post:
   summary: Start a sheet
   description: >-
     A sheet of its own name, packed from a set, opened; nothing is packed until its pack is
-    saved. A name a sheet has already is refused.
+    saved. A name a sheet, or another set, has already is refused.
   operationId: newSheet
   requestBody:
     required: true
@@ -26,7 +26,7 @@ post:
     '409':
       description: >-
         No game is named in the address (`game.unnamed`), or a sheet by that name is there already
-        (`sheet.exists`, `params.name`).
+        (`sheet.exists`, `params.name`), or another set, whose own sheet has it (`sheet.set_exists`).
       content:
         application/json:
           schema:

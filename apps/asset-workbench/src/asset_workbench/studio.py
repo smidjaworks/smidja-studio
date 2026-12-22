@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, cast
 
 from sprite_workbench import operations
 from sprite_workbench import redraw as redraw_frames
+from sprite_workbench.names import same_name
 from sprite_workbench.outputs import images_in
 from sprite_workbench.versions import Kept, Versions
 from sprite_workbench.versions import stored as stored_versions
@@ -431,6 +432,15 @@ class Studio:
         frameset.read_set(self.folder, name)
         return frameset.set_path(self.folder, name)
 
+    def free_set_name(self, wanted: str) -> str:
+        """``wanted``, numbered on until neither a set nor a sheet named apart has it."""
+        return frameset.free_name(self.folder, wanted, sheets.owners(self.output_root))
+
+    def _refuse_sheets_name(self, name: str) -> None:
+        """Refuse a new set the name of a sheet named apart; a set there already keeps its name."""
+        if not frameset.set_path(self.folder, name).exists():
+            sheets.refuse_set_name(self.output_root, name)
+
     def build(
         self,
         render_ids: list[str],
@@ -457,6 +467,7 @@ class Studio:
             for render_id in render_ids
         ]
         source = {"kind": "edit", "set": from_set} if from_set else None
+        self._refuse_sheets_name(name)
         built = frameset.build_set(
             self.folder, renders, name, order=order, mode=mode, source=source
         )
@@ -491,6 +502,7 @@ class Studio:
         files = frameset.image_files(folder)
         if not files:
             raise Invalid("frameset.folder_empty", "{path} holds no images", path=path)
+        self._refuse_sheets_name(name)
         built = frameset.import_set(
             self.folder,
             files,
@@ -541,6 +553,7 @@ class Studio:
                 "frameset.exists", "a set called {name} already exists in this project", name=name
             )
         frameset.refuse_case_twin(self.folder, name)
+        self._refuse_sheets_name(name)
         scratch = frameset.frames_root(self.folder) / (name + ".extracting")
         shutil.rmtree(scratch, ignore_errors=True)
         try:
@@ -600,6 +613,7 @@ class Studio:
         source = source or self.active_set
         if source is None:
             raise Conflict("frameset.none_open", "no frame set is open")
+        self._refuse_sheets_name(name)
         built = frameset.mirror_set(
             self.folder, source, name, flip=flip, mode=mode, folder=self._folder_of(source)
         )
@@ -613,6 +627,7 @@ class Studio:
         ``source`` and opened (build places rethink canvas 2026-11-17: layering makes a set)."""
         if not files:
             raise Invalid("compose.base_empty", "the base set has no frames")
+        self._refuse_sheets_name(name)
         built = frameset.import_set(
             self.folder, files, name, source={"kind": "layers", "set": source}, mode="new"
         )
@@ -721,8 +736,9 @@ class Studio:
         name = (
             frameset.clean_name(name)
             if name
-            else frameset.free_name(self.folder, f"{frameset.slug(source)}-{suffix}")
+            else self.free_set_name(f"{frameset.slug(source)}-{suffix}")
         )
+        self._refuse_sheets_name(name)
         built = frameset.derive_set(self.folder, source, name, named, op=op, detail=detail)
         # Edit reads the picks once there are any, so the new set holds those, not the whole set.
         whole = (
@@ -794,6 +810,7 @@ class Studio:
             versions = Versions(frameset.set_path(self.folder, source), self.output_root_of(source))
             if versions.exists() and versions.current != 1:
                 files = images_in(versions.current_folder())
+        self._refuse_sheets_name(name)
         built = frameset.duplicate_set(self.folder, source, name, mode=mode, files=files)
         self._link_set(built, [{**self.set_node(source), "role": "copied from"}], op="copy")
         return self._opened(built, mode, "copy")
@@ -943,6 +960,13 @@ class Studio:
         if not sheets.free(self.output_root, name):
             raise Exists("sheet.exists", "a sheet called {name} is there already", name=name)
         if name != set_name:
+            twin = next((s["name"] for s in self.sets() if same_name(s["name"], name)), None)
+            if twin is not None:
+                raise Exists(
+                    "sheet.set_exists",
+                    "a set called {name} is there already, and its own sheet has that name",
+                    name=twin,
+                )
             sheets.record_owner(self.output_root, name, self.set_rows.id_of(set_name) or set_name)
         self.open_sheet(name)
 

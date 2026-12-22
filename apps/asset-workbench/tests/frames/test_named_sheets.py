@@ -77,6 +77,33 @@ def test_a_sheet_name_taken_or_unknown_is_refused(workbench):
     assert status == 404 and body["code"] == "sheet.no_such"
 
 
+def test_a_sheet_and_a_set_never_share_a_name(workbench):
+    base = workbench.base
+    ids = [image["id"] for image in render(workbench)[:2]]
+    for name in ("deer", "fox"):
+        post_json(base, "/build/frames/build", {"render_ids": ids, "name": name})
+
+    status, body = post_json(base, "/build/sheets/new", {"name": "Fox", "set": "deer"})
+    assert (status, body["code"], body["params"]) == (409, "sheet.set_exists", {"name": "fox"})
+
+    assert post_json(base, "/build/sheets/new", {"name": "deer-8px", "set": "deer"})[0] == 200
+    for path, asked in [
+        ("/build/frames/build", {"render_ids": ids, "name": "deer-8px"}),
+        ("/build/frames/mirror", {"name": "deer-8px"}),
+        ("/build/frames/duplicate", {"name": "Deer-8px"}),
+        ("/build/frames/sets/fox/rename", {"name": "deer-8px"}),
+    ]:
+        status, body = post_json(base, path, asked)
+        assert (status, body["code"]) == (409, "frameset.sheet_exists"), (path, body)
+
+    # A name the app makes up steps past the sheet's.
+    size = {"op": "resize", "size": {"width": 8}, "into": "set"}
+    first = post_json(base, "/build/frames/derive", size)[1]["name"]
+    post_json(base, "/build/sheets/new", {"name": f"{first}-2", "set": "deer"})
+    post_json(base, "/build/frames/open", {"name": "deer"})
+    assert post_json(base, "/build/frames/derive", size)[1]["name"] == f"{first}-3"
+
+
 def test_the_frame_sets_overview_lists_each_sheet_and_shows_its_picture(workbench):
     ids = [image["id"] for image in render(workbench)[:3]]
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})

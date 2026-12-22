@@ -312,6 +312,9 @@ sets opened lately as tabs), removes them, and mounts the step pages on whicheve
   the edit runs; one that does not fit is cut, never a tag of the picture.
 - A set that is only a folder of frames (an "external" set) has no manifest: it can be mirrored
   but not duplicated or removed.
+- A new set, or one renamed, cannot take the name of a sheet named apart
+  (`frameset.sheet_exists`): its own sheet would be that sheet's file. A name the app makes up
+  steps past it (`Studio.free_set_name`).
 - Deleting a set removes its `versions/`, `picked/`, `cutouts/`, and every file of its sheets
   (its own and the ones started from it, `services/sheets.py` `of_set`: `sheets/<sheet>.*`, the
   engines' files too) with their `anims/<sheet>.*`; the sheets it started drop out of

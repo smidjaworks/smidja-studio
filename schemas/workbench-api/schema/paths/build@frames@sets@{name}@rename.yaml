@@ -8,7 +8,7 @@ post:
     the set follows it: other sheets' atlases that join it, sets made from it, the catalog's
     links, the sheets and animations assets kept from it, its item history and recolour looks.
     The open set follows. A footage folder keeps its name (400 `frameset.rename_footage`); a
-    taken name is 409 `frameset.exists`, as is output an earlier set of that name left
+    taken name is 409 `frameset.exists` (a sheet's, `frameset.sheet_exists`), as is output an earlier set of that name left
     (`frameset.outputs_taken`); an edit of the set waiting in the render line is 409
     `frameset.rename_queued`.
   operationId: renameFrameSet
