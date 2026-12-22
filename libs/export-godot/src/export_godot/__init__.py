@@ -2,9 +2,10 @@
 
 from pathlib import Path, PurePosixPath
 
-from export_model import Adapter, LevelWriter, SheetWriter
+from export_model import Adapter, LevelWriter, MarkWriter, SheetWriter
 
 from .level import PICTURES, reference, render_level
+from .marks import read_mark, with_mark
 from .scene import LevelScene, level_scene, node_name, tile_map_data, tileset
 from .sprite_frames import sprite_frames
 
@@ -28,6 +29,7 @@ ADAPTER = Adapter(
     sheet=SheetWriter(file_of=sheet_file, render=sprite_frames),
     level=LevelWriter(pictures=PICTURES, render=render_level, reference=reference),
     recognises=is_project,
+    marks=MarkWriter(write=with_mark, read=read_mark),
 )
 
 __all__ = [
@@ -38,10 +40,12 @@ __all__ = [
     "is_project",
     "level_scene",
     "node_name",
+    "read_mark",
     "reference",
     "render_level",
     "sheet_file",
     "sprite_frames",
     "tile_map_data",
     "tileset",
+    "with_mark",
 ]

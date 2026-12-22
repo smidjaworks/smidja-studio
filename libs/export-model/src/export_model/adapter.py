@@ -8,7 +8,7 @@ what is kept of a file the game's owner changed, is the host's (workbench-export
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -78,15 +78,27 @@ class LevelWriter:
 
 
 @dataclass(frozen=True)
+class MarkWriter:
+    """How an engine's own text files carry what the host says of them (which game and which
+    animation a file is of), under a name of the host's: ``write(text, name, values)`` answers the
+    file carrying it, ``read(text, name)`` the values it carries (empty when none)."""
+
+    write: Callable[[str, str, Mapping[str, str]], str]
+    read: Callable[[str, str], dict[str, str]]
+
+
+@dataclass(frozen=True)
 class Adapter:
     """One engine: its ``name`` (``godot``), what a person reads (``Godot 4``), its writers,
-    and how a game folder of it is recognised (None when there is no such folder)."""
+    how a game folder of it is recognised (None when there is no such folder), and how its files
+    carry the host's marks (None when they have no place for them)."""
 
     name: str
     label: str
     sheet: SheetWriter | None = None
     level: LevelWriter | None = None
     recognises: Callable[[Path], bool] | None = None
+    marks: MarkWriter | None = None
 
     def writes(self, kind: str) -> bool:
         if kind not in KINDS:

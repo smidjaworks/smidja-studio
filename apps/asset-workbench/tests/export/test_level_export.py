@@ -305,7 +305,8 @@ def test_props_go_as_sprites_one_file_a_picture_and_a_gone_picture_is_held(workb
 
 
 # What the Godot adapter wrote for _level before the level export was split into the app's
-# gathering and the adapter's writing: each text file's sha256 (the pictures are copies).
+# gathering and the adapter's writing: each text file's sha256, the marks it carries since taken out
+# (exports/marks.py; their ids are new each time). The pictures are copies.
 GODOT_TEXT = {
     "levels/moss_cave/moss_cave.tscn": "de531e454891a642aa4282ece16c7c02e5f9bae0580c7e19b9162b90b0464f4a",
     "levels/moss_cave/sprites/moss_imp_anim.tres": "2516257b5f1a800c1995ce5df572913cdaaaf85d3a499decbc3572c12c5267bd",
@@ -324,6 +325,7 @@ GODOT_PATHS = [
 
 def test_the_godot_text_files_are_byte_for_byte_as_they_were(workbench, tmp_path):
     import hashlib
+    import re
 
     game = _game(tmp_path)
     area = _level(workbench)
@@ -332,7 +334,9 @@ def test_the_godot_text_files_are_byte_for_byte_as_they_were(workbench, tmp_path
     )
     assert status == 200, done
     found = {
-        p: hashlib.sha256((game / p).read_bytes()).hexdigest()
+        p: hashlib.sha256(
+            re.sub(rb"metadata/smidja = \{[^}]*\}\n", b"", (game / p).read_bytes())
+        ).hexdigest()
         for p in sorted(done["written"])
         if p.endswith((".tscn", ".tres"))
     }

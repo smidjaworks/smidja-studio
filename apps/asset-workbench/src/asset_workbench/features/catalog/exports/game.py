@@ -67,7 +67,7 @@ from ....services.registry import Registry
 from ..catalog_assign import fps_of
 from ..catalog_links import known_project, set_named
 from ..character_sizes import measures
-from . import check_conflicts, game_root
+from . import check_conflicts, game_root, marks
 from .engines import ENGINES, PLAIN, sheet_engines, sheet_suffixes
 
 # The tokens a sheet's id is made of (the export's id pattern, settings in its dialog). A
@@ -926,11 +926,13 @@ def pack(
     *,
     atlas_of=None,
     sheet_path: Callable[[str], str] | None = None,
+    game: str | None = None,
 ) -> Packed:
     """Pack the sheets an export with these options writes into ``staged``, nothing written into
     the game. ``sheet_path(png)`` is how the engine's file names a sheet's png (its path under the
     game's folder): a Godot project's ``res://`` path (``godot_sync.py``); left out, the bare file
-    name beside it, as the pack stage writes it."""
+    name beside it, as the pack stage writes it. ``game`` is the game's id: each file then says
+    whose sheet it is (``marks.py``)."""
     opts = _options(body)
     rows = plan(snapshot, registry, body, atlas_of=atlas_of)["rows"]
     chosen = {r["animation_id"] for r in rows if r["on"]} if only is None else set(only)
@@ -938,6 +940,10 @@ def pack(
     files, owner, packed = _pack_rows(rows, chosen, staged, opts, skipped)
     if sheet_path is not None:
         _name_sheets(files, packed, staged, opts["engine"], sheet_path)
+    slots = {a["id"]: a for a in snapshot["animations"]}
+    for path, row in owner.items():
+        said = marks.of_animation(game, slots.get(row["animation_id"]))
+        files[path] = marks.marked(path, files[path], said, opts["engine"])
     return {"files": files, "owner": owner, "packed": packed, "skipped": skipped, "opts": opts}
 
 
@@ -976,9 +982,10 @@ def export(
     *,
     atlas_of: Callable[[str], dict[str, object] | None] | None = None,
     sheet_path: Callable[[str], str] | None = None,
+    game: str | None = None,
 ) -> Exported:
     """Write the sheets. ``only`` names the animations ticked (the plan's own ticks when None);
-    ``sheet_path`` as ``pack`` takes it.
+    ``sheet_path`` and ``game`` as ``pack`` takes them.
 
     Returns ``written`` (id, the files written), ``skipped`` (id, why), the manifest's path, the
     target's file ``rows`` and ``counts``, and ``stopped`` when a file changed in the game stopped
@@ -994,6 +1001,7 @@ def export(
             Path(staging),
             atlas_of=atlas_of,
             sheet_path=sheet_path,
+            game=game,
         )
         files, owner, packed, skipped = (
             made["files"],

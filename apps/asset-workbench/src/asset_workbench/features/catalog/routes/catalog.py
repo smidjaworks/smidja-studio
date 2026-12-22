@@ -364,6 +364,7 @@ def game_export_write(
         body.only,
         atlas_of=_atlas_of(gallery),
         sheet_path=godot_sync.sheet_path_for(studio, body.folder, body.engine),
+        game=godot_sync.game_id(studio),
     )
 
 

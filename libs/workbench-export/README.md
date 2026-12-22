@@ -19,6 +19,7 @@ them (`libs/export-model`, `libs/export-godot`, `libs/export-unity`, `libs/expor
 | `files.py`  | `FileSet` (path -> bytes or a file to copy, `held`, `primary`), `Held(name, why)`                                         |
 | `target.py` | `GameFolder`: `plan(files)` and `write(files, conflicts)` over a ledger of what it wrote                                  |
 | `bundle.py` | `bundle_zip`, `bundle_folder` (numbered, with a manifest); `zip_files` (a FileSet)                                        |
+| `xmp.py`    | `with_xmp`, `read_xmp`: the host's own values in a png, jpg or webp, in its `Namespace`; the pixels stay as they are      |
 
 `make_id` knows no tokens of its own: the host passes them, each with its value for one file,
 and the library fills the pattern with their slugs and tidies away what is left empty.

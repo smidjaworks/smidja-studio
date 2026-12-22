@@ -99,6 +99,7 @@ def _files(
     area_id: str,
     engine: str = level_export.LEVEL_ENGINE,
     under: str = "",
+    game: str | None = None,
 ):
     snapshot = service.snapshot()
     return level_export.files_for(
@@ -109,6 +110,7 @@ def _files(
         gallery.entry,
         engine,
         under,
+        game,
     )
 
 
@@ -147,11 +149,14 @@ def save(
         return saved
     engine = saved["export"]["engine"]
     folder = saved["export"]["folder"]
-    under = godot_sync.level_under(request_studio(request), folder or "", engine)
+    studio = request_studio(request)
+    under = godot_sync.level_under(studio, folder or "", engine)
     try:
         done = level_export.write(
             folder,
-            _files(service, registry, gallery, body.area_id, engine, under),
+            _files(
+                service, registry, gallery, body.area_id, engine, under, godot_sync.game_id(studio)
+            ),
             conflicts="keep",
             engine=engine,
         )
@@ -181,8 +186,11 @@ def export_plan(
 ) -> dict:
     """What writing the level into the game would do to each file, and what is held back. Writes
     nothing. Into the open Godot game's own project, the level goes under its art folder."""
-    under = godot_sync.level_under(request_studio(request), body.folder, body.engine)
-    files = _files(service, registry, gallery, body.area_id, body.engine, under)
+    studio = request_studio(request)
+    under = godot_sync.level_under(studio, body.folder, body.engine)
+    files = _files(
+        service, registry, gallery, body.area_id, body.engine, under, godot_sync.game_id(studio)
+    )
     return level_export.plan(body.folder, files, body.engine)
 
 
@@ -197,10 +205,13 @@ def export(
     """Write the level into the game, and remember the folder and the engine. A file changed in Godot since it was
     written stops the write (``ask``), is left (``keep``) or is written over (``replace``). Into the
     open Godot game's own project, the level goes under its art folder (as sync writes it)."""
-    under = godot_sync.level_under(request_studio(request), body.folder, body.engine)
+    studio = request_studio(request)
+    under = godot_sync.level_under(studio, body.folder, body.engine)
     done = level_export.write(
         body.folder,
-        _files(service, registry, gallery, body.area_id, body.engine, under),
+        _files(
+            service, registry, gallery, body.area_id, body.engine, under, godot_sync.game_id(studio)
+        ),
         conflicts=body.conflicts,
         engine=body.engine,
     )

@@ -1,7 +1,8 @@
 """What the atlas holds: each state a place, a route and what to do there before it is frozen.
 
 A state's `id` is its board's file name on the canvas, `page` the canvas page it sits on, `scene`
-the game under it (landing: no game open; empty: a new game; filled: tests/atlas/seed.py). A route
+the game under it (landing: no game open; empty: a new game; filled: tests/atlas/seed.py; godot:
+a game in a Godot project). A route
 may name the filled scene's ids: {area} (the level), {quest}, {item} (the first render).
 Adding a state is a line here; `act` drives the page (acts.py) once the route has loaded.
 """
@@ -580,6 +581,10 @@ GUIDE = [
       for p in ("app-board", "app-edit", "tool-sprite-packer")],
 ]  # fmt: skip
 
+GODOT = [
+    s("game-godot", "game", "tab › Godot, files to sync", "#/game?tab=godot", scene="godot"),
+]
+
 STATES: list[State] = [
     State("landing", "landing", "no game open", "#/", scene="landing"),
     *_places(),
@@ -596,6 +601,7 @@ STATES: list[State] = [
     *LEVELS,
     *STORY,
     *GAME,
+    *GODOT,
     *GUIDE,
     *_settings(),
     *WRITTEN,

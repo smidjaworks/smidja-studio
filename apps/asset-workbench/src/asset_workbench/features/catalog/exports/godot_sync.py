@@ -31,7 +31,7 @@ from sprite_workbench.web.errors import Invalid
 from workbench_export import FileSet, GameFolder
 from workbench_export.target import LEDGER, Plan, Row, State
 
-from .... import clock, godot_project, sources
+from .... import clock, game_ids, game_keys, godot_project, sources
 from ....catalog.rows import Snapshot
 from ....projectdir import project_file
 from ....services.registry import Registry
@@ -136,6 +136,13 @@ def require(studio: Studio) -> Path:
     return studio.game_folder
 
 
+def game_id(studio: Studio | None) -> str | None:
+    """The id its exported files name the game by (``marks.py``), written into it the first time;
+    None when no game is open or its folder cannot keep one (never a path)."""
+    key = game_keys.key_of(studio.folder) if studio is not None else None
+    return None if key is None or game_ids.is_path(key) else key
+
+
 def _kept(studio: Studio) -> dict[str, object]:
     return cast("dict[str, object]", project_file(studio.folder, "godot").read())
 
@@ -210,6 +217,7 @@ def _sheets(
         staged,
         atlas_of=catalog.atlas_of,
         sheet_path=sheet_reference(art),
+        game=game_id(studio),
     )
     sheets: dict[str, bytes | Path] = {**made["files"]}
     manifest: dict[str, bytes | Path] = {}
@@ -236,6 +244,7 @@ def _levels(studio: Studio, catalog: Catalog, art: str) -> list[_Part]:
             catalog.picture_of,
             catalog.entry_of,
             under=art,
+            game=game_id(studio),
         )
         ledger = f"{(files.primary or '').rsplit('/', 1)[0]}/{LEDGER}"
         parts.append(_Part(studio.game_folder, ledger, files, ""))

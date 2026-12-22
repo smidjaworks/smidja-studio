@@ -10,6 +10,7 @@ on nothing but export-model and the standard library, reads plain dicts and answ
 | `level.py`         | `render_level(level)`: an `export_model.Level` as the scene, a TileSet per tile layer and a SpriteFrames per sheet, `res://` named; `PICTURES` it imports |
 | `sprite_frames.py` | `sprite_frames(sheet, animation=, fps=, loop=)`: a `SpriteFrames` `.tres`, an entry per animation |
 | `scene.py`         | `level_scene(scene)` (Godot 4.3+: `Parallax2D`, `TileMapLayer`), `tileset(...)`, `node_name`, `tile_map_data` |
+| `marks.py`         | `with_mark(text, name, values)`, `read_mark(text, name)`: a host's strings as `metadata/<name>` on the resource or the scene's root |
 
 A trimmed frame keeps its registration through its `AtlasTexture`'s margin; an animation's
 speed is one frame of its most common duration, and each frame's own duration a multiple of it.

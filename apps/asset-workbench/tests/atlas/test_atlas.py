@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 from conftest import get_bytes, post_json
 from e2e.conftest import settle
+from export.test_godot_sync import _approved_idle, _godot, _open
 from playwright.sync_api import Page
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
@@ -72,6 +73,16 @@ def test_filled(workbench, page):
     states = wanted("filled")
     ids = fill(workbench, page) if states else {}
     capture_all(workbench, page, states, ids)
+
+
+@pytest.mark.allow_problems
+def test_godot(bare_workbench, page, tmp_path):
+    states = wanted("godot")
+    if states:
+        folder = _godot(tmp_path)
+        _open(bare_workbench, folder)
+        _approved_idle(bare_workbench, tmp_path, folder / "smidja")
+    capture_all(bare_workbench, page, states)
 
 
 def capture_all(

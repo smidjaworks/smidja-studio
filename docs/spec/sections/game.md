@@ -133,7 +133,11 @@ programs, the look, the log) stays in the title bar's settings.
   The sync (`POST /catalog/export/godot`) is the game export, with its last options
   (`export.game`), into the art folder, plus every saved level under `<art>/levels/<slug>/`,
   through `GameFolder` with conflicts `keep`. The merged `assets.json` is replaced. A file changed
-  in Godot is never written over. Done, a toast says *synced 5 files to Knight Quest*, and the
+  in Godot is never written over. Each file says what it was made from, by id
+  (`features/catalog/exports/marks.py`: the game, the slot, the frame set, the picture in the
+  assets, the level or background): XMP in a picture, `metadata/smidja` in a `.tres` or `.tscn`, a
+  `smidja` key in an atlas, so a file moved in Godot can still be traced. The game and level
+  exports write the same. Done, a toast says *synced 5 files to Knight Quest*, and the
   game's `godot.json` keeps `synced` and what was written.
   - **In the status panel** (`shared/godot_status.ts`, [shell](shell.md)): a *Godot* row
     under *this game*, *N files to sync · last synced 12 minutes ago* (`warn`, so the status bar's

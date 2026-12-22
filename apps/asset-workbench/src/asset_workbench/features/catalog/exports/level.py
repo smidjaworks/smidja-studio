@@ -44,7 +44,7 @@ from ....services.gallery_service import GalleryService
 from ....services.registry import Registry
 from .. import levels
 from ..catalog_links import known_project, set_named
-from . import check_conflicts, chosen_folder, game_root
+from . import check_conflicts, chosen_folder, game_root, marks
 from .engines import ENGINES
 
 # The engine a level is written for when none is named (the live link's, too).
@@ -118,10 +118,13 @@ def _size(path: Path, name: str) -> tuple[int, int]:
 
 class _Gathering:
     """The level's pictures as files under its folder, one per (group, picture), and what was held
-    back; the pictures in a kind the engine does not import become pngs."""
+    back; the pictures in a kind the engine does not import become pngs. ``game`` is the game's id:
+    ``origins`` then keeps what each picture is of (``marks.py``), the first thing it was copied for."""
 
-    def __init__(self, base: str, pictures: tuple[str, ...]):
+    def __init__(self, base: str, pictures: tuple[str, ...], game: str | None = None):
         self.base = base
+        self.game = game
+        self.origins: dict[str, marks.Marks] = {}
         self.pictures = pictures
         self.files: dict[str, bytes] = {}
         self.held: list[Held] = []
@@ -130,7 +133,7 @@ class _Gathering:
     def hold(self, name: str, why: str) -> None:
         self.held.append(Held(name, why))
 
-    def copy(self, group: str, label: str, path: Path) -> str:
+    def copy(self, group: str, label: str, path: Path, origin: marks.Marks) -> str:
         """The picture's path under the game's folder, copied there the first time."""
         key = (group, str(path))
         if key not in self._copied:
@@ -140,7 +143,8 @@ class _Gathering:
             }
             data, suffix = self._picture(path)
             rel = f"{prefix}{unique(taken, slug(label, group))}{suffix}"
-            self.files[rel] = data
+            self.files[rel] = marks.marked(rel, data, origin)
+            self.origins[rel] = origin
             self._copied[key] = rel
         return self._copied[key]
 
@@ -148,6 +152,20 @@ class _Gathering:
         if path.suffix.lower() in self.pictures:
             return path.read_bytes(), path.suffix.lower()
         return picture_file.png_bytes(picture_file.opened(path, path.name).convert("RGBA")), ".png"
+
+
+def _of_background(kind: str, game: str | None, background: dict) -> marks.Marks:
+    """A background's or a tileset's picture: its catalog entry, and what that is made from."""
+    source = background.get("source") or {}
+    asset = source.get("ref") if source.get("kind") == "library" else None
+    return marks.made(
+        kind,
+        game,
+        background=background["id"],
+        asset=asset,
+        set=source.get("set_id"),
+        version=source.get("version"),
+    )
 
 
 def _layers(snapshot, level, area_id, picture_of, gathering: _Gathering) -> list[dict]:
@@ -164,7 +182,12 @@ def _layers(snapshot, level, area_id, picture_of, gathering: _Gathering) -> list
         layers.append(
             {
                 "name": layer["name"],
-                "picture": gathering.copy("backgrounds", layer["name"], path),
+                "picture": gathering.copy(
+                    "backgrounds",
+                    layer["name"],
+                    path,
+                    _of_background("background", gathering.game, backgrounds[layer["id"]]),
+                ),
                 "width": w,
                 "scroll": layer["suggested"] if layer["scroll"] is None else layer["scroll"],
                 "scale": level["h"] / h,
@@ -187,7 +210,12 @@ def _tile_layer(layer: dict, background: dict, path: Path, level: dict, gatherin
     return {
         "name": layer["name"],
         "id": slug(layer["name"]),
-        "picture": gathering.copy("tiles", background["name"], path),
+        "picture": gathering.copy(
+            "tiles",
+            background["name"],
+            path,
+            _of_background("tileset", gathering.game, background),
+        ),
         "tile": [src, src],
         "grid": [columns, rows],
         "solid": solid,
@@ -226,7 +254,12 @@ def _sheet(slot: dict, info: dict, entry_of, gathering: _Gathering) -> dict | No
     atlas = manifest_of(entry) if entry else {}
     if not isinstance(atlas.get("sheet"), dict):  # gone since the slot was read
         return None
-    picture = gathering.copy("sprites", f"{info['owner']} {info['animation']}", Path(entry["file"]))
+    picture = gathering.copy(
+        "sprites",
+        f"{info['owner']} {info['animation']}",
+        Path(entry["file"]),
+        marks.of_animation(gathering.game, slot),
+    )
     return {"picture": picture, "atlas": atlas, "fps": slot.get("fps") or 12}
 
 
@@ -282,7 +315,9 @@ def _props(level, entry_of, gathering: _Gathering) -> list[dict]:
         props.append(
             {
                 "name": label,
-                "picture": gathering.copy("props", label, path),
+                "picture": gathering.copy(
+                    "props", label, path, marks.made("prop", gathering.game, asset=prop["picture"])
+                ),
                 "x": prop["x"],
                 "y": prop["y"],
                 "w": w,
@@ -304,15 +339,16 @@ def gather(
     entry_of: Callable[[str], dict | None],
     pictures: tuple[str, ...],
     under: str = "",
-) -> tuple[Level, FileSet]:
+    game: str | None = None,
+) -> tuple[Level, FileSet, dict[str, marks.Marks]]:
     """The level in no engine's words, and its pictures under the game's folder with what was held
-    back. ``pictures`` are the endings the engine imports as they are. ``under`` is a folder of the
+    back, and what each picture is of (nothing without ``game``, the game's id). ``pictures`` are the endings the engine imports as they are. ``under`` is a folder of the
     game's the level's own goes in (a Godot game's art folder, ``art``), else the game's top."""
     area = next((a for a in snapshot["areas"] if a["id"] == area_id), None)
     if area is None:
         raise Missing("catalog.area_missing", "no such area")
     base = "/".join(p for p in (under.strip("/"), "levels", slug(area["name"])) if p)
-    gathering = _Gathering(base, pictures)
+    gathering = _Gathering(base, pictures, game)
     layers = _layers(snapshot, level, area_id, picture_of, gathering)
     tiles = _tiles(snapshot, level, picture_of, gathering)
     sprites, sheets = _sprites(snapshot, level, entry_of, gathering)
@@ -329,7 +365,15 @@ def gather(
         "props": _props(level, entry_of, gathering),
         "markers": level["markers"],
     }
-    return neutral, FileSet(files=dict(gathering.files), held=gathering.held)
+    return neutral, FileSet(files=dict(gathering.files), held=gathering.held), gathering.origins
+
+
+def _of_its_picture(
+    text: str, origins: Mapping[str, marks.Marks], whole: marks.Marks
+) -> marks.Marks:
+    """What an engine's file beside a picture is of (a SpriteFrames, a TileSet): what the picture it
+    names is, else the level."""
+    return next((said for path, said in origins.items() if f'/{path}"' in text), whole)
 
 
 def files_for(
@@ -340,15 +384,27 @@ def files_for(
     entry_of: Callable[[str], dict | None],
     engine: str = LEVEL_ENGINE,
     under: str = "",
+    game: str | None = None,
 ) -> FileSet:
     """The level as files under the game folder, the scene first, and what was held back; in
-    ``under`` when given (see ``gather``)."""
+    ``under`` when given (see ``gather``). With ``game``, the game's id, each file says what it is
+    of (``marks.py``): the adapter's files too, where the engine has a place for it."""
     writer = _writer(engine)
-    neutral, pictures = gather(
-        snapshot, level, area_id, picture_of, entry_of, writer.pictures, under
+    neutral, pictures, origins = gather(
+        snapshot, level, area_id, picture_of, entry_of, writer.pictures, under, game
     )
     written = writer.render(neutral)
-    files = {**pictures.files, **{p: text.encode() for p, text in written.files.items()}}
+    whole = marks.made("level", game, level=area_id)
+    texts = {
+        path: marks.marked(
+            path,
+            text.encode(),
+            whole if path == written.primary else _of_its_picture(text, origins, whole),
+            engine,
+        )
+        for path, text in written.files.items()
+    }
+    files = {**pictures.files, **texts}
     return FileSet(files=files, held=pictures.held, primary=written.primary)
 
 

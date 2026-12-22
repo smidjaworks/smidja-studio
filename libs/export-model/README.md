@@ -17,7 +17,7 @@ file changed in the game) stays the host's; writing into a game's folder is work
 | ---------------------------- | --------------------------------------------------------------------------- |
 | `sheet.py`                   | `Sheet`, `Frame`, `Animation` (TypedDicts), `played`, `whole_sheet`, `DEFAULT_FPS` |
 | `level.py`                   | `Level`, `Layer`, `TileLayer`, `LevelSheet`, `Sprite`, `Prop`, `Marker` (TypedDicts), `LEVEL_VERSION` |
-| `adapter.py`                 | `Adapter(name, label, sheet, level, recognises)`, `SheetWriter(file_of, render)`, `LevelWriter(pictures, render, reference=by_path)`, `LevelFiles`, `Registry`, `level_path(folder, ending)` (a level's own file, named after its folder) |
+| `adapter.py`                 | `Adapter(name, label, sheet, level, recognises, marks)`, `SheetWriter(file_of, render)`, `LevelWriter(pictures, render, reference=by_path)`, `LevelFiles`, `MarkWriter(write, read)` (what the host says of a file, kept in it), `Registry`, `level_path(folder, ending)` (a level's own file, named after its folder) |
 | `schema/sheet.schema.json`   | the sheet's JSON Schema (draft 2020-12), version `SCHEMA_VERSION`           |
 | `schema/level.schema.json`   | the level's, version `LEVEL_VERSION`; its sheets `$ref` the sheet's         |
 
