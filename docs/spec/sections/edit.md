@@ -277,7 +277,10 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     speck size (pinholes' too), and behind *more* leftover size, inside the character too, pixel
     grid / cell. *As removed* is `EditStage.background_of`: the commonest colour on the edge of the
     frame edit works on, else, once that is cut (under half its edge still opaque), of the set's
-    first version's frame of the same name; with neither, leftovers are not looked for.
+    first version's frame of the same name; with neither, leftovers are not looked for. A leftover
+    is a patch near that colour on the cut, or the fringe: an edge pixel mixed of it and the sprite
+    behind it (grey round a dark outline cut from white), found since 2026-12-22 with no knob of
+    its own; the tolerance is how far off the mix it may be.
     - On the canvas each find has a 1.5px box in its kind's colour, 10px at least; a click keeps it
       (dashed) or gives it back, a press anywhere else is the tool's. Kept finds are held by frame
       until the set's version changes. HUD chips say the frame's strays and the kept; each frame

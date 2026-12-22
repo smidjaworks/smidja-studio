@@ -37,7 +37,9 @@ The white dots along an outline are not loose: they touch the character. To find
 uv run clean-sprites cutouts/fox-girl --background white
 ```
 
-You can write a name, a code such as `"#00ff00"`, or three numbers such as `0,255,0`. About right is good enough. What the background removal left behind is usually a mix of the background and the outline, so the tool accepts colours near the one you name. `--tolerance` sets how near: 48 to start with, lower to take less, higher to take more.
+You can write a name, a code such as `"#00ff00"`, or three numbers such as `0,255,0`. About right is good enough. The tool accepts colours near the one you name, and `--tolerance` sets how near: 48 to start with, lower to be stricter, higher to be looser.
+
+Often what stays behind is not white at all but grey: the white of the background blended into a dark outline. The tool finds that fringe too. It compares each pixel on the edge with the ones just behind it, so a grey dot on a black outline goes, while a cream coat or a white tail that reaches the edge stays. If your character loses a pale edge that was drawn on purpose, `--no-fringe` leaves such pixels alone.
 
 Only leftovers on the edge of the cutout go. White inside the character, like the white of an eye, stays, and the tool tells you how many such spots it left. If your character has nothing in that colour, `--enclosed` clears those as well.
 
@@ -78,6 +80,7 @@ If it finds no grid, count the pixels across one block and give the number, like
 | `-t, --tolerance`  | 48               | how near that colour still counts, 0 to 255                |
 | `--leftover-size`  | 16               | clear leftovers up to this many pixels                     |
 | `--enclosed`       | off              | clear leftovers inside the character too                   |
+| `--no-fringe`      | off              | leave edge pixels the background is blended into           |
 | `--odd`            | off              | repaint single pixels unlike all those around them         |
 | `--odd-tolerance`  | 64               | how different such a pixel must be, 0 to 255               |
 | `--recursive`      | off              | include subfolders                                         |

@@ -30,6 +30,11 @@ def only(**on):
     return CleanSettings(**{"speck_size": 0, "hole_size": 0, **on})
 
 
+def white(**on):
+    """Only leftovers of a white background."""
+    return only(background=(255, 255, 255), **on)
+
+
 def kinds(done):
     return [find.kind for find in done.finds]
 
@@ -101,8 +106,9 @@ def test_leftovers_need_the_background_named():
 
 def test_the_background_need_only_be_about_right():
     image = dotted((4, 8), colour=(215, 220, 230, 255))
-    assert kinds(clean(image, only(background=(255, 255, 255), tolerance=40))) == ["leftover"]
-    assert clean(image, only(background=(255, 255, 255), tolerance=39)).finds == []
+    named = {"background": (255, 255, 255), "fringe": False}
+    assert kinds(clean(image, only(**named, tolerance=40))) == ["leftover"]
+    assert clean(image, only(**named, tolerance=39)).finds == []
 
 
 def test_an_enclosed_patch_is_an_eye_until_told_otherwise():
@@ -120,6 +126,59 @@ def test_a_large_patch_of_the_background_colour_is_a_part_of_the_sprite():
     image = sprite()
     image.paste(WHITE, (5, 5, 10, 10))  # 25 pixels, on the cut
     assert clean(image, only(background=(255, 255, 255))).finds == []
+
+
+def outlined(fill, line=(20, 15, 25, 255)):
+    """A square of ``fill`` with a dark line around it."""
+    image = sprite()
+    image.paste(line, (5, 5, 15, 15))
+    image.paste(fill, (6, 6, 14, 14))
+    return image
+
+
+GREY = (150, 148, 152, 255)  # white and the outline, about half of each
+
+
+def test_the_background_mixed_into_the_edge_goes_and_the_outline_stays():
+    image = outlined(RED)
+    done = clean(dotted(*[(4, y) for y in range(7, 12)], colour=GREY, image=image.copy()), white())
+    assert [(find.kind, find.box) for find in done.finds] == [("leftover", (4, 7, 1, 5))]
+    assert done.image.tobytes() == image.tobytes()
+
+
+def test_a_blurred_edge_two_pixels_wide_goes_whole():
+    image = outlined(RED)
+    blur = dotted(*[(4, y) for y in range(7, 12)], colour=GREY, image=image.copy())
+    blur = dotted(*[(3, y) for y in range(8, 11)], colour=WHITE, image=blur)
+    assert clean(blur, white()).image.tobytes() == image.tobytes()
+
+
+def test_a_fringe_on_a_tip_goes():
+    # The line is one pixel wide, so no pixel of it lies behind the edge.
+    line = [(9, y) for y in range(3, 9)]
+    image = dotted(*line, colour=(20, 15, 25, 255), image=Image.new("RGBA", (20, 20), CLEAR))
+    done = clean(dotted((9, 2), colour=GREY, image=image.copy()), white())
+    assert done.image.tobytes() == image.tobytes()
+
+
+@pytest.mark.parametrize("pale", [(235, 225, 195, 255), (215, 220, 240, 255), (150, 148, 152, 255)])
+def test_a_pale_part_that_reaches_the_edge_is_the_sprite(pale):
+    # A cream coat, a white tail in shadow, a grey boot: like the pixels behind them, no mix.
+    image = outlined(RED)
+    image.paste(pale, (5, 7, 9, 12))
+    assert clean(image, white()).finds == []
+
+
+def test_the_fringe_can_be_left():
+    image = dotted((4, 8), colour=GREY, image=outlined(RED))
+    assert clean(image, white(fringe=False)).finds == []
+
+
+def test_a_kept_fringe_stays_and_the_others_go():
+    image = dotted((4, 8), (15, 8), colour=GREY, image=outlined(RED))
+    first = clean(image, white()).finds
+    done = clean(image, white(), keep=[first[0].id])
+    assert done.kept == [first[0]] and done.finds == [first[1]]
 
 
 def test_an_odd_pixel_is_repainted_only_when_asked():

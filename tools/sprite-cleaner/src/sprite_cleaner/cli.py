@@ -145,6 +145,11 @@ def _add_background_arguments(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="clear background patches inside the sprite too, not only on the cut",
     )
+    parser.add_argument(
+        "--no-fringe",
+        action="store_true",
+        help="leave the edge pixels the background is mixed into",
+    )
 
 
 def _add_odd_arguments(parser: argparse.ArgumentParser) -> None:
@@ -239,6 +244,7 @@ _NEEDS = {
     "tolerance": "background",
     "leftover_size": "background",
     "enclosed": "background",
+    "no_fringe": "background",
     "odd_tolerance": "odd",
 }
 
@@ -265,6 +271,7 @@ def _prepare(args: argparse.Namespace) -> CleanSettings:
         background=parse_color(args.background) if args.background else None,
         tolerance=_or(args.tolerance, DEFAULT_TOLERANCE),
         leftover_size=_or(args.leftover_size, DEFAULT_LEFTOVER_SIZE),
+        fringe=not args.no_fringe,
         enclosed=args.enclosed,
         odd=args.odd,
         odd_tolerance=_or(args.odd_tolerance, DEFAULT_ODD_TOLERANCE),

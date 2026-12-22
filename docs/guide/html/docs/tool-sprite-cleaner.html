@@ -99,7 +99,8 @@ uv sync</code></pre>
 <h2 id="leftovers-of-the-background">Leftovers of the background</h2>
 <p>The white dots along an outline are not loose: they touch the character. To find those, sprite-cleaner needs to know what colour the background was:</p>
 <pre><code>uv run clean-sprites cutouts/fox-girl --background white</code></pre>
-<p>You can write a name, a code such as <code>"#00ff00"</code>, or three numbers such as <code>0,255,0</code>. About right is good enough. What the background removal left behind is usually a mix of the background and the outline, so the tool accepts colours near the one you name. <code>--tolerance</code> sets how near: 48 to start with, lower to take less, higher to take more.</p>
+<p>You can write a name, a code such as <code>"#00ff00"</code>, or three numbers such as <code>0,255,0</code>. About right is good enough. The tool accepts colours near the one you name, and <code>--tolerance</code> sets how near: 48 to start with, lower to be stricter, higher to be looser.</p>
+<p>Often what stays behind is not white at all but grey: the white of the background blended into a dark outline. The tool finds that fringe too. It compares each pixel on the edge with the ones just behind it, so a grey dot on a black outline goes, while a cream coat or a white tail that reaches the edge stays. If your character loses a pale edge that was drawn on purpose, <code>--no-fringe</code> leaves such pixels alone.</p>
 <p>Only leftovers on the edge of the cutout go. White inside the character, like the white of an eye, stays, and the tool tells you how many such spots it left. If your character has nothing in that colour, <code>--enclosed</code> clears those as well.</p>
 <h2 id="look-before-you-clean">Look before you clean</h2>
 <p>Add <code>--dry-run</code> to any command and it only tells you what it would do:</p>
@@ -124,6 +125,7 @@ uv sync</code></pre>
 <tr><td><code>-t, --tolerance</code></td><td>48</td><td>how near that colour still counts, 0 to 255</td></tr>
 <tr><td><code>--leftover-size</code></td><td>16</td><td>clear leftovers up to this many pixels</td></tr>
 <tr><td><code>--enclosed</code></td><td>off</td><td>clear leftovers inside the character too</td></tr>
+<tr><td><code>--no-fringe</code></td><td>off</td><td>leave edge pixels the background is blended into</td></tr>
 <tr><td><code>--odd</code></td><td>off</td><td>repaint single pixels unlike all those around them</td></tr>
 <tr><td><code>--odd-tolerance</code></td><td>64</td><td>how different such a pixel must be, 0 to 255</td></tr>
 <tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>

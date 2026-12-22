@@ -145,7 +145,7 @@ Under **look for** you choose what counts. Each kind has its own colour, the sam
 
 | Kind                        | What it is                                                                       | What happens to it                |
 | --------------------------- | -------------------------------------------------------------------------------- | --------------------------------- |
-| background left on the edge | a small patch in about the old background's colour, touching the see-through part | it is taken out                   |
+| background left on the edge | a small patch in about the old background's colour, touching the see-through part, or an edge pixel that colour is blended into, such as grey dots round a dark outline | it is taken out |
 | loose specks                | a few pixels floating apart from the sprite                                      | they are taken out                |
 | pinholes                    | a tiny see-through gap inside the sprite                                         | it is filled with a colour beside it |
 | single odd colours          | one pixel unlike all of its neighbours                                           | it is repainted to match them     |

@@ -46,14 +46,15 @@ uv run clean-sprites examples/input/frame_000005_t0.208s.png --background white 
 ```
 
 ```
-128x128: 26 leftovers cleared (52 px), 4 pinholes filled (6 px)
+128x128: 34 leftovers cleared (71 px), 1 speck cleared (1 px), 2 pinholes filled (4 px)
 written to examples\out\background.png
 
 note: 16 background-coloured patches inside the sprite stayed, since eyes and teeth
       look the same. To clear them too: --enclosed
 ```
 
-Told what the sheet's colour was, it knows the dots for what they are. The eyes
+Told what the sheet's colour was, it knows the dots for what they are, the grey
+ones too, where the sheet is mixed into the outline. The eyes
 are as white, and stay, because the face closes them in on every side.
 
 ## 3. A tighter match
@@ -63,15 +64,17 @@ uv run clean-sprites examples/input/frame_000005_t0.208s.png --background white 
 ```
 
 ```
-128x128: 15 leftovers cleared (41 px), 4 pinholes filled (6 px)
+128x128: 33 leftovers cleared (85 px), 1 speck cleared (3 px), 3 pinholes filled (5 px)
 written to examples\out\tight.png
 
 note: 20 background-coloured patches inside the sprite stayed, since eyes and teeth
       look the same. To clear them too: --enclosed
 ```
 
-Half the tolerance finds fewer: the dots are blends of the sheet and the
-outline, so many are light grey rather than white.
+Half the tolerance finds one patch fewer and clears more pixels. A tighter match
+draws each patch smaller, and two gaps between strands of hair now come under
+the 16 pixels of `--leftover-size`. The grey dots go at either setting: they are
+known by lying between white and the outline, not by being near white.
 
 ## 4. What would the whole folder do?
 
@@ -80,14 +83,14 @@ uv run clean-sprites examples/input --background white --dry-run
 ```
 
 ```
-frame_000005_t0.208s.png: 128x128: 26 leftovers cleared (52 px), 4 pinholes filled (6 px)
-frame_000018_t0.750s.png: 128x128: 27 leftovers cleared (39 px)
-frame_000019_t0.792s.png: 128x128: 17 leftovers cleared (17 px), 2 pinholes filled (2 px)
-frame_000030_t1.250s.png: 128x128: 31 leftovers cleared (37 px), 2 pinholes filled (4 px)
-frame_000040_t1.667s.png: 128x128: 24 leftovers cleared (24 px), 1 pinhole filled (1 px)
-frame_000041_t1.708s.png: 128x128: 26 leftovers cleared (28 px)
-frame_000067_t2.792s.png: 128x128: 37 leftovers cleared (56 px)
-7 images: 188 leftovers cleared (253 px), 9 pinholes filled (13 px)
+frame_000005_t0.208s.png: 128x128: 34 leftovers cleared (71 px), 1 speck cleared (1 px), 2 pinholes filled (4 px)
+frame_000018_t0.750s.png: 128x128: 34 leftovers cleared (53 px)
+frame_000019_t0.792s.png: 128x128: 20 leftovers cleared (22 px), 2 pinholes filled (5 px)
+frame_000030_t1.250s.png: 128x128: 41 leftovers cleared (64 px)
+frame_000040_t1.667s.png: 128x128: 30 leftovers cleared (30 px), 2 pinholes filled (2 px)
+frame_000041_t1.708s.png: 128x128: 37 leftovers cleared (43 px)
+frame_000067_t2.792s.png: 128x128: 45 leftovers cleared (71 px)
+7 images: 241 leftovers cleared (354 px), 1 speck cleared (1 px), 6 pinholes filled (11 px)
 dry run: nothing written
 
 note: 96 background-coloured patches inside the sprite stayed, since eyes and teeth
@@ -105,14 +108,14 @@ uv run clean-sprites examples/input --background white -o examples/out/run
 ```
 
 ```
-frame_000005_t0.208s.png: 128x128: 26 leftovers cleared (52 px), 4 pinholes filled (6 px)
-frame_000018_t0.750s.png: 128x128: 27 leftovers cleared (39 px)
-frame_000019_t0.792s.png: 128x128: 17 leftovers cleared (17 px), 2 pinholes filled (2 px)
-frame_000030_t1.250s.png: 128x128: 31 leftovers cleared (37 px), 2 pinholes filled (4 px)
-frame_000040_t1.667s.png: 128x128: 24 leftovers cleared (24 px), 1 pinhole filled (1 px)
-frame_000041_t1.708s.png: 128x128: 26 leftovers cleared (28 px)
-frame_000067_t2.792s.png: 128x128: 37 leftovers cleared (56 px)
-7 images: 188 leftovers cleared (253 px), 9 pinholes filled (13 px)
+frame_000005_t0.208s.png: 128x128: 34 leftovers cleared (71 px), 1 speck cleared (1 px), 2 pinholes filled (4 px)
+frame_000018_t0.750s.png: 128x128: 34 leftovers cleared (53 px)
+frame_000019_t0.792s.png: 128x128: 20 leftovers cleared (22 px), 2 pinholes filled (5 px)
+frame_000030_t1.250s.png: 128x128: 41 leftovers cleared (64 px)
+frame_000040_t1.667s.png: 128x128: 30 leftovers cleared (30 px), 2 pinholes filled (2 px)
+frame_000041_t1.708s.png: 128x128: 37 leftovers cleared (43 px)
+frame_000067_t2.792s.png: 128x128: 45 leftovers cleared (71 px)
+7 images: 241 leftovers cleared (354 px), 1 speck cleared (1 px), 6 pinholes filled (11 px)
 written to examples\out\run
 
 note: 96 background-coloured patches inside the sprite stayed, since eyes and teeth

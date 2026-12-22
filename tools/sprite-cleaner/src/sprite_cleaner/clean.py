@@ -2,7 +2,8 @@
 
 Four checks, in this order, each on what the one before left:
 
-- ``leftover``: background the key missed, known by its approximate colour;
+- ``leftover``: background the key missed, known by its approximate colour, alone or mixed
+  into the sprite's edge;
 - ``speck``: a few pixels floating apart from the sprite;
 - ``pinhole``: a tiny see-through gap inside it;
 - ``odd``: one pixel unlike the eight around it.
@@ -35,6 +36,14 @@ DEFAULT_LEFTOVER_SIZE = 16
 DEFAULT_TOLERANCE = 48
 DEFAULT_ODD_TOLERANCE = 64
 
+# A fringe pixel is a mix of the background and the sprite colour beside it: at least this much of
+# it is background...
+FRINGE_SHARE = 0.4
+# ...and the two are at least this far apart in a channel, or any pale pixel would be a mix of them.
+FRINGE_APART = 96
+# A blurred edge is two pixels wide at most; peeling further would eat the sprite.
+FRINGE_DEPTH = 2
+
 
 @dataclass(frozen=True)
 class CleanSettings:
@@ -45,6 +54,7 @@ class CleanSettings:
     background: RGB | None = None  # about the colour that was removed; None skips leftovers
     tolerance: int = DEFAULT_TOLERANCE
     leftover_size: int = DEFAULT_LEFTOVER_SIZE
+    fringe: bool = True  # edge pixels the background is mixed into are leftovers too
     enclosed: bool = False  # leftovers walled in by the sprite too, not only those on the cut
     odd: bool = False
     odd_tolerance: int = DEFAULT_ODD_TOLERANCE
@@ -196,15 +206,66 @@ class _Work:
 
 
 def _clear_leftovers(work: _Work, background: RGB, settings: CleanSettings) -> int:
-    """Clear small patches of about the background's colour; how many enclosed ones stayed."""
+    """Clear small patches of about the background's colour, and the fringe it is mixed into; how
+    many enclosed patches stayed."""
     key = np.asarray(background, dtype=np.int16)
     gap = np.abs(work.rgba[..., :3].astype(np.int16) - key).max(axis=2)
     groups = find_groups(work.showing & (gap <= settings.tolerance))
     small = (groups.sizes > 0) & (groups.sizes <= settings.leftover_size)
     on_the_cut = groups.touching(grow(~work.showing))
-    wanted = small if settings.enclosed else small & on_the_cut
-    work.rgba[work.take("leftover", groups, wanted)] = 0
+    left = (small if settings.enclosed else small & on_the_cut)[groups.label]
+    if settings.fringe:
+        left |= _fringe(work.rgba, work.showing & ~left, key, settings.tolerance)
+    # Found together and taken once, so keeping one find never changes which others there are.
+    found = find_groups(left)
+    work.rgba[work.take("leftover", found, found.sizes > 0)] = 0
     return 0 if settings.enclosed else int((small & ~on_the_cut).sum())
+
+
+def _fringe(rgba: np.ndarray, showing: np.ndarray, key: np.ndarray, tolerance: int) -> np.ndarray:
+    """The pixels on the cut that the background is mixed into, as a mask.
+
+    Such a pixel lies between the background's colour and that of *every* sprite pixel it is
+    judged by: the ones behind the edge, or, on a tip with none, all it touches. One neighbour
+    of its own colour and it is the sprite's, which is what spares a pale coat or a white tail.
+    """
+    rgb = rgba[..., :3].astype(np.float32)
+    gone = np.zeros_like(showing)
+    for _ in range(FRINGE_DEPTH):
+        left = showing & ~gone
+        edge = left & grow(~left)
+        ys, xs = np.nonzero(edge)
+        behind, has_behind = _mixed_with(rgb, left & ~edge, ys, xs, key, tolerance)
+        beside, has_beside = _mixed_with(rgb, left, ys, xs, key, tolerance)
+        mixed = np.where(has_behind, behind, beside & has_beside)
+        if not mixed.any():
+            break
+        gone[ys[mixed], xs[mixed]] = True
+    return gone
+
+
+def _mixed_with(
+    rgb: np.ndarray, others: np.ndarray, ys: np.ndarray, xs: np.ndarray, key: np.ndarray, off: int
+) -> tuple[np.ndarray, np.ndarray]:
+    """Per pixel of (ys, xs): whether it is a mix of ``key`` and each of the ``others`` it
+    touches, and whether it touches any."""
+    height, width = others.shape
+    mixed = np.ones(ys.size, dtype=bool)
+    touches = np.zeros(ys.size, dtype=bool)
+    here = rgb[ys, xs]
+    for dy, dx in ((dy, dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if (dy, dx) != (0, 0)):
+        y, x = ys + dy, xs + dx
+        inside = (y >= 0) & (y < height) & (x >= 0) & (x < width)
+        y, x = y.clip(0, height - 1), x.clip(0, width - 1)
+        there = inside & others[y, x]
+        other = rgb[y, x]
+        way = key - other
+        share = ((here - other) * way).sum(axis=1) / np.maximum((way * way).sum(axis=1), 1)
+        astray = np.abs(here - (other + share.clip(0, 1)[:, None] * way)).max(axis=1)
+        far = np.abs(way).max(axis=1) >= FRINGE_APART
+        mixed &= ~there | (far & (share >= FRINGE_SHARE) & (astray <= off))
+        touches |= there
+    return mixed, touches
 
 
 def _clear_specks(work: _Work, largest: int) -> None:

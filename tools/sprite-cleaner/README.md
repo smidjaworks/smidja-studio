@@ -61,12 +61,12 @@ uv run clean-sprites render.png --grid auto
 
 Four checks, in this order, each on what the one before left:
 
-| check     | what it finds                                             | what happens                              | on when              |
-| --------- | --------------------------------------------------------- | ----------------------------------------- | -------------------- |
-| leftovers | a patch of about the background's colour, on the cut edge | cleared                                   | `--background` given |
-| specks    | a group of touching pixels apart from the sprite          | cleared                                   | always               |
-| pinholes  | a see-through gap the sprite closes in                    | filled with the commonest colour near it  | always               |
-| odd       | one pixel unlike all eight around it, when those agree    | repainted in the commonest colour of them | `--odd`              |
+| check     | what it finds                                               | what happens                              | on when              |
+| --------- | ----------------------------------------------------------- | ----------------------------------------- | -------------------- |
+| leftovers | about the background's colour, or mixed with it, on the cut | cleared                                   | `--background` given |
+| specks    | a group of touching pixels apart from the sprite            | cleared                                   | always               |
+| pinholes  | a see-through gap the sprite closes in                      | filled with the commonest colour near it  | always               |
+| odd       | one pixel unlike all eight around it, when those agree      | repainted in the commonest colour of them | `--odd`              |
 
 A group counts up to a size, `--speck-size`, `--hole-size` and
 `--leftover-size`; 0 turns its check off. Pixels touching at a corner are one
@@ -77,6 +77,14 @@ however small it is.
 from a white sheet and the whites of the eyes go too. So a patch the sprite
 closes in on all sides stays, and a note says how many did. `--enclosed` clears
 those as well, for a sprite with no such colour of its own.
+
+**A fringe is a mix.** A soft edge leaves pixels that are half background and
+half outline: grey around a dark sprite cut from white, and too far from white
+for `--tolerance` to call background. So a pixel on the cut goes too when its
+colour lies between the background's and that of every sprite pixel behind it,
+40% of the way at least. `--tolerance` is how far off that line it may be. One
+pixel of its own colour behind it and it stays, which spares a cream coat or a
+white tail. At most two pixels deep; `--no-fringe` turns it off.
 
 **An odd colour is a guess.** A glint on a sword is one pixel unlike the rest
 just as noise is, and nothing in one picture tells them apart. So the check is
@@ -110,6 +118,7 @@ background-remover's `--grid` does. The detection is sprite-packer's
 | `-t, --tolerance`  | `48`             | how far a channel may stray and still be background |
 | `--leftover-size`  | `16`             | clear background patches of up to this many pixels  |
 | `--enclosed`       | off              | clear those inside the sprite too                   |
+| `--no-fringe`      | off              | leave edge pixels the background is mixed into      |
 | `--odd`            | off              | repaint single pixels unlike the eight around them  |
 | `--odd-tolerance`  | `64`             | how far a channel must stray to be odd              |
 | `--recursive`      | off              | include subfolders                                  |
@@ -117,7 +126,7 @@ background-remover's `--grid` does. The detection is sprite-packer's
 | `--force`          | off              | overwrite an existing output                        |
 | `-q, --quiet`      | off              | no progress or summary output                       |
 
-`--tolerance`, `--leftover-size` and `--enclosed` are refused without
+`--tolerance`, `--leftover-size`, `--enclosed` and `--no-fringe` are refused without
 `--background`, and `--odd-tolerance` without `--odd`, rather than ignored.
 
 ## Output
@@ -128,7 +137,7 @@ the folder read, the settings, and for each picture every find with its kind,
 its box in the picture (`[x, y, width, height]`) and its pixels.
 
 ```
-128x128: 26 leftovers cleared (52 px), 4 pinholes filled (6 px)
+128x128: 34 leftovers cleared (71 px), 1 speck cleared (1 px), 2 pinholes filled (4 px)
 written to examples\out\background.png
 ```
 
