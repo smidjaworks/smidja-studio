@@ -80,6 +80,15 @@ def spot(
     return place.below(board.items, w, h), None
 
 
+def pushed_clear(items: list[Item], grown: Item) -> tuple[list[Item], list[Op]]:
+    """``items`` (with the group's frame as it was) after what ``grown``'s frame comes over is
+    pushed clear (``place.pushed``), and the operations that move it."""
+    moves = place.pushed(items, grown["id"], place.of(grown))
+    ops = [set_op(item_id, {"x": frame.x, "y": frame.y}) for item_id, frame in moves.items()]
+    moved = [with_frame(item, moves[item["id"]]) for item in items if item["id"] in moves]
+    return replaced(items, *moved), ops
+
+
 def add(target, board: Opened, item: Item, group: str | None, near: str | None) -> Answer:
     """``item`` put where :func:`spot` says; its id answered."""
     if len(board.items) >= MAX_ITEMS:
@@ -95,6 +104,8 @@ def add(target, board: Opened, item: Item, group: str | None, near: str | None) 
     after = board.items
     if grown is not None:
         ops.append(set_op(grown["id"], place.of(grown).fields()))
+        after, moves = pushed_clear(after, grown)
+        ops.extend(moves)
         after = replaced(after, grown)
         item["group"] = grown["id"]
     ops.append(put_op("items", item))
@@ -253,6 +264,8 @@ def move_into_group(args: dict, caller: Caller) -> Answer:
         if group is not None:
             at, grown = place.into(others, group, item["w"], item["h"])
             group = with_frame(group, grown)
+            others, moves = pushed_clear(others, group)
+            ops.extend(moves)
             others = replaced(others, group)
             item["group"] = group["id"]
         else:

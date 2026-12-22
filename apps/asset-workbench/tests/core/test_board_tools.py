@@ -13,7 +13,17 @@ import io
 from pathlib import Path
 
 import pytest
-from conftest import get_json, group, note, png, post_json, refused, render
+from conftest import (
+    board_change,
+    get_json,
+    group,
+    note,
+    png,
+    post_json,
+    put_op,
+    refused,
+    render,
+)
 from jsonschema import Draft202012Validator
 from PIL import Image
 
@@ -240,6 +250,96 @@ def test_a_note_beside_a_thing_in_a_group_joins_that_group():
     got = board.item(board.call("add_note", text="# Rival", near="a").result["id"])
     assert got["x"] > member["x"] + member["w"]
     assert got["group"] == "g" and centre_in(got, board.item("g"))
+
+
+def stacked_groups():
+    """Two groups one under the other, 40 px apart, and a note in neither under them: the upper
+    one ("game") bigger than the lower ("loop"), as on a board laid out by hand."""
+    return Board(
+        group("game", "The game", 0, 0, 1072, 628),
+        note("a", "# pitch", 24, 44, "game"),
+        note("b", "# rules", 284, 44, "game", h=540),
+        group("loop", "How three play as one", 0, 668, 600, 300),
+        note("c", "# turn", 24, 712, "loop"),
+        note("d", "# loose", 0, 1008),
+    )
+
+
+def no_overlaps(board):
+    """No two things over each other, nor a group's frame over a thing it does not hold, nor
+    two groups' frames."""
+    items = board.doc["items"]
+    for i, one in enumerate(items):
+        for other in items[i + 1 :]:
+            if (one["kind"] == "group") == (other["kind"] == "group"):
+                assert not place.of(one).overlaps(place.of(other)), (one["id"], other["id"])
+            else:
+                frame, thing = (one, other) if one["kind"] == "group" else (other, one)
+                if thing.get("group") != frame["id"]:
+                    assert not place.of(frame).overlaps(place.of(thing)), (frame["id"], thing["id"])
+
+
+def test_a_page_into_the_upper_of_two_groups_stays_there_and_pushes_the_lower_down():
+    board = stacked_groups()
+    got = board.item(board.call("add_note", text="# More", group="game", page=True).result["id"])
+    assert got["group"] == "game" and centre_in(got, board.item("game"))
+    assert place.regroup(board.doc["items"]) == {}
+    loop, game = board.item("loop"), board.item("game")
+    assert loop["y"] == game["y"] + game["h"] + place.GAP and loop["h"] == 300
+    # What the lower group holds goes with it, and what lies under that, in turn.
+    assert board.item("c")["y"] - loop["y"] == 44 and board.item("c")["group"] == "loop"
+    assert board.item("d")["y"] >= loop["y"] + loop["h"] + place.GAP
+    no_overlaps(board)
+
+
+def test_things_added_into_a_group_one_by_one_each_go_under_the_last():
+    board = stacked_groups()
+    added = [board.call("add_picture", library_id=f"e{i}", group="game") for i in range(4)]
+    added.append(board.call("add_note", text="# and", group="game"))
+    got = [board.item(answer.result["id"]) for answer in added]
+    assert all(each["group"] == "game" for each in got)
+    tops = [each["y"] for each in got]
+    assert tops == sorted(tops) and len(set(tops)) == len(tops)
+    assert place.regroup(board.doc["items"]) == {}
+    no_overlaps(board)
+
+
+def test_into_counts_what_its_frame_holds_even_with_a_stale_group_field():
+    g = group("g", "", 0, 0, 300, 400)
+    at, _ = place.into([g, note("a", x=24, y=44), note("b", x=24, y=224, group="x")], g, 220, 140)
+    assert at.y == 224 + 140 + place.GAP
+
+
+def test_into_steps_past_what_lies_over_the_frame_but_not_past_what_gets_pushed():
+    g = group("g", "", 0, 0, 300, 250)
+    over = note("o", x=24, y=200)  # over the frame's foot: stays, so the new thing goes past it
+    below = group("h", "", 0, 290, 300, 200)  # under the frame: pushed, so not stepped past
+    at, grown = place.into([g, note("a", x=24, y=44, group="g"), over, below], g, 220, 140)
+    assert at.y >= over["y"] + over["h"] and at.y < below["y"] + below["h"]
+    moved = place.pushed([g, over, below], "g", grown)
+    assert set(moved) == {"h"} and moved["h"].y == grown.bottom + place.GAP
+
+
+def test_pushed_moves_right_what_lay_right_of_the_frame():
+    g = group("g", "", 0, 0, 300, 250)
+    right = group("r", "", 340, 0, 200, 200)
+    grown = place.Rect(0, 0, 400, 250)
+    moved = place.pushed([g, right, note("x", x=364, y=44)], "g", grown)
+    assert moved["r"].x == 400 + place.GAP and moved["r"].y == 0
+    assert moved["x"].x == 364 + (moved["r"].x - 340)
+
+
+def test_a_note_beside_a_member_pushes_the_group_to_the_right_clear():
+    member = note("a", "# Fox Girl", 0, 0, "g")
+    board = Board(
+        group("g", "heroes", -24, -44, 268, 208),
+        member,
+        group("h", "villains", 284, -44, 268, 208),
+        note("b", "# Wolf", 308, 0, "h"),
+    )
+    got = board.item(board.call("add_note", text="# Rival", near="a").result["id"])
+    assert got["group"] == "g" and board.item("b")["group"] == "h"
+    no_overlaps(board)
 
 
 def test_an_id_not_on_the_board_is_refused_with_what_to_do():
@@ -1089,6 +1189,26 @@ def test_the_tools_are_listed_and_called_over_http(workbench, tmp_path):
     assert read["result"]["colours"][0]["role"] == "dominant"
     read = _call(workbench.base, "read_board", {})
     assert "# Lantern" in read["text"] and "picture" in read["text"]
+
+
+def test_notes_added_into_the_upper_of_two_groups_over_http_overlap_nothing(workbench):
+    # Seen 2026-12-22: a page added to "The game" landed in the group under it, and things added
+    # to one group one call after another all on the same spot.
+    laid_out = stacked_groups().live.doc["items"]
+    status, answer = board_change(workbench.base, [put_op(item) for item in laid_out])
+    assert status == 200, answer
+    ids = [
+        _call(workbench.base, "add_note", {"text": f"# {n}", "group": "game", "page": n == 0})
+        for n in range(3)
+    ]
+    items = get_json(workbench.base, "/board/board.json")["items"]
+    by_id = {item["id"]: item for item in items}
+    assert all(by_id[added["result"]["id"]]["group"] == "game" for added in ids)
+    assert place.regroup(items) == {}
+    game, loop = by_id["game"], by_id["loop"]
+    assert loop["y"] >= game["y"] + game["h"] + place.GAP
+    tops = [by_id[added["result"]["id"]]["y"] for added in ids]
+    assert len(set(tops)) == 3
 
 
 def test_a_kept_render_is_found_in_the_list_and_put_on_the_board(workbench):

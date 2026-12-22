@@ -62,6 +62,16 @@ it into characters, prompts and palettes).
   another group then takes the thing (`add_group` holding it, `move_into_group`), the first frame is
   fitted round what it still holds (`place.given_away`), so the two never stay over each other.
   A group left holding nothing keeps its frame. Since 2026-11-12.
+  A thing an agent tool puts into a group (`group`) goes under what the group holds, reckoned by
+  the frames (the things whose centre it holds, as `groupAt`), not by their `group` fields, and
+  steps down past anything lying over the group's frame already. When the frame grows to take it
+  (into the group, or beside a member), nothing is left under it (`place.pushed`): each group, with
+  what it holds, and each thing in no group that the grown frame comes over, and the old frame did
+  not, moves clear by 40 px, to the right when it lay wholly right of the old frame, else down; what
+  a moved one then comes over moves the same way, in turn. What lay over the frame already stays.
+  So the new thing stays in its group, no smaller group holds its centre, and the next one goes
+  under it. Since 2026-12-22; before, the grown frame reached over the group below, the new thing
+  fell into that one, and the next one added landed on the same spot.
 - **Move / copy to board…** on a thing's and a selection's right-click menu: a `rows` dialog lists the
   other boards (a click on one sends there) and a row *a new board* for a name, which the foot's
   filled *move to a new board* / *copy to a new board* sends to (Enter too); the foot's left says
