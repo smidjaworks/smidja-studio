@@ -59,7 +59,7 @@ def test_a_set_made_or_removed_lets_go_of_the_open_sheet(workbench):
     assert (now["active"], now["sheet"]) == ("deer-left", None)
 
     post_json(base, "/build/sheets/new", {"name": "left-wide", "set": "deer-left"})
-    assert post_json(base, "/build/frames/remove", {"name": "deer-left"})[0] == 200
+    assert post_json(base, "/build/frames/sets/deer-left", {}, method="DELETE")[0] == 200
     now = get_json(base, "/build/state.json")
     assert (now["active"], now["sheet"]) == ("deer", None)
 
@@ -91,7 +91,7 @@ def test_a_sheet_and_a_set_never_share_a_name(workbench):
         ("/build/frames/build", {"render_ids": ids, "name": "deer-8px"}),
         ("/build/frames/mirror", {"name": "deer-8px"}),
         ("/build/frames/duplicate", {"name": "Deer-8px"}),
-        ("/build/frames/sets/fox/rename", {"name": "deer-8px"}),
+        ("/build/frames/sets/fox/rename", {"to": "deer-8px"}),
     ]:
         status, body = post_json(base, path, asked)
         assert (status, body["code"]) == (409, "frameset.sheet_exists"), (path, body)

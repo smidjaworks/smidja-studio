@@ -166,6 +166,7 @@ def test_a_closed_tab_stays_closed_with_the_next_on_the_other_mode(workbench, pa
     open_set_tab(page, "deer")
     mode(page, "pick")
     expect(page).to_have_url(re.compile(r"/edit/pick$"))
+    page.wait_for_load_state("networkidle")  # its pictures are in: none asked of a closed set
 
     slow_state(page)
     close_tab(page, "deer")
