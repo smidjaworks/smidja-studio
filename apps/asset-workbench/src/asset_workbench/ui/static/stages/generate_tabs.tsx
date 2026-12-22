@@ -10,11 +10,11 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { TabStrip } from "../ui/tab_strip.js";
 import type { StripTab } from "../ui/tab_strip.js";
-import { ContextMenu } from "../ui/menus.js";
-import { IconCopy, IconHistory, IconList, IconPencil, IconPlus, IconRing, IconX } from "../ui/icons.js";
+import { IconCopy, IconHistory, IconList, IconPencil, IconPlus, IconRing } from "../ui/icons.js";
 import { PipelineIcon, kindOf } from "../shared/pipeline_kind.js";
 import type { PipelineKind } from "../shared/pipeline_kind.js";
 import { NameDialog } from "../shared/name_dialog.js";
+import { ConfirmDialog } from "../shared/confirm.js";
 import { t, tn } from "../lib/i18n.js";
 import { entryTab } from "../state/progress_model.js";
 
@@ -130,7 +130,20 @@ function LineEnd({ line }: { line: RenderLine | null }): JSX.Element | null {
     <b>{said.filter(Boolean).join(" · ")}</b></span>;
 }
 
-type TabMenu = { id: string; at: { x: number; y: number } };
+// The closed tabs the server keeps to reopen (features/make/tabs.py MAX_CLOSED).
+const REOPENABLE = 8;
+
+// Several tabs to close: those whose renders are in the line stay (`going`), and more than can be
+// reopened are asked about first, since the oldest of them go with their prompts.
+type Closing = { ids: string[]; going: number };
+
+function CloseManyAsk({ closing, onYes, onClose }: { closing: Closing; onYes: () => void; onClose: () => void }): JSX.Element {
+  const lost = closing.ids.length - REOPENABLE;
+  return <ConfirmDialog title={t("close {n} tabs?", { n: closing.ids.length })} danger action={t("close them")}
+    body={tn(lost, "Only the last {kept} closed can be reopened: {n} tab goes for good, with its prompts. The renders stay in assets.",
+      "Only the last {kept} closed can be reopened: {n} tabs go for good, with their prompts. The renders stay in assets.", { kept: REOPENABLE })}
+    onConfirm={onYes} onClose={onClose} />;
+}
 
 type GenerateTabsProps = {
   tabs: GenerateTab[];
@@ -141,13 +154,14 @@ type GenerateTabsProps = {
   onOpen: (id: string) => void;
   onNew: (start: "this" | "blank", options?: { pipeline: string }) => void;
   onClose: (id: string) => void;
+  onCloseMany: (ids: string[], going: number) => void;
   onReopen: (id: string) => void;
   onEvery: () => void;
   onRename: (id: string, name: string) => unknown;
 };
 
-export function GenerateTabs({ tabs, closed, active, workflows, line, onOpen, onNew, onClose, onReopen, onEvery, onRename }: GenerateTabsProps): JSX.Element {
-  const [menu, setMenu] = useState<TabMenu | null>(null);
+export function GenerateTabs({ tabs, closed, active, workflows, line, onOpen, onNew, onClose, onCloseMany, onReopen, onEvery, onRename }: GenerateTabsProps): JSX.Element {
+  const [asking, setAsking] = useState<Closing | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const names = tabNames([...tabs, ...closed], workflows);
   const here = names[active] || { name: t("this tab") };
@@ -157,23 +171,22 @@ export function GenerateTabs({ tabs, closed, active, workflows, line, onOpen, on
     else if (id.startsWith("wf:")) onNew("blank", { pipeline: id.slice(3) });
     else if (id.startsWith("reopen:")) onReopen(id.slice(7));
   };
-  const handleMenuPick = (id: string) => {
-    if (!menu) return;
-    if (id === "rename") setRenaming(menu.id);
-    else if (id === "close") onClose(menu.id);
+  const handleCloseMany = (wanted: string[]) => {
+    const ids = wanted.filter((id) => !tabStatus(line, id));
+    const closing = { ids, going: wanted.length - ids.length };
+    if (ids.length > REOPENABLE) setAsking(closing);
+    else onCloseMany(closing.ids, closing.going);
   };
   const renamed = renaming && names[renaming];
   const end = <LineEnd line={line} />;
   return <>
     <TabStrip label={t("generate tabs")} tabs={tabs.map((tab) => shownTab(tab, names, line))} active={active} onOpen={onOpen}
       onClose={onClose} closeTitle={t("close this tab; its renders stay in assets")}
-      onRename={setRenaming} onMenu={(id, at) => setMenu({ id, at })}
+      onRename={setRenaming} onCloseMany={handleCloseMany}
+      menuItems={[{ id: "rename", label: t("rename…"), icon: <IconPencil size="md" /> }]} onMenuPick={setRenaming}
       newLabel={t("new tab")} newTitle={t("open another tab: a run setup of its own")}
       newItems={newTabItems(here, workflows, tabs, closed, names)} onNew={handleNew} end={end} />
-    {menu && <ContextMenu at={menu.at} label={t("the tab {name}", { name: names[menu.id]?.name || "" })}
-      items={[{ id: "rename", label: t("rename…"), icon: <IconPencil size="md" /> },
-        ...(tabs.length > 1 ? [{ id: "close", label: t("close"), icon: <IconX size="md" /> }] : [])]}
-      onPick={handleMenuPick} onClose={() => setMenu(null)} />}
+    {asking && <CloseManyAsk closing={asking} onYes={() => onCloseMany(asking.ids, asking.going)} onClose={() => setAsking(null)} />}
     {renamed && renaming && <NameDialog title={t("rename {name}", { name: renamed.name })} label={t("tab name")} max={40} value={renamed.name}
       yes={t("rename")} onYes={(name) => onRename(renaming, name)} onClose={() => setRenaming(null)} />}
   </>;

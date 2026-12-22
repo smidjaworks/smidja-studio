@@ -97,10 +97,10 @@ export function RecipesPlace({ onOpenTab, onAssets }: RecipesPlaceProps): JSX.El
   const startOver = () => { setDraft(null); chosen.setRecipe(null); };
   const isSetUp = !!chosen.newRecipe || !!draft;
   const fresh = chosen.view === NEW || isSetUp ? { name: chosen.newRecipe?.name ?? (draft ? t("a plan") : t("a new run")), sub: isSetUp ? t("a new run") : undefined } : null;
-  const onClose = (id: string) => {
-    if (id === NEW) { startOver(); chosen.show(ALL); return; }
-    tabs.close(id);
-    if (chosen.view === id) chosen.show(ALL);
+  const onClose = (ids: ReadonlyArray<string>) => {
+    if (ids.includes(NEW)) startOver();
+    ids.filter((id) => id !== NEW).forEach(tabs.close);
+    if (ids.includes(NEW) || ids.includes(chosen.view)) chosen.show(ALL);
   };
   const isStart = chosen.isStart || (chosen.view === ALL && data.runs.length === 0);
   return (

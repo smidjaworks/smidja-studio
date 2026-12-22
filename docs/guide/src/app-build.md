@@ -48,7 +48,7 @@ Edit and layers show the sets you have open as **tabs** in a row at the top, eac
 
 Each tab is on **pick** or **edit**. The switch at the start of the set bar changes it: **pick** chooses the set's frames again (see [Pick](app-pick.md)), **edit** works on them by hand. A tab remembers which it was on, and Back in your browser, or reopening the app, takes you back there.
 
-The **×** on a tab closes it. The set stays in the assets; only its tab goes. When you close the last one, the place shows the sets you closed lately, newest first, with when you closed them. Click one to open it again where you left it, or go to **all frame sets, in assets →** or **pick frames from a clip →**.
+The **×** on a tab closes it. The set stays in the assets; only its tab goes. To close several, right-click a tab: **close the others**, **close those to the left**, **close those to the right** or **close all**. When you close the last one, the place shows the sets you closed lately, newest first, with when you closed them. Click one to open it again where you left it, or go to **all frame sets, in assets →** or **pick frames from a clip →**.
 
 ## The set bar
 

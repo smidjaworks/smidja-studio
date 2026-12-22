@@ -102,7 +102,7 @@ export function SheetTabs({ build, state }: { build: BuildBase; state: BuildStat
   const make = (name: string) => api.build.newSheet(name, state.active ?? "").then((answer) => { build.reread(); return answer; });
   return <>
     <TabStrip label={t("open sheets")} className="set-tabs sheet-tabs" tabs={names.map((name) => sheetTab(name, rows || [], state))}
-      active={shownSheet(state)} onOpen={openSheet} onClose={(name) => closeSheets([name])} closeLast closeTitle={t("close this tab; the sheet stays in assets")}
+      active={shownSheet(state)} onOpen={openSheet} onClose={(name) => closeSheets([name])} onCloseMany={closeSheets} closeLast closeTitle={t("close this tab; the sheet stays in assets")}
       newLabel={t("open a sheet")} newTitle={t("open another of the game's sheets as a tab")}
       newItems={openItems(rows || [], names, state.active)} onNew={handleNew} />
     {isNaming && <NameDialog title={t("new sheet from {set}", { set: state.active ?? "" })} suggested label={t("sheet name")} max={64}

@@ -94,7 +94,7 @@ function ProjectHead({ shell }: ShellPartProps): JSX.Element {
     <>
       {isProjectsShown && isMake && tabs.tabs &&
         <GenerateTabs tabs={tabs.tabs.tabs} closed={tabs.tabs.closed} active={tabs.tabs.active} workflows={tabs.workflows}
-          line={shell.renderLine.line} onOpen={tabs.open} onNew={tabs.add} onClose={tabs.close} onReopen={tabs.reopen}
+          line={shell.renderLine.line} onOpen={tabs.open} onNew={tabs.add} onClose={tabs.close} onCloseMany={tabs.closeMany} onReopen={tabs.reopen}
           onEvery={() => tabs.setEveryAsked(true)} onRename={tabs.rename} />}
       {tabs.isEveryAsked && <EveryPipelineDialog shell={shell} />}
       {isProjectsShown && <ProjectStepper shell={shell} />}

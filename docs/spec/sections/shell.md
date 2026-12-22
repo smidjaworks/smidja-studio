@@ -81,6 +81,11 @@ another branch.
   project, each its own pipeline and prompts; the pipeline, prompts and render steps are the active
   tab's, and switching tabs draws them again for it (see [generate](generate.md), Tabs). The strip
   is the shared `TabStrip` (`ui/tab_strip.tsx`), which the board's boards use too ([board](board.md)).
+  Its tabs scroll with the one shown kept in view, *+ new … ▾* and the end staying put; a
+  right-click has the ways to close (`ui/tab_menu.tsx`): this tab, the others, those to the left
+  or right, all. The board's menu has none of them, since its × removes a board. Generate closes
+  them one by one: a tab whose renders are in the line stays (a toast says so), all of them leave
+  a blank one, and more than the 8 that can be reopened are asked about first.
 - **Stepper** joined by hairlines, on generate only: pipeline, prompts, render. Edit, sheet and
   layers have none: each opens sets (or, on the sheet, sheets) as tabs over a set bar ([build](build.md)),
   on its own step (edit's `edit`, with `pick` the other mode of a set's tab, *pick | edit* in its

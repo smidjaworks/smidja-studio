@@ -25,7 +25,8 @@ sets opened lately as tabs), removes them, and mounts the step pages on whicheve
     open set's tab pressed, *made from <set>* as its title. A tab opens its set (`POST
     /build/frames/open`), on the mode it was left on (below). × closes a tab, the last one too: the
     next tab opens (the one after it, else before), and closing the last leaves no set open (`POST
-    /build/frames/close`). *open a set ▾* lists the game's sets with no tab, grouped by character
+    /build/frames/close`). A right-click closes the tab, the others, those to its left or right, or
+    all, as one step (every `TabStrip` but the board's has these). *open a set ▾* lists the game's sets with no tab, grouped by character
     once a set has one (sets and characters canvas 2026-11-23, C1, `setGrouping`: a character's
     sets under its name, a variation's under *<base> · <variation>*, in family order, *no
     character* last; with no set of a character, by game and footage), each with its frames and

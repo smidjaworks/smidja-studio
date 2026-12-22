@@ -47,7 +47,7 @@ type RunTabsProps = {
   // The new run's tab: its recipe's name or the plan's, and what it is; null while none is set up.
   fresh: { name: string; sub?: string } | null;
   onOpen: (id: string) => void;
-  onClose: (id: string) => void;
+  onClose: (ids: ReadonlyArray<string>) => void;
   onNew: (id: string) => void;
 };
 
@@ -57,7 +57,7 @@ export function RecipeRunTabs({ runs, tabs, recipes, descs, active, fresh, onOpe
   const setUp: StripTab[] = fresh ? [{ id: NEW, ...fresh, kind: "k-recipe", closeLabel: t("close the new run") }] : [];
   return (
     <TabStrip label={t("runs")} className="rc-tabs" tabs={[all, ...shown.map((run) => runTab(run, runs, descs, shown)), ...setUp]} active={active}
-      onOpen={onOpen} onClose={onClose} closeTitle={t("close this tab; the run stays in all runs")}
+      onOpen={onOpen} onClose={(id) => onClose([id])} onCloseMany={onClose} closeTitle={t("close this tab; the run stays in all runs")}
       newLabel={t("new run")} newTitle={t("run a recipe, or plan one from a line")} newItems={newItems(recipes)} onNew={onNew} />
   );
 }

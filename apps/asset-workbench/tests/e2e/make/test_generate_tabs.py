@@ -175,3 +175,28 @@ def test_another_tabs_render_is_named_on_the_render_step(workbench, page):
         ),
         seconds=20,
     )
+
+
+def test_a_right_click_closes_the_others_and_all_leaves_a_blank_tab(workbench, page):
+    rendered(workbench)
+    choose_pipeline(workbench)
+    for prompt in ("a hare", "an owl"):
+        _second_tab(workbench, prompt)
+    open_stage(page, workbench, "prompts")
+    expect(page.locator(".run-tab")).to_have_count(3)
+
+    _tab(page, 1).click(button="right")
+    menu = page.get_by_role("menu", name="the tab tab 2")
+    # The place's own row stays above the ways to close.
+    expect(menu.get_by_role("menuitem").first).to_have_text("rename…")
+    menu.get_by_role("menuitem", name="close the others").click()
+    expect(page.locator(".run-tab .rt-name")).to_have_text(["tab 2"])
+    expect(_tab(page, 0)).to_have_class(re.compile(r"\bon\b"))
+
+    _second_tab(workbench, "a fox")
+    page.reload()
+    expect(page.locator(".run-tab")).to_have_count(2)
+    _tab(page, 0).click(button="right")
+    page.get_by_role("menuitem", name="close all").click()
+    expect(page.locator(".run-tab")).to_have_count(1)
+    expect(_tab(page, 0)).to_contain_text("no pipeline yet")

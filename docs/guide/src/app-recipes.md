@@ -31,7 +31,7 @@ To come back to the start page later, choose **+ new run › plan it from a line
 
 Every run that is going or waits for you is a tab over the place, in the same way as generate's tabs. A tab shows the run's name, the step it is on, and a ring of the steps done with a count such as *2/5*. A run that needs you says **waits for you** in amber, and those tabs come first. A run that ended says *done*, *failed* or *stopped*. Hover a tab for the run's number and when it started.
 
-**×** closes a tab. The run itself stays and can be found in all runs.
+**×** closes a tab. The run itself stays and can be found in all runs. A right-click on a tab can also close the others, those to its left or right, or all of them.
 
 **All runs**, the first tab, lists every run in three groups: those that wait for you, those going, and those ended. A row gives the run's name and number, the step it is on or how it ended (with what went wrong when it failed), and when it started or ended. **open** brings a run back as a tab, and **stop the run** is there until the run ends. A switch narrows the list to *all*, *going* or *ended*.
 

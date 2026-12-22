@@ -6,6 +6,10 @@
 
 /** @type {Record<string, import("../../i18n.js").Words>} */
 export default {
+  "Only the last {kept} closed can be reopened: {n} tab goes for good, with its prompts. The renders stay in assets.": { one: "Znovu otevřít jde jen posledních {kept} zavřených: {n} záložka zmizí nadobro i s prompty. Rendery zůstanou v podkladech.", few: "Znovu otevřít jde jen posledních {kept} zavřených: {n} záložky zmizí nadobro i s prompty. Rendery zůstanou v podkladech.", other: "Znovu otevřít jde jen posledních {kept} zavřených: {n} záložek zmizí nadobro i s prompty. Rendery zůstanou v podkladech." },
+  "close them": "zavřít je",
+  "close {n} tabs?": "zavřít záložky ({n})?",
+  "{n} tab stays open: its renders are still in the line": { one: "{n} záložka zůstává otevřená: její rendery jsou ještě ve frontě", few: "{n} záložky zůstávají otevřené: jejich rendery jsou ještě ve frontě", other: "{n} záložek zůstává otevřených: jejich rendery jsou ještě ve frontě" },
   "no pipeline yet": "zatím bez pipeline",
   "this tab": "tato záložka",
   "pipeline, how, prompts": "pipeline, nastavení, prompty",

@@ -5,7 +5,7 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { loadPrefs } from "../lib/prefs.js";
-import { t } from "../lib/i18n.js";
+import { t, tn } from "../lib/i18n.js";
 import { tabNames } from "../stages/generate_tabs.js";
 import { useWorkflowList } from "../shared/edit_workflows.js";
 import type { ShellCore } from "./core.js";
@@ -33,6 +33,15 @@ function namesOf(tabs: GenerateTabsAnswer | null, workflows: Workflow[]): Record
   return Object.fromEntries(Object.entries(named).map(([id, tab]) => [id, tab.name]));
 }
 
+// The tabs `ids` closed one after another, `onAnswer` hearing each. One tab always stays: when all
+// go, a blank one opens in the place of the last.
+async function closeEach(ids: ReadonlyArray<string>, open: number, onAnswer: (answer: GenerateTabsAnswer) => void): Promise<void> {
+  for (const [at, id] of ids.entries()) {
+    if (at === open - 1) onAnswer(await api.generate.newTab("blank", {}));
+    onAnswer(await api.generate.closeTab(id));
+  }
+}
+
 export function useGenerateTabs(core: ShellCore) {
   const { showBanner, activeId } = core;
   const { tabs, setTabs, workflows } = useTabReads(core);
@@ -58,6 +67,14 @@ export function useGenerateTabs(core: ShellCore) {
     close: (id: string) => api.generate.closeTab(id)
       .then((answer) => { takeTabs(answer); showBanner.done(t("closed the tab; its renders stay in the assets, and + new tab can reopen it")); })
       .catch(handleError),
+    // Several closed at once; `going` of those asked for stay, their renders in the line.
+    closeMany: async (ids: ReadonlyArray<string>, going: number) => {
+      const open = tabs ? tabs.tabs.length : 0;
+      let last: GenerateTabsAnswer | null = null;
+      await closeEach(ids, open, (answer) => { last = answer; }).catch(handleError);
+      if (last) takeTabs(last, ids.length === open ? "pipeline" : null);
+      if (going) showBanner.info(tn(going, "{n} tab stays open: its renders are still in the line", "{n} tabs stay open: their renders are still in the line"));
+    },
     reopen: (id: string) => api.generate.reopenTab(id).then((answer) => takeTabs(answer)).catch(handleError),
     // Renamed in its dialog, which shows a refusal itself, so the error is not caught here.
     rename: (id: string, name: string) => api.generate.renameTab(id, name).then(setTabs),

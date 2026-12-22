@@ -212,3 +212,64 @@ def test_a_closed_sheet_stays_closed_and_the_last_leaves_nothing_open(workbench,
     sheets.get_by_role("button", name="close deer").click()
     expect(page.get_by_role("heading", name="no frame set open")).to_be_visible()
     expect(sheets.locator(".run-tab")).to_have_count(0)
+
+
+def menu_pick(page, strip, name: str, row: str) -> None:
+    strip.get_by_role("button", name=re.compile(rf"^{name}\b")).click(button="right")
+    page.get_by_role("menuitem", name=row, exact=True).click()
+
+
+def test_a_right_click_closes_the_others_those_on_a_side_or_all(workbench, page, tmp_path):
+    names = ["ant", "bee", "cat", "dog"]
+    for at, name in enumerate(names):
+        import_set(workbench, tmp_path, plain, count=2, name=name, prefix=f"p{at}")
+    open_stage(page, workbench, "edit")
+    for name in names[:3]:
+        open_set_tab(page, name)
+    # dog was open first: dog, ant, bee, cat, with cat shown.
+    shown = tabs(page).locator(".rt-name")
+    expect(shown).to_have_text(["dog", "ant", "bee", "cat"])
+
+    tabs(page).get_by_role("button", name=re.compile("^dog")).click(button="right")
+    expect(page.get_by_role("menuitem", name="close those to the left")).to_have_attribute(
+        "aria-disabled", "true"
+    )
+    page.keyboard.press("Escape")
+
+    menu_pick(page, tabs(page), "ant", "close those to the left")
+    expect(shown).to_have_text(["ant", "bee", "cat"])
+    expect(open_tab(page)).to_have_text("cat")
+    # The open one among those closed: the nearest left opens.
+    menu_pick(page, tabs(page), "bee", "close those to the right")
+    expect(open_tab(page)).to_have_text("bee")
+    menu_pick(page, tabs(page), "ant", "close the others")
+    expect(open_tab(page)).to_have_text("ant")
+    expect(shown).to_have_text(["ant"])
+    menu_pick(page, tabs(page), "ant", "close all")
+    expect(page.get_by_role("heading", name="no frame set open")).to_be_visible()
+
+
+def test_many_tabs_keep_the_open_one_and_the_new_button_in_view(workbench, page, tmp_path):
+    names = [f"a-rather-long-name-of-a-set-{n}" for n in range(9)]
+    for at, name in enumerate(names):
+        import_set(workbench, tmp_path, plain, count=2, name=name, prefix=f"q{at}")
+    held = {"sets": [{"name": name} for name in names], "active": names[-1], "recent": []}
+    page.set_viewport_size({"width": 1100, "height": 800})
+    open_stage(page, workbench, "edit")
+    page.evaluate(
+        "async (held) => (await import('/lib/prefs.js')).setPref('frames.open_sets', held)", held
+    )
+    page.wait_for_timeout(900)  # the preference is sent a moment after
+    page.reload()
+
+    expect(open_tab(page)).to_have_text(names[-1])
+    strip = tabs(page).bounding_box()
+    for part in (tabs(page).locator(".run-tab.on"), tabs(page).locator(".run-tab-new")):
+        box = part.bounding_box()
+        assert strip["x"] <= box["x"] and box["x"] + box["width"] <= strip["x"] + strip["width"] + 1
+    expect(open_tab(page)).to_have_attribute("title", names[-1])
+    # The first tab, scrolled to by opening it.
+    page.evaluate("document.querySelector('.run-tabs-scroll').scrollLeft = 0")
+    tabs(page).get_by_role("button", name=re.compile(f"^{names[0]}")).click()
+    expect(open_tab(page)).to_have_text(names[0])
+    expect(open_tab(page)).to_be_in_viewport()

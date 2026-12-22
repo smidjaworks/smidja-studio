@@ -58,7 +58,7 @@ export function SetTabs({ build, state, tabs }: { build: BuildBase; state: Build
     else tabs.openSet(id);
   };
   return <TabStrip label={t("open frame sets")} className="set-tabs" tabs={names.map((name) => setTab(state, name))}
-    active={state.active} onOpen={tabs.openTab} onClose={(name) => tabs.closeTabs([name])} closeLast
+    active={state.active} onOpen={tabs.openTab} onClose={(name) => tabs.closeTabs([name])} onCloseMany={tabs.closeTabs} closeLast
     closeTitle={t("close this tab; the set stays in assets")}
     newLabel={t("open a set")} newTitle={t("open another of the game's frame sets as a tab")}
     newItems={openItems(build, state, names)} onNew={handleNew} />;

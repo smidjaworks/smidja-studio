@@ -26,6 +26,8 @@ A new tab is called *tab 2*, *tab 3* and so on until you rename it. Double-click
 
 **×** on a tab, or **close** on its right-click menu, closes it. Its files and its renders stay, and the renders remain in the assets. You cannot close the last tab, or a tab that still has renders waiting.
 
+The right-click menu can also close several at once: **close the others**, **close those to the left**, **close those to the right** and **close all**, which leaves you a new blank tab. Tabs with renders still in the line stay open. If you close more than eight at once, the app asks first, because only the last eight can be reopened.
+
 All tabs share one render line: the queue of renders waiting for ComfyUI, which takes them one after another whichever tab they came from. The end of the tab strip says how many renders are in the line. The render step shows only its own tab's renders. When another tab has renders in the line, a bar titled **also in the line** names them, and a click on one opens its tab.
 
 ## Pipeline step
