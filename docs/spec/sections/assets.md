@@ -349,7 +349,7 @@ step and the library place of before are this one place.
     the clip lane once the frames are out (canvas C7, `stages/build/clip_lane.tsx`): four steps in
     a list (extract, pick the frames that stand out, remove background, pack the sheet), each with
     its status and what it did, run with the knobs each build page last remembered
-    (`stages/build/lane.ts`: pick's grouping, edit's background key, the sheet's knobs). It
+    (`stages/build/lane.ts`: what the pick page would open the set on, edit's background key, the sheet's knobs). It
     stops at the first that needs a person: fewer than two picks, a refusal, or heights that
     stray past the flag (10 %) from their median; the button then opens that step (*open pick →*,
     *open edit →*, *open the sheet →*). The lane is a `rows` dialog (680), the set's name over its steps. Closed while it runs, it stops after the step under way; *save this frame to assets* keeps the frame shown as a new picture (through

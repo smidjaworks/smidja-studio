@@ -187,7 +187,7 @@ From a clip you can:
 
 The clip's right-click menu has **decode frames…** too, for the whole clip.
 
-When you tick **on to a sheet** in that dialog, it goes on past the frames. It picks the frames that stand out, removes the background and packs the sheet, each step with the settings you last used there. It stops at the first step that needs you, for example when too few frames stand out or the heights differ, and opens that step.
+When you tick **on to a sheet** in that dialog, it goes on past the frames. It picks frames as the pick page would, by default a set number for the movement the set's name says, then removes the background and packs the sheet, each step with the settings you last used there. It stops at the first step that needs you, for example when too few frames stand out or the heights differ, and opens that step.
 
 ### Tracks
 

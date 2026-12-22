@@ -48,10 +48,11 @@ type Counts = Record<MovementId, { count: number; loop: boolean }>;
 export const startingCounts = (): Counts =>
   Object.fromEntries(MOVEMENTS.map(({ id, count, loop }) => [id, { count, loop }])) as Counts; // one entry each
 
-// The movement a set's name says ("cat-walk"), or null.
+// The movement a set's name says ("cat-walk"), the last one when it says two ("run-attack"), or null.
 export function movementIn(setName: string): MovementId | null {
-  const words = setName.toLowerCase().split(/[^a-z]+/);
-  return MOVEMENTS.find(({ said }) => said.some((word) => words.includes(word)))?.id ?? null;
+  const said = setName.toLowerCase().split(/[^a-z]+/)
+    .map((word) => MOVEMENTS.find((movement) => (movement.said as readonly string[]).includes(word))); // the words as plain text
+  return said.filter((movement) => movement).at(-1)?.id ?? null;
 }
 
 // The frames every filter that is on (not null) lets through, or null when none is.

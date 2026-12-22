@@ -58,7 +58,7 @@ async function throughLane(run: SheetRun, move: SheetMove, knobs: LaneKnobs, tak
     ...(move.range ? { start: move.range.start, end: move.range.end } : {}),
   }) as FrameSet;
   run.line(move.id, "running", t("{n} frames · picking", { n: made.frames.length }));
-  const { picks, tooFew } = await pickSuggested(knobs);
+  const { picks, tooFew } = await pickSuggested(knobs, name);
   if (tooFew) {
     run.lineWith(move.id, "stopped", tooFew, made);
     return null;

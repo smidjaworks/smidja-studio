@@ -1,5 +1,5 @@
 """Clip to sheet, one lane (canvas C7): from the clip player's decode frames…, "on to a sheet"
-extracts the range, picks the frames that stand out, removes the background and packs the sheet
+extracts the range, picks as the pick page would, removes the background and packs the sheet
 with the knobs each step was left on, and opens the step it ended on, or the one it stopped at."""
 
 from __future__ import annotations
@@ -35,7 +35,34 @@ def _run_on(page, workbench):
     return lane, steps, finish
 
 
+KNOBS = {
+    "unique": True,
+    "threshold": 5,
+    "compare": "last",
+    "scenes": False,
+    "scene_threshold": 0.25,
+    "pick": "first",
+}
+
+
+def _left_on(workbench, **knobs):
+    """Pick left on *what differs*, with these grouping knobs."""
+    values = {"pick.knobs": {**KNOBS, "by": "difference", **knobs}}
+    post_json(workbench.base, "/preferences", {"values": values})
+
+
+def test_a_clip_is_picked_by_number_as_pick_opens(workbench, page, fox_clip):
+    _, steps, _ = _run_on(page, workbench)
+
+    # Half a second of the fox barely moving: fewer poses than the eight asked for, never one.
+    expect(steps.nth(1)).to_contain_text("done")
+    said = re.search(r"(\d+) of 1[23]", steps.nth(1).inner_text())
+    assert said, steps.nth(1).inner_text()
+    assert 2 <= int(said[1]) <= 8
+
+
 def test_a_clip_whose_frames_barely_change_stops_at_pick(workbench, page, fox_clip):
+    _left_on(workbench)
     lane, steps, finish = _run_on(page, workbench)
 
     # Pick's own grouping folds a half second of near-same frames into one: a person decides.
@@ -50,12 +77,7 @@ def test_a_clip_whose_frames_barely_change_stops_at_pick(workbench, page, fox_cl
 
 
 def test_a_clip_runs_on_to_a_sheet_with_the_knobs_pick_was_left_on(workbench, page, fox_clip):
-    knobs = {"unique": False, "threshold": 5, "compare": "last", "scenes": False}
-    post_json(
-        workbench.base,
-        "/preferences",
-        {"values": {"pick.knobs": {**knobs, "scene_threshold": 0.25, "pick": "first"}}},
-    )
+    _left_on(workbench, unique=False)
     lane, steps, finish = _run_on(page, workbench)
 
     expect(steps.nth(1)).to_contain_text("done")

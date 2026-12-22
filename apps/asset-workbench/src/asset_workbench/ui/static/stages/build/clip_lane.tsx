@@ -54,10 +54,10 @@ type LaneRun = {
   result: LaneSet;
 };
 
-// Pick the frames that stand out, by the grouping knobs; false when too few do.
-async function pickStep(lane: LaneRun, knobs: LaneKnobs): Promise<boolean> {
+// Pick the frames the pick page would suggest; false when too few stand out.
+async function pickStep(lane: LaneRun, knobs: LaneKnobs, setName: string): Promise<boolean> {
   lane.mark("pick", "running");
-  const { picks, count, tooFew } = await pickSuggested(knobs);
+  const { picks, count, tooFew } = await pickSuggested(knobs, setName);
   if (tooFew) {
     lane.stop("pick", tooFew);
     return false;
@@ -85,7 +85,7 @@ async function runLane(lane: LaneRun, made: LaneSet, at: { step: StepId }): Prom
   const knobs = laneKnobs();
   if (!lane.isLive()) return;
   at.step = "pick";
-  if (!(await pickStep(lane, knobs))) return;
+  if (!(await pickStep(lane, knobs, made.name))) return;
   if (!lane.isLive()) return;
   at.step = "background";
   lane.mark("background", "running");

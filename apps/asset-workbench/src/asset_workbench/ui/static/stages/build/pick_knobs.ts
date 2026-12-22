@@ -29,8 +29,8 @@ const ask = (knobs: PickKnobs, within: Range | null): Promise<PickAnswer> =>
   api.pick.group({ ...knobs, count: clamp(knobs.count, 1, MOST_PICKS), within });
 
 // What a set opens on: a number of frames until "what differs" is chosen, as many as the movement
-// its name says was last given, or the movement last chosen.
-function openingKnobs(held: PickKnobs, setName: string): { knobs: PickKnobs; movement: MovementId } {
+// its name says was last given, or the movement last chosen. The clip lane picks with these too.
+export function openingKnobs(held: PickKnobs, setName: string): { knobs: PickKnobs; movement: MovementId } {
   const last = remembered<{ id: MovementId }>("pick.movement", { id: "walk" }).id;
   const movement = movementIn(setName) ?? last;
   const counts = remembered("pick.counts", startingCounts());
