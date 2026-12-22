@@ -202,7 +202,7 @@ export default {
   "asks each one whether it answers": "zeptá se každého, jestli odpovídá",
   "Keys are kept in the OS keyring and never shown back.": "Klíče se drží v klíčence systému a nikdy se znovu neukážou.",
   // ---- settings › connections: each one's check (state/checks.tsx) ----
-  "Each one is asked when the workbench starts, then again on its own interval; one that stops answering is marked in the title bar and said once in a toast. Only at start: after that it is asked only when you press check now or test.": "Každé se zeptá při startu workbenche a pak znovu ve vlastním intervalu; co přestane odpovídat, se označí v titulkové liště a jednou ohlásí v oznámení. Jen při startu: potom se ptá, jen když stiskneš zkontrolovat teď nebo otestovat.",
+  "Each one is asked when the workbench starts, then again on its own interval; one that stops answering is marked in the status bar. Only at start: after that it is asked only when you press check now or test.": "Každé se zeptá při startu workbenche a pak znovu ve vlastním intervalu; co přestane odpovídat, se označí ve stavovém řádku. Jen při startu: potom se ptá, jen když stiskneš zkontrolovat teď nebo otestovat.",
   "only at start": "jen při startu",
   "every minute": "každou minutu",
   "every hour": "každou hodinu",
@@ -212,9 +212,6 @@ export default {
   "no answer: {reason}": "bez odpovědi: {reason}",
   "how often {what} is checked": "jak často se kontroluje {what}",
   "check {what} now": "zkontrolovat {what} teď",
-  "{name} does not answer: {reason}": "{name} neodpovídá: {reason}",
-  "{name} answers again.": "{name} zase odpovídá.",
-  "settings › connections…": "nastavení › spojení…",
   "ComfyUI, the LLM and web search: whether each answers": "ComfyUI, LLM a hledání na webu: jestli každé odpovídá",
   "ComfyUI": "ComfyUI",
   "LLM": "LLM",

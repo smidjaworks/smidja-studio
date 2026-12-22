@@ -417,7 +417,7 @@ another branch.
   while one runs. *test all* in the head asks each connection through its check (each row then
   says the answer), or runs a section's own test where there is no check. Under the group: *Each
   one is asked when the workbench starts, then again on its own interval; one that stops answering
-  is marked in the title bar and said once in a toast. Only at start: after that it is asked only
+  is marked in the status bar. Only at start: after that it is asked only
   when you press check now or test.*, then *Keys are kept in the OS keyring and never shown back.*
 - **Settings › web search** (settings canvas 2026-11-14, 2A; `service_pages.tsx`): the board
   chat's web search has a section of its own under *services*, after LLM, there only while the
@@ -513,10 +513,8 @@ another branch.
   `GET /checks` every 10 s, sooner while one is being asked (not while the tab is hidden). A check asked on an interval
   whose last run found no answer is a red row of the status panel and is said in the status bar
   (*Status* above; ComfyUI's check feeds no row of its own, its health does), until it answers
-  again. A watched check (one asked on an interval) that stops
-  answering is said once in a warn toast, *LLM does not answer: <why>*, with *settings ›
-  connections…*; when it answers again the same toast (keyed per check) becomes *LLM answers
-  again.* Nothing more is said while it stays down. A render never waits on a check.
+  again. No toast says it, neither when it stops nor when it answers again: the status bar does, and
+  the place whose work needs the service (`ServiceNotice`, above). A render never waits on a check.
 - **Whether a model is ready** (`state/llm.tsx`, `shared/model_status.tsx`): one state for the
   page, read off the settings (`GET /settings.json`: the provider, `keys_set`, `llm_tested`),
   never by asking the model. Not ready when the provider needs a key and none is stored, or its

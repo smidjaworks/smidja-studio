@@ -1,6 +1,6 @@
 """Each connection says how often it is asked and what it last answered (TODO canvas 2026-11-16
 (2), HB): settings › connections' rows, the title bar's status icon and panel (canvas 2026-11-21,
-S3) for a check that finds no answer, its toast, and the model's state, which a failed check of
+S3) for a check that finds no answer (never a toast), and the model's state, which a failed check of
 the LLM turns to not ready and an answer again clears."""
 
 from __future__ import annotations
@@ -79,7 +79,9 @@ def _status_row(page, name):
     return panel.get_by_role("group", name=name, exact=True)
 
 
-def test_an_llm_that_stops_answering_is_marked_and_said_and_its_answer_clears_both(workbench, page):
+def test_an_llm_that_stops_answering_is_marked_with_no_toast_and_its_answer_clears_it(
+    workbench, page
+):
     open_stage(page, workbench, "prompts")
     dialog = _connections(page)
     llm = _row(dialog, "LLM")
@@ -91,7 +93,7 @@ def test_an_llm_that_stops_answering_is_marked_and_said_and_its_answer_clears_bo
     status = _llm(page)
     expect(status).to_have_accessible_name("LLM · not answering")
     expect(status).to_have_class(re.compile(r"\bdanger\b"))
-    expect(page.locator(".toast", has_text="LLM does not answer")).to_have_count(1)
+    expect(page.locator(".toast")).to_have_count(0)  # the status bar says it, no toast does
 
     # Kept as the settings' test is: where the model is asked, it is said not to be ready.
     steps = _steps_dialog(workbench, page)
@@ -108,7 +110,7 @@ def test_an_llm_that_stops_answering_is_marked_and_said_and_its_answer_clears_bo
     expect(steps.locator(".service-notice.model")).to_have_count(0, timeout=15000)
     expect(status).to_have_class(re.compile(r"\bok\b"))
     expect(status).not_to_have_accessible_name("LLM · not answering")
-    expect(page.locator(".toast", has_text="LLM answers again.")).to_have_count(1)
+    expect(page.locator(".toast")).to_have_count(0)
 
 
 def test_the_status_panel_says_why_and_check_now_clears_it(workbench, page):

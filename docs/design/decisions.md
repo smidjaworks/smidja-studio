@@ -1469,6 +1469,14 @@ the games opened lately (Q2 B), rather than a start page of doors. Pick is not a
 is the set's tab's other mode, a `Segmented` *pick | edit* first in its bar (Q3 B), so one set
 never takes two tabs.
 
+## A connection that does not answer is not a toast (2026-12-22)
+
+ComfyUI or the LLM not answering came up as a toast on every load, over the tabs and the tools, also
+on places that need neither. It is a state, not the result of something the person did: the status
+bar holds it, and a `ServiceNotice` says it where the work needs it (canvas *Notices, canvas fit and
+"saved"*, A2's service board). The app's own server not answering stays a toast, as nothing works
+without it. Where toasts sit is not decided yet.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

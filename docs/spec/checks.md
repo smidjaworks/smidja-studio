@@ -77,5 +77,5 @@ page (every 1.5 s while one is being asked, so the start's answers show at once;
 hidden), as `state/comfy.tsx` reads ComfyUI. What it does with an
 answer is in [shell](sections/shell.md): settings › connections' rows, a row of the status
 panel per check (`app/status_feeds.ts`; one that found no answer is red and said in the status
-bar; ComfyUI's row follows its health instead), the toast, and the model's state, which
+bar; ComfyUI's row follows its health instead), and the model's state, which
 follows `llm_tested`.

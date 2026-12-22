@@ -1,20 +1,17 @@
 // Whether each connection still answers, as the server's checks last found (GET /checks; the
 // server asks each on its own interval, docs/spec/checks.md). Read every few seconds for the whole
 // page, as state/comfy.tsx reads ComfyUI, and not while the tab is hidden: settings › connections
-// draws each check's interval and last answer, the title bar's status panel has a row for each
-// (app/status_feeds.ts), and a watched check that stops answering, or answers again, is said
-// once in a toast. Whoever keeps what a check writes (the settings: llm_tested, which the model's
+// draws each check's interval and last answer, and the status bar and its panel mark one that does
+// not answer (app/status_feeds.ts, app/status_bar_items.ts). No toast says it: the place whose
+// work needs the service has its own notice (ui/service_notice.tsx). Whoever keeps what a check writes (the settings: llm_tested, which the model's
 // state reads) hears each new answer with `onCheckAnswered`.
 
 import { createContext } from "../vendor/preact.module.js";
 import { useCallback, useContext, useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import type { JSX } from "preact";
 import * as api from "../lib/api.js";
-import { useBanner } from "../ui/banner.js";
-import type { Toaster } from "../ui/banner.js";
 import { errorText, t } from "../lib/i18n.js";
 import { useRecheckOnVisible } from "../lib/hooks.js";
-import { openSettings } from "../lib/settings_link.js";
 
 export type CheckState = Schema<"CheckState">;
 
@@ -56,28 +53,13 @@ export type Checks = {
 
 const ChecksContext = createContext<Checks | null>(null);
 
-// A watched check that stopped answering, or answers again: said once, the toast keyed by check.
-function sayChange(showBanner: Toaster, check: CheckState, wasOk: boolean | undefined): void {
-  const key = `check:${check.id}`;
-  const name = checkName(check);
-  if (check.last?.ok === false && wasOk !== false && check.every > 0) {
-    showBanner.warn(t("{name} does not answer: {reason}", { name, reason: checkReason(check) }),
-      { key, action: { label: t("settings › connections…"), onClick: () => openSettings("connections") } });
-  } else if (check.last?.ok && wasOk === false) {
-    showBanner.done(t("{name} answers again.", { name }), { key });
-  }
-}
-
-// What changed since the last read: each new answer is heard, and said when its state flipped.
+// What changed since the last read: each new answer is heard once.
 function useAnswers() {
-  const showBanner = useBanner();
-  const seen = useRef(new Map<string, { at: string; ok: boolean }>());
+  const seen = useRef(new Map<string, string>());
   return useCallback((checks: CheckState[]) => {
     for (const check of checks) {
-      const before = seen.current.get(check.id);
-      if (!check.last || before?.at === check.last.at) continue;
-      seen.current.set(check.id, { at: check.last.at, ok: check.last.ok });
-      sayChange(showBanner, check, before?.ok);
+      if (!check.last || seen.current.get(check.id) === check.last.at) continue;
+      seen.current.set(check.id, check.last.at);
       for (const hear of answeredListeners) hear(check);
     }
   }, []);

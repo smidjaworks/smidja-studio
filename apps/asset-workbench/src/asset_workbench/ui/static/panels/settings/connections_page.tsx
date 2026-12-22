@@ -121,7 +121,7 @@ export function ConnectionsPage({ state, section }: PageProps): JSX.Element {
       <SettingGroup label={tw(section.name)}>
         {connections.map((connection) => <ConnectionRow key={connection.section.id} state={state} connection={connection} />)}
       </SettingGroup>
-      <p class="set-quiet">{t("Each one is asked when the workbench starts, then again on its own interval; one that stops answering is marked in the title bar and said once in a toast. Only at start: after that it is asked only when you press check now or test.")}</p>
+      <p class="set-quiet">{t("Each one is asked when the workbench starts, then again on its own interval; one that stops answering is marked in the status bar. Only at start: after that it is asked only when you press check now or test.")}</p>
       <p class="set-quiet">{t("Keys are kept in the OS keyring and never shown back.")}</p>
     </>
   );
