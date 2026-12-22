@@ -21,8 +21,9 @@
   an animation. Pick frames, remove the background, edit by hand, pack.
 - **Plan**: a catalog of what the game needs against what exists, levels and a story.
   Exports go straight into a Godot project.
-- **Local**: the server binds to `127.0.0.1`, your API keys stay in the OS keyring, and every
-  step is also a command-line tool you can script.
+- **Local**: the app runs on your computer, with no account and no telemetry. Your work goes only
+  to the services you connect ([what is sent where](SECURITY.md)). Every step is also a
+  command-line tool you can script.
 
 | Pick frames                          | Edit a frame                          | Catalog                                                |
 | ------------------------------------ | ------------------------------------- | ------------------------------------------------------ |
