@@ -57,7 +57,8 @@ The architecture is drawn in `docs/spec/agent-tools.md`.
 
 ## Tools
 
-Groups: **b** board, **c** catalog, **t** tags, **r** recipes, **n** renders, **s** sprites.
+Groups: **b** board, **c** catalog, **t** tags, **r** recipes, **n** renders, **s** sprites, **f** files
+(the command-line tools on files, below the table).
 
 | tool              | does                                                                | batch                  | groups  |
 |-------------------|---------------------------------------------------------------------|------------------------|---------|
@@ -107,6 +108,14 @@ Groups: **b** board, **c** catalog, **t** tags, **r** recipes, **n** renders, **
 | `make_sheet`      | the set packed into a sheet (`mode`, `columns`, `padding`, `trim`) with an animation of every frame (`animation`, `fps`, `loop`); answers the sheet's `library_id` | (a sheet in the library) | s       |
 | `assign_animation` | a sheet's animation as a catalog character's `anim_type` slot (made first when `create` says how), as the catalog's assign does | (catalog write, no batch) | s c     |
 | `unassign_animation` | a character's slots of an animation type taken out of the catalog | (catalog write, no batch; destructive) | s c     |
+
+The group `files` (2026-12-22) is the repo's command-line tools, on files and folders of this
+computer by their whole paths, called at `POST /files/{name}` under no game: `files_extract_frames`,
+`files_pick_frames`, `files_remove_background`, `files_clean_sprites`, `files_size_frames`,
+`files_pack_sprites`, `files_build_animation`, `files_colour_groups`, `files_recolour_sprites`,
+`files_contact_sheet`, `files_extract_palette`. The app has to run; no game has to be open. A
+command may take ten minutes, so the relay waits eleven for these and one for every other tool
+([agent-tools](agent-tools.md#who-is-offered-what)).
 
 - **One call is one change.** Each tool call is one batch, so it is one rev and one undo on the
   page.

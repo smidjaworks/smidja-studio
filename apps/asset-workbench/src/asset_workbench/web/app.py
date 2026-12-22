@@ -109,6 +109,7 @@ ROUTERS = (
     tabs.router,
     board.router,
     agent.router,
+    agent.files,
     vectors.router,
     preferences.router,
     palettes.router,

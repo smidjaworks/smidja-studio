@@ -1,0 +1,1 @@
+Thin a folder of frames down to the ones worth keeping, copied into another folder (the `pick-frames` command); the source folder is not changed. For an animation give `count` (8 to 12 for a walk), with `loop` when the movement repeats. `unique` instead keeps one of each run of near-duplicates.

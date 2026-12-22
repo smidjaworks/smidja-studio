@@ -13,7 +13,8 @@ is given (``add_web_picture`` needs both), and the recipe tools the part ``recip
 which the routes hand in (``renders.py``). The sprite tools need the part ``sprites``: what makes
 a sprite of a frame set, the frames area's, which the routes hand in too (``sprites.py``). The
 tools of ``outside.py`` need the part ``agent``, which only an agent's call over ``/agent/tools``
-carries, so the board's chat is never offered them.
+carries, so the board's chat is never offered them; the command-line tools of ``commands.py`` need
+it alone, since they act on files and no game.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from ....agent_tools import Tools
 from . import (
     catalog_writes,
     characters,
+    commands,
     items,
     media,
     outside,
@@ -130,6 +132,8 @@ TOOLS.register(outside.stop_render.__name__, outside.stop_render, needs=(AGENT, 
 TOOLS.register(outside.keep_pictures.__name__, outside.keep_pictures, needs=(AGENT, PART, KEEPS))
 for _handler in (outside.view_frames, outside.set_frame_version):
     TOOLS.register(_handler.__name__, _handler, needs=(AGENT, PART, SPRITES))
+for _name, _run in commands.HANDLERS.items():
+    TOOLS.register(_name, _run, needs=(AGENT,))
 TOOLS.register(web.web_search.__name__, web.web_search, needs=(WEB,))
 TOOLS.register(web.web_read.__name__, web.web_read, needs=(WEB,))
 TOOLS.register(web.add_web_picture.__name__, web.add_web_picture, needs=(WEB, PART))

@@ -1,0 +1,1 @@
+Write a recoloured copy of a folder of frames (the `recolour-sprites` command). Read the groups with files_colour_groups first and say in `look` what happens to which; a group not named stays exactly as it was.

@@ -109,6 +109,8 @@ CODES: dict[str, tuple[str, ...]] = {
     "agent.picture.unreadable": (),
     "agent.drawing.too_wide": ("span",),
     "agent.no_part": ("tool", "part"),
+    "agent.command_refused": ("tool", "why"),
+    "agent.command_slow": ("tool", "minutes"),
     "agent.no_session": ("id",),
     "agent.kind_unknown": ("allowed",),
     "agent.no_thing": ("id", "board"),

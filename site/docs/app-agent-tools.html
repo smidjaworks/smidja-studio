@@ -59,7 +59,7 @@
 <li><a href="app-pickers.html"><span class="label">Pickers</span><span class="pno" aria-hidden="true">p.22</span></a></li>
 <li><a href="app-log.html"><span class="label">Log</span><span class="pno" aria-hidden="true">p.23</span></a></li>
 <li><a href="app-licences.html"><span class="label">Models and licences</span><span class="pno" aria-hidden="true">p.24</span></a></li>
-<li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html" aria-current="page"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a><ul class="toc"><li class="lvl2"><a href="#board">Board</a></li><li class="lvl2"><a href="#catalog">Catalog</a></li><li class="lvl2"><a href="#tags">Tags</a></li><li class="lvl2"><a href="#recipes">Recipes</a></li><li class="lvl2"><a href="#renders">Renders</a></li><li class="lvl2"><a href="#sprites">Sprites</a></li><li class="lvl2"><a href="#in-the-chat-only">In the chat only</a></li></ul></li></ul></li>
+<li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html" aria-current="page"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a><ul class="toc"><li class="lvl2"><a href="#board">Board</a></li><li class="lvl2"><a href="#catalog">Catalog</a></li><li class="lvl2"><a href="#tags">Tags</a></li><li class="lvl2"><a href="#recipes">Recipes</a></li><li class="lvl2"><a href="#renders">Renders</a></li><li class="lvl2"><a href="#sprites">Sprites</a></li><li class="lvl2"><a href="#files">Files</a></li><li class="lvl2"><a href="#in-the-chat-only">In the chat only</a></li></ul></li></ul></li>
 </ul>
 <details class="side-fold"><summary>11 command-line tools</summary><ul class="side-list">
 <li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.27</span></a></li>
@@ -184,6 +184,24 @@
 </tbody>
 </table></div>
 <p><code>assign_animation</code> and <code>unassign_animation</code> come with <strong>catalog</strong> too.</p>
+<h2 id="files">Files</h2>
+<p>These work on files and folders on your computer rather than on a game, so an agent can use them in any folder you are working in. The app has to be running, but no game has to be open. The board's chat does not have them. They never write over what is already there unless the agent asks for that outright.</p>
+<div class="table-box"><table>
+<thead><tr><th>Tool</th><th>What it does</th><th>Kind</th></tr></thead>
+<tbody>
+<tr><td><code>files_extract_frames</code></td><td>Writes a video's frames into a folder</td><td>changes</td></tr>
+<tr><td><code>files_pick_frames</code></td><td>Copies out the frames that make the movement</td><td>changes</td></tr>
+<tr><td><code>files_remove_background</code></td><td>Cuts images out of their background</td><td>changes</td></tr>
+<tr><td><code>files_clean_sprites</code></td><td>Takes out the stray pixels a cut leaves behind</td><td>changes</td></tr>
+<tr><td><code>files_size_frames</code></td><td>Measures how tall the frames are, or brings them all to one size</td><td>changes</td></tr>
+<tr><td><code>files_pack_sprites</code></td><td>Packs a folder into a sprite sheet, with files for Godot, Unity or Aseprite</td><td>changes</td></tr>
+<tr><td><code>files_build_animation</code></td><td>Makes an animated GIF, APNG or WebP</td><td>changes</td></tr>
+<tr><td><code>files_colour_groups</code></td><td>Finds which colours belong together, before a recolour</td><td>reads</td></tr>
+<tr><td><code>files_recolour_sprites</code></td><td>Writes a copy of a folder in other colours</td><td>changes</td></tr>
+<tr><td><code>files_contact_sheet</code></td><td>Lays a folder of images out on one sheet to look over</td><td>changes</td></tr>
+<tr><td><code>files_extract_palette</code></td><td>Saves the colours of an image, or of a whole folder</td><td>changes</td></tr>
+</tbody>
+</table></div>
 <h2 id="in-the-chat-only">In the chat only</h2>
 <p><code>web_search</code>, <code>web_read</code> and <code>add_web_picture</code> find references on the web for the board's chat. An agent from outside has web tools of its own, so it is not offered these.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/app-agent-tools.md"><code>docs/guide/src/app-agent-tools.md</code></a>.</p><nav class="pager" aria-label="Pages either side">

@@ -1,0 +1,1 @@
+Pack a folder of frames into one sprite sheet PNG with a JSON atlas beside it, and an engine's own file with `export` (the `pack-sprites` command). For a frame set of the game use make_sheet instead, which keeps the sheet in the library.

@@ -4,6 +4,8 @@ asks the system (ADR 0010)."""
 from __future__ import annotations
 
 import ast
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -55,6 +57,17 @@ def test_the_current_platform_is_the_one_this_runs_on():
 @pytest.mark.parametrize("name", ["win32", "linux", "darwin"])
 def test_every_platform_loads_on_any_system(name):
     assert platforms.for_name(name).name == name
+
+
+def test_a_command_run_unseen_answers_what_it_printed_and_is_killed_past_its_time(tmp_path):
+    here = platforms.current()
+    printed = [sys.executable, "-c", "import os; print(os.getcwd()); raise SystemExit(3)"]
+    done = here.run_unseen(printed, cwd=tmp_path, env=os.environ, timeout=60)
+    assert done.returncode == 3
+    assert Path(done.stdout.strip()).resolve() == tmp_path.resolve()
+    with pytest.raises(subprocess.TimeoutExpired):
+        slow = [sys.executable, "-c", "import time; time.sleep(60)"]
+        here.run_unseen(slow, cwd=tmp_path, env=os.environ, timeout=0.5)
 
 
 def test_explorer_shows_a_file_selected_its_path_always_quoted():

@@ -3,9 +3,9 @@
 **Status: built (2026-11-05).** Built: the tools described once in workbench-api
 (`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
 `agent_tools.json` by workbench-api's `scripts/agent_tools.py`; the server's registry
-(`agent_tools.py`) and the 49 tools in Python (`features/core/board_tools/`: 26 on the board and
+(`agent_tools.py`) and the 60 tools in Python (`features/core/board_tools/`: 26 on the board and
 its game's catalog, 3 on the recipes, 2 on the render line, 9 that make sprites, 6 only an agent from
-outside is offered, and the chat's `web_search`, `web_read` and `add_web_picture`), served at `GET /agent/tools` and `POST
+outside is offered, 11 command-line tools on files for such an agent too, and the chat's `web_search`, `web_read` and `add_web_picture`), served at `GET /agent/tools` and `POST
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
 loop and its routes (`features/core/board_chat.py`, `/board/boards/{id}/chat…`), ask first
 included; the page's chat drawer (`panels/board/chat.tsx`, `docs/spec/sections/board.md`).
@@ -88,15 +88,17 @@ says when it is only for one of the two callers, and the parts a caller carries 
 
 ```mermaid
 flowchart TB
-  list["<b>one list</b>: schema/agent-tools/tools.yaml, a .md of words per tool<br/>49 tools, written into agent_tools.json"]
+  list["<b>one list</b>: schema/agent-tools/tools.yaml, a .md of words per tool<br/>60 tools, written into agent_tools.json"]
   list --> registry["<b>one registry</b>: agent_tools.py<br/>one handler per tool, features/core/board_tools/"]
 
   registry --> shared["<b>shared</b> · 40 tools<br/>boards, catalog, tags, recipes,<br/>render again or edit, sprites"]
   registry --> only["<b>mcp_only</b> · 6 tools<br/>list_pipelines, generate, stop_render,<br/>keep_pictures, view_frames, set_frame_version"]
+  registry --> files["<b>mcp_only, group files</b> · 11 tools<br/>files_extract_frames … files_extract_palette<br/>a command line each, in a process of its own"]
   registry --> web["<b>chat_only</b> · 3 tools<br/>web_search, web_read,<br/>add_web_picture"]
 
   shared --> agent["<b>agent from outside</b> (Claude Code, …)<br/>over workbench-mcp, POST /agent/tools/{name}<br/>may name files on this computer"]
   only -- "part: agent" --> agent
+  files -- "part: agent; POST /files/{name},<br/>no game needed" --> agent
   shared -- "less new_board; less what writes<br/>at once while it only proposes" --> chat["<b>the board's chat</b><br/>features/core/board_chat.py, in the server<br/>names no files"]
   web -- "part: web, when the line<br/>asks for the web" --> chat
 
@@ -108,6 +110,18 @@ flowchart TB
   a caller (`caller_on(..., outside=True)`), so the chat is not offered it and a call is
   `agent.no_part`. To open one to the chat, take the mark and the part off, and say what a turn that
   only proposes does with it.
+- **The command-line tools** (2026-12-22, group `files`, `board_tools/commands.py`) are `mcp_only`
+  too, and need the part `agent` alone: they act on files and folders by their whole paths and
+  touch no game. `POST /files/{name}` calls them under no game (`NO_GAME`), so the app has to run
+  but no game has to be open; workbench-mcp sends every `files_…` tool there. Each call is the
+  tool's own command (`python -m sprite_packer …`) as a process of the app's Python with no window,
+  so the command line's checks and refusals are the only ones: an argument is the flag of its name
+  (a test holds each to a real flag and its choices), an object is handed over as a JSON file, and
+  the answer is `{command, written, output, said}`. A refusal is `agent.command_refused` with the
+  command's words; ten minutes is the most one runs (`agent.command_slow`). `dry_run` and `force`
+  are the commands' own; the tools that write are marked destructive, since `force` writes over.
+  Left out: `batch-comfy` (the render line does it: `generate`) and `forge-prompts` (it calls a model
+  with a key; an agent writes its own prompts).
 - **`chat_only: true`** is its opposite: the part is `web`. A tool never has both marks (the
   generator refuses it), and a test holds the marks and the parts to agree.
 

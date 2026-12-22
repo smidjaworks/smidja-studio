@@ -371,6 +371,95 @@
   destructive: true
   says:
     - say: take {anim_type} from {character}
+# The command-line tools on files and folders, run inside the app; no game needed.
+- name: files_extract_frames
+  groups: [files]
+  input: FilesExtractFramesInput
+  output: FilesDone
+  mcp_only: true
+  destructive: true
+  says:
+    - say: extract the frames of {input}
+- name: files_pick_frames
+  groups: [files]
+  input: FilesPickFramesInput
+  output: FilesDone
+  mcp_only: true
+  destructive: true
+  says:
+    - say: pick frames from {input}
+- name: files_remove_background
+  groups: [files]
+  input: FilesRemoveBackgroundInput
+  output: FilesDone
+  mcp_only: true
+  destructive: true
+  says:
+    - say: remove the background of {input}
+- name: files_clean_sprites
+  groups: [files]
+  input: FilesCleanSpritesInput
+  output: FilesDone
+  mcp_only: true
+  destructive: true
+  says:
+    - say: clean the stray pixels of {input}
+- name: files_size_frames
+  groups: [files]
+  input: FilesSizeFramesInput
+  output: FilesDone
+  mcp_only: true
+  destructive: true
+  says:
+    - say: bring {input} to one size
+- name: files_pack_sprites
+  groups: [files]
+  input: FilesPackSpritesInput
+  output: FilesDone
+  mcp_only: true
+  destructive: true
+  says:
+    - say: pack {input} into a sheet
+- name: files_build_animation
+  groups: [files]
+  input: FilesBuildAnimationInput
+  output: FilesDone
+  mcp_only: true
+  destructive: true
+  says:
+    - say: build an animation from {input}
+- name: files_colour_groups
+  groups: [files]
+  input: FilesColourGroupsInput
+  output: FilesColourGroups
+  mcp_only: true
+  reads: true
+  says:
+    - say: read the colour groups of {input}
+- name: files_recolour_sprites
+  groups: [files]
+  input: FilesRecolourSpritesInput
+  output: FilesDone
+  mcp_only: true
+  destructive: true
+  says:
+    - say: recolour {input}
+- name: files_contact_sheet
+  groups: [files]
+  input: FilesContactSheetInput
+  output: FilesDone
+  mcp_only: true
+  destructive: true
+  says:
+    - say: lay {input} out on a contact sheet
+- name: files_extract_palette
+  groups: [files]
+  input: FilesExtractPaletteInput
+  output: FilesDone
+  mcp_only: true
+  destructive: true
+  says:
+    - say: read the palette of {input}
 - name: web_search
   groups: [web]
   input: WebSearchInput

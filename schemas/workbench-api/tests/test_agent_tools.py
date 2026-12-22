@@ -94,6 +94,9 @@ def test_a_tool_that_only_reads_says_so():
         "list_runs",
         "list_renders",
         "list_frame_sets",
+        "list_pipelines",
+        "view_frames",
+        "files_colour_groups",
     }
 
 

@@ -52,6 +52,7 @@ The agent is offered every tool unless you name the groups you want. Fewer tools
 | `recipes` | List your recipes, run one, follow its runs                                           |
 | `renders` | Make a render again with a new prompt or seed, edit a picture, follow the render line |
 | `sprites` | Turn a clip into a clean, steady sprite sheet and give it to a character              |
+| `files`   | Cut out, size, pack and animate images in any folder, with no game open               |
 
 Name them with `--tools`, separated by commas: `workbench-mcp --tools board,tags` lets the agent arrange boards and tag, and nothing else. Each group brings the lists its tools need, so a group works on its own. [Its tools](app-agent-tools.md) lists every tool by group, in plain words.
 

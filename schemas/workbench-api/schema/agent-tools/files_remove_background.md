@@ -1,0 +1,1 @@
+Cut images out of their plain background into transparent PNG files (the `remove-background` command). It says how much of each image was cleared; look at one result before going on, and change `method` or `tolerance` when too much or too little went.

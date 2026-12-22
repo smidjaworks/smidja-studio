@@ -1,0 +1,1 @@
+Write the colours of an image, or of a folder of images as one, to a palette file (the `extract-palette` command). For a picture of the game use read_palette, which answers the colours and writes nothing.

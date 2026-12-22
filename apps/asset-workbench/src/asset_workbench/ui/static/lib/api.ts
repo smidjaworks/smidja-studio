@@ -47,7 +47,7 @@ export async function getJson<T>(url: string, headers?: RequestHeaders): Promise
 // unprefixed: the same list as the server's (web/game_scope.py NO_GAME; a test holds them equal).
 const NO_GAME = [
   "/health", "/busy", "/quit", "/projects", "/settings", "/features", "/providers", "/connections",
-  "/checks", "/audit", "/guide", "/static",
+  "/checks", "/audit", "/files", "/guide", "/static",
 ];
 const GAME_PREFIX = "/games/";
 const belongsToNoGame = (path: string): boolean =>

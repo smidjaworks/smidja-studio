@@ -16,7 +16,7 @@ from typing import Literal
 from fastapi import APIRouter, Body, Depends, Query, Request
 
 from sprite_workbench.web.errors import Invalid, Missing, Refusal
-from workbench_agent import CallError, CallRow, Refused
+from workbench_agent import CallError, CallRow, JsonObject, Refused
 
 from ....agent_tools import Caller
 from ....audit import AgentSessions
@@ -53,6 +53,8 @@ from ..board_tools import (
 )
 
 router = APIRouter(prefix="/agent")
+# The command-line tools, which belong to no game (web/game_scope.py NO_GAME).
+files = APIRouter(prefix="/files")
 
 CLIENT = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 # A board chat's own batches are named `chat-…`; an agent may not pass for one.
@@ -112,6 +114,27 @@ def call_tool(
         keeps=keeps,
         outside=True,
     )
+    return _kept_call(name, args, caller, sessions, project=str(studio.folder))
+
+
+@files.post("/{name}")
+def call_files_tool(
+    name: str,
+    request: Request,
+    args: JsonObject = Body(...),
+    sessions: AgentSessions = Depends(get_sessions),
+) -> JsonObject:
+    """A command-line tool on files, for no game: the caller carries the part ``agent`` alone, so
+    a tool that needs a game is refused (``agent.no_part``)."""
+    caller = Caller(client_of(request.headers.get("x-agent-client", "")), {AGENT: None})
+    return _kept_call(name, args, caller, sessions, project="")
+
+
+def _kept_call(
+    name: str, args: JsonObject, caller: Caller, sessions: AgentSessions, *, project: str
+) -> JsonObject:
+    """Run the tool ``name`` and keep the call, however it ends, in its client's session."""
+    client = caller.client
     row: CallRow = {
         "id": f"{client}-{time.time_ns()}",
         "tool": name,
@@ -122,7 +145,7 @@ def call_tool(
 
     def keep(done: CallRow) -> None:
         ms = int((time.monotonic() - started) * 1000)
-        sessions.mcp_call(client, project=str(studio.folder), row=done, ms=ms)
+        sessions.mcp_call(client, project=project, row=done, ms=ms)
 
     try:
         answer = TOOLS.call(name, args, caller)

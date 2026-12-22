@@ -351,6 +351,8 @@ ErrorCode:
     - agent.picture.unreadable
     - agent.drawing.too_wide
     - agent.no_part
+    - agent.command_refused
+    - agent.command_slow
     - agent.no_session
     - agent.kind_unknown
     - agent.no_thing

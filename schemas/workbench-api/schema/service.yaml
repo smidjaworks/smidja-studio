@@ -444,6 +444,8 @@ paths:
     $ref: ./paths/agent@tools.yaml
   /agent/tools/{name}:
     $ref: ./paths/agent@tools@{name}.yaml
+  /files/{name}:
+    $ref: ./paths/files@{name}.yaml
   /agent/sessions.json:
     $ref: ./paths/agent@sessions.json.yaml
   /agent/sessions/{session_id}.json:

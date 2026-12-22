@@ -1,0 +1,39 @@
+post:
+  tags:
+    - Agent tools
+  summary: Call an agent tool on files, for no game
+  description: Runs one tool of the group `files` (a command-line tool on files and folders of this
+    computer), as `/agent/tools/{name}` does under a game; this address belongs to no game, so none
+    has to be open. Any other tool is refused, `agent.no_part`.
+  operationId: callFilesTool
+  parameters:
+    - name: name
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^files_[a-z_]{1,58}$
+    - name: X-Agent-Client
+      in: header
+      required: false
+      schema:
+        type: string
+      description: The client the call's session goes by, as at `/agent/tools/{name}`.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          description: The tool's arguments.
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/agent.yaml#/AgentToolAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

@@ -48,6 +48,7 @@ NO_GAME = (
     "/connections",
     "/checks",
     "/audit",
+    "/files",
     "/guide",
     "/static",
 )

@@ -13,6 +13,7 @@ answers are checked on Linux too, and the other way round.
 
 from __future__ import annotations
 
+import subprocess
 import sys
 from collections.abc import Mapping
 from functools import cache
@@ -38,6 +39,13 @@ class Platform(Protocol):
 
     def launch_detached(self, command: Command) -> None:
         """Start a program that keeps running whatever happens to the workbench and its window."""
+        ...
+
+    def run_unseen(
+        self, command: list[str], *, cwd: Path, env: Mapping[str, str], timeout: float
+    ) -> subprocess.CompletedProcess[str]:
+        """Run ``command`` to its end with no window of its own, and answer what it printed.
+        Past ``timeout`` seconds it is killed: ``subprocess.TimeoutExpired``."""
         ...
 
     def program_roots(self, env: Mapping[str, str]) -> list[Path]:

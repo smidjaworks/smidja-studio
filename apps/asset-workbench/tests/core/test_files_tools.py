@@ -1,0 +1,198 @@
+"""The command-line tools an agent runs on files and folders (``board_tools/commands.py``, the
+group ``files``): every argument a flag its command has, and the commands run for no game."""
+
+from __future__ import annotations
+
+import argparse
+import importlib
+import json
+import subprocess
+
+import pytest
+from conftest import get_json, post_json
+from PIL import Image, ImageDraw
+
+from asset_workbench import platforms
+from asset_workbench.agent_tools import Caller, described
+from asset_workbench.features.core.board_tools import AGENT, TOOLS, commands
+
+FILES = {tool["name"]: tool for tool in described() if "files" in tool["groups"]}
+GREEN = (0, 200, 0)
+
+
+def _parser(name):
+    module = commands.COMMANDS[name][1]
+    if "." not in module:
+        module += ".cli"
+    return importlib.import_module(module).build_parser()
+
+
+def _flags(name):
+    return {option: action for action in _parser(name)._actions for option in action.option_strings}
+
+
+@pytest.fixture
+def frames(tmp_path):
+    """Three frames of a purple block walking over a green background."""
+    folder = tmp_path / "my frames"
+    folder.mkdir()
+    for i in range(3):
+        frame = Image.new("RGB", (32, 32), GREEN)
+        ImageDraw.Draw(frame).rectangle((8 + i, 6, 18 + i, 28), fill=(120, 40, 160))
+        frame.save(folder / f"f{i}.png")
+    return folder
+
+
+def _run(base, name, args):
+    status, answer = post_json(base, f"/files/{name}", args)
+    assert status == 200, answer
+    return answer["result"]
+
+
+def test_every_tool_of_the_group_has_its_command_and_is_an_agents_alone():
+    assert set(FILES) == set(commands.COMMANDS)
+    assert all(tool.get("mcpOnly") for tool in FILES.values())
+
+
+@pytest.mark.parametrize("name", sorted(commands.COMMANDS))
+def test_every_argument_is_a_flag_of_the_command_with_the_choices_it_takes(name):
+    flags = _flags(name)
+    for arg, schema in FILES[name]["inputSchema"]["properties"].items():
+        if arg == "input":
+            continue
+        action = flags["--" + arg.replace("_", "-")]
+        is_switch = isinstance(action, argparse._StoreTrueAction)
+        assert (schema["type"] == "boolean") == is_switch, arg
+        offered = schema.get("enum") or schema.get("items", {}).get("enum")
+        if offered and action.choices:
+            assert set(offered) <= set(action.choices), arg
+
+
+def test_arguments_become_flags_no_value_is_read_as_one(tmp_path):
+    said = commands.flags_of(
+        {
+            "input": "C:/in",
+            "animation": "--force",
+            "trim": True,
+            "square": False,
+            "keep": [4, 9],
+            "export": ["godot", "unity"],
+            "pixel_snap": 0,
+            "look": {"groups": {}},
+        },
+        tmp_path,
+    )
+    assert said == [
+        "--animation=--force",
+        "--trim",
+        "--keep=4,9",
+        "--export=godot",
+        "--export=unity",
+        "--pixel-snap",
+        f"--look={tmp_path / 'look.json'}",
+    ]
+    assert json.loads((tmp_path / "look.json").read_text(encoding="utf-8")) == {"groups": {}}
+
+
+def test_frames_become_a_sheet_with_no_game_named(workbench, frames, tmp_path):
+    cut, sized = tmp_path / "cut", tmp_path / "sized"
+    done = _run(
+        workbench.base, "files_remove_background", {"input": str(frames), "output": str(cut)}
+    )
+    assert done["written"]
+    assert done["output"] == str(cut)
+    assert done["command"].startswith("remove-background ")
+    assert "3 images" in done["said"]
+    assert Image.open(cut / "f0.png").getpixel((0, 0))[3] == 0
+
+    measured = _run(workbench.base, "files_size_frames", {"input": str(cut)})
+    assert not measured["written"]
+    _run(
+        workbench.base,
+        "files_size_frames",
+        {"input": str(cut), "output": str(sized), "normalise": True},
+    )
+    sheet = tmp_path / "sheet.png"
+    _run(
+        workbench.base,
+        "files_pack_sprites",
+        {"input": str(sized), "output": str(sheet), "columns": 3, "export": ["godot"]},
+    )
+    assert sheet.is_file()
+    assert sheet.with_suffix(".tres").is_file()
+    gif = tmp_path / "walk.gif"
+    _run(workbench.base, "files_build_animation", {"input": str(sized), "output": str(gif)})
+    assert Image.open(gif).n_frames == 3
+
+
+def test_a_dry_run_writes_nothing(workbench, frames, tmp_path):
+    out = tmp_path / "palette.json"
+    done = _run(
+        workbench.base,
+        "files_extract_palette",
+        {"input": str(frames), "output": str(out), "dry_run": True},
+    )
+    assert not done["written"]
+    assert "output" not in done
+    assert not out.exists()
+
+
+def test_the_groups_read_are_the_ones_a_look_recolours(workbench, frames, tmp_path):
+    table = _run(workbench.base, "files_colour_groups", {"input": str(frames)})["table"]
+    first = table["groups"][0]["id"]
+    out = tmp_path / "blue"
+    look = {"groups": {first: {"target": "#3d6fd1", "flat": True}}, "table": table}
+    _run(
+        workbench.base,
+        "files_recolour_sprites",
+        {"input": str(frames), "output": str(out), "look": look},
+    )
+    assert (out / "f0.png").read_bytes() != (frames / "f0.png").read_bytes()
+
+
+def test_what_the_command_refuses_is_said_and_force_writes_over(workbench, frames, tmp_path):
+    args = {"input": str(frames), "output": str(tmp_path / "sheet.png")}
+    _run(workbench.base, "files_contact_sheet", args)
+    status, refused = post_json(workbench.base, "/files/files_contact_sheet", args)
+    assert status == 400
+    assert refused["code"] == "agent.command_refused"
+    assert "already exists" in refused["message"]
+    _run(workbench.base, "files_contact_sheet", {**args, "force": True})
+
+
+@pytest.mark.parametrize(
+    "path", ["frames", "../frames", "//host/share", "\\\\host\\share", "--help"]
+)
+def test_a_path_is_whole_and_on_this_computer(workbench, path):
+    status, refused = post_json(workbench.base, "/files/files_colour_groups", {"input": path})
+    assert status == 400
+    assert refused["code"] == "agent.bad_args"
+
+
+def test_a_tool_of_a_game_is_not_reached_without_one(workbench):
+    status, refused = post_json(workbench.base, "/files/list_boards", {})
+    assert status == 400
+    assert refused["code"] == "agent.no_part"
+
+
+def test_a_call_for_no_game_is_kept_in_its_agents_session(workbench, frames):
+    _run(workbench.base, "files_colour_groups", {"input": str(frames)})
+    kept = get_json(workbench.base, "/agent/sessions.json?kind=mcp")["sessions"]
+    assert [session["project"] for session in kept] == [""]
+
+
+def test_a_command_past_its_time_is_said_so(monkeypatch, frames):
+    class Slow:
+        def run_unseen(self, command, **_):
+            raise subprocess.TimeoutExpired(command, 1)
+
+    monkeypatch.setattr(platforms, "current", Slow)
+    with pytest.raises(Exception, match="did not finish in 10 minutes"):
+        TOOLS.call("files_colour_groups", {"input": str(frames)}, Caller("mcp-1", {AGENT: None}))
+
+
+def test_a_long_report_keeps_its_ends():
+    said = commands.shortened("\n".join(f"line {i}" for i in range(500)))
+    assert said.startswith("line 0\n")
+    assert said.endswith("line 499")
+    assert "440 more lines" in said

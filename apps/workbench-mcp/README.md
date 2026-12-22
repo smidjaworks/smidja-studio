@@ -88,8 +88,9 @@ for every window, and refuses a game route asked for without its prefix (`intern
 
 Every tool is offered unless `--tools` (or `WORKBENCH_MCP_TOOLS`) names groups of them, apart by
 commas: `board` (the boards and what goes on them, 18 tools), `catalog` (characters written),
-`tags`, `recipes`, `renders` (the render line: a render queued, the line read) and `sprites` (a clip,
-pictures or a folder made into a clean, steady sheet in the catalog). A tool is in every group that needs it, so each group stands on its own:
+`tags`, `recipes`, `renders` (the render line: a render queued, the line read), `sprites` (a clip,
+pictures or a folder made into a clean, steady sheet in the catalog) and `files` (the repo's
+command-line tools on files and folders, run by the app at `/files/{name}` with no game open). A tool is in every group that needs it, so each group stands on its own:
 `workbench-mcp --tools board` is a board-only agent. A group the list does not have stops the
 server, naming the ones it has.
 

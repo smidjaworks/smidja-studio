@@ -675,10 +675,15 @@ underlined breadcrumb; ♪ ▣ and 🔊 as icons.
   tile size makes Godot refuse the tile ("outside the texture"); the level export could refuse it
   first. Unity and Aseprite level adapters would be new features.
 - **Board chat:** *undo this turn* (row 2 of the canvas) is not built (board.md).
-- **Tools for an agent only** (`mcp_only`, agent-tools.md), after the first six of 2026-12-22: the
-  command-line tools on files and folders, run inside the app as a group `files` with no game needed
-  (output folder, `dry_run`, `force`; without batch-comfy); then the catalog's items, backgrounds and
-  gaps, a character edited, a tie and an item undone, the game export (the plan first), the prompt
-  library, a recipe run paused or stopped, a board renamed, story and levels read.
+- **Tools for an agent only** (`mcp_only`, agent-tools.md), the REST calls no tool reaches yet, after
+  the first six and the `files` group of 2026-12-22. First: `list_catalog` (areas, backgrounds, props, items, animation
+  types), `list_gaps` (`/catalog/gaps.json`, coverage), `edit_character`, `save_background` and
+  `save_asset`, untie two characters and take an item back, `use_picture` (a render or a kept picture
+  made a character's reference), `export_game` (the plan first), `control_run` (a recipe run paused,
+  gone on, stopped). Then: the prompt library read and saved to, saved palettes read and saved,
+  `rename_board`, a finished render retried, held renders dropped, frame sets renamed, copied, mirrored
+  or recoloured, a picture turned, cropped or recoloured, layers composed onto a set, files imported
+  into assets. Last: story and levels read and written, tags renamed as a whole, disk use read. Never:
+  settings and keys, opening or closing games, updates, quit, the disk prune, a catalog restore.
 - **workbench-mcp:** the outside-change toast could name the writer from the batch's `client` (a
   canvas first); the binary is not in the installer (mcp.md).

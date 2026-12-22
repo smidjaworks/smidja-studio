@@ -102,6 +102,24 @@ An agent also gets these two, which the board's chat does not have:
 
 `assign_animation` and `unassign_animation` come with **catalog** too.
 
+## Files
+
+These work on files and folders on your computer rather than on a game, so an agent can use them in any folder you are working in. The app has to be running, but no game has to be open. The board's chat does not have them. They never write over what is already there unless the agent asks for that outright.
+
+| Tool                      | What it does                                                           | Kind    |
+| ------------------------- | ---------------------------------------------------------------------- | ------- |
+| `files_extract_frames`    | Writes a video's frames into a folder                                  | changes |
+| `files_pick_frames`       | Copies out the frames that make the movement                           | changes |
+| `files_remove_background` | Cuts images out of their background                                    | changes |
+| `files_clean_sprites`     | Takes out the stray pixels a cut leaves behind                         | changes |
+| `files_size_frames`       | Measures how tall the frames are, or brings them all to one size       | changes |
+| `files_pack_sprites`      | Packs a folder into a sprite sheet, with files for Godot, Unity or Aseprite | changes |
+| `files_build_animation`   | Makes an animated GIF, APNG or WebP                                    | changes |
+| `files_colour_groups`     | Finds which colours belong together, before a recolour                 | reads   |
+| `files_recolour_sprites`  | Writes a copy of a folder in other colours                             | changes |
+| `files_contact_sheet`     | Lays a folder of images out on one sheet to look over                  | changes |
+| `files_extract_palette`   | Saves the colours of an image, or of a whole folder                    | changes |
+
 ## In the chat only
 
 `web_search`, `web_read` and `add_web_picture` find references on the web for the board's chat. An agent from outside has web tools of its own, so it is not offered these.

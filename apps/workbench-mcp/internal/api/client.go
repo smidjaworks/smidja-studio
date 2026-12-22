@@ -61,15 +61,27 @@ func (r *Refusal) Error() string {
 // Client calls one workbench, wherever base says it is at the moment of each call.
 type Client struct {
 	base   func(context.Context) (string, error)
+	root   func(context.Context) (string, error)
 	http   *http.Client
 	client string
 }
 
-// New is a client of the workbench base answers.
-func New(base func(context.Context) (string, error)) *Client {
+// filesTool starts the name of a tool on files and folders, which belongs to no game.
+const filesTool = "files_"
+
+// A command on files may run for ten minutes (the workbench stops it then); anything else answers
+// within a minute.
+const (
+	filesWait = 11 * time.Minute
+	callWait  = time.Minute
+)
+
+// New is a client of the workbench: base answers the address of the game it calls, root the
+// workbench's own, where the tools on files are called with no game open.
+func New(base, root func(context.Context) (string, error)) *Client {
 	id := make([]byte, 4)
 	rand.Read(id)
-	return &Client{base: base, http: &http.Client{Timeout: 60 * time.Second}, client: "mcp-" + hex.EncodeToString(id)}
+	return &Client{base: base, root: root, http: &http.Client{}, client: "mcp-" + hex.EncodeToString(id)}
 }
 
 // Tools answers the tools the workbench offers, in the order a model sees them.
@@ -77,18 +89,24 @@ func (c *Client) Tools(ctx context.Context) ([]relay.Tool, error) {
 	var listed struct {
 		Tools []relay.Tool `json:"tools"`
 	}
-	return listed.Tools, c.call(ctx, http.MethodGet, "agent/tools", nil, &listed)
+	return listed.Tools, c.call(ctx, c.base, callWait, http.MethodGet, "agent/tools", nil, &listed)
 }
 
 // Call runs one tool with args (a JSON object) and answers what it answered.
 func (c *Client) Call(ctx context.Context, name string, args json.RawMessage) (relay.Answer, error) {
 	var answer relay.Answer
-	return answer, c.call(ctx, http.MethodPost, "agent/tools/"+url.PathEscape(name), args, &answer)
+	if strings.HasPrefix(name, filesTool) {
+		return answer, c.call(ctx, c.root, filesWait, http.MethodPost, "files/"+url.PathEscape(name), args, &answer)
+	}
+	return answer, c.call(ctx, c.base, callWait, http.MethodPost, "agent/tools/"+url.PathEscape(name), args, &answer)
 }
 
-// call sends body (JSON, when not nil) and reads the JSON answer into answer.
-func (c *Client) call(ctx context.Context, method, path string, body json.RawMessage, answer any) error {
-	base, err := c.base(ctx)
+// call sends body (JSON, when not nil) to path under the address at answers, and reads the JSON
+// answer into answer, waiting for it as long as wait.
+func (c *Client) call(ctx context.Context, at func(context.Context) (string, error), wait time.Duration, method, path string, body json.RawMessage, answer any) error {
+	ctx, cancel := context.WithTimeout(ctx, wait)
+	defer cancel()
+	base, err := at(ctx)
 	if err != nil {
 		return err
 	}

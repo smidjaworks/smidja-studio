@@ -21,7 +21,7 @@ func TestARefusalIsTheWorkbenchsMessageAndCode(t *testing.T) {
 		w.Write([]byte(`{"code": "board.missing", "message": "there is no board 9", "params": {}, "errors": []}`))
 	}))
 	defer server.Close()
-	_, err := New(at(server)).Call(context.Background(), "read_board", json.RawMessage(`{"board": "9"}`))
+	_, err := New(at(server), at(server)).Call(context.Background(), "read_board", json.RawMessage(`{"board": "9"}`))
 	var refused *Refusal
 	if !errors.As(err, &refused) || refused.Code != "board.missing" || err.Error() != "there is no board 9 (board.missing)" {
 		t.Fatalf("%#v", err)
@@ -36,7 +36,7 @@ func TestARefusalSaysEveryProblemBehindIt(t *testing.T) {
 			{"code": "agent.bad_args", "message": "not a colour", "field": "colours.2", "params": {}}]}`))
 	}))
 	defer server.Close()
-	_, err := New(at(server)).Call(context.Background(), "add_swatch", json.RawMessage(`{}`))
+	_, err := New(at(server), at(server)).Call(context.Background(), "add_swatch", json.RawMessage(`{}`))
 	want := "add_swatch: too many colours (agent.bad_args); colours: too many colours; colours.2: not a colour"
 	if err == nil || err.Error() != want {
 		t.Fatalf("%v", err)
@@ -57,7 +57,7 @@ func TestACallIsForwardedAsItCameWithThisWritersName(t *testing.T) {
 		w.Write([]byte(`{"result": {"board": "1", "id": "n1", "rev": 4}}`))
 	}))
 	defer server.Close()
-	client := New(at(server))
+	client := New(at(server), at(server))
 	for range 2 {
 		answer, err := client.Call(context.Background(), "add_note", json.RawMessage(`{"text": "# Lantern"}`))
 		if err != nil || !strings.Contains(string(answer.Result), `"n1"`) {
@@ -74,7 +74,7 @@ func TestTheToolsAreListedFromTheWorkbench(t *testing.T) {
 		w.Write([]byte(`{"tools": [{"name": "list_boards", "description": "d", "inputSchema": {"type": "object"}, "outputSchema": {"type": "object"}}]}`))
 	}))
 	defer server.Close()
-	tools, err := New(at(server)).Tools(context.Background())
+	tools, err := New(at(server), at(server)).Tools(context.Background())
 	if err != nil || len(tools) != 1 || tools[0].Name != "list_boards" || string(tools[0].InputSchema) != `{"type": "object"}` {
 		t.Fatalf("%+v, %v", tools, err)
 	}
@@ -82,8 +82,29 @@ func TestTheToolsAreListedFromTheWorkbench(t *testing.T) {
 
 func TestNoWorkbenchIsSaidPlainly(t *testing.T) {
 	gone := errors.New("the workbench is not running")
-	_, err := New(func(context.Context) (string, error) { return "", gone }).Tools(context.Background())
+	nowhere := func(context.Context) (string, error) { return "", gone }
+	_, err := New(nowhere, nowhere).Tools(context.Background())
 	if !errors.Is(err, gone) {
 		t.Fatal(err)
+	}
+}
+
+func TestAToolOnFilesIsCalledAtTheWorkbenchAndNotUnderAGame(t *testing.T) {
+	var asked []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.Path)
+		w.Write([]byte(`{"result": {}}`))
+	}))
+	defer server.Close()
+	noGame := func(context.Context) (string, error) { return "", errors.New("no game is open") }
+	client := New(noGame, at(server))
+	if _, err := client.Call(context.Background(), "files_pack_sprites", json.RawMessage(`{}`)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Call(context.Background(), "make_sheet", json.RawMessage(`{}`)); err == nil {
+		t.Fatal("a game's tool needs a game")
+	}
+	if len(asked) != 1 || asked[0] != "/files/files_pack_sprites" {
+		t.Fatalf("%v", asked)
 	}
 }

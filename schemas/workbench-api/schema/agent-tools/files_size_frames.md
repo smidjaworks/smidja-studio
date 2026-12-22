@@ -1,0 +1,1 @@
+Bring a folder of cutouts to one size so an animation stands still (the `size-frames` command). Name exactly one of `normalise`, `to` and `crop`, with `output`; with none of them it only measures how tall the sprite is in each frame and writes nothing, which is the way to start.

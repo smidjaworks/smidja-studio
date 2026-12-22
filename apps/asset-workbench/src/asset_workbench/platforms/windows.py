@@ -40,6 +40,22 @@ class Windows:
         except PermissionError:
             _start(command, detached)
 
+    def run_unseen(
+        self, command: list[str], *, cwd: Path, env: Mapping[str, str], timeout: float
+    ) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            command,
+            cwd=cwd,
+            env=env,
+            timeout=timeout,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+
     def program_roots(self, env: Mapping[str, str]) -> list[Path]:
         roots = [
             Path(env[name])

@@ -1,0 +1,1 @@
+Read the colour groups of a folder of frames: its colours gathered by hue into g1, g2 and so on, each with its shades (`recolour-sprites --groups`). It writes nothing. files_recolour_sprites takes the ids.
