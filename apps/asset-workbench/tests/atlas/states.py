@@ -243,6 +243,7 @@ GENERATE = [
     s("generate-render", "generate", "step › render", f"{GEN}/render"),
     s("generate-choose-pipeline", "generate", "choose a pipeline", f"{GEN}/pipeline", button("change pipeline")),
     s("generate-new-tab", "generate", "new tab", f"{GEN}/prompts", button(re.compile("^new tab"))),
+    s("generate-tab-menu", "generate", "a tab's menu", f"{GEN}/prompts", rclick(".run-tab.on .rt-open")),
     s("generate-tab-rename", "generate", "rename a tab", f"{GEN}/prompts", dblclick(".run-tab.on .rt-open")),
     s("generate-own-prompts", "generate", "add your own prompts", f"{GEN}/prompts", button("my own")),
     s("generate-saved-prompts", "generate", "saved prompts", f"{GEN}/prompts", button(re.compile(r"^saved prompts"))),
@@ -399,6 +400,8 @@ EDIT_STATES = [
     # The editor's tabs (editor tabs canvas 2026-12-22): two sets open, and "open a set ▾". Pick is
     # the tab's other mode: edit-pick above shows it, the switch on pick.
     s("edit-tabs", "edit", "tabs, one per open set", EDIT, chain(frame_set("fox-cut"), frame_set("deer-walk"))),
+    s("edit-tab-menu", "edit", "a tab's menu: the ways to close", EDIT,
+      chain(frame_set("fox-cut"), frame_set("deer-walk"), rclick(".set-tabs .run-tab.on .rt-open"))),
     s("edit-open-a-set", "edit", "open a set ▾", EDIT, button("open a set", within=".set-tabs")),
 ]  # fmt: skip
 
