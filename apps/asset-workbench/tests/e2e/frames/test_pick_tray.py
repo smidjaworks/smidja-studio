@@ -192,7 +192,9 @@ def test_the_enlarged_frame_says_whether_it_is_picked_and_picks_it(workbench, pa
     # TODO 2026-12-22, 2: the button and space take the same path.
     open_pick(workbench, page, tmp_path)
     cells = page.locator(".grid .cell")
-    cells.nth(1).focus()
+    # Focus alone moves no cursor: the grid's cursor goes to frame 2 by key.
+    cells.nth(0).focus()
+    page.keyboard.press("ArrowRight")
     page.keyboard.press("l")
     box = page.locator(".lightbox")
     expect(box).to_be_visible()
