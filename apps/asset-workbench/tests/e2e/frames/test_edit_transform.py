@@ -203,9 +203,9 @@ def test_undo_restores_a_turn_and_a_grouped_step_comes_back_on_every_frame(
       history.recordTransform(a, "turn", 7, (f) => transform.transformFrame(f, g(f), false));
       history.recordTransform(b, "turn", 7, (f) => transform.transformFrame(f, g(f), false));
       const turnedA = state(a);
-      const undone = history.stepGroup([a, b], 7, -1).length;
+      const undone = history.stepGroup([a, b], 7, -1).moved.length;
       const back = state(a) === startA && state(b) === startB;
-      const redone = history.stepGroup([a, b], 7, 1).length;
+      const redone = history.stepGroup([a, b], 7, 1).moved.length;
       return { undone, back, redone, again: state(a) === turnedA, size: [b.width, b.height], steps: a.ops.map((op) => op.type) };
     """,
     )

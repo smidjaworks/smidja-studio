@@ -10,6 +10,7 @@
 
 import { KINDS, layerOf, makeLayer } from "./layers.js";
 import { HISTORY_CAP, nextSeq } from "./history.js";
+import { unmerged } from "./merge.js";
 import type { Frame, HeldFrames, Layer, LayerKindName, Layout, LayoutOp, NewLayoutOp, Pixels, Side, Slot } from "./types.js";
 
 export const MAX_LAYERS = 16;
@@ -115,8 +116,10 @@ export const LAYOUT_OPS: Record<string, LayoutOpType> = {
   add: {
     apply(layout, frames, op, side) {
       if (op.type !== "add") return;
-      if (side === "after") insert(layout, frames, op);
-      else take(layout, frames, op.slot.id);
+      if (side === "after") { insert(layout, frames, op); return; }
+      // What was painted on it since comes back with it.
+      op.data = layerCopies(frames, op.slot.id);
+      take(layout, frames, op.slot.id);
     },
   },
   remove: {
@@ -151,18 +154,26 @@ export const LAYOUT_OPS: Record<string, LayoutOpType> = {
 
 function applyMerge(layout: Layout, frames: HeldFrames, op: Extract<LayoutOp, { type: "merge" }>, side: Side): void {
   if (side === "after") {
+    // Done again: each frame's steps of the merged layer as they were, then its two layers as they are.
+    op.restore?.forEach((put) => put());
+    op.restore = undefined;
+    const merged = new Map([...frames].filter(([index]) => op.data.has(index))
+      .map(([, f]) => [f, mergedData(f, layerOf(f, op.upper.id)!, layerOf(f, op.lower)!)])); // both are in the layout until the take below
     take(layout, frames, op.upper.id);
-    frames.forEach((f, index) => {
-      const kept = op.data.get(index);
-      if (kept) layerOf(f, op.lower)!.data = kept.lowerAfter.slice(); // the lower layer stays in the layout
-    });
+    merged.forEach((data, f) => { layerOf(f, op.lower)!.data = data; }); // the lower layer stays in the layout
     return;
   }
-  insert(layout, frames, { slot: op.upper, at: op.at, data: new Map([...op.data].map(([i, d]) => [i, d.upper])) });
-  frames.forEach((f, index) => {
-    const kept = op.data.get(index);
-    if (kept) layerOf(f, op.lower)!.data = kept.lowerBefore.slice(); // the lower layer stays in the layout
-  });
+  const pairs = new Map([...frames].filter(([index]) => op.data.has(index)).map(([index, f]) => [index, unmerged(f, op, op.data.get(index)!)])); // just filtered
+  insert(layout, frames, { slot: op.upper, at: op.at, data: new Map([...pairs].map(([index, pair]) => [index, pair.upper])) });
+  pairs.forEach((pair, index) => { layerOf(frames.get(index)!, op.lower)!.data = pair.lower; }); // a frame held, on the layer that stayed
+  op.restore = [...pairs.values()].map((pair) => pair.restore);
+}
+
+// Each frame's pixels on the layer `id`, by index.
+export function layerCopies(frames: HeldFrames, id: string): Map<number, Pixels> {
+  const data = new Map<number, Pixels>();
+  frames.forEach((f, index) => { const layer = layerOf(f, id); if (layer) data.set(index, layer.data.slice()); });
+  return data;
 }
 
 type Inserted = { slot: Slot; at: number; data: Map<number, Pixels> | null };
@@ -195,12 +206,19 @@ export function doLayout(layout: Layout, frames: HeldFrames, op: NewLayoutOp): v
 
 // The op undo would take back, and the one redo would do again, or null.
 export const undoable = (layout: Layout): LayoutOp | null => (layout.cursor > 0 ? layout.ops[layout.cursor - 1] : null);
-export const redoable = (layout: Layout): LayoutOp | null => (layout.cursor < layout.ops.length ? layout.ops[layout.cursor] : null);
+// None to do again once a frame was worked on after it was taken back, as with a frame's own steps.
+export function redoable(layout: Layout, frames: HeldFrames): LayoutOp | null {
+  const op = layout.ops[layout.cursor];
+  if (!op) return null;
+  const isWorkedOn = [...frames.values()].some((f) => f.ops[f.ops.length - 1].seq > (op.undoneAt ?? Infinity));
+  return isWorkedOn ? null : op;
+}
 
 export function stepLayout(layout: Layout, frames: HeldFrames, dir: number): void {
   if (dir < 0) {
     const op = layout.ops[--layout.cursor];
     LAYOUT_OPS[op.type].apply(layout, frames, op, "before");
+    op.undoneAt = nextSeq();
   } else {
     const op = layout.ops[layout.cursor++];
     LAYOUT_OPS[op.type].apply(layout, frames, op, "after");

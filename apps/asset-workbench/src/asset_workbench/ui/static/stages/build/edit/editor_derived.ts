@@ -29,7 +29,7 @@ export function batchOf(e: Editor): { isBatch: boolean; batchCount: number; targ
 export function canStep(e: Editor, dir: number): boolean {
   const own = toolById(e.settings.tool).history;
   const frameCan = dir < 0 ? canUndo(e.frame) : canRedo(e.frame);
-  const layoutCan = dir < 0 ? !!undoable(e.store.layout) : !!redoable(e.store.layout);
+  const layoutCan = dir < 0 ? !!undoable(e.store.layout) : !!redoable(e.store.layout, e.store.frames);
   return frameCan || layoutCan || (!!own && own.can(e.work.ctx, dir));
 }
 

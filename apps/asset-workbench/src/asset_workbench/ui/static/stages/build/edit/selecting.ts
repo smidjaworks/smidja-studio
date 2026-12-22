@@ -13,6 +13,8 @@ import type { EditStore } from "./store.js";
 import { redoable, stepLayout, undoable } from "./model/layout.js";
 import { stepGroup } from "./model/history.js";
 import type { Live } from "./live.js";
+import type { Toaster } from "../../../ui/banner.js";
+import { tn } from "../../../lib/i18n.js";
 import type { Frame, FrameOp } from "./model/types.js";
 
 // What the selection section's buttons and keys do to the selected pixels.
@@ -26,6 +28,7 @@ export type SelectingEnv = {
   folder: string;
   frame: Frame | null;
   live: Live;
+  showBanner: Toaster;
   store: EditStore;
   targetFrames: () => Frame[];
   targetIndices: () => number[];
@@ -129,6 +132,14 @@ function frameOpOf(f: Frame | undefined, dir: number): FrameOp | null {
   return canRedo(f) ? f.ops[f.cursor] : null;
 }
 
+// Why undo left frames worked on since as they are: they keep the step, or none was undone.
+function keptLine(kept: Frame[], isMoved: boolean): string {
+  const frames = kept.map((f) => f.index + 1).sort((a, b) => a - b).join(", ");
+  return isMoved
+    ? tn(kept.length, "frame {frames} was worked on since, so it keeps this step", "frames {frames} were worked on since, so they keep this step", { frames })
+    : tn(kept.length, "frame {frames} was worked on since this step changed the size: undo that first", "frames {frames} were worked on since this step changed the size: undo that first", { frames });
+}
+
 // The selected tool's own history goes first (the anchors' marks), then the frame's or the set's
 // layout's (model/layout.ts), whichever was done last (undo) or is next to do again (redo).
 function step(env: SelectingEnv, dir: number): void {
@@ -137,7 +148,7 @@ function step(env: SelectingEnv, dir: number): void {
   if (own && own.step(env.ctxRef.current!, dir)) return; // set on every render, before any key
   const f = store.frames.get(live.current.active);
   const frameOp = frameOpOf(f, dir);
-  const layoutOp = dir < 0 ? undoable(store.layout) : redoable(store.layout);
+  const layoutOp = dir < 0 ? undoable(store.layout) : redoable(store.layout, store.frames);
   if (layoutOp && (!frameOp || (dir < 0 ? layoutOp.seq > frameOp.seq : layoutOp.seq < frameOp.seq))) {
     stepLayout(store.layout, store.frames, dir);
     finishOps([...store.frames.values()]);
@@ -146,7 +157,9 @@ function step(env: SelectingEnv, dir: number): void {
   if (!frameOp || !f) return;
   // A flip or a turn of several frames is one step on all of them (transforming.ts).
   if (frameOp.group) {
-    finishOps(stepGroup([...store.frames.values()], frameOp.group, dir));
+    const { moved, kept } = stepGroup([...store.frames.values()], frameOp.group, dir);
+    if (moved.length) finishOps(moved);
+    if (kept.length) env.showBanner.info(keptLine(kept, moved.length > 0));
     return;
   }
   jumpTo(f, f.cursor + dir);

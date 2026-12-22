@@ -7,12 +7,12 @@ import { fullRect, thumbOf } from "./pixels.js";
 import { KINDS, layerOf } from "./model/layers.js";
 import { layersNow, recordPatch } from "./model/history.js";
 import {
-  MAX_LAYERS, canRemove, conform, doLayout, freshId, freshName, mergeTarget, mergedData, slotOf,
+  MAX_LAYERS, canRemove, conform, doLayout, freshId, freshName, layerCopies, mergeTarget, mergedData, slotOf,
 } from "./model/layout.js";
 import { ensureLoaded } from "./store.js";
 import type { EditStore } from "./store.js";
 import type { Toaster } from "../../../ui/banner.js";
-import type { Frame, Layer, LayerKindName, MergedData, Pixels, Slot, SlotProps } from "./model/types.js";
+import type { Frame, Layer, LayerKindName, MergedData, Slot, SlotProps } from "./model/types.js";
 import { t } from "../../../lib/i18n.js";
 
 // How long opacity moves on one layer stay one step: a slider dragged is one change.
@@ -100,20 +100,13 @@ function add(env: LayeringEnv, kind: LayerKindName = "pixels"): void {
   laidOut(env);
 }
 
-// Each frame's pixels on layer `id`, by index, copied.
-function copiesOf(env: LayeringEnv, id: string): Map<number, Pixels> {
-  const data = new Map<number, Pixels>();
-  env.store.frames.forEach((f, index) => data.set(index, layerIn(f, id).data.slice()));
-  return data;
-}
-
 async function duplicate(env: LayeringEnv, id: string): Promise<void> {
   const { layout } = env.store;
   const slot = slotOf(layout, id);
   if (!slot || isFull(env)) return;
   await loadAll(env);
   const copy = { ...slot, id: freshId(layout, slot.kind), name: `${slot.name} copy`.slice(0, 40) };
-  doLayout(layout, env.store.frames, { type: "add", label: `duplicate ${slot.name}`, slot: copy, at: indexOf(env, id) + 1, data: copiesOf(env, id) });
+  doLayout(layout, env.store.frames, { type: "add", label: `duplicate ${slot.name}`, slot: copy, at: indexOf(env, id) + 1, data: layerCopies(env.store.frames, id) });
   choose(env, copy.id);
   laidOut(env, held(env));
 }
@@ -170,7 +163,7 @@ function remove(env: LayeringEnv, id: string): void {
     env.showBanner.error(slot.kind === "mask" ? t("the set keeps one mask at least") : t("the set keeps one paint layer at least"));
     return;
   }
-  doLayout(layout, env.store.frames, { type: "remove", label: `delete ${slot.name}`, slot: { ...slot }, at: indexOf(env, id), data: copiesOf(env, id) });
+  doLayout(layout, env.store.frames, { type: "remove", label: `delete ${slot.name}`, slot: { ...slot }, at: indexOf(env, id), data: layerCopies(env.store.frames, id) });
   laidOut(env, held(env));
 }
 

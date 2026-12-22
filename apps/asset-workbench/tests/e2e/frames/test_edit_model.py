@@ -124,7 +124,7 @@ def test_the_sets_layout_lays_every_frame_out_and_its_steps_undo(workbench, page
         page,
         """
       const make = (index) => {
-        const f = { index, width: 2, height: 1, source: new Uint8ClampedArray([9, 9, 9, 255, 9, 9, 9, 255]), sourceOp: null, layers: [] };
+        const f = { index, width: 2, height: 1, source: new Uint8ClampedArray([9, 9, 9, 255, 9, 9, 9, 255]), sourceOp: null, layers: [], ops: [], cursor: 0 };
         f.orig = f.source.slice();
         return f;
       };
@@ -183,7 +183,7 @@ def test_an_undone_remove_or_merge_lays_the_layer_back_where_it_was(workbench, p
     found = model_run(
         page,
         """
-      const f = { index: 0, width: 1, height: 1, source: new Uint8ClampedArray([9, 9, 9, 255]), sourceOp: null, layers: [] };
+      const f = { index: 0, width: 1, height: 1, source: new Uint8ClampedArray([9, 9, 9, 255]), sourceOp: null, layers: [], ops: [], cursor: 0 };
       f.orig = f.source.slice();
       const lay = layout.defaultLayout();
       const frames = new Map([[0, f]]);
@@ -217,4 +217,144 @@ def test_an_undone_remove_or_merge_lays_the_layer_back_where_it_was(workbench, p
         "merged": "mask,paint,paint-3",
         "unmerged": "mask,paint,paint-2,paint-3",
         "frame": "mask,paint,paint-2,paint-3",
+    }
+
+
+SET_OF_TWO = """
+  const make = (index) => {
+    const f = { index, width: 2, height: 1, source: new Uint8ClampedArray([9, 9, 9, 255, 9, 9, 9, 255]), sourceOp: null, layers: [] };
+    f.orig = f.source.slice();
+    history.startHistory(f);
+    return f;
+  };
+  const lay = layout.defaultLayout();
+  const frames = new Map([[0, make(0)], [1, make(1)]]);
+  frames.forEach((f) => layout.conform(f, lay));
+  const px = (f, id) => Array.from(layers.layerOf(f, id).data).join(",");
+  const drawn = (f) => {
+    const out = new ImageData(2, 1);
+    layers.composite(f, out, { x: 0, y: 0, w: 2, h: 1 });
+    return Array.from(out.data).join(",");
+  };
+  // One pixel painted at `x` on `id`, as a stroke: a patch of that pixel.
+  const stroke = (f, id, x, rgba) => {
+    const before = history.layersNow(f, [id]);
+    layers.layerOf(f, id).data.set(rgba, x * 4);
+    history.recordPatch(f, "pencil", [id], { x, y: 0, w: 1, h: 1 }, before);
+  };
+  const merge = () => {
+    const data = new Map();
+    frames.forEach((f, index) => {
+      const up = layers.layerOf(f, "paint-2"), low = layers.layerOf(f, "paint");
+      data.set(index, { upper: up.data.slice(), lowerBefore: low.data.slice(), lowerAfter: layout.mergedData(f, up, low) });
+    });
+    layout.doLayout(lay, frames, { type: "merge", label: "merge", upper: { ...layout.slotOf(lay, "paint-2") }, at: 2, lower: "paint", data });
+  };
+  const RED = [255, 0, 0, 255], BLUE = [0, 0, 255, 255], GREEN = [0, 255, 0, 255];
+  layout.doLayout(lay, frames, { type: "add", label: "new", at: 2, data: null, slot: { id: "paint-2", kind: "pixels", name: "shine", visible: true, opacity: 1 } });
+"""
+
+
+def test_a_merge_taken_back_keeps_what_was_drawn_since_on_other_frames(workbench, page, tmp_path):
+    """Undo from frame 1 takes the merge back on the whole set; frame 2's stroke made since stays,
+    undoes and redoes by itself, and the merge done again finds it."""
+    open_edit(workbench, page, tmp_path)
+    found = model_run(
+        page,
+        SET_OF_TWO
+        + """
+      const other = frames.get(1);
+      stroke(other, "paint", 0, RED);
+      stroke(other, "paint-2", 0, BLUE);
+      merge();
+      stroke(other, "paint", 0, GREEN);
+      const withStroke = drawn(other);
+      layout.stepLayout(lay, frames, -1);
+      const out = { kept: drawn(other) === withStroke };
+      history.jumpTo(other, other.cursor - 1);
+      out.unstroked = [px(other, "paint"), px(other, "paint-2")];
+      history.jumpTo(other, other.cursor + 1);
+      out.restroked = drawn(other) === withStroke;
+      out.redoable = !!layout.redoable(lay, frames);
+      layout.stepLayout(lay, frames, 1);
+      out.remerged = drawn(other) === withStroke;
+      history.jumpTo(other, other.cursor - 1);
+      out.last = px(other, "paint");
+      layout.stepLayout(lay, frames, -1);
+      stroke(frames.get(0), "paint", 1, RED);
+      out.dropped = layout.redoable(lay, frames) === null;
+      return out;
+    """,
+    )
+    assert found == {
+        "kept": True,
+        "unstroked": ["255,0,0,255,0,0,0,0", "0,0,255,255,0,0,0,0"],
+        "restroked": True,
+        "redoable": True,
+        "remerged": True,
+        "last": "0,0,255,255,0,0,0,0",
+        "dropped": True,
+    }
+
+
+def test_a_merge_taken_back_keeps_a_frame_turned_since_as_it_looks(workbench, page, tmp_path):
+    open_edit(workbench, page, tmp_path)
+    found = model_run(
+        page,
+        SET_OF_TWO
+        + """
+      const other = frames.get(1);
+      stroke(other, "paint", 0, RED);
+      stroke(other, "paint-2", 0, BLUE);
+      const before = [px(other, "paint"), px(other, "paint-2")].join();
+      merge();
+      history.recordTransform(other, "flip", 3, (f) => {
+        const { data } = layers.layerOf(f, "paint");
+        layers.layerOf(f, "paint").data = new Uint8ClampedArray([...data.slice(4), ...data.slice(0, 4)]);
+      });
+      const flipped = drawn(other);
+      layout.stepLayout(lay, frames, -1);
+      const kept = drawn(other) === flipped;
+      history.jumpTo(other, other.cursor - 1);
+      return { kept, apart: [px(other, "paint"), px(other, "paint-2")].join() === before };
+    """,
+    )
+    assert found == {"kept": True, "apart": True}
+
+
+def test_a_step_on_several_frames_is_undone_only_where_nothing_came_after(
+    workbench, page, tmp_path
+):
+    open_edit(workbench, page, tmp_path)
+    found = model_run(
+        page,
+        SET_OF_TWO
+        + """
+      const [one, two] = [frames.get(0), frames.get(1)];
+      const flip = (f) => { f.source = new Uint8ClampedArray([1, 1, 1, 255, 2, 2, 2, 255]); };
+      for (const f of [one, two]) history.recordTransform(f, "flip", 5, flip);
+      stroke(two, "paint", 0, RED);
+      const looked = drawn(two);
+      const first = history.stepGroup([one, two], 5, -1);
+      const out = { moved: first.moved.length, kept: first.kept.map((f) => f.index), stays: drawn(two) === looked, back: one.source[0] };
+      history.jumpTo(two, two.cursor - 1);
+      out.then = history.stepGroup([one, two], 5, -1).moved.map((f) => f.index);
+      out.redone = history.stepGroup([one, two], 5, 1).moved.length;
+
+      // A step that changed the size moves every frame or none.
+      const grow = (f) => { f.height = 2; f.source = new Uint8ClampedArray(16); f.layers.forEach((l) => { l.data = new Uint8ClampedArray(l.data.length * 2); }); };
+      for (const f of [one, two]) history.recordTransform(f, "grown", 6, grow);
+      stroke(two, "paint", 0, RED);
+      const sized = history.stepGroup([one, two], 6, -1);
+      return { ...out, sized: [sized.moved.length, sized.kept.length, one.height, two.height] };
+    """,
+    )
+    assert found == {
+        "moved": 1,
+        "kept": [1],
+        "stays": True,
+        "back": 9,
+        "then": [1],
+        "redone": 2,
+        "sized": [0, 1, 2, 2],
     }

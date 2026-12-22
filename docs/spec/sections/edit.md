@@ -80,7 +80,10 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   its turned bounding box (sides swapped for a quarter turn; other angles rounded up to the
   original side's parity, never smaller); when any frame's size changes, the whole set is loaded
   and every frame grows to the largest width and height, centred, in the same step. *crop* keeps
-  every size. Several frames turned at once are one undo step on all of them.
+  every size. Several frames turned at once are one undo step on all of them; a frame worked on
+  since keeps the turn under that work (a toast names it), and a step that changed the size is then
+  not undone at all until that work is, since a set's frames are of one size. A merge taken back
+  leaves what other frames had drawn on them since (`model/merge.ts`).
 - **Layers strip** (left of the picture, next to the rail; `layers_strip.tsx`, canvas 2026-10-25,
   B2; the strip itself is the shared `LayersStrip`, `shared/layers_strip.tsx` (its rows `shared/layers_row.tsx`; with the build stages' opacity, `stages/build/layers_strip.tsx`),
   which compose's layers use too, and edit's file gives it edit's rows): one row per layer of the set's layout, top drawn on top, the source locked at the bottom.

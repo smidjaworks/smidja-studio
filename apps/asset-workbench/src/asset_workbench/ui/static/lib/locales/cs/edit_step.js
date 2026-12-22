@@ -6,6 +6,8 @@
 
 /** @type {Record<string, import("../../i18n.js").Words>} */
 export default {
+  "frame {frames} was worked on since this step changed the size: undo that first": { one: "na snímku {frames} se od změny velikosti pracovalo: nejdřív vrať tuhle práci", few: "na snímcích {frames} se od změny velikosti pracovalo: nejdřív vrať tuhle práci", other: "na snímcích {frames} se od změny velikosti pracovalo: nejdřív vrať tuhle práci" },
+  "frame {frames} was worked on since, so it keeps this step": { one: "na snímku {frames} se od té doby pracovalo, takže si tento krok nechává", few: "na snímcích {frames} se od té doby pracovalo, takže si tento krok nechávají", other: "na snímcích {frames} se od té doby pracovalo, takže si tento krok nechávají" },
   "+ mask": "+ maska",
   "+ point": "+ bod",
   "Click the canvas with a place chosen, or use + add.": "Zvol, co umístit, a klikni na plátno, nebo použij + přidat.",

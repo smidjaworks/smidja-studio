@@ -87,12 +87,15 @@ export type Slot = { id: string; kind: LayerKindName; name: string; visible: boo
 export type SlotProps = Partial<Pick<Slot, "name" | "visible" | "opacity">>;
 
 // `time` is when it was done; an add's, a remove's and a merge's `at` is where their layer sits.
-type LayoutOpBase = { label: string; seq: number; time: number };
+// `undoneAt` is the count when it was last taken back: any frame's step after that drops its redo.
+type LayoutOpBase = { label: string; seq: number; time: number; undoneAt?: number };
 export type MergedData = { upper: Pixels; lowerBefore: Pixels; lowerAfter: Pixels };
 export type AddOp = LayoutOpBase & { type: "add" | "remove"; slot: Slot; at: number; data: Map<number, Pixels> | null };
 export type PropsOp = LayoutOpBase & { type: "props"; id: string; before: SlotProps; after: SlotProps };
 export type MoveOp = LayoutOpBase & { type: "move"; from: number; to: number };
-export type MergeOp = LayoutOpBase & { type: "merge"; upper: Slot; at: number; lower: string; data: Map<number, MergedData> };
+export type MergeOp = LayoutOpBase & { type: "merge"; upper: Slot; at: number; lower: string; data: Map<number, MergedData>;
+  // While it is taken back: what puts each frame's steps as they were on the merged layer (merge.ts).
+  restore?: (() => void)[] };
 export type LayoutOp = AddOp | PropsOp | MoveOp | MergeOp;
 // An op before doLayout numbers and times it.
 type Unstamped<T> = T extends unknown ? Omit<T, "seq" | "time"> : never;

@@ -143,15 +143,23 @@ export function recordTransform(
   push(frame, { type: "transform", label, group, before, after: snapshot(frame), also });
 }
 
+// Whether the step changed its frame's size.
+const isResizing = (op: FrameOp): boolean =>
+  op.type === "transform" && (op.before.width !== op.after.width || op.before.height !== op.after.height);
+
+export type GroupStep = { moved: Frame[]; kept: Frame[] };
+
 // Undo (dir -1) or redo (+1) the step `group` on every frame in `frames` that has it, as one: each
-// goes to just before the step or just after it. The frames moved.
-export function stepGroup(frames: Frame[], group: number, dir: number): Frame[] {
-  const moved: Frame[] = [];
-  for (const frame of frames) {
-    const k = frame.ops.findIndex((op) => op.group === group);
-    if (k < 0 || (dir < 0 ? frame.cursor <= k : frame.cursor > k)) continue;
-    jumpTo(frame, dir < 0 ? k : k + 1);
-    moved.push(frame);
-  }
-  return moved;
+// goes to just before the step or just after it. A frame worked on since keeps the step with the
+// work laid over it (`kept`), to be undone there; a step that changed the size then moves none,
+// since a set's frames are of one size.
+export function stepGroup(frames: Frame[], group: number, dir: number): GroupStep {
+  const held = frames.map((frame) => ({ frame, k: frame.ops.findIndex((op) => op.group === group) }))
+    .filter(({ frame, k }) => k >= 0 && (dir < 0 ? frame.cursor > k : frame.cursor <= k));
+  const isKept = ({ frame, k }: { frame: Frame; k: number }) => dir < 0 && frame.cursor > k + 1;
+  const kept = held.filter(isKept).map(({ frame }) => frame);
+  if (kept.length && held.some(({ frame, k }) => isResizing(frame.ops[k]))) return { moved: [], kept };
+  const moving = held.filter((one) => !isKept(one));
+  for (const { frame, k } of moving) jumpTo(frame, dir < 0 ? k : k + 1);
+  return { moved: moving.map(({ frame }) => frame), kept };
 }
