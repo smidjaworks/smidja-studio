@@ -1,4 +1,4 @@
-"""The start's cover (TODO 2026-12-22, 1; index.html's #boot, lib/boot.ts): the logo and dots over
+"""The start's cover (TODO 2026-12-22, 1; index.html's #boot, lib/boot.ts): the anvil over
 the page until the shell knows whether a game is open, never taking the pointer, and gone at once
 when the start fails."""
 
@@ -14,8 +14,9 @@ def test_the_cover_stays_until_the_game_is_read_then_goes(workbench, page):
     page.goto(workbench.base)
     cover = page.locator("#boot")
     expect(cover).to_be_visible()
-    expect(cover.locator("img")).to_have_attribute("src", "/logo.svg")
-    expect(cover.locator(".boot-dots i")).to_have_count(3)
+    anvil = cover.locator(".anvil")
+    expect(anvil).to_have_css("animation-name", "anvil-strike")
+    assert anvil.bounding_box() == {"x": 672, "y": 382, "width": 96, "height": 96}
     assert cover.evaluate("el => getComputedStyle(el).pointerEvents") == "none"
     assert cover.inner_text().strip() == ""
     # The shell is drawn under it already; the cover waits for the game.

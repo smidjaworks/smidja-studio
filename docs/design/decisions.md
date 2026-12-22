@@ -1452,7 +1452,7 @@ task. In edit's layers the list of layers is itself the panel, so it has no shel
 
 Until app.js and its modules had loaded and the shell had read what it opens on, the window showed
 a blank page after the desktop window's splash. Now index.html draws a cover over it (`.boot`,
-TODO 2026-12-22, 1): the app's ground, the logo and three dots, the splash's look carried on so the
+TODO 2026-12-22, 1): the app's ground and the mark, the splash's look carried on so the
 start reads as one. No words, since nothing is translated yet; the theme's tokens, since the inline
 script has already set the theme. It is not a component: one page has it, once. It never takes the
 pointer, the shell fades it out once it knows whether a game is open (`lib/boot.ts`), and an error
@@ -1476,6 +1476,16 @@ on places that need neither. It is a state, not the result of something the pers
 bar holds it, and a `ServiceNotice` says it where the work needs it (canvas *Notices, canvas fit and
 "saved"*, A2's service board). The app's own server not answering stays a toast, as nothing works
 without it. Where toasts sit is not decided yet.
+
+## The start and a place reading strike the anvil (2026-12-22)
+
+The start's three dots said nothing of the app, and the splash and the start each had dots of their
+own. Both now show the logo's anvil struck by a hammer (canvas *Anvil loading animation*, 1A), and so
+does `Loading` on a whole place, at 48px. It is one sheet of the logo's own pixels stepped by CSS
+(`.anvil`, `ui/static/anvil.png`), not a clip: a clip would blur the 16 x 16 grid and need cutting out
+for each theme. Its colours are the mark's, so no theme changes them. Inline, in a slot and on a
+button the ring stays: under 24px a hammer is a smudge. Reduced motion shows the logo, still. Not
+picked: 1B, a sword forged in three blows, since a start is often over before the sword.
 
 ## Where the mockups live
 

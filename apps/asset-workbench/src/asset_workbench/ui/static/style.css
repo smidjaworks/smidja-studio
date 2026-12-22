@@ -163,20 +163,29 @@ a { color: var(--accent-info); }
 .hint { color: var(--text-tertiary); font-size: 12px; }
 .hint.warn { color: var(--accent-warn); }
 
+/* The anvil struck once a second (canvas *Anvil loading animation*, 1A): anvil.png's nine frames, then
+   the logo as it is, which reduced motion shows. Drawn by branding/smidja-studio/anvil_sheet.py; the
+   desktop window's splash.html has these rules and the sheet of its own. A frame is 24 pixels square,
+   so its size is a multiple of 24. */
+.anvil { flex: none; display: block; width: 96px; height: 96px; background: url("/anvil.png") 0 0 / 1000% 100% no-repeat;
+  image-rendering: pixelated; animation: anvil-strike 1s steps(1, end) infinite; }
+.anvil.small { width: 48px; height: 48px; }
+@keyframes anvil-strike {
+  0% { background-position-x: 0%; } 30% { background-position-x: 11.111%; } 42% { background-position-x: 22.222%; }
+  47% { background-position-x: 33.333%; } 51% { background-position-x: 44.444%; } 60% { background-position-x: 55.556%; }
+  67% { background-position-x: 66.667%; } 76% { background-position-x: 77.778%; } 86% { background-position-x: 88.889%; }
+  100% { background-position-x: 88.889%; }
+}
+@media (prefers-reduced-motion: reduce) { .anvil { animation: none; background-position-x: 100%; } }
+
 /* The start (index.html's #boot, lib/boot.ts): the desktop window's splash continued until the
-   shell has what it needs, the app's ground, the logo and three dots, no words. It never takes the
-   pointer; it fades, then goes. Over everything but the error a failed start shows, since a failure
-   takes it away at once. */
-.boot { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 18px; background: var(--bg-app); pointer-events: none; transition: opacity .25s ease-out; }
+   shell has what it needs, the app's ground and the anvil where the splash had it, no words. It never
+   takes the pointer; it fades, then goes. Over everything but the error a failed start shows, since a
+   failure takes it away at once. */
+.boot { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center;
+  background: var(--bg-app); pointer-events: none; transition: opacity .25s ease-out; }
 .boot.gone { opacity: 0; }
-.boot img { display: block; }
-.boot-dots { display: flex; gap: 6px; }
-.boot-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--text-tertiary); animation: boot-dot 1.2s ease-in-out infinite; }
-.boot-dots i:nth-child(2) { animation-delay: .2s; }
-.boot-dots i:nth-child(3) { animation-delay: .4s; }
-@keyframes boot-dot { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .boot { transition: none; } .boot-dots i { animation: none; opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .boot { transition: none; } }
 
 /* The shell: a full-height column -- fixed bars on top, one scrolling area
    beneath -- so the app fills the window instead of a centered strip. */
@@ -3024,7 +3033,7 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
   color: var(--text-tertiary); font-size: 12px; line-height: 1.4; text-align: center; }
 .empty-slot.small { flex-direction: row; justify-content: flex-start; gap: 6px; padding: 4px 8px; text-align: left; }
 .loading, .loading-line, .loading-slot { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); }
-.loading { justify-content: center; padding: 56px 24px; font-size: 13px; }
+.loading { flex-direction: column; justify-content: center; gap: 12px; padding: 56px 24px; font-size: 13px; }
 .loading-line { padding: 8px 0; font-size: 12.5px; }
 .loading-slot { flex-direction: row; justify-content: center; }
 .load-ring { flex: none; }

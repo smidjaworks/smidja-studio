@@ -11,8 +11,9 @@
 //   needs something first     EmptyState needs: a warn-tinted note (inline) or a warn glyph (a
 //                             page), whose action goes to the missing thing; never a red error
 //   nothing matches           NoMatch: what hid it, and the way back
-//   loading                   Loading: a small ring and what it reads, on a page, inline or in a
-//                             slot, shown only after a moment so a quick read never flashes
+//   loading                   Loading: what it reads, under the anvil on a page, beside a small ring
+//                             inline or in a slot; shown only after a moment, so a quick read never
+//                             flashes
 //   could not load            CouldNotLoad: what could not be read, the reason in the person's
 //                             words, and try again; tinted danger, in the place's content, never
 //                             only a toast
@@ -123,7 +124,7 @@ export function NoMatch({ title, icon = IconSearch, inline = false, onClear = nu
 
 // Says what it reads ("reading the sheet…"). `inline` sits where a section's list starts; `slot`
 // is a box at its picture's size (`className` sizes it). Drawn after a moment, so a quick read
-// never flashes; the ring stands still for reduced motion.
+// never flashes; the anvil and the ring stand still for reduced motion.
 const LOADING_DELAY = 250;
 
 type LoadingProps = { inline?: boolean; slot?: boolean; className?: string; children?: ComponentChildren };
@@ -134,10 +135,14 @@ export function Loading({ inline = false, slot = false, className = "", children
     const timer = setTimeout(() => setShown(true), LOADING_DELAY);
     return () => clearTimeout(timer);
   }, []);
+  const isPage = !inline && !slot;
   const kind = slot ? "empty-slot loading-slot" : inline ? "loading-line" : "loading";
   return (
     <div class={classes(kind, className)} role="status">
-      {isShown && <><IconRing className="load-ring" spin={true} size="sm" /><span>{children}</span></>}
+      {isShown && <>
+        {isPage ? <span class="anvil small" aria-hidden="true" /> : <IconRing className="load-ring" spin={true} size="sm" />}
+        <span>{children}</span>
+      </>}
     </div>
   );
 }

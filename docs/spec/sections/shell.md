@@ -12,8 +12,9 @@ another branch.
 
 ## What the person sees
 - **The start** (TODO 2026-12-22, 1; `index.html`'s `#boot`, `lib/boot.ts`): while the page's modules
-  load and the shell reads what it opens on, a cover in the app's ground with the logo and three
-  dots, no words, carrying on the desktop window's splash. It never takes the pointer. The shell
+  load and the shell reads what it opens on, a cover in the app's ground with the anvil
+  struck by a hammer once a second (`.anvil`; still under reduced motion), no words, where the desktop
+  window's splash had it. It never takes the pointer. The shell
   fades it out (.25s, then removed) once the server has said whether a game is open, whatever it
   said; an error or a refused promise before then, or app.js failing to load, takes it away at once.
 - **Title bar**: the mark, the game's name and where the window stands in the middle (below), then
@@ -932,8 +933,8 @@ another branch.
   - **The button pressed** keeps its look (`aria-busy`, a ring before its words) and takes no
     second press: `useAction`'s `busy` on a primary button, and `run(task, {pending})` for a
     working toast too.
-  - **A place still reading** shows `Loading` with what it reads (*reading the frames…*), never its
-    empty state.
+  - **A place still reading** shows `Loading`, the small anvil over what it reads (*reading the
+    frames…*), never its empty state. Inline and in a slot a ring turns beside the words instead.
 - **Server not answering** (`state/server.tsx`): the page asks `GET /health` every 5 s (3 s while
   it is down, never while the tab is hidden). Two missed asks in a row (4 s each at most) open an
   error toast, *the workbench server is not answering*, with *check again*; it stays until the

@@ -6,13 +6,25 @@
 <style>
   html, body { height: 100%; margin: 0; }
   body {
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    display: flex; align-items: center; justify-content: center;
     background: __APP__; color: __TEXT__; font: 15px/1.4 "Segoe UI", system-ui, sans-serif;
   }
+  /* The anvil in the middle, the words hung under it, so it stands where the page's start (.boot)
+     draws it next. The sheet and its rules are the page's (style.css's .anvil), the picture written
+     here by asset-workbench's branding/smidja-studio/anvil_sheet.py: no server answers yet. */
+  .mark { position: relative; }
+  .anvil { display: block; width: 96px; height: 96px; background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAAAYCAYAAADEQnB9AAADCElEQVR42u2asWsTcRTHv7+QVXEQHFK0UwU7WOjWCo4uumTpqHQSMnToZDEOHuhUaoZAuwQ7FiEUKoUKIlK1cFCaJaHNpBLIWu0f8Jx+4We45HK59y6X5H0hU47PvXu/933v97sEUKlU06d6s0X1Zouk77G9e0CabVUa6z8NcWTiBH98cgYJg9nmcHxyBgBQE6vSZC7LT0NdZuKYVzI5Lt/3fZ3qqoHXV2qwBNXnqGspsoE3Szud4H3fZzUXAMzPzZjN0s5/5q2UPcPdmdXEkz95VwtFkjSvRP2LG7hS9owb+MqtOntQ7j24+W7yVckbTLpxSq6vO1wsn2u4JHoGdo32rfYLR6/zJGFiTr57ppYszu3dA+Lu/JO0tZWYjO7u0JXkcAGAXPtQpPbFDWzNBQBe9VS0A3nVUzYT28T7vt9J/qgXQCWzc0tiuHDW5kgmsJX0Q3Akan5uxrjd0zKlYtfGEJ4fSXN1143UeozaxGzTs5hfpAcLd/DoVVVkIkvyLRvAUPyglxu59iEAwHKHZQdtQZ8/fWIkt7jc/HqzRd3b20rZM8X8Irk5kqqdca/PxGQXZBr5q4Ui2U8Q137SesZO6gzfix03P9NQn6ITWJXcS6B+b+eHnQDSfJWMspqC8ZS0keLyf+4t0+zKd8N1XRKxJK2wuAaJe+CH2tonAoAPX/4AAH6UbrAmRPm9RVc1arRvdn4mqZQ9Q1c1MtcW2EzmnlPd3za5ip8zP0ExTWr9hOU/0ltoC5eS8gPMe7FB7z7fx6dGDufZdZxn17G0dknLL2dBFxuxzly2MLb2ibr5S2uX5F4T1WBR8tPr+rC4x3l9g545iB+W/4yaK918c/eN6cW333EUUL/4OQzWj88x4cdtfbufeVh+YOL+vi9E7uzXn5UHXgTlK1/5PPyeN/394mGkm9x++zVSF1W+8pUfn2/i3ihq4MpXvvL5+Jk4nSVu8MpXvvLj8Vn+C61SqUajUId/XLnXd8Q/3mvE6kLKV77yh+dn4sAHvUb5yle+DF+30CrVGOsf6+l5l7GenmUAAAAASUVORK5CYII=") 0 0 / 1000% 100% no-repeat;
+    image-rendering: pixelated; animation: anvil-strike 1s steps(1, end) infinite; }
+  @keyframes anvil-strike {
+    0% { background-position-x: 0%; } 30% { background-position-x: 11.111%; } 42% { background-position-x: 22.222%; }
+    47% { background-position-x: 33.333%; } 51% { background-position-x: 44.444%; } 60% { background-position-x: 55.556%; }
+    67% { background-position-x: 66.667%; } 76% { background-position-x: 77.778%; } 86% { background-position-x: 88.889%; }
+    100% { background-position-x: 88.889%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .anvil { animation: none; background-position-x: 100%; } }
+  .words { position: absolute; top: 110px; left: 50%; transform: translateX(-50%); text-align: center; white-space: nowrap; }
   .name { font-size: 22px; font-weight: 600; letter-spacing: .01em; }
-  .note { color: __MUTED__; }
-  .dots::after { content: ""; animation: dots 1.2s steps(4) infinite; }
-  @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+  .note { margin-top: 14px; color: __MUTED__; }
   /* The window has no caption of the system's: this strip is it while this page shows (drag, minimise, close). */
   .caption { position: fixed; top: 0; left: 0; right: 0; height: 32px; display: flex; justify-content: flex-end; }
   .caption button { width: 46px; height: 32px; display: flex; align-items: center; justify-content: center;
@@ -37,7 +49,9 @@
     <button type="button" aria-label="minimise" onclick="post('window:minimise')"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10" stroke="currentColor"/></svg></button>
     <button type="button" class="close" aria-label="close" onclick="post('window:close')"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor"/></svg></button>
   </div>
-  <div class="name">smidja studio</div>
-  <div class="note">starting<span class="dots"></span></div>
+  <div class="mark">
+    <span class="anvil" aria-hidden="true"></span>
+    <div class="words"><div class="name">smidja studio</div><div class="note">starting</div></div>
+  </div>
 </body>
 </html>

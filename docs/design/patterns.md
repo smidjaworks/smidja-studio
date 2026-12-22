@@ -394,8 +394,9 @@ on a 2px left edge in the state colour.
   - needs something first: `EmptyState needs`, a note tinted `--accent-warn-bg` with a warn icon,
     whose one action (`GoTo`) goes to the missing thing; never a red error;
   - nothing matches: `NoMatch`, what hid it and the way back (*clear filters, show all N*);
-  - loading: `Loading`, a 12px ring in `--accent-info` and what it reads (*reading the sheet…*,
-    never a bare *loading…*), on a page, inline or in a slot, drawn after 250 ms;
+  - loading: `Loading`, what it reads (*reading the sheet…*, never a bare *loading…*), drawn after
+    250 ms: on a page under the anvil struck (`.anvil.small`, 48px), inline or in a slot beside a
+    12px ring in `--accent-info`;
   - could not load: `CouldNotLoad`, what could not be read (*the levels could not be read*), why
     in the person's words (`errorText`) and *try again*, tinted `--accent-danger-bg`, where the
     answer would have been; never only a toast while the place waits on `Loading`. A read that

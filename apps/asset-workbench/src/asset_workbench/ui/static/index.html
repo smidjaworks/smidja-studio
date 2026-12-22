@@ -32,9 +32,9 @@
 <body>
 <div id="app"></div>
 <!-- Shown until the shell has what it needs (lib/boot.ts), so the start reads as one with the
-     desktop window's splash: the logo and dots, no words (nothing is translated yet). It never
+     desktop window's splash: the anvil struck, no words (nothing is translated yet). It never
      takes the pointer, and any error before then takes it away, so a failure shows. -->
-<div id="boot" class="boot" aria-hidden="true"><img src="/logo.svg" alt="" width="64" height="64"><span class="boot-dots"><i></i><i></i><i></i></span></div>
+<div id="boot" class="boot" aria-hidden="true"><span class="anvil"></span></div>
 <script>
 (function () {
   function failed() { var boot = document.getElementById("boot"); if (boot) boot.remove(); }
