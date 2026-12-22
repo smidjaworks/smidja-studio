@@ -127,6 +127,7 @@ def in_docker(image, project, cmd, workers="2", out=None):
         *(["-e", f"AW_ATLAS_ONLY={os.environ['AW_ATLAS_ONLY']}"] if os.environ.get("AW_ATLAS_ONLY") else []),
         "-e", f"UV_PROJECT_ENVIRONMENT=/venvs/{project}",
         "-e", f"AW_TEST_WORKERS={workers}",
+        "-e", "AW_TEST_BUNDLE",  # as it is here, when it is set (tests/e2e/page_bundle.py)
         # Outlives the container, in this checkout's volume: what --lf reads.
         "-e", f"PYTEST_ADDOPTS=-o cache_dir=/venvs/.pytest_cache/{project}",
         image, "sh", "-c", script,

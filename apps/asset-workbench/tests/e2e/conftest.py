@@ -8,6 +8,7 @@ The `page` fixture, with its `page.problems` check, is in tests/conftest.py too.
 from __future__ import annotations
 
 import json
+import os
 import re
 import threading
 import time
@@ -25,6 +26,36 @@ from conftest import (
 )
 from PIL import Image, ImageFilter
 from playwright.sync_api import expect
+
+from asset_workbench.features.core.routes import static
+from e2e.page_bundle import bundle
+
+
+@pytest.fixture(scope="session")
+def _bundled(tmp_path_factory) -> Path | None:
+    """The page bundled once per worker (e2e/page_bundle.py), or None to serve its modules."""
+    if os.environ.get("AW_TEST_BUNDLE") == "0":
+        return None
+    return bundle(tmp_path_factory.mktemp("page-bundle"))
+
+
+@pytest.fixture(autouse=True)
+def _serve_the_bundle(request, monkeypatch) -> None:
+    """Every browser test loads the page bundled but the smoke set, which loads it module by
+    module, as the app serves it."""
+    if request.node.get_closest_marker("smoke"):
+        return
+    folder = request.getfixturevalue("_bundled")
+    if folder is None:
+        return
+    one_by_one = static._static_file
+
+    def bundled_first(url_path: str) -> Path | None:
+        found = folder / url_path.lstrip("/")
+        is_bundled = url_path.endswith(".js") and found.is_file()
+        return found if is_bundled else one_by_one(url_path)
+
+    monkeypatch.setattr(static, "_static_file", bundled_first)
 
 
 def eventually(check, seconds: float = 10.0) -> None:

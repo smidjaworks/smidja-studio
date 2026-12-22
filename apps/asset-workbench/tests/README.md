@@ -45,8 +45,13 @@ whichever checkout or agent started it: the next prints what it waits for
 (`wait_for_turn` in `scripts/docker_tests.py`). `AW_TEST_WORKERS=4 AW_TEST_CPUS=7` when the machine
 is otherwise idle: two workers alone keep some four cores busy, so more workers need more cores.
 
-Most of an e2e test is page loads: one is some 250 requests (nearly all ES modules), under a
-second. Three things keep it there. workbench-core's `LocalServer` turns Nagle off on every
+Most of an e2e test was page loads: one is some 800 ES modules, each asked for and compiled again
+in every test's fresh browser context. So the browser tests load the page as one bundle
+(`e2e/page_bundle.py`, made once per worker): the same 88 tests took 92 s and 245 s of CPU instead
+of 336 s and 1006 s (2026-12-22). The `smoke` set still loads it module by module, as the app
+serves it, so what only breaks that way is caught there; `AW_TEST_BUNDLE=0` has every test do so,
+for a failure whose stack should name the module. Three things keep a load of the modules
+themselves short. workbench-core's `LocalServer` turns Nagle off on every
 connection (`TCP_NODELAY`; without it each answer's body waited out the browser's delayed ACK,
 some 40 ms a file, and a load took 4 s). A compiled module links its source map rather than
 carrying it (the maps were three quarters of the bytes; the browser fetches a `.js.map` only
