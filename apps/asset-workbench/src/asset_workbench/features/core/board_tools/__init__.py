@@ -11,17 +11,34 @@ proposes to. A caller with no boards is not offered these. ``web_search`` and ``
 is given (``add_web_picture`` needs both), and the recipe tools the part ``recipes`` too, given while the recipes feature is on.
 ``queue_render`` needs the part ``renders`` too: what puts a render on the line, the make area's,
 which the routes hand in (``renders.py``). The sprite tools need the part ``sprites``: what makes
-a sprite of a frame set, the frames area's, which the routes hand in too (``sprites.py``).
+a sprite of a frame set, the frames area's, which the routes hand in too (``sprites.py``). The
+tools of ``outside.py`` need the part ``agent``, which only an agent's call over ``/agent/tools``
+carries, so the board's chat is never offered them.
 """
 
 from __future__ import annotations
 
 from ....agent_tools import Tools
-from . import catalog_writes, characters, items, media, recipes, renders, runs, sprites, tools, web
+from . import (
+    catalog_writes,
+    characters,
+    items,
+    media,
+    outside,
+    recipes,
+    renders,
+    runs,
+    sprites,
+    tools,
+    web,
+)
+from .outside import Keeper
 from .renders import RenderAsker
 from .sprites import SpriteMaker
 from .web import WEB, Searcher, addresses_in
 from .workbench import (
+    AGENT,
+    KEEPS,
     PART,
     RECIPES,
     RENDERS,
@@ -36,12 +53,15 @@ from .workbench import (
 )
 
 __all__ = [
+    "AGENT",
+    "KEEPS",
     "PART",
     "RECIPES",
     "RENDERS",
     "SPRITES",
     "TOOLS",
     "WEB",
+    "Keeper",
     "Kept",
     "Live",
     "Proposed",
@@ -104,6 +124,12 @@ for _handler in (
     TOOLS.register(_handler.__name__, _handler, needs=(PART, SPRITES))
 for _handler in (sprites.assign_animation, sprites.unassign_animation):
     TOOLS.register(_handler.__name__, _handler, needs=(PART,))
+for _handler in (outside.list_pipelines, outside.generate):
+    TOOLS.register(_handler.__name__, _handler, needs=(AGENT, PART, RENDERS))
+TOOLS.register(outside.stop_render.__name__, outside.stop_render, needs=(AGENT, PART))
+TOOLS.register(outside.keep_pictures.__name__, outside.keep_pictures, needs=(AGENT, PART, KEEPS))
+for _handler in (outside.view_frames, outside.set_frame_version):
+    TOOLS.register(_handler.__name__, _handler, needs=(AGENT, PART, SPRITES))
 TOOLS.register(web.web_search.__name__, web.web_search, needs=(WEB,))
 TOOLS.register(web.web_read.__name__, web.web_read, needs=(WEB,))
 TOOLS.register(web.add_web_picture.__name__, web.add_web_picture, needs=(WEB, PART))

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import secrets
 from pathlib import Path
-from typing import TypedDict, TypeVar, cast
+from typing import NotRequired, TypedDict, TypeVar, cast
 
 from comfy_batch import media_of
 from sprite_workbench.web.errors import Conflict, Gone, Invalid, Missing, Refusal
@@ -29,6 +29,7 @@ from ...services.references import library_origin, ref_id, remember_origin, stor
 from ...studio import Studio
 from .again import asked_again, filed_again
 from .made_with import MadeAnswer, made_with_of
+from .render_jobs import MORE_IMAGE_INDEX
 
 # What an edit's results are tagged with, as the page's edit mode tags them (edit_modes.ts).
 EDITED = "edited"
@@ -43,10 +44,29 @@ SEED_CHOICES = (1, 2, 4, 8)
 SIDES = (0, 768, 1024, 1536)
 QWEN_SIDE = 1024
 MAX_LABEL = 80
+# The kinds of pipeline that make something to look at or listen to.
+MAKES = ("image", "video", "audio")
 
 T = TypeVar("T")
 # A pipeline as ``ComfyService.workflows`` lists it.
 Workflow = dict[str, object]
+
+
+class PipelineRow(TypedDict):
+    """A pipeline as the agent tool ``list_pipelines`` says it."""
+
+    ref: str
+    name: str
+    makes: str
+    needs: list[str]
+    model: NotRequired[str]
+    missing: NotRequired[list[str]]
+
+
+class PipelinesListed(TypedDict):
+    live: bool
+    pipelines: list[PipelineRow]
+    chosen: NotRequired[str]
 
 
 class Again(TypedDict):
@@ -216,6 +236,129 @@ class RenderAsks:
             body["skip_enhancer"] = True
         return self.studio.renders.submit("edit", body, f"edit: {name}"[:MAX_LABEL])
 
+    def fresh(
+        self,
+        *,
+        prompt: str,
+        pipeline: str | None,
+        count: int,
+        seed: int | None,
+        size: str | None,
+        lyrics: str | None,
+    ) -> dict[str, object]:
+        """Something new from a prompt: exact images of the words given, apart from the project's
+        prompts and its last run, and filed in no tab, as an asset asked again is."""
+        workflow = self._from_words(pipeline)
+        if lyrics and workflow["type"] != "audio":
+            raise Invalid(
+                "render.lyrics_for_audio",
+                "lyrics are for a pipeline that makes audio only; {pipeline} does not",
+                pipeline=workflow["name"],
+            )
+        first = seed if seed is not None else secrets.randbelow(SEED_LIMIT - count)
+        if first + count > SEED_LIMIT:
+            raise Invalid(
+                "render.seed_too_high",
+                "seed is too high for {count} {things}; the highest is {highest}",
+                count=count,
+                things="images",
+                highest=SEED_LIMIT - count,
+            )
+        self._answers()
+        words = prompt.strip()
+        if not words:
+            raise Invalid("again.no_words", "the words it was made with are not known; write some")
+        items = [
+            {
+                "prompt_index": 0,
+                "image_index": MORE_IMAGE_INDEX + at,
+                "seed": first + at,
+                "prompt": words,
+                "lyrics": lyrics,
+            }
+            for at in range(count)
+        ]
+        body = {"workflow": workflow["ref"], "items": items, "size": size, "apart": True}
+        label = f"new: {words}"[:MAX_LABEL]
+        return self.studio.renders.submit("items", body, label, filed={"tab": None})
+
+    def pipelines(self) -> PipelinesListed:
+        """Every pipeline here that makes a picture, a clip or a track, what each needs a picture
+        for, what this ComfyUI lacks to run it, and the one :meth:`fresh` chooses."""
+        compat = self.comfy.compatibility(self.studio.folder)
+        rows: list[PipelineRow] = []
+        listed = self._makers()
+        for workflow in listed:
+            ref = str(workflow["ref"])
+            row: PipelineRow = {
+                "ref": ref,
+                "name": str(workflow["name"]),
+                "makes": str(workflow["type"]),
+                "needs": self._needs(workflow),
+            }
+            if workflow.get("model"):
+                row["model"] = str(workflow["model"])
+            if compat["missing"].get(ref):
+                row["missing"] = [str(node) for node in compat["missing"][ref]]
+            rows.append(row)
+        answer: PipelinesListed = {"live": bool(compat["live"]), "pipelines": rows}
+        chosen = self._chosen(listed)
+        if chosen is not None:
+            answer["chosen"] = str(chosen["ref"])
+        return answer
+
+    def _makers(self) -> list[Workflow]:
+        """The pipelines that make something to look at or listen to."""
+        return [w for w in self.comfy.workflows(self.studio.folder) if w.get("type") in MAKES]
+
+    def _needs(self, workflow: Workflow) -> list[str]:
+        """What a pipeline cannot do without a picture for; a reference may be left out."""
+        if not workflow.get("needs"):
+            return []
+        sources = self.studio.generate.sources(Path(str(workflow["path"])))
+        return [str(source["label"]) for source in sources if source.get("role") != "reference"]
+
+    def _chosen(self, listed: list[Workflow]) -> Workflow | None:
+        """The open generate tab's pipeline when it works from words, else the first that makes a
+        picture from words."""
+        fits = [w for w in listed if not self._needs(w)]
+        tab = self.studio.pipeline
+        return next(
+            (w for w in fits if tab in (w["ref"], w["name"])),
+            next((w for w in fits if w["type"] == "image"), None),
+        )
+
+    def _from_words(self, asked: str | None) -> Workflow:
+        """The pipeline a new prompt renders with; one named that needs a picture, or is not
+        here, is refused."""
+        listed = self._makers()
+        if asked is None:
+            chosen = self._chosen(listed)
+            if chosen is None:
+                raise Invalid(
+                    "render.no_prompt_pipeline",
+                    "no pipeline here renders from words alone; import one in game › pipelines",
+                )
+            return chosen
+        found = next((w for w in listed if _is_named(w, asked)), None)
+        if found is None:
+            raise Missing(
+                "render.pipeline_not_listed",
+                "there is no pipeline {pipeline}; these render from words alone: {listed}",
+                pipeline=asked,
+                listed=", ".join(str(w["name"]) for w in listed if not self._needs(w)) or "none",
+            )
+        needs = self._needs(found)
+        if needs:
+            raise Invalid(
+                "render.pipeline_needs_picture",
+                "{pipeline} needs a picture ({needs}); to change one, use queue_render with "
+                "way: edit",
+                pipeline=found["name"],
+                needs=", ".join(needs),
+            )
+        return found
+
     # ---- what the page would choose ----------------------------------------------------------
 
     def _pref(self, key: str, fallback: T, valid: tuple[T, ...]) -> T:
@@ -306,20 +449,22 @@ class RenderAsks:
             )
 
 
+def _is_named(workflow: Workflow, asked: str) -> bool:
+    """Whether ``asked`` is the pipeline's ref or its name, any case, with or without ``.json``."""
+    said = asked.strip().casefold()
+    name = str(workflow["name"]).casefold()
+    return said == str(workflow["ref"]).casefold() or (
+        said.removesuffix(".json") == name.removesuffix(".json")
+    )
+
+
 def _asked_pipeline(asked: str, workflows: list[Workflow], edits: list[Workflow]) -> Workflow:
     """The pipeline named by its ref (``project:img2img.json``) or its name, any case, with or
     without ``.json``; one that cannot edit a picture is refused."""
-    said = asked.strip().casefold()
-    bare = said.removesuffix(".json")
-
-    def named(workflow: Workflow) -> bool:
-        name = str(workflow["name"]).casefold()
-        return said == str(workflow["ref"]).casefold() or bare == name.removesuffix(".json")
-
-    found = next((w for w in edits if named(w)), None)
+    found = next((w for w in edits if _is_named(w, asked)), None)
     if found is not None:
         return found
-    if any(named(w) for w in workflows):
+    if any(_is_named(w, asked) for w in workflows):
         raise Invalid(
             "render.pipeline_cannot_edit",
             "{pipeline} does not take a picture, so it cannot edit one",

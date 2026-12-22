@@ -3000,6 +3000,370 @@
       }
     },
     {
+      "name": "list_pipelines",
+      "description": "List the pipelines a render can be made with, as the generate place offers them: each one's `ref`, name, what it makes (`image`, `video` or `audio`), its model, and the pictures it `needs`. One that needs no picture makes something from words alone: generate takes it. One that needs a picture edits: queue_render's `way: edit` takes it. `chosen` is the one the person's open generate tab renders with, generate's own choice when none is named. While ComfyUI answers (`live`), a pipeline it cannot run says what is `missing` there.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "type": "boolean",
+            "description": "Whether ComfyUI answered; while it does not, nothing says what it is missing."
+          },
+          "chosen": {
+            "type": "string",
+            "description": "The `ref` generate uses when none is named; left out when no pipeline here fits."
+          },
+          "pipelines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "description": "What generate and queue_render take as `pipeline`."
+                },
+                "name": {
+                  "type": "string"
+                },
+                "makes": {
+                  "type": "string",
+                  "enum": [
+                    "image",
+                    "video",
+                    "audio"
+                  ]
+                },
+                "model": {
+                  "type": "string",
+                  "description": "The model it runs, when its file says."
+                },
+                "needs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "What it needs a picture for; empty for one that works from words alone."
+                },
+                "missing": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The nodes this ComfyUI lacks to run it; left out when it lacks none."
+                }
+              },
+              "required": [
+                "ref",
+                "name",
+                "makes",
+                "needs"
+              ]
+            }
+          }
+        },
+        "required": [
+          "live",
+          "pipelines"
+        ]
+      },
+      "annotations": {
+        "title": "List pipelines",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "renders"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "list the pipelines"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "generate",
+      "description": "Render something new from a prompt, on the open game's render line: a picture, or a clip or a track when the pipeline makes one. It answers at once with its `job_id`, how many jobs are ahead of it, its pipeline and its first seed; nothing is waited for. `prompt` is the whole prompt, sent as it is. `pipeline` is one list_pipelines names that needs no picture; the one the person's open generate tab uses when left out. `count` renders are made, each with the next seed. The person's own prompts and settings stay as they are. Follow it with list_renders, look at what it made with view_picture, and keep what is good with keep_pictures. To change a picture there already, or make one again, use queue_render. It is refused while ComfyUI is not answering.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "description": "The whole prompt, sent to the pipeline as it is."
+          },
+          "pipeline": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The pipeline, by its `ref` or its name (list_pipelines), one that needs no picture; the one the person's open generate tab uses when left out, else the first that makes a picture."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8,
+            "description": "How many to make, each with the next seed; 1 when left out."
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "description": "The first one's seed; a random one when left out."
+          },
+          "size": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{1,4}x[1-9][0-9]{1,4}$",
+            "description": "Its width and height in pixels, as `1024x1024`; the pipeline's own when left out."
+          },
+          "lyrics": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000,
+            "description": "For a pipeline that makes audio only, the words sung."
+          }
+        },
+        "required": [
+          "prompt"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "description": "The job's id on the render line (list_renders names it, stop_render takes it)."
+          },
+          "label": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "running",
+              "interrupted",
+              "done",
+              "failed",
+              "stopped"
+            ],
+            "description": "Where the job is now; `waiting` until the line takes it."
+          },
+          "ahead": {
+            "type": "integer",
+            "description": "How many jobs the line does before this one."
+          },
+          "images": {
+            "type": "integer",
+            "description": "How many pictures (or clips, or tracks) it makes."
+          },
+          "pipeline": {
+            "type": "string",
+            "description": "The pipeline it renders with, as `scope:name`."
+          },
+          "seed": {
+            "type": "integer",
+            "description": "The first one's seed; each after it takes the next."
+          }
+        },
+        "required": [
+          "job_id",
+          "label",
+          "state",
+          "ahead",
+          "images",
+          "pipeline",
+          "seed"
+        ]
+      },
+      "annotations": {
+        "title": "Generate",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "renders"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "render “{words}”"
+          }
+        ],
+        "fills": {
+          "words": {
+            "arg": "prompt",
+            "as": "title"
+          }
+        }
+      }
+    },
+    {
+      "name": "stop_render",
+      "description": "Stop one job of the open game's render line, by its `job_id` (generate and queue_render answer it, list_renders names it): one waiting leaves the line, one running is stopped at once, or after the picture it is on with `after_this: true`. What it made already stays in assets. A job that has ended stays as it was. The line may hold the person's own jobs too: stop only one you queued, unless they asked for it.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "after_this": {
+            "type": "boolean",
+            "description": "For a running job, let the picture it is on be finished first; false when left out."
+          }
+        },
+        "required": [
+          "job_id"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "running",
+              "interrupted",
+              "done",
+              "failed",
+              "stopped"
+            ],
+            "description": "Where the job is now: `stopped`, `running` while it is still coming to a stop, or how it had ended before this."
+          }
+        },
+        "required": [
+          "job_id",
+          "label",
+          "state"
+        ]
+      },
+      "annotations": {
+        "title": "Stop render",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "renders"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "stop render {job_id}"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "keep_pictures",
+      "description": "Keep renders of the open game, as the person does in assets: each is saved to the library and gets a `library_id`, which add_picture, tag and the catalog's tools take. Name them by their render ids (list_renders and list_pictures name them): pictures, clips or tracks. One kept already stays as it is. Look first (view_picture), and keep only what is worth keeping.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "render_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 64,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "The renders of the open game to keep."
+          }
+        },
+        "required": [
+          "render_ids"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "kept": {
+            "type": "array",
+            "description": "Each render asked for, with the library entry it is now.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "render_id": {
+                  "type": "string",
+                  "description": "Its id as a render of the open game (add_picture's and queue_render's `render_id`)."
+                },
+                "library_id": {
+                  "type": "string",
+                  "description": "Its id in the library, once the person kept it."
+                }
+              },
+              "required": [
+                "render_id"
+              ]
+            }
+          },
+          "new": {
+            "type": "integer",
+            "description": "How many were not kept before."
+          }
+        },
+        "required": [
+          "kept",
+          "new"
+        ]
+      },
+      "annotations": {
+        "title": "Keep pictures",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "renders"
+      ],
+      "says": {
+        "lines": [
+          {
+            "one": "keep {n} render",
+            "say": "keep {n} renders"
+          }
+        ],
+        "fills": {
+          "n": {
+            "arg": "render_ids",
+            "as": "count"
+          }
+        }
+      }
+    },
+    {
       "name": "list_frame_sets",
       "description": "Read the open game's frame sets, the frames a sprite is made of: each one's name, how it was made, how many frames its current version holds, its versions (the newest first, each with what made it: the picks, the background removed, the strays cleaned, one size) and the sheets packed from it, with their animations and the sheet's `library_id` (assign_animation takes it). `set` reads only that one. Each sprite tool names its set by the name this answers. It only reads, so it works in a turn that proposes too.",
       "inputSchema": {
@@ -3245,6 +3609,166 @@
           },
           {
             "say": "make a frame set"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "view_frames",
+      "description": "See the frames of a frame set: one image with every frame side by side, each numbered with its place in the set from 0 (the numbers pick_frames' `indices` take). It shows the set's current version, or `version`. A set of many frames is shown spread over it, at most 48; name `indices` to see others. Transparent parts are shown on a plain light page. Look after every step (pick_frames, remove_background, clean_frames, size_frames), and go back with set_frame_version when one went wrong.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "set": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The frame set, by its name (make_frame_set answers it; list_frame_sets names them)."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Which version to look at (list_frame_sets names them); the current one when left out."
+          },
+          "indices": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 48,
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Only these frames, by their place in the version from 0."
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 64,
+            "maximum": 512,
+            "description": "The side of each frame's square in pixels; 160 when left out. A smaller frame is not scaled up."
+          }
+        },
+        "required": [
+          "set"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "What is in the image beside this.",
+        "properties": {
+          "set": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "frames": {
+            "type": "integer",
+            "description": "How many frames that version holds."
+          },
+          "shown": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The frames in the image, by their place from 0, left to right and down."
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "set",
+          "version",
+          "frames",
+          "shown",
+          "width",
+          "height"
+        ]
+      },
+      "annotations": {
+        "title": "View frames",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "sprites"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "look at the frames of {set}"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "set_frame_version",
+      "description": "Go to another version of a frame set: the version becomes the current one, which the next step starts from and make_sheet packs. Use it to go back after a step that went wrong. No version is made or removed, so you can go forward again the same way. list_frame_sets names a set's versions and what made each.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "set": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The frame set, by its name (make_frame_set answers it; list_frame_sets names them)."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version to make the current one (list_frame_sets names them)."
+          }
+        },
+        "required": [
+          "set",
+          "version"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "set": {
+            "type": "string"
+          },
+          "frames": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer",
+            "description": "The set's version it made (its current, when it made none)."
+          }
+        },
+        "required": [
+          "set",
+          "frames",
+          "version"
+        ]
+      },
+      "annotations": {
+        "title": "Set frame version",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "sprites"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "go to version {version} of {set}"
           }
         ],
         "fills": {}

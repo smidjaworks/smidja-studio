@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
 
 from background_remover import METHODS as KEY_METHODS
+from frame_picker.images import find_images
 from sprite_workbench.pack import MODES as PACK_MODES
 from sprite_workbench.services.saves import SaveFlow
 from sprite_workbench.versions import Versions
@@ -556,6 +557,21 @@ class SpriteAsks:
         return sheet_made(
             self.studio, self.flow, self.gallery, name, knobs, animation, fps=fps, loop=loop
         )
+
+    def frames_of(self, name: str, version: int | None) -> tuple[int, list[Path]]:
+        """A version of the set (its current one when none is named) and its frames' files."""
+        self._held(name)
+        held = _bench(self.studio, name).versions
+        chosen = held.known(version if version is not None else held.current)
+        return chosen.n, find_images(held.folder_of(chosen.n))
+
+    def make_current(self, name: str, version: int) -> Taken:
+        """``version`` as the set's current one, no version made or dropped; its stages are read
+        again at their next use, as the version list's switch does."""
+        self._held(name)
+        _bench(self.studio, name).versions.make_current(version)
+        self.studio.forget_bench(name)
+        return _current(self.studio, name)
 
     def _held(self, name: str) -> None:
         """``frameset.missing`` for a set the game has not, before a bench is made for it."""

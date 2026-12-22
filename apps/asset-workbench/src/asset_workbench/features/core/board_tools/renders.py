@@ -55,6 +55,19 @@ class RenderAsker(Protocol):
         seed: int | None,
     ) -> dict[str, object]: ...
 
+    def fresh(
+        self,
+        *,
+        prompt: str,
+        pipeline: str | None,
+        count: int,
+        seed: int | None,
+        size: str | None,
+        lyrics: str | None,
+    ) -> dict[str, object]: ...
+
+    def pipelines(self) -> Mapping[str, object]: ...
+
 
 class Made(TypedDict):
     """A picture, clip or track a job made: its render id, and its library id once kept."""
@@ -141,7 +154,7 @@ def _asked(asker: RenderAsker, way: str, args: JsonObject) -> dict[str, object]:
     )
 
 
-def _ahead(studio: Studio, job_id: str) -> int:
+def jobs_ahead(studio: Studio, job_id: str) -> int:
     """How many jobs the line does before ``job_id``: the one running, then one a restart cut off,
     then those waiting, each in the line's order."""
     entries = cast("list[dict[str, object]]", studio.renders.state()["entries"])
@@ -157,7 +170,7 @@ def _queued(entry: Mapping[str, object], way: str, studio: Studio) -> Queued:
         "way": way,
         "label": str(entry.get("label") or ""),
         "state": str(entry.get("state") or "waiting"),
-        "ahead": _ahead(studio, job_id),
+        "ahead": jobs_ahead(studio, job_id),
         "images": _number(body.get("seeds")) or 1,
     }
     if _text(body.get("workflow")):
@@ -223,13 +236,18 @@ def made_of(ids: Sequence[str], kept: Mapping[str, str]) -> list[Made]:
 
 
 def _words(entry: Mapping[str, object]) -> str | None:
-    """What it renders, when the job says: an again's words, an edit's instruction."""
+    """What it renders, when the job says: an again's words, an edit's instruction, the prompt of
+    exact images (``generate``)."""
     again = entry.get("again")
     if isinstance(again, dict):
         said = _text(cast("Mapping[str, object]", again).get("words"))
         if said:
             return said
-    return _text(_body(entry).get("instruction"))
+    body = _body(entry)
+    items = body.get("items")
+    if isinstance(items, list) and items and isinstance(items[0], dict):
+        return _text(cast("Mapping[str, object]", items[0]).get("prompt"))
+    return _text(body.get("instruction"))
 
 
 def _job(entry: Mapping[str, object], kept: Mapping[str, str]) -> Job:

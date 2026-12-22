@@ -303,6 +303,11 @@ CODES: dict[str, tuple[str, ...]] = {
     "render.no_edit_pipeline": (),
     "render.pipeline_cannot_edit": ("pipeline",),
     "render.pipeline_unknown": ("pipeline", "edits"),
+    # The agent tool generate: a pipeline that needs a picture, is not there, or none that fits.
+    "render.pipeline_needs_picture": ("pipeline", "needs"),
+    "render.pipeline_not_listed": ("pipeline", "listed"),
+    "render.no_prompt_pipeline": (),
+    "render.lyrics_for_audio": ("pipeline",),
     "render.comfy_down": ("why",),
     "render.ask_first": (),
     # The sprite tools (board_tools/sprites.py): a turn that only proposes, a frame set's source,

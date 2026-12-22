@@ -44,15 +44,20 @@ AgentTool:
         `add_web_picture`), which the list for an agent
         never holds; workbench-mcp's built-in copy of the list leaves it out. Not a part of the MCP
         tool.
+    mcpOnly:
+      type: boolean
+      description: >-
+        Set on a tool only an agent from outside is offered (over workbench-mcp), never the board's
+        chat. Not a part of the MCP tool.
     groups:
       type: array
       minItems: 1
       items:
         type: string
-        enum: [board, catalog, tags, recipes, web]
+        enum: [board, catalog, tags, recipes, renders, sprites, web]
       description: >-
         The sets it is in, which workbench-mcp's `--tools` picks from: `board`, `catalog`, `tags`,
-        `recipes`, and `web` for a chat-only tool. Not a part of the MCP tool.
+        `recipes`, `renders`, `sprites`, and `web` for a chat-only tool. Not a part of the MCP tool.
     says:
       $ref: '#/AgentToolSays'
   required: [name, description, inputSchema, outputSchema, annotations, groups, says]

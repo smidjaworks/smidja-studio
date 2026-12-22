@@ -148,6 +148,17 @@
 <tr><td><code>list_renders</code></td><td>The render line: what waits, runs and is done</td><td>reads</td></tr>
 </tbody>
 </table></div>
+<p>These four are for an agent only; the board's chat does not have them.</p>
+<div class="table-box"><table>
+<thead><tr><th>Tool</th><th>What it does</th><th>Kind</th></tr></thead>
+<tbody>
+<tr><td><code>generate</code></td><td>Something new from a prompt: a picture, a clip or a track</td><td>starts a job</td></tr>
+<tr><td><code>list_pipelines</code></td><td>The pipelines you have, what each makes and whether it needs a picture</td><td>reads</td></tr>
+<tr><td><code>stop_render</code></td><td>Stops one job on the render line</td><td>removes</td></tr>
+<tr><td><code>keep_pictures</code></td><td>Keeps renders in your assets, as <strong>keep</strong> does</td><td>changes</td></tr>
+</tbody>
+</table></div>
+<p>What an agent generates waits in assets with your other renders. Your own prompts and settings stay as you left them.</p>
 <h2 id="sprites">Sprites</h2>
 <p>Everything it takes to turn a kept clip into a sprite sheet a character uses, one step at a time, as the frames places do. Each step is kept at once as the frame set's next version, so you can open the set and go back to any of them.</p>
 <div class="table-box"><table>
@@ -162,6 +173,14 @@
 <tr><td><code>make_sheet</code></td><td>Packs the frames into a sheet with their animation, kept in your assets</td><td>changes</td></tr>
 <tr><td><code>assign_animation</code></td><td>Puts a sheet's animation into a character's walk, idle or any other slot</td><td>changes</td></tr>
 <tr><td><code>unassign_animation</code></td><td>Takes a character's animation of one kind out of the catalog</td><td>removes</td></tr>
+</tbody>
+</table></div>
+<p>An agent also gets these two, which the board's chat does not have:</p>
+<div class="table-box"><table>
+<thead><tr><th>Tool</th><th>What it does</th><th>Kind</th></tr></thead>
+<tbody>
+<tr><td><code>view_frames</code></td><td>Looks at a set's frames side by side, to check each step</td><td>reads</td></tr>
+<tr><td><code>set_frame_version</code></td><td>Goes back to an earlier version of a set, or forward</td><td>changes</td></tr>
 </tbody>
 </table></div>
 <p><code>assign_animation</code> and <code>unassign_animation</code> come with <strong>catalog</strong> too.</p>

@@ -1596,6 +1596,166 @@ RenderQueued:
       description: The pipeline it renders with, as `scope:name`.
   required: [job_id, way, label, state, ahead, images]
 
+ListPipelinesInput:
+  type: object
+  additionalProperties: false
+  properties: {}
+
+PipelinesListed:
+  type: object
+  properties:
+    live:
+      type: boolean
+      description: Whether ComfyUI answered; while it does not, nothing says what it is missing.
+    chosen:
+      type: string
+      description: The `ref` generate uses when none is named; left out when no pipeline here fits.
+    pipelines:
+      type: array
+      items:
+        type: object
+        properties:
+          ref:
+            type: string
+            description: What generate and queue_render take as `pipeline`.
+          name:
+            type: string
+          makes:
+            type: string
+            enum: [image, video, audio]
+          model:
+            type: string
+            description: The model it runs, when its file says.
+          needs:
+            type: array
+            items:
+              type: string
+            description: What it needs a picture for; empty for one that works from words alone.
+          missing:
+            type: array
+            items:
+              type: string
+            description: The nodes this ComfyUI lacks to run it; left out when it lacks none.
+        required: [ref, name, makes, needs]
+  required: [live, pipelines]
+
+GenerateInput:
+  type: object
+  additionalProperties: false
+  properties:
+    prompt:
+      type: string
+      minLength: 1
+      maxLength: 4000
+      description: The whole prompt, sent to the pipeline as it is.
+    pipeline:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: >-
+        The pipeline, by its `ref` or its name (list_pipelines), one that needs no picture; the one
+        the person's open generate tab uses when left out, else the first that makes a picture.
+    count:
+      type: integer
+      minimum: 1
+      maximum: 8
+      description: How many to make, each with the next seed; 1 when left out.
+    seed:
+      type: integer
+      minimum: 0
+      maximum: 4294967295
+      description: The first one's seed; a random one when left out.
+    size:
+      type: string
+      pattern: '^[1-9][0-9]{1,4}x[1-9][0-9]{1,4}$'
+      description: Its width and height in pixels, as `1024x1024`; the pipeline's own when left out.
+    lyrics:
+      type: string
+      minLength: 1
+      maxLength: 8000
+      description: For a pipeline that makes audio only, the words sung.
+  required: [prompt]
+
+GenerateQueued:
+  type: object
+  properties:
+    job_id:
+      type: string
+      description: The job's id on the render line (list_renders names it, stop_render takes it).
+    label:
+      type: string
+    state:
+      $ref: 'render-queue.yaml#/RenderEntry/properties/state'
+      description: Where the job is now; `waiting` until the line takes it.
+    ahead:
+      type: integer
+      description: How many jobs the line does before this one.
+    images:
+      type: integer
+      description: How many pictures (or clips, or tracks) it makes.
+    pipeline:
+      type: string
+      description: The pipeline it renders with, as `scope:name`.
+    seed:
+      type: integer
+      description: The first one's seed; each after it takes the next.
+  required: [job_id, label, state, ahead, images, pipeline, seed]
+
+StopRenderInput:
+  type: object
+  additionalProperties: false
+  properties:
+    job_id:
+      type: string
+      minLength: 1
+      maxLength: 80
+    after_this:
+      type: boolean
+      description: For a running job, let the picture it is on be finished first; false when left out.
+  required: [job_id]
+
+RenderStopped:
+  type: object
+  properties:
+    job_id:
+      type: string
+    label:
+      type: string
+    state:
+      $ref: 'render-queue.yaml#/RenderEntry/properties/state'
+      description: >-
+        Where the job is now: `stopped`, `running` while it is still coming to a stop, or how it
+        had ended before this.
+  required: [job_id, label, state]
+
+KeepPicturesInput:
+  type: object
+  additionalProperties: false
+  properties:
+    render_ids:
+      type: array
+      minItems: 1
+      maxItems: 64
+      items:
+        type: string
+        minLength: 1
+        maxLength: 64
+      description: The renders of the open game to keep.
+  required: [render_ids]
+
+PicturesKept:
+  type: object
+  properties:
+    kept:
+      type: array
+      description: Each render asked for, with the library entry it is now.
+      items:
+        $ref: '#/MadeRender'
+    new:
+      type: integer
+      description: How many were not kept before.
+  required: [kept, new]
+
 ListRendersInput:
   type: object
   additionalProperties: false
@@ -1827,6 +1987,65 @@ FrameSetsListed:
               required: [name, frames, animations]
         required: [name, kind, frames, version, versions, sheets]
   required: [sets]
+
+ViewFramesInput:
+  type: object
+  additionalProperties: false
+  properties:
+    set:
+      $ref: '#/SetName'
+    version:
+      type: integer
+      minimum: 1
+      description: Which version to look at (list_frame_sets names them); the current one when left out.
+    indices:
+      type: array
+      minItems: 1
+      maxItems: 48
+      items:
+        type: integer
+        minimum: 0
+      description: Only these frames, by their place in the version from 0.
+    size:
+      type: integer
+      minimum: 64
+      maximum: 512
+      description: The side of each frame's square in pixels; 160 when left out. A smaller frame is not scaled up.
+  required: [set]
+
+FramesSeen:
+  type: object
+  description: What is in the image beside this.
+  properties:
+    set:
+      type: string
+    version:
+      type: integer
+    frames:
+      type: integer
+      description: How many frames that version holds.
+    shown:
+      type: array
+      items:
+        type: integer
+      description: The frames in the image, by their place from 0, left to right and down.
+    width:
+      type: integer
+    height:
+      type: integer
+  required: [set, version, frames, shown, width, height]
+
+SetFrameVersionInput:
+  type: object
+  additionalProperties: false
+  properties:
+    set:
+      $ref: '#/SetName'
+    version:
+      type: integer
+      minimum: 1
+      description: The version to make the current one (list_frame_sets names them).
+  required: [set, version]
 
 PickFramesInput:
   type: object

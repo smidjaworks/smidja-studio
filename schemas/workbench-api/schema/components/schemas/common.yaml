@@ -545,6 +545,10 @@ ErrorCode:
     - render.no_edit_pipeline
     - render.pipeline_cannot_edit
     - render.pipeline_unknown
+    - render.pipeline_needs_picture
+    - render.pipeline_not_listed
+    - render.no_prompt_pipeline
+    - render.lyrics_for_audio
     - render.comfy_down
     - render.ask_first
     - sprites.ask_first

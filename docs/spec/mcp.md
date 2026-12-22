@@ -92,6 +92,12 @@ Groups: **b** board, **c** catalog, **t** tags, **r** recipes, **n** renders, **
 | `list_runs`       | the recipe runs, the newest first (or one, `run`): state, where and why one is parked, its error, and each step done or not with what it made (render ids with their library ids, a frame set, a library entry) | (read)                 | r       |
 | `list_renders`    | the render line, the newest job first: id, kind, label, state, progress while it runs, error, what it made (render ids with their library ids); `state`, `limit` (20), `offset` | (read)                 | n       |
 | `queue_render`    | a render put on the render line, answered at once (`job_id`, jobs `ahead`): `way: again` (an asset as it was made, with a new `seed` or other words, `prompt`) or `way: edit` (a picture changed by `instruction` through an edit pipeline, `pipeline` and `seeds` as the edit dialog remembers them) | (a job, not a batch)   | n       |
+| `list_pipelines`  | the pipelines a render can be made with: `ref`, what each makes and `needs` a picture for, what ComfyUI is `missing` for it, the one `chosen` | (read, agents only) | n       |
+| `generate`        | something new from a `prompt` on the render line, answered at once: `pipeline`, `count`, `seed`, `size`, `lyrics` | (a job, not a batch; agents only) | n       |
+| `stop_render`     | one job of the render line stopped, by its `job_id`; at once, or `after_this` | (the line; destructive; agents only) | n       |
+| `keep_pictures`   | renders kept in the library, each with its `library_id`              | (library write, no batch; agents only) | n       |
+| `view_frames`     | a set's frames (its current `version`, or another; `indices`) as one numbered image the model sees | (read, agents only) | s       |
+| `set_frame_version` | an earlier or later version of a set made its current one           | (a switch, no version; agents only) | s       |
 | `list_frame_sets` | the game's frame sets: kind, frames, current version and every version, the sheets packed from each with their animations and `library_id`; one `set` | (read)                 | s       |
 | `make_frame_set`  | a frame set from a clip (`render_id`, `start`/`end` seconds, `max_frames`), pictures (`render_ids`) or a `folder`, named; the open set stays open | (a set, not a batch)   | s       |
 | `pick_frames`     | the frames kept as the set's next version: `indices`, or `keep` of the pick page's suggestions (`way: spread`) or of the poses (`way: poses`, `loop`) | (a version)            | s       |
@@ -135,7 +141,9 @@ The address is looked up again on every call, so a workbench started again on a 
    if a workbench answers `settings.json` there. This is the desktop app's lock, written by
    `desktop.py` (`desktop.lock_path`).
 
-A workbench started from the command line writes no lock, so it needs `--url`.
+`task run` keeps the lock too while its window is open (`scripts/run-window.py`), unless an installed
+app that answers holds it. A workbench started from the command line (`task run:dev`) writes no lock,
+so it needs `--url`.
 
 The game the tools act on is looked up on every call too, and named by the routes' prefix,
 `/games/<id>/` ([ADR 0009](../adr/0009-a-window-per-game.md)):

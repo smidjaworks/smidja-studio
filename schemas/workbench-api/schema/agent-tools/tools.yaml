@@ -13,7 +13,8 @@
 # list of ids names) or `count` (how many a list holds). `detail` is the row's small line, said
 # when its arguments were given. `chat_only: true` is a tool only the board's chat is offered (the
 # server never lists it for an agent); it is `chatOnly` in the list, so workbench-mcp's built-in
-# copy leaves it out too.
+# copy leaves it out too. `mcp_only: true` is its opposite: a tool only an agent from outside is
+# offered (workbench-mcp), never the board's chat; it is `mcpOnly` in the list.
 #
 # `groups` are the sets an MCP client may ask for (`workbench-mcp --tools board,tags`): `board`
 # (the boards and what goes on them), `catalog` (characters written), `tags`, `recipes`, `renders`
@@ -260,6 +261,41 @@
   fills:
     change: {arg: instruction, as: title}
     words: {arg: prompt, as: title}
+- name: list_pipelines
+  groups: [renders]
+  input: ListPipelinesInput
+  output: PipelinesListed
+  reads: true
+  mcp_only: true
+  says:
+    - say: list the pipelines
+- name: generate
+  groups: [renders]
+  input: GenerateInput
+  output: GenerateQueued
+  mcp_only: true
+  says:
+    - say: render “{words}”
+  fills:
+    words: {arg: prompt, as: title}
+- name: stop_render
+  groups: [renders]
+  input: StopRenderInput
+  output: RenderStopped
+  destructive: true
+  mcp_only: true
+  says:
+    - say: stop render {job_id}
+- name: keep_pictures
+  groups: [renders]
+  input: KeepPicturesInput
+  output: PicturesKept
+  mcp_only: true
+  says:
+    - one: keep {n} render
+      say: keep {n} renders
+  fills:
+    n: {arg: render_ids, as: count}
 - name: list_frame_sets
   groups: [sprites]
   input: ListFrameSetsInput
@@ -277,6 +313,21 @@
     - when: name
       say: make frame set “{name}”
     - say: make a frame set
+- name: view_frames
+  groups: [sprites]
+  input: ViewFramesInput
+  output: FramesSeen
+  reads: true
+  mcp_only: true
+  says:
+    - say: look at the frames of {set}
+- name: set_frame_version
+  groups: [sprites]
+  input: SetFrameVersionInput
+  output: SetTaken
+  mcp_only: true
+  says:
+    - say: go to version {version} of {set}
 - name: pick_frames
   groups: [sprites]
   input: PickFramesInput

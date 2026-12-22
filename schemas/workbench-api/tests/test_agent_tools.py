@@ -118,6 +118,7 @@ def test_mcp_hints_say_what_may_be_undone_and_what_reaches_the_web():
     tools = {t["name"]: t["annotations"] for t in agent_tools.tools()}
     assert {n for n, a in tools.items() if a["destructiveHint"]} == {
         "remove",
+        "stop_render",
         "tidy_tags",
         "unassign_animation",
     }
@@ -130,7 +131,9 @@ def test_mcp_hints_say_what_may_be_undone_and_what_reaches_the_web():
     assert tools["list_boards"]["title"] == "List boards"
 
 
-@pytest.mark.parametrize("bad", [{"reads": "yes"}, {"chat_only": 1}, {"chatonly": True}])
+@pytest.mark.parametrize(
+    "bad", [{"reads": "yes"}, {"chat_only": 1}, {"chatonly": True}, {"mcp_only": 1}]
+)
 def test_a_flag_that_is_not_true_or_false_or_not_a_flag_is_refused(bad):
     tool = {"name": "x", "groups": ["board"], "input": "i", "output": "o", "says": [], **bad}
     with pytest.raises(ValueError):
@@ -158,6 +161,10 @@ def test_every_tool_is_in_the_groups_an_mcp_client_picks_from():
         "list_pictures",
         "list_renders",
         "queue_render",
+        "list_pipelines",
+        "generate",
+        "stop_render",
+        "keep_pictures",
     }
     assert "list_runs" in {n for n, g in groups.items() if "recipes" in g}
     # make_frame_set takes a clip's or a picture's render id, assign_animation a character.
@@ -188,6 +195,7 @@ def test_a_shared_piece_keeps_the_words_laid_over_it_and_leaves_the_api_s_out():
         {"groups": ["boards"]},
         {"groups": ["web"]},
         {"groups": ["board"], "chat_only": True},
+        {"groups": ["web"], "chat_only": True, "mcp_only": True},
     ],
 )
 def test_groups_left_out_unknown_or_against_chat_only_are_refused(bad):

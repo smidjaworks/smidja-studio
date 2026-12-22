@@ -27,6 +27,7 @@ from ....services.gallery_service import GalleryService
 from ....services.registry import Registry
 from ....studio import Studio
 from ....web.deps import (
+    get_assets,
     get_features,
     get_gallery,
     get_registry,
@@ -36,11 +37,14 @@ from ....web.deps import (
     get_studio,
 )
 from ..board_tools import (
+    AGENT,
+    KEEPS,
     PART,
     RECIPES,
     RENDERS,
     SPRITES,
     TOOLS,
+    Keeper,
     Live,
     RenderAsker,
     SpriteMaker,
@@ -77,7 +81,7 @@ def list_tools(
     if listed_for == "chat":
         return {"tools": TOOLS.tools()}
     recipes = {RECIPES: None} if _recipes_on(features) else {}
-    parts = {PART: None, RENDERS: None, SPRITES: None, **recipes}
+    parts = {PART: None, RENDERS: None, SPRITES: None, KEEPS: None, AGENT: None, **recipes}
     return {"tools": TOOLS.tools(Caller("agent", parts))}
 
 
@@ -93,13 +97,20 @@ def call_tool(
     registry: Registry = Depends(get_registry),
     renders: RenderAsker = Depends(get_render_asks),
     sprites: SpriteMaker = Depends(get_sprite_asks),
+    keeps: Keeper = Depends(get_assets),
 ) -> dict:
     """{result, text?, image?}: the tool's answer to ``args``, checked against its schema."""
     client = client_of(request.headers.get("x-agent-client", ""))
     live = Live(studio, gallery, client, game=game_of(registry, studio))
     # An agent on this computer may name a file on it; the routes answer loopback only.
     caller = caller_on(
-        live, files=True, recipes=_recipes_on(features), renders=renders, sprites=sprites
+        live,
+        files=True,
+        recipes=_recipes_on(features),
+        renders=renders,
+        sprites=sprites,
+        keeps=keeps,
+        outside=True,
     )
     row: CallRow = {
         "id": f"{client}-{time.time_ns()}",

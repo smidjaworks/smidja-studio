@@ -3,9 +3,9 @@
 **Status: built (2026-11-05).** Built: the tools described once in workbench-api
 (`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
 `agent_tools.json` by workbench-api's `scripts/agent_tools.py`; the server's registry
-(`agent_tools.py`) and the 43 tools in Python (`features/core/board_tools/`: 26 on the board and
-its game's catalog, 3 on the recipes, 2 on the render line, 9 that make sprites, and the chat's
-`web_search`, `web_read` and `add_web_picture`), served at `GET /agent/tools` and `POST
+(`agent_tools.py`) and the 49 tools in Python (`features/core/board_tools/`: 26 on the board and
+its game's catalog, 3 on the recipes, 2 on the render line, 9 that make sprites, 6 only an agent from
+outside is offered, and the chat's `web_search`, `web_read` and `add_web_picture`), served at `GET /agent/tools` and `POST
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
 loop and its routes (`features/core/board_chat.py`, `/board/boards/{id}/chat…`), ask first
 included; the page's chat drawer (`panels/board/chat.tsx`, `docs/spec/sections/board.md`).
@@ -80,6 +80,36 @@ flowchart LR
   schema["schemas/workbench-api<br/>schema/agent-tools/ (list, words)<br/>components/schemas/agent-tools.yaml"] -. "scripts/agent_tools.py:<br/>agent_tools.json (tracked)" .-> surface
   surface -. "test.sh copies the list:<br/>embedded as fallback" .-> relay
 ```
+
+### Who is offered what
+
+There is one list of tools, `tools.yaml`, and no second file for the board's chat. A mark on a tool
+says when it is only for one of the two callers, and the parts a caller carries keep it to that:
+
+```mermaid
+flowchart TB
+  list["<b>one list</b>: schema/agent-tools/tools.yaml, a .md of words per tool<br/>49 tools, written into agent_tools.json"]
+  list --> registry["<b>one registry</b>: agent_tools.py<br/>one handler per tool, features/core/board_tools/"]
+
+  registry --> shared["<b>shared</b> · 40 tools<br/>boards, catalog, tags, recipes,<br/>render again or edit, sprites"]
+  registry --> only["<b>mcp_only</b> · 6 tools<br/>list_pipelines, generate, stop_render,<br/>keep_pictures, view_frames, set_frame_version"]
+  registry --> web["<b>chat_only</b> · 3 tools<br/>web_search, web_read,<br/>add_web_picture"]
+
+  shared --> agent["<b>agent from outside</b> (Claude Code, …)<br/>over workbench-mcp, POST /agent/tools/{name}<br/>may name files on this computer"]
+  only -- "part: agent" --> agent
+  shared -- "less new_board; less what writes<br/>at once while it only proposes" --> chat["<b>the board's chat</b><br/>features/core/board_chat.py, in the server<br/>names no files"]
+  web -- "part: web, when the line<br/>asks for the web" --> chat
+
+  planner["<b>the recipes planner</b><br/>steps of its own (recipes/steps.py),<br/>not these tools"]
+```
+
+- **`mcp_only: true`** (2026-12-22; the user: the missing tools "also only for MCP") is `mcpOnly` in
+  the list. Its handler is registered as needing the part `agent`, which only `/agent/tools` gives
+  a caller (`caller_on(..., outside=True)`), so the chat is not offered it and a call is
+  `agent.no_part`. To open one to the chat, take the mark and the part off, and say what a turn that
+  only proposes does with it.
+- **`chat_only: true`** is its opposite: the part is `web`. A tool never has both marks (the
+  generator refuses it), and a test holds the marks and the parts to agree.
 
 - **One schema.** Each tool's input and answer are components in workbench-api
   (`components/schemas/agent-tools.yaml`); `schema/agent-tools/tools.yaml` lists the tools in the
@@ -303,6 +333,20 @@ flowchart LR
   written in the core (`board_animations.py`, over `Live`), as the other catalog tools write.
   Everything but listing writes at once: a proposed turn is not offered them and a call is refused
   (`sprites.ask_first`).
+- **For an agent from outside only** (2026-12-22; `board_tools/outside.py`, `mcp_only`). In
+  `renders`: `list_pipelines` says each pipeline that makes an image, a clip or a track, what it
+  `needs` a picture for (a reference may be left out, so it is not said), what this ComfyUI is
+  `missing` to run it, and the one `chosen`. `generate` renders a new `prompt` through one that
+  needs no picture (`render.pipeline_needs_picture`, `render.pipeline_not_listed`), else the open
+  generate tab's when it fits, else the first that makes an image (`render.no_prompt_pipeline`):
+  `count` exact images (`items`, `apart`) from `seed`, so the person's prompts, tab and last run
+  stay as they are. ComfyUI not answering refuses it (`render.comfy_down`). `stop_render` stops one
+  job by its id (at once, or `after_this`), and leaves an ended one as it was. `keep_pictures`
+  keeps renders as the assets place does (`AssetsService.set_state`, the part `keeps`), each
+  answered with its `library_id`; an id the game has not is refused before any is kept. In
+  `sprites`: `view_frames` draws a version's frames on one numbered image (contact-sheet), at most
+  48 spread over the set, and `set_frame_version` makes a version the current one, none made or
+  dropped. The make and frames work is `RenderAsks`' and `SpriteAsks`', as the other tools' is.
 - **Which game** (2026-12-20). Every tool acts on the game its call names by the routes' prefix,
   `/games/<id>/` (ADR 0009; the relay's `--game`, [mcp](mcp.md#finding-the-workbench)), and a call
   without one on the game opened last (`web/deps.request_studio`). `list_boards` says which it
@@ -452,7 +496,7 @@ The app's side:
   from these (`lib/agent_tools.ts`, the Czech in `lib/locales/cs/`), so a new tool needs no page
   code; `says` is not a part of the MCP tool and the relay leaves it out.
 
-A new tool is: its line in `tools.yaml` (with `says` and `groups`), its words in `<name>.md`, its input and
+A new tool is: its line in `tools.yaml` (with `says`, `groups`, and `mcp_only` when the chat is not to have it), its words in `<name>.md`, its input and
 answer in `agent-tools.yaml`, `scripts/agent_tools.py`, a handler registered with its part, and
 the Czech of its sentence.
 

@@ -66,6 +66,17 @@ What these write goes into the catalog at once, and the board's undo does not ta
 | `queue_render` | A render again with a new prompt or seed, or an edit of a picture | starts a job |
 | `list_renders` | The render line: what waits, runs and is done                     | reads        |
 
+These four are for an agent only; the board's chat does not have them.
+
+| Tool             | What it does                                                          | Kind         |
+| ---------------- | --------------------------------------------------------------------- | ------------ |
+| `generate`       | Something new from a prompt: a picture, a clip or a track             | starts a job |
+| `list_pipelines` | The pipelines you have, what each makes and whether it needs a picture | reads        |
+| `stop_render`    | Stops one job on the render line                                      | removes      |
+| `keep_pictures`  | Keeps renders in your assets, as **keep** does                        | changes      |
+
+What an agent generates waits in assets with your other renders. Your own prompts and settings stay as you left them.
+
 ## Sprites
 
 Everything it takes to turn a kept clip into a sprite sheet a character uses, one step at a time, as the frames places do. Each step is kept at once as the frame set's next version, so you can open the set and go back to any of them.
@@ -81,6 +92,13 @@ Everything it takes to turn a kept clip into a sprite sheet a character uses, on
 | `make_sheet`         | Packs the frames into a sheet with their animation, kept in your assets        | changes |
 | `assign_animation`   | Puts a sheet's animation into a character's walk, idle or any other slot       | changes |
 | `unassign_animation` | Takes a character's animation of one kind out of the catalog                   | removes |
+
+An agent also gets these two, which the board's chat does not have:
+
+| Tool                | What it does                                             | Kind    |
+| ------------------- | -------------------------------------------------------- | ------- |
+| `view_frames`       | Looks at a set's frames side by side, to check each step | reads   |
+| `set_frame_version` | Goes back to an earlier version of a set, or forward     | changes |
 
 `assign_animation` and `unassign_animation` come with **catalog** too.
 

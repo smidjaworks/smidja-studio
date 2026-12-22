@@ -42,6 +42,7 @@ from ..board_catalog import (
 from ..board_characters import Related
 
 if TYPE_CHECKING:
+    from .outside import Keeper
     from .renders import RenderAsker
     from .sprites import SpriteMaker
 
@@ -66,6 +67,10 @@ RENDERS = "renders"
 # The part that makes sprites from frame sets (``sprites.SpriteMaker``, the frames area's, handed
 # in by the routes from ``web/deps``): a caller without it is not offered the sprite tools.
 SPRITES = "sprites"
+# The parts only an agent from outside carries (``/agent/tools``), never the board's chat: what a
+# tool marked ``mcp_only`` needs, and what keeps renders in the library (``outside.Keeper``).
+AGENT = "agent"
+KEEPS = "keeps"
 
 
 def caller_on(
@@ -75,11 +80,14 @@ def caller_on(
     recipes: bool = False,
     renders: RenderAsker | None = None,
     sprites: SpriteMaker | None = None,
+    keeps: Keeper | None = None,
+    outside: bool = False,
 ) -> Caller:
     """A caller that reaches ``boards`` (and nothing else), named as their client; ``files`` is
     whether it may name a file on this computer, ``recipes`` whether it reaches the game's
     recipes (the recipes feature is on), ``renders`` what puts a render on the line, ``sprites``
-    what makes sprites of frame sets."""
+    what makes sprites of frame sets, ``keeps`` what keeps renders in the library, ``outside``
+    whether it is an agent from outside, offered the ``mcp_only`` tools."""
     parts: dict[str, object] = {PART: boards}
     if recipes:
         parts[RECIPES] = boards
@@ -87,6 +95,10 @@ def caller_on(
         parts[RENDERS] = renders
     if sprites is not None:
         parts[SPRITES] = sprites
+    if keeps is not None:
+        parts[KEEPS] = keeps
+    if outside:
+        parts[AGENT] = None
     return Caller(boards.client, parts, frozenset({FILES}) if files else frozenset())
 
 

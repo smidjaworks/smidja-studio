@@ -37,8 +37,9 @@ the H3 card note); `THIRD_PARTY_NOTICES.md` and the vendored Preact's licence.
 5. **First start**: `npx --yes esbuild@0.28.2` has no lockfile or integrity check
    (`ui/pagebuild.py`), and an offline or proxied first start fails with npm's error. Pin it
    (`package-lock.json`), and print a troubleshooting line.
-6. **workbench-mcp from a checkout**: the CLI start writes no `desktop.lock`, so the relay finds
-   no app without `--url`. `apps/workbench-mcp/Taskfile.yml` builds amd64 only.
+6. **workbench-mcp from a checkout**: the CLI start (`task run:dev`) writes no `desktop.lock`, so
+   the relay finds no app without `--url` (`task run` does write it).
+   `apps/workbench-mcp/Taskfile.yml` builds amd64 only.
 7. **A per-run token** for the routes that start programs (`/editors/{id}/path`, `/editors/open`)
    and the agent tools. Today the `LocalOnly` Host/Origin check is the only guard. Limit the
    agent's `add_picture` to project and library folders. Design first.
@@ -674,5 +675,10 @@ underlined breadcrumb; ♪ ▣ and 🔊 as icons.
   tile size makes Godot refuse the tile ("outside the texture"); the level export could refuse it
   first. Unity and Aseprite level adapters would be new features.
 - **Board chat:** *undo this turn* (row 2 of the canvas) is not built (board.md).
+- **Tools for an agent only** (`mcp_only`, agent-tools.md), after the first six of 2026-12-22: the
+  command-line tools on files and folders, run inside the app as a group `files` with no game needed
+  (output folder, `dry_run`, `force`; without batch-comfy); then the catalog's items, backgrounds and
+  gaps, a character edited, a tie and an item undone, the game export (the plan first), the prompt
+  library, a recipe run paused or stopped, a board renamed, story and levels read.
 - **workbench-mcp:** the outside-change toast could name the writer from the batch's `client` (a
   canvas first); the binary is not in the installer (mcp.md).

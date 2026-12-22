@@ -6,7 +6,9 @@ build (DevTools on F12, F5 and Ctrl+R reload). Starts the checkout's server (`as
 --port N --no-browser`, on a free port), waits for `/health`, then opens `Smidja Studio (dev).exe
 --attach` on it. When the window quits, the server
 is asked to stop (`POST /quit`) and killed if it has not within 10 s. Arguments go to the
-server (a workspace folder, `--stage`). Standard library only.
+server (a workspace folder, `--stage`). While it runs, `desktop.lock` in the workbench home names its port,
+as the installed app's does, so workbench-mcp finds it; an installed app that is running keeps its
+own lock. Standard library only.
 
     python scripts/run-window.py
     python scripts/run-window.py my-sprites --stage generate
@@ -14,6 +16,7 @@ server (a workspace folder, `--stage`). Standard library only.
 
 from __future__ import annotations
 
+import os
 import socket
 import subprocess
 import sys
@@ -69,6 +72,34 @@ def stop(server: subprocess.Popen[bytes], url: str) -> None:
         server.kill()
 
 
+def lock_path() -> Path:
+    """Where asset_workbench.desktop keeps the port it serves on."""
+    home = os.environ.get("ASSET_WORKBENCH_HOME")
+    return (Path(home) if home else Path.home() / ".asset-workbench") / "desktop.lock"
+
+
+def locked_port(lock: Path) -> str | None:
+    try:
+        return lock.read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+
+
+def claim(lock: Path, port: int) -> None:
+    """Name ``port`` in the lock, unless an app that still answers is named there."""
+    held = locked_port(lock)
+    if held and held.isdigit() and answers(f"http://127.0.0.1:{held}/"):
+        print(f"note: another Smidja Studio serves on {held}; workbench-mcp goes to that one")
+        return
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    lock.write_text(str(port), encoding="utf-8")
+
+
+def release(lock: Path, port: int) -> None:
+    if locked_port(lock) == str(port):
+        lock.unlink(missing_ok=True)
+
+
 def main(argv: list[str]) -> int:
     if not WINDOW.is_file():
         print(f"error: no window at {WINDOW}; run `task shell:build:dev`", file=sys.stderr)
@@ -82,12 +113,14 @@ def main(argv: list[str]) -> int:
         if not wait_for(server, url):
             print(f"error: the server did not answer at {url}", file=sys.stderr)
             return 1
+        claim(lock_path(), port)
         print(f"serving {url} in the window; F12 DevTools, F5 reload; tray > Quit stops both")
         return subprocess.call([str(WINDOW), "--attach", url])
     except KeyboardInterrupt:
         return 130
     finally:
         stop(server, url)
+        release(lock_path(), port)
 
 
 if __name__ == "__main__":

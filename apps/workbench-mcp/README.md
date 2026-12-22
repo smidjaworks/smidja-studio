@@ -75,7 +75,8 @@ change; nothing has to be added again. `task mcp:build` builds it into this fold
 into `GOBIN`.
 
 It finds the running desktop app through `desktop.lock` in the workbench home, and looks again on
-every call. A workbench started from the command line writes no lock, so pass its address:
+every call. `task run` keeps that lock too while its window is open. A workbench started from the
+command line (`task run:dev`) writes no lock, so pass its address:
 `workbench-mcp --url http://127.0.0.1:31288` (or set `WORKBENCH_URL`).
 
 The tools act on one game, called under its prefix, `/games/<id>/` (ADR 0009). `--game <id>` (or

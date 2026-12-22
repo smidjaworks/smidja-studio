@@ -18,6 +18,7 @@ or a line with the web) is not offered them, and a call is refused; listing only
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Protocol, cast
 
 from sprite_workbench.web.errors import Invalid
@@ -88,6 +89,10 @@ class SpriteMaker(Protocol):
     def sheet(
         self, name: str, knobs: Mapping[str, object], animation: str, *, fps: int, loop: bool
     ) -> Mapping[str, object]: ...
+
+    def frames_of(self, name: str, version: int | None) -> tuple[int, Sequence[Path]]: ...
+
+    def make_current(self, name: str, version: int) -> Mapping[str, object]: ...
 
 
 def _maker(caller: Caller) -> SpriteMaker:

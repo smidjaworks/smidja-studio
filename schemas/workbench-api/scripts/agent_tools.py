@@ -7,7 +7,7 @@ Each tool is ``{name, description, inputSchema, outputSchema, annotations}`` (an
 schema. A ``$ref``'s sibling keys (a description, a tighter limit) are laid over what it names.
 Beside those, ``says`` is what a call is called where a person watches (tools.yaml says how),
 ``chatOnly`` marks a tool only the board's chat is offered, so workbench-mcp's built-in copy of
-this file leaves it out, and ``groups`` are the sets workbench-mcp's ``--tools`` picks from.
+this file leaves it out, ``mcpOnly`` one only an agent from outside is, and ``groups`` are the sets workbench-mcp's ``--tools`` picks from.
 
 The file is tracked, as ``tokens.json`` is: the server reads it at start, and the installed app has
 no ``schemas/``. ``tests/test_agent_tools.py`` fails while it is stale.
@@ -79,6 +79,7 @@ def tools() -> list[dict]:
                 "outputSchema": resolve(components[tool["output"]], COMPONENTS),
                 "annotations": annotations(tool),
                 **({"chatOnly": True} if flag(tool, "chat_only") else {}),
+                **({"mcpOnly": True} if flag(tool, "mcp_only") else {}),
                 "groups": tool["groups"],
                 "says": says(tool),
             }
@@ -86,7 +87,7 @@ def tools() -> list[dict]:
     return out
 
 
-FLAGS = ("reads", "chat_only", "destructive", "open_world")
+FLAGS = ("reads", "chat_only", "mcp_only", "destructive", "open_world")
 
 
 def flag(tool: dict, name: str) -> bool:
@@ -116,6 +117,10 @@ def checked(tool: dict) -> None:
         raise ValueError(f"{tool['name']}: groups {groups!r} are not a list of {GROUPS}")
     if flag(tool, "chat_only") != (groups == ["web"]):
         raise ValueError(f"{tool['name']}: a chat-only tool is in `web` alone, and only it is")
+    if flag(tool, "chat_only") and flag(tool, "mcp_only"):
+        raise ValueError(
+            f"{tool['name']}: a tool is the chat's alone or an agent's alone, not both"
+        )
 
 
 def annotations(tool: dict) -> dict:

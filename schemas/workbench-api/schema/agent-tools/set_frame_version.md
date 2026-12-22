@@ -1,0 +1,1 @@
+Go to another version of a frame set: the version becomes the current one, which the next step starts from and make_sheet packs. Use it to go back after a step that went wrong. No version is made or removed, so you can go forward again the same way. list_frame_sets names a set's versions and what made each.
