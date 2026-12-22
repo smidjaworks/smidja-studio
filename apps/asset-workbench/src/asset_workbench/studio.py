@@ -612,9 +612,15 @@ class Studio:
         return [folder / frame["file"] for frame in frames]
 
     def mirror(
-        self, name: str, *, flip: str = "horizontal", mode: str = "new", source: str | None = None
+        self,
+        name: str,
+        *,
+        flip: str = "horizontal",
+        mode: str = "new",
+        source: str | None = None,
+        opens: bool = True,
     ) -> dict:
-        """A flipped copy of a set (the open one by default), opened."""
+        """A flipped copy of a set (the open one by default), opened unless ``opens`` is False."""
         source = source or self.active_set
         if source is None:
             raise Conflict("frameset.none_open", "no frame set is open")
@@ -625,7 +631,7 @@ class Studio:
         self._link_set(
             built, [{**self.set_node(source), "role": "mirrored from"}], op="mirror", detail=flip
         )
-        return self._opened(built, mode, "mirror")
+        return self._opened(built, mode, "mirror", opens=opens)
 
     def layered_set(self, name: str, files: list[Path], source: str) -> dict:
         """The layers place's frames, the base with its layers drawn on, as a new set made from
@@ -795,11 +801,17 @@ class Studio:
         return {"set": self.active_set, "pictures": pictures}
 
     def duplicate(
-        self, name: str, *, source: str | None = None, mode: str = "new", current: bool = False
+        self,
+        name: str,
+        *,
+        source: str | None = None,
+        mode: str = "new",
+        current: bool = False,
+        opens: bool = True,
     ) -> dict[str, object]:
         """An unchanged copy of a set (the open one by default), opened. ``current`` copies the
         frames of the set's current version (its picks, its cutouts) rather than its own; ``mode``
-        is building's, for a name already taken."""
+        is building's, for a name already taken; ``opens`` False leaves the open set open."""
         source = source or self.active_set
         if source is None:
             raise Conflict("frameset.none_open", "no frame set is open")
@@ -818,7 +830,7 @@ class Studio:
         self._refuse_sheets_name(name)
         built = frameset.duplicate_set(self.folder, source, name, mode=mode, files=files)
         self._link_set(built, [{**self.set_node(source), "role": "copied from"}], op="copy")
-        return self._opened(built, mode, "copy")
+        return self._opened(built, mode, "copy", opens=opens)
 
     def footprint(self, name: str) -> dict:
         """What removing a set would delete, for the page to say before it asks. ``frameset.missing`` if

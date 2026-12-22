@@ -384,3 +384,26 @@ def test_an_animation_kept_in_parts_is_played_once_through():
     assert found["stems"] == ["frame_0", "frame_1", "frame_2", "frame_3"]
     assert found["durations"] == [100, 80, 80, 120]
     assert _sheet_animation({"sheet_ref": "s", "anim_name": "hop"}, lambda ref: atlas) is None
+
+
+def test_an_agent_is_told_the_plan_and_writes_only_when_it_says_so(workbench, tmp_path):
+    _linked_enemy(workbench, tmp_path)
+    game = _game(tmp_path)
+
+    status, planned = post_json(
+        workbench.base, "/agent/tools/export_game", {"folder": str(game), "engine": "godot"}
+    )
+    assert status == 200, planned
+    assert not planned["result"]["wrote"]
+    assert "1 of 2 sheets" in planned["text"]
+    assert "- moss_imp/attack height off 50%" in planned["text"]
+    assert list(game.iterdir()) == []
+
+    status, done = post_json(
+        workbench.base,
+        "/agent/tools/export_game",
+        {"folder": str(game), "engine": "godot", "write": True},
+    )
+    assert status == 200, done
+    assert [row["id"] for row in done["result"]["written"]] == ["moss_imp/idle"]
+    assert (game / "moss_imp" / "idle.tres").is_file()

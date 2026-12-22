@@ -510,7 +510,8 @@
         "recipes",
         "tags",
         "renders",
-        "sprites"
+        "sprites",
+        "library"
       ],
       "says": {
         "lines": [
@@ -2507,7 +2508,8 @@
         "openWorldHint": false
       },
       "groups": [
-        "board"
+        "board",
+        "library"
       ],
       "says": {
         "lines": [
@@ -2641,7 +2643,8 @@
         "openWorldHint": false
       },
       "groups": [
-        "board"
+        "board",
+        "library"
       ],
       "says": {
         "lines": [
@@ -3283,7 +3286,7 @@
     },
     {
       "name": "keep_pictures",
-      "description": "Keep renders of the open game, as the person does in assets: each is saved to the library and gets a `library_id`, which add_picture, tag and the catalog's tools take. Name them by their render ids (list_renders and list_pictures name them): pictures, clips or tracks. One kept already stays as it is. Look first (view_picture), and keep only what is worth keeping.",
+      "description": "Keep renders of the open game, as the person does in assets: each is saved to the library and gets a `library_id`, which add_picture, tag and the catalog's tools take. Name them by their render ids (list_renders and list_pictures name them): pictures, clips or tracks. One kept already stays as it is. Look first (view_picture), and keep only what is worth keeping. With `state` it puts them aside or sends them back to review instead.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -3298,6 +3301,15 @@
               "maxLength": 64
             },
             "description": "The renders of the open game to keep."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "kept",
+              "dropped",
+              "to_review"
+            ],
+            "description": "`kept` when left out; `dropped` puts them aside, `to_review` undoes either."
           }
         },
         "required": [
@@ -3330,6 +3342,10 @@
           "new": {
             "type": "integer",
             "description": "How many were not kept before."
+          },
+          "state": {
+            "type": "string",
+            "description": "Where they are now, when `state` asked for another than `kept`."
           }
         },
         "required": [
@@ -3346,7 +3362,8 @@
       },
       "mcpOnly": true,
       "groups": [
-        "renders"
+        "renders",
+        "library"
       ],
       "says": {
         "lines": [
@@ -4521,6 +4538,1305 @@
       }
     },
     {
+      "name": "read_catalog",
+      "description": "Read one list of the game's catalog, each row with its id. Characters are list_characters' own. Start with `gaps` to see what the game still needs.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "what": {
+            "type": "string",
+            "enum": [
+              "areas",
+              "backgrounds",
+              "assets",
+              "asset_types",
+              "slots",
+              "anim_types",
+              "ties",
+              "gaps"
+            ],
+            "description": "`gaps` is what is not approved yet, `slots` where a character holds or wears an item, `ties` how characters relate."
+          },
+          "character": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "With `gaps`: this character's only, by id or name."
+          },
+          "q": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Only rows with all these words."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "description": "100 when left out."
+          }
+        },
+        "required": [
+          "what"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "what": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "what",
+          "rows",
+          "total"
+        ]
+      },
+      "annotations": {
+        "title": "Read catalog",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "catalog"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "read the catalog's {what}"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "edit_character",
+      "description": "Change a catalog character, or give it reference pictures and a portrait. What is left out stays. create_character makes one, `tag` tags it.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "character": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The character, by id or name."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "A new name."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "player",
+              "npc",
+              "enemy",
+              "boss",
+              "other"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "description": "Replaces it."
+          },
+          "notes": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "artist": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "license": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "standing_height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096,
+            "description": "How tall it stands in the game, in pixels."
+          },
+          "pictures": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 16,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "maxProperties": 1,
+              "properties": {
+                "library_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "render_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "description": "One picture (list_pictures names both ids); a render is kept in the library on the way."
+            },
+            "description": "Added to its references."
+          },
+          "portrait": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 15,
+            "description": "Which of `pictures`, from 0, becomes its portrait."
+          }
+        },
+        "required": [
+          "character"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "string"
+          },
+          "character": {
+            "type": "string"
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "character_id",
+          "character",
+          "changed"
+        ]
+      },
+      "annotations": {
+        "title": "Edit character",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "catalog"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "change character {character}"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "save_catalog_entry",
+      "description": "Make or change an area, a background, or an asset (a prop or an item give_item hands out) in the catalog. `picture` is what it is made of. What is left out stays. Set `approved` only when the person said so.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "area",
+              "background",
+              "asset"
+            ]
+          },
+          "entry": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The one to change, by id or name; left out, a new one is made."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Its name; needed for a new one."
+          },
+          "area": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "A background's area, by id or name; needed for a new one."
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "A background's: parallax, scene, tileset, skybox or overlay. An area's: level, biome or screen. An asset's: a type read_catalog lists."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "missing",
+              "planned",
+              "in_progress",
+              "needs_review",
+              "approved"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "must",
+              "nice"
+            ]
+          },
+          "w": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "h": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tileable": {
+            "type": "boolean",
+            "description": "A background's: whether it repeats."
+          },
+          "artist": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "license": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "notes": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "picture": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "maxProperties": 1,
+            "properties": {
+              "library_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "render_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "description": "One picture (list_pictures names both ids); a render is kept in the library on the way."
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "new": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "new"
+        ]
+      },
+      "annotations": {
+        "title": "Save catalog entry",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "catalog"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "save {kind} {name}"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "take_back",
+      "description": "Undo give_item (say `slot`) or relate_characters (say `tied_to`). The item and both characters stay.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "character": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The character, by id or name."
+          },
+          "slot": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Empty this slot: the item it holds is taken back."
+          },
+          "tied_to": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Remove the tie to this other character."
+          },
+          "tie": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "Only the tie of this kind, when there are several."
+          }
+        },
+        "required": [
+          "character"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "taken": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "taken"
+        ]
+      },
+      "annotations": {
+        "title": "Take back",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "catalog"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "take something back from {character}"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "export_game",
+      "description": "Export the characters' sprite sheets into a game's folder, with an assets.json. Call it without `write` first: it answers what would be written and why a sheet is held back. Show the person that before writing.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "folder": {
+            "type": "string",
+            "pattern": "^([A-Za-z]:[\\\\/]|/(?![\\\\/]))",
+            "minLength": 2,
+            "maxLength": 1024,
+            "description": "The game project's folder for the art."
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "godot",
+              "unity",
+              "plain"
+            ],
+            "description": "`godot` when left out; `plain` is the PNG and its atlas alone."
+          },
+          "which": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "review",
+              "all"
+            ],
+            "description": "The statuses exported; `approved` when left out."
+          },
+          "only": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": "Only these sheets, by the plan's `animation_id`."
+          },
+          "conflicts": {
+            "type": "string",
+            "enum": [
+              "ask",
+              "keep",
+              "replace"
+            ],
+            "description": "A file there changed since the last export: write nothing (`ask`, when left out), leave it, or write over it. Use `replace` only when the person agrees."
+          },
+          "write": {
+            "type": "boolean",
+            "description": "Write the files. Left out, it only answers the plan."
+          }
+        },
+        "required": [
+          "folder"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "wrote": {
+            "type": "boolean"
+          },
+          "sheets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "written": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "manifest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "wrote",
+          "sheets"
+        ]
+      },
+      "annotations": {
+        "title": "Export game",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "catalog"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "export the game into {folder}"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "list_saved",
+      "description": "List the prompts saved in the game's prompt library, or the palettes saved for every game.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "what": {
+            "type": "string",
+            "enum": [
+              "prompts",
+              "palettes"
+            ]
+          },
+          "q": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Only those with these words; prompts take `tag:` too."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "40 when left out."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "what"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rows",
+          "total"
+        ]
+      },
+      "annotations": {
+        "title": "List saved",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "library"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "list the saved {what}"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "save_prompt",
+      "description": "Save a prompt in the game's prompt library, or change the text of a saved one.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "description": "The whole text."
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8,
+            "description": "The saved prompt to change; its earlier text is kept. Left out, a new one."
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "tags": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "description": "Added to it."
+          },
+          "parent_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8,
+            "description": "The saved prompt it is a variation of."
+          }
+        },
+        "required": [
+          "prompt"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "new": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "new"
+        ]
+      },
+      "annotations": {
+        "title": "Save prompt",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "library"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "save a prompt"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "save_palette",
+      "description": "Save a palette for every game to use, or write over a saved one. read_palette reads a picture's colours.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "colours": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 256,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "hex": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16,
+                  "description": "`#rrggbb`."
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "hex"
+              ]
+            }
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "The saved palette to write over; left out, a new one."
+          }
+        },
+        "required": [
+          "name",
+          "colours"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "annotations": {
+        "title": "Save palette",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "library"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "save palette “{name}”"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "rename_board",
+      "description": "Give a board a new name.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "The board's id; list_boards names it."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "board",
+          "name"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "board": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "board",
+          "name"
+        ]
+      },
+      "annotations": {
+        "title": "Rename board",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "board"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "rename board {board} to “{name}”"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "retry_render",
+      "description": "Put what a failed or stopped job did not make in line again, with the same words and seeds. Read its error in list_renders first: what failed for a missing model fails again.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "A job that has ended; list_renders names it."
+          }
+        },
+        "required": [
+          "job_id"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "ahead": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "job_id",
+          "label",
+          "state",
+          "ahead"
+        ]
+      },
+      "annotations": {
+        "title": "Retry render",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "renders"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "retry job {job_id}"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "read_colour_groups",
+      "description": "Read the colours of a frame set or a picture gathered by hue into groups (g1, g2 and so on), to say in a look what happens to which: edit_picture and change_frame_set take one.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "set": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "A frame set, by its name."
+          },
+          "library_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "render_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "table"
+        ]
+      },
+      "annotations": {
+        "title": "Read colour groups",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "library",
+        "sprites"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "read colour groups"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "edit_picture",
+      "description": "Turn, flip or crop a picture (`steps`), or recolour it (`look`, read_colour_groups first), kept as a new picture in the library. To redraw it from words, queue_render edits it.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "library_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "render_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Kept in the library first."
+          },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 16,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "op": {
+                  "type": "string",
+                  "enum": [
+                    "left",
+                    "right",
+                    "flip_x",
+                    "flip_y",
+                    "crop"
+                  ],
+                  "description": "`left` and `right` turn a quarter; `crop` keeps the box."
+                },
+                "x": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "w": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "op"
+              ]
+            },
+            "description": "Laid on in order."
+          },
+          "look": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "description": "The look's name; the new set or picture is named by it."
+              },
+              "groups": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "By group id: `hue` (-180 to 180), `saturation` (1 leaves it), `lightness` (-100 to 100), or a `target` colour with `flat`: `{\"g2\": {\"target\": \"#3d6fd1\"}}`."
+              },
+              "table": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "The groups' table read_colour_groups answered; read again when left out."
+              }
+            },
+            "required": [
+              "groups"
+            ]
+          },
+          "keep": {
+            "type": "string",
+            "enum": [
+              "new",
+              "replace"
+            ],
+            "description": "With `steps`: a new picture (when left out), or in its place, the old one put aside."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "library_id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "library_id",
+          "label",
+          "from"
+        ]
+      },
+      "annotations": {
+        "title": "Edit picture",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "library"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "edit a picture"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "import_files",
+      "description": "Bring pictures and sounds from this computer into the game's assets, each answered with its `library_id`. One the library has already is answered as `held`.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "files": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "pattern": "^([A-Za-z]:[\\\\/]|/(?![\\\\/]))",
+              "minLength": 2,
+              "maxLength": 1024,
+              "description": "A whole path on this computer (`C:/art/fox`, `/home/me/fox`), never a relative one."
+            },
+            "description": "PNG, JPEG, WebP, GIF, WAV, OGG, MP3 or FLAC files."
+          },
+          "tags": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "description": "Put on each."
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "Say what would become of each and keep nothing."
+          }
+        },
+        "required": [
+          "files"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "kept": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "files",
+          "kept"
+        ]
+      },
+      "annotations": {
+        "title": "Import files",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "library"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "bring files into the assets"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "change_frame_set",
+      "description": "Make a new frame set from one (a copy, a mirror image, other colours: read_colour_groups first), or rename it. A rename follows everywhere the set is used.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "set": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The frame set, by its name (make_frame_set answers it; list_frame_sets names them)."
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "copy",
+              "mirror",
+              "recolour",
+              "rename"
+            ],
+            "description": "`copy` takes the current version's frames; `mirror` the set's own, flipped; `recolour` lays the `look`."
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The new name; needed but for `recolour`, which names its set after the look."
+          },
+          "flip": {
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ],
+            "description": "With `mirror`; `horizontal` when left out."
+          },
+          "look": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "description": "The look's name; the new set or picture is named by it."
+              },
+              "groups": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "By group id: `hue` (-180 to 180), `saturation` (1 leaves it), `lightness` (-100 to 100), or a `target` colour with `flat`: `{\"g2\": {\"target\": \"#3d6fd1\"}}`."
+              },
+              "table": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "The groups' table read_colour_groups answered; read again when left out."
+              }
+            },
+            "required": [
+              "groups"
+            ]
+          }
+        },
+        "required": [
+          "set",
+          "action"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "set": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "frames": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "set",
+          "from",
+          "frames",
+          "version"
+        ]
+      },
+      "annotations": {
+        "title": "Change frame set",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "sprites"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "{action} frame set {set}"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
       "name": "files_extract_frames",
       "description": "Write a video file's frames as PNG files into a folder (the `extract-frames` command), with a manifest.json of their times. It is the first step of making a sprite from files: files_pick_frames, files_remove_background, files_clean_sprites, files_size_frames, then files_pack_sprites or files_build_animation. A long video writes thousands of files: bound it with `start`, `end` or `max_frames`, and see the count with `dry_run`.",
       "inputSchema": {
@@ -4558,11 +5874,11 @@
           },
           "dry_run": {
             "type": "boolean",
-            "description": "Say what it would do and write nothing. Do this first when unsure of a setting."
+            "description": "Say what it would do and write nothing."
           },
           "force": {
             "type": "boolean",
-            "description": "Write over what is at `output` already; refused without it. Only when the person agrees to lose it."
+            "description": "Write over what is at `output`; only when the person agrees."
           }
         },
         "required": [
@@ -4695,11 +6011,11 @@
           },
           "dry_run": {
             "type": "boolean",
-            "description": "Say what it would do and write nothing. Do this first when unsure of a setting."
+            "description": "Say what it would do and write nothing."
           },
           "force": {
             "type": "boolean",
-            "description": "Write over what is at `output` already; refused without it. Only when the person agrees to lose it."
+            "description": "Write over what is at `output`; only when the person agrees."
           }
         },
         "required": [
@@ -4823,11 +6139,11 @@
           },
           "dry_run": {
             "type": "boolean",
-            "description": "Say what it would do and write nothing. Do this first when unsure of a setting."
+            "description": "Say what it would do and write nothing."
           },
           "force": {
             "type": "boolean",
-            "description": "Write over what is at `output` already; refused without it. Only when the person agrees to lose it."
+            "description": "Write over what is at `output`; only when the person agrees."
           }
         },
         "required": [
@@ -4939,11 +6255,11 @@
           },
           "dry_run": {
             "type": "boolean",
-            "description": "Say what it would do and write nothing. Do this first when unsure of a setting."
+            "description": "Say what it would do and write nothing."
           },
           "force": {
             "type": "boolean",
-            "description": "Write over what is at `output` already; refused without it. Only when the person agrees to lose it."
+            "description": "Write over what is at `output`; only when the person agrees."
           }
         },
         "required": [
@@ -5101,11 +6417,11 @@
           },
           "dry_run": {
             "type": "boolean",
-            "description": "Say what it would do and write nothing. Do this first when unsure of a setting."
+            "description": "Say what it would do and write nothing."
           },
           "force": {
             "type": "boolean",
-            "description": "Write over what is at `output` already; refused without it. Only when the person agrees to lose it."
+            "description": "Write over what is at `output`; only when the person agrees."
           }
         },
         "required": [
@@ -5286,11 +6602,11 @@
           },
           "dry_run": {
             "type": "boolean",
-            "description": "Say what it would do and write nothing. Do this first when unsure of a setting."
+            "description": "Say what it would do and write nothing."
           },
           "force": {
             "type": "boolean",
-            "description": "Write over what is at `output` already; refused without it. Only when the person agrees to lose it."
+            "description": "Write over what is at `output`; only when the person agrees."
           }
         },
         "required": [
@@ -5434,11 +6750,11 @@
           },
           "dry_run": {
             "type": "boolean",
-            "description": "Say what it would do and write nothing. Do this first when unsure of a setting."
+            "description": "Say what it would do and write nothing."
           },
           "force": {
             "type": "boolean",
-            "description": "Write over what is at `output` already; refused without it. Only when the person agrees to lose it."
+            "description": "Write over what is at `output`; only when the person agrees."
           }
         },
         "required": [
@@ -5601,11 +6917,11 @@
           },
           "dry_run": {
             "type": "boolean",
-            "description": "Say what it would do and write nothing. Do this first when unsure of a setting."
+            "description": "Say what it would do and write nothing."
           },
           "force": {
             "type": "boolean",
-            "description": "Write over what is at `output` already; refused without it. Only when the person agrees to lose it."
+            "description": "Write over what is at `output`; only when the person agrees."
           }
         },
         "required": [
@@ -5711,11 +7027,11 @@
           },
           "dry_run": {
             "type": "boolean",
-            "description": "Say what it would do and write nothing. Do this first when unsure of a setting."
+            "description": "Say what it would do and write nothing."
           },
           "force": {
             "type": "boolean",
-            "description": "Write over what is at `output` already; refused without it. Only when the person agrees to lose it."
+            "description": "Write over what is at `output`; only when the person agrees."
           }
         },
         "required": [
@@ -5835,11 +7151,11 @@
           },
           "dry_run": {
             "type": "boolean",
-            "description": "Say what it would do and write nothing. Do this first when unsure of a setting."
+            "description": "Say what it would do and write nothing."
           },
           "force": {
             "type": "boolean",
-            "description": "Write over what is at `output` already; refused without it. Only when the person agrees to lose it."
+            "description": "Write over what is at `output`; only when the person agrees."
           }
         },
         "required": [

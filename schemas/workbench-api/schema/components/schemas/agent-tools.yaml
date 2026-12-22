@@ -1741,6 +1741,10 @@ KeepPicturesInput:
         minLength: 1
         maxLength: 64
       description: The renders of the open game to keep.
+    state:
+      type: string
+      enum: [kept, dropped, to_review]
+      description: '`kept` when left out; `dropped` puts them aside, `to_review` undoes either.'
   required: [render_ids]
 
 PicturesKept:
@@ -1754,6 +1758,9 @@ PicturesKept:
     new:
       type: integer
       description: How many were not kept before.
+    state:
+      type: string
+      description: Where they are now, when `state` asked for another than `kept`.
   required: [kept, new]
 
 ListRendersInput:
@@ -2458,11 +2465,10 @@ FilesExtractFramesInput:
       description: Stop after this many frames.
     dry_run:
       type: boolean
-      description: Say what it would do and write nothing. Do this first when unsure of a setting.
+      description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output` already; refused without it. Only when the person
-        agrees to lose it.
+      description: Write over what is at `output`; only when the person agrees.
   required:
     - input
     - output
@@ -2523,11 +2529,10 @@ FilesPickFramesInput:
       description: Read the images in subfolders too.
     dry_run:
       type: boolean
-      description: Say what it would do and write nothing. Do this first when unsure of a setting.
+      description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output` already; refused without it. Only when the person
-        agrees to lose it.
+      description: Write over what is at `output`; only when the person agrees.
   required:
     - input
     - output
@@ -2586,11 +2591,10 @@ FilesRemoveBackgroundInput:
       description: Read the images in subfolders too.
     dry_run:
       type: boolean
-      description: Say what it would do and write nothing. Do this first when unsure of a setting.
+      description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output` already; refused without it. Only when the person
-        agrees to lose it.
+      description: Write over what is at `output`; only when the person agrees.
   required:
     - input
     - output
@@ -2634,11 +2638,10 @@ FilesCleanSpritesInput:
       description: Read the images in subfolders too.
     dry_run:
       type: boolean
-      description: Say what it would do and write nothing. Do this first when unsure of a setting.
+      description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output` already; refused without it. Only when the person
-        agrees to lose it.
+      description: Write over what is at `output`; only when the person agrees.
   required:
     - input
     - output
@@ -2718,11 +2721,10 @@ FilesSizeFramesInput:
       description: 'With `crop`: the margin around the box found; 4 when left out.'
     dry_run:
       type: boolean
-      description: Say what it would do and write nothing. Do this first when unsure of a setting.
+      description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output` already; refused without it. Only when the person
-        agrees to lose it.
+      description: Write over what is at `output`; only when the person agrees.
   required:
     - input
 
@@ -2822,11 +2824,10 @@ FilesPackSpritesInput:
       description: Read the images in subfolders too.
     dry_run:
       type: boolean
-      description: Say what it would do and write nothing. Do this first when unsure of a setting.
+      description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output` already; refused without it. Only when the person
-        agrees to lose it.
+      description: Write over what is at `output`; only when the person agrees.
   required:
     - input
     - output
@@ -2898,11 +2899,10 @@ FilesBuildAnimationInput:
       description: Read the images in subfolders too.
     dry_run:
       type: boolean
-      description: Say what it would do and write nothing. Do this first when unsure of a setting.
+      description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output` already; refused without it. Only when the person
-        agrees to lose it.
+      description: Write over what is at `output`; only when the person agrees.
   required:
     - input
     - output
@@ -2950,11 +2950,10 @@ FilesRecolourSpritesInput:
       description: Read the images in subfolders too.
     dry_run:
       type: boolean
-      description: Say what it would do and write nothing. Do this first when unsure of a setting.
+      description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output` already; refused without it. Only when the person
-        agrees to lose it.
+      description: Write over what is at `output`; only when the person agrees.
   required:
     - input
     - output
@@ -2994,11 +2993,10 @@ FilesContactSheetInput:
       description: Read the images in subfolders too.
     dry_run:
       type: boolean
-      description: Say what it would do and write nothing. Do this first when unsure of a setting.
+      description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output` already; refused without it. Only when the person
-        agrees to lose it.
+      description: Write over what is at `output`; only when the person agrees.
   required:
     - input
     - output
@@ -3049,11 +3047,10 @@ FilesExtractPaletteInput:
       description: Read the images in subfolders too.
     dry_run:
       type: boolean
-      description: Say what it would do and write nothing. Do this first when unsure of a setting.
+      description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output` already; refused without it. Only when the person
-        agrees to lose it.
+      description: Write over what is at `output`; only when the person agrees.
   required:
     - input
     - output
@@ -3094,3 +3091,738 @@ FilesColourGroups:
     - command
     - said
     - table
+
+# ---- what the app's own routes do (board_tools/routed.py) ----
+
+CatalogPicture:
+  type: object
+  additionalProperties: false
+  minProperties: 1
+  maxProperties: 1
+  properties:
+    library_id:
+      type: string
+      minLength: 1
+      maxLength: 200
+    render_id:
+      type: string
+      minLength: 1
+      maxLength: 200
+  description: One picture (list_pictures names both ids); a render is kept in the library on the
+    way.
+
+RecolourLook:
+  type: object
+  additionalProperties: false
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 60
+      description: The look's name; the new set or picture is named by it.
+    groups:
+      type: object
+      additionalProperties: true
+      description: 'By group id: `hue` (-180 to 180), `saturation` (1 leaves it), `lightness` (-100
+        to 100), or a `target` colour with `flat`: `{"g2": {"target": "#3d6fd1"}}`.'
+    table:
+      type: object
+      additionalProperties: true
+      description: The groups' table read_colour_groups answered; read again when left out.
+  required:
+    - groups
+
+ReadCatalogInput:
+  type: object
+  additionalProperties: false
+  properties:
+    what:
+      type: string
+      enum:
+        - areas
+        - backgrounds
+        - assets
+        - asset_types
+        - slots
+        - anim_types
+        - ties
+        - gaps
+      description: '`gaps` is what is not approved yet, `slots` where a character holds or wears an
+        item, `ties` how characters relate.'
+    character:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: 'With `gaps`: this character''s only, by id or name.'
+    q:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: Only rows with all these words.
+    limit:
+      type: integer
+      minimum: 1
+      maximum: 500
+      description: 100 when left out.
+  required:
+    - what
+
+ReadCatalogAnswer:
+  type: object
+  properties:
+    what:
+      type: string
+    rows:
+      type: array
+      items:
+        type: object
+        additionalProperties: true
+    total:
+      type: integer
+  required:
+    - what
+    - rows
+    - total
+
+EditCharacterInput:
+  type: object
+  additionalProperties: false
+  properties:
+    character:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: The character, by id or name.
+    name:
+      type: string
+      minLength: 1
+      maxLength: 120
+      description: A new name.
+    role:
+      type: string
+      enum:
+        - player
+        - npc
+        - enemy
+        - boss
+        - other
+    description:
+      type: string
+      minLength: 1
+      maxLength: 4000
+      description: Replaces it.
+    notes:
+      type: string
+      minLength: 1
+      maxLength: 4000
+    artist:
+      type: string
+      minLength: 1
+      maxLength: 200
+    license:
+      type: string
+      minLength: 1
+      maxLength: 200
+    standing_height:
+      type: integer
+      minimum: 1
+      maximum: 4096
+      description: How tall it stands in the game, in pixels.
+    pictures:
+      type: array
+      minItems: 1
+      maxItems: 16
+      items:
+        $ref: '#/CatalogPicture'
+      description: Added to its references.
+    portrait:
+      type: integer
+      minimum: 0
+      maximum: 15
+      description: Which of `pictures`, from 0, becomes its portrait.
+  required:
+    - character
+
+EditCharacterAnswer:
+  type: object
+  properties:
+    character_id:
+      type: string
+    character:
+      type: string
+    changed:
+      type: array
+      items:
+        type: string
+  required:
+    - character_id
+    - character
+    - changed
+
+SaveCatalogEntryInput:
+  type: object
+  additionalProperties: false
+  properties:
+    kind:
+      type: string
+      enum:
+        - area
+        - background
+        - asset
+    entry:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: The one to change, by id or name; left out, a new one is made.
+    name:
+      type: string
+      minLength: 1
+      maxLength: 120
+      description: Its name; needed for a new one.
+    area:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: A background's area, by id or name; needed for a new one.
+    type:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: 'A background''s: parallax, scene, tileset, skybox or overlay. An area''s: level,
+        biome or screen. An asset''s: a type read_catalog lists.'
+    status:
+      type: string
+      enum:
+        - missing
+        - planned
+        - in_progress
+        - needs_review
+        - approved
+    priority:
+      type: string
+      enum:
+        - must
+        - nice
+    w:
+      type: integer
+      minimum: 1
+    h:
+      type: integer
+      minimum: 1
+    tileable:
+      type: boolean
+      description: 'A background''s: whether it repeats.'
+    artist:
+      type: string
+      minLength: 1
+      maxLength: 200
+    license:
+      type: string
+      minLength: 1
+      maxLength: 200
+    notes:
+      type: string
+      minLength: 1
+      maxLength: 4000
+    picture:
+      $ref: '#/CatalogPicture'
+  required:
+    - kind
+
+SaveCatalogEntryAnswer:
+  type: object
+  properties:
+    kind:
+      type: string
+    id:
+      type: string
+    name:
+      type: string
+    new:
+      type: boolean
+  required:
+    - kind
+    - id
+    - name
+    - new
+
+TakeBackInput:
+  type: object
+  additionalProperties: false
+  properties:
+    character:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: The character, by id or name.
+    slot:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: 'Empty this slot: the item it holds is taken back.'
+    tied_to:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: Remove the tie to this other character.
+    tie:
+      type: string
+      minLength: 1
+      maxLength: 40
+      description: Only the tie of this kind, when there are several.
+  required:
+    - character
+
+TakeBackAnswer:
+  type: object
+  properties:
+    taken:
+      type: integer
+  required:
+    - taken
+
+ExportGameInput:
+  type: object
+  additionalProperties: false
+  properties:
+    folder:
+      $ref: '#/FilesPath'
+      description: The game project's folder for the art.
+    engine:
+      type: string
+      enum:
+        - godot
+        - unity
+        - plain
+      description: '`godot` when left out; `plain` is the PNG and its atlas alone.'
+    which:
+      type: string
+      enum:
+        - approved
+        - review
+        - all
+      description: The statuses exported; `approved` when left out.
+    only:
+      type: array
+      minItems: 1
+      maxItems: 500
+      items:
+        type: string
+        minLength: 1
+        maxLength: 200
+      description: Only these sheets, by the plan's `animation_id`.
+    conflicts:
+      type: string
+      enum:
+        - ask
+        - keep
+        - replace
+      description: 'A file there changed since the last export: write nothing (`ask`, when left out),
+        leave it, or write over it. Use `replace` only when the person agrees.'
+    write:
+      type: boolean
+      description: Write the files. Left out, it only answers the plan.
+  required:
+    - folder
+
+ExportGameAnswer:
+  type: object
+  properties:
+    wrote:
+      type: boolean
+    sheets:
+      type: array
+      items:
+        type: object
+        additionalProperties: true
+    written:
+      type: array
+      items:
+        type: object
+        additionalProperties: true
+    skipped:
+      type: array
+      items:
+        type: object
+        additionalProperties: true
+    manifest:
+      type:
+        - string
+        - 'null'
+  required:
+    - wrote
+    - sheets
+
+ListSavedInput:
+  type: object
+  additionalProperties: false
+  properties:
+    what:
+      type: string
+      enum:
+        - prompts
+        - palettes
+    q:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: Only those with these words; prompts take `tag:` too.
+    limit:
+      type: integer
+      minimum: 1
+      maximum: 200
+      description: 40 when left out.
+    offset:
+      type: integer
+      minimum: 0
+  required:
+    - what
+
+ListSavedAnswer:
+  type: object
+  properties:
+    rows:
+      type: array
+      items:
+        type: object
+        additionalProperties: true
+    total:
+      type: integer
+  required:
+    - rows
+    - total
+
+SavePromptInput:
+  type: object
+  additionalProperties: false
+  properties:
+    prompt:
+      type: string
+      minLength: 1
+      maxLength: 4000
+      description: The whole text.
+    id:
+      type: string
+      minLength: 1
+      maxLength: 8
+      description: The saved prompt to change; its earlier text is kept. Left out, a new one.
+    label:
+      type: string
+      minLength: 1
+      maxLength: 120
+    tags:
+      type: array
+      minItems: 1
+      maxItems: 20
+      items:
+        type: string
+        minLength: 1
+        maxLength: 60
+      description: Added to it.
+    parent_id:
+      type: string
+      minLength: 1
+      maxLength: 8
+      description: The saved prompt it is a variation of.
+  required:
+    - prompt
+
+SavePromptAnswer:
+  type: object
+  properties:
+    id:
+      type: string
+    new:
+      type: boolean
+  required:
+    - id
+    - new
+
+SavePaletteInput:
+  type: object
+  additionalProperties: false
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 60
+    colours:
+      type: array
+      minItems: 1
+      maxItems: 256
+      items:
+        type: object
+        additionalProperties: false
+        properties:
+          hex:
+            type: string
+            minLength: 1
+            maxLength: 16
+            description: '`#rrggbb`.'
+          name:
+            type: string
+            minLength: 1
+            maxLength: 40
+        required:
+          - hex
+    id:
+      type: string
+      minLength: 1
+      maxLength: 32
+      description: The saved palette to write over; left out, a new one.
+  required:
+    - name
+    - colours
+
+SavePaletteAnswer:
+  type: object
+  properties:
+    id:
+      type: string
+    name:
+      type: string
+  required:
+    - id
+    - name
+
+RenameBoardInput:
+  type: object
+  additionalProperties: false
+  properties:
+    board:
+      type: string
+      minLength: 1
+      maxLength: 40
+      description: The board's id; list_boards names it.
+    name:
+      type: string
+      minLength: 1
+      maxLength: 60
+  required:
+    - board
+    - name
+
+RenameBoardAnswer:
+  type: object
+  properties:
+    board:
+      type: string
+    name:
+      type: string
+  required:
+    - board
+    - name
+
+RetryRenderInput:
+  type: object
+  additionalProperties: false
+  properties:
+    job_id:
+      type: string
+      minLength: 1
+      maxLength: 80
+      description: A job that has ended; list_renders names it.
+  required:
+    - job_id
+
+RetryRenderAnswer:
+  type: object
+  properties:
+    job_id:
+      type: string
+    label:
+      type: string
+    state:
+      type: string
+    ahead:
+      type: integer
+  required:
+    - job_id
+    - label
+    - state
+    - ahead
+
+ReadColourGroupsInput:
+  type: object
+  additionalProperties: false
+  properties:
+    set:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: A frame set, by its name.
+    library_id:
+      type: string
+      minLength: 1
+      maxLength: 200
+    render_id:
+      type: string
+      minLength: 1
+      maxLength: 200
+
+ReadColourGroupsAnswer:
+  type: object
+  properties:
+    table:
+      type: object
+      additionalProperties: true
+  required:
+    - table
+
+EditPictureInput:
+  type: object
+  additionalProperties: false
+  properties:
+    library_id:
+      type: string
+      minLength: 1
+      maxLength: 200
+    render_id:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: Kept in the library first.
+    steps:
+      type: array
+      minItems: 1
+      maxItems: 16
+      items:
+        type: object
+        additionalProperties: false
+        properties:
+          op:
+            type: string
+            enum:
+              - left
+              - right
+              - flip_x
+              - flip_y
+              - crop
+            description: '`left` and `right` turn a quarter; `crop` keeps the box.'
+          x:
+            type: integer
+            minimum: 0
+          y:
+            type: integer
+            minimum: 0
+          w:
+            type: integer
+            minimum: 0
+          h:
+            type: integer
+            minimum: 0
+        required:
+          - op
+      description: Laid on in order.
+    look:
+      $ref: '#/RecolourLook'
+    keep:
+      type: string
+      enum:
+        - new
+        - replace
+      description: 'With `steps`: a new picture (when left out), or in its place, the old one put
+        aside.'
+
+EditPictureAnswer:
+  type: object
+  properties:
+    library_id:
+      type: string
+    label:
+      type: string
+    from:
+      type: string
+  required:
+    - library_id
+    - label
+    - from
+
+ImportFilesInput:
+  type: object
+  additionalProperties: false
+  properties:
+    files:
+      type: array
+      minItems: 1
+      maxItems: 20
+      items:
+        $ref: '#/FilesPath'
+      description: PNG, JPEG, WebP, GIF, WAV, OGG, MP3 or FLAC files.
+    tags:
+      type: array
+      minItems: 1
+      maxItems: 20
+      items:
+        type: string
+        minLength: 1
+        maxLength: 60
+      description: Put on each.
+    dry_run:
+      type: boolean
+      description: Say what would become of each and keep nothing.
+  required:
+    - files
+
+ImportFilesAnswer:
+  type: object
+  properties:
+    files:
+      type: array
+      items:
+        type: object
+        additionalProperties: true
+    kept:
+      type: boolean
+  required:
+    - files
+    - kept
+
+ChangeFrameSetInput:
+  type: object
+  additionalProperties: false
+  properties:
+    set:
+      $ref: '#/SetName'
+    action:
+      type: string
+      enum:
+        - copy
+        - mirror
+        - recolour
+        - rename
+      description: '`copy` takes the current version''s frames; `mirror` the set''s own, flipped;
+        `recolour` lays the `look`.'
+    to:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: The new name; needed but for `recolour`, which names its set after the look.
+    flip:
+      type: string
+      enum:
+        - horizontal
+        - vertical
+      description: With `mirror`; `horizontal` when left out.
+    look:
+      $ref: '#/RecolourLook'
+  required:
+    - set
+    - action
+
+ChangeFrameSetAnswer:
+  type: object
+  properties:
+    set:
+      type: string
+    from:
+      type: string
+    frames:
+      type: integer
+    version:
+      type: integer
+  required:
+    - set
+    - from
+    - frames
+    - version

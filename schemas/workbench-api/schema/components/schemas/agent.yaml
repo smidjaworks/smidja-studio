@@ -54,10 +54,10 @@ AgentTool:
       minItems: 1
       items:
         type: string
-        enum: [board, catalog, tags, recipes, renders, sprites, files, web]
+        enum: [board, catalog, tags, recipes, renders, sprites, library, files, web]
       description: >-
         The sets it is in, which workbench-mcp's `--tools` picks from: `board`, `catalog`, `tags`,
-        `recipes`, `renders`, `sprites`, `files`, and `web` for a chat-only tool. Not a part of the MCP tool.
+        `recipes`, `renders`, `sprites`, `library`, `files`, and `web` for a chat-only tool. Not a part of the MCP tool.
     says:
       $ref: '#/AgentToolSays'
   required: [name, description, inputSchema, outputSchema, annotations, groups, says]

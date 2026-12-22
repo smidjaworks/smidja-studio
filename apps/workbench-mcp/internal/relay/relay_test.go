@@ -278,17 +278,17 @@ func TestTheEmbeddedListPutsEveryToolInAGroup(t *testing.T) {
 			t.Errorf("%s is in no group", tool.Name)
 		}
 	}
-	if got := Groups(embedded); len(got) != 7 || got[0] != "board" || got[2] != "files" || got[4] != "renders" || got[5] != "sprites" || got[6] != "tags" {
+	if got := Groups(embedded); len(got) != 8 || got[0] != "board" || got[2] != "files" || got[3] != "library" || got[5] != "renders" || got[6] != "sprites" || got[7] != "tags" {
 		t.Fatalf("%v", got)
 	}
 	pick := Pick{"board"}
-	if n := len(pick.Offered(embedded)); n != 18 {
-		t.Fatalf("board offers %d tools, not 18", n)
+	if n := len(pick.Offered(embedded)); n != 19 {
+		t.Fatalf("board offers %d tools, not 19", n)
 	}
 	// The sprite tools, with the lists they name their ids from (the pictures, the characters)
-	// and the two only an agent has.
-	if n := len(Pick{"sprites"}.Offered(embedded)); n != 13 {
-		t.Fatalf("sprites offers %d tools, not 13", n)
+	// and the four only an agent has.
+	if n := len(Pick{"sprites"}.Offered(embedded)); n != 15 {
+		t.Fatalf("sprites offers %d tools, not 15", n)
 	}
 }
 

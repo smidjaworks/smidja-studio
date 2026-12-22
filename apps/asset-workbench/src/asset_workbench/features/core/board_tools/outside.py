@@ -115,12 +115,27 @@ def stop_render(args: JsonObject, caller: Caller) -> Answer:
     return Answer({"job_id": job_id, "label": label, "state": state}, text=said)
 
 
+def retry_render(args: JsonObject, caller: Caller) -> Answer:
+    """Only what an ended job did not make is put in line again."""
+    entry = cast("RenderAsker", caller.part(RENDERS)).retry(str(args["job_id"]))
+    job_id, state = str(entry["id"]), str(entry.get("state") or "waiting")
+    ahead = jobs_ahead(_live(caller).studio, job_id)
+    label = str(entry.get("label") or "")
+    text = f"queued job {job_id} for what {args['job_id']} did not make, {ahead} ahead of it"
+    return Answer({"job_id": job_id, "label": label, "state": state, "ahead": ahead}, text=text)
+
+
 def keep_pictures(args: JsonObject, caller: Caller) -> Answer:
     live = _live(caller)
     ids = list(dict.fromkeys(cast("list[str]", args["render_ids"])))
     for render_id in ids:
         live.studio.generate.image(render_id)  # one the game has not is refused before any is kept
-    answer = cast("Keeper", caller.part(KEEPS)).set_state(live.studio, ids, "kept")
+    state = str(args.get("state") or "kept")
+    answer = cast("Keeper", caller.part(KEEPS)).set_state(live.studio, ids, state)
+    if state != "kept":
+        changed = len(cast("list[str]", answer["changed"]))
+        where = "put aside" if state == "dropped" else "back to review"
+        return Answer({"kept": [], "new": 0, "state": state}, text=f"{changed} {where}")
     kept = made_of(ids, board_pictures.kept_as(live.studio, live.gallery))
     new = len(cast("list[str]", answer["changed"]))
     text = f"kept {new} of {len(ids)} now: " + ", ".join(
@@ -201,3 +216,27 @@ def set_frame_version(args: JsonObject, caller: Caller) -> Answer:
     made = maker.make_current(str(args["set"]), cast("int", args["version"]))
     text = f"{made['set']} is at version {made['version']} now, {made['frames']} frames"
     return Answer(dict(made), text=text)
+
+
+def change_frame_set(args: JsonObject, caller: Caller) -> Answer:
+    """A set copied, mirrored or recoloured into a new one, or renamed; the person's stays open."""
+    maker = cast("SpriteMaker", caller.part(SPRITES))
+    name, action = str(args["set"]), str(args["action"])
+    need = "look" if action == "recolour" else "to"
+    if need not in args:
+        raise Invalid(
+            "agent.bad_args",
+            "{tool}: {why}",
+            tool="change_frame_set",
+            why=f"to {action} a set, say {need}",
+        )
+    if action == "recolour":
+        made = maker.recoloured(name, cast("Mapping[str, object]", args["look"]))
+    elif action == "rename":
+        made = maker.renamed(name, str(args["to"]))
+    else:
+        flip = str(args.get("flip") or "horizontal") if action == "mirror" else None
+        made = maker.copied(name, str(args["to"]), flip)
+    done = {"copy": "copied", "mirror": "mirrored", "recolour": "recoloured", "rename": "renamed"}
+    text = f"{name} {done[action]}: {made['set']}, {made['frames']} frames"
+    return Answer({**made, "from": name}, text=text)

@@ -102,6 +102,27 @@ An agent also gets these two, which the board's chat does not have:
 
 `assign_animation` and `unassign_animation` come with **catalog** too.
 
+## The rest of the app
+
+These are for an agent only. They do what you would do by hand in the app, and follow the same rules.
+
+| Tool                 | What it does                                                                      | Kind         |
+| -------------------- | --------------------------------------------------------------------------------- | ------------ |
+| `read_catalog`       | Lists areas, backgrounds, assets and ties, or what your game still needs          | reads        |
+| `edit_character`     | Changes a character, or gives it reference pictures and a portrait                | changes      |
+| `save_catalog_entry` | Makes or changes an area, a background or an asset                                | changes      |
+| `take_back`          | Takes an item back from a character, or unties two characters                     | removes      |
+| `export_game`        | Says what an export into your game would write, then writes it when told to       | changes      |
+| `list_saved`         | Lists your saved prompts or palettes                                              | reads        |
+| `save_prompt`        | Saves a prompt, or changes a saved one                                            | changes      |
+| `save_palette`       | Saves a palette                                                                   | changes      |
+| `rename_board`       | Gives a board a new name                                                          | changes      |
+| `retry_render`       | Renders again only what a failed job did not make                                 | starts a job |
+| `read_colour_groups` | Finds which colours belong together in a picture or a frame set                   | reads        |
+| `edit_picture`       | Turns, flips, crops or recolours a picture, as a new one unless you say otherwise | changes      |
+| `import_files`       | Brings pictures and sounds from your computer into your assets                    | changes      |
+| `change_frame_set`   | Copies, mirrors, recolours or renames a frame set                                 | changes      |
+
 ## Files
 
 These work on files and folders on your computer rather than on a game, so an agent can use them in any folder you are working in. The app has to be running, but no game has to be open. The board's chat does not have them. They never write over what is already there unless the agent asks for that outright.

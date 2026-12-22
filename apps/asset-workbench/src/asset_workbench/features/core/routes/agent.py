@@ -30,18 +30,21 @@ from ....web.deps import (
     get_assets,
     get_features,
     get_gallery,
+    get_inside,
     get_registry,
     get_render_asks,
     get_sessions,
     get_sprite_asks,
     get_studio,
 )
+from ....web.inside import Inside
 from ..board_tools import (
     AGENT,
     KEEPS,
     PART,
     RECIPES,
     RENDERS,
+    ROUTES,
     SPRITES,
     TOOLS,
     Keeper,
@@ -83,7 +86,15 @@ def list_tools(
     if listed_for == "chat":
         return {"tools": TOOLS.tools()}
     recipes = {RECIPES: None} if _recipes_on(features) else {}
-    parts = {PART: None, RENDERS: None, SPRITES: None, KEEPS: None, AGENT: None, **recipes}
+    parts = {
+        PART: None,
+        RENDERS: None,
+        SPRITES: None,
+        KEEPS: None,
+        ROUTES: None,
+        AGENT: None,
+        **recipes,
+    }
     return {"tools": TOOLS.tools(Caller("agent", parts))}
 
 
@@ -100,6 +111,7 @@ def call_tool(
     renders: RenderAsker = Depends(get_render_asks),
     sprites: SpriteMaker = Depends(get_sprite_asks),
     keeps: Keeper = Depends(get_assets),
+    routes: Inside = Depends(get_inside),
 ) -> dict:
     """{result, text?, image?}: the tool's answer to ``args``, checked against its schema."""
     client = client_of(request.headers.get("x-agent-client", ""))
@@ -112,6 +124,7 @@ def call_tool(
         renders=renders,
         sprites=sprites,
         keeps=keeps,
+        routes=routes,
         outside=True,
     )
     return _kept_call(name, args, caller, sessions, project=str(studio.folder))

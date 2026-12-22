@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
 
 from background_remover import METHODS as KEY_METHODS
 from frame_picker.images import find_images
+from sprite_workbench import colours
 from sprite_workbench.pack import MODES as PACK_MODES
 from sprite_workbench.services.saves import SaveFlow
 from sprite_workbench.versions import Versions
@@ -24,7 +25,11 @@ from sprite_workbench.web.errors import Invalid, Missing
 
 from ... import frameset
 from ...services.gallery_service import GalleryService
+from ...services.registry import Registry
 from ...studio import Studio
+from ..catalog.catalog_links import known_project
+from . import recolour as recolours
+from . import set_rename
 
 if TYPE_CHECKING:
     from sprite_workbench import Workbench
@@ -502,8 +507,11 @@ class SpriteAsks:
     """The sprite work of one game, as the agent tools ask it (the core's ``SpriteMaker``):
     handed to ``/agent/tools`` and the board's chat by ``web/deps.get_sprite_asks``."""
 
-    def __init__(self, studio: Studio, flow: SaveFlow, gallery: GalleryService) -> None:
+    def __init__(
+        self, studio: Studio, flow: SaveFlow, gallery: GalleryService, registry: Registry
+    ) -> None:
         self.studio = studio
+        self.registry = registry
         self.flow = flow
         self.gallery = gallery
 
@@ -572,6 +580,40 @@ class SpriteAsks:
         _bench(self.studio, name).versions.make_current(version)
         self.studio.forget_bench(name)
         return _current(self.studio, name)
+
+    def copied(self, name: str, to: str, flip: str | None) -> Taken:
+        """A new set called ``to``: the current version's frames as they are, or the set's own
+        mirrored (``flip``)."""
+        self._held(name)
+        if flip is None:
+            self.studio.duplicate(to, source=name, current=True, opens=False)
+        else:
+            self.studio.mirror(to, flip=flip, source=name, opens=False)
+        return _current(self.studio, to)
+
+    def renamed(self, name: str, to: str) -> Taken:
+        """The set called ``to``; what was made from it and what links it follow."""
+        self._held(name)
+        known = known_project(self.registry, str(self.studio.folder))
+        set_rename.rename_in(self.registry, known, name, to)
+        return _current(self.studio, to)
+
+    def recoloured(self, name: str, look: Mapping[str, object]) -> Taken:
+        """The look laid on the set as a new one named after it; the look is kept with the game.
+        Without a ``table`` its ids are the set's groups as kept, or found now."""
+        self._held(name)
+        roots, _ = recolours.roots_of(self.studio, name)
+        table = look.get("table") or self.colour_groups(name)
+        kept = recolours.Looks(self.studio.folder).keep({**look, "table": table}, name, roots)
+        (made,) = recolours.derive_sets(self.studio, kept, [name], opens=False)
+        return _current(self.studio, made["name"])
+
+    def colour_groups(self, name: str) -> Mapping[str, object]:
+        """The set's colour groups as kept, else found now."""
+        self._held(name)
+        stage = _bench(self.studio, name).edit
+        found = colours.kept(stage.output) or colours.find(stage)
+        return cast("Mapping[str, object]", found)
 
     def _held(self, name: str) -> None:
         """``frameset.missing`` for a set the game has not, before a bench is made for it."""

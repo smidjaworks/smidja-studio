@@ -3,9 +3,9 @@
 **Status: built (2026-11-05).** Built: the tools described once in workbench-api
 (`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
 `agent_tools.json` by workbench-api's `scripts/agent_tools.py`; the server's registry
-(`agent_tools.py`) and the 60 tools in Python (`features/core/board_tools/`: 26 on the board and
+(`agent_tools.py`) and the 74 tools in Python (`features/core/board_tools/`: 26 on the board and
 its game's catalog, 3 on the recipes, 2 on the render line, 9 that make sprites, 6 only an agent from
-outside is offered, 11 command-line tools on files for such an agent too, and the chat's `web_search`, `web_read` and `add_web_picture`), served at `GET /agent/tools` and `POST
+outside is offered, 11 command-line tools on files and 14 that ask the app's own routes for such an agent too, and the chat's `web_search`, `web_read` and `add_web_picture`), served at `GET /agent/tools` and `POST
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
 loop and its routes (`features/core/board_chat.py`, `/board/boards/{id}/chat…`), ask first
 included; the page's chat drawer (`panels/board/chat.tsx`, `docs/spec/sections/board.md`).
@@ -88,7 +88,7 @@ says when it is only for one of the two callers, and the parts a caller carries 
 
 ```mermaid
 flowchart TB
-  list["<b>one list</b>: schema/agent-tools/tools.yaml, a .md of words per tool<br/>60 tools, written into agent_tools.json"]
+  list["<b>one list</b>: schema/agent-tools/tools.yaml, a .md of words per tool<br/>74 tools, written into agent_tools.json"]
   list --> registry["<b>one registry</b>: agent_tools.py<br/>one handler per tool, features/core/board_tools/"]
 
   registry --> shared["<b>shared</b> · 40 tools<br/>boards, catalog, tags, recipes,<br/>render again or edit, sprites"]
@@ -98,6 +98,8 @@ flowchart TB
 
   shared --> agent["<b>agent from outside</b> (Claude Code, …)<br/>over workbench-mcp, POST /agent/tools/{name}<br/>may name files on this computer"]
   only -- "part: agent" --> agent
+  registry --> routed["<b>mcp_only, the app's own calls</b> · 14 tools<br/>read_catalog … import_files<br/>through the routes the page uses"]
+  routed -- "parts: agent, routes" --> agent
   files -- "part: agent; POST /files/{name},<br/>no game needed" --> agent
   shared -- "less new_board; less what writes<br/>at once while it only proposes" --> chat["<b>the board's chat</b><br/>features/core/board_chat.py, in the server<br/>names no files"]
   web -- "part: web, when the line<br/>asks for the web" --> chat
@@ -122,6 +124,19 @@ flowchart TB
   are the commands' own; the tools that write are marked destructive, since `force` writes over.
   Left out: `batch-comfy` (the render line does it: `generate`) and `forge-prompts` (it calls a model
   with a key; an agent writes its own prompts).
+- **The app's own calls** (2026-12-22, `board_tools/routed.py`, `mcp_only`): `read_catalog` (areas,
+  backgrounds, assets, types, slots, ties, gaps), `edit_character`, `save_catalog_entry`, `take_back`
+  (an item or a tie), `export_game` (the plan; `write` writes), `list_saved`, `save_prompt`,
+  `save_palette`, `rename_board`, `read_colour_groups`, `edit_picture` (turned, cropped, recoloured),
+  `import_files`; and in `outside.py` `retry_render` (what an ended job did not make, with its seeds)
+  and `change_frame_set` (copy, mirror, recolour, rename; the open set stays open). They ask the
+  route the page asks, from inside the app (the part `routes`, `web/inside.py`), so a check, a
+  refusal and a line in the log are the route's. `keep_pictures` puts aside and sends back too.
+- **How many tools.** An agent reads the whole list before it starts, so: a new thing to do joins the
+  tool of its kind (`what`, `kind`, `action`) before it is a tool, reads never share one with writes
+  (a client asks before a write), words are short, and the relay leaves `outputSchema` out, which was
+  a third of the list. `--tools` narrows it further. Story, levels and the recipes' own controls are
+  left out on purpose (the user, 2026-12-22).
 - **`chat_only: true`** is its opposite: the part is `web`. A tool never has both marks (the
   generator refuses it), and a test holds the marks and the parts to agree.
 

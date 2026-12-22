@@ -44,6 +44,7 @@ from ..board_characters import Related
 if TYPE_CHECKING:
     from .outside import Keeper
     from .renders import RenderAsker
+    from .routed import Routes
     from .sprites import SpriteMaker
 
 # Each client's batches are numbered in the order sent: the store takes a (client, seq) it has
@@ -71,6 +72,8 @@ SPRITES = "sprites"
 # tool marked ``mcp_only`` needs, and what keeps renders in the library (``outside.Keeper``).
 AGENT = "agent"
 KEEPS = "keeps"
+# The game's own routes, asked from inside (``web/inside.Inside``): the tools of ``routed.py``.
+ROUTES = "routes"
 
 
 def caller_on(
@@ -81,12 +84,14 @@ def caller_on(
     renders: RenderAsker | None = None,
     sprites: SpriteMaker | None = None,
     keeps: Keeper | None = None,
+    routes: Routes | None = None,
     outside: bool = False,
 ) -> Caller:
     """A caller that reaches ``boards`` (and nothing else), named as their client; ``files`` is
     whether it may name a file on this computer, ``recipes`` whether it reaches the game's
     recipes (the recipes feature is on), ``renders`` what puts a render on the line, ``sprites``
-    what makes sprites of frame sets, ``keeps`` what keeps renders in the library, ``outside``
+    what makes sprites of frame sets, ``keeps`` what keeps renders in the library, ``routes`` the
+    game's own routes, ``outside``
     whether it is an agent from outside, offered the ``mcp_only`` tools."""
     parts: dict[str, object] = {PART: boards}
     if recipes:
@@ -97,6 +102,8 @@ def caller_on(
         parts[SPRITES] = sprites
     if keeps is not None:
         parts[KEEPS] = keeps
+    if routes is not None:
+        parts[ROUTES] = routes
     if outside:
         parts[AGENT] = None
     return Caller(boards.client, parts, frozenset({FILES}) if files else frozenset())

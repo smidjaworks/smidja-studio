@@ -29,6 +29,7 @@ from . import (
     outside,
     recipes,
     renders,
+    routed,
     runs,
     sprites,
     tools,
@@ -44,6 +45,7 @@ from .workbench import (
     PART,
     RECIPES,
     RENDERS,
+    ROUTES,
     SPRITES,
     Kept,
     Live,
@@ -60,6 +62,7 @@ __all__ = [
     "PART",
     "RECIPES",
     "RENDERS",
+    "ROUTES",
     "SPRITES",
     "TOOLS",
     "WEB",
@@ -130,7 +133,27 @@ for _handler in (outside.list_pipelines, outside.generate):
     TOOLS.register(_handler.__name__, _handler, needs=(AGENT, PART, RENDERS))
 TOOLS.register(outside.stop_render.__name__, outside.stop_render, needs=(AGENT, PART))
 TOOLS.register(outside.keep_pictures.__name__, outside.keep_pictures, needs=(AGENT, PART, KEEPS))
-for _handler in (outside.view_frames, outside.set_frame_version):
+TOOLS.register(outside.retry_render.__name__, outside.retry_render, needs=(AGENT, PART, RENDERS))
+TOOLS.register(
+    routed.read_colour_groups.__name__,
+    routed.read_colour_groups,
+    needs=(AGENT, PART, SPRITES, ROUTES),
+)
+for _handler in (
+    routed.read_catalog,
+    routed.edit_character,
+    routed.save_catalog_entry,
+    routed.take_back,
+    routed.export_game,
+    routed.list_saved,
+    routed.save_prompt,
+    routed.save_palette,
+    routed.rename_board,
+    routed.edit_picture,
+    routed.import_files,
+):
+    TOOLS.register(_handler.__name__, _handler, needs=(AGENT, PART, KEEPS, ROUTES))
+for _handler in (outside.view_frames, outside.set_frame_version, outside.change_frame_set):
     TOOLS.register(_handler.__name__, _handler, needs=(AGENT, PART, SPRITES))
 for _name, _run in commands.HANDLERS.items():
     TOOLS.register(_name, _run, needs=(AGENT,))

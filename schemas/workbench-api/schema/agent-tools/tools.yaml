@@ -65,7 +65,7 @@
   fills:
     n: {arg: colours, as: count}
 - name: list_pictures
-  groups: [board, recipes, tags, renders, sprites]
+  groups: [board, recipes, tags, renders, sprites, library]
   input: ListPicturesInput
   output: PicturesListed
   reads: true
@@ -216,7 +216,7 @@
   fills:
     things: {arg: ids, as: names}
 - name: view_picture
-  groups: [board]
+  groups: [board, library]
   input: ViewPictureInput
   output: PictureSeen
   reads: true
@@ -229,7 +229,7 @@
   fills:
     thing: {arg: id, as: name}
 - name: read_palette
-  groups: [board]
+  groups: [board, library]
   input: ReadPaletteInput
   output: PaletteRead
   reads: true
@@ -287,7 +287,7 @@
   says:
     - say: stop render {job_id}
 - name: keep_pictures
-  groups: [renders]
+  groups: [renders, library]
   input: KeepPicturesInput
   output: PicturesKept
   mcp_only: true
@@ -371,6 +371,112 @@
   destructive: true
   says:
     - say: take {anim_type} from {character}
+# What the app's own routes do, for an agent only (board_tools/routed.py). A new thing to do joins
+# the tool of its kind: every tool is read by an agent before it starts.
+- name: read_catalog
+  groups: [catalog]
+  input: ReadCatalogInput
+  output: ReadCatalogAnswer
+  mcp_only: true
+  reads: true
+  says:
+    - say: "read the catalog's {what}"
+- name: edit_character
+  groups: [catalog]
+  input: EditCharacterInput
+  output: EditCharacterAnswer
+  mcp_only: true
+  says:
+    - say: 'change character {character}'
+- name: save_catalog_entry
+  groups: [catalog]
+  input: SaveCatalogEntryInput
+  output: SaveCatalogEntryAnswer
+  mcp_only: true
+  says:
+    - say: 'save {kind} {name}'
+- name: take_back
+  groups: [catalog]
+  input: TakeBackInput
+  output: TakeBackAnswer
+  mcp_only: true
+  destructive: true
+  says:
+    - say: 'take something back from {character}'
+- name: export_game
+  groups: [catalog]
+  input: ExportGameInput
+  output: ExportGameAnswer
+  mcp_only: true
+  destructive: true
+  says:
+    - say: 'export the game into {folder}'
+- name: list_saved
+  groups: [library]
+  input: ListSavedInput
+  output: ListSavedAnswer
+  mcp_only: true
+  reads: true
+  says:
+    - say: 'list the saved {what}'
+- name: save_prompt
+  groups: [library]
+  input: SavePromptInput
+  output: SavePromptAnswer
+  mcp_only: true
+  says:
+    - say: 'save a prompt'
+- name: save_palette
+  groups: [library]
+  input: SavePaletteInput
+  output: SavePaletteAnswer
+  mcp_only: true
+  says:
+    - say: 'save palette “{name}”'
+- name: rename_board
+  groups: [board]
+  input: RenameBoardInput
+  output: RenameBoardAnswer
+  mcp_only: true
+  says:
+    - say: 'rename board {board} to “{name}”'
+- name: retry_render
+  groups: [renders]
+  input: RetryRenderInput
+  output: RetryRenderAnswer
+  mcp_only: true
+  says:
+    - say: 'retry job {job_id}'
+- name: read_colour_groups
+  groups: [library, sprites]
+  input: ReadColourGroupsInput
+  output: ReadColourGroupsAnswer
+  mcp_only: true
+  reads: true
+  says:
+    - say: 'read colour groups'
+- name: edit_picture
+  groups: [library]
+  input: EditPictureInput
+  output: EditPictureAnswer
+  mcp_only: true
+  destructive: true
+  says:
+    - say: 'edit a picture'
+- name: import_files
+  groups: [library]
+  input: ImportFilesInput
+  output: ImportFilesAnswer
+  mcp_only: true
+  says:
+    - say: 'bring files into the assets'
+- name: change_frame_set
+  groups: [sprites]
+  input: ChangeFrameSetInput
+  output: ChangeFrameSetAnswer
+  mcp_only: true
+  says:
+    - say: '{action} frame set {set}'
 # The command-line tools on files and folders, run inside the app; no game needed.
 - name: files_extract_frames
   groups: [files]

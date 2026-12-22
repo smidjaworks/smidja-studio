@@ -1,0 +1,463 @@
+"""The agent-only tools that do what a route of the app already does (``mcp_only``;
+docs/spec/agent-tools.md): the catalog read and written, the game exported, prompts and palettes
+saved, a picture changed, files brought in, a board renamed.
+
+Each asks the route itself (the part ``routes``, ``web/inside.Inside``), so its checks and refusals
+are the page's. What is here is only the tool's words made the route's, names made ids, and the
+answer cut to what an agent needs. Few and broad on purpose: every tool is read by an agent before
+it starts, so a new thing to do joins the tool of its kind.
+"""
+
+from __future__ import annotations
+
+import base64
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Protocol, cast
+
+from sprite_workbench.web.errors import Invalid, Refusal
+from workbench_agent import JsonObject
+
+from ....agent_tools import Answer, Caller
+from .. import board_pictures
+from .characters import character_named
+from .outside import Keeper
+from .sprites import SpriteMaker
+from .workbench import KEEPS, ROUTES, SPRITES, Live, boards_of
+
+Row = Mapping[str, object]
+
+# What read_catalog lists: the catalog's table, and what of each row an agent is told.
+LISTS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "areas": ("areas", ("id", "name", "kind", "notes")),
+    "backgrounds": (
+        "backgrounds",
+        ("id", "name", "area_id", "type", "status", "priority", "w", "h", "tileable", "tags"),
+    ),
+    "assets": ("assets", ("id", "name", "type_id", "status", "priority", "w", "h", "tags")),
+    "asset_types": ("asset_types", ("id", "name", "parent_id")),
+    "slots": ("item_slots", ("id", "name", "layer", "drawn_only")),
+    "anim_types": ("anim_types", ("id", "name", "category", "frames", "fps", "loops")),
+    "ties": ("character_relations", ("id", "from_id", "to_id", "kind", "label", "mutual")),
+}
+# The ids a row names other rows by, and the table each is a row of: their names are said beside.
+NAMED = {
+    "area_id": "areas",
+    "type_id": "asset_types",
+    "parent_id": "asset_types",
+    "from_id": "characters",
+    "to_id": "characters",
+}
+GAP = ("kind", "owner", "what", "direction", "status", "priority", "owner_id")
+# The fields each kind of save_catalog_entry takes beside its name.
+SHARED = ("status", "priority", "w", "h", "artist", "license", "notes", "picture")
+FIELDS = {
+    "area": ("type", "notes"),
+    "background": ("area", "type", "tileable", *SHARED),
+    "asset": ("type", *SHARED),
+}
+TABLES = {"area": "areas", "background": "backgrounds", "asset": "assets"}
+CHARACTER = ("name", "role", "description", "notes", "artist", "license", "standing_height")
+# The most one file brought in may weigh; the route says no to a picture over its own, lower limit.
+MAX_FILE = 20 * 1024 * 1024
+
+
+class Routes(Protocol):
+    """The game's own routes (``web/inside.Inside``)."""
+
+    def ask(
+        self,
+        method: str,
+        route: str,
+        body: Mapping[str, object] | None = None,
+        **query: object,
+    ) -> dict[str, object]: ...
+
+
+def _routes(caller: Caller) -> Routes:
+    return cast("Routes", caller.part(ROUTES))
+
+
+def _bad(tool: str, why: str) -> Invalid:
+    return Invalid("agent.bad_args", "{tool}: {why}", tool=tool, why=why)
+
+
+def _rows(held: Mapping[str, object], table: str) -> list[Row]:
+    return cast("list[Row]", held[table])
+
+
+def _only(row: Row, fields: Sequence[str]) -> dict[str, object]:
+    """``row``'s ``fields`` that say something."""
+    return {name: row[name] for name in fields if row.get(name) not in (None, "", [])}
+
+
+def _found(tool: str, rows: Sequence[Row], said: str, what: str) -> Row:
+    """The row ``said`` names: by its id, else by its name in any case."""
+    wanted = " ".join(said.split()).casefold()
+    by_id = [row for row in rows if row["id"] == said]
+    named = [row for row in rows if " ".join(str(row["name"]).split()).casefold() == wanted]
+    if not by_id and not named:
+        raise _bad(tool, f"the catalog has no {what} {said}; read_catalog names them")
+    if not by_id and len(named) > 1:
+        ids = ", ".join(str(row["id"]) for row in named)
+        raise _bad(tool, f"several are called {said}; name one by its id: {ids}")
+    return (by_id or named)[0]
+
+
+def _library_id(caller: Caller, picture: Mapping[str, object]) -> str:
+    """The library entry of a picture named by ``library_id`` or ``render_id``; a render is kept
+    on the way, as every place that links one keeps it."""
+    if "library_id" in picture:
+        return str(picture["library_id"])
+    live, render_id = cast("Live", boards_of(caller)), str(picture["render_id"])
+    live.studio.generate.image(render_id)
+    cast("Keeper", caller.part(KEEPS)).set_state(live.studio, [render_id], "kept")
+    return board_pictures.kept_as(live.studio, live.gallery)[render_id]
+
+
+# ---- the catalog -----------------------------------------------------------------------------
+
+
+def _named_rows(held: Mapping[str, object], what: str) -> list[dict[str, object]]:
+    table, fields = LISTS[what]
+    names = {
+        key: {row["id"]: row.get("full_name") or row["name"] for row in _rows(held, of)}
+        for key, of in NAMED.items()
+        if key in fields
+    }
+    rows: list[dict[str, object]] = []
+    for row in _rows(held, table):
+        said = _only(row, fields)
+        for key, called in names.items():
+            if key in said:
+                said[key.removesuffix("_id")] = called.get(said[key], "")
+        rows.append(said)
+    return rows
+
+
+def _gaps(args: JsonObject, caller: Caller) -> list[dict[str, object]]:
+    scope = "project"
+    if "character" in args:
+        scope = f"character:{character_named(boards_of(caller), str(args['character']))['id']}"
+    listed = _routes(caller).ask("GET", "/catalog/gaps.json", scope=scope)
+    return [_only(row, GAP) for row in _rows(listed, "items")]
+
+
+def read_catalog(args: JsonObject, caller: Caller) -> Answer:
+    what = str(args["what"])
+    if what == "gaps":
+        rows = _gaps(args, caller)
+    else:
+        rows = _named_rows(_routes(caller).ask("GET", "/catalog.json"), what)
+    wanted = str(args.get("q") or "").casefold().split()
+    fitting = [row for row in rows if all(word in str(row).casefold() for word in wanted)]
+    shown = fitting[: cast("int", args.get("limit") or 100)]
+    text = "\n".join(" · ".join(f"{k} {v}" for k, v in row.items()) for row in shown)
+    more = f"\n{len(fitting) - len(shown)} more; narrow with q" if len(fitting) > len(shown) else ""
+    return Answer(
+        {"what": what, "rows": shown, "total": len(fitting)}, text=(text or f"no {what}") + more
+    )
+
+
+def edit_character(args: JsonObject, caller: Caller) -> Answer:
+    routes = _routes(caller)
+    held = character_named(boards_of(caller), str(args["character"]))
+    pictures = cast("list[Mapping[str, object]]", args.get("pictures") or [])
+    fields = {name: args[name] for name in CHARACTER if name in args}
+    if not fields and not pictures:
+        raise _bad("edit_character", "say what to change, or the pictures to add")
+    if "portrait" in args and cast("int", args["portrait"]) >= len(pictures):
+        raise _bad("edit_character", "portrait is the place in pictures, from 0")
+    if fields:
+        routes.ask("POST", "/catalog/characters/save", {"id": held["id"], **fields})
+    changed = list(fields)
+    if pictures:
+        links = [{"kind": "library", "ref": _library_id(caller, each)} for each in pictures]
+        sent = {"id": held["id"], "pictures": links, "portrait": args.get("portrait")}
+        routes.ask("POST", "/catalog/characters/add-references", sent)
+        changed += ["pictures"] + (["portrait"] if "portrait" in args else [])
+    name = str(args.get("name") or held["name"])
+    done: JsonObject = {"character_id": held["id"], "character": name, "changed": changed}
+    return Answer(done, text=f"{name}: changed {', '.join(changed)}")
+
+
+def _entry_fields(args: JsonObject, held: Mapping[str, object], caller: Caller) -> JsonObject:
+    """save_catalog_entry's fields as the catalog's route takes them; one the kind has not is
+    refused."""
+    tool, kind = "save_catalog_entry", str(args["kind"])
+    given = [name for name in args if name not in ("kind", "entry", "name")]
+    if wrong := [name for name in given if name not in FIELDS[kind]]:
+        raise _bad(tool, f"an entry of the kind {kind} has no {', '.join(wrong)}")
+    sent: JsonObject = {name: args[name] for name in given if name not in ("area", "picture")}
+    if "area" in args:
+        sent["area_id"] = _found(tool, _rows(held, "areas"), str(args["area"]), "area")["id"]
+    if "type" in args and kind == "area":
+        sent["kind"] = sent.pop("type")
+    if "type" in args and kind == "asset":
+        named = str(sent.pop("type"))
+        sent["type_id"] = _found(tool, _rows(held, "asset_types"), named, "asset type")["id"]
+    if "picture" in args:
+        picture = cast("Mapping[str, object]", args["picture"])
+        sent["source"] = {"kind": "library", "ref": _library_id(caller, picture)}
+    return sent
+
+
+def save_catalog_entry(args: JsonObject, caller: Caller) -> Answer:
+    tool, routes, kind = "save_catalog_entry", _routes(caller), str(args["kind"])
+    held = routes.ask("GET", "/catalog.json")
+    old = None
+    if "entry" in args:
+        old = _found(tool, _rows(held, TABLES[kind]), str(args["entry"]), kind)
+    elif "name" not in args:
+        raise _bad(tool, "a new entry needs a name; to change one, name it with entry")
+    elif kind == "background" and "area" not in args:
+        raise _bad(tool, "a new background needs its area")
+    sent = _entry_fields(args, held, caller)
+    if "name" in args:
+        sent["name"] = args["name"]
+    if old is not None:
+        sent["id"] = old["id"]
+    saved = routes.ask("POST", f"/catalog/{TABLES[kind]}/save", sent)
+    name = str(args.get("name") or (old or {}).get("name"))
+    done: JsonObject = {"kind": kind, "id": saved["id"], "name": name, "new": old is None}
+    return Answer(done, text=f'{kind} {saved["id"]} "{name}" {"changed" if old else "made"}')
+
+
+def take_back(args: JsonObject, caller: Caller) -> Answer:
+    """A tie between two characters taken away, or an item taken from a character's slot."""
+    tool, routes = "take_back", _routes(caller)
+    boards = boards_of(caller)
+    who = character_named(boards, str(args["character"]))
+    if ("tied_to" in args) == ("slot" in args):
+        raise _bad(tool, "name tied_to (a tie) or slot (an item), one of the two")
+    held = routes.ask("GET", "/catalog.json")
+    if "slot" in args:
+        slot = _found(tool, _rows(held, "item_slots"), str(args["slot"]), "slot")
+        row = next(c for c in _rows(held, "characters") if c["id"] == who["id"])
+        if not any(each["slot_id"] == slot["id"] for each in _rows(row, "items")):
+            raise _bad(tool, f"{who['name']} has nothing in {slot['name']}")
+        sent = {"character_id": who["id"], "slot_id": slot["id"], "asset_id": None}
+        routes.ask("POST", "/catalog/characters/items/save", sent)
+        return Answer({"taken": 1}, text=f"{who['name']}: {slot['name']} is empty now")
+    other = character_named(boards, str(args["tied_to"]))
+    ends = {who["id"], other["id"]}
+    ties = [
+        tie
+        for tie in _rows(held, "character_relations")
+        if {tie["from_id"], tie["to_id"]} == ends and args.get("tie", tie["kind"]) == tie["kind"]
+    ]
+    if not ties:
+        raise _bad(tool, f"no such tie between {who['name']} and {other['name']}")
+    for tie in ties:
+        routes.ask("POST", "/catalog/relations/remove", {"id": tie["id"]})
+    kinds = ", ".join(str(tie["kind"]) for tie in ties)
+    return Answer({"taken": len(ties)}, text=f"{who['name']} and {other['name']} untied ({kinds})")
+
+
+PLANNED = ("animation_id", "id", "state", "frames", "size", "on", "exportable", "files", "note")
+
+
+def export_game(args: JsonObject, caller: Caller) -> Answer:
+    """What an export would write; written only with ``write``."""
+    writes = bool(args.get("write"))
+    route = "/catalog/export/game" if writes else "/catalog/export/game/plan"
+    sent = {name: value for name, value in args.items() if name != "write"}
+    done = _routes(caller).ask("POST", route, sent)
+    rows = [_only(row, PLANNED) for row in _rows(done, "rows")]
+    ticked = [row for row in rows if row.get("on")]
+    if writes and done.get("stopped"):
+        text = "nothing written: files in the folder changed since; say what `conflicts` does"
+    elif writes:
+        written = cast("list[object]", done["written"])
+        text = f"{len(written)} sheets written into {args['folder']}"
+    else:
+        lines = [
+            f"{'+' if row.get('on') else '-'} {row['id']} {row.get('state', '')} {row.get('note', '')}"
+            for row in rows
+        ]
+        text = "\n".join([f"{len(ticked)} of {len(rows)} sheets would be written", *lines])
+    answer: JsonObject = {"wrote": writes and not done.get("stopped"), "sheets": rows}
+    if writes:
+        answer |= {name: done.get(name) for name in ("written", "skipped", "manifest")}
+    return Answer(answer, text=text)
+
+
+# ---- prompts, palettes, boards ---------------------------------------------------------------
+
+
+def list_saved(args: JsonObject, caller: Caller) -> Answer:
+    routes, what = _routes(caller), str(args["what"])
+    limit, offset = cast("int", args.get("limit") or 40), cast("int", args.get("offset") or 0)
+    q = str(args.get("q") or "")
+    if what == "prompts":
+        held = routes.ask("GET", "/prompt-library.json", q=q, limit=limit, offset=offset)
+        total = cast("int", held["total"])
+        rows = [
+            _only(row, ("id", "label", "prompt", "tags", "parent_id"))
+            for row in _rows(held, "entries")
+        ]
+    else:
+        words = q.casefold().split()
+        every = [
+            row
+            for row in _rows(routes.ask("GET", "/palettes.json"), "palettes")
+            if all(word in str(row["name"]).casefold() for word in words)
+        ]
+        total = len(every)
+        rows = [_only(row, ("id", "name", "colours")) for row in every[offset : offset + limit]]
+    lines = [
+        f"{row['id']} {row.get('label') or row.get('name') or ''}: {_said(row)}" for row in rows
+    ]
+    return Answer({"rows": rows, "total": total}, text="\n".join(lines) or f"no saved {what}")
+
+
+def _said(row: Row) -> str:
+    if "prompt" in row:
+        return str(row["prompt"])[:160]
+    return " ".join(str(c["hex"]) for c in _rows(row, "colours"))
+
+
+def save_prompt(args: JsonObject, caller: Caller) -> Answer:
+    routes = _routes(caller)
+    prompt, tags = str(args["prompt"]), args.get("tags") or []
+    if "id" in args:
+        saved = routes.ask(
+            "POST",
+            "/prompt-library/edit",
+            {"id": args["id"], "prompt": prompt, "label": args.get("label")},
+        )
+        if tags:
+            routes.ask("POST", "/prompt-library/tag", {"id": args["id"], "add_tags": tags})
+        if "parent_id" in args:
+            parent = {"id": args["id"], "parent_id": args["parent_id"]}
+            routes.ask("POST", "/prompt-library/parent", parent)
+        return Answer({"id": args["id"], "new": False}, text=f"prompt {saved['id']} changed")
+    sent = {"prompt": prompt, "label": args.get("label") or "", "tags": tags}
+    if "parent_id" in args:
+        sent["parent_id"] = args["parent_id"]
+    done = routes.ask("POST", "/prompt-library/add", {"prompts": [sent]})
+    saved_id = cast("list[str | None]", done["ids"])[0]
+    if saved_id is None:
+        raise _bad("save_prompt", "the prompt is blank")
+    new = bool(done["added"])
+    text = f"prompt {saved_id} saved" if new else f"it was saved already, as {saved_id}"
+    return Answer({"id": saved_id, "new": new}, text=text)
+
+
+def save_palette(args: JsonObject, caller: Caller) -> Answer:
+    saved = _routes(caller).ask("POST", "/palettes/save", args)
+    text = f'palette {saved["id"]} "{saved["name"]}" saved'
+    return Answer({"id": saved["id"], "name": saved["name"]}, text=text)
+
+
+def rename_board(args: JsonObject, caller: Caller) -> Answer:
+    board, name = str(args["board"]), str(args["name"])
+    _routes(caller).ask("PATCH", f"/board/boards/{board}", {"name": name})
+    return Answer({"board": board, "name": name}, text=f'board {board} is "{name}" now')
+
+
+# ---- pictures and files ----------------------------------------------------------------------
+
+
+def edit_picture(args: JsonObject, caller: Caller) -> Answer:
+    """A picture turned, flipped or cropped, or its colours changed by a look."""
+    tool, routes = "edit_picture", _routes(caller)
+    if ("steps" in args) == ("look" in args):
+        raise _bad(tool, "say the steps or the look, one of the two")
+    if ("library_id" in args) == ("render_id" in args):
+        raise _bad(tool, "name one picture: a library_id or a render_id")
+    library_id = _library_id(caller, args)
+    if "steps" in args:
+        sent: JsonObject = {
+            "library_id": library_id,
+            "steps": args["steps"],
+            "keep": args.get("keep", "new"),
+        }
+        made = routes.ask("POST", "/assets/picture/turn", sent)
+    else:
+        if args.get("keep") == "replace":
+            raise _bad(tool, "a look always makes a new picture")
+        look = cast("Mapping[str, object]", args["look"])
+        table = look.get("table")
+        if table is None:
+            found = routes.ask("GET", "/recolour/picture/groups.json", library_id=library_id)
+            table = found["table"]
+        recolour: JsonObject = {
+            "library_id": library_id,
+            "name": look.get("name"),
+            "groups": look["groups"],
+            "table": table,
+        }
+        answer = routes.ask("POST", "/recolour/picture", recolour)
+        made = cast("dict[str, object]", answer["picture"])
+    done: JsonObject = {"library_id": made["id"], "label": made["label"], "from": library_id}
+    return Answer(done, text=f'library {made["id"]} "{made["label"]}"')
+
+
+def _picture_groups(caller: Caller, picture: Mapping[str, object]) -> Mapping[str, object]:
+    """The colour groups of one picture; nothing is kept."""
+    found = _routes(caller).ask(
+        "GET",
+        "/recolour/picture/groups.json",
+        library_id=picture.get("library_id"),
+        render_id=picture.get("render_id"),
+    )
+    return cast("Mapping[str, object]", found["table"])
+
+
+def read_colour_groups(args: JsonObject, caller: Caller) -> Answer:
+    """The colours of a frame set or a picture gathered by hue, for a look to name."""
+    if sum(key in args for key in ("set", "library_id", "render_id")) != 1:
+        raise _bad("read_colour_groups", "name one of set, library_id and render_id")
+    if "set" in args:
+        table = cast("SpriteMaker", caller.part(SPRITES)).colour_groups(str(args["set"]))
+    else:
+        table = _picture_groups(caller, args)
+    groups = cast("list[Mapping[str, object]]", table["groups"])
+    text = "\n".join(
+        f"{group['id']} {group.get('tone', '')} {group['colour']}, {group['count']} px"
+        for group in groups
+    )
+    return Answer({"table": dict(table)}, text=text)
+
+
+def _brought(routes: Routes, path: str, tags: object, check: bool) -> dict[str, object]:
+    """One file brought in, what became of it said by its path; one that cannot be is refused
+    alone, so the others still come in."""
+    file = Path(path)
+    try:
+        if file.stat().st_size > MAX_FILE:
+            return {"file": path, "outcome": "refused", "why": "it is over 20 MB"}
+        data = base64.b64encode(file.read_bytes()).decode("ascii")
+    except OSError as error:
+        why = error.strerror or type(error).__name__
+        return {"file": path, "outcome": "refused", "why": why}
+    sent: dict[str, object] = {"files": [{"name": file.name, "data": data}]}
+    if not check:
+        sent["tags"] = tags
+    try:
+        answer = routes.ask("POST", "/assets/import/check" if check else "/assets/import", sent)
+    except Refusal as refused:
+        return {"file": path, "outcome": "refused", "why": refused.message}
+    (row,) = _rows(answer, "files")
+    said: dict[str, object] = {"file": path, "outcome": row["outcome"]}
+    if row.get("id"):
+        said["library_id"] = row["id"]
+    if row.get("error"):
+        said["why"] = cast("Mapping[str, object]", row["error"])["message"]
+    return said
+
+
+def import_files(args: JsonObject, caller: Caller) -> Answer:
+    routes, check = _routes(caller), bool(args.get("dry_run"))
+    rows = [
+        _brought(routes, path, args.get("tags") or [], check)
+        for path in cast("list[str]", args["files"])
+    ]
+    text = "\n".join(
+        f"{row['file']}: {row['outcome']}"
+        + (f" as library {row['library_id']}" if "library_id" in row else "")
+        + (f", {row['why']}" if "why" in row else "")
+        for row in rows
+    )
+    return Answer({"files": rows, "kept": not check}, text=text)

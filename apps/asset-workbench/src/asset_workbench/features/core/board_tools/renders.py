@@ -68,6 +68,8 @@ class RenderAsker(Protocol):
 
     def pipelines(self) -> Mapping[str, object]: ...
 
+    def retry(self, job_id: str) -> dict[str, object]: ...
+
 
 class Made(TypedDict):
     """A picture, clip or track a job made: its render id, and its library id once kept."""

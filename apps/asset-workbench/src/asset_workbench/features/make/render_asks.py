@@ -30,6 +30,7 @@ from ...studio import Studio
 from .again import asked_again, filed_again
 from .made_with import MadeAnswer, made_with_of
 from .render_jobs import MORE_IMAGE_INDEX
+from .render_queue import ITEM_KEYS
 
 # What an edit's results are tagged with, as the page's edit mode tags them (edit_modes.ts).
 EDITED = "edited"
@@ -281,6 +282,44 @@ class RenderAsks:
         body = {"workflow": workflow["ref"], "items": items, "size": size, "apart": True}
         label = f"new: {words}"[:MAX_LABEL]
         return self.studio.renders.submit("items", body, label, filed={"tab": None})
+
+    def retry(self, job_id: str) -> dict[str, object]:
+        """What an ended job did not make, in line again: the same words and seeds, the images it
+        made left out. One whose images were never planned is put in line again as it was asked."""
+        line = self.studio.renders
+        entry = line.get(job_id)
+        if entry["state"] in ("waiting", "running"):
+            raise Invalid("render.not_ended", "job {id} has not ended", id=job_id)
+        kind, body = str(entry["kind"]), cast("dict[str, object]", entry["body"])
+        items = cast("list[dict[str, object]]", entry.get("items") or [])
+        left = [item for item in items if item.get("status") != "done"]
+        if entry["state"] == "done" and not left:
+            raise Invalid("render.nothing_failed", "job {id} made everything asked", id=job_id)
+        filed: Filed = {"tab": cast("str | None", entry.get("tab"))}
+        label = f"again: {entry.get('label') or kind}"[:MAX_LABEL]
+        if kind == "edit" and items and all(item.get("seed") is not None for item in items):
+            seeds = [cast("int", item["seed"]) for item in items]
+            made = [item["image_index"] for item in items if item.get("status") == "done"]
+            body = {
+                **body,
+                "seed": min(seeds),
+                "skip": sorted(
+                    {*cast("list[int]", body.get("skip") or []), *cast("list[int]", made)}
+                ),
+            }
+        elif kind != "edit" and left and entry.get("plan"):
+            keys = [key for key in ITEM_KEYS if key != "prompt_id"]
+            kind = "items"
+            body = {
+                **cast("dict[str, object]", entry["plan"]),
+                "items": [{k: item[k] for k in keys if item.get(k) is not None} for item in left],
+            }
+        elif kind not in ("items", "edit"):
+            raise Invalid(
+                "render.retry_on_page", "job {id} was asked on the page; retry it there", id=job_id
+            )
+        self._answers()
+        return line.submit(kind, body, label, filed=filed)
 
     def pipelines(self) -> PipelinesListed:
         """Every pipeline here that makes a picture, a clip or a track, what each needs a picture

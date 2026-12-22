@@ -1,0 +1,1 @@
+Export the characters' sprite sheets into a game's folder, with an assets.json. Call it without `write` first: it answers what would be written and why a sheet is held back. Show the person that before writing.

@@ -1,0 +1,1 @@
+Make or change an area, a background, or an asset (a prop or an item give_item hands out) in the catalog. `picture` is what it is made of. What is left out stays. Set `approved` only when the person said so.

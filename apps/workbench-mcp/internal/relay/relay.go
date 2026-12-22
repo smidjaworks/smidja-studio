@@ -143,15 +143,15 @@ func agentsOwn(tools []Tool) []Tool {
 }
 
 // Register adds each tool to server, its calls forwarded to wb. A tool of a name already added is
-// replaced.
+// replaced. What a tool answers is not described: an agent reads the whole list before it starts,
+// a third of it was that, and no call needs it.
 func Register(server *mcp.Server, wb Workbench, tools []Tool) {
 	for _, tool := range tools {
 		server.AddTool(&mcp.Tool{
-			Name:         tool.Name,
-			Description:  tool.Description,
-			InputSchema:  tool.InputSchema,
-			OutputSchema: tool.OutputSchema,
-			Annotations:  tool.Annotations,
+			Name:        tool.Name,
+			Description: tool.Description,
+			InputSchema: tool.InputSchema,
+			Annotations: tool.Annotations,
 		}, forward(wb, tool.Name))
 	}
 }

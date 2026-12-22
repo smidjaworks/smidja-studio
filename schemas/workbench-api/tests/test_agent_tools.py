@@ -97,6 +97,9 @@ def test_a_tool_that_only_reads_says_so():
         "list_pipelines",
         "view_frames",
         "files_colour_groups",
+        "read_catalog",
+        "list_saved",
+        "read_colour_groups",
     }
 
 
@@ -124,6 +127,9 @@ def test_mcp_hints_say_what_may_be_undone_and_what_reaches_the_web():
     assert {n for n, a in tools.items() if a["destructiveHint"]} == on_files | {
         "remove",
         "stop_render",
+        "take_back",
+        "export_game",
+        "edit_picture",
         "tidy_tags",
         "unassign_animation",
     }
@@ -148,7 +154,7 @@ def test_a_flag_that_is_not_true_or_false_or_not_a_flag_is_refused(bad):
 def test_every_tool_is_in_the_groups_an_mcp_client_picks_from():
     groups = {t["name"]: t["groups"] for t in agent_tools.tools()}
     board = {n for n, g in groups.items() if "board" in g}
-    assert len(board) == 18 and {"list_pictures", "list_characters"} <= board
+    assert len(board) == 19 and {"list_pictures", "list_characters"} <= board
     assert {n for n, g in groups.items() if g == ["web"]} == {
         "web_search",
         "web_read",
@@ -170,6 +176,7 @@ def test_every_tool_is_in_the_groups_an_mcp_client_picks_from():
         "generate",
         "stop_render",
         "keep_pictures",
+        "retry_render",
     }
     assert "list_runs" in {n for n, g in groups.items() if "recipes" in g}
     # make_frame_set takes a clip's or a picture's render id, assign_animation a character.

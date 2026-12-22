@@ -156,6 +156,7 @@ BASE = [
     "web/deps",
     "web/errors",
     "web/imaging",
+    "web/inside",
     "web/leaving",
     "web/game_scope",
     "web/scopecss",

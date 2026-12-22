@@ -32,7 +32,7 @@ const Version = "1.0.0"
 func main() {
 	url := flag.String("url", "", "the workbench's address (default: WORKBENCH_URL, else the running desktop app)")
 	game := flag.String("game", "", "the game to relay to, by its id (default: WORKBENCH_GAME, else the one game open in a Smidja Studio window)")
-	picked := flag.String("tools", os.Getenv("WORKBENCH_MCP_TOOLS"), "the groups of tools to offer, apart by commas: board, catalog, tags, recipes, renders, sprites, files (default: WORKBENCH_MCP_TOOLS, else every tool)")
+	picked := flag.String("tools", os.Getenv("WORKBENCH_MCP_TOOLS"), "the groups of tools to offer, apart by commas: board, catalog, tags, recipes, renders, sprites, library, files (default: WORKBENCH_MCP_TOOLS, else every tool)")
 	version := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
 	if *version {

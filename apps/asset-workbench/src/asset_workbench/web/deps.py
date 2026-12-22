@@ -32,12 +32,13 @@ from ..services.model_service import ModelService
 from ..services.progress import ProgressBoard
 from ..services.prompt_library import PromptLibrary
 from ..services.prompt_service import PromptService
-from ..services.registry import Registry
+from ..services.registry import Registry, named_game
 from ..services.saved_palettes import SavedPalettes
 from ..services.saves import SaveFlow
 from ..services.settings_service import SettingsService
 from ..services.thumbs_cache import ThumbCache
 from ..studio import Studio
+from .inside import Inside
 
 if TYPE_CHECKING:
     from ..features.frames.sprite_work import SpriteAsks
@@ -241,13 +242,25 @@ def get_render_asks(request: Request) -> RenderAsks:
     return RenderAsks(get_studio(request), state.comfy, state.gallery, state.preferences)
 
 
+def get_inside(request: Request) -> Inside:
+    """The routes of the request's game, asked from inside the app (the agent tools of
+    ``board_tools/routed.py``)."""
+    request_studio(request)  # refuses a request that names no game
+    return Inside(request.app, named_game() or "")
+
+
 def get_sprite_asks(request: Request) -> SpriteAsks:
     """What the sprite tools (``make_frame_set`` … ``make_sheet``) make sprites with in the
     request's game, as the frames area does it; the core area's routes take it from here, never
     from frames."""
     from ..features.frames.sprite_work import SpriteAsks
 
-    return SpriteAsks(get_studio(request), request.app.state.build_flow, get_gallery(request))
+    return SpriteAsks(
+        get_studio(request),
+        request.app.state.build_flow,
+        get_gallery(request),
+        get_registry(request),
+    )
 
 
 def get_open_set(request: Request) -> str:

@@ -19,7 +19,7 @@ The architecture is drawn in `docs/spec/agent-tools.md`.
 ## The tool list
 
 - **The workbench's.** At start the relay asks `GET /agent/tools` and offers each tool as it is
-  listed (name, words, input and output schema, and `annotations`: a tool that only reads is
+  listed (name, words, input schema, and `annotations`: a tool that only reads is
   `readOnlyHint`), through the SDK's raw `AddTool`. A tool added in the workbench reaches an
   agent without rebuilding Go. What the workbench lists beside those (`says`, the page's words
   for a call) is left out.
@@ -57,7 +57,8 @@ The architecture is drawn in `docs/spec/agent-tools.md`.
 
 ## Tools
 
-Groups: **b** board, **c** catalog, **t** tags, **r** recipes, **n** renders, **s** sprites, **f** files
+Groups: **b** board, **c** catalog, **t** tags, **r** recipes, **n** renders, **s** sprites, **l** library,
+**f** files
 (the command-line tools on files, below the table).
 
 | tool              | does                                                                | batch                  | groups  |
@@ -108,6 +109,14 @@ Groups: **b** board, **c** catalog, **t** tags, **r** recipes, **n** renders, **
 | `make_sheet`      | the set packed into a sheet (`mode`, `columns`, `padding`, `trim`) with an animation of every frame (`animation`, `fps`, `loop`); answers the sheet's `library_id` | (a sheet in the library) | s       |
 | `assign_animation` | a sheet's animation as a catalog character's `anim_type` slot (made first when `create` says how), as the catalog's assign does | (catalog write, no batch) | s c     |
 | `unassign_animation` | a character's slots of an animation type taken out of the catalog | (catalog write, no batch; destructive) | s c     |
+
+Agents only too, each through the app's own routes (2026-12-22,
+[agent-tools](agent-tools.md#who-is-offered-what)): `read_catalog`, `edit_character`,
+`save_catalog_entry`, `take_back`, `export_game` (**c**); `list_saved`, `save_prompt`, `save_palette`,
+`edit_picture`, `import_files` (**l**); `read_colour_groups` (**l**, **s**); `change_frame_set` (**s**);
+`retry_render` (**n**); `rename_board` (**b**). The group `library` also has `list_pictures`,
+`view_picture`, `read_palette` and `keep_pictures`. The relay hands a client no `outputSchema`: a third
+of the list, and nothing a call needs.
 
 The group `files` (2026-12-22) is the repo's command-line tools, on files and folders of this
 computer by their whole paths, called at `POST /files/{name}` under no game: `files_extract_frames`,

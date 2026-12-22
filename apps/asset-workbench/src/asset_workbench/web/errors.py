@@ -308,6 +308,9 @@ CODES: dict[str, tuple[str, ...]] = {
     # The agent tool generate: a pipeline that needs a picture, is not there, or none that fits.
     "render.pipeline_needs_picture": ("pipeline", "needs"),
     "render.pipeline_not_listed": ("pipeline", "listed"),
+    "render.not_ended": ("id",),
+    "render.nothing_failed": ("id",),
+    "render.retry_on_page": ("id",),
     "render.no_prompt_pipeline": (),
     "render.lyrics_for_audio": ("pipeline",),
     "render.comfy_down": ("why",),

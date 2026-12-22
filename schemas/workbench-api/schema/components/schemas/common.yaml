@@ -549,6 +549,9 @@ ErrorCode:
     - render.pipeline_unknown
     - render.pipeline_needs_picture
     - render.pipeline_not_listed
+    - render.not_ended
+    - render.nothing_failed
+    - render.retry_on_page
     - render.no_prompt_pipeline
     - render.lyrics_for_audio
     - render.comfy_down
