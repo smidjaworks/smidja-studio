@@ -40,7 +40,7 @@ function recolouredLine(made: Answer<"recolourSets">): string {
   return t("made {names} in the look {look}; the originals are unchanged", { names, look: made.look.name }) + variant + (notes.length ? ` · ${notes.join("; ")}` : "");
 }
 
-// The set bar's actions: add the newer renders, derive, duplicate, open, assign, and the menus.
+// The set bar's actions: add the newer renders, derive, duplicate, assign, and the menus.
 export function setActions(build: BuildBase) {
   const { props, state, showBanner, reread, sheets, newer } = build;
   const failed = (error: unknown) => showBanner.error(error as Error); // what an api call throws
@@ -78,7 +78,6 @@ export function setActions(build: BuildBase) {
     else if (action === "qwen-edit") editSet(build);
     else if (action === "moves") runMake("make:moves", [frameSubject(state!.active!, 0)]).catch(failed); // enabled only on an open set
     else if (action === "manage") props.onManage();
-    else if (action === "pick") props.onStart?.("pick");
     else if (action === "rename") sheets.open("renaming", state!.active!); // the menu is enabled only on an open set
     else if (action === "remove") sheets.open("removing", state!.active!); // the menu is enabled only on an open set
     else if (action === "size") sheets.setSizeAsk((count: number) => count + 1);
@@ -89,12 +88,11 @@ export function setActions(build: BuildBase) {
   };
   // A version row's ×: the same question, that version alone ticked.
   const removeVersion = (n: number) => sheets.open("versioning", { only: n });
-  const open = (setName: string) => workingWhile(showBanner, t("opening {name}…", { name: setName }), api.build.open(setName)).then(reread).catch(failed);
   // The set bar's version select: the current switched to the chosen version (none is made),
   // every place reads it.
   const makeCurrent = (n: number): Promise<unknown> => workingWhile(showBanner, t("switching to v{n}…", { n }), api.build.makeCurrent(n))
     .then((answer) => { showBanner.done(t("v{n} is the current", { n: answer.made.n })); reread(); }).catch(failed);
-  return { addNewer, derive, recolour, importFrom, thisSet, open, makeCurrent, removeVersion };
+  return { addNewer, derive, recolour, importFrom, thisSet, makeCurrent, removeVersion };
 }
 
 // "edit with a pipeline…": the open set's dialog (frame_edit.tsx); the set it makes is listed.

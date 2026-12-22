@@ -1,5 +1,5 @@
-"""A project is a game: the sources dialog from the game's menu, and the set list grouped by where
-each set comes from."""
+"""A project is a game: the sources dialog from the game's menu, and a folder added there opening
+as a set."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import re
 from conftest import frames
 from playwright.sync_api import expect
 
-from e2e.conftest import game_menu_item, open_stage
+from e2e.conftest import game_menu_item, open_stage, open_tab
 
 
 def test_the_game_menu_opens_the_sources_and_a_folder_added_there_is_a_set(
@@ -31,7 +31,10 @@ def test_the_game_menu_opens_the_sources_and_a_folder_added_there_is_a_set(
     expect(dialog.locator(".list-row")).to_have_count(2)
     expect(dialog.locator(".list-row").nth(1)).to_contain_text("sleeping")
     dialog.get_by_role("button", name="close").last.click()
-    page.get_by_role("combobox", name="frame set").click()
-    expect(page.locator(".dd-group")).to_have_text(["sleeping · footage"])
-    expect(page.get_by_role("option", name=re.compile("^sleeping · 3 frames"))).to_be_visible()
-    expect(page.get_by_role("option", name=re.compile("^\\+ add footage to"))).to_be_visible()
+    # The footage's set opens as a tab; "open a set ▾" adds more footage.
+    expect(open_tab(page)).to_have_text("sleeping")
+    expect(page.locator(".set-tabs .run-tab.on")).to_contain_text("3 frames")
+    page.get_by_role("toolbar", name="open frame sets").get_by_role(
+        "button", name="open a set"
+    ).click()
+    expect(page.get_by_role("menuitem", name=re.compile("^\\+ add footage to"))).to_be_visible()

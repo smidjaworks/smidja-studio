@@ -396,6 +396,10 @@ EDIT_STATES = [
       chain(rclick(".film-tile"), item(re.compile("^crop…")), wait(".crop-veil.held .crop-box"))),
     s("edit-method-help", "edit", "a method's help", EDIT,
       chain(section("background"), button("about method", within=".edit-panel"))),
+    # The editor's tabs (editor tabs canvas 2026-12-22): two sets open, and "open a set ▾". Pick is
+    # the tab's other mode: edit-pick above shows it, the switch on pick.
+    s("edit-tabs", "edit", "tabs, one per open set", EDIT, chain(frame_set("fox-cut"), frame_set("deer-walk"))),
+    s("edit-open-a-set", "edit", "open a set ▾", EDIT, button("open a set", within=".set-tabs")),
 ]  # fmt: skip
 
 SHEET = "#/projects/sheet/pack"
@@ -407,7 +411,19 @@ SHEET_STATES = [
     s("sheet-picture", "sheet", "a picture on the sheet", SHEET, chain(button("+ add"), item("a picture…"))),
     s("sheet-remove-animation", "sheet", "remove an animation", "?stage=animate",
       button('remove "anim" from the sheet…')),
+    s("sheet-open-a-sheet", "sheet", "open a sheet ▾", SHEET, button("open a sheet", within=".sheet-tabs")),
 ]  # fmt: skip
+
+
+def close_every_tab(page: Page) -> None:
+    """Every set's tab closed: no set open, the ones just closed offered again (Q2 B)."""
+    tabs = page.get_by_role("toolbar", name="open frame sets")
+    closes = tabs.get_by_role("button", name=re.compile("^close "))
+    while closes.count():
+        closes.first.click()
+        page.wait_for_timeout(300)
+    page.locator(".recent-sets").wait_for()
+
 
 LAYERS = []
 
@@ -580,6 +596,8 @@ STATES: list[State] = [
     *WRITTEN,
     *REDRAWN,
     *EDITOR,  # last: the picture editor makes its one-picture set the current one
+    # After it: no set is open once its tabs are closed, and the states before it want theirs.
+    s("edit-nothing-open", "edit", "no set open: the sets open lately", EDIT, close_every_tab),
     # After every other state of their scenes: the listing they add to stays answered so.
     State("landing-missing", "landing", "a game made elsewhere, not found here", "#/",
           scene="landing", act=missing_game),

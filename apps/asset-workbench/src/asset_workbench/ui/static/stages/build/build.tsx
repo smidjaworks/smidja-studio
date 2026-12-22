@@ -2,9 +2,11 @@
 // (the sheet page packs the frames and makes the sheet's animations), each loaded the
 // first time a build step is opened, so a session that only makes images never pays for it.
 // They take a stage ({input, count, ...}), and call back when something is
-// saved; this module supplies those from /build/state.json and keeps a bar of
-// frame sets above them (build_setbar.tsx). What it hands the pages is build_host.tsx's,
-// what the bar's menus do build_actions.ts's, and the sheets they open build_sheets.tsx's.
+// saved; this module supplies those from /build/state.json and keeps a row of what the place has
+// open above them, the sets as tabs (set_tabs.tsx) or, on the sheet place, the sheets
+// (sheet_tabs.tsx), then the set's bar (build_setbar.tsx); with nothing open, the sets open lately
+// (recent_sets.tsx). What it hands the pages is build_host.tsx's, what the bar's menus do
+// build_actions.ts's, and the sheets they open build_sheets.tsx's.
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
@@ -32,6 +34,11 @@ import { holdClipPick, useClipPick } from "../../shared/clip_pick.js";
 import { useSetCharacters } from "../../shared/set_characters.js";
 import type { PlaceBack } from "../../shared/clip_pick.js";
 import { t } from "../../lib/i18n.js";
+import { SetTabs } from "./set_tabs.js";
+import { SheetTabs } from "./sheet_tabs.js";
+import { NothingOpen } from "./recent_sets.js";
+import { useOpenSets } from "./use_open_sets.js";
+import { readOpenSets, readOpenSheets, reopening } from "./open_tabs.js";
 
 export type BuildStageProps = {
   name: string; version: number; animationsAsk?: number; game?: string | null;
@@ -40,6 +47,20 @@ export type BuildStageProps = {
   // To another place (the clip band's ways back, clip_band.tsx).
   onBack?: ((back: PlaceBack) => void) | null;
 };
+
+// With no set open (a restart forgets it): the place opens what it had open, the sheet place its
+// sheet, the others their set; a game that never had tabs its newest set, as before tabs. Null
+// when the game's tabs were all closed: the place says what was open lately.
+function reopen(step: string, data: BuildState): Promise<unknown> | null {
+  const names = data.sets.map((set) => set.name);
+  const sheets = step === "pack" ? readOpenSheets() : null;
+  if (sheets) {
+    const sheet = sheets.sheets.includes(sheets.active ?? "") ? sheets.active : sheets.sheets[sheets.sheets.length - 1];
+    return sheet ? api.build.openSheet(sheet).catch(() => (names.includes(sheet) ? api.build.open(sheet) : null)) : null;
+  }
+  const set = reopening(readOpenSets(), names);
+  return set ? api.build.open(set) : null;
+}
 
 // The sets and the stages, read again on every tick. A set not seen yet is measured frame by
 // frame on that read, so it is watched; reloads after a save find it held and would only flash
@@ -52,6 +73,8 @@ function useBuildState({ name, version, onSaved }: BuildStageProps) {
   const [failed, setFailed] = useState<unknown>(null);
   const [tick, setTick] = useState(0);
   const fresh = useRef(true);
+  // Reopened once as the place opens; a set closed after that stays closed.
+  const isReopened = useRef(false);
   const saved = () => { setTick((count: number) => count + 1); if (onSaved) onSaved(); };
   const reread = () => { fresh.current = true; saved(); };
   useEffect(() => {
@@ -61,10 +84,11 @@ function useBuildState({ name, version, onSaved }: BuildStageProps) {
     (isWatched ? track(t("measuring frames"), (id: string) => api.build.state(id), { stage: "build" }) : api.build.state())
       .then((data: BuildState) => {
         if (!isCurrent) return;
-        // A set was built before this page was opened (a restart forgets which
-        // was open): open the newest rather than ask for what is obvious.
-        if (data.active === null && data.sets.length > 0) {
-          api.build.open(data.sets[0].name).then(() => { fresh.current = true; setTick((count: number) => count + 1); }).catch((error) => showBanner.error(error));
+        const reopened = data.active === null && data.sets.length > 0 && !isReopened.current ? reopen(name, data) : null;
+        if (reopened) {
+          isReopened.current = true;
+          reopened.then(() => { fresh.current = true; setTick((count: number) => count + 1); })
+            .catch((error) => { showBanner.error(error); setState(data); });
           return;
         }
         setFailed(null);
@@ -166,7 +190,9 @@ function useBuildBase(props: BuildStageProps) {
   const like = useLikeness(active);
   const Page = usePage(props.name).page;
   const track = useProgress();
-  return { props, track, ...base, replace, setReplace, asks, ...reads, sheets, like, Page };
+  // The sets open as tabs; on the sheet place too, so the set open there has its tab in edit.
+  const tabs = useOpenSets({ state, step: props.name, reread: base.reread, showBanner: base.showBanner, onStart: props.onStart });
+  return { props, track, ...base, replace, setReplace, asks, ...reads, sheets, like, Page, tabs };
 }
 
 // ... and what it does, offered to the palette too.
@@ -185,17 +211,20 @@ export function BuildStage(props: BuildStageProps): JSX.Element {
   if (state.sets.length === 0) return <StartBuild build={build} />;
   return (
     <div class="project">
-      <SetBar step={props.name} state={state} game={props.game} replace={build.replace} onReplace={build.setReplace}
-        onOpen={actions.open} onNewSet={props.onNewSet} newer={build.newer} onAddNewer={actions.addNewer}
-        onImport={actions.importFrom} onThisSet={actions.thisSet} onFootage={props.onFootage} onSheet={build.reread}
-        onVersion={actions.makeCurrent} onRemoveVersion={actions.removeVersion} characters={build.characters} />
-      <ClipBandFor build={build} state={state} />
-      <FoldBandFor build={build} state={state} />
-      {asks.asking && <ReplaceAsk path={asks.asking.path} onAnswer={asks.answer} />}
-      {asks.confirming && <Asked question={asks.confirming} onAnswer={asks.confirmed} />}
-      <div class="project build-scope">
-        <StepPage build={build} state={state} />
-      </div>
+      {props.name === "pack" || props.name === "animate" ? <SheetTabs build={build} state={state} /> : <SetTabs build={build} state={state} tabs={build.tabs} />}
+      {state.active ? <>
+        <SetBar step={props.name} state={state} replace={build.replace} onReplace={build.setReplace}
+          onOpen={build.tabs.openSet} onNewSet={props.onNewSet} newer={build.newer} onAddNewer={actions.addNewer}
+          onImport={actions.importFrom} onThisSet={actions.thisSet} onMode={props.onStart}
+          onVersion={actions.makeCurrent} onRemoveVersion={actions.removeVersion} characters={build.characters} />
+        <ClipBandFor build={build} state={state} />
+        <FoldBandFor build={build} state={state} />
+        {asks.asking && <ReplaceAsk path={asks.asking.path} onAnswer={asks.answer} />}
+        {asks.confirming && <Asked question={asks.confirming} onAnswer={asks.confirmed} />}
+        <div class="project build-scope">
+          <StepPage build={build} state={state} />
+        </div>
+      </> : <NothingOpen build={build} state={state} tabs={build.tabs} />}
       <ImportFor build={build} />
       <SetSheets build={build} state={state} />
     </div>

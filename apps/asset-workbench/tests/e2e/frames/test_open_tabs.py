@@ -1,0 +1,148 @@
+"""The frame places' tabs (editor tabs canvas 2026-12-22): a tab per open set on edit and layers,
+kept for the game; pick a mode of a set's tab with its own address; nothing open after the last
+tab closes, the sets closed lately offered again; the sheets as tabs on the sheet place."""
+
+from __future__ import annotations
+
+import re
+
+from conftest import get_json, post_json
+from PIL import Image
+from playwright.sync_api import expect
+
+from e2e.conftest import import_set, open_set_tab, open_stage, open_tab
+
+
+def plain(n):
+    return Image.new("RGBA", (16, 12), (40 * n, 0, 0, 255))
+
+
+def two_sets(workbench, tmp_path):
+    """deer, then fox: importing opens each, so fox is the open set."""
+    import_set(workbench, tmp_path, plain, count=3, name="deer", prefix="f")
+    import_set(workbench, tmp_path, plain, count=2, name="fox", prefix="g")
+
+
+def tabs(page):
+    return page.get_by_role("toolbar", name="open frame sets")
+
+
+def close_tab(page, name: str) -> None:
+    tabs(page).get_by_role("button", name=f"close {name}").click()
+
+
+def mode(page, name: str) -> None:
+    page.locator(".setbar").get_by_role("group", name="pick or edit").get_by_role(
+        "button", name=name
+    ).click()
+
+
+def test_edit_keeps_a_tab_per_open_set_for_the_game(workbench, page, tmp_path):
+    two_sets(workbench, tmp_path)
+    open_stage(page, workbench, "edit")
+    expect(tabs(page).locator(".rt-name")).to_have_text(["fox"])
+    expect(tabs(page).locator(".run-tab.on")).to_contain_text("2 frames")
+    # No set select in the bar any more: "open a set ▾" opens another as a tab.
+    expect(page.get_by_role("combobox", name="frame set")).to_have_count(0)
+
+    open_set_tab(page, "deer")
+    expect(tabs(page).locator(".rt-name")).to_have_text(["fox", "deer"])
+    assert get_json(workbench.base, "/build/state.json")["active"] == "deer"
+
+    # Kept for the game: a reload finds both tabs and the one open.
+    page.reload()
+    expect(tabs(page).locator(".rt-name")).to_have_text(["fox", "deer"])
+    expect(open_tab(page)).to_have_text("deer")
+
+    open_set_tab(page, "fox")
+    assert get_json(workbench.base, "/build/state.json")["active"] == "fox"
+    # Closing the open tab opens the one beside it.
+    close_tab(page, "fox")
+    expect(tabs(page).locator(".rt-name")).to_have_text(["deer"])
+    expect(open_tab(page)).to_have_text("deer")
+
+
+def test_a_set_opened_elsewhere_comes_in_as_a_tab_and_layers_shares_them(workbench, page, tmp_path):
+    two_sets(workbench, tmp_path)
+    open_stage(page, workbench, "edit")
+    expect(open_tab(page)).to_have_text("fox")
+    post_json(workbench.base, "/build/frames/open", {"name": "deer"})
+
+    open_stage(page, workbench, "compose")
+    expect(tabs(page).locator(".rt-name")).to_have_text(["fox", "deer"])
+    expect(open_tab(page)).to_have_text("deer")
+    # Layers has no pick or edit: that is edit's.
+    expect(page.locator(".setbar").get_by_role("group", name="pick or edit")).to_have_count(0)
+
+
+def test_closing_the_last_tab_leaves_no_set_open_and_offers_it_again(workbench, page, tmp_path):
+    import_set(workbench, tmp_path, plain, count=3, name="deer", prefix="f")
+    open_stage(page, workbench, "edit")
+    expect(open_tab(page)).to_have_text("deer")
+
+    close_tab(page, "deer")
+    expect(page.get_by_role("heading", name="no frame set open")).to_be_visible()
+    expect(tabs(page).locator(".run-tab")).to_have_count(0)
+    expect(page.locator(".setbar")).to_have_count(0)
+    assert get_json(workbench.base, "/build/state.json")["active"] is None
+    recent = page.get_by_role("list", name="open lately").get_by_role("button")
+    expect(recent).to_have_count(1)
+    expect(recent).to_contain_text("deer")
+    expect(recent).to_contain_text("3 frames · closed")
+    expect(page.get_by_role("button", name="all frame sets, in assets →")).to_be_visible()
+
+    # Still nothing open after a reload: the tabs were closed, not lost.
+    page.reload()
+    expect(page.get_by_role("heading", name="no frame set open")).to_be_visible()
+
+    recent.click()
+    expect(open_tab(page)).to_have_text("deer")
+    expect(page.locator(".setbar")).to_be_visible()
+
+
+def test_pick_is_a_mode_of_the_tab_with_an_address_of_its_own(workbench, page, tmp_path):
+    two_sets(workbench, tmp_path)
+    open_stage(page, workbench, "edit")
+    expect(open_tab(page)).to_have_text("fox")
+
+    mode(page, "pick")
+    expect(page).to_have_url(re.compile(r"/edit/pick$"))
+    expect(page.get_by_role("region", name="your picks")).to_be_visible()
+    # Its address brings it back: a reload, and Back after edit.
+    page.reload()
+    expect(page.get_by_role("region", name="your picks")).to_be_visible()
+    mode(page, "edit")
+    expect(page).to_have_url(re.compile(r"/edit/edit$"))
+    page.go_back()
+    expect(page).to_have_url(re.compile(r"/edit/pick$"))
+    expect(page.get_by_role("region", name="your picks")).to_be_visible()
+
+    # Each tab keeps its own mode: deer opens on pick (where it was opened), is put on edit, and
+    # fox comes back on pick.
+    open_set_tab(page, "deer")
+    mode(page, "edit")
+    expect(page).to_have_url(re.compile(r"/edit/edit$"))
+    open_set_tab(page, "fox")
+    expect(page).to_have_url(re.compile(r"/edit/pick$"))
+    open_set_tab(page, "deer")
+    expect(page).to_have_url(re.compile(r"/edit/edit$"))
+
+
+def test_the_sheet_place_holds_sheets_as_tabs(workbench, page, tmp_path):
+    import_set(workbench, tmp_path, plain, count=3, name="deer", prefix="f")
+    assert post_json(workbench.base, "/build/pack/save", {"mode": "grid"})[0] == 200
+    open_stage(page, workbench, "pack")
+    sheets = page.get_by_role("toolbar", name="open sheets")
+    expect(sheets.locator(".run-tab.on .rt-name")).to_have_text("deer")
+    expect(sheets.locator(".run-tab.on")).to_contain_text("1 set · 3 sprites")
+
+    sheets.get_by_role("button", name="open a sheet").click()
+    page.get_by_role("menuitem", name=re.compile(r"^\+ new sheet from deer")).click()
+    dialog = page.get_by_role("dialog", name="new sheet from deer")
+    dialog.get_by_label("sheet name").fill("deer-wide")
+    dialog.get_by_role("button", name="start the sheet").click()
+
+    expect(sheets.locator(".rt-name")).to_have_text(["deer", "deer-wide"])
+    expect(sheets.locator(".run-tab.on .rt-name")).to_have_text("deer-wide")
+    sheets.locator(".run-tab").filter(has_text="deer").first.locator(".rt-open").click()
+    expect(sheets.locator(".run-tab.on .rt-name")).to_have_text("deer")

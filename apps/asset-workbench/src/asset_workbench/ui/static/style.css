@@ -558,6 +558,11 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 .run-tabs .run-tab-new .btn { gap: 4px; }
 .run-tabs .run-line { align-self: center; font-size: 12px; color: var(--text-tertiary); white-space: nowrap; }
 .run-tabs .run-line b { font-weight: 500; color: var(--text-body); }
+/* The frame places' open sets and sheets (stages/build/set_tabs.tsx, sheet_tabs.tsx): each tab leads with
+   its set's first frame; with nothing open, the sets closed lately (recent_sets.tsx) under the words. */
+.run-tab .set-thumb { width: 22px; height: 22px; }
+.nothing-open .recent-sets { width: min(460px, 100%); margin: 6px 0 14px; text-align: left; }
+.recent-sets .set-thumb { width: 40px; height: 40px; }
 /* Another tab's renders in the line, on the render step (canvas 2026-10-24, G). */
 .also-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 8px 12px;
   background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
@@ -695,8 +700,6 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
   min-height: 46px; box-sizing: border-box; /* the rail header's height, so the two rules meet */
   border-bottom: 1px solid var(--border-subtle); background: var(--bg-bar);
 }
-.setbar-label { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
-.dd.setbar-select { flex: 0 1 320px; min-width: 0; }
 .setbar .switch-label, .setbar .btn { white-space: nowrap; }
 .setbar-note { font-size: 11.5px; color: var(--text-tertiary); }
 .build-scope { min-height: 0; }

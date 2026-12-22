@@ -32,9 +32,10 @@ def test_new_picks_saved_over_old_ones_replace_the_frames_edit_holds(workbench, 
 
     # Back to pick, the picks saved again over the same folder, and on to edit
     # in the same page: the session's frames and the browser's cache are both stale.
-    # Pick is reached from the set menu (build places rethink canvas 2026-11-17).
-    page.get_by_role("button", name="this set").click()
-    page.get_by_role("menuitem", name="pick again…").click()
+    # Pick is the set's tab's other mode (editor tabs canvas 2026-12-22, Q3 B).
+    page.locator(".setbar").get_by_role("group", name="pick or edit").get_by_role(
+        "button", name="pick"
+    ).click()
     expect(page).to_have_url(re.compile(r"/edit/pick$"))
     status, _ = post_json(
         workbench.base, "/build/pick/save", {"indices": [2]}, headers={"X-Overwrite": "1"}

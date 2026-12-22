@@ -8,7 +8,7 @@ import re
 from conftest import MediaComfyClient, TrackComfyClient, get_json, post_json, seed_prompts
 from playwright.sync_api import expect
 
-from e2e.conftest import PICK_THUMBS, open_assets, open_stage
+from e2e.conftest import PICK_THUMBS, open_assets, open_stage, open_tab
 
 
 def _render(workbench, client):
@@ -110,9 +110,7 @@ def test_build_sprites_on_a_clip_lands_on_the_pick_step_with_a_band(workbench, p
             "Keep the ones you want\\."
         )
     )
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
-        "data-value", "a-sprite-variation"
-    )
+    expect(open_tab(page)).to_have_text("a-sprite-variation")
     # One foot: the pick step's own tray and its save, no dialog over it.
     expect(page.get_by_role("dialog")).to_have_count(0)
 
@@ -156,9 +154,7 @@ def test_picking_a_clip_again_offers_a_new_version_of_the_set_made_from_it(workb
     band.get_by_role("button", name="or a new version of a-sprite-variation").click()
 
     expect(_band(page)).to_have_count(0)
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
-        "data-value", "a-sprite-variation"
-    )
+    expect(open_tab(page)).to_have_text("a-sprite-variation")
     assert _set_names(workbench) == ["a-sprite-variation"]
     _save_picks(page)
     assert get_json(workbench.base, "/build/versions.json")["current"] == 3

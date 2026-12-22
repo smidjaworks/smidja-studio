@@ -8,7 +8,7 @@ from conftest import post_json
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import import_set, open_stage
+from e2e.conftest import import_set, open_stage, open_tab
 
 
 def open_sets(page, workbench):
@@ -192,7 +192,7 @@ def test_a_set_opens_in_edit(workbench, page, tmp_path):
     page.get_by_role("menuitem", name="open the set").click()
     # From assets a set opens in edit (build places rethink canvas 2026-11-17).
     expect(current_place(page)).to_have_class(re.compile(r"\bplace-edit\b"))
-    expect(page.locator(".setbar-select")).to_contain_text("deer")
+    expect(open_tab(page)).to_have_text("deer")
 
 
 def test_a_sets_menu_duplicates_it_and_offers_its_sheet_to_the_catalog(workbench, page, tmp_path):

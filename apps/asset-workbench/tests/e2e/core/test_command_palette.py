@@ -8,7 +8,7 @@ import pytest
 from conftest import post_json, problems_beyond_no_project
 from playwright.sync_api import expect
 
-from e2e.conftest import choose_pipeline, open_assets, open_stage, step
+from e2e.conftest import choose_pipeline, open_assets, open_stage, open_tab, step
 
 
 def palette(page):
@@ -31,7 +31,7 @@ def test_ctrl_k_finds_a_frame_set_and_enter_opens_it_on_pick(built, page):
 
     expect(box).to_have_count(0)
     expect(step(page, "pick")).to_have_class(re.compile(r"\bon\b"))
-    expect(page.locator(".setbar")).to_contain_text("deer-walk")
+    expect(open_tab(page)).to_have_text("deer-walk")
 
 
 def test_tab_offers_the_steps_a_set_opens_on(built, page):
@@ -53,7 +53,7 @@ def test_tab_offers_the_steps_a_set_opens_on(built, page):
 
 def test_a_leading_angle_lists_actions_only_and_runs_one(built, page):
     open_stage(page, built, "pick")
-    expect(page.locator(".setbar")).to_contain_text("deer-walk")
+    expect(open_tab(page)).to_have_text("deer-walk")
 
     page.keyboard.press("Control+k")
     box = palette(page)

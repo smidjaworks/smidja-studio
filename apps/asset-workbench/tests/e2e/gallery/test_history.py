@@ -10,6 +10,8 @@ import pytest
 from conftest import WORKFLOW, FakeComfyClient, MediaComfyClient, post_json, seed_prompts
 from playwright.sync_api import expect
 
+from e2e.conftest import open_tab
+
 
 @pytest.fixture
 def chain(workbench, tmp_path):
@@ -84,9 +86,7 @@ def test_the_viewer_leads_a_clip_and_a_sheet_back_to_the_still(chain, page):
     expect(drawer.locator(".hist-prompt")).to_have_text(re.compile("a sprite variation"))
 
     drawer.locator(".hist-card-main").first.click()  # the frame set: build opens on it
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
-        "data-value", "fox-turn"
-    )
+    expect(open_tab(page)).to_have_text("fox-turn")
 
 
 def test_a_kept_still_is_its_render_and_shows_what_was_made_from_it(chain, page):

@@ -305,4 +305,10 @@ export default {
   "The frames changed after this sheet was saved. The animations play the saved sheet; save the sheet again to play the new frames.": "Snímky se změnily po uložení tohoto listu. Animace hrají uložený list; ulož list znovu a zahrají nové snímky.",
   "{n} sprites": { one: "{n} sprite", few: "{n} sprity", other: "{n} spritů" },
   "pass {n}": "průchod {n}",
+  "open sheets": "otevřené listy",
+  "close this tab; the sheet stays in assets": "zavřít tuto záložku; list zůstane v podkladech",
+  "open a sheet": "otevřít list",
+  "open another of the game's sheets as a tab": "otevřít další list hry jako záložku",
+  "all sheets, in assets →": "všechny listy, v podkladech →",
+  "a sheet of its own name, packed from the open set": "list s vlastním názvem, složený z otevřené sady",
 };

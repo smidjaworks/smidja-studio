@@ -185,6 +185,26 @@ def step(page, name):
     )
 
 
+def open_tab(page):
+    """The name on the frame place's tab that is open (editor tabs canvas 2026-12-22): the set open on
+    edit and layers, the sheet on the sheet place."""
+    return page.locator(".set-tabs .run-tab.on .rt-name")
+
+
+def open_set_tab(page, name: str) -> None:
+    """Open the frame set `name` in the frame place shown: its tab, or "open a set ▾" for one with none."""
+    tabs = page.get_by_role("toolbar", name="open frame sets")
+    tab = tabs.locator(".run-tab").filter(
+        has=page.locator(".rt-name", has_text=re.compile(f"^{re.escape(name)}$"))
+    )
+    if tab.count():
+        tab.locator(".rt-open").click()
+    else:
+        tabs.get_by_role("button", name="open a set").click()
+        page.get_by_role("menuitem", name=re.compile(f"^{re.escape(name)}( |$)")).click()
+    expect(open_tab(page)).to_have_text(name)
+
+
 def pick_on_filmstrip(page, n: int) -> None:
     """Choose the gallery's n-th picture for the filmstrip's selected row, through the picker dialog."""
     page.locator(".source-choose").get_by_role("button").click()

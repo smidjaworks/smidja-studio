@@ -8,7 +8,7 @@ import re
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import import_set, open_stage
+from e2e.conftest import import_set, open_stage, open_tab
 
 
 def test_rename_lists_what_moves_and_the_open_set_follows(workbench, page, tmp_path):
@@ -17,7 +17,7 @@ def test_rename_lists_what_moves_and_the_open_set_follows(workbench, page, tmp_p
 
     root = import_set(workbench, tmp_path, plain, count=3, name="deer", prefix="f")
     open_stage(page, workbench, "pick")
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer")
+    expect(open_tab(page)).to_have_text("deer")
 
     page.get_by_role("button", name="this set").click()
     page.get_by_role("menuitem", name=re.compile("^rename set")).click()
@@ -33,5 +33,5 @@ def test_rename_lists_what_moves_and_the_open_set_follows(workbench, page, tmp_p
     dialog.get_by_role("button", name="rename").click()
 
     expect(dialog).to_have_count(0)
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "doe")
+    expect(open_tab(page)).to_have_text("doe")
     assert (root / "doe").is_dir() and not (root / "deer").exists()

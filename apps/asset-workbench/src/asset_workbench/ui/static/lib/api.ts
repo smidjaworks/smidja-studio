@@ -691,6 +691,9 @@ export const build = {
   // goes first here too, as the server answers the build steps for whichever set is open.
   open: (name: string): Promise<Answer<"openFrameSet">> =>
     changing(() => postJson("/build/frames/open", { name }), () => beforeChange(openedProject)),
+  // No set open: the frame places' last tab closed (they show the sets open lately).
+  close: (): Promise<Answer<"closeFrameSet">> =>
+    changing(() => postJson("/build/frames/close", {}), () => beforeChange(openedProject)),
   // Version `n` of the open set made the current, a switch with no version made (versions.py);
   // what waits on the set (edit's hand work on its way) goes first, as for another set.
   makeCurrent: (n: number): Promise<Answer<"makeVersionCurrent">> =>

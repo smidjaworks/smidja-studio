@@ -64,8 +64,9 @@ function StripTabView({ tab, isActive, canClose, closeTitle, onOpen, onClose, on
   );
 }
 
-// onClose(id) when given, and when there are two tabs or more, puts × on each; onMenu(id, at)
-// is the tab's right-click, onRename(id) its double-click.
+// onClose(id) when given, and when there are two tabs or more, puts × on each (`closeLast` on the
+// one tab too: a place that can have nothing open, the frame places); onMenu(id, at) is the tab's
+// right-click, onRename(id) its double-click.
 type TabStripProps = {
   label: string;
   className?: string;
@@ -74,6 +75,7 @@ type TabStripProps = {
   onOpen: (id: string) => void;
   onClose?: ((id: string) => void) | null;
   closeTitle?: string;
+  closeLast?: boolean;
   onMenu?: ((id: string, at: Point) => void) | null;
   onRename?: ((id: string) => void) | null;
   newLabel: ComponentChildren;
@@ -83,12 +85,12 @@ type TabStripProps = {
   end?: ComponentChildren;
 };
 
-export function TabStrip({ label, className = "", tabs, active, onOpen, onClose = null, closeTitle = t("close this tab"),
+export function TabStrip({ label, className = "", tabs, active, onOpen, onClose = null, closeTitle = t("close this tab"), closeLast = false,
   onMenu = null, onRename = null, newLabel, newTitle, newItems, onNew, end = null }: TabStripProps): JSX.Element {
   return (
     <div class={"run-tabs" + (className ? " " + className : "")} role="toolbar" aria-label={label}>
       {tabs.map((tab) => (
-        <StripTabView key={tab.id} tab={tab} isActive={tab.id === active} canClose={tabs.length > 1} closeTitle={closeTitle}
+        <StripTabView key={tab.id} tab={tab} isActive={tab.id === active} canClose={closeLast || tabs.length > 1} closeTitle={closeTitle}
           onOpen={onOpen} onClose={onClose} onMenu={onMenu} onRename={onRename} />
       ))}
       <MenuButton className="run-tab-new" title={newTitle}

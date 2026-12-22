@@ -10,7 +10,7 @@ from conftest import post_json
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import import_set, open_stage, page_until, shown_game, switch_game
+from e2e.conftest import import_set, open_stage, open_tab, page_until, shown_game, switch_game
 
 
 def test_a_window_keeps_its_game_when_another_opens_another(workbench, page, tmp_path):
@@ -22,7 +22,7 @@ def test_a_window_keeps_its_game_when_another_opens_another(workbench, page, tmp
     asked: list[str] = []
     page.on("request", lambda request: asked.append(request.url))
     open_stage(page, workbench, "pick")
-    expect(page.locator(".setbar-select")).to_contain_text("deer")
+    expect(open_tab(page)).to_have_text("deer")
     # The open game's address, taken on load: its routes are asked for under its prefix.
     expect(page).to_have_url(re.compile(r"/games/[^/]+/"))
     first = page.url.split("/games/")[1].split("/")[0]

@@ -13,7 +13,7 @@ from make.test_source_images import _img2img
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import import_set, open_stage, render_options, reopen
+from e2e.conftest import import_set, open_stage, open_tab, render_options, reopen
 
 
 def coloured_set(workbench, tmp_path, count=3):
@@ -114,9 +114,7 @@ def test_one_frame_is_rendered_with_its_seeds_and_the_one_picked_becomes_a_linke
     make.click()
 
     expect(sheet).to_have_count(0)
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
-        "data-value", "deer-back"
-    )
+    expect(open_tab(page)).to_have_text("deer-back")
     expect(page.get_by_role("button", name="↩ from deer")).to_be_visible()
     manifest = json.loads((root / "deer-back" / "frameset.json").read_text(encoding="utf-8"))
     assert manifest["source"] == {"kind": "edit", "set": "deer"}
@@ -155,9 +153,7 @@ def test_every_frame_is_edited_with_one_seed_and_made_into_a_set_in_order(
     make.click()
 
     expect(sheet).to_have_count(0)
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
-        "data-value", "deer-edit"
-    )
+    expect(open_tab(page)).to_have_text("deer-edit")
     manifest = json.loads((root / "deer-edit" / "frameset.json").read_text(encoding="utf-8"))
     assert len(manifest["frames"]) == 3 and manifest["source"]["set"] == "deer"
 

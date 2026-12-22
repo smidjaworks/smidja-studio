@@ -8,7 +8,7 @@ from conftest import post_json
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import import_set, open_stage
+from e2e.conftest import import_set, open_stage, open_tab
 
 
 def marked_set(workbench, tmp_path, name="deer", count=3):
@@ -44,9 +44,7 @@ def test_a_mirrored_copy_is_made_from_the_this_set_menu_and_opened(workbench, pa
     sheet.get_by_role("button", name="make deer-left").click()
 
     expect(sheet).to_have_count(0)
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
-        "data-value", "deer-left"
-    )
+    expect(open_tab(page)).to_have_text("deer-left")
     expect(page.locator('.build-scope .grid img[src*="/build/pick/thumb/"]')).to_have_count(3)
     with Image.open(root / "deer-left" / "frame_000.png") as frame:
         assert frame.getpixel((15, 2)) == (255, 0, 0, 255)
@@ -71,9 +69,7 @@ def test_a_taken_name_is_refused_until_add_or_replace_is_chosen(workbench, page,
     expect(make).to_be_enabled()
     make.click()
     expect(sheet).to_have_count(0)
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
-        "data-value", "deer-left"
-    )
+    expect(open_tab(page)).to_have_text("deer-left")
 
     open_mirror(page)
     expect(page.get_by_role("dialog", name="mirrored copy")).to_be_visible()

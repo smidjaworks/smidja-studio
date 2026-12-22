@@ -1,11 +1,11 @@
-// The build page's bar of frame sets (build.tsx): the open set and where it came from, the kept
-// renders it does not have, "replace without asking", "+ import…" and "this set"; and the question
-// a refused overwrite asks.
+// The build page's bar under the open tabs (build.tsx, set_tabs.tsx): pick | edit on the edit place,
+// the open set's version and where it came from, the kept renders it does not have, "replace without
+// asking", "+ import…" and "this set"; and the question a refused overwrite asks. Which set or sheet
+// is open is the tab row's (editor tabs canvas 2026-12-22; a select here before).
 
 import type { JSX } from "preact";
 import { useRef, useState } from "../../vendor/hooks.module.js";
-import { Switch } from "../../ui/toggles.js";
-import { SelectBox } from "../../ui/select.js";
+import { Segmented, Switch } from "../../ui/toggles.js";
 import { MenuButton } from "../../ui/menus.js";
 import { Thumb, renderRef } from "../../shared/thumb.js";
 import { useAction } from "../../ui/action.js";
@@ -21,7 +21,6 @@ import { belongsLabel } from "../../shared/belongs_to.js";
 import { characterLabel, familyOrder } from "../../shared/set_characters.js";
 import type { SetCharacter } from "../../shared/set_characters.js";
 import * as api from "../../lib/api.js";
-import { SheetOpener } from "./sheet_opener.js";
 import { t, tn } from "../../lib/i18n.js";
 
 // A set in the list; a footage set also says which footage folder it is from, and a folder of
@@ -47,8 +46,6 @@ type SetAction = { id: string; label: string; desc: string; disabled?: boolean; 
 // `belongs` is *belongs to…*'s label (shared/belongs_to.tsx), for a set that has a catalog row.
 export function thisSetRows(set: string | null, external: boolean, step: string, belongs?: string | null): (SetAction | "divider")[] {
   return [
-    // Edit's place has no stepper: picking the frames again is a row (every pick save a version).
-    ...(step === "edit" ? [{ id: "pick", label: t("pick again…"), desc: t("choose which frames go on; the pick is the next version") }] : []),
     ...(step === "edit" ? [{ id: "size", label: t("character size…"), desc: t("the heights of the frames, and a new set at one height") }] : []),
     ...(step === "edit" ? [{ id: "recolour", label: t("recolour…"), desc: t("its colours as groups, moved in place or into a new set") }] : []),
     // What the set can become, as its tile's menu says it (shared/set_make.tsx): the same rows first.
@@ -67,17 +64,11 @@ export function thisSetRows(set: string | null, external: boolean, step: string,
   ];
 }
 
-// "+ add footage…" at the foot of the set list: a row that opens the sources dialog, not a set.
-const ADD_FOOTAGE = "+add-footage";
-
-// The open set says the version the places work on and its frames (ADR 0004), not its first's.
-type Current = { name: string | null; versions: BuildState["versions"] };
-
-// Where a set's row stands in the list: under its character, a variation's under its base's
+// Where a set stands in "open a set ▾" (set_tabs.tsx): under its character, a variation's under its base's
 // family (sets and characters canvas 2026-11-23, C1), the sets of no character last; while no set
 // has a character, by where they come from (canvas 2026-10-24, G2): the game's own, then each
 // footage folder's, and one group (no footage) needs no headings.
-function setGrouping(sets: SetRow[], characters: SetCharacter[], game: string | null | undefined) {
+export function setGrouping(sets: SetRow[], characters: SetCharacter[], game: string | null | undefined) {
   const order = familyOrder(characters);
   const ownerAt = (set: SetRow): number => { const at = order.findIndex((one) => one.id === set.character_id); return at < 0 ? order.length : at; };
   const byCharacter = sets.some((set) => ownerAt(set) < order.length);
@@ -92,29 +83,12 @@ function setGrouping(sets: SetRow[], characters: SetCharacter[], game: string | 
   return { listed, groupOf, byCharacter };
 }
 
-function setOptions(sets: SetRow[], game: string | null | undefined, onFootage: (() => void) | null | undefined, current?: Current, characters: SetCharacter[] = []): Choice[] {
-  const { listed, groupOf, byCharacter } = setGrouping(sets, characters, game);
-  const held = current && current.versions;
-  const now = held ? held.versions.find((each) => each.n === held.current) : undefined;
-  // The version is the select beside this one's (VersionSelect); the open set counts its current frames.
-  const countOf = (set: SetRow): number => (now && set.name === current?.name ? now.count : set.count);
-  const labelOf = (set: SetRow): string => `${set.name} · ${tn(countOf(set), "{n} frame", "{n} frames")}`;
-  // Grouped by character, a footage set says where it is from on its line.
-  const detailOf = (set: SetRow): string | undefined => (set.from ? t("made from {set}", { set: set.from })
-    : byCharacter && set.source ? t("{source} · footage", { source: set.source }) : undefined);
-  const row = (set: SetRow): Choice => ({ value: set.name, label: labelOf(set), detail: detailOf(set), group: groupOf(set) });
-  return [
-    ...listed.map(row),
-    ...(onFootage ? [{ value: ADD_FOOTAGE, label: t("+ add footage to {game}…", { game: game || t("this game") }), action: true }] : []),
-  ];
-}
-
 type SetBarProps = {
-  step: string; state: BuildState; game?: string | null; replace: boolean; onReplace: (on: boolean) => void;
+  step: string; state: BuildState; replace: boolean; onReplace: (on: boolean) => void;
   onOpen: (name: string) => void; onNewSet: () => void; onAddNewer: () => Promise<unknown>; newer: string[];
-  onImport: (door: string) => void; onThisSet: (action: string) => void; onFootage?: (() => void) | null;
-  // The sheet place opens a sheet, not a set: what it reads again once one is opened or started.
-  onSheet?: (() => void) | null;
+  onImport: (door: string) => void; onThisSet: (action: string) => void;
+  // Pick or edit chosen on the edit place: the open set's tab goes to that step (Q3 B).
+  onMode?: ((step: string) => void) | null;
   // Another version of the open set chosen: the current switches to it (no version is made).
   onVersion: (n: number) => void;
   // A version row's ×: asks before version `n` goes (shared/version_remove.tsx).
@@ -123,21 +97,18 @@ type SetBarProps = {
   characters?: SetCharacter[];
 };
 
-// The set the bar opens and its version, or, on the sheet place, the sheet (sheet_opener.tsx).
-function Opener({ step, state, game, onOpen, onFootage, onSheet, onVersion, onRemoveVersion, characters = [] }: SetBarProps): JSX.Element {
+// Pick or edit, the open set's tab's mode (editor tabs canvas 2026-12-22, Q3 B), on the edit place;
+// then the version the places work on, but on the sheet place, whose tab is a sheet.
+function Opener({ step, state, onMode, onVersion, onRemoveVersion }: SetBarProps): JSX.Element {
   const held = state.versions;
   const active = state.active;
   const space = useOpenSpace(active, held);
-  if ((step === "pack" || step === "animate") && onSheet) {
-    return <SheetOpener set={state.active} sheet={state.sheet ?? null} onOpened={onSheet} />;
-  }
+  const toMode = (mode: string) => { if (mode !== step && onMode) onMode(mode); };
   return (
     <>
-      <span class="setbar-label">{t("frame set")}</span>
-      <SelectBox className="setbar-select" size="sm" label={t("frame set")} value={active || ""}
-        options={setOptions(state.sets, game, onFootage, { name: active, versions: held }, characters)}
-        onChange={(e) => (e.currentTarget.value === ADD_FOOTAGE ? onFootage!() : onOpen(e.currentTarget.value))} /* the row is offered only with onFootage */ />
-      {held && active && <VersionSelect className="setbar-version" size="sm" held={held} value={held.current}
+      {(step === "pick" || step === "edit") && onMode && <Segmented className="setbar-mode" label={t("pick or edit")} value={step}
+        options={[["pick", t("pick")], ["edit", t("edit")]]} onChange={toMode} />}
+      {held && active && step !== "pack" && step !== "animate" && <VersionSelect className="setbar-version" size="sm" held={held} value={held.current}
         thumbOf={(n) => api.framesets.thumbUrl(null, active, 56, 0, n)} onChange={(n) => n !== held.current && onVersion(n)}
         space={space} onRemove={onRemoveVersion} />}
     </>

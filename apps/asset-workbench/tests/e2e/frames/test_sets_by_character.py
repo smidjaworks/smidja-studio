@@ -82,15 +82,18 @@ def test_belongs_to_on_a_tree_row_moves_the_set_under_its_character(workbench, p
     expect(page.locator(".toast", has_text="fox belongs to Fawn")).to_be_visible()
 
 
-def test_the_set_bar_groups_its_sets_by_character_and_says_whose_the_open_one_is(
+def test_open_a_set_groups_the_sets_by_character_and_the_bar_says_whose_the_open_one_is(
     workbench, page, tmp_path
 ):
     fawn = fawn_with_deer(workbench, tmp_path)
     post_json(workbench.base, "/build/frames/open", {"name": "fox"})
     open_stage(page, workbench, "pick")
 
-    page.get_by_role("combobox", name="frame set").click()
-    expect(page.locator(".dd-group")).to_have_text(["Fawn", "no character"])
+    # "open a set ▾" lists the sets with no tab, under their characters: deer under Fawn.
+    page.get_by_role("toolbar", name="open frame sets").get_by_role(
+        "button", name="open a set"
+    ).click()
+    expect(page.locator(".dd-group")).to_have_text(["Fawn"])
     page.keyboard.press("Escape")
 
     page.get_by_role("button", name="this set").click()

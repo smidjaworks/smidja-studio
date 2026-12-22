@@ -30,6 +30,7 @@ from e2e.conftest import (
     open_jobs,
     open_refine,
     open_stage,
+    open_tab,
     page_until,
     pick_on_filmstrip,
     rendered,
@@ -46,8 +47,8 @@ def test_the_pick_page_mounts_in_the_shell_with_its_frames(built, page):
     expect(page.locator(".project.build-scope")).to_be_visible()
     expect(page.get_by_text("pick candidates")).to_be_visible()
     expect(page.locator(PICK_THUMBS)).to_have_count(3)
-    # The shell around it: the set bar and the rail, edit lit; no stepper on the build places.
-    for selector in (".setbar-select", ".place-assets"):
+    # The shell around it: the set's tab, its bar and the rail, edit lit; no stepper on the build places.
+    for selector in (".set-tabs .run-tab.on", ".setbar", ".place-assets"):
         expect(page.locator(selector)).to_be_visible()
     expect(page.locator(".step")).to_have_count(0)
     expect(page.locator(".place-edit")).to_have_attribute("aria-current", "page")
@@ -238,9 +239,7 @@ def test_the_kinds_narrow_what_is_kept_and_a_sheet_leads_back_to_its_frame_set(w
 
     history.locator(".hist-card-main").first.click()
     expect(page.locator(".build-scope .stage-title")).to_be_visible()
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
-        "data-value", "deer-walk"
-    )
+    expect(open_tab(page)).to_have_text("deer-walk")
 
 
 def test_a_search_is_saved_with_a_live_count_and_applied_again(workbench, page):
@@ -396,7 +395,7 @@ def test_a_video_imports_from_the_page(workbench, page, tmp_path):
     sheet.locator(".dialog-footer .btn.filled").click()
 
     expect(page.locator(".build-scope .stage-title")).to_be_visible()
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "clip")
+    expect(open_tab(page)).to_have_text("clip")
 
 
 @pytest.mark.allow_problems

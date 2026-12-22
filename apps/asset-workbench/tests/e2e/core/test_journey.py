@@ -20,7 +20,7 @@ from conftest import game_base, get_json, problems_beyond_no_project
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import eventually, open_stage, step
+from e2e.conftest import eventually, open_stage, open_tab, step
 
 
 @pytest.mark.smoke
@@ -55,9 +55,7 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
         sheet.get_by_role("button", name="import", exact=True).click()
 
         # Pick: all three frames are there; carry on to the sheet place on the rail.
-        expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
-            "data-value", "walk"
-        )
+        expect(open_tab(page)).to_have_text("walk")
         expect(page.locator('.build-scope .grid img[src*="/build/pick/thumb/"]')).to_have_count(3)
         page.locator(".places .place-sheet").click()
 
@@ -85,9 +83,7 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
         history = viewer.get_by_role("region", name="history")
         expect(history).to_contain_text("walk")
         history.locator(".hist-card-main").first.click()
-        expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
-            "data-value", "walk"
-        )
+        expect(open_tab(page)).to_have_text("walk")
 
         assert problems == []
     finally:
@@ -162,9 +158,7 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
     bar.get_by_role("button", name="build the set").click()
 
     expect(page).to_have_url(re.compile(r"/edit/pick$"))
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
-        "data-value", "deer-run"
-    )
+    expect(open_tab(page)).to_have_text("deer-run")
     expect(page.locator('.build-scope .grid img[src*="/build/pick/thumb/"]')).to_have_count(3)
     assert problems_beyond_no_project(page) == []
     assert [s["name"] for s in get_json(game, "/build/frames/sets")["sets"]] == ["deer-run"]

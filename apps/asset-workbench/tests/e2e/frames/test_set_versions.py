@@ -23,13 +23,13 @@ def picked_twice(workbench, tmp_path):
     assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 1]})[0] == 200
 
 
-def test_the_set_bar_names_the_version_beside_the_set_and_switches_to_an_older_one(
+def test_the_set_bar_names_the_version_and_the_tab_counts_its_frames_as_it_switches(
     workbench, page, tmp_path
 ):
     picked_twice(workbench, tmp_path)
     open_stage(page, workbench, "edit")
     bar = page.locator(".setbar")
-    expect(bar.get_by_role("combobox", name="frame set")).to_contain_text("deer · 2 frames")
+    expect(page.locator(".set-tabs .run-tab.on")).to_contain_text("deer· 2 frames")
     version = bar.get_by_role("combobox", name="version")
     expect(version).to_contain_text("v2")
     expect(version.locator(".dd-thumb img")).to_have_attribute("src", re.compile(r"version=2"))
@@ -45,14 +45,14 @@ def test_the_set_bar_names_the_version_beside_the_set_and_switches_to_an_older_o
 
     # Choosing a version switches to it: no version is made.
     expect(version).to_contain_text("v1")
-    expect(bar.get_by_role("combobox", name="frame set")).to_contain_text("deer · 3 frames")
+    expect(page.locator(".set-tabs .run-tab.on")).to_contain_text("deer· 3 frames")
     held = get_json(workbench.base, "/build/versions.json")
     assert held["current"] == 1 and [v["n"] for v in held["versions"]] == [2, 1]
 
     version.click()
     page.get_by_role("listbox").get_by_role("option", name=re.compile("^v2")).click()
     expect(version).to_contain_text("v2")
-    expect(bar.get_by_role("combobox", name="frame set")).to_contain_text("deer · 2 frames")
+    expect(page.locator(".set-tabs .run-tab.on")).to_contain_text("deer· 2 frames")
     held = get_json(workbench.base, "/build/versions.json")
     assert held["current"] == 2 and [v["n"] for v in held["versions"]] == [2, 1]
 
@@ -80,7 +80,7 @@ def test_a_look_still_on_its_way_goes_before_the_version_switches(workbench, pag
         route.continue_()
     page.unroute("**/build/edit/size")
     expect(version).to_contain_text("v1")
-    expect(bar.get_by_role("combobox", name="frame set")).to_contain_text("deer · 3 frames")
+    expect(page.locator(".set-tabs .run-tab.on")).to_contain_text("deer· 3 frames")
 
 
 def test_a_change_no_state_read_follows_does_not_hold_looks_for_good(workbench, page, tmp_path):

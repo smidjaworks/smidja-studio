@@ -116,13 +116,20 @@ def evaluate(script: str) -> Act:
 
 
 def frame_set(name: str) -> Act:
-    """Make the frame set `name` the current one, through the set bar's picker."""
-    return chain(
-        lambda page: page.get_by_role("combobox", name="frame set").click(),
-        lambda page: page.get_by_role(
-            "option", name=re.compile(f"^{re.escape(name)} ·")
-        ).first.click(),
-    )
+    """Make the frame set `name` the open one: its tab, or "open a set ▾" for one with no tab."""
+
+    def run(page: Page) -> None:
+        tabs = page.get_by_role("toolbar", name="open frame sets")
+        tab = tabs.locator(".run-tab").filter(
+            has=page.locator(".rt-name", has_text=re.compile(f"^{re.escape(name)}$"))
+        )
+        if tab.count():
+            tab.locator(".rt-open").click()
+            return
+        tabs.get_by_role("button", name="open a set").click()
+        page.get_by_role("menuitem", name=re.compile(f"^{re.escape(name)}( |$)")).first.click()
+
+    return run
 
 
 def writes(page: Page) -> None:
