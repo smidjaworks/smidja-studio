@@ -17,6 +17,10 @@ fresh container with the working tree streamed in (tracked and untracked files, 
 ones), so the host's antivirus never sees what the tests make. Without a Docker engine it runs
 here and says so. affected-tests.py runs its plan through the same helpers. Standard library
 only.
+
+A run is kept from taking the machine: its container gets AW_TEST_CPUS cores (3), and one runs
+at a time, whichever checkout started it; the next waits and says what for. pytest's cache is
+kept per checkout, so `--lf` reruns what failed in the last run.
 """
 
 import hashlib
@@ -29,6 +33,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,6 +46,19 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCKERFILE = ROOT / "docker" / "tests" / "Dockerfile"
 CHECKOUT = hashlib.sha256(str(ROOT).lower().encode()).hexdigest()[:10]
 VOLUMES = (f"smidja-tests-venvs-{CHECKOUT}:/venvs", "smidja-tests-cache:/cache")
+
+
+# The runner's image, and the name every run's container takes: Docker gives a name to one
+# container at a time, so two runs that both saw none running cannot both start.
+IMAGE = "smidja-tests"
+CONTAINER = "smidja-tests-run"
+# What `docker run` answers when the container could not be started at all.
+NOT_STARTED = 125
+
+
+def cpus():
+    """The cores a run may use at most (AW_TEST_CPUS, 3 by default), never more than there are."""
+    return f"{min(float(os.environ.get('AW_TEST_CPUS') or 3), os.cpu_count() or 1):g}"
 
 
 def docker_ready():
@@ -68,7 +86,7 @@ def docker_image():
     roots = host_roots()
     # Line endings left out: a checkout may have it in CRLF, the same recipe.
     recipe = DOCKERFILE.read_bytes().replace(b"\r\n", b"\n")
-    tag = "smidja-tests:" + hashlib.sha256(recipe + roots.encode()).hexdigest()[:12]
+    tag = f"{IMAGE}:" + hashlib.sha256(recipe + roots.encode()).hexdigest()[:12]
     if subprocess.run(["docker", "image", "inspect", tag], capture_output=True).returncode == 0:
         return tag
     print(
@@ -103,14 +121,44 @@ def in_docker(image, project, cmd, workers="2", out=None):
     script = f"tar -xf - -C /repo && cd /repo/{project} && exec {shlex.join(cmd)}"
     mounts = [*VOLUMES, f"{Path(out).resolve()}:/out"] if out else VOLUMES
     return [
-        "docker", "run", "--rm", "-i", "--ipc=host",
+        "docker", "run", "--rm", "-i", "--ipc=host", "--name", CONTAINER, "--cpus", cpus(),
         *(arg for volume in mounts for arg in ("-v", volume)),
         *(["-e", "AW_ATLAS_OUT=/out"] if out else []),
         *(["-e", f"AW_ATLAS_ONLY={os.environ['AW_ATLAS_ONLY']}"] if os.environ.get("AW_ATLAS_ONLY") else []),
         "-e", f"UV_PROJECT_ENVIRONMENT=/venvs/{project}",
         "-e", f"AW_TEST_WORKERS={workers}",
+        # Outlives the container, in this checkout's volume: what --lf reads.
+        "-e", f"PYTEST_ADDOPTS=-o cache_dir=/venvs/.pytest_cache/{project}",
         image, "sh", "-c", script,
     ]  # fmt: skip
+
+
+def running():
+    """The test container that runs now, whichever checkout started it, as `name (Up 5 minutes)`;
+    None when there is none."""
+    listed = ["docker", "ps", "--format", "{{.Image}}\t{{.Names}} ({{.Status}})"]
+    rows = subprocess.run(listed, capture_output=True, text=True).stdout.splitlines()
+    return next((row.split("\t")[1] for row in rows if row.startswith(f"{IMAGE}:")), None)
+
+
+def wait_for_turn(every=5):
+    """Return once no test container runs; says once which one is waited for."""
+    said = False
+    while other := running():
+        if not said:
+            print(f"[docker] waiting for another test run to end: {other}", flush=True)
+            said = True
+        time.sleep(every)
+
+
+def run_boxed(command, tree):
+    """Run `in_docker`'s command with the tree on its stdin, when its turn comes; its exit code."""
+    while True:
+        wait_for_turn()
+        code = subprocess.run(command, input=tree).returncode
+        # Another run took the name between the look and the start: wait for that one.
+        if code != NOT_STARTED or not running():
+            return code
 
 
 def test_command(project, args):
@@ -135,7 +183,7 @@ def run(project, args, host=False, out=None):
         env = {**os.environ, "AW_ATLAS_OUT": str(Path(out).resolve())} if out else None
         return subprocess.run(cmd, cwd=ROOT / project, env=env).returncode
     image = docker_image()
-    return subprocess.run(in_docker(image, project, cmd, out=out), input=tree_tar()).returncode
+    return run_boxed(in_docker(image, project, cmd, out=out), tree_tar())
 
 
 def main(argv):

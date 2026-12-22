@@ -201,8 +201,10 @@ Around the code:
 - Work inside a project's folder, never at the root: `cd tools/sprite-packer`,
   then `uv run pytest`. `task --list` names the common commands.
 - Test what a change touches: `python scripts/affected-tests.py --run` from the
-  root (runs in Docker, and refuses when Docker is down: start it; `--full` adds browser areas). Run `--all`
-  once before fast-forwarding `main`. See [tests/README.md](apps/asset-workbench/tests/README.md).
+  root (runs in Docker, and refuses when Docker is down: start it). It runs the areas' regular tests, the
+  smoke set and the browser tests you edited; name the browser files your change is about yourself, `--full`
+  runs the areas' whole. After a failure rerun with `--run --failed`, not the lot. Runs queue, one at a time
+  on this machine: never start one around the queue. Run `--all` once before fast-forwarding `main`. See [tests/README.md](apps/asset-workbench/tests/README.md).
 - Tests run in Docker, not on this machine (antivirus). One file:
   `python scripts/docker_tests.py apps/asset-workbench tests/e2e/frames/test_edit_resize.py -x`.
   A Windows-only test carries `@pytest.mark.windows`.

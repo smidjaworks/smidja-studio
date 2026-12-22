@@ -1,8 +1,8 @@
 """The smoke set: the few browser tests that run for every change, whatever its area.
 
-A change that leaves the page's files alone runs its areas' regular tests and only these of the
-browser tests (scripts/affected-tests.py; `--full` runs the areas' browser tests too). A change
-behind the page usually breaks it where it loads: a place that answers an error, a module that
+A change runs its areas' regular tests and, of the browser tests, only these and the files it
+edits (scripts/affected-tests.py; `--full` runs the areas' browser tests too). A change
+usually breaks it where it loads: a place that answers an error, a module that
 throws. So: every place on the rail, opened on a game with renders and a frame set in it, with
 nothing failing on the way (the `page` fixture checks), and the two journeys in test_journey.py.
 """

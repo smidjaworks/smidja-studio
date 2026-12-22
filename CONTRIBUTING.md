@@ -46,12 +46,12 @@ PNGs drawn in code, an mp4 encoded on the fly — so there are no fixture files 
 keep in step and no network access is needed. Each one tests the geometry or the
 maths directly, then runs the tool end to end and checks what landed on disk.
 
-asset-workbench's suite is large, so it runs on several workers (`-n 2` by hand, six under
-`affected-tests.py` in Docker) and every
+asset-workbench's suite is large, so it runs on two workers and every
 test carries the marker of its area (`-m frames`, `-m "make or refine"`, `-m "not e2e"`).
 `python scripts/affected-tests.py --run`, from the repo root, runs only the projects and areas
-that the diff against `main` can break (the browser tests only as the `smoke` set when no page
-file changed; `--full` for all of the areas'). When a Docker engine answers, it runs them in a Linux
+that the diff against `main` can break (of the browser tests the `smoke` set and the files the
+diff edits; `--full` for all of the areas'), and `--run --failed` only what failed in the last
+run. A run takes three cores at most and runs queue, one at a time whichever checkout started them. When a Docker engine answers, it runs them in a Linux
 container (`docker/tests/Dockerfile`: Playwright's Chromium, uv, node with the page's esbuild
 and tsc, the host's root certificates) with the working tree streamed in, so the antivirus on a Windows machine never
 sees what a run makes; asset-workbench's `windows` tests, which hold only there, then run on

@@ -11,16 +11,18 @@ root environment, so run it with any Python 3.11+.
     python scripts/affected-tests.py --all      # every project, whole (before main)
     python scripts/affected-tests.py --run --host   # on this machine, not in Docker
     python scripts/affected-tests.py --run --full   # every browser test of the areas, too
+    python scripts/affected-tests.py --run --failed # only what failed in the last --run
 
 The tests run in a Linux container (docker/tests/Dockerfile) whenever Docker answers, so
 the host's antivirus never sees the servers, browsers and files they make; the working
 tree is streamed in (tracked and untracked files, not what .gitignore names), nothing is
 mounted. Only asset-workbench's `windows` tests (what holds only on Windows) then run here.
 
-asset-workbench's browser tests are nine tenths of its time. A change that leaves the page's
-files alone (ui/static/, the page build, tests/e2e/) runs its areas' regular tests and only the
-smoke set of browser tests (`smoke`, tests/e2e/core/test_smoke.py); `--full` runs the areas'
-browser tests as well, and `--all` runs everything, as before main.
+asset-workbench's browser tests are nine tenths of its time. A change runs its areas' regular
+tests, the smoke set of browser tests (`smoke`, tests/e2e/core/test_smoke.py) and the browser
+test files it edits; `--full` runs the areas' browser tests as well, and `--all` runs everything,
+as before main. After a run that failed, `--failed` reruns only the tests that did: it says the
+fix works, not that the change is whole.
 With --host everything runs here as before. Without a Docker engine `--run` refuses and
 says so, rather than run here unasked: a host run opens hundreds of loopback connections a
 minute, which the antivirus slows and Windows can run out of sockets under (WinError 10055).
@@ -36,14 +38,17 @@ graph in CLAUDE.md; keep them in step with both.
 """
 
 import argparse
+import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
 import time
+from functools import cache
 from pathlib import Path
 
-from docker_tests import docker_image, docker_ready, in_docker, tree_tar
+from docker_tests import docker_image, docker_ready, in_docker, run_boxed, tree_tar, wait_for_turn
 
 ROOT = Path(__file__).resolve().parent.parent
 WB = "apps/asset-workbench"
@@ -57,17 +62,19 @@ AREAS = ("catalog", "core", "export", "frames", "gallery", "llm", "make", "refin
 
 
 # Workers for asset-workbench: each browser test holds a Chrome page, so cap the count rather
-# than take every core. Two keep this machine usable; in Docker six, since the container's work
-# is not what the desktop waits on. AW_TEST_WORKERS sets both.
-def workers(docker):
-    return os.environ.get("AW_TEST_WORKERS") or ("6" if docker else "2")
+# than take every core. Two take some four cores between the servers and the browsers.
+def workers():
+    return os.environ.get("AW_TEST_WORKERS") or "2"
 
 
-# What changes the page: its files, its build, and the browser tests themselves. Anything else
-# runs only the smoke set of browser tests, unless --full.
-PAGE = re.compile(
-    rf"^{WB}/(src/asset_workbench/ui/(static/|pagebuild\.py)|tests/e2e/)|^libs/[^/]+/.*/ui/static/"
-)
+# A browser test file: one a change edits runs whatever its area, without --full.
+BROWSER_TEST = re.compile(rf"^{WB}/(tests/e2e/(?:.+/)?test_\w+\.py)$")
+
+# pytest's exit code when it had no test to run.
+NOTHING_RAN = 5
+
+# What failed in the last --run, for --failed; out/ is ignored by git.
+LAST_FAILED = ROOT / "out" / "tests-failed.json"
 
 # Paths under asset-workbench/src/asset_workbench/ -> the areas they can break.
 # First match wins, so a narrow rule goes above the folder it sits in. Which one area owns
@@ -95,7 +102,7 @@ SOURCE_AREAS = [
     # The level editor: its tests are the catalog's, and the level export reads it.
     (
         r"features/catalog/(levels|level_layers|level_budget|routes/levels)\.py"
-        r"|ui/static/panels/level_",
+        r"|ui/static/panels/level[_/]",
         {"catalog", "export"},
     ),
     # The story place: its tests are the catalog's.
@@ -128,7 +135,7 @@ SOURCE_AREAS = [
     (
         r"gallery\.py|marks\.py|lineage\.py|catalog/(library_query|repository/library|db/library)"
         r"|services/(gallery_service|file_facts)\.py|features/make/backgrounds\.py"
-        r"|ui/static/stages/(gallery|assets)\w*\.(js|tsx?)|ui/static/shared/assets_search\.(js|tsx?)"
+        r"|ui/static/stages/(gallery|assets)[\w/]*\.(js|tsx?)|ui/static/shared/assets_search\.(js|tsx?)"
         r"|ui/static/shared/(marks|lightbox|history|imagetile|thumb|gallery_scope)\.(js|tsx?)",
         {"gallery"},
     ),
@@ -138,13 +145,13 @@ SOURCE_AREAS = [
         r"|services/(comfy_service|media_knobs|references|prompt_library|refine_\w+|describe_service)\.py"
         r"|features/refine/"
         r"|ui/static/stages/(generate|prompt|batch_row|own_prompts|pipeline|describe_dialog|refine_panel|clip_sources)"
-        r"|ui/static/panels/(prompts|batchview)"
+        r"|ui/static/panels/(prompts|batchview|recipes/)"
         r"|ui/static/shared/(prompt_|pipeline_kind|sources|param_kinds|describe_pick|comfy_status)",
         {"make", "refine"},
     ),
     (
         r"studio\.py|frameset\.py|thumbs\.py|services/set_admin\.py"
-        r"|ui/static/stages/build/|ui/static/panels/frame_sets\.(js|tsx?)|ui/static/shared/removeset\.(js|tsx?)",
+        r"|ui/static/stages/build/|ui/static/build\.css|ui/static/panels/frame_sets\.(js|tsx?)|ui/static/shared/removeset\.(js|tsx?)",
         {"frames"},
     ),
     # What each place takes of the files handed in: import and the library's sounds (gallery),
@@ -155,8 +162,9 @@ SOURCE_AREAS = [
     (
         r"(server|cli|projects|projectdir|board|events|settings|preferences|keystore|activity_days|migrate)\.py"
         r"|services/(registry|settings_service|progress)\.py"
-        r"|ui/static/(app\.(js|tsx?)|index\.html|style\.css|lib/|state/|vendor/|ui/)"
-        r"|ui/static/panels/(activity|settings|editors|places|stepper)\.(js|tsx?)|ui/static/panels/board/",
+        r"|ui/static/(app\.(js|tsx?)|app/|index\.html|style\.css|guide_frame\.css|logo\.svg"
+        r"|lib/|state/|vendor/|ui/)"
+        r"|ui/static/stages/landing|ui/static/panels/",  # a panel no rule above names
         {"core"},
     ),
 ]
@@ -169,16 +177,66 @@ FEATURE = re.compile(r"features/(\w+)/")
 ROUTE = re.compile(r"features/\w+/routes/")
 
 
+STATIC = "ui/static/"
+MODULE = re.compile(r"\.(js|tsx?)$")
+IMPORT = re.compile(r"""\b(?:from|import)\s*\(?\s*["'](\.[^"']+)["']""")
+# Page folders every place draws from: a module there is followed on to the places using it.
+COMMON = re.compile(r"ui/static/(shared|ui|lib|state)/")
+
+
+@cache
+def page_importers():
+    """The page's modules by what they import: {module: the modules importing it}, as paths under
+    src/asset_workbench/. An import names the compiled `.js` of a `.ts` or `.tsx`."""
+    base = ROOT / SRC
+    modules = {
+        path.relative_to(base).as_posix(): path
+        for path in (base / STATIC).rglob("*")
+        if MODULE.search(path.name) and "vendor" not in path.parts
+    }
+    by_stem = {MODULE.sub("", name): name for name in modules}
+    importers = {name: set() for name in modules}
+    for name, path in modules.items():
+        for target in IMPORT.findall(path.read_text(encoding="utf-8")):
+            stem = MODULE.sub("", posixpath.normpath(f"{posixpath.dirname(name)}/{target}"))
+            if stem in by_stem:
+                importers[by_stem[stem]].add(name)
+    return importers
+
+
+def page_areas(inner):
+    """The areas of the places that use a page module no rule names, found by following who
+    imports it. A module that is gone breaks only its importers, which changed with it. None
+    for a file that is no module, or that nothing imports."""
+    importers = page_importers()
+    if inner not in importers:
+        return set() if MODULE.search(inner) and not (ROOT / SRC / inner).exists() else None
+    seen, ahead, areas = {inner}, [inner], set()
+    while ahead:
+        for user in importers[ahead.pop()] - seen:
+            seen.add(user)
+            areas |= ruled_areas(user) or set()
+            if COMMON.match(user):
+                ahead.append(user)
+    return areas or None
+
+
+def ruled_areas(inner):
+    """The areas the first matching SOURCE_AREAS rule names, or None."""
+    return next((wanted for pattern, wanted in SOURCE_AREAS if re.match(pattern, inner)), None)
+
+
 def source_areas(inner):
     """The test areas a path under src/asset_workbench/ can break: the first SOURCE_AREAS rule
-    that matches, else the area whose folder holds it; None when nothing knows it."""
-    for pattern, wanted in SOURCE_AREAS:
-        if re.match(pattern, inner):
-            return wanted
+    that matches, else the area whose folder holds it, else (a page module) the areas of the
+    places that import it; None when nothing knows it."""
+    wanted = ruled_areas(inner)
+    if wanted is not None:
+        return wanted
     found = FEATURE.match(inner)
     if found and found.group(1) in AREAS:
         return {found.group(1)}
-    return None
+    return page_areas(inner) if inner.startswith(STATIC) else None
 
 
 # A tool is always run whole; what else it can break (libs and asset-workbench areas).
@@ -270,6 +328,9 @@ PROMPT_FILES = re.compile(
 
 PROJECT = re.compile(r"^((?:apps|tools|libs|schemas)/[^/]+)/(.*)$")
 
+# The scripts asset-workbench's core tests load (test_affected.py, test_release.py, ...).
+TESTED_SCRIPTS = re.compile(r"^scripts/(affected-tests|docker_tests|release|site-publish)\.py$")
+
 # The guide asset-workbench serves (docs/guide/README.md): what it is built from or built into.
 GUIDE_BUILT = re.compile(r"^docs/guide/(src|html)/")
 
@@ -329,12 +390,15 @@ def _plan_wb_tests(runs, rest):
     parts = rest.split("/")[1:]
     if parts[0] == "atlas":
         return  # the design atlas's capture, run by hand (tests/atlas/README.md)
+    if parts == ["e2e", "conftest.py"]:
+        _areas(runs, WB, {"e2e"})  # the browser tests' helpers: the smoke set, all with --full
+        return
     if parts[0] == "e2e":
         parts = parts[1:]
     if len(parts) > 1 and parts[0] in AREAS:
         _areas(runs, WB, {parts[0]})
     else:
-        _whole(runs, WB)  # tests/e2e/conftest.py and loose files
+        _whole(runs, WB)  # loose files
 
 
 def _plan_wb_source(runs, rest):
@@ -361,6 +425,8 @@ def _plan_wb_source(runs, rest):
 def _plan_wb(runs, rest):
     if rest in ("pyproject.toml", "uv.lock") or rest in ("tests/conftest.py",):
         _whole(runs, WB)
+    elif rest.startswith(".basedpyright/"):
+        _areas(runs, WB, {"core"})  # the type check's baseline, tests/core/test_types.py
     elif rest == "tsconfig.json" or rest.startswith("types/"):
         _areas(runs, WB, {"ui"})  # the type check, tests/ui/test_types.py
     elif rest.startswith("tests/"):
@@ -391,6 +457,9 @@ def _plan_path(runs, notes, path):
     if GUIDE_BUILT.match(path):
         # The app serves the built guide: its help lines and the headings a "?" opens at.
         _areas(runs, WB, {"core", "ui"})
+        return
+    if TESTED_SCRIPTS.match(path):
+        _areas(runs, WB, {"core"})
         return
     if IGNORED.search(path) and not PROMPT_FILES.search(path):
         return
@@ -441,7 +510,7 @@ def boundary_check(paths, runs):
         return []
     if not any(p.startswith(f"{WB}/src/") and p.endswith(".py") for p in paths):
         return []
-    return [(WB, ["uv", "run", "pytest", "-q", BOUNDARIES])]
+    return [(f"{WB} import rules", WB, ["uv", "run", "pytest", "-q", BOUNDARIES])]
 
 
 # What the guide is built from, what it is built into (html/ and the site's copy), and its build.
@@ -456,22 +525,43 @@ def docs_check(paths):
     changed."""
     if paths is not None and not any(DOCS_SOURCES.match(p) for p in paths):
         return []
-    return [("docs/guide", [sys.executable, "build.py", "--check"])]
+    return [("docs/guide", "docs/guide", [sys.executable, "build.py", "--check"])]
 
 
-def page_changed(paths):
-    """Whether a path changes what the browser tests see; None (--all) counts as changed."""
-    return paths is None or any(PAGE.match(path) for path in paths)
+def edited_browser_tests(paths):
+    """The browser test files among `paths` that are still there, relative to asset-workbench."""
+    found = (BROWSER_TEST.match(path) for path in paths)
+    return [m.group(1) for m in found if m and (ROOT / m.group(0)).is_file()]
+
+
+def windows_tests():
+    """The asset-workbench test files holding a `windows` test: collecting the whole suite on this
+    machine for the few there are took most of a minute."""
+    tests = ROOT / WB / "tests"
+    return [
+        path.relative_to(ROOT / WB).as_posix()
+        for path in sorted(tests.rglob("test_*.py"))
+        if "pytest.mark.windows" in path.read_text(encoding="utf-8")
+    ]
+
+
+# worksteal: a worker that runs dry takes queued tests from the others, so a few long browser
+# tests do not hold the run's tail.
+def wb_pytest():
+    return ["uv", "run", "pytest", "-q", "-n", workers(), "--dist", "worksteal", "--durations=15"]
+
+
+def is_go(project):
+    folder = ROOT / project
+    return (folder / "go.mod").is_file() and not (folder / "pyproject.toml").is_file()
 
 
 def command(project, wanted, docker=False, full=True):
-    if (ROOT / project / "go.mod").is_file() and not (ROOT / project / "pyproject.toml").is_file():
+    if is_go(project):
         return ["sh", "test.sh"]  # a Go project: its contract generated, then go test
     cmd = ["uv", "run", "pytest", "-q"]
     if project == WB:
-        # worksteal: a worker that runs dry takes queued tests from the others, so a few long
-        # browser tests do not hold the run's tail.
-        cmd += ["-n", workers(docker), "--dist", "worksteal", "--durations=15"]
+        cmd = wb_pytest()
         marks = [" or ".join(sorted(wanted))] if wanted else []
         if marks and not full:  # the areas' regular tests and the smoke set
             marks = [f"(({marks[0]}) and not e2e) or smoke"]
@@ -499,11 +589,17 @@ def _arguments():
     parser.add_argument(
         "--full", action="store_true", help="every browser test of the areas, not the smoke set"
     )
-    return parser.parse_args()
+    parser.add_argument(
+        "--failed", action="store_true", help="only the tests that failed in the last --run"
+    )
+    args = parser.parse_args()
+    if args.failed and (args.all or args.full):
+        parser.error("--failed reruns the last run's failures; it takes no --all or --full")
+    return args
 
 
 def _everything():
-    """The plan of --all: (runs, notes, full, style, extra)."""
+    """The plan of --all: (runs, notes, full, edited browser tests, style, extra)."""
     runs = {
         p.parent.as_posix(): None
         for p in (
@@ -512,21 +608,61 @@ def _everything():
         )
         if p.parts[0] in ("apps", "tools", "libs", "schemas")
     }
-    return runs, [], True, ruff_commands(None), docs_check(None)
+    return runs, [], True, [], ruff_commands(None), docs_check(None)
 
 
 def _from_changes(args):
-    """The plan of what changed since the base: (runs, notes, full, style, extra)."""
+    """The plan of what changed since the base, as `_everything` answers it."""
     paths = changed_files(args.base)
     runs, notes = plan(paths)
-    # A whole asset-workbench run (its build or conftest changed) stays whole.
-    full = args.full or page_changed(paths) or runs.get(WB, set()) is None
-    if WB in runs and not full:
+    edited = [] if args.full else edited_browser_tests(paths)
+    if WB in runs and not args.full:
+        areas = "every area" if runs[WB] is None else ", ".join(sorted(runs[WB]))
         notes.append(
-            "browser tests: the smoke set only (no page file changed; --full runs the areas')"
+            f"browser tests: the smoke set and {len(edited)} edited files"
+            f" (--full runs all of: {areas})"
         )
     extra = boundary_check(paths, runs) + docs_check(paths)
-    return runs, notes, full, ruff_commands(paths), extra
+    return runs, notes, args.full, edited, ruff_commands(paths), extra
+
+
+def _test_steps(runs, full, edited, docker):
+    """The projects' test runs, as `_run_steps` takes them."""
+    steps = [(p, p, command(p, runs[p], docker, full), docker) for p in sorted(runs)]
+    if edited:
+        cmd = [*wb_pytest(), *edited]  # its smoke tests again: a file may hold nothing else
+        steps.append((f"{WB} edited browser tests", WB, cmd, docker))
+    if docker and WB in runs:
+        cmd = ["uv", "run", "pytest", "-q", "-m", "windows", *windows_tests()]
+        steps.append((f"{WB} windows", WB, cmd, False))
+    return steps
+
+
+def _failed_steps(kept, docker):
+    """The runs that failed last time, each only over the tests that did (pytest's --lf, whose
+    cache the runner keeps per checkout); a Go project whole."""
+    steps = {}
+    for label, project, boxed in kept:
+        boxed = boxed and docker
+        cmd = ["sh", "test.sh"]
+        if not is_go(project):
+            cmd = wb_pytest() if project == WB and boxed else ["uv", "run", "pytest", "-q"]
+            cmd += ["--lf", "--lfnf=none"]
+            if project == WB and docker:
+                cmd += ["-m", "not windows" if boxed else "windows"]
+        # asset-workbench's two container runs share one cache: once is enough.
+        steps.setdefault((project, boxed), (label, project, cmd, boxed))
+    return list(steps.values())
+
+
+def _keep_failed(steps, failed):
+    """Write down which test runs failed, for --failed; nothing left when none did."""
+    kept = [(label, project, boxed) for label, project, _, boxed in steps if label in failed]
+    if kept:
+        LAST_FAILED.parent.mkdir(exist_ok=True)
+        LAST_FAILED.write_text(json.dumps(kept, indent=1) + "\n", encoding="utf-8")
+    else:
+        LAST_FAILED.unlink(missing_ok=True)
 
 
 def _run_style(style, run):
@@ -553,16 +689,18 @@ def _run_steps(steps, run):
         print(f"\n[{label}]{where} {shown}", flush=True)
         if not run:
             continue
-        start = time.time()
         if boxed:
             if image is None:
                 image, tree = docker_image(), tree_tar()
-            code = subprocess.run(
-                in_docker(image, project, cmd, workers(True)), input=tree
-            ).returncode
+            wait_for_turn()  # not counted in the time the step is said to take
+        start = time.time()
+        if boxed:
+            code = run_boxed(in_docker(image, project, cmd, workers()), tree)
         else:
             code = subprocess.run(cmd, cwd=ROOT / project).returncode
         print(f"[{label}] {'ok' if code == 0 else 'FAILED'} in {time.time() - start:.0f}s")
+        if code == NOTHING_RAN and "--lf" in cmd:
+            print("  no failed test is kept for it (the run broke off): run without --failed")
         if code != 0:
             failed.append(label)
     return failed
@@ -570,7 +708,15 @@ def _run_steps(steps, run):
 
 def main():
     args = _arguments()
-    runs, notes, full, style, extra = _everything() if args.all else _from_changes(args)
+    if args.failed and not LAST_FAILED.is_file():
+        print("no failed tests are kept: the last --run passed, or did not reach its end")
+        return 0
+    plan_of = _everything() if args.all else _from_changes(args)
+    runs, notes, full, edited, style, extra = plan_of
+    if args.failed:
+        kept = json.loads(LAST_FAILED.read_text(encoding="utf-8"))
+        runs, extra = {project: None for _, project, _ in kept}, []
+        notes = ["only what failed in the last run; run the change's own tests once it passes"]
 
     for note in notes:
         print(note)
@@ -586,12 +732,12 @@ def main():
             return 2
         print("\n[docker] no Docker engine answers: --run would refuse (see --host)", flush=True)
     # (label, where it runs from, the command, whether it goes into the container)
-    steps = [(p, p, command(p, runs[p], docker, full), docker) for p in sorted(runs)]
-    if docker and WB in runs:
-        steps.append((f"{WB} windows", WB, ["uv", "run", "pytest", "-q", "-m", "windows"], False))
-    steps += [(p, p, cmd, False) for p, cmd in extra]
+    tests = _failed_steps(kept, docker) if args.failed else _test_steps(runs, full, edited, docker)
+    steps = tests + [(label, p, cmd, False) for label, p, cmd in extra]
 
     failed += _run_steps(steps, args.run)
+    if args.run:
+        _keep_failed(tests, failed)
     if failed:
         print("\nfailed: " + ", ".join(failed))
         return 1

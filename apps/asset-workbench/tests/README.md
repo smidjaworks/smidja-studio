@@ -21,7 +21,7 @@ in `conftest.py`. The markers and the folders cannot drift apart, so `-m frames`
 `tests/frames` plus `tests/e2e/frames`.
 
 `-n 2` (pytest-xdist) is the speed-up that matters on this machine; `affected-tests.py` runs
-six workers in Docker, with `--dist worksteal` so a worker that runs dry takes tests queued on
+two as well, with `--dist worksteal` so a worker that runs dry takes tests queued on
 another and a few long browser tests do not hold the run's end. In Docker on four workers the
 whole suite took 26.6 minutes before the page-load fixes below (2026-11-06) and 13.4 after. Each test has its own server on a free port
 and its own home, so the workers do not share anything.
@@ -40,7 +40,10 @@ below-normal priority, Chrome included, so it takes the cores the desktop leaves
 OpenBLAS (and OpenMP) open a thread per logical CPU in every worker, which took a 20-thread
 machine to 100%. So `conftest.py` sets `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and the like
 to 1 before numpy loads (`AW_TEST_THREADS` raises it; a variable already set wins).
-`AW_TEST_WORKERS=4` sets `affected-tests.py`'s worker count when the machine is otherwise idle.
+A container's run is held to three cores (`AW_TEST_CPUS`), and one runs at a time on the machine,
+whichever checkout or agent started it: the next prints what it waits for
+(`wait_for_turn` in `scripts/docker_tests.py`). `AW_TEST_WORKERS=4 AW_TEST_CPUS=7` when the machine
+is otherwise idle: two workers alone keep some four cores busy, so more workers need more cores.
 
 Most of an e2e test is page loads: one is some 250 requests (nearly all ES modules), under a
 second. Three things keep it there. workbench-core's `LocalServer` turns Nagle off on every
@@ -58,14 +61,21 @@ usage calls `cli.main` in this process rather than starting another Python.
 `python scripts/affected-tests.py` (from the repo root; standard library only) looks at what
 differs from `main` and prints the `uv run pytest` for each project the change can break, with
 the `-m` for asset-workbench. `--run` runs them; `--all` runs every project whole.
-The browser tests are nine tenths of asset-workbench's time, so a change that leaves the page's
-files alone (`ui/static/`, `ui/pagebuild.py`, `tests/e2e/`) runs its areas' regular tests and
-only the `smoke` set of browser tests: every place on the rail opened on a game with work in it
-(`e2e/core/test_smoke.py`) and the two journeys. `--full` runs the areas' browser tests too.
-A change behind the page that breaks it past the first load is then caught by `--all`, which
-runs everything before `main` moves. The table in
-that script maps source paths to areas, from the code maps in `docs/spec/sections/`; a path it
-does not know runs the whole project. Run the whole suite once, before fast-forwarding `main`.
+The browser tests are nine tenths of asset-workbench's time, so a change runs its areas' regular
+tests and, of the browser tests, the files it edits and the `smoke` set: every place on the rail
+opened on a game with work in it (`e2e/core/test_smoke.py`) and the two journeys. `--full` runs
+the areas' browser tests too. A change that breaks a browser test it did not edit is otherwise
+caught only by `--all`, which runs everything before `main` moves: while working on the page, run
+the browser files of what you change by name (below).
+
+After a run that failed, `--run --failed` reruns only the tests that did (pytest's `--lf`; its
+cache is kept in the checkout's Docker volume), so a flake or a fix does not cost the whole run
+again. It says the failures are gone, not that the change is whole.
+
+The table in that script maps source paths to areas, from the code maps in `docs/spec/sections/`.
+A page module it does not name is followed through the page's imports to the places that use it,
+whose areas run; `core/test_affected.py` fails when a module reaches none. Any other path it does
+not know runs every area. Run the whole suite once, before fast-forwarding `main`.
 
 ### In Docker, and the `windows` group
 
