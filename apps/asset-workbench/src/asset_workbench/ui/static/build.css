@@ -655,6 +655,10 @@ canvas.pixels {
 /* The tab's own act (panel_parts.tsx TabFoot) stays in sight at the tab's bottom edge while its knobs scroll under it. */
 .edit-panel .tab-foot.pinned { position: sticky; bottom: -12px; z-index: 1; margin: auto -12px -12px; padding: 8px 12px 12px;
   background: var(--bg-bar); border-top: 1px solid var(--border-subtle); }
+/* Sticky, it is a stacking context of its own under the panel's foot (z-index 2): a menu it opens
+   (the size tab's save caret) is a fixed .dd-list inside it, and was drawn under that foot's save
+   (TODO 2026-12-22, 4). While it holds an open list it rises over the foot. */
+.edit-panel .tab-foot.pinned:has(.dd-list) { z-index: 3; }
 .tab-foot .btn { justify-content: center; }
 .tab-inline { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .tab-count { display: flex; align-items: baseline; gap: 8px; }

@@ -182,7 +182,8 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   Each tab body scrolls on its own, a tab's one button standing at the foot of the tab in sight
   (`TabFoot`, tonal); the save foot is under every dock, always, and holds the page's one filled
   button: *save v<n+1>*, which saves and stays; once saved it reads *open the sheet →* until something
-  changes.
+  changes. A menu a tab's foot opens (the size tab's save caret) is drawn over the save foot, the
+  foot rising over it while the menu is open (TODO 2026-12-22, 4: it was drawn under the save).
   - **What a save makes** (TODO canvas 2026-11-24, 3A; `save_choice.ts`, ADR 0004 amended
     2026-11-24). In a host whose set keeps versions the save foot's filled button is a
     `SplitButton` with its caret (*more save choices*; `SaveSplitButton`, `new_set_menu.tsx`), the
