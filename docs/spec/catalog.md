@@ -1003,8 +1003,8 @@ control is on the control scale (`--control-md`, 34px) with its label above, or 
 | `directions.ts`          | make the directions a slot lacks, mirrored or edited from one it has: the plan, the runs and the writer                |
 | `directions_dialog.tsx`  | the dialog that draws it: its ask, views and clips steps                                                               |
 | `directions_runs.tsx`    | one direction's run in it: the view's seeds to pick, where the clip lands                                              |
-| `reel.tsx`               | a character's reel: every animation playing on one clock, anim types across and directions down                        |
-| `reel_model.ts`          | the reel's strips, zoom, column widths and what stands off                                                             |
+| `reel.tsx`               | a character's reel: its animations as tiles, the chosen one on a stage, on one clock                                   |
+| `reel_model.ts`          | what each direction shows, what is on the stage, the zooms, the readout and what stands off                            |
 | `sides.tsx`              | a character's sides: one animation, every direction laid out as the game is seen                                       |
 | `sides_model.ts`         | what each side shows, where it stands on the grid, its readout                                                         |
 | `sheets.tsx`             | a character's sheets: a card per anim type, a line per direction, the sheet and animation it points at                 |

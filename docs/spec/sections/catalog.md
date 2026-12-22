@@ -229,21 +229,29 @@ Tabs:
     played, edited and exported as before. A scene is added by name on this tab (its hint: *then
     choose its file: an animation from assets*), and its file is any library animation; the
     scenes made before keep their composed files.
-  - **reel** (`reel.tsx`, canvas C *all on one floor*): a floor strip per direction it has, in
-    compass order, the direction named at its left. On a strip every anim type it requires or has
-    a slot for stands side by side on one floor at one zoom (a file's pixel a game pixel), each by
-    its lowest opaque pixel as in the line-up, the name under it and `N px · fps`, in the warn
-    colour when a looping type's opaque height is more than a tenth off the set standing height
-    (`standsOff`, `shared/anim_play.tsx`, shared with the line-up; a jump or an attack is meant to
-    differ); a dashed line marks that height (`N px`). The shared
-    `PlayBar` (play and step, speed, zoom with *fit*, behind) runs every sprite on one clock, and
-    its row ends in what is off (*2 off: run stands 46 px, …*). A direction with no file shows
-    the opposite one mirrored and dimmed (*mirror a missing side*), read *left, mirrored*; a
-    required type not made in it is a dashed `EmptySlot` *not made* offering *assign a sheet…*
-    (one with a slot and no file says *nothing linked*); a type with neither does not show. A click
-    opens the player; the sprite's context menu has *open the player*, *open in the scene →*, *open
-    the slot* and *assign another file…*, and *open in the scene →* is also a text button under the
-    name on hover or focus. **Open in scene** opens the set the slot's sheet was saved from (the
+  - **reel** (`reel.tsx`, canvas R2 *tiles and a stage*): a tile per anim type it requires or has
+    a slot for, three across, their own scroll when tall, and beside them the **stage** with the
+    chosen one big (above the stage where the page is narrow). It starts on the idle, else the first
+    that plays; a click on a tile chooses, a click on the stage opens the player. On the stage it
+    stands on the floor by its lowest opaque pixel, as in the line-up, the idle faint behind it (the
+    type named *idle*); under it its name and `N px · fps · N frames` with how far its opaque height
+    is from the set standing height, or from the idle where none is set (*6 px under idle*). A
+    dashed line marks the set height (`N px`); a looping type more than a tenth off it is in the
+    warn colour, on its tile too (`standsOff`, `shared/anim_play.tsx`, shared with the line-up; a
+    jump or an attack is meant to differ). The shared `PlayBar` (play and step, speed, zoom, behind)
+    runs every sprite on one clock, and its row ends in what is off in any direction (*2 off: run
+    stands 46 px, …*). The zoom is the stage's: *fit* is the biggest whole one every animation of the
+    direction fits at (under 1 only for a file bigger than the stage), so a choice keeps the scale; a
+    bigger zoom scrolls inside the stage, never the page. The tiles share one small scale.
+    A character with several directions has a *direction* `Segmented` at the stage's top, which the
+    tiles follow, starting on the first with a file of its own; one with no file shows the opposite
+    one mirrored, its tile dimmed (*mirror a missing side*, offered only then), read *left,
+    mirrored*. A required type not made in it is a dashed `EmptySlot` tile *not made* offering
+    *assign a sheet…* (one with a slot and no file says *nothing linked*); a type with neither does
+    not show. The stage's top right has *edit its frames* and ⋯, and a right-click on a tile or the
+    stage opens the same menu (`slot_menu.tsx`): *open the player*, *edit its frames →*, *pick its
+    frames →*, *open the sheet →*, *open in the scene →*, *open the slot* and *assign another file…*.
+    **Open in scene** opens the set the slot's sheet was saved from (the
     library sheet's lineage, else the slot's frame set; in its own project) on compose's scene
     step with the slot's sheet animation as the base (`openFrameSet` with `base`, which `PUT
     /build/compose/layers` before the step shows); a slot that is only an animation file has
@@ -550,8 +558,8 @@ starting does on the left, then cancel and the step's yes.
 **Playing** (`shared/anim_play.tsx`; read in `anim_decode.ts`, timed in `anim_clock.ts`): the browser decodes a gif, apng or webp (`ImageDecoder`)
 into frames with their own durations and measures the opaque box; a view's sprites share one
 clock (`usePlayback`, `PlayBar`: play, step, speed, zoom with *fit*, what is behind, remembered).
-Where the browser cannot decode, a sprite is the file in an `<img>`, on its own clock. A click on a
-reel or line-up sprite opens the **player** (`shared/anim_player.tsx`, wrapped for a slot by
+Where the browser cannot decode, a sprite is the file in an `<img>`, on its own clock. A click on the
+reel's stage or a line-up sprite opens the **player** (`shared/anim_player.tsx`, wrapped for a slot by
 `slot_player.tsx`): one file big, frame by frame, onion skin, pixel grid, there and back, a strip of
 the frames with their ms that scrolls to keep the one shown in view, one speed in its row (½× 1× 2× scale
 the file's own timings, 6–15 fps plays every frame alike; preview only), the character's other animations and
@@ -666,7 +674,7 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
   `character_details.tsx`, `character_requires.tsx`, `character_links.tsx`; the gallery `gallery.tsx` with
   `gallery_panel.tsx` and `gallery_model.ts`), `lineup.tsx`
   (`lineup_model.ts`, `lineup_check.tsx`, `lineup_every.tsx`, `lineup_head.tsx`), `reel.tsx` and
-  `sides.tsx` (`reel_model.ts`, `sides_model.ts`, the layout each draws), `sheets.tsx` (`sheet_slot.tsx`, a card's slot; `slot_menu.tsx`, a slot's *edit* and ⋯); a drawer or tab past it the same:
+  `sides.tsx` (`reel_model.ts`, `sides_model.ts`, what each draws), `sheets.tsx` (`sheet_slot.tsx`, a card's slot; `slot_menu.tsx`, a slot's *edit* and ⋯); a drawer or tab past it the same:
   `cell_drawer.tsx` (`cell_drawer_parts.tsx`, `cell_sounds.tsx`), `gaps.tsx` (`gaps_export.tsx`, the hand-off dialog);
   a character's sounds: `sounds_model.ts` (the draft list), `sound_parts.tsx` (add, the library's
   tracks, a sound's row; `TrackLine` is `shared/track_player.tsx`'s), `sounds_view.tsx`
@@ -714,9 +722,12 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
 - 2026-10-29, sides (same canvas, its *sides* row): A (each side where it faces) with P2 (the
   game says how it is seen, side view, top-down or isometric, set once in game › about, not per
   character). B (a turnaround floor) and C (directions by animations) were not picked.
+- 2026-12-22, *Reel, sheet cards and strays* canvas https://claude.ai/artifact/AGq8XE5ZR9MD7tpmjruUWp,
+  R2 (tiles and a stage): the floor strips of 2026-10-29 ran off the page with a dozen animations, and gave
+  none of them room.
 - 2026-10-29, reel canvas https://claude.ai/artifact/4BRtyJ7PBrVyhVkbZQGqRV: C (all on one floor)
-  built with the shared play bar; open in scene added. The canvas's *rows / stage / floor* switch
-  was not built: the floor is the only reel. The reel's Czech is `cs/catalog_play.js`.
+  built with the shared play bar, until 2026-12-22; open in scene added. The canvas's *rows / stage /
+  floor* switch was not built. The reel's Czech is `cs/catalog_play.js`.
 - Add to the catalog (2026-10-28, canvas C4): one dialog makes a character, an asset of a type or
   a background from pictures, wherever *make character…* was offered (`shared/make_dialog.tsx`, see
   [assets](assets.md)). An asset or a background links one picture, its `source`, so

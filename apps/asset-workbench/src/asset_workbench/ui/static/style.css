@@ -5024,30 +5024,52 @@ button.cat-sheet-pic:focus-visible { outline: 2px solid var(--accent-info); outl
 /* A slot's two buttons, edit and more (stages/catalog/slot_menu.tsx): on a sheet card, on the reel's stage. */
 .slot-buttons { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 
-/* The reel (stages/catalog/reel.js): a floor strip per direction, every animation on it at one zoom. */
+/* The reel (stages/catalog/reel.tsx): the animations as tiles, the chosen one on the stage beside
+   them, or under them where the page is narrow. The stage scrolls inside its own box. */
 .reel-off { color: var(--accent-warn); font-size: 12px; margin-left: auto; }
-.reel-floors { width: max-content; min-width: 100%; display: flex; flex-direction: column; gap: 12px; }
-.reel-strip { display: flex; align-items: stretch; }
-.reel-side { width: 64px; flex: none; display: flex; align-items: flex-end; font-size: 10.5px; letter-spacing: .07em;
-  text-transform: uppercase; color: var(--text-tertiary); }
-.reel-floor { position: relative; flex: 1; display: flex; align-items: flex-end; gap: 8px; padding: 0 16px;
+.reel-view { container-type: inline-size; --reel-high: max(420px, calc(100vh - 400px)); }
+.reel-body { display: flex; align-items: flex-start; gap: 12px; }
+.reel-tiles { flex: none; width: 330px; max-height: var(--reel-high); overflow-y: auto; display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; }
+.reel-tile { position: relative; box-sizing: border-box; min-width: 0; height: 108px; padding: 0; display: flex; flex-direction: column;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; color: inherit; cursor: pointer; }
+.reel-tile:hover { border-color: var(--border-strong); }
+.reel-tile.on { border-color: var(--accent-brand); box-shadow: inset 0 0 0 1px var(--accent-brand); }
+.reel-tile:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
+.reel-pic { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.reel-name { flex: none; padding: 3px 6px 5px; font-size: 12px; line-height: 1.4; text-align: center; color: var(--text-primary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reel-name.warn { color: var(--accent-warn); }
+.reel-tile.mirrored .anim-sprite { opacity: .5; }
+.reel-empty { min-height: 108px; padding: 4px; gap: 4px; font-size: 11px; }
+.reel-empty .btn { min-height: 0; padding: 3px 6px; white-space: nowrap; }
+.reel-lack { display: block; }
+.reel-lack.danger { color: var(--accent-danger); }
+.reel-stage { flex: 1; min-width: 0; height: var(--reel-high); box-sizing: border-box; display: flex; flex-direction: column;
   border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden; }
+.reel-head { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px; }
+.reel-scroll { flex: 1; min-height: 0; overflow: auto; }
+.reel-ground { position: relative; display: block; box-sizing: border-box; padding: 0; border: 0; background: none; color: inherit;
+  overflow: hidden; cursor: pointer; }
+.reel-ground:focus-visible { outline: 1px dashed var(--accent-info); outline-offset: -4px; }
+.reel-ground .anim-floor { bottom: 0; }
+/* A figure stands by its middle and its lowest opaque pixel; `bottom` is set to its clear rows. */
+.reel-figure { position: absolute; left: 0; right: 0; display: flex; justify-content: center; }
+.reel-figure .anim-sprite { flex: none; }
+.reel-figure.behind { opacity: .22; }
 .reel-standing { position: absolute; left: 0; right: 0; border-top: 1px dashed color-mix(in srgb, var(--accent-warn) 50%, transparent); }
 .reel-standing .mono { position: absolute; right: 8px; bottom: 2px; font-size: 10px; color: var(--accent-warn); }
-.reel-col { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
-.reel-sprite { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; background: none; border: 0;
-  padding: 0; cursor: pointer; color: inherit; }
-.reel-sprite:hover .anim-sprite, .reel-sprite:focus-visible .anim-sprite { outline: 1px dashed var(--accent-info); outline-offset: 4px; }
-.reel-col.mirrored .anim-sprite { opacity: .5; }
-.reel-empty { width: 116px; margin-bottom: 4px; padding: 6px; font-size: 11px; }
-.reel-empty .btn { white-space: nowrap; }
-.reel-say { display: flex; flex-direction: column; align-items: center; gap: 1px; padding-top: 4px; text-align: center; }
+.reel-say { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 12px 14px; text-align: center; }
 .reel-say b { font-size: 12.5px; font-weight: 500; color: var(--text-primary); }
-.reel-read { font-size: 10.5px; color: var(--text-tertiary); white-space: nowrap; }
+.reel-read { font-size: 10.5px; color: var(--text-tertiary); }
 .reel-read.warn { color: var(--accent-warn); }
-.reel-read.danger { color: var(--accent-danger); }
-.reel-scene { position: relative; z-index: 1; padding: 0 6px; font-size: 11px; opacity: 0; }
-.reel-col:hover .reel-scene, .reel-col:focus-within .reel-scene { opacity: 1; }
+/* On a backdrop picked dark or light the words keep the theme's own panel under them. */
+:is(.anim-behind-dark, .anim-behind-light) > :is(.reel-name, .reel-say, .reel-head) { background: var(--bg-panel); }
+@container (max-width: 760px) {
+  .reel-body { flex-direction: column; align-items: stretch; }
+  .reel-tiles { width: auto; max-height: 232px; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .reel-stage { flex: none; }
+}
 /* A character's sides: one animation from every direction, laid out as the game is seen. */
 /* A character's sides and moves (stages/catalog/sides_tab.tsx, moves_tab.tsx): a picture's view,
    without its head, in a box of its own the height of the window. */

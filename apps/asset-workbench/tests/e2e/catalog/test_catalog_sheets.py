@@ -299,4 +299,4 @@ def test_a_sheet_assigned_by_hand_plays_in_the_reel(workbench, page):
     assert attack.get("anim_ref") is None
     assert len(attack["draw"]["frames"]) == 3 and attack["draw"]["loop"] is True
     expect(reel.locator(".reel-empty")).to_have_count(0)
-    expect(reel.locator("canvas.anim-sprite")).to_have_count(2)
+    expect(reel.locator(".reel-tile canvas.anim-sprite")).to_have_count(2)

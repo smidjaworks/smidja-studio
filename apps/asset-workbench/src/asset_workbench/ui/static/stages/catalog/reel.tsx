@@ -1,80 +1,61 @@
-// A character's reel (canvas C, all on one floor): a floor strip per direction it has, every one of
-// its animations side by side on it at one zoom, a file's pixel a game pixel, each standing by its
-// lowest opaque pixel, so a run that grew a head taller than the idle shows at once. A dashed line
-// marks the set standing height; an animation more than a tenth off it says so. All play on one
-// clock; paused, a step moves every sprite a frame. A direction with no file can show the opposite
-// one mirrored (left for right); a required one not made is an empty slot to assign. A click opens
-// the player; *open in the scene →* takes the animation to compose's scene step as its base. The layout
-// is worked out in reel_model.ts.
+// A character's reel (canvas AGq8XE5ZR9MD7tpmjruUWp, R2): every animation of one direction as a tile
+// on the left, the chosen one big on the stage beside them, standing on the floor by its lowest
+// opaque pixel with the idle faint behind it, so a run that grew a head taller shows at once. A
+// dashed line marks the set standing height. All play on one clock; paused, a step moves every
+// sprite a frame. The zoom is the stage's, which scrolls inside its own box when a figure is
+// bigger. A direction with no file can show the opposite one mirrored; a required one not made is a
+// dashed tile to assign. The ways on are slot_menu.tsx's; what shows is worked out in reel_model.ts.
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useElementSize } from "../../lib/hooks.js";
 import { t, tn } from "../../lib/i18n.js";
-import { EmptySlot } from "../../ui/empty.js";
-import { IconArrowRight, IconFilm, IconFolder, IconLayers, IconPlay } from "../../ui/icons.js";
-import { ContextMenu } from "../../ui/menus.js";
-import { Switch } from "../../ui/toggles.js";
-import { PlayBar, Sprite, behindClass, standsOff, useAnims, usePlayback } from "../../shared/anim_play.js";
+import { EmptySlot, EmptyState } from "../../ui/empty.js";
+import { IconFilm } from "../../ui/icons.js";
+import { Segmented, Switch } from "../../ui/toggles.js";
+import { PlayBar, Sprite, behindClass, useAnims, usePlayback } from "../../shared/anim_play.js";
 import type { AnimState, Clock } from "../../shared/anim_play.js";
-import { DIRECTIONS, underButton, useAssign } from "../../shared/assign_dialog.js";
+import { DIRECTIONS, underButton } from "../../shared/assign_dialog.js";
+import type { Point } from "../../shared/assign_dialog.js";
 import { directionText } from "../../shared/catalog_status.js";
-import { SlotPlayer, sceneOf } from "./slot_player.js";
-import type { SceneWay } from "./slot_player.js";
-import { useLibrary } from "./portrait.js";
-import { EMPTY, FLOOR, layoutOf, offOf, playedOf, stripsOf } from "./reel_model.js";
-import type { Played, ReelLayout, Shown, Strip } from "./reel_model.js";
-import type { Act, CatalogAnimation, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenSet } from "./state.js";
+import { SlotButtons, useSlotMenu } from "./slot_menu.js";
+import type { SlotAt, SlotWays } from "./slot_menu.js";
+import { extentOf, facingsOf, groundOf, isOff, offOf, onStageOf, playedOf, stageReadout, stageZoomOf, tileZoomOf } from "./reel_model.js";
+import type { Played, Shown } from "./reel_model.js";
+import type { Act, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenSet } from "./state.js";
 import { rowOf } from "./variation_model.js";
-import { animReadout } from "./sides_model.js";
 
-type Point = { x: number; y: number };
-type Playing = { typeId: string; direction: string };
-type Menu = Playing & { at: Point; slot: CatalogAnimation | undefined; label: string };
-
-// The strips, their animations decoded, their layout, and what stands off.
-function useReel(data: CatalogData, matrix: CoverageMatrix, character: Character, isMirroring: boolean) {
+// What the character shows in every direction, its animations decoded, and what is on the stage.
+function useReel(data: CatalogData, matrix: CoverageMatrix, character: Character) {
   const playback = usePlayback("catalog.reel");
+  const [isMirroring, setMirroring] = useState(true);
+  const [direction, setDirection] = useState<string | null>(null);
+  const [typeId, setTypeId] = useState<string | null>(null);
   const row = rowOf(matrix, character.id);
   const types = matrix.anim_types.filter((a) => row && row.cells[a.id] && !row.cells[a.id].not_needed);
   const names = DIRECTIONS[character.directions] || [""];
   const standing = character.standing_height || null;
-  const strips = row ? stripsOf(data, character, row, types, names, isMirroring) : [];
-  const urls = [...new Set(playedOf(strips).map((x) => x.url))];
-  const anims = useAnims(urls);
-  const layout = layoutOf(strips, types, anims, playback.zoom, standing);
-  const off = offOf(strips, types, anims, standing);
-  return { playback, types, standing, strips, anims, layout, off };
+  const facings = row ? facingsOf(data, character, row, types, names, isMirroring) : [];
+  const anims = useAnims([...new Set(playedOf(facings).map((x) => x.url))]);
+  const { facing, chosen, idle } = onStageOf(facings, direction, typeId);
+  const facingAnims = facing ? playedOf([facing]).map((x) => anims[x.url]) : [];
+  const off = offOf(facings, types, anims, standing);
+  return { character, playback, isMirroring, setMirroring, setDirection, setTypeId, types, names, standing, anims, facing, chosen, idle, facingAnims, off };
 }
 
 type Reel = ReturnType<typeof useReel>;
 
-// The right-click menu on a sprite: what it offers and what a pick does.
-function useReelMenu(character: Character, act: Act, open: (drawer: CatalogDrawer) => void, onOpenSet?: OpenSet) {
-  const [menu, setMenu] = useState<Menu | null>(null);
-  const [playing, setPlaying] = useState<Playing | null>(null);
-  const { dialog, assign } = useAssign(act);
-  const { byId } = useLibrary();
-  const toScene = (scene: SceneWay) => { if (scene.lineage && onOpenSet) onOpenSet(scene.lineage, "compose"); };
-  const itemsOf = (shown: Menu): MenuItem[] => {
-    const scene = sceneOf(shown.slot, byId);
-    return [
-      { id: "play", label: t("open the player"), icon: <IconPlay size="md" /> },
-      ...(onOpenSet ? [{ id: "scene", label: t("open in the scene →"), icon: <IconLayers size="md" />, disabled: !scene.lineage, desc: scene.why || "" }] : []),
-      "divider",
-      { id: "slot", label: t("open the slot"), icon: <IconArrowRight size="md" /> },
-      { id: "assign", label: t("assign another file…"), icon: <IconFolder size="md" /> },
-    ];
-  };
-  const pick = (shown: Menu, id: string) => {
-    if (id === "play") setPlaying({ typeId: shown.typeId, direction: shown.direction });
-    else if (id === "scene") toScene(sceneOf(shown.slot, byId));
-    else if (id === "slot") open({ kind: "cell", ownerId: character.id, typeId: shown.typeId });
-    else if (id === "assign") assign({ character, animTypeId: shown.typeId, directions: [shown.direction] });
-  };
-  return { menu, setMenu, playing, setPlaying, dialog, assign, byId, toScene, itemsOf, pick };
-}
+// A shown animation as the slot menu names it: the slot whose file plays, mirrored or not.
+const slotAtOf = (character: Character, shown: Played): SlotAt => ({
+  typeId: shown.type.id, direction: shown.from, slot: shown.slot,
+  label: `${character.name} ${shown.type.name}${shown.from ? " " + directionText(shown.from) : ""}`,
+});
 
-type ReelMenu = ReturnType<typeof useReelMenu>;
+// A right-click on what shows a slot opens its menu there.
+const menuOn = (ways: SlotWays, at: SlotAt) => (event: MouseEvent): void => {
+  event.preventDefault();
+  ways.openMenu(at, { x: event.clientX, y: event.clientY });
+};
 
 type ReelViewProps = {
   data: CatalogData;
@@ -86,113 +67,150 @@ type ReelViewProps = {
 };
 
 export function ReelView({ data, matrix, character, act, open, onOpenSet }: ReelViewProps): JSX.Element {
-  const [isMirroring, setMirroring] = useState(true);
-  const reel = useReel(data, matrix, character, isMirroring);
-  const menus = useReelMenu(character, act, open, onOpenSet);
-  const { menu, playing } = menus;
-  const { off } = reel;
+  const reel = useReel(data, matrix, character);
+  const ways = useSlotMenu({ data, character, act, open, onOpenSet });
+  const { off, isMirroring, setMirroring } = reel;
   return (
     <div class="cat-section cat-reel">
       <PlayBar playback={reel.playback} zooms={["fit", 1, 2, 3, 4]}
-        extra={<><Switch label={t("mirror a missing side")} checked={isMirroring} onChange={() => setMirroring(!isMirroring)} />
+        extra={<>{reel.names.length > 1 && <Switch label={t("mirror a missing side")} checked={isMirroring} onChange={() => setMirroring(!isMirroring)} />}
           <span class="grow"></span>
           {off.length > 0 && <span class="reel-off">{tn(off.length, "{n} off: {list}", "{n} off: {list}", { list: off.join(", ") })}</span>}</>} />
       {reel.types.length === 0
         ? <p class="hint">{t("It requires no animation yet: give it a template under details.")}</p>
-        : <div class="anim-scroll"><div class="reel-floors">
-            {reel.strips.map((strip) => <ReelStrip key={"d" + strip.direction} strip={strip} reel={reel} character={character}
-              menus={menus} onOpenSet={onOpenSet} />)}
+        : <div class="reel-view"><div class="reel-body">
+            <ReelTiles reel={reel} ways={ways} />
+            <ReelStage reel={reel} ways={ways} />
           </div></div>}
-      <p class="hint">{t("Every animation of the character on one floor at one zoom, standing by its lowest opaque pixel, on one clock. A click opens the player.")}</p>
-      {menus.dialog}
-      {menu && <ContextMenu at={menu.at} label={menu.label} items={menus.itemsOf(menu)} onPick={(id) => menus.pick(menu, id)}
-        onClose={() => menus.setMenu(null)} />}
-      {playing && <SlotPlayer data={data} character={character} typeId={playing.typeId} direction={playing.direction}
-        act={act} open={open} onOpenSet={onOpenSet} onClose={() => menus.setPlaying(null)} />}
+      {ways.over}
     </div>
   );
 }
 
-type ReelStripProps = { strip: Strip; reel: Reel; character: Character; menus: ReelMenu; onOpenSet?: OpenSet };
+type ReelPartProps = { reel: Reel; ways: SlotWays };
 
-// One direction's floor: the standing line and a column per anim type.
-function ReelStrip({ strip, reel, character, menus, onOpenSet }: ReelStripProps): JSX.Element {
-  const { layout, standing } = reel;
-  const side = directionText(strip.direction) || t("one direction");
-  const labelOf = (shown: Shown) => `${character.name} ${shown.type.name}${strip.direction ? " " + directionText(strip.direction) : ""}`;
+// Every animation of the direction, three across; a click puts one on the stage.
+function ReelTiles({ reel, ways }: ReelPartProps): JSX.Element {
+  const { character, facing, chosen, anims, playback, standing } = reel;
+  const zoom = tileZoomOf(extentOf(reel.facingAnims));
   return (
-    <div class="reel-strip" role="group" aria-label={side}>
-      <span class="reel-side" style={{ paddingBottom: `${FLOOR}px` }}>{side}</span>
-      <div class={"reel-floor " + behindClass(reel.playback.behind)} style={{ height: `${layout.high + FLOOR}px` }}>
-        <span class="anim-floor" style={{ bottom: `${FLOOR}px` }}></span>
-        {standing && <span class="reel-standing" style={{ bottom: `${FLOOR + standing * layout.zoom}px` }}>
-          <span class="mono">{standing} px</span></span>}
-        {strip.shows.map((shown) => (shown.isEmpty
-          ? <ReelEmpty key={shown.type.id} shown={shown} width={layout.wide[shown.type.id]} high={layout.high}
-              onAssign={(at) => menus.assign({ character, animTypeId: shown.type.id, directions: [strip.direction], at })} />
-          : <ReelSprite key={shown.type.id} shown={shown} label={labelOf(shown)} anim={reel.anims[shown.url]} layout={layout}
-              clock={reel.playback.clock} standing={standing} scene={shown.isMirrored ? null : sceneOf(shown.slot, menus.byId)}
-              onPlay={() => menus.setPlaying({ typeId: shown.type.id, direction: shown.from })}
-              onMenu={(at) => menus.setMenu({ at, typeId: shown.type.id, direction: shown.from, slot: shown.slot, label: labelOf(shown) })}
-              onScene={onOpenSet ? menus.toScene : null} />))}
-      </div>
+    <div class="reel-tiles" role="group" aria-label={t("animations")}>
+      {facing?.shows.map((shown) => (shown.isEmpty
+        ? <EmptyTile key={shown.type.id} shown={shown}
+            onAssign={(at) => ways.assign({ character, animTypeId: shown.type.id, directions: [facing.direction], at })} />
+        : <PlayedTile key={shown.type.id} shown={shown} anim={anims[shown.url]} zoom={zoom} clock={playback.clock} behind={behindClass(playback.behind)}
+            standing={standing} isChosen={shown === chosen} onChoose={() => reel.setTypeId(shown.type.id)}
+            onMenu={menuOn(ways, slotAtOf(character, shown))} />))}
     </div>
   );
 }
 
-type ReelSpriteProps = {
+type PlayedTileProps = {
   shown: Played;
-  label: string;
   anim: AnimState;
-  layout: ReelLayout;
+  zoom: number;
   clock: Clock;
+  behind: string;
   standing: number | null;
-  scene: SceneWay | null;
-  onPlay: () => void;
-  onMenu: (at: Point) => void;
-  onScene: ((scene: SceneWay) => void) | null;
+  isChosen: boolean;
+  onChoose: () => void;
+  onMenu: (event: MouseEvent) => void;
 };
 
-// An animation on the floor, standing by its lowest opaque pixel, with its name and readout below.
-function ReelSprite({ shown, label, anim, layout, clock, standing, scene, onPlay, onMenu, onScene }: ReelSpriteProps): JSX.Element {
-  const { zoom } = layout;
-  // Stands on the floor by its lowest opaque pixel: the clear rows under it go below the line.
-  const under = anim && anim.box ? (anim.height - 1 - anim.box.bottom) * zoom : 0;
-  const isWarn = !shown.isMirrored && !!shown.type.loops && standsOff(anim, standing);
-  const handleMenu = (event: MouseEvent) => { event.preventDefault(); onMenu({ x: event.clientX, y: event.clientY }); };
+function PlayedTile({ shown, anim, zoom, clock, behind, standing, isChosen, onChoose, onMenu }: PlayedTileProps): JSX.Element {
+  const isWarn = !shown.isMirrored && isOff(shown, anim, standing);
+  const title = shown.isMirrored ? t("{side}, mirrored", { side: directionText(shown.from) })
+    : isWarn ? t("set to stand {n} px", { n: standing }) : undefined;
   return (
-    <div class={"reel-col" + (shown.isMirrored ? " mirrored" : "")} style={{ width: `${layout.wide[shown.type.id]}px` }}>
-      <button type="button" class="reel-sprite" aria-label={label} title={t("{name}: open the player", { name: label })}
-        style={{ marginBottom: `${-under}px` }} onClick={onPlay} onContextMenu={handleMenu}>
-        <Sprite url={shown.url} anim={anim} clock={clock} zoom={zoom} mirror={!!shown.isMirrored} alt={label} />
-      </button>
-      <div class="reel-say" style={{ height: `${FLOOR}px` }}>
-        <b>{shown.type.name}</b>
-        {shown.isMirrored
-          ? <span class="mono reel-read">{t("{side}, mirrored", { side: directionText(shown.from) })}</span>
-          : <span class={"mono reel-read" + (isWarn ? " warn" : "")}
-              title={isWarn ? t("set to stand {n} px", { n: standing }) : undefined}>{animReadout(anim)}</span>}
-        {scene && onScene && <button type="button" class="btn text small reel-scene" disabled={!scene.lineage}
-          title={scene.lineage ? t("open its sheet's set in the scene step, with this animation as the base") : scene.why}
-          onClick={() => onScene(scene)}>{t("open in the scene →")}</button>}
+    <button type="button" class={`reel-tile ${behind}${isChosen ? " on" : ""}${shown.isMirrored ? " mirrored" : ""}`}
+      aria-pressed={isChosen} aria-label={shown.type.name} title={title} onClick={onChoose} onContextMenu={onMenu}>
+      <span class="reel-pic"><Figure shown={shown} anim={anim} zoom={zoom} clock={clock} /></span>
+      <span class={"reel-name" + (isWarn ? " warn" : "")}>{shown.type.name}</span>
+    </button>
+  );
+}
+
+type EmptyTileProps = { shown: Extract<Shown, { isEmpty: true }>; onAssign: (at: Point) => void };
+
+// A slot with no file in this direction: required and not made, or linked to nothing.
+function EmptyTile({ shown, onAssign }: EmptyTileProps): JSX.Element {
+  return (
+    <EmptySlot className="reel-empty" icon={IconFilm}
+      action={<button type="button" class="btn tonal small" aria-haspopup="menu" onClick={(event) => onAssign(underButton(event))}>{t("assign a sheet…")}</button>}>
+      {shown.type.name}<span class={"reel-lack" + (shown.isRequired ? " danger" : "")}>{shown.isRequired ? t("not made") : t("nothing linked")}</span>
+    </EmptySlot>
+  );
+}
+
+type FigureProps = { shown: Played; anim: AnimState; zoom: number; clock: Clock; alt?: string; className?: string };
+
+// An animation standing by its lowest opaque pixel: the clear rows under it go below its box.
+function Figure({ shown, anim, zoom, clock, alt = "", className = "" }: FigureProps): JSX.Element {
+  const under = anim && anim.box ? (anim.height - 1 - anim.box.bottom) * zoom : 0;
+  return (
+    <span class={"reel-figure " + className} style={{ bottom: `${-under}px` }}>
+      <Sprite url={shown.url} anim={anim} clock={clock} zoom={zoom} mirror={!!shown.isMirrored} alt={alt} />
+    </span>
+  );
+}
+
+// The chosen animation, big: the direction and the ways on over it, its name and readout under it.
+function ReelStage({ reel, ways }: ReelPartProps): JSX.Element {
+  const { character, playback, names, facing, chosen, idle, anims, standing } = reel;
+  const isWarn = !!chosen && !chosen.isMirrored && isOff(chosen, anims[chosen.url], standing);
+  return (
+    <div class={"reel-stage " + behindClass(playback.behind)}>
+      <div class="reel-head">
+        {names.length > 1 && <Segmented label={t("direction")} value={facing?.direction} onChange={reel.setDirection}
+          options={names.map((name) => [name, directionText(name)])} />}
+        <span class="grow"></span>
+        {chosen && <SlotButtons shown={slotAtOf(character, chosen)} ways={ways} label={t("edit its frames")} />}
       </div>
+      {chosen
+        ? <><ReelGround reel={reel} chosen={chosen} ways={ways} />
+            <div class="reel-say">
+              <b>{chosen.type.name}</b>
+              <span class={"mono reel-read" + (isWarn ? " warn" : "")}
+                title={isWarn ? t("set to stand {n} px", { n: standing }) : undefined}>{stageReadout(chosen, anims, idle, standing)}</span>
+            </div></>
+        : <EmptyState icon={IconFilm} title={t("nothing plays here yet")}>{t("Assign a sheet to one of the animations.")}</EmptyState>}
     </div>
   );
 }
 
-type ReelEmptyProps = { shown: Extract<Shown, { isEmpty: true }>; width: number; high: number; onAssign: (at: Point) => void };
+// The ground scrolls inside the stage when it is bigger: it starts at the middle of the floor.
+function useGround(reel: Reel, chosen: Played) {
+  const { playback, idle, anims, standing } = reel;
+  const scroller = useRef<HTMLDivElement | null>(null);
+  const { width, height } = useElementSize(scroller);
+  const zoom = stageZoomOf(playback.zoom, extentOf(reel.facingAnims, standing), width, height);
+  const ground = groundOf(extentOf([anims[chosen.url], idle && anims[idle.url]], standing), zoom);
+  useEffect(() => {
+    const element = scroller.current;
+    if (!element) return;
+    element.scrollLeft = (element.scrollWidth - element.clientWidth) / 2;
+    element.scrollTop = element.scrollHeight;
+  }, [zoom, ground.width, ground.height]);
+  return { scroller, zoom, ground, isMeasured: height > 0 };
+}
 
-// A slot with no file in this direction: required and not made, or linked to nothing.
-function ReelEmpty({ shown, width, high, onAssign }: ReelEmptyProps): JSX.Element {
+// The floor, the standing height's dashed line, the idle faint behind and the chosen animation on it.
+function ReelGround({ reel, chosen, ways }: ReelPartProps & { chosen: Played }): JSX.Element {
+  const { character, playback, idle, anims, standing } = reel;
+  const { scroller, zoom, ground, isMeasured } = useGround(reel, chosen);
+  const at = slotAtOf(character, chosen);
   return (
-    <div class="reel-col" style={{ width: `${width}px` }}>
-      <EmptySlot className="reel-empty" icon={IconFilm} style={{ height: `${Math.min(EMPTY, high - 12)}px` }}
-        action={<button type="button" class="btn tonal small" aria-haspopup="menu" onClick={(event) => onAssign(underButton(event))}>{t("assign a sheet…")}</button>}>
-        {shown.isRequired ? t("not made") : t("nothing linked")}</EmptySlot>
-      <div class="reel-say" style={{ height: `${FLOOR}px` }}>
-        <b>{shown.type.name}</b>
-        <span class={"mono reel-read" + (shown.isRequired ? " danger" : "")}>{shown.isRequired ? t("required") : t("no file")}</span>
-      </div>
+    <div class="reel-scroll" ref={scroller}>
+      <button type="button" class="reel-ground" aria-label={at.label} title={t("{name}: open the player", { name: at.label })}
+        style={{ width: `max(100%, ${ground.width}px)`, height: `max(100%, ${ground.height}px)` }}
+        onClick={() => ways.play(at)} onContextMenu={menuOn(ways, at)}>
+        <span class="anim-floor"></span>
+        {isMeasured && <>
+          {standing && <span class="reel-standing" style={{ bottom: `${standing * zoom}px` }}><span class="mono">{standing} px</span></span>}
+          {idle && idle !== chosen && <Figure shown={idle} anim={anims[idle.url]} zoom={zoom} clock={playback.clock} className="behind" />}
+          <Figure shown={chosen} anim={anims[chosen.url]} zoom={zoom} clock={playback.clock} alt={at.label} />
+        </>}
+      </button>
     </div>
   );
 }
