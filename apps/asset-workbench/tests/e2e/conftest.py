@@ -146,7 +146,8 @@ def open_stage(page, workbench, stage: str) -> None:
 
 def pick_what_differs(page) -> None:
     """The pick page's suggestion by grouping: it opens on a set number of frames."""
-    page.get_by_role("group", name="pick by").get_by_role("button", name="what differs").click()
+    with page.expect_response("**/build/pick/group"):
+        page.get_by_role("group", name="pick by").get_by_role("button", name="what differs").click()
 
 
 def render_options(dialog):

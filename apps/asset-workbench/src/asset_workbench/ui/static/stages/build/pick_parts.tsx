@@ -72,6 +72,12 @@ export function useFrameGrid({ frames, shown, choose, toggle }: GridAsk) {
 // The frames the grid draws, by index: all of them, or those a filter shows.
 export const drawnOf = (frames: PickFrame[], shown: number[] | null): number[] => (shown ? shown : frames.map((_, i) => i));
 
+// The frame drawn before or after `at` (`step` -1 or 1), stepping over those a filter hides; `at` when there is none.
+export function nextDrawn(at: number, step: number, count: number, shown: number[] | null): number {
+  for (let i = at + step; i >= 0 && i < count; i += step) if (!shown || shown.includes(i)) return i;
+  return at;
+}
+
 type GridKeyAsk = Pick<GridAsk, "frames" | "shown" | "toggle"> & {
   pickAll: () => void;
   focus: number; setFocus: (at: number | ((now: number) => number)) => void;
@@ -86,10 +92,7 @@ function gridKey(event: KeyboardEvent, { frames, shown, toggle, pickAll, focus, 
   if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
     event.preventDefault();
     const step = event.key === "ArrowLeft" ? -1 : 1;
-    setFocus((at) => {
-      for (let i = at + step; i >= 0 && i < frames.length; i += step) if (isDrawn(i)) return i;
-      return at;
-    });
+    setFocus((at) => nextDrawn(at, step, frames.length, shown));
   } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
     event.preventDefault();
     const cells = grid.current!.children; // the keys reach the grid only while it is drawn

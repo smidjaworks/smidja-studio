@@ -114,6 +114,21 @@ def test_the_bands_ends_choose_the_range_and_a_round_is_found_again(workbench, p
     expect(shown(page)).to_have_count(12)
 
 
+def test_the_enlarged_frame_steps_through_the_round_alone(workbench, page, tmp_path):
+    swinging(workbench, tmp_path, "cat-walk")
+    opened(workbench, page)
+    expect(shown(page)).to_have_count(12)
+    shown(page).last.dblclick()
+    box = page.locator(".lightbox")
+    last = box.locator("img").get_attribute("src")
+    page.keyboard.press("ArrowRight")  # the round's last frame: nothing drawn after it
+    page.wait_for_timeout(200)
+    assert box.locator("img").get_attribute("src") == last
+    page.keyboard.press("ArrowLeft")
+    expect(box.locator("img")).not_to_have_attribute("src", last)
+    expect(box).not_to_contain_text("run ")
+
+
 def test_what_it_cannot_give_is_said(workbench, page, tmp_path):
     # Half a round, then still: nothing repeats, and there are few poses.
     swinging(workbench, tmp_path, "cat-walk", rounds=0.25)

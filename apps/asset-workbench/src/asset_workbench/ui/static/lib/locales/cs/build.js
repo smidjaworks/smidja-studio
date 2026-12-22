@@ -109,6 +109,7 @@ export default {
   "what the clip shows; each starts on its usual number of frames": "co klip ukazuje; každý pohyb začíná na svém obvyklém počtu snímků",
   "whole clip · {n} frames": { one: "celý klip · {n} snímek", few: "celý klip · {n} snímky", other: "celý klip · {n} snímků" },
   "{name} - sharpness {sharpness}": "{name} - ostrost {sharpness}",
+  "{name} - sharpness {sharpness}  (arrows step, space picks, esc closes)": "{name} - ostrost {sharpness}  (šipky krokují, mezerník vybírá, esc zavře)",
   "{name} · not packed yet": "{name} · zatím nezabalený",
   "a set of {sheet} with its layers": "sada z {sheet} s jejími vrstvami",
   "make a set of it…": "udělat z toho sadu…",

@@ -24,7 +24,7 @@ import { framesIn, sameSet, shownBy, sizeLineOf, suggestedOf } from "./pick_mode
 import type { PickAnswer, PickFrame, Standing, Stretch } from "./pick_model.js";
 import { usePickKnobs } from "./pick_knobs.js";
 import { CountNote } from "./pick_count.js";
-import { FrameGrid, PickHead, PickKnobsRow, SizeNote, useFrameGrid } from "./pick_parts.js";
+import { FrameGrid, PickHead, PickKnobsRow, SizeNote, nextDrawn, useFrameGrid } from "./pick_parts.js";
 import { t, tn } from "../../lib/i18n.js";
 
 export { EMPTY_KNOBS } from "./pick_model.js";
@@ -235,9 +235,11 @@ export function PickStage(props: PickStageProps): JSX.Element {
         next={onContinue ? settings.isNormalising && size.survey ? t("all picks at {n} px, then edit", { n: size.survey.target }) : t("then edit: cut them out") : ""} />}
       {grid.isEnlarged && focused
         ? <FrameLightbox src={api.pick.frameUrl(grid.focus, stage.revision)}
-            caption={t("{name} - run {group} of {size} - sharpness {sharpness}  (arrows step, space picks, esc closes)",
-              { name: focused.name, group: focused.group, size: focused.group_size, sharpness: focused.sharpness })}
-            step={(by) => grid.setFocus((at: number) => Math.max(0, Math.min(frames.length - 1, at + by)))}
+            caption={pick.knobs.knobs.by === "count"
+              ? t("{name} - sharpness {sharpness}  (arrows step, space picks, esc closes)", { name: focused.name, sharpness: focused.sharpness })
+              : t("{name} - run {group} of {size} - sharpness {sharpness}  (arrows step, space picks, esc closes)",
+                { name: focused.name, group: focused.group, size: focused.group_size, sharpness: focused.sharpness })}
+            step={(by) => grid.setFocus((at: number) => nextDrawn(at, by, frames.length, pick.shown))}
             onToggle={() => pick.toggle(grid.focus)} isPicked={selected.has(grid.focus)}
             onClose={() => grid.setEnlarged(false)} />
         : null}
