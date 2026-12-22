@@ -3,7 +3,6 @@ group ``files``): every argument a flag its command has, and the commands run fo
 
 from __future__ import annotations
 
-import argparse
 import importlib
 import json
 import subprocess
@@ -61,8 +60,7 @@ def test_every_argument_is_a_flag_of_the_command_with_the_choices_it_takes(name)
         if arg == "input":
             continue
         action = flags["--" + arg.replace("_", "-")]
-        is_switch = isinstance(action, argparse._StoreTrueAction)
-        assert (schema["type"] == "boolean") == is_switch, arg
+        assert (schema["type"] == "boolean") == (action.nargs == 0), arg  # a switch takes no value
         offered = schema.get("enum") or schema.get("items", {}).get("enum")
         if offered and action.choices:
             assert set(offered) <= set(action.choices), arg

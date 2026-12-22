@@ -119,7 +119,9 @@ def test_asset_workbench_has_the_tools_as_the_schema_says():
 
 def test_mcp_hints_say_what_may_be_undone_and_what_reaches_the_web():
     tools = {t["name"]: t["annotations"] for t in agent_tools.tools()}
-    assert {n for n, a in tools.items() if a["destructiveHint"]} == {
+    # A command on files may write over what is there (`force`); the one that only reads may not.
+    on_files = {n for n in tools if n.startswith("files_")} - {"files_colour_groups"}
+    assert {n for n, a in tools.items() if a["destructiveHint"]} == on_files | {
         "remove",
         "stop_render",
         "tidy_tags",

@@ -59,9 +59,10 @@ def test_the_chat_is_offered_none_of_them_and_is_refused_a_call():
     chat = caller_on(_Live(), recipes=True, renders=object(), sprites=object())  # pyright: ignore[reportArgumentType] -- fakes
     offered = {tool["name"] for tool in TOOLS.tools(chat)}
     marked = [tool["name"] for tool in described() if tool.get("mcpOnly")]
+    on_the_game = [name for name in marked if not name.startswith("files_")]
 
-    assert sorted(marked) == sorted(OUTSIDE)
-    assert offered.isdisjoint(OUTSIDE)
+    assert sorted(on_the_game) == sorted(OUTSIDE)
+    assert offered.isdisjoint(marked)
     refused("agent.no_part", TOOLS.call, "generate", {"prompt": "a fox"}, chat)
 
 
