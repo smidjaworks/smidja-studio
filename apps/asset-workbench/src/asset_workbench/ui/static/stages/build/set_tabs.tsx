@@ -7,6 +7,7 @@
 import type { JSX } from "preact";
 import { TabStrip } from "../../ui/tab_strip.js";
 import type { StripTab } from "../../ui/tab_strip.js";
+import { Thumb } from "../../shared/thumb.js";
 import * as api from "../../lib/api.js";
 import { t, tn } from "../../lib/i18n.js";
 import { setGrouping } from "./build_setbar.js";
@@ -19,7 +20,7 @@ const ADD_FOOTAGE = "+add-footage";
 
 // A small first frame before a tab's or a row's name.
 export function SetThumb({ name }: { name: string }): JSX.Element {
-  return <span class="dd-thumb set-thumb" aria-hidden="true"><img src={api.framesets.thumbUrl(null, name, 56, 0)} alt="" loading="lazy" /></span>;
+  return <span class="dd-thumb set-thumb" aria-hidden="true"><Thumb src={api.framesets.thumbUrl(null, name, 56, 0)} fallback={name.slice(0, 1)} /></span>;
 }
 
 // The open set counts its current version's frames, as its bar's version says them.

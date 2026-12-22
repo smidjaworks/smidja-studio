@@ -363,7 +363,7 @@ def open_set(body: OpenBody, studio: Studio = Depends(get_studio)) -> dict:
 
 
 @router.post("/frames/close")
-def close_set(studio: Studio = Depends(get_studio)) -> dict:
+def close_set(studio: Studio = Depends(get_studio)) -> dict[str, object]:
     """No set open: the frame places' last tab was closed. Nothing on disk changes."""
     studio.close_set()
     return {"sets": studio.sets(), "active": studio.active_set}
