@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .images import SORTS
 from .metrics import HASH_BITS
-from .pick import DEFAULT_BLUR_MARGIN, PICKS, write_picks
+from .pick import DEFAULT_BLUR_MARGIN, PICKS, write_count, write_picks
 from .unique import COMPARES, DEFAULT_SCENE_THRESHOLD, DEFAULT_THRESHOLD
 
 PROGRESS_INTERVAL_S = 0.25
@@ -26,6 +26,8 @@ examples
   pick-frames frames/capture --unique -t 2 --dry-run
   pick-frames frames/capture --scenes --max 16 -o out/contact
   pick-frames frames/capture --every 5
+  pick-frames frames/walk --count 8 --loop
+  pick-frames frames/jump --count 6 --range 0-58
 
 how it picks
   Frames run through a fixed pipeline, and every stage is off by default:
@@ -62,6 +64,16 @@ blur
   all blur gives up nothing. Footage where every frame is a run of its own
   has no held pose, and keeps everything. Passing --blur-margin on its own
   turns --skip-blur on.
+
+a set number of frames
+  --count N asks the other way round: not what differs, but which N frames say
+  the movement best. The clip is cut into N neighbouring parts and each gives
+  up the frame that tells it best, so a held pose is one frame and an extreme
+  keeps its own. Fewer come back when there are fewer poses to tell apart.
+  --loop picks from one round of a movement that repeats and minds the step
+  from the last frame to the first. --range A-B says which frames to pick from,
+  by their position in the folder, both ends in it. --count replaces grouping,
+  so --unique, --scenes, --pick, --skip-blur and --max do not go with it.
 
 picking by hand
   The pipeline decides by arithmetic; a person with eyes on the frames
@@ -108,6 +120,24 @@ def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
 
 def _add_pipeline_arguments(parser: argparse.ArgumentParser) -> None:
     """The stages of the pipeline, in the order frames pass through them."""
+    parser.add_argument(
+        "--count",
+        type=int,
+        metavar="N",
+        help="pick the N frames that say the movement best, instead of grouping",
+    )
+    parser.add_argument(
+        "--loop",
+        action="store_true",
+        help="with --count: the movement repeats, pick from one round of it",
+    )
+    parser.add_argument(
+        "--range",
+        type=_frame_range,
+        metavar="A-B",
+        dest="stretch",
+        help="with --count: pick from these frames only, counted from 0",
+    )
     parser.add_argument("--every", type=int, metavar="N", help="consider only every Nth frame")
     parser.add_argument(
         "--unique",
@@ -139,7 +169,6 @@ def _add_pipeline_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--pick",
         choices=PICKS,
-        default="first",
         help="which frame of a run to keep (default: first)",
     )
     parser.add_argument(
@@ -167,6 +196,13 @@ def _add_pipeline_arguments(parser: argparse.ArgumentParser) -> None:
         dest="max_frames",
         help="keep at most this many, spread evenly",
     )
+
+
+def _frame_range(text: str) -> tuple[int, int]:
+    first, dash, last = text.partition("-")
+    if not (dash and first.isdecimal() and last.isdecimal() and int(first) <= int(last)):
+        raise argparse.ArgumentTypeError(f"{text!r} is not a range of frames such as 12-40")
+    return int(first), int(last)
 
 
 def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
@@ -215,25 +251,40 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     try:
-        manifest = write_picks(
-            args.input,
-            output,
-            dry_run=args.dry_run,
-            recursive=args.recursive,
-            sort=args.sort,
-            every=args.every,
-            unique=unique,
-            threshold=threshold,
-            compare=args.compare,
-            scenes=scenes,
-            scene_threshold=scene_threshold,
-            pick=args.pick,
-            min_sharpness=args.min_sharpness,
-            skip_blur=skip_blur,
-            blur_margin=blur_margin,
-            max_frames=args.max_frames,
-            on_progress=_make_progress(args.quiet),
-        )
+        if args.count is not None:
+            manifest = write_count(
+                args.input,
+                output,
+                args.count,
+                dry_run=args.dry_run,
+                loop=args.loop,
+                stretch=args.stretch,
+                recursive=args.recursive,
+                sort=args.sort,
+                every=args.every,
+                min_sharpness=args.min_sharpness,
+                on_progress=_make_progress(args.quiet),
+            )
+        else:
+            manifest = write_picks(
+                args.input,
+                output,
+                dry_run=args.dry_run,
+                recursive=args.recursive,
+                sort=args.sort,
+                every=args.every,
+                unique=unique,
+                threshold=threshold,
+                compare=args.compare,
+                scenes=scenes,
+                scene_threshold=scene_threshold,
+                pick=args.pick or "first",
+                min_sharpness=args.min_sharpness,
+                skip_blur=skip_blur,
+                blur_margin=blur_margin,
+                max_frames=args.max_frames,
+                on_progress=_make_progress(args.quiet),
+            )
     except Exception as exc:  # noqa: BLE001 - surface any read failure plainly
         print(f"\rerror: {exc}", file=sys.stderr)
         return 1
@@ -260,6 +311,7 @@ def _prepare(args: argparse.Namespace) -> tuple[bool, bool, int, float, bool, fl
     blur_margin = DEFAULT_BLUR_MARGIN if args.blur_margin is None else args.blur_margin
 
     _require_directory(args.input)
+    _check_count(args, is_grouping=unique or scenes or skip_blur)
     if not 0 <= threshold <= HASH_BITS:
         raise UsageError(f"--threshold must be between 0 and {HASH_BITS}")
     if not 0.0 <= scene_threshold <= 1.0:
@@ -274,6 +326,20 @@ def _prepare(args: argparse.Namespace) -> tuple[bool, bool, int, float, bool, fl
         raise UsageError("--min-sharpness must not be negative")
 
     return unique, scenes, threshold, scene_threshold, skip_blur, blur_margin
+
+
+def _check_count(args: argparse.Namespace, *, is_grouping: bool) -> None:
+    """--count is a way of picking of its own: what it needs, and what does not go with it."""
+    if args.count is None:
+        if args.loop or args.stretch is not None:
+            raise UsageError("--loop and --range go with --count")
+        return
+    if args.count < 1:
+        raise UsageError("--count must be 1 or more")
+    if is_grouping or args.pick is not None or args.max_frames is not None:
+        raise UsageError(
+            "--count does not go with --unique, --scenes, --pick, --skip-blur or --max"
+        )
 
 
 def _require_directory(path: Path, what: str = "directory") -> None:
@@ -293,11 +359,30 @@ def _summarize(manifest: dict, output: Path, *, dry_run: bool, knob: str | None)
     print(f"\r{picked}{of_total} frames", file=sys.stderr)
 
     _advise(manifest, knob)
+    _say_count(manifest)
 
     if dry_run:
         print("dry run: nothing written", file=sys.stderr)
     else:
         print(f"written to {output}", file=sys.stderr)
+
+
+def _say_count(manifest: dict) -> None:
+    """What --count picked from, and why it may have picked fewer or found no round."""
+    settings = manifest["settings"]
+    if "count" not in settings:
+        return
+    first, last = settings["range"]
+    if settings["range_from"] == "cycle":
+        print(f"one round: frames {first}-{last}", file=sys.stderr)
+    elif settings["loop"] and settings["range_from"] == "whole":
+        print(
+            "note: no round that repeats was found, so the whole folder was taken as one; "
+            "say which frames are with --range",
+            file=sys.stderr,
+        )
+    if manifest["frames_picked"] < settings["count"]:
+        print("note: there are no more poses to tell apart than that", file=sys.stderr)
 
 
 def _advise(manifest: dict, knob: str | None) -> None:

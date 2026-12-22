@@ -28,6 +28,10 @@ WORK_WIDTH = 512
 
 HIST_BINS = 64
 
+# The copy poses are compared on: this many pixels a side, whatever the frame's own shape.
+POSE_SIDE = 64
+POSE_GROUND = (128, 128, 128, 255)  # what shows through a cutout, so transparency counts
+
 # The blur score's own blur: a box this many pixels long, along the rows and then the columns.
 BLUR_TAPS = 9
 
@@ -42,6 +46,12 @@ class FrameStats:
     sharpness: float  # variance of the Laplacian; bigger is crisper
     histogram: np.ndarray = field(compare=False)  # 3 x HIST_BINS, each summing to 1
     blur: float = 0.0  # 0 crisp .. 1 smeared, whatever the picture shows (see blur())
+    # POSE_SIDE x POSE_SIDE x 3, what frame_picker.poses compares.
+    pose: np.ndarray = field(
+        default_factory=lambda: np.zeros((POSE_SIDE, POSE_SIDE, 3), dtype=np.uint8),
+        compare=False,
+        repr=False,
+    )
 
     @property
     def hex(self) -> str:
@@ -55,6 +65,14 @@ def _work_image(image: Image.Image) -> Image.Image:
         height = max(1, round(image.height * WORK_WIDTH / image.width))
         image = image.resize((WORK_WIDTH, height), Image.Resampling.BILINEAR)
     return image
+
+
+def pose(image: Image.Image) -> np.ndarray:
+    """The small copy of ``image`` poses are compared on, a cutout over plain grey."""
+    # BOX averages every pixel in, so a sprite's hard edges do not shimmer between frames.
+    small = image.convert("RGBA").resize((POSE_SIDE, POSE_SIDE), Image.Resampling.BOX)
+    ground = Image.new("RGBA", small.size, POSE_GROUND)
+    return np.asarray(Image.alpha_composite(ground, small).convert("RGB"), dtype=np.uint8)
 
 
 def dhash(image: Image.Image) -> int:
@@ -161,6 +179,7 @@ def stats_for(path: str | Path, index: int = 0) -> FrameStats:
         opened.load()
         work = _work_image(opened)
         value = dhash(opened)
+        small = pose(opened)
 
     return FrameStats(
         path=path,
@@ -169,4 +188,5 @@ def stats_for(path: str | Path, index: int = 0) -> FrameStats:
         sharpness=sharpness(work),
         histogram=histogram(work),
         blur=blur(work),
+        pose=small,
     )

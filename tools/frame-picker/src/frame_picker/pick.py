@@ -5,6 +5,9 @@ instead of arguing over one mode switch::
 
     collect -> stride -> reject blur -> group -> skip blur -> choose one per group -> cap
 
+``count`` replaces everything from grouping on: it asks for a set number of frames, and
+:mod:`frame_picker.poses` finds the ones that say the movement best.
+
 Grouping is the heart of it. Consecutive frames that look like the same moment
 collapse into a run, and each run gives up exactly one frame. What counts as
 "the same moment" is a :class:`~frame_picker.unique.Uniqueness`: a perceptual
@@ -22,6 +25,7 @@ from pathlib import Path
 
 from .images import SORTS, find_images
 from .metrics import FrameStats, stats_for
+from .poses import PosePicks, pick_poses
 from .unique import (
     DEFAULT_SCENE_THRESHOLD,
     DEFAULT_THRESHOLD,
@@ -54,6 +58,18 @@ class Pick:
     @property
     def index(self) -> int:
         return self.stats.index
+
+
+@dataclass(frozen=True)
+class CountedPicks:
+    """What :func:`pick_count` picked, and the stretch of the folder it picked from."""
+
+    picks: list[Pick]
+    first: int  # frame numbers in the folder, both ends in it
+    last: int
+    is_cycle: bool  # the stretch is one round found of a movement that repeats
+    found: int  # frames in the folder
+    scanned: int  # frames opened
 
 
 def _validate(
@@ -187,6 +203,58 @@ def blurred_frames(runs: Sequence[Sequence[FrameStats]], margin: float) -> set[i
         floor = min(nearby) + margin
         soft.update(stats.index for stats in run if stats.blur > floor)
     return soft
+
+
+def picks_from_poses(frames: Sequence[FrameStats], poses: PosePicks) -> list[Pick]:
+    """The poses chosen as picks: each one's group is its part, and the size how long it stood."""
+    return [
+        Pick(stats=frames[one.at], group=number, group_size=one.stands_for)
+        for number, one in enumerate(poses.chosen)
+    ]
+
+
+def pick_count(
+    folder: str | Path,
+    count: int,
+    *,
+    loop: bool = False,
+    stretch: tuple[int, int] | None = None,
+    recursive: bool = False,
+    sort: str = "natural",
+    every: int | None = None,
+    min_sharpness: float | None = None,
+    on_progress: Callable[[int, int], None] | None = None,
+) -> CountedPicks:
+    """The ``count`` frames of ``folder`` that say its movement best (``pick-frames --count``).
+
+    ``loop`` picks from one round of a movement that repeats, and minds the step from the last
+    frame back to the first. ``stretch`` is the first and last frame to pick from, by their
+    position in the folder. Fewer frames come back when there are fewer poses to tell apart.
+    """
+    _validate(sort=sort, pick="first", every=every, max_frames=None)
+    paths = find_images(folder, recursive=recursive, sort=sort)
+    if stretch is not None and not 0 <= stretch[0] <= stretch[1] < len(paths):
+        raise ValueError(f"range must lie within the folder's {len(paths)} frames")
+    low, high = stretch or (0, len(paths) - 1)
+    frames: list[FrameStats] = []
+    wanted = [(at, path) for at, path in list(enumerate(paths))[:: every or 1] if low <= at <= high]
+    for done, (at, path) in enumerate(wanted, start=1):
+        stats = stats_for(path, at)
+        if min_sharpness is None or stats.sharpness >= min_sharpness:
+            frames.append(stats)
+        if on_progress is not None:
+            on_progress(done, 0)
+    # The frames measured are the stretch asked for, so the whole of them is the stretch.
+    whole = (0, len(frames) - 1) if stretch is not None and frames else None
+    poses = pick_poses(frames, count, loop=loop, stretch=whole)
+    return CountedPicks(
+        picks=picks_from_poses(frames, poses),
+        first=frames[poses.first].index if frames else 0,
+        last=frames[poses.last].index if frames else 0,
+        is_cycle=poses.cycle is not None,
+        found=len(paths),
+        scanned=len(wanted),
+    )
 
 
 def _thin_evenly(picks: list[Pick], limit: int) -> list[Pick]:
@@ -420,6 +488,53 @@ def write_picks(
         settings=settings,
         frames_found=found,
         frames_scanned=scanned,
+        recursive=recursive,
+        sort=sort,
+        dry_run=dry_run,
+    )
+
+
+def write_count(
+    folder: str | Path,
+    output: str | Path,
+    count: int,
+    *,
+    dry_run: bool = False,
+    loop: bool = False,
+    stretch: tuple[int, int] | None = None,
+    recursive: bool = False,
+    sort: str = "natural",
+    every: int | None = None,
+    min_sharpness: float | None = None,
+    on_progress: Callable[[int, int], None] | None = None,
+) -> dict:
+    """:func:`pick_count`, copied into ``output`` with its ``manifest.json``."""
+    counted = pick_count(
+        folder,
+        count,
+        loop=loop,
+        stretch=stretch,
+        recursive=recursive,
+        sort=sort,
+        every=every,
+        min_sharpness=min_sharpness,
+        on_progress=on_progress,
+    )
+    settings = {
+        "every": every,
+        "min_sharpness": min_sharpness,
+        "count": count,
+        "loop": loop,
+        "range": [counted.first, counted.last],
+        "range_from": "given" if stretch else "cycle" if counted.is_cycle else "whole",
+    }
+    return write_selected(
+        folder,
+        output,
+        counted.picks,
+        settings=settings,
+        frames_found=counted.found,
+        frames_scanned=counted.scanned,
         recursive=recursive,
         sort=sort,
         dry_run=dry_run,

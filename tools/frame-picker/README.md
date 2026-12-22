@@ -50,6 +50,9 @@ uv run pick-frames frames/capture --scenes --max 16 -o out/contact
 
 # No grouping at all, just every fifth frame
 uv run pick-frames frames/capture --every 5
+
+# The eight frames that say a walk best, from one round of it
+uv run pick-frames frames/walk --count 8 --loop
 ```
 
 ### Picking by hand
@@ -152,6 +155,37 @@ score closer together, since a smear there covers less than a pixel: the
 animation (a jump, a swing) is worth a look with it off. Passing
 `--blur-margin` on its own turns `--skip-blur` on.
 
+### Picking a set number
+
+Grouping keeps whatever differs, so how many frames it leaves depends on the footage. An
+animation is planned the other way round: a walk is eight frames, and the question is which
+eight. `--count N` answers that, in place of everything from grouping on:
+
+```
+collect -> --every -> --min-sharpness -> --range -> one round (--loop) -> --count
+```
+
+- Poses are compared on 64-pixel copies, over the pixels that move somewhere in the clip, so a
+  small figure on a large plain ground counts as much as a big one. Unlike the hash, this sees
+  a walk's legs.
+- With `--loop` the movement repeats, and the frames come from one round of it: the shortest
+  stretch after which the frames match the ones before. The step from the last frame back to the
+  first counts like any other. When no round is found the whole folder is taken as one, and the
+  command says so.
+- The stretch is cut into N neighbouring parts, wherever that leaves the least unsaid, and each
+  part gives up the frame that tells it best. A held pose is one part however long it lasts, and
+  an extreme keeps a part of its own. Without `--loop` the first and last poses are always kept.
+- Quality only chooses between frames of the same pose: a clearly crisper one wins. A blurred
+  frame that is the only one of its pose, the middle of a swing, stays.
+- When two frames in a row would show the same pose, fewer than N come back, never a repeat.
+
+`--range A-B` picks from those frames only, counted from 0 with both ends in it: for one jump of
+two, or a round the search missed. `--count` does not go with `--unique`, `--scenes`, `--pick`,
+`--skip-blur` or `--max`.
+
+A stretch longer than 240 frames is thinned evenly first. Scenery that moves with the camera
+counts as movement, so this wants footage of a figure on a still ground.
+
 ## Options
 
 | flag                | default                 |                                                                  |
@@ -171,6 +205,9 @@ animation (a jump, a swing) is worth a look with it off. Passing
 | `--skip-blur`       | off                     | never keep a frame blurrier than the frames near it              |
 | `--blur-margin`     | `0.03`                  | blur above the crispest nearby frame, 0-1; implies `--skip-blur` |
 | `--max`             | —                       | keep at most this many, spread evenly                            |
+| `--count`           | —                       | the N frames that say the movement best, instead of grouping     |
+| `--loop`            | off                     | with `--count`: pick from one round of a repeating movement      |
+| `--range`           | the whole folder        | with `--count`: pick from frames `A-B` only, counted from 0      |
 | `--dry-run`         | off                     | report the pick, write nothing                                   |
 | `--force`           | off                     | write into a non-empty output directory                          |
 | `-q, --quiet`       | off                     | no progress or summary output                                    |
@@ -212,6 +249,15 @@ drive), so a manifest names no drive or home folder and reads the same on any sy
 
 `settings.unique` is the grouping test as it was configured, so a manifest says
 exactly how its picks were reached. It is `null` when nothing grouped.
+
+A `--count` run records what was asked and where it picked from; each pick's `group_size` is
+how many frames of that stretch it stands for, so also how long its pose lasted:
+
+```json
+{ "every": null, "min_sharpness": null, "count": 8, "loop": true, "range": [38, 61], "range_from": "cycle" }
+```
+
+`range_from` is `cycle` (a round found), `given` (`--range`) or `whole`.
 
 A hand-picked run records its settings differently, because the grouping was
 advice rather than the deciding hand. It comes out of
@@ -257,6 +303,9 @@ which is what anything with its own idea of a selection wants. The pieces are
 what sprite-workbench's pick page runs on: it measures the folder once,
 regroups under knobs turned in the browser, and hands the clicked frames to
 `write_selected`.
+
+`pick_count` and `write_count` are the same pair for a set number of frames. On frames already
+measured, `pick_poses` does the choosing and reads nothing, and `find_cycle` finds the round.
 
 ### Grouping by your own rule
 
