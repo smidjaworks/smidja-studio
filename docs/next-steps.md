@@ -96,6 +96,8 @@ exported) but no longer made from layers: `compose/save` is gone. Left:
    Changes `EditWorkBody`/`EditWork` and the spec's "Kept work".
 4. **Layers strip leftovers.** A mask's keep/cut on the colour brush; delete clearing a layer;
    "on N" and filmstrip marks count only loaded frames; light theme never looked at.
+5. **A stroke right after checking frames (S).** It leaves out those still loading, with no word
+   (`targetFrames`, `edit/pointer.ts`); the selection's actions wait for them (`onTargets`).
 
 ### Dialog consistency canvas (2026-11-18), not built
 

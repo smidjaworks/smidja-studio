@@ -79,6 +79,21 @@ def test_the_pack_knobs_are_where_they_were_left_after_a_reload(workbench, page)
     expect(page.get_by_label("padding")).to_have_value("6")
 
 
+def test_a_choice_still_being_sent_as_the_page_reloads_is_kept(workbench, page):
+    built_and_saved(workbench)
+    open_stage(page, workbench, "pack")
+    padding = page.get_by_label("padding")
+    unanswered = []
+    page.route("**/preferences", unanswered.append)
+    with page.expect_request("**/preferences"):
+        padding.fill("6")
+        padding.blur()
+    page.unroute("**/preferences")
+
+    page.reload()  # cancels the send
+    expect(page.get_by_label("padding")).to_have_value("6")
+
+
 def test_the_theme_follows_the_server_not_the_port_the_page_was_served_on(workbench, page):
     # A fresh browser has nothing stored for this port, as after a restart on a new one.
     post_json(workbench.base, "/preferences", {"values": {"theme": "light"}, "scope": "global"})

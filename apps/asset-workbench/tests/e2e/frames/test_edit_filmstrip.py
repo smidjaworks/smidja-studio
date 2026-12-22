@@ -77,7 +77,11 @@ def test_check_takes_every_frame_the_uncleaned_or_the_others(workbench, page, tm
 
 def test_a_frames_hand_work_is_taken_off_from_its_menu(workbench, page, tmp_path):
     _open(workbench, page, tmp_path, 2)
-    page.keyboard.press("Control+a")
+    # A stroke lands on the checked frames that are loaded: the second loads as it is checked.
+    with page.expect_event(
+        "requestfinished", lambda sent: "/edit/source/1" in sent.url and "w=" not in sent.url
+    ):
+        page.keyboard.press("Control+a")
     page.locator("canvas.pixels").click()
     worked = page.locator(".film-marks .has-work")
     expect(worked).to_have_count(2)

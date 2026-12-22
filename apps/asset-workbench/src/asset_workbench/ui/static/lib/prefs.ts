@@ -15,6 +15,8 @@ type HeldPrefs = { global: PrefValues; project: PrefValues | null };
 let held: HeldPrefs = { global: {}, project: null };
 // Choices made but not yet sent, by scope; sent together a moment later.
 const pending: Record<PrefScope, PrefValues> = { both: {}, global: {} };
+// Choices sent and not answered yet: a page that goes away cancels that request, so it sends them again.
+const sending: Record<PrefScope, PrefValues> = { both: {}, global: {} };
 const SCOPES: PrefScope[] = ["both", "global"];
 let timer: ReturnType<typeof setTimeout> | null = null;
 const DELAY = 400;
@@ -86,11 +88,18 @@ function takePending(): [PrefScope, PrefValues][] {
   return taken;
 }
 
+async function sendPrefs(scope: PrefScope, values: PrefValues): Promise<void> {
+  Object.assign(sending[scope], values);
+  await api.preferences.update(values, scope).catch(() => {}); // a lost choice is no failure
+  for (const [key, value] of Object.entries(values)) {
+    if (sending[scope][key] === value) delete sending[scope][key]; // a newer one still on its way stays
+  }
+}
+
 export async function flushPrefs(): Promise<void> {
   if (timer) clearTimeout(timer);
   timer = null;
-  // A lost choice is no failure.
-  await Promise.all(takePending().map(([scope, values]) => api.preferences.update(values, scope).catch(() => {})));
+  await Promise.all(takePending().map(([scope, values]) => sendPrefs(scope, values)));
 }
 
 // A page going away sends what it has (keepalive outlives the unload), and also leaves it in
@@ -99,6 +108,7 @@ export async function flushPrefs(): Promise<void> {
 const STASH = "asset-workbench:unsent-preferences";
 
 function sendOnLeaving(): void {
+  for (const scope of SCOPES) pending[scope] = { ...sending[scope], ...pending[scope] };
   if (!Object.keys(pending.both).length && !Object.keys(pending.global).length) return;
   try {
     sessionStorage.setItem(STASH, JSON.stringify(pending));
