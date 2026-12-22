@@ -169,10 +169,7 @@ function useBuildSheets() {
   const [sizeAsk, setSizeAsk] = useState(0);
   // Raised to show edit's colours tab from the set bar.
   const [recolourAsk, setRecolourAsk] = useState(0);
-  // Frames added to the open set change what the page lists but not where it reads from,
-  // so the page is made again.
-  const [added, setAdded] = useState(0);
-  return { ...sheets, sizeAsk, setSizeAsk, recolourAsk, setRecolourAsk, added, setAdded };
+  return { ...sheets, sizeAsk, setSizeAsk, recolourAsk, setRecolourAsk };
 }
 
 export type BuildBase = ReturnType<typeof useBuildBase>;
@@ -289,7 +286,7 @@ function StepPage({ build, state }: { build: Build; state: BuildState }): JSX.El
   // The page is made again when the frames it reads change, not only when the folder does:
   // a set written over under its name, or picks saved again, leave the path as it was, and a
   // page left mounted would go on showing (and addressing by position) the frames it opened on.
-  const pageKey = `${name}:${stage ? stage.input : ""}:${stage ? stage.revision : ""}:${sheets.added}` +
+  const pageKey = `${name}:${stage ? stage.input : ""}:${stage ? stage.revision : ""}` +
     (name === "pack" ? `:${props.animationsAsk || 0}:${state.sheet ?? ""}` : "");
   if (!stages || !(stages.pick.count || stages.pack.count)) {
     return <div class="host-ui"><EmptyState icon={IconFilm} title={t("no frames in this set")}>{t("Import frames into it, or open another set.")}</EmptyState></div>;

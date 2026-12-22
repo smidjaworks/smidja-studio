@@ -16,7 +16,7 @@ const CLOSE = "close:";
 export function closingOf(tabs: ReadonlyArray<Closable>, id: string, way: Way): string[] {
   const from = tabs.findIndex((tab) => tab.id === id);
   const isMeant: Record<Way, (at: number) => boolean> = {
-    this: (at) => at === from, others: (at) => at !== from, left: (at) => at < from, right: (at) => at > from, all: () => true,
+    this: (at) => at === from, others: (at) => at !== from, left: (at) => from > at, right: (at) => at > from, all: () => true,
   };
   return tabs.filter((tab, at) => !tab.fixed && isMeant[way](at)).map((tab) => tab.id);
 }

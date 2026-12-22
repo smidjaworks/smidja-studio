@@ -48,7 +48,6 @@ export function setActions(build: BuildBase) {
   const addNewer = () => workingWhile(showBanner, adding, api.build.make({ render_ids: newer, name: state!.active!, mode: "add" } as BodyOf<"buildFrameSet">)) // the bar offers it only on an open set; the order has the server's default
     .then((result) => {
       showBanner.done(t("added {n} to {set}: now {count} frames", { n: newer.length, set: result.name, count: result.frames.length }));
-      sheets.setAdded((count: number) => count + 1);
       reread();
     }).catch(failed);
   // Edit's "remove background", "resize" and "normalise": the open set's next version (A1), the

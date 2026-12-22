@@ -171,13 +171,15 @@ def test_each_request_body_has_the_fields_the_app_declares(shared_operations):
                 f"{key[0]} {key[1]}"
             )
             continue
-        their_names, their_required = fields(
-            op["requestBody"]["content"]["application/json"]["schema"], app
-        )
+        served = op["requestBody"]["content"]["application/json"]["schema"]
+        their_names, their_required = fields(served, app)
         our_names, our_required = fields(
             ours["requestBody"]["content"]["application/json"]["schema"], doc
         )
-        if their_names:  # a knob body declares none and checks the knobs itself
+        # A knob body checks its knobs itself: it declares only what it takes beside them.
+        if deref(served, app).get("additionalProperties") is True:
+            assert their_names <= our_names, f"{key[0]} {key[1]}"
+        elif their_names:
             assert our_names == their_names, f"{key[0]} {key[1]}"
         # The app may require more than pydantic declares (a validator), never less.
         assert their_required <= our_required, f"{key[0]} {key[1]}"
