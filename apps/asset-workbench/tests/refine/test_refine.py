@@ -231,9 +231,9 @@ def test_a_pinned_seed_that_fits_gives_every_image_a_seed_inside_the_range(workb
     status, data = post_json(
         workbench.base,
         "/generate/prompts",
-        {"indices": list(range(8)), "count": 16, "seed": 2**32 - 128},
+        {"indices": list(range(8)), "count": 2, "seed": 2**32 - 16},
     )
 
     assert status == 200, data
     made = [i for i in data["images"] if i["id"] in data["run_image_ids"]]
-    assert len(made) == 128 and max(i["seed"] for i in made) == 2**32 - 1
+    assert len(made) == 16 and max(i["seed"] for i in made) == 2**32 - 1

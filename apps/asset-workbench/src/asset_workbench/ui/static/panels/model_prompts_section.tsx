@@ -150,13 +150,13 @@ function useDraft(prompt: ModelPrompt, onChange: (changes: Changes) => Promise<v
   return { text, problem, setText, keep, reset };
 }
 
-// Put `words` where the box's cursor is, and leave the cursor after them.
+// Put `words` where the box's cursor is, and leave the cursor after them; at once, so what is
+// typed next goes in there.
 function putAtCursor(area: HTMLTextAreaElement | null, words: string, setText: (text: string) => void): void {
   if (!area) return;
-  const at = area.selectionStart ?? area.value.length;
-  const text = area.value.slice(0, at) + words + area.value.slice(area.selectionEnd ?? at);
-  setText(text);
-  requestAnimationFrame(() => { area.focus(); area.setSelectionRange(at + words.length, at + words.length); });
+  area.setRangeText(words, area.selectionStart, area.selectionEnd, "end");
+  area.focus();
+  setText(area.value);
 }
 
 type PromptVarsProps = { prompt: ModelPrompt; onPut: (name: string) => void };

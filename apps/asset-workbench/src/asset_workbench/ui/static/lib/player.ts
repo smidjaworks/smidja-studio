@@ -2,7 +2,7 @@
 // the frame set viewer. It sits in lib/ so shared/ and the stages both reach it; what draws its
 // buttons is Transport (shared/anim_play.js).
 
-import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
 
 type PlayerOptions = {
   playing?: boolean;
@@ -36,7 +36,9 @@ export function usePlayer(
   const nextRef = useRef(next);
   nextRef.current = next;
   const ms = count ? Math.max(20, (msOf(Math.min(at, count - 1)) || 100) / (speed > 0 ? speed : 1)) : 0;
-  useEffect(() => {
+  // A layout effect: a pause takes the timer down as it is drawn. An ordinary effect does so a
+  // moment later, and a timer due in between moved a frame just clicked on by one.
+  useLayoutEffect(() => {
     if (!playing || count < 2) return undefined;
     const timer = setTimeout(
       () =>

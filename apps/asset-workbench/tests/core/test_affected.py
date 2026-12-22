@@ -7,7 +7,7 @@ import importlib.util
 import subprocess
 import sys
 from pathlib import Path
-from types import ModuleType, SimpleNamespace
+from types import ModuleType
 
 import pytest
 
@@ -116,9 +116,7 @@ def test_a_run_waits_for_the_one_before_it_and_again_when_it_loses_the_start(
     codes = iter([docker_tests.NOT_STARTED, 0])
     monkeypatch.setattr(docker_tests, "running", lambda: next(others))
     monkeypatch.setattr(docker_tests.time, "sleep", lambda _: None)
-    monkeypatch.setattr(
-        docker_tests.subprocess, "run", lambda *_, **__: SimpleNamespace(returncode=next(codes))
-    )
+    monkeypatch.setattr(docker_tests, "_fed", lambda *_: next(codes))
     assert docker_tests.run_boxed(["docker", "run"], b"") == 0
     assert next(others, "none left") == "none left"
 

@@ -30,6 +30,10 @@ from playwright.sync_api import expect
 from asset_workbench.features.core.routes import static
 from e2e.page_bundle import bundle
 
+# Playwright's own is 5 s, which a page's first read can pass on a machine busy with other work. A
+# check that holds never waits for it.
+expect.set_options(timeout=10_000)
+
 
 @pytest.fixture(scope="session")
 def _bundled(tmp_path_factory) -> Path | None:

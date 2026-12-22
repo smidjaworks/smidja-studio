@@ -422,16 +422,13 @@ What is left before it is supported, the window by hand first and packaging last
 
 ## 4 · Tests
 
-- Flaky, not reproduced in the 2026-10-31 loops (each passed 10+ times under `-n 3`):
-  `test_page_smoke.py::test_a_line_the_images_disagree_on_lists_what_each_said_and_rounds_sit_in_the_header`
-  (2026-10-28, full run only: "refine this prompt" never showed), and
-  `make/test_render_controls.py::test_stop_interrupts_the_image_comfyui_is_on_and_offers_the_rest_again`
-  (once in 8, 2026-10-31: the render button never became clickable in 30 s; 0 in 12 after).
-  The pixel pencil tests (and other edit-page tests) miss the 5 s wait for the first frame only
-  when the machine runs two looped suites at once; alone on `-n 3` they passed 64 of 64.
-- The 2026-10-19 test audit's phases 2-4 (redundant tests, shared helpers in conftest, splitting
-  `core/test_server.py` and `e2e/core/test_page_smoke.py`) and the weak assertions left in phase
-  1. Line numbers are stale; the list is in `git show 82111d8:docs/test-cleanup.md`.
+- Flaky, cause not proven: on 2026-12-22, late in a full run, two lists (generate's renders, the
+  assets) were still empty 5 s after the page loaded; 0 in 120 repeats after. Checks wait 10 s
+  since then (`tests/e2e/conftest.py`), so one seen again is worth a look, not a longer wait.
+- The 2026-10-19 test audit's shared helpers and splits (phases 3 and 4: `core/test_server.py`,
+  `e2e/core/test_page_smoke.py`) and the weak assertions left in phase 1. Its redundant tests
+  (phase 2) were looked at again on 2026-12-22: what is left covers different layers and costs
+  milliseconds. Line numbers are stale; the list is in `git show 82111d8:docs/test-cleanup.md`.
 
 ## 5 · Housekeeping
 

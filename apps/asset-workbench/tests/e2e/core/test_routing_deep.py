@@ -157,3 +157,26 @@ def test_closing_the_viewer_steps_back_over_its_history_entry(workbench, page):
     assert page.evaluate("history.length") == before + 1
     page.go_back()
     assert "item=" not in page.url
+
+
+def test_changing_the_step_writes_it_into_the_address_a_reload_keeps_it_and_back_returns_to_the_previous_step(
+    workbench, page
+):
+    open_stage(page, workbench, "generate")
+    page.wait_for_url(re.compile(r"#/projects/generate/render$"))
+
+    page.get_by_role("navigation", name="stages").get_by_role("button", name="prompts").click()
+    page.wait_for_url(re.compile(r"#/projects/generate/prompts$"))
+    page.reload()
+
+    expect(
+        page.get_by_role("navigation", name="stages").get_by_role("button", name="prompts")
+    ).to_have_attribute("aria-current", "step")
+
+    # Back returns to the previous step.
+    page.go_back()
+
+    page.wait_for_url(re.compile(r"#/projects/generate/render$"))
+    expect(
+        page.get_by_role("navigation", name="stages").get_by_role("button", name="render")
+    ).to_have_attribute("aria-current", "step")

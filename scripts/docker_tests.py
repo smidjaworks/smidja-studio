@@ -118,7 +118,13 @@ def tree_tar():
 def in_docker(image, project, cmd, workers="2", out=None):
     """`cmd` in a fresh runner with the tree unpacked under /repo, run from `project`; `out`, a
     host folder, mounted at /out and named in AW_ATLAS_OUT."""
-    script = f"tar -xf - -C /repo && cd /repo/{project} && exec {shlex.join(cmd)}"
+    # After the tree, stdin stays open while this script lives (run_boxed). When it ends (a run
+    # stopped, its window closed) everything in the container is killed, so none runs on unseen
+    # and keeps the others waiting.
+    script = (
+        "tar -xf - -C /repo && exec 3<&0 && { (cat <&3 >/dev/null; kill -9 -1) & } && exec 3<&- &&"
+        f" cd /repo/{project} && exec {shlex.join(cmd)} </dev/null"
+    )
     mounts = [*VOLUMES, f"{Path(out).resolve()}:/out"] if out else VOLUMES
     return [
         "docker", "run", "--rm", "-i", "--ipc=host", "--name", CONTAINER, "--cpus", cpus(),
@@ -152,11 +158,27 @@ def wait_for_turn(every=5):
         time.sleep(every)
 
 
+def _fed(command, tree):
+    """Run `command` with `tree` on its stdin, left open until it ends; its exit code."""
+    with subprocess.Popen(command, stdin=subprocess.PIPE) as process:
+        try:
+            process.stdin.write(tree)
+            process.stdin.flush()
+        except OSError:
+            pass  # it ended before it read the tree: its exit code says why
+        code = process.wait()
+        try:
+            process.stdin.close()
+        except OSError:
+            pass
+    return code
+
+
 def run_boxed(command, tree):
     """Run `in_docker`'s command with the tree on its stdin, when its turn comes; its exit code."""
     while True:
         wait_for_turn()
-        code = subprocess.run(command, input=tree).returncode
+        code = _fed(command, tree)
         # Another run took the name between the look and the start: wait for that one.
         if code != NOT_STARTED or not running():
             return code

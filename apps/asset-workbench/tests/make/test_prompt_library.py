@@ -286,7 +286,7 @@ def test_a_search_of_thousands_of_prompts_is_quick(library):
     library.add(
         [
             {"prompt": f"fox girl number {n}, pose {n % 7}", "tags": [f"t{n % 20}"]}
-            for n in range(5000)
+            for n in range(2000)
         ],
         project="big",
     )

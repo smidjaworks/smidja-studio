@@ -32,6 +32,15 @@ def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_into_a_new
     expect(panel.get_by_text("edge feather")).to_be_visible()
     expect(panel.get_by_text("pixel grid")).to_have_count(0)
 
+    # outline keys no colour and reads no tolerance: its own two knobs instead.
+    method_tile(panel, "outline").click()
+    expect(panel.get_by_text("colour key")).to_have_count(0)
+    expect(panel.get_by_text("tolerance")).to_have_count(0)
+    expect(panel.get_by_text("outline darkness")).to_be_visible()
+    method_tile(panel, "halo").click()
+    expect(panel.get_by_text("halo width")).to_be_visible()
+    expect(panel.get_by_text("colour key")).to_be_visible()
+
     method_tile(panel, "pixel").click()
     expect(panel.get_by_text("edge feather")).to_have_count(0)
     expect(panel.get_by_text("despill faded edges")).to_have_count(0)
@@ -60,15 +69,8 @@ def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_into_a_new
     expect(page.locator(".setbar-from")).to_have_text("↩ from deer")
     expect(page.locator(".toast", has_text="made deer-nobg from deer")).to_be_visible()
     assert files_of(source) == before
-
-    # outline keys no colour and reads no tolerance: its own two knobs instead.
-    method_tile(panel, "outline").click()
-    expect(panel.get_by_text("colour key")).to_have_count(0)
-    expect(panel.get_by_text("tolerance")).to_have_count(0)
-    expect(panel.get_by_text("outline darkness")).to_be_visible()
-    method_tile(panel, "halo").click()
-    expect(panel.get_by_text("halo width")).to_be_visible()
-    expect(panel.get_by_text("colour key")).to_be_visible()
+    # Its frame is cut, so halo has no background to key there and is greyed.
+    expect(method_tile(panel, "halo")).to_be_disabled()
 
 
 @pytest.mark.allow_problems
