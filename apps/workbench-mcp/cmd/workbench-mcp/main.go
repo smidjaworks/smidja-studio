@@ -48,7 +48,11 @@ func main() {
 		func(ctx context.Context) (string, error) { return scoped(ctx, *url, *game) },
 		func(ctx context.Context) (string, error) { return find.Base(ctx, *url) },
 	)
-	server := mcp.NewServer(&mcp.Implementation{Name: "workbench-mcp", Title: "Smidja Studio boards", Version: Version}, nil)
+	server := mcp.NewServer(&mcp.Implementation{Name: "workbench-mcp", Title: "Smidja Studio boards", Version: Version}, &mcp.ServerOptions{
+		// Said even when no tool is offered yet (a picked group the running workbench is too old
+		// for), so a client listens for the ones that come.
+		Capabilities: &mcp.ServerCapabilities{Logging: &mcp.LoggingCapabilities{}, Tools: &mcp.ToolCapabilities{ListChanged: true}},
+	})
 	// The workbench's own list when it answers now; else the one built in. Either way it is asked
 	// again every few seconds, so a tool added or removed there is added or removed here.
 	asking, cancel := context.WithTimeout(ctx, 5*time.Second)
@@ -59,7 +63,11 @@ func main() {
 			log.Fatal(err)
 		}
 	}
-	pick, err := relay.ParsePick(*picked, relay.Groups(tools))
+	known, err := relay.Known(tools)
+	if err != nil {
+		log.Fatal(err)
+	}
+	pick, err := relay.ParsePick(*picked, known)
 	if err != nil {
 		log.Fatal(err)
 	}

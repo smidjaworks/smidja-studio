@@ -293,16 +293,18 @@ class RenderAsks:
         kind, body = str(entry["kind"]), cast("dict[str, object]", entry["body"])
         items = cast("list[dict[str, object]]", entry.get("items") or [])
         left = [item for item in items if item.get("status") != "done"]
-        if entry["state"] == "done" and not left:
+        if not left and (items or entry["state"] == "done"):
             raise Invalid("render.nothing_failed", "job {id} made everything asked", id=job_id)
         filed: Filed = {"tab": cast("str | None", entry.get("tab"))}
         label = f"again: {entry.get('label') or kind}"[:MAX_LABEL]
         if kind == "edit" and items and all(item.get("seed") is not None for item in items):
-            seeds = [cast("int", item["seed"]) for item in items]
+            # Its seeds count on from the body's own; a retry's items start later than that.
+            drawn = min(cast("int", item["seed"]) for item in items)
+            first = body["seed"] if body.get("seed") is not None else drawn
             made = [item["image_index"] for item in items if item.get("status") == "done"]
             body = {
-                **body,
-                "seed": min(seeds),
+                **{key: value for key, value in body.items() if key != "made"},
+                "seed": first,
                 "skip": sorted(
                     {*cast("list[int]", body.get("skip") or []), *cast("list[int]", made)}
                 ),

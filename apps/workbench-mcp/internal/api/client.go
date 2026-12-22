@@ -12,6 +12,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -64,16 +65,18 @@ type Client struct {
 	root   func(context.Context) (string, error)
 	http   *http.Client
 	client string
+	wait   time.Duration
 }
 
 // filesTool starts the name of a tool on files and folders, which belongs to no game.
 const filesTool = "files_"
 
-// A command on files may run for ten minutes (the workbench stops it then); anything else answers
-// within a minute.
+// A command on files may run for ten minutes (the workbench stops it then), and a tool that works
+// through a long set takes minutes too: a call given up early would go on there unseen, and an
+// agent that called again would do it twice. The list answers at once.
 const (
-	filesWait = 11 * time.Minute
-	callWait  = time.Minute
+	callWait = 11 * time.Minute
+	listWait = time.Minute
 )
 
 // New is a client of the workbench: base answers the address of the game it calls, root the
@@ -81,24 +84,25 @@ const (
 func New(base, root func(context.Context) (string, error)) *Client {
 	id := make([]byte, 4)
 	rand.Read(id)
-	return &Client{base: base, root: root, http: &http.Client{}, client: "mcp-" + hex.EncodeToString(id)}
+	return &Client{base: base, root: root, http: &http.Client{}, client: "mcp-" + hex.EncodeToString(id), wait: callWait}
 }
 
-// Tools answers the tools the workbench offers, in the order a model sees them.
+// Tools answers the tools the workbench offers, in the order a model sees them. The list is the
+// workbench's own, the same for every game, so it is asked for with no game open too.
 func (c *Client) Tools(ctx context.Context) ([]relay.Tool, error) {
 	var listed struct {
 		Tools []relay.Tool `json:"tools"`
 	}
-	return listed.Tools, c.call(ctx, c.base, callWait, http.MethodGet, "agent/tools", nil, &listed)
+	return listed.Tools, c.call(ctx, c.root, listWait, http.MethodGet, "agent/tools", nil, &listed)
 }
 
 // Call runs one tool with args (a JSON object) and answers what it answered.
 func (c *Client) Call(ctx context.Context, name string, args json.RawMessage) (relay.Answer, error) {
 	var answer relay.Answer
 	if strings.HasPrefix(name, filesTool) {
-		return answer, c.call(ctx, c.root, filesWait, http.MethodPost, "files/"+url.PathEscape(name), args, &answer)
+		return answer, c.call(ctx, c.root, c.wait, http.MethodPost, "files/"+url.PathEscape(name), args, &answer)
 	}
-	return answer, c.call(ctx, c.base, callWait, http.MethodPost, "agent/tools/"+url.PathEscape(name), args, &answer)
+	return answer, c.call(ctx, c.base, c.wait, http.MethodPost, "agent/tools/"+url.PathEscape(name), args, &answer)
 }
 
 // call sends body (JSON, when not nil) to path under the address at answers, and reads the JSON
@@ -122,17 +126,26 @@ func (c *Client) call(ctx context.Context, at func(context.Context) (string, err
 	req.Header.Set("X-Agent-Client", c.client)
 	res, err := c.http.Do(req)
 	if err != nil {
-		return err
+		return late(err, wait)
 	}
 	defer res.Body.Close()
 	data, err := io.ReadAll(res.Body)
 	if err != nil {
-		return err
+		return late(err, wait)
 	}
 	if res.StatusCode >= 400 {
 		return refusal(res.StatusCode, data)
 	}
 	return json.Unmarshal(data, answer)
+}
+
+// late says of an answer that did not come in time that the work may go on; any other error is
+// as it was.
+func late(err error, wait time.Duration) error {
+	if !errors.Is(err, context.DeadlineExceeded) {
+		return err
+	}
+	return fmt.Errorf("the workbench did not answer within %s and may still be working: look at what was made before calling again (%w)", wait, err)
 }
 
 func refusal(status int, data []byte) error {

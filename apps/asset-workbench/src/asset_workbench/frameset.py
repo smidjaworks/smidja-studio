@@ -338,6 +338,7 @@ def mirror_set(
     flip: str = "horizontal",
     mode: str = "new",
     folder: Path | None = None,
+    files: list[Path] | None = None,
 ) -> dict:
     """A copy of the set `source` with every frame flipped, as the set `name`.
 
@@ -345,7 +346,9 @@ def mirror_set(
     records (render, seed, prompt, marks) and says which frame it mirrors;
     the manifest says which set it was mirrored from. `folder` is where the
     frames are when the set is a folder opened as one: no manifest, and a
-    name that need not be one this app would give a set.
+    name that need not be one this app would give a set. `files` flips those
+    pictures instead of the set's own frames (a version of it), each keeping
+    what the frame of its name records.
     """
     if flip not in FLIPS:
         raise Invalid(
@@ -362,17 +365,22 @@ def mirror_set(
         held = {"frames": folder_frames(folder), "order": "given"}
     if name == source:
         raise Invalid("frameset.mirror_same_name", "a mirrored copy needs a name of its own")
+    recorded = {
+        frame["file"]: {k: v for k, v in frame.items() if k not in _NOT_COPIED}
+        for frame in held["frames"]
+    }
+    pictures = files if files is not None else [folder / frame["file"] for frame in held["frames"]]
     entries: list[Entry] = [
         {
-            "source": folder / frame["file"],
-            "key": f"{source}/{frame['file']}",
+            "source": picture,
+            "key": f"{source}/{picture.name}",
             "flip": flip,
             "meta": {
-                **{k: v for k, v in frame.items() if k not in _NOT_COPIED},
-                "mirrored_from": f"{source}/{frame['file']}",
+                **recorded.get(picture.name, {}),
+                "mirrored_from": f"{source}/{picture.name}",
             },
         }
-        for frame in held["frames"]
+        for picture in pictures
     ]
     return _write_set(
         project,

@@ -123,7 +123,8 @@ computer by their whole paths, called at `POST /files/{name}` under no game: `fi
 `files_pick_frames`, `files_remove_background`, `files_clean_sprites`, `files_size_frames`,
 `files_pack_sprites`, `files_build_animation`, `files_colour_groups`, `files_recolour_sprites`,
 `files_contact_sheet`, `files_extract_palette`. The app has to run; no game has to be open. A
-command may take ten minutes, so the relay waits eleven for these and one for every other tool
+command may take ten minutes and a long set's tool a few, so the relay waits eleven for any call;
+one still unanswered is said to be possibly still at work, so it is not simply called again
 ([agent-tools](agent-tools.md#who-is-offered-what)).
 
 - **One call is one change.** Each tool call is one batch, so it is one rev and one undo on the

@@ -11,7 +11,8 @@ take of the set is its next version, as the edit stage's derive makes it.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+import itertools
+from collections.abc import Callable, Collection, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
 
@@ -503,6 +504,14 @@ def sheet_made(
 # ---- for the agent tools ---------------------------------------------------------------------
 
 
+def _beside(name: str, taken: Collection[str]) -> str:
+    """``name``, or with the first free number when it is ``taken`` (a look's is 40 long at most)."""
+    if name not in taken:
+        return name
+    numbered = (f"{name[:36].rstrip()} {n}" for n in itertools.count(2))
+    return next(each for each in numbered if each not in taken)
+
+
 class SpriteAsks:
     """The sprite work of one game, as the agent tools ask it (the core's ``SpriteMaker``):
     handed to ``/agent/tools`` and the board's chat by ``web/deps.get_sprite_asks``."""
@@ -582,30 +591,42 @@ class SpriteAsks:
         return _current(self.studio, name)
 
     def copied(self, name: str, to: str, flip: str | None) -> Taken:
-        """A new set called ``to``: the current version's frames as they are, or the set's own
-        mirrored (``flip``)."""
+        """A new set called ``to``: the current version's frames as they are, or mirrored
+        (``flip``)."""
         self._held(name)
         if flip is None:
-            self.studio.duplicate(to, source=name, current=True, opens=False)
+            built = self.studio.duplicate(to, source=name, current=True, opens=False)
         else:
-            self.studio.mirror(to, flip=flip, source=name, opens=False)
-        return _current(self.studio, to)
+            built = self.studio.mirror(to, flip=flip, source=name, current=True, opens=False)
+        return _current(self.studio, str(built["name"]))
 
     def renamed(self, name: str, to: str) -> Taken:
         """The set called ``to``; what was made from it and what links it follow."""
         self._held(name)
         known = known_project(self.registry, str(self.studio.folder))
-        set_rename.rename_in(self.registry, known, name, to)
-        return _current(self.studio, to)
+        done = set_rename.rename_in(self.registry, known, name, to)
+        return _current(self.studio, str(done["name"]))
 
     def recoloured(self, name: str, look: Mapping[str, object]) -> Taken:
-        """The look laid on the set as a new one named after it; the look is kept with the game.
-        Without a ``table`` its ids are the set's groups as kept, or found now."""
+        """The look laid on the set as a new one named after it; the look is kept with the game,
+        beside one of its name that the set has already (``blue 2``), and not when it makes no
+        set. Without a ``table`` its ids are the set's groups as kept, or found now."""
         self._held(name)
         roots, _ = recolours.roots_of(self.studio, name)
         table = look.get("table") or self.colour_groups(name)
-        kept = recolours.Looks(self.studio.folder).keep({**look, "table": table}, name, roots)
-        (made,) = recolours.derive_sets(self.studio, kept, [name], opens=False)
+        looks = recolours.Looks(self.studio.folder)
+        asked = colours.look_of({**look, "table": table})
+        held = {each["name"]: each for each in looks.of(name, roots)}
+        same = held.get(asked["name"])
+        if same and (same["groups"], same["table"]) == (asked["groups"], asked.get("table")):
+            (made,) = recolours.derive_sets(self.studio, same, [name], opens=False)
+            return _current(self.studio, made["name"])
+        kept = looks.keep({**asked, "name": _beside(asked["name"], held)}, name, roots)
+        try:
+            (made,) = recolours.derive_sets(self.studio, kept, [name], opens=False)
+        except Exception:
+            looks.remove(kept["name"], name, roots)
+            raise
         return _current(self.studio, made["name"])
 
     def colour_groups(self, name: str) -> Mapping[str, object]:

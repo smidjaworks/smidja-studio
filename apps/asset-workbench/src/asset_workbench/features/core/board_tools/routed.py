@@ -59,6 +59,8 @@ FIELDS = {
 TABLES = {"area": "areas", "background": "backgrounds", "asset": "assets"}
 CHARACTER = ("name", "role", "description", "notes", "artist", "license", "standing_height")
 # The most one file brought in may weigh; the route says no to a picture over its own, lower limit.
+# A list of saved prompts says each one whole up to WHOLE rows, else its first CUT_AT characters.
+WHOLE, CUT_AT = 5, 160
 MAX_FILE = 20 * 1024 * 1024
 
 
@@ -143,6 +145,12 @@ def _gaps(args: JsonObject, caller: Caller) -> list[dict[str, object]]:
     return [_only(row, GAP) for row in _rows(listed, "items")]
 
 
+def _has_words(row: Row, words: Sequence[str]) -> bool:
+    """Whether what ``row`` says, never the names of its fields, has every one of ``words``."""
+    said = " ".join(str(value) for value in row.values()).casefold()
+    return all(word in said for word in words)
+
+
 def read_catalog(args: JsonObject, caller: Caller) -> Answer:
     what = str(args["what"])
     if what == "gaps":
@@ -150,7 +158,7 @@ def read_catalog(args: JsonObject, caller: Caller) -> Answer:
     else:
         rows = _named_rows(_routes(caller).ask("GET", "/catalog.json"), what)
     wanted = str(args.get("q") or "").casefold().split()
-    fitting = [row for row in rows if all(word in str(row).casefold() for word in wanted)]
+    fitting = [row for row in rows if _has_words(row, wanted)]
     shown = fitting[: cast("int", args.get("limit") or 100)]
     text = "\n".join(" · ".join(f"{k} {v}" for k, v in row.items()) for row in shown)
     more = f"\n{len(fitting) - len(shown)} more; narrow with q" if len(fitting) > len(shown) else ""
@@ -272,7 +280,8 @@ def export_game(args: JsonObject, caller: Caller) -> Answer:
         text = f"{len(written)} sheets written into {args['folder']}"
     else:
         lines = [
-            f"{'+' if row.get('on') else '-'} {row['id']} {row.get('state', '')} {row.get('note', '')}"
+            f"{'+' if row.get('on') else '-'} {row['id']} (animation_id {row['animation_id']}) "
+            f"{row.get('state', '')} {row.get('note', '')}".rstrip()
             for row in rows
         ]
         text = "\n".join([f"{len(ticked)} of {len(rows)} sheets would be written", *lines])
@@ -306,21 +315,31 @@ def list_saved(args: JsonObject, caller: Caller) -> Answer:
         total = len(every)
         rows = [_only(row, ("id", "name", "colours")) for row in every[offset : offset + limit]]
     lines = [
-        f"{row['id']} {row.get('label') or row.get('name') or ''}: {_said(row)}" for row in rows
+        f"{row['id']} {row.get('label') or row.get('name') or ''}: {_said(row, len(rows) <= WHOLE)}"
+        for row in rows
     ]
     return Answer({"rows": rows, "total": total}, text="\n".join(lines) or f"no saved {what}")
 
 
-def _said(row: Row) -> str:
+def _said(row: Row, whole: bool) -> str:
+    """A saved prompt's words, cut and said so unless ``whole``; a palette's colours."""
     if "prompt" in row:
-        return str(row["prompt"])[:160]
+        prompt = str(row["prompt"])
+        if whole or len(prompt) <= CUT_AT:
+            return prompt
+        return f"{prompt[:CUT_AT]}… (cut: {len(prompt)} characters; narrow with q to read it whole)"
     return " ".join(str(c["hex"]) for c in _rows(row, "colours"))
 
 
 def save_prompt(args: JsonObject, caller: Caller) -> Answer:
     routes = _routes(caller)
     prompt, tags = str(args["prompt"]), args.get("tags") or []
+    if "parent_id" in args:  # refuses one there is not before anything is saved
+        routes.ask("GET", "/prompt-library/versions", id=args["parent_id"])
     if "id" in args:
+        if "parent_id" in args:
+            parent = {"id": args["id"], "parent_id": args["parent_id"]}
+            routes.ask("POST", "/prompt-library/parent", parent)
         saved = routes.ask(
             "POST",
             "/prompt-library/edit",
@@ -328,9 +347,6 @@ def save_prompt(args: JsonObject, caller: Caller) -> Answer:
         )
         if tags:
             routes.ask("POST", "/prompt-library/tag", {"id": args["id"], "add_tags": tags})
-        if "parent_id" in args:
-            parent = {"id": args["id"], "parent_id": args["parent_id"]}
-            routes.ask("POST", "/prompt-library/parent", parent)
         return Answer({"id": args["id"], "new": False}, text=f"prompt {saved['id']} changed")
     sent = {"prompt": prompt, "label": args.get("label") or "", "tags": tags}
     if "parent_id" in args:

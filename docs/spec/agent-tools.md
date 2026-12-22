@@ -132,6 +132,12 @@ flowchart TB
   and `change_frame_set` (copy, mirror, recolour, rename; the open set stays open). They ask the
   route the page asks, from inside the app (the part `routes`, `web/inside.py`), so a check, a
   refusal and a line in the log are the route's. `keep_pictures` puts aside and sends back too.
+- **Calls at once.** The calls run on threads of their own, 16 at once and 8 commands on files, the
+  rest waiting (`routes/agent.py`): a tool that asks a route waits for the server's own threads, which
+  the calls must therefore never hold.
+- **What a set's change is made of.** Copy, mirror and recolour take the current version's frames. A
+  look whose name the set has already is kept beside it (`blue 2`), never over it, and one that made
+  no set is not kept.
 - **How many tools.** An agent reads the whole list before it starts, so: a new thing to do joins the
   tool of its kind (`what`, `kind`, `action`) before it is a tool, reads never share one with writes
   (a client asks before a write), words are short, and the relay leaves `outputSchema` out, which was

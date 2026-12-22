@@ -302,3 +302,15 @@ func TestFollowingKeepsThePick(t *testing.T) {
 	go Follow(ctx, server, wb, nil, Pick{"tags"}, 10*time.Millisecond)
 	listedAs(t, s, "tag")
 }
+
+func TestAGroupTheRunningWorkbenchIsTooOldForIsNotRefused(t *testing.T) {
+	old := []Tool{grouped("list_boards", "board")}
+	known, err := Known(old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pick, err := ParsePick("library", known)
+	if err != nil || len(pick.Offered(old)) != 0 {
+		t.Fatalf("%v, %v", pick, err)
+	}
+}

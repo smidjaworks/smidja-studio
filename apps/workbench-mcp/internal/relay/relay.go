@@ -80,6 +80,16 @@ func Groups(tools []Tool) []string {
 	return known
 }
 
+// Known answers the groups --tools may name: those of the tools listed and those this was built
+// with, so a group the running workbench is too old to have is waited for, not refused.
+func Known(listed []Tool) ([]string, error) {
+	built, err := Embedded()
+	if err != nil {
+		return nil, err
+	}
+	return Groups(append(built, listed...)), nil
+}
+
 // Offered answers the tools of tools an agent is offered under pick: none only the workbench's
 // chat is offered, and, when groups were picked, those in one of them.
 func (pick Pick) Offered(tools []Tool) []Tool {

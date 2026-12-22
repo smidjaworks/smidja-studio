@@ -3791,7 +3791,7 @@ ChangeFrameSetInput:
         - mirror
         - recolour
         - rename
-      description: '`copy` takes the current version''s frames; `mirror` the set''s own, flipped;
+      description: '`copy` takes the current version''s frames; `mirror` flips them;
         `recolour` lays the `look`.'
     to:
       type: string

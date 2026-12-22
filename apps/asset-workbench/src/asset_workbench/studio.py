@@ -618,15 +618,23 @@ class Studio:
         flip: str = "horizontal",
         mode: str = "new",
         source: str | None = None,
+        current: bool = False,
         opens: bool = True,
     ) -> dict:
-        """A flipped copy of a set (the open one by default), opened unless ``opens`` is False."""
+        """A flipped copy of a set (the open one by default), opened unless ``opens`` is False.
+        ``current`` flips the frames of the set's current version rather than its own."""
         source = source or self.active_set
         if source is None:
             raise Conflict("frameset.none_open", "no frame set is open")
         self._refuse_sheets_name(name)
         built = frameset.mirror_set(
-            self.folder, source, name, flip=flip, mode=mode, folder=self._folder_of(source)
+            self.folder,
+            source,
+            name,
+            flip=flip,
+            mode=mode,
+            folder=self._folder_of(source),
+            files=self._current_files(source) if current else None,
         )
         self._link_set(
             built, [{**self.set_node(source), "role": "mirrored from"}], op="mirror", detail=flip
@@ -800,6 +808,13 @@ class Studio:
             )
         return {"set": self.active_set, "pictures": pictures}
 
+    def _current_files(self, source: str) -> list[Path] | None:
+        """The pictures of a set's current version; None while that is its own frames."""
+        versions = Versions(self._folder_of(source), self.output_root_of(source))
+        if not versions.exists() or versions.current == 1:
+            return None
+        return images_in(versions.current_folder())
+
     def duplicate(
         self,
         name: str,
@@ -822,11 +837,7 @@ class Studio:
                 "{name} is a folder of frames opened as it is; import it to get a set to copy",
                 name=source,
             )
-        files = None
-        if current:
-            versions = Versions(frameset.set_path(self.folder, source), self.output_root_of(source))
-            if versions.exists() and versions.current != 1:
-                files = images_in(versions.current_folder())
+        files = self._current_files(source) if current else None
         self._refuse_sheets_name(name)
         built = frameset.duplicate_set(self.folder, source, name, mode=mode, files=files)
         self._link_set(built, [{**self.set_node(source), "role": "copied from"}], op="copy")

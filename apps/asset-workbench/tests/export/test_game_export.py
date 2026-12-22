@@ -396,7 +396,9 @@ def test_an_agent_is_told_the_plan_and_writes_only_when_it_says_so(workbench, tm
     assert status == 200, planned
     assert not planned["result"]["wrote"]
     assert "1 of 2 sheets" in planned["text"]
-    assert "- moss_imp/attack height off 50%" in planned["text"]
+    assert "height off 50%" in planned["text"]
+    # `only` takes the plan's ids, so the words name them too.
+    assert all(row["animation_id"] in planned["text"] for row in planned["result"]["sheets"])
     assert list(game.iterdir()) == []
 
     status, done = post_json(

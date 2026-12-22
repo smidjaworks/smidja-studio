@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func at(server *httptest.Server) func(context.Context) (string, error) {
@@ -106,5 +107,34 @@ func TestAToolOnFilesIsCalledAtTheWorkbenchAndNotUnderAGame(t *testing.T) {
 	}
 	if len(asked) != 1 || asked[0] != "/files/files_pack_sprites" {
 		t.Fatalf("%v", asked)
+	}
+}
+
+func TestTheListIsAskedForWithNoGameOpen(t *testing.T) {
+	var asked string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = r.URL.Path
+		w.Write([]byte(`{"tools": []}`))
+	}))
+	defer server.Close()
+	noGame := func(context.Context) (string, error) { return "", errors.New("no game is open") }
+	if _, err := New(noGame, at(server)).Tools(context.Background()); err != nil || asked != "/agent/tools" {
+		t.Fatalf("%q, %v", asked, err)
+	}
+}
+
+func TestAnAnswerThatIsLateIsSaidToBePerhapsStillAtWork(t *testing.T) {
+	done := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-done }))
+	defer server.Close()
+	defer close(done)
+	client := New(at(server), at(server))
+	if client.wait < 10*time.Minute {
+		t.Fatalf("a call is waited for %s only", client.wait)
+	}
+	client.wait = 20 * time.Millisecond
+	_, err := client.Call(context.Background(), "remove_background", json.RawMessage(`{}`))
+	if err == nil || !strings.Contains(err.Error(), "may still be working") {
+		t.Fatalf("%v", err)
 	}
 }

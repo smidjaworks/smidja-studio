@@ -11,9 +11,12 @@ from __future__ import annotations
 
 import re
 import time
+from collections.abc import Callable
 from typing import Literal
 
-from fastapi import APIRouter, Body, Depends, Query, Request
+import anyio.to_thread
+from anyio import CapacityLimiter
+from fastapi import APIRouter, Body, Depends, FastAPI, Query, Request
 
 from sprite_workbench.web.errors import Invalid, Missing, Refusal
 from workbench_agent import CallError, CallRow, JsonObject, Refused
@@ -62,6 +65,9 @@ files = APIRouter(prefix="/files")
 CLIENT = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 # A board chat's own batches are named `chat-…`; an agent may not pass for one.
 CHAT = "chat-"
+# How many calls run at once, the tools' and the command-line tools'.
+TOOL_THREADS = 16
+FILE_THREADS = 8
 
 
 def client_of(asked: str) -> str:
@@ -99,10 +105,10 @@ def list_tools(
 
 
 @router.post("/tools/{name}")
-def call_tool(
+async def call_tool(
     name: str,
     request: Request,
-    args: dict = Body(...),
+    args: JsonObject = Body(...),
     studio: Studio = Depends(get_studio),
     gallery: GalleryService = Depends(get_gallery),
     sessions: AgentSessions = Depends(get_sessions),
@@ -112,26 +118,30 @@ def call_tool(
     sprites: SpriteMaker = Depends(get_sprite_asks),
     keeps: Keeper = Depends(get_assets),
     routes: Inside = Depends(get_inside),
-) -> dict:
+) -> JsonObject:
     """{result, text?, image?}: the tool's answer to ``args``, checked against its schema."""
-    client = client_of(request.headers.get("x-agent-client", ""))
-    live = Live(studio, gallery, client, game=game_of(registry, studio))
-    # An agent on this computer may name a file on it; the routes answer loopback only.
-    caller = caller_on(
-        live,
-        files=True,
-        recipes=_recipes_on(features),
-        renders=renders,
-        sprites=sprites,
-        keeps=keeps,
-        routes=routes,
-        outside=True,
-    )
-    return _kept_call(name, args, caller, sessions, project=str(studio.folder))
+
+    def run() -> JsonObject:
+        client = client_of(request.headers.get("x-agent-client", ""))
+        live = Live(studio, gallery, client, game=game_of(registry, studio))
+        # An agent on this computer may name a file on it; the routes answer loopback only.
+        caller = caller_on(
+            live,
+            files=True,
+            recipes=_recipes_on(features),
+            renders=renders,
+            sprites=sprites,
+            keeps=keeps,
+            routes=routes,
+            outside=True,
+        )
+        return _kept_call(name, args, caller, sessions, project=str(studio.folder))
+
+    return await _apart(request.app, "tool_threads", TOOL_THREADS, run)
 
 
 @files.post("/{name}")
-def call_files_tool(
+async def call_files_tool(
     name: str,
     request: Request,
     args: JsonObject = Body(...),
@@ -140,7 +150,22 @@ def call_files_tool(
     """A command-line tool on files, for no game: the caller carries the part ``agent`` alone, so
     a tool that needs a game is refused (``agent.no_part``)."""
     caller = Caller(client_of(request.headers.get("x-agent-client", "")), {AGENT: None})
-    return _kept_call(name, args, caller, sessions, project="")
+
+    def run() -> JsonObject:
+        return _kept_call(name, args, caller, sessions, project="")
+
+    return await _apart(request.app, "file_threads", FILE_THREADS, run)
+
+
+async def _apart(app: FastAPI, line: str, most: int, run: Callable[[], JsonObject]) -> JsonObject:
+    """Run a call on threads of its own, ``most`` at once, the rest waiting. A tool that asks the
+    app's own routes (web/inside.py) waits for threads of the server's pool, so calls holding that
+    pool themselves would wait for each other for ever; and a command may take minutes."""
+    limiter = getattr(app.state, line, None)
+    if limiter is None:  # made on the app's own loop, where it is used
+        limiter = CapacityLimiter(most)
+        setattr(app.state, line, limiter)
+    return await anyio.to_thread.run_sync(run, limiter=limiter)
 
 
 def _kept_call(

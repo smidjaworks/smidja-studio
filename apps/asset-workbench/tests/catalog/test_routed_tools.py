@@ -5,6 +5,8 @@ saved, pictures and sets changed, files brought in, a failed job retried."""
 from __future__ import annotations
 
 import time
+from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 
 import pytest
 from conftest import FakeComfyClient, get_json, post_json, refused, render
@@ -12,6 +14,10 @@ from PIL import Image
 
 from asset_workbench.agent_tools import described
 from asset_workbench.features.core.board_tools import TOOLS, caller_on
+from asset_workbench.features.frames import recolour
+from asset_workbench.features.frames.recolour import Looks
+from asset_workbench.features.make.render_asks import RenderAsks
+from sprite_workbench.web.errors import Invalid
 
 ROUTED = {
     "read_catalog",
@@ -243,6 +249,93 @@ def test_only_what_a_job_did_not_make_is_retried_with_its_seed(workbench):
     assert again["state"] == "done"
     assert [item["seed"] for item in again["items"]] == [lost[0]["seed"]]
     _no(workbench, "render.nothing_failed", "retry_render", {"job_id": again["id"]})
+
+
+def test_an_edit_that_fails_twice_is_retried_with_the_seed_it_had(workbench):
+    render_id = render(workbench, count=1)[0]["id"]
+    workbench.fakes.comfy = lambda: FakeComfyClient(fail={2, 3})
+    asked = {"way": "edit", "render_id": render_id, "instruction": "red", "seeds": 4, "seed": 10}
+    job = _ok(workbench, "queue_render", asked)["job_id"]
+    _ended(workbench, job)
+    workbench.fakes.comfy = lambda: FakeComfyClient(fail={2})
+    second = _ok(workbench, "retry_render", {"job_id": job})["job_id"]
+    assert [i["seed"] for i in _ended(workbench, second)["items"]] == [11, 12]
+    workbench.fakes.comfy = FakeComfyClient
+    third = _ok(workbench, "retry_render", {"job_id": second})["job_id"]
+    assert [i["seed"] for i in _ended(workbench, third)["items"]] == [12]
+
+
+@pytest.mark.parametrize("kind", ["items", "edit"])
+def test_a_stopped_job_that_made_everything_is_not_retried(kind):
+    made = {"image_index": 0, "seed": 5, "status": "done", "prompt": "p", "prompt_index": 0}
+    entry = {"state": "stopped", "kind": kind, "items": [made], "plan": {}, "body": {}}
+    asks = RenderAsks.__new__(RenderAsks)
+    line = SimpleNamespace(get=lambda _job: entry)
+    asks.studio = SimpleNamespace(renders=line)  # pyright: ignore[reportAttributeAccessIssue] -- a fake
+    refused("render.nothing_failed", asks.retry, "j")
+
+
+def test_more_calls_at_once_than_the_server_has_threads_are_all_answered(workbench):
+    def one(_at):
+        return _tool(workbench, "list_saved", {"what": "palettes"})[0]
+
+    with ThreadPoolExecutor(60) as pool:
+        assert list(pool.map(one, range(60))) == [200] * 60
+
+
+def test_a_mirror_flips_the_frames_the_set_is_at(workbench, frames):
+    _ok(workbench, "make_frame_set", {"name": "walk", "folder": str(frames)})
+    _ok(workbench, "pick_frames", {"set": "walk", "indices": [0, 2]})
+    mirror = {"set": "walk", "action": "mirror", "to": " walk-left "}
+    made = _ok(workbench, "change_frame_set", mirror)
+    assert (made["set"], made["frames"]) == ("walk-left", 2)
+
+
+def test_a_look_never_takes_the_place_of_one_the_set_has(workbench, frames):
+    _ok(workbench, "make_frame_set", {"name": "walk", "folder": str(frames)})
+    group = _ok(workbench, "read_colour_groups", {"set": "walk"})["table"]["groups"][0]["id"]
+    for hue in (60, 90, 90):
+        look = {"name": "blue", "groups": {group: {"hue": hue}}}
+        _ok(workbench, "change_frame_set", {"set": "walk", "action": "recolour", "look": look})
+    kept = Looks(workbench.project).of("walk", [])
+    assert [look["name"] for look in kept][:2] == ["blue", "blue 2"]
+    assert kept[0]["groups"][group]["hue"] == 60
+
+
+def test_a_look_that_made_no_set_is_not_kept(workbench, frames, monkeypatch):
+    _ok(workbench, "make_frame_set", {"name": "walk", "folder": str(frames)})
+    group = _ok(workbench, "read_colour_groups", {"set": "walk"})["table"]["groups"][0]["id"]
+
+    def fails(*_args, **_named):
+        raise Invalid("frameset.no_images", "there are no images to build a set from")
+
+    monkeypatch.setattr(recolour, "derive_sets", fails)
+    look = {"name": "blue", "groups": {group: {"hue": 60}}}
+    change = {"set": "walk", "action": "recolour", "look": look}
+    _no(workbench, "frameset.no_images", "change_frame_set", change)
+    assert Looks(workbench.project).of("walk", []) == []
+
+
+def test_a_long_prompt_is_whole_in_a_short_list_and_said_to_be_cut_in_a_long_one(workbench):
+    long = "a fox " * 60 + "end"
+    _ok(workbench, "save_prompt", {"prompt": long})
+    assert _tool(workbench, "list_saved", {"what": "prompts"})[1]["text"].endswith("end")
+    for at in range(5):
+        _ok(workbench, "save_prompt", {"prompt": f"owl {at}"})
+    text = _tool(workbench, "list_saved", {"what": "prompts"})[1]["text"]
+    assert "end" not in text
+    assert f"cut: {len(long)} characters" in text
+
+
+def test_a_parent_there_is_not_is_refused_and_nothing_saved(workbench):
+    _no(workbench, "prompts.missing", "save_prompt", {"prompt": "a fox", "parent_id": "nope"})
+    assert _ok(workbench, "list_saved", {"what": "prompts"})["total"] == 0
+
+
+def test_the_catalog_is_searched_by_what_it_says_not_by_its_fields(workbench):
+    _ok(workbench, "save_catalog_entry", {"kind": "area", "name": "Forest"})
+    assert _rows(workbench, "areas", q="name") == []
+    assert len(_rows(workbench, "areas", q="forest")) == 1
 
 
 def test_renders_are_put_aside_and_brought_back(workbench):
