@@ -63,6 +63,7 @@ export function tileActs(env: MenusEnv): TileActs {
     toggleChecked: (index) => late().toggleChecked(index),
     checkFrom: (index) => env.setChecked((was) => new Set([...was, ...live.current.frames.map((f) => f.index).filter((i) => i >= index)])),
     checkAll: env.checkAll,
+    uncheckAll: () => env.setChecked(new Set()),
     copyAnchors: (from, to) => changeMarks(env, (held) => marks.copyFrom(held, from, to)),
     clearAnchors: (index) => changeMarks(env, (held) => marks.clearKind(held, "all", [index])),
     removeOn: (index) => env.removeBackground({}, [index]),

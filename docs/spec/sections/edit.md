@@ -135,7 +135,8 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   - *on an anchor mark*, while the marks show (anchors tool or section): copy it to the next frame,
     the checked or every frame; snap a pivot to the foot line; a box's other shapes (rect, ellipse,
     capsule) or *make convex*; delete. The press selects the mark too. Undone with the marks' undo.
-  - *on a filmstrip tile*: check or uncheck it, check from it to the end, check every frame; copy
+  - *on a filmstrip tile*: check or uncheck it, check from it to the end, check every frame, *uncheck every frame*
+    while any are checked (TODO 2026-12-22, 5); copy
     anchors from the frame before, take its anchors off, remove the background on that frame alone,
     *undo its hand work* (its key too, one undoable step, after which it counts as not worked on;
     *undo the checked frames' hand work* with some checked); copy it as a PNG; *flip the N checked frames* and *turn the N checked

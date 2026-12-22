@@ -2,7 +2,8 @@
 // the details view: what the place does with the one clicked, or with everything selected when it
 // is one of them. It is the board's ContextMenu, with the same make list in it, so a picture's
 // menu reads the same in both; the four the selection bar says are the bar's words here too. Every
-// row wears an icon (TODO canvas 2026-12-19, 8), the make list's own among them.
+// row wears an icon (TODO canvas 2026-12-19, 8), the make list's own among them. Several have
+// *deselect* before the last part, so remove stays last.
 
 import type { JSX } from "preact";
 import { ContextMenu } from "../../ui/menus.js";
@@ -101,6 +102,13 @@ function awayRows(chosen: Entry[], { states }: Place): Row[] {
   ];
 }
 
+// Several: the selection let go, the bar's x and escape in the menu (TODO 2026-12-22, 5).
+function letGoRows(chosen: Entry[], { list }: Place): Row[] {
+  if (chosen.length < 2) return [];
+  return [{ id: "deselect", label: t("deselect"), key: firstKeyOf("assets", "clear"), icon: <IconX size="md" />,
+    onPick: () => list.marked.bulk.onClear() }];
+}
+
 // The rows with a line between the parts.
 function withLines(parts: Row[][]): MenuItem[] {
   return parts.filter((part) => part.length > 0).flatMap((part, at) => [
@@ -118,7 +126,7 @@ export function AssetMenu({ at, onClose, ...place }: AssetMenuProps): JSX.Elemen
   const isOne = chosen.length === 1;
   const makes = place.handoffs.makesFor(chosen).map((row) => ({ ...row, label: isVerb(row.id) ? makeVerb(row.id) : row.label, group: isOne ? row.group : t("make from these {n}", { n: chosen.length }) }));
   const parts = [isOne ? openRows(chosen, place, programs) : [], isOne ? againRows(chosen, place) : [], makes, isOne ? [] : togetherRows(chosen, place),
-    keepRows(chosen, place), awayRows(chosen, place)];
+    keepRows(chosen, place), letGoRows(chosen, place), awayRows(chosen, place)];
   const handlePick = (id: string) => {
     if (id.startsWith("open-in:")) programs.open(id.slice("open-in:".length));
     else if (id.startsWith("export:")) place.handoffs.exportAs(id.slice("export:".length) as ExportWay, chosen);

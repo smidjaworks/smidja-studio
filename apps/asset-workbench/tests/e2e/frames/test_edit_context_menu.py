@@ -126,6 +126,16 @@ def test_a_filmstrip_tiles_menu_checks_from_it_to_the_end(workbench, page, tmp_p
     ).click()
     expect(page.locator(".film-count")).to_have_text("2 of 4 checked")
 
+    # Every check's opposite (TODO 2026-12-22, 5), offered while any frame is checked.
+    page.locator(".film-tile").nth(0).click(button="right")
+    menu = page.get_by_role("menu", name="frame 1 menu")
+    menu.get_by_role("menuitem", name="uncheck every frame").click()
+    expect(page.locator(".film-count")).not_to_contain_text("checked")
+    page.locator(".film-tile").nth(0).click(button="right")
+    menu = page.get_by_role("menu", name="frame 1 menu")
+    expect(menu.get_by_role("menuitem", name=re.compile("^check every frame"))).to_be_visible()
+    expect(menu.get_by_role("menuitem", name="uncheck every frame")).to_have_count(0)
+
 
 def test_an_anchor_marks_menu_copies_it_to_every_frame_and_deletes_it(workbench, page, tmp_path):
     open_edit(workbench, page, tmp_path)

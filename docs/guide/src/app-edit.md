@@ -346,7 +346,7 @@ Right-click gives quick ways to what the tools and tabs do:
 
 - On the frame: use the colour under the pointer, remove it as the background (**key this colour out**), select its area or that colour everywhere, select the whole sprite or its edge, and a **transform** submenu with **turn by…** for any angle and **on every frame…**.
 - On an anchor: copy it to the next frame, the checked frames or every frame, snap a pivot to the foot line, change a box's shape, or delete it.
-- On a filmstrip tile: check or uncheck it, check from it to the end, copy the previous frame's anchors, remove the background on that frame alone, undo its hand work, copy it as a PNG, flip and turn it, or remove it from the set (see Removing frames above).
+- On a filmstrip tile: check or uncheck it, check from it to the end, check or uncheck every frame, copy the previous frame's anchors, remove the background on that frame alone, undo its hand work, copy it as a PNG, flip and turn it, or remove it from the set (see Removing frames above).
 
 The picture zooms from 0.25× to 32×. From 8× up, a pixel grid can be drawn over it.
 

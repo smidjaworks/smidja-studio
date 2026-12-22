@@ -74,7 +74,7 @@ A bar comes up over the grid that can keep, star, tag, export and remove what is
 
 Right-click a tile for everything you can do with it: **open** it, **open in** another program such as Aseprite or Photoshop, make it **again** with a new seed, make something from it, keep it, star it, add it to the catalog, export it, drop it or remove it. From the keyboard, **shift+F10** opens the same menu.
 
-Right-click one of several you have selected and the menu works on all of them; its first line says how many. What takes only one picture stays in the list, greyed, and says so.
+Right-click one of several you have selected and the menu works on all of them; its first line says how many. What takes only one picture stays in the list, greyed, and says so. **deselect** near the end lets the selection go, as **Esc** does.
 
 The keys beside **keep**, **star** and **drop** work without the menu too, on the one under the cursor or on everything selected with it.
 

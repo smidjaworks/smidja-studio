@@ -73,9 +73,10 @@ step and the library place of before are this one place.
   catalog…* or *assign to catalog…* (a kept sheet or animation), *export* (a submenu of the bar's three ways), *drop* or *restore*, and a
   red *remove…* last. Several: the make list as *make from these N* (what takes one picture stays,
   disabled, with the why), *compare N* (2 to 4), *match size to one picture…*, *build sprites →*,
-  then the same keep and remove lines. Every row wears an icon (TODO canvas 2026-12-19, 8; the make
+  then the same keep lines, *deselect* (the bar's x and Esc: the selection let go; TODO 2026-12-22, 5)
+  and the remove lines. Every row wears an icon (TODO canvas 2026-12-19, 8; the make
   list's own, the catalog's checklist, *open* expand, *open in* external, *compare* columns, *match*
-  a ruler, *build* layers, *export* download, *drop* an x); keep, star, drop and remove have their key
+  a ruler, *build* layers, *export* download, *drop* and *deselect* an x); keep, star, drop, deselect and remove have their key
   at the right. *open in*'s programs are a submenu of names.
 - **View** (desktop look canvas 2026-12-04, L2; `Segmented` *view* after the tile size, a grid
   and a list icon; `assets.view`, remembered for every game): *tiles* or *details*, a table of the

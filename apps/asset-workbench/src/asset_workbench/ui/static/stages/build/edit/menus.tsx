@@ -135,6 +135,7 @@ export type TileActs = {
   toggleChecked: (index: number) => void;
   checkFrom: (index: number) => void;
   checkAll: () => void;
+  uncheckAll: () => void;
   copyAnchors: (from: number, to: number) => void;
   clearAnchors: (index: number) => void;
   removeOn: (index: number) => void;
@@ -183,7 +184,7 @@ function tileTransformItems(index: number, busy: boolean, checkedCount: number, 
   ];
 }
 
-// On a filmstrip tile: the batch checks, then that frame's own actions.
+// On a filmstrip tile: the batch checks (*uncheck every frame* while any are), then that frame's own actions.
 // `checkedCount` frames checked: the flip and the turn land on them, else on this tile's frame.
 export function tileMenu(about: TileMenuAbout, acts: TileActs): EditMenu {
   const { index, count, checked, carries, hasPrevious, touched, busy, checkedCount = 0, workedChecked = [] } = about;
@@ -194,6 +195,7 @@ export function tileMenu(about: TileMenuAbout, acts: TileActs): EditMenu {
       { id: "check", label: checked ? t("uncheck this frame") : t("check this frame"), run: () => acts.toggleChecked(index) },
       index < count - 1 && { id: "to-end", label: t("check {from} → {to}", { from: index + 1, to: count }), desc: t("to the end"), run: () => acts.checkFrom(index) },
       { id: "all", label: t("check every frame"), key: keyOf("edit", "checkAll"), run: acts.checkAll },
+      checkedCount > 0 && { id: "none", label: t("uncheck every frame"), run: acts.uncheckAll },
       "divider",
       index > 0 && {
         id: "anchors", label: t("copy anchors from frame {n}", { n: index }), disabled: !hasPrevious, run: () => acts.copyAnchors(index - 1, index),

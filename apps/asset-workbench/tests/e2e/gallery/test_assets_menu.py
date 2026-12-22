@@ -129,6 +129,14 @@ def test_a_right_click_on_the_selection_acts_on_all_of_it(workbench, page):
     page.keyboard.press("d")
     eventually(lambda: _states(workbench).count("dropped") == 0)
 
+    # Deselect, the bar's x in the menu (TODO 2026-12-22, 5): the selection is let go.
+    tiles.nth(2).click(button="right")
+    expect(menu.get_by_role("menuitem").last).to_contain_text("remove 3…")
+    menu.get_by_role("menuitem", name=re.compile("^deselect")).click()
+    expect(menu).to_have_count(0)
+    _expect_picked(page, [])
+    expect(page.get_by_role("group", name="selected images")).to_have_count(0)
+
 
 def test_the_menu_opens_from_the_keyboard_and_on_the_details_rows(workbench, page):
     _tiles(workbench, page)

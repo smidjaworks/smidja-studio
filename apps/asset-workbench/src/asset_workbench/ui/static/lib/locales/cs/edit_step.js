@@ -254,6 +254,7 @@ export default {
   "uncheck": "odznačit",
   "uncheck frame {n}": "odznačit snímek {n}",
   "uncheck this frame": "odznačit tento snímek",
+  "uncheck every frame": "odznačit všechny snímky",
   "undo (ctrl+z)": "zpět (ctrl+z)",
   "use as the colour": "použít jako barvu",
   "use this": "použít tohle",
