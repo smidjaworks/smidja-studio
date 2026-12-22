@@ -883,5 +883,5 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   right); the panel P1 (the docks kept, one open at a time in a low window) over P2 (one column); and
   the bars and canvas whole. The size strip, the frames tab and the tools' *apply to* went into the
   strip's head and the one *work on* row. *save & continue to sheet* became *save v<n>*, then *open the
-  sheet*: saving and leaving are two acts. Left alone: the set bar (editor tabs will replace it), the
+  sheet*: saving and leaving are two acts. Left alone: the set bar (since 2026-12-22 under the editor's tabs, [build](build.md)), the
   layers list, the tool order, the crop and normalise dialogs, and what *with AI* asks.

@@ -1,12 +1,16 @@
 # Pick
 
 ## Purpose
-Pick is an action on a frame set, not a place of the rail: the edit place's set bar has *this set
-› pick again…* (the step `pick`, shown in the edit place), and a clip's *decode frames…* makes
-a set of the clip's frames and opens the step on it, under the clip band ([assets](assets.md),
-[build](build.md)). The frames arrive measured; the selection leaves
+Pick is a mode of a frame set's tab on the edit place, not a place of the rail (editor tabs canvas
+2026-12-22, Q3 B): the set bar's *pick | edit* switches the open set's tab between the step `pick`
+and the step `edit`, each tab keeps the mode it was left on, and pick has the step's address
+(`#/projects/<game>/edit/pick`), so a reload, Back or the rail's edit come back to it. A clip's
+*decode frames…* makes a set of the clip's frames and opens it on pick, under the clip band
+([assets](assets.md), [build](build.md)); the save (*save N picks →*) moves the tab on to
+edit. The frames arrive measured; the selection leaves
 as a list of indices. It opens with the suggested frames picked (a set number of them, or
-`pick-frames`' grouping), and while the person has not changed the picks by hand they follow the knobs. A set just decoded with
+`pick-frames`' grouping), and
+while the person has not changed the picks by hand they follow the knobs. A set just decoded with
 *start the pick with · every frame* (the clip band's note, `isEvery`) opens with every frame
 picked instead, held as picks by hand, so *back to suggestions* is offered. A save makes the set's
 next version ([build](build.md), *Versions*), which every frame place reads from then on.
@@ -124,3 +128,7 @@ differs. 3 to 32 frames at a time. Each has "it is fine" and "unpick it". Watcha
   1B, *view picks…*: the frame set viewer on the picks, a pure view.
 - 2026-12-22, pick a set number canvas (https://claude.ai/artifact/6goq41ikmwyh41Zs77Wv8J), layout C:
   the film band with the grid on the round. Open: *×N* as each frame's hold in the sheet.
+- 2026-12-22, editor tabs canvas (https://claude.ai/artifact/KarCExcPb3a4Fnd7Be9sBf), Q3 B over Q3 A
+  (pick a page of its own under assets, with a crumb back) and Q3 C (pick a second tab of the set):
+  pick is a mode of the set's tab, *this set › pick again…* gone. Q1 B: a clip's first click stays
+  the decode frames dialog.

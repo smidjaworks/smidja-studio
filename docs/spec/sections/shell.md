@@ -37,7 +37,7 @@ another branch.
   *board*, the game's ideas ([board](board.md)), *recipes*, a board planned into tool-call steps
   ([recipes](recipes.md); off until turned on), then *generate* (the open project's make
   steps), and the frame places (build places rethink canvas 2026-11-17): *edit* (a set's
-  frames by hand, pick again from its set menu; it carries a count of the frame sets no pick was
+  frames by hand, each open set a tab on *pick* or *edit*; it carries a count of the frame sets no pick was
   saved for, read from the latest events), *sheet* (pack and the sheet's animations) and *layers*
   (sets laid over each other). *kept*, what is visited most first: its *assets* (every render
   waiting for review and everything kept, with a count of what waits; [assets](assets.md); the
@@ -82,8 +82,9 @@ another branch.
   tab's, and switching tabs draws them again for it (see [generate](generate.md), Tabs). The strip
   is the shared `TabStrip` (`ui/tab_strip.tsx`), which the board's boards use too ([board](board.md)).
 - **Stepper** joined by hairlines, on generate only: pipeline, prompts, render. Edit, sheet and
-  layers have none: each opens one set (its set bar), on its own step (edit's `edit`, with `pick`
-  reached by *this set › pick again…*; sheet's `pack`, which names the sheet's animations, see
+  layers have none: each opens sets (or, on the sheet, sheets) as tabs over a set bar ([build](build.md)),
+  on its own step (edit's `edit`, with `pick` the other mode of a set's tab, *pick | edit* in its
+  bar; sheet's `pack`, which names the sheet's animations, see
   [animate](animate.md); layers' `compose`). Each place numbers from 1. A step's id stays what the
   server and the stages call it (`generate`, `compose`); "render" and "scene" are its name in the
   address and the code (`app/steps.ts`), so no place holds a step of its own name. In prose the

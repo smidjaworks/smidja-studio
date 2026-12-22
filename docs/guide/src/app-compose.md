@@ -6,6 +6,8 @@ What you build here is a preview until you press **make a set of it…**. That d
 
 ## Before you start
 
+The sets you have open are tabs at the top, the same ones edit shows; layers works on the open one. See [Build](app-build.md#tabs).
+
 The layers place needs a saved sheet. Until the open set's sheet is saved, the page says that a scene is made on a sheet and offers **back to the sheet**. See [Sheet](app-pack.md). Where the app says *scene* around this place, it means what you build here.
 
 Place a named point in [Edit](app-edit.md) first. A layer follows a **point** of the character, such as `hand`, that you placed with edit's anchors tool on the frames. Where the base has no such point, the page says so.

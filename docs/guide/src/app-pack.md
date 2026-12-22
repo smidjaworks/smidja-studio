@@ -8,7 +8,7 @@ The page has two halves. On the left are the settings, with **save sheet** alway
 
 ## Which sheet is open
 
-The sheet packs the frames of the set that is open in the bar above the page, in its current version (see [Build](app-build.md)). Every set has a sheet of its own, named after the set. The **sheet** select in that bar lists the game's sheets by name and opens the one you choose, along with its set. **+ new sheet from <set>…** asks for a name and starts another sheet from the same set, for when you want the same frames packed a second way.
+The sheet packs the frames of the set that is open in the bar above the page, in its current version (see [Build](app-build.md)). Every set has a sheet of its own, named after the set. The sheets you open are tabs in a row at the top; **open a sheet ▾** at its end lists the game's other sheets by name and opens the one you choose, along with its set. **+ new sheet from <set>…** in the same menu asks for a name and starts another sheet from the same set, for when you want the same frames packed a second way.
 
 ## Sets on this sheet
 

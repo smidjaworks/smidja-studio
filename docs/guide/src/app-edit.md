@@ -6,6 +6,8 @@ The result is a **cutout** of every frame: the frame as a picture with a see-thr
 
 ## The workspace
 
+The sets you have open are tabs in a row at the top, one per set: click one to work on it, and **open a set ▾** opens another. Under them, the bar's **pick | edit** switch turns the open set's tab to [Pick](app-pick.md) and back. See [Build](app-build.md#tabs) for what the tabs keep.
+
 The frame you are working on fills the middle, on a checkerboard that stands for see-through. Around it:
 
 - the **tool rail** on the left, and beside it the **layers** strip;

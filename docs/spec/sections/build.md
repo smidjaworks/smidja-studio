@@ -1,10 +1,10 @@
 # Build (frame sets and the host of the frame places)
 
-The frame places are three places of the rail (edit, sheet, layers) plus pick, an action reached
-from edit's *this set › pick again…* (or a clip's *decode frames…*, which makes a set and opens
-it there). Their pages sit beside
+The frame places are three places of the rail (edit, sheet, layers); pick is a mode of edit's tab
+of a set, beside edit (*pick | edit* in the set bar; a clip's *decode frames…* makes a set and
+opens it on pick). Their pages sit beside
 this host (`stages/build/`) and their stages and routes are `libs/sprite-workbench`'s. This file is the
-host: frame sets, the bar
+host: frame sets, the tabs of what a place has open, the bar
 above the pages, and how each step finds its frames. Each step has its own spec
 ([pick](pick.md), [edit](edit.md), [pack](pack.md) (the sheet step, whose animations view is
 [animate](animate.md)), [compose](compose.md)). `?stage=animate` and old "open animate" links
@@ -14,16 +14,45 @@ open the sheet step on its animations (`app/stage.ts`, `setStage`).
 A **frame set** is the unit the frame places work on: a folder of frames plus a manifest saying
 where each came from. The host makes sets (from renders, a folder, a video), takes a set's next
 version (remove background, resize, normalise), makes new ones from it (mirror, duplicate, recolour,
-or a take saved as a new set), opens one at a time, removes them, and mounts the step pages on
-whichever is open.
+or a take saved as a new set), opens one at a time (the game has one open set; the places hold the
+sets opened lately as tabs), removes them, and mounts the step pages on whichever is open.
 
 ## What the person sees
-- **Set bar** above every frame place (`stages/build/build_setbar.tsx`, `SetBar`):
-  - a select of the project's sets (`name · N frames`, the open one counting its current version's
-    frames), grouped by character once a set has one (sets and characters canvas 2026-11-23, C1,
-    `setGrouping`: a character's sets under its name, a variation's under *<base> · <variation>*,
-    in family order, *no character* last; with no set of a character, by game and footage as
-    before; the characters from `useSetCharacters`); beside it the open set's **version** (`VersionSelect`, `shared/frameset_versions.tsx`,
+- **Tabs of what the place has open** (editor tabs canvas 2026-12-22, https://claude.ai/artifact/KarCExcPb3a4Fnd7Be9sBf,
+  the base and Q4 B), a `TabStrip` over the set bar, in place of the set select it had:
+  - on edit and layers, **the sets open** (`stages/build/set_tabs.tsx`, `SetTabs`): a tab per set,
+    its first frame, its name and its frames (the open one counting its current version's), the
+    open set's tab pressed, *made from <set>* as its title. A tab opens its set (`POST
+    /build/frames/open`), on the mode it was left on (below). × closes a tab, the last one too: the
+    next tab opens (the one after it, else before), and closing the last leaves no set open (`POST
+    /build/frames/close`). *open a set ▾* lists the game's sets with no tab, grouped by character
+    once a set has one (sets and characters canvas 2026-11-23, C1, `setGrouping`: a character's
+    sets under its name, a variation's under *<base> · <variation>*, in family order, *no
+    character* last; with no set of a character, by game and footage), each with its frames and
+    *made from <set>*; then *+ add footage to <game>…* and *all frame sets, in assets →* (the
+    assets' frame sets chip). Edit and layers hold one list: both open sets, and the game has one
+    open set;
+  - on the sheet place, **the sheets open** (`stages/build/sheet_tabs.tsx`, `SheetTabs`, see
+    [pack](pack.md)).
+  - What is open is the game's (`stages/build/open_tabs.ts`; the game's own preferences
+    `frames.open_sets` and `frames.open_sheets`, read only from the game, not the shared file): the
+    tabs, the one last open and each set's mode, and the sets closed lately (8). The open set always
+    has a tab: a set opened anywhere (a clip decoded, the assets, the palette, a set just made or
+    renamed) comes in at the end, and a set removed or renamed away drops out. A set's tab is on
+    **pick** or **edit** (Q3 B): *pick | edit* (a `Segmented`) heads the set bar on the edit place,
+    and the mode is the step, so it has its address (`#/projects/<game>/edit/pick`): a reload, Back
+    and the rail's edit land on it again. Each tab keeps the mode it was left on and opens on it.
+  - With no set open (a restart forgets which was), a place opens the tab the game was last on (the
+    sheet place its sheet); a game that never had tabs opens its newest set, as before. With every
+    tab closed nothing opens: under the tab row (only *open a set ▾*) the place says **no frame
+    set open** (`stages/build/recent_sets.tsx`, `NothingOpen`; Q2 B): the sets closed lately,
+    newest first, as the games page lists the games opened lately, a `ListRow` each (its first
+    frame, the name, *v<n> · <mark>* when it was the open one, *N frames · closed <when>*, *open
+    →*), opening on the mode it was closed on; then *all frame sets, in assets →* and *pick frames
+    from a clip →* (the assets on clips). With none closed lately (their sets gone), Q2 A's doors:
+    *pick frames from a clip →*, *open a frame set →* and *import a folder…*.
+- **Set bar** under the tabs, on the open set (`stages/build/build_setbar.tsx`, `SetBar`):
+  - on edit, *pick | edit* (above); then, but on the sheet place, the open set's **version** (`VersionSelect`, `shared/frameset_versions.tsx`,
     dialog consistency canvas 2026-11-18, 2B: always shown, also with v1 alone; each option the
     version's first frame, *v<n>*, its kind as a small mono tag (`.chip.mark`: `import`, `pick`,
     `edit`, `back`, `nobg`, `32`, `art`, `h64`, …, the row's `mark`), what made it, and its line;
@@ -49,8 +78,8 @@ whichever is open.
   - the **replace without asking** switch (remembered, `build.replace`), sent as an `X-Overwrite`
     header on every write the pages make. Off, a save that would overwrite is refused and comes back as a question
     (`ReplaceAsk`: keep the old one / replace);
-  - **+ import…** (a folder of images, a video, your renders) and **this set ▾** (pick again…,
-    character size… and recolour…, on edit only; what the set can become, in the words and order
+  - **+ import…** (a folder of images, a video, your renders) and **this set ▾** (character size…
+    and recolour…, on edit only; what the set can become, in the words and order
     its card in the assets' frame sets chip has, `shared/set_make.tsx`: edit with a pipeline…, mirrored copy…, make moves…
     (from its first frame); duplicate; rename set… (`RenameSetDialog`, as the
     [frame sets](framesets.md) chip has it; not for a footage set); manage sets…, which opens the
@@ -342,7 +371,7 @@ whichever is open.
 
 ## Routes
 `features/frames/routes/build.py`, prefix `/build`: `state.json`, `frames/{sets,newer,build,import,mirror,
-duplicate,footprint,open,derive,shown}`, `DELETE frames/sets/{name}`, `frames/sets/{name}/{rename,fold}`,
+duplicate,footprint,open,close,derive,shown}`, `DELETE frames/sets/{name}`, `frames/sets/{name}/{rename,fold}`,
 `layers/make-set`, `sheets`, `sheets/{open,new}`, `likeness`;
 `features/frames/routes/recolour.py`, prefix `/build/recolour` (see [edit](edit.md#routes)). The step routes
 (`/build/pick/*`, `/build/edit/*`, `/build/pack/*`, `/build/animate/*`, `/build/compose/*`,
@@ -350,7 +379,9 @@ duplicate,footprint,open,derive,shown}`, `DELETE frames/sets/{name}`, `frames/se
 sprite-workbench's own routers mounted whole under the prefix. Contract: `schemas/workbench-api/schema/`.
 
 ## Code map
-- `static/stages/build/` (`build.tsx` host, with `build_setbar.tsx` (the set bar), `build_host.tsx`
+- `static/stages/build/` (`build.tsx` host, with `set_tabs.tsx`, `sheet_tabs.tsx`, `use_open_sets.ts`
+  and `open_tabs.ts` (the tabs and what the game has open), `recent_sets.tsx` (nothing open),
+  `build_setbar.tsx` (the set bar), `build_host.tsx`
   (what the pages are handed), `build_actions.ts`, `build_sheets.tsx` and `clip_band.tsx`; `framesource.tsx`,
   `clip_lane.tsx` with `lane.ts`, `static/shared/mirror_sheet.tsx` (the mirror dialog), `frame_edit.tsx`, `normalise.tsx`, `likeness.tsx`,
   `moves.tsx` with its `moves_*` parts; the pages `pick.tsx` (with `pick_parts.tsx`,
@@ -365,11 +396,23 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   `current_frames`, which `features/frames/layers.py` asks too), `versions.py`, `work.py`
 - `static/shared/replace_set.tsx`
 - Tests: `tests/frames/`, `tests/make/test_frame_edit.py`, `tests/e2e/frames/`
-  (`test_mirror_set.py`, `test_remove_set.py`, `test_frame_edit.py`,
+  (`test_open_tabs.py`, `test_mirror_set.py`, `test_remove_set.py`, `test_frame_edit.py`,
   `test_replace_set.py`, `test_set_versions_remove.py`), `tests/frames/test_version_removal.py`,
   `libs/sprite-workbench/tests/test_chain.py`.
 
 ## Decisions and open
+- 2026-12-22, editor tabs canvas (https://claude.ai/artifact/KarCExcPb3a4Fnd7Be9sBf): picked Q1 B (a
+  clip's first click stays the decode frames dialog, then pick), Q2 B (nothing open: the sets open
+  lately, Q2 A's doors without any), Q3 B (pick a mode of the set's tab, its address the step's)
+  and Q4 B (sheet and layers take the editor's tab row), on the base's core (edit's tabs, one per
+  open set, no set select). Chosen where the boards are silent: the game has one open set, so edit
+  and layers share their tabs and the open set always has one, wherever it was opened; closing the
+  last tab closes the set on the server (`POST /build/frames/close`) rather than hiding it on the
+  page, so a set opened from elsewhere always shows; the sheet place keeps the sheets as tabs but
+  offers the sets closed lately when nothing is open; the tabs live in the game's preferences
+  (no new store); *this set › pick again…* went, the switch is the way to pick; the recent rows
+  are `ListRow`s with the games page's *… ago* words, not its cards. Not built: Q3 A's crumb, the
+  base's rail renames (*render*, *editor*), the frames place's removal.
 - 2026-11-18, review batch 2 (BE-U1): the build half saves no composed animation any more
   (`compose/save` and the app's `BuildFlow.compose` are gone); layers makes a set
   ([compose](compose.md)), and catalog scenes are kept but not made from it.

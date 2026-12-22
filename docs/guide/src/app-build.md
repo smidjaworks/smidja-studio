@@ -1,10 +1,10 @@
 # Build
 
-Build is the name for the part of the app where pictures become sprites. It is three places on the rail, **edit**, **sheet** and **layers**, and you usually go through them in that order: clean the frames up in edit, pack them into a sprite sheet and make its animations on the sheet, and, if you want, attach other sprites in layers. This page explains what the three places share: the frame set they work on, its versions, and the bar above them. Each place has a page of its own: [Edit](app-edit.md), [Sheet](app-pack.md) with [Animate](app-animate.md), and [Layers](app-compose.md). To see a clip become a frame set and then a sheet, watch [Make her walk](guide.md#make-her-walk) and [Sheet and animation](guide.md#sheet-and-animation) in the guide.
+Build is the name for the part of the app where pictures become sprites. It is three places on the rail, **edit**, **sheet** and **layers**, and you usually go through them in that order: clean the frames up in edit, pack them into a sprite sheet and make its animations on the sheet, and, if you want, attach other sprites in layers. This page explains what the three places share: the frame sets they have open as tabs, a set's versions, and the bar above them. Each place has a page of its own: [Edit](app-edit.md), [Sheet](app-pack.md) with [Animate](app-animate.md), and [Layers](app-compose.md). To see a clip become a frame set and then a sheet, watch [Make her walk](guide.md#make-her-walk) and [Sheet and animation](guide.md#sheet-and-animation) in the guide.
 
 ## Frame sets
 
-The three places always work on one **frame set** at a time. A frame set is a named group of frames (single pictures, in order) together with a record of where each one came from. The frames in a set are copies. The renders, clips or files they were taken from are never changed by anything you do here.
+The three places work on one **frame set** at a time. A frame set is a named group of frames (single pictures, in order) together with a record of where each one came from. The frames in a set are copies. The renders, clips or files they were taken from are never changed by anything you do here.
 
 Most sets start from a clip. In the [Assets](app-assets.md), a clip's right-click menu has **decode frames…**, and its player has the same button for the range you set there. It asks for the set's name and range, and whether to start the pick on the suggested frames or on **every frame** (the clip as it is); then the clip's frames become a new set and [Pick](app-pick.md) opens on it, so you can keep the ones worth keeping. Once you save your picks, edit opens on the set.
 
@@ -14,7 +14,7 @@ A set can also come from outside the app, or from renders you kept. That is **+ 
 
 Every time you save picks or save in edit, and every time you remove the background, resize or even out the character's height, the set gets a new **version**. Version 1 is the set as it first came, then v2, v3 and so on. Versions are kept, and none is ever written over, so a pick or an edit you regret is not lost work: you go back to the version before it. Each version is a full copy of the set's frames, though, so a set you have worked on for a while can take a lot of room. Older versions stay until you remove them yourself, as described under *Removing versions* below, or for every set at once in [Disk](app-disk.md).
 
-The **version** select sits beside the set's own select in the set bar. It lists the versions newest first, each with its first frame, a small tag saying what kind of version it is (**import**, **pick**, **edit**, **nobg** for a background removed, a size such as **32**, a height such as **h64**), and what made it. Choosing one makes it the current version, and that is all it does: no new version appears, and the later ones stay in the list, so you can switch back and forth as often as you like. Edit follows the version you choose: an edit you saved comes back with the painting and background removal it was saved with, so saving it again gives you that version again, never a later one. Anything in edit you had not saved yet is put aside, not lost, before the switch. When you save something after going back, say picks or an edit on v2 of a set that has five versions, the result is v6, made from v2.
+The **version** select sits in the set bar, under the set's tab. It lists the versions newest first, each with its first frame, a small tag saying what kind of version it is (**import**, **pick**, **edit**, **nobg** for a background removed, a size such as **32**, a height such as **h64**), and what made it. Choosing one makes it the current version, and that is all it does: no new version appears, and the later ones stay in the list, so you can switch back and forth as often as you like. Edit follows the version you choose: an edit you saved comes back with the painting and background removal it was saved with, so saving it again gives you that version again, never a later one. Anything in edit you had not saved yet is put aside, not lost, before the switch. When you save something after going back, say picks or an edit on v2 of a set that has five versions, the result is v6, made from v2.
 
 The sheet and layers always use the set's current version. The frame set viewer and a set opened in the assets have the same select. There, choosing a version only plays it, until you press **make v<n> the current** (see [Frame sets](app-framesets.md)).
 
@@ -40,14 +40,22 @@ To remove one of these, first make another version the current, or point the she
 
 ## Sheets
 
-The sheet place opens a **sheet** by name. Every set has a sheet of its own, named after the set. If you want a second sheet from the same frames, for example with a different layout, the **sheet** select in the set bar has **+ new sheet from <set>…**, which asks for a name and starts one. Choosing a sheet in that select opens it, together with the set it is packed from.
+The sheet place opens a **sheet** by name, and keeps the sheets you open as tabs, as edit keeps sets. Every set has a sheet of its own, named after the set. If you want a second sheet from the same frames, for example with a different layout, **open a sheet ▾** has **+ new sheet from <set>…**, which asks for a name and starts one. Opening a sheet opens the set it is packed from too.
+
+## Tabs
+
+Edit and layers show the sets you have open as **tabs** in a row at the top, each with its first frame, its name and how many frames it has. Click a tab to work on that set; the sheet place does the same with sheets. **open a set ▾** at the end of the row lists the game's other sets, grouped by character once a set belongs to one, and opens the one you choose as a new tab. A set you open anywhere else, decoding a clip in the assets or opening a set there, also arrives as a tab. The tabs are remembered for each game, so they are still there the next time you open it.
+
+Each tab is on **pick** or **edit**. The switch at the start of the set bar changes it: **pick** chooses the set's frames again (see [Pick](app-pick.md)), **edit** works on them by hand. A tab remembers which it was on, and Back in your browser, or reopening the app, takes you back there.
+
+The **×** on a tab closes it. The set stays in the assets; only its tab goes. When you close the last one, the place shows the sets you closed lately, newest first, with when you closed them. Click one to open it again where you left it, or go to **all frame sets, in assets →** or **pick frames from a clip →**.
 
 ## The set bar
 
-A bar runs above all three places. From left to right it holds:
+A bar runs under the tabs in all three places. From left to right it holds:
 
-- **The set select.** It lists the game's frame sets with their frame counts, and choosing one opens it. Once a set belongs to a character, the list is grouped by character: each character with its sets (a variation's under *<character> · <variation>*), then the sets of no character. A set made from another one says so under its name, and when such a set is open, **↩ from <set>** opens the set it was made from. That set was not changed, so it is your way back. In a game that reads footage, the foot of the list has **+ add footage to <game>…**.
-- **The version select**, described above.
+- **pick | edit**, on edit only, described under *Tabs* above.
+- **The version select**, described above (not on the sheet place). When the open set was made from another one, **↩ from <set>** opens the set it was made from. That set was not changed, so it is your way back.
 - **A chip for new renders.** When you have kept renders that are not in the open set yet, a chip reads **+N kept renders not in the set**. Click it to see them, then add them all at the end of the set with one button, or **choose in assets** to pick which. Nothing changes until you click.
 - **replace without asking.** While this switch is off, a save that would overwrite a file from an earlier save stops and asks whether to keep the old one or replace it. Turn it on when you save the same sheet again and again and do not want to be asked each time. The switch is remembered.
 - **+ import…**, which makes a set, and **this set ▾**, which acts on the open one. Both are described next.
@@ -70,7 +78,6 @@ Replacing is the one to be careful with. A set that already has versions, cutout
 
 **this set ▾** lists what the open set can become and how to manage it:
 
-- **pick again…** (on edit): choose the frames again. The new picks are the set's next version. See [Pick](app-pick.md).
 - **character size…** (on edit): shows how tall the character is in each frame and saves the set's next version with every frame at one height. See [Edit](app-edit.md).
 - **recolour…** (on edit): opens edit's colours tab, where the set's colours are changed as groups.
 - **edit with a pipeline…**: changes the frames with an image model, described below.
@@ -79,7 +86,7 @@ Replacing is the one to be careful with. A set that already has versions, cutout
 - **duplicate**: copies the set unchanged, as `<set>-copy`.
 - **rename set…**: renames the set and everything made from it. The dialog lists what moves first.
 - **manage sets…**: opens every set of the game in the assets, with sizes and what uses each. See [Frame sets](app-framesets.md).
-- **belongs to…**: says which character of the [Catalog](app-catalog.md) the set belongs to, or that it belongs to none. A set made from a character's renders, or linked from the character's portrait or animations, belongs to it already, and then the row names it (**belongs to Fox…**), so you can change it. The set select, the assets and the character's page group the set under the character you choose.
+- **belongs to…**: says which character of the [Catalog](app-catalog.md) the set belongs to, or that it belongs to none. A set made from a character's renders, or linked from the character's portrait or animations, belongs to it already, and then the row names it (**belongs to Fox…**), so you can change it. **open a set ▾**, the assets and the character's page group the set under the character you choose.
 - **assign to catalog…** (on the sheet): gives the set's saved sheet to a character in the [Catalog](app-catalog.md) as one of its animations. Save the sheet first.
 - **remove older versions…**: lists the set's versions with their sizes, so you can free room (see *Removing versions* above).
 - **remove set…**: removes the set. It asks first and says what goes with it.

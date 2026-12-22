@@ -17,7 +17,7 @@ the decisions already made without re-reading the whole app.
 | frame sets (in assets) | assets' frame sets chip | [framesets.md](framesets.md) | the game's sets in assets: size, versions, used by, remove         |
 | game                   | game                    | [game.md](game.md)           | the game place: disk, pipelines, sources, tags, licences, Godot    |
 | disk                   | game › disk             | [disk.md](disk.md)           | the game's disk tab; prune rules for what can be remade            |
-| pick                   | edit (pick again…)      | [pick.md](pick.md)           | choose frames from a measured set; likeness; size advisory         |
+| pick                   | edit (pick \| edit)     | [pick.md](pick.md)           | choose frames from a measured set; likeness; size advisory         |
 | edit                   | edit                    | [edit.md](edit.md)           | paint, remove background, resize, normalise, anchors               |
 | pack                   | sheet                   | [pack.md](pack.md)           | the sheet place: sheet, atlas, pixel snap, engine exports          |
 | animate                | sheet                   | [animate.md](animate.md)     | the sheet's named animations: timing, loop seam, preview files     |

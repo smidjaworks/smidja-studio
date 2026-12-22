@@ -26,6 +26,9 @@ item's `grip` is its grip and the slot's layer says in front or behind. Compose 
 items yet; an attachment is not composed or exported per frame (docs/next-steps.md).
 
 ## What the person sees
+- **The sets open, as tabs** over the set bar, the editor's tab row (editor tabs canvas 2026-12-22,
+  Q4 B; a set select before): layers and edit share the game's open sets, the open one is the set
+  layered on ([build](build.md)).
 - **Opened from the catalog with a base**: the catalog's *open in the scene →* (a reel sprite's menu
   and hover action, the slot player) opens the set the slot's sheet was saved from, in its project,
   and lands here with the slot's sheet animation as the base. The host chooses it as the header

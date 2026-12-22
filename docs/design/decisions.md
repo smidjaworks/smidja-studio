@@ -1458,6 +1458,17 @@ script has already set the theme. It is not a component: one page has it, once. 
 pointer, the shell fades it out once it knows whether a game is open (`lib/boot.ts`), and an error
 before then takes it away at once, so a failed start is never hidden behind it.
 
+## Wherever a place opens things, a tab row holds them (2026-12-22)
+
+Edit, sheet and layers chose what they worked on through a select in the set bar, while generate and
+the board held theirs as tabs. All three now take the `TabStrip` (editor tabs canvas, the base and
+Q4 B): sets on edit and layers, sheets on the sheet place, the bar under it the open one's. Unlike
+generate's tabs, the last one closes too (`closeLast`): a frame place can have nothing open, and
+then says what was open lately as `ListRows` under its `EmptyState`, the way the games page lists
+the games opened lately (Q2 B), rather than a start page of doors. Pick is not a tab of its own: it
+is the set's tab's other mode, a `Segmented` *pick | edit* first in its bar (Q3 B), so one set
+never takes two tabs.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private
