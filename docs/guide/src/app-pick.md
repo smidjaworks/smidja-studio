@@ -18,7 +18,7 @@ If the suggestion keeps too many or too few frames, change how the runs are made
 
 The suggested picks follow these settings as you change them, until you change a pick by hand. From then on your own picks stay as they are. **back to suggestions** lets go of your changes and follows the settings again, **select all** picks every frame, and **deselect** unpicks everything. The settings are remembered for your next visit.
 
-To pick by hand, click a frame, or move to it with the arrow keys and press **space**. **shift**-click picks a range, and **Ctrl+A** picks every frame. Press **l** or double-click a frame to see it large, where the arrows step through the frames and **space** still picks. **Ctrl+Z** undoes a pick.
+To pick by hand, click a frame, or move to it with the arrow keys and press **space**. **shift**-click picks a range, and **Ctrl+A** picks every frame. Press **l** or double-click a frame to see it large, where the arrows step through the frames and **space** still picks. Under the frame it says whether it is picked, with a **pick it** or **unpick it** button that does the same as **space**. **Ctrl+Z** undoes a pick.
 
 ## How the suggestion is made
 
@@ -68,7 +68,7 @@ Frames 18, 19, 40 and 41 each score 0.07 to 0.09 above the crispest held pose be
 
 A tray along the bottom of the page shows your picks in order and plays them as a loop, so you see the animation they would make while you choose. Click a pick in the tray to find it in the grid. The **x** on a pick unpicks it.
 
-To look at the picks large, on their own, click **view…** in the tray's top corner, or double-click a pick to start at that one. The viewer shows one pick big with all the picks as a strip under it, in the order they play. The arrow keys step from pick to pick, **space** plays them, and you can set how many frames a second it plays. Beside the picture it says which frame of the set this is, its run, how sharp it is, how tall the character stands (once the size check has measured) and the file's name. The viewer is only for looking: nothing you press there picks or unpicks a frame. **find it in the grid** closes it with the grid's cursor on the pick you were looking at, and **Esc** or **close** just closes it.
+To look at the picks large, on their own, click **view…** in the tray's top corner, or double-click a pick to start at that one. The viewer shows one pick big with all the picks as a strip under it, in the order they play. The arrow keys step from pick to pick, **space** plays them, and you can set how many frames a second it plays. Beside the picture it says which frame of the set this is, its run, how sharp it is, how tall the character stands (once the size check has measured) and the file's name. The viewer is for looking, but **unpick it** takes the pick you are looking at out of your picks, and the viewer moves on to the next. **find it in the grid** closes it with the grid's cursor on the pick you were looking at, and **Esc** or **close** just closes it.
 
 ## Checking the picks
 

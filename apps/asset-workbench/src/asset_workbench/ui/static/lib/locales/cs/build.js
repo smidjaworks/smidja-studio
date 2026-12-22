@@ -410,6 +410,7 @@ export default {
   "under the feet": "pod nohama",
   "unpick frame {n}": "zrušit výběr snímku {n}",
   "unpick it": "zrušit výběr",
+  "pick it": "vybrat",
   "upside down": "vzhůru nohama",
   "vs {goal} px": "proti {goal} px",
   "wait for the edit to finish": "počkej, až úprava skončí",

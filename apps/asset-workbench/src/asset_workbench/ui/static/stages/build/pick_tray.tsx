@@ -49,7 +49,7 @@ export function PicksTray(props: PicksTrayProps): JSX.Element {
     <>
       <PicksBar {...props} />
       {viewAt !== null && picks.length > 0 && <PickViewer picks={picks} frames={frames} start={viewAt} fps={FPS}
-        setName={props.setName} revision={revision} heights={props.heights} onFind={props.onFind} onClose={() => onView(null)} />}
+        setName={props.setName} revision={revision} heights={props.heights} onFind={props.onFind} onUnpick={props.onUnpick} onClose={() => onView(null)} />}
     </>
   );
 }

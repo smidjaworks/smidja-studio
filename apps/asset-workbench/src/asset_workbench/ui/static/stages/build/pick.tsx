@@ -247,7 +247,7 @@ export function PickStage(props: PickStageProps): JSX.Element {
             caption={t("{name} - run {group} of {size} - sharpness {sharpness}  (arrows step, space picks, esc closes)",
               { name: focused.name, group: focused.group, size: focused.group_size, sharpness: focused.sharpness })}
             step={(by) => grid.setFocus((at: number) => Math.max(0, Math.min(frames.length - 1, at + by)))}
-            onToggle={() => pick.toggle(grid.focus)}
+            onToggle={() => pick.toggle(grid.focus)} isPicked={selected.has(grid.focus)}
             onClose={() => grid.setEnlarged(false)} />
         : null}
     </div>

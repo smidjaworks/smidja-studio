@@ -1,6 +1,7 @@
 // The picks looked at large on their own (TODO canvas 2026-11-24, 1B): the frame set viewer's
-// shell (shared/viewer_shell.js) over the picks instead of a set's frames, in play order. Only a
-// view: nothing is picked or unpicked here; its one way on finds the frame shown in the grid.
+// shell (shared/viewer_shell.js) over the picks instead of a set's frames, in play order. Nothing
+// is picked here, but the pick shown can be unpicked (TODO 2026-12-22, 2): it leaves the picks and
+// the viewer goes on to the next. Its one way on finds the frame shown in the grid.
 
 import type { JSX } from "preact";
 import { useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
@@ -107,12 +108,14 @@ export type PickViewerProps = {
   revision?: string | null;
   heights?: number[];
   onFind: (index: number) => void;
+  onUnpick: (index: number) => void;
   onClose: () => void;
 };
 
 // `picks` are frame indices, sorted (the play order), never empty; `start` the pick it opens at;
-// `heights` the size check's heights by frame, empty until measured. onFind(index) is the tray's.
-export function PickViewer({ picks, frames, start, fps, setName, revision, heights = [], onFind, onClose }: PickViewerProps): JSX.Element {
+// `heights` the size check's heights by frame, empty until measured. onFind(index) and
+// onUnpick(index) are the tray's.
+export function PickViewer({ picks, frames, start, fps, setName, revision, heights = [], onFind, onUnpick, onClose }: PickViewerProps): JSX.Element {
   const play = usePicksPlayer(picks.length, start, fps);
   const [sizes, setSizes] = useState<Record<number, Size>>({});
   const index = picks[play.at];
@@ -122,6 +125,7 @@ export function PickViewer({ picks, frames, start, fps, setName, revision, heigh
   const foot = (
     <>
       <button type="button" class="btn text" onClick={() => { onFind(index); onClose(); }}>{t("find it in the grid")}</button>
+      <button type="button" class="btn text" onClick={() => onUnpick(index)}>{t("unpick it")}</button>
       <span class="grow"></span>
       <button type="button" class="btn filled" onClick={onClose}>{t("close")}</button>
     </>

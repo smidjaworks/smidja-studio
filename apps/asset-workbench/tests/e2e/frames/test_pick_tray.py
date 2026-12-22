@@ -139,8 +139,8 @@ def test_view_shows_the_picks_large_steps_through_them_and_space_plays_without_p
     page.keyboard.press(" ")
     expect(viewer.get_by_role("button", name="play", exact=True)).to_be_visible()
     expect(picked(page)).to_have_count(2)
-    # Nothing in it picks or unpicks.
-    expect(viewer.get_by_role("button", name=re.compile(r"unpick|^save"))).to_have_count(0)
+    # Nothing in it picks or saves; the pick shown can only be unpicked.
+    expect(viewer.get_by_role("button", name=re.compile(r"^(pick|save)"))).to_have_count(0)
 
     page.keyboard.press("Escape")
     expect(viewer).to_have_count(0)
@@ -167,6 +167,53 @@ def test_a_pick_double_clicked_opens_the_viewer_on_it_and_find_moves_the_grid_cu
     expect(viewer).to_have_count(0)
     expect(page.locator(".grid .cell").nth(3)).to_be_focused()
     expect(picked(page)).to_have_count(2)
+
+
+def test_unpick_in_the_picks_viewer_takes_the_pick_shown_out(workbench, page, tmp_path):
+    # TODO 2026-12-22, 2: the viewer offers the tray's cross for the pick it shows.
+    open_pick(workbench, page, tmp_path)
+    tray = page.get_by_role("region", name="your picks")
+    tray.get_by_role("button", name="find frame 4").dblclick()
+    viewer = picks_viewer(page)
+    expect(viewer).to_contain_text("pick 2 / 2")
+
+    viewer.get_by_role("button", name="unpick it").click()
+    expect(picked(page)).to_have_count(1)
+    expect(page.locator(".grid .cell").nth(3)).not_to_have_class(re.compile(r"\bselected\b"))
+    expect(viewer).to_contain_text("pick 1 / 1")
+    expect(viewer.locator(".fsv-facts")).to_contain_text("1 of 6")
+
+    viewer.get_by_role("button", name="unpick it").click()
+    expect(viewer).to_have_count(0)
+    expect(tray).to_contain_text("nothing picked yet")
+
+
+def test_the_enlarged_frame_says_whether_it_is_picked_and_picks_it(workbench, page, tmp_path):
+    # TODO 2026-12-22, 2: the button and space take the same path.
+    open_pick(workbench, page, tmp_path)
+    cells = page.locator(".grid .cell")
+    cells.nth(1).focus()
+    page.keyboard.press("l")
+    box = page.locator(".lightbox")
+    expect(box).to_be_visible()
+    expect(box.locator(".lightbox-state")).to_have_text("not picked")
+
+    box.get_by_role("button", name="pick it").click()
+    expect(picked(page)).to_have_count(3)
+    expect(cells.nth(1)).to_have_class(re.compile(r"\bselected\b"))
+    expect(box.locator(".lightbox-state")).to_have_text("picked")
+    expect(box.get_by_role("button", name="unpick it")).to_be_visible()
+
+    # Space, with the button just pressed holding the focus, turns it round once.
+    page.keyboard.press(" ")
+    expect(box.locator(".lightbox-state")).to_have_text("not picked")
+    expect(picked(page)).to_have_count(2)
+
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("ArrowRight")  # frame 4, a suggestion, picked
+    expect(box.locator(".lightbox-state")).to_have_text("picked")
+    page.keyboard.press("Escape")
+    expect(box).to_have_count(0)
 
 
 def test_the_tray_stays_at_the_foot_of_the_window_while_the_grid_scrolls(workbench, page, tmp_path):

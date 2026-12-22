@@ -1103,6 +1103,10 @@ canvas.pixels {
 }
 .lightbox img { max-width: 92vw; max-height: 84vh; border-radius: var(--radius-md); }
 .lightbox .cap { color: #fff; padding: 8px; font-size: 12.5px; }
+/* Under the frame on the pick page: whether it is picked, and the button that turns it round. */
+.lightbox-pick { display: flex; align-items: center; gap: 10px; padding-top: 6px; }
+.lightbox-state { display: inline-flex; align-items: center; gap: 4px; color: var(--on-media-text); font-size: 12.5px; }
+.lightbox-state.on { color: var(--accent-info); font-weight: 600; }
 
 .card .hint { padding: 0; }
 .card .empty { padding: 12px; }

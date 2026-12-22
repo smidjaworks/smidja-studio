@@ -33,6 +33,10 @@ next version ([build](build.md), *Versions*), which every frame place reads from
   Escape fixed): arrows move, space or click picks, shift-click takes a range, ctrl+a (`pickAll`,
   while the grid has the focus) picks every frame shown, `l` or double-click enlarges, ctrl+z
   undoes.
+- **Enlarged frame** (`frame_lightbox.tsx`): the frame large on a scrim; arrows step, space picks
+  or unpicks it, Esc closes. Under the frame (TODO 2026-12-22, 2) its state, *picked* (a tick, in
+  `--accent-info`) or *not picked*, and a button, *pick it* (tonal) or *unpick it* (text), that
+  takes space's path (`pick.toggle`); then the caption.
 - The head's actions: *back to suggestions* (while the picks are not the suggestions), *select
   all* (added with the pick from a clip canvas 2026-11-22, P1: every frame shown picked beside the picks there are, one undo
   step; with no filter on, every frame; disabled once they all are) and *deselect*.
@@ -46,9 +50,11 @@ next version ([build](build.md), *Versions*), which every frame place reads from
   (`/pick/thumb/{i}`), a play bar at the tray's 8 fps with an fps field. Titled `your picks ·
   <set>`; its facts: pick `n / N`, frame `n of M` in the source, run (`group ×group_size`, as the
   tile says it), sharpness, height (once the size check has measured), size (w×h, once the frame
-  has loaded) and the file. A pure view: nothing is picked or unpicked, no versions, no history.
-  Its foot: *find it in the grid* (closes, and the grid's cursor lands on that frame as a tray
-  click does) and *close*. Keys: ←/→ step, Home/End, space plays, Esc closes; it is a modal key
+  has loaded) and the file. Nothing is picked here, no versions, no history; the pick shown can be
+  unpicked (TODO 2026-12-22, 2). Its foot: *find it in the grid* (closes, and the grid's cursor
+  lands on that frame as a tray click does), *unpick it* (the tray's x on the pick shown: it leaves
+  the picks and the viewer shows the next, or the one before at the end; the last one closes it)
+  and *close*. Keys: ←/→ step, Home/End, space plays, Esc closes; it is a modal key
   layer and takes the focus while open, so the grid hears no key (space never changes the picks).
 - **Size advisory**: how tall the character is in each frame, measured after the grid is up
   (`/pick/sizes.json`). Picks off the set's height are flagged; the line says which are taller or
