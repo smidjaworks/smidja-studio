@@ -84,7 +84,7 @@ def test_a_choice_still_being_sent_as_the_page_reloads_is_kept(workbench, page):
     open_stage(page, workbench, "pack")
     padding = page.get_by_label("padding")
     unanswered = []
-    page.route("**/preferences", unanswered.append)
+    page.route("**/preferences", lambda route: unanswered.append(route))
     with page.expect_request("**/preferences"):
         padding.fill("6")
         padding.blur()
