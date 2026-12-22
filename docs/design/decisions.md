@@ -1494,9 +1494,9 @@ picked: 1B, a sword forged in three blows, since a start is often over before th
 A slot's picture on a sheet card was 72px with the whole frame, or the whole sheet, shrunk into it:
 too small to tell a walk from a run. The card's picture is now 132px high and plays, cut to what is
 opaque in the animation and scaled until that fills it (sheet cards canvas, S2). So two cards' sizes do not
-compare, on purpose: comparing heights is the reel's work, at one zoom on one floor. A card has two
-buttons, *edit* and ⋯; the rest is one menu shared with the right-click (`useSlotMenu`), not a
-button per way. Files' names went to the tooltip, as the picture says which animation it is.
+compare, on purpose: comparing heights is the reel's work, at one zoom on one floor. A card has no
+buttons (the same day it still had *edit* and ⋯): everything is the right-click's menu (`useSlotMenu`),
+not a button per way, as the games page's cards keep only a click and a right-click too. Files' names went to the tooltip, as the picture says which animation it is.
 
 ## The reel is tiles and a stage (2026-12-22)
 

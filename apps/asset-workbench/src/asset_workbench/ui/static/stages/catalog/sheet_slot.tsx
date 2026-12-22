@@ -1,6 +1,7 @@
 // One slot on a sheet card (canvas AGq8XE5ZR9MD7tpmjruUWp, S2): its picture large, playing on the
-// clock the cards share, a click on it opening the player and a right-click the slot's menu
-// (slot_menu.tsx); under it the frames, the fps and the slot's buttons. What it points at, a sheet
+// clock the cards share, a click on it opening the player and a right-click anywhere on the slot its
+// menu (slot_menu.tsx), *edit its frames →* among the rest; under it the frames and the fps, no
+// buttons. What it points at, a sheet
 // and which of its animations (`fox-run.png › idle`), is the picture's tooltip. Without `ways` (the
 // base's slot on a followed card) it only shows.
 
@@ -12,7 +13,6 @@ import type { Anim, Clock } from "../../shared/anim_play.js";
 import { underButton } from "../../shared/assign_dialog.js";
 import type { Point } from "../../shared/assign_dialog.js";
 import { directionText } from "../../shared/catalog_status.js";
-import { SlotButtons } from "./slot_menu.js";
 import type { SlotAt, SlotWays } from "./slot_menu.js";
 import { playsOf } from "./slot_player.js";
 import type { LibraryById, LibraryEntry } from "./portrait.js";
@@ -76,12 +76,8 @@ function SlotPicture({ shown, files, show, clock, ways }: PictureProps): JSX.Ele
     : still && <img class="px" src={api.library.imageUrl(still.id)} alt={label} />;
   const title = slot && pointsAt(slot, files);
   if (!ways) return <span class="cat-sheet-pic checker" title={title}>{picture}</span>;
-  const openMenu = (event: MouseEvent) => {
-    event.preventDefault();
-    ways.openMenu(shown, { x: event.clientX, y: event.clientY });
-  };
   return <button type="button" class="cat-sheet-pic checker" title={title} aria-label={t("{name}: open the player", { name: label })}
-    onClick={() => ways.play(shown)} onContextMenu={openMenu}>{picture}</button>;
+    aria-haspopup="menu" onClick={() => ways.play(shown)}>{picture}</button>;
 }
 
 // What is wrong with what a slot points at.
@@ -104,6 +100,16 @@ function NoSheet({ slot, onAssign }: { slot: CatalogAnimation | undefined; onAss
   return <EmptySlot className="cat-sheet-none" icon={IconFilm} action={assign}>{isBroken ? t("its file is gone") : t("no sheet yet")}</EmptySlot>;
 }
 
+// A right-click on the slot: its menu at the press, or under the picture when the menu key asked.
+function openMenuOf(shown: SlotAt, ways: SlotWays) {
+  return (event: MouseEvent) => {
+    event.preventDefault();
+    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const isKey = event.clientX === 0 && event.clientY === 0;
+    ways.openMenu(shown, isKey ? { x: box.left, y: box.top } : { x: event.clientX, y: event.clientY });
+  };
+}
+
 type SheetSlotProps = {
   shown: SlotAt;
   byId: LibraryById;
@@ -116,15 +122,16 @@ type SheetSlotProps = {
 export function SheetSlot({ shown, byId, show, clock, ways, onAssign }: SheetSlotProps): JSX.Element {
   const { slot, direction } = shown;
   const files = filesOf(slot, byId);
+  const isShown = !!slot && !!(files.sheet || files.anim);
   const facts = slot && [slot.frames && tn(slot.frames, "{n} frame", "{n} frames"), slot.fps && t("{fps} fps", { fps: slot.fps })].filter(Boolean).join(" · ");
   return (
-    <div class="cat-sheet-slot">
+    <div class="cat-sheet-slot" onContextMenu={isShown && ways ? openMenuOf(shown, ways) : undefined}>
       {direction && <span class="cat-sheet-side">{directionText(direction)}</span>}
-      {slot && (files.sheet || files.anim)
+      {isShown
         ? <>
           <SlotPicture shown={shown} files={files} show={show} clock={clock} ways={ways} />
           <SlotBadges slot={slot} files={files} />
-          <div class="cat-sheet-foot"><span class="hint">{facts}</span>{ways && <SlotButtons shown={shown} ways={ways} />}</div>
+          <div class="cat-sheet-foot"><span class="hint">{facts}</span></div>
         </>
         : <NoSheet slot={slot} onAssign={onAssign} />}
     </div>

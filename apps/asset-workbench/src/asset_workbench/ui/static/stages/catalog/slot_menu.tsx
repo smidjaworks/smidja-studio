@@ -1,6 +1,7 @@
 // The ways on from a character's slot, the same on the reel's stage and on a sheet card (canvas
-// AGq8XE5ZR9MD7tpmjruUWp): *edit* is a button of its own beside ⋯ (`SlotButtons`), the rest the menu
-// under ⋯ or a right-click: the player, its frames in edit and in pick, its sheet, the scene step, the slot's
+// AGq8XE5ZR9MD7tpmjruUWp). On a sheet card all of it is a right-click's menu, no buttons; on the reel's
+// stage *edit* is a button of its own beside ⋯ (`SlotButtons`), the rest the menu under ⋯ or a
+// right-click: the player, its frames in edit and in pick, its sheet, the scene step, the slot's
 // drawer, another file. `useSlotMenu` holds the menu, the player and the assign dialog open over
 // the view; `ways.over` draws them.
 

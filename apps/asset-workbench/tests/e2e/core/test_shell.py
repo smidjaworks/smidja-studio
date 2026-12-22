@@ -222,7 +222,8 @@ def test_a_games_card_removes_it_from_the_list_and_leaves_its_folder(
     page.goto(f"{bare_workbench.base}/")
     expect(page.locator(".proj-card:not(.new)")).to_have_count(2)
 
-    page.get_by_role("button", name="more for forest").click()
+    page.locator(".proj-card", has_text="forest").click(button="right")
+    expect(page.get_by_role("menu", name="forest")).to_contain_text("open")
     page.get_by_role("menuitem", name=re.compile("^remove from the list")).click()
     dialog = page.get_by_role("alertdialog", name="remove forest from the list?")
     expect(dialog).to_contain_text("stay on disk")

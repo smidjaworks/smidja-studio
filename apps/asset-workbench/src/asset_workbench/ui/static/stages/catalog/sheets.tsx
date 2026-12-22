@@ -1,5 +1,5 @@
 // A character's sheets: a card per anim type it requires (or has rows for), with its status and,
-// per direction, the animation playing large, its frames and fps, *edit* and the slot's menu
+// per direction, the animation playing large and its frames and fps, a right-click the slot's menu
 // (sheet_slot.tsx, slot_menu.tsx; canvas AGq8XE5ZR9MD7tpmjruUWp, S2). Saving an animation on the
 // sheet page links it by itself, or it is assigned by hand: "assign a sheet…" on a slot with none,
 // "assign another file…" in the menu of the others.
@@ -24,7 +24,7 @@ import { useSlotMenu } from "./slot_menu.js";
 import type { SlotAt, SlotWays } from "./slot_menu.js";
 import type { LibraryById } from "./portrait.js";
 import type { Act, AnimType, CatalogAnimation, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenSet } from "./state.js";
-import { t, tx } from "../../lib/i18n.js";
+import { t } from "../../lib/i18n.js";
 
 type Slot = Schema<"Slot">;
 type Cell = Schema<"Cell">;
@@ -81,7 +81,7 @@ type SheetsViewProps = {
 function sheetsHint(character: Character, show: Show): Children {
   if (show === "family") return t("Every one of the family against every slot: what it owns, what it plays of the base's, what nobody has yet.");
   if (character.variant_of) return t("{name}'s own sheets; where it has none, the base's plays (shown faded).", { name: character.name });
-  return tx("A click plays an animation. {edit} opens its frames; a right-click, or the menu beside it, has the rest.", { edit: <b>{t("edit")}</b> }) as Children;
+  return t("A click plays an animation; a right-click has the rest, its frames in edit among them.");
 }
 
 export function SheetsView({ data, matrix, character, act, open, onOpenSet, onChoose }: SheetsViewProps): JSX.Element {

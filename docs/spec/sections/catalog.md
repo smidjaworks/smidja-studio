@@ -191,8 +191,8 @@ Tabs:
     on one clock, cut to its opaque box and fitted to the picture) or its sheet (*sheet*). A click
     opens the player. What it points at is the picture's tooltip (`fox-run.png › idle`: the sheet
     and which of its animations; a slot from before names shows its file names). Under it *n frames
-    · fps*, *edit* (its frame set in edit, greyed with the reason when the set is not known) and ⋯, the slot's menu
-    (`slot_menu.tsx`; a right-click on the picture opens it too): the player, its frames in edit and
+    · fps* and no buttons (2026-12-22): a right-click anywhere on the slot opens its menu
+    (`slot_menu.tsx`): the player, its frames in edit (greyed with the reason when the set is not known) and
     in pick, its sheet, the scene, the slot's drawer, *assign another file…* (the assign dialog). A named
     animation the sheet no longer carries says so. A slot with no file offers *assign a sheet…*, a
     menu under the button (`shared/assign_menu.tsx`, as on the reel, the sides and the line-up);
@@ -674,7 +674,7 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
   `character_details.tsx`, `character_requires.tsx`, `character_links.tsx`; the gallery `gallery.tsx` with
   `gallery_panel.tsx` and `gallery_model.ts`), `lineup.tsx`
   (`lineup_model.ts`, `lineup_check.tsx`, `lineup_every.tsx`, `lineup_head.tsx`), `reel.tsx` and
-  `sides.tsx` (`reel_model.ts`, `sides_model.ts`, what each draws), `sheets.tsx` (`sheet_slot.tsx`, a card's slot; `slot_menu.tsx`, a slot's *edit* and ⋯); a drawer or tab past it the same:
+  `sides.tsx` (`reel_model.ts`, `sides_model.ts`, what each draws), `sheets.tsx` (`sheet_slot.tsx`, a card's slot; `slot_menu.tsx`, a slot's menu); a drawer or tab past it the same:
   `cell_drawer.tsx` (`cell_drawer_parts.tsx`, `cell_sounds.tsx`), `gaps.tsx` (`gaps_export.tsx`, the hand-off dialog);
   a character's sounds: `sounds_model.ts` (the draft list), `sound_parts.tsx` (add, the library's
   tracks, a sound's row; `TrackLine` is `shared/track_player.tsx`'s), `sounds_view.tsx`
@@ -831,4 +831,8 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
 - 2026-12-22, sheet cards canvas https://claude.ai/artifact/AGq8XE5ZR9MD7tpmjruUWp, S2 built: a
   card's picture was 72px, a sheet's thin strip shrunk into it when the slot had no animation file,
   and nothing led from a card to its frames. The picture is large and plays, *edit* is a button and
-  the rest a menu; *change* went, *assign another file…* in the menu does it.
+  the rest a menu; *change* went, *assign another file…* in the menu does it. Later that day the
+  card lost its buttons too, *edit* and ⋯: everything is the right-click's menu.
+
+- 2026-12-22, the games page's cards lost their ⋯ and *continue →*: a right-click has *open* and
+  *remove from the list…* (shell).

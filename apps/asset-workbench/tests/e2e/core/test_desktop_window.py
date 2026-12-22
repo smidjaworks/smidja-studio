@@ -389,7 +389,9 @@ def test_a_card_of_the_games_page_opens_its_game_in_this_window(bare_workbench, 
     page.add_init_script(FAKE_WEBVIEW)
     page.goto(f"{bare_workbench.root}/")
     card = page.locator(".proj-card", has_text="meadow")
-    expect(card.locator(".proj-go")).to_contain_text("continue")
+    card.click(button="right")
+    expect(page.get_by_role("menuitem", name="continue")).to_be_visible()
+    page.keyboard.press("Escape")
     card.click()
     # No game is open here, so the shell loads it into this window (TODO 2026-12-21).
     page_until(page, lambda: f"game:here:{entry['id']}" in posted(page))

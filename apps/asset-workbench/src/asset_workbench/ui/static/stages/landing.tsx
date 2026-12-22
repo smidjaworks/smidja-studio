@@ -4,8 +4,9 @@
 // it stands. The dashed card beside them is the way in for a new game, by idea or by footage.
 // In the desktop it is the games window (TODO canvas 2026-12-19, w2; ADR 0009): a game with a
 // window says so and *show its window*; any other opens in this window, which shows no game yet
-// (TODO 2026-12-21), and in a browser in this tab. Each card's ⋯ removes its game from the list, its folder left on
-// disk (a game's tab did, before a window per game). A game whose folder is not found here draws
+// (TODO 2026-12-21), and in a browser in this tab. A card has no buttons: a click opens its game, a right-click
+// its menu, which opens it too or removes it from the list, its folder left on disk (a game's tab did,
+// before a window per game). A game whose folder is not found here draws
 // its missing card instead (landing_missing.tsx).
 
 import type { JSX } from "preact";
@@ -13,8 +14,8 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { agoText, folderName } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { ActivityGrid, KindBar, activityStats, dayLabel, kindTotals } from "../ui/activity.js";
-import { IconFilm, IconMore, IconText } from "../ui/icons.js";
-import { MenuButton } from "../ui/menus.js";
+import { IconFilm, IconText } from "../ui/icons.js";
+import { ContextMenu } from "../ui/menus.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
 import { Thumb } from "../shared/thumb.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
@@ -106,15 +107,23 @@ function Activity({ days, picked, onPick }: ActivityProps): JSX.Element {
 type ProjectCardProps = {
   entry: ProjectEntry; summary: Summary | undefined; isFirst: boolean; lit: string; isInWindow: boolean; onOpen: (id: string) => void;
 };
+type Point = { x: number; y: number };
 
-// What a card's foot offers: the window its game already has in the desktop, else the game here.
+// What opening a card does: show the window its game already has in the desktop, else the game here.
 function goWords(isFirst: boolean, isInWindow: boolean): string {
   if (isInWindow && inDesktopWindow()) return t("show its window");
   return isFirst ? t("continue") : t("open");
 }
 
-function ProjectCard({ entry, summary, isFirst, lit, isInWindow, onOpen }: ProjectCardProps): JSX.Element {
-  return <button class={"proj-card" + (isFirst ? " first" : "") + lit} title={entry.path} onClick={() => onOpen(entry.id)}>
+function ProjectCard({ entry, summary, isFirst, lit, isInWindow, onOpen, onMenu }: ProjectCardProps & { onMenu: (at: Point) => void }): JSX.Element {
+  const openMenu = (event: MouseEvent) => {
+    event.preventDefault();
+    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const isKey = event.clientX === 0 && event.clientY === 0;
+    onMenu(isKey ? { x: box.left, y: box.top } : { x: event.clientX, y: event.clientY });
+  };
+  return <button class={"proj-card" + (isFirst ? " first" : "") + lit} title={entry.path} aria-haspopup="menu"
+    onClick={() => onOpen(entry.id)} onContextMenu={openMenu}>
     <Previews entry={entry} summary={summary} />
     <span class="proj-name">{entry.label || folderName(entry.path)}</span>
     <span class="proj-path">{entry.path}</span>
@@ -122,25 +131,29 @@ function ProjectCard({ entry, summary, isFirst, lit, isInWindow, onOpen }: Proje
     {summary && <Milestones summary={summary} />}
     <span class="proj-foot">
       <span class="proj-when">{isInWindow ? t("window open") : ago(entry.last_opened)}</span>
-      <span class="proj-go">{goWords(isFirst, isInWindow)} →</span>
     </span>
   </button>;
 }
 
 type GameCardProps = ProjectCardProps & { onRemove: (entry: ProjectEntry) => void };
 
-// A card and, over its corner, its ⋯: the card opens the game, the menu removes it from the list. A
-// game with a window open is closed in that window first.
+// A card and its right-click's menu: the game opened, or removed from the list. A game with a
+// window open is closed in that window first.
 function GameCard({ onRemove, ...card }: GameCardProps): JSX.Element {
+  const [menuAt, setMenuAt] = useState<Point | null>(null);
   const name = card.entry.label || folderName(card.entry.path);
-  const items: MenuItem[] = [{
-    id: "remove", label: t("remove from the list…"), danger: true, disabled: card.isInWindow,
-    desc: card.isInWindow ? t("its window is open; close it first") : t("its folder stays on disk"),
-  }];
+  const items: MenuItem[] = [
+    { id: "open", label: goWords(card.isFirst, card.isInWindow) },
+    "divider",
+    {
+      id: "remove", label: t("remove from the list…"), danger: true, disabled: card.isInWindow,
+      desc: card.isInWindow ? t("its window is open; close it first") : t("its folder stays on disk"),
+    },
+  ];
+  const pick = (id: string) => (id === "open" ? card.onOpen(card.entry.id) : onRemove(card.entry));
   return <div class="proj-card-wrap">
-    <ProjectCard {...card} />
-    <MenuButton className="proj-more" icon={<IconMore size="md" />} label={t("more for {name}", { name })}
-      title={t("more for {name}", { name })} items={items} onPick={() => onRemove(card.entry)} />
+    <ProjectCard {...card} onMenu={setMenuAt} />
+    {menuAt && <ContextMenu at={menuAt} label={name} items={items} onPick={pick} onClose={() => setMenuAt(null)} />}
   </div>;
 }
 

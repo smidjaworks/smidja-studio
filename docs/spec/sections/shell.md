@@ -148,12 +148,13 @@ another branch.
   opened on top, each card previewing its latest renders and saying where it stands (and how many
   footage folders it reads); a dashed *start a new game* card is the way in, by idea or by footage;
   an activity calendar by day, drawn as a coloured bar with a legend, quiet games dimmed. In the
-  desktop it is the games window (`w2`): a card of a game with a window says *window open* and
-  *show its window →*; any other says *open →* (*continue →* on the newest) and opens in this
+  desktop it is the games window (`w2`): a card of a game with a window says *window open*; any
+  other opens in this
   window, which shows no game yet (TODO 2026-12-21; it was a new window). Both post
   `game:here:<id>`: the shell shows the window the game has, else loads the game into this one. In a
-  browser a card opens its game in this tab. Each card's ⋯ (a `MenuButton` over its top-right
-  corner, `.proj-more`) has *remove from the list…*: a `RemoveDialog` ("remove fox girl from the
+  browser a card opens its game in this tab. A card has no buttons (2026-12-22): a click opens its
+  game, a right-click its `ContextMenu`, named for the game: *show its window* for a game with a
+  window, else *open* (*continue* on the newest), then *remove from the list…*: a `RemoveDialog` ("remove fox girl from the
   list?", the folder and its files stay on disk, opening the folder again brings it back) posts
   `/projects/remove`, as a game's tab's × did; held while the game has a window in the desktop.
 - **A game and its sources**: a project is a game, its folder the main one. The game's menu

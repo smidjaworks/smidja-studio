@@ -261,9 +261,6 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
 .proj-card.first { border-color: var(--accent-brand); }
 /* A game card and its ⋯ (remove from the list) over the card's top-right corner, on the panel. */
 .proj-card-wrap { position: relative; display: grid; min-width: 0; }
-.proj-card-wrap > .proj-more { position: absolute; top: 8px; right: 8px; min-width: 0; }
-.proj-card-wrap > .proj-more > .icon-btn { background: var(--bg-panel); }
-.proj-card.first .proj-go { color: var(--accent-brand); }
 .proj-icon { color: var(--text-secondary); display: inline-flex; }
 .proj-name { font-size: 14px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .proj-path { font-size: 11px; color: var(--text-tertiary); font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -284,7 +281,6 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
 .proj-miles .current { color: var(--accent-brand); }
 .proj-miles .current i { background: var(--accent-brand); }
 .proj-when { color: var(--text-tertiary); }
-.proj-go { display: inline-flex; align-items: center; gap: 4px; color: var(--text-secondary); font-weight: 600; }
 .proj-card.new { cursor: default; background: none; border-style: dashed; box-shadow: none; }
 .proj-card.new:hover { background: none; border-color: var(--border-strong); }
 /* A listed game whose folder is not found here (stages/landing_missing.tsx): a warn edge, its tiles

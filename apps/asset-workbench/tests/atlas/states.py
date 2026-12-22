@@ -144,7 +144,7 @@ def listed(*names: str) -> Act:
 
 
 GAMES = listed("forest", "meadow")
-CARD_MENU = chain(GAMES, button("more for forest"))
+CARD_MENU = chain(GAMES, rclick(".proj-card", has_text="forest"))
 
 SHELL = [
     s("shell-palette", "shell", "command palette", "#/board", key("Control+k")),
@@ -171,7 +171,7 @@ SHELL = [
     s("landing-from-footage", "shell", "landing › from footage", "#/",
       button(re.compile("from footage")), scene="landing"),
     s("landing-games", "shell", "the games page › games listed", "#/", GAMES, scene="landing"),
-    s("landing-game-card-menu", "shell", "the games page › a card's ⋯", "#/", CARD_MENU, scene="landing"),
+    s("landing-game-card-menu", "shell", "the games page › a card's menu", "#/", CARD_MENU, scene="landing"),
     s("landing-game-remove", "shell", "the games page › remove from the list", "#/",
       chain(CARD_MENU, item(re.compile("^remove from the list"))), scene="landing"),
 ]  # fmt: skip

@@ -11,7 +11,7 @@ export default {
   "(not required)": "(nepožadováno)",
   "+ assign to any anim type, one the template lacks too (it is added as an extra)": "+ přiřadit k jakémukoli typu animace, i takovému, který šablona nemá (přidá se navíc)",
   "+ to review": "+ k posouzení",
-  "A click plays an animation. {edit} opens its frames; a right-click, or the menu beside it, has the rest.": "Kliknutí přehraje animaci. Tlačítko {edit} otevře její snímky; zbytek je pod pravým tlačítkem nebo v nabídce vedle.",
+  "A click plays an animation; a right-click has the rest, its frames in edit among them.": "Kliknutí přehraje animaci; zbytek je pod pravým tlačítkem, mezi tím i úprava jejích snímků.",
   "A removed requirement keeps any work already done: that row stays in the matrix, marked extra.": "Odebraný požadavek si ponechá hotovou práci: ten řádek zůstane v matici, označený navíc.",
   "Add characters, backgrounds or assets and what they need shows up here.": "Přidej postavy, pozadí nebo podklady a tady se ukáže, co potřebují.",
   "Add the characters the game needs, say what each should have, and see which animations an artist still owes you.": "Přidej postavy, které hra potřebuje, řekni, co má každá mít, a uvidíš, které animace ti výtvarník ještě dluží.",
