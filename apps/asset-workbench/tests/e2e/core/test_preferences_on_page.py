@@ -83,14 +83,22 @@ def test_a_choice_still_being_sent_as_the_page_reloads_is_kept(workbench, page):
     built_and_saved(workbench)
     open_stage(page, workbench, "pack")
     padding = page.get_by_label("padding")
-    unanswered = []
-    page.route("**/preferences", lambda route: unanswered.append(route))
-    with page.expect_request("**/preferences"):
+    held = []
+
+    def hold_the_first(route):
+        # The knobs' own send: opening the step sends choices too. Held until the reload cancels
+        # it (page.unroute would let it through); what is sent after it goes on.
+        if not held and "pack.knobs" in (route.request.post_data or ""):
+            held.append(route)
+        else:
+            route.continue_()
+
+    page.route("**/preferences", hold_the_first)
+    with page.expect_request(lambda sent: "pack.knobs" in (sent.post_data or "")):
         padding.fill("6")
         padding.blur()
-    page.unroute("**/preferences")
 
-    page.reload()  # cancels the send
+    page.reload()
     expect(page.get_by_label("padding")).to_have_value("6")
 
 
