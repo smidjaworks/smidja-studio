@@ -1448,6 +1448,16 @@ picker in a narrow shape), so a tile, a search and a filter are the same as in e
 stay where one field is filled, replacing a prop's picture among them: there the choice ends the
 task. In edit's layers the list of layers is itself the panel, so it has no shelf.
 
+## The page's start continues the window's splash (2026-12-22)
+
+Until app.js and its modules had loaded and the shell had read what it opens on, the window showed
+a blank page after the desktop window's splash. Now index.html draws a cover over it (`.boot`,
+TODO 2026-12-22, 1): the app's ground, the logo and three dots, the splash's look carried on so the
+start reads as one. No words, since nothing is translated yet; the theme's tokens, since the inline
+script has already set the theme. It is not a component: one page has it, once. It never takes the
+pointer, the shell fades it out once it knows whether a game is open (`lib/boot.ts`), and an error
+before then takes it away at once, so a failed start is never hidden behind it.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

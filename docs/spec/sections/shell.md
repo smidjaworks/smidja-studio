@@ -11,6 +11,11 @@ draws is a table in `app/place_views.tsx` (`PLACE_VIEWS`), each make step its ow
 another branch.
 
 ## What the person sees
+- **The start** (TODO 2026-12-22, 1; `index.html`'s `#boot`, `lib/boot.ts`): while the page's modules
+  load and the shell reads what it opens on, a cover in the app's ground with the logo and three
+  dots, no words, carrying on the desktop window's splash. It never takes the pointer. The shell
+  fades it out (.25s, then removed) once the server has said whether a game is open, whatever it
+  said; an error or a refused promise before then, or app.js failing to load, takes it away at once.
 - **Title bar**: the mark, the game's name and where the window stands in the middle (below), then
   right-hand actions in scope groups (option A): history, the log (only when settings › log turns
   it on; see [log](log.md)), then dark mode (the moon) and settings. Between the game's name and

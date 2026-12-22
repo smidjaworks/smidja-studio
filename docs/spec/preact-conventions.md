@@ -52,7 +52,8 @@ esbuild and tsc on its PATH; `tests/conftest.py` compiles once before a run.
 
 `index.html` is deliberately tiny: it sets `data-theme` on `<html>` before the
 stylesheet paints (so there is no flash of the wrong theme), declares the import
-map, and loads `app.js` (`app.tsx`, compiled) as a module. A `<noscript>` says the page needs
+map, draws the start's cover (`#boot`, ended by `lib/boot.ts`, taken away on an early error) and
+loads `app.js` (`app.tsx`, compiled) as a module. A `<noscript>` says the page needs
 JavaScript.
 
 ## Types: TypeScript, strict; the locales on JSDoc
