@@ -80,6 +80,8 @@ def _ctx() -> StepContext:
         ("pick", {}, "recipe.no_frameset"),
         ("remove_bg", {}, "recipe.no_frameset"),
         ("remove_bg", {"frameset": {"set": "deer"}, "method": "scissors"}, "recipe.method_unknown"),
+        ("clean", {}, "recipe.no_frameset"),
+        ("size", {"frameset": {}}, "recipe.no_frameset"),
         ("pack", {"frameset": {}}, "recipe.no_frameset"),
         ("animate", {"sheet": {}}, "recipe.no_sheet"),
     ],

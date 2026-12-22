@@ -47,6 +47,15 @@ The spec is `docs/spec/mcp.md`.
 | `list_recipes`    | the recipes a run can start, each with its id, what it runs on and its steps |
 | `run_recipe`      | a run of a recipe on a board, one group of it or a render, followed in recipes |
 | `list_runs`       | the recipe runs: state, why one waits or failed, each step done and what it made |
+| `list_frame_sets` | the frame sets: frames, versions, and the sheets packed from each with their library ids |
+| `make_frame_set`  | a frame set from a clip (a span of it), pictures or a folder               |
+| `pick_frames`     | the frames that make the animation kept: the pick page's suggestions, the poses of one loop, or given ones |
+| `remove_background` | the frames cut out of their background                                   |
+| `clean_frames`    | the stray pixels a cut leaves taken out                                    |
+| `size_frames`     | every frame at one height with the feet on one line, so the sheet plays steady |
+| `make_sheet`      | the frames packed into a sheet with their animation, kept in the library   |
+| `assign_animation` | a sheet's animation into a catalog character's animation slot             |
+| `unassign_animation` | a character's animation slots of one type taken out of the catalog     |
 
 The agent never names coordinates: the workbench works out placement and group membership, the
 way the page reckons them. The tools are described in workbench-api (`schema/agent-tools/`) and
@@ -78,7 +87,8 @@ for every window, and refuses a game route asked for without its prefix (`intern
 
 Every tool is offered unless `--tools` (or `WORKBENCH_MCP_TOOLS`) names groups of them, apart by
 commas: `board` (the boards and what goes on them, 18 tools), `catalog` (characters written),
-`tags`, `recipes` and `renders` (the render line: a render queued, the line read). A tool is in every group that needs it, so each group stands on its own:
+`tags`, `recipes`, `renders` (the render line: a render queued, the line read) and `sprites` (a clip,
+pictures or a folder made into a clean, steady sheet in the catalog). A tool is in every group that needs it, so each group stands on its own:
 `workbench-mcp --tools board` is a board-only agent. A group the list does not have stops the
 server, naming the ones it has.
 

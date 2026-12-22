@@ -51,12 +51,13 @@ The agent is offered every tool unless you name the groups you want. Fewer tools
 | `tags`    | Tag characters and pictures, find what carries a tag, tidy the tag list               |
 | `recipes` | List your recipes, run one, follow its runs                                           |
 | `renders` | Make a render again with a new prompt or seed, edit a picture, follow the render line |
+| `sprites` | Turn a clip into a clean, steady sprite sheet and give it to a character              |
 
 Name them with `--tools`, separated by commas: `workbench-mcp --tools board,tags` lets the agent arrange boards and tag, and nothing else. Each group brings the lists its tools need, so a group works on its own. [Its tools](app-agent-tools.md) lists every tool by group, in plain words.
 
 ## What it leaves to you
 
-Some things only the app does, because they cannot be taken back or they need you to look: removing boards, characters or assets, exporting to your game's folder, your settings and keys, and the build steps on a frame set. The agent can tell you what to do there, but it will not do it.
+Some things only the app does, because they cannot be taken back or they need you to look: removing boards, characters or assets, exporting to your game's folder, your settings and keys, and the frame editor's hand work: painting, erasing, moving one frame. The agent can tell you what to do there, but it will not do it. It can take a frame set through the steps that need no hand: pick, cut out, clean, one size, a sheet.
 
 ## When it cannot reach the app
 

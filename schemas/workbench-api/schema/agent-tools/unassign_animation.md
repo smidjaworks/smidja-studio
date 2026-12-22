@@ -1,0 +1,1 @@
+Take a catalog character's animation slots of one type out of the catalog (`anim_type` by name or id; only `directions` when named), as the catalog's slot remove does; the sheet stays in the library. One the character has none of is refused. Writes the game's catalog at once, so a turn that only proposes cannot call it.

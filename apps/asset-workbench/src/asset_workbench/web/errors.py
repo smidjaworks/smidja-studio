@@ -305,6 +305,11 @@ CODES: dict[str, tuple[str, ...]] = {
     "render.pipeline_unknown": ("pipeline", "edits"),
     "render.comfy_down": ("why",),
     "render.ask_first": (),
+    # The sprite tools (board_tools/sprites.py): a turn that only proposes, a frame set's source,
+    # a slot to take out.
+    "sprites.ask_first": (),
+    "sprites.choose_source": (),
+    "animation.not_assigned": ("anim_type",),
     "render.instruction_needed": (),
     "render.arg_not_for_way": ("arg", "way"),
     "source.choose_one": (),

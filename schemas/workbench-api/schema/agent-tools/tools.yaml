@@ -17,10 +17,12 @@
 #
 # `groups` are the sets an MCP client may ask for (`workbench-mcp --tools board,tags`): `board`
 # (the boards and what goes on them), `catalog` (characters written), `tags`, `recipes`, `renders`
-# (the render line: a render queued, the line read) and `web` (the chat's own). A tool is in every
+# (the render line: a render queued, the line read), `sprites` (frame sets made into sheets) and
+# `web` (the chat's own). A tool is in every
 # group it is needed in: the lists a group's tools name their ids from are in it too
-# (`list_characters` in `board`, `catalog` and `tags`; `list_pictures` in `board`, `recipes`,
-# `tags` and `renders`).
+# (`list_characters` in `board`, `catalog`, `tags` and `sprites`; `list_pictures` in `board`,
+# `recipes`, `tags`, `renders` and `sprites`). `sprites` is a kept clip, pictures or a folder taken
+# to a clean, steady sprite sheet assigned in the catalog.
 
 - name: list_boards
   groups: [board, recipes]
@@ -62,7 +64,7 @@
   fills:
     n: {arg: colours, as: count}
 - name: list_pictures
-  groups: [board, recipes, tags, renders]
+  groups: [board, recipes, tags, renders, sprites]
   input: ListPicturesInput
   output: PicturesListed
   reads: true
@@ -71,7 +73,7 @@
       say: list the kept pictures
     - say: list the pictures
 - name: list_characters
-  groups: [board, catalog, tags]
+  groups: [board, catalog, tags, sprites]
   input: ListCharactersInput
   output: CharactersListed
   reads: true
@@ -258,6 +260,66 @@
   fills:
     change: {arg: instruction, as: title}
     words: {arg: prompt, as: title}
+- name: list_frame_sets
+  groups: [sprites]
+  input: ListFrameSetsInput
+  output: FrameSetsListed
+  reads: true
+  says:
+    - when: set
+      say: read frame set {set}
+    - say: list the frame sets
+- name: make_frame_set
+  groups: [sprites]
+  input: MakeFrameSetInput
+  output: FrameSetMade
+  says:
+    - when: name
+      say: make frame set “{name}”
+    - say: make a frame set
+- name: pick_frames
+  groups: [sprites]
+  input: PickFramesInput
+  output: FramesPicked
+  says:
+    - say: pick the frames of {set}
+- name: remove_background
+  groups: [sprites]
+  input: RemoveBackgroundInput
+  output: SetTaken
+  says:
+    - say: remove the background of {set}
+- name: clean_frames
+  groups: [sprites]
+  input: CleanFramesInput
+  output: FramesCleaned
+  says:
+    - say: clean the stray pixels of {set}
+- name: size_frames
+  groups: [sprites]
+  input: SizeFramesInput
+  output: FramesSized
+  says:
+    - say: bring {set} to one size
+- name: make_sheet
+  groups: [sprites]
+  input: MakeSheetInput
+  output: SheetMade
+  says:
+    - say: pack {set} into a sheet
+- name: assign_animation
+  groups: [sprites, catalog]
+  input: AssignAnimationInput
+  output: AnimationAssigned
+  says:
+    - say: give {character} the animation {anim_type}
+- name: unassign_animation
+  groups: [sprites, catalog]
+  input: UnassignAnimationInput
+  output: AnimationUnassigned
+  destructive: true
+  says:
+    - say: take {anim_type} from {character}
 - name: web_search
   groups: [web]
   input: WebSearchInput

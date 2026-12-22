@@ -35,12 +35,14 @@ The architecture is drawn in `docs/spec/agent-tools.md`.
   is.
 - **Groups.** Each tool is in one or more groups (`groups` in `tools.yaml` and the list): `board`
   (the boards and what goes on them, 18 tools), `catalog` (characters written), `tags`, `recipes`,
-  `renders` (the render line: `queue_render` and `list_renders`, 2026-12-20) and `web` for the
-  chat's own. A tool is in every group it is needed in: the lists a group's tools name their ids
-  from are in it too (`list_characters` in `board`, `catalog` and `tags`; `list_boards`,
-  `read_board` and `list_pictures` in `recipes`; `list_pictures` in `tags`, since `tag` takes a
-  library entry by the `library_id` it gives, and in `renders`, since `queue_render` takes a
-  render or a library entry by its ids). The groups `--tools` takes are the list's, so a new group
+  `renders` (the render line: `queue_render` and `list_renders`, 2026-12-20), `sprites` (a frame
+  set made into a sheet in the catalog, 2026-12-22) and `web` for the chat's own. A tool is in
+  every group it is needed in: the lists a group's tools name their ids from are in it too
+  (`list_characters` in `board`, `catalog`, `tags` and `sprites`; `list_boards`, `read_board` and
+  `list_pictures` in `recipes`; `list_pictures` in `tags`, since `tag` takes a library entry by the
+  `library_id` it gives, in `renders`, since `queue_render` takes a render or a library entry by
+  its ids, and in `sprites`, since `make_frame_set` takes a clip's or a picture's render id);
+  `assign_animation` and `unassign_animation` are in `catalog` too. The groups `--tools` takes are the list's, so a new group
   needs no change in Go. `--tools board,tags` (or
   `WORKBENCH_MCP_TOOLS`) offers only the tools of the groups named; left out, every tool. A group
   no tool is in stops the server at start, naming the groups. The pick holds while the list
@@ -55,7 +57,7 @@ The architecture is drawn in `docs/spec/agent-tools.md`.
 
 ## Tools
 
-Groups: **b** board, **c** catalog, **t** tags, **r** recipes, **n** renders.
+Groups: **b** board, **c** catalog, **t** tags, **r** recipes, **n** renders, **s** sprites.
 
 | tool              | does                                                                | batch                  | groups  |
 |-------------------|---------------------------------------------------------------------|------------------------|---------|
@@ -64,8 +66,8 @@ Groups: **b** board, **c** catalog, **t** tags, **r** recipes, **n** renders.
 | `new_board`       | a board, named; it becomes the active one                           | (`POST /board/boards`) | b       |
 | `add_note`        | a note or a page, below everything, beside `near`, or into `group`  | `put` (+ group `set`)  | b       |
 | `add_swatch`      | colours with optional names                                         | `put`                  | b       |
-| `list_pictures`   | the open game's renders, the newest first, then what else the library keeps: each one's `render_id`, `library_id` once kept, name, kind, tags and the start of its prompt; `q` (the assets' search), `kept` (true or false), `kind`, `limit` (40), `offset`; `total` and `more` | (read)                 | b r t n |
-| `list_characters` | the open game's catalog characters: id, name, role, the start of the description, the portrait, references and sheets of each with their `library_id`, its tags, ties, held items and a variation's own animation types; one `character` in full | (read)                 | b c t   |
+| `list_pictures`   | the open game's renders, the newest first, then what else the library keeps: each one's `render_id`, `library_id` once kept, name, kind, tags and the start of its prompt; `q` (the assets' search), `kept` (true or false), `kind`, `limit` (40), `offset`; `total` and `more` | (read)                 | b r t n s |
+| `list_characters` | the open game's catalog characters: id, name, role, the start of the description, the portrait, references and sheets of each with their `library_id`, its tags, ties, held items and a variation's own animation types; one `character` in full | (read)                 | b c t s |
 | `add_picture`     | a picture from a `file` (uploaded), a `library_id` or a `render_id`; 240 on its long side unless `size` | `POST /board/picture`, `put` | b       |
 | `add_sound`       | a sound: a kept track by its `library_id` (`list_pictures`, `kind: track`), pointed at | `POST /board/picture`, `put` | b       |
 | `add_character`   | a catalog character's card, by its `character` (id or name, `list_characters`), nothing copied | (catalog read), `put`  | b       |
@@ -90,6 +92,15 @@ Groups: **b** board, **c** catalog, **t** tags, **r** recipes, **n** renders.
 | `list_runs`       | the recipe runs, the newest first (or one, `run`): state, where and why one is parked, its error, and each step done or not with what it made (render ids with their library ids, a frame set, a library entry) | (read)                 | r       |
 | `list_renders`    | the render line, the newest job first: id, kind, label, state, progress while it runs, error, what it made (render ids with their library ids); `state`, `limit` (20), `offset` | (read)                 | n       |
 | `queue_render`    | a render put on the render line, answered at once (`job_id`, jobs `ahead`): `way: again` (an asset as it was made, with a new `seed` or other words, `prompt`) or `way: edit` (a picture changed by `instruction` through an edit pipeline, `pipeline` and `seeds` as the edit dialog remembers them) | (a job, not a batch)   | n       |
+| `list_frame_sets` | the game's frame sets: kind, frames, current version and every version, the sheets packed from each with their animations and `library_id`; one `set` | (read)                 | s       |
+| `make_frame_set`  | a frame set from a clip (`render_id`, `start`/`end` seconds, `max_frames`), pictures (`render_ids`) or a `folder`, named; the open set stays open | (a set, not a batch)   | s       |
+| `pick_frames`     | the frames kept as the set's next version: `indices`, or `keep` of the pick page's suggestions (`way: spread`) or of the poses (`way: poses`, `loop`) | (a version)            | s       |
+| `remove_background` | the set's background removed (`method`, `tolerance`, `color`) as its next version | (a version)            | s       |
+| `clean_frames`    | the strays a cut leaves (edge leftovers, specks, pinholes) taken out as the next version; none leaves it as it was | (a version)            | s       |
+| `size_frames`     | every frame's character at one `height` (the median), its `anchor` (feet) on one line, one frame size, as the next version | (a version)            | s       |
+| `make_sheet`      | the set packed into a sheet (`mode`, `columns`, `padding`, `trim`) with an animation of every frame (`animation`, `fps`, `loop`); answers the sheet's `library_id` | (a sheet in the library) | s       |
+| `assign_animation` | a sheet's animation as a catalog character's `anim_type` slot (made first when `create` says how), as the catalog's assign does | (catalog write, no batch) | s c     |
+| `unassign_animation` | a character's slots of an animation type taken out of the catalog | (catalog write, no batch; destructive) | s c     |
 
 - **One call is one change.** Each tool call is one batch, so it is one rev and one undo on the
   page.
@@ -244,6 +255,14 @@ All of these are the tool's error text, which a model can act on.
   puts an again or an edit on the line as the assets place does and answers at once, never
   waiting; `list_renders` follows it; `list_runs` reads the recipe runs `run_recipe` starts. The
   new group `renders` holds the first two (and `list_pictures`); `list_runs` is in `recipes`.
+- 2026-12-22. The sprite tools reached agents (the user: the agent tools could not make sprites,
+  while the app and the repo's tools do it all). The new group `sprites` holds a step of the build
+  pages each: `make_frame_set`, `list_frame_sets`, `pick_frames`, `remove_background`,
+  `clean_frames`, `size_frames`, `make_sheet`, then `assign_animation` and `unassign_animation`
+  (in `catalog` too), with `list_pictures` and `list_characters`, whose ids they take. An agent
+  takes a kept clip to a clean, steady sheet in the catalog with no HTTP of its own; the sheet
+  recipes run the same steps (`clean` and `size` joined them). They came through the relay
+  unchanged; only its group test and `--tools` help name the group.
 - **Left out:**
   - generating pictures from a generate tab's prompts (an agent has its own ways; it makes one
     again or edits one with `queue_render`);

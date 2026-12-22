@@ -209,6 +209,15 @@ class PickStage:
                 "within": list(within) if within else None,
             }
 
+    def poses(
+        self, count: int, *, loop: bool = False, within: tuple[int, int] | None = None
+    ) -> list[int]:
+        """The ``count`` frames that say the movement best, by index in order: what ``regroup``
+        with ``by="count"`` suggests, from ``within``, from one round of a ``loop``, or from the
+        whole folder. Changes nothing the page shows."""
+        counted = self._counted(count, loop=loop, within=within)
+        return sorted(pick.stats.index for pick in counted["picks"])
+
     def _counted(self, count: int, *, loop: bool, within: tuple[int, int] | None) -> _Counted:
         """The ``count`` frames that say the movement best (``pick-frames --count``)."""
         if within is not None and not 0 <= within[0] <= within[1] < len(self.stats):

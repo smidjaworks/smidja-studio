@@ -4,7 +4,7 @@ These are the tools an agent connected over MCP can use, by the groups you choos
 
 The last column says what a call does. **reads** changes nothing. **changes** adds or changes something at once; on a board, **undo** takes it back. **removes** takes things away. **starts a job** puts work on a line that runs for minutes, and answers before it is done.
 
-A group also brings the lists its tools need, so it works on its own: **tags** brings the characters and the pictures, **recipes** the boards and the pictures, **renders** the pictures, **catalog** the tags, and **board** the characters.
+A group also brings the lists its tools need, so it works on its own: **tags** brings the characters and the pictures, **recipes** the boards and the pictures, **renders** the pictures, **sprites** the pictures and the characters, **catalog** the tags, and **board** the characters.
 
 ## Board
 
@@ -65,6 +65,24 @@ What these write goes into the catalog at once, and the board's undo does not ta
 | -------------- | ----------------------------------------------------------------- | ------------ |
 | `queue_render` | A render again with a new prompt or seed, or an edit of a picture | starts a job |
 | `list_renders` | The render line: what waits, runs and is done                     | reads        |
+
+## Sprites
+
+Everything it takes to turn a kept clip into a sprite sheet a character uses, one step at a time, as the frames places do. Each step is kept at once as the frame set's next version, so you can open the set and go back to any of them.
+
+| Tool                 | What it does                                                                   | Kind    |
+| -------------------- | ------------------------------------------------------------------------------ | ------- |
+| `list_frame_sets`    | The frame sets: their frames, versions, and the sheets made from each          | reads   |
+| `make_frame_set`     | A frame set from a clip (or a part of it), some pictures or a folder           | changes |
+| `pick_frames`        | Keeps the frames that make the movement                                        | changes |
+| `remove_background`  | Cuts every frame out of its background                                         | changes |
+| `clean_frames`       | Takes out the stray pixels a cut leaves behind                                 | changes |
+| `size_frames`        | Every frame at one height with the feet on one line, so the sprite stays still | changes |
+| `make_sheet`         | Packs the frames into a sheet with their animation, kept in your assets        | changes |
+| `assign_animation`   | Puts a sheet's animation into a character's walk, idle or any other slot       | changes |
+| `unassign_animation` | Takes a character's animation of one kind out of the catalog                   | removes |
+
+`assign_animation` and `unassign_animation` come with **catalog** too.
 
 ## In the chat only
 

@@ -10,19 +10,22 @@ proposes to. A caller with no boards is not offered these. ``web_search`` and ``
 (``web.py``) need the part ``web`` instead, which only a chat's turn the person asked to search
 is given (``add_web_picture`` needs both), and the recipe tools the part ``recipes`` too, given while the recipes feature is on.
 ``queue_render`` needs the part ``renders`` too: what puts a render on the line, the make area's,
-which the routes hand in (``renders.py``).
+which the routes hand in (``renders.py``). The sprite tools need the part ``sprites``: what makes
+a sprite of a frame set, the frames area's, which the routes hand in too (``sprites.py``).
 """
 
 from __future__ import annotations
 
 from ....agent_tools import Tools
-from . import catalog_writes, characters, items, media, recipes, renders, runs, tools, web
+from . import catalog_writes, characters, items, media, recipes, renders, runs, sprites, tools, web
 from .renders import RenderAsker
+from .sprites import SpriteMaker
 from .web import WEB, Searcher, addresses_in
 from .workbench import (
     PART,
     RECIPES,
     RENDERS,
+    SPRITES,
     Kept,
     Live,
     Proposed,
@@ -36,6 +39,7 @@ __all__ = [
     "PART",
     "RECIPES",
     "RENDERS",
+    "SPRITES",
     "TOOLS",
     "WEB",
     "Kept",
@@ -44,6 +48,7 @@ __all__ = [
     "RenderAsker",
     "Scratch",
     "Searcher",
+    "SpriteMaker",
     "addresses_in",
     "boards_of",
     "caller_on",
@@ -86,6 +91,18 @@ for _handler in (
     catalog_writes.tag,
     catalog_writes.tidy_tags,
 ):
+    TOOLS.register(_handler.__name__, _handler, needs=(PART,))
+for _handler in (
+    sprites.make_frame_set,
+    sprites.list_frame_sets,
+    sprites.pick_frames,
+    sprites.remove_background,
+    sprites.clean_frames,
+    sprites.size_frames,
+    sprites.make_sheet,
+):
+    TOOLS.register(_handler.__name__, _handler, needs=(PART, SPRITES))
+for _handler in (sprites.assign_animation, sprites.unassign_animation):
     TOOLS.register(_handler.__name__, _handler, needs=(PART,))
 TOOLS.register(web.web_search.__name__, web.web_search, needs=(WEB,))
 TOOLS.register(web.web_read.__name__, web.web_read, needs=(WEB,))

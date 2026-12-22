@@ -1,6 +1,7 @@
 """The built-in *walk sheet from a board*: after the clip is kept, the build steps carry on by
-themselves (extract, pick, remove the background, pack, animate), each through the services the
-build pages use, and the run ends with a sheet and an animation in the library."""
+themselves (extract, pick, remove the background, clean the strays, one size with the feet on one
+line, pack, animate), each through the services the build pages use, and the run ends with a sheet
+and an animation in the library."""
 
 from __future__ import annotations
 
@@ -25,7 +26,17 @@ def test_the_sheet_recipes_are_built_in_and_their_steps_are_described(workbench)
     assert steps["pack"]["gives"] == "sheet" and steps["animate"]["takes"] == {"sheet": ["sheet"]}
     assert steps["assign"]["takes"] == {"made": ["sheet", "animation"]}
     clip = next(r for r in listed["recipes"] if r["id"] == "clip-to-sheet")
-    assert clip["takes"] == "clip" and next(s["step"] for s in clip["steps"]) == "extract"
+    assert clip["takes"] == "clip" and [s["step"] for s in clip["steps"]] == [
+        "extract",
+        "pick",
+        "remove_bg",
+        "clean",
+        "size",
+        "pack",
+        "animate",
+    ]
+    assert {"start", "end"} <= set(steps["extract"]["schema"]["properties"])
+    assert steps["size"]["takes"] == {"frameset": ["frameset"]}
 
 
 def test_after_the_clip_is_kept_the_run_builds_the_sheet_and_the_animation(workbench):
@@ -54,6 +65,9 @@ def test_after_the_clip_is_kept_the_run_builds_the_sheet_and_the_animation(workb
     assert 1 <= len(answers["pick"]["indices"]) <= 2
     # The background removed is the picked set's next version (A1), not a set of its own.
     assert answers["key"]["set"] == answers["pick"]["set"] and answers["key"]["version"] == 3
+    # The strays cleaned (none on the fake clip: the set stays as it was), then one size.
+    assert answers["clean"]["version"] >= 3 and answers["size"]["set"] == answers["key"]["set"]
+    assert answers["size"]["version"] == answers["clean"]["version"] + 1
     assert Path(answers["pack"]["sheet"]).is_file() and Path(answers["pack"]["atlas"]).is_file()
     assert answers["animate"]["name"] == "walk" and Path(answers["animate"]["file"]).is_file()
     assert answers["pack"]["entry"] and answers["animate"]["entry"]
@@ -71,7 +85,11 @@ def test_clip_to_sheet_runs_on_a_kept_clip_named_as_what_it_is_made_on(workbench
     status, started = post_json(
         workbench.base,
         "/recipes/clip-to-sheet/run",
-        {"on": {"render": clip}, "name": "the clip, as a sheet", "knobs": {"pick": {"keep": 2}}},
+        {
+            "on": {"render": clip},
+            "name": "the clip, as a sheet",
+            "knobs": {"pick": {"keep": 2}, "extract": {"start": 0, "end": 1}},
+        },
     )
 
     assert status == 200, started

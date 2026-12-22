@@ -4,8 +4,8 @@
 A recipe is a named plan of steps run on the server: *asset from a board* reads a board or one
 of its groups, describes its pictures, writes prompts from it into a generate tab of its own,
 renders them and stops for the person to keep what fits; *walk sheet from a board* goes on from
-the kept clip to a frame set, its picked frames, the background removed, a packed sheet and a
-walk animation; *clip to sheet* is that tail on a kept clip; *refine a picture* is the prompts
+the kept clip to a frame set, its picked frames, the background removed, its strays cleaned, one
+size with the feet on one line (so the sheet plays steady), a packed sheet and a walk animation; *clip to sheet* is that tail on a kept clip; *refine a picture* is the prompts
 step's refine loop (render · describe · improve, round and round) as a recipe. A run is a recipe
 made on something ("Ember · asset from a board" is the recipe on the Ember group) and names
 its recipe. Recipes are universal: the planner (a model) and a person compose them from the
@@ -141,13 +141,17 @@ chosen step's form below, the planner a band at the foot).
 - **Steps** are registered by the areas that do them (`recipes/steps.py` `@step(id, gives,
   takes, stops, label, schema)`): `read_board` (core) gives a `reading`; `describe`,
   `write_prompts`, `render`, `keep` (make, `features/make/recipe_steps.py`) give `notes`,
-  `prompts`, `renders`, `kept`; `extract`, `pick`, `remove_bg`, `pack`, `animate` (frames,
-  `features/frames/recipe_steps.py`) take a kept clip to a frame set, its frames that stand out
-  (the pick page's suggestions, spread over the clip), the background removed, a sheet and an
-  animation, each through the build flow as the build pages save, never changing the set the
-  person has open (`extract` names its set after the run, `-2` when that is taken, and
-  `remove_bg` saves the next version of the set it is handed, answering the set, its frames and
-  the version); `assign` (catalog) puts what
+  `prompts`, `renders`, `kept`; `extract`, `pick`, `remove_bg`, `clean`, `size`, `pack`, `animate`
+  (frames, `features/frames/recipe_steps.py`, through `sprite_work.py`, which the agent's sprite
+  tools go through too) take a kept clip to a frame set (`start` and `end`, in seconds, decode a
+  span of it), its frames that stand out (the pick page's suggestions, spread over the clip, or
+  with `way: poses` the frames that say the movement best, `loop` from one round of it), the
+  background removed, the strays a cut leaves taken out (a set with none goes on as it is), every
+  frame's character at one height with its feet on one line (frame-sizer's normalise, every frame),
+  a sheet and an animation (`loop`), each through the build flow as the build pages save, never
+  changing the set the person has open (`extract` names its set after the run, `-2` when that is
+  taken, and `remove_bg`, `clean` and `size` each save the next version of the set they are handed,
+  answering the set, its frames and the version); `assign` (catalog) puts what
   was made into a catalog slot; the refine loop's `refine.*` (refine), which run only in a run
   their owner asks for (`steps.is_owned`): they are not listed nor offered to the planner, and
   check in no other plan. A step's `schema` is its

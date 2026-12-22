@@ -108,6 +108,9 @@ uv run asset-workbench
   knob (on unless turned off) is `pick-frames --skip-blur` at the tool's
   margin: a frame blurrier than the frames near it is never suggested. It
   rests while nothing groups, so near-duplicates off suggests every frame.
+  `poses(count, loop=, within=)` answers the frames a set number would suggest (`pick-frames
+  --count`, one round of a `loop`) without regrouping, for a host that picks for the person (an
+  agent's `pick_frames`).
 - `edit.py` holds the edit stage: background-remover's
   `remove_background` keyed per frame for the page's base, and a save
   that keys each frame again under its own knobs, replaces its alpha with

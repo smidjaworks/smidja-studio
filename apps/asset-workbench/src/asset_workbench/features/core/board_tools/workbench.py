@@ -26,7 +26,8 @@ from ....services.gallery_service import GalleryService
 from ....services.registry import Registry
 from ....services.tag_service import Done, OwnerKind
 from ....studio import Studio
-from .. import board_catalog, board_characters, board_pictures
+from .. import board_animations, board_catalog, board_characters, board_pictures
+from ..board_animations import Assigned, AssignSent, Unassigned
 from ..board_catalog import (
     Carrier,
     CharacterSent,
@@ -42,6 +43,7 @@ from ..board_characters import Related
 
 if TYPE_CHECKING:
     from .renders import RenderAsker
+    from .sprites import SpriteMaker
 
 # Each client's batches are numbered in the order sent: the store takes a (client, seq) it has
 # seen as a resend and answers it without applying it again.
@@ -61,6 +63,9 @@ RECIPES = "recipes"
 # The part that puts renders on the render line (``renders.RenderAsker``, the make area's, handed
 # in by the routes from ``web/deps``): a caller without it is not offered ``queue_render``.
 RENDERS = "renders"
+# The part that makes sprites from frame sets (``sprites.SpriteMaker``, the frames area's, handed
+# in by the routes from ``web/deps``): a caller without it is not offered the sprite tools.
+SPRITES = "sprites"
 
 
 def caller_on(
@@ -69,15 +74,19 @@ def caller_on(
     files: bool = False,
     recipes: bool = False,
     renders: RenderAsker | None = None,
+    sprites: SpriteMaker | None = None,
 ) -> Caller:
     """A caller that reaches ``boards`` (and nothing else), named as their client; ``files`` is
     whether it may name a file on this computer, ``recipes`` whether it reaches the game's
-    recipes (the recipes feature is on), ``renders`` what puts a render on the line."""
+    recipes (the recipes feature is on), ``renders`` what puts a render on the line, ``sprites``
+    what makes sprites of frame sets."""
     parts: dict[str, object] = {PART: boards}
     if recipes:
         parts[RECIPES] = boards
     if renders is not None:
         parts[RENDERS] = renders
+    if sprites is not None:
+        parts[SPRITES] = sprites
     return Caller(boards.client, parts, frozenset({FILES}) if files else frozenset())
 
 
@@ -227,6 +236,18 @@ class Live:
         with for_project(self.studio.folder).writing() as session:
             return board_catalog.tidied(session, self.studio.folder, sent)
 
+    def assign_animation(self, sent: AssignSent) -> Assigned:
+        """A library sheet's animation as a character's animation slot, kept at once."""
+        with for_project(self.studio.folder).writing() as session:
+            return board_animations.assigned(session, self.gallery, sent)
+
+    def unassign_animation(
+        self, character_id: str, anim_type: str, directions: Sequence[str]
+    ) -> Unassigned:
+        """A character's animation slots of one type taken out, kept at once."""
+        with for_project(self.studio.folder).writing() as session:
+            return board_animations.unassigned(session, character_id, anim_type, directions)
+
 
 _SHAPE = Shape(("items", "edges"), synced)
 
@@ -342,10 +363,26 @@ class Scratch:
     def tidy_tags(self, sent: TidySent) -> Done:
         raise _tags_ask_first()
 
+    def assign_animation(self, sent: AssignSent) -> Assigned:
+        raise _animation_ask_first()
+
+    def unassign_animation(
+        self, character_id: str, anim_type: str, directions: Sequence[str]
+    ) -> Unassigned:
+        raise _animation_ask_first()
+
 
 def _tags_ask_first() -> Invalid:
     return Invalid(
         "tags.ask_first",
         "tags are kept at once, and this turn only proposes; "
         "ask for them in a line without the web, with ask first off",
+    )
+
+
+def _animation_ask_first() -> Invalid:
+    return Invalid(
+        "sprites.ask_first",
+        "sprite work is kept at once, and this turn only proposes; "
+        "ask for it in a line without the web, with ask first off",
     )

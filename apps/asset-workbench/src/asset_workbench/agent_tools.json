@@ -509,7 +509,8 @@
         "board",
         "recipes",
         "tags",
-        "renders"
+        "renders",
+        "sprites"
       ],
       "says": {
         "lines": [
@@ -785,7 +786,8 @@
       "groups": [
         "board",
         "catalog",
-        "tags"
+        "tags",
+        "sprites"
       ],
       "says": {
         "lines": [
@@ -2995,6 +2997,1003 @@
             "as": "title"
           }
         }
+      }
+    },
+    {
+      "name": "list_frame_sets",
+      "description": "Read the open game's frame sets, the frames a sprite is made of: each one's name, how it was made, how many frames its current version holds, its versions (the newest first, each with what made it: the picks, the background removed, the strays cleaned, one size) and the sheets packed from it, with their animations and the sheet's `library_id` (assign_animation takes it). `set` reads only that one. Each sprite tool names its set by the name this answers. It only reads, so it works in a turn that proposes too.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "set": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only this set; every set of the game when left out."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "sets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "description": "How it was made (`video`, `folder`, `renders`, a take such as `mirror`, `footage`)."
+                },
+                "made_from": {
+                  "type": "string",
+                  "description": "The set it was made from, when it was."
+                },
+                "frames": {
+                  "type": "integer",
+                  "description": "How many frames its current version holds."
+                },
+                "version": {
+                  "type": "integer",
+                  "description": "Its current version; each take of the set is the next one."
+                },
+                "versions": {
+                  "type": "array",
+                  "description": "Every version it keeps, the newest first.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "n": {
+                        "type": "integer"
+                      },
+                      "what": {
+                        "type": "string",
+                        "description": "What made it (`12 picked`, `background removed · smooth`, `normalised · 64 px`)."
+                      },
+                      "count": {
+                        "type": "integer"
+                      },
+                      "mark": {
+                        "type": "string",
+                        "description": "Its kind in a word (`pick`, `nobg`, `clean`, `h64`)."
+                      }
+                    },
+                    "required": [
+                      "n",
+                      "what",
+                      "count",
+                      "mark"
+                    ]
+                  }
+                },
+                "sheets": {
+                  "type": "array",
+                  "description": "The sheets packed from it, each with its animations.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "frames": {
+                        "type": "integer"
+                      },
+                      "animations": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "library_id": {
+                        "type": "string",
+                        "description": "The sheet's library entry, which assign_animation takes."
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "frames",
+                      "animations"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "kind",
+                "frames",
+                "version",
+                "versions",
+                "sheets"
+              ]
+            }
+          }
+        },
+        "required": [
+          "sets"
+        ]
+      },
+      "annotations": {
+        "title": "List frame sets",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "groups": [
+        "sprites"
+      ],
+      "says": {
+        "lines": [
+          {
+            "when": "set",
+            "say": "read frame set {set}"
+          },
+          {
+            "say": "list the frame sets"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "make_frame_set",
+      "description": "Make a frame set, the frames a sprite sheet is made of, from exactly one of: `render_id`, a rendered clip of the open game (list_pictures with `kind: clip` names them), decoded into frames, `start` to `end` seconds of it and at most `max_frames` spread over that span; `render_ids`, rendered pictures, one frame each in that order; or `folder`, a folder of images on this computer. Name it with `name` (a name a set has already is numbered on). The set the person has open stays open. Answers the set's name and how many frames it holds. Then, in order: pick_frames, remove_background, clean_frames, size_frames, make_sheet, and assign_animation to put the sheet in the catalog. Each is kept at once as the set's next version, so a turn that only proposes cannot call it.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Exactly one of `render_id`, `render_ids` and `folder` (a call with none or two is refused).",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "The set's name; `sprite` when left out. A name a set has already is numbered on (`walk-2`)."
+          },
+          "render_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "A rendered clip of the open game (list_pictures names it, `kind: clip`), decoded into frames."
+          },
+          "render_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 240,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "Rendered pictures of the open game, one frame each, in this order."
+          },
+          "folder": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "description": "A folder of images on this computer, one frame each, in natural order."
+          },
+          "start": {
+            "type": "number",
+            "minimum": 0,
+            "description": "For a clip only, where to start, in seconds; its start when left out."
+          },
+          "end": {
+            "type": "number",
+            "minimum": 0,
+            "description": "For a clip only, where to stop, in seconds; its end when left out."
+          },
+          "max_frames": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 240,
+            "description": "For a clip only, how many frames to keep at most, spread over the span; every frame when left out."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "set": {
+            "type": "string",
+            "description": "The new set's name, which the other sprite tools take."
+          },
+          "frames": {
+            "type": "integer",
+            "description": "How many frames it holds."
+          },
+          "made_from": {
+            "type": "string",
+            "enum": [
+              "clip",
+              "pictures",
+              "folder"
+            ]
+          },
+          "render_id": {
+            "type": "string",
+            "description": "The clip it was decoded from."
+          }
+        },
+        "required": [
+          "set",
+          "frames",
+          "made_from"
+        ]
+      },
+      "annotations": {
+        "title": "Make frame set",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "groups": [
+        "sprites"
+      ],
+      "says": {
+        "lines": [
+          {
+            "when": "name",
+            "say": "make frame set “{name}”"
+          },
+          {
+            "say": "make a frame set"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "pick_frames",
+      "description": "Keep the frames of a set that make the animation, as the pick page does, saved as the set's next version: by default (`way: spread`) the page's suggestions, one sharp frame of each run of alike frames, spread over the set, at most `keep` (12); `way: poses` keeps the frames that say the movement best, and with `loop: true` picks them from one round of a movement that repeats (a walk, a run), so the sheet loops cleanly. `indices` keeps exactly the frames named, by their place from 0. Answers which frames were kept and the version. Kept at once, so a turn that only proposes cannot call it.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "set": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The frame set, by its name (make_frame_set answers it; list_frame_sets names them)."
+          },
+          "keep": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 64,
+            "description": "How many frames to keep at most; 12 when left out. Not with `indices`."
+          },
+          "way": {
+            "type": "string",
+            "enum": [
+              "spread",
+              "poses"
+            ],
+            "description": "`spread` (the default): the pick page's suggestions, one sharp frame of each run of alike frames, spread over the set. `poses`: the frames that say the movement best."
+          },
+          "loop": {
+            "type": "boolean",
+            "description": "With `poses`, pick from one round of a movement that repeats (a walk), so the sheet loops."
+          },
+          "indices": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 240,
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "The frames to keep, by their place in the set from 0, instead of a suggestion."
+          }
+        },
+        "required": [
+          "set"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "set": {
+            "type": "string"
+          },
+          "indices": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The frames kept, by their place in the set from 0."
+          },
+          "frames": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer",
+            "description": "The set's version the picks are."
+          }
+        },
+        "required": [
+          "set",
+          "indices",
+          "frames",
+          "version"
+        ]
+      },
+      "annotations": {
+        "title": "Pick frames",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "groups": [
+        "sprites"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "pick the frames of {set}"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "remove_background",
+      "description": "Remove the background of every frame of a set, as edit's remove-background does, as the set's next version: `method` `smooth` (the default) for a plain backdrop and soft edges, `pixel` for pixel art, `checker` for a drawn checkerboard, `outline` for a dark-outlined sprite, `halo` for one with a glow round it; `tolerance` and `color` tune the backdrop when the frames' edges do not tell it well. Answers the version made. Then clean_frames takes out what a cut leaves behind. Kept at once, so a turn that only proposes cannot call it.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "set": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The frame set, by its name (make_frame_set answers it; list_frame_sets names them)."
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "smooth",
+              "pixel",
+              "checker",
+              "outline",
+              "halo"
+            ],
+            "description": "How the background is told from the sprite, as edit's remove-background offers: `smooth` (the default) for a plain backdrop and soft edges, `pixel` for pixel art, `checker` for a drawn checkerboard, `outline` for a dark outlined sprite, `halo` for one with a glow round it."
+          },
+          "tolerance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255,
+            "description": "How far off the backdrop's colour a pixel may be and still go; 12 when left out."
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "description": "The backdrop's colour (`#00ff00`); read off the frames' edges when left out."
+          }
+        },
+        "required": [
+          "set"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "set": {
+            "type": "string"
+          },
+          "frames": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer",
+            "description": "The set's version it made (its current, when it made none)."
+          }
+        },
+        "required": [
+          "set",
+          "frames",
+          "version"
+        ]
+      },
+      "annotations": {
+        "title": "Remove background",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "groups": [
+        "sprites"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "remove the background of {set}"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "clean_frames",
+      "description": "Take the stray pixels a background removal leaves out of every frame of a set, as edit's strays tab does (sprite-cleaner), as the set's next version: background left on the cut's edge, loose specks and pinholes (each on unless turned off), sized by `speck_size` and `leftover_size`, the background's colour read off each frame before it was cut unless `background` names it. A set with no strays is left as it is and says `strays: 0`. Run it after remove_background. Kept at once, so a turn that only proposes cannot call it.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "set": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The frame set, by its name (make_frame_set answers it; list_frame_sets names them)."
+          },
+          "leftover": {
+            "type": "boolean",
+            "description": "Take out background left on the cut's edge; true when left out."
+          },
+          "speck": {
+            "type": "boolean",
+            "description": "Take out loose specks; true when left out."
+          },
+          "pinhole": {
+            "type": "boolean",
+            "description": "Fill pinholes in the sprite; true when left out."
+          },
+          "background": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "description": "The removed background's colour; read off each frame before it was cut when left out."
+          },
+          "tolerance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255,
+            "description": "How far off the background's colour a pixel may be and still count as left of it."
+          },
+          "speck_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096,
+            "description": "The largest group of pixels that counts as a speck or a pinhole."
+          },
+          "leftover_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65536,
+            "description": "The largest patch of the background's colour that counts as left behind."
+          }
+        },
+        "required": [
+          "set"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "set": {
+            "type": "string"
+          },
+          "frames": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer",
+            "description": "The version it made; the set's current when there were no strays."
+          },
+          "strays": {
+            "type": "integer",
+            "description": "How many strays went; 0 leaves the set as it was."
+          }
+        },
+        "required": [
+          "set",
+          "frames",
+          "version",
+          "strays"
+        ]
+      },
+      "annotations": {
+        "title": "Clean frames",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "groups": [
+        "sprites"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "clean the stray pixels of {set}"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "size_frames",
+      "description": "Bring every frame of a set to one size with the feet on one line, so the sheet plays steady, as the set's next version (frame-sizer's normalise, every frame): the character in each frame is scaled to `height` pixels (the set's median height when left out) and moved so its `anchor` (`feet`, `centre` or `top`) lies on one line, on one frame size that holds them all. `resample` `nearest` (the default) keeps pixel art crisp. Run it after clean_frames, before make_sheet. Answers the height and the frames' size. Kept at once, so a turn that only proposes cannot call it.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "set": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The frame set, by its name (make_frame_set answers it; list_frame_sets names them)."
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096,
+            "description": "The character's height in pixels in every frame; the set's median when left out."
+          },
+          "anchor": {
+            "type": "string",
+            "enum": [
+              "feet",
+              "centre",
+              "top"
+            ],
+            "description": "The line every frame's character is moved onto; `feet` when left out."
+          },
+          "resample": {
+            "type": "string",
+            "enum": [
+              "nearest",
+              "smooth"
+            ],
+            "description": "How frames are scaled; `nearest` (keeps pixel art crisp) when left out."
+          }
+        },
+        "required": [
+          "set"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "set": {
+            "type": "string"
+          },
+          "frames": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer",
+            "description": "The character's height in every frame now."
+          },
+          "cell": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Every frame's size now, width and height."
+          }
+        },
+        "required": [
+          "set",
+          "frames",
+          "version",
+          "height",
+          "cell"
+        ]
+      },
+      "annotations": {
+        "title": "Size frames",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "groups": [
+        "sprites"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "bring {set} to one size"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "make_sheet",
+      "description": "Pack a set's frames (its current version) into a sprite sheet with its atlas, and make an animation of every frame on it, named `animation` (`walk` when left out; one of that name is made again) at `fps` (8), looping unless `loop: false`; the sheet and a preview are kept in the library. `mode` `grid` (the default; `columns` sets its width) or `packed`, `padding` and `trim` lay it out. Answers the sheet's `library_id` and the animation's name, which assign_animation takes. Kept at once, so a turn that only proposes cannot call it.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "set": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The frame set, by its name (make_frame_set answers it; list_frame_sets names them)."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "grid",
+              "packed"
+            ],
+            "description": "A grid of equal cells (the default), or frames packed tight with an atlas."
+          },
+          "columns": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 256,
+            "description": "For a grid, how many columns; as square as it goes when left out."
+          },
+          "padding": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 64,
+            "description": "Pixels between frames; 0 when left out."
+          },
+          "trim": {
+            "type": "boolean",
+            "description": "Cut each frame to its sprite, the atlas keeping where it stood."
+          },
+          "animation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The animation's name on the sheet; `walk` when left out. One of that name is made again."
+          },
+          "fps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "Frames a second; 8 when left out."
+          },
+          "loop": {
+            "type": "boolean",
+            "description": "Whether it plays round and round (the default), or once."
+          }
+        },
+        "required": [
+          "set"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "set": {
+            "type": "string"
+          },
+          "sheet": {
+            "type": "string",
+            "description": "The sheet's file."
+          },
+          "atlas": {
+            "type": "string",
+            "description": "Its atlas (JSON) beside it."
+          },
+          "library_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The sheet's library entry, which assign_animation takes; null when it was not kept."
+          },
+          "animation": {
+            "type": "string",
+            "description": "The animation's name on the sheet."
+          },
+          "frames": {
+            "type": "integer"
+          },
+          "fps": {
+            "type": "integer"
+          },
+          "loop": {
+            "type": "boolean"
+          },
+          "preview": {
+            "type": "string",
+            "description": "A preview of the animation (a GIF)."
+          },
+          "preview_library_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "set",
+          "sheet",
+          "atlas",
+          "library_id",
+          "animation",
+          "frames",
+          "fps",
+          "loop",
+          "preview",
+          "preview_library_id"
+        ]
+      },
+      "annotations": {
+        "title": "Make sheet",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "groups": [
+        "sprites"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "pack {set} into a sheet"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "assign_animation",
+      "description": "Put a sheet's animation into a catalog character's animation slot, as the catalog's assign does: `library_id` is the sheet (make_sheet answers it), `animation` which of its animations (its first when left out), `character` the character (its id or name, as list_characters names it) and `anim_type` the animation type it fills (`walk`, `idle`, by name or id). A type the game has not is refused unless `create` says how to make it (`category`, `loops`, `fps`). `directions` names the slots of a character seen from several sides; a slot already holding another sheet is refused unless `replace`. Writes the game's catalog at once, so a turn that only proposes cannot call it. Answers the slots filled.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "library_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The sheet's library entry (make_sheet answers it; list_frame_sets and list_pictures name them), or an animation file's."
+          },
+          "animation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Which of the sheet's animations it is; the sheet's first when left out."
+          },
+          "character": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "A catalog character's id or name (any case; a variation by its own name or its full name, `Fox · Ice`), as list_characters names it."
+          },
+          "anim_type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The character's animation type it fills (`walk`, `idle`), by its name (any case) or id."
+          },
+          "create": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Make the animation type when the game has none of that name, filed and played so; left out, a type the game has not is refused.",
+            "properties": {
+              "category": {
+                "type": "string",
+                "enum": [
+                  "movement",
+                  "combat",
+                  "reaction",
+                  "interaction",
+                  "emote"
+                ]
+              },
+              "loops": {
+                "type": "boolean"
+              },
+              "fps": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 120
+              }
+            }
+          },
+          "directions": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "description": "The directions it fills (`south`, `east`); the one slot of a character seen from one side when left out."
+          },
+          "replace": {
+            "type": "boolean",
+            "description": "Point a slot that holds another sheet or animation at this one; refused when left out."
+          }
+        },
+        "required": [
+          "library_id",
+          "character",
+          "anim_type"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "character": {
+            "type": "string"
+          },
+          "character_id": {
+            "type": "string"
+          },
+          "anim_type": {
+            "type": "string"
+          },
+          "anim_type_id": {
+            "type": "string"
+          },
+          "created_type": {
+            "type": "boolean",
+            "description": "Whether the animation type was made by this call."
+          },
+          "library_id": {
+            "type": "string"
+          },
+          "animation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "direction": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "direction"
+              ]
+            }
+          }
+        },
+        "required": [
+          "character",
+          "character_id",
+          "anim_type",
+          "anim_type_id",
+          "created_type",
+          "library_id",
+          "animation",
+          "slots"
+        ]
+      },
+      "annotations": {
+        "title": "Assign animation",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "groups": [
+        "sprites",
+        "catalog"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "give {character} the animation {anim_type}"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "unassign_animation",
+      "description": "Take a catalog character's animation slots of one type out of the catalog (`anim_type` by name or id; only `directions` when named), as the catalog's slot remove does; the sheet stays in the library. One the character has none of is refused. Writes the game's catalog at once, so a turn that only proposes cannot call it.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "character": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "A catalog character's id or name (any case; a variation by its own name or its full name, `Fox · Ice`), as list_characters names it."
+          },
+          "anim_type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The animation type whose slots are taken out, by its name (any case) or id."
+          },
+          "directions": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "description": "Only these directions' slots; every one of the type when left out."
+          }
+        },
+        "required": [
+          "character",
+          "anim_type"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "character": {
+            "type": "string"
+          },
+          "character_id": {
+            "type": "string"
+          },
+          "anim_type": {
+            "type": "string"
+          },
+          "anim_type_id": {
+            "type": "string"
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "direction": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "direction"
+              ]
+            }
+          }
+        },
+        "required": [
+          "character",
+          "character_id",
+          "anim_type",
+          "anim_type_id",
+          "removed"
+        ]
+      },
+      "annotations": {
+        "title": "Unassign animation",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "groups": [
+        "sprites",
+        "catalog"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "take {anim_type} from {character}"
+          }
+        ],
+        "fills": {}
       }
     },
     {

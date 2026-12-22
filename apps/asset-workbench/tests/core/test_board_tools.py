@@ -34,6 +34,7 @@ from asset_workbench.features.core.board_tools import (
     PART,
     RECIPES,
     RENDERS,
+    SPRITES,
     TOOLS,
     Scratch,
     caller_on,
@@ -1138,7 +1139,7 @@ def test_chat_only_marks_exactly_the_tools_an_agent_is_not_offered():
     # workbench-mcp's built-in copy of the list leaves out what is marked; the route leaves out
     # what an agent's caller cannot reach. The two have to agree.
     marked = [t["name"] for t in described() if t.get("chatOnly")]
-    parts = {PART: None, RECIPES: None, RENDERS: None}
+    parts = {PART: None, RECIPES: None, RENDERS: None, SPRITES: None}
     reached = {t["name"] for t in TOOLS.tools(Caller("agent", parts))}
     assert marked == [t["name"] for t in described() if t["name"] not in reached]
     assert marked == ["web_search", "web_read", "add_web_picture"]

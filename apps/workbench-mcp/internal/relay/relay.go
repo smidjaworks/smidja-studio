@@ -41,7 +41,7 @@ type Tool struct {
 	// ChatOnly is a tool only the workbench's own chat is offered (web_search); the workbench
 	// never lists it for an agent, so the embedded copy leaves it out too.
 	ChatOnly bool `json:"chatOnly,omitempty"`
-	// Groups are the sets the tool is in (board, catalog, tags, recipes, renders), which --tools picks
+	// Groups are the sets the tool is in (board, catalog, tags, recipes, renders, sprites), which --tools picks
 	// from. A workbench from before groups lists none, and its tools are offered whatever is
 	// picked.
 	Groups []string `json:"groups,omitempty"`

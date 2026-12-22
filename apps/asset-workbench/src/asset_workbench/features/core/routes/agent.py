@@ -32,9 +32,21 @@ from ....web.deps import (
     get_registry,
     get_render_asks,
     get_sessions,
+    get_sprite_asks,
     get_studio,
 )
-from ..board_tools import PART, RECIPES, RENDERS, TOOLS, Live, RenderAsker, caller_on, game_of
+from ..board_tools import (
+    PART,
+    RECIPES,
+    RENDERS,
+    SPRITES,
+    TOOLS,
+    Live,
+    RenderAsker,
+    SpriteMaker,
+    caller_on,
+    game_of,
+)
 
 router = APIRouter(prefix="/agent")
 
@@ -59,12 +71,13 @@ def list_tools(
     listed_for: Literal["agent", "chat"] = Query("agent", alias="for"),
     features: FeatureService = Depends(get_features),
 ) -> dict:
-    """The tools an agent here reaches, the boards' and the render line's (never the chat's web
-    search, and the recipes' only while that feature is on); for the chat, every tool, so a row of
-    any call can be worded."""
+    """The tools an agent here reaches, the boards', the render line's and the sprites' (never the
+    chat's web search, and the recipes' only while that feature is on); for the chat, every tool,
+    so a row of any call can be worded."""
     if listed_for == "chat":
         return {"tools": TOOLS.tools()}
-    parts = {PART: None, RENDERS: None, **({RECIPES: None} if _recipes_on(features) else {})}
+    recipes = {RECIPES: None} if _recipes_on(features) else {}
+    parts = {PART: None, RENDERS: None, SPRITES: None, **recipes}
     return {"tools": TOOLS.tools(Caller("agent", parts))}
 
 
@@ -79,12 +92,15 @@ def call_tool(
     features: FeatureService = Depends(get_features),
     registry: Registry = Depends(get_registry),
     renders: RenderAsker = Depends(get_render_asks),
+    sprites: SpriteMaker = Depends(get_sprite_asks),
 ) -> dict:
     """{result, text?, image?}: the tool's answer to ``args``, checked against its schema."""
     client = client_of(request.headers.get("x-agent-client", ""))
     live = Live(studio, gallery, client, game=game_of(registry, studio))
     # An agent on this computer may name a file on it; the routes answer loopback only.
-    caller = caller_on(live, files=True, recipes=_recipes_on(features), renders=renders)
+    caller = caller_on(
+        live, files=True, recipes=_recipes_on(features), renders=renders, sprites=sprites
+    )
     row: CallRow = {
         "id": f"{client}-{time.time_ns()}",
         "tool": name,

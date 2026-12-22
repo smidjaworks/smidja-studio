@@ -68,13 +68,14 @@ from ...board_shapes import BoardDoc
 from ...model_prompts import Render
 from ...projectdir import state_dir
 from ...services.progress import Job
-from .board_tools import TOOLS, WEB, Live, RenderAsker, Scratch, Searcher, caller_on
+from .board_tools import TOOLS, WEB, Live, RenderAsker, Scratch, Searcher, SpriteMaker, caller_on
 from .board_tools.catalog_writes import CREATES, TAGS, TIDIES, VARIES
 from .board_tools.characters import TIES
 from .board_tools.fence import digest, fence
 from .board_tools.items import GIVES
 from .board_tools.recipes import RUNS
 from .board_tools.renders import QUEUES
+from .board_tools.sprites import WRITES as SPRITE_WRITES
 from .board_tools.text import board_text, title
 from .board_tools.web import FETCHES, READS, WEB_READS
 
@@ -343,6 +344,8 @@ class Talk:
     web_offered: bool = False
     # What puts a render on the render line (queue_render); None offers no render to queue.
     renders: RenderAsker | None = None
+    # What makes sprites of frame sets (make_frame_set …); None offers none of those tools.
+    sprites: SpriteMaker | None = None
 
 
 # The record of a chat's turn (docs/adr/0001), given the chat's session and the person's line;
@@ -552,7 +555,7 @@ class BoardChat:
 def _caller(boards: Live | Scratch, talk: Talk):
     """The turn's caller: its boards, the recipes while that feature is on, the render line, and
     the web when the person asked for it."""
-    caller = caller_on(boards, recipes=talk.recipes, renders=talk.renders)
+    caller = caller_on(boards, recipes=talk.recipes, renders=talk.renders, sprites=talk.sprites)
     if talk.searcher is None:
         return caller
     return replace(caller, parts={**caller.parts, WEB: talk.searcher})
@@ -560,14 +563,15 @@ def _caller(boards: Live | Scratch, talk: Talk):
 
 def _skipped(scratch: Scratch | None, searcher: Searcher | None, sees: bool) -> frozenset[str]:
     """What the turn is not offered: a new board; a run, a render queued, a tie, an item given, a
-    character or a variation made or a tag changed when it only proposes (all are real); ``web_read`` when the provider reads no pages, ``add_web_picture`` when it fetches no
+    character or a variation made, a tag changed or a sprite made when it only proposes (all are
+    real); ``web_read`` when the provider reads no pages, ``add_web_picture`` when it fetches no
     pictures; ``view_picture`` to a model that sees no images (it would read only the
     picture's size)."""
     skip = set(NOT_OFFERED)
     if not sees:
         skip.add(VIEWS)
     if scratch is not None:
-        skip.update((RUNS, QUEUES, TIES, GIVES, CREATES, VARIES, TAGS, TIDIES))
+        skip.update((RUNS, QUEUES, TIES, GIVES, CREATES, VARIES, TAGS, TIDIES, *SPRITE_WRITES))
     if searcher is not None and not searcher.engine.capabilities.reads:
         skip.add(READS)
     if searcher is not None and not searcher.fetches:

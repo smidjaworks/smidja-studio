@@ -3,9 +3,9 @@
 **Status: built (2026-11-05).** Built: the tools described once in workbench-api
 (`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
 `agent_tools.json` by workbench-api's `scripts/agent_tools.py`; the server's registry
-(`agent_tools.py`) and the 34 tools in Python (`features/core/board_tools/`: 26 on the board and
-its game's catalog, 3 on the recipes, 2 on the render line, and the chat's `web_search`,
-`web_read` and `add_web_picture`), served at `GET /agent/tools` and `POST
+(`agent_tools.py`) and the 43 tools in Python (`features/core/board_tools/`: 26 on the board and
+its game's catalog, 3 on the recipes, 2 on the render line, 9 that make sprites, and the chat's
+`web_search`, `web_read` and `add_web_picture`), served at `GET /agent/tools` and `POST
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
 loop and its routes (`features/core/board_chat.py`, `/board/boards/{id}/chat…`), ask first
 included; the page's chat drawer (`panels/board/chat.tsx`, `docs/spec/sections/board.md`).
@@ -269,6 +269,40 @@ flowchart LR
   it `made` (its answer's `run_image_ids`, else the pictures so far), each render id with the
   `library_id` it was kept as; the line's `paused` and `reason` first. `state`, `limit` (20, at
   most 100) and `offset` narrow and page it. It only reads, under ask first too.
+- **Sprites** (2026-12-22; the user: the agent tools could not make sprites, while the app and the
+  repo's tools do it all). Group `sprites` (with `list_pictures` and `list_characters`, whose ids
+  they take): a kept clip, pictures or a folder taken to a clean, steady sheet assigned in the
+  catalog, one tool a step of the build pages, in order. `make_frame_set` makes a set from exactly
+  one of `render_id` (a clip, decoded `start` to `end` seconds, at most `max_frames`), `render_ids`
+  (pictures, a frame each) and `folder` (files on this computer: `agent.no_files` for a chat,
+  `agent.remote_file` for a UNC path); none or two is `sprites.choose_source`. A taken name is
+  numbered on, and the set the person has open stays open (`Studio.build`, `import_folder` and
+  `import_render` with `opens=False`). `list_frame_sets` (reads) says each set's kind, frames,
+  current version, every version (`n`, `what`, `count`, `mark`) and the sheets packed from it with
+  their animations and the sheet's `library_id` (the library entry whose provenance is the set).
+  `pick_frames` saves picks as the next version: `indices`, else at most `keep` (12) of the pick
+  page's suggestions spread over the set (`way: spread`), or the frames that say the movement best
+  (`way: poses`, `loop` from one round of it: sprite-workbench's `PickStage.poses`).
+  `remove_background` (`method` among background-remover's, `tolerance`, `color`), `clean_frames`
+  (the strays tab's knobs; a set with none answers `strays: 0` at the version it was, never
+  `clean.nothing_found`) and `size_frames` (frame-sizer's normalise with every frame forced and the
+  cell grown, so each character is `height` tall, the median when left out, its `anchor`, the feet,
+  on one line) are derives of the set, each its next version. `make_sheet` packs the current
+  version (`mode`, `columns`, `padding`, `trim`) and stores an animation of every frame
+  (`animation`, `walk` when left out, `fps`, `loop`; one of that name is made again in its place),
+  answering the sheet's `library_id` and a preview. `assign_animation` puts a sheet's animation
+  (its first unless `animation`) into a character's slot of `anim_type` (a name, any case, or an
+  id) as the catalog's assign does (`catalog_assign.assign`; `catalog.slot_taken` unless
+  `replace`), making the type first when `create` says how (`category`, `loops`, `fps`), else
+  `catalog.missing`; `unassign_animation` (destructive) takes the character's slots of a type out
+  (`directions` narrow it), `animation.not_assigned` when it has none. The pixel work is the frames
+  area's (`features/frames/sprite_work.py`, which the sheet recipes' steps go through too, so a run
+  and the tools give the same sprite), which the core area may not import: `web/deps.get_sprite_asks`
+  hands it to `/agent/tools/{name}` and the chat's turn as the part `sprites` (a `SpriteMaker`,
+  the core's protocol); a caller without it is not offered the seven that need it. The slot is
+  written in the core (`board_animations.py`, over `Live`), as the other catalog tools write.
+  Everything but listing writes at once: a proposed turn is not offered them and a call is refused
+  (`sprites.ask_first`).
 - **Which game** (2026-12-20). Every tool acts on the game its call names by the routes' prefix,
   `/games/<id>/` (ADR 0009; the relay's `--game`, [mcp](mcp.md#finding-the-workbench)), and a call
   without one on the game opened last (`web/deps.request_studio`). `list_boards` says which it

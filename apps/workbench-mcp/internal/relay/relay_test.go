@@ -278,12 +278,16 @@ func TestTheEmbeddedListPutsEveryToolInAGroup(t *testing.T) {
 			t.Errorf("%s is in no group", tool.Name)
 		}
 	}
-	if got := Groups(embedded); len(got) != 5 || got[0] != "board" || got[3] != "renders" || got[4] != "tags" {
+	if got := Groups(embedded); len(got) != 6 || got[0] != "board" || got[3] != "renders" || got[4] != "sprites" || got[5] != "tags" {
 		t.Fatalf("%v", got)
 	}
 	pick := Pick{"board"}
 	if n := len(pick.Offered(embedded)); n != 18 {
 		t.Fatalf("board offers %d tools, not 18", n)
+	}
+	// The sprite tools, with the lists they name their ids from (the pictures, the characters).
+	if n := len(Pick{"sprites"}.Offered(embedded)); n != 11 {
+		t.Fatalf("sprites offers %d tools, not 11", n)
 	}
 }
 

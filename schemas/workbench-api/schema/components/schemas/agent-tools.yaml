@@ -1685,3 +1685,523 @@ RendersListed:
       type: boolean
       description: Whether more come after these; ask again with `offset` past them to list them.
   required: [paused, jobs, total, offset, more]
+
+# ---- the sprite tools: a frame set to a steady sheet in the catalog ----------------------------
+
+SetName:
+  type: string
+  minLength: 1
+  maxLength: 64
+  description: The frame set, by its name (make_frame_set answers it; list_frame_sets names them).
+
+MakeFrameSetInput:
+  type: object
+  additionalProperties: false
+  description: Exactly one of `render_id`, `render_ids` and `folder` (a call with none or two is refused).
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 60
+      description: >-
+        The set's name; `sprite` when left out. A name a set has already is numbered on
+        (`walk-2`).
+    render_id:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: >-
+        A rendered clip of the open game (list_pictures names it, `kind: clip`), decoded into
+        frames.
+    render_ids:
+      type: array
+      minItems: 1
+      maxItems: 240
+      items:
+        type: string
+        minLength: 1
+        maxLength: 64
+      description: Rendered pictures of the open game, one frame each, in this order.
+    folder:
+      type: string
+      minLength: 1
+      maxLength: 1024
+      description: A folder of images on this computer, one frame each, in natural order.
+    start:
+      type: number
+      minimum: 0
+      description: For a clip only, where to start, in seconds; its start when left out.
+    end:
+      type: number
+      minimum: 0
+      description: For a clip only, where to stop, in seconds; its end when left out.
+    max_frames:
+      type: integer
+      minimum: 2
+      maximum: 240
+      description: For a clip only, how many frames to keep at most, spread over the span; every frame when left out.
+
+FrameSetMade:
+  type: object
+  properties:
+    set:
+      type: string
+      description: The new set's name, which the other sprite tools take.
+    frames:
+      type: integer
+      description: How many frames it holds.
+    made_from:
+      type: string
+      enum: [clip, pictures, folder]
+    render_id:
+      type: string
+      description: The clip it was decoded from.
+  required: [set, frames, made_from]
+
+ListFrameSetsInput:
+  type: object
+  additionalProperties: false
+  properties:
+    set:
+      $ref: '#/SetName'
+      description: Only this set; every set of the game when left out.
+
+FrameSetsListed:
+  type: object
+  properties:
+    sets:
+      type: array
+      items:
+        type: object
+        properties:
+          name:
+            type: string
+          id:
+            type: string
+          kind:
+            type: string
+            description: How it was made (`video`, `folder`, `renders`, a take such as `mirror`, `footage`).
+          made_from:
+            type: string
+            description: The set it was made from, when it was.
+          frames:
+            type: integer
+            description: How many frames its current version holds.
+          version:
+            type: integer
+            description: Its current version; each take of the set is the next one.
+          versions:
+            type: array
+            description: Every version it keeps, the newest first.
+            items:
+              type: object
+              properties:
+                n:
+                  type: integer
+                what:
+                  type: string
+                  description: What made it (`12 picked`, `background removed · smooth`, `normalised · 64 px`).
+                count:
+                  type: integer
+                mark:
+                  type: string
+                  description: Its kind in a word (`pick`, `nobg`, `clean`, `h64`).
+              required: [n, what, count, mark]
+          sheets:
+            type: array
+            description: The sheets packed from it, each with its animations.
+            items:
+              type: object
+              properties:
+                name:
+                  type: string
+                frames:
+                  type: integer
+                animations:
+                  type: array
+                  items:
+                    type: string
+                library_id:
+                  type: string
+                  description: The sheet's library entry, which assign_animation takes.
+              required: [name, frames, animations]
+        required: [name, kind, frames, version, versions, sheets]
+  required: [sets]
+
+PickFramesInput:
+  type: object
+  additionalProperties: false
+  properties:
+    set:
+      $ref: '#/SetName'
+    keep:
+      type: integer
+      minimum: 1
+      maximum: 64
+      description: How many frames to keep at most; 12 when left out. Not with `indices`.
+    way:
+      type: string
+      enum: [spread, poses]
+      description: >-
+        `spread` (the default): the pick page's suggestions, one sharp frame of each run of alike
+        frames, spread over the set. `poses`: the frames that say the movement best.
+    loop:
+      type: boolean
+      description: With `poses`, pick from one round of a movement that repeats (a walk), so the sheet loops.
+    indices:
+      type: array
+      minItems: 1
+      maxItems: 240
+      items:
+        type: integer
+        minimum: 0
+      description: The frames to keep, by their place in the set from 0, instead of a suggestion.
+  required: [set]
+
+FramesPicked:
+  type: object
+  properties:
+    set:
+      type: string
+    indices:
+      type: array
+      items:
+        type: integer
+      description: The frames kept, by their place in the set from 0.
+    frames:
+      type: integer
+    version:
+      type: integer
+      description: The set's version the picks are.
+  required: [set, indices, frames, version]
+
+RemoveBackgroundInput:
+  type: object
+  additionalProperties: false
+  properties:
+    set:
+      $ref: '#/SetName'
+    method:
+      type: string
+      enum: [smooth, pixel, checker, outline, halo]
+      description: >-
+        How the background is told from the sprite, as edit's remove-background offers:
+        `smooth` (the default) for a plain backdrop and soft edges, `pixel` for pixel art,
+        `checker` for a drawn checkerboard, `outline` for a dark outlined sprite, `halo` for one
+        with a glow round it.
+    tolerance:
+      type: integer
+      minimum: 0
+      maximum: 255
+      description: How far off the backdrop's colour a pixel may be and still go; 12 when left out.
+    color:
+      type: string
+      pattern: '^#[0-9a-fA-F]{6}$'
+      description: The backdrop's colour (`#00ff00`); read off the frames' edges when left out.
+  required: [set]
+
+SetTaken:
+  type: object
+  properties:
+    set:
+      type: string
+    frames:
+      type: integer
+    version:
+      type: integer
+      description: The set's version it made (its current, when it made none).
+  required: [set, frames, version]
+
+CleanFramesInput:
+  type: object
+  additionalProperties: false
+  properties:
+    set:
+      $ref: '#/SetName'
+    leftover:
+      type: boolean
+      description: Take out background left on the cut's edge; true when left out.
+    speck:
+      type: boolean
+      description: Take out loose specks; true when left out.
+    pinhole:
+      type: boolean
+      description: Fill pinholes in the sprite; true when left out.
+    background:
+      type: string
+      pattern: '^#[0-9a-fA-F]{6}$'
+      description: The removed background's colour; read off each frame before it was cut when left out.
+    tolerance:
+      type: integer
+      minimum: 0
+      maximum: 255
+      description: How far off the background's colour a pixel may be and still count as left of it.
+    speck_size:
+      type: integer
+      minimum: 1
+      maximum: 4096
+      description: The largest group of pixels that counts as a speck or a pinhole.
+    leftover_size:
+      type: integer
+      minimum: 1
+      maximum: 65536
+      description: The largest patch of the background's colour that counts as left behind.
+  required: [set]
+
+FramesCleaned:
+  type: object
+  properties:
+    set:
+      type: string
+    frames:
+      type: integer
+    version:
+      type: integer
+      description: The version it made; the set's current when there were no strays.
+    strays:
+      type: integer
+      description: How many strays went; 0 leaves the set as it was.
+  required: [set, frames, version, strays]
+
+SizeFramesInput:
+  type: object
+  additionalProperties: false
+  properties:
+    set:
+      $ref: '#/SetName'
+    height:
+      type: integer
+      minimum: 1
+      maximum: 4096
+      description: The character's height in pixels in every frame; the set's median when left out.
+    anchor:
+      type: string
+      enum: [feet, centre, top]
+      description: The line every frame's character is moved onto; `feet` when left out.
+    resample:
+      type: string
+      enum: [nearest, smooth]
+      description: How frames are scaled; `nearest` (keeps pixel art crisp) when left out.
+  required: [set]
+
+FramesSized:
+  type: object
+  properties:
+    set:
+      type: string
+    frames:
+      type: integer
+    version:
+      type: integer
+    height:
+      type: integer
+      description: The character's height in every frame now.
+    cell:
+      type: array
+      items:
+        type: integer
+      description: Every frame's size now, width and height.
+  required: [set, frames, version, height, cell]
+
+MakeSheetInput:
+  type: object
+  additionalProperties: false
+  properties:
+    set:
+      $ref: '#/SetName'
+    mode:
+      type: string
+      enum: [grid, packed]
+      description: A grid of equal cells (the default), or frames packed tight with an atlas.
+    columns:
+      type: integer
+      minimum: 1
+      maximum: 256
+      description: For a grid, how many columns; as square as it goes when left out.
+    padding:
+      type: integer
+      minimum: 0
+      maximum: 64
+      description: Pixels between frames; 0 when left out.
+    trim:
+      type: boolean
+      description: Cut each frame to its sprite, the atlas keeping where it stood.
+    animation:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: The animation's name on the sheet; `walk` when left out. One of that name is made again.
+    fps:
+      type: integer
+      minimum: 1
+      maximum: 60
+      description: Frames a second; 8 when left out.
+    loop:
+      type: boolean
+      description: Whether it plays round and round (the default), or once.
+  required: [set]
+
+SheetMade:
+  type: object
+  properties:
+    set:
+      type: string
+    sheet:
+      type: string
+      description: The sheet's file.
+    atlas:
+      type: string
+      description: Its atlas (JSON) beside it.
+    library_id:
+      type: [string, 'null']
+      description: The sheet's library entry, which assign_animation takes; null when it was not kept.
+    animation:
+      type: string
+      description: The animation's name on the sheet.
+    frames:
+      type: integer
+    fps:
+      type: integer
+    loop:
+      type: boolean
+    preview:
+      type: string
+      description: A preview of the animation (a GIF).
+    preview_library_id:
+      type: [string, 'null']
+  required: [set, sheet, atlas, library_id, animation, frames, fps, loop, preview, preview_library_id]
+
+AssignAnimationInput:
+  type: object
+  additionalProperties: false
+  properties:
+    library_id:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: >-
+        The sheet's library entry (make_sheet answers it; list_frame_sets and list_pictures
+        name them), or an animation file's.
+    animation:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: Which of the sheet's animations it is; the sheet's first when left out.
+    character:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: >-
+        A catalog character's id or name (any case; a variation by its own name or its full
+        name, `Fox · Ice`), as list_characters names it.
+    anim_type:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: >-
+        The character's animation type it fills (`walk`, `idle`), by its name (any case) or id.
+    create:
+      type: object
+      additionalProperties: false
+      description: >-
+        Make the animation type when the game has none of that name, filed and played so; left
+        out, a type the game has not is refused.
+      properties:
+        category:
+          type: string
+          enum: [movement, combat, reaction, interaction, emote]
+        loops:
+          type: boolean
+        fps:
+          type: integer
+          minimum: 1
+          maximum: 120
+    directions:
+      type: array
+      maxItems: 16
+      items:
+        type: string
+        maxLength: 32
+      description: The directions it fills (`south`, `east`); the one slot of a character seen from one side when left out.
+    replace:
+      type: boolean
+      description: Point a slot that holds another sheet or animation at this one; refused when left out.
+  required: [library_id, character, anim_type]
+
+AnimationAssigned:
+  type: object
+  properties:
+    character:
+      type: string
+    character_id:
+      type: string
+    anim_type:
+      type: string
+    anim_type_id:
+      type: string
+    created_type:
+      type: boolean
+      description: Whether the animation type was made by this call.
+    library_id:
+      type: string
+    animation:
+      type: [string, 'null']
+    slots:
+      type: array
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+          direction:
+            type: string
+        required: [id, direction]
+  required: [character, character_id, anim_type, anim_type_id, created_type, library_id, animation, slots]
+
+UnassignAnimationInput:
+  type: object
+  additionalProperties: false
+  properties:
+    character:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: >-
+        A catalog character's id or name (any case; a variation by its own name or its full
+        name, `Fox · Ice`), as list_characters names it.
+    anim_type:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: The animation type whose slots are taken out, by its name (any case) or id.
+    directions:
+      type: array
+      maxItems: 16
+      items:
+        type: string
+        maxLength: 32
+      description: Only these directions' slots; every one of the type when left out.
+  required: [character, anim_type]
+
+AnimationUnassigned:
+  type: object
+  properties:
+    character:
+      type: string
+    character_id:
+      type: string
+    anim_type:
+      type: string
+    anim_type_id:
+      type: string
+    removed:
+      type: array
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+          direction:
+            type: string
+        required: [id, direction]
+  required: [character, character_id, anim_type, anim_type_id, removed]

@@ -40,6 +40,7 @@ from ..services.thumbs_cache import ThumbCache
 from ..studio import Studio
 
 if TYPE_CHECKING:
+    from ..features.frames.sprite_work import SpriteAsks
     from ..features.refine.refine_steps import RefineSteps
 
 
@@ -238,6 +239,15 @@ def get_render_asks(request: Request) -> RenderAsks:
     edit), as the make area asks them; the core area's routes take it from here, never from make."""
     state = request.app.state
     return RenderAsks(get_studio(request), state.comfy, state.gallery, state.preferences)
+
+
+def get_sprite_asks(request: Request) -> SpriteAsks:
+    """What the sprite tools (``make_frame_set`` … ``make_sheet``) make sprites with in the
+    request's game, as the frames area does it; the core area's routes take it from here, never
+    from frames."""
+    from ..features.frames.sprite_work import SpriteAsks
+
+    return SpriteAsks(get_studio(request), request.app.state.build_flow, get_gallery(request))
 
 
 def get_open_set(request: Request) -> str:

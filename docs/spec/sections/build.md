@@ -399,12 +399,23 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
 - `libs/sprite-workbench/src/sprite_workbench/chain.py` (`Workbench`: what each stage reads;
   `current_frames`, which `features/frames/layers.py` asks too), `versions.py`, `work.py`
 - `static/shared/replace_set.tsx`
-- Tests: `tests/frames/`, `tests/make/test_frame_edit.py`, `tests/e2e/frames/`
+- `features/frames/sprite_work.py` (a set made, picked, keyed, cleaned, sized and packed for
+  someone who is not on the page: the agent's sprite tools and the sheet recipes' steps)
+- Tests: `tests/frames/` (`test_sprite_tools.py` the agent's), `tests/make/test_frame_edit.py`, `tests/e2e/frames/`
   (`test_open_tabs.py`, `test_mirror_set.py`, `test_remove_set.py`, `test_frame_edit.py`,
   `test_replace_set.py`, `test_set_versions_remove.py`), `tests/frames/test_version_removal.py`,
   `libs/sprite-workbench/tests/test_chain.py`.
 
 ## Decisions and open
+- 2026-12-22, the agent's sprite tools (group `sprites`, [agent-tools](../agent-tools.md)): an
+  agent or a recipe takes a set through the same pages' saves with nobody on them
+  (`sprite_work.py`). It never changes the set the person has open (`Studio.build`,
+  `import_folder` and `import_render` take `opens=False`) and each step is the set's next version,
+  as a page's save is. Picks take the pick page's suggestions (spread over the set) or a set
+  number of poses (`PickStage.poses`, `loop` from one round); one size is normalise with every
+  frame forced and the cell grown, so the feet land on one line; a set with no strays to clean
+  goes on as it is; the sheet's animation is every frame, made again in its place when the sheet
+  has one of that name.
 - 2026-12-22, editor tabs canvas (https://claude.ai/artifact/KarCExcPb3a4Fnd7Be9sBf): picked Q1 B (a
   clip's first click stays the decode frames dialog, then pick), Q2 B (nothing open: the sets open
   lately, Q2 A's doors without any), Q3 B (pick a mode of the set's tab, its address the step's)

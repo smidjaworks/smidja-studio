@@ -56,6 +56,7 @@ from ....web.deps import (
     get_render_asks,
     get_sessions,
     get_settings,
+    get_sprite_asks,
     get_studio,
     progress_id,
 )
@@ -64,7 +65,7 @@ from ....web.wire import MAX_UPLOAD_BYTES, Upload, base64_length, zip_response
 from .. import board_pictures
 from .. import recipe_steps as _recipe_steps  # noqa: F401 -- registers the board reading step
 from ..board_chat import MAX_READS, MAX_TEXT, BoardChat, Speaker, Talk, chat_of
-from ..board_tools import Live, RenderAsker, Searcher, addresses_in, game_of
+from ..board_tools import Live, RenderAsker, Searcher, SpriteMaker, addresses_in, game_of
 
 MAX_BOARD_ZIP_BYTES = uploads.MAX_BOARD_ZIP_BYTES
 
@@ -349,6 +350,7 @@ async def chat_turn(
     features: FeatureService = Depends(get_features),
     registry: Registry = Depends(get_registry),
     renders: RenderAsker = Depends(get_render_asks),
+    sprites: SpriteMaker = Depends(get_sprite_asks),
     watch: str | None = Depends(progress_id),
 ) -> dict:
     """One turn: the chat's model (or the settings') answers and calls tools until it is done.
@@ -362,6 +364,7 @@ async def chat_turn(
         _turn_makings, studio, board_id, body, llm, models, settings, features
     )
     talk.renders = renders
+    talk.sprites = sprites
     game = await run_in_threadpool(game_of, registry, studio)  # reads the games list
     live = Live(studio, gallery, f"chat-{board_id}", board=board_id, game=game)
     with llm.explaining(), board.job(watch, "talking to the board") as job:

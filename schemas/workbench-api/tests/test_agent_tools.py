@@ -93,6 +93,7 @@ def test_a_tool_that_only_reads_says_so():
         "list_recipes",
         "list_runs",
         "list_renders",
+        "list_frame_sets",
     }
 
 
@@ -115,7 +116,11 @@ def test_asset_workbench_has_the_tools_as_the_schema_says():
 
 def test_mcp_hints_say_what_may_be_undone_and_what_reaches_the_web():
     tools = {t["name"]: t["annotations"] for t in agent_tools.tools()}
-    assert {n for n, a in tools.items() if a["destructiveHint"]} == {"remove", "tidy_tags"}
+    assert {n for n, a in tools.items() if a["destructiveHint"]} == {
+        "remove",
+        "tidy_tags",
+        "unassign_animation",
+    }
     assert {n for n, a in tools.items() if a["openWorldHint"]} == {
         "web_search",
         "web_read",
@@ -155,6 +160,12 @@ def test_every_tool_is_in_the_groups_an_mcp_client_picks_from():
         "queue_render",
     }
     assert "list_runs" in {n for n, g in groups.items() if "recipes" in g}
+    # make_frame_set takes a clip's or a picture's render id, assign_animation a character.
+    sprites = {n for n, g in groups.items() if "sprites" in g}
+    assert {"list_pictures", "list_characters", "make_frame_set", "make_sheet"} <= sprites
+    assert {"assign_animation", "unassign_animation"} <= sprites & {
+        n for n, g in groups.items() if "catalog" in g
+    }
 
 
 def test_a_shared_piece_keeps_the_words_laid_over_it_and_leaves_the_api_s_out():

@@ -104,12 +104,18 @@ def made_character(session: Session, sent: CharacterSent) -> Made:
     }
 
 
-def _anim_type(session: Session, said: str) -> AnimType:
-    """The animation type ``said`` names, by its id or its name (any case, spaces folded)."""
+def anim_type_named(session: Session, said: str) -> AnimType | None:
+    """The animation type ``said`` names, by its id or its name (any case, spaces folded); None
+    when the game has none."""
     wanted = _folded(said)
-    found = session.get(AnimType, said) or next(
+    return session.get(AnimType, said) or next(
         (t for t in session.exec(select(AnimType)) if _folded(t.name) == wanted), None
     )
+
+
+def _anim_type(session: Session, said: str) -> AnimType:
+    """The animation type ``said`` names; ``catalog.missing`` when the game has none."""
+    found = anim_type_named(session, said)
     if found is None:
         raise Missing("catalog.missing", "no such {what}", what="animation type")
     return found

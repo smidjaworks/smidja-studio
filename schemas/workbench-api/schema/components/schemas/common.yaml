@@ -547,6 +547,9 @@ ErrorCode:
     - render.pipeline_unknown
     - render.comfy_down
     - render.ask_first
+    - sprites.ask_first
+    - sprites.choose_source
+    - animation.not_assigned
     - render.instruction_needed
     - render.arg_not_for_way
     - source.choose_one

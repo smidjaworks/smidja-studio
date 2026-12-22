@@ -262,6 +262,19 @@ def test_a_set_number_comes_from_one_round_and_says_what_each_stands_for(swingin
     }
 
 
+def test_poses_answers_a_set_number_and_leaves_the_suggestions_as_they_were(swinging, tmp_path):
+    stage = PickStage(swinging, output=tmp_path / "picked")
+    before = suggested_by(stage.payload())
+
+    looped = stage.poses(6, loop=True)
+
+    assert len(looped) == 6 and looped == sorted(looped)
+    assert suggested_by(stage.payload()) == before and stage.payload()["stretch"] is None
+    assert all(4 <= at <= 9 for at in stage.poses(3, within=(4, 9)))
+    stage.regroup(**GROUPING, by="count", count=6, loop=True)
+    assert looped == suggested_by(stage.payload())
+
+
 def test_a_set_number_keeps_to_the_range_given_and_refuses_one_outside(swinging, tmp_path):
     stage = PickStage(swinging, output=tmp_path / "picked")
     stage.regroup(**GROUPING, by="count", count=3, within=(4, 9))

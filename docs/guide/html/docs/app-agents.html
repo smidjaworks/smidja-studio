@@ -111,11 +111,12 @@
 <tr><td><code>tags</code></td><td>Tag characters and pictures, find what carries a tag, tidy the tag list</td></tr>
 <tr><td><code>recipes</code></td><td>List your recipes, run one, follow its runs</td></tr>
 <tr><td><code>renders</code></td><td>Make a render again with a new prompt or seed, edit a picture, follow the render line</td></tr>
+<tr><td><code>sprites</code></td><td>Turn a clip into a clean, steady sprite sheet and give it to a character</td></tr>
 </tbody>
 </table></div>
 <p>Name them with <code>--tools</code>, separated by commas: <code>workbench-mcp --tools board,tags</code> lets the agent arrange boards and tag, and nothing else. Each group brings the lists its tools need, so a group works on its own. <a href="app-agent-tools.html">Its tools</a> lists every tool by group, in plain words.</p>
 <h2 id="what-it-leaves-to-you">What it leaves to you</h2>
-<p>Some things only the app does, because they cannot be taken back or they need you to look: removing boards, characters or assets, exporting to your game's folder, your settings and keys, and the build steps on a frame set. The agent can tell you what to do there, but it will not do it.</p>
+<p>Some things only the app does, because they cannot be taken back or they need you to look: removing boards, characters or assets, exporting to your game's folder, your settings and keys, and the frame editor's hand work: painting, erasing, moving one frame. The agent can tell you what to do there, but it will not do it. It can take a frame set through the steps that need no hand: pick, cut out, clean, one size, a sheet.</p>
 <h2 id="when-it-cannot-reach-the-app">When it cannot reach the app</h2>
 <p>If the agent says it cannot find the workbench, check that the app is open. A workbench started from the project's source needs <code>--url</code>, as <a href="#setting-it-up">Setting it up</a> says.</p>
 <p>The agent works in the one game that has a window open. With no game open, it says <em>no game is open in a Smidja Studio window</em>: open one. With two or more games open, it cannot tell which you mean, so it refuses and names each open game with its id. Close the windows you do not need, or start the program with <code>--game</code> and the id it named, such as <code>workbench-mcp --game &lt;id&gt;</code>, to keep it on that game.</p>

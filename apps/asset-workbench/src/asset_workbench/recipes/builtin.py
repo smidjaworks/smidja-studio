@@ -64,15 +64,18 @@ REFINE_A_PICTURE = {
     ],
 }
 
-# The tail every sheet recipe shares: a kept clip to a frame set, picked, keyed, packed, animated.
+# The tail every sheet recipe shares: a kept clip to a frame set, picked, keyed, its strays
+# cleaned, one size with the feet on one line (so the sheet plays steady), packed, animated.
 _TO_SHEET = [
     {"id": "extract", "step": "extract", "args": {"kept": {"from": "keep"}, "max_frames": 48}},
     {"id": "pick", "step": "pick", "args": {"frameset": {"from": "extract"}, "keep": 12}},
     {"id": "key", "step": "remove_bg", "args": {"frameset": {"from": "pick"}, "method": "smooth"}},
+    {"id": "clean", "step": "clean", "args": {"frameset": {"from": "key"}}},
+    {"id": "size", "step": "size", "args": {"frameset": {"from": "clean"}, "anchor": "feet"}},
     {
         "id": "pack",
         "step": "pack",
-        "args": {"frameset": {"from": "key"}, "mode": "grid", "padding": 2},
+        "args": {"frameset": {"from": "size"}, "mode": "grid", "padding": 2},
     },
     {
         "id": "animate",

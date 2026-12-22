@@ -449,8 +449,10 @@ class Studio:
         order: str = "given",
         mode: str = "new",
         from_set: str | None = None,
+        opens: bool = True,
     ) -> dict:
-        """Copy the chosen renders into a frame set and open it.
+        """Copy the chosen renders into a frame set and open it (unless ``opens`` is False: an
+        agent's tool makes sets without changing the one the person has open).
 
         An unknown render id is a KeyError and nothing is written. The set
         becomes the active one, and any build stages held for an earlier set
@@ -487,15 +489,18 @@ class Studio:
             ],
             op="build",
         )
-        return self._opened(built, mode, "renders")
+        return self._opened(built, mode, "renders", opens=opens)
 
     def _kept(self, path: str | Path) -> str:
         """Where a set's frames came from, as its manifest keeps it (``stored_paths``): from the
         game's folder when inside it, else absolute with forward slashes."""
         return to_stored(Path(path).resolve(), self.folder.resolve())
 
-    def import_folder(self, path: str, name: str, *, mode: str = "new") -> dict:
-        """Copy a folder's images into a frame set (natural order) and open it."""
+    def import_folder(
+        self, path: str, name: str, *, mode: str = "new", opens: bool = True
+    ) -> dict[str, object]:
+        """Copy a folder's images into a frame set (natural order) and open it (unless
+        ``opens`` is False)."""
         folder = Path(path)
         if not folder.is_dir():
             raise Invalid("frameset.no_folder", "no such folder: {path}", path=path)
@@ -510,7 +515,7 @@ class Studio:
             source={"kind": "folder", "path": self._kept(folder)},
             mode=mode,
         )
-        return self._opened(built, mode, "folder")
+        return self._opened(built, mode, "folder", opens=opens)
 
     def import_picture(self, file: Path, name: str, library_id: str) -> dict:
         """One picture of the assets as a set of one frame, opened: the edit page of one
