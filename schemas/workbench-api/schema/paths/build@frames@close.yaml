@@ -1,0 +1,17 @@
+post:
+  tags:
+  - Frame sets
+  summary: Close the open frame set
+  description: >-
+    Leaves no set open, as when the frame places' last tab is closed: they then show the sets
+    open lately. Nothing on disk changes; opening a set or a sheet opens one again.
+  operationId: closeFrameSet
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/build.yaml#/FrameSetList
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

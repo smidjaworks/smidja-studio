@@ -167,6 +167,21 @@ def test_opening_a_set_switches_the_stages_to_it(workbench):
     assert post_json(workbench.base, "/build/frames/open", {"name": "nope"})[0] == 404
 
 
+def test_closing_the_open_set_leaves_none_open_and_keeps_every_set(workbench):
+    ids = [image["id"] for image in render(workbench)[:2]]
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer"})
+
+    status, answer = post_json(workbench.base, "/build/frames/close", {})
+
+    assert status == 200
+    assert answer["active"] is None
+    assert [one["name"] for one in answer["sets"]] == ["deer"]
+    state = get_json(workbench.base, "/build/state.json")
+    assert state["active"] is None and state["stages"] is None
+    assert post_json(workbench.base, "/build/frames/open", {"name": "deer"})[0] == 200
+    assert get_json(workbench.base, "/build/state.json")["active"] == "deer"
+
+
 def test_a_frame_index_out_of_range_is_a_404_not_a_server_error(workbench):
     ids = [image["id"] for image in render(workbench)[:2]]
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer"})

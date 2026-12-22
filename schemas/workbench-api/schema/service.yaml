@@ -828,6 +828,8 @@ paths:
     $ref: ./paths/build@sheets@new.yaml
   /build/frames/open:
     $ref: ./paths/build@frames@open.yaml
+  /build/frames/close:
+    $ref: ./paths/build@frames@close.yaml
   /build/likeness:
     $ref: ./paths/build@likeness.yaml
   /build/pick/frames.json:

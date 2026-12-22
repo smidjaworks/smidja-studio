@@ -912,6 +912,11 @@ class Studio:
         self.active_set = name
         self.active_sheet = None
 
+    def close_set(self) -> None:
+        """Leave no set open: the frame places show what was open lately (their last tab closed)."""
+        self.active_set = None
+        self.active_sheet = None
+
     def sheets(self) -> list[sheets.SheetRow]:
         """The game's sheets by name, each with the set it is packed from."""
         listed = self.sets()
