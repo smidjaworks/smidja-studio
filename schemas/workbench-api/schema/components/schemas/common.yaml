@@ -256,6 +256,7 @@ ErrorCode:
     - redraw.nothing_chosen
     - pick.method_unknown
     - pick.no_frame
+    - pick.range_outside
     - compose.frame_unshowable
     - compose.no_such_set
     - extract.no_video

@@ -3,9 +3,13 @@
 
 import { surveyOf } from "./sizes.js";
 import type { Survey } from "./sizes.js";
-import { t } from "../../lib/i18n.js";
+import { t, w } from "../../lib/i18n.js";
 
-export type PickKnobs = Schema<"PickKnobs">;
+// The knobs as the page keeps them: `within` belongs to the open set, so it is held apart
+// (pick_knobs.ts) and never remembered with these.
+export type PickKnobs = Required<Omit<Schema<"PickKnobs">, "within">>;
+export type PickAnswer = Schema<"PickFrames">;
+export type Stretch = NonNullable<PickAnswer["stretch"]>;
 export type PickFrame = Schema<"PickFrames">["frames"][number];
 // The catalog height of the character a set belongs to.
 export type Standing = { name: string; height: number };
@@ -18,7 +22,49 @@ export const EMPTY_KNOBS: PickKnobs = {
   scene_threshold: 0.25,
   pick: "first",
   skip_blur: true,
+  by: "count",
+  count: 8,
+  loop: true,
 };
+
+// The most frames asked for by number: more is not an animation, and the choosing slows.
+export const MOST_PICKS = 60;
+
+// The movements a set number starts from: how many frames a game usually gives each, whether it
+// repeats, and the words in a set's name that say it.
+export const MOVEMENTS = [
+  { id: "idle", name: w("idle"), count: 6, loop: true, said: ["idle", "stand", "standing", "breathe", "breathing"] },
+  { id: "walk", name: w("walk"), count: 8, loop: true, said: ["walk", "walks", "walking"] },
+  { id: "run", name: w("run"), count: 8, loop: true, said: ["run", "runs", "running", "sprint"] },
+  { id: "attack", name: w("attack"), count: 6, loop: false, said: ["attack", "attacks", "slash", "swing", "punch", "kick", "cast"] },
+  { id: "jump", name: w("jump"), count: 5, loop: false, said: ["jump", "jumps", "jumping", "hop", "leap"] },
+  { id: "hurt", name: w("hurt"), count: 3, loop: false, said: ["hurt", "damage"] },
+  { id: "death", name: w("death"), count: 6, loop: false, said: ["death", "die", "dies", "dying", "collapse"] },
+] as const;
+export type MovementId = (typeof MOVEMENTS)[number]["id"];
+type Counts = Record<MovementId, { count: number; loop: boolean }>;
+
+// Every movement on its usual number.
+export const startingCounts = (): Counts =>
+  Object.fromEntries(MOVEMENTS.map(({ id, count, loop }) => [id, { count, loop }])) as Counts; // one entry each
+
+// The movement a set's name says ("cat-walk"), or null.
+export function movementIn(setName: string): MovementId | null {
+  const words = setName.toLowerCase().split(/[^a-z]+/);
+  return MOVEMENTS.find(({ said }) => said.some((word) => words.includes(word)))?.id ?? null;
+}
+
+// The frames every filter that is on (not null) lets through, or null when none is.
+export function shownBy(filters: (number[] | null)[]): number[] | null {
+  const on = filters.filter((filter) => filter !== null);
+  return on.length ? on.reduce((a, b) => a.filter((i) => b.includes(i))) : null;
+}
+
+// The frames of the stretch picked from, beside any picked by hand outside it; null for the whole clip.
+export function framesIn(stretch: Stretch | null, count: number, selected: Set<number>): number[] | null {
+  if (!stretch || (stretch.first === 0 && stretch.last === count - 1)) return null;
+  return Array.from({ length: count }, (_, i) => i).filter((i) => (i >= stretch.first && i <= stretch.last) || selected.has(i));
+}
 
 export function fmt(sharp: number): string {
   return sharp >= 1000 ? (sharp / 1000).toFixed(1) + "k" : String(Math.round(sharp));
@@ -40,11 +86,12 @@ export function sameSet<T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean {
   return true;
 }
 
-// Runs alternate two tones along the tiles' feet, so where one ends shows without a badge.
-export function cellClass(frame: PickFrame, isSelected: boolean, isFlagged: boolean, isHidden: boolean): string {
+// Runs alternate two tones along the tiles' feet, so where one ends shows without a badge; picking by
+// number has no runs to show.
+export function cellClass(frame: PickFrame, isSelected: boolean, isFlagged: boolean, isHidden: boolean, isByRun: boolean): string {
   return (
     "cell" +
-    (frame.group % 2 ? " run-b" : " run-a") +
+    (isByRun ? (frame.group % 2 ? " run-b" : " run-a") : "") +
     (isSelected ? " selected" : "") +
     (frame.suggested ? " suggested" : "") +
     (isFlagged ? " flagged" : "") +

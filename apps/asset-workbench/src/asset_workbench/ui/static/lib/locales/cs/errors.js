@@ -703,6 +703,7 @@ export default {
   "palettes.too_many_colours": "paleta má nejvýš {max} barev",
   "pick.method_unknown": "pick musí být jedno z: {allowed}",
   "pick.no_frame": "snímek {frame} není",
+  "pick.range_outside": "rozsah musí ležet uvnitř {count} snímků",
   "pipeline.exists": "tahle pipeline už tu je jako {name}",
   "pipeline.file_missing": "takový soubor není: {path}",
   "pipeline.import_no_project": "nejdřív otevři projekt, do kterého importovat",

@@ -144,6 +144,11 @@ def open_stage(page, workbench, stage: str) -> None:
     page.goto(f"{workbench.base}/?stage={stage}")
 
 
+def pick_what_differs(page) -> None:
+    """The pick page's suggestion by grouping: it opens on a set number of frames."""
+    page.get_by_role("group", name="pick by").get_by_role("button", name="what differs").click()
+
+
 def render_options(dialog):
     """A maker's render options (gaps canvas 2026-11-15, 5A), unfolded: the seeds, the source's
     seed, snap and the enhancer are in one fold, closed until asked."""

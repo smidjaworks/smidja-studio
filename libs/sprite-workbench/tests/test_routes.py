@@ -116,6 +116,28 @@ def test_a_body_without_knobs_is_refused_rather_than_guessed_at(site):
     assert "missing knob" in payload["message"]
 
 
+def test_picking_by_number_answers_the_stretch_and_refuses_no_frames(site):
+    base, _, _ = site
+    knobs = {
+        "unique": True,
+        "threshold": 5,
+        "compare": "last",
+        "scenes": False,
+        "scene_threshold": 0.25,
+        "pick": "first",
+        "by": "count",
+        "count": 2,
+        "within": [0, 3],
+    }
+    status, payload = post(base, "/pick/group", knobs)
+    assert status == 200
+    assert payload["knobs"]["within"] == [0, 3]
+    assert payload["stretch"] == {"first": 0, "last": 3, "source": "given"}
+
+    status, _ = post(base, "/pick/group", {**knobs, "count": 0})
+    assert status == 400
+
+
 def test_saving_picks_writes_and_re_aims_the_chain(site):
     base, workbench, root = site
 

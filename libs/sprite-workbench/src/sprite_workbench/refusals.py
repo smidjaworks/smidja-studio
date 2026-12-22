@@ -365,6 +365,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "redraw.nothing_chosen": (),
     "pick.method_unknown": ("allowed",),
     "pick.no_frame": ("frame",),
+    "pick.range_outside": ("count",),
     "compose.frame_unshowable": (),
     "compose.no_such_set": (),
     "extract.no_video": ("path",),

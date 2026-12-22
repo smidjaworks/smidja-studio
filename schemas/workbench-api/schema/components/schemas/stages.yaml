@@ -1,6 +1,6 @@
 PickKnobs:
   type: object
-  description: frame-picker's grouping, the way `pick-frames` takes it.
+  description: How frame-picker makes the suggestions, the way `pick-frames` takes it.
   properties:
     unique:
       type: boolean
@@ -28,6 +28,32 @@ PickKnobs:
         Never suggest a frame blurrier than the frames near it (`pick-frames --skip-blur`); a run
         that is all blur suggests nothing. Only while frames are grouped (`unique` or `scenes`).
         Sent with the others; a body without it gets on.
+    by:
+      type: string
+      enum: [count, difference]
+      default: difference
+      description: >-
+        What is suggested: one frame of each run (`difference`), or the `count` frames that say the
+        movement best (`pick-frames --count`), fewer when it has fewer poses.
+    count:
+      type: integer
+      minimum: 1
+      default: 8
+      description: How many frames to suggest, by `count`.
+    loop:
+      type: boolean
+      default: false
+      description: The movement repeats, so by `count` the frames come from one round of it.
+    within:
+      type: [array, 'null']
+      items:
+        type: integer
+        minimum: 0
+      minItems: 2
+      maxItems: 2
+      description: >-
+        By `count`, the first and last frame to pick from, both in it; null finds one round of a
+        `loop`, else takes every frame.
   required:
     - unique
     - threshold
@@ -47,6 +73,24 @@ PickFrames:
       minimum: 0
     knobs:
       $ref: '#/PickKnobs'
+    stretch:
+      type: [object, 'null']
+      description: The frames a set number was picked from; null by `difference`.
+      properties:
+        first:
+          type: integer
+          minimum: 0
+        last:
+          type: integer
+          minimum: 0
+        source:
+          type: string
+          enum: [given, cycle, whole]
+          description: The range asked for, one round found of a loop, or every frame.
+      required:
+        - first
+        - last
+        - source
     frames:
       type: array
       items:
@@ -66,6 +110,12 @@ PickFrames:
             type: integer
           suggested:
             type: boolean
+          stands_for:
+            type: [integer, 'null']
+            minimum: 1
+            description: >-
+              By `count`, how many frames of the stretch a suggested frame stands for; null for
+              the others, and by `difference`.
         required:
           - index
           - name
@@ -73,10 +123,12 @@ PickFrames:
           - group
           - group_size
           - suggested
+          - stands_for
   required:
     - folder
     - count
     - knobs
+    - stretch
     - frames
 
 PickSaveBody:

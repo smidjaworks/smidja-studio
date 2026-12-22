@@ -348,6 +348,7 @@ THIS_SET = button("this set")
 EDIT = "#/projects/edit/edit"
 EDIT_STATES = [
     s("edit-pick", "edit", "pick", "#/projects/edit/pick"),
+    s("edit-pick-differs", "edit", "pick by what differs", "#/projects/edit/pick", button("what differs")),
     s("edit-pick-viewer", "edit", "view the picks", "#/projects/edit/pick", button("view…", within=".picks-tray")),
     s("edit-pick-frame-menu", "edit", "a frame's menu (pick)", "#/projects/edit/pick", rclick(".grid > div", nth=1)),
     s("edit-this-set", "edit", "this set menu", EDIT, THIS_SET),

@@ -17,6 +17,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
+from typing import TypedDict
 
 from PIL import Image
 
@@ -31,6 +32,7 @@ from frame_picker.pick import (
     uniqueness_from_flags,
     write_selected,
 )
+from frame_picker.poses import pick_poses
 from frame_picker.unique import (
     DEFAULT_SCENE_THRESHOLD,
     DEFAULT_THRESHOLD,
@@ -46,6 +48,25 @@ from .thumbs import THUMB_CACHE, THUMB_WIDTH, LockedLRU, frame_bytes, thumb_widt
 # Frames are measured for character size on a copy this long on its longest side:
 # a whole clip is looked at, and a pixel or two of the height is not worth the wait.
 SIZE_SIDE = 320
+
+# How the suggestions are made: a set number of them by pose, or whatever differs, by grouping.
+BY_COUNT = "count"
+BY_DIFFERENCE = "difference"
+
+
+class Stretch(TypedDict):
+    """The frames a set number was picked from, both ends in it: the ones asked for (``given``),
+    one round found of a movement that repeats (``cycle``), or every frame (``whole``)."""
+
+    first: int
+    last: int
+    source: str
+
+
+class _Counted(TypedDict):
+    picks: list[Pick]
+    stands_for: dict[int, int]  # a suggested frame -> how many frames of the stretch it stands for
+    stretch: Stretch
 
 
 class PickStage:
@@ -88,6 +109,8 @@ class PickStage:
         self.runs: list[list[FrameStats]] = []
         self.run_of: list[tuple[int, int]] = []  # frame index -> (run, run size)
         self.suggested: list[Pick] = []
+        self.stands_for: dict[int, int] = {}
+        self.stretch: Stretch | None = None
         self.knobs: dict = {}
 
         self._check_pick(pick)
@@ -144,6 +167,10 @@ class PickStage:
         scene_threshold: float,
         pick: str,
         skip_blur: bool,
+        by: str = BY_DIFFERENCE,
+        count: int = 8,
+        loop: bool = False,
+        within: tuple[int, int] | None = None,
     ) -> None:
         run_of: list[tuple[int, int]] = [(0, 1)] * len(self.stats)
         for number, run in enumerate(runs):
@@ -152,8 +179,13 @@ class PickStage:
         # Blur is skipped at the tool's margin (the page turns it on or off, never tunes it), and
         # only while frames are grouped: with near-duplicates off every frame is suggested.
         skipping = skip_blur and test is not None
-        suggested = picks_from_runs(
-            runs, test, pick, blur_margin=DEFAULT_BLUR_MARGIN if skipping else None
+        counted = self._counted(count, loop=loop, within=within) if by == BY_COUNT else None
+        suggested = (
+            counted["picks"]
+            if counted
+            else picks_from_runs(
+                runs, test, pick, blur_margin=DEFAULT_BLUR_MARGIN if skipping else None
+            )
         )
 
         with self._lock:
@@ -161,6 +193,8 @@ class PickStage:
             self.runs = runs
             self.run_of = run_of
             self.suggested = suggested
+            self.stands_for = counted["stands_for"] if counted else {}
+            self.stretch = counted["stretch"] if counted else None
             self.knobs = {
                 "unique": unique,
                 "threshold": threshold,
@@ -169,7 +203,30 @@ class PickStage:
                 "scene_threshold": scene_threshold,
                 "pick": pick,
                 "skip_blur": skip_blur,
+                "by": by,
+                "count": count,
+                "loop": loop,
+                "within": list(within) if within else None,
             }
+
+    def _counted(self, count: int, *, loop: bool, within: tuple[int, int] | None) -> _Counted:
+        """The ``count`` frames that say the movement best (``pick-frames --count``)."""
+        if within is not None and not 0 <= within[0] <= within[1] < len(self.stats):
+            raise Invalid(
+                "pick.range_outside",
+                "the range must lie within the {count} frames",
+                count=len(self.stats),
+            )
+        poses = pick_poses(self.stats, count, loop=loop, stretch=within)
+        source = "given" if within else "cycle" if poses.cycle else "whole"
+        return {
+            "picks": [
+                Pick(stats=self.stats[one.at], group=number, group_size=one.stands_for)
+                for number, one in enumerate(poses.chosen)
+            ],
+            "stands_for": {one.at: one.stands_for for one in poses.chosen},
+            "stretch": {"first": poses.first, "last": poses.last, "source": source},
+        }
 
     def regroup(
         self,
@@ -181,8 +238,16 @@ class PickStage:
         scene_threshold: float,
         pick: str,
         skip_blur: bool = True,
+        by: str = BY_DIFFERENCE,
+        count: int = 8,
+        loop: bool = False,
+        within: tuple[int, int] | None = None,
     ) -> None:
         """Rebuild the runs under new knobs, from the stats already held.
+
+        ``by`` says what is suggested: ``difference``, one frame of each run, or ``count``, the
+        ``count`` frames that say the movement best, from ``within`` (first and last frame), from
+        one round of a ``loop``, or from the whole folder.
 
         Raises ``ValueError`` on a setting the stock tests refuse, which the
         page shows rather than serving a folder it cannot explain.
@@ -207,6 +272,10 @@ class PickStage:
             scene_threshold=scene_threshold,
             pick=pick,
             skip_blur=skip_blur,
+            by=by,
+            count=count,
+            loop=loop,
+            within=within,
         )
 
     def payload(self) -> dict:
@@ -217,6 +286,7 @@ class PickStage:
                 "folder": str(self.folder),
                 "count": len(self.stats),
                 "knobs": dict(self.knobs),
+                "stretch": self.stretch,
                 "frames": [
                     {
                         "index": stats.index,
@@ -225,6 +295,7 @@ class PickStage:
                         "group": self.run_of[stats.index][0],
                         "group_size": self.run_of[stats.index][1],
                         "suggested": stats.path in suggested,
+                        "stands_for": self.stands_for.get(stats.index),
                     }
                     for stats in self.stats
                 ],
@@ -302,6 +373,13 @@ class PickStage:
                 else None,
                 "max": None,
             }
+            if self.stretch is not None:
+                suggestions = {
+                    "count": self.knobs["count"],
+                    "loop": self.knobs["loop"],
+                    "range": [self.stretch["first"], self.stretch["last"]],
+                    "range_from": self.stretch["source"],
+                }
 
         if not force and output.is_dir() and any(output.iterdir()):
             raise Exists(

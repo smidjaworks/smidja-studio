@@ -11,7 +11,7 @@ from conftest import post_json
 from PIL import Image, ImageDraw, ImageFilter
 from playwright.sync_api import expect
 
-from e2e.conftest import PICK_THUMBS, open_stage
+from e2e.conftest import PICK_THUMBS, open_stage, pick_what_differs
 
 GUIDE = "/guide/docs/app-pick.html"
 
@@ -47,6 +47,7 @@ def test_skip_blurred_keeps_the_smear_out_of_the_suggestion(workbench, page, tmp
     a_move(workbench, tmp_path)
     open_stage(page, workbench, "pick")
     expect(page.locator(PICK_THUMBS)).to_have_count(7)
+    pick_what_differs(page)
     picked = page.locator(".grid .cell.selected")
     expect(picked).to_have_count(2)
     # A screen reader hears the same: the grid is a list of frames, each picked or not.
@@ -64,6 +65,7 @@ def open_help(workbench, page, tmp_path, setting):
     a_move(workbench, tmp_path)
     open_stage(page, workbench, "pick")
     expect(page.locator(PICK_THUMBS)).to_have_count(7)
+    pick_what_differs(page)
     page.get_by_role("button", name=f"about {setting}").click()
     return page.get_by_role("dialog", name=setting)
 
@@ -73,10 +75,10 @@ def guide_src(page, tip):
     return page.get_by_role("dialog", name="the guide").locator("iframe.guide-frame")
 
 
-def test_near_duplicates_help_opens_how_the_suggestion_is_made(workbench, page, tmp_path):
+def test_near_duplicates_help_opens_how_runs_are_made(workbench, page, tmp_path):
     tip = open_help(workbench, page, tmp_path, "near-duplicates")
     expect(tip).to_contain_text("Frames that look alike, one after another, are gathered into runs")
-    expect(guide_src(page, tip)).to_have_attribute("src", GUIDE + "#how-the-suggestion-is-made")
+    expect(guide_src(page, tip)).to_have_attribute("src", GUIDE + "#how-runs-are-made")
 
 
 def test_skip_blurred_help_opens_its_section(workbench, page, tmp_path):

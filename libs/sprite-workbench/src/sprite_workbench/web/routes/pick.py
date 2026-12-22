@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from typing import Annotated, Literal
+
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 from ...chain import Workbench
 from ...services.saves import SaveFlow
@@ -15,11 +17,13 @@ from ..wire import CONTENT_TYPES, FRAME_CACHE
 router = APIRouter()
 
 KNOBS = ("unique", "threshold", "compare", "scenes", "scene_threshold", "pick")
+LATER_KNOBS = ("skip_blur", "by", "count", "loop", "within")
 
 
 class RegroupBody(BaseModel):
     """The pick stage's knobs, all of which must arrive together. ``skip_blur`` came later, so
-    a body without it (a host's remembered knobs) gets what a fresh stage has: on."""
+    a body without it (a host's remembered knobs) gets what a fresh stage has: on. So did ``by``,
+    ``count``, ``loop`` and ``within``: without them the suggestions are by difference."""
 
     unique: bool | None = None
     threshold: float | None = None
@@ -28,6 +32,10 @@ class RegroupBody(BaseModel):
     scene_threshold: float | None = None
     pick: str | None = None
     skip_blur: bool = True
+    by: Literal["count", "difference"] = "difference"
+    count: Annotated[int, Field(ge=1)] = 8
+    loop: bool = False
+    within: tuple[int, int] | None = None
 
     @model_validator(mode="after")
     def _every_knob_must_be_there(self) -> RegroupBody:
@@ -37,7 +45,7 @@ class RegroupBody(BaseModel):
         return self
 
     def knobs(self) -> dict:
-        return {name: getattr(self, name) for name in (*KNOBS, "skip_blur")}
+        return {name: getattr(self, name) for name in (*KNOBS, *LATER_KNOBS)}
 
 
 class PickSaveBody(BaseModel):

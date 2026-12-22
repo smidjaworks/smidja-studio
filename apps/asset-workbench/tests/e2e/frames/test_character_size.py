@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import PICK_THUMBS, import_set, open_stage
+from e2e.conftest import PICK_THUMBS, import_set, open_stage, pick_what_differs
 
 HEIGHTS = [64, 62, 66, 44, 63, 74]
 
@@ -121,6 +121,7 @@ def test_pick_flags_the_off_size_picks_with_a_note_a_filter_and_a_switch(workben
     open_stage(page, workbench, "pick")
     expect(page.locator(PICK_THUMBS)).to_have_count(6)
     # Every frame its own run, so all six are suggested.
+    pick_what_differs(page)
     page.locator("label.switch", has_text="near-duplicates").click()
     expect(page.locator(".grid .cell.selected")).to_have_count(6)
 
@@ -147,6 +148,7 @@ def test_normalise_on_save_opens_edit_on_the_dialog_once(workbench, page, tmp_pa
     open_stage(page, workbench, "pick")
     expect(page.locator(PICK_THUMBS)).to_have_count(6)
     # Every frame its own run, so all six are suggested.
+    pick_what_differs(page)
     page.locator("label.switch", has_text="near-duplicates").click()
     expect(page.locator(".grid .cell.selected")).to_have_count(6)
     page.locator("label.switch", has_text="normalise on save").click()
@@ -226,6 +228,7 @@ def test_edit_and_pick_offer_the_characters_height_as_the_target(workbench, page
 
     open_stage(page, workbench, "pick")
     expect(page.locator(PICK_THUMBS)).to_have_count(6)
+    pick_what_differs(page)
     page.locator("label.switch", has_text="near-duplicates").click()
     # Against Knight's 60, not the picks' own median of 64.
     expect(page.locator(".stage-head .size-chip")).to_contain_text("Knight 60")

@@ -46,6 +46,15 @@ body {
   border-top: 1px dashed var(--border-subtle);
 }
 
+/* Picking by number: the clip as a film band along the knobs' foot, and its line. */
+.pick-stretch { flex-basis: 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 14px;
+  border-top: 1px dashed var(--border-subtle); }
+.pick-stretch .hint { margin: 0; padding: 0; }
+.film-band { position: relative; display: flex; height: 40px; background: var(--bg-input); touch-action: none; user-select: none; }
+.film-band > img, .film-band > .thumb-none { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; }
+.film-band > .clip-out { top: 0; bottom: 0; }
+.film-band-end { position: absolute; top: 0; bottom: 0; width: 0; }
+
 /* Cards: a panel with a small uppercase label, laid side by side. */
 .card-label {
   font-size: 12px;
@@ -870,6 +879,7 @@ canvas.pixels {
   font-size: 9px;
   font-family: var(--font-mono);
 }
+.pick-num.pick-stands { left: auto; top: auto; right: 3px; bottom: 3px; }
 .pick-drop {
   position: absolute;
   display: inline-flex;

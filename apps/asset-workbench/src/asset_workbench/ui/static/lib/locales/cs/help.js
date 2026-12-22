@@ -40,6 +40,7 @@ export default {
   // docs/guide/src/, and docs/guide/build.py writes them all to docs/guide/html/help.json. Below
   // this mark, exactly those lines and nothing else (tests/ui/test_guide_places.py): a line
   // changed in the guide is a key changed here, in the same commit.
+  "The movement is split into as many parts as you ask for frames, and each part gives the frame that shows it best. A movement that loops is picked from one round of it.": "Pohyb se rozdělí na tolik částí, kolik chceš snímků, a každá část dá snímek, který ji ukáže nejlépe. Pohyb ve smyčce se vybírá z jednoho kola.",
   "How the seed changes from one image to the next: increment adds one, fixed keeps it, random draws a new one.": "Jak se seed mění od jednoho obrázku k dalšímu: increment přičte jedničku, fixed ho drží, random vylosuje nový.",
   "How often the seed changes: for every image, once for each prompt, or once for the whole run.": "Jak často se seed mění: u každého obrázku, jednou pro každý prompt, nebo jednou pro celý běh.",
   "Adds the colours to the end of every prompt as words. It works with every pipeline; a model may follow it loosely.": "Přidá barvy slovy na konec každého promptu. Funguje s každou pipeline; model se jimi ale může řídit volně.",

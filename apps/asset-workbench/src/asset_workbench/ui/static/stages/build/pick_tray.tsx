@@ -38,6 +38,8 @@ type PicksTrayProps = {
   saveTitle?: string;
   next?: Children;
   drifts?: Record<number, string>;
+  // Picked by number: how many frames of the clip each suggested pick stands for.
+  standsFor?: Record<number, number>;
 };
 
 // `picks` are frame indices, sorted; `frames` the measured frames, for names; `drifts` a
@@ -56,7 +58,7 @@ export function PicksTray(props: PicksTrayProps): JSX.Element {
 
 // The tray itself: the head, the picks as chips, the loop and the save.
 function PicksBar(props: PicksTrayProps): JSX.Element {
-  const { picks, frames, revision, onView, onFind, onUnpick, onSave, saveLabel, saveTitle, next, drifts = {}, isSaving = false } = props;
+  const { picks, frames, revision, onView, onFind, onUnpick, onSave, saveLabel, saveTitle, next, drifts = {}, standsFor = {}, isSaving = false } = props;
   const nameOf = (i: number) => (frames[i] ? frames[i].name : `frame ${i + 1}`);
   const view = (i: number) => onView(Math.max(0, picks.indexOf(i)));
   return (
@@ -65,7 +67,7 @@ function PicksBar(props: PicksTrayProps): JSX.Element {
         <PicksHead count={picks.length} onView={() => onView(0)} />
         <div class="picks-strip">
           {picks.slice(0, SHOWN).map((i) => <PickChip key={i} index={i} name={nameOf(i)} revision={revision}
-            drift={drifts[i]} onFind={onFind} onView={view} onUnpick={onUnpick} />)}
+            drift={drifts[i]} stands={standsFor[i]} onFind={onFind} onView={view} onUnpick={onUnpick} />)}
           {picks.length > SHOWN && <span class="count">{t("+{n} more", { n: picks.length - SHOWN })}</span>}
         </div>
       </div>
@@ -100,6 +102,7 @@ type PickChipProps = {
   name: string;
   revision?: string | null;
   drift?: string;
+  stands?: number;
   onFind: (index: number) => void;
   onView: (index: number) => void;
   onUnpick: (index: number) => void;
@@ -107,13 +110,14 @@ type PickChipProps = {
 
 // One pick in the strip: found in the grid on a click, looked at large on a double-click,
 // unpicked by its ×.
-function PickChip({ index, name, revision, drift, onFind, onView, onUnpick }: PickChipProps): JSX.Element {
+function PickChip({ index, name, revision, drift, stands, onFind, onView, onUnpick }: PickChipProps): JSX.Element {
   return (
     <div class="pick-chip">
       <button type="button" class="pick-thumb" title={t("{name}: click finds it in the grid, double-click views it", { name })}
         aria-label={t("find frame {n}", { n: index + 1 })} onClick={() => onFind(index)} onDblClick={() => onView(index)}>
         <Thumb draggable={false} lazy={false} alt={name} src={api.pick.thumbUrl(index, 192, revision)} />
         <span class="pick-num">{index + 1}</span>
+        {stands !== undefined && stands > 1 && <span class="pick-num pick-stands" title={tn(stands, "stands for {n} frame of the clip", "stands for {n} frames of the clip")}>×{stands}</span>}
         {drift && <span class="size-chip warn pick-drift" title={t("off the picks' median height")}>{drift}</span>}
       </button>
       <IconButton icon={IconX} size="xs" look="pick-drop" label={t("unpick frame {n}", { n: index + 1 })} onClick={() => onUnpick(index)} />

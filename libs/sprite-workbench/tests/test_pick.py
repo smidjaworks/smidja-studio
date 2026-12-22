@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import numpy as np
 import pytest
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 from sprite_workbench.pick import PickStage
 
@@ -206,3 +207,69 @@ def test_a_second_save_is_refused_until_the_stage_is_forced_and_then_replaces_th
     # Frame 0 was unpicked, so it does not stay behind for edit to read.
     written = sorted(p.name for p in (tmp_path / "picked").glob("frame_*"))
     assert written == ["frame_000001.png"]
+
+
+GROUPING = {
+    "unique": True,
+    "threshold": 5,
+    "compare": "last",
+    "scenes": False,
+    "scene_threshold": 0.25,
+    "pick": "first",
+}
+
+
+@pytest.fixture
+def swinging(tmp_path):
+    """A bar swinging there and back, three rounds of twelve frames."""
+    folder = tmp_path / "swinging"
+    folder.mkdir()
+    for index in range(36):
+        image = Image.new("RGB", (128, 128), "white")
+        x = 64 + round(40 * math.sin(2 * math.pi * index / 12))
+        y = 64 + round(24 * math.cos(2 * math.pi * index / 12))
+        ImageDraw.Draw(image).rectangle((x - 12, y - 20, x + 12, y + 20), fill="black")
+        image.save(folder / f"frame_{index:06d}.png")
+    return folder
+
+
+def suggested_by(payload):
+    return [frame["index"] for frame in payload["frames"] if frame["suggested"]]
+
+
+def test_a_set_number_comes_from_one_round_and_says_what_each_stands_for(swinging, tmp_path):
+    stage = PickStage(swinging, output=tmp_path / "picked")
+    assert stage.payload()["stretch"] is None
+    assert all(frame["stands_for"] is None for frame in stage.payload()["frames"])
+
+    stage.regroup(**GROUPING, by="count", count=6, loop=True)
+    payload = stage.payload()
+    stretch = payload["stretch"]
+    picked = suggested_by(payload)
+    assert stretch["source"] == "cycle"
+    assert stretch["last"] - stretch["first"] + 1 == 12
+    assert len(picked) == 6
+    assert all(stretch["first"] <= at <= stretch["last"] for at in picked)
+    held = [payload["frames"][at]["stands_for"] for at in picked]
+    assert sum(held) == 12
+
+    manifest = stage.save(picked)
+    assert manifest["settings"]["suggestions"] == {
+        "count": 6,
+        "loop": True,
+        "range": [stretch["first"], stretch["last"]],
+        "range_from": "cycle",
+    }
+
+
+def test_a_set_number_keeps_to_the_range_given_and_refuses_one_outside(swinging, tmp_path):
+    stage = PickStage(swinging, output=tmp_path / "picked")
+    stage.regroup(**GROUPING, by="count", count=3, within=(4, 9))
+    assert stage.payload()["stretch"] == {"first": 4, "last": 9, "source": "given"}
+    assert all(4 <= at <= 9 for at in suggested_by(stage.payload()))
+
+    with pytest.raises(ValueError, match="within the 36 frames") as refused:
+        stage.regroup(**GROUPING, by="count", count=3, within=(4, 36))
+    assert refused.value.code == "pick.range_outside"
+    # The refusal changed nothing.
+    assert stage.payload()["stretch"]["first"] == 4

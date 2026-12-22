@@ -11,9 +11,8 @@ import * as api from "./api.js";
 import { FrameMenu, useFrameMenu } from "./pick_menu.js";
 import { useBanner } from "../../ui/banner.js";
 import { useAction } from "../../ui/action.js";
-import { remember, remembered, useKnobs } from "./stage_hooks.js";
+import { remember, remembered } from "./stage_hooks.js";
 import { useHistory, useUndoKeys } from "../../lib/history.js";
-import { useLatestAsk } from "../../lib/hooks.js";
 import "./stage_keys.js";
 import { DEFAULT_FLAG, percent } from "./sizes.js";
 import { PicksTray } from "./pick_tray.js";
@@ -21,8 +20,10 @@ import { toggled } from "../../lib/collections.js";
 import { setOfFolder } from "../../lib/format.js";
 import { useClipPick } from "../../shared/clip_pick.js";
 import { FrameLightbox } from "./frame_lightbox.js";
-import { EMPTY_KNOBS, heldSelection, sameSet, sizeLineOf, suggestedOf } from "./pick_model.js";
-import type { PickFrame, PickKnobs, Standing } from "./pick_model.js";
+import { framesIn, sameSet, shownBy, sizeLineOf, suggestedOf } from "./pick_model.js";
+import type { PickAnswer, PickFrame, Standing, Stretch } from "./pick_model.js";
+import { usePickKnobs } from "./pick_knobs.js";
+import { CountNote } from "./pick_count.js";
 import { FrameGrid, PickHead, PickKnobsRow, SizeNote, useFrameGrid } from "./pick_parts.js";
 import { t, tn } from "../../lib/i18n.js";
 
@@ -68,9 +69,15 @@ function usePickSelection(selectionKey: string, frames: PickFrame[]) {
     setSelected(set);
   };
   useUndoSteps(history, following, live, setSelected);
+  // Back to following the suggestions, before they arrive: what was picked by hand is one undo step.
+  const follow = () => {
+    if (following.current) return;
+    history.record({ selected: live.current.selected, following: false });
+    following.current = true;
+  };
   // A selection held from an earlier look, set as it was: not a step.
   const hold = (set: Selection) => { following.current = false; setSelected(set); };
-  return { selected, choose, hold };
+  return { selected, choose, hold, follow };
 }
 
 type Live = { current: { selected: Selection; frames: PickFrame[] } };
@@ -90,37 +97,6 @@ function useUndoSteps(history: ReturnType<typeof useHistory<Step>>, following: {
     () => { const state = history.redo(present()); if (state) restore(state); },
     "pick",
   );
-}
-
-// The knobs arrive with the frames and regroup them as they turn. The knobs last turned (the host
-// may remember them) win over the server's, which start on the defaults for a set opened afresh.
-// `isEvery`: the set was just decoded with "start the pick with: every frame" (shared/clip_pick.ts).
-function usePickKnobs(selectionKey: string, setFrames: (frames: PickFrame[]) => void, hold: (set: Selection) => void, isEvery: boolean) {
-  const showBanner = useBanner();
-  const [isReading, setReading] = useState(true);
-  const latestAsk = useLatestAsk(); // a regroup answered after a newer one was asked is dropped
-  const knobs = useKnobs<PickKnobs>(EMPTY_KNOBS, async (next) => {
-    const isLatest = latestAsk();
-    try {
-      const data = await api.pick.group(next);
-      if (isLatest()) setFrames(data.frames);
-    } catch (error) {
-      if (isLatest()) showBanner.error(error as Error); // what an api call throws
-    }
-  }, { key: "pick.knobs" });
-  useEffect(() => {
-    api.pick.frames().then((data) => {
-      setFrames(data.frames);
-      const held = data.knobs || EMPTY_KNOBS;
-      const wanted = remembered("pick.knobs", held);
-      knobs.setKnobs(wanted);
-      if (JSON.stringify(wanted) !== JSON.stringify(held)) knobs.notify(wanted);
-      const kept = heldSelection(selectionKey, data.frames.length);
-      if (kept) hold(kept);
-      else if (isEvery) hold(new Set(data.frames.map((frame) => frame.index)));
-    }).catch((error) => showBanner.error(error)).finally(() => setReading(false));
-  }, []);
-  return { knobs, isReading };
 }
 
 // How things are looked at (the zoom, the grouping knobs unfolded), shared by every project.
@@ -187,23 +163,36 @@ type PickStageProps = {
   setName?: string | null;
 };
 
+// The frames as last answered, and for a set number the stretch they came from: `answered` as the
+// server said it, `stretch` as the band's ends stand, which a drag moves before the answer comes.
+function usePickAnswer() {
+  const [answer, setAnswer] = useState<PickAnswer | null>(null);
+  const answered = answer?.stretch ? { stretch: answer.stretch, asked: answer.knobs.count ?? 0 } : null;
+  const stretchAt = (within: [number, number] | null): Stretch | null =>
+    (answered && within ? { first: within[0], last: within[1], source: "given" } : answered && answered.stretch);
+  return { frames: answer ? answer.frames : NO_FRAMES, answered, stretchAt, setAnswer };
+}
+const NO_FRAMES: PickFrame[] = [];
+
 // Everything the page shows: the frames and knobs, the picks, the size line and what it filters.
 function usePick({ stage, only = null, standing = null, setName = null }: PickStageProps) {
   // A selection addresses frames by position, so it belongs to these frames and not to the folder.
   const selectionKey = "pick:" + stage.input + "@" + stage.revision;
-  const [frames, setFrames] = useState<PickFrame[]>([]);
+  const { frames, answered, stretchAt, setAnswer } = usePickAnswer();
   const selection = usePickSelection(selectionKey, frames);
   const note = useClipPick();
-  const isEvery = !!note && !!note.isEvery && note.set === (setName || setOfFolder(stage.input).name);
-  const { knobs, isReading } = usePickKnobs(selectionKey, setFrames, selection.hold, isEvery);
+  const name = setName || setOfFolder(stage.input).name;
+  const isEvery = !!note && !!note.isEvery && note.set === name;
+  const { knobs, isReading, counting } = usePickKnobs({ selectionKey, setName: name, isEvery, onAnswer: setAnswer, hold: selection.hold, follow: selection.follow });
+  const stretch = stretchAt(counting.within);
   const sizes = usePickSizes(stage.revision);
   const settings = useSizeSettings();
   const size = sizeLineOf(sizes, selection.selected, frames.length, standing);
   const filterOnly = settings.isOffOnly && size.offIndices.length ? size.offIndices : null;
-  const shown = only && filterOnly ? only.filter((i) => filterOnly.includes(i)) : filterOnly || only;
+  const shown = shownBy([only, filterOnly, framesIn(stretch, frames.length, selection.selected)]);
   const toggle = (i: number) => selection.choose((set) => toggled(set, i));
   const grid = useFrameGrid({ frames, shown, choose: selection.choose, toggle });
-  return { frames, isReading, knobs, ...selection, size, settings, shown, toggle, grid, ...usePickView() };
+  return { frames, isReading, knobs, counting, answered, stretch, ...selection, size, settings, shown, toggle, grid, ...usePickView() };
 }
 
 export type PickPage = ReturnType<typeof usePick>;
@@ -231,10 +220,12 @@ export function PickStage(props: PickStageProps): JSX.Element {
       <PickHead pick={pick} folder={stage.input} standing={standing} />
       <PickKnobsRow pick={pick} revision={stage.revision} Toolbar={props.Toolbar || null} />
       {size.survey && size.offIndices.length > 0 && <SizeNote pick={pick} standing={standing} />}
+      <CountNote pick={pick} />
       <FrameGrid pick={pick} revision={stage.revision} marks={props.marks || null} CellAction={props.CellAction || null} onMenu={frameMenu.open} />
       {props.setName && <FrameMenu set={props.setName} menu={frameMenu} />}
       {frames.length > 0 && <PicksTray picks={[...selected].sort((a, b) => a - b)} frames={frames} revision={stage.revision}
         setName={props.setName || setOfFolder(stage.input).name} heights={size.heights}
+        standsFor={Object.fromEntries(frames.filter((frame) => frame.stands_for).map((frame) => [frame.index, frame.stands_for!]))} // filtered just before
         viewAt={grid.viewing} onView={grid.setViewing} onFind={grid.find} onUnpick={(i) => pick.choose((set) => toggled(set, i, false))}
         onSave={save} isSaving={saving.busy}
         saveLabel={saving.busy ? t("saving…") : (count ? tn(count, "save {n} pick", "save {n} picks") : t("save picks")) + (onContinue ? " →" : "")}

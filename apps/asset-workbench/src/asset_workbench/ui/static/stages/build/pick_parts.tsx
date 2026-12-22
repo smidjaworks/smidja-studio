@@ -19,6 +19,7 @@ import { Switch } from "../../ui/toggles.js";
 import { HelpTip } from "../../ui/help_tip.js";
 import { cellClass, fmt, groupingSummary, sameSet, suggestedOf } from "./pick_model.js";
 import type { PickFrame, Standing } from "./pick_model.js";
+import { CountKnobs, PickBy, StretchBand } from "./pick_count.js";
 import type { CellActionProps, Mark, PickPage, ToolbarProps } from "./pick.js";
 import { t } from "../../lib/i18n.js";
 import { Thumb } from "../../shared/thumb.js";
@@ -129,7 +130,7 @@ export function PickHead({ pick, folder, standing }: PickHeadProps): JSX.Element
         offCount={size.offIndices.length} isPicked={count > 0} standing={standing} /></>}</>}
       folder={folder}
       actions={<>{isOffSuggestions && <button class="btn text"
-          title={t("pick the frame each run would give up, and follow the knobs again")}
+          title={t("pick the suggested frames again, and follow the knobs")}
           onClick={() => choose(suggested, true)}>{t("back to suggestions")}</button>}
         <button class="btn tonal" disabled={!frames.length || isAllPicked} title={t("pick every frame shown (ctrl+A)")}
           onClick={grid.pickAll}>{t("select all")}</button>
@@ -169,16 +170,16 @@ function SkipBlur({ pick }: { pick: PickPage }): JSX.Element {
   );
 }
 
-// The grouping knobs (folded behind their summary), the host's toolbar, and the thumbnail size.
-export function PickKnobsRow({ pick, revision, Toolbar }: { pick: PickPage; revision: string; Toolbar: ComponentType<ToolbarProps> | null }): JSX.Element {
-  const { knobs: { knobs, set: setKnob }, view, setView, frames, selected, choose } = pick;
-  const isOpen = view.grouping && knobs.unique;
+// Picking what differs: whether frames group into runs, which frame a run gives, and the grouping
+// knobs' summary, which unfolds them.
+function DifferenceKnobs({ pick, isOpen }: { pick: PickPage; isOpen: boolean }): JSX.Element {
+  const { knobs: { knobs, set: setKnob }, view, setView } = pick;
   return (
-    <div class="knobs">
+    <>
       <Switch label={t("near-duplicates")} title={t("end a run when the picture stops looking the same")} checked={knobs.unique}
         // the Switch's change comes from its checkbox
         onChange={(e) => setKnob("unique", (e.currentTarget as HTMLInputElement).checked)} />
-      <HelpTip title={t("near-duplicates")} guide={{ page: "app-pick", anchor: "how-the-suggestion-is-made" }} />
+      <HelpTip title={t("near-duplicates")} guide={{ page: "app-pick", anchor: "how-runs-are-made" }} />
       <Select label={t("keep")} title={t("which frame of a run to keep")} value={knobs.pick} options={["first", "middle", "sharpest"]}
         onChange={(e) => setKnob("pick", e.currentTarget.value as typeof knobs.pick)} /* the options are the knob's values */ />
       <SkipBlur pick={pick} />
@@ -188,11 +189,25 @@ export function PickKnobsRow({ pick, revision, Toolbar }: { pick: PickPage; revi
         onClick={() => setView("grouping", !view.grouping)}>
         {groupingSummary(knobs)} {isOpen ? <IconChevronUp size="sm" /> : <IconChevronDown size="sm" />}
       </button>
+    </>
+  );
+}
+
+// How the suggestions are made and its knobs, the host's toolbar, and the thumbnail size.
+export function PickKnobsRow({ pick, revision, Toolbar }: { pick: PickPage; revision: string; Toolbar: ComponentType<ToolbarProps> | null }): JSX.Element {
+  const { knobs: { knobs }, view, setView, frames, selected, choose } = pick;
+  const isCount = knobs.by === "count";
+  const isOpen = !isCount && view.grouping && knobs.unique;
+  return (
+    <div class="knobs">
+      <PickBy pick={pick} />
+      {isCount ? <CountKnobs pick={pick} /> : <DifferenceKnobs pick={pick} isOpen={isOpen} />}
       {Toolbar && <Toolbar frames={frames} revision={revision} selected={selected} setSelected={choose} />}
       <span class="grow"></span>
       <Slider label={t("size")} title={t("thumbnail size")} min="80" max="320"
         value={view.zoom} onInput={(e) => setView("zoom", Number(e.currentTarget.value))} />
       {isOpen && <GroupingKnobs pick={pick} />}
+      {isCount && <StretchBand pick={pick} revision={revision} />}
     </div>
   );
 }
@@ -283,17 +298,19 @@ type PickCellProps = { pick: PickPage; index: number; frame: PickFrame; revision
 function PickCell({ pick, index: i, frame, revision, mark, CellAction, onMenu }: PickCellProps): JSX.Element {
   const { selected, shown, size, grid, view } = pick;
   const drift = size.driftOf(i);
+  const isByRun = pick.knobs.knobs.by !== "count";
+  const facts = { name: frame.name, group: frame.group, size: frame.group_size, sharpness: frame.sharpness };
   return (
-    <div class={cellClass(frame, selected.has(i), !!mark, !!shown && !shown.includes(i))}
+    <div class={cellClass(frame, selected.has(i), !!mark, !!shown && !shown.includes(i), isByRun)}
       tabIndex={-1} role="option" aria-selected={selected.has(i)} aria-label={frame.name}
-      title={t("{name} - run {group} of {size} - sharpness {sharpness}", { name: frame.name, group: frame.group, size: frame.group_size, sharpness: frame.sharpness })}
+      title={isByRun ? t("{name} - run {group} of {size} - sharpness {sharpness}", facts) : t("{name} - sharpness {sharpness}", facts)}
       onClick={(event) => grid.onClick(event, i)}
       onContextMenu={onMenu ? (event) => onMenu(event, i) : undefined}
       onDblClick={() => { grid.setFocus(i); grid.setEnlarged(true); }}>
       <Thumb draggable={false} alt={frame.name}
         src={api.pick.thumbUrl(i, Math.min(640, Math.round(view.zoom * 2)), revision)} />
       <span class="thumb-badge">
-        {t("run {group} ×{size} · {sharpness}", { group: frame.group, size: frame.group_size, sharpness: fmt(frame.sharpness) })}
+        {isByRun ? t("run {group} ×{size} · {sharpness}", { ...facts, sharpness: fmt(frame.sharpness) }) : fmt(frame.sharpness)}
       </span>
       <span class="mark" title={t("suggested, not picked")}></span>
       {selected.has(i) && <span class="cell-tick" aria-hidden="true"><IconCheck size="xs" stroke={3} /></span>}

@@ -6,9 +6,35 @@ Pick is not a place on the rail. You reach it in two ways. On a clip in the [Ass
 
 ## Choosing frames
 
-The page shows every frame as a grid, and it opens with a suggestion already made, unless you chose **every frame** under **start the pick with** when decoding the clip: then every frame starts picked. The app groups neighbouring frames that look the same into **runs** and picks one frame from each run. Runs alternate between two tones along the bottom of the tiles, so you can see where one ends and the next begins. This is the same method the [`pick-frames`](tool-frame-picker.md) tool uses.
+The page opens with a suggestion already made, unless you chose **every frame** under **start the pick with** when decoding the clip: then every frame starts picked. The switch over the grid says how the suggestion is made:
 
-If the suggestion keeps too many or too few frames, change how the runs are made, with the controls over the grid:
+- **a number** gives you as many frames as you ask for, the ones that show the movement best. This is how an animation is usually planned, a walk of eight frames or an attack of six, so the page opens on it.
+- **what differs** gives you every frame that looks different from the one before, however many that is.
+
+### Picking a set number
+
+> help: The movement is split into as many parts as you ask for frames, and each part gives the frame that shows it best. A movement that loops is picked from one round of it.
+
+Tell the page what the clip shows with **movement**, and it fills in how many frames a game usually gives it: eight for a walk or a run, six for an idle, an attack or a death, five for a jump, three for being hurt. When the set's name says the movement, as `cat-walk` does, it is chosen for you. Change the number in **frames** to whatever your game needs, and the page remembers it for that movement.
+
+Turn **loops** on for a movement that repeats, such as a walk. A clip usually shows several rounds of it, and an animation needs one, so the app looks for one round that starts and ends in the same pose and picks only from that. The film band under the controls is your whole clip, with that round between its two ends and a line at every pick. The grid below shows only the frames of the round, so you compare a few dozen pictures and not hundreds.
+
+You can choose the part yourself: drag either end of the band, or move to an end with **Tab** and press the arrow keys. **find one round** hands the search back to the app, and **whole clip** picks from every frame.
+
+Each pick stands for the frames around it. A pose the character holds for a long time gets one frame, and a quick movement gets several, so none of your frames is spent on standing still. A pick in the tray says how many frames of the clip it stands for, as **×3**. When two frames show the same pose, the sharper one is picked, but a blurred frame that is the only one of its pose, such as the middle of a swing, is kept.
+
+Sometimes the clip cannot give what you asked for, and a line over the grid says so:
+
+- **Only 5 different poses here** means the other frames look the same as the ones picked. You get fewer frames, never the same one twice. Widen the range, or ask for fewer.
+- **No round that repeats was found** means the app could not see the movement repeat. It picks from the whole clip, so drag the ends of the band around one round yourself.
+
+This works best when the character moves on a still background. If the camera moves too, the background counts as movement.
+
+### Picking what differs
+
+The page shows every frame as a grid. The app groups neighbouring frames that look the same into **runs** and picks one frame from each run. Runs alternate between two tones along the bottom of the tiles, so you can see where one ends and the next begins. This is the same method the [`pick-frames`](tool-frame-picker.md) tool uses.
+
+If this keeps too many or too few frames, change how the runs are made, with the controls over the grid:
 
 - **near-duplicates** turns the grouping on or off. While it is off, frames are not grouped at all.
 - **keep** says which frame of a run is picked: the **first**, the **middle** one or the **sharpest**.
@@ -16,15 +42,17 @@ If the suggestion keeps too many or too few frames, change how the runs are made
 - The **runs** line unfolds the rest. **t** is how different a frame must look to end a run: a lower number makes more, shorter runs, and so more picks. **compare** is what each frame is measured against: the frame before it (**last**), the first frame of its run (**first**), or **all**, which also drops a run that repeats an earlier one. **scenes** ends a run at a hard cut, and **cut** is how big a change counts as one.
 - **size** changes how large the tiles are drawn.
 
-The suggested picks follow these settings as you change them, until you change a pick by hand. From then on your own picks stay as they are. **back to suggestions** lets go of your changes and follows the settings again, **select all** picks every frame, and **deselect** unpicks everything. The settings are remembered for your next visit.
+### Changing the picks by hand
+
+The suggested picks follow the settings as you change them, until you change a pick by hand. From then on your own picks stay as they are while you change how runs are made. Asking for another number, movement or range makes a new suggestion in their place, and **Ctrl+Z** brings yours back. **back to suggestions** lets go of your changes and follows the settings again, **select all** picks every frame shown, and **deselect** unpicks everything. The settings are remembered for your next visit.
 
 To pick by hand, click a frame, or move to it with the arrow keys and press **space**. **shift**-click picks a range, and **Ctrl+A** picks every frame. Press **l** or double-click a frame to see it large, where the arrows step through the frames and **space** still picks. Under the frame it says whether it is picked, with a **pick it** or **unpick it** button that does the same as **space**. **Ctrl+Z** undoes a pick.
 
-## How the suggestion is made
+## How runs are made
 
 > help: Frames that look alike, one after another, are gathered into runs, and each run offers one frame. The frames the runs offer are the suggestion.
 
-The app looks at every frame once and notes two things about it. The first is a tiny fingerprint of how the picture looks: small enough that compression noise or a one-pixel wobble leaves it alone, but a hand, a tail or the head moving changes it. The second is how sharp the frame is, which is how crisp its edges are. Blur softens edges, so a blurred frame scores lower than the same picture in focus. Each tile shows this score after its run, and the tile's tooltip names it. A picture with more in it has more edges and scores higher too, so this score only compares frames that show the same thing.
+This is what **what differs** does. The app looks at every frame once and notes two things about it. The first is a tiny fingerprint of how the picture looks: small enough that compression noise or a one-pixel wobble leaves it alone, but a hand, a tail or the head moving changes it. The second is how sharp the frame is, which is how crisp its edges are. Blur softens edges, so a blurred frame scores lower than the same picture in focus. Each tile shows this score after its run, and the tile's tooltip names it. A picture with more in it has more edges and scores higher too, so this score only compares frames that show the same thing.
 
 Then it goes through the frames in order. A frame whose fingerprint stays close to the frame before it joins that frame's run. When the fingerprint changes by more than **t**, a new run starts. A character standing still makes one long run, and a character moving starts a new run every frame or two.
 
@@ -50,7 +78,7 @@ Because each frame is compared with the frames near it, a clip that is a little 
 
 ### An example
 
-The sample clip of a fox girl has 124 frames. She stands still, moves quickly at frame 18 and settles into a new pose, then moves again at frame 40 and holds her last pose to the end. Here is what the page suggests with the settings it opens on but **skip blurred** off: seven frames. The number under each frame is its blur score.
+The sample clip of a fox girl has 124 frames. She stands still, moves quickly at frame 18 and settles into a new pose, then moves again at frame 40 and holds her last pose to the end. Here is what **what differs** suggests with the settings it starts on but **skip blurred** off: seven frames. The number under each frame is its blur score.
 
 ![the seven frames suggested with skip blurred off: 0, 18, 19, 20, 40, 41 and 42](../figures/pick-fox-first.png)
 

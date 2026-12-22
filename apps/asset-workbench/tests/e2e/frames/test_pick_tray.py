@@ -10,7 +10,7 @@ from conftest import choose, get_json, post_json
 from PIL import Image, ImageDraw
 from playwright.sync_api import expect
 
-from e2e.conftest import PICK_THUMBS, open_stage
+from e2e.conftest import PICK_THUMBS, open_stage, pick_what_differs
 
 
 def two_runs(workbench, tmp_path, name="poses"):
@@ -44,6 +44,7 @@ def open_pick(workbench, page, tmp_path):
     two_runs(workbench, tmp_path)
     open_stage(page, workbench, "pick")
     expect(page.locator(PICK_THUMBS)).to_have_count(6)
+    pick_what_differs(page)
 
 
 def test_pick_opens_with_the_suggested_frames_picked_and_a_knob_change_follows_them(
