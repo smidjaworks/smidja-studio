@@ -66,6 +66,7 @@ def test_a_set_opened_elsewhere_comes_in_as_a_tab_and_layers_shares_them(workben
     two_sets(workbench, tmp_path)
     open_stage(page, workbench, "edit")
     expect(open_tab(page)).to_have_text("fox")
+    page.wait_for_timeout(600)  # the tab kept for the game: the page sends it a moment after
     post_json(workbench.base, "/build/frames/open", {"name": "deer"})
 
     open_stage(page, workbench, "compose")
@@ -80,7 +81,8 @@ def test_closing_the_last_tab_leaves_no_set_open_and_offers_it_again(workbench, 
     open_stage(page, workbench, "edit")
     expect(open_tab(page)).to_have_text("deer")
 
-    close_tab(page, "deer")
+    with page.expect_response(lambda answer: answer.url.endswith("/build/frames/close")):
+        close_tab(page, "deer")
     expect(page.get_by_role("heading", name="no frame set open")).to_be_visible()
     expect(tabs(page).locator(".run-tab")).to_have_count(0)
     expect(page.locator(".setbar")).to_have_count(0)

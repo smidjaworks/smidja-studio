@@ -13,7 +13,7 @@ import type { Mode, OpenSets, Recent } from "./open_tabs.js";
 import type { BuildState } from "./build_setbar.js";
 
 type OpenSetsFrom = {
-  state: BuildState | null; step: string; reread: () => void; showBanner: Toaster;
+  state: BuildState | null; step: string; reread: () => void; leave: () => void; showBanner: Toaster;
   onStart?: ((step: string) => void) | null;
 };
 
@@ -37,7 +37,7 @@ function useHeldTabs() {
   return { open, held, commit };
 }
 
-export function useOpenSets({ state, step, reread, showBanner, onStart }: OpenSetsFrom) {
+export function useOpenSets({ state, step, reread, leave, showBanner, onStart }: OpenSetsFrom) {
   const { open, held, commit } = useHeldTabs();
   // The set a tab is opening: until the state says it is open, the step shown is not its mode yet.
   const opening = useRef<string | null>(null);
@@ -63,7 +63,14 @@ export function useOpenSets({ state, step, reread, showBanner, onStart }: OpenSe
     if (!isShown) return;
     const next = neighbour(now.sets, at);
     if (next) openSet(next.name, next.mode);
-    else api.build.close().then(reread).catch(failed);
+    else closeLast();
+  };
+  // The last tab: the step page goes first, so nothing on it asks of a set no longer open; the
+  // close waits a turn for it to unmount (edit's hand work then waits on the change, as it does
+  // for another set).
+  const closeLast = () => {
+    leave();
+    setTimeout(() => api.build.close().then(reread).catch(failed), 0);
   };
   return { open, openSet, openTab, closeTab };
 }

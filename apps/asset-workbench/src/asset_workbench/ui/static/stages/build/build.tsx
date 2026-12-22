@@ -77,6 +77,8 @@ function useBuildState({ name, version, onSaved }: BuildStageProps) {
   const isReopened = useRef(false);
   const saved = () => { setTick((count: number) => count + 1); if (onSaved) onSaved(); };
   const reread = () => { fresh.current = true; saved(); };
+  // The step page put away at once (edit's hand work sent as it goes), before the set is closed.
+  const leave = () => setState((now) => now && { ...now, active: null });
   useEffect(() => {
     let isCurrent = true;
     const isWatched = fresh.current;
@@ -98,7 +100,7 @@ function useBuildState({ name, version, onSaved }: BuildStageProps) {
       .catch((error: unknown) => { if (isCurrent && state === null) setFailed(error); else if (isCurrent) showBanner.error(error as Error); });
     return () => { isCurrent = false; };
   }, [name, version, tick]);
-  return { showBanner, state, failed, tick, reread, saved, fresh };
+  return { showBanner, state, failed, tick, reread, saved, fresh, leave };
 }
 
 type Asking = { path: unknown; resolve: (yes: boolean) => void };
@@ -191,7 +193,7 @@ function useBuildBase(props: BuildStageProps) {
   const Page = usePage(props.name).page;
   const track = useProgress();
   // The sets open as tabs; on the sheet place too, so the set open there has its tab in edit.
-  const tabs = useOpenSets({ state, step: props.name, reread: base.reread, showBanner: base.showBanner, onStart: props.onStart });
+  const tabs = useOpenSets({ state, step: props.name, reread: base.reread, leave: base.leave, showBanner: base.showBanner, onStart: props.onStart });
   return { props, track, ...base, replace, setReplace, asks, ...reads, sheets, like, Page, tabs };
 }
 
