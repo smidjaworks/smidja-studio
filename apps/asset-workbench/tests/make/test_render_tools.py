@@ -126,6 +126,7 @@ def test_an_edit_hands_its_instruction_pipeline_and_seeds_on():
                 "pipeline": None,
                 "seeds": 2,
                 "seed": None,
+                "backdrop": None,
             },
         )
     ]

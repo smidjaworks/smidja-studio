@@ -35,11 +35,11 @@ def test_the_default_is_set_in_settings_and_a_colour_of_ones_own_is_kept(workben
     field = chosen(row, "background colour for sprites")
     expect(field).to_have_attribute("data-value", "magenta")
     choose(row, "background colour for sprites", "green")
-    eventually(lambda: get_json(workbench.base, "/settings")["render_backdrop"] == "green")
+    eventually(lambda: get_json(workbench.base, "/settings.json")["render_backdrop"] == "green")
 
     choose(row, "background colour for sprites", "another colour…")
     page.get_by_label("hex").fill("#12ab34")
-    eventually(lambda: get_json(workbench.base, "/settings")["render_backdrop"] == "#12ab34")
+    eventually(lambda: get_json(workbench.base, "/settings.json")["render_backdrop"] == "#12ab34")
     expect(field).to_have_attribute("data-value", "#12ab34")
 
 
@@ -60,7 +60,7 @@ def test_generate_starts_at_the_default_and_a_choice_is_the_tabs(workbench, page
 def test_a_prompt_that_names_its_background_switches_the_choice_off(workbench, page):
     choose_pipeline(workbench)
     seed_prompts(workbench, 1)
-    rows = get_json(workbench.base, "/state.json")["prompts"]["prompts"]
+    rows = get_json(workbench.base, "/prompts.json")["prompts"]
     rows[0]["prompt"] = "a deer on a grey background"
     status, answer = post_json(workbench.base, "/prompts/edit", {"prompts": rows})
     assert status == 200, answer

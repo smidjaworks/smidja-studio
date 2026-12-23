@@ -5,7 +5,7 @@ import io
 import json
 
 import pytest
-from conftest import capture_comfy, get_json, post_json, render
+from conftest import MediaComfyClient, capture_comfy, get_json, post_json, render
 from PIL import Image
 
 from asset_workbench import backdrops, model_prompts
@@ -20,6 +20,7 @@ from asset_workbench.features.make.made_with import backdrop_of
 from make.test_again import _again
 from make.test_clip_canvas import _rendered
 from make.test_frame_edit import _edit
+from make.test_h3_pipeline import _h3
 from make.test_source_images import _edit_pipeline
 
 ASKED = "on a plain solid magenta (#ff00ff) background, one flat even colour from edge to edge"
@@ -90,6 +91,25 @@ def test_again_asks_for_the_same_background(workbench):
     assert "(#00ff88) background" in _sent(_rendered(clients)[-1])
 
 
+@pytest.mark.parametrize(("clip", "says"), [(True, False), (False, True)])
+def test_a_row_s_render_asks_for_it_of_a_picture_and_never_of_a_clip(
+    workbench, tmp_path, clip, says
+):
+    start = render(workbench, count=1)[0]["id"]
+    if clip:
+        _h3(workbench, tmp_path)
+        queue = {"workflow": "project:MiniMax_H3.json", "sources": {"114": start}}
+    else:
+        queue = {"workflow": "flux.json"}
+    clients = capture_comfy(workbench, *([MediaComfyClient] if clip else []))
+    status, made = post_json(workbench.base, "/generate/queue", queue)
+    assert status == 200, made
+    row = {"indices": [0], "count": 1, "backdrop": "magenta"}
+    status, made = post_json(workbench.base, "/generate/prompts", row)
+    assert status == 200, made
+    assert (ASKED in _sent(_rendered(clients)[-1])) is says
+
+
 def test_an_unknown_background_is_refused(workbench):
     status, data = post_json(
         workbench.base, "/generate/queue", {"workflow": "flux.json", "backdrop": "purple"}
@@ -98,7 +118,7 @@ def test_an_unknown_background_is_refused(workbench):
 
 
 def test_the_setting_is_kept_and_refuses_what_is_no_colour(workbench):
-    assert get_json(workbench.base, "/settings")["render_backdrop"] == "magenta"
+    assert get_json(workbench.base, "/settings.json")["render_backdrop"] == "magenta"
     status, kept = post_json(workbench.base, "/settings", {"render_backdrop": "#FFAA00"})
     assert status == 200 and kept["render_backdrop"] == "#ffaa00"
     status, data = post_json(workbench.base, "/settings", {"render_backdrop": "purple"})
@@ -142,7 +162,7 @@ def test_what_a_render_was_asked_for_is_nothing_when_its_prompt_names_one():
 
 
 def test_the_check_says_which_renders_missed_it(workbench):
-    made = render(workbench, count=2, backdrop="magenta")
+    made = render(workbench, count=2, backdrop="magenta")[:2]
     Image.new("RGB", (64, 64), (250, 250, 250)).save(made[0]["file"])
     Image.new("RGB", (64, 64), (250, 5, 245)).save(made[1]["file"])
     found = get_json(workbench.base, "/generate/backgrounds.json")["backgrounds"]

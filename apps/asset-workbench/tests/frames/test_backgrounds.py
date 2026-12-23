@@ -65,4 +65,4 @@ def test_the_route_answers_each_render_s_border_by_its_id(workbench):
     found = get_json(workbench.base, "/generate/backgrounds.json")["backgrounds"]
 
     assert set(found) == set(ids)
-    assert all(set(border) == {"off", "colour", "busy"} for border in found.values())
+    assert all(set(border) == {"off", "colour", "busy", "missed"} for border in found.values())

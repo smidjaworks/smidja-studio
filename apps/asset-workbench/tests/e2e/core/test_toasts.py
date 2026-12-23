@@ -44,11 +44,9 @@ def test_each_kind_has_its_own_method_and_look(workbench, page):
     expect(stack).to_have_attribute("aria-live", "polite")
 
 
-def test_the_older_call_still_shows_an_error_for_true(workbench, page):
+def test_a_call_without_a_kind_is_news(workbench, page):
     stack = mounted(workbench, page)
-    show(page, 't("could not save", true)')
     show(page, 't("saved")')
-    expect(stack.locator(".toast.error", has_text="could not save")).to_be_visible()
     expect(stack.locator(".toast.info", has_text="saved")).to_be_visible()
 
 

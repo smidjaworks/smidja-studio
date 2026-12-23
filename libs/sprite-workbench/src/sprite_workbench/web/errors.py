@@ -81,6 +81,9 @@ def _validation_error(error: Mapping) -> dict:
     msg = error["msg"]
     field = _field(error.get("loc", ()))
     if kind == "value_error":  # raised by the models themselves
+        said = (error.get("ctx") or {}).get("error")
+        if isinstance(said, Refusal):  # its own code and params, for the page to translate
+            return sub_error(said.code, said.message, field, said.params)
         return sub_error("validation.invalid", msg.removeprefix("Value error, "), field)
     if kind == "missing":
         name = str(error["loc"][-1])

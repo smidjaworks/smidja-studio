@@ -75,7 +75,10 @@ def _prompt_forges(name: str) -> str:
 
 @pytest.mark.parametrize("name", PARTS)
 def test_a_forge_prompt_says_what_prompt_forge_says(name):
-    assert forge_parts(render)[name] == _prompt_forges(name), (
+    said = forge_parts(render)[name]
+    if name == "qwen":  # and what only the app can say: the background is asked for later
+        said = said.removesuffix("\n\n" + render("writer.backdrop"))
+    assert said == _prompt_forges(name), (
         f"forge.{name} has drifted from prompt-forge's resources/{name}.md; copy one into the"
         " other (doubling each $)"
     )

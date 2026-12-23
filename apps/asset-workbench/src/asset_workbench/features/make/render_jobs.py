@@ -146,7 +146,8 @@ class ItemsBody(BaseModel):
     overrides: dict[str, dict] | None = None
     sources: dict[str, str | list[str]] | None = None
     snap: list[str] | None = None
-    # The background its prompts already ask for: kept with each image, never added to the words.
+    # The background asked for behind each prompt that names none; the images keep their words
+    # without it.
     backdrop: Backdrop = None
     images_per_prompt: int | None = None
     # The images the render made before the restart: its answer leads with them.
@@ -594,7 +595,7 @@ class RenderJobs:
         prompts = [_as_said(p, said) for p in prompts]
         return {"body": body, "prompts": prompts, "lyrics": _sung(prompt_lyrics(studio))}
 
-    def _retry_items(self, body: BaseModel) -> tuple[list[dict], dict]:
+    def _retry_items(self, body: RetryBody) -> tuple[list[dict], dict]:
         """The failed or unmade images asked for, each with the text it was asked with, even if
         the list was edited since; rendered as their run was, in the sweep cell it was."""
         studio = self.studio
@@ -645,7 +646,7 @@ class RenderJobs:
         ]
         return items, _plan_of(recipe)
 
-    def _prompt_items(self, body: BaseModel) -> tuple[list[dict], dict]:
+    def _prompt_items(self, body: PromptsBody) -> tuple[list[dict[str, object]], dict[str, object]]:
         """``count`` more of each prompt asked for, each image taking the next seed."""
         studio = self.studio
         prompts = prompt_texts(studio)
@@ -661,7 +662,10 @@ class RenderJobs:
         needed = [w["node"] for w in studio.generate.sources(path) if w.get("role") != "reference"]
         recipe = with_own_pictures(recipe, own, needed, wanted)
         _check_prompts_body(body, wanted, len(prompts))
-        recipe = {**recipe, "backdrop": recipe.get("backdrop") or body.backdrop}
+        # A clip or a track is asked for no background: a clip has its start picture's.
+        is_picture = self.comfy.media_of(path) == "image"
+        asked = (recipe.get("backdrop") or body.backdrop) if is_picture else None
+        recipe = {**recipe, "backdrop": asked}
         spread = len(wanted) * body.count
         base = body.seed if body.seed is not None else secrets.randbelow(SEED_LIMIT - spread)
         items = [
@@ -1156,7 +1160,8 @@ class RenderJobs:
                 gate=job.gate,
                 merge=not is_apart,
             )
-            self._snap(plan.get("snap"), result["run_image_ids"], plan.get("backdrop"))
+            backdrop = still_asked([i["prompt"] for i in items], plan.get("backdrop"))
+            self._snap(plan.get("snap"), result["run_image_ids"], backdrop)
             if not is_apart:
                 result = {**result, "last_run": studio.generate.note_job(entry_id)}
             self._record(result["run_image_ids"], items[0]["seed"], workflow)
@@ -1177,7 +1182,7 @@ def _plan_of(recipe: dict) -> dict:
     }
 
 
-def _body_plan(body: BaseModel) -> dict:
+def _body_plan(body: QueueBody | RetryBody | ItemsBody) -> dict[str, object]:
     """The plan a request names itself: its workflow, size, nodes, overrides and sources."""
     return {
         "workflow": body.workflow,
@@ -1217,7 +1222,7 @@ def _in_its_cell(plan: dict[str, object], sweep: SweepCell | None) -> dict[str, 
     return {**plan, "overrides": _merged(given, cell), "sweep": sweep}
 
 
-def _given_items(body: BaseModel) -> tuple[list[dict], dict]:
+def _given_items(body: ItemsBody) -> tuple[list[dict], dict]:
     """The items a request lists, rendered by the plan it names."""
     apart = (
         {"apart": True, "tab": getattr(body, "tab", None)} if getattr(body, "apart", False) else {}
@@ -1271,7 +1276,7 @@ def _queued_items(prompts: list[str], lyrics, seeds, per: int, media: str) -> li
     ]
 
 
-def _queue_common(body: BaseModel) -> dict:
+def _queue_common(body: QueueBody) -> dict:
     return {
         "workflow": body.workflow,
         "size": body.size,
@@ -1284,7 +1289,7 @@ def _queue_common(body: BaseModel) -> dict:
     }
 
 
-def _queue_plan(body: BaseModel) -> dict:
+def _queue_plan(body: QueueBody) -> dict:
     """What a queued render keeps of how it runs, so an interrupted one can resume."""
     return {
         **_queue_common(body),
@@ -1293,7 +1298,7 @@ def _queue_plan(body: BaseModel) -> dict:
     }
 
 
-def _queue_recipe(body: BaseModel) -> dict:
+def _queue_recipe(body: QueueBody) -> dict:
     """The project's recipe after a queued render: how "more like this" renders later."""
     return {
         **_queue_common(body),

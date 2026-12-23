@@ -62,7 +62,7 @@ def forge_parts(prompts: Render) -> dict[str, str]:
     file's own contract is what the writer is sent. To change it, remove it and import the changed file."""
     parts = {name: prompts(f"forge.{name}") for name in FORGE_PARTS}
     # prompt-forge alone has nobody to ask for the background later, so its own rules still say one.
-    parts["qwen"] = f"{parts['qwen']}\n\n{prompts('writer.backdrop')}"
+    parts["qwen"] = "\n\n".join([parts["qwen"], prompts("writer.backdrop")])
     return parts
 
 

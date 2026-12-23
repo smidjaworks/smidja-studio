@@ -34,6 +34,7 @@ def recipe_like(
         if picked not in answer["missing"]
     }
     snap = made.get("snap_to")
+    backdrop = made.get("backdrop")
     return {
         "workflow": pipeline,
         # An edit's "the picture's own size" is no size a render of prompts takes.
@@ -43,6 +44,6 @@ def recipe_like(
         "sources": pictures or None,
         "images_per_prompt": (before or {}).get("images_per_prompt"),
         **({"snap": snap} if snap else {}),
-        **({"backdrop": made["backdrop"]} if made.get("backdrop") else {}),
+        **({"backdrop": backdrop} if backdrop else {}),
         FROM_ASSET: True,
     }

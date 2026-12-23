@@ -66,7 +66,7 @@ def test_the_hand_off_sheet_checks_the_renders_and_an_odd_one_can_be_left_out(wo
     # The one that differs is marked where it stands; "differ" beside the count shows only it.
     expect(frames.locator(".ptile .lk-differs")).to_have_count(1)
     expect(check.locator(".lk-summary")).to_contain_text(
-        "3 of 4 look like the same character · they agree on face and outfit · checked with describe-qwen3vl.json"
+        "3 of 4 look like the same character · they agree on face and outfit · checked with describe-qwen3vl"
     )
     which = frames.get_by_role("group", name="which frames")
     which.get_by_role("button", name=re.compile("^differ")).click()
@@ -158,7 +158,7 @@ def test_the_gallery_groups_renders_by_look_keeps_a_group_merges_and_remembers(w
     page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
     expect(page.get_by_role("region", name="look A").locator(".gallery-tile")).to_have_count(4)
     expect(page.get_by_role("region", name="by look")).to_contain_text(
-        "grouped with describe-qwen3vl.json"
+        "grouped with describe-qwen3vl"
     )
 
 

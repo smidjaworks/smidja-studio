@@ -37,7 +37,7 @@ def test_the_rail_keeps_its_order_and_separators_and_each_tool_brings_its_option
     keys = rail.locator(".tool").evaluate_all(
         "els => els.map((el) => /\\((\\w)\\)/.exec(el.title)[1].toUpperCase()).join('')"
     )
-    assert keys == "HBECWLPIAT"
+    assert keys == "HBECWLPIATS"
     assert rail.inner_text().strip() == ""  # the keys are the tooltips', not on the rail
     expect(rail.locator(".rail-sep")).to_have_count(4)
 

@@ -35,6 +35,8 @@ BASE = [
     "__init__",
     "__main__",
     "audit/*",
+    # The background colours a render may be asked for: the setting and the renders read them.
+    "backdrops",
     "catalog/*",
     # Whether each connection still answers: the checks' registry and scheduler, and the app's own.
     "checks/*",

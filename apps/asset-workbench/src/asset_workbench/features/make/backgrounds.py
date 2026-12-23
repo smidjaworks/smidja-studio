@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import threading
 from pathlib import Path
+from typing import TypedDict
 
 from PIL import Image
 
@@ -22,6 +23,15 @@ from ...backdrops import hex_of
 from .made_with import backdrop_of
 from .palette_use import to_rgb
 
+
+class Border(TypedDict):
+    """What a picture's border says: the share off its main colour, that colour, and the verdict."""
+
+    off: float
+    colour: str | None
+    busy: bool
+
+
 # The copy the border is read from: plenty to tell a flat border from a busy one.
 WORK_SIDE = 256
 
@@ -31,7 +41,7 @@ WORK_SIDE = 256
 MISSED = 96
 
 
-def missed(found: dict, backdrop: str | None) -> bool:
+def missed(found: Border, backdrop: str | None) -> bool:
     """Whether a flat border is another colour than the background asked for."""
     asked = hex_of(backdrop)
     if asked is None or found["busy"] or not found["colour"]:
@@ -40,7 +50,7 @@ def missed(found: dict, backdrop: str | None) -> bool:
     return max(abs(a - b) for a, b in pairs) > MISSED
 
 
-def check_file(path: str | Path) -> dict:
+def check_file(path: str | Path) -> Border:
     """One picture's border: the share off its main colour, the colour, and the verdict."""
     with Image.open(path) as opened:
         opened.draft("RGB", (WORK_SIDE, WORK_SIDE))
@@ -60,7 +70,7 @@ class BackgroundCheck:
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._seen: dict[tuple[str, int], dict] = {}
+        self._seen: dict[tuple[str, int], Border] = {}
 
     def check(self, images: list[dict]) -> dict[str, dict]:
         """Each picture's result by render id; clips, tracks and missing files are left out."""

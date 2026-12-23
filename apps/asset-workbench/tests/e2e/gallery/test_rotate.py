@@ -227,8 +227,10 @@ def test_each_side_on_the_pad_sends_its_own_words(workbench, page, tmp_path):
 
     texts = sorted(graph["6"]["inputs"]["text"] for graph in _views(clients, 2))
     assert len(texts) == 2
-    assert words in texts
-    (other,) = [text for text in texts if text != words]
+    # The words typed, then the background asked for by default.
+    asked = f"{words}, on a plain solid magenta (#ff00ff) background"
+    assert any(text.startswith(asked) for text in texts), texts
+    (other,) = [text for text in texts if not text.startswith(words)]
     assert "three-quarter view from behind, turned to face right" in other
 
 
