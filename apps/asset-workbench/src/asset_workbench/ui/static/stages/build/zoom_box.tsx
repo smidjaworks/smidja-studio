@@ -20,7 +20,7 @@ type ZoomBoxProps = {
 // `onZoom(factor)` scales by edit's zoom step, as its - and + keys do. `keys` names the edit page's - and + in the titles;
 // `children` follow (fit, 1:1, the grid).
 export function ZoomBox({ zoom, onZoom, keys = false, className = "", onPointerDown, children }: ZoomBoxProps): JSX.Element {
-  const step = () => knob<number>("edit", "zoom_step");
+  const step = (): number => knob("edit", "zoom_step");
   return (
     <span class={classes("zoom-box", className)} onPointerDown={onPointerDown}>
       <IconButton icon={IconMinus} size="sm" look="zoom-step" label={t("zoom out")} hint={keys ? t("zoom out (-)") : undefined} onClick={() => onZoom(1 / step())} />

@@ -380,7 +380,8 @@ canvas.pixels {
 @keyframes ants-march { to { stroke-dashoffset: -8; } }
 @media (prefers-reduced-motion: reduce) { .selection-ants .ants-over { animation: none; } }
 .hud-chip.selected { display: inline-flex; align-items: stretch; padding: 0; pointer-events: auto; border-color: var(--accent-info); color: var(--on-media-text); }
-.hud-chip.selected button { all: unset; cursor: pointer; padding: 2px 6px; font-size: 10px; }
+.hud-chip.selected button { all: unset; cursor: pointer; padding: 2px 6px; }
+.hud-chip.selected .sel-count { font-size: 10px; }
 .hud-chip.selected button:hover { color: var(--text-primary); }
 .hud-chip.selected .deselect { display: inline-flex; align-items: center; border-left: 1px solid color-mix(in srgb, var(--accent-info) 40%, transparent); }
 .selection-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--border-strong); vertical-align: -1px; margin-right: 4px; }

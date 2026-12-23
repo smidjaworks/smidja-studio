@@ -7,7 +7,6 @@ import { percent } from "../sizes.js";
 import { imageDataOf } from "./pixels.js";
 import { pad } from "../../../lib/format.js";
 import { t, tn } from "../../../lib/i18n.js";
-import { copyText } from "../../../lib/download.js";
 import { applyKey, ensureLoaded, exportStore } from "./store.js";
 import { bgKnobs, resizeKnobs } from "./settings.js";
 import { strayKnobs } from "./strays.js";
@@ -17,6 +16,7 @@ import type { Made } from "./routes.js";
 import type { BgSettings } from "./settings.js";
 import type { Live, Survey } from "./live.js";
 import type { Toaster } from "../../../ui/banner.js";
+import type { useCopy } from "../../../shared/use_copy.js";
 import type { Frame } from "./model/types.js";
 
 // What a host's onDerive is handed: the op and its knobs, with the hand work and the revision.
@@ -24,6 +24,7 @@ export type DeriveAsk = { op: string; [knob: string]: unknown };
 export type OnDerive = (body: DeriveAsk) => Promise<unknown> | void;
 
 type ActionsEnv = {
+  copy: ReturnType<typeof useCopy>;
   finishOps: (frames: Frame[]) => void;
   folder: string;
   keepWork: () => Promise<void>;
@@ -134,8 +135,7 @@ function reportText(survey: Survey): { text: string; rows: number } {
 async function report(env: ActionsEnv): Promise<void> {
   if (!env.survey) return;
   const { text, rows } = reportText(env.survey);
-  if (await copyText(text)) env.showBanner.done(tn(rows, "copied the size report ({n} row)", "copied the size report ({n} rows)"));
-  else env.showBanner.error(t("could not copy"));
+  await env.copy(text, tn(rows, "copied the size report ({n} row)", "copied the size report ({n} rows)"));
 }
 
 export function makeActions(env: ActionsEnv): Actions {

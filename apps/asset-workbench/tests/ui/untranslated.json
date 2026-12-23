@@ -2,7 +2,6 @@
   "panels/board/dock.tsx": 1,
   "panels/editors.tsx": 1,
   "shared/compare_view.tsx": 1,
-  "shared/filter_bar.tsx": 1,
   "shared/jobpanel.tsx": 1,
   "shared/layers_strip.tsx": 1,
   "shared/make_parts.tsx": 1,

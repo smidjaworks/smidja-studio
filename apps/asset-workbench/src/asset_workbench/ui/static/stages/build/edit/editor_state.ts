@@ -5,6 +5,7 @@
 import type { ComponentType, RefObject } from "preact";
 import { useRef, useState } from "../../../vendor/hooks.module.js";
 import { useBanner } from "../../../ui/banner.js";
+import { useCopy } from "../../../shared/use_copy.js";
 import type { Toaster } from "../../../ui/banner.js";
 import { storeFor } from "./store.js";
 import type { EditStore } from "./store.js";
@@ -145,6 +146,7 @@ export type EditorState = EditStageProps & ViewState & SetState & SettingsState 
   folder: string;
   store: EditStore;
   showBanner: Toaster;
+  copy: ReturnType<typeof useCopy>;
   stripOpen: boolean;
   setStripOpen: (open: boolean) => void;
   measure: boolean;
@@ -181,6 +183,7 @@ export function useEditorState(props: EditStageProps): EditorState {
     ...useAnchorDrafts(),
     ...useCanvasRefs(),
     showBanner: useBanner(),
+    copy: useCopy(),
     live,
     saveChoice: useSaveChoice(props.version),
     redraw,
