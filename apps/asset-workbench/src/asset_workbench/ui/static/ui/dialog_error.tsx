@@ -5,6 +5,7 @@
 // whether there is one. Nothing is drawn while there is no error.
 
 import type { ComponentChildren, JSX } from "preact";
+import { classes } from "../lib/format.js";
 import { errorText } from "../lib/i18n.js";
 import { IconWarn } from "./icons.js";
 
@@ -14,7 +15,7 @@ export function DialogError({ error, className = "", children }: DialogErrorProp
   const text = error ? errorText(error) : "";
   if (!text) return null;
   return (
-    <div class={"dialog-error" + (className ? ` ${className}` : "")} role="alert">
+    <div class={classes("dialog-error", className)} role="alert">
       <IconWarn size="md" />
       <span>{children ?? text}</span>
     </div>

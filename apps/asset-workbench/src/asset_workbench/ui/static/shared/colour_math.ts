@@ -39,6 +39,7 @@ export function oklab(r: number, g: number, b: number): Triple {
   ];
 }
 
+// Its own, not lib/format's clamp: it runs for every pixel.
 const clip = (value: number): number => Math.min(1, Math.max(0, value));
 
 function byteOf(linear: number): number {
