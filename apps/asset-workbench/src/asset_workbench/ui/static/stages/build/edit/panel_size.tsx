@@ -176,7 +176,7 @@ export function SizeTab(props: SizeTabProps): JSX.Element {
   const { canvas, onHalf, onCrop = null, busy } = props;
   return (
     <Body className="size-section">
-      <Segmented wide label={t("what changes")} value={canvas ? "canvas" : "scale"} onChange={onHalf} options={[
+      <Segmented wide label={t("canvas or scale")} value={canvas ? "canvas" : "scale"} onChange={onHalf} options={[
         { value: "canvas", label: t("canvas"), title: t("room added round the picture, or cut off it") },
         { value: "scale", label: t("scale"), title: t("the picture itself made smaller or larger") },
       ]} />

@@ -42,7 +42,7 @@ function WholeField({ label, value, min, max, onValue }: WholeProps): JSX.Elemen
     setTyped({ text, of: isGood ? n : value });
     if (isGood && n !== value) onValue(n);
   };
-  return <NumberField label={label} unit="px" min={min} max={max} value={typed && typed.of === value ? typed.text : String(value)}
+  return <NumberField label={label} min={min} max={max} value={typed && typed.of === value ? typed.text : String(value)}
     onInput={(e) => handleInput(e.currentTarget.value)} />;
 }
 

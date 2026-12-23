@@ -1202,7 +1202,7 @@ button.size-chip:hover { color: var(--text-primary); }
 .canvas-room.clear { background: repeating-conic-gradient(var(--border-strong) 0 25%, var(--bg-panel-raised) 0 50%) 0 0 / 16px 16px border-box; }
 .canvas-was { inset: 0; }
 .canvas-box { position: absolute; box-sizing: border-box; border: 1px solid var(--accent-info); box-shadow: 0 0 0 100vmax var(--scrim); }
-.canvas-gain, .canvas-size { position: absolute; padding: 1px 5px; border-radius: var(--radius-sm); font-size: 11px; line-height: 16px;
+.canvas-gain, .canvas-size { position: absolute; padding: 1px 6px; border-radius: var(--radius-sm); font-size: 11px; line-height: 16px;
   font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; background: var(--on-media-bg); color: var(--on-media-text); }
 .canvas-gain.cut { color: var(--accent-warn); }
 .canvas-gain[data-side="left"] { right: 100%; top: 50%; margin-right: 8px; transform: translateY(-50%); }
@@ -1213,7 +1213,9 @@ button.size-chip:hover { color: var(--text-primary); }
 .canvas-to { font-size: 12px; font-variant-numeric: tabular-nums; }
 .hud-chip.canvas-cuts { border-color: var(--accent-warn); color: var(--accent-warn); }
 .canvas-knobs { display: contents; }
-.canvas-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.canvas-sides, .canvas-knobs > .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* Two numbers a row, each under its word: beside it the number itself had no room. */
+.canvas-knobs .knob { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
 .frame-wrap.previewing canvas.pixels { visibility: hidden; }
 .transform-preview { position: absolute; image-rendering: pixelated; pointer-events: none; }
 .transform-box { position: absolute; box-sizing: border-box; border: 1px dashed var(--accent-info); pointer-events: none; transform-origin: 50% 50%; }

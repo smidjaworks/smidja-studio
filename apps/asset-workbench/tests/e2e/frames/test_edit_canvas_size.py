@@ -67,6 +67,12 @@ def on_screen(page, x, y):
     return box["x"] + x * box["width"] / W, box["y"] + y * box["height"] / H
 
 
+def frame_menu(page):
+    """The frame's menu, opened clear of the chips in the picture's corners."""
+    page.mouse.click(*on_screen(page, 28, 12), button="right")
+    expect(page.get_by_role("menu", name="frame menu")).to_be_visible()
+
+
 def drag(page, start, end):
     page.mouse.move(*on_screen(page, *start))
     page.mouse.down()
@@ -172,15 +178,14 @@ def test_a_set_canvas_is_saved_on_every_frame(workbench, page, tmp_path):
 
 def test_the_frame_menu_opens_it_and_deselects(workbench, page, tmp_path):
     open_edit(workbench, page, tmp_path)
-    canvas = page.locator("canvas.pixels")
-    canvas.click(button="right", position={"x": 5, "y": 5})
+    frame_menu(page)
     page.get_by_role("menuitem", name="select the whole sprite").click()
     expect(page.locator(".hud-chip.selected")).to_be_visible()
-    canvas.click(button="right", position={"x": 5, "y": 5})
+    frame_menu(page)
     page.get_by_role("menuitem", name="deselect").click()
     expect(page.locator(".hud-chip.selected")).to_have_count(0)
 
-    canvas.click(button="right", position={"x": 5, "y": 5})
+    frame_menu(page)
     page.get_by_role("menuitem", name="canvas size").click()
     expect(page.locator(".canvas-box")).to_be_visible()
     expect(field(page, "width")).to_have_value(str(W))
@@ -190,12 +195,11 @@ def test_the_frame_menu_opens_it_and_deselects(workbench, page, tmp_path):
 
 def test_deselect_is_offered_when_only_another_frame_has_a_selection(workbench, page, tmp_path):
     open_edit(workbench, page, tmp_path)
-    canvas = page.locator("canvas.pixels")
-    canvas.click(button="right", position={"x": 5, "y": 5})
+    frame_menu(page)
     page.get_by_role("menuitem", name="select the whole sprite").click()
     page.keyboard.press("ArrowRight")
     expect(page.locator(".hud-chip.selected")).to_have_count(0)
-    canvas.click(button="right", position={"x": 5, "y": 5})
+    frame_menu(page)
     page.get_by_role("menuitem", name=re.compile("^deselect")).click()
     page.keyboard.press("ArrowLeft")
     expect(page.locator(".hud-chip.selected")).to_have_count(0)
