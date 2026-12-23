@@ -55,7 +55,8 @@ def test_generate_starts_at_the_default_and_a_choice_is_the_tabs(workbench, page
     page.reload()
     expect(chosen(setup, "background")).to_have_attribute("data-value", "white")
     page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ image")).click()
-    eventually(lambda: _asked(workbench) == ["white"], seconds=20)
+    # The writer answers with several prompts, and their images come in one by one.
+    eventually(lambda: set(_asked(workbench)) == {"white"}, seconds=20)
 
 
 def test_a_prompt_that_names_its_background_switches_the_choice_off(workbench, page):
