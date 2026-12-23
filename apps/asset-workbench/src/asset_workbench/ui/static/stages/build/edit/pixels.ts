@@ -137,19 +137,27 @@ export function nearbyShades(image: ImageData | null, x: number, y: number, size
   return { under: hexOf(d[at], d[at + 1], d[at + 2]), shades };
 }
 
-// A 64px tile of the frame as it is now, for the filmstrip.
-export function thumbOf(frame: Frame): string {
-  const full = makeCanvas(frame.width, frame.height);
-  const ctx = full.getContext("2d")!; // a fresh canvas always has one
+// The frame as it is now, on a canvas of its size.
+export function canvasOf(frame: Frame): HTMLCanvasElement {
+  const canvas = makeCanvas(frame.width, frame.height);
+  const ctx = canvas.getContext("2d")!; // a fresh canvas always has one
   const image = ctx.createImageData(frame.width, frame.height);
   composite(frame, image, fullRect(frame));
   ctx.putImageData(image, 0, 0);
-  const tile = makeCanvas(64, 64);
-  const scale = Math.min(64 / frame.width, 64 / frame.height);
+  return canvas;
+}
+
+// The side of the square a frame's own thumb is drawn in.
+const THUMB_SIDE = 64;
+
+// A small tile of the frame as it is now, for the filmstrip.
+export function thumbOf(frame: Frame): string {
+  const tile = makeCanvas(THUMB_SIDE, THUMB_SIDE);
+  const scale = Math.min(THUMB_SIDE / frame.width, THUMB_SIDE / frame.height);
   const w = Math.max(1, Math.round(frame.width * scale));
   const h = Math.max(1, Math.round(frame.height * scale));
   const tctx = tile.getContext("2d")!; // a fresh canvas always has one
   tctx.imageSmoothingEnabled = scale < 1;
-  tctx.drawImage(full, Math.floor((64 - w) / 2), Math.floor((64 - h) / 2), w, h);
+  tctx.drawImage(canvasOf(frame), Math.floor((THUMB_SIDE - w) / 2), Math.floor((THUMB_SIDE - h) / 2), w, h);
   return tile.toDataURL("image/png");
 }

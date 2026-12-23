@@ -8,6 +8,7 @@ import { percent } from "../sizes.js";
 import { slotOf } from "./model/layout.js";
 import type { Editor } from "./editor.js";
 import { t, tn } from "../../../lib/i18n.js";
+import { sizeText } from "../../../lib/format.js";
 import { IconButton } from "../../../ui/icon_button.js";
 
 const stop = (event: Event) => event.stopPropagation();
@@ -89,10 +90,10 @@ function StrayChips({ editor: e }: EditorProps): JSX.Element | null {
 export function HudChips({ editor: e, current }: HudProps): JSX.Element {
   const { frame, resizeInfo } = e;
   const to = resizeInfo && resizeInfo.to;
-  const size = to ? `${to[0]}×${to[1]}` : "";
+  const size = to ? sizeText(to[0], to[1]) : "";
   return (
     <div class="hud top-left">
-      {frame && <span class="hud-chip">{frame.width}×{frame.height}</span>}
+      {frame && <span class="hud-chip">{sizeText(frame.width, frame.height)}</span>}
       {e.isSizeShown && size &&
         <button type="button" class="hud-chip saved-size" title={e.isResizePreview ? t("the size in the size tab; resize makes it") : t("the size every frame is saved at")}
           onPointerDown={stop} onClick={() => e.showTab("size")}>{e.isResizePreview ? t("preview {size}", { size }) : `→ ${size}`}</button>}

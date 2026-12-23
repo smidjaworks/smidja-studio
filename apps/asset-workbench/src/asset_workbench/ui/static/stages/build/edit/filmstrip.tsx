@@ -8,17 +8,17 @@
 
 import type { JSX } from "preact";
 import { useEffect, useRef } from "../../../vendor/hooks.module.js";
-import { routes } from "./routes.js";
 import { IconBrush, IconCheck, IconDiamond } from "../../../ui/icons.js";
 import { FilmHead } from "./film_head.js";
 import type { FilmHeights } from "./film_head.js";
 import type { FilmPlay } from "./film_play.js";
 import type { FrameEntry, Survey } from "./live.js";
-import type { Frame, HeldFrames, Point } from "./model/types.js";
+import type { Frame, Point } from "./model/types.js";
 import type { MenuButtonType } from "./panel_anchors.js";
-import { touched } from "./store.js";
+import { touched, type EditStore } from "./store.js";
 import type { StrayFrame } from "./strays.js";
 import { percent } from "../sizes.js";
+import { thumbOf } from "./editor_derived.js";
 import * as api from "../../../lib/api.js";
 import { toggled } from "../../../lib/collections.js";
 import { pad } from "../../../lib/format.js";
@@ -29,9 +29,8 @@ type FrameHeight = Survey["frames"][number];
 
 type FilmstripProps = {
   frames: FrameEntry[];
-  // The store's map of loaded frames, read for the pictures and the hand work.
-  held: HeldFrames;
-  revision: string | undefined;
+  // Read for the pictures and the hand work of the frames held.
+  store: EditStore;
   active: number;
   checked: Set<number>;
   setChecked: StateSetter<Set<number>>;
@@ -75,13 +74,13 @@ function CellHeight({ size }: { size: FrameHeight }): JSX.Element | null {
 }
 
 type FilmCellProps = {
-  frame: FrameEntry; loaded: Frame | undefined; revision: string | undefined; isOpen: boolean; isChecked: boolean;
+  frame: FrameEntry; loaded: Frame | undefined; thumb: string; isOpen: boolean; isChecked: boolean;
   size: FrameHeight | null; hasAnchors: boolean; redrawn: string | undefined; strays: number | undefined;
   onClick: (event: MouseEvent) => void; onCheck: (event: MouseEvent) => void; onMenu: (at: Point) => void;
 };
 
-function FilmCell({ frame, loaded, revision, isOpen, isChecked, size, hasAnchors, redrawn, strays, onClick, onCheck, onMenu }: FilmCellProps): JSX.Element {
-  const picture = redrawn ? api.generate.thumbUrl(redrawn, 128) : loaded && loaded.thumb ? loaded.thumb : routes.sourceUrl(frame.index, 128, revision);
+function FilmCell({ frame, loaded, thumb, isOpen, isChecked, size, hasAnchors, redrawn, strays, onClick, onCheck, onMenu }: FilmCellProps): JSX.Element {
+  const picture = redrawn ? api.generate.thumbUrl(redrawn, 128) : thumb;
   return (
     <div class={"film-tile" + (isOpen ? " on" : "") + (isChecked ? " checked" : "") + (size && size.off ? " off" : "") + (redrawn ? " new" : "")}
       title={frame.name} onClick={onClick} onContextMenu={(event) => { event.preventDefault(); onMenu({ x: event.clientX, y: event.clientY }); }}>
@@ -122,7 +121,7 @@ function useFollow(active: number, count: number) {
 // The tiles take the focus (one clicked, or tabbed to), so their keys (Del removes a frame) are
 // heard there and not on the canvas: a press on the canvas leaves them (`leaveFilmstrip`), since the
 // canvas keeps the pointer from moving the focus.
-export function Filmstrip({ frames, held, revision, active, checked, setChecked, cleaned, marks, onSelect, onMenu, film, heights, MenuButton, redrawn = null, strays }: FilmstripProps): JSX.Element {
+export function Filmstrip({ frames, store, active, checked, setChecked, cleaned, marks, onSelect, onMenu, film, heights, MenuButton, redrawn = null, strays }: FilmstripProps): JSX.Element {
   const strip = useFollow(active, frames.length);
   const every = frames.map((frame) => frame.index);
   const pick = useRangePick(ownKey, {
@@ -141,7 +140,7 @@ export function Filmstrip({ frames, held, revision, active, checked, setChecked,
     <div class="film">
       <FilmHead checks={checks} film={film} heights={heights} MenuButton={MenuButton} />
       <div class="filmstrip" ref={strip} tabIndex={0} aria-label={t("filmstrip")}>
-        {frames.map((frame) => <FilmCell key={frame.index} frame={frame} loaded={held.get(frame.index)} revision={revision}
+        {frames.map((frame) => <FilmCell key={frame.index} frame={frame} loaded={store.frames.get(frame.index)} thumb={thumbOf(store, frame.index)}
           isOpen={frame.index === active} isChecked={checked.has(frame.index)} size={(sizes && sizes[frame.index]) || null}
           hasAnchors={marks.has(frame.index)} redrawn={redrawn?.get(frame.index)} strays={strays.get(frame.index)?.finds.length}
           onClick={handleClick(frame.index)} onCheck={handleCheck(frame.index)} onMenu={(at) => onMenu(frame.index, at)} />)}

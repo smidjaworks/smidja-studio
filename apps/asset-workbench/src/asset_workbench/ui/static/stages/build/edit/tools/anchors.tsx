@@ -4,15 +4,13 @@
 
 import type { JSX } from "preact";
 import { IconAnchor } from "../../../../ui/icons.js";
-import { knob } from "../../../../lib/knobs.js";
 import { PLACES, SHAPES, inWords } from "../anchors.js";
 import type { MarkKind } from "../anchors.js";
 import { Pills } from "../pills.js";
 import { Check, checkedOf } from "../../../../ui/toggles.js";
 import type { Tool, ToolCtx, ToolOptionsProps } from "./types.js";
+import { nudgeOf } from "./nudge.js";
 import { t, w } from "../../../../lib/i18n.js";
-
-const ARROWS: Record<string, [number, number]> = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };
 
 function AnchorOptions({ settings, setSettings }: ToolOptionsProps): JSX.Element {
   const pickShape = (shape: string) => {
@@ -69,10 +67,9 @@ function markKey(ctx: ToolCtx, event: KeyboardEvent, key: string): boolean {
     a.acts.copyPrevious();
     return true;
   }
-  const step = ARROWS[key];
-  const by = event.shiftKey ? knob("edit", "nudge_shift", 8) : 1;
+  const by = nudgeOf(event, key);
   // No mark to nudge: the arrows step frames, as with any tool.
-  if (step && a.nudge(step[0] * by, step[1] * by)) {
+  if (by && a.nudge(by.dx, by.dy)) {
     event.preventDefault();
     return true;
   }

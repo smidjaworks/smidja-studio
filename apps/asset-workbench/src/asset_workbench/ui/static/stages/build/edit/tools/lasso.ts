@@ -3,21 +3,18 @@
 // the loop being drawn is shown by index.tsx through `ctx.selection.loop`.
 
 import { IconLasso } from "../../../../ui/icons.js";
-import { knob } from "../../../../lib/knobs.js";
 import { howOf, loopSelection } from "../select.js";
 import { HowOptions } from "./options.js";
 import type { Tool, ToolCtx } from "./types.js";
+import { nudgeOf } from "./nudge.js";
 import { w } from "../../../../lib/i18n.js";
-
-const ARROWS: Record<string, [number, number]> = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };
 
 // Arrows move the selection with a select tool in hand (shift: 8 px); false when there is none, so
 // they step frames as before.
 export function nudgeKey(ctx: ToolCtx, event: KeyboardEvent, key: string): boolean {
-  const step = ARROWS[key];
-  if (!step || event.ctrlKey || event.metaKey) return false;
-  const by = event.shiftKey ? knob("edit", "nudge_shift", 8) : 1;
-  if (!ctx.selection.nudge(step[0] * by, step[1] * by)) return false;
+  const by = nudgeOf(event, key);
+  if (!by || event.ctrlKey || event.metaKey) return false;
+  if (!ctx.selection.nudge(by.dx, by.dy)) return false;
   event.preventDefault();
   return true;
 }

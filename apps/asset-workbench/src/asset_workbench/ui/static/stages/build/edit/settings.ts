@@ -191,6 +191,9 @@ export function normaliseKnobs(character: CharacterSettings, extra = {}, standin
   };
 }
 
+// Whether the method keys a background colour: checker samples its two and outline keys none.
+export const isKeyed = (method: string): boolean => method !== "checker" && method !== "outline";
+
 // The background-removal settings as the server's key route spells them.
 export function bgKnobs(bg: BgSettings): Record<string, string | number | boolean> {
   return {

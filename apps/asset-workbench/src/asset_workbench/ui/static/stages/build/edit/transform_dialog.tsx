@@ -8,8 +8,10 @@ import { Dialog, DialogHeader } from "../../../ui/dialog.js";
 import { number, NumberField } from "../../../ui/fields.js";
 import { DialogFoot } from "../../../ui/dialog_foot.js";
 import { FormRow, FormRows } from "../../../ui/form_rows.js";
-import { SPECS, turnBy } from "./model/transform.js";
+import { SPECS, turnBy, MAX_ANGLE } from "./model/transform.js";
 import type { Edges, Spec } from "./model/transform.js";
+import { inWords } from "./anchors.js";
+import { EDGES, TURN_PIXELS } from "./transforming.js";
 import { Segmented } from "../../../ui/toggles.js";
 
 type What = "turn" | "flipX" | "flipY";
@@ -25,7 +27,7 @@ type TurnDialogProps = {
 };
 
 // A turn is ready with an angle that turns: within a whole turn either way, not a whole turn.
-const isTurnReady = (angle: number | null): boolean => angle !== null && angle >= -360 && angle <= 360 && angle % 360 !== 0;
+const isTurnReady = (angle: number | null): boolean => angle !== null && Math.abs(angle) <= MAX_ANGLE && angle % MAX_ANGLE !== 0;
 
 type TurnKnobRowsProps = {
   text: string; setText: (text: string) => void; edge: Edges; setEdge: (edge: Edges) => void; pixel: string; setPixel: (pixel: string) => void;
@@ -36,12 +38,12 @@ function TurnKnobRows({ text, setText, edge, setEdge, pixel, setPixel }: TurnKno
   return (
     <>
       <FormRow label={t("angle, clockwise")} narrow>
-        <span class="set-knob"><NumberField label={t("angle, clockwise")} value={text} min="-360" max="360" step="1" unit="°"
+        <span class="set-knob"><NumberField label={t("angle, clockwise")} value={text} min={-MAX_ANGLE} max={MAX_ANGLE} step="1" unit="°"
           onInput={(e) => setText(e.currentTarget.value)} /></span></FormRow>
       <FormRow label={t("edges")} hint={edge === "grow" ? t("a frame that grows grows every frame of the set with it, so they stay one size") : null}>
-        <Segmented label={t("edges")} value={edge} onChange={setEdge} options={[["grow", t("grow canvas")], ["crop", t("crop")]]} /></FormRow>
+        <Segmented label={t("edges")} value={edge} onChange={setEdge} options={inWords(EDGES)} /></FormRow>
       <FormRow label={t("pixels")}>
-        <Segmented label={t("pixels")} value={pixel} onChange={setPixel} options={[["nearest", t("nearest")], ["smooth", t("smooth")]]} /></FormRow>
+        <Segmented label={t("pixels")} value={pixel} onChange={setPixel} options={inWords(TURN_PIXELS)} /></FormRow>
     </>
   );
 }

@@ -3,7 +3,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "../../../vendor/hooks.module.js";
-import { NumberField, TextField } from "../../../ui/fields.js";
+import { NumberField, TextField, number } from "../../../ui/fields.js";
 import { Pills } from "./pills.js";
 import { SHAPES, boundsOf, countOf, inWords, isConvex, shapeOf, withShape } from "./anchors.js";
 import type { BoxKind, ClearScope, MarkBox, MarkEntry, Marks } from "./anchors.js";
@@ -20,10 +20,10 @@ type MarkFieldsProps = { fields: string[]; value: number[]; onChange: (value: nu
 // whole. `fields` names them in order.
 function MarkFields({ fields, value, onChange }: MarkFieldsProps): JSX.Element {
   const typed = (i: number, text: string) => {
-    const n = Math.round(Number(text));
-    if (text === "" || Number.isNaN(n)) return;
+    const n = number(text);
+    if (n === null) return;
     const next = [...value];
-    next[i] = n;
+    next[i] = Math.round(n);
     onChange(next);
   };
   return (

@@ -15,6 +15,7 @@ import { routes } from "./routes.js";
 import { imageDataOf } from "./pixels.js";
 import { ZoomBox } from "../zoom_box.js";
 import type { Size } from "./model/types.js";
+import { MAX_ZOOM, MIN_ZOOM } from "./view.js";
 import { errorText, t, tw, w } from "../../../lib/i18n.js";
 
 // What is compared: a method, and whether it snaps to the art's grid first.
@@ -29,8 +30,6 @@ export const VARIANTS: Variant[] = [
   { id: "outline", method: "outline", grid: "auto", label: w("outline · grid") },
 ];
 
-const MIN_ZOOM = 0.25;
-const MAX_ZOOM = 32;
 // Sliders fire on every step; wait for the hand to rest before keying seven times.
 const SETTLE_MS = 250;
 

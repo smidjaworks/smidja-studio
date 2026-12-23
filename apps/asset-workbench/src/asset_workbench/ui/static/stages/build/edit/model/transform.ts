@@ -17,6 +17,9 @@ import { clamp } from "../../../../lib/format.js";
 import type { MarkBox, MarkEntry } from "../anchors.js";
 import type { Frame, Pixels, Point } from "./types.js";
 
+// The most a free turn is typed as, either way: once round.
+export const MAX_ANGLE = 360;
+
 export type Spec = { flip: "x" | "y" | null; angle: number };
 export type Edges = "grow" | "crop";
 export type Box = { w: number; h: number };

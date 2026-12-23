@@ -7,7 +7,7 @@ import * as marks from "./anchors.js";
 import type { Marks } from "./anchors.js";
 import type * as sel from "./select.js";
 import { canRedo, canUndo, exportStore, jumpTo, touched } from "./store.js";
-import { resizeKnobs } from "./settings.js";
+import { resizeKnobs, isKeyed } from "./settings.js";
 import type { EditStore } from "./store.js";
 import { canvasMenu, tileMenu } from "./menus.js";
 import type { CanvasActs, EditMenu, TileActs } from "./menus.js";
@@ -25,7 +25,7 @@ import type { RightPress } from "./pointer.js";
 import type { Toaster } from "../../../ui/banner.js";
 import type { Live, Survey } from "./live.js";
 import type { Frame, Point, Size } from "./model/types.js";
-import { joined } from "../../../lib/format.js";
+import { joined, sizeText } from "../../../lib/format.js";
 import { t, tn } from "../../../lib/i18n.js";
 import { replacedText, trimVersions, trimmedText } from "../version_keep.js";
 import { removalNumber, removalOf, removeFrames } from "./remove_frames.js";
@@ -132,7 +132,7 @@ function canvasMenuOf(env: MenusEnv, px: PixelColour | null, acts: MenuActs): Ed
   const set = env.live.current.settings;
   const own = env.late().chosenTool.history;
   return canvasMenu({
-    px, selected: !!(f && f.selection), keyed: set.bg.method !== "checker" && set.bg.method !== "outline",
+    px, selected: !!(f && f.selection), keyed: isKeyed(set.bg.method),
     colour: set.colour, canUndo: canUndo(f) || (!!own && own.can(env.ctx, -1)),
     canRedo: canRedo(f) || (!!own && own.can(env.ctx, 1)), grid: set.pixelGrid, hasFrame: !!f,
   }, acts);
@@ -174,7 +174,7 @@ function savedLine(data: Answer<"saveCutouts">, made: Made | null, trimmed: numb
   return joined(
     made ? t("background removed, saved as v{n}", { n }) : t("saved v{n}", { n }),
     tn(data.written, "{n} frame", "{n} frames"),
-    resize && resize.to ? `${resize.to[0]}×${resize.to[1]}` : "",
+    resize && resize.to ? sizeText(resize.to[0], resize.to[1]) : "",
     resize && resize.note,
     data.replaced ? replacedText(data.replaced) : "",
     trimmedText(trimmed),

@@ -43,7 +43,7 @@ export const SHAPES: [string, string][] = [
 ];
 
 /** A list's choices with their words in the page's language. */
-export const inWords = (list: [string, string][]): [string, string][] => list.map(([id, label]) => [id, tw(label)]);
+export const inWords = <T extends string>(list: [T, string][]): [T, string][] => list.map(([id, label]) => [id, tw(label)]);
 
 // A frame the size survey found a character in: its box and its foot are numbers then.
 export type Measured = Schema<"SizeFrame"> & { top: number; left: number; foot: number };

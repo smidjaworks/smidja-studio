@@ -3,11 +3,11 @@
 // only when it would not fit. Nothing is edited here; the tools work on the
 // source view. Props only.
 
-import type { ComponentChildren, JSX, RefObject } from "preact";
-import { useLayoutEffect, useRef, useState } from "../../../vendor/hooks.module.js";
+import type { ComponentChildren, JSX } from "preact";
+import { useRef } from "../../../vendor/hooks.module.js";
 import { t } from "../../../lib/i18n.js";
-
-type Room = { w: number; h: number };
+import { useElementSize, type ElementSize } from "../../../lib/hooks.js";
+import { FIT_MARGIN } from "./view.js";
 
 type ResizedViewProps = {
   preview: Answer<"previewResize"> | null;
@@ -16,32 +16,17 @@ type ResizedViewProps = {
   children?: ComponentChildren;
 };
 
-// The room the viewport has, followed as it changes size.
-function useRoom(viewport: RefObject<HTMLDivElement | null>): Room {
-  const [room, setRoom] = useState<Room>({ w: 0, h: 0 });
-  useLayoutEffect(() => {
-    const view = viewport.current;
-    if (!view) return undefined;
-    const measure = () => setRoom({ w: view.clientWidth, h: view.clientHeight });
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(view);
-    return () => observer.disconnect();
-  }, []);
-  return room;
-}
-
 // The frame at its saved size: one saved pixel to one pixel of the page, as the source canvas's
 // 100% is, so switching between them shows how much smaller (or larger) the save is. Only a frame
 // saved larger than the room is drawn smaller, to fit it.
-function savedZoom(w: number, h: number, room: Room): number {
-  if (!w || !h || room.w <= 40 || room.h <= 40) return 1;
-  return Math.min(1, (room.w - 40) / w, (room.h - 40) / h);
+function savedZoom(w: number, h: number, room: ElementSize): number {
+  if (!w || !h || room.width <= FIT_MARGIN || room.height <= FIT_MARGIN) return 1;
+  return Math.min(1, (room.width - FIT_MARGIN) / w, (room.height - FIT_MARGIN) / h);
 }
 
 export function ResizedView({ preview, index, frameCount, children }: ResizedViewProps): JSX.Element {
   const viewport = useRef<HTMLDivElement | null>(null);
-  const room = useRoom(viewport);
+  const room = useElementSize(viewport);
   const [w, h] = preview && preview.to ? preview.to : [0, 0];
   const zoom = savedZoom(w, h, room);
 

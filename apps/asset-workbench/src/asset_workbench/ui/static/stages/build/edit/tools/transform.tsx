@@ -10,12 +10,14 @@ import { keyOf } from "../../../../lib/keymap.js";
 import { IconFlipAcross, IconFlipDown, IconRotate, IconTurnLeft, IconTurnRight } from "../../../../ui/icons.js";
 import type { IconProps } from "../../../../ui/icons.js";
 import { IconButton } from "../../../../ui/icon_button.js";
-import { SPECS } from "../model/transform.js";
+import { SPECS, MAX_ANGLE } from "../model/transform.js";
 import type { Spec } from "../model/transform.js";
 import { Pills } from "../pills.js";
 import { NumberField } from "../../../../ui/fields.js";
 import type { TransformSettings } from "../settings.js";
 import type { Tool, ToolOptionsProps, TransformBar } from "./types.js";
+import { inWords } from "../anchors.js";
+import { EDGES, TURN_PIXELS } from "../transforming.js";
 
 // The quick ones, as the options bar draws them: [spec, the edit scope's action, its icon, its words].
 const QUICK: [Spec, string, ComponentType<IconProps>, string][] = [
@@ -45,7 +47,7 @@ function AngleField({ transform }: { transform: TransformBar }): JSX.Element {
   return (
     <>
       <form class="option transform-angle" onSubmit={(e) => { e.preventDefault(); transform.apply(); }} onKeyDown={handleKeyDown}>
-        <NumberField label={t("angle")} value={transform.text} min="-360" max="360" step="1" unit="°"
+        <NumberField label={t("angle")} value={transform.text} min={-MAX_ANGLE} max={MAX_ANGLE} step="1" unit="°"
           onInput={(e) => transform.setText(e.currentTarget.value)} />
       </form>
       {transform.pending && (
@@ -71,9 +73,9 @@ function TransformOptions({ settings, setSettings, transform }: ToolOptionsProps
       <span class="vsep"></span>
       <AngleField transform={transform} />
       <span class="option-label">{t("edges")}</span>
-      <Pills value={knobs.edges} options={[["grow", t("grow canvas")], ["crop", t("crop")]]} onPick={(edges) => set({ edges })} />
+      <Pills value={knobs.edges} options={inWords(EDGES)} onPick={(edges) => set({ edges })} />
       <span class="option-label">{t("pixels")}</span>
-      <Pills value={knobs.pixels} options={[["nearest", t("nearest")], ["smooth", t("smooth")]]} onPick={(pixels) => set({ pixels })} />
+      <Pills value={knobs.pixels} options={inWords(TURN_PIXELS)} onPick={(pixels) => set({ pixels })} />
     </>
   );
 }

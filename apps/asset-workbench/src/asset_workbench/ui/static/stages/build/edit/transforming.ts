@@ -14,7 +14,7 @@
 // to the largest, centred, in the same step: the whole set is loaded for it. "crop" never changes a
 // size.
 
-import { t } from "../../../lib/i18n.js";
+import { t, w } from "../../../lib/i18n.js";
 import { fullRect } from "./pixels.js";
 import * as sel from "./select.js";
 import * as marks from "./anchors.js";
@@ -22,7 +22,7 @@ import type { MarkEntry } from "./anchors.js";
 import { layerFor } from "./model/layers.js";
 import type { RoleLayers } from "./model/layers.js";
 import { recordTransform } from "./model/history.js";
-import { geometry, mapEntry, moveMask, ownSize, resample, transformFrame, turnBy } from "./model/transform.js";
+import { geometry, mapEntry, moveMask, ownSize, resample, transformFrame, turnBy, type Edges } from "./model/transform.js";
 import type { Box, Geometry, Spec } from "./model/transform.js";
 import { ensureLoaded } from "./store.js";
 import type { EditStore } from "./store.js";
@@ -31,6 +31,11 @@ import type { TransformSettings } from "./settings.js";
 import type { Toaster } from "../../../ui/banner.js";
 import type { Live } from "./live.js";
 import type { Frame, Pixels, Point, Rect, Side } from "./model/types.js";
+
+// What a turn does at the frame's edges, and how a free angle reads its pixels, as the tool and the
+// "turn by…" dialog offer them.
+export const EDGES: [Edges, string][] = [["grow", w("grow canvas")], ["crop", w("crop")]];
+export const TURN_PIXELS: [string, string][] = [["nearest", w("nearest")], ["smooth", w("smooth")]];
 
 let GROUP = 0;
 // A step on several frames that undo takes as one (model/history.ts stepGroup): its number.
@@ -172,7 +177,7 @@ async function turnFrames(env: TransformingEnv, spec: Spec, wanted: number[], kn
   const frames = await loadFrames(env, wanted);
   const own = new Map(frames.map((f) => [f, ownSize(f.width, f.height, spec, knobs.edges)]));
   const { canvas, padded } = await grownSet(env, frames, own);
-  const group = ++GROUP;
+  const group = nextGroup();
   for (const f of frames) land(env.store, f, geometry(f.width, f.height, spec, knobs.edges, canvas), labelOf(spec), group, smooth);
   const grown = t("canvas grown to {width}×{height}", { width: canvas ? canvas.w : 0, height: canvas ? canvas.h : 0 });
   for (const f of padded) land(env.store, f, geometry(f.width, f.height, PAD, "grow", canvas), grown, group, false);

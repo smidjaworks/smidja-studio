@@ -66,7 +66,6 @@ export default {
   "copy to the checked": "zkopírovat na označené",
   "copy to the next frame": "zkopírovat na další snímek",
   "could not copy the frame: {why}": "snímek nešel zkopírovat: {why}",
-  "could not copy the report: {why}": "přehled nešel zkopírovat: {why}",
   "darker": "tmavší",
   "defringe": "odstranit lem",
   "frames per second": "snímků za sekundu",

@@ -9,8 +9,10 @@ import type { EditSettings } from "./settings.js";
 import type { Live } from "./live.js";
 import type { Point, Size } from "./model/types.js";
 
-const MIN_ZOOM = 0.25;
-const MAX_ZOOM = 32;
+export const MIN_ZOOM = 0.25;
+export const MAX_ZOOM = 32;
+// The room left round a frame fitted to the view, both sides together.
+export const FIT_MARGIN = 40;
 
 export type ViewEnv = {
   active: number;
@@ -33,7 +35,7 @@ export type View = {
 
 // The zoom that shows the whole frame with a margin: whole from 1x up.
 function fitZoom(view: HTMLElement, frame: Size): number {
-  const zoom = Math.min(MAX_ZOOM, (view.clientWidth - 40) / frame.width, (view.clientHeight - 40) / frame.height);
+  const zoom = Math.min(MAX_ZOOM, (view.clientWidth - FIT_MARGIN) / frame.width, (view.clientHeight - FIT_MARGIN) / frame.height);
   return zoom >= 1 ? Math.floor(zoom) : Math.max(MIN_ZOOM, zoom);
 }
 

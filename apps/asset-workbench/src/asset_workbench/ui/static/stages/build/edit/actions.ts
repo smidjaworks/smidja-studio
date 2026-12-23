@@ -7,6 +7,7 @@ import { percent } from "../sizes.js";
 import { imageDataOf } from "./pixels.js";
 import { pad } from "../../../lib/format.js";
 import { t, tn } from "../../../lib/i18n.js";
+import { copyText } from "../../../lib/download.js";
 import { applyKey, ensureLoaded, exportStore } from "./store.js";
 import { bgKnobs, resizeKnobs } from "./settings.js";
 import { strayKnobs } from "./strays.js";
@@ -133,25 +134,22 @@ function reportText(survey: Survey): { text: string; rows: number } {
 async function report(env: ActionsEnv): Promise<void> {
   if (!env.survey) return;
   const { text, rows } = reportText(env.survey);
-  try {
-    await navigator.clipboard.writeText(text);
-    env.showBanner.done(tn(rows, "copied the size report ({n} row)", "copied the size report ({n} rows)"));
-  } catch (error) {
-    env.showBanner.error(t("could not copy the report: {why}", { why: (error as Error).message || String(error) })); // the clipboard refuses with a DOMException
-  }
+  if (await copyText(text)) env.showBanner.done(tn(rows, "copied the size report ({n} row)", "copied the size report ({n} rows)"));
+  else env.showBanner.error(t("could not copy"));
 }
 
 export function makeActions(env: ActionsEnv): Actions {
   const cleanAsked = (keep: Strays["keep"]): DeriveAsk =>
     ({ op: "clean", clean: { ...strayKnobs(env.live.current.settings.strays), keep }, indices: env.targetIndices() });
+  const resizeAsked = (): DeriveAsk => ({ op: "resize", size: resizeKnobs(env.live.current.settings.resize) });
   return {
     cleanAsked,
     cleanStrays: (keep) => derive(env, cleanAsked(keep)),
     removeBackground: (patch, only) => removeBackground(env, patch, only),
     derive: (body, throws) => derive(env, body, throws),
-    resizeSet: () => derive(env, { op: "resize", size: resizeKnobs(env.live.current.settings.resize) }),
+    resizeSet: () => derive(env, resizeAsked()),
     removalAsked: () => ({ op: "remove-background", knobs: bgKnobs(env.live.current.settings.bg), indices: env.targetIndices() }),
-    resizeAsked: () => ({ op: "resize", size: resizeKnobs(env.live.current.settings.resize) }),
+    resizeAsked,
     report: () => report(env),
   };
 }

@@ -65,6 +65,7 @@ export function ToolRail({ current, onPick }: ToolRailProps): JSX.Element {
           {tool.sep && <span class="rail-sep"></span>}
           <button type="button"
             class={"tool" + (tool.id === current ? " on" : "")}
+            aria-label={tw(tool.label)} aria-pressed={tool.id === current}
             title={tw(tool.label) + " (" + keyOf("edit.tools", "tool." + tool.id) + ")"}
             onClick={() => onPick(tool.id)}
           >

@@ -3,15 +3,14 @@
 // The finds and the kept ones are strays.ts's, their marks on the canvas stray_marks.tsx's.
 
 import type { JSX } from "preact";
-import { IconChevronRight, IconContrast } from "../../../ui/icons.js";
+import { IconContrast } from "../../../ui/icons.js";
 import { Check, checkedOf, Segmented } from "../../../ui/toggles.js";
 import { ColorBox } from "../../../ui/color_box.js";
 import { HelpTip } from "../../../ui/help_tip.js";
 import { SaveSplitButton } from "./new_set_menu.js";
 import { replacesNow } from "./save_choice.js";
 import type { SaveChoice } from "./save_choice.js";
-import { Pills } from "./pills.js";
-import { Body, Cap, Range, TabFoot } from "./panel_parts.js";
+import { Body, Cap, Range, TabFoot, FoldMore, GridKnobs } from "./panel_parts.js";
 import { strayCounts } from "./strays.js";
 import type { StrayCounts, StrayKind, Strays } from "./strays.js";
 import type { StraySettings } from "./settings.js";
@@ -90,18 +89,13 @@ function MoreKnobs({ settings, setStrays }: KnobsProps): JSX.Element {
   const what = [t("leftover size"), t("inside the character too"), t("pixel grid")].join(", ");
   return (
     <>
-      <button type="button" class="fold-more" aria-expanded={more} title={what} onClick={() => setStrays({ more: !more })}>
-        <span class="fold-chev" aria-hidden="true"><IconChevronRight size="xs" /></span>{more ? t("less") : t("more · {what}", { what })}
-      </button>
+      <FoldMore isOpen={more} what={what} onToggle={() => setStrays({ more: !more })} />
       {more && <>
         <Range label={t("leftover size")} unit="px" title={t("the largest patch of the background's colour that counts as left behind")}
           min="1" max="64" value={settings.leftoverSize} onInput={(leftoverSize) => setStrays({ leftoverSize })} />
         <Check label={t("inside the character too")} title={t("patches of the background's colour with the character all round them: eyes and teeth go too")}
           checked={settings.enclosed} onChange={(event) => setStrays({ enclosed: checkedOf(event) })} />
-        <Pills label={t("pixel grid")} value={settings.grid} options={[["off", t("off")], ["auto", t("auto")], ["size", t("size")]]}
-          onPick={(grid) => setStrays({ grid })} />
-        {settings.grid === "size" && <Range label={t("cell")} unit="px" title={t("how many pixels one art pixel spans")} min="2" max="64" value={settings.cell}
-          onInput={(cell) => setStrays({ cell })} />}
+        <GridKnobs grid={settings.grid} cell={settings.cell} onChange={setStrays} />
       </>}
     </>
   );

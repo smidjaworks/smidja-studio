@@ -17,7 +17,6 @@ import { ResizedView } from "./resized.js";
 import { HudChips } from "./hud.js";
 import { BgPreviewLayer } from "./bg_preview_layer.js";
 import { StrayMarks } from "./stray_marks.js";
-import { leaveFilmstrip } from "./filmstrip.js";
 import { bgSummary } from "./panel_background.js";
 import { bgKnobs } from "./settings.js";
 import { compareKeyOf } from "./editor_derived.js";
@@ -25,11 +24,9 @@ import type { Editor } from "./editor.js";
 import type { Turn } from "./turn_preview.js";
 import type { Tool } from "./tools/index.js";
 import type { Frame } from "./model/types.js";
+import { FrameWrap, GRID_ZOOM, PixelGrid, viewportHandlers } from "./viewport_parts.js";
 import { t } from "../../../lib/i18n.js";
 import { IconButton } from "../../../ui/icon_button.js";
-
-// From this zoom a pixel is big enough for the grid between pixels to be worth drawing.
-export const GRID_ZOOM = 8;
 
 const stop = (event: Event) => event.stopPropagation();
 
@@ -52,17 +49,16 @@ type FrameLayerProps = { editor: Editor; frame: Frame; current: string; turn: Tu
 
 // The frame and what is drawn over it, in the frame's pixels at the zoom.
 function FrameLayer({ editor: e, frame, current, turn }: FrameLayerProps): JSX.Element {
-  const { settings, zoom, pan, survey, active } = e;
+  const { settings, zoom, survey, active } = e;
   const anchors = settings.anchors;
   return (
-    <div class={"frame-wrap" + (turn.preview ? " previewing" : "")}
-      style={`left:${pan.x}px;top:${pan.y}px;width:${frame.width * zoom}px;height:${frame.height * zoom}px`}>
+    <FrameWrap editor={e} frame={frame} className={turn.preview ? " previewing" : ""}>
       <canvas class="pixels" ref={e.canvas}></canvas>
       {e.bgShown && <BgPreviewLayer preview={e.bgShown} split={e.split} onSplit={e.setSplit} what={bgSummary(settings.bg)} />}
       {!e.bgShown && e.strays.preview && <BgPreviewLayer preview={e.strays.preview} split={e.split} onSplit={e.setSplit} what={t("strays out")} />}
       {e.strays.isOn && !e.strays.preview && <StrayMarks strays={e.strays} zoom={zoom} />}
       {(frame.selection || e.selLoop) && <SelectionAnts path={frame.selectionPath} loop={e.selLoop} zoom={zoom} />}
-      {settings.pixelGrid && zoom >= GRID_ZOOM && <div class="pixel-grid" style={`background-size:${zoom}px ${zoom}px`}></div>}
+      <PixelGrid editor={e} />
       {turn.box && <TransformBox box={turn.box} angle={turn.angle} zoom={zoom} preview={turn.preview} />}
       {settings.guides && survey && survey.frames[active] && <SizeGuides survey={survey} index={active} zoom={zoom} />}
       {(current === "anchors" || e.shown.includes("anchors")) &&
@@ -71,7 +67,7 @@ function FrameLayer({ editor: e, frame, current, turn }: FrameLayerProps): JSX.E
           pending={e.loop ? e.work.placing.loopShape() : null}
           width={frame.width} height={frame.height} zoom={zoom}
           selected={anchors.place === "point" ? "point:" + anchors.point : anchors.place} />}
-    </div>
+    </FrameWrap>
   );
 }
 
@@ -107,13 +103,9 @@ type ViewportProps = { editor: Editor; tool: Tool; turn: Turn };
 
 function EditViewport({ editor: e, tool, turn }: ViewportProps): JSX.Element {
   const { frame, settings, loop, work } = e;
-  const { pointer } = work;
   return (
     <div class={"edit-viewport" + (e.sampling ? " sampling" : tool.viewClass ? " " + tool.viewClass : "")} ref={e.viewport}
-      onPointerDown={(event) => { e.film.stop(); leaveFilmstrip(); pointer.onPointerDown(event); }} onMouseDown={(event) => event.button === 1 && event.preventDefault()}
-      onPointerMove={pointer.onPointerMove} onPointerUp={pointer.onPointerUp} onPointerCancel={pointer.onPointerUp}
-      onLostPointerCapture={pointer.onPointerUp} onPointerLeave={() => e.setHovering(false)} onPointerEnter={() => e.setHovering(true)}
-      onWheel={pointer.onWheel} onContextMenu={(event) => event.preventDefault()}>
+      {...viewportHandlers(e)} onPointerLeave={() => e.setHovering(false)} onPointerEnter={() => e.setHovering(true)}>
       {frame && <FrameLayer editor={e} frame={frame} current={tool.id} turn={turn} />}
       <BrushCursor editor={e} tool={tool} />
       {loop &&

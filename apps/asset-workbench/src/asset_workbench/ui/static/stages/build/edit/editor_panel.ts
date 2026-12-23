@@ -16,7 +16,7 @@ import type { StraysTabProps } from "./panel_strays.js";
 import type { Scope } from "./panel_parts.js";
 import type { VersionsTabProps } from "./panel_versions.js";
 import { t } from "../../../lib/i18n.js";
-import { folderName } from "../../../lib/format.js";
+import { folderName, sizeText } from "../../../lib/format.js";
 
 // The name "save as a new set…" offers: the set's, then what the take did (`fox-nobg`).
 export function newSetName(e: Editor, suffix: string): string {
@@ -113,7 +113,7 @@ export function panelParts(e: Editor): PanelParts {
       palette: e.work.pointer.framePalette, sample: e.sample, onHere: () => { recolourHere(e); }, onNewSet: () => e.setRecolouring(true),
     },
     size: {
-      source: frame ? `${frame.width}×${frame.height}` : "", resize: settings.resize, setResize: e.setResize,
+      source: frame ? sizeText(frame.width, frame.height) : "", resize: settings.resize, setResize: e.setResize,
       info: e.isResizeReady ? e.resizeInfo : null, frameCount: frames.length,
       derives: !!e.onDerive, ready: e.isResizeReady, busy, onResize: actions.resizeSet, thumb: thumbOf(e.store, e.active),
       next: e.version ? e.version.next : null,

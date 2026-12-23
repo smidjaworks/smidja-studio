@@ -4,17 +4,17 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../../vendor/hooks.module.js";
-import { IconChevronRight, IconContrast, IconGrid } from "../../../ui/icons.js";
+import { IconContrast, IconGrid } from "../../../ui/icons.js";
 import { SaveSplitButton } from "./new_set_menu.js";
 import { replacesNow } from "./save_choice.js";
 import type { SaveChoice } from "./save_choice.js";
 import { Check, checkedOf, Segmented, Switch } from "../../../ui/toggles.js";
 import { ColorBox } from "../../../ui/color_box.js";
-import { Pills } from "./pills.js";
-import { Body, Cap, GuideLine, Range, TabFoot } from "./panel_parts.js";
+import { Body, Cap, GuideLine, Range, TabFoot, FoldMore, GridKnobs } from "./panel_parts.js";
 import type { BgSettings } from "./settings.js";
 import type { OnSample } from "./tools/index.js";
 import type { MenuButtonType } from "./panel_anchors.js";
+import { isKeyed } from "./settings.js";
 import { HelpTip } from "../../../ui/help_tip.js";
 import { HoverTip } from "../../../ui/hover_tip.js";
 import { joined } from "../../../lib/format.js";
@@ -42,9 +42,8 @@ type AskRefused = (() => Promise<Answer<"getEditMethodsRefused">>) | null;
 
 // What the background knobs are set to, in the few words a tab's title has room for.
 export function bgSummary(bg: BgSettings): string {
-  const keyed = bg.method !== "checker" && bg.method !== "outline";
   const grid = bg.method !== "smooth" && bg.grid !== "off" ? t("grid {size}", { size: bg.grid === "size" ? bg.cell + "px" : t("auto") }) : "";
-  const mode = keyed ? (bg.mode === "colour" ? t("colour key") : t("auto")) : "";
+  const mode = isKeyed(bg.method) ? (bg.mode === "colour" ? t("colour key") : t("auto")) : "";
   return joined(bg.method, mode, grid);
 }
 
@@ -189,26 +188,20 @@ function MethodKnobs({ bg, setBg }: BgKnobsProps): JSX.Element {
 
 type MoreKnobsProps = BgKnobsProps & { more: boolean; onToggleMore: () => void };
 
-// The knobs seldom touched, behind "more": named on its button so nothing is out of sight unsaid.
+// The knobs seldom touched, behind "more".
 function MoreKnobs({ bg, setBg, more, onToggleMore }: MoreKnobsProps): JSX.Element {
   const { method } = bg;
   const isSmooth = method === "smooth";
-  const isColourKey = method !== "checker" && method !== "outline" && bg.mode === "colour";
+  const isColourKey = isKeyed(method) && bg.mode === "colour";
   const extra = [!isColourKey && method !== "outline" && t("sample depth"), method !== "outline" && t("everywhere"), !isSmooth && t("pixel grid")].filter(Boolean);
   return (
     <>
-      {extra.length > 0 &&
-        <button type="button" class="fold-more" aria-expanded={more} title={extra.join(", ")} onClick={onToggleMore}>
-          <span class="fold-chev" aria-hidden="true"><IconChevronRight size="xs" /></span>{more ? t("less") : t("more · {what}", { what: extra.join(", ") })}
-        </button>}
+      {extra.length > 0 && <FoldMore isOpen={more} what={extra.join(", ")} onToggle={onToggleMore} />}
       {more && !isColourKey && method !== "outline" &&
         <Range label={t("sample depth")} unit="px" min="1" max="8" value={bg.border} onInput={(border) => setBg({ border })} />}
       {more && method !== "outline" &&
         <Check label={t("everywhere, not just from the edge")} checked={bg.everywhere} onChange={(e) => setBg({ everywhere: checkedOf(e) })} />}
-      {more && !isSmooth && <Pills label={t("pixel grid")} value={bg.grid} options={[["off", "off"], ["auto", "auto"], ["size", "size"]]}
-        onPick={(grid) => setBg({ grid })} />}
-      {more && !isSmooth && bg.grid === "size" &&
-        <Range label={t("cell")} unit="px" title={t("how many pixels one art pixel spans")} min="2" max="64" value={bg.cell} onInput={(cell) => setBg({ cell })} />}
+      {more && !isSmooth && <GridKnobs grid={bg.grid} cell={bg.cell} onChange={setBg} />}
     </>
   );
 }
@@ -260,14 +253,12 @@ export function BackgroundTab(props: BackgroundTabProps): JSX.Element {
   const { bg, setBg, palette, sample, keyed, thumbKey } = props;
   const thumbs = useMethodThumbs(thumbKey, keyed);
   const refused = useRefusedMethods(props.refusedKey, props.askRefused);
-  // checker samples its two colours and outline keys none, so neither has a colour to pick.
-  const isKeyedMethod = bg.method !== "checker" && bg.method !== "outline";
   return (
     <Body className="bg-tab">
       <Cap>{t("method")}<HelpTip title={t("method")} guide={{ page: "tool-background-remover", anchor: "pixel-art-and-other-methods" }} /></Cap>
       <MethodTiles method={bg.method} thumbs={thumbs} refused={refused} setBg={setBg} />
       <GuideLine section={METHODS[bg.method] || METHODS.smooth} />
-      {isKeyedMethod && <KeyRow bg={bg} setBg={setBg} palette={palette} sample={sample} />}
+      {isKeyed(bg.method) && <KeyRow bg={bg} setBg={setBg} palette={palette} sample={sample} />}
       <MethodKnobs bg={bg} setBg={setBg} />
       <MoreKnobs bg={bg} setBg={setBg} more={props.more} onToggleMore={props.onToggleMore} />
       <BgFoot {...props} />

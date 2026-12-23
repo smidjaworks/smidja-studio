@@ -15,6 +15,7 @@ import { Body, TabFoot, Cap } from "./panel_parts.js";
 import type { ResizeSettings } from "./settings.js";
 import type { MenuButtonType } from "./panel_anchors.js";
 import { t, tw, w } from "../../../lib/i18n.js";
+import { sizeText } from "../../../lib/format.js";
 
 // What the resize preview answered (the frame's picture aside).
 type ResizeInfo = Schema<"ResizeInfo">;
@@ -40,7 +41,7 @@ const ANCHOR_WORDS: Record<string, string> = {
   feet: w("feet: the bottom-centre stays put, so a walk does not bob"),
 };
 
-const dims = (pair: number[] | null | undefined): string => (pair ? `${pair[0]}×${pair[1]}` : "?");
+const dims = (pair: number[] | null | undefined): string => (pair ? sizeText(pair[0], pair[1]) : "?");
 
 // What the resize will do, as the preview of the set answered it: the source,
 // the grid snapped to, the content after the snap and the trim, the size saved.

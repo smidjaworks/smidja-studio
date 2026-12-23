@@ -3,8 +3,6 @@
 
 import { getBlob } from "../api.js";
 import { routes } from "./routes.js";
-import { fullRect } from "./pixels.js";
-import { composite } from "./model/layers.js";
 import * as marks from "./anchors.js";
 import type { MarkKind, Marks } from "./anchors.js";
 import * as sel from "./select.js";
@@ -14,6 +12,7 @@ import type { CanvasActs, TileActs } from "./menus.js";
 import type { MarkActs } from "./mark_menu.js";
 import type { MenusEnv } from "./frame_menus.js";
 import type { Frame } from "./model/types.js";
+import { canvasOf } from "./pixels.js";
 import { t } from "../../../lib/i18n.js";
 
 // The frame on show.
@@ -98,14 +97,7 @@ export function markActs(env: MenusEnv): MarkActs {
 
 // A held frame as it shows, as a PNG.
 async function pngOf(f: Frame): Promise<Blob> {
-  const c = document.createElement("canvas");
-  c.width = f.width;
-  c.height = f.height;
-  const g = c.getContext("2d")!; // a fresh canvas always gives a 2d context
-  const out = g.createImageData(f.width, f.height);
-  composite(f, out, fullRect(f));
-  g.putImageData(out, 0, 0);
-  return (await new Promise<Blob | null>((done) => c.toBlob(done, "image/png"))) as Blob; // null only for an empty canvas, which the clipboard then refuses
+  return (await new Promise<Blob | null>((done) => canvasOf(f).toBlob(done, "image/png"))) as Blob; // null only for an empty canvas, which the clipboard then refuses
 }
 
 // A frame as it shows, on the clipboard as a PNG; the server's copy of one not opened yet.
