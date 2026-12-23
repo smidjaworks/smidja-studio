@@ -12,6 +12,8 @@ import { t } from "../lib/i18n.js";
 
 type KeyCaptureProps = { value: string | null; label: string; fixed?: boolean; onChange: (chord: string | null) => void };
 
+const JUST_CAPTURED_MS = 400; // a click this soon after a capture is the bound key's own
+
 // Whether the button is waiting for keys, and the key layer that hears them while it is.
 function useCapture(onChange: (chord: string | null) => void) {
   const [isCapturing, setCapturing] = useState(false);
@@ -32,7 +34,7 @@ function useCapture(onChange: (chord: string | null) => void) {
     if (chord) done(chord);
     return true;
   }, { modal: true, typing: true, active: isCapturing });
-  const isJustCaptured = () => Date.now() - capturedAt.current < 400;
+  const isJustCaptured = () => Date.now() - capturedAt.current < JUST_CAPTURED_MS;
   return { isCapturing, setCapturing, isJustCaptured };
 }
 

@@ -1,6 +1,8 @@
 // What the "+ my own" field (own_prompts.tsx) makes of what is typed in it: a choice in braces is a
 // matrix of every combination, a pasted list one prompt per item, each checked against the batch.
 // Pure, so the dialog and a test read the same rules.
+import { joined } from "../../lib/format.js";
+
 
 // A list number or bullet at the start of a line: "1. ", "2) ", "- ", "* ".
 const LEAD = /^\s*(?:\d+[.)]|[-*•])\s+/;
@@ -78,7 +80,7 @@ export function matrixRows(label: string, text: string): OwnRow[] {
   const { axes, prompts } = expand(text);
   if (!axes.length) return [{ label, prompt: text.replace(/\\([{}|])/g, "$1").trim(), axes: [] }];
   return prompts.map(({ prompt, axes: taken }) => ({
-    label: [label, ...taken].filter(Boolean).join(" · "),
+    label: joined(label, ...taken),
     prompt,
     axes: taken,
   }));

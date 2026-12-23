@@ -8,7 +8,8 @@
 //   work.step(done, total, t("reading {name}", { name }));
 //   work.end();
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { createListeners } from "../lib/listeners.js";
+
 
 export type PageWork = {
   id: string;
@@ -35,8 +36,8 @@ export type WorkReport = {
 type WorkOptions = { total?: number | null; canStop?: boolean; open?: PageWork["open"] };
 
 const works = new Map<string, PageWork>();
-const listeners = new Set<() => void>();
-const changed = (): void => { for (const hear of listeners) hear(); };
+const changes = createListeners();
+const changed = changes.tell;
 
 let asks = 0;
 
@@ -65,11 +66,6 @@ export const allWork = (): PageWork[] => [...works.values()];
 
 // The work going on, drawn again as it moves.
 export function usePageWork(): PageWork[] {
-  const [, bump] = useState(0);
-  useEffect(() => {
-    const hear = (): void => bump((count: number) => count + 1);
-    listeners.add(hear);
-    return () => { listeners.delete(hear); };
-  }, []);
+  changes.useChanges();
   return allWork();
 }

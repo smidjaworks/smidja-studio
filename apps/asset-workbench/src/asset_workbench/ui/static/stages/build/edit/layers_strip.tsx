@@ -12,6 +12,7 @@ import { numberOf } from "./inputs.js";
 import type { Layering } from "./layering.js";
 import type { LayerRowData } from "../../../shared/layers_strip.js";
 import type { Frame, Layer, Layout, Point } from "./model/types.js";
+import { joined } from "../../../lib/format.js";
 import { t } from "../../../lib/i18n.js";
 
 // The strip's actions: the layering's, the eye's alt+click and a row's menu.
@@ -67,8 +68,8 @@ function rowsOf({ layout, frame, acts, stamp }: Pick<LayersStripProps, "layout" 
     return {
       id: slot.id,
       name: slot.name,
-      kind: [slot.kind === "mask" ? t("mask") : t("pixels"), slot.opacity < 1 && `${Math.round(slot.opacity * 100)}%`,
-        painted && t("on {n}", { n: painted })].filter(Boolean).join(" · "),
+      kind: joined(slot.kind === "mask" ? t("mask") : t("pixels"), slot.opacity < 1 && `${Math.round(slot.opacity * 100)}%`,
+        painted && t("on {n}", { n: painted })),
       thumb: layer && frame && <LayerThumb frame={frame} layer={layer} stamp={stamp} />,
       visible: slot.visible,
       on: slot.id === layout.active,

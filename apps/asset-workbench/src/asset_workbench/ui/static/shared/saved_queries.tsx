@@ -10,6 +10,7 @@ import { IconButton } from "../ui/icon_button.js";
 import { IconX } from "../ui/icons.js";
 import { RemoveDialog } from "./remove_dialog.js";
 import { term } from "./assets_search.js";
+import { classes } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 
 type Counted = [string, number];
@@ -63,7 +64,7 @@ export function SavedQueries({ label, kept, query, onPick, onRemove, onSave, nou
   const typed = query.trim();
   const isOffered = typed !== "" && !kept.some((one) => one.query === typed) && naming === null;
   const handleSave = () => onSave(naming ?? "").then((isDone) => { if (isDone) setNaming(null); });
-  return <>{(kept.length > 0 || isOffered) && <div class={"tag-row" + (className ? " " + className : "")} role="group" aria-label={label}>
+  return <>{(kept.length > 0 || isOffered) && <div class={classes("tag-row", className)} role="group" aria-label={label}>
       {kept.map((one) => <span class="saved-query" key={one.id}>
         <Chip on={one.query === typed} title={one.query} count={one.count} onClick={() => onPick(one)}>{one.name}</Chip>
         <IconButton icon={IconX} size="xs" label={t("remove the {what} {name}", { what: noun, name: one.name })}

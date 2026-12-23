@@ -7,7 +7,7 @@
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
 import { t, tc, tn, tw } from "../../lib/i18n.js";
-import { bytesText, dayText, sizeText } from "../../lib/format.js";
+import { bytesText, dayText, joined, sizeText } from "../../lib/format.js";
 import { IconStar } from "../../ui/icons.js";
 import type { Column } from "../../ui/data_table.js";
 import { Thumb } from "../../shared/thumb.js";
@@ -31,7 +31,7 @@ export function sizeSaid(item: Entry): string {
   const params = item.params || {};
   const pixels = sizeText(item.width || params.width, item.height || params.height);
   const frames = item.count ? tn(item.count, "{n} frames", "{n} frames") : "";
-  if (item.kind === "sheet") return [frames, pixels].filter(Boolean).join(" · ");
+  if (item.kind === "sheet") return joined(frames, pixels);
   if (item.kind === "animation") return frames || pixels;
   return pixels;
 }

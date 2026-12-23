@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
-import { useRecheckOnVisible } from "../lib/hooks.js";
+import { usePolling } from "../lib/hooks.js";
 
 type Run = Schema<"RecipeRun">;
 
@@ -65,11 +65,6 @@ export function useRecipeRuns({ isOn = true, liveMs = LIVE_MS, idleMs = IDLE_MS 
   const taken = (line: Schema<"RecipeRuns">): void => { setRuns(line.entries); setHold({ paused: line.paused, reason: line.reason, left: line.left ?? null }); setFailed(null); };
   const read = useLineRead(isOn, taken, setFailed, () => setReads((count) => count + 1));
   const isGoing = runs.some(isLive);
-  useEffect(() => {
-    if (!isOn || document.hidden) return undefined;
-    const timer = setTimeout(read, reads === 0 ? 0 : isGoing ? liveMs : idleMs);
-    return () => clearTimeout(timer);
-  }, [reads, isOn, read]);
-  useRecheckOnVisible(read);
+  usePolling(read, reads, reads === 0 ? 0 : isGoing ? liveMs : idleMs, isOn);
   return { runs, hold, failed, reads, reload: read };
 }

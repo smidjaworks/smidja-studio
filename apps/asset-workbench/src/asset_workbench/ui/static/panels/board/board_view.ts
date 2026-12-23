@@ -3,6 +3,7 @@
 // things, zoom about the middle, bring a thing into the middle or just into view.
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { clamp } from "../../lib/format.js";
 import { pref, setPref } from "../../lib/prefs.js";
 import { useElementSize } from "../../lib/hooks.js";
 import type { ElementSize } from "../../lib/hooks.js";
@@ -14,7 +15,7 @@ import { ZOOM_MAX, ZOOM_MIN } from "./canvas.js";
 // The first board's view is `board.view`, as it was before there were several; another's `board.view.<id>`.
 const viewPref = (id: string): string => (id === "1" ? "board.view" : `board.view.${id}`);
 
-const clampZoom = (zoom: number): number => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom));
+const clampZoom = (zoom: number): number => clamp(zoom, ZOOM_MIN, ZOOM_MAX);
 
 // The view that shows `frame` in the middle of `size`, `margin` round it, at most at `most`.
 function viewOn(frame: Frame, size: ElementSize, margin: number, most: number): View {

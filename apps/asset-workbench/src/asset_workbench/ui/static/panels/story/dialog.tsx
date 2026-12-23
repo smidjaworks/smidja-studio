@@ -17,9 +17,10 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { t, tn } from "../../lib/i18n.js";
-import { setHashParams, useHashParam } from "../../lib/route.js";
+import { placeHref, setHashParams, useHashParam } from "../../lib/route.js";
 import { useAnswer, useInOrder } from "../../lib/hooks.js";
 import * as api from "../../lib/api.js";
+import { joined } from "../../lib/format.js";
 import { useBanner } from "../../ui/banner.js";
 import { Segmented } from "../../ui/toggles.js";
 import { Chip } from "../../ui/chip.js";
@@ -45,12 +46,12 @@ function blocksOf(data: DialogView): Map<string, string | null> {
 
 // The head's count: lines, and the choices, ends and jumps there are.
 function countWords(counts: DialogView["counts"]): string {
-  return [
+  return joined(
     tn(counts.lines, "{n} line", "{n} lines"),
     counts.choices > 0 && tn(counts.choices, "{n} choice", "{n} choices"),
     counts.ends > 0 && tn(counts.ends, "{n} end", "{n} ends"),
     counts.jumps > 0 && tn(counts.jumps, "{n} jump", "{n} jumps"),
-  ].filter(Boolean).join(" · ");
+  );
 }
 
 type DialogPageProps = {
@@ -100,7 +101,7 @@ function Crumb({ data, onBack, onOpenQuest }: { data: DialogView; onBack: () => 
     <div class="story-crumb hint">
       <a href="#/story" onClick={(e) => { e.preventDefault(); onBack(); }}>{t("story")}</a>
       {act && <> › {act.name}</>}
-      {quest && <> › <a href={`#/story?quest=${quest.id}`} onClick={(e) => { e.preventDefault(); onOpenQuest(quest.id); }}>{quest.name}</a></>}
+      {quest && <> › <a href={placeHref("story", { quest: quest.id })} onClick={(e) => { e.preventDefault(); onOpenQuest(quest.id); }}>{quest.name}</a></>}
       {step && <> › {t("step {n}", { n: step.position + 1 })}</>}
     </div>
   );

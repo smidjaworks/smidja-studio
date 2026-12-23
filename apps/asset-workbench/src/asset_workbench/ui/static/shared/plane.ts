@@ -16,7 +16,7 @@
 
 import { useRef, useState } from "../vendor/hooks.module.js";
 import { clamp } from "../lib/format.js";
-import { useElementSize } from "../lib/hooks.js";
+import { useElementSize, useLatest } from "../lib/hooks.js";
 import { useWheelZoom } from "../lib/view.js";
 import type { Size } from "../lib/view.js";
 import { usePlaneDrag } from "./plane_drag.js";
@@ -69,8 +69,7 @@ export function usePlane(options: PlaneOptions) {
   const [box, setBox] = useState<Frame | null>(null);
   const [ghost, setGhost] = useState<Ghost | null>(null);
   const planeRef = useRef<HTMLDivElement | null>(null);
-  const live = useRef<PlaneLive>({ ...options, view, selection: options.selection ?? null });
-  live.current = { ...options, view, selection: options.selection ?? null };
+  const live = useLatest<PlaneLive>({ ...options, view, selection: options.selection ?? null });
   const at = (id: string): Place => placeWhile(moving, placeOf, id);
   // A point on the screen as a point on the plane.
   const toPlane = (e: { clientX: number; clientY: number }): Place => {

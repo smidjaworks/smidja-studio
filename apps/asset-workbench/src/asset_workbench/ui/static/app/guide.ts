@@ -7,13 +7,14 @@
 // a rail open as a drawer, and a rail opened as a drawer closes the guide. A pinned rail is part
 // of the page and stays; the guide hangs over it.
 
-import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { useEffect, useState } from "../vendor/hooks.module.js";
 import { GUIDE_HOME, GUIDE_RUNS, OPEN_GUIDE_EVENT, OPEN_GUIDE_HERE_EVENT, openGuideHere } from "../lib/guide_link.js";
 import type { GuidePlace } from "../lib/guide_link.js";
+import { useLatest } from "../lib/hooks.js";
 import { useKeymap } from "../lib/keymap.js";
 import { JOBS_PLACE, placeItem } from "../lib/route.js";
 import type { RailState } from "./activity.js";
-import { STEPS, halfOf, placeOfHalf } from "./steps.js";
+import { STEPS, railPlaceOf } from "./steps.js";
 
 // Where the guide tells of what is shown: with no game open, its runs (the first sets the app up);
 // in a project's steps the step's section (animate, asked for, is the sheet's animations); else
@@ -26,14 +27,13 @@ export function guideHere(place: string, stage: string | null, hasGame: boolean)
     const step = STEPS.find((each) => each.id === stage);
     if (step) return step.guide;
   }
-  const id = place === "projects" ? placeOfHalf(halfOf(stage) ?? "make") : place;
+  const id = railPlaceOf(place, stage);
   return (id && placeItem(id)?.guide) || GUIDE_HOME;
 }
 
 // The two ways the drawer is asked to open: at a place named, or here.
 function useGuideAsks(openAt: (place: GuidePlace) => void, here: () => GuidePlace): void {
-  const latest = useRef({ openAt, here });
-  latest.current = { openAt, here };
+  const latest = useLatest({ openAt, here });
   useEffect(() => {
     const handleOpen = (event: Event) => latest.current.openAt((event as CustomEvent<GuidePlace>).detail); // the event carries the place
     const handleHere = () => latest.current.openAt(latest.current.here());

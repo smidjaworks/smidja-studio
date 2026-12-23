@@ -4,6 +4,7 @@
 
 import { useEffect } from "../../../vendor/hooks.module.js";
 import type { RefObject } from "preact";
+import { clamp } from "../../../lib/format.js";
 import type { EditSettings } from "./settings.js";
 import type { Live } from "./live.js";
 import type { Point, Size } from "./model/types.js";
@@ -40,7 +41,7 @@ function fitZoom(view: HTMLElement, frame: Size): number {
 function steppedZoom(was: number, factor: number): number {
   let zoom = was * factor;
   if (zoom >= 1) zoom = factor > 1 ? Math.max(Math.round(zoom), Math.floor(was) + 1) : Math.min(Math.round(zoom), Math.ceil(was) - 1);
-  return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
+  return clamp(zoom, MIN_ZOOM, MAX_ZOOM);
 }
 
 const centred = (view: HTMLElement, frame: Size, zoom: number): Point => ({

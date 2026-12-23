@@ -5,6 +5,7 @@
 // here. A press hands the item and its button to `onItem`, which opens what it opens.
 
 import type { JSX } from "preact";
+import { classes } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 
 // A dot's colour: answers, behind or held, does not answer, news, not known yet.
@@ -33,7 +34,7 @@ export function StatusBar({ line, items, onItem }: StatusBarProps): JSX.Element 
       <span class="status-bar-line">{line}</span>
       <span class="grow"></span>
       {items.map((item) => (
-        <button key={item.id} type="button" class={"status-bar-item" + (item.tone ? " " + item.tone : "")}
+        <button key={item.id} type="button" class={classes("status-bar-item", item.tone)}
           aria-label={item.label} title={item.title} aria-expanded={item.isOpen}
           aria-haspopup={item.isOpen === undefined ? undefined : "dialog"}
           onClick={(event) => onItem(item, event.currentTarget)}>

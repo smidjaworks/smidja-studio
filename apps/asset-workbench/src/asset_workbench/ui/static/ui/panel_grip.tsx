@@ -7,14 +7,13 @@
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { clamp } from "../lib/format.js";
 import { dragOnWindow } from "../lib/pointer.js";
 
 const STEP = 16;
 
 // The panel's width as it is drawn now.
 const widthNow = (grip: HTMLElement | null): number => Math.round(grip?.parentElement?.getBoundingClientRect().width || 0);
-
-const clamped = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, Math.round(value)));
 
 // How wide the grip's panel is now, told again whenever it changes; `asked` is a width asked for and
 // not drawn yet (keys pressed fast come before the redraw), let go once the panel is redrawn.
@@ -57,14 +56,14 @@ export function PanelGrip({ min, max, label, title, onWidth, onReset }: PanelGri
     const startWidth = widthNow(gripRef.current);
     askedRef.current = null;
     setDragging(true);
-    stopRef.current = dragOnWindow((event) => onWidth(clamped(startWidth + event.clientX - startX, min, max)), () => setDragging(false));
+    stopRef.current = dragOnWindow((event) => onWidth(clamp(Math.round(startWidth + event.clientX - startX), min, max)), () => setDragging(false));
   };
   const handleKey = (event: KeyboardEvent) => {
     const step = event.key === "ArrowRight" ? STEP : event.key === "ArrowLeft" ? -STEP : 0;
     if (!step) return;
     event.preventDefault();
     event.stopPropagation(); // the place's own keys never hear it
-    askedRef.current = clamped((askedRef.current ?? widthNow(gripRef.current)) + step, min, max);
+    askedRef.current = clamp((askedRef.current ?? widthNow(gripRef.current)) + step, min, max);
     onWidth(askedRef.current);
   };
   return <div ref={gripRef} class={"panel-grip" + (isDragging ? " dragging" : "")} role="separator" aria-orientation="vertical"

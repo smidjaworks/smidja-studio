@@ -12,8 +12,7 @@ import type { ComponentChildren, JSX } from "preact";
 import { IconChevronRight } from "./icons.js";
 import { t } from "../lib/i18n.js";
 import { classes } from "../lib/format.js";
-
-export type TreePoint = { x: number; y: number };
+import type { Point } from "../lib/pointer.js";
 
 type TreeRowProps = {
   depth?: number;
@@ -29,7 +28,7 @@ type TreeRowProps = {
   quiet?: boolean;
   title?: string;
   onOpen?: (() => void) | null;
-  onMenu?: ((at: TreePoint) => void) | null;
+  onMenu?: ((at: Point) => void) | null;
   children?: ComponentChildren;
 };
 
@@ -58,9 +57,9 @@ export function TreeRow({ depth = 0, name, label, open, onFold, thumb, mark, wha
     </>
   );
   const handleMenu = onMenu ? (event: MouseEvent) => { event.preventDefault(); onMenu({ x: event.clientX, y: event.clientY }); } : undefined;
-  const classes = "tree-row depth-" + Math.min(depth, DEEPEST) + (open ? " open" : "") + (quiet ? " quiet" : "");
+  const rowClass = "tree-row depth-" + Math.min(depth, DEEPEST) + (open ? " open" : "") + (quiet ? " quiet" : "");
   return (
-    <li class={classes} onContextMenu={handleMenu}>
+    <li class={rowClass} onContextMenu={handleMenu}>
       <TreeFold open={open} onFold={onFold} label={words} />
       {onOpen
         ? <button type="button" class="tree-pick" title={title ?? words} onClick={onOpen}>{body}</button>

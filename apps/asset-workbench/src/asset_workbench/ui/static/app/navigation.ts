@@ -1,11 +1,12 @@
-// What moves the shell between projects, places and steps: opening a project (from its tab, the
+// What moves the shell between projects, places and steps: opening a project (from the
 // address, the library's lineage or the palette), a place of the rail on the step its half was
 // last on, a place opened on something the address carries, and the catalog on an entry.
 
 import * as api from "../lib/api.js";
-import { formatRoute, hashPath, setHashParams } from "../lib/route.js";
+import { hashPath, placeHref, setHashParams } from "../lib/route.js";
 import { setPref } from "../lib/prefs.js";
 import { t, tn } from "../lib/i18n.js";
+import type { PlaceParams } from "../lib/route.js";
 import { workingWhile } from "../ui/banner.js";
 import { showItem } from "../stages/catalog/catalog.js";
 import { showCharacter } from "../stages/catalog/characters.js";
@@ -21,14 +22,13 @@ import type { GameWindowAsk } from "./game_switch.js";
 import type { ShellCore } from "./core.js";
 import type { Studio } from "./projects.js";
 
-// Where an output came from: the project that made it and, for a frame set, the set (and, with
-// the scene step, the sheet animation the scene rides: the catalog's *open in scene*).
-// Where an output came from, as the catalog and the library name it.
+// Where an output came from, as the catalog and the library name it: the project that made it and,
+// for a frame set, the set (and, with the scene step, the sheet animation the scene rides: the
+// catalog's *open in scene*).
 // `sheet`: a sheet of the set's to open on the sheet place (the assets' *by source*).
 export type Lineage = Omit<CatalogLineage, "set"> & { set?: string; sheet?: string };
 // A palette hit, with what was typed to find it.
 export type PaletteHit = Schema<"SearchHit"> & { q?: string };
-type Params = Record<string, string | null | undefined>;
 
 // Opening and closing projects. `keepPlace` stays in the place shown (a tab chosen); otherwise the
 // project's steps come up. `name` is a step asked for by the address; it wins over the one the
@@ -54,21 +54,11 @@ function projectOpeners(core: ShellCore) {
     landOn, openEntry,
     // Another game in this window, as a game tab did: the place shown stays unless a step is asked for.
     openHere: (id: string, step?: string | null) => openEntry(id, step, !step),
-    // A tab keeps the place shown: every place is the open project's.
-    selectTab: (id: string) => { if (id !== core.activeId) openEntry(id, undefined, true); },
-    // A project closed from its tab, opened again with the label and output folder it had.
+    // A game taken off the list, opened again with the label and output folder it had.
     reopen: (entry: { path: string; label: string; output_root?: string | null }) => {
       workingWhile(showBanner, t("opening {name}…", { name: entry.label }),
         api.projects.openPath(entry.path, { label: entry.label, output_root: entry.output_root || undefined }))
         .then(([answer, id]) => landOn(answer, id, null))
-        .catch((error) => showBanner.error(error));
-    },
-    removeEntry: (id: string) => {
-      api.projects.remove(id)
-        .then(() => {
-          if (id === core.activeId) { projects.setStudio(null); projects.setHasFolder(false); }
-          projects.refresh();
-        })
         .catch((error) => showBanner.error(error));
     },
   };
@@ -121,26 +111,22 @@ function lineageOpeners(core: ShellCore, { landOn }: ProjectOpeners) {
   };
 }
 
-// The query of a place's address: the asked values that are set.
-const queryOf = (params: Params): string =>
-  new URLSearchParams(Object.entries(params).filter((pair): pair is [string, string] => !!pair[1])).toString();
-
 // A place opened on something: its address written whole first, so the place, drawn again, reads
 // what to show from it (the route written after finds the path already there).
 function placeVisits(core: ShellCore) {
   const { address, place } = core;
-  const visit = (target: string, query: string) => {
-    history.pushState(null, "", formatRoute({ place: target }) + (query ? "?" + query : ""));
+  const visitPlace = (target: string, params: PlaceParams) => {
+    history.pushState(null, "", placeHref(target, params));
     address.routeSeen.current = hashPath(location.hash);
     place.setPlace(target);
     core.asks.revisit();
   };
   return {
-    visitPlace: (target: string, params: Params) => visit(target, queryOf(params)),
+    visitPlace,
     // The assets opened on what `params` ask (?state=&q=).
-    visitAssets: (params: Params) => visit("assets", queryOf(params)),
+    visitAssets: (params: PlaceParams) => visitPlace("assets", params),
     // The game place opened on one of its tabs ("manage pipelines…").
-    visitGame: (tab: string | null) => visit("game", tab ? "tab=" + tab : ""),
+    visitGame: (tab: string | null) => visitPlace("game", { tab }),
     // A character, an asset or a background in the catalog, open there (its form, or its drawer).
     openInCatalog: (kind: string, id: string, view: CatalogView | null = null) => {
       if (kind === "character") showCharacter(id, view);
@@ -172,19 +158,14 @@ type Visits = ReturnType<typeof placeVisits> & ReturnType<typeof lineageOpeners>
 
 // A palette hit opened: go where it lives. `step` is the build step Tab chose for a set or project.
 function openHit(core: ShellCore, go: Visits, hit: PaletteHit, step?: string | null): void {
-  const { place, catalog, activeId } = core;
+  const { place, activeId } = core;
   if (hit.kind === "project") {
     place.setPlace("projects");
     if (hit.id !== activeId) switchGame(core, go.openHere, { id: hit.id, label: hit.label }, step).catch((error) => core.showBanner.error(error));
     else if (step) core.steps.setStage(activeId, step);
   } else if (hit.kind === "frameset") {
     go.openFrameSet({ project_path: hit.project as string, set: hit.id }, step || "pick"); // a set's hit names its project
-  } else if (hit.kind === "character") {
-    showCharacter(hit.id);
-    catalog.setTab("characters");
-    place.setPlace("catalog");
-    core.asks.revisit(); // the tab picks the character as it is drawn
-  } else if (hit.kind === "asset" || hit.kind === "background") {
+  } else if (["character", "asset", "background"].includes(hit.kind)) {
     go.openInCatalog(hit.kind, hit.id);
   } else if (hit.kind === "level") {
     go.visitPlace("levels", { level: hit.id });

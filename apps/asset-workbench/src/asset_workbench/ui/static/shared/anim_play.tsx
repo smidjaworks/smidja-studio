@@ -13,6 +13,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useRef } from "../vendor/hooks.module.js";
+import { classes } from "../lib/format.js";
 import { t, tw } from "../lib/i18n.js";
 import { Segmented, Switch } from "../ui/toggles.js";
 import { IconButton } from "../ui/icon_button.js";
@@ -179,7 +180,7 @@ export function ViewBar({ view, playing, onToggle, onStep, zooms = VIEW_ZOOMS, d
   counter = null, extra = null, label, className = "" }: ViewBarProps): JSX.Element {
   const { speed, setSpeed, zoom, setZoom, onion, setOnion, grid, setGrid, behind, setBehind } = view;
   return (
-    <div class={"anim-bar" + (className ? " " + className : "")} role="toolbar" aria-label={label ?? t("playback")}>
+    <div class={classes("anim-bar", className)} role="toolbar" aria-label={label ?? t("playback")}>
       <Transport playing={playing} onToggle={onToggle} onStep={onStep} disabled={disabled}>{counter}</Transport>
       {setSpeed && <><span class="hint">{t("speed")}</span>
         <SpeedChoice value={speed ?? 1} onChange={setSpeed} speeds={SPEEDS} /></>}

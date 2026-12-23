@@ -5,6 +5,7 @@
 // change of scope needs no new answer. A box is in the frames' own pixels, [x, y, w, h].
 
 import { useState } from "../../../vendor/hooks.module.js";
+import { clamp } from "../../../lib/format.js";
 import { useAnswer } from "../../../lib/hooks.js";
 import { useBanner } from "../../../ui/banner.js";
 import * as buildApi from "../api.js";
@@ -48,7 +49,7 @@ export const toFraction = (box: ReadonlyArray<number>, cell: ReadonlyArray<numbe
 export function toPixels(box: CropBox, cell: ReadonlyArray<number>): PxBox {
   const x = Math.max(0, Math.round(box.x * cell[0]));
   const y = Math.max(0, Math.round(box.y * cell[1]));
-  return [x, y, Math.max(1, Math.min(cell[0] - x, Math.round(box.w * cell[0]))), Math.max(1, Math.min(cell[1] - y, Math.round(box.h * cell[1])))];
+  return [x, y, clamp(Math.round(box.w * cell[0]), 1, cell[0] - x), clamp(Math.round(box.h * cell[1]), 1, cell[1] - y)];
 }
 
 // The frames a scope crops, by position: the frame shown, the checked, or every one.
@@ -77,7 +78,7 @@ function useCropKnobs(first: number, checked: ReadonlyArray<number>) {
 export function useCrop({ first, checked, count, revision, hands }: CropOpen) {
   const showBanner = useBanner();
   const knobs = useCropKnobs(first, checked);
-  const room = Math.max(0, Math.min(512, Number(knobs.room) || 0));
+  const room = clamp(Number(knobs.room) || 0, 0, 512);
   // "your own box" keeps the character's boxes to draw the other frames' dashed.
   const asked = knobs.find === "everything" ? "everything" : "character";
   const [found] = useAnswer<Found>(() => buildApi.edit.cropFind({ frames: hands() as BodyOf<"findCropBox">["frames"], find: asked, room, revision }),

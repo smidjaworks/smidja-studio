@@ -3,7 +3,8 @@
 // shows its band (stages/build/clip_band.tsx) while the set is open, until the picks are saved or
 // the band is dismissed. Here, in shared, so neither place imports the other.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { createListeners } from "../lib/listeners.js";
+
 
 // Where the band's ways back go: a place, and its address' query.
 export type PlaceBack = { place: string; params: Record<string, string> };
@@ -24,22 +25,16 @@ export type ClipPick = {
 };
 
 let held: ClipPick | null = null;
-const listeners = new Set<() => void>();
+const changes = createListeners();
 
 // A new note (or none): the band of the set before it goes.
 export function holdClipPick(note: ClipPick | null): void {
   held = note;
-  listeners.forEach((listener) => listener());
+  changes.tell();
 }
 
 // The note held, drawn again as it changes.
 export function useClipPick(): ClipPick | null {
-  const [note, setNote] = useState<ClipPick | null>(held);
-  useEffect(() => {
-    const listener = () => setNote(held);
-    listeners.add(listener);
-    listener();
-    return () => { listeners.delete(listener); };
-  }, []);
-  return note;
+  changes.useChanges();
+  return held;
 }

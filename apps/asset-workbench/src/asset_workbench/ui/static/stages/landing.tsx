@@ -11,7 +11,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
-import { agoText, folderName } from "../lib/format.js";
+import { agoText, gameName } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { ActivityGrid, KindBar, activityStats, dayLabel, kindTotals } from "../ui/activity.js";
 import { IconFilm, IconText } from "../ui/icons.js";
@@ -22,6 +22,7 @@ import { t, tn, tw, w } from "../lib/i18n.js";
 import { MissingCard } from "./landing_missing.js";
 import type { Relocate } from "./landing_missing.js";
 import { useGamesInWindows } from "../lib/game_window.js";
+import type { Point } from "../lib/pointer.js";
 import { inDesktopWindow, loadGameHere } from "../lib/shell.js";
 
 type ProjectEntry = Schema<"ListedProject">;
@@ -107,8 +108,6 @@ function Activity({ days, picked, onPick }: ActivityProps): JSX.Element {
 type ProjectCardProps = {
   entry: ProjectEntry; summary: Summary | undefined; isFirst: boolean; lit: string; isInWindow: boolean; onOpen: (id: string) => void;
 };
-type Point = { x: number; y: number };
-
 // What opening a card does: show the window its game already has in the desktop, else the game here.
 function goWords(isFirst: boolean, isInWindow: boolean): string {
   if (isInWindow && inDesktopWindow()) return t("show its window");
@@ -125,7 +124,7 @@ function ProjectCard({ entry, summary, isFirst, lit, isInWindow, onOpen, onMenu 
   return <button class={"proj-card" + (isFirst ? " first" : "") + lit} title={entry.path} aria-haspopup="menu"
     onClick={() => onOpen(entry.id)} onContextMenu={openMenu}>
     <Previews entry={entry} summary={summary} />
-    <span class="proj-name">{entry.label || folderName(entry.path)}</span>
+    <span class="proj-name">{gameName(entry)}</span>
     <span class="proj-path">{entry.path}</span>
     {summary && <Counts summary={summary} />}
     {summary && <Milestones summary={summary} />}
@@ -141,7 +140,7 @@ type GameCardProps = ProjectCardProps & { onRemove: (entry: ProjectEntry) => voi
 // window open is closed in that window first.
 function GameCard({ onRemove, ...card }: GameCardProps): JSX.Element {
   const [menuAt, setMenuAt] = useState<Point | null>(null);
-  const name = card.entry.label || folderName(card.entry.path);
+  const name = gameName(card.entry);
   const items: MenuItem[] = [
     { id: "open", label: goWords(card.isFirst, card.isInWindow) },
     "divider",
@@ -162,7 +161,7 @@ type RemoveGameProps = { entry: ProjectEntry; onRemoved: () => void; onClose: ()
 // "remove fox girl from the list?": the game leaves the list; its folder and files stay, and
 // opening the folder again brings it back.
 function RemoveGame({ entry, onRemoved, onClose }: RemoveGameProps): JSX.Element {
-  const name = entry.label || folderName(entry.path);
+  const name = gameName(entry);
   const remove = () => api.projects.remove(entry.id).then(onRemoved);
   return <RemoveDialog title={t("remove {name} from the list?", { name })} action={t("remove from the list")}
     stays={t("Its folder and everything in it stay on disk: {path}", { path: entry.path })}

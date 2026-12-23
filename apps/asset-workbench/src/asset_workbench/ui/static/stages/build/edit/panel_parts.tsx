@@ -5,6 +5,7 @@ import type { ComponentChildren, JSX } from "preact";
 import { ScopeRow } from "../../../ui/panel_tabs.js";
 import { Slider } from "../../../ui/slider.js";
 import { numberOf } from "./inputs.js";
+import { classes } from "../../../lib/format.js";
 import { useHelpLine } from "../../../lib/guide_help.js";
 import { openGuide } from "../../../lib/guide_link.js";
 import type { GuideSection } from "../../../lib/guide_link.js";
@@ -41,7 +42,7 @@ export function Body({ scope = null, className = "", children }: BodyProps): JSX
   return (
     <>
       {scope && <ScopeRow {...scope} />}
-      <div class={"panel-body" + (className ? " " + className : "")}>{children}</div>
+      <div class={classes("panel-body", className)}>{children}</div>
     </>
   );
 }

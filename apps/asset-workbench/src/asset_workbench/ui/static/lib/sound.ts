@@ -6,7 +6,8 @@
 //
 // A volume of 0 is not heard (lib/now_playing.ts), so a player at 0 neither stops nor is stopped.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { clamp } from "./format.js";
+import { createListeners } from "./listeners.js";
 import { isBoolean, pref, setPref } from "./prefs.js";
 
 export type Sound = {
@@ -28,7 +29,7 @@ const KEYS: Record<keyof Sound, string> = {
 export const SOUND_DEFAULTS: Sound = { volume: 100, muted: false, clipOpensMuted: false, hoverSound: false };
 
 const isVolume = (value: unknown): boolean => typeof value === "number" && value >= 0 && value <= 100;
-const listeners = new Set<() => void>();
+const changes = createListeners();
 
 export const sound = (): Sound => ({
   volume: pref(KEYS.volume, SOUND_DEFAULTS.volume, isVolume),
@@ -40,7 +41,7 @@ export const sound = (): Sound => ({
 // Keeps what changed, for every game, and tells every player.
 export function setSound(change: Partial<Sound>): void {
   (Object.keys(change) as (keyof Sound)[]).forEach((key) => setPref(KEYS[key], change[key], { scope: "global" }));
-  listeners.forEach((listener) => listener());
+  changes.tell();
 }
 
 // settings › sound's reset all: every sound setting back to its default.
@@ -48,14 +49,9 @@ export const resetSound = (): void => setSound(SOUND_DEFAULTS);
 
 // The sound as it stands, drawn again whenever it changes.
 export function useSound(): Sound {
-  const [, setTurn] = useState(0);
-  useEffect(() => {
-    const listener = (): void => setTurn((turn) => turn + 1);
-    listeners.add(listener);
-    return () => { listeners.delete(listener); };
-  }, []);
+  changes.useChanges();
   return sound();
 }
 
 // The volume a media element takes: 0 to 1.
-export const gainOf = (volume: number): number => Math.min(1, Math.max(0, volume / 100));
+export const gainOf = (volume: number): number => clamp(volume / 100, 0, 1);

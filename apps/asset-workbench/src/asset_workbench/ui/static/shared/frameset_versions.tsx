@@ -12,7 +12,7 @@ import { useBanner } from "../ui/banner.js";
 import { SelectBox } from "../ui/select.js";
 import { Captioned } from "../ui/fields.js";
 import { useAnswer } from "../lib/hooks.js";
-import { agoText, bytesText } from "../lib/format.js";
+import { agoText, bytesText, classes } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { t, tn } from "../lib/i18n.js";
 
@@ -97,7 +97,7 @@ type VersionSelectProps = {
 // What a choice does is the place's own; the set bar also shows each version's size and an × on
 // the ones that can go (`space`, `onRemove`).
 export function VersionSelect({ held, value, thumbOf, onChange, className = "", space, onRemove, size }: VersionSelectProps): JSX.Element {
-  return <SelectBox label={t("version")} size={size} className={"version-select" + (className ? " " + className : "")} value={String(value)}
+  return <SelectBox label={t("version")} size={size} className={classes("version-select", className)} value={String(value)}
     options={versionChoices(held, thumbOf, space, onRemove)} onChange={(event) => onChange(Number(event.currentTarget.value))} />;
 }
 

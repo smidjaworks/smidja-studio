@@ -6,10 +6,11 @@
 // item is one more line in ITEMS; the bar (ui/status_bar.tsx) never changes for it. The hooks run
 // in this order on every render.
 
+import { joined } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";
 import { openSettings } from "../lib/settings_link.js";
 import type { StatusBarItem } from "../ui/status_bar.js";
-import { useChecks } from "../state/checks.js";
+import { providerOf, useChecks } from "../state/checks.js";
 import type { CheckState } from "../state/checks.js";
 import { useComfyHealth } from "../state/comfy.js";
 import { useSavedServices } from "../state/saved_services.js";
@@ -25,7 +26,7 @@ function useComfyItem(): ItemNow {
   const saved = useSavedServices();
   const name = saved.hosts.find((each) => each.id === saved.hostId)?.name || host || "";
   const said = ok === null ? t("checking…") : ok ? name : t("not answering");
-  return { text: ["ComfyUI", said].filter(Boolean).join(" · "), tone: ok === null ? "unknown" : ok ? "ok" : "danger" };
+  return { text: joined("ComfyUI", said), tone: ok === null ? "unknown" : ok ? "ok" : "danger" };
 }
 
 const llmCheck = (checks: ReadonlyArray<CheckState>): CheckState | undefined => checks.find((check) => check.kind === "llm");
@@ -34,10 +35,10 @@ function useLlmItem(): ItemNow | null {
   const check = llmCheck(useChecks().checks);
   const saved = useSavedServices();
   if (!check) return null;
-  const name = saved.connections.find((each) => each.id === saved.connectionId)?.name || check.label.split(" · ").slice(1).join(" · ");
+  const name = saved.connections.find((each) => each.id === saved.connectionId)?.name || providerOf(check);
   const { last } = check;
   const said = !last ? t("not asked yet") : last.ok ? name : t("not answering");
-  return { text: [t("LLM"), said].filter(Boolean).join(" · "), tone: !last ? "unknown" : last.ok ? "ok" : "danger" };
+  return { text: joined(t("LLM"), said), tone: !last ? "unknown" : last.ok ? "ok" : "danger" };
 }
 
 // The panel's other rows, said only while one needs a look or tells news not looked at.

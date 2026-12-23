@@ -27,11 +27,11 @@ import { ContextMenu } from "./menus.js";
 import { Segmented } from "./toggles.js";
 import { IconChevronLeft } from "./icons.js";
 import { indexById } from "../lib/collections.js";
+import { clamp, classes } from "../lib/format.js";
 import { dragOnWindow } from "../lib/pointer.js";
 import { DockView } from "./panel_tabs_dock.js";
 import {
-  MIN_DOCK, backToDocks, conformDocks, dockMenuItems, foldedDock, laidOut, moveTab, nudgedHeight, patchedDock, pickedFromDockMenu, pickedTab,
-  sharedHeight, showTab, soloDock,
+  MIN_DOCK, backToDocks, conformDocks, dockMenuItems, foldedDock, laidOut, moveTab, nudgedHeight, pickedFromDockMenu, pickedTab, sharedHeight, showTab, soloDock,
 } from "./panel_tabs_layout.js";
 import type { DockLayout, DockTarget, PanelTab } from "./panel_tabs_layout.js";
 import { IconButton } from "./icon_button.js";
@@ -55,7 +55,7 @@ type FoldedPanelProps = {
 // The panel folded to a column of icons, one per tab; a click shows that tab.
 function FoldedPanel({ label, tabs, className, footFolded, onUnfold, onShow }: FoldedPanelProps): JSX.Element {
   return (
-    <div class={"ptabs folded" + (className ? " " + className : "")} aria-label={label}>
+    <div class={classes("ptabs folded", className)} aria-label={label}>
       <div class="ptabs-icons" role="toolbar" aria-orientation="vertical" aria-label={label}>
         <IconButton icon={IconChevronLeft} size="sm" look="ptabs-icon" label={t("unfold the panel")} onClick={onUnfold} />
         {tabs.map((tab) => (
@@ -86,7 +86,7 @@ function startHeightDrag(
   const startTop = above.offsetHeight;
   const startY = event.clientY;
   dragOnWindow((moved) => {
-    const top = Math.max(MIN_DOCK, Math.min(total - MIN_DOCK, startTop + moved.clientY - startY));
+    const top = clamp(startTop + moved.clientY - startY, MIN_DOCK, total - MIN_DOCK);
     const aboveGrow = (grows * top) / total;
     onLayout(sharedHeight(layout, below, aboveGrow, grows - aboveGrow));
   });
@@ -195,7 +195,7 @@ export function PanelTabs({ label, tabs, layout, onLayout, render, foot = null, 
     if (next !== layout) setLayout(next);
   };
   return (
-    <div class={"ptabs" + (drag.dragging ? " dragging" : "") + (className ? " " + className : "")} aria-label={label}>
+    <div class={classes("ptabs", drag.dragging && "dragging", className)} aria-label={label}>
       {head}
       <div class="ptabs-docks" ref={docksRef}>
         {laid.docks.flatMap((dock, place) => (alone >= 0 && place !== alone ? [] : [

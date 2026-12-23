@@ -12,6 +12,9 @@ export function folderName(path: unknown): string {
   return text.split(/[\\/]/).filter(Boolean).pop() || text;
 }
 
+// A game as the page names it: the label it was given, else its folder's name.
+export const gameName = (entry: { label?: string | null; path: string }): string => entry.label || folderName(entry.path);
+
 // A stage's input folder as the set it is: a version folder (`versions/<set>/<n>`, ADR 0004) is
 // its set and version, any other folder its own name.
 export function setOfFolder(path: unknown): { name: string; version: number | null } {
@@ -39,6 +42,13 @@ export function clamp(value: number, low: number, high: number): number {
 // The class attribute from the names that apply: `classes("tile", on && "on", className)` is
 // "tile on" when `on`, with `className` after it when there is one.
 export const classes = (...names: (string | false | null | undefined)[]): string => names.filter(Boolean).join(" ");
+
+// The parts that are there, one line: `joined(size, isNew && t("new"))` is "320×240 · new".
+export const joined = (...parts: (string | 0 | false | null | undefined)[]): string => parts.filter(Boolean).join(" · ");
+
+// A count on a badge, which has room for one digit: "7", "9+".
+const BADGE_MOST = 9;
+export const badgeText = (count: number): string => (count > BADGE_MOST ? `${BADGE_MOST}+` : String(count));
 
 // How far along a job is, 0 to 100; 0 while its total is not known. The whole percent, capped.
 export function percentOf(done: number | null | undefined, total: number | null | undefined): number {
@@ -120,6 +130,8 @@ export function whenText(at: Moment): string {
   const day = when.toDateString() === new Date().toDateString() ? t("today") : dayText(at);
   return `${day} ${timeText(at)}`;
 }
+
+export const DAY_MS = 24 * 60 * 60 * 1000;
 
 // How long ago a moment was: "just now", "5 minutes ago", "3 hours ago", "2 days ago"; `short`
 // for a tight column: "now", "5m", "3h", "2d". "" for none.

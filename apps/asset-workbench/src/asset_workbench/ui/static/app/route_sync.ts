@@ -54,7 +54,6 @@ export function useOpenAskedProject(core: ShellCore, actions: ShellActions): voi
     }
     api.projects.open(id)
       .then((answer) => actions.landOn(answer, id, null))
-      .then(projects.refresh)
       .catch((error) => core.showBanner.error(error))
       .then(settle);
   }, [projects.hasEntries, address.isSettled]);
@@ -91,11 +90,10 @@ function hashToWrite(core: ShellCore): string | null {
     place, projectId: isInProjects ? core.listedActive : null, stage, tab: isCatalogOpen ? core.catalog.tab : null,
     half: halfOf(stage),
   });
-  const at = hashPath(location.hash);
   if (address.adopting.current !== null) {
     if (place !== address.adopting.current) return null;
     address.adopting.current = null;
-  } else if (address.routeSeen.current !== null && at !== address.routeSeen.current && at !== hash.slice(1)) return null;
+  } else if (isWaited(core, hash)) return null;
   return hash;
 }
 

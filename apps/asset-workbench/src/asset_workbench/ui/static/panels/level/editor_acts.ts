@@ -4,6 +4,7 @@
 
 import * as api from "../../lib/api.js";
 import { moved, toggled } from "../../lib/collections.js";
+import { clamp } from "../../lib/format.js";
 import { useBanner } from "../../ui/banner.js";
 import { cellList, cellMap } from "./tiles_paint.js";
 import type { Bounds, CellMap } from "./tiles_paint.js";
@@ -118,7 +119,7 @@ export function useLevelActs(areaId: string, doc: LevelDoc, ui: ActsView, layerC
     openShelf: puts.openShelf,
     addMarker: adds.addMarker,
     addTiles: () => { adds.addTiles(); ui.setView("layers"); },
-    cameraTo: (x) => ui.setCameraX(Math.max(0, Math.min(level.w - level.view_w, Math.round(x - level.view_w / 2)))),
+    cameraTo: (x) => ui.setCameraX(clamp(Math.round(x - level.view_w / 2), 0, level.w - level.view_w)),
     ownerOf: (sprite) => doc.slotOf(sprite.animation_id)?.owner || t("character"),
     duplicate: items.duplicate,
     restack: items.restack,

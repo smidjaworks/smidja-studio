@@ -7,7 +7,7 @@ import type { JSX } from "preact";
 import { EmptyState } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import { ListRow, ListRows } from "../../ui/list_row.js";
-import { agoText } from "../../lib/format.js";
+import { agoText, joined } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
 import { SetThumb, framesOf } from "./set_tabs.js";
 import type { BuildState } from "./build_setbar.js";
@@ -22,9 +22,9 @@ type NothingOpenProps = { build: BuildBase; state: BuildState; tabs: OpenSetTabs
 
 function RecentRow({ state, recent, onOpen }: { state: BuildState; recent: Recent; onOpen: () => void }): JSX.Element {
   const set = state.sets.find((one) => one.name === recent.name);
-  const kind = [recent.version && `v${recent.version}`, recent.mark].filter(Boolean).join(" · ");
+  const kind = joined(recent.version && `v${recent.version}`, recent.mark);
   const when = agoText(recent.at);
-  const line = [set && tn(framesOf(state, set), "{n} frame", "{n} frames"), when && t("closed {when}", { when })].filter(Boolean).join(" · ");
+  const line = joined(set && tn(framesOf(state, set), "{n} frame", "{n} frames"), when && t("closed {when}", { when }));
   return <ListRow lead={<SetThumb name={recent.name} />} name={recent.name} kind={kind || undefined} line={line} onOpen={onOpen} />;
 }
 

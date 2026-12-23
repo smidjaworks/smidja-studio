@@ -13,6 +13,7 @@
 // shares it with the app, and a dialog of this app covers a build page's keys too.
 
 import { useLayoutEffect, useRef } from "../vendor/hooks.module.js";
+import { useLatest } from "./hooks.js";
 
 export type KeyHandler = (event: KeyboardEvent, key: string) => boolean | void;
 export type KeyUpHandler = (event: KeyboardEvent, key: string) => void;
@@ -88,8 +89,7 @@ function remove(layer: Layer): void {
 // Options: `modal`, `typing` (false, "escape" or true), `active` (false sets the layer aside),
 // `onUp(event, key)` for a key let go.
 export function useKeys(handler: KeyHandler, { modal = false, typing = false, active = true, onUp = null }: KeysOptions = {}): void {
-  const latest = useRef<LayerState>({ handler, modal, typing, active, onUp });
-  latest.current = { handler, modal, typing, active, onUp };
+  const latest = useLatest<LayerState>({ handler, modal, typing, active, onUp });
   // Numbered while drawing, which goes parent first, so a dialog sits under the keys of what it holds.
   const layer = useRef<Layer | null>(null);
   if (!layer.current) layer.current = { latest, seq: ++KEYS.seq };

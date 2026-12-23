@@ -17,6 +17,7 @@
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { GUIDE_HOME, placeOfUrl, takeTo } from "../lib/guide_link.js";
+import { useLatest } from "../lib/hooks.js";
 import { t } from "../lib/i18n.js";
 
 // The guide's tokens (docs/guide/style.css) the app has too, by the same names: the frame takes the
@@ -100,8 +101,7 @@ type Hearing = { onEscape?: () => void; onShown: (shown: GuideShown) => void };
 
 // The frame dressed on every load and whenever the app's theme changes; where it is, told.
 function useDressedFrame(frameRef: RefObject<HTMLIFrameElement | null>, hearing: Hearing): () => void {
-  const latest = useRef(hearing);
-  latest.current = hearing;
+  const latest = useLatest(hearing);
   const dress = () => {
     const win = frameRef.current?.contentWindow;
     if (!win?.document.head) return;

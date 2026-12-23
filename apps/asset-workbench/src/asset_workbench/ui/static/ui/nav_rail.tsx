@@ -15,6 +15,7 @@ import type { ComponentType, JSX } from "preact";
 import * as icons from "./icons.js";
 import type { IconProps } from "./icons.js";
 import { ExperimentalMark } from "./experimental_mark.js";
+import { badgeText, joined } from "../lib/format.js";
 import { t, tw } from "../lib/i18n.js";
 
 export type NavItem = {
@@ -60,7 +61,7 @@ type PlaceProps = { item: NavItem; isLast: boolean; isCurrent: boolean; badge?: 
 // A place's tooltip: its title, then its count's words, then "experimental" when it is.
 function placeTitle(item: NavItem, badge: NavBadge | undefined): string {
   const words = [tw(item.title ?? ""), badge?.title, item.experimental ? t("experimental") : null];
-  return words.filter(Boolean).join(" · ");
+  return joined(...words);
 }
 
 function Place({ item, isLast, isCurrent, badge, onPick }: PlaceProps): JSX.Element {
@@ -72,7 +73,7 @@ function Place({ item, isLast, isCurrent, badge, onPick }: PlaceProps): JSX.Elem
       aria-current={isCurrent ? "page" : undefined}
       title={placeTitle(item, badge)} onClick={() => onPick(id)}>
       {Icon && <Icon size={20} />}<span class="place-label">{tw(label)}</span>
-      {badge && <span class="place-badge mono">{badge.count > 9 ? "9+" : badge.count}</span>}
+      {badge && <span class="place-badge mono">{badgeText(badge.count)}</span>}
       <ExperimentalMark item={item} size="icon" />
     </button>
   );

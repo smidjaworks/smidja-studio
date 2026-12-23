@@ -14,7 +14,7 @@ import type { RenderTrackOptions, Track, TrackOptions } from "./progress_context
 const POLL_MS = 250;
 // A request that has had no answer to its polls for this long (two minutes) is given up on, so
 // one hung request cannot hold its job for ever; stopping a stalled job does it sooner.
-const GIVE_UP_AFTER = 480;
+const GIVE_UP_AFTER = (2 * 60 * 1000) / POLL_MS;
 
 // id of a running job -> how to stop waiting for its request.
 export type GivingUp = { current: Map<string, () => void> };

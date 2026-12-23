@@ -9,6 +9,7 @@ import { Swatch } from "./options.js";
 import type { Session } from "../model/session.js";
 import type { Point } from "../model/types.js";
 import type { Gesture, Tool, ToolCtx, ToolOptionsProps } from "./types.js";
+import { clamp } from "../../../../lib/format.js";
 import { t, w } from "../../../../lib/i18n.js";
 
 const PENCIL_SIZES: [number, string][] = [[1, "1 px"], [2, "2"], [3, "3"], [4, "4"]];
@@ -66,7 +67,7 @@ const pencil: Tool = {
     if ((key !== "[" && key !== "]") || event.ctrlKey || event.metaKey) return false;
     const sizes = PENCIL_SIZES.map(([size]) => size);
     const at = sizes.indexOf(ctx.settings.get().pixelSize);
-    const next = Math.max(0, Math.min(sizes.length - 1, at + (key === "[" ? -1 : 1)));
+    const next = clamp(at + (key === "[" ? -1 : 1), 0, sizes.length - 1);
     ctx.settings.set({ pixelSize: sizes[next] });
     return true;
   },

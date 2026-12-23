@@ -5,6 +5,7 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
+import { toggled } from "../lib/collections.js";
 import { openAtFirst } from "../lib/show_parts.js";
 import { FoldSection } from "../ui/fold_section.js";
 
@@ -14,12 +15,7 @@ export type ViewerFolds = { isOpen: (id: string) => boolean; setOpen: (id: strin
 // The folds of one opening of the viewer, starting as the setting says.
 export function useViewerFolds(): ViewerFolds {
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(openAtFirst()));
-  const setOpen = (id: string, open: boolean): void => setOpened((was: ReadonlySet<string>) => {
-    const next = new Set(was);
-    if (open) next.add(id);
-    else next.delete(id);
-    return next;
-  });
+  const setOpen = (id: string, open: boolean): void => setOpened((was: ReadonlySet<string>) => toggled(was, id, open));
   return { isOpen: (id) => opened.has(id), setOpen };
 }
 

@@ -9,6 +9,7 @@
 // buttons end it (WindowControls).
 
 import type { JSX } from "preact";
+import { badgeText } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";
 import { firstKeyOf } from "../lib/keymap.js";
 import { CommandSearch } from "../ui/command_search.js";
@@ -62,7 +63,7 @@ function ActivityButton({ shell }: TitleBarProps): JSX.Element {
         onClick={activity.toggle}>
         <IconClock size="md" />
         <span class="activity-label">{t("history")}</span>
-        {unseen > 0 && <span class="activity-badge mono">{unseen > 9 ? "9+" : unseen}</span>}
+        {unseen > 0 && <span class="activity-badge mono">{badgeText(unseen)}</span>}
       </button>
       <span class="bar-rule" aria-hidden="true"></span>
     </>
@@ -80,7 +81,7 @@ function LogButton({ shell }: TitleBarProps): JSX.Element {
         onClick={() => setOpen(!isOpen)}>
         <IconTerminal size="md" />
         <span class="activity-label">{t("log")}</span>
-        {errors > 0 && <span class="activity-badge mono error">{errors > 9 ? "9+" : errors}</span>}
+        {errors > 0 && <span class="activity-badge mono error">{badgeText(errors)}</span>}
       </button>
       <span class="bar-rule" aria-hidden="true"></span>
     </>

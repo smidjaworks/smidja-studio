@@ -2,7 +2,7 @@
 // shape, the times and lines the strip and the stages show, and how the render line's answer
 // turns into the jobs the page follows. Pure, so the strip's words can be checked without a job.
 
-import { pad, percentOf } from "../lib/format.js";
+import { joined, pad, percentOf } from "../lib/format.js";
 import { locale, t } from "../lib/i18n.js";
 
 export type JobItem = Schema<"JobItem">;
@@ -53,6 +53,7 @@ export type RenderResult = {
 };
 
 const SLOW_AFTER_MS = 20000;
+const RATE_AFTER_MS = 3000; // how long a job runs before its rate is worth trusting
 export const ENDED = ["done", "failed", "stopped"];
 
 export function newId(): string {
@@ -68,7 +69,7 @@ export function clock(ms: number | null | undefined): string {
 
 // A running job's line: its phase and how long it has run, "packing · 00:12".
 export function jobLine(job: Pick<TrackedJob, "phase" | "elapsed_ms">): string {
-  return [job.phase, job.elapsed_ms ? clock(job.elapsed_ms) : ""].filter(Boolean).join(" · ");
+  return joined(job.phase, job.elapsed_ms ? clock(job.elapsed_ms) : "");
 }
 
 // What a render's entry says of how it went; a describe's or a split's answer is none of that.
@@ -191,15 +192,14 @@ export function stripDetail(job: TrackedJob | null, idleMs: number) {
   let detail = "";
   if (job.running && isKnown) {
     detail = countText(job);
-    // Only a rate worth trusting: a few seconds in, and some progress made.
-    if (isCounted && job.done > 0 && job.elapsed_ms >= 3000) {
+    if (isCounted && job.done > 0 && job.elapsed_ms >= RATE_AFTER_MS) {
       const left = (job.elapsed_ms * ((job.total as number) - job.done)) / job.done; // known: total > 0
       detail += " · " + t("{percent}% · about {left} left", { percent, left: clock(left) });
     }
     if (isSlow) detail += " · " + t("nothing new for {n} s", { n: Math.round(idleMs / 1000) });
   }
   // A dropped connection is waited out: the render stands, it has not failed.
-  if (job.running && job.isWaitingForComfy) detail = [detail, t("waits for ComfyUI")].filter(Boolean).join(" · ");
+  if (job.running && job.isWaitingForComfy) detail = joined(detail, t("waits for ComfyUI"));
   return { detail, slow: isSlow, percent, known: isKnown };
 }
 

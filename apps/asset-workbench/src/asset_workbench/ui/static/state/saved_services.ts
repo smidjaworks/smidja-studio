@@ -4,8 +4,8 @@
 // (`takeSavedServices`, app/settings_dialog.ts) with the way to hand a changed answer back, so a
 // switch made here is the shell's settings at once.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
+import { createListeners } from "../lib/listeners.js";
 
 type Settings = Answer<"getSettings">;
 
@@ -20,14 +20,14 @@ const NONE: SavedServices = { hosts: [], hostId: "", connections: [], connection
 
 let saved: SavedServices = NONE;
 let handBack: (answer: Settings) => void = () => {};
-const listeners = new Set<() => void>();
+const changes = createListeners();
 
 export function takeSavedServices(settings: Settings | null, onChanged: (answer: Settings) => void): void {
   saved = settings
     ? { hosts: settings.comfy_hosts, hostId: settings.comfy_host_id, connections: settings.llm_connections, connectionId: settings.llm_connection_id }
     : NONE;
   handBack = onChanged;
-  for (const hear of listeners) hear();
+  changes.tell();
 }
 
 // Put another saved host or connection in use; the shell's settings follow the answer.
@@ -36,11 +36,6 @@ export const switchConnection = (id: string): Promise<void> => api.llmConnection
 
 // What is kept and which is in use, drawn again when the settings change.
 export function useSavedServices(): SavedServices {
-  const [, bump] = useState(0);
-  useEffect(() => {
-    const hear = (): void => bump((count: number) => count + 1);
-    listeners.add(hear);
-    return () => { listeners.delete(hear); };
-  }, []);
+  changes.useChanges();
   return saved;
 }

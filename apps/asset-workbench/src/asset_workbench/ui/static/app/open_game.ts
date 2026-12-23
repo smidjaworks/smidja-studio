@@ -13,7 +13,7 @@ import type { Studio } from "./projects.js";
 // The door a game is opened by: from an idea (as a game), or on frames or a video.
 export type Door = "idea" | "frames";
 export type GodotAsk = { path: string; door: Door; godot: Answer<"readGodotFolder"> };
-type LandOn = (answer: Studio, id: string, name: string | null | undefined) => void;
+export type LandOn = (answer: Studio, id: string, name: string | null | undefined) => void;
 
 // Where a game just opened lands: on the build steps by the frames door; else where it was left,
 // or on its board, the first stage, when it was started by idea and has nothing made yet.

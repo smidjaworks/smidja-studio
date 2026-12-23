@@ -10,6 +10,7 @@ import { EmptyState } from "../ui/empty.js";
 import { ClampText } from "../ui/clamp_text.js";
 import { IconClock } from "../ui/icons.js";
 import * as api from "../lib/api.js";
+import { joined } from "../lib/format.js";
 import { useAnswer } from "../lib/hooks.js";
 import { sourceOf } from "./sources.js";
 import { Thumb as Picture } from "./thumb.js";
@@ -164,10 +165,10 @@ export function History({ kind, id, project = null, onOpen = openHistoryItem, em
     </HistoryBlock>;
   const isFolded = !isUnfolded && levels.length > FOLD_AFTER;
   const shownLevels = isFolded ? levels.slice(0, FOLD_AFTER - 1) : levels;
-  const summary = [
+  const summary = joined(
     levels.length ? tn(levels.length, "{n} step back", "{n} steps back") : "",
     made.length ? t("{n} made from it", { n: made.length }) : "",
-  ].filter(Boolean).join(" · ");
+  );
   const prompt = (!isFolded && root && root !== item && root.kind === "render" && root.prompt) || "";
   return <HistoryBlock name={name} summary={summary}>
     {levels.length > 0 && <Chain levels={levels} shownLevels={shownLevels} isFolded={isFolded} prompt={prompt}

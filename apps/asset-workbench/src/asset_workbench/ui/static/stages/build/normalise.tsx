@@ -27,7 +27,7 @@ import * as buildApi from "./api.js";
 import { pad } from "../../lib/format.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { toggled } from "../../lib/collections.js";
-import { percent } from "./sizes.js";
+import { DEFAULT_FLAG, percent } from "./sizes.js";
 import { SaveSplitButton } from "./edit/new_set_menu.js";
 import { replacesNow } from "./edit/save_choice.js";
 import type { SaveChoice } from "./edit/save_choice.js";
@@ -181,7 +181,7 @@ function useNormalise({ character, standing, revision, hands, onKnobs }: Normali
   const [view, setView] = useState<View>("side");
   const [rows, setRows] = useState<Rows>("all");
   const sent: Schema<"NormaliseKnobs"> = {
-    target, anchor: knobs.anchor, flag: Number(knobs.flag) || 10, resample: knobs.resample, grow: knobs.grow,
+    target, anchor: knobs.anchor, flag: Number(knobs.flag) || DEFAULT_FLAG, resample: knobs.resample, grow: knobs.grow,
     force: [...ticks.forced], keep: [...ticks.kept], reference: knobs.which === "frame" ? knobs.reference : null,
   };
   const [survey] = useAnswer(() => buildApi.edit.size(hands(), sent, revision), [JSON.stringify(sent)],
@@ -219,7 +219,7 @@ export function NormaliseDialog(props: NormaliseDialogProps): JSX.Element {
 function normaliseOutcome(state: Normalising, goal: number | string): string {
   const { knobs, survey, changing } = state;
   if (survey && !changing) {
-    return t("every frame is within {flag}% of {goal} px · tick one to rescale it anyway", { flag: Number(knobs.flag) || 10, goal });
+    return t("every frame is within {flag}% of {goal} px · tick one to rescale it anyway", { flag: Number(knobs.flag) || DEFAULT_FLAG, goal });
   }
   return knobs.which === "frame"
     ? t("a new version at frame {n}'s {goal} px · the versions before it stay", { n: pad(knobs.reference + 1, 3), goal })

@@ -2,6 +2,7 @@
 // batch with the page's own marks on it, what of a row is saved, where a row stands, and the
 // words of the writer's button and menu. Pure.
 
+import { joined } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
 import { renderStateOf } from "../../shared/row_render.js";
 import type { RowRenderState } from "../../shared/row_render.js";
@@ -148,7 +149,7 @@ export function ideaLabel(isMusic: boolean, song: SongMode, kind: string | null,
 export const axesOf = (axes: string): string[] => axes.split(",").map((axis) => axis.trim()).filter(Boolean);
 
 // The rules-and-axes fold's one line.
-export const foldSummary = (rules: string, axes: ReadonlyArray<string>): string => [
+export const foldSummary = (rules: string, axes: ReadonlyArray<string>): string => joined(
   rules.trim() && t("rules: {rules}", { rules: rules.trim().split("\n")[0] }),
   axes.length && t("axes: {axes}", { axes: axes.join(", ") }),
-].filter(Boolean).join(" · ") || t("none");
+) || t("none");

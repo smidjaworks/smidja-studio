@@ -14,6 +14,7 @@
 
 import type { JSX, TargetedEvent } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { joined } from "../../lib/format.js";
 import { defineKeys, handle, useKeymapVersion } from "../../lib/keymap.js";
 import { Markdown, countsOf, titleOf, withTitle } from "../../lib/markdown.js";
 import type { MarkdownOptions } from "../../lib/markdown.js";
@@ -243,8 +244,7 @@ export function PageEditor(props: PageEditorProps): JSX.Element {
   const editor = usePageEditor(props);
   const title = leadOf(item.text).head ?? "";
   const counts = countsOf(item.text);
-  const facts = [where, tn(counts.words, "{n} word", "{n} words"), counts.todos > 0 && t("{done} / {all} to-dos", { done: counts.done, all: counts.todos }), saving]
-    .filter(Boolean).join(" · ");
+  const facts = joined(where, tn(counts.words, "{n} word", "{n} words"), counts.todos > 0 && t("{done} / {all} to-dos", { done: counts.done, all: counts.todos }), saving);
   return (
     <Drawer side="bottom" scrim className="bd-page-drawer" label={title || t("untitled page")}
       lead={<span class="bd-page-icon"><IconPage size="lg" /></span>}

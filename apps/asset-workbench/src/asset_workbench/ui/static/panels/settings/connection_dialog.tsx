@@ -9,6 +9,7 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
+import { joined } from "../../lib/format.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { DialogFoot } from "../../ui/dialog_foot.js";
@@ -119,7 +120,7 @@ function TestRow({ tried }: TestRowProps): JSX.Element {
   const { test } = tried;
   return (
     <FormRow label={t("test")} hint={t("sends one tiny completion to this endpoint")}>
-      <Status test={test} ok={[test.model, test.ms != null ? `${test.ms} ms` : ""].filter(Boolean).join(" · ")} testing={t("testing…")} err={t("failed")} />
+      <Status test={test} ok={joined(test.model, test.ms != null ? `${test.ms} ms` : "")} testing={t("testing…")} err={t("failed")} />
       <button type="button" class="btn small tonal" aria-label={t("test connection")} title={t("sends one tiny completion to this endpoint")}
         disabled={test.status === "testing"} onClick={tried.run}>{t("test")}</button>
     </FormRow>

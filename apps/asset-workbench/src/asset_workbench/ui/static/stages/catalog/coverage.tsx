@@ -21,6 +21,7 @@ import type { LibraryById } from "./portrait.js";
 import { Chip } from "../../ui/chip.js";
 import { EmptyState, GoTo, NoMatch } from "../../ui/empty.js";
 import type { AnimType, CatalogAnimation, CatalogContext, CatalogDrawer, Character, CoverageMatrix } from "./state.js";
+import { toggled } from "../../lib/collections.js";
 import { usePref } from "../../lib/prefs.js";
 import { FollowsMark } from "./variation_parts.js";
 import { ownText } from "./variation_model.js";
@@ -107,7 +108,7 @@ type MatrixProps = {
 // The families folded the other way from the switch, by their chevron (not remembered).
 function useFamilyFolds(isShowingVariations: boolean) {
   const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
-  const flip = (id: string) => setFlipped((now) => { const next = new Set(now); if (!next.delete(id)) next.add(id); return next; });
+  const flip = (id: string) => setFlipped((now) => toggled(now, id));
   return (row: CoverageRow): FamilyFold | null =>
     (row.variations.length ? { isOpen: isShowingVariations !== flipped.has(row.character_id), onFlip: () => flip(row.character_id) } : null);
 }

@@ -7,7 +7,7 @@ import type { JSX } from "preact";
 import { SettingGroup, SettingRow } from "../../ui/setting_row.js";
 import { SelectBox } from "../../ui/select.js";
 import { useBanner } from "../../ui/banner.js";
-import { agoText, msText } from "../../lib/format.js";
+import { agoText, joined, msText } from "../../lib/format.js";
 import { checkReason, everyName, useChecks } from "../../state/checks.js";
 import { downWord } from "../../state/comfy.js";
 import type { CheckState } from "../../state/checks.js";
@@ -26,7 +26,7 @@ type Connection = { section: Section; what: string; where: string; test: Test; o
 
 function comfyConnection(state: SettingsState, section: Section): Connection {
   return {
-    section, what: t("renders pictures, clips and music"), where: [nameOf(state.hosts.hosts, state.hosts.inUse), state.settings?.comfy_host].filter(Boolean).join(" · "),
+    section, what: t("renders pictures, clips and music"), where: joined(nameOf(state.hosts.hosts, state.hosts.inUse), state.settings?.comfy_host),
     test: state.comfy, ok: state.comfy.version ?? "", err: downWord(state.comfy.code, t("not reachable")), run: state.runComfyTest,
   };
 }
@@ -34,7 +34,7 @@ function comfyConnection(state: SettingsState, section: Section): Connection {
 function llmConnection(state: SettingsState, section: Section): Connection {
   const { llm } = state;
   return {
-    section, what: t("writes and rewrites prompts, answers in the board chat"), where: [llm.label, llm.providerLabel !== llm.label ? llm.providerLabel : ""].filter(Boolean).join(" · "),
+    section, what: t("writes and rewrites prompts, answers in the board chat"), where: joined(llm.label, llm.providerLabel !== llm.label ? llm.providerLabel : ""),
     test: llm.test, ok: llm.test.model ?? "", err: t("failed"), run: llm.runTest,
   };
 }

@@ -19,6 +19,7 @@ import { makeActions } from "../../shared/make_list.js";
 import type { MakeAgain, MakeContext } from "../../shared/make_list.js";
 import type { MakeSubject } from "../../shared/make_list.js";
 import type { ClipBuildRange } from "../../shared/clip_player.js";
+import type { MoreTo } from "../../shared/lightbox_details.js";
 import { makeSubject, pictureSource, whyNotAgain } from "./assets_model.js";
 import { useAgain } from "./use_again.js";
 import { usePickFromClip } from "./pick_from_clip.js";
@@ -39,8 +40,6 @@ export type MoreLike = {
   label: string; prompt: string; own?: string; lyrics?: string; picture?: { render?: string; library?: string; name?: string } | null;
   workflow?: string | null; media?: string | null; seed?: string; asset?: { render?: string; library?: string };
 };
-// Where its row will land: the pipeline, and the tab (the viewer's "more like this" tab says it).
-export type MoreTo = { pipeline: string; tab: string };
 
 export type AssetsWays = {
   onBuilt?: ((result: { name: string; notes?: string[] }, then: string) => void) | null;

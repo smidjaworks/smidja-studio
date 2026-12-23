@@ -3,7 +3,7 @@
 // things read. Pure, so the panel and a test read it the same.
 
 import { sourceOf } from "./sources.js";
-import { agoText, dayText } from "../lib/format.js";
+import { DAY_MS, agoText, dayText } from "../lib/format.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
 export type HistoryNode = Schema<"ItemHistoryNode">;
@@ -53,7 +53,7 @@ export function roleWords(link: HistoryLink): string {
 // Within a day, how long ago; older, the day.
 export function when(iso: string | undefined): string {
   const at = Date.parse(iso ?? "");
-  return Number.isNaN(at) || Date.now() - at < 86400000 ? agoText(iso) : dayText(iso);
+  return Number.isNaN(at) || Date.now() - at < DAY_MS ? agoText(iso) : dayText(iso);
 }
 
 // The line under a step: its pipeline, its seed, and where it is kept when not here.

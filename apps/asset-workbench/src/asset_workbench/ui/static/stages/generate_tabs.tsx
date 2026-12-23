@@ -15,6 +15,8 @@ import { PipelineIcon, kindOf } from "../shared/pipeline_kind.js";
 import type { PipelineKind } from "../shared/pipeline_kind.js";
 import { NameDialog } from "../shared/name_dialog.js";
 import { ConfirmDialog } from "../shared/confirm.js";
+import { workflowOf } from "../shared/pipelines_model.js";
+import { joined } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";
 import { entryTab } from "../state/progress_model.js";
 
@@ -26,8 +28,6 @@ export type TabName = { name: string; task: string; kind: PipelineKind | null };
 export type TabStatus = { running: true; done: number; total: number } | { running?: false; waiting?: number; held?: boolean };
 
 const fileName = (ref: string): string => (String(ref).split(":").pop() || "").replace(/\.json$/, "");
-const workflowOf = (workflows: ReadonlyArray<Workflow>, ref: string | null | undefined): Workflow | null | undefined =>
-  ref ? workflows.find((w) => w.ref === ref || w.name === ref) : null;
 
 // A pipeline as the page names it: its model and task (`flux · text to image`), else its file name.
 export const pipelineTitle = (workflows: ReadonlyArray<Workflow>, ref: string): string =>
@@ -39,7 +39,7 @@ export function tabNames(tabs: ReadonlyArray<GenerateTab>, workflows: ReadonlyAr
   return Object.fromEntries(tabs.map((tab) => {
     const workflow = workflowOf(workflows, tab.pipeline);
     const task = tab.pipeline ? pipelineTitle(workflows, tab.pipeline) : t("no pipeline yet");
-    return [tab.id, { name: tab.name || `tab ${tab.id}`, task, kind: workflow ? kindOf(workflow.type) : null }];
+    return [tab.id, { name: tab.name || t("tab {id}", { id: tab.id }), task, kind: workflow ? kindOf(workflow.type) : null }];
   }));
 }
 
@@ -127,7 +127,7 @@ function LineEnd({ line }: { line: RenderLine | null }): JSX.Element | null {
   if (rendering === 0 && waiting === 0 && held === 0) return null;
   const said = [rendering && t("{n} rendering", { n: rendering }), held && t("{n} cut off by a restart", { n: held }), waiting && t("{n} waiting", { n: waiting })];
   return <span class="run-line">{t("the line")}
-    <b>{said.filter(Boolean).join(" · ")}</b></span>;
+    <b>{joined(...said)}</b></span>;
 }
 
 // The closed tabs the server keeps to reopen (features/make/tabs.py MAX_CLOSED).

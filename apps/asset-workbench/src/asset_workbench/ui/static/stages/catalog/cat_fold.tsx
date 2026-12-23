@@ -6,17 +6,16 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import { FoldSection, useFolds } from "../../ui/fold_section.js";
-import { pref } from "../../lib/prefs.js";
+import { classes } from "../../lib/format.js";
+import { isBoolean, pref } from "../../lib/prefs.js";
 
 type CatFoldProps = { id: string; title: string; summary: string; isOpenAtFirst?: boolean; className?: string; children?: ComponentChildren };
-
-const isBoolean = (value: unknown): boolean => typeof value === "boolean";
 
 export function CatFold({ id, title, summary, isOpenAtFirst = true, className = "", children }: CatFoldProps): JSX.Element {
   const { fold } = useFolds(`catalog.character.folds.${id}`, { openAtFirst: () => pref(`catalog.character.fold.${id}`, isOpenAtFirst, isBoolean) });
   const { open, onOpen } = fold(id);
   return (
-    <FoldSection title={title} summary={summary} open={open} onOpen={onOpen} className={"cat-section cat-fold-section" + (className ? " " + className : "")}>
+    <FoldSection title={title} summary={summary} open={open} onOpen={onOpen} className={classes("cat-section cat-fold-section", className)}>
       {children}
     </FoldSection>
   );

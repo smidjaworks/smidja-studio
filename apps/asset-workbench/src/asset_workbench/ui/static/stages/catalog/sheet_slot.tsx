@@ -18,7 +18,7 @@ import { playsOf } from "./slot_player.js";
 import type { LibraryById, LibraryEntry } from "./portrait.js";
 import type { CatalogAnimation } from "./state.js";
 import * as api from "../../lib/api.js";
-import { folderName } from "../../lib/format.js";
+import { folderName, joined } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
 
 // What a card's pictures show: the animation playing, or the sheet it is on.
@@ -123,7 +123,7 @@ export function SheetSlot({ shown, byId, show, clock, ways, onAssign }: SheetSlo
   const { slot, direction } = shown;
   const files = filesOf(slot, byId);
   const isShown = !!slot && !!(files.sheet || files.anim);
-  const facts = slot && [slot.frames && tn(slot.frames, "{n} frame", "{n} frames"), slot.fps && t("{fps} fps", { fps: slot.fps })].filter(Boolean).join(" · ");
+  const facts = slot && joined(slot.frames && tn(slot.frames, "{n} frame", "{n} frames"), slot.fps && t("{fps} fps", { fps: slot.fps }));
   return (
     <div class="cat-sheet-slot" onContextMenu={isShown && ways ? openMenuOf(shown, ways) : undefined}>
       {direction && <span class="cat-sheet-side">{directionText(direction)}</span>}

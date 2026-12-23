@@ -15,7 +15,7 @@ import type { JSX } from "preact";
 import { useEffect, useMemo, useRef, useState } from "../../vendor/hooks.module.js";
 import { t, w } from "../../lib/i18n.js";
 import { defineKeys, useKeymap } from "../../lib/keymap.js";
-import { useAnswer } from "../../lib/hooks.js";
+import { useAnswer, useLatest } from "../../lib/hooks.js";
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
 import { CouldNotLoad, EmptyState, Loading } from "../../ui/empty.js";
@@ -41,8 +41,7 @@ function useStoryMap({ version, current, onChanged }: StoryMapProps) {
   const map = asked.answer;
   const [picked, setPicked] = useState<string | null>(current);
   const [isRelating, setRelating] = useState(false);
-  const latest = useRef({ picked, isRelating });
-  latest.current = { picked, isRelating };
+  const latest = useLatest({ picked, isRelating });
   const places = useMemo(() => (map ? layout(map) : new Map<string, Place>()), [map]);
   const nodes = map ? map.lanes.flatMap((lane) => lane.quests) : [];
   const relate = (fromId: string, toId: string): void => {

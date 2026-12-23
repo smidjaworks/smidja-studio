@@ -3,7 +3,8 @@
 // clip's , . step a frame and [ ] set its range. The newest player mounted answers; as it goes,
 // the one before answers again (a stack, so one leaving never silences another still shown).
 
-import { useEffect, useRef } from "../vendor/hooks.module.js";
+import { useEffect } from "../vendor/hooks.module.js";
+import { useLatest } from "../lib/hooks.js";
 import { defineKeys } from "../lib/keymap.js";
 import { w } from "../lib/i18n.js";
 
@@ -20,8 +21,7 @@ const players: KeyHandler[] = [];
 
 // `handler(event, key)` answers true when the key was the player's.
 export function usePlayerKeys(handler: KeyHandler): void {
-  const latest = useRef(handler);
-  latest.current = handler;
+  const latest = useLatest(handler);
   useEffect(() => {
     const mine: KeyHandler = (event, key) => latest.current(event, key);
     players.push(mine);

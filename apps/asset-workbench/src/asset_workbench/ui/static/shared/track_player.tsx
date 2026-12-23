@@ -13,7 +13,7 @@
 import type { JSX } from "preact";
 import { useRef, useState } from "../vendor/hooks.module.js";
 import { copyText } from "../lib/download.js";
-import { playText } from "../lib/format.js";
+import { classes, playText } from "../lib/format.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { defineKnobs, knob } from "../lib/knobs.js";
 import { IconButton } from "../ui/icon_button.js";
@@ -234,7 +234,7 @@ type TrackWaveProps = { src: string; className?: string; title?: string };
 export function TrackWave({ src, className = "", title }: TrackWaveProps): JSX.Element {
   const found = usePeaks(src, 32);
   return (
-    <span class={"thumb-wave" + (className ? " " + className : "")} title={title} aria-hidden="true">
+    <span class={classes("thumb-wave", className)} title={title} aria-hidden="true">
       <Bars peaks={found && found.peaks} bars={32} /></span>
   );
 }

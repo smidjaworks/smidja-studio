@@ -11,6 +11,7 @@
 import type { RefObject } from "preact";
 import { TOOLS, toolById } from "./tools/index.js";
 import type { ToolCtx } from "./tools/index.js";
+import { clamp } from "../../../lib/format.js";
 import { useKeys } from "../../../lib/keys.js";
 import "../stage_keys.js";
 import { actionOf, chordOf, handle } from "../../../lib/keymap.js";
@@ -73,7 +74,7 @@ const onFilmstrip = (event: KeyboardEvent): boolean => event.target instanceof E
 function sizeBy(env: KeysEnv, sign: number): void {
   const set = env.live.current.settings;
   const by = Math.max(1, Math.round((set.size * knob("edit", "brush_step", 10)) / 100));
-  env.setSettings({ size: Math.max(1, Math.min(200, set.size + sign * by)) });
+  env.setSettings({ size: clamp(set.size + sign * by, 1, 200) });
 }
 
 // Escape: the sampler, compare, the tool's draft, the selection, in that order.

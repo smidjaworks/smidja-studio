@@ -3,7 +3,7 @@
 // here (tests/core/test_events.py reads SHAPES); the counts and the filter are worked out here too.
 
 import type { ComponentType } from "preact";
-import { bytesText, dayText } from "../../lib/format.js";
+import { DAY_MS, bytesText, dayText } from "../../lib/format.js";
 import { t, tn, w } from "../../lib/i18n.js";
 import {
   IconCheck, IconClock, IconDownload, IconExpand, IconFilm, IconFolder, IconImage, IconLibrary, IconPencil, IconRepeat, IconTrash,
@@ -220,7 +220,7 @@ function dayOf(iso: string): string {
   const then = new Date(iso);
   if (Number.isNaN(then.getTime())) return t("earlier");
   const midnight = (date: Date): number => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-  const days = Math.round((midnight(new Date()) - midnight(then)) / 86400000);
+  const days = Math.round((midnight(new Date()) - midnight(then)) / DAY_MS);
   if (days <= 0) return t("today");
   if (days === 1) return t("yesterday");
   return dayText(then);

@@ -2,6 +2,8 @@
 // and a show keep, how many each show holds, and the words a change and a removal say. Pure.
 
 import { tn, tw, w } from "../lib/i18n.js";
+import { placeHref } from "../lib/route.js";
+import { term } from "./assets_search_model.js";
 
 export type Vocabulary = Schema<"Vocabulary">;
 export type TagRow = Schema<"TagRow">;
@@ -22,10 +24,7 @@ export const STORES: ReadonlyArray<[TagStore, string]> = [
 ];
 
 // The assets on one tag, in every review state.
-export function assetsHref(tag: string): string {
-  const term = /\s/.test(tag) ? `tag:"${tag}"` : `tag:${tag}`;
-  return "#/assets?" + new URLSearchParams({ state: "all", q: term }).toString();
-}
+export const assetsHref = (tag: string): string => placeHref("assets", { state: "all", q: term("tag", tag) });
 
 // How many items a change rewrote, for its toast ("merged pixelart into pixel-art on 12 items").
 export function itemsOf(answer: TagChange): string {

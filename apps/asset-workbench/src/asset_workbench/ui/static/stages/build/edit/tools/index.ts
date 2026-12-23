@@ -35,7 +35,7 @@
 //              stepMarks, history(which), acts
 //   transform  the transform tool's free turn (transforming.ts): angle() and setAngle(a) the angle
 //              previewed, centre() what it turns about, pending(), apply(), cancel()
-//   ui         banner(message, isError)
+//   ui         banner, the toaster (useBanner)
 
 import anchors from "./anchors.js";
 import transform from "./transform.js";

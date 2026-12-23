@@ -6,6 +6,7 @@ import type { How } from "./model/mask.js";
 import type { Edges } from "./model/transform.js";
 import type { MarkKind } from "./anchors.js";
 import type { SelectRule } from "./select.js";
+import { DEFAULT_FLAG } from "../sizes.js";
 
 export type BgSettings = {
   method: string; mode: string; colour: string; tolerance: number; soft: number; despill: boolean; defringe: number;
@@ -92,7 +93,7 @@ export const SETTINGS: EditSettings = {
   },
   // The character's size across the set (size.py): the height frames are brought to ("median", or
   // a typed `height`), where they stand, how far off is off, and how a rescaled frame is resampled.
-  character: { target: "median", height: 64, anchor: "feet", flag: 10, resample: "nearest", grow: false },
+  character: { target: "median", height: 64, anchor: "feet", flag: DEFAULT_FLAG, resample: "nearest", grow: false },
   // The anchors tool (anchors.ts): what a click places, the selected point's
   // name, and whether a frame with no pivot is saved with one on its feet.
   anchors: { place: "pivot", point: "", follow: true, shape: "rect", simplify: 50, convex: false },
@@ -182,7 +183,7 @@ export function normaliseKnobs(character: CharacterSettings, extra = {}, standin
   return {
     target: typed >= 1 ? typed : null,
     anchor: character.anchor,
-    flag: Number(character.flag) || 10,
+    flag: Number(character.flag) || DEFAULT_FLAG,
     resample: character.resample,
     grow: !!character.grow,
     reference: character.target === "frame" ? character.reference || 0 : null,

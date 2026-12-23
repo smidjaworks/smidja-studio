@@ -15,8 +15,6 @@
 // A working toast says what runs (a ring, a bar when `progress` is given, null while it is not
 // known): it stays until its caller takes it away, and its action is the work's stop; its `link`,
 // *jobs →*, goes to the work's row on the jobs page and leaves the toast where it is.
-//
-// showBanner(what, true) and showBanner(what, { kind }) are the older spelling and still work.
 
 import type { ComponentChildren, JSX } from "preact";
 import { createContext } from "../vendor/preact.module.js";
@@ -52,7 +50,7 @@ type Toast = ToastAsked & {
   leases: number[]; // the callers still holding it; it leaves when the last lets go
 };
 export type CloseToast = () => void;
-type Show = (what: ToastWhat, how?: boolean | ToastOptions) => CloseToast;
+type Show = (what: ToastWhat) => CloseToast;
 type ShowKind = (what: ToastWhat, opts?: ToastOptions) => CloseToast;
 // What useBanner() answers: call it, or one of its kinds. Every call answers how to take
 // that toast away again, for a caller whose news goes stale.
@@ -70,11 +68,8 @@ export const WORKING_DELAY = 400;
 let nextId = 1;
 let nextLease = 1;
 
-// What a call asked for: (text | Error, isError), or (text | Error, ToastOptions).
-function toastOf(what: ToastWhat, how?: boolean | ToastOptions): ToastAsked {
-  const opts = typeof how === "object" && how !== null ? how : {};
-  const isError = typeof how === "boolean" ? how : what instanceof Error;
-  const asked = opts.kind || (isError ? "error" : "info");
+function toastOf(what: ToastWhat, opts: ToastOptions = {}): ToastAsked {
+  const asked = opts.kind || (what instanceof Error ? "error" : "info");
   const kind: ToastKind = asked in ICONS ? asked : "info";
   return {
     text: what instanceof Error ? errorText(what) : String(what),
@@ -90,9 +85,9 @@ function toastOf(what: ToastWhat, how?: boolean | ToastOptions): ToastAsked {
 }
 
 // The callable with its kinds, around one show.
-function toaster(show: Show): Toaster {
+function toaster(show: ShowKind): Toaster {
   const kinded = (kind: ToastKind): ShowKind => (what, opts = {}) => show(what, { ...opts, kind });
-  return Object.assign((what: ToastWhat, how?: boolean | ToastOptions) => show(what, how), {
+  return Object.assign((what: ToastWhat) => show(what), {
     info: kinded("info"), done: kinded("done"), warn: kinded("warn"), error: kinded("error"), working: kinded("working"),
   });
 }
@@ -140,6 +135,7 @@ function withReleased(all: Toast[], lease: number): Toast[] {
 // none vanishes as the pointer or the focus goes.
 type Holds = { pointer: boolean; focus: boolean };
 const AFTER_HOVER = 2000; // ms a timed toast stays at least once the pointer and the focus leave the stack
+const CLOCK_MS = 250; // how often the timed ones are looked at
 const STAGGER = 600; // ms between the toasts leaving after it
 
 function useToasts() {
@@ -154,13 +150,13 @@ function useToasts() {
       if (holds.current.pointer || holds.current.focus) return;
       const now = Date.now();
       if (live.current.some((toast) => !toast.sticky && toast.until <= now)) commit(live.current.filter((toast) => toast.sticky || toast.until > now));
-    }, 250);
+    }, CLOCK_MS);
     return () => clearInterval(timer);
   }, [hasTimed]);
   const close = useCallback((id: number) => commit(live.current.filter((toast) => toast.id !== id)), []);
-  const show = useCallback((what: ToastWhat, how?: boolean | ToastOptions) => {
+  const show = useCallback((what: ToastWhat, opts?: ToastOptions) => {
     const lease = nextLease++;
-    commit(withShown(live.current, toastOf(what, how), lease));
+    commit(withShown(live.current, toastOf(what, opts), lease));
     return () => {
       const next = withReleased(live.current, lease);
       if (next !== live.current) commit(next);
@@ -236,7 +232,7 @@ function ToastBar({ progress }: { progress: number | null }): JSX.Element {
 }
 
 // The toaster: showBanner.done(text), .info, .warn, .error(text | Error), each with
-// ToastOptions; or showBanner(what, true | ToastOptions) as before. Each answers a CloseToast.
+// ToastOptions, or showBanner(text | Error) as news or an error. Each answers a CloseToast.
 export function useBanner(): Toaster {
   return useContext(BannerContext);
 }

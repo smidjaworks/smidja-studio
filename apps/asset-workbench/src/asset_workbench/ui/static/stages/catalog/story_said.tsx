@@ -5,6 +5,7 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { t, tn } from "../../lib/i18n.js";
+import { placeHref } from "../../lib/route.js";
 import { Segmented } from "../../ui/toggles.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconQuote } from "../../ui/icons.js";
@@ -21,11 +22,7 @@ type By = "dialog" | "expression";
 const FIRST = 3;
 
 // The story place, on a quest or a dialog when `query` names one.
-const storyAddress = (query: Record<string, string> = {}): string => {
-  const asked = new URLSearchParams(query).toString();
-  return "#/story" + (asked ? "?" + asked : "");
-};
-const goToStory = (query?: Record<string, string>): void => { location.hash = storyAddress(query); };
+const goToStory = (query?: Record<string, string>): void => { location.hash = placeHref("story", query); };
 
 // A way into the story place from the view.
 export function OpenInStory({ label, query }: { label: string; query?: Record<string, string> }): JSX.Element {

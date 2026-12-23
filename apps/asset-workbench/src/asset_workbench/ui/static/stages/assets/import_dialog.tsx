@@ -6,7 +6,7 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { errorText, t } from "../../lib/i18n.js";
-import { bytesText, sizeText } from "../../lib/format.js";
+import { bytesText, joined, sizeText } from "../../lib/format.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogFoot } from "../../ui/dialog_foot.js";
 import { TextField } from "../../ui/fields.js";
@@ -53,7 +53,7 @@ function ImportRow({ file, answer }: { file: File; answer: ImportedFile | undefi
   const picture = usePictureUrl(file);
   const [size, setSize] = useState("");
   return (
-    <FileRow name={file.name} facts={[size, bytesText(file.size)].filter(Boolean).join(" · ")} picture={picture}
+    <FileRow name={file.name} facts={joined(size, bytesText(file.size))} picture={picture}
       off={!!answer && answer.outcome !== "new"} onPicture={(image) => setSize(sizeText(image.naturalWidth, image.naturalHeight))}>
       <ImportState answer={answer} />
     </FileRow>

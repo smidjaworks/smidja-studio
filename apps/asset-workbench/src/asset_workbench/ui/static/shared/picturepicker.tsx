@@ -11,7 +11,7 @@ import { pref, setPref } from "../lib/prefs.js";
 import { PickerBody, readImageFile } from "./picker.js";
 import type { PickerItem } from "./picker.js";
 import { isSendable, keyOf, sourceOf } from "./sources.js";
-import { dayText, folderName } from "../lib/format.js";
+import { dayText, folderName, joined } from "../lib/format.js";
 import { indexById } from "../lib/collections.js";
 import { t } from "../lib/i18n.js";
 
@@ -47,7 +47,7 @@ function choiceOf(item: PickerItem): PictureChoice {
     return { kind, id: item.id, name: folderName(item.file) || item.id, detail: detail.join(" · "), preview };
   }
   const made = dayText(item.created, { year: true }) || null;
-  return { kind, id: item.id, name: folderName(item.file) || item.id, detail: ["assets", item.project, made].filter(Boolean).join(" · "), preview };
+  return { kind, id: item.id, name: folderName(item.file) || item.id, detail: joined("assets", item.project, made), preview };
 }
 
 // How a chosen picture is sent: a render or library entry by its id, else the file itself.

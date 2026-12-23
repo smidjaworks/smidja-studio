@@ -24,6 +24,7 @@ import { t, tw } from "../lib/i18n.js";
 import { openGuide } from "../lib/guide_link.js";
 import type { GuideSection } from "../lib/guide_link.js";
 import { useHelpLine } from "../lib/guide_help.js";
+import { hasLeft } from "../lib/pointer.js";
 import { nextId, useAnchoredList } from "./anchored_list.js";
 import type { ListStyle } from "./anchored_list.js";
 import { IconButton } from "./icon_button.js";
@@ -82,7 +83,7 @@ export function HelpTip({ title, note, guide }: HelpTipProps): JSX.Element {
     buttonRef.current?.focus();
   };
   const handleFocusOut = (event: FocusEvent) => {
-    if (isOpen && !wrapRef.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
+    if (isOpen && hasLeft(event, wrapRef.current)) setOpen(false);
   };
   const handleGuide = () => { setOpen(false); openGuide(guide); };
   return (

@@ -16,6 +16,7 @@
 
 import * as api from "../lib/api.js";
 import { errorText } from "../lib/i18n.js";
+import { readStored, writeStored } from "../lib/stored.js";
 import { sessionOf, sessionsChanged, useDialogSessions, wordsOf } from "./dialog_sessions.js";
 
 export type SessionTask = {
@@ -118,22 +119,14 @@ const CUT = "asset-workbench:tasks-cut-by-reload";
 
 function noteOnLeaving(): void {
   const cut = allTasks().filter(([, task]) => task.running).map(([id, task]) => titleOf(id, task));
-  try {
-    if (cut.length) sessionStorage.setItem(CUT, JSON.stringify(cut)); else sessionStorage.removeItem(CUT);
-  } catch (error) {
-    /* storage can be blocked: the reload is then silent, as it was */
-  }
+  writeStored(() => sessionStorage, CUT, cut.length ? cut : null); // with storage blocked the reload is silent, as it was
 }
 if (typeof window !== "undefined") window.addEventListener("beforeunload", noteOnLeaving);
 
 export function cutByReload(): string[] {
-  try {
-    const cut: unknown = JSON.parse(sessionStorage.getItem(CUT) || "[]");
-    sessionStorage.removeItem(CUT);
-    return Array.isArray(cut) ? cut.filter((what): what is string => typeof what === "string") : [];
-  } catch (error) {
-    return [];
-  }
+  const cut = readStored(() => sessionStorage, CUT);
+  writeStored(() => sessionStorage, CUT, null);
+  return Array.isArray(cut) ? cut.filter((what): what is string => typeof what === "string") : [];
 }
 
 // What a task made that is of no use once a reload cuts it off (the tab opened for prompts that
@@ -145,21 +138,12 @@ type Undo = { kind: string; game: string | null; value: string };
 const undos = new Map<string, (value: string) => Promise<unknown>>();
 
 function notedUndos(): Undo[] {
-  try {
-    const noted: unknown = JSON.parse(sessionStorage.getItem(UNDO) || "[]");
-    return Array.isArray(noted) ? noted as Undo[] : [];
-  } catch (error) {
-    return [];
-  }
+  const noted = readStored(() => sessionStorage, UNDO);
+  return Array.isArray(noted) ? noted as Undo[] : []; // written by noteUndos below
 }
 
-function noteUndos(noted: Undo[]): void {
-  try {
-    if (noted.length) sessionStorage.setItem(UNDO, JSON.stringify(noted)); else sessionStorage.removeItem(UNDO);
-  } catch (error) {
-    /* storage can be blocked: a reload then leaves what was made, as it did */
-  }
-}
+// With storage blocked a reload leaves what was made, as it did.
+const noteUndos = (noted: Undo[]): void => writeStored(() => sessionStorage, UNDO, noted.length ? noted : null);
 
 export function registerUndo(kind: string, undo: (value: string) => Promise<unknown>): void {
   undos.set(kind, undo);

@@ -18,3 +18,11 @@ export function dragOnWindow(onMove: (event: PointerEvent) => void, onEnd?: (eve
   window.addEventListener("pointerup", handleUp);
   return stop;
 }
+
+// A place in a picture, a plane or the window.
+export type Point = { x: number; y: number };
+
+// Whether the focus (or a drag) went out of `area`, by a focusout's or a dragleave's
+// `relatedTarget`: moving between two of its own parts is not leaving it, going nowhere is.
+export const hasLeft = (event: { relatedTarget: EventTarget | null }, area: Element | null | undefined): boolean =>
+  !area?.contains(event.relatedTarget as Node | null);

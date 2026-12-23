@@ -5,7 +5,7 @@
 
 import type { JSX } from "preact";
 import { t, tx } from "../../lib/i18n.js";
-import { dayText } from "../../lib/format.js";
+import { dayText, joined } from "../../lib/format.js";
 import { shownForProvider } from "./services.js";
 import type { Test } from "./services.js";
 import { Status } from "./controls.js";
@@ -17,7 +17,7 @@ import type { SettingsState } from "./state.js";
 
 // What a remembered test says beside its state: when it was, and what else is known of it.
 const testedWords = (test: Test, also: string | undefined): string =>
-  [test.at ? t("tested {day}", { day: dayText(test.at) }) : "", also].filter(Boolean).join(" · ");
+  joined(test.at ? t("tested {day}", { day: dayText(test.at) }) : "", also);
 
 // The LLM's test, in the head: where the connection in use stands (a fresh result, or the
 // server's record of its last test) and the button.

@@ -5,6 +5,7 @@
 import { routes } from "./routes.js";
 import { percent } from "../sizes.js";
 import { imageDataOf } from "./pixels.js";
+import { pad } from "../../../lib/format.js";
 import { t, tn } from "../../../lib/i18n.js";
 import { applyKey, ensureLoaded, exportStore } from "./store.js";
 import { bgKnobs, resizeKnobs } from "./settings.js";
@@ -116,7 +117,7 @@ async function derive(env: ActionsEnv, body: DeriveAsk, throws = false): Promise
 // The sizes as a markdown table, for a note or an issue; the page keeps no file of it.
 function reportText(survey: Survey): { text: string; rows: number } {
   const rows = survey.frames.map(
-    (f, i) => `| ${String(i + 1).padStart(3, "0")} | ${f.height} px | ${f.off ? percent(f.drift) : t("within {n}%", { n: survey.flag })} |`
+    (f, i) => `| ${pad(i + 1, 3)} | ${f.height} px | ${f.off ? percent(f.drift) : t("within {n}%", { n: survey.flag })} |`
   );
   const text = [
     t("character height, {n} frames · median {median} px · {min}–{max} px",

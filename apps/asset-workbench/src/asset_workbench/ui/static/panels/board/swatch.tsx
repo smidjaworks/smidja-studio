@@ -16,6 +16,7 @@ import { IconGrip, IconPalette, IconPlus, IconX } from "../../ui/icons.js";
 import { IconButton } from "../../ui/icon_button.js";
 import { t, tn } from "../../lib/i18n.js";
 import { copyText } from "../../lib/download.js";
+import { joined } from "../../lib/format.js";
 import { useBanner } from "../../ui/banner.js";
 import type { ItemPatch, PictureItem, SwatchItem } from "./model.js";
 import { MAX_COLOURS, addItems, addTo, namesOf, withColours } from "./swatch_model.js";
@@ -164,7 +165,7 @@ export function SwatchSheet(props: SwatchSheetProps): JSX.Element {
   return (
     <Drawer side="bottom" scrim className="bd-swatch-drawer" label={t("the swatch's colours")}
       lead={<span class="bd-page-icon"><IconPalette size="lg" /></span>} title={t("colours")}
-      hint={[tn(colours.length, "{n} colour", "{n} colours"), saving].filter(Boolean).join(" · ")}
+      hint={joined(tn(colours.length, "{n} colour", "{n} colours"), saving)}
       actions={<button type="button" class="btn text small" disabled={!colours.length}
         onClick={copy}>{t("copy hexes")}</button>}
       onClose={onClose}

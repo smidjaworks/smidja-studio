@@ -5,13 +5,13 @@
 // one host (or LLM connection) is kept, its row has a select of them naming the one in use, and
 // picking another puts it in use at once (state/saved_services.ts).
 
-import { agoText, msText } from "../lib/format.js";
+import { agoText, joined, msText } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import { pref } from "../lib/prefs.js";
 import { openSettings } from "../lib/settings_link.js";
 import { useBanner } from "../ui/banner.js";
 import type { Toaster } from "../ui/banner.js";
-import { checkName, checkReason, everyName, useChecks } from "../state/checks.js";
+import { checkName, checkReason, everyName, providerOf, useChecks } from "../state/checks.js";
 import type { CheckState } from "../state/checks.js";
 import { downWord, isKeyTrouble, useComfyHealth } from "../state/comfy.js";
 import type { ComfyHealth } from "../state/comfy.js";
@@ -23,15 +23,13 @@ import type { SavedServices } from "../state/saved_services.js";
 import "../shared/godot_status.js";
 import type { StatusChoice, StatusSource } from "../state/status_sources.js";
 
-const joined = (parts: ReadonlyArray<string | null | undefined>): string => parts.filter(Boolean).join(" · ");
-
 // ComfyUI: checking, running where and how fast, why it does not answer, or that it would not
 // take the key (a hosted one: "key refused", "needs a key").
 function comfyLine(health: ComfyHealth): string {
   const { ok, host, version, error, code, ms } = health;
   if (ok === null) return t("checking {host}…", { host: host || "ComfyUI" });
-  if (ok) return joined([t("running at {host}", { host }), version, msText(ms)]);
-  if (isKeyTrouble(code)) return joined([downWord(code, ""), error]);
+  if (ok) return joined(t("running at {host}", { host }), version, msText(ms));
+  if (isKeyTrouble(code)) return joined(downWord(code, ""), error);
   return t("no answer: {reason}", { reason: error || t("not reachable at {host}", { host }) });
 }
 
@@ -69,15 +67,12 @@ function connectionChoice(saved: SavedServices, ask: () => void, showBanner: Toa
   };
 }
 
-// A check's provider, the part of its label after its name (`LLM · DeepSeek`).
-const providerOf = (check: CheckState): string => check.label.split(" · ").slice(1).join(" · ");
-
 function checkLine(check: CheckState, isAsking: boolean): string {
   const { last } = check;
   if (isAsking) return t("asking…");
-  if (!last) return joined([providerOf(check), t("not asked yet"), everyName(check.every)]);
-  if (!last.ok) return joined([t("no answer: {reason}", { reason: checkReason(check) }), t("checked {ago}", { ago: agoText(last.at) })]);
-  return joined([providerOf(check), msText(last.latency_ms), everyName(check.every)]);
+  if (!last) return joined(providerOf(check), t("not asked yet"), everyName(check.every));
+  if (!last.ok) return joined(t("no answer: {reason}", { reason: checkReason(check) }), t("checked {ago}", { ago: agoText(last.at) }));
+  return joined(providerOf(check), msText(last.latency_ms), everyName(check.every));
 }
 
 function checkTone(check: CheckState): StatusSource["tone"] {

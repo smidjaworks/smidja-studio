@@ -6,13 +6,13 @@
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { useTheme } from "../lib/hooks.js";
 import { useBanner } from "../ui/banner.js";
-import { t } from "../lib/i18n.js";
 import { useLiveJob, useRenderLine } from "../state/progress.js";
 import { OPEN_ITEM_EVENT } from "../shared/history.js";
 import { askRun } from "../shared/recipe_run_ask.js";
 import { isPlace } from "../lib/route.js";
 import { useJobRows } from "../panels/jobs/use_jobs.js";
 import type { HistoryNode } from "../shared/history_model.js";
+import { workflowOf } from "../shared/pipelines_model.js";
 import { useCatalog } from "../stages/catalog/state.js";
 import { useEdgeRails, useLogDock, useUnseen } from "./activity.js";
 import { guideHere, useGuide } from "./guide.js";
@@ -31,7 +31,7 @@ import { useReview } from "./review.js";
 import { useShellCommands } from "./commands.js";
 import { useJobsPage } from "./jobs_page.js";
 import type { JobsPage } from "./jobs_page.js";
-import { usePipelineKind, useLastStep } from "./stage_follow.js";
+import { useLastStep } from "./stage_follow.js";
 import { blockedSteps } from "./stepper_model.js";
 import { CLI_ID } from "./steps.js";
 import type { Start } from "./start.js";
@@ -131,9 +131,10 @@ export function useShell(start: Start) {
   const unseen = useUnseen(partial.projects.studio ? partial.projects.studio.folder : null, partial.projects.events, partial.activity.isShown);
   const open = useOpenProject(start, { ...partial, place }, settingsDialog);
   const { core, actions } = open;
-  const pipelineKind = usePipelineKind(core);
   useLastStep(core);
   const generateTabs = useGenerateTabs(core);
+  // The chosen pipeline's kind, for the icon on its stepper note.
+  const pipelineKind = workflowOf(generateTabs.workflows, core.pipelines.activePipeline)?.type ?? null;
   const review = useReview(core, liveJob, actions.visitAssets);
   const jobsPage = useJobsPage(core, actions);
   const jobs = useJobs(core, actions, review.assetsTick, jobsPage);

@@ -11,6 +11,7 @@ import { useNearEnd } from "../../lib/hooks.js";
 import { useRangePick } from "../../lib/range_pick.js";
 import { useGridCursor } from "../../lib/gridcursor.js";
 import { useKeymap } from "../../lib/keymap.js";
+import type { Point } from "../../lib/pointer.js";
 import { toggleTrack } from "../../shared/track_player.js";
 import { tileSizeActions } from "../../shared/tilesize.js";
 import type { Entry } from "./assets_model.js";
@@ -26,7 +27,6 @@ const isOnButton = (event: KeyboardEvent): boolean => {
   return !!target && /^(BUTTON|A)$/.test(target.tagName);
 };
 
-type Point = { x: number; y: number };
 // Between the tiles: the list, a grid or a group, not anything in one.
 const BETWEEN = ".assets-list, .gallery-grid, .prompt-group";
 

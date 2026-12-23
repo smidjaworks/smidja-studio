@@ -5,19 +5,27 @@
 // a batch at a time.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
-import { pref, setPref } from "./prefs.js";
+import { isBoolean, pref, setPref } from "./prefs.js";
 import { w } from "./i18n.js";
 import { isTyping } from "./keys.js";
+import { hasLeft } from "./pointer.js";
 
 type ElementRef<E extends Element = Element> = { current: E | null };
+
+// The value of the latest draw, for what outlives one (a listener, a timer), so a fresh closure is
+// safe to pass every render.
+export function useLatest<T>(value: T): { current: T } {
+  const latest = useRef(value);
+  latest.current = value;
+  return latest;
+}
 
 // A call the page wants soon but not on every keystroke. The latest callback
 // is the one that fires, so a closure over fresh state is safe to pass every
 // render.
 export function useDebounced<Args extends unknown[]>(callback: (...args: Args) => void, ms: number): (...args: Args) => void {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const latest = useRef(callback);
-  latest.current = callback;
+  const latest = useLatest(callback);
   return (...args: Args) => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => latest.current(...args), ms);
@@ -163,8 +171,7 @@ export function useOpen<Shape extends object>(): Opened<Shape> {
 // open). Listened on pointerdown, so a press that opens something else closes this first, and the
 // newest `onAway` is the one called.
 export function useClickAway(ref: ElementRef, onAway: () => void, active = true): void {
-  const latest = useRef(onAway);
-  latest.current = onAway;
+  const latest = useLatest(onAway);
   useEffect(() => {
     if (!active) return undefined;
     const handleAway = (event: Event): void => {
@@ -184,6 +191,18 @@ export function useRecheckOnVisible(check: () => void): void {
     document.addEventListener("visibilitychange", handleShown);
     return () => document.removeEventListener("visibilitychange", handleShown);
   }, [check]);
+}
+
+// `read()` over and over: `ms` after each answer (`turn` counts them, so a failed read still sets
+// the next one), not while the tab is hidden, and at once when it shows again. Give the same
+// `read` every render (useCallback): a new one starts the wait again.
+export function usePolling(read: () => void, turn: number, ms: number, isOn = true): void {
+  useEffect(() => {
+    if (!isOn || document.hidden) return undefined;
+    const timer = setTimeout(() => read(), ms);
+    return () => clearTimeout(timer);
+  }, [turn, isOn, read]); // `ms` is taken as it was after the last read
+  useRecheckOnVisible(read);
 }
 
 // ---- rows dragged into another order ----
@@ -249,8 +268,7 @@ export type PasteOptions = {
 // default), when that is anything. Heard while `active` and not `unless()` (a dialog over the
 // place); the newest `take` is the one called.
 export function usePastedFiles(take: (files: File[]) => void, { active = true, of = imageFilesOf, unless }: PasteOptions = {}): void {
-  const latest = useRef({ take, unless });
-  latest.current = { take, unless };
+  const latest = useLatest({ take, unless });
   useEffect(() => {
     if (!active) return undefined;
     const handlePaste = (event: ClipboardEvent): void => {
@@ -286,8 +304,7 @@ function useDrop(onFiles: (files: File[]) => void, disabled: boolean | undefined
       setOver(draggedCount(event));
     },
     onDragLeave: (event) => {
-      const area = event.currentTarget as Node | null;
-      if (!area || !area.contains(event.relatedTarget as Node | null)) setOver(null);
+      if (hasLeft(event, event.currentTarget as Element | null)) setOver(null);
     },
     onDrop: (event) => {
       if (disabled || !dragsFiles(event)) return;
@@ -480,7 +497,7 @@ export function applyRememberedTheme(): void {
   const saved = pref<string | null>(EVERYDAY_PREF, null);
   look = {
     everyday: saved === "light" ? "light" : "dusk",
-    dark: pref(DARK_PREF, saved === "dark", (on) => typeof on === "boolean"),
+    dark: pref(DARK_PREF, saved === "dark", isBoolean),
   };
   if (painted(look) !== document.documentElement.dataset.theme) paintTheme();
 }

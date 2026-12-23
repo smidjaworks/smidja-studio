@@ -11,6 +11,7 @@ import { stripDetail } from "./progress_model.js";
 import type { TrackedJob } from "./progress_model.js";
 import { WORKING_DELAY, useBanner } from "../ui/banner.js";
 import type { CloseToast, Toaster } from "../ui/banner.js";
+import { joined } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import { JOBS_PLACE, formatRoute, hashPath } from "../lib/route.js";
 
@@ -37,7 +38,7 @@ function ripe(unseen: TrackedJob[], since: Map<string, number>): { ready: Tracke
 
 function say(showBanner: Toaster, job: TrackedJob, stop: (id: string) => void): CloseToast {
   const told = stripDetail(job, 0);
-  const detail = [job.phase, told.detail].filter(Boolean).join(" · ");
+  const detail = joined(job.phase, told.detail);
   return showBanner.working(job.label, {
     key: `job:${job.id}`, progress: told.known ? told.percent : null, detail,
     link: { label: t("jobs →"), onClick: () => showOnJobsPage(job.id) },

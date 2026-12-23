@@ -5,6 +5,7 @@
 
 import { pref } from "../lib/prefs.js";
 import { t, tn } from "../lib/i18n.js";
+import { placeHref } from "../lib/route.js";
 
 export type Licences = Answer<"checkGameLicences">;
 export type LicenceFile = Licences["files"][number];
@@ -80,4 +81,4 @@ export function disclosureText(licences: Licences): string {
 export const creditsText = (licences: Licences): string => licences.credits.map((name) => t("Made with {name}.", { name })).join("\n");
 
 // The assets on the set's frame sets, where its history is.
-export const setHref = (name: string): string => `#/assets?state=all&kind=frameset&q=${encodeURIComponent(name)}`;
+export const setHref = (name: string): string => placeHref("assets", { state: "all", kind: "frameset", q: name });

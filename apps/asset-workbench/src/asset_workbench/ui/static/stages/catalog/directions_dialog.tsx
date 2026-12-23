@@ -13,7 +13,7 @@ import { Check, checkedOf, Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { Captioned, NumberField, TextField } from "../../ui/fields.js";
 import { directionText, statusMeta } from "../../shared/catalog_status.js";
-import { folderName } from "../../lib/format.js";
+import { folderName, joined } from "../../lib/format.js";
 import { t, tn, tw, w } from "../../lib/i18n.js";
 import { OPPOSITE, SEEDS, mirrorName, useDirections } from "./directions.js";
 import type { DirectionRow, Directions, DirectionsDialogProps, Phase } from "./directions.js";
@@ -173,11 +173,11 @@ function AskFoot({ dirs, onClose }: FootProps): JSX.Element {
   const isReady = dirs.order.length > 0 && (!edits.length || (!!dirs.editWf && !!dirs.clipWf
     && edits.every((d) => session.rows[d].instruction.trim() && session.rows[d].motion.trim())));
   const now = (d: string) => mirrorName(dirs.linked(OPPOSITE[d]) as CatalogLink, d); // a mirror is offered only where its opposite is linked
-  const outcome = [
+  const outcome = joined(
     mirrors.length && t("now: {what}", { what: mirrors.map(now).join(", ") }),
     edits.length && tn(edits.length, "{renders} renders ({n} view × {seeds} seeds); {n} clip after your picks",
       "{renders} renders ({n} views × {seeds} seeds); {n} clips after your picks", { renders: edits.length * SEEDS, seeds: SEEDS }),
-  ].filter(Boolean).join(" · ");
+  );
   const commit = [mirrors.length && t("make {what}", { what: mirrors.map(directionText).join(", ") }), edits.length && t("render the views")].filter(Boolean).join(", ");
   return <DialogFoot outcome={outcome} onCancel={onClose} disabled={!isReady} busy={dirs.busy} busyLabel={t("starting…")} onCommit={dirs.begin} commit={commit} />;
 }

@@ -7,6 +7,7 @@ import { t } from "../lib/i18n.js";
 import { copyText } from "../lib/download.js";
 import { inDesktopWindow } from "../lib/shell.js";
 import * as api from "../lib/api.js";
+import { joined } from "../lib/format.js";
 import { useBanner } from "../ui/banner.js";
 import { Facts, type Fact } from "../ui/facts.js";
 import { IconCopy, IconFolder } from "../ui/icons.js";
@@ -14,7 +15,7 @@ import type { LightboxItem } from "./lightbox_details.js";
 import type { EditorTarget } from "./lightbox_tools.js";
 
 // The fold's line: the id, and the game it was made in.
-export const metadataSummary = (item: LightboxItem): string => [item.id, item.project].filter(Boolean).join(" · ");
+export const metadataSummary = (item: LightboxItem): string => joined(item.id, item.project);
 
 function metadataFacts(item: LightboxItem): Fact[] {
   const facts: Fact[] = [

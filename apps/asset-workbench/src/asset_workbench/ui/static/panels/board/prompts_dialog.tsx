@@ -14,6 +14,7 @@
 import type { JSX } from "preact";
 import { useEffect, useRef } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
+import { clamp } from "../../lib/format.js";
 import { useAction } from "../../ui/action.js";
 import { Check } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
@@ -161,7 +162,7 @@ function usePromptsDialog({ sessionId, open: opened, live }: PromptsDialogProps)
   const target = targetModelOf(kindOf(chosen?.type)) || "qwen";
   const hasAnything = !!((read.pictures && parts.pictures.length) || (read.notes && parts.notes.length) ||
     (read.colours && parts.colours.length) || (read.relations && parts.relations.length) || (read.loose && parts.loose.length) || name);
-  const howMany = Math.max(1, Math.min(MAX_COUNT, Number(count) || 1));
+  const howMany = clamp(Number(count) || 1, 1, MAX_COUNT);
   const write = (thenOpen: boolean) => {
     update({ thenOpen, made: null });
     const writing = (report: TaskReport): Writing => ({ track: followedBy(track, report), signal: report.signal, setStep: (step) => update({ step }) });

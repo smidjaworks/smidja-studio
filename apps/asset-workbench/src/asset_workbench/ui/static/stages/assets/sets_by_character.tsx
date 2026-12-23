@@ -8,7 +8,6 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { TreeRow, TreeRows } from "../../ui/tree_row.js";
-import type { TreePoint } from "../../ui/tree_row.js";
 import { ContextMenu } from "../../ui/menus.js";
 import { IconArrowRight, IconExpand, IconUser } from "../../ui/icons.js";
 import { ItemMenu } from "../../shared/item_menu.js";
@@ -24,6 +23,7 @@ import type { SetTree, TreeCharacter, TreeSet } from "./sets_tree_model.js";
 import { keyOf } from "./frame_sets_model.js";
 import type { ListedSet, ListedSheet } from "./frame_sets_model.js";
 import { t, tc, tn } from "../../lib/i18n.js";
+import type { Point } from "../../lib/pointer.js";
 
 export type TreeActions = {
   onShow: (set: ListedSet) => void;
@@ -39,7 +39,7 @@ type TreeContext = {
   actions: TreeActions;
   isOpen: (key: string, atFirst: boolean) => boolean;
   fold: (key: string) => (open: boolean) => void;
-  onMenu: (set: ListedSet, at: TreePoint) => void;
+  onMenu: (set: ListedSet, at: Point) => void;
 };
 
 const isFolds = (value: unknown): boolean => !!value && typeof value === "object" && !Array.isArray(value);
@@ -147,7 +147,7 @@ function CharacterBranch({ branch, ctx }: { branch: TreeCharacter; ctx: TreeCont
 type SetsByCharacterProps = { tree: SetTree; characters: SetCharacter[]; actions: TreeActions };
 
 export function SetsByCharacter({ tree, characters, actions }: SetsByCharacterProps): JSX.Element {
-  const [menu, setMenu] = useState<{ set: ListedSet; at: TreePoint } | null>(null);
+  const [menu, setMenu] = useState<{ set: ListedSet; at: Point } | null>(null);
   const ctx: TreeContext = { characters, actions, ...useTreeFolds(), onMenu: (set, at) => setMenu({ set, at }) };
   const menuItems = menu ? setItems(menu.set, ctx) : [];
   return (

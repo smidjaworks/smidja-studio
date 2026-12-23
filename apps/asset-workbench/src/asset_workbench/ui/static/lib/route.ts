@@ -154,6 +154,15 @@ export function formatRoute({ place, projectId = null, stage, tab = null, half =
   return stage ? `${base}/${view}/${SEGMENT_OF_STEP[stage] || stage}` : `${base}/${view}`;
 }
 
+// The query of a place's address: the asked values that are set.
+export type PlaceParams = Record<string, string | null | undefined>;
+
+// A place's address opened on what `params` ask: placeHref("assets", { state: "all", q }).
+export function placeHref(place: string, params: PlaceParams = {}): string {
+  const asked = Object.entries(params).filter((pair): pair is [string, string] => !!pair[1]);
+  return formatRoute({ place }) + (asked.length ? "?" + new URLSearchParams(asked).toString() : "");
+}
+
 // The place a first segment names on its own (a plain place or an old alias), or null.
 const plainPlaceOf = (segment: string | undefined): string | null => {
   if (segment === undefined) return null;
@@ -227,7 +236,7 @@ export function setHashParams(updates: Record<string, HashParamValue>, { push = 
   const next = "#" + path + (text ? "?" + text : "");
   if (next !== location.hash) {
     // An entry that was pushed remembers which keys it added, so closing can step back over it.
-    const pushed = Object.keys(updates).filter((key) => updates[key] != null && updates[key] !== "");
+    const pushed = Object.keys(updates).filter((key) => !isEmptyParam(updates[key]));
     if (push) history.pushState({ pushed }, "", next);
     else history.replaceState(history.state, "", next);
   }

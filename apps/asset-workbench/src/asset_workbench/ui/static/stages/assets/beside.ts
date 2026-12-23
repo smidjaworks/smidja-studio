@@ -3,9 +3,10 @@
 // after its source; what it made then lands there instead of under a head of its own. It is kept
 // while the page is open; loaded again, the results are under their own head as any edit's.
 
-import { useContext, useEffect, useState } from "../../vendor/hooks.module.js";
+import { useContext, useEffect } from "../../vendor/hooks.module.js";
 import { JobContext } from "../../state/progress_context.js";
 import * as api from "../../lib/api.js";
+import { createListeners } from "../../lib/listeners.js";
 import { isInLine } from "../../state/progress_model.js";
 import type { RenderLine, TrackedJob } from "../../state/progress_model.js";
 import type { CompactItem } from "../../shared/imagetile.js";
@@ -22,8 +23,8 @@ type Held = Ask & { isSeen: boolean };
 const asks = new Map<string, Held>();
 // A finished render's id -> the asset it stands beside.
 const landed = new Map<string, string>();
-const heard = new Set<() => void>();
-const changed = () => heard.forEach((hear) => hear());
+const changes = createListeners();
+const changed = changes.tell;
 
 export function noteAsk(ask: Ask): void {
   asks.set(ask.id, { ...ask, isSeen: false });
@@ -76,12 +77,7 @@ export type Beside = { coming: Coming[]; landed: ReadonlyMap<string, string> };
 
 export function useBeside(): Beside {
   const { line, jobs } = useContext(JobContext);
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    const hear = () => setTick((n) => n + 1);
-    heard.add(hear);
-    return () => { heard.delete(hear); };
-  }, []);
+  changes.useChanges();
   useEffect(() => { if (line && asks.size) { follow(line); changed(); } }, [line]);
   return { coming: [...asks.values()].flatMap((ask) => comingOf(ask, jobs)), landed };
 }

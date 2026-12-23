@@ -7,6 +7,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { joined } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
 import { CouldNotLoad, EmptyState, GoTo, Loading, NoMatch } from "../../ui/empty.js";
 import { TextField } from "../../ui/fields.js";
@@ -31,7 +32,7 @@ function useCatalogRead(cast: Cast): Read | null | false {
 // "player · 2 of 3 made", or "player · nothing made".
 function tileFacts(character: Character, reel: ReelSlot[]): string {
   const made = madeOf(reel).length;
-  return [character.role, made ? t("{made} of {all} made", { made, all: reel.length }) : t("nothing made")].filter(Boolean).join(" · ");
+  return joined(character.role, made ? t("{made} of {all} made", { made, all: reel.length }) : t("nothing made"));
 }
 
 type TileProps = {

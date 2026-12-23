@@ -7,6 +7,7 @@
 
 import type { JSX } from "preact";
 import { useRef, useState } from "../vendor/hooks.module.js";
+import { clamp } from "../lib/format.js";
 import { t, w } from "../lib/i18n.js";
 import { defineKeys, useKeymap } from "../lib/keymap.js";
 import { dragOnWindow } from "../lib/pointer.js";
@@ -47,7 +48,7 @@ export function TurnRow({ onTurn, onCrop = null, cropOn = false, disabled = fals
   );
 }
 
-const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
+const clamp01 = (value: number): number => clamp(value, 0, 1);
 
 type Grab = (event: PointerEvent, grip: Grip) => void;
 

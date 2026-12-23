@@ -22,8 +22,7 @@ defineKeys("pick", {
 });
 
 defineKeys("edit", {
-  undo: { keys: ["ctrl+z"], label: w("undo") },
-  redo: { keys: ["ctrl+shift+z", "ctrl+y"], label: w("redo"), hint: false },
+  ...UNDO_ACTIONS,
   checkAll: { keys: ["ctrl+a"], label: w("check every frame") },
   cancel: { keys: ["escape"], label: w("cancel the sampler, leave compare, clear the selection"), fixed: true },
   pan: { keys: ["space"], label: w("pan"), fixed: true },

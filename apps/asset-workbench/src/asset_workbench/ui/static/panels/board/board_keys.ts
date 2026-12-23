@@ -6,6 +6,7 @@
 import { useEffect, useRef } from "../../vendor/hooks.module.js";
 import { defineKeys, useKeymap } from "../../lib/keymap.js";
 import { useCommands } from "../../lib/commands.js";
+import { UNDO_ACTIONS } from "../../lib/history.js";
 import { defineKnobs } from "../../lib/knobs.js";
 import { t, w } from "../../lib/i18n.js";
 import type { BoardItem } from "./model.js";
@@ -25,8 +26,7 @@ defineKnobs("board", {
 // The board's keys: space (held, the canvas pans) and the two the selection needs are fixed.
 defineKeys("board", {
   note: { keys: ["n"], label: w("a note") },
-  undo: { keys: ["ctrl+z"], label: w("undo") },
-  redo: { keys: ["ctrl+shift+z", "ctrl+y"], label: w("redo"), hint: false },
+  ...UNDO_ACTIONS,
   group: { keys: ["ctrl+g"], label: w("group") },
   ungroup: { keys: ["ctrl+shift+g"], label: w("ungroup"), hint: false },
   selectAll: { keys: ["ctrl+a"], label: w("select all"), hint: false },

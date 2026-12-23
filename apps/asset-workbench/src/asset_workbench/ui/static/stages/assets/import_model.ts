@@ -4,6 +4,7 @@
 // file's bytes where this side goes by its name (features/gallery/importing.py): this side only
 // keeps a file that cannot come in from being read and sent.
 
+import { joined } from "../../lib/format.js";
 import { errorText, t, tn } from "../../lib/i18n.js";
 
 export type ImportedFile = Schema<"ImportedFile">;
@@ -87,10 +88,10 @@ const NAMED = 3;
 export function saidOf(files: ImportedFile[]): { done: string | null; refused: string | null } {
   const count = (outcome: ImportedFile["outcome"]) => files.filter((file) => file.outcome === outcome).length;
   const [fresh, held] = [count("new"), count("held")];
-  const done = [
+  const done = joined(
     fresh > 0 && tn(fresh, "{n} imported and kept", "{n} imported and kept"),
     held > 0 && tn(held, "{n} was already here", "{n} were already here"),
-  ].filter(Boolean).join(" · ");
+  );
   const refused = files.filter((file) => file.outcome === "refused");
   const named = refused.slice(0, NAMED).map((file) => errorText(file.error));
   if (refused.length > NAMED) named.push(tn(refused.length - NAMED, "and {n} more", "and {n} more"));

@@ -11,6 +11,7 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { SplitHandle } from "./split_handle.js";
 import { t } from "../lib/i18n.js";
 import { classes } from "../lib/format.js";
+import { isMotionReduced } from "../lib/motion.js";
 
 export type BeforeAfterView = "split" | "side" | "flicker";
 
@@ -41,15 +42,14 @@ function useSizes(before: string, after: string) {
   return { box: (side: Side) => boxOf(sizes[side], sizes[other(side)]), loaded };
 }
 
-const isMotionReduced = (): boolean =>
-  typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-// Twice a second, before or after, while `on`; under prefers-reduced-motion once in 1.5 s.
+// How long each of the two shows, before or after, while `on`; longer where less motion is asked for.
+const FLICKER_MS = 500;
+const CALM_FLICKER_MS = 1500;
 function useFlicker(on: boolean): boolean {
   const [isBefore, setBefore] = useState(false);
   useEffect(() => {
     if (!on) return undefined;
-    const timer = setInterval(() => setBefore((now) => !now), isMotionReduced() ? 1500 : 500);
+    const timer = setInterval(() => setBefore((now) => !now), isMotionReduced() ? CALM_FLICKER_MS : FLICKER_MS);
     return () => clearInterval(timer);
   }, [on]);
   return isBefore;

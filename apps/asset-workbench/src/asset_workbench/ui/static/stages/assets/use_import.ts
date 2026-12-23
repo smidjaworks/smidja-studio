@@ -5,10 +5,10 @@
 // import there: what the turns before it brought in is said and shown all the same. The rules
 // and the words are import_model.ts.
 
-import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { useFileInput } from "../../ui/file_input.js";
 import * as api from "../../lib/api.js";
-import { filesOf, usePastedFiles } from "../../lib/hooks.js";
+import { filesOf, useLatest, usePastedFiles } from "../../lib/hooks.js";
 import { t } from "../../lib/i18n.js";
 import { beginWork } from "../../state/page_work.js";
 import { readImageFile } from "../../shared/picker_disk.js";
@@ -79,8 +79,7 @@ const OVER_THE_PLACE = '[role="dialog"], [role="alertdialog"]';
 
 // The palette's ask (import_ask.ts), taken as the place arrives or while it is open.
 function useImportAsk(choose: () => void): void {
-  const latest = useRef(choose);
-  latest.current = choose;
+  const latest = useLatest(choose);
   useEffect(() => {
     const answer = () => { if (takeImportAsk()) latest.current(); };
     answer();

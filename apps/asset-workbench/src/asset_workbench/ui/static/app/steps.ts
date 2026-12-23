@@ -6,7 +6,7 @@
 // and its animations) and *layers* (sets laid over each other). A step's id is what the server
 // and the stages call it; its name is what the address says (the generate step reads "render"
 // and the compose step "scene"). A build step's `event` is the activity event that says it has
-// been saved for a frame set. What each make step draws is `makeViews` in app/views.tsx; the
+// been saved for a frame set. What each make step draws is `makeViews` in app/step_views.tsx; the
 // build steps are one BuildStage.
 
 import { navItems } from "../lib/route.js";
@@ -54,6 +54,10 @@ export function halfOfPlace(id: string): string | undefined {
 export function placeOfHalf(half: string): string | undefined {
   return navItems().filter((item) => item.half === half).pop()?.id;
 }
+
+// The rail's place for what is shown: a project's step is its half's place, any other its own.
+export const railPlaceOf = (place: string, stage: string | null): string | undefined =>
+  (place === "projects" ? placeOfHalf(halfOf(stage) ?? "make") : place);
 
 // Where a frame set opens when no step is asked for: the step after the furthest one saved for it
 // (its activity events say which). A packed set opens on its sheet, where its animations are made;

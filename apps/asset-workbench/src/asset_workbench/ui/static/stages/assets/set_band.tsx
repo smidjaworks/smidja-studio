@@ -5,7 +5,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
-import { usePlayer } from "../../lib/player.js";
+import { DEFAULT_FPS, usePlayer } from "../../lib/player.js";
 import { Transport } from "../../shared/anim_play.js";
 import { FrameStrip } from "../../shared/viewer_shell.js";
 import { SetVersions, useSetVersions } from "../../shared/frameset_versions.js";
@@ -13,7 +13,6 @@ import { sizeLine } from "./frame_sets_model.js";
 import type { ListedSet } from "./frame_sets_model.js";
 import { t } from "../../lib/i18n.js";
 
-const FPS = 12;
 const BIG = 320;
 const STRIP = 96;
 
@@ -30,14 +29,14 @@ export function SetBand({ set, onOpen, onShow, onRename, onRemove, onClose }: Se
   const versions = useSetVersions(set);
   const { frameUrl } = versions;
   const count = Math.max(1, versions.count || 0);
-  const player = usePlayer(count, () => 1000 / FPS, { playing: true });
+  const player = usePlayer(count, () => 1000 / DEFAULT_FPS, { playing: true });
   useEffect(() => { player.setAt(0); }, [versions.on]);
   return (
     <section class="fs-band" aria-label={t("{name}, opened in place", { name: set.name })}>
       <div class="fs-band-play">
         <img class="fs-band-img" src={frameUrl(Math.min(player.at, count - 1), BIG)} alt={t("{name}, frame {n}", { name: set.name, n: player.at + 1 })} />
         <Transport playing={player.playing} onToggle={player.toggle} onStep={player.step}>
-          <span class="mono hint">{player.at + 1} / {count} · {FPS} fps</span></Transport>
+          <span class="mono hint">{player.at + 1} / {count} · {DEFAULT_FPS} fps</span></Transport>
       </div>
       <div class="fs-band-body">
         <div class="fs-band-head"><b>{set.name}</b> <span class="hint">{t("frame set")} · {sizeLine(set)}{set.origin ? ` · ${t("from {source}", { source: set.origin })}` : ""}{set.from ? ` · ↩ ${set.from}` : ""}</span></div>

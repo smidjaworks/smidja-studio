@@ -11,6 +11,7 @@ import { t, tn } from "../lib/i18n.js";
 import type { GuidePlace } from "../lib/guide_link.js";
 import { placeOfEntry, searchGuide, useGuideEntries, wordsOf } from "../lib/guide_search.js";
 import type { GuideHit } from "../lib/guide_search.js";
+import { hasLeft } from "../lib/pointer.js";
 import { Options, activeOption, nextId, useAnchoredList, useScrollToHighlight } from "../ui/anchored_list.js";
 import type { OptionRow } from "../ui/anchored_list.js";
 import { IconSearch } from "../ui/icons.js";
@@ -85,7 +86,7 @@ export function GuideSearch({ onPick }: { onPick: (place: GuidePlace) => void })
   const open = (at: number) => { if (hits[at]) { list.setOpen(false); onPick(placeOfEntry(hits[at].entry)); } };
   const handleInput = (event: Event) => { setQuery((event.currentTarget as HTMLInputElement).value); list.setHi(0); list.setOpen(true); };
   return (
-    <div class="dd guide-search" onFocusOut={(event) => { if (!boxRef.current?.parentElement?.contains(event.relatedTarget as Node | null)) list.setOpen(false); }}>
+    <div class="dd guide-search" onFocusOut={(event) => { if (hasLeft(event, boxRef.current?.parentElement)) list.setOpen(false); }}>
       <div class={"dd-box combo" + (isShown ? " open" : "")} ref={boxRef}>
         <IconSearch size="sm" />
         <input type="text" class="dd-input" value={query} placeholder={t("search the guide")} aria-label={t("search the guide")}

@@ -12,13 +12,15 @@
 
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { clamp } from "../lib/format.js";
+import { useLatest } from "../lib/hooks.js";
+import type { Point } from "../lib/pointer.js";
 import { EDGE, nextId, optionId, useScrollToHighlight } from "./anchored_list.js";
 import type { ListStyle } from "./anchored_list.js";
 import { actionsOf, firstEnabled, MenuRow, menuRows, staysOpen, steppedTo } from "./menus_list.js";
 import { useFocusInAndBack } from "./focus_back.js";
 import type { MenuAction } from "./menus_list.js";
 
-type Point = { x: number; y: number };
 // The row a submenu opened from, where it was on screen.
 type OpenSub = { id: string; left: number; right: number; top: number };
 
@@ -38,7 +40,7 @@ function placeBesideRow(list: HTMLElement, sub: OpenSub): ListStyle {
   const width = list.offsetWidth;
   const height = Math.min(list.offsetHeight, windowHeight - 2 * EDGE);
   const left = sub.right + width + EDGE > window.innerWidth ? Math.max(EDGE, sub.left - width) : sub.right;
-  const top = Math.max(EDGE, Math.min(sub.top - 5, windowHeight - EDGE - height));
+  const top = clamp(sub.top - 5, EDGE, windowHeight - EDGE - height);
   return { left: `${left}px`, top: `${top}px`, maxHeight: `${windowHeight - 2 * EDGE}px` };
 }
 
@@ -62,8 +64,7 @@ const hasDrifted = (element: Element, was: DOMRect): boolean => {
 // thing where it was, however late it comes: the page settling as the menu opens (a strip
 // bringing its tile into view) is not the person scrolling away from it.
 function useCloseAway(listRef: RefObject<HTMLElement | null>, at: Point, onClose: () => void): void {
-  const live = useRef(onClose);
-  live.current = onClose;
+  const live = useLatest(onClose);
   useEffect(() => {
     const pressed = pressedAt(listRef.current, at);
     const was = pressed?.getBoundingClientRect();

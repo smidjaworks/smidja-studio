@@ -22,7 +22,7 @@ import { useBanner } from "../../ui/banner.js";
 import { clock, useJob, useProgress } from "../../state/progress.js";
 import type { TrackedJob } from "../../state/progress_model.js";
 import * as api from "../../lib/api.js";
-import { usePref } from "../../lib/prefs.js";
+import { isBoolean, usePref } from "../../lib/prefs.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { FolderField, useFolder } from "../../shared/folder_browser.js";
 import type { Folder } from "../../shared/folder_browser.js";
@@ -87,7 +87,7 @@ function useImportFields(render: ImportRender | null) {
   // The frame cap is remembered; the range belongs to one video.
   const [cap, setCap] = usePref("import.max_frames", "", { valid: (value) => typeof value === "string" });
   // A clip may run on to a sheet once extracted (canvas C7); remembered.
-  const [lane, setLane] = usePref("import.lane", false, { valid: (value) => typeof value === "boolean" });
+  const [lane, setLane] = usePref("import.lane", false, { valid: isBoolean });
   const [pickStart, setPickStart] = usePickStart();
   return { start, setStart, end, setEnd, cap, setCap, lane, setLane, pickStart, setPickStart };
 }

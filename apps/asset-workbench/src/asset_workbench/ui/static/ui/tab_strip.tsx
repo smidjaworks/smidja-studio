@@ -10,7 +10,9 @@ import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { MenuButton } from "./menus.js";
 import { IconChevronDown, IconPlus, IconX } from "./icons.js";
+import { classes } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
+import type { Point } from "../lib/pointer.js";
 import { IconButton } from "./icon_button.js";
 import { TabMenu } from "./tab_menu.js";
 
@@ -32,8 +34,6 @@ export type StripTab = {
   fixed?: boolean;
 };
 
-type Point = { x: number; y: number };
-
 type StripTabViewProps = {
   tab: StripTab;
   isActive: boolean;
@@ -51,7 +51,7 @@ function StripTabView({ tab, isActive, canClose, closeTitle, onOpen, onClose, on
     if (onMenu) onMenu(tab.id, { x: event.clientX, y: event.clientY });
   };
   return (
-    <span class={"run-tab" + (isActive ? " on" : "") + (tab.kind ? " " + tab.kind : "")} title={tab.title}
+    <span class={classes("run-tab", isActive && "on", tab.kind)} title={tab.title}
       onContextMenu={onMenu ? handleMenu : undefined}>
       <button type="button" class="rt-open" aria-pressed={isActive} onClick={() => !isActive && onOpen(tab.id)}
         onDblClick={onRename ? () => onRename(tab.id) : undefined}>
@@ -116,7 +116,7 @@ export function TabStrip({ label, className = "", tabs, active, onOpen, onClose 
   const handleMenu = onMenu || (onCloseMany ? (id: string, at: Point) => setMenu({ id, at }) : null);
   const asked = menu && tabs.find((tab) => tab.id === menu.id);
   return (
-    <div class={"run-tabs" + (className ? " " + className : "")} role="toolbar" aria-label={label}>
+    <div class={classes("run-tabs", className)} role="toolbar" aria-label={label}>
       <div class="run-tabs-scroll" ref={scroller}>
         {tabs.map((tab) => (
           <StripTabView key={tab.id} tab={tab} isActive={tab.id === active} canClose={canClose} closeTitle={closeTitle}

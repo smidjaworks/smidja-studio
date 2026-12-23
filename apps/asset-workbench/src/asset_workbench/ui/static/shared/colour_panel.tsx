@@ -21,6 +21,7 @@ import { joined, locked, nameOf, renamed, split } from "./colour_table.js";
 import { ColourRows } from "./colour_rows.js";
 import type { RowActs } from "./colour_rows.js";
 import type { ColourWork, Look } from "./colour_work.js";
+import { joined as joinedWords } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";
 
 export type OnSample = (sampler: Sampler | null) => void;
@@ -143,7 +144,7 @@ function Looks({ colours, busy, words }: LooksProps): JSX.Element {
 function tableNote(table: Table): string {
   const merged = table.merged ? tn(table.merged, "{n} small group was folded into its nearest", "{n} small groups were folded into their nearest") : "";
   const reduced = table.reduced ? t("the set has many colours, so they were gathered into shades first; each group still changes as one") : "";
-  return [merged, reduced].filter(Boolean).join(" · ");
+  return joinedWords(merged, reduced);
 }
 
 // The work on groups that were found: the head, a row per group, the picked group's knobs, the looks.

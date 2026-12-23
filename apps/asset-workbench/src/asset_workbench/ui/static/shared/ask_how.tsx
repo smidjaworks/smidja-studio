@@ -10,6 +10,7 @@ import { Captioned } from "../ui/fields.js";
 import { Combo, SelectBox } from "../ui/select.js";
 import { Check, Segmented } from "../ui/toggles.js";
 import { IconChevronDown, IconChevronRight } from "../ui/icons.js";
+import { joined } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";
 import { editPipelineChoices } from "./edit_render.js";
 import type { EditForm } from "./edit_pictures.js";
@@ -27,8 +28,8 @@ const pipelineOf = ({ edits, workflow }: EditForm): string => {
 // What the chip says: the pipeline, how many each, and every setting changed from the workflow's.
 export function howSummary(form: EditForm): string {
   const { params, size } = form.knobs;
-  return [pipelineOf(form), String(form.each), size.trim(),
-    ...params.changed.map((field) => changedWords(field, params.values[paramKey(field)]))].filter(Boolean).join(" · ");
+  return joined(pipelineOf(form), String(form.each), size.trim(),
+    ...params.changed.map((field) => changedWords(field, params.values[paramKey(field)])));
 }
 
 function SeedChoice({ form }: { form: EditForm }): JSX.Element {

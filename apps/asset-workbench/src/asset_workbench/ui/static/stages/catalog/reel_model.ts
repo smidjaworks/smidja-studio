@@ -6,6 +6,7 @@ import { standsOf, standsOff, viewScale } from "../../shared/anim_play.js";
 import type { Anim, AnimState, Zoom } from "../../shared/anim_play.js";
 import { MIRROR } from "../../shared/assign_dialog.js";
 import { directionText } from "../../shared/catalog_status.js";
+import { joined } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
 import { animReadout } from "./sides_model.js";
 import { playsOf, slotOf } from "./slot_player.js";
@@ -101,12 +102,12 @@ function differsOf(shown: Played, anim: AnimState, idle: Played | undefined, idl
 // What the stage says under the animation: "145 px · 15 fps · 10 frames · 6 px under idle".
 export function stageReadout(shown: Played, anims: Record<string, AnimState>, idle: Played | undefined, standing: number | null): string {
   const anim = anims[shown.url];
-  return [
+  return joined(
     animReadout(anim),
     anim ? tn(anim.frames.length, "{n} frame", "{n} frames") : "",
     differsOf(shown, anim, idle, idle && anims[idle.url], standing),
     shown.isMirrored ? t("{side}, mirrored", { side: directionText(shown.from) }) : "",
-  ].filter(Boolean).join(" · ");
+  );
 }
 
 // Whether an animation is marked: only a looping type (idle, walk, run) is held to the set height,

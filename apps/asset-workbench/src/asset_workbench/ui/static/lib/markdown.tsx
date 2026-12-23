@@ -195,10 +195,11 @@ export function toggleTodo(text: string, line: number): string {
 }
 
 // A note's title: its first heading, else its first line, for a page drawn small.
+const TITLE_MOST = 80; // letters
 export function titleOf(text: string | null | undefined): string {
   const found = blocks(text);
   const head = found.find((block) => block.type === "h") || found[0];
-  return head ? String(head.text || "").replace(/[*_`~[\]]/g, "").slice(0, 80) : "";
+  return head ? String(head.text || "").replace(/[*_`~[\]]/g, "").slice(0, TITLE_MOST) : "";
 }
 
 // Every [[name]] a note links to.

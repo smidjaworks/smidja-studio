@@ -4,6 +4,7 @@
 // they were made on (their frames would name other pictures), when saved, and when removed.
 
 import { useEffect, useRef, useState } from "../../../vendor/hooks.module.js";
+import { readStored, writeStored } from "../../../lib/stored.js";
 import type { Draft, SheetState } from "./animate_model.js";
 
 type Drafts = Record<string, Draft>;
@@ -11,23 +12,12 @@ type Drafts = Record<string, Draft>;
 const keyOf = (sheet: string): string => "animate.drafts:" + sheet;
 
 function held(sheet: string, count: number): Drafts {
-  try {
-    const kept = JSON.parse(sessionStorage.getItem(keyOf(sheet)) || "null") as { count?: unknown; drafts?: unknown } | null;
-    if (kept && kept.count === count && kept.drafts && typeof kept.drafts === "object") return kept.drafts as Drafts; // written by hold below
-  } catch (error) {
-    /* storage can be blocked; the editing matters more */
-  }
-  return {};
+  const kept = readStored(() => sessionStorage, keyOf(sheet)) as { count?: unknown; drafts?: unknown } | null;
+  return kept && kept.count === count && kept.drafts && typeof kept.drafts === "object" ? kept.drafts as Drafts : {}; // written by hold below
 }
 
-function hold(sheet: string, count: number, drafts: Drafts): void {
-  try {
-    if (Object.keys(drafts).length) sessionStorage.setItem(keyOf(sheet), JSON.stringify({ count, drafts }));
-    else sessionStorage.removeItem(keyOf(sheet));
-  } catch (error) {
-    /* a draft that will not persist is a disappointment, not a stop */
-  }
-}
+const hold = (sheet: string, count: number, drafts: Drafts): void =>
+  writeStored(() => sessionStorage, keyOf(sheet), Object.keys(drafts).length ? { count, drafts } : null);
 
 // The drafts by animation, starting from what the session holds for the sheet once it is read
 // (`onHeld` then: an editor already open is made anew on its draft). Each change is held as it is

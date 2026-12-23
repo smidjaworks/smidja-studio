@@ -11,7 +11,7 @@ import { Check, checkedOf, Switch } from "../../../ui/toggles.js";
 import { NumberField } from "../../../ui/fields.js";
 import { useAnswer } from "../../../lib/hooks.js";
 import { toggled } from "../../../lib/collections.js";
-import { bytesText } from "../../../lib/format.js";
+import { bytesText, joined } from "../../../lib/format.js";
 import * as api from "../../../lib/api.js";
 import { t, tn } from "../../../lib/i18n.js";
 import { keptText } from "../../../shared/version_remove.js";
@@ -86,7 +86,7 @@ export function VersionsTab({ held, set, busy, onMakeCurrent, onRemove }: Versio
   return (
     <>
       <div class="ptabs-scope"><span class="hint">
-        {[set, tn(held.versions.length, "{n} version", "{n} versions"), total !== null ? bytesText(total) : ""].filter(Boolean).join(" · ")}
+        {joined(set, tn(held.versions.length, "{n} version", "{n} versions"), total !== null ? bytesText(total) : "")}
       </span></div>
       <Body className="versions-tab">
         <ul class="version-ticks" aria-label={t("versions")}>

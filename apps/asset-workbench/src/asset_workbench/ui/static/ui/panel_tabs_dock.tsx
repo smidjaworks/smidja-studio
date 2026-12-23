@@ -3,7 +3,9 @@
 
 import type { JSX, RefObject } from "preact";
 import { useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { joined } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
+import type { Point } from "../lib/pointer.js";
 import { MenuButton } from "./menus.js";
 import { rovingKeys } from "./roving.js";
 import { IconChevronDown, IconChevronRight, IconChevronsRight, IconChevronUp } from "./icons.js";
@@ -13,8 +15,6 @@ import { IconButton } from "./icon_button.js";
 const DRAG_TYPE = "text/x-panel-tab";
 // Room kept for the » button when some tabs do not fit.
 const MORE_ROOM = 40;
-
-type Point = { x: number; y: number };
 
 // How many of `tabs` fit on the strip beside its tools, from the widths each had when it was last
 // drawn there (`widths`, kept between draws); at least one.
@@ -102,7 +102,7 @@ function DockTab({ info, isActive, isMoving, isDropBefore, onPick, onKeyDown, on
     <button type="button" role="tab" data-tab={id} data-rove={id} draggable={true}
       class={"ptabs-tab" + (isActive ? " on" : "") + (isMoving ? " moving" : "") + (isDropBefore ? " drop-before" : "")}
       aria-selected={isActive} tabindex={isActive ? 0 : -1}
-      title={[info.title, info.dotTitle].filter(Boolean).join(" · ") || undefined}
+      title={joined(info.title, info.dotTitle) || undefined}
       onClick={() => onPick(id)} onKeyDown={onKeyDown}
       onContextMenu={(event) => { event.preventDefault(); onMenu(id, { x: event.clientX, y: event.clientY }); }}
       onDragStart={handleDragStart} onDragEnd={onDragEnd}>

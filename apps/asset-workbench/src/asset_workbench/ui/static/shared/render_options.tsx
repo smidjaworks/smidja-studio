@@ -13,6 +13,7 @@ import type { ComponentChildren, JSX } from "preact";
 import { FoldSection } from "../ui/fold_section.js";
 import { Check, Segmented } from "../ui/toggles.js";
 import { HelpTip } from "../ui/help_tip.js";
+import { joined } from "../lib/format.js";
 import { usePref } from "../lib/prefs.js";
 import { t, tn } from "../lib/i18n.js";
 import { SNAP_COLOURS } from "./edit_render.js";
@@ -47,13 +48,13 @@ const isChecked = (event: Event): boolean => (event.currentTarget as HTMLInputEl
 
 // What the folded bar says: every knob the maker has, in the order they are drawn.
 function optionsSummary({ seeds, oneSeed, fromSeed, snap, enhancer, knobs }: RenderOptionsProps): string {
-  return [
+  return joined(
     tn(oneSeed ? 1 : seeds, "{n} seed", "{n} seeds"),
     fromSeed ? (fromSeed.checked && fromSeed.fits ? t("from its seed") : t("new seeds")) : "",
     ...(knobs ? knobs.summary : []),
     snap ? (snap.checked ? t("snapped to its colours") : t("snap off")) : "",
     enhancer ? (enhancer.checked ? t("enhancer skipped") : t("enhancer on")) : "",
-  ].filter(Boolean).join(" · ");
+  );
 }
 
 // Each tick's help: its section of the guide, which says what it does (canvas 2026-11-16, TA).

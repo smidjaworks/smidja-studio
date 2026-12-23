@@ -4,6 +4,12 @@
 
 import { useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
 
+// How fast frames play where nothing says: a set opened to look at, and a sheet not timed yet.
+export const DEFAULT_FPS = 12;
+// A frame that says no time of its own plays this long, and none is shown for less than the least.
+export const DEFAULT_FRAME_MS = 100;
+const LEAST_FRAME_MS = 20;
+
 type PlayerOptions = {
   playing?: boolean;
   next?: ((at: number) => number) | null;
@@ -20,8 +26,8 @@ export type Player = {
   goTo: (at: number) => void;
 };
 
-// A loop over `count` frames: `at` moves on after `msOf(at)` ms (20 at the
-// least, 100 when it says nothing) while `playing`. `step(by)` pauses and moves
+// A loop over `count` frames: `at` moves on after `msOf(at)` ms (LEAST_FRAME_MS
+// at the least, DEFAULT_FRAME_MS when it says nothing) while `playing`. `step(by)` pauses and moves
 // one either way, around the ends; `goTo(at)` pauses on that frame. `next(at)`, when given, says where the loop goes from `at`
 // instead of the next frame (animate's loop until the game says goes back to its start). `speed`
 // plays every frame that much faster (2) or slower (0.5), the view row's speed (ViewBar).
@@ -35,7 +41,7 @@ export function usePlayer(
   // The latest `next`: it closes over the page's plan, which changes without the timer's deps.
   const nextRef = useRef(next);
   nextRef.current = next;
-  const ms = count ? Math.max(20, (msOf(Math.min(at, count - 1)) || 100) / (speed > 0 ? speed : 1)) : 0;
+  const ms = count ? Math.max(LEAST_FRAME_MS, (msOf(Math.min(at, count - 1)) || DEFAULT_FRAME_MS) / (speed > 0 ? speed : 1)) : 0;
   // A layout effect: a pause takes the timer down as it is drawn. An ordinary effect does so a
   // moment later, and a timer due in between moved a frame just clicked on by one.
   useLayoutEffect(() => {

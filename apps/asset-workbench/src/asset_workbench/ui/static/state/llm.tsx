@@ -12,7 +12,8 @@
 // its last test passed at the base URL it is asked at now; null when it was never tested there
 // (or the settings are not read yet), which nobody can call ready or not.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { createListeners } from "../lib/listeners.js";
+
 
 type Settings = Answer<"getSettings">;
 
@@ -34,20 +35,15 @@ export function modelReadyOf(settings: Settings | null): ModelReady {
 }
 
 let ready: ModelReady = UNKNOWN;
-const listeners = new Set<() => void>();
+const changes = createListeners();
 
 export function takeModelSettings(settings: Settings | null): void {
   ready = modelReadyOf(settings);
-  for (const hear of listeners) hear();
+  changes.tell();
 }
 
 // `{ ok, why, provider, model }`, drawn again when the settings change.
 export function useModelReady(): ModelReady {
-  const [, bump] = useState(0);
-  useEffect(() => {
-    const hear = (): void => bump((count: number) => count + 1);
-    listeners.add(hear);
-    return () => { listeners.delete(hear); };
-  }, []);
+  changes.useChanges();
   return ready;
 }

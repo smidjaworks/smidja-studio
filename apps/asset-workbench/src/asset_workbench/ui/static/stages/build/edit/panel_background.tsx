@@ -17,6 +17,7 @@ import type { OnSample } from "./tools/index.js";
 import type { MenuButtonType } from "./panel_anchors.js";
 import { HelpTip } from "../../../ui/help_tip.js";
 import { HoverTip } from "../../../ui/hover_tip.js";
+import { joined } from "../../../lib/format.js";
 import type { GuideSection } from "../../../lib/guide_link.js";
 import { errorText, t } from "../../../lib/i18n.js";
 
@@ -44,7 +45,7 @@ export function bgSummary(bg: BgSettings): string {
   const keyed = bg.method !== "checker" && bg.method !== "outline";
   const grid = bg.method !== "smooth" && bg.grid !== "off" ? t("grid {size}", { size: bg.grid === "size" ? bg.cell + "px" : t("auto") }) : "";
   const mode = keyed ? (bg.mode === "colour" ? t("colour key") : t("auto")) : "";
-  return [bg.method, mode, grid].filter(Boolean).join(" · ");
+  return joined(bg.method, mode, grid);
 }
 
 // Each method's picture keyed one after another, set as it comes; a picture that could not be keyed

@@ -7,6 +7,7 @@
 
 import type { JSX } from "preact";
 import { IconRing } from "../ui/icons.js";
+import { joined } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";
 
 // What the pill counts: the rows running (on a line or on this page), waiting their turn, and
@@ -16,12 +17,12 @@ export type PillCounts = { running: number; waiting: number; you: number; isBad:
 
 // "jobs", then what runs and what waits for you; what waits its turn is said only while nothing runs.
 export function pillText({ running, waiting, you }: PillCounts): string {
-  return [
+  return joined(
     t("jobs"),
     running ? t("{n} running", { n: running }) : "",
     !running && waiting ? t("{n} waiting", { n: waiting }) : "",
     you ? tn(you, "{n} waits for you", "{n} wait for you") : "",
-  ].filter(Boolean).join(" · ");
+  );
 }
 
 type JobsPillProps = { counts: PillCounts; isOpen: boolean; onToggle: () => void };

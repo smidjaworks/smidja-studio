@@ -8,6 +8,7 @@ import { IconExpand, IconStar } from "../ui/icons.js";
 import type { PointHandlers } from "./pickdetail.js";
 import { tileClass } from "./tilesize.js";
 import type { TileSizeName } from "./tilesize.js";
+import { classes } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import { IconButton } from "../ui/icon_button.js";
 
@@ -68,13 +69,13 @@ type PickGridProps = { size?: TileSizeName; className?: string; children?: Compo
 
 export function PickGrid({ size, className = "", children }: PickGridProps): JSX.Element {
   const grid = <div class="pkr-grid">{children}</div>;
-  return size ? <div class={"pkr " + tileClass(size) + (className ? " " + className : "")}>{grid}</div> : grid;
+  return size ? <div class={classes("pkr", tileClass(size), className)}>{grid}</div> : grid;
 }
 
 // Mini props: thumb, on, title, label, className, onClick, onDblClick (as Pick's).
 export type MiniProps = Pick<PickProps, "thumb" | "on" | "title" | "label" | "onClick" | "onDblClick"> & { className?: string };
 
 export function MiniTile({ thumb, on = false, title, label, className = "", onClick, onDblClick }: MiniProps): JSX.Element {
-  return <button type="button" class={"ptile-mini" + (on ? " on" : "") + (className ? " " + className : "")}
+  return <button type="button" class={classes("ptile-mini", on && "on", className)}
     aria-pressed={on} aria-label={label} title={title} onClick={onClick ?? undefined} onDblClick={onDblClick ?? undefined}>{thumb}</button>;
 }

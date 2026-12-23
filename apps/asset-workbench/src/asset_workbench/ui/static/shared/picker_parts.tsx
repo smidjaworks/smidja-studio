@@ -21,6 +21,7 @@ import type { CustomPlace, PickerGroup, PickerItem, PlaceId } from "./picker_mod
 import { Segmented } from "../ui/toggles.js";
 import { DropVeil } from "../ui/drop_veil.js";
 import { useFileInput } from "../ui/file_input.js";
+import { joined } from "../lib/format.js";
 import { useProgressive } from "../lib/hooks.js";
 import { t, tw } from "../lib/i18n.js";
 
@@ -170,7 +171,7 @@ function PickerTile({ item, picker, options }: PickerTileProps): JSX.Element {
   const words = wordsOf(item, picker.parts);
   return (
     <ImageTile pick thumb={<Thumb item={thumbRef(item)} w={320} alt={item.prompt || ""} />}
-      caption={words[0] || ""} sub={[...words.slice(1), noteOf?.(item)].filter(Boolean).join(" · ")} on={chosenAt >= 0} order={picker.multi && chosenAt >= 0 ? chosenAt + 1 : null}
+      caption={words[0] || ""} sub={joined(...words.slice(1), noteOf?.(item))} on={chosenAt >= 0} order={picker.multi && chosenAt >= 0 ? chosenAt + 1 : null}
       refused={refused} starred={!!item.starred && picker.parts.has("marks")} title={item.prompt || nameOf(item)}
       label={tileLabel(item, refused, chosenAt, picker.multi)}
       onClick={(event: MouseEvent) => picker.handleClick(item, event)} onDblClick={onUse ? () => onUse(item) : undefined}

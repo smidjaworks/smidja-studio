@@ -7,6 +7,7 @@
 
 import { useState } from "../vendor/hooks.module.js";
 import * as api from "./api.js";
+import { readStored, writeStored } from "./stored.js";
 
 export type PrefScope = "both" | "global";
 type PrefValues = Record<string, unknown>;
@@ -38,10 +39,10 @@ export async function loadPrefs(): Promise<void> {
 // the project's from before tabs.
 export const tabKey = (tab: string, name: string): string => (tab === "1" ? "generate." : `generate.t${tab}.`) + name;
 
-// The project's value, then the shared one, then `fallback`; `valid` turns away a stale value.
 // A saved value that must be true or false (a pref's `valid`).
 export const isBoolean = (value: unknown): boolean => typeof value === "boolean";
 
+// The project's value, then the shared one, then `fallback`; `valid` turns away a stale value.
 export function pref<T>(key: string, fallback: T, valid?: ((value: unknown) => boolean) | null): T {
   for (const value of [held.project?.[key], held.global[key]]) {
     if (value === undefined || value === null) continue;
@@ -110,11 +111,7 @@ const STASH = "asset-workbench:unsent-preferences";
 function sendOnLeaving(): void {
   for (const scope of SCOPES) pending[scope] = { ...sending[scope], ...pending[scope] };
   if (!Object.keys(pending.both).length && !Object.keys(pending.global).length) return;
-  try {
-    sessionStorage.setItem(STASH, JSON.stringify(pending));
-  } catch (error) {
-    /* storage can be blocked; the keepalive send below is still made */
-  }
+  writeStored(() => sessionStorage, STASH, pending); // storage can be blocked; the keepalive send below is still made
   for (const [scope, values] of takePending()) {
     api.preferences.update(values, scope, { keepalive: true }).catch(() => {}); // the stash above sends it next load
   }
@@ -122,15 +119,11 @@ function sendOnLeaving(): void {
 if (typeof window !== "undefined") window.addEventListener("pagehide", sendOnLeaving);
 
 function takeStashed(): void {
-  try {
-    const stashed = JSON.parse(sessionStorage.getItem(STASH) || "null") as Partial<Record<PrefScope, unknown>> | null;
-    sessionStorage.removeItem(STASH);
-    for (const scope of SCOPES) {
-      const values = stashed && stashed[scope];
-      if (values && typeof values === "object") pending[scope] = { ...(values as PrefValues), ...pending[scope] };
-    }
-  } catch (error) {
-    /* nothing stashed, or storage blocked */
+  const stashed = readStored(() => sessionStorage, STASH) as Partial<Record<PrefScope, unknown>> | null;
+  writeStored(() => sessionStorage, STASH, null);
+  for (const scope of SCOPES) {
+    const values = stashed && stashed[scope];
+    if (values && typeof values === "object") pending[scope] = { ...(values as PrefValues), ...pending[scope] };
   }
 }
 // Choices made in one project are sent before the server opens another.

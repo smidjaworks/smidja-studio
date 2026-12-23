@@ -2,6 +2,7 @@
 // ComfyUI preset: whose it is, what this ComfyUI lacks to run it, what an import did, and the
 // rows a kind shows in order. Pure.
 
+import { joined } from "../lib/format.js";
 import { listText, t, tn, tw, w } from "../lib/i18n.js";
 import { KINDS, becauseLine, kindOf } from "./pipeline_kind.js";
 import type { PipelineKind } from "./pipeline_kind.js";
@@ -12,6 +13,10 @@ export type MissingValue = Schema<"MissingValue">;
 // The ComfyUI check; `values` is left out when it could not be asked.
 export type Compat = { live: boolean; missing: Record<string, string[]>; values?: Record<string, MissingValue[]> };
 export type WorkflowCheck = Schema<"WorkflowCheck">;
+
+// The pipeline `ref` names: by its ref, or by the bare name one was saved under before scopes were.
+export const workflowOf = (workflows: ReadonlyArray<Workflow>, ref: string | null | undefined): Workflow | undefined =>
+  (ref ? workflows.find((workflow) => workflow.ref === ref || workflow.name === ref) : undefined);
 
 // Marked words, drawn with tw().
 export const WHOSE: Record<Scope, { word: string; hint: string }> = {
@@ -62,8 +67,7 @@ export function lacksWord(nodes: ReadonlyArray<string>, values: ReadonlyArray<Mi
   const files = values.filter(isFile).length, settings = values.length - files;
   return nodes.length + values.length === 1
     ? (nodes[0] || values[0].value)
-    : [nodes.length && tn(nodes.length, "{n} node", "{n} nodes"), files && tn(files, "{n} file", "{n} files"), settings && tn(settings, "{n} setting", "{n} settings")]
-      .filter(Boolean).join(" · ");
+    : joined(nodes.length && tn(nodes.length, "{n} node", "{n} nodes"), files && tn(files, "{n} file", "{n} files"), settings && tn(settings, "{n} setting", "{n} settings"));
 }
 
 // How many presets of each kind there are, the kinds with none left out.

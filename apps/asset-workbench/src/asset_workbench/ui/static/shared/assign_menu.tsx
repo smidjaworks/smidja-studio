@@ -12,10 +12,11 @@ import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { folderName } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";
+import type { Point } from "../lib/pointer.js";
 import { fpsOf, slotsOf } from "./assign_model.js";
 import type { SheetAnimation, Slot } from "./assign_model.js";
 
-export type Point = { x: number; y: number };
+export type { Point };
 // A slot to fill: whose, which anim type and directions, and where its button was pressed.
 export type SlotAsk = { character: { id: string; name: string }; animTypeId: string; directions: string[]; at: Point };
 

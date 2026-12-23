@@ -27,6 +27,7 @@ import { Fragment } from "preact";
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { Check } from "./toggles.js";
 import { IconChevronDown, IconChevronUp } from "./icons.js";
+import { classes } from "../lib/format.js";
 import { ariaSortOf } from "../lib/table_sort.js";
 import type { TableSort } from "../lib/table_sort.js";
 
@@ -87,7 +88,7 @@ function Heading<R>({ column, sort, onSort }: HeadingProps<R>): JSX.Element {
   const ariaSort = ariaSortOf(sort, column.id);
   const mark = ariaSort === "ascending" ? <IconChevronUp size="sm" /> : ariaSort === "descending" ? <IconChevronDown size="sm" /> : null;
   const canSort = !!(column.sortable && onSort);
-  return <th scope="col" class={"dt-col-" + column.id + (column.className ? " " + column.className : "")}
+  return <th scope="col" class={classes("dt-col-" + column.id, column.className)}
     style={column.width ? { width: column.width } : undefined} aria-sort={canSort ? ariaSort : undefined}
     aria-label={column.name}>
     {canSort
@@ -112,13 +113,13 @@ function Row<R>({ props, row }: { props: DataTableProps<R>; row: R }): JSX.Eleme
   const { columns, atOf, cursor = null, isSelected, onRowClick, onRowMenu, onOpen, check, actions, rowClass } = props;
   const at = atOf(row);
   const isOn = !!isSelected && isSelected(row);
-  const classes = ["dt-row", at === cursor && "cursor", isOn && "selected", rowClass && rowClass(row)].filter(Boolean).join(" ");
-  return <tr class={classes} data-at={at} aria-current={at === cursor ? "true" : undefined}
+  const ownClass = classes("dt-row", at === cursor && "cursor", isOn && "selected", rowClass && rowClass(row));
+  return <tr class={ownClass} data-at={at} aria-current={at === cursor ? "true" : undefined}
     onClick={onRowClick ? (event) => { if (!isOnControl(event)) onRowClick(event, row, at); } : undefined}
     onContextMenu={onRowMenu ? (event) => onRowMenu(event, row, at) : undefined}
     onDblClick={onOpen ? (event) => { if (!isOnControl(event)) onOpen(row, at); } : undefined}>
     {check && <td class="dt-check"><Check ariaLabel={check.label(row)} checked={isOn} onChange={() => check.onCheck(row)} /></td>}
-    {columns.map((column) => <td key={column.id} class={"dt-col-" + column.id + (column.className ? " " + column.className : "")}>
+    {columns.map((column) => <td key={column.id} class={classes("dt-col-" + column.id, column.className)}>
       {column.cell(row)}</td>)}
     {actions && <td class="dt-acts"><span class="rowacts">{actions(row)}</span></td>}
   </tr>;
@@ -137,10 +138,10 @@ function RowOrOwn<R>({ props, row }: { props: DataTableProps<R>; row: R }): JSX.
 export function DataTable<R>(props: DataTableProps<R>): JSX.Element {
   const { label, groups, keyOf, size = "m", boxRef, empty = null, className = "", lead = null } = props;
   if (!lead && !groups.some((group) => group.rows.length > 0 || group.head)) return <>{empty}</>;
-  return <div ref={boxRef} class={"dtable-box" + (className ? " " + className : "")}>
+  return <div ref={boxRef} class={classes("dtable-box", className)}>
     <table class={"dtable dt-" + size} aria-label={label}>
       <HeadRow props={props} />
-      {groups.map((group) => <tbody key={group.key} class={"dt-group" + (group.className ? " " + group.className : "")}>
+      {groups.map((group) => <tbody key={group.key} class={classes("dt-group", group.className)}>
         {group.head && <tr class="dt-head-row"><th scope="rowgroup" colSpan={spanOf(props)}>{group.head}</th></tr>}
         {lead && group === groups[0] && <Fragment key="lead">{lead}</Fragment>}
         {group.rows.map((row) => <RowOrOwn key={keyOf(row)} props={props} row={row} />)}

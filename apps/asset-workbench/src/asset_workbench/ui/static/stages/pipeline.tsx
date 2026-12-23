@@ -15,6 +15,7 @@ import { KINDS, KindTag, PipelineIcon, kindOf, makesLine } from "../shared/pipel
 import type { PipelineKind } from "../shared/pipeline_kind.js";
 import { PipelineDialog } from "./pipeline_dialog.js";
 import { useWorkflowList } from "../shared/edit_workflows.js";
+import { workflowOf } from "../shared/pipelines_model.js";
 import type { Workflow } from "./generate_tabs.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
@@ -109,7 +110,7 @@ function usePipelines(selected: string | null | undefined, held: boolean) {
   useEffect(() => {
     if (!selected && !isAsked && !held) { setAsked(true); setChoosing(true); }
   }, [selected, isAsked, held]);
-  const current = (workflows || []).find((workflow) => workflow.ref === selected || workflow.name === selected) || null;
+  const current = workflowOf(workflows || [], selected) ?? null;
   return { current, isChoosing, setChoosing };
 }
 

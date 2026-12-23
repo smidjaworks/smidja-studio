@@ -8,7 +8,7 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import { t, tn } from "../lib/i18n.js";
-import { bytesText, dayText, sizeText } from "../lib/format.js";
+import { bytesText, classes, dayText, sizeText } from "../lib/format.js";
 import { ImageTile } from "./imagetile.js";
 import type { CardProps } from "./imagetile.js";
 
@@ -109,7 +109,7 @@ export function AssetTile({
     : undefined;
   return <ImageTile {...card} item={item} src={src}
     onStar={hasMarks ? onStar : undefined} onKeep={hasMarks ? onKeep : undefined}
-    className={[className, isMissing && "missing", focus && "focus", !words.length && "bare"].filter(Boolean).join(" ")}
+    className={classes(className, isMissing && "missing", focus && "focus", !words.length && "bare")}
     badge={badge}
     overlay={<>{overlay}{isMissing && <span class="missing-tag">{t("file missing")}</span>}</>}
     caption={<Caption item={item} words={words} />} />;

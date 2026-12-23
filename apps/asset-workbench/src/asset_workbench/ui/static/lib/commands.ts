@@ -9,9 +9,10 @@
 // too (`searchHits`), filtered the same way. A command that opens an experimental place says so
 // (`experimental`, read off the place's item), and the palette ends its row in the mini badge.
 
-import { useEffect, useRef } from "../vendor/hooks.module.js";
+import { useEffect } from "../vendor/hooks.module.js";
 import * as api from "./api.js";
 import { enabledOnly } from "./flags.js";
+import { useLatest } from "./hooks.js";
 
 export type Command = {
   id: string;
@@ -30,8 +31,7 @@ const offers = new Set<Offer>();
 
 // `group` is the heading, `commands` the list; both may change on every draw, the newest are read.
 export function useCommands(group: string, commands: ReadonlyArray<Command | null | false> | null): void {
-  const latest = useRef<Offer["current"]>({ group, commands });
-  latest.current = { group, commands };
+  const latest = useLatest<Offer["current"]>({ group, commands });
   useEffect(() => {
     const offer = latest as Offer;
     offers.add(offer);

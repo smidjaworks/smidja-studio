@@ -15,6 +15,7 @@ import { CompareView } from "./compare_view.js";
 import type { EditItem, EditRun } from "./edit_render.js";
 import * as api from "../lib/api.js";
 import { indexById } from "../lib/collections.js";
+import { classes } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 
 // The most renders the compare view lays side by side.
@@ -105,7 +106,7 @@ export function EditTiles({ run, chosen, onChoose, looked = null, onLook = null,
   const [openId, setOpenId] = useState<string | null>(null);
   const shown = useRunItems(run);
   const doneIds = shown.filter(isDone).map((item) => item.image_id as string);
-  return <div class={"fedit-results" + (className ? " " + className : "")}>
+  return <div class={classes("fedit-results", className)}>
     {shown.map((item) => <ResultTile key={item.index} item={item} onChoose={onChoose} onOpen={setOpenId} onLook={onLook}
       isChosen={!!onChoose && !!item.image_id && chosen === item.image_id}
       isLooked={!!onLook && !!item.image_id && looked === item.image_id} />)}

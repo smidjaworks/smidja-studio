@@ -142,10 +142,10 @@ export function FrameStrip({ count, index, onPick, cell, cellLabel = (at) => t("
     if (strip.current!.contains(document.activeElement)) shown.focus({ preventScroll: true });
   }, [index]);
   return (
-    <div class={"fsv-strip" + (className ? " " + className : "")} ref={strip} role="listbox" aria-label={label}>
+    <div class={classes("fsv-strip", className)} ref={strip} role="listbox" aria-label={label}>
       {Array.from({ length: count }, (_, at) => (
         <button type="button" key={at} role="option" aria-selected={at === index} aria-label={cellLabel(at)} tabindex={at === index ? 0 : -1}
-          class={"fsv-cell" + (cellClass ? " " + cellClass : "") + (at === index ? " on" : "")} onClick={() => onPick(at)}>
+          class={classes("fsv-cell", cellClass, at === index && "on")} onClick={() => onPick(at)}>
           {cell(at)}</button>
       ))}
     </div>

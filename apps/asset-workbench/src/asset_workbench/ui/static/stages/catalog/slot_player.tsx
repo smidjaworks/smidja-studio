@@ -15,7 +15,7 @@ import { StatusTag, directionText } from "../../shared/catalog_status.js";
 import { useLibrary } from "./portrait.js";
 import { ownerOfType } from "./variation_model.js";
 import type { LibraryById, LibraryEntry } from "./portrait.js";
-import { folderName } from "../../lib/format.js";
+import { folderName, joined } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
 import type { Act, CatalogAnimation, CatalogData, CatalogDrawer, CatalogLink, Character, Lineage, OpenSet } from "./state.js";
 
@@ -112,7 +112,7 @@ export function SlotPlayer({ data, character, typeId: startType, direction: star
   const type = data.anim_types.find((a) => a.id === typeId);
 
   if (dialog) return dialog;
-  const title = [character.name, type ? type.name : "", directionText(direction)].filter(Boolean).join(" · ");
+  const title = joined(character.name, type ? type.name : "", directionText(direction));
   const actions = <SlotActions slot={slot} scene={sceneOf(slot, byId)} onClose={onClose} onOpenSet={onOpenSet}
     onOpenSlot={() => open({ kind: "cell", ownerId: character.id, typeId })}
     onAssign={() => assign({ character, animTypeId: typeId, directions: [direction] })} />;

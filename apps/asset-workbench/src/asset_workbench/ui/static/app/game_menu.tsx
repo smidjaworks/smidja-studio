@@ -5,7 +5,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
-import { agoText, folderName } from "../lib/format.js";
+import { agoText, folderName, gameName } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import * as api from "../lib/api.js";
 import { useGamesInWindows } from "../lib/game_window.js";
@@ -21,20 +21,19 @@ import type { ProjectEntry } from "./projects.js";
 
 export type GameNamed = { id: string; label: string; path: string };
 
-// The open game as the shell names it; a folder opened from the command line is on no list, and
-// a drive-root game has no folder name, so it falls back to its path.
+// The open game as the shell names it; a folder opened from the command line is on no list.
 export function shownGameOf(core: ShellCore): GameNamed | null {
   const { entries, studio } = core.projects;
   const entry = entries.find((one) => one.id === core.activeId);
-  if (entry) return { id: entry.id, label: entry.label || folderName(entry.path) || entry.path, path: entry.path };
-  return studio ? { id: CLI_ID, label: folderName(studio.folder) || studio.folder, path: studio.folder } : null;
+  if (entry) return { id: entry.id, label: gameName(entry), path: entry.path };
+  return studio ? { id: CLI_ID, label: folderName(studio.folder), path: studio.folder } : null;
 }
 
 // What an other game's row says: shown in a window already, or when it was last opened.
 function otherGameItem(entry: ProjectEntry, isInWindow: boolean): MenuItem {
   const when = agoText(entry.last_opened);
   return {
-    id: "game:" + entry.id, label: entry.label || folderName(entry.path), group: t("other games"),
+    id: "game:" + entry.id, label: gameName(entry), group: t("other games"),
     desc: isInWindow ? t("its window is open · show it") : when ? t("opened {when}", { when }) : entry.path,
   };
 }
@@ -64,7 +63,7 @@ export function GameMenu({ core, actions, game }: GameMenuProps): JSX.Element {
     else if (id === "games") showAllGames();
     else {
       const entry = core.projects.entries.find((one) => "game:" + one.id === id);
-      if (entry) actions.switchGame({ id: entry.id, label: entry.label || folderName(entry.path) });
+      if (entry) actions.switchGame({ id: entry.id, label: gameName(entry) });
     }
   };
   return (

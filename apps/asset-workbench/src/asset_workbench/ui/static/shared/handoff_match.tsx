@@ -10,6 +10,7 @@ import { useBanner } from "../ui/banner.js";
 import { jobLine, useJob, useProgress } from "../state/progress.js";
 import { pipelineName, useDescribePipelines } from "./describe_pick.js";
 import * as api from "../lib/api.js";
+import { joined } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import { noDescribePipeline } from "./pipeline_needs.js";
 
@@ -86,7 +87,7 @@ const batchLine = (batch: BatchAt | null): string => (batch && batch.of > 1 ? t(
 
 // The foot's words while a check runs: what it does and, past one batch, which batch it reads.
 export const checkingLine = (match: MatchCheck): string =>
-  [t("checking they match"), match.batchLine].filter(Boolean).join(" · ");
+  joined(t("checking they match"), match.batchLine);
 
 export type MatchCheck = ReturnType<typeof useMatchCheck>;
 
@@ -112,7 +113,7 @@ export function MatchField({ match, hint }: MatchFieldProps): JSX.Element {
       <div class="handoff-choices">
         <button type="button" class="btn tonal small" disabled={match.running || !!match.why} title={match.why}
           onClick={match.run}>{match.result ? t("check again") : t("check they match")}</button>
-        {match.running && <><span class="hint">{[match.batchLine, match.progress || t("describing the images…")].filter(Boolean).join(" · ")}</span>
+        {match.running && <><span class="hint">{joined(match.batchLine, match.progress || t("describing the images…"))}</span>
           <button type="button" class="btn text small" onClick={match.stop}>{t("stop")}</button></>}
         {!match.running && !match.result && <span class="hint">{match.why || hint}</span>}
       </div>

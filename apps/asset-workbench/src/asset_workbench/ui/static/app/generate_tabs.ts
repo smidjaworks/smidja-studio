@@ -17,12 +17,14 @@ const NO_WORKFLOWS: Workflow[] = [];
 // The tabs and the pipelines they can use, read again for each project and after each save.
 function useTabReads(core: ShellCore) {
   const { studio, version } = core.projects;
+  const { activePipeline } = core.pipelines;
   const [tabs, setTabs] = useState<GenerateTabsAnswer | null>(null);
   useEffect(() => {
     if (!studio) { setTabs(null); return; }
     api.generate.tabs().then(setTabs).catch(() => setTabs(null));
   }, [studio && studio.folder, version]);
-  const [workflows] = useWorkflowList([studio && studio.folder, version], { when: !!studio, empty: [] });
+  // A pipeline imported in its step's dialog is chosen there too, so the list is read on a choice.
+  const [workflows] = useWorkflowList([studio && studio.folder, version, activePipeline], { when: !!studio, empty: [] });
   return { tabs, setTabs, workflows: workflows || NO_WORKFLOWS };
 }
 
@@ -56,9 +58,12 @@ export function useGenerateTabs(core: ShellCore) {
     core.projects.bump();
   };
   const handleError = (error: Error) => showBanner.error(error);
+  // The same from another place: the project's steps come up on `step`.
+  const showTabs = (answer: GenerateTabsAnswer, step: string) => { core.place.setPlace("projects"); takeTabs(answer, step); };
   return {
-    tabs, setTabs, workflows, isEveryAsked, setEveryAsked, takeTabs, handleError, names: namesOf(tabs, workflows),
+    tabs, setTabs, workflows, isEveryAsked, setEveryAsked, takeTabs, showTabs, handleError, names: namesOf(tabs, workflows),
     open: (id: string) => api.generate.openTab(id).then((answer) => takeTabs(answer)).catch(handleError),
+    openOn: (id: string, step: string) => api.generate.openTab(id).then((answer) => showTabs(answer, step)).catch(handleError),
     // A new tab opens on the step it needs next: a pipeline, else prompts; a copy stays where it is.
     // A duplicate's knobs were copied on the server, so the remembered choices are read again first.
     add: (start: string, opts: { pipeline?: string } = {}) => api.generate.newTab(start, opts)

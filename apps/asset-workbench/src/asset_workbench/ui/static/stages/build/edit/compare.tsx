@@ -9,6 +9,7 @@
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "../../../vendor/hooks.module.js";
+import { clamp } from "../../../lib/format.js";
 import { wheelStep } from "../../../lib/view.js";
 import { routes } from "./routes.js";
 import { imageDataOf } from "./pixels.js";
@@ -87,7 +88,7 @@ function useKeyedTiles(index: number, knobsFor: (variant: Variant) => Knobs, bas
   return tiles;
 }
 
-const clampZoom = (z: number): number => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z));
+const clampZoom = (z: number): number => clamp(z, MIN_ZOOM, MAX_ZOOM);
 
 // The spot every tile shows, and the wheel, the drag and the zoom chip that move it.
 function useCompareSpot(frame: Size, grid: RefObject<HTMLDivElement | null>) {

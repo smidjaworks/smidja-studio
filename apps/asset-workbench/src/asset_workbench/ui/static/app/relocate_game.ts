@@ -9,11 +9,11 @@ import { inDesktopWindow, openGameWindow } from "../lib/shell.js";
 import { workingWhile } from "../ui/banner.js";
 import type { ToastAction } from "../ui/banner.js";
 import type { ShellCore } from "./core.js";
+import type { LandOn } from "./open_game.js";
 import type { Studio } from "./projects.js";
 
 type Relocated = Answer<"relocateProject">;
 type Opened = { moved: Relocated; answer: Studio | null };
-type LandOn = (answer: Studio, id: string, name: string | null | undefined) => void;
 
 // "hero opened from its new place: 214 paths moved under /home/me/games/hero · 1 footage folder not found".
 export function relocatedText(answer: Relocated): string {

@@ -13,6 +13,7 @@
 // naming an area the catalog lacks, a jump to a dialog that is not there).
 
 import type { ComponentType, JSX } from "preact";
+import { classes } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";
 import { IconCheck, IconFlag, IconImage, IconQuote, IconUser } from "../ui/icons.js";
 import type { IconProps } from "../ui/icons.js";
@@ -33,13 +34,13 @@ const KINDS: Record<string, OwedKind> = {
 type OwedChipProps = { count: number; title?: string; onClick?: (() => void) | null; className?: string };
 
 export function OwedChip({ count, title, onClick, className = "" }: OwedChipProps): JSX.Element {
-  const classes = "owed-chip" + (count ? "" : " none") + (className ? " " + className : "");
+  const chipClass = classes("owed-chip", !count && "none", className);
   const words = count ? tn(count, "{n} owed", "{n} owed") : t("nothing owed");
   const body = count ? <span class="mono">{count}</span> : <IconCheck size="xs" />;
   if (onClick && count) {
-    return <button type="button" class={classes} title={title || words} aria-label={words} onClick={onClick}>{body}</button>;
+    return <button type="button" class={chipClass} title={title || words} aria-label={words} onClick={onClick}>{body}</button>;
   }
-  return <span class={classes} title={title || words} role="img" aria-label={words}>{body}</span>;
+  return <span class={chipClass} title={title || words} role="img" aria-label={words}>{body}</span>;
 }
 
 type OwedItemProps = { item: Owed; onMake?: ((item: Owed) => void) | null };

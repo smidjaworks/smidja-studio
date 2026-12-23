@@ -5,6 +5,7 @@
 
 import type { ComponentType } from "preact";
 import type { IconProps } from "./icons.js";
+import { clamp } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 
 export type Dock = { tabs: string[]; active: string; folded?: boolean; grow?: number };
@@ -74,11 +75,11 @@ export function moveTab(layout: DockLayout, id: string, to: DockTarget): DockLay
     tabs: dock.tabs.map((tab) => (tab === id ? null : tab)),
   }));
   if ("newDock" in to) {
-    docks.splice(Math.max(0, Math.min(docks.length, to.newDock)), 0, { tabs: [id], active: id, folded: false, grow: 1 });
+    docks.splice(clamp(to.newDock, 0, docks.length), 0, { tabs: [id], active: id, folded: false, grow: 1 });
   } else {
     const dock = docks[to.dock];
     if (!dock) return layout;
-    const at = to.at === undefined ? dock.tabs.length : Math.max(0, Math.min(dock.tabs.length, to.at));
+    const at = to.at === undefined ? dock.tabs.length : clamp(to.at, 0, dock.tabs.length);
     dock.tabs.splice(at, 0, id);
     dock.active = id;
     dock.folded = false;
@@ -159,7 +160,7 @@ export function sharedHeight(layout: DockLayout, below: number, aboveGrow: numbe
 export function nudgedHeight(layout: DockLayout, below: number, step: number): DockLayout {
   const aboveGrow = layout.docks[below - 1].grow || 1;
   const belowGrow = layout.docks[below].grow || 1;
-  const shift = Math.max(-aboveGrow + 0.2, Math.min(belowGrow - 0.2, step * 0.1 * (aboveGrow + belowGrow)));
+  const shift = clamp(step * 0.1 * (aboveGrow + belowGrow), -aboveGrow + 0.2, belowGrow - 0.2);
   return sharedHeight(layout, below, aboveGrow + shift, belowGrow - shift);
 }
 

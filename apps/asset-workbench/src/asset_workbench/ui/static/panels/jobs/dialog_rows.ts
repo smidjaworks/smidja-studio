@@ -2,7 +2,7 @@
 // session's renders as one row, and a session's task (dialog_tasks.ts) as one. Each has the one
 // button that opens its dialog again where it had got.
 
-import { percentOf } from "../../lib/format.js";
+import { joined, percentOf } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
 import type { Toaster } from "../../ui/banner.js";
 import { changeSession, reopenDialog, wordsOf } from "../../state/dialog_sessions.js";
@@ -53,7 +53,7 @@ function dialogRow(strip: DialogStrip, state: JobState, leave: Leave, review: Ru
   }
   return rowOf({
     key, group: "running", tone: current.paused ? "held" : "running", kind: "render", title: job.label,
-    line: [t("render line"), count, current.label].filter(Boolean).join(" · "),
+    line: joined(t("render line"), count, current.label),
     clockMs: current.elapsed_ms, bar: percentOf(job.done, job.total), buttons: [open, ...renderButtons(current, state.renders)],
   });
 }

@@ -11,6 +11,7 @@ import { EmptyState } from "../ui/empty.js";
 import { NameDialog } from "../shared/name_dialog.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
 import { PaletteDots, usePaletteImport } from "../shared/saved_palettes.js";
+import { joined } from "../lib/format.js";
 import { removePalette, renamePalette, useSavedPalettes } from "../lib/saved_palettes.js";
 import type { SavedPalette } from "../lib/saved_palettes.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
@@ -31,7 +32,7 @@ function madeFromWords(madeFrom: string | null | undefined): string {
 
 // How many colours, and where they came from.
 const hintOf = (palette: SavedPalette): string =>
-  [tn(palette.colours.length, "{n} colour", "{n} colours"), madeFromWords(palette.made_from)].filter(Boolean).join(" · ");
+  joined(tn(palette.colours.length, "{n} colour", "{n} colours"), madeFromWords(palette.made_from));
 
 function PaletteRow({ palette, onAsk }: { palette: SavedPalette; onAsk: (asked: Asked) => void }): JSX.Element {
   return (

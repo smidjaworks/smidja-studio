@@ -5,8 +5,10 @@
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { toggledIn } from "../lib/collections.js";
+import { classes } from "../lib/format.js";
 import { IconChevronDown } from "./icons.js";
 import { t, tx } from "../lib/i18n.js";
+import { hasLeft } from "../lib/pointer.js";
 import {
   LIST_MAX, OptionThumb, Options, SEARCH_AFTER, activeOption, changed, labelText, matches, nextId, normalize, useAnchoredList, useScrollToHighlight,
 } from "./anchored_list.js";
@@ -36,13 +38,14 @@ function boxText(rows: OptionRow[], value: unknown, values: string[], multiple: 
 }
 
 // Typing jumps to the next row starting with what was typed, like a native select: keys typed
-// within 700 ms of each other add up.
+// this soon after each other add up.
+const TYPED_TOGETHER_MS = 700;
 function useTypeAhead(rows: OptionRow[], onFound: (row: OptionRow) => void) {
   const typed = useRef({ text: "", at: 0 });
   return (key: string) => {
     const now = Date.now();
     const sofar = typed.current;
-    sofar.text = now - sofar.at < 700 ? sofar.text + key.toLowerCase() : key.toLowerCase();
+    sofar.text = now - sofar.at < TYPED_TOGETHER_MS ? sofar.text + key.toLowerCase() : key.toLowerCase();
     sofar.at = now;
     const found = rows.find((row) => labelText(row).startsWith(sofar.text));
     if (found) onFound(found);
@@ -182,10 +185,10 @@ export function SelectBox(props: SelectBoxProps): JSX.Element {
   // Focus leaving the whole control (a click elsewhere, Tab) closes the list; the list itself
   // takes focus when its scrollbar is used, so that does not.
   const handleFocusOut = (event: FocusEvent) => {
-    if (isOpen && !(wrapRef.current && wrapRef.current.contains(event.relatedTarget as Node | null))) select.close(false);
+    if (isOpen && hasLeft(event, wrapRef.current)) select.close(false);
   };
   return (
-    <div class={"dd" + (isChip ? " dd-chip" : "") + (className ? " " + className : "")} ref={wrapRef}
+    <div class={classes("dd", isChip && "dd-chip", className)} ref={wrapRef}
       onKeyDown={selectKeyHandler(select, !!disabled)} onFocusOut={handleFocusOut}>
       <button type="button" ref={boxRef} disabled={disabled} role="combobox"
         class={isChip ? "fchip dd-chipbox" + (isLit ? " on" : "") + (isOpen ? " open" : "") : "dd-box" + (size === "sm" ? " small" : "") + (isOpen ? " open" : "")}

@@ -12,6 +12,7 @@ import type { ComponentChildren, JSX, TargetedPointerEvent } from "preact";
 import { IconButton } from "../ui/icon_button.js";
 import { IconPause, IconPlay } from "../ui/icons.js";
 import { Segmented } from "../ui/toggles.js";
+import { clamp } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 
 // The speeds a clip or a track plays at; an animation offers the middle three (anim_clock.ts).
@@ -38,7 +39,7 @@ export function seekKey(key: string, at: number, length: number, by: number): nu
   if (key === "End") return 1;
   const way = key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : 0;
   if (!way || !(length > 0)) return null;
-  return Math.min(1, Math.max(0, (at + way * by) / length));
+  return clamp((at + way * by) / length, 0, 1);
 }
 
 type PointerHandler = (event: TargetedPointerEvent<HTMLDivElement>) => void;

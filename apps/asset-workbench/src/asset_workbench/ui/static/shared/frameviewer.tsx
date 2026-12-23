@@ -5,7 +5,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
-import { usePlayer } from "../lib/player.js";
+import { DEFAULT_FPS, usePlayer } from "../lib/player.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { bytesText, clamp } from "../lib/format.js";
 import { IconChecklist } from "../ui/icons.js";
@@ -92,12 +92,12 @@ type FrameSetViewerProps = {
 // opens it in pick; onRemove(set) asks to remove it (left out for a folder opened as it is);
 // onStep(delta) moves to the previous or next set shown, when there is one.
 export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }: FrameSetViewerProps): JSX.Element {
-  const [fps, setFps] = useState("12");
+  const [fps, setFps] = useState(String(DEFAULT_FPS));
   // The version whose frames play (the versions block).
   const versions = useSetVersions(set);
   const { frameUrl } = versions;
   const count = Math.max(1, versions.count || 0);
-  const rate = clamp(Number(fps) || 12, 1, 60);
+  const rate = clamp(Number(fps) || DEFAULT_FPS, 1, 60);
   const { at: index, setAt: setIndex, playing, setPlaying, toggle } = usePlayer(count, () => 1000 / rate, { playing: false });
   usePreloaded(Array.from({ length: count }, (_, at) => frameUrl(at, BIG)));
 

@@ -5,32 +5,16 @@
 // already has a window is shown, not asked about (the desktop's windows share one origin).
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
-import { pref, setPref } from "./prefs.js";
+import { globalChoice } from "./global_choice.js";
 import { inDesktopWindow } from "./shell.js";
 
 export type GameWindowChoice = "ask" | "here" | "new";
 
-const KEY = "shell.open_game_in";
-const listeners = new Set<() => void>();
-const isChoice = (value: unknown): boolean => value === "ask" || value === "here" || value === "new";
-
-export const gameWindowChoice = (): GameWindowChoice => pref<GameWindowChoice>(KEY, "ask", isChoice);
-
-export function setGameWindowChoice(choice: GameWindowChoice): void {
-  setPref(KEY, choice, { scope: "global" });
-  listeners.forEach((listener) => listener());
-}
-
-// The choice as it stands, drawn again whenever it changes.
-export function useGameWindowChoice(): GameWindowChoice {
-  const [, setTurn] = useState(0);
-  useEffect(() => {
-    const listener = (): void => setTurn((turn) => turn + 1);
-    listeners.add(listener);
-    return () => { listeners.delete(listener); };
-  }, []);
-  return gameWindowChoice();
-}
+// The choice as it stands, read, set, and drawn again whenever it changes.
+const choice = globalChoice<GameWindowChoice>("shell.open_game_in", ["ask", "here", "new"], "ask");
+export const gameWindowChoice = choice.read;
+export const setGameWindowChoice = choice.set;
+export const useGameWindowChoice = choice.use;
 
 type WindowsSaid = { ask: true } | { game: string };
 

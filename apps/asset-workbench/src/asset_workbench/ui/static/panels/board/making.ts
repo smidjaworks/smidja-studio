@@ -5,6 +5,7 @@
 // is given. The dialog is prompts_dialog.tsx; what talks to the server is make.tsx. The chat's
 // chips name a thing as these do (chat.tsx).
 
+import { joined } from "../../lib/format.js";
 import { titleOf } from "../../lib/markdown.js";
 import { membersOf, ownName } from "./model.js";
 import type { BoardDoc, BoardItem, NoteItem, PictureItem } from "./model.js";
@@ -130,10 +131,10 @@ export function readsSummary(things: ReadonlyArray<BoardItem>, cast: CastRead | 
   const pages = notes.filter((note) => note.page).length;
   const pictures = reading(things, "pictures", cast).length;
   const swatches = reading(things, "colours", cast).length;
-  return [
+  return joined(
     notes.length - pages && tn(notes.length - pages, "{n} note", "{n} notes"),
     pages && tn(pages, "{n} page", "{n} pages"),
     pictures && tn(pictures, "{n} picture", "{n} pictures"),
     swatches && tn(swatches, "{n} swatch", "{n} swatches"),
-  ].filter(Boolean).join(" · ");
+  );
 }

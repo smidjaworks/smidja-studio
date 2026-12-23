@@ -19,7 +19,7 @@ import type { FieldLink } from "./link_field.js";
 import { useLibrary } from "./portrait.js";
 import type { LibraryById, LibraryEntry } from "./portrait.js";
 import { CueRuler, ScenePicture, ScenePlayer, sceneFileOf, sceneWayOf } from "./scene_player.js";
-import { msText } from "../../lib/format.js";
+import { joined, msText } from "../../lib/format.js";
 import * as api from "../../lib/api.js";
 import { ConfirmButton, Field, NotesField, PriorityField, StatusField } from "./fields.js";
 import type { Act, CatalogData, Character, OpenSet } from "./state.js";
@@ -38,7 +38,7 @@ function slotOptions(data: CatalogData): Array<{ value: string; label: string }>
   const owners = new Map([...data.characters, ...data.assets].map((owner) => [owner.id, owner.name]));
   return data.animations.map((a) => ({
     value: a.id,
-    label: [owners.get(a.character_id || a.asset_id || ""), types.get(a.anim_type_id), directionText(a.direction)].filter(Boolean).join(" · "),
+    label: joined(owners.get(a.character_id || a.asset_id || ""), types.get(a.anim_type_id), directionText(a.direction)),
   }));
 }
 
@@ -73,8 +73,8 @@ function SceneDrawer({ data, scene, character, act, still, viewing, onView, onOp
     source: form.source || null, notes: form.notes, layers: form.layers,
   }), t("saved {name}", { name: scene.name })).then((saved) => saved && onClose());
   const remove = () => act(api.catalog.scenes.remove(scene.id), t("removed {name}", { name: scene.name })).then((removed) => removed && onClose());
-  const facts = [scene.length_ms && msText(scene.length_ms), tn(scene.layers.length, "{n} layer", "{n} layers"),
-    tn(scene.cues.length, "{n} sound", "{n} sounds")].filter(Boolean).join(" · ");
+  const facts = joined(scene.length_ms && msText(scene.length_ms), tn(scene.layers.length, "{n} layer", "{n} layers"),
+    tn(scene.cues.length, "{n} sound", "{n} sounds"));
   return (
     <Drawer still={still} escape={!viewing} label={`${character.name} ${scene.name}`} title={`${character.name} · ${scene.name}`} hint={`${t("scene")} · ${facts}`}
       lead={<Avatar name={character.name} />} onClose={onClose}

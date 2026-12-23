@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { IconButton } from "./icon_button.js";
 import { IconPipette } from "./icons.js";
 import { t } from "../lib/i18n.js";
+import { hasLeft } from "../lib/pointer.js";
 import { changed, nextId, useAnchoredList } from "./anchored_list.js";
 import type { ListStyle } from "./anchored_list.js";
 import { TextField } from "./fields.js";
@@ -242,7 +243,7 @@ export function ColorBox({ value, onInput, label = t("colour"), palette = null, 
     else picker.close(true);
   };
   const handleFocusOut = (event: FocusEvent) => {
-    if (picker.isOpen && !sampling.isSampling && !(wrapRef.current && wrapRef.current.contains(event.relatedTarget as Node | null))) picker.close(false);
+    if (picker.isOpen && !sampling.isSampling && hasLeft(event, wrapRef.current)) picker.close(false);
   };
   return (
     <span class="color-field" ref={wrapRef} onKeyDown={handleKeyDown} onFocusOut={handleFocusOut}>

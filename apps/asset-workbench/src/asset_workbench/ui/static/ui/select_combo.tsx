@@ -9,6 +9,7 @@ import { Options, activeOption, changed, labelText, nextId, normalize, useAnchor
 import type { OptionRow } from "./anchored_list.js";
 import { IconButton } from "./icon_button.js";
 import { classes } from "../lib/format.js";
+import { hasLeft } from "../lib/pointer.js";
 
 // The suggestions' open state, highlight (-1 for none) and whether they list everything: opened
 // by the chevron (or an arrow key) they do, and typing narrows them.
@@ -82,7 +83,7 @@ export function ComboBox({ value, options, onInput, placeholder, label }: ComboB
   };
   return (
     <div class="dd" ref={wrapRef}
-      onFocusOut={(event) => { if (!(wrapRef.current && wrapRef.current.contains(event.relatedTarget as Node | null))) list.close(); }}>
+      onFocusOut={(event) => { if (hasLeft(event, wrapRef.current)) list.close(); }}>
       <div class={"dd-box combo" + (list.isOpen ? " open" : "")} ref={boxRef}>
         <input type="text" class="dd-input" value={text} placeholder={placeholder}
           role="combobox" aria-expanded={list.isOpen} aria-controls={id} aria-label={label}

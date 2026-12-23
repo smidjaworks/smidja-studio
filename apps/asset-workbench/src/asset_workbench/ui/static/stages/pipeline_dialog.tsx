@@ -17,7 +17,9 @@ import { KINDS, PipelineIcon, kindOf, makesLine } from "../shared/pipeline_kind.
 import type { PipelineKind } from "../shared/pipeline_kind.js";
 import { LacksBadge, WHOSE, runsHere } from "../shared/pipelines_table.js";
 import { useCompat, useWorkflowList } from "../shared/edit_workflows.js";
+import { workflowOf } from "../shared/pipelines_model.js";
 import type { Compat, Workflow } from "../shared/pipelines_model.js";
+import { joined } from "../lib/format.js";
 import { t, tn, tw } from "../lib/i18n.js";
 
 // The kinds the dialog offers, in the order its groups come.
@@ -39,7 +41,7 @@ function matches(workflow: Workflow, words: ReadonlyArray<string>): boolean {
 
 // The in-use preset first, then the offered kinds, each with the presets the filter leaves.
 function groupsOf(workflows: ReadonlyArray<Workflow>, current: string | null | undefined, words: ReadonlyArray<string>): Group[] {
-  const inUse = workflows.find((w) => w.ref === current || w.name === current) || null;
+  const inUse = workflowOf(workflows, current);
   const offered = workflows.filter((w) => OFFERED.includes(kindOf(w.type)) && matches(w, words));
   return [
     { key: "in use", rows: inUse && offered.includes(inUse) ? [inUse] : [] },
@@ -60,8 +62,8 @@ type RowProps = {
 };
 
 function Row({ workflow, kind, compat, picked, onPick, onUse }: RowProps): JSX.Element {
-  const sub = [workflow.name, workflow.needs.length ? tn(workflow.needs.length, "needs {n} source image", "needs {n} source images") : t("prompts only"),
-    nodesLine(compat, workflow)].filter(Boolean).join(" · ");
+  const sub = joined(workflow.name, workflow.needs.length ? tn(workflow.needs.length, "needs {n} source image", "needs {n} source images") : t("prompts only"),
+    nodesLine(compat, workflow));
   return <button type="button" class={"prow-pick k-" + kind + (workflow.ref === picked ? " on" : "")}
     aria-pressed={workflow.ref === picked} title={makesLine(workflow)}
     onClick={() => onPick(workflow.ref)} onDblClick={() => onUse(workflow.ref)}>
@@ -85,7 +87,7 @@ function usePipelineChoice(current: string | null | undefined) {
 
   useEffect(() => {
     // A bare name saved before scopes existed still points at something.
-    if (listed) setPicked((was) => listed.find((w) => w.ref === was || w.name === was)?.ref ?? was);
+    if (listed) setPicked((was) => workflowOf(listed, was)?.ref ?? was);
   }, [listed]);
 
   return { workflows, compat, picked, setPicked };

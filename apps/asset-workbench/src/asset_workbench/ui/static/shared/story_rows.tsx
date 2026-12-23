@@ -12,6 +12,7 @@
 import type { JSX } from "preact";
 import { t } from "../lib/i18n.js";
 import * as api from "../lib/api.js";
+import { classes } from "../lib/format.js";
 import { IconQuote } from "../ui/icons.js";
 import { Avatar } from "./catalog_status.js";
 import type { Owed } from "./owed.js";
@@ -92,7 +93,7 @@ export type StepRowProps = {
 
 export function StepRow({ n, goal, where, dialog, pip, who, tail, className = "", isUnfolded, onClick }: StepRowProps): JSX.Element {
   return (
-    <div class={"story-step" + (className ? " " + className : "")} role="row" aria-expanded={onClick ? !!isUnfolded : undefined} {...pressable(onClick)}>
+    <div class={classes("story-step", className)} role="row" aria-expanded={onClick ? !!isUnfolded : undefined} {...pressable(onClick)}>
       <span class="mono hint" role="cell">{n}</span>
       <span class="story-step-goal" role="cell">{pip}
         {goal ? <span title={goal}>{goal}</span> : <span class="hint">{t("untitled step")}</span>}
@@ -149,7 +150,7 @@ export type ScriptRowProps = {
 // One row of a script: its number, its body, and a last cell (the story place's ×).
 export function ScriptRow({ n, kind, label, id, className = "", title, tail, onClick, children }: ScriptRowProps): JSX.Element {
   return (
-    <div id={id} class={"script-row " + kind + (className ? " " + className : "")} role="listitem" aria-label={label} title={title} {...pressable(onClick)}>
+    <div id={id} class={classes("script-row " + kind, className)} role="listitem" aria-label={label} title={title} {...pressable(onClick)}>
       <span class="script-n mono hint">{n}</span>
       <span class="script-body">{children}</span>
       {tail}

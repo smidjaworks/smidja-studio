@@ -8,6 +8,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
+import { classes } from "../lib/format.js";
 import { isTrack, sourceOf } from "./sources.js";
 import type { PictureRef } from "./sources.js";
 import { TrackWave } from "./track_player.js";
@@ -49,7 +50,7 @@ export function Thumb({ item = null, src = null, w = 160, alt = "", lazy = true,
   const url = src !== null ? src : item ? sourceOf(item).thumbUrl(item, w) : "";
   if (!url || url === brokenUrl) {
     const letter = fallback !== null ? fallback : item ? sourceOf(item).word(item).slice(0, 1) : "";
-    return <span class={"thumb-none" + (className ? " " + className : "")} aria-hidden="true">{letter}</span>;
+    return <span class={classes("thumb-none", className)} aria-hidden="true">{letter}</span>;
   }
   const handleError = () => {
     setBrokenUrl(url);

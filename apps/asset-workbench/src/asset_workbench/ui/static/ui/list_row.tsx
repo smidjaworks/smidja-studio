@@ -10,6 +10,7 @@
 
 import type { ComponentChildren, ComponentType, JSX } from "preact";
 import type { IconProps } from "./icons.js";
+import { classes } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 
 type ListRowProps = {
@@ -43,15 +44,15 @@ export function ListRow({ icon: Icon, lead, name, kind, line, mono = false, what
   if (onOpen) {
     return (
       <li>
-        <button type="button" class={"list-row opens" + (className ? " " + className : "")} title={title} onClick={onOpen}>
+        <button type="button" class={classes("list-row opens", className)} title={title} onClick={onOpen}>
           {body}<span class="list-row-open">{openLabel ?? t("open →")}</span>
         </button>
       </li>
     );
   }
-  return <li class={"list-row" + (className ? " " + className : "")} title={title} draggable={onDragStart ? true : undefined} onDragStart={onDragStart}>{body}{children}</li>;
+  return <li class={classes("list-row", className)} title={title} draggable={onDragStart ? true : undefined} onDragStart={onDragStart}>{body}{children}</li>;
 }
 
 export function ListRows({ label, className = "", children }: { label?: string; className?: string; children?: ComponentChildren }): JSX.Element {
-  return <ul class={"list-rows" + (className ? " " + className : "")} aria-label={label}>{children}</ul>;
+  return <ul class={classes("list-rows", className)} aria-label={label}>{children}</ul>;
 }

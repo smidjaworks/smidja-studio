@@ -17,6 +17,7 @@ import { inside, usePlane } from "../../shared/plane.js";
 import type { Place } from "../../shared/plane.js";
 import { DragBox } from "../../shared/plane_parts.js";
 import { Minimap } from "../../shared/minimap.js";
+import { classes } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
 import { GAP, NODE_H, NODE_W } from "./relation_model.js";
 import { CharacterNode, RelationEdges } from "./relation_graph_parts.js";
@@ -90,7 +91,7 @@ export function RelationGraph(props: RelationGraphProps): JSX.Element {
   const ghostLine = ghost ? { from: { ...at(ghost.from), w: NODE_W, h: NODE_H }, to: ghost.to } : null;
   const isOn = (id: string) => id === props.centre || !!selection?.has(id) || ghost?.over === id;
   return (
-    <div class={"story-plane rel-plane" + (className ? " " + className : "")} ref={plane.planeRef} {...plane.planeProps} {...castDrop(props, plane)} role="group" aria-label={label}>
+    <div class={classes("story-plane rel-plane", className)} ref={plane.planeRef} {...plane.planeProps} {...castDrop(props, plane)} role="group" aria-label={label}>
       <div class="story-plane-in" style={`transform:translate(${view.x}px, ${view.y}px) scale(${view.zoom})`}>
         <RelationEdges relations={props.relations} at={at} picked={props.picked ?? null} ghost={ghostLine} onPick={props.onPickEdge} onMenu={props.onEdgeMenu} />
         {characters.map((c) => <CharacterNode key={c.id} character={c} place={at(c.id)} isOn={isOn(c.id)} zoom={view.zoom}

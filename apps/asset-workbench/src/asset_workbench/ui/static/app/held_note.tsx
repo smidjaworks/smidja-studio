@@ -5,6 +5,7 @@
 // `HeldLineNote` is the note itself, which the recipes line's note (recipe_held_note.tsx) draws too.
 
 import type { ComponentChildren, JSX } from "preact";
+import { classes } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";
 import { useBanner } from "../ui/banner.js";
 import { IconPlay } from "../ui/icons.js";
@@ -72,5 +73,5 @@ export function HeldLineNote({ title, children, className = "", onResume, onClea
     <button type="button" class="btn filled small" title={t("carry on, in the order they were asked for")} onClick={asking(onResume)}><IconPlay size="sm" /> {t("resume")}</button>
     <button type="button" class="btn text small" title={t("take them off the line")} onClick={asking(onClear)}>{t("clear the line")}</button>
   </>;
-  return <ServiceNotice state="paused" className={"held" + (className ? " " + className : "")} title={title} actions={actions}>{children}</ServiceNotice>;
+  return <ServiceNotice state="paused" className={classes("held", className)} title={title} actions={actions}>{children}</ServiceNotice>;
 }

@@ -2,6 +2,7 @@
 // Segmented (two to four views of the same thing).
 
 import type { JSX } from "preact";
+import { classes } from "../lib/format.js";
 import { IconLock } from "./icons.js";
 
 // Whether the Switch or Check an onChange came from is now on: their input is a check box, the
@@ -96,7 +97,7 @@ export function Segmented<T>({
   label, value, options, onChange, wide = false, className = "", disabled = false,
 }: SegmentedProps<T>): JSX.Element {
   return (
-    <div class={"fseg" + (wide ? " wide" : "") + (className ? " " + className : "")} role="group" aria-label={label}>
+    <div class={classes("fseg", wide && "wide", className)} role="group" aria-label={label}>
       {options.map((o) => {
         const option: SegmentOption = Array.isArray(o) ? { value: o[0], label: o[1] } : o;
         return <SegmentButton key={String(option.value)} option={option} on={option.value === value} disabled={disabled}

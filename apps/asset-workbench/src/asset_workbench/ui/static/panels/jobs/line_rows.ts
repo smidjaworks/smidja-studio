@@ -4,7 +4,7 @@
 
 import * as api from "../../lib/api.js";
 import { t, tn } from "../../lib/i18n.js";
-import { percentOf } from "../../lib/format.js";
+import { joined, percentOf } from "../../lib/format.js";
 import { heldOf } from "../../state/progress_model.js";
 import type { JobState } from "../../state/progress_context.js";
 import { heldRuns } from "../../shared/recipe_runs.js";
@@ -40,7 +40,7 @@ function goingRow(run: Run, asks: RunAsks): JobRow {
   const { done, total, at } = progressOf(run);
   const step = at ? t("step {n} / {total}: {step}", { n: Math.min(done + 1, total), total, step: stepLabel(undefined, at.step) }) : "";
   return rowOf({
-    key: "run:" + run.id, group: "running", tone: "running", kind: "recipe", title: titleOf(run), line: [t("recipes line"), step].filter(Boolean).join(" · "),
+    key: "run:" + run.id, group: "running", tone: "running", kind: "recipe", title: titleOf(run), line: joined(t("recipes line"), step),
     since: startOf(run.started_at), bar: total ? percentOf(done, total) : "moving",
     buttons: [...opener(t("open the run →"), run, asks), stopButton(run, asks)],
   });

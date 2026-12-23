@@ -12,6 +12,7 @@ import { numberOf } from "../inputs.js";
 import type { NearbyShades, Shade } from "../pixels.js";
 import type { Tool, ToolOptionsProps } from "./types.js";
 import { t, tn, w } from "../../../../lib/i18n.js";
+import { hasLeft } from "../../../../lib/pointer.js";
 
 const IN_BAR = 10;
 
@@ -70,7 +71,7 @@ function ShadeRow({ shades, colour, close, onTake }: ShadeRowProps): JSX.Element
   const take = (hex: string) => { onTake(hex); setOpen(false); };
   const handleKeyDown = (e: KeyboardEvent) => { if (e.key === "Escape" && isOpen) { e.preventDefault(); e.stopPropagation(); setOpen(false); } };
   const handleFocusOut = (e: FocusEvent) => {
-    if (isOpen && !(wrapRef.current && wrapRef.current.contains(e.relatedTarget as Node | null))) setOpen(false); // what took the focus, if any
+    if (isOpen && hasLeft(e, wrapRef.current)) setOpen(false); // what took the focus, if any
   };
   return (
     <span class="shade-row" ref={wrapRef} onKeyDown={handleKeyDown} onFocusOut={handleFocusOut}>

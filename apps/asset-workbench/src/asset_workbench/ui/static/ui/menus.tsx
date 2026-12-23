@@ -5,6 +5,7 @@
 import type { ComponentChildren, ComponentType, JSX, RefObject } from "preact";
 import { useRef, useState } from "../vendor/hooks.module.js";
 import { classes } from "../lib/format.js";
+import { hasLeft } from "../lib/pointer.js";
 import { useFocusInAndBack } from "./focus_back.js";
 import { IconChevronDown } from "./icons.js";
 import { nextId, optionId, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
@@ -144,7 +145,7 @@ export function MenuButton({
   const style = menuWidth(useAnchoredList(menu.boxRef, listRef, menu.isOpen, MENU_WIDEST));
   useScrollToHighlight(listRef, menu.isOpen, menu.highlight);
   const handleFocusOut = (event: FocusEvent) => {
-    if (menu.isOpen && !(wrapRef.current && wrapRef.current.contains(event.relatedTarget as Node | null))) menu.close(false);
+    if (menu.isOpen && hasLeft(event, wrapRef.current)) menu.close(false);
   };
   return (
     <div class={classes("dd menu-btn", className)} ref={wrapRef} onKeyDown={menu.handleKeyDown} onFocusOut={handleFocusOut}>

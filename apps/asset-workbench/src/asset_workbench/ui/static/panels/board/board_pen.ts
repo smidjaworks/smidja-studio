@@ -4,6 +4,7 @@
 // the eraser one step too. Put down, the drawing last drawn into is left selected.
 
 import { useRef, useState } from "../../vendor/hooks.module.js";
+import { clamp } from "../../lib/format.js";
 import { pref, setPref } from "../../lib/prefs.js";
 import { useBanner } from "../../ui/banner.js";
 import { t } from "../../lib/i18n.js";
@@ -51,7 +52,7 @@ export function useBoardPen(docs: DocState, sel: Selection) {
     setPref("board.pen", { tool: next.tool, colour: next.colour, size: next.size });
     return next;
   });
-  const widthBy = (by: number) => penWith({ size: Math.max(0, Math.min(2, (pen?.size ?? 0) + by)) });
+  const widthBy = (by: number) => penWith({ size: clamp((pen?.size ?? 0) + by, 0, 2) });
   const drawn = (points: number[], pressure: number[] | null) => {
     if (!pen) return;
     const tool: Exclude<PenTool, "eraser"> = pen.tool === "eraser" ? "pen" : pen.tool;

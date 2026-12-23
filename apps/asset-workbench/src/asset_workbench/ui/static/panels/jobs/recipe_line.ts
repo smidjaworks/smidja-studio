@@ -3,7 +3,8 @@
 // drawing nothing), and what it read is handed on only when it changed, so the shell that counts
 // the rows is not drawn again by every read of a line that stands still.
 
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useEffect } from "../../vendor/hooks.module.js";
+import { createListeners } from "../../lib/listeners.js";
 import { useRecipeRuns } from "../../shared/recipe_runs.js";
 import type { RecipeRuns } from "../../shared/recipe_runs.js";
 
@@ -15,7 +16,7 @@ export type RecipeLine = Pick<RecipeRuns, "runs" | "hold" | "reload">;
 
 let line: RecipeLine = { runs: [], hold: { paused: false, reason: null }, reload: () => {} };
 let said = "";
-const listeners = new Set<() => void>();
+const changes = createListeners();
 
 // `isOn`: a game is open (the line is the game's, and is not read without one).
 export function RecipeLineWatch({ isOn }: { isOn: boolean }): null {
@@ -26,18 +27,13 @@ export function RecipeLineWatch({ isOn }: { isOn: boolean }): null {
     line = { runs, hold: read.hold, reload: read.reload };
     if (now === said) return;
     said = now;
-    for (const hear of listeners) hear();
+    changes.tell();
   });
   return null;
 }
 
 // The line as last read, drawn again when it changes.
 export function useRecipeLine(): RecipeLine {
-  const [, bump] = useState(0);
-  useEffect(() => {
-    const hear = (): void => bump((count: number) => count + 1);
-    listeners.add(hear);
-    return () => { listeners.delete(hear); };
-  }, []);
+  changes.useChanges();
   return line;
 }

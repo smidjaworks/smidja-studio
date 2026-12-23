@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { getBlob } from "../lib/api.js";
+import { DEFAULT_FRAME_MS } from "../lib/player.js";
 
 export type AnimFrame = { bitmap: ImageBitmap; ms: number };
 // Inclusive, in the file's pixels.
@@ -46,7 +47,7 @@ const SHORTEST = 20; // ms; a browser plays a frame said to be shorter as 100 ms
 const MEASURED = 32; // frames looked at for the opaque box
 const OPAQUE_FROM = 24; // the alpha a pixel counts as opaque from
 
-const playedMs = (ms: number): number => (ms < SHORTEST ? 100 : ms);
+const playedMs = (ms: number): number => (ms < SHORTEST ? DEFAULT_FRAME_MS : ms);
 
 function grow(box: OpaqueBox | null, x: number, y: number): OpaqueBox {
   if (!box) return { left: x, top: y, right: x, bottom: y };
@@ -94,7 +95,7 @@ async function decodeFrames(decoder: FrameDecoder): Promise<AnimFrame[]> {
   const frames: AnimFrame[] = [];
   for (let at = 0; at < count; at++) {
     const { image } = await decoder.decode({ frameIndex: at });
-    const ms = image.duration ? image.duration / 1000 : 100;
+    const ms = image.duration ? image.duration / 1000 : DEFAULT_FRAME_MS;
     frames.push({ bitmap: await createImageBitmap(image), ms: playedMs(ms) });
     image.close();
   }
@@ -138,7 +139,7 @@ async function cut(draw: SheetDraw): Promise<Anim> {
   const frames = draw.frames.map((cell, at) => {
     const canvas = new OffscreenCanvas(width, height);
     canvas.getContext("2d")?.drawImage(sheet, cell.x, cell.y, cell.w, cell.h, cell.ox, cell.oy, cell.w, cell.h);
-    return { bitmap: canvas.transferToImageBitmap(), ms: playedMs(draw.durations[at] || 100) };
+    return { bitmap: canvas.transferToImageBitmap(), ms: playedMs(draw.durations[at] || DEFAULT_FRAME_MS) };
   });
   sheet.close();
   return animOf(frames, width, height);

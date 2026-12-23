@@ -8,6 +8,7 @@ import { routes } from "./routes.js";
 import * as marks from "./anchors.js";
 import type { MenusEnv } from "./frame_menus.js";
 import { replacedText, trimVersions, trimmedText } from "../version_keep.js";
+import { joined } from "../../../lib/format.js";
 import { tn } from "../../../lib/i18n.js";
 
 type Versions = Answer<"getVersions">;
@@ -29,7 +30,7 @@ export const framesList = (indices: number[]): string => indices.map((index) => 
 // The toast after a removal: the version made, what its `replace` came to, older versions trimmed.
 function removedLine(data: Removed, trimmed: number): string {
   const head = tn(data.removed, "removed {n} frame, saved v{v}", "removed {n} frames, saved v{v}", { v: data.version.n });
-  return [head, data.replaced ? replacedText(data.replaced) : "", trimmedText(trimmed)].filter(Boolean).join(" · ");
+  return joined(head, data.replaced ? replacedText(data.replaced) : "", trimmedText(trimmed));
 }
 
 // Take `indices` out: the work not kept yet kept first, the page's anchors sent, then the page is

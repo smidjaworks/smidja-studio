@@ -17,6 +17,7 @@ import type { JSX } from "preact";
 import { createContext } from "../../vendor/preact.module.js";
 import { useContext, useRef } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
+import { joined } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
 import { Chip } from "../../ui/chip.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
@@ -59,12 +60,12 @@ export function Portrait({ character }: { character: Character | null | undefine
 // "enemy · 48 px · 2 of 5 made", or "enemy · nothing made yet": what the catalog knows of it.
 function factsOf(character: Character, reel: ReelSlot[]): string {
   const made = madeOf(reel).length;
-  if (!made) return [character.role, t("nothing made yet")].filter(Boolean).join(" · ");
-  return [
+  if (!made) return joined(character.role, t("nothing made yet"));
+  return joined(
     character.role,
     character.effective_height ? `${character.effective_height} px` : null,
     t("{made} of {all} made", { made, all: reel.length }),
-  ].filter(Boolean).join(" · ");
+  );
 }
 
 type HeadProps = { item: CharacterItem; character: Character | null | undefined; reel: ReelSlot[] };

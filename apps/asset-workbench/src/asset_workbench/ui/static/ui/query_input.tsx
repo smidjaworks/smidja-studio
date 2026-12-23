@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { TagChip } from "./chip.js";
 import { classes } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
+import { hasLeft } from "../lib/pointer.js";
 import { Options, activeOption, nextId, normalize, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
 import type { OptionRow } from "./anchored_list.js";
 
@@ -185,7 +186,7 @@ export function QueryInput({ value, onChange, keys = [], suggestions, placeholde
   };
   return (
     <div class="dd query" ref={wrapRef}
-      onFocusOut={(event) => { if (!(wrapRef.current && wrapRef.current.contains(event.relatedTarget as Node | null))) { setOpen(false); setAll(false); } }}>
+      onFocusOut={(event) => { if (hasLeft(event, wrapRef.current)) { setOpen(false); setAll(false); } }}>
       <div class={"dd-box combo query-box" + (isVisible ? " open" : "")} ref={boxRef} onClick={() => inputRef.current && inputRef.current.focus()}>
         {text.chips.map((chip) => <QueryChip key={chip} chip={chip} onRemove={() => actions.drop(chip)} />)}
         <input type="text" class="dd-input" ref={inputRef} value={text.draft}

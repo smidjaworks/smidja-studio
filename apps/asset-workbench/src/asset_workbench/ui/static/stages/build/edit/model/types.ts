@@ -3,7 +3,7 @@
 // arithmetic is in those modules; this holds only the types they and the editor share.
 
 export type Rect = { x: number; y: number; w: number; h: number };
-export type Point = { x: number; y: number };
+export type { Point } from "../../../../lib/pointer.js";
 export type Size = { width: number; height: number };
 export type Pixels = Uint8ClampedArray<ArrayBuffer>;
 

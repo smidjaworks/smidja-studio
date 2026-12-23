@@ -6,11 +6,13 @@ import { useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { toggled } from "../../lib/collections.js";
 import { useRangePick } from "../../lib/range_pick.js";
+import { term } from "../../shared/assets_search_model.js";
 import { DRAWN_FROM } from "../../shared/character_refs.js";
 import type { RefRole } from "../../shared/character_refs.js";
 import { readImageFile } from "../../shared/picker.js";
 import type { Act, Character } from "./state.js";
 import { t, tn, tw } from "../../lib/i18n.js";
+import { placeHref } from "../../lib/route.js";
 
 export type GalleryRef = Character["references"][number];
 export type GalleryFilter = "all" | RefRole;
@@ -25,9 +27,8 @@ export const countOf = (refs: ReadonlyArray<GalleryRef>, filter: GalleryFilter):
 // The assets on this character's pictures (`character:` finds every one of them); one picture's
 // opens it there.
 export function assetsHref(character: Character, refs: ReadonlyArray<GalleryRef>): string {
-  const term = /\s/.test(character.name) ? `character:"${character.name}"` : `character:${character.name}`;
-  const one: Record<string, string> = refs.length === 1 && refs[0].kind === "library" ? { item: refs[0].ref } : {};
-  return "#/assets?" + new URLSearchParams({ state: "all", q: term, ...one }).toString();
+  const item = refs.length === 1 && refs[0].kind === "library" ? refs[0].ref : null;
+  return placeHref("assets", { state: "all", q: term("character", character.name), item });
 }
 
 // What is picked, by id: a click picks one alone, ctrl- or cmd-click (or a tile's tick) adds or drops

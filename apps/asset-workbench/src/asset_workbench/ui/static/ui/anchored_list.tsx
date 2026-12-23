@@ -11,6 +11,7 @@
 
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useState } from "../vendor/hooks.module.js";
+import { clamp } from "../lib/format.js";
 import { IconButton } from "./icon_button.js";
 import { IconCheck, IconX } from "./icons.js";
 
@@ -78,6 +79,8 @@ function revealIn(list: HTMLElement, row: HTMLElement): void {
 }
 
 export const LIST_MAX = 320; // tallest a list grows before it scrolls
+const LEAST_ROOM = 60; // shortest a list is squeezed to
+const ENOUGH_BELOW = 180; // with this much room under its box a list never goes over it
 const LIST_WIDEST = 420; // widest a list grows; a long label is cut with …
 const LIST_GAP = 4;
 export const EDGE = 8; // kept clear of the window's edges
@@ -90,11 +93,11 @@ function listPlace(box: DOMRect, list: HTMLElement | null, widest: number): List
   const windowHeight = window.innerHeight;
   const below = windowHeight - box.bottom - LIST_GAP - EDGE;
   const above = box.top - LIST_GAP - EDGE;
-  const isUp = below < Math.min(LIST_MAX, 180) && above > below;
-  const room = Math.max(60, Math.min(LIST_MAX, isUp ? above : below));
+  const isUp = below < ENOUGH_BELOW && above > below;
+  const room = clamp(isUp ? above : below, LEAST_ROOM, LIST_MAX);
   const maxWidth = Math.min(widest, windowWidth - 2 * EDGE);
   const width = list ? Math.min(list.offsetWidth, maxWidth) : box.width;
-  const left = Math.max(EDGE, Math.min(box.left, windowWidth - EDGE - width));
+  const left = clamp(box.left, EDGE, windowWidth - EDGE - width);
   return {
     left: `${left}px`, minWidth: `${Math.min(box.width, maxWidth)}px`, maxWidth: `${maxWidth}px`,
     maxHeight: `${room}px`,

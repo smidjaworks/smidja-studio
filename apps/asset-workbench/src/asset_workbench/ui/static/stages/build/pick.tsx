@@ -26,6 +26,7 @@ import { usePickKnobs } from "./pick_knobs.js";
 import { CountNote } from "./pick_count.js";
 import { FrameGrid, PickHead, PickKnobsRow, SizeNote, nextDrawn, useFrameGrid } from "./pick_parts.js";
 import { t, tn } from "../../lib/i18n.js";
+import { writeStored } from "../../lib/stored.js";
 
 export { EMPTY_KNOBS } from "./pick_model.js";
 
@@ -46,12 +47,7 @@ function usePickSelection(selectionKey: string, frames: PickFrame[]) {
   // worked out again, and the empty start before the frames arrive is no choice.
   useEffect(() => {
     if (!frames.length) return;
-    try {
-      if (following.current) sessionStorage.removeItem(selectionKey);
-      else sessionStorage.setItem(selectionKey, JSON.stringify([...selected]));
-    } catch (error) {
-      /* a selection that will not persist is a disappointment, not a stop */
-    }
+    writeStored(() => sessionStorage, selectionKey, following.current ? null : [...selected]);
   }, [selected, selectionKey]);
   const live = useRef({ selected, frames });
   live.current = { selected, frames };

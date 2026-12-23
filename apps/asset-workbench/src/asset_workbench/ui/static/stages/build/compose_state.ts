@@ -10,7 +10,7 @@ import { useBanner } from "../../ui/banner.js";
 import { useDebounced, useLatestAsk } from "../../lib/hooks.js";
 import { useKnobs } from "./stage_hooks.js";
 import { useHistory, useUndoKeys } from "../../lib/history.js";
-import { usePlayer } from "../../lib/player.js";
+import { DEFAULT_FPS, usePlayer } from "../../lib/player.js";
 import { useKeymap } from "../../lib/keymap.js";
 import { knob } from "../../lib/knobs.js";
 import { DEFAULTS, payload } from "./animate/animate.js";
@@ -128,7 +128,7 @@ export function usePlayback(plan: ComposePlan | null, layout: ComposeLayout | nu
 export function useHolds(doc: ComposeDoc, data: ComposeData, knobs: ComposeKnobs, commit: Commit) {
   const holds = doc.holds || {};
   // Asked only where there is a plan: the hold field, the timeline, and the h key guarded by one.
-  const ownMs = (p: number) => (data.base.durations ? data.base.durations[data.plan!.base[p]] : Math.round(1000 / (Number(knobs.fps) || 12)));
+  const ownMs = (p: number) => (data.base.durations ? data.base.durations[data.plan!.base[p]] : Math.round(1000 / (Number(knobs.fps) || DEFAULT_FPS)));
   const msAt = (p: number) => holds[String(p)] ?? ownMs(p);
   const hold = (p: number, ms: number | null, group?: string) => commit(held(doc, p, ms), group);
   // The position in view, as the shared hold field and keys take it (holds.tsx).

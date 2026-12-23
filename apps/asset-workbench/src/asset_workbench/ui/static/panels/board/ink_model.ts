@@ -9,6 +9,7 @@
 // rest of the place only ever sees strokes. What is drawn is ink.tsx's.
 
 import * as api from "../../lib/api.js";
+import { clamp } from "../../lib/format.js";
 import { loadVector, storeVector } from "../../lib/vectors.js";
 import type { Entity, Op, Shape } from "../../lib/sync/ops.js";
 import { CLIENT, nextSeq } from "../../lib/sync/stream.js";
@@ -196,7 +197,7 @@ function toSegment(points: ReadonlyArray<number>, i: number, x: number, y: numbe
   const ax = points[i], ay = points[i + 1], bx = points[i + 2], by = points[i + 3];
   const dx = bx - ax, dy = by - ay;
   const len = dx * dx + dy * dy;
-  const u = len ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len)) : 0;
+  const u = len ? clamp(((x - ax) * dx + (y - ay) * dy) / len, 0, 1) : 0;
   return Math.hypot(ax + u * dx - x, ay + u * dy - y);
 }
 

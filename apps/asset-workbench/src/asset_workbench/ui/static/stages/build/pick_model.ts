@@ -4,6 +4,7 @@
 import { surveyOf } from "./sizes.js";
 import type { Survey } from "./sizes.js";
 import { t, w } from "../../lib/i18n.js";
+import { readStored } from "../../lib/stored.js";
 
 // The knobs as the page keeps them: `within` belongs to the open set, so it is held apart
 // (pick_knobs.ts) and never remembered with these.
@@ -103,14 +104,9 @@ export function cellClass(frame: PickFrame, isSelected: boolean, isFlagged: bool
 // A selection held from the last look at this folder, when every index is still a frame; null
 // when there is none (or storage is blocked: the picking matters more).
 export function heldSelection(selectionKey: string, count: number): Set<number> | null {
-  try {
-    const saved: unknown = JSON.parse(sessionStorage.getItem(selectionKey) || "[]");
-    if (Array.isArray(saved) && saved.length && saved.length <= count
-      && saved.every((i) => Number.isInteger(i) && i >= 0 && i < count)) return new Set(saved as number[]); // checked just above
-  } catch (error) {
-    /* storage can be blocked; the picking matters more */
-  }
-  return null;
+  const saved = readStored(() => sessionStorage, selectionKey);
+  const isHeld = Array.isArray(saved) && saved.length > 0 && saved.length <= count && saved.every((i) => Number.isInteger(i) && i >= 0 && i < count);
+  return isHeld ? new Set(saved as number[]) : null; // checked just above
 }
 
 // The size line: it compares the picks with each other when there are any (those are the frames

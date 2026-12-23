@@ -30,7 +30,7 @@ export function useProjects() {
   // Where a Godot game's exports start (shared/godot_model.ts), known before a dialog opens.
   useEffect(() => { rememberGame(studio); }, [studio]);
   return {
-    entries, setEntries, hasEntries, closed, studio, setStudio, hasFolder, setHasFolder, events: studio ? events : NO_EVENTS, version, refresh,
+    entries, setEntries, hasEntries, closed, studio, hasFolder, events: studio ? events : NO_EVENTS, version, refresh,
     bump: () => setVersion((count) => count + 1),
     rereadEvents: () => setEventsAsked((count) => count + 1),
     // The open project is this one now (opened, or added without leaving the place shown).

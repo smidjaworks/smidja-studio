@@ -19,6 +19,7 @@ import * as api from "../lib/api.js";
 import { hexesOf, useSavedPalettes } from "../lib/saved_palettes.js";
 import type { SavedPalette } from "../lib/saved_palettes.js";
 import { t, tn } from "../lib/i18n.js";
+import { HEX } from "../lib/markdown.js";
 import { IconButton } from "../ui/icon_button.js";
 
 // How "from an image" reads a picture: keep its small bright colours (eyes, a gem) among the
@@ -31,7 +32,6 @@ export type Palette = { on: boolean; colors: string[]; prompt: boolean; picture:
 
 export const MAX_COLOURS = 16;
 export const PALETTE_OFF: Palette = { on: false, colors: [], prompt: true, picture: false, snap: false, accents: "keep" };
-const HEX = /^#[0-9a-f]{6}$/i;
 
 export const validPalette = (value: unknown): value is Palette => {
   // narrowed field by field below; a stored palette is whatever a pref held

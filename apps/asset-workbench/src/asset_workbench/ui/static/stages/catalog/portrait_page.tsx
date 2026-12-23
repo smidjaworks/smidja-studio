@@ -12,9 +12,6 @@ import type { Character } from "./state.js";
 
 export type Portrait = { picture: Entry; folder: string | null };
 
-// Where a take or a clip opens: its own page in assets.
-export const openInAssets = (entry: Entry): void => { location.hash = `#/assets?state=all&item=${encodeURIComponent(entry.id)}`; };
-
 type ReadProps = { id: string; children: (portrait: Portrait) => JSX.Element };
 
 function ReadPortrait({ id, children }: ReadProps): JSX.Element {

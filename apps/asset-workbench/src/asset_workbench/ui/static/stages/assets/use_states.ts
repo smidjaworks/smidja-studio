@@ -90,9 +90,8 @@ function useRemove(list: AssetsList, viewer: Viewer) {
     return api.assets.remove(ids).then((r) => {
       leave(ids);
       const stuck = r.left || [];
-      showBanner(tn(r.removed.length, "removed {n} for good", "removed {n} for good") +
-        (stuck.length ? " · " + t("could not delete {files}", { files: stuck.join(", ") }) : ""),
-        { kind: stuck.length ? "error" : "done" });
+      (stuck.length ? showBanner.error : showBanner.done)(tn(r.removed.length, "removed {n} for good", "removed {n} for good") +
+        (stuck.length ? " · " + t("could not delete {files}", { files: stuck.join(", ") }) : ""));
       changed();
       pages.reload();
       return true;

@@ -10,9 +10,9 @@ import { useRef } from "../vendor/hooks.module.js";
 import { tw } from "../lib/i18n.js";
 import { useKeymap } from "../lib/keymap.js";
 import { JOBS_PLACE, placeItem } from "../lib/route.js";
-import { halfOf, placeOfHalf } from "./steps.js";
 import type { ShellCore } from "./core.js";
 import type { ShellActions } from "./navigation.js";
+import { railPlaceOf } from "./steps.js";
 
 // The page opened (the history drawer, when open, gives way to it).
 export function openJobsPage(core: ShellCore, actions: Pick<ShellActions, "goPlace">): void {
@@ -22,7 +22,7 @@ export function openJobsPage(core: ShellCore, actions: Pick<ShellActions, "goPla
 
 // The rail's name for a place shown ("generate" for a step of the make half), or null.
 function labelOf(place: string, stage: string | null): string | null {
-  const id = place === "projects" ? placeOfHalf(halfOf(stage) ?? "make") : place;
+  const id = railPlaceOf(place, stage);
   const item = id ? placeItem(id) : undefined;
   return item ? tw(item.label) : null;
 }

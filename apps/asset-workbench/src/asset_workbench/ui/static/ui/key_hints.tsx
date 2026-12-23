@@ -5,6 +5,7 @@
 // just above the bar, out of the flow, so showing it moves no tile.
 
 import type { ComponentChildren, JSX } from "preact";
+import { classes } from "../lib/format.js";
 import { hintsFor, useKeymapVersion } from "../lib/keymap.js";
 import { useKnob } from "../lib/knobs.js";
 import { t, tw } from "../lib/i18n.js";
@@ -30,7 +31,7 @@ export function KeyHints({ keys = [], scope = null, only = null, lead = [], clas
   if (!isShown && !dock) return null;
   const hints: KeyHint[] = isShown ? [...lead, ...(scope ? hintsFor(scope, only) : []), ...keys] : [];
   return (
-    <div class={"key-hints" + (isShown ? "" : " quiet") + (className ? " " + className : "")} aria-label={t("keyboard shortcuts")}>
+    <div class={classes("key-hints", !isShown && "quiet", className)} aria-label={t("keyboard shortcuts")}>
       {hints.map(([key, what], at) => <span key={at}><kbd>{said(key)}</kbd> {said(what)}</span>)}
       {dock && <div class="bulk-dock">{dock}</div>}
     </div>

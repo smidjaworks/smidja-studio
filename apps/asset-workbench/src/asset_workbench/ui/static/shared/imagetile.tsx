@@ -23,6 +23,7 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { classes } from "../lib/format.js";
 import { useNearView } from "../lib/hooks.js";
 import { IconCheck, IconExpand, IconPause, IconStar, IconStop } from "../ui/icons.js";
 import { MediaBadge, mediaOf } from "./pipeline_kind.js";
@@ -142,10 +143,9 @@ function Card({
   item, src, playSrc, caption, selected = false, kept = false, cursor = false, className = "", at,
   badge, overlay, tools, onClick, onMenu, onOpen, dblOpen = true, onSelect, onStar, onKeep, openLabel = t("enlarge and show details"), openTitle = t("details"),
 }: CardProps): JSX.Element {
-  const classes = "gallery-tile" + (kept ? " kept" : "") + (selected ? " picked" : "") +
-    (cursor ? " cursor" : "") + (className ? " " + className : "");
+  const tileClass = classes("gallery-tile", kept && "kept", selected && "picked", cursor && "cursor", className);
   const corner = <CardCorner onOpen={onOpen} openLabel={openLabel} openTitle={openTitle} />;
-  return <div class={classes} data-at={at} onClick={onClick ?? undefined} onContextMenu={onMenu ?? undefined}>
+  return <div class={tileClass} data-at={at} onClick={onClick ?? undefined} onContextMenu={onMenu ?? undefined}>
     <CardPicture item={item} src={src} playSrc={playSrc} badge={badge} overlay={<>{overlay}{corner}</>} selected={selected}
       onOpen={onOpen} dblOpen={dblOpen} onSelect={onSelect} onStar={onStar} />
     <div class="cap"><span class="cap-words">{caption || <span class="name">{item.seed != null ? t("seed {seed}", { seed: item.seed }) : item.label || t("from disk")}</span>}</span>
@@ -257,7 +257,7 @@ const compactKeys = (onOpen: CompactProps["onOpen"], onPick: CompactProps["onPic
 };
 
 function Compact({ status = "done", item = {}, src, playSrc, alt, caption, skipping = false, error, onRetry, retryLabel, onOpen, onStar, onPick, picked, enlarge, onLook, lookLabel }: CompactProps): JSX.Element {
-  const classes = "rbox " + ((status === "queued" && skipping) || status === "skipped" ? "skip" : status);
+  const boxClass = "rbox " + ((status === "queued" && skipping) || status === "skipped" ? "skip" : status);
   const isShown = status === "done" && !!src;
   const clip = useClipHover(isShown && mediaOf(item) === "video" ? playSrc : null, alt);
   const body = <><CompactBody status={status} item={item} src={src} playSrc={playSrc} alt={alt} skipping={skipping}
@@ -267,9 +267,9 @@ function Compact({ status = "done", item = {}, src, playSrc, alt, caption, skipp
   return <div class="rtile" {...clip.on}>
     <div class="rtile-pic">
       {isShown && (onLook || onOpen)
-        ? <div class={classes + (onLook ? "" : " lbx-open")} role="button" tabindex={0} aria-label={onLook ? lookLabel : t("enlarge image")}
+        ? <div class={classes(boxClass, !onLook && "lbx-open")} role="button" tabindex={0} aria-label={onLook ? lookLabel : t("enlarge image")}
             onClick={onLook || onOpen || undefined} onKeyDown={compactKeys(onLook || onOpen, onPick)}>{body}</div>
-        : <div class={classes}>{body}</div>}
+        : <div class={boxClass}>{body}</div>}
       {clip.mark}
     </div>
     {isShown && <CompactMarks item={item} onOpen={onOpen} onStar={onStar} onPick={onPick} picked={picked} enlarge={enlarge} />}

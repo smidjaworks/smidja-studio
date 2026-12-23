@@ -6,11 +6,11 @@
 // not called offline: `code` says so, and `downWord` what to call it.
 
 import { createContext } from "../vendor/preact.module.js";
-import { useCallback, useContext, useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { useCallback, useContext, useRef, useState } from "../vendor/hooks.module.js";
 import type { JSX } from "preact";
 import * as api from "../lib/api.js";
 import { errorText, t } from "../lib/i18n.js";
-import { useRecheckOnVisible } from "../lib/hooks.js";
+import { usePolling } from "../lib/hooks.js";
 
 const UP_MS = 15000;
 const DOWN_MS = 5000;
@@ -51,16 +51,7 @@ type ComfyHealthProviderProps = { children: Children };
 
 export function ComfyHealthProvider({ children }: ComfyHealthProviderProps): JSX.Element {
   const { health, isChecking, asked, check } = useComfyCheck();
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  useEffect(() => {
-    if (document.hidden) return undefined;
-    timer.current = setTimeout(() => check(), asked === 0 ? 0 : health.ok ? UP_MS : DOWN_MS);
-    return () => clearTimeout(timer.current);
-  }, [asked, check]); // health is read as it was after the last ask
-
-  useRecheckOnVisible(check);
-
+  usePolling(check, asked, asked === 0 ? 0 : health.ok ? UP_MS : DOWN_MS);
   const recheck = useCallback(() => check(true), [check]);
   return <ComfyContext.Provider value={{ ...health, checking: isChecking, recheck }}>{children}</ComfyContext.Provider>;
 }

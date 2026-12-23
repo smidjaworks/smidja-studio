@@ -4,6 +4,7 @@
 
 import type { JSX } from "preact";
 import { useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { clamp } from "../../lib/format.js";
 import { Markdown } from "../../lib/markdown.js";
 import { keyOf } from "../../lib/keymap.js";
 import { knob } from "../../lib/knobs.js";
@@ -45,7 +46,7 @@ function hiddenWords(read: HTMLElement): number {
   let hidden = 0;
   for (const block of read.querySelectorAll(".md > *")) {
     const box = block.getBoundingClientRect();
-    const under = Math.min(1, Math.max(0, (box.bottom - foot) / (box.height || 1)));
+    const under = clamp((box.bottom - foot) / (box.height || 1), 0, 1);
     hidden += wordsIn(block.textContent) * under;
   }
   return Math.max(1, Math.round(hidden));

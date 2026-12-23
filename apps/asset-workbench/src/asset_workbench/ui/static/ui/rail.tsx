@@ -6,6 +6,7 @@
 // pin.
 
 import type { ComponentChildren, JSX } from "preact";
+import { classes } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import { Drawer } from "./drawer.js";
 import { IconButton } from "./icon_button.js";
@@ -32,17 +33,16 @@ export function Rail({ words, pinned, open = true, count = null, actions = null,
   const head = <><span class="rail-title">{words.title}</span>{count}</>;
   const pin = <PinButton isPinned={pinned} onPin={onPin} title={pinned ? t("unpin: show it only when opened") : t("pin beside the page")}
     label={pinned ? words.unpin : words.pin} />;
-  const classes = className ? " " + className : "";
   if (!pinned) {
     return (
-      <Drawer open={open} scrim scrimCloses escape={false} autoFocus closeLabel={words.close} className={"rail rail-drawer" + classes}
+      <Drawer open={open} scrim scrimCloses escape={false} autoFocus closeLabel={words.close} className={classes("rail rail-drawer", className)}
         label={words.label} title={head} actions={<>{actions}{pin}</>} onClose={onClose}>
         {children}
       </Drawer>
     );
   }
   return (
-    <aside class={"rail docked" + classes} aria-label={words.label}>
+    <aside class={classes("rail docked", className)} aria-label={words.label}>
       <div class="rail-head">
         {head}
         <span class="grow"></span>

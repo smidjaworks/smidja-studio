@@ -8,10 +8,11 @@ import { useState } from "../../vendor/hooks.module.js";
 import { t } from "../../lib/i18n.js";
 import { Segmented } from "../../ui/toggles.js";
 import { DIRECTIONS } from "../../shared/assign_dialog.js";
+import { openInAssets } from "../../shared/open_assets.js";
 import { sideOf } from "../../shared/views.js";
 import { CharacterSides, usePictureHost, usePicturePage } from "../assets/assets.js";
 import type { SideId } from "../assets/assets.js";
-import { WithPortrait, openInAssets } from "./portrait_page.js";
+import { WithPortrait } from "./portrait_page.js";
 import type { Portrait } from "./portrait_page.js";
 import { SidesView } from "./sides.js";
 import type { Character } from "./state.js";
@@ -25,7 +26,7 @@ const needsOf = (character: Character): ReadonlySet<SideId> =>
 function PortraitSides({ character, picture, folder }: { character: Character } & Portrait): JSX.Element {
   const host = usePictureHost(folder);
   const page = usePicturePage(host, picture, true);
-  return <div class="cat-pic"><CharacterSides name={character.name} host={host} page={page} onOpen={openInAssets} onFlipped={page.reload} needs={needsOf(character)} /></div>;
+  return <div class="cat-pic"><CharacterSides name={character.name} host={host} page={page} onOpen={(entry) => openInAssets(entry.id)} onFlipped={page.reload} needs={needsOf(character)} /></div>;
 }
 
 type Shown = "portrait" | "animations";

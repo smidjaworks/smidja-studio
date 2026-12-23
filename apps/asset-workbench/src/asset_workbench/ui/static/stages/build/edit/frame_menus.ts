@@ -25,6 +25,7 @@ import type { RightPress } from "./pointer.js";
 import type { Toaster } from "../../../ui/banner.js";
 import type { Live, Survey } from "./live.js";
 import type { Frame, Point, Size } from "./model/types.js";
+import { joined } from "../../../lib/format.js";
 import { t, tn } from "../../../lib/i18n.js";
 import { replacedText, trimVersions, trimmedText } from "../version_keep.js";
 import { removalNumber, removalOf, removeFrames } from "./remove_frames.js";
@@ -170,14 +171,14 @@ function menuProps(env: MenusEnv, menu: MenuAsk, acts: MenuActs): EditMenu {
 function savedLine(data: Answer<"saveCutouts">, made: Made | null, trimmed: number): string {
   const n = data.version.n;
   const resize = data.resize;
-  return [
+  return joined(
     made ? t("background removed, saved as v{n}", { n }) : t("saved v{n}", { n }),
     tn(data.written, "{n} frame", "{n} frames"),
     resize && resize.to ? `${resize.to[0]}×${resize.to[1]}` : "",
     resize && resize.note,
     data.replaced ? replacedText(data.replaced) : "",
     trimmedText(trimmed),
-  ].filter(Boolean).join(" · ");
+  );
 }
 
 async function save(env: MenusEnv, made: Made | null = null): Promise<boolean> {

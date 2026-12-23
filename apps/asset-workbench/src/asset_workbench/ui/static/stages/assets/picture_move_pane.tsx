@@ -5,10 +5,10 @@
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
 import { t, tw } from "../../lib/i18n.js";
+import { isMotionReduced } from "../../lib/motion.js";
 import { TextArea } from "../../ui/fields.js";
 import { Select } from "../../ui/select.js";
 import { Segmented } from "../../ui/toggles.js";
-import { isStill } from "../../shared/clip_hover.js";
 import { CanvasFields, CanvasPreview, canvasLine } from "../build/moves_canvas_view.js";
 import { FACES, LENGTHS } from "../build/moves_model.js";
 import { MoveSeam } from "../build/moves_pick.js";
@@ -26,7 +26,7 @@ function MoveClip({ place, works }: PaneProps): JSX.Element | null {
   const { type, takes, shown, isPicked } = place;
   if (!shown) return null;
   const at = takes.findIndex((take) => take.id === shown.id) + 1;
-  const isQuiet = isStill();
+  const isQuiet = isMotionReduced();
   return (
     <>
       <video key={shown.id} class="mv-clip" src={api.library.imageUrl(shown.id)} muted loop playsInline autoPlay={!isQuiet} controls={isQuiet} aria-label={t("{move}, take {n}", { move: type.name, n: at })}></video>

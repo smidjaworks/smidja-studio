@@ -3,6 +3,7 @@
 
 import * as api from "../../lib/api.js";
 import { useCommands } from "../../lib/commands.js";
+import { joined } from "../../lib/format.js";
 import { imports, savedKindOf, thisSetRows } from "./build_setbar.js";
 import type { BuildBase } from "./build.js";
 import { assignSavedSheet, duplicateSet, frameSubject, openFrameEdit } from "../../shared/set_make.js";
@@ -58,7 +59,7 @@ export function setActions(build: BuildBase) {
     const trimmed = built.version ? await trimVersions() : 0;
     const notes = built.notes && built.notes.length ? [built.notes.join("; ")] : [];
     const replaced = built.replaced ? [replacedText(built.replaced)] : [];
-    showBanner.done([derivedLine(built), ...replaced, trimmedText(trimmed), ...notes].filter(Boolean).join(" · "));
+    showBanner.done(joined(derivedLine(built), ...replaced, trimmedText(trimmed), ...notes));
     reread();
     return built;
   });

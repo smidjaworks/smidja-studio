@@ -6,10 +6,11 @@
 import type { JSX } from "preact";
 import { t } from "../../lib/i18n.js";
 import { CharacterMoves, usePictureHost, usePicturePage } from "../assets/assets.js";
-import { WithPortrait, openInAssets } from "./portrait_page.js";
+import { WithPortrait } from "./portrait_page.js";
 import type { Portrait } from "./portrait_page.js";
 import { useOpenSheet } from "./portrait_make.js";
 import type { Character, OpenSet } from "./state.js";
+import { openInAssets } from "../../shared/open_assets.js";
 
 type MovesTabProps = { character: Character; owed: string[]; onOpenSet?: OpenSet; onDetails: () => void };
 
@@ -18,7 +19,7 @@ function PortraitMoves({ character, owed, onOpenSet, picture, folder }: Omit<Mov
   const page = usePicturePage(host, picture, true);
   const onOpen = useOpenSheet(onOpenSet);
   const owner = { character: { id: character.id, name: character.name, directions: character.directions, owed }, back: "#/catalog/characters" };
-  return <div class="cat-section cat-pic"><CharacterMoves host={host} page={page} onOpen={onOpen} onClip={openInAssets} owner={owner} /></div>;
+  return <div class="cat-section cat-pic"><CharacterMoves host={host} page={page} onOpen={onOpen} onClip={(entry) => openInAssets(entry.id)} owner={owner} /></div>;
 }
 
 export const MovesTab = ({ character, onDetails, ...props }: MovesTabProps): JSX.Element => (

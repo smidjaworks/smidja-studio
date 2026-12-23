@@ -9,6 +9,7 @@ import { SettingGroup, SettingRow } from "../../ui/setting_row.js";
 import { MenuButton } from "../../ui/menus.js";
 import { IconMore, IconPlus } from "../../ui/icons.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
+import { joined } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
 import { Status } from "./controls.js";
 import { ConnectionDialog } from "./connection_dialog.js";
@@ -21,7 +22,7 @@ type ConnectionProps = { state: SettingsState; connection: LlmConnection };
 function whereWords(state: SettingsState, connection: LlmConnection): string {
   const own = (state.settings?.providers ?? []).find((each) => each.id === connection.provider)?.base_url;
   const address = own && own.replace(/\/+$/, "") === connection.base_url.replace(/\/+$/, "") ? "" : connection.base_url;
-  return [connection.provider, connection.model, address].filter(Boolean).join(" · ");
+  return joined(connection.provider, connection.model, address);
 }
 
 function ConnectionRow({ state, connection }: ConnectionProps): JSX.Element {

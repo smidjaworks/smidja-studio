@@ -13,6 +13,7 @@
 // crisp) or `smooth` (bilinear, on premultiplied colour). Anchors and points follow the same map
 // (`mapEntry`), in the frame's continuous coordinates, where a pixel's corner is a whole number.
 
+import { clamp } from "../../../../lib/format.js";
 import type { MarkBox, MarkEntry } from "../anchors.js";
 import type { Frame, Pixels, Point } from "./types.js";
 
@@ -183,7 +184,7 @@ export function moveMask(mask: Uint8Array, g: Geometry): Uint8Array {
 
 // ---- anchors -------------------------------------------------------------------------------
 
-const clampTo = (v: number, max: number): number => Math.max(0, Math.min(max, Math.round(v)));
+const clampTo = (v: number, max: number): number => clamp(Math.round(v), 0, max);
 const pairOn = (g: Geometry, p: number[]): number[] => {
   const [x, y] = forward(g, p[0], p[1]);
   return [clampTo(x, g.W), clampTo(y, g.H)];

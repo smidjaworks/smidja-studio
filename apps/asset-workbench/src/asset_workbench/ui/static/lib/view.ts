@@ -3,8 +3,9 @@
 // pointer stays under it; `useWheelZoom` does that for the wheel over an element. Edit and
 // compare zoom about their centre and keep their own arithmetic, stepping by `wheelStep`.
 
-import { useEffect, useRef } from "../vendor/hooks.module.js";
+import { useEffect } from "../vendor/hooks.module.js";
 import { clamp } from "./format.js";
+import { useLatest } from "./hooks.js";
 
 export type View = { x: number; y: number; zoom: number };
 export type Size = { w: number; h: number };
@@ -18,8 +19,9 @@ export type WheelZoomOptions = {
 // How fast the wheel zooms: a notch of about 100 is a seventh closer or further.
 const WHEEL_RATE = 0.0015;
 
-// Edit's and compare's zoom for a notch of the wheel: a quarter closer, or a fifth further.
-export const wheelStep = (event: WheelEvent): number => (event.deltaY < 0 ? 1.25 : 0.8);
+// Edit's and compare's zoom for a notch of the wheel: a quarter closer, or as much back.
+const WHEEL_STEP = 1.25;
+export const wheelStep = (event: WheelEvent): number => (event.deltaY < 0 ? WHEEL_STEP : 1 / WHEEL_STEP);
 
 // `view` zoomed to `zoom`, about the point (`pointX`, `pointY`) in the element's own pixels.
 export function zoomAt(view: View, pointX: number, pointY: number, zoom: number): View {
@@ -35,8 +37,7 @@ export function zoomAt(view: View, pointX: number, pointY: number, zoom: number)
 // `onView` are the ones used; `deps` say when to listen again (the element drawn anew).
 export function useWheelZoom(ref: { current: HTMLElement | null }, options: WheelZoomOptions,
   deps: ReadonlyArray<unknown> = []): void {
-  const latest = useRef(options);
-  latest.current = options;
+  const latest = useLatest(options);
   useEffect(() => {
     const element = ref.current;
     if (!element) return undefined;

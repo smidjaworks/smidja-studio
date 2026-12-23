@@ -13,6 +13,7 @@
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef } from "../vendor/hooks.module.js";
+import { useLatest } from "../lib/hooks.js";
 import { t } from "../lib/i18n.js";
 import { openSettings } from "../lib/settings_link.js";
 import { useAnchoredList } from "../ui/anchored_list.js";
@@ -93,8 +94,7 @@ type StatusPanelProps = { id: string; anchor: HTMLElement; onClose: () => void }
 
 // The panel, open under (or over) the status bar item `anchor` that opened it.
 export function StatusPanel({ id, anchor, onClose }: StatusPanelProps): JSX.Element {
-  const anchorRef = useRef<HTMLElement | null>(anchor);
-  anchorRef.current = anchor;
+  const anchorRef = useLatest<HTMLElement | null>(anchor);
   const popRef = useRef<HTMLDivElement | null>(null);
   const style = useAnchoredList(anchorRef, popRef, true);
   const sources = useStatusSources();

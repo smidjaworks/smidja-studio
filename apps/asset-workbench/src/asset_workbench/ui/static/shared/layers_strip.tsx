@@ -10,6 +10,7 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { classes } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import { useReorder } from "../ui/reorder.js";
 import { IconChevronLeft, IconChevronRight, IconMore, IconPlus } from "../ui/icons.js";
@@ -126,7 +127,7 @@ export function LayersStrip({
   const reorder = useReorder((from, to) => { if (onMove && !rows[to]?.fixed) onMove(from, to); },
     { count: rows.length, disabled: !onMove });
   const head = title || t("layers");
-  const stripClass = "layers-strip" + (className ? " " + className : "");
+  const stripClass = classes("layers-strip", className);
   if (!open) {
     return <div class={stripClass + " folded"}>
       <IconButton icon={IconChevronRight} className="layers-icon" label={showLabel || t("show the layers")} hint={head} onClick={() => onOpen(true)} />

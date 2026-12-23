@@ -12,7 +12,8 @@
 // text of every move written out) is kept as text in parts: `dialogs.<slot>` then says how many,
 // and `dialogs.<slot>.<n>` holds each.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useState } from "../vendor/hooks.module.js";
+import { createListeners } from "../lib/listeners.js";
 import { ownPref, setPref } from "../lib/prefs.js";
 
 // One image of a run, as the render line says it.
@@ -65,7 +66,7 @@ const lives = new Map<string, unknown>();
 // Runs of no session (a frame set's edit follows its own).
 const loose = new Map<string, SessionRun>();
 const words = new Map<string, DialogWords>();
-const listeners = new Set<() => void>();
+const changes = createListeners();
 let opened: OpenedDialog | null = null;
 // Whether the preferences held are the open project's: while another project's are being read,
 // nothing is written (a change made in between is the old project's, and is dropped with it).
@@ -75,7 +76,7 @@ export function keepSessions(isOn: boolean): void {
   isKeeping = isOn;
 }
 
-const changed = (): void => { for (const hear of listeners) hear(); };
+const changed = changes.tell;
 // Something drawn with the sessions changed elsewhere (a task, dialog_tasks.ts): draw again.
 export const sessionsChanged = changed;
 const newSlot = (): string => Math.random().toString(36).slice(2, 8).padEnd(6, "0");
@@ -175,13 +176,16 @@ export function registerDialogWords(kind: string, kindWords: DialogWords): void 
 export const wordsOf = (session: DialogSession): DialogWords | undefined => words.get(session.kind);
 export const sessionOf = (id: string): DialogSession | undefined => sessions.get(id);
 
+const freshSession = (id: string, kind: string, key: string, props: unknown): DialogSession =>
+  ({ id, kind, key, slot: newSlot(), props, state: null, runs: {}, launched: false, told: false, dismissed: false });
+
 // Open the dialog of `kind` on `key` (a picture's, a cell's): the session it had, or a new one.
 // `props` is what the dialog is drawn from (JSON); `live` the callbacks of the place that opens it.
 export function openDialog(kind: string, key: string, props: unknown, live: unknown = null): void {
   const id = sessionId(kind, key);
   const session = sessions.get(id);
   if (!session) {
-    sessions.set(id, { id, kind, key, slot: newSlot(), props, state: null, runs: {}, launched: false, told: false, dismissed: false });
+    sessions.set(id, freshSession(id, kind, key, props));
   } else if (!session.launched) {
     sessions.set(id, { ...session, props });
   }
@@ -194,7 +198,7 @@ export function openDialog(kind: string, key: string, props: unknown, live: unkn
 // it is there to be read and changed like a dialog's, and nothing is opened.
 export function holdSession(kind: string, key: string, props: unknown): string {
   const id = sessionId(kind, key);
-  if (!sessions.has(id)) sessions.set(id, { id, kind, key, slot: newSlot(), props, state: null, runs: {}, launched: false, told: false, dismissed: false });
+  if (!sessions.has(id)) sessions.set(id, freshSession(id, kind, key, props));
   return id;
 }
 
@@ -283,12 +287,7 @@ export const allSessions = (): DialogSession[] => [...sessions.values()];
 
 // Draws again whenever a session, a run or the open dialog changes.
 export function useDialogSessions(): { sessions: DialogSession[]; opened: OpenedDialog | null } {
-  const [, bump] = useState(0);
-  useEffect(() => {
-    const hear = (): void => bump((count: number) => count + 1);
-    listeners.add(hear);
-    return () => { listeners.delete(hear); };
-  }, []);
+  changes.useChanges();
   return { sessions: allSessions(), opened };
 }
 

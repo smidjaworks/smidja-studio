@@ -6,11 +6,12 @@
 // compose reuses DEFAULTS and payload.
 
 import { t, tn, w } from "../../../lib/i18n.js";
+import { DEFAULT_FPS } from "../../../lib/player.js";
 
 // What an animation is: kept with it in the atlas.
 export const TIMING = {
   frames: [] as number[],
-  fps: 12 as number | string,
+  fps: DEFAULT_FPS as number | string,
   duration: "" as number | string,
   durations: "",
   holds: "",

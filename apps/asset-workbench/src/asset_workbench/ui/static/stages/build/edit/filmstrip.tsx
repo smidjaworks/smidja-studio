@@ -21,6 +21,7 @@ import type { StrayFrame } from "./strays.js";
 import { percent } from "../sizes.js";
 import * as api from "../../../lib/api.js";
 import { toggled } from "../../../lib/collections.js";
+import { pad } from "../../../lib/format.js";
 import { useRangePick } from "../../../lib/range_pick.js";
 import { t, tn } from "../../../lib/i18n.js";
 
@@ -52,7 +53,7 @@ type FilmstripProps = {
 // A frame picked is known by its index.
 const ownKey = (index: number): number => index;
 
-const numberText = (index: number): string => String(index + 1).padStart(3, "0");
+const numberText = (index: number): string => pad(index + 1, 3);
 
 // What the frame carries, over its picture's corner: anchors, hand work.
 function CellMarks({ hasAnchors, isWorked }: { hasAnchors: boolean; isWorked: boolean }): JSX.Element | null {

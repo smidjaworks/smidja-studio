@@ -14,7 +14,7 @@ import type { JobStore, LineStore } from "./progress_store.js";
 // slowly otherwise, to notice a render asked for elsewhere (another tab, a refine loop).
 const LINE_BUSY_MS = 400;
 const LINE_IDLE_MS = 3000;
-export const STALL_AFTER = 8; // consecutive failed polls, about two seconds
+export const STALL_AFTER = 8; // consecutive failed polls: two seconds of a job's own poll, longer on the line's
 
 // A render's entry ended: its job finishes, and what `track` answered is settled.
 function settleRender(store: JobStore, lineStore: LineStore, job: TrackedJob, entry: RenderEntry): void {

@@ -14,6 +14,7 @@
 // localStorage under the game's scope, so a reload puts it back on.
 
 import { ServerError } from "../api.js";
+import { readStored, writeStored } from "../stored.js";
 import { applyOps, diffOps, same, touched } from "./ops.js";
 import type { Doc, Op, Shape } from "./ops.js";
 import { CLIENT, listen, nextSeq } from "./stream.js";
@@ -47,17 +48,12 @@ const RETRY_MS = [500, 1000, 2000, 4000, 8000, 15000, 30000];
 const isTransient = (error: unknown): boolean => !(error instanceof ServerError) || error.status >= 500;
 
 function loadPending(key: string): Op[] {
-  try {
-    const kept = JSON.parse(localStorage.getItem(key) || "[]");
-    return Array.isArray(kept) ? kept : [];
-  } catch { return []; }
+  const kept = readStored(() => localStorage, key);
+  return Array.isArray(kept) ? kept : [];
 }
 
-function savePending(key: string, ops: Op[]): void {
-  try {
-    if (ops.length) localStorage.setItem(key, JSON.stringify(ops)); else localStorage.removeItem(key);
-  } catch { /* storage full or blocked: the change is still sent */ }
-}
+// With storage full or blocked the change is still sent.
+const savePending = (key: string, ops: Op[]): void => writeStored(() => localStorage, key, ops.length ? ops : null);
 
 export class SyncedDoc<D extends Doc> {
   private base: D | null = null;

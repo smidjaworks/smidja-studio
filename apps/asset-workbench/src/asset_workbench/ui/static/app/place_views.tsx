@@ -3,7 +3,6 @@
 // view here that nav.json does not list (lib/route.ts, JOBS_PLACE).
 
 import type { JSX } from "preact";
-import * as api from "../lib/api.js";
 import { isPlace } from "../lib/route.js";
 import { AssetsView } from "../stages/assets/assets.js";
 import { kindsOn } from "../stages/assets/import_model.js";
@@ -21,6 +20,7 @@ import { ProjectsView } from "./step_views.js";
 import type { GenerateTabsAnswer } from "./generate_tabs.js";
 import type { Shell } from "./shell.js";
 import { goesTo, sendMoreLike } from "./variant_generate.js";
+import { openInAssets } from "../shared/open_assets.js";
 
 type PlaceViewProps = { shell: Shell; gameLabel: string | null };
 type PlaceViewDraw = (props: PlaceViewProps) => JSX.Element;
@@ -31,7 +31,7 @@ function BoardView({ shell }: PlaceViewProps): JSX.Element {
   return (
     <BoardPlace key={"board:" + core.activeId} onGenerate={() => actions.goPlace("generate")}
       tabs={tabs.tabs} workflows={tabs.workflows} onTabs={(answer: GenerateTabsAnswer) => tabs.takeTabs(answer)}
-      onOpenTab={(id: string) => api.generate.openTab(id).then((answer) => { core.place.setPlace("projects"); tabs.takeTabs(answer, "prompts"); }).catch(tabs.handleError)}
+      onOpenTab={(id: string) => tabs.openOn(id, "prompts")}
       onCatalog={isPlace("catalog") ? actions.openInCatalog : null} onOpenSet={actions.openFrameSet} />
   );
 }
@@ -73,7 +73,7 @@ function CatalogPlaceView({ shell }: PlaceViewProps): JSX.Element {
       <CatalogView key={"catalog:" + core.asks.visit} catalog={core.catalog} onOpenSet={actions.openFrameSet}
         onUseProject={actions.openProjectAt}
         onOpenBoard={(boardId: string, ids: string[]) => { showOnBoard(boardId, ids); actions.goPlace("board"); }}
-        onSoundTab={(answer: GenerateTabsAnswer) => { core.place.setPlace("projects"); tabs.takeTabs(answer, "pipeline"); }} />
+        onSoundTab={(answer: GenerateTabsAnswer) => tabs.showTabs(answer, "pipeline")} />
     </div>
   );
 }
@@ -82,11 +82,8 @@ function CatalogPlaceView({ shell }: PlaceViewProps): JSX.Element {
 // it was asked in, on its render step; a render asked again's *its picture in assets →* opens the
 // assets on the asset it is one more of.
 function JobsView({ shell }: PlaceViewProps): JSX.Element {
-  const { core, generateTabs: tabs, jobsPage } = shell;
-  const openGenerate = (tab: string): void => {
-    api.generate.openTab(tab).then((answer) => { core.place.setPlace("projects"); tabs.takeTabs(answer, "generate"); }).catch(tabs.handleError);
-  };
-  const openInAssets = (library: string): void => { location.hash = `#/assets?state=all&item=${encodeURIComponent(library)}`; };
+  const { generateTabs: tabs, jobsPage } = shell;
+  const openGenerate = (tab: string): void => { void tabs.openOn(tab, "generate"); };
   const ways = { onOpenGenerate: openGenerate, onOpenAsset: openInAssets, pipelineOf: (workflow: string) => pipelineTitle(tabs.workflows, workflow) };
   return <JobsPage rows={shell.jobs.rows} counts={shell.jobs.counts} backLabel={jobsPage.backLabel}
     onBack={jobsPage.back} ways={ways} />;
@@ -98,7 +95,7 @@ const PLACE_VIEWS: Record<string, PlaceViewDraw> = {
   prompts: ({ shell, gameLabel }) => <PromptsPlace key={"prompts:" + shell.core.asks.visit + ":" + shell.core.activeId} game={gameLabel} />,
   recipes: ({ shell }) => (
     <RecipesPlace key={"recipes:" + shell.core.asks.visit + ":" + shell.core.activeId}
-      onOpenTab={(id: string) => api.generate.openTab(id).then((answer) => { shell.core.place.setPlace("projects"); shell.generateTabs.takeTabs(answer, "prompts"); }).catch(shell.generateTabs.handleError)}
+      onOpenTab={(id: string) => shell.generateTabs.openOn(id, "prompts")}
       onAssets={() => shell.actions.goPlace("assets")} />
   ),
   game: GameView,

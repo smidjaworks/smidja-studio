@@ -8,36 +8,32 @@
 //   usePlaceStatus([tn(waiting, "{n} to review", "{n} to review"), selected > 0 && tn(…)]);
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
+import { joined } from "./format.js";
+import { createListeners } from "./listeners.js";
 
 type Part = string | false | null | undefined;
 
 const lines = new Map<symbol, string>();
-const listeners = new Set<() => void>();
+const changes = createListeners();
 
 const lineNow = (): string => [...lines.values()].pop() ?? "";
 
 function say(who: symbol, line: string | null): void {
   if (line) lines.set(who, line);
   else lines.delete(who);
-  for (const hear of listeners) hear();
+  changes.tell();
 }
 
 // Says `parts` (the empty ones left out, joined with " · ") while the caller is drawn.
 export function usePlaceStatus(parts: ReadonlyArray<Part>): void {
   const [who] = useState(() => Symbol("place"));
-  const line = parts.filter(Boolean).join(" · ");
+  const line = joined(...parts);
   useEffect(() => { say(who, line); }, [line]);
   useEffect(() => () => say(who, null), []);
 }
 
 // The line the place shown says now, "" when it says nothing.
 export function usePlaceStatusLine(): string {
-  const [line, setLine] = useState(lineNow);
-  useEffect(() => {
-    const hear = (): void => setLine(lineNow());
-    listeners.add(hear);
-    hear();
-    return () => { listeners.delete(hear); };
-  }, []);
-  return line;
+  changes.useChanges();
+  return lineNow();
 }

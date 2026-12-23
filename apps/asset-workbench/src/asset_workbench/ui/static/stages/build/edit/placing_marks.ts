@@ -2,6 +2,7 @@
 // is handed (`PlacingEnv`), the marks held with their undo, the frames a mark lands on, and `put`,
 // which lays a mark on them clamped to the frame.
 
+import { clamp } from "../../../lib/format.js";
 import * as marks from "./anchors.js";
 import type { MarkBox, MarkKind, Marks, MarkValue, Measured } from "./anchors.js";
 import type { Toaster } from "../../../ui/banner.js";
@@ -43,12 +44,12 @@ export type MarksHeld = {
 export type PlaceCtx = PlacingEnv & MarksHeld;
 
 export const clampPair = (v: number[], size: Size): number[] =>
-  [Math.max(0, Math.min(size.width, v[0])), Math.max(0, Math.min(size.height, v[1]))];
+  [clamp(v[0], 0, size.width), clamp(v[1], 0, size.height)];
 
 const clampBox = (v: number[], size: Size): number[] => {
-  const x = Math.max(0, Math.min(size.width - 1, v[0]));
-  const y = Math.max(0, Math.min(size.height - 1, v[1]));
-  return [x, y, Math.max(1, Math.min(size.width - x, v[2])), Math.max(1, Math.min(size.height - y, v[3]))];
+  const x = clamp(v[0], 0, size.width - 1);
+  const y = clamp(v[1], 0, size.height - 1);
+  return [x, y, clamp(v[2], 1, size.width - x), clamp(v[3], 1, size.height - y)];
 };
 
 const clampShape = (v: MarkBox, size: Size): MarkBox => {

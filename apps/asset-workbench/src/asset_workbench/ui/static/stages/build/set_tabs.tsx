@@ -9,6 +9,7 @@ import { TabStrip } from "../../ui/tab_strip.js";
 import type { StripTab } from "../../ui/tab_strip.js";
 import { Thumb } from "../../shared/thumb.js";
 import * as api from "../../lib/api.js";
+import { joined } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
 import { setGrouping } from "./build_setbar.js";
 import type { BuildState, SetRow } from "./build_setbar.js";
@@ -40,7 +41,7 @@ function setTab(state: BuildState, name: string): StripTab {
 function openItems(build: BuildBase, state: BuildState, open: ReadonlyArray<string>): MenuItem[] {
   const { listed, groupOf } = setGrouping(state.sets.filter((set) => !open.includes(set.name)), build.characters, build.props.game);
   const rows: MenuItem[] = listed.map((set) => ({ id: set.name, label: set.name, group: groupOf(set) || undefined,
-    desc: [tn(framesOf(state, set), "{n} frame", "{n} frames"), set.from && t("made from {set}", { set: set.from })].filter(Boolean).join(" · ") }));
+    desc: joined(tn(framesOf(state, set), "{n} frame", "{n} frames"), set.from && t("made from {set}", { set: set.from })) }));
   return [
     ...rows,
     ...(rows.length ? ["divider" as const] : []),

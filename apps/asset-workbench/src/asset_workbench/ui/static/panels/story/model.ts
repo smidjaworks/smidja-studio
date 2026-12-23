@@ -3,6 +3,7 @@
 // character's portrait as a small picture.
 
 import { t } from "../../lib/i18n.js";
+import { placeHref } from "../../lib/route.js";
 import type { Portrayed } from "../../shared/story_rows.js";
 
 export { kindWords, portraitUrl } from "../../shared/story_rows.js";
@@ -34,7 +35,7 @@ export const setCharacterOpener = (open: ((id: string) => void) | null): void =>
 // yet too); a portrait in the catalog, on the character that lacks it; a character the catalog
 // lacks in the catalog; a flag or a dialog is only named.
 export function makeOwed(item: Owed): void {
-  if (item.kind === "background") location.hash = `#/levels?level=${encodeURIComponent(item.id)}`;
+  if (item.kind === "background") location.hash = placeHref("levels", { level: item.id });
   else if (item.kind === "area") location.hash = "#/levels";
   else if (item.kind === "portrait" && openCharacter) openCharacter(item.id);
   else if (item.kind === "portrait" || item.kind === "character") location.hash = "#/catalog";

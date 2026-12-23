@@ -7,11 +7,12 @@
 // state reads) hears each new answer with `onCheckAnswered`.
 
 import { createContext } from "../vendor/preact.module.js";
-import { useCallback, useContext, useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { useCallback, useContext, useRef, useState } from "../vendor/hooks.module.js";
 import type { JSX } from "preact";
 import * as api from "../lib/api.js";
+import { toggled } from "../lib/collections.js";
 import { errorText, t } from "../lib/i18n.js";
-import { useRecheckOnVisible } from "../lib/hooks.js";
+import { usePolling } from "../lib/hooks.js";
 
 export type CheckState = Schema<"CheckState">;
 
@@ -22,6 +23,9 @@ const READ_SOON_MS = 1500;
 // What the page calls a check: its section's name for the workbench's own, else the server's label.
 const NAMES: Record<string, () => string> = { comfyui: () => "ComfyUI", llm: () => t("LLM"), web_search: () => t("web search") };
 export const checkName = (check: CheckState): string => NAMES[check.id]?.() ?? check.label;
+
+// A check's provider, the part of its label after its name (`LLM · DeepSeek`).
+export const providerOf = (check: CheckState): string => check.label.split(" · ").slice(1).join(" · ");
 
 // Why its last run found no answer, in the person's language when the server gave a code.
 export const checkReason = (check: CheckState): string =>
@@ -90,22 +94,12 @@ type ChecksProviderProps = { children: Children };
 export function ChecksProvider({ children }: ChecksProviderProps): JSX.Element {
   const { checks, intervals, asked, read, setState, heard } = useChecksRead();
   const [asking, setAsking] = useState<Set<string>>(new Set());
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => {
-    if (document.hidden) return undefined;
-    timer.current = setTimeout(() => read(), asked === 0 ? 0 : checks.some((check) => check.running) ? READ_SOON_MS : READ_MS);
-    return () => clearTimeout(timer.current);
-  }, [asked, read]);
-  useRecheckOnVisible(read);
+  usePolling(read, asked, asked === 0 ? 0 : checks.some((check) => check.running) ? READ_SOON_MS : READ_MS);
   const changed = (answer: CheckState): void => {
     setState((now) => ({ ...now, checks: now.checks.map((check) => (check.id === answer.id ? answer : check)) }));
     heard([answer]);
   };
-  const flag = (id: string, isOn: boolean): void => setAsking((now) => {
-    const next = new Set(now);
-    if (isOn) next.add(id); else next.delete(id);
-    return next;
-  });
+  const flag = (id: string, isOn: boolean): void => setAsking((now) => toggled(now, id, isOn));
   const runNow = (id: string): Promise<void> => {
     flag(id, true);
     return api.checks.run(id).then(changed).finally(() => flag(id, false));

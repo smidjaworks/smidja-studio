@@ -10,6 +10,7 @@ import * as api from "../../lib/api.js";
 import { CatFold } from "./cat_fold.js";
 import type { CatalogData, Character, OpenSet } from "./state.js";
 import { t, tn } from "../../lib/i18n.js";
+import { placeHref } from "../../lib/route.js";
 
 type GameSet = Answer<"getCatalogFramesets">["projects"][number]["sets"][number] & { project_path: string };
 
@@ -49,7 +50,7 @@ export function CharacterSets({ data, character, onOpenSet }: CharacterSetsProps
       <div class="cat-row">
         <span class="hint">{count ? t("the sets that belong to it") : t("no set belongs to it yet; say whose a set is with belongs to… on it")}</span>
         <span class="grow"></span>
-        <a class="btn text small" href="#/assets?state=all&kind=frameset">{t("in assets →")}</a></div>
+        <a class="btn text small" href={placeHref("assets", { state: "all", kind: "frameset" })}>{t("in assets →")}</a></div>
       {own.length > 0 && <SetLinks sets={own} onOpenSet={onOpenSet} />}
       {variations.map(({ variation, sets: theirs }) => (
         <div key={variation.id}>

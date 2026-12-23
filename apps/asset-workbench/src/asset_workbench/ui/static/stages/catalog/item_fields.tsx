@@ -11,6 +11,7 @@ import { Chip } from "../../ui/chip.js";
 import { MenuButton } from "../../ui/menus.js";
 import { Thumb } from "../../shared/thumb.js";
 import * as api from "../../lib/api.js";
+import { clamp } from "../../lib/format.js";
 import { Field } from "./fields.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import { holdersOf, slotNamed } from "./items_model.js";
@@ -57,7 +58,7 @@ function GripPicture({ asset, grip, onGrip }: GripPictureProps): JSX.Element {
   const place = (event: PointerEvent) => {
     const rect = box.current?.getBoundingClientRect();
     if (!rect || !rect.width || !rect.height) return;
-    const at = (value: number) => Math.round(Math.min(1, Math.max(0, value)) * 1000) / 1000;
+    const at = (value: number) => Math.round(clamp(value, 0, 1) * 1000) / 1000;
     onGrip({ x: at((event.clientX - rect.left) / rect.width), y: at((event.clientY - rect.top) / rect.height) });
   };
   return (

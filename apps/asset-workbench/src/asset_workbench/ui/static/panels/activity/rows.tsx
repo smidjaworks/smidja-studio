@@ -3,7 +3,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
-import { agoText, timeText } from "../../lib/format.js";
+import { agoText, classes, timeText } from "../../lib/format.js";
 import { IconChevronDown } from "../../ui/icons.js";
 import { Thumb, renderRef } from "../../shared/thumb.js";
 import { Facts } from "../../ui/facts.js";
@@ -11,7 +11,6 @@ import { shapeOf } from "./shapes.js";
 import type { ActivityEvent, Shape } from "./shapes.js";
 import { t } from "../../lib/i18n.js";
 import { IconButton } from "../../ui/icon_button.js";
-import { classes } from "../../lib/format.js";
 
 const THUMBS = 4;
 
@@ -62,7 +61,7 @@ export function EventRow({ event, isLast, isExpanded, onToggle, onActivate }: Ev
   const at = event.at as string; // every event carries when it happened
   return (
     <div class={"rl" + (isLast ? " last" : "")}>
-      <span class={"rl-node" + (shape.tint ? " " + shape.tint : "")}><Icon size="sm" /></span>
+      <span class={classes("rl-node", shape.tint)}><Icon size="sm" /></span>
       <div class={"rl-card" + (isExpanded ? " open" : "")}>
         <div class="rl-top">
           <button class="rl-main" disabled={!shape.stage}

@@ -6,6 +6,7 @@
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
+import { joined } from "../lib/format.js";
 import { useAnswer } from "../lib/hooks.js";
 import { CouldNotLoad, EmptyState, Loading, NoMatch } from "../ui/empty.js";
 import { TextField } from "../ui/fields.js";
@@ -44,7 +45,7 @@ type SoundRowProps = { item: PickerItem; isHere: boolean; onAdd: () => void };
 
 function SoundRow({ item, isHere, onAdd }: SoundRowProps): JSX.Element {
   const name = nameOf(item);
-  const facts = [hasSong(item) ? t("sung") : t("instrumental"), isHere && t("on this board")].filter(Boolean).join(" · ");
+  const facts = joined(hasSong(item) ? t("sung") : t("instrumental"), isHere && t("on this board"));
   return (
     <li class="shelf-sound" draggable onDragStart={holds({ what: "sound", kind: item.from, id: item.id })}>
       <span class="shelf-sound-head"><b class="shelf-sound-name" title={item.prompt || name}>{name}</b><span class="hint">{facts}</span></span>

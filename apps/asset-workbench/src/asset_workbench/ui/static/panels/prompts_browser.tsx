@@ -8,6 +8,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { hashParams } from "../lib/route.js";
 import * as api from "../lib/api.js";
 import { copyText } from "../lib/download.js";
+import { joined } from "../lib/format.js";
 import { useBanner } from "../ui/banner.js";
 import { Chip } from "../ui/chip.js";
 import { IconBookmark, IconCopy, IconPencil } from "../ui/icons.js";
@@ -37,7 +38,7 @@ type TagChange = Omit<BodyOf<"tagLibraryPrompt">, "id">;
 
 const nameOf = (entry: LibraryPrompt): string => entry.label || entry.prompt.slice(0, 40);
 const historyOf = (entry: LibraryPrompt): string =>
-  [entry.variations > 0 && `${entry.variations} var`, entry.versions > 0 && `v${entry.versions + 1}`].filter(Boolean).join(" · ");
+  joined(entry.variations > 0 && `${entry.variations} var`, entry.versions > 0 && `v${entry.versions + 1}`);
 
 type PromptsBrowserProps = { revision: number; onChanged: () => void };
 

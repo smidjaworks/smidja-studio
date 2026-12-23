@@ -10,6 +10,7 @@ import type { ComposeData, ComposeSet, Layer, LayerKey, PlanRow } from "./compos
 import { NumberField } from "../../ui/fields.js";
 import { Select } from "../../ui/select.js";
 import { Switch } from "../../ui/toggles.js";
+import { clamp } from "../../lib/format.js";
 import { t, tw, w } from "../../lib/i18n.js";
 
 const MODES: [string, string][] = [["time", w("own timing")], ["fit", w("fit")], ["runs", w("runs")], ["once", w("once")], ["pin", w("pin")]];
@@ -76,7 +77,7 @@ function Look({ layer, row, onPatch, onKey }: LookProps): JSX.Element {
       <div class="ci-fields">
         <NumberField label={t("opacity %")} title={t("how much of it shows, on the frames the scope reaches")} min="0" max="100" step="5"
           value={row ? Math.round(row.opacity ?? 100) : layer.opacity ?? 100}
-          onInput={(e) => { const n = typedNumber(e); if (n !== null) onKey({ opacity: Math.max(0, Math.min(100, n)) }); }} />
+          onInput={(e) => { const n = typedNumber(e); if (n !== null) onKey({ opacity: clamp(n, 0, 100) }); }} />
       </div>
     </>
   );
@@ -95,9 +96,9 @@ function ShadowInspector({ layer, row, scope, onScope, onPatch, onKey, onClearKe
       <div class="ci-sec"><b>{t("shadow")}</b><span class="count">{t("under the base's pivot")}</span></div>
       <div class="ci-fields">
         <NumberField label={t("size %")} title={t("its width against what the base draws")} min="10" max="400" step="5" value={layer.size}
-          onInput={(e) => { const n = typedNumber(e); if (n) onPatch({ size: Math.max(10, Math.min(400, n)) }); }} />
+          onInput={(e) => { const n = typedNumber(e); if (n) onPatch({ size: clamp(n, 10, 400) }); }} />
         <NumberField label={t("softness px")} title={t("how far its edge is blurred")} min="0" max="64" value={layer.softness}
-          onInput={(e) => { const n = typedNumber(e); if (n !== null) onPatch({ softness: Math.max(0, Math.min(64, n)) }); }} />
+          onInput={(e) => { const n = typedNumber(e); if (n !== null) onPatch({ softness: clamp(n, 0, 64) }); }} />
       </div>
       <Switch label={t("shrink as the pivot rises")} checked={!!layer.shrink} onChange={(e) => onPatch({ shrink: isChecked(e) })} />
       <span class="ci-hint">{t("it stays on the ground line of the lowest frame; a jump makes it smaller")}</span>

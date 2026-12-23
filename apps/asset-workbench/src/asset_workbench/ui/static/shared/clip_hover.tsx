@@ -21,17 +21,17 @@ import { percentOf } from "../lib/format.js";
 import { isAnythingHeard, register } from "../lib/now_playing.js";
 import { gainOf, sound } from "../lib/sound.js";
 import { t } from "../lib/i18n.js";
+import { isMotionReduced } from "../lib/motion.js";
+import { hasLeft } from "../lib/pointer.js";
 import { IconButton } from "../ui/icon_button.js";
 
 // A pointer passing over a tile on its way elsewhere starts nothing.
 const WAIT_MS = 120;
 
-// Whether the person asked for less motion: then no clip plays by itself (here, or opened in the
-// viewer, clip_player.tsx). A hover preview is muted unless settings › sound lets it play its sound,
+// Where less motion is asked for no clip plays by itself (here, or opened in the viewer,
+// clip_player.tsx). A hover preview is muted unless settings › sound lets it play its sound,
 // and even then it stays silent while anything else is heard; heard, it is registered with
 // lib/now_playing.ts, so a track started over it pauses it.
-export const isStill = (): boolean =>
-  typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // "1.2 / 3.0 s": how far a clip is and how long; the length is "–" until the file has said it.
 function clipTimeText(time: number, length: number): string {
@@ -142,7 +142,7 @@ function PlayMark({ isPlaying, as, onToggle }: { isPlaying: boolean; as: HoverPl
 export function useClipHover(src: string | null | undefined, label: string = t("a video clip"), as: HoverPlay = "clip"): ClipHover {
   const [isPlaying, setPlaying] = useState(false);
   const timer = useRef(0);
-  const still = isStill();
+  const still = isMotionReduced();
   const stop = () => { clearTimeout(timer.current); setPlaying(false); };
   const start = () => {
     if (still) return;
@@ -152,7 +152,7 @@ export function useClipHover(src: string | null | undefined, label: string = t("
   };
   // Focus moving between the tile's own marks is not leaving it.
   const handleFocusOut = (event: FocusEvent) => {
-    if (!(event.currentTarget as Element).contains(event.relatedTarget as Node | null)) stop();
+    if (hasLeft(event, event.currentTarget as Element)) stop();
   };
   useEffect(() => stop, [src]);
   if (!src) return { on: {}, layer: null, mark: null, isPlaying: false };

@@ -18,6 +18,7 @@ import { t, w } from "../../lib/i18n.js";
 import { defineKeys, useKeymap } from "../../lib/keymap.js";
 import { useAnswer } from "../../lib/hooks.js";
 import * as api from "../../lib/api.js";
+import { placeHref } from "../../lib/route.js";
 import { useBanner } from "../../ui/banner.js";
 import { SelectBox } from "../../ui/select.js";
 import { InlineName, TextArea } from "../../ui/fields.js";
@@ -121,7 +122,7 @@ function FlagLines({ label, flags, arrow, onOpen }: { label: string; flags: Flag
     <>
       <span class="micro">{label}</span>
       {flags.map(({ flag, quests }) => <span key={flag} class="story-flag-line"><Chip className="info" label={flag}>{flag}</Chip>
-        {quests.length > 0 && <span class="hint">{arrow} {quests.map((other) => <a key={other.id} href={`#/story?quest=${other.id}`} onClick={(e) => { e.preventDefault(); onOpen(other.id); }}>{other.name}</a>)
+        {quests.length > 0 && <span class="hint">{arrow} {quests.map((other) => <a key={other.id} href={placeHref("story", { quest: other.id })} onClick={(e) => { e.preventDefault(); onOpen(other.id); }}>{other.name}</a>)
           .reduce<Children[]>((list, link, index) => (index ? [...list, ", ", link] : [link]), [])}</span>}</span>)}
     </>
   );

@@ -6,6 +6,7 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import * as api from "../lib/api.js";
+import { classes } from "../lib/format.js";
 import { useAction } from "../ui/action.js";
 import { IconAlert } from "../ui/icons.js";
 import { t } from "../lib/i18n.js";
@@ -21,7 +22,7 @@ type WaitBandProps = { title: ComponentChildren; detail: ComponentChildren; clas
 // The band: a warning glyph, what waits (bold) and what to do, then the buttons (children).
 export function WaitBand({ title, detail, className = "", children }: WaitBandProps): JSX.Element {
   return (
-    <div class={"replace-ask wait-band" + (className ? " " + className : "")} role="status">
+    <div class={classes("replace-ask wait-band", className)} role="status">
       <IconAlert size="lg" />
       <div class="replace-ask-text"><b>{title}</b><span>{detail}</span></div>
       {children}

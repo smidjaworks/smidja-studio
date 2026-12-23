@@ -6,10 +6,10 @@ import type { JSX } from "preact";
 import { ContextMenu } from "./menus.js";
 import { IconX } from "./icons.js";
 import { t } from "../lib/i18n.js";
+import type { Point } from "../lib/pointer.js";
 
 type Closable = { id: string; fixed?: boolean };
 type Way = "this" | "others" | "left" | "right" | "all";
-type Point = { x: number; y: number };
 const CLOSE = "close:";
 
 // The tabs that way closes, seen from the tab `id`.

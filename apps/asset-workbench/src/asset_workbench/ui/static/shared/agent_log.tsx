@@ -6,6 +6,7 @@
 // compose box, whose Enter sends and shift+Enter starts a new line.
 
 import type { ComponentChildren, JSX } from "preact";
+import { classes } from "../lib/format.js";
 import { TextArea } from "../ui/fields.js";
 import { IconCheck, IconEye, IconSpinner, IconWarn, IconX } from "../ui/icons.js";
 
@@ -65,7 +66,7 @@ export function AgentCallRow({ status = "", isReading = false, lead, text, detai
   // A row with nothing to press is reached by Tab only when it has a thing to ring.
   const tabIndex = onRing && ring && lead == null ? 0 : undefined;
   return (
-    <li class={["agent-call", status, className].filter(Boolean).join(" ")} tabIndex={tabIndex} {...rings}>
+    <li class={classes("agent-call", status, className)} tabIndex={tabIndex} {...rings}>
       {lead ?? <><span class="agent-call-mark">{markOf(status, isReading)}</span><AgentCallWhat text={text} detail={detail} hint={hint}>{children}</AgentCallWhat></>}
     </li>
   );

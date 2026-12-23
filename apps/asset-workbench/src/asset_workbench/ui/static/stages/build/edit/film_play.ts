@@ -5,7 +5,7 @@
 // (viewport.tsx), another tool, a frame picked on the strip or stepped to by a key.
 
 import { useEffect, useRef, useState } from "../../../vendor/hooks.module.js";
-import { usePlayer } from "../../../lib/player.js";
+import { DEFAULT_FPS, usePlayer } from "../../../lib/player.js";
 import { remember, remembered } from "../stage_hooks.js";
 import { ensureLoaded } from "./store.js";
 import type { EditorState } from "./editor_state.js";
@@ -38,13 +38,13 @@ function playOrder(s: EditorState, over: FilmOver): number[] {
 
 // The fps and what plays, the person's in every project.
 function useFilmChoices(): { fps: FilmFps; setFps: (fps: FilmFps) => void; over: FilmOver; setOver: (over: FilmOver) => void } {
-  const [choice, setChoice] = useState(() => remembered("edit.play", { fps: 12 as number, over: "all" as string }, { global: true }));
+  const [choice, setChoice] = useState(() => remembered("edit.play", { fps: DEFAULT_FPS as number, over: "all" as string }, { global: true }));
   const pick = (patch: Partial<typeof choice>) => setChoice((was) => {
     const next = { ...was, ...patch };
     remember("edit.play", next, { global: true });
     return next;
   });
-  const fps = (FILM_FPS as readonly number[]).includes(choice.fps) ? (choice.fps as FilmFps) : 12;
+  const fps = (FILM_FPS as readonly number[]).includes(choice.fps) ? (choice.fps as FilmFps) : DEFAULT_FPS;
   const over: FilmOver = choice.over === "checked" ? "checked" : "all";
   return { fps, setFps: (to) => pick({ fps: to }), over, setOver: (to) => pick({ over: to }) };
 }

@@ -2,6 +2,7 @@
 // a polygon made from clicked or drawn corners, thinned, kept from crossing itself, or taken as its
 // convex hull. Pure functions over [x, y] pairs in the frame's pixels.
 
+import { clamp } from "../../../lib/format.js";
 import type { MarkBox } from "./anchors.js";
 
 export const MAX_CORNERS = 64;
@@ -105,7 +106,7 @@ export function selfIntersects(points: number[][]): boolean {
 // corners dropped, thinned to `max` corners. `convex` takes the hull instead. A loop that crosses
 // itself falls back to its hull (a figure of eight has no outline); null when there is no area.
 export function polygonFrom(points: number[][], size: { width: number; height: number }, max = MAX_CORNERS, convex = false): Polygon | null {
-  const inside = points.map((p) => [Math.max(0, Math.min(size.width, Math.round(p[0]))), Math.max(0, Math.min(size.height, Math.round(p[1])))]);
+  const inside = points.map((p) => [clamp(Math.round(p[0]), 0, size.width), clamp(Math.round(p[1]), 0, size.height)]);
   const apart = inside.filter((p, i) => i === 0 || p[0] !== inside[i - 1][0] || p[1] !== inside[i - 1][1]);
   while (apart.length > 1 && apart[0][0] === apart[apart.length - 1][0] && apart[0][1] === apart[apart.length - 1][1]) apart.pop();
   const bent = apart.filter((p, i) => cross(apart[(i + apart.length - 1) % apart.length], p, apart[(i + 1) % apart.length]) !== 0);

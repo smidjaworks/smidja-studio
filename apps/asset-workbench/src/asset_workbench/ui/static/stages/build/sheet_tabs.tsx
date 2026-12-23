@@ -11,6 +11,7 @@ import { TabStrip } from "../../ui/tab_strip.js";
 import type { StripTab } from "../../ui/tab_strip.js";
 import { workingWhile } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
+import { joined } from "../../lib/format.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { NameDialog } from "../../shared/name_dialog.js";
 import { t, tn } from "../../lib/i18n.js";
@@ -79,7 +80,7 @@ function sheetTab(name: string, rows: SheetRow[], state: BuildState): StripTab {
 
 function openItems(rows: SheetRow[], open: ReadonlyArray<string>, set: string | null): MenuItem[] {
   const listed: MenuItem[] = rows.filter((row) => !open.includes(row.name)).map((row) => ({ id: row.name, label: row.name,
-    desc: [row.packed ? tn(row.frames, "{n} frame", "{n} frames") : t("not packed yet"), row.sets.join(", ")].filter(Boolean).join(" · ") }));
+    desc: joined(row.packed ? tn(row.frames, "{n} frame", "{n} frames") : t("not packed yet"), row.sets.join(", ")) }));
   return [
     ...listed,
     ...(set ? [{ id: NEW_SHEET, label: t("+ new sheet from {set}…", { set }), desc: t("a sheet of its own name, packed from the open set") }] : []),

@@ -28,11 +28,11 @@ import { gainOf, setSound, useSound } from "../lib/sound.js";
 import { clamp } from "../lib/format.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { usePlayerKeys } from "./player_keys.js";
-import { isStill } from "./clip_hover.js";
 import { ClipControls, ClipCorner, ClipRangeRow, ClipSeekBar, ZOOMS } from "./clip_controls.js";
 import { isPlaySpeed } from "./play_controls.js";
 import type { ClipFrames, ClipPrefs, RangeEnd } from "./clip_controls.js";
 import { t } from "../lib/i18n.js";
+import { isMotionReduced } from "../lib/motion.js";
 
 export { along } from "./clip_controls.js";
 
@@ -90,7 +90,7 @@ function useClipPrefs(): StagePrefs {
 function useAutoplay(video: VideoRef, hush: () => void) {
   useEffect(() => {
     const element = video.current;
-    if (!element || isStill()) return;
+    if (!element || isMotionReduced()) return;
     element.play().catch((error: Error) => {
       if (error.name !== "NotAllowedError" || element.muted) return;
       element.muted = true;

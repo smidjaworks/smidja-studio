@@ -6,7 +6,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
-import { folderName } from "../lib/format.js";
+import { gameName } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import { inDesktopWindow } from "../lib/shell.js";
 import { pickPath } from "../lib/shell_pick.js";
@@ -60,7 +60,7 @@ function useWhereNow(name: string, onChoose: (folder: string) => Promise<void>) 
 type MissingCardProps = { entry: ProjectEntry; onRemove: (entry: ProjectEntry) => void; onRelocate: Relocate };
 
 export function MissingCard({ entry, onRemove, onRelocate }: MissingCardProps): JSX.Element {
-  const name = entry.label || folderName(entry.path);
+  const name = gameName(entry);
   const choose = (folder: string) => onRelocate(entry.id, name, folder);
   const where = useWhereNow(name, choose);
   return <>

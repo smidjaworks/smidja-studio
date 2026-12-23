@@ -17,6 +17,7 @@ import { useAction } from "../../ui/action.js";
 import { IconMore, IconPlus } from "../../ui/icons.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { downWord } from "../../state/comfy.js";
+import { joined } from "../../lib/format.js";
 import { t, tw } from "../../lib/i18n.js";
 import { Status } from "./controls.js";
 import type { Test } from "./services.js";
@@ -26,7 +27,7 @@ import type { SettingsState } from "./state.js";
 type HostProps = { state: SettingsState; host: ComfyHost };
 
 // What a host's test answered, in the words its status says: its version and how long it took.
-const answeredWords = (test: Test): string => [test.version, test.ms != null ? `${test.ms} ms` : ""].filter(Boolean).join(" · ");
+const answeredWords = (test: Test): string => joined(test.version, test.ms != null ? `${test.ms} ms` : "");
 
 // Where a host stands: the one in use as the page knows it (its health), another as its last
 // test here said, or *not tested*.

@@ -16,6 +16,7 @@ import * as api from "../lib/api.js";
 import { useAnswer, useFileDrop, usePastedFiles } from "../lib/hooks.js";
 import { SourcePicture, isKeptId, keptPicture, keptWord } from "../shared/kept_sources.js";
 import type { KeptPicture } from "../shared/kept_sources.js";
+import { workflowOf } from "../shared/pipelines_model.js";
 import { indexById } from "../lib/collections.js";
 import { TextArea } from "../ui/fields.js";
 import { t, tw } from "../lib/i18n.js";
@@ -36,7 +37,7 @@ export type PipelineShape = { preset: Workflow | null; kind: PipelineKind | null
 // the choice changes. `fromPictures` is a video pipeline that starts from a picture.
 export function usePipelineShape(pipeline: string | null | undefined): PipelineShape {
   const [preset] = useAnswer(() => (pipeline
-    ? api.generate.workflows().then((answer) => answer.workflows.find((w) => w.ref === pipeline || w.name === pipeline) || null)
+    ? api.generate.workflows().then((answer) => workflowOf(answer.workflows, pipeline) ?? null)
     : null), [pipeline], { empty: null });
   const kind = preset ? kindOf(preset.type) : null;
   const needsPicture = !!(preset && preset.needs && preset.needs.length);

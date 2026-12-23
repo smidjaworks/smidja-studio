@@ -2,6 +2,7 @@
 // it, what is selected, and the pure changes the editor makes to a level's lists.
 
 import { moved } from "../../lib/collections.js";
+import type { Point } from "../../lib/pointer.js";
 
 export type LevelView = Schema<"LevelView">;
 export type Slot = Schema<"LevelSlot">;
@@ -24,7 +25,7 @@ export type ThingKind = "sprite" | "prop" | "marker";
 // What a list of the level holds.
 export type ItemKind = ThingKind | "tiles";
 export type Selection = { kind: ItemKind; index: number } | { kind: "layer"; id: string } | null;
-export type Point = { x: number; y: number };
+export type { Point };
 // A block of the tileset picked in the palette, in tiles.
 export type Stamp = { tx: number; ty: number; w: number; h: number };
 // A list's item, as a patch to it sees it.

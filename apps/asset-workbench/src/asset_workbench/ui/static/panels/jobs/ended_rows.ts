@@ -3,7 +3,7 @@
 // the strip draws: done, failed or stopped, when it ended and how many images it made. What ended
 // before those is history's.
 
-import { whenText } from "../../lib/format.js";
+import { joined, whenText } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
 import type { RenderEntry, RenderLine } from "../../state/progress_model.js";
 import { rowOf } from "./rows.js";
@@ -28,8 +28,7 @@ function endedRow(entry: RenderEntry): JobRow {
   const made = madeOf(entry);
   return rowOf({
     key: "ended:" + entry.id, group: "you", kind: "render", tone: TONE[entry.state] ?? "waiting", title: entry.label || t("render line"),
-    line: [t("render line"), STATE_WORD[entry.state]?.() ?? "", whenText(entry.ended_at), tn(made, "{n} image", "{n} images")]
-      .filter(Boolean).join(" · "),
+    line: joined(t("render line"), STATE_WORD[entry.state]?.() ?? "", whenText(entry.ended_at), tn(made, "{n} image", "{n} images")),
     isCounted: false,
   });
 }

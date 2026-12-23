@@ -4,6 +4,7 @@
 // that return a new value. A box's outline is anchor_shapes.ts's; the overlay that draws a frame's
 // marks is anchor_layer.tsx; the pointer work that places them is placing.ts's.
 
+import { clamp } from "../../../lib/format.js";
 import { t, tn, tw, w } from "../../../lib/i18n.js";
 import { boundsOf } from "./anchor_shapes.js";
 
@@ -182,8 +183,8 @@ export function copyFrom(held: Marks, from: number, to: number): Marks {
 // A box moved by (dx, dy), kept inside the frame.
 function movedBox(at: MarkBox, dx: number, dy: number, size: { width: number; height: number }): MarkBox {
   const b = boundsOf(at);
-  const mx = Math.max(-b[0], Math.min(size.width - b[2] - b[0], dx));
-  const my = Math.max(-b[1], Math.min(size.height - b[3] - b[1], dy));
+  const mx = clamp(dx, -b[0], size.width - b[2] - b[0]);
+  const my = clamp(dy, -b[1], size.height - b[3] - b[1]);
   if (Array.isArray(at)) return [at[0] + mx, at[1] + my, ...at.slice(2)];
   if ("points" in at) return { ...at, points: at.points.map((q) => [q[0] + mx, q[1] + my]) };
   return { ...at, box: [at.box[0] + mx, at.box[1] + my, at.box[2], at.box[3]] };
@@ -195,8 +196,8 @@ export function move(held: Marks, indices: number[], kind: MarkKind, name: strin
       const at = kind === "point" ? (entry.points || {})[name] : entry.pivot;
       if (!at) return;
       const next = [...at];
-      next[0] = Math.max(0, Math.min(size.width, at[0] + dx));
-      next[1] = Math.max(0, Math.min(size.height, at[1] + dy));
+      next[0] = clamp(at[0] + dx, 0, size.width);
+      next[1] = clamp(at[1] + dy, 0, size.height);
       if (kind === "point") entry.points = { ...entry.points, [name]: next };
       else entry.pivot = next;
       return;

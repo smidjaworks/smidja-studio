@@ -14,6 +14,7 @@
 import { sliceRect, writeRect } from "../pixels.js";
 import { KINDS, layerOf } from "./layers.js";
 import type { Frame, FrameOp, NewOp, Pixels, Rect, Side, Snapshot } from "./types.js";
+import { clamp } from "../../../../lib/format.js";
 import { t } from "../../../../lib/i18n.js";
 
 export const HISTORY_CAP = 40;
@@ -68,7 +69,7 @@ export function push(frame: Frame, op: NewOp): void {
 
 // Move the cursor to `cursor` (1 = just opened), undoing or redoing on the way.
 export function jumpTo(frame: Frame, cursor: number): void {
-  cursor = Math.max(1, Math.min(frame.ops.length, cursor));
+  cursor = clamp(cursor, 1, frame.ops.length);
   while (frame.cursor > cursor) {
     const op = frame.ops[--frame.cursor];
     OPS[op.type].apply(frame, op, "before");

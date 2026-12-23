@@ -3,7 +3,7 @@
 // line. Each source builds its rows here (and in dialog_rows.ts, line_rows.ts); the bar draws
 // them all as one strip (strip.tsx). Nothing is drawn here.
 
-import { percentOf } from "../../lib/format.js";
+import { joined, percentOf } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
 import type { JobState } from "../../state/progress_context.js";
 import { isCalled, isCutOff, placeText } from "../../state/progress_model.js";
@@ -84,8 +84,6 @@ export function reviewButton(jobs: string[], review: RunReview): RowButton[] {
 }
 
 export { placeText };
-
-const joined = (...parts: string[]): string => parts.filter(Boolean).join(" · ");
 
 // A render's pause or resume and its stop now, as the stage's own panel has them.
 export function renderButtons(job: TrackedJob, renders: JobState["renders"]): RowButton[] {

@@ -7,10 +7,10 @@
 // The parts and sections are the server's rows (settings_registry.py) in the same order; the
 // built-in defaults here are only for a page drawn before the settings are read.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
 import { pref, setPref } from "./prefs.js";
 import { w } from "./i18n.js";
 import { toggled } from "./collections.js";
+import { createListeners } from "./listeners.js";
 
 export type ShowKind = "tiles" | "viewer";
 type Row = readonly [string, string];
@@ -62,12 +62,11 @@ const OPEN_BUILT_IN = ["file", "tags"];
 // is { place: [part, …] } under its setting's name; `viewer_open` a list.
 type Grids = Record<string, unknown>;
 let grids: Grids = {};
-const listeners = new Set<() => void>();
-const tellListeners = (): void => listeners.forEach((listener) => listener());
+const changes = createListeners();
 
 export function setShowDefaults(settings: Grids | null): void {
   grids = settings || {};
-  tellListeners();
+  changes.tell();
 }
 
 // The parts on by default in a place: the settings' grid, else the built-in list.
@@ -92,27 +91,17 @@ export function resetAllShown(): void {
   for (const kind of ["tiles", "viewer"] as const) {
     for (const [place] of PLACES) setPref(prefKey(kind, place), null, { scope: "global" });
   }
-  tellListeners();
-}
-
-// Draws again whenever a place's choice or the settings' defaults change.
-function useShownVersion(): void {
-  const [, redraw] = useState(0);
-  useEffect(() => {
-    const listener = (): void => redraw((count: number) => count + 1);
-    listeners.add(listener);
-    return () => { listeners.delete(listener); };
-  }, []);
+  changes.tell();
 }
 
 // What a place shows, and how to change it there.
 export function useShown(kind: ShowKind, place: string): Shown {
-  useShownVersion();
+  changes.useChanges();
   const own = pref<string[] | null>(prefKey(kind, place), null, isList);
   const on = new Set(own ?? defaultsOf(kind, place));
   const write = (next: string[] | null): void => {
     setPref(prefKey(kind, place), next, { scope: "global" });
-    tellListeners();
+    changes.tell();
   };
   return {
     on,

@@ -2,6 +2,7 @@
 // play, the save just made, the frames the work goes to, what the tool in hand does. It draws
 // nothing itself.
 
+import { joined } from "../../../lib/format.js";
 import { usePlaceStatus } from "../../../lib/place_status.js";
 import { t, tn, tw } from "../../../lib/i18n.js";
 import type { Editor } from "./editor.js";
@@ -19,7 +20,7 @@ function checkedLine({ checked, active }: Editor): string {
 // What the tool in hand does, and that a selection held keeps it inside.
 function toolLine(e: Editor, tool: Tool): string {
   const isSelected = !!e.frame && !!e.frame.selection;
-  return [tw(tool.hint), isSelected && (tool.id === "transform" ? t("it turns the selection") : t("inside the selection"))].filter(Boolean).join(" · ");
+  return joined(tw(tool.hint), isSelected && (tool.id === "transform" ? t("it turns the selection") : t("inside the selection")));
 }
 
 function statusParts(e: Editor, tool: Tool): (string | false)[] {

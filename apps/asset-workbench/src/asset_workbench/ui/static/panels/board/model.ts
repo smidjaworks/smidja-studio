@@ -9,10 +9,11 @@
 import { hexOf } from "../../shared/colour_math.js";
 import { loadImage } from "../../lib/load_image.js";
 import * as api from "../../lib/api.js";
+import type { Point } from "../../lib/pointer.js";
 import { inside, overlaps } from "../../shared/plane_geometry.js";
 import { isContainer } from "./kinds.js";
 
-export type Point = { x: number; y: number };
+export type { Point };
 export type Frame = Point & { w: number; h: number };
 
 // What a thing was made into (make.tsx); `name` is what the page says of it, not kept.

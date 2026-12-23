@@ -9,6 +9,7 @@ import { toggledIn } from "../../lib/collections.js";
 import { Avatar, stagesOf, statusMeta } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import * as api from "../../lib/api.js";
+import { joined } from "../../lib/format.js";
 import { Drawer } from "../../ui/drawer.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { Field, NotesField } from "./fields.js";
@@ -121,9 +122,9 @@ export function CellDrawer({ data, drawer, act, reload, still, onClose, onOpenSe
     act(Promise.all(picked.flatMap((d) => { const row = rows[d]; return row ? [api.catalog.animations.remove(row.id)] : []; })),
       t("set back to missing")).then((done) => { if (done) onClose(); });
   const { toMake, from } = makeOf(directions, rows, isAsset);
-  const hint = [isAsset ? t("asset") : owner.role, type.loops ? t("loops") : t("plays once"),
+  const hint = joined(isAsset ? t("asset") : owner.role, type.loops ? t("loops") : t("plays once"),
     type.frames && type.fps ? t("suggested {n} frames at {fps} fps", { n: type.frames, fps: type.fps })
-      : type.frames ? t("suggested {n} frames", { n: type.frames }) : type.fps ? t("{fps} fps", { fps: type.fps }) : ""].filter(Boolean).join(" · ");
+      : type.frames ? t("suggested {n} frames", { n: type.frames }) : type.fps ? t("{fps} fps", { fps: type.fps }) : "");
   return (
     <Drawer still={still} label={`${owner.name} ${type.name}`} title={`${owner.name} · ${type.name}`} hint={hint}
       lead={<Avatar name={owner.name} />} onClose={onClose}

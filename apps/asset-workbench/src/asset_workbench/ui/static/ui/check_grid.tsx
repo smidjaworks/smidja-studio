@@ -4,6 +4,7 @@
 // map after one tick, rows in their order.
 
 import type { JSX } from "preact";
+import { toggled } from "../lib/collections.js";
 import { t } from "../lib/i18n.js";
 import { Check } from "./toggles.js";
 
@@ -21,8 +22,7 @@ type CheckGridProps = {
 export function CheckGrid({ label, rows, columns, value, onChange }: CheckGridProps): JSX.Element {
   const has = (column: string, row: string) => (value[column] || []).includes(row);
   const tick = (column: string, row: string, on: boolean) => {
-    const now = new Set(value[column] || []);
-    if (on) now.add(row); else now.delete(row);
+    const now = toggled(new Set(value[column] || []), row, on);
     onChange({ ...value, [column]: rows.map(([id]) => id).filter((id) => now.has(id)) });
   };
   return (

@@ -36,6 +36,7 @@ import { IconX } from "./icons.js";
 import { useFocusInAndBack } from "./focus_back.js";
 import { t } from "../lib/i18n.js";
 import { classes } from "../lib/format.js";
+import { useLatest } from "../lib/hooks.js";
 
 // As long as style.css's rail-out and sheet-out run.
 const EXIT_MS = 180;
@@ -66,8 +67,7 @@ export function useExit(open: boolean, ms: number = EXIT_MS): { shown: boolean; 
 // meanwhile (its parent drew another in its place) the ask is dropped: that one is already gone.
 function useSelfClose(onClose: () => void): { isLeaving: boolean; close: () => void } {
   const [isLeaving, setLeaving] = useState(false);
-  const latest = useRef(onClose);
-  latest.current = onClose;
+  const latest = useLatest(onClose);
   const away = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(away.current), []);
   const close = () => {
@@ -102,8 +102,7 @@ function useDrawerClose(open: boolean | undefined, docked: boolean, onClose: () 
 // Listened for from the commit that shows it, not after the paint, so a press the moment it
 // appears closes it too.
 function useSheetPressAway(aside: RefObject<HTMLElement | null>, isSheet: boolean, isShown: boolean, close: () => void): void {
-  const closer = useRef(close);
-  closer.current = close;
+  const closer = useLatest(close);
   useLayoutEffect(() => {
     const page = isSheet && isShown ? aside.current?.parentElement : null;
     if (!page) return undefined;

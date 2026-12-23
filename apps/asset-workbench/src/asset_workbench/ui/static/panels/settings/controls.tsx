@@ -6,7 +6,7 @@
 // prompts stage shares, and the page's own rows. A row of an experimental feature (the server
 // marks it: Comfy Cloud's API key, web search's) carries the experimental badge after its name.
 
-import { timeText } from "../../lib/format.js";
+import { joined, timeText } from "../../lib/format.js";
 import type { JSX } from "preact";
 import { useBanner } from "../../ui/banner.js";
 import { Segmented, Switch } from "../../ui/toggles.js";
@@ -190,7 +190,7 @@ function searchCardBody(state: SettingsState, provider: Schema<"SearchProvider">
   const key = searchKeyHeld(state.settings, provider.id) ? t("key stored") : provider.needs_key ? t("needs a key") : "";
   const test = state.search.testOf(provider.id);
   const tested = test?.status === "ok" ? t("works") : test?.status === "err" ? t("test failed") : "";
-  return [...what, key, tested].filter(Boolean).join(" · ");
+  return joined(...what, key, tested);
 }
 
 // The web search's providers as cards; the chosen one's rows follow under its name

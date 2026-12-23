@@ -17,8 +17,9 @@ import type { JSX } from "preact";
 import { createContext } from "../../vendor/preact.module.js";
 import { useContext, useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
-import { usePref } from "../../lib/prefs.js";
+import { isBoolean, usePref } from "../../lib/prefs.js";
 import { t, tn } from "../../lib/i18n.js";
+import { isMotionReduced } from "../../lib/motion.js";
 import { Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { Sprite, sheetAnimUrl, usePlayback } from "../../shared/anim_play.js";
@@ -47,9 +48,6 @@ export const useLive = (): BoardLive | null => useContext(LiveContext);
 // Under this many screen px on its long side a picture is too small to see moving.
 const SMALLEST_PLAYED = 24;
 
-const wantsLessMotion = (): boolean =>
-  typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 // What each entry plays, asked once per visit to a board: a body and its bar ask for the same one.
 const asked = new Map<string, Promise<Played>>();
 function playedOf(ref: string, anim: string | undefined): Promise<Played> {
@@ -68,8 +66,8 @@ function playedOf(ref: string, anim: string | undefined): Promise<Played> {
 export function useBoardLive(hasLive: boolean, onOpenSet: OpenSet | null = null): BoardLive {
   useState(() => asked.clear());
   const playback = usePlayback("board.play");
-  const [isPlaying, setPlaying] = usePref<boolean>("board.animate", !wantsLessMotion(),
-    { valid: (value) => typeof value === "boolean", scope: "global" });
+  const [isPlaying, setPlaying] = usePref<boolean>("board.animate", !isMotionReduced(),
+    { valid: isBoolean, scope: "global" });
   useEffect(() => { playback.setPlaying(isPlaying && hasLive); }, [isPlaying, hasLive]);
   return { clock: playback.clock, isPlaying, setPlaying, hasLive, onOpenSet };
 }
