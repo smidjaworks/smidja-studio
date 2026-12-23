@@ -23,7 +23,7 @@ export type TurnTarget = {
   onEditor?: (() => void) | null;
 };
 
-export type Preview = { url: string; size: Size };
+type Preview = { url: string; size: Size };
 
 // The picture's pixels, read once the first step or crop asks for them; one that cannot be read
 // is said, and the strip shows the picture unturned.

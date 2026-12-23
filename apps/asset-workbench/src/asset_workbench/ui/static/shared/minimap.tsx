@@ -10,7 +10,7 @@ import type { Frame } from "./plane_geometry.js";
 const WIDTH = 180;
 const HEIGHT = 110;
 
-export type MiniFrame = Frame & { id: string; kind: string };
+type MiniFrame = Frame & { id: string; kind: string };
 
 type MinimapProps = { frames: ReadonlyArray<MiniFrame>; view: View; size: ElementSize; label: string; onView: (view: View) => void };
 

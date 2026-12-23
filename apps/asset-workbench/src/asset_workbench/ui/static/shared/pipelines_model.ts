@@ -9,7 +9,7 @@ import type { PipelineKind } from "./pipeline_kind.js";
 
 export type Workflow = Schema<"Workflow">;
 export type Scope = Workflow["scope"];
-export type MissingValue = Schema<"MissingValue">;
+type MissingValue = Schema<"MissingValue">;
 // The ComfyUI check; `values` is left out when it could not be asked.
 export type Compat = { live: boolean; missing: Record<string, string[]>; values?: Record<string, MissingValue[]> };
 export type WorkflowCheck = Schema<"WorkflowCheck">;

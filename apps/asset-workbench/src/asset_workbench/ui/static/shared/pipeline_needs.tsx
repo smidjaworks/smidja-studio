@@ -11,7 +11,7 @@ import type { Workflow } from "./pipelines_model.js";
 import { t } from "../lib/i18n.js";
 
 // The game place's pipelines tab, where a ComfyUI workflow is imported.
-export const PIPELINES_HREF = "#/game?tab=pipelines";
+const PIPELINES_HREF = "#/game?tab=pipelines";
 
 // The way to the pipelines tab, as a needs' action.
 export function GoToPipelines(): JSX.Element {

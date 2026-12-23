@@ -14,7 +14,7 @@ import { pad } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";
 
 // A picture a pane can follow: a render (its prompt, seed, place in the run) or a frame set.
-export type DetailPicture = PickerPicture & {
+type DetailPicture = PickerPicture & {
   key?: string;
   prompt?: string | null;
   prompt_index?: number | null;

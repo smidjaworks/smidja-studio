@@ -21,7 +21,7 @@ export type SearchFacets = {
 };
 
 // One term: `raw` as typed, minus for a "-" in front, the key (lower case, "" for a word) and the value.
-export type Term = { raw: string; minus: boolean; key: string; value: string };
+type Term = { raw: string; minus: boolean; key: string; value: string };
 
 // What the box offers as it is typed.
 export type Offer = { value: string; label: string; desc: string; partial?: boolean };

@@ -24,11 +24,11 @@ export const isSeedChoice = (count: unknown): boolean => SEED_CHOICES.includes(c
 
 type Tick = { checked: boolean; onChange: (isOn: boolean) => void };
 // Starting from the source's seed: `seed` is it, `fits` whether the seeds after it stay in range.
-export type SeedTick = Tick & { seed: number | null | undefined; fits: boolean };
+type SeedTick = Tick & { seed: number | null | undefined; fits: boolean };
 // Snapping: `label` when the colours are not "its" (a set's, a reference's).
-export type SnapChoice = Tick & { label?: string };
+type SnapChoice = Tick & { label?: string };
 
-export type RenderOptionsProps = {
+type RenderOptionsProps = {
   seeds: number;
   onSeeds: (count: number) => void;
   // "seeds each" where a maker renders several things (a side, a move) with the seeds.

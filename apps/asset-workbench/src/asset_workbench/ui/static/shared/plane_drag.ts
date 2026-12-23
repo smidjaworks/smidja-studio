@@ -46,7 +46,7 @@ type Parts = Setters & { live: { current: PlaneLive }; dragRef: { current: Drag 
 const DRAG_FROM = 4; // px a press travels before it is a drag
 
 // The node whose frame holds `p` (the last drawn, so the one on top), but `except`.
-export function nodeAt(live: PlaneLive, at: (id: string) => Place, p: Place, except: string | null = null): string | null {
+function nodeAt(live: PlaneLive, at: (id: string) => Place, p: Place, except: string | null = null): string | null {
   const hits = live.nodes.filter((id) => id !== except && overlaps({ ...at(id), ...live.node }, { ...p, w: 0.01, h: 0.01 }));
   return hits.length ? hits[hits.length - 1] : null;
 }

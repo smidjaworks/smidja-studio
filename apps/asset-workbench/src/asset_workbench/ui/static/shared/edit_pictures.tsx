@@ -66,7 +66,7 @@ import { t, tn, tw } from "../lib/i18n.js";
 import { seedFits } from "../lib/seeds.js";
 
 export { EDIT };
-export type { EditPicture, LookOpen };
+export type { EditPicture };
 
 // How much of what was asked the session keeps, to fill in again when the edit did not run.
 const ASKED_KEPT = PROMPT_MAX;
@@ -75,14 +75,14 @@ const ASKED_KEPT = PROMPT_MAX;
 // makes, and whether it was a variant (a session from before E1 has no `variant`: its kind says).
 type EditAsk = { instruction: string; total: number; variant?: boolean };
 // Where the dialog had got: nothing asked yet, or the edit on the line.
-export type EditSession = { asked: EditAsk | null };
+type EditSession = { asked: EditAsk | null };
 
 // What the dialog is opened with (kept with its session); `variant`: opened rewriting the one
 // picture's prompt (true) or saying what to change (false), else the way chosen last;
 // `text` the words to start from (asked again from its results).
 export type EditOpen = { pictures: EditPicture[]; variant?: boolean; text?: string };
 // A variant handed to generate instead: the row's label and words, the picture and its own prompt.
-export type VariantRow = { label: string; prompt: string; own?: string; picture: { render?: string; library?: string; name?: string } };
+type VariantRow = { label: string; prompt: string; own?: string; picture: { render?: string; library?: string; name?: string } };
 
 // The key the pictures' session goes by: the same pictures find the same edit again.
 export const editKey = (pictures: ReadonlyArray<EditPicture>): string => pictures.map((picture) => picture.key).join("+");

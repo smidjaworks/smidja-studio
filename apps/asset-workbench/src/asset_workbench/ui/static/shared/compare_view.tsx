@@ -38,7 +38,7 @@ defineKeys("compare", {
 const COMPARE_MIN = 2;
 
 // A render compared: its picture or clip, its prompt and seed, and its star.
-export type CompareItem = MediaItem & { id: string; prompt?: string | null; seed?: number | null; starred?: boolean | null; src?: string };
+type CompareItem = MediaItem & { id: string; prompt?: string | null; seed?: number | null; starred?: boolean | null; src?: string };
 type Kept = ReadonlySet<string>;
 type OnKeep = (item: CompareItem, keep: boolean) => void;
 type OnStar = (item: CompareItem) => void;

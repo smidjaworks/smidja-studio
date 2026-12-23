@@ -29,7 +29,6 @@ import { SHOWS, STORES, assetsHref, carriedBy, itemsOf, lookAlikes, shownRows, s
 import type { TagChange, TagRow, TagShow, Vocabulary } from "./tags_tab_model.js";
 import { MAX_TAG_LENGTH } from "./tag_editor.js";
 
-export { assetsHref } from "./tags_tab_model.js";
 
 // What is being asked about: a new tag, or one row's rename, merge or removal.
 type Asking = { kind: "new" } | { kind: "rename" | "merge" | "remove"; row: TagRow };

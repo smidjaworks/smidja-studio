@@ -27,7 +27,7 @@ const LINEAR = Float64Array.from({ length: 256 }, (_, byte) => {
 });
 
 // sRGB bytes as OKLab (L 0-1).
-export function oklab(r: number, g: number, b: number): Triple {
+function oklab(r: number, g: number, b: number): Triple {
   const [lr, lg, lb] = [LINEAR[r], LINEAR[g], LINEAR[b]];
   const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
   const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
@@ -49,7 +49,7 @@ function byteOf(linear: number): number {
 }
 
 // OKLab as sRGB bytes; a colour outside sRGB is clipped a channel at a time.
-export function srgb(lightness: number, a: number, b: number): Triple {
+function srgb(lightness: number, a: number, b: number): Triple {
   const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
   const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
   const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;

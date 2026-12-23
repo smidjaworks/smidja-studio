@@ -16,7 +16,7 @@ export const AREA_KIND_WORDS: ReadonlyArray<readonly [kind: AreaKind, word: stri
 export const areaKindLabel = (kind: string): string => tw(AREA_KIND_WORDS.find(([at]) => at === kind)?.[1] ?? kind);
 
 // Lowest first, as the server orders them: a cell shows the lowest among its directions.
-export type StatusInfo = { id: string; label: string; cls: string };
+type StatusInfo = { id: string; label: string; cls: string };
 
 export const STATUSES: StatusInfo[] = [
   { id: "missing", label: t("missing"), cls: "missing" },
@@ -64,7 +64,7 @@ export function StatusTag({ status, none = false, title }: StatusTagProps): JSX.
 // One square per direction, coloured by that direction's status. A single-direction cell still draws
 // its one square, so every cell is the same height.
 // A slot as the marks read it: its direction, its status, the frame set it is linked to.
-export type StatusSlot = { direction?: string | null; status?: string | null; source?: { stages?: Stages | null } | null };
+type StatusSlot = { direction?: string | null; status?: string | null; source?: { stages?: Stages | null } | null };
 
 type DirectionSquaresProps = { slots: ReadonlyArray<StatusSlot> };
 

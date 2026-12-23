@@ -26,8 +26,7 @@ import { describeBody, describedText, kindsOf, picturesBody, readKind, sizeBody 
 import type { KindGroup, MakePicture } from "./make_model.js";
 import { KindNav, KindHead, LookField, MakeTop, PicturesField } from "./make_parts.js";
 
-export { fromLibrary, fromRenders, readKind } from "./make_model.js";
-export type { MakePicture } from "./make_model.js";
+export { fromLibrary, fromRenders } from "./make_model.js";
 
 // The kind chosen in the side list, the one describe suggested, and the search over the list. While
 // the catalog is read only a character is offered, and the list says the rest are on their way.

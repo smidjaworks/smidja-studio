@@ -67,7 +67,7 @@ export function duplicateSet(set: string, taken: ReadonlyArray<string>): Promise
 
 // "assign to catalog…": the saved sheet (or animation, `kind`) the assign dialog opens on, or,
 // when assets hold none from `set`, the line that says so.
-export type SavedSheet = { saved: Schema<"LibraryEntry"> } | { saved: null; missing: string };
+type SavedSheet = { saved: Schema<"LibraryEntry"> } | { saved: null; missing: string };
 
 export function assignSavedSheet(set: string, kind = "sheet"): Promise<SavedSheet> {
   return savedSheetOf(set, kind).then((saved): SavedSheet => (saved ? { saved }
@@ -76,7 +76,7 @@ export function assignSavedSheet(set: string, kind = "sheet"): Promise<SavedShee
 
 // A set as its rows read it, and what the place does for them: `onMirror` opens its mirror sheet,
 // `onMade` hears a set made from it, `onError` a frame that could not be kept.
-export type SetMake = {
+type SetMake = {
   set: { name: string; count: number; project?: string | null };
   taken: string[];
   onMirror: () => void;

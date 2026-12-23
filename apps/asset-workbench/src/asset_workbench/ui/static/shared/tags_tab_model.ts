@@ -9,7 +9,7 @@ export type Vocabulary = Schema<"Vocabulary">;
 export type TagRow = Schema<"TagRow">;
 export type TagChange = Schema<"TagChange">;
 export type TagShow = "all" | "alike" | "once";
-export type TagStore = "catalog" | "assets" | "prompts" | "renders";
+type TagStore = "catalog" | "assets" | "prompts" | "renders";
 
 export const SHOWS: ReadonlyArray<[TagShow, string]> = [
   ["all", w("all")],

@@ -20,7 +20,7 @@ import { useLoadedImage } from "../lib/load_image.js";
 import type { Workflow } from "./pipelines_model.js";
 import { isKeptId } from "./sources.js";
 
-export type PictureSize = { w: number; h: number };
+type PictureSize = { w: number; h: number };
 
 // The longest sides offered, after "as it is" (0).
 const SIDES = [768, 1024, 1536];

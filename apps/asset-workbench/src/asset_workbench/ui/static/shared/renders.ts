@@ -8,7 +8,7 @@ import type { AnswerState } from "../lib/hooks.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 
-export type RendersAnswer = Answer<"listRenders">;
+type RendersAnswer = Answer<"listRenders">;
 export type HeldRender = RendersAnswer["images"][number];
 
 // Module state on purpose: one request in flight, shared by everyone who asks while it is.

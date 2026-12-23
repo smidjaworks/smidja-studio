@@ -95,7 +95,7 @@ function RowName({ row, typing }: { row: LayerRowData; typing: NameTyping | null
     onKeyDown={(event) => event.key === "Escape" && typing.onEnd(false)} onBlur={() => typing.onEnd(true)} />;
 }
 
-export type LayerRowProps = {
+type LayerRowProps = {
   row: LayerRowData; reorderItem: ReorderItem; isSolo: boolean; canDrag: boolean; hasFolds: boolean; hasLocks: boolean;
   lockHint: string; typing: NameTyping | null; onPick: (id: string, event: MouseEvent) => void; onStartNaming: () => void;
   onHover?: ((id: string | null) => void) | null; onMenu: (id: string, at: At) => void;

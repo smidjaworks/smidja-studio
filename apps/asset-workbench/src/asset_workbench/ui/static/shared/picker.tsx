@@ -37,7 +37,6 @@ import type { AnswerState } from "../lib/hooks.js";
 export { nameOf } from "./picker_model.js";
 export type { PickerItem } from "./picker_model.js";
 export { readImageFile } from "./picker_disk.js";
-export type { ReadFile } from "./picker_disk.js";
 
 
 // Lists a caller already holds, used instead of asking the server again.

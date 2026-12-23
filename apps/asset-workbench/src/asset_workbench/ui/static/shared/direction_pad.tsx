@@ -18,7 +18,7 @@ const TURN: Record<string, number> = { n: 0, ne: 45, e: 90, se: 135, s: 180, sw:
 const STEP: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 // `at` is the side's compass point (n, ne, … nw); `text` the word it is drawn with.
-export type PadSide = { id: string; text: string; at: string };
+type PadSide = { id: string; text: string; at: string };
 
 type DirectionArrowProps = { at: string; size?: IconSize };
 

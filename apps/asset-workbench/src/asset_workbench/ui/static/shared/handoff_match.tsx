@@ -14,11 +14,11 @@ import { joined, pipelineFileName } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import { noDescribePipeline } from "./pipeline_needs.js";
 
-export const CHECK_MIN = 3;
-export const CHECK_MAX = 32;
+const CHECK_MIN = 3;
+const CHECK_MAX = 32;
 
 // What a check found: the ids it read, the odd ones with why, what they agree on, and the pipeline.
-export type MatchResult = Exclude<Answer<"checkRenderLikeness">, { cancelled: true }>;
+type MatchResult = Exclude<Answer<"checkRenderLikeness">, { cancelled: true }>;
 export type OddRender = MatchResult["odd"][number];
 
 // Why the check cannot run now, or "".
@@ -89,7 +89,7 @@ const batchLine = (batch: BatchAt | null): string => (batch && batch.of > 1 ? t(
 export const checkingLine = (match: MatchCheck): string =>
   joined(t("checking they match"), match.batchLine);
 
-export type MatchCheck = ReturnType<typeof useMatchCheck>;
+type MatchCheck = ReturnType<typeof useMatchCheck>;
 
 export function MatchSummary({ result }: { result: MatchResult }): JSX.Element {
   const same = result.checked.length - result.odd.length;

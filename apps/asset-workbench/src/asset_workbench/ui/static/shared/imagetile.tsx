@@ -39,7 +39,6 @@ import { t } from "../lib/i18n.js";
 import { IconButton } from "../ui/icon_button.js";
 
 export { PickGrid } from "./pick_tile.js";
-export type { MiniProps, PickProps } from "./pick_tile.js";
 
 // A caption button must not also select or focus the tile under it.
 const stopping = (handler: () => void) => (event: MouseEvent) => {
@@ -48,7 +47,7 @@ const stopping = (handler: () => void) => (event: MouseEvent) => {
 };
 
 // What a card draws of its picture: a render, a library entry, a frame set's first frame.
-export type CardItem = MediaCarrier & {
+type CardItem = MediaCarrier & {
   id?: string;
   prompt?: string | null;
   label?: string | null;
@@ -187,7 +186,7 @@ function RetryImg({ src, alt }: { src: string; alt?: string }): JSX.Element {
 // What a compact tile reads of its render: the media badge, and the running bar's node and steps.
 export type CompactItem = MediaCarrier & { node?: string | null; step?: number; steps?: number | null; starred?: boolean | null };
 
-export type CompactProps = {
+type CompactProps = {
   status?: string;
   item?: CompactItem;
   src?: string;

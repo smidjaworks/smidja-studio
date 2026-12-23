@@ -6,7 +6,7 @@ import { directionText, statusMeta } from "./catalog_status.js";
 
 type CatalogAnswer = Answer<"getCatalog">;
 // The parts of the catalog the dialog reads (empty lists until it is read).
-export type AssignCatalog = Pick<CatalogAnswer, "characters" | "assets" | "anim_types" | "animations">;
+type AssignCatalog = Pick<CatalogAnswer, "characters" | "assets" | "anim_types" | "animations">;
 export type Slot = CatalogAnswer["animations"][number];
 export type SheetAnimation = Answer<"getCatalogSheetAnimations">["animations"][number];
 // Whose slots: a character's or an asset's.

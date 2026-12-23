@@ -31,7 +31,7 @@ export type EditMode = {
 };
 
 export const EDIT = "edit";
-export const VARIANT = "variant";
+const VARIANT = "variant";
 
 export const EDIT_MODE: EditMode = {
   kind: EDIT, isVariant: false, tag: "edited",

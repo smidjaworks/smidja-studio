@@ -30,7 +30,7 @@ export type MakeSubject = RotateSource & { isPicture: boolean; keep?: () => Prom
 // The missing directions of a character's moves, where the place knows them (the catalog): what
 // opens the dialog of the first move that has a side to start from (null when none has); what is
 // owed is the place's hint under the entry (`hints.directions`).
-export type MakeDirections = { open: (() => void) | null };
+type MakeDirections = { open: (() => void) | null };
 
 // One more of the asset itself, asked as it was (stages/assets/use_again.ts): why it cannot be, or null, and
 // what opens the dialog; and, where the place takes other words (shared/again_words.tsx), what asks
@@ -59,7 +59,7 @@ export type MakeContext = {
   plain?: boolean;
 };
 
-export type MakeEntry = {
+type MakeEntry = {
   id: string;
   label: () => string;
   icon: () => ComponentChildren;

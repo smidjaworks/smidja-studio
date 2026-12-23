@@ -17,7 +17,7 @@ type RawValue = string | number | boolean | null | undefined;
 
 type ParamFieldProps = { field: ParamField; value: RawValue; onChange: (raw: string) => void };
 
-export type ParamKind = {
+type ParamKind = {
   parse: (raw: RawValue) => unknown;
   number?: (typed: number) => number;
   Field: (props: ParamFieldProps) => JSX.Element;

@@ -99,7 +99,7 @@ export type Playback = {
 };
 
 // What is drawn behind a view's sprites, remembered for every view alike.
-export function useBehind(): [Behind, (behind: Behind) => void] {
+function useBehind(): [Behind, (behind: Behind) => void] {
   const isBehind = (value: unknown) => BEHIND.some(([id]) => id === value);
   const [behind, setBehind] = usePref<Behind>("anim.behind", "checker", { valid: isBehind, scope: "global" });
   return [behind, setBehind];

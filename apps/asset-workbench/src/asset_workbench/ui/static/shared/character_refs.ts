@@ -17,7 +17,7 @@ export const ROLE_WORDS: ReadonlyArray<[RefRole, string]> = [
   ["concept", w("concept")],
 ];
 
-export const isDrawnFrom = (link: Pick<GalleryLink, "role">): boolean => (link.role || DRAWN_FROM) === DRAWN_FROM;
+const isDrawnFrom = (link: Pick<GalleryLink, "role">): boolean => (link.role || DRAWN_FROM) === DRAWN_FROM;
 
 // The pictures a character is drawn from: its gallery's references, in order.
 export const drawnFrom = <L extends Pick<GalleryLink, "role">>(links: ReadonlyArray<L> | null | undefined): L[] =>

@@ -17,7 +17,7 @@ import { useAnswer } from "../lib/hooks.js";
 import * as api from "../lib/api.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
-export type SetMode = "new" | "add" | "replace";
+type SetMode = "new" | "add" | "replace";
 type Footprint = Answer<"frameSetFootprint">;
 
 const MODES: [SetMode, string][] = [["add", w("add to it")], ["replace", w("replace it")], ["new", w("new name")]];
@@ -128,7 +128,7 @@ export async function takenNames(): Promise<Set<string>> {
 
 // `given` is the names already taken when the host knows them (else they are read); `suggest` is
 // the name offered until one is typed: a string, or one made from the taken names (shown once read).
-export type UseSetNameOptions = { given?: ReadonlySet<string> | null; suggest: string | ((taken: ReadonlySet<string>) => string) };
+type UseSetNameOptions = { given?: ReadonlySet<string> | null; suggest: string | ((taken: ReadonlySet<string>) => string) };
 
 export type SetNameState = {
   taken: ReadonlySet<string> | null; name: string; clean: string; isNamed: boolean; type: (typed: string) => void;

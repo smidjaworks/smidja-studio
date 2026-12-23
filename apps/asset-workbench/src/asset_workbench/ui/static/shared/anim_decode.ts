@@ -7,9 +7,9 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { getBlob } from "../lib/api.js";
 import { DEFAULT_FRAME_MS } from "../lib/player.js";
 
-export type AnimFrame = { bitmap: ImageBitmap; ms: number };
+type AnimFrame = { bitmap: ImageBitmap; ms: number };
 // Inclusive, in the file's pixels.
-export type OpaqueBox = { left: number; top: number; right: number; bottom: number };
+type OpaqueBox = { left: number; top: number; right: number; bottom: number };
 export type Anim = {
   frames: AnimFrame[];
   width: number;

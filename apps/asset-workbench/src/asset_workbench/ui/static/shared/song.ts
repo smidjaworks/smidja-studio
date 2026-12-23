@@ -19,7 +19,7 @@ export const sungLines = (lyrics: Lyrics): number =>
 
 export const isSung = (lyrics: Lyrics): boolean => sungLines(lyrics) > 0;
 
-export type LyricsBlock = { tag: string | null; lines: string[] };
+type LyricsBlock = { tag: string | null; lines: string[] };
 
 // The lyrics as [{tag, lines}] blocks, for reading: the lines before any tag have no tag.
 export function blocksOf(lyrics: Lyrics): LyricsBlock[] {

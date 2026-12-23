@@ -12,7 +12,7 @@ import { useAnswer } from "../lib/hooks.js";
 
 type DescribeWorkflow = Answer<"getDescribeState">["workflows"][number];
 
-export type DescribePipelines = {
+type DescribePipelines = {
   pipelines: DescribeWorkflow[] | null;
   workflow: string;
   setWorkflow: (workflow: string) => void;

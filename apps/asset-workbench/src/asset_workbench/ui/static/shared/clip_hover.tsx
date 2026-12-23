@@ -126,7 +126,7 @@ type HoverHandlers = {
 // `on` goes on the element that holds the still; `layer` is drawn inside it, after the still;
 // `mark`, the play button under reduced motion, over the still but never inside another control
 // (a tile that is itself a button draws it beside, as compact tiles do).
-export type ClipHover = { on: HoverHandlers; layer: JSX.Element | null; mark: JSX.Element | null; isPlaying: boolean };
+type ClipHover = { on: HoverHandlers; layer: JSX.Element | null; mark: JSX.Element | null; isPlaying: boolean };
 
 // The play mark under reduced motion: the clip plays on a click of it, and stops on another.
 function PlayMark({ isPlaying, as, onToggle }: { isPlaying: boolean; as: HoverPlay; onToggle: () => void }): JSX.Element {

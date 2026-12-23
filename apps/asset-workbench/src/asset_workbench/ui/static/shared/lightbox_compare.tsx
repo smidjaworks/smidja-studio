@@ -17,8 +17,8 @@ import { sourceOf } from "./sources.js";
 import type { HistoryLink, HistoryNode } from "./history_model.js";
 
 // What the switch chooses; `source` is the source alone, while space is held on a picture's page.
-export type CompareShow = "this" | "split" | "side";
-export type CompareShown = CompareShow | "source";
+type CompareShow = "this" | "split" | "side";
+type CompareShown = CompareShow | "source";
 // The item asked about: what the viewer's historyOf names.
 export type CompareTarget = { kind: string; id: string; project?: string | null };
 
@@ -29,7 +29,7 @@ const isPictureLink = (link: HistoryLink): boolean =>
 
 // Where the picture an item was made from is shown from: held here, its own address; else its
 // file, while there is one.
-export function madeFromSrc(item: HistoryNode | null | undefined): string | null {
+function madeFromSrc(item: HistoryNode | null | undefined): string | null {
   const node = (item?.parents || []).find(isPictureLink)?.node;
   if (!node || node.state === "gone") return null;
   if (node.state === "held" && (node.here || node.kind === "library")) return sourceOf(node).imageUrl(node);

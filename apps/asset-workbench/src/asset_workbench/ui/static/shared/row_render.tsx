@@ -19,7 +19,6 @@ import type { PromptRow, RenderState, RowState } from "./row_render_model.js";
 import { SEED_CHOICES } from "./render_options.js";
 import { t, tn, tw } from "../lib/i18n.js";
 
-export { rowStates } from "./row_render_model.js";
 
 
 // useProgress()'s track, as a row render puts its prompts on the render line.

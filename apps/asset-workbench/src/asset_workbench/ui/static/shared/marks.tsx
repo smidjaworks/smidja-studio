@@ -19,16 +19,15 @@ import type { ExportWay } from "./exportdialog.js";
 import { editPicture, makeItems, runMake } from "./make_list.js";
 import type { MakeContext, MakeSubject } from "./make_list.js";
 
-export { BulkBar } from "./bulk_bar.js";
 
 // A picture that can be starred, tagged and selected.
-export type MarkedItem = FilterItem & { id: string; starred?: boolean | null; tags?: string[] | null };
+type MarkedItem = FilterItem & { id: string; starred?: boolean | null; tags?: string[] | null };
 // A change of marks: the star, tags added or removed.
 export type MarkChange = { starred?: boolean; add_tags?: string[]; remove_tags?: string[] };
 // The call that changes marks on the server; it answers the items as they are now.
-export type MarkCall = (ids: string[], change: MarkChange) => Promise<{ items: ReadonlyArray<MarkedItem> }>;
+type MarkCall = (ids: string[], change: MarkChange) => Promise<{ items: ReadonlyArray<MarkedItem> }>;
 // How a list is set again once marks change (a page's list setter).
-export type ListSetter<T> = (update: (current: T[] | null) => T[] | null) => void;
+type ListSetter<T> = (update: (current: T[] | null) => T[] | null) => void;
 
 type TagChipsProps = { tags?: ReadonlyArray<string> | null };
 
@@ -60,11 +59,11 @@ export function merged<T extends { id: string }>(list: ReadonlyArray<T>, items: 
   });
 }
 
-export function pickMarks(item: Pick<MarkedItem, "starred" | "tags">) {
+function pickMarks(item: Pick<MarkedItem, "starred" | "tags">) {
   return { starred: item.starred, tags: item.tags };
 }
 
-export type BulkMarks<T> = {
+type BulkMarks<T> = {
   items: T[];
   count: number;
   tags: string[];

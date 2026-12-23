@@ -19,7 +19,7 @@ import { t, tn } from "../lib/i18n.js";
 type Versions = Answer<"getFrameSetVersions">;
 type Version = Schema<"SetVersion">;
 // What each version takes on disk and why it stays (shared/version_remove.tsx).
-export type VersionSpace = Answer<"getVersionSpace">;
+type VersionSpace = Answer<"getVersionSpace">;
 
 // How a version is named wherever it is listed.
 export const versionLabel = (n: number): string => `v${n}`;

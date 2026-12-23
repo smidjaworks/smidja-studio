@@ -28,7 +28,7 @@ export function useOwnPrompt(picture: EditPicture | null, setPrompt: (text: stri
   return { own, isFailed: !!error, touch: () => setTouched(true), restore: () => { if (own) setPrompt(own.prompt); } };
 }
 
-export type OwnPromptState = ReturnType<typeof useOwnPrompt>;
+type OwnPromptState = ReturnType<typeof useOwnPrompt>;
 
 // What is said of the prompt in the box (and by the ask bar, ask_prompt.tsx).
 export function ownPromptHint({ own, isFailed }: OwnPromptState): string {

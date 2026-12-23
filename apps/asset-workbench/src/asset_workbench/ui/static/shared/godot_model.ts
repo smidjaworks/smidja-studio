@@ -8,7 +8,7 @@ import { t, tn } from "../lib/i18n.js";
 export type GodotGame = Answer<"readGodotGame">;
 export type SyncPlan = Answer<"planGodotSync">;
 export type SyncRow = SyncPlan["rows"][number];
-export type Synced = Answer<"syncGodot">;
+type Synced = Answer<"syncGodot">;
 type RowState = SyncRow["state"];
 // What made a file, as a search hit; opened as the palette opens one.
 type Hit = Schema<"SearchHit">;

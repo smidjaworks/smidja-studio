@@ -40,7 +40,7 @@ export type AskedSide = { id: string; instruction: string };
 // A side a clip may be made from: this picture (`isOwn`) or a picked view.
 export type ClipSide = { id: string; image: string; isOwn: boolean };
 
-export type RotatePhase = "ask" | "pick" | "clips" | "clipping";
+type RotatePhase = "ask" | "pick" | "clips" | "clipping";
 
 // Where the dialog had got with a picture. `instructions` are each side's own words, as its row
 // holds them ("other": the direction written by hand, `other` its name, its row shown while `hasOther`).

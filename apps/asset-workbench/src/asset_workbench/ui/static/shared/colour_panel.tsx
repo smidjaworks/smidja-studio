@@ -28,11 +28,11 @@ export type OnSample = (sampler: Sampler | null) => void;
 
 // `sample` (with `isSampling`) is the place's pipette, where it has pixels to pick from by one;
 // `palette()` the colours a group may become; `words` what the place says in its own way.
-export type ColourPanelProps = {
+type ColourPanelProps = {
   colours: ColourWork; busy: boolean; palette: () => string[];
   sample?: OnSample; isSampling?: boolean; words?: PanelWords;
 };
-export type PanelWords = { refind?: string; noLooks?: string };
+type PanelWords = { refind?: string; noLooks?: string };
 
 const valueOf = (event: Event): number => Number((event.currentTarget as HTMLInputElement).value);
 

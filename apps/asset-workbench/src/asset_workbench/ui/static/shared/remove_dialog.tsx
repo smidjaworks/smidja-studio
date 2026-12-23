@@ -33,7 +33,7 @@ import { t } from "../lib/i18n.js";
 import { useYesFocus } from "./confirm.js";
 
 // A row of what goes along: its label and how many.
-export type GoesRow = [ComponentChildren, number | string];
+type GoesRow = [ComponentChildren, number | string];
 // A row of what uses it: a name ("character Fox (portrait)"), or a kind and how many.
 export type UsedRow = readonly [ComponentChildren, (number | string)?];
 

@@ -12,7 +12,7 @@ import { LAYER_TYPES } from "./catalog_status.js";
 export type MakePicture = { id: string; kind: "render" | "library" | "board"; ref: string; name?: string; media?: string; src?: string };
 export type KindGroup = "character" | "asset" | "background";
 // A kind in the side list: "character", "asset:<type id>" ("asset:" has no type), "background:<layer type>".
-export type MakeKind = { id: string; group: KindGroup; name: string; typeId?: string | null; layer?: string; depth?: number };
+type MakeKind = { id: string; group: KindGroup; name: string; typeId?: string | null; layer?: string; depth?: number };
 type AssetType = { id: string; name: string; parent_id?: string | null };
 
 export const fromRenders = (images: ReadonlyArray<{ id: string; prompt?: string; media?: string }>): MakePicture[] =>
@@ -59,7 +59,7 @@ export const describeBody = (portrait: MakePicture, kinds: ReadonlyArray<MakeKin
   ({ [DESCRIBE_KEY[portrait.kind]]: portrait.ref, question: question(kinds), shape: "free", workflow }) as unknown as BodyOf<"describePicture">;
 
 // The pictures in the body's order (renders, library, board), the portrait by its place there.
-export type PicturesBody = { portrait: number; render_ids?: string[]; library_ids?: string[]; board_pictures?: string[] };
+type PicturesBody = { portrait: number; render_ids?: string[]; library_ids?: string[]; board_pictures?: string[] };
 export function picturesBody(chosen: ReadonlyArray<MakePicture>, portrait: MakePicture): PicturesBody {
   const order = (["render", "library", "board"] as const).flatMap((kind) => chosen.filter((picture) => picture.kind === kind));
   const body: PicturesBody = { portrait: order.indexOf(portrait) };

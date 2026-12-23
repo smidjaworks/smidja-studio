@@ -12,7 +12,7 @@ import { tc } from "../lib/i18n.js";
 
 export type RelationKind = Schema<"RelationKind">;
 export type CharacterRelation = Schema<"CharacterRelation">;
-export type TieLine = "solid" | "dotted" | "dashed";
+type TieLine = "solid" | "dotted" | "dashed";
 
 // Every kind, in the order a menu or a filter lists them.
 export const RELATION_KINDS: ReadonlyArray<RelationKind> = ["family", "friend", "ally", "rival", "enemy", "mentor", "serves", "other"];

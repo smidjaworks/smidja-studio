@@ -36,7 +36,7 @@ type Height = Schema<"PictureHeight">;
 // What the edit page of one picture lays on as it keeps it, and the words its chip says.
 export type MatchChoice = { target: number; anchor: Anchor; resample: Resample; said: string };
 
-export type MatchKnobs = { by: By; refId: string | null; anchor: Anchor; resample: Resample; keep: Keep };
+type MatchKnobs = { by: By; refId: string | null; anchor: Anchor; resample: Resample; keep: Keep };
 export type Offered = { id: string; label: string };
 
 const OFFERED = 12; // the most of the character's pictures the strip offers

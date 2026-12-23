@@ -122,7 +122,7 @@ export function keyOf(picture: PictureRef): string {
     : `${picture.kind}:${rawIdOf(picture)}`;
 }
 
-export type KeyedPicture = { kind: string; ref: string; project?: string | null };
+type KeyedPicture = { kind: string; ref: string; project?: string | null };
 
 export function fromKey(key: string): KeyedPicture {
   const at = key.indexOf(":");

@@ -8,7 +8,7 @@ export type Area = { x: number; y: number; w: number; h: number };
 // The picture to show for `image` over `area`: a picture of its own, `image` is left as it is.
 export type Over = (image: ImageData, area: Area) => ImageData;
 // The group lit: its place, and what sorts a colour into its group.
-export type Lit = { sorter: Sorter; place: number };
+type Lit = { sorter: Sorter; place: number };
 
 const DIM = 0.18;
 

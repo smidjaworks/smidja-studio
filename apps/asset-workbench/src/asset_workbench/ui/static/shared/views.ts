@@ -8,7 +8,7 @@ import { tc } from "../lib/i18n.js";
 export type Side = "front" | "front_right" | "right" | "back_right" | "back" | "back_left" | "left" | "front_left";
 
 // `label` is the English a job's name and tags keep; `text` the word the page draws.
-export type SideInfo = { id: Side; label: string; text: string; catalog: string };
+type SideInfo = { id: Side; label: string; text: string; catalog: string };
 
 // In turnaround order: from the front, turning to the right.
 export const SIDES: ReadonlyArray<SideInfo> = [

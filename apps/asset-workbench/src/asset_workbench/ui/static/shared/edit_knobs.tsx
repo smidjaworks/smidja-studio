@@ -41,7 +41,7 @@ export function useEditKnobs(workflow: string | null | undefined, prefs = "pictu
   return { size, setSize, strategy, setStrategy, params, send };
 }
 
-export type EditKnobs = ReturnType<typeof useEditKnobs>;
+type EditKnobs = ReturnType<typeof useEditKnobs>;
 // What the edit's body takes of them (FrameEditBody's size, max_side, seed_strategy and overrides).
 export type KnobsBody = { size: string; max_side?: number; seed_strategy?: string; overrides?: Overrides };
 

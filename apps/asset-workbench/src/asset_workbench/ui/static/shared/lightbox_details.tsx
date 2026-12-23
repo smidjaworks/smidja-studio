@@ -153,7 +153,7 @@ function paramsSummary(item: LightboxItem): string {
   return said.filter((part) => part != null && part !== "").map(String).join(" · ") || t("not recorded");
 }
 
-export type DetailsTabProps = {
+type DetailsTabProps = {
   item: LightboxItem;
   shown: Set<string>;
   tagInput: RefObject<HTMLInputElement | null>;

@@ -77,7 +77,7 @@ const pressable = (onClick?: () => void) => (onClick ? {
   },
 } : {});
 
-export type StepRowProps = {
+type StepRowProps = {
   n: number;
   goal: string;
   where: string | null;
@@ -117,7 +117,7 @@ const OWED_WORDS: Record<string, () => string> = {
 export const owedMarks = (owed: Owed[]): JSX.Element[] =>
   owed.map((item) => <span key={item.kind + item.id} class="chip warn" title={item.name}>{OWED_WORDS[item.kind] ? OWED_WORDS[item.kind]() : item.kind}</span>);
 
-export type SaidLineProps = { who: Named | null; speaker: string; expression: string; cue: string; text: string; owed: JSX.Element[] };
+type SaidLineProps = { who: Named | null; speaker: string; expression: string; cue: string; text: string; owed: JSX.Element[] };
 
 // A character's words: the speaker in small capitals with the expression and the cue, then the words.
 export function SaidLine({ who, speaker, expression, cue, text, owed }: SaidLineProps): JSX.Element {
@@ -135,7 +135,7 @@ export function SaidLine({ who, speaker, expression, cue, text, owed }: SaidLine
   );
 }
 
-export type ScriptRowProps = {
+type ScriptRowProps = {
   n: Children;
   kind: string;
   label?: string;

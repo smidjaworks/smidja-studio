@@ -14,9 +14,9 @@ import { pickPath } from "../lib/shell_pick.js";
 import { Captioned, TextField } from "../ui/fields.js";
 
 // What is picked: a folder, a ComfyUI workflow, a video, or an image editor's program.
-export type BrowsePick = "folder" | "workflow" | "video" | "program";
+type BrowsePick = "folder" | "workflow" | "video" | "program";
 // A path held in the caller's own state.
-export type BoundPath = { value: string; onChange: (path: string) => void };
+type BoundPath = { value: string; onChange: (path: string) => void };
 
 export type Folder = { pick: BrowsePick; path: string; setPath: (text: string) => void };
 

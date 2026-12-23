@@ -67,7 +67,7 @@ export type ColourWork = Omit<Held, "setTable" | "setMoves" | "setFinding" | "se
 };
 
 // The moves that change something.
-export function movedOf(moves: Moves): Moves {
+function movedOf(moves: Moves): Moves {
   return Object.fromEntries(Object.entries(moves).filter(([, move]) => !isStill(move)));
 }
 

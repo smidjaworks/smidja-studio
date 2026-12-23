@@ -15,7 +15,7 @@ import { clamp } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { useNowPlaying } from "../lib/now_playing.js";
 
-export type AudioRef = RefObject<HTMLAudioElement | null>;
+type AudioRef = RefObject<HTMLAudioElement | null>;
 
 // Each tile's play toggle by render id, so the gallery's `p` plays the track under its cursor.
 const toggles = new Map<string, () => void>();
@@ -91,7 +91,7 @@ export function useAudio(ref: AudioRef) {
   return { state, toggle, seekTo, ...prefs };
 }
 
-export type Peaks = { peaks: number[]; seconds: number };
+type Peaks = { peaks: number[]; seconds: number };
 const NO_PEAKS: Peaks = { peaks: [], seconds: NaN };
 
 // The peaks of a render's or a library entry's file, asked of the server; null for a file served

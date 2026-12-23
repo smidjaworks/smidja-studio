@@ -71,7 +71,7 @@ type HistoryTarget = { kind: string; id: string; project?: string | null };
 
 
 // `T` is the caller's item: what each callback is handed back is one of `items`, as given.
-export type LightboxProps<T extends LightboxItem = LightboxItem> = {
+type LightboxProps<T extends LightboxItem = LightboxItem> = {
   items: T[];
   index: number;
   onIndex: (index: number) => void;

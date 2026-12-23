@@ -24,11 +24,9 @@ import type { Anim, AnimState } from "./anim_decode.js";
 import { BEHIND, frameAt, SPEEDS, VIEW_ZOOMS } from "./anim_clock.js";
 import type { Clock, Playback, ViewChoices, Zoom } from "./anim_clock.js";
 
-export { HEIGHT_OFF, loadAnim, sheetAnimUrl, standsOf, standsOff, useAnim, useAnims } from "./anim_decode.js";
-export type { Anim, AnimState, SheetDraw } from "./anim_decode.js";
-export {
-  BEHIND, CHARACTER_ZOOMS, behindClass, frameAt, sequence, usePlayback, useViewChoices, VIEW_ZOOMS, viewScale,
-} from "./anim_clock.js";
+export { HEIGHT_OFF, sheetAnimUrl, standsOf, standsOff, useAnim, useAnims } from "./anim_decode.js";
+export type { Anim, AnimState } from "./anim_decode.js";
+export { CHARACTER_ZOOMS, behindClass, sequence, usePlayback, useViewChoices, viewScale } from "./anim_clock.js";
 export type { Behind, Clock, Playback, ViewChoices, Zoom } from "./anim_clock.js";
 
 // The pixel grid shows from this zoom up, when pixels are big enough to see; over an editor's

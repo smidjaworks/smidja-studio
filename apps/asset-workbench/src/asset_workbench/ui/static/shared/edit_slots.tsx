@@ -79,7 +79,7 @@ export function lookSlots(state: PictureSlots): { main: Slot | null; item: Slot 
 
 // What the picture being edited is called in the rows: a render (a picture's edit, a variant) or the
 // frame (a frame set's edit, every frame in turn).
-export type SlotSubject = "render" | "frame";
+type SlotSubject = "render" | "frame";
 type SubjectWords = { itself: string; gets: string; edited: string; again: string };
 
 const wordsOf = (subject: SlotSubject): SubjectWords => (subject === "frame"

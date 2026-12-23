@@ -21,7 +21,7 @@ import { WHOSE, importedLine, kindCounts, lacksLine, lacksOf, lacksWord, runsHer
 import type { Compat, Scope, Workflow, WorkflowCheck } from "./pipelines_model.js";
 import { t, tw } from "../lib/i18n.js";
 
-export { WHOSE, lacksLine, runsHere } from "./pipelines_model.js";
+export { WHOSE, runsHere } from "./pipelines_model.js";
 
 type PresetProps = { compat: Compat | null; wf: Workflow };
 

@@ -19,7 +19,7 @@ import { t } from "../lib/i18n.js";
 
 // The set asked about: its catalog id, its name, the folder of its project (null: the open game)
 // and whose it is now.
-export type BelongingSet = { id: string; name: string; project: string | null; character_id?: string | null };
+type BelongingSet = { id: string; name: string; project: string | null; character_id?: string | null };
 
 const NOBODY = "";
 

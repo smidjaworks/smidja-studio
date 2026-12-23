@@ -20,9 +20,7 @@ import { t } from "../lib/i18n.js";
 import { SEARCH_KEYS, filterCount, offers, projectPairs, term, termsOf, toggled } from "./assets_search_model.js";
 import type { SearchFacets } from "./assets_search_model.js";
 
-export {
-  SEARCH_KEYS, countText, filterCount, runTitle, term, termsOf, toggled, valuesOf, withValues,
-} from "./assets_search_model.js";
+export { countText, runTitle, term, valuesOf, withValues } from "./assets_search_model.js";
 
 type FiltersPanelProps = {
   value: string; onChange: (value: string) => void; facets: SearchFacets; tabNames: Record<string, string>; onClose: () => void;

@@ -20,7 +20,7 @@ import { t } from "../lib/i18n.js";
 
 export type MediaItem = MediaCarrier & ClipItem & TrackItem;
 // What a clip's own player hears: a range built, a frame kept, a failure.
-export type ClipHandlers = Omit<Parameters<typeof ClipStage>[0], "item" | "src">;
+type ClipHandlers = Omit<Parameters<typeof ClipStage>[0], "item" | "src">;
 
 type MediaProps = {
   item: MediaItem;

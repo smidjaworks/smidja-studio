@@ -14,7 +14,7 @@ export type HandoffImage = {
   params?: { width?: number | null; height?: number | null } | null;
 };
 
-export type OrderId = "prompt" | "seed" | "given";
+type OrderId = "prompt" | "seed" | "given";
 
 export const ORDERS: { id: OrderId; label: string; hint: string }[] = [
   { id: "prompt", label: w("prompt order"), hint: w("the order the prompts were written in") },

@@ -10,7 +10,7 @@ import { EXPORT_PREF, ID_PATTERN, VARIATION_IDS } from "./export_options.js";
 
 export type Licences = Answer<"checkGameLicences">;
 export type LicenceFile = Licences["files"][number];
-export type LicencePipeline = LicenceFile["pipelines"][number];
+type LicencePipeline = LicenceFile["pipelines"][number];
 export type FileVerdict = LicenceFile["verdict"];
 type Body = BodyOf<"checkGameLicences">;
 

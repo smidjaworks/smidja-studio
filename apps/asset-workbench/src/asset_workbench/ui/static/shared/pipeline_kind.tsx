@@ -57,7 +57,7 @@ export const kindOf = (type: string | null | undefined): PipelineKind =>
 
 
 // What these lines read of a pipeline: its kind, what it needs, why the server said so.
-export type PipelineFacts = {
+type PipelineFacts = {
   type?: string | null;
   needs?: ReadonlyArray<unknown> | null;
   set_by_hand?: boolean | null;
@@ -102,7 +102,7 @@ export function KindTag({ type, title }: KindTagProps): JSX.Element {
 const KEPT: Record<string, string> = { project: w("this game"), global: w("global"), starter: w("bundled starter") };
 
 // A describe pipeline as its option reads it.
-export type DescribePipeline = { ref: string; name: string; type?: string | null; scope: string };
+type DescribePipeline = { ref: string; name: string; type?: string | null; scope: string };
 
 // An option for a list of describe pipelines (the describe dialog, the refine panel, the
 // likeness check): its second line says what it does and where it is kept.

@@ -12,7 +12,7 @@ export type CropBox = { x: number; y: number; w: number; h: number };
 export type Size = { width: number; height: number };
 
 // The picture's size once a step is laid on it.
-export function sizeAfter(size: Size, step: TurnStep): Size {
+function sizeAfter(size: Size, step: TurnStep): Size {
   if (step.op === "crop") return { width: step.w || 0, height: step.h || 0 };
   if (step.op === "left" || step.op === "right") return { width: size.height, height: size.width };
   return size;
