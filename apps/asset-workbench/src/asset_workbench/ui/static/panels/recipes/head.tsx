@@ -9,8 +9,7 @@ import { SelectBox } from "../../ui/select.js";
 import { MenuButton } from "../../ui/menus.js";
 import { placeItem } from "../../lib/route.js";
 import { t, tc, tw } from "../../lib/i18n.js";
-import { timeText } from "../../lib/format.js";
-import { canRunAgain, isCutOff, isLive, isWaiting, runNumber, stateText } from "./model.js";
+import { canRunAgain, isCutOff, isLive, isWaiting, runNumber, startedText, stateText } from "./model.js";
 import type { Recipe, Run, RunTarget } from "./model.js";
 import type { Group } from "./board_scope.js";
 
@@ -53,7 +52,7 @@ export function RecipesHead(props: HeadProps): JSX.Element {
   if (run) {
     return (
       <PageHead title={run.label} count={t("run {n}", { n: runNumber(runs, run) })} hint={kept} place={placeItem("recipes")}>
-        <span class="hint">{t("started {when}", { when: timeText(run.started_at ?? run.asked_at) })}{run.error ? ` · ${stateText(run.state)}: ${run.error}` : ""}</span>
+        <span class="hint">{t("started {when}", { when: startedText(run) })}{run.error ? ` · ${stateText(run.state)}: ${run.error}` : ""}</span>
         <span class="grow"></span>
         {runButtons(props)}
       </PageHead>

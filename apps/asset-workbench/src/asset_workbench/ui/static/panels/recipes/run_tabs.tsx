@@ -8,9 +8,10 @@ import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { TabStrip } from "../../ui/tab_strip.js";
 import type { StripTab } from "../../ui/tab_strip.js";
 import { IconList, IconRing } from "../../ui/icons.js";
+import type { IconSize } from "../../ui/icons.js";
 import { t } from "../../lib/i18n.js";
-import { timeText } from "../../lib/format.js";
-import { isCutOff, isLive, isWaiting, progressOf, runNumber, stateText, stepLabel } from "./model.js";
+import { percentOf, timeText } from "../../lib/format.js";
+import { isCutOff, isEnded, isLive, isWaiting, progressOf, runNumber, startedText, stateText, stepLabel } from "./model.js";
 import type { Recipe, Run, StepDesc } from "./model.js";
 
 export const ALL = "all";
@@ -18,7 +19,7 @@ export const NEW = "new";
 // The new-run menu's row that opens the planner's line (the start page).
 export const FROM_A_LINE = "from-a-line";
 
-export type RunTabs = { ids: string[]; open: (id: string) => void; close: (id: string) => void };
+type RunTabs = { ids: string[]; open: (id: string) => void; close: (id: string) => void };
 
 // Which runs have a tab: each that goes or waits for you joins once (unless its tab was closed),
 // each opened from all runs joins until closed; those that wait for you come first.
@@ -62,20 +63,26 @@ export function RecipeRunTabs({ runs, tabs, recipes, descs, active, fresh, onOpe
   );
 }
 
+// How far a run is, as a ring of its steps done; it spins while the run waits its turn.
+export function RunRing({ run, size }: { run: Run; size: IconSize }): JSX.Element {
+  const { done, total } = progressOf(run);
+  return <IconRing className="rt-ring" size={size} percent={percentOf(done, total)} spin={run.state === "waiting"} />;
+}
+
 // A run's tab: its name (with its number when another tab has the same name), the step it is on
 // (or when it ended), a ring of its steps done and how far it is, or that it waits for you.
 function runTab(run: Run, runs: ReadonlyArray<Run>, descs: Record<string, StepDesc>, shown: ReadonlyArray<Run>): StripTab {
   const { done, total, at } = progressOf(run);
   const number = runNumber(runs, run);
   const isTwin = shown.some((other) => other.id !== run.id && other.label === run.label);
-  const isEnded = !isLive(run) && !isWaiting(run);
-  const sub = at ? stepLabel(descs[at.step], at.step) : isEnded ? timeText(run.ended_at) : stateText(run.state);
+  const isOver = isEnded(run);
+  const sub = at ? stepLabel(descs[at.step], at.step) : isOver ? timeText(run.ended_at) : stateText(run.state);
   const tail = isWaiting(run) ? <span class="rt-waiting">{t("waits for you")}</span>
-    : isEnded || isCutOff(run) ? <span class="rt-count">{stateText(run.state)}</span> : <span class="rt-progress">{done}/{total}</span>;
+    : isOver || isCutOff(run) ? <span class="rt-count">{stateText(run.state)}</span> : <span class="rt-progress">{done}/{total}</span>;
   return {
     id: run.id, name: isTwin ? t("{name} · run {n}", { name: run.label, n: number }) : run.label, sub, tail, kind: isWaiting(run) ? "k-wait" : run.state === "failed" ? "k-failed" : "k-recipe",
-    lead: <IconRing className="rt-ring" size="md" percent={total ? (done * 100) / total : 0} spin={run.state === "waiting"} />,
-    title: t("run {n} · started {when}", { n: number, when: timeText(run.started_at ?? run.asked_at) }),
+    lead: <RunRing run={run} size="md" />,
+    title: t("run {n} · started {when}", { n: number, when: startedText(run) }),
     closeLabel: t("close {name}", { name: run.label }),
   };
 }

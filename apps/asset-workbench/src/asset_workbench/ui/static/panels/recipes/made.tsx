@@ -9,7 +9,7 @@ import { EmptyState } from "../../ui/empty.js";
 import { IconRepeat } from "../../ui/icons.js";
 import { WaitBand, isRoundWait, parkedDetail } from "../../shared/run_ask.js";
 import { t, tn } from "../../lib/i18n.js";
-import { answerOf, stepLabel } from "./model.js";
+import { answerOf, stepAt, stepLabel } from "./model.js";
 import type { Run, StepDesc, StripStep } from "./model.js";
 
 type Opens = { onOpenTab: (id: string) => void; onAssets: () => void };
@@ -64,7 +64,7 @@ type ParkedBandProps = { run: Run; descs: Record<string, StepDesc>; steps: Strip
 // after a loop's round, go on is another round and *finish the loop* ends it there.
 export function ParkedBand({ run, descs, steps, isBusy, onGoOn, onFinish, onAssets }: ParkedBandProps): JSX.Element {
   const parked = (run.parked || {}) as { at?: string; renders?: string[] };
-  const at = (parked.at || "").replace(/:after$/, "");
+  const at = stepAt(parked.at);
   const step = steps.find((s) => s.id === at);
   const label = step ? stepLabel(descs[step.step], step.step) : at;
   const isRound = isRoundWait(run);

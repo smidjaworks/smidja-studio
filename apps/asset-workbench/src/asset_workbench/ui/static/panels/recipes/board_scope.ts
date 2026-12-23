@@ -13,7 +13,7 @@ export type Group = { id: string; name: string };
 
 export type BoardCounts = { pictures: number; notes: number; pages: number; swatches: number; groups: number };
 
-export type BoardScope = { groups: Group[]; items: BoardItem[]; failed: boolean };
+type BoardScope = { groups: Group[]; items: BoardItem[]; failed: boolean };
 
 const NO_ITEMS: BoardItem[] = [];
 

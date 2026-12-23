@@ -9,11 +9,11 @@ import { CouldNotLoad, EmptyState } from "../../ui/empty.js";
 import { Chip } from "../../ui/chip.js";
 import { IconRepeat } from "../../ui/icons.js";
 import { ListRow, ListRows } from "../../ui/list_row.js";
-import { AgentCompose } from "../../shared/agent_log.js";
 import { placeItem } from "../../lib/route.js";
 import { t, tn, tw, w } from "../../lib/i18n.js";
 import { MadeOn } from "./head.js";
 import type { Group } from "./board_scope.js";
+import { PlanCompose } from "./planner.js";
 import type { Planner } from "./planner.js";
 import { runsOf, stepLabel, stripSteps } from "./model.js";
 import type { Recipe, Run, RunTarget, StepDesc } from "./model.js";
@@ -67,13 +67,11 @@ function PlanLine({ groups, target, onTarget, planner }: PlanLineProps): JSX.Ele
   return (
     <>
       <div class="rc-start-line">
-        <AgentCompose rows={3} label={t("tell the planner")} value={line} placeholder={t("say what to make: a walk cycle of the hero, icons for the notes…")}
-          onLine={setLine} onSend={ask} disabled={planner.isBusy} />
-        <div class="rc-start-foot">
+        <PlanCompose isBusy={planner.isBusy} line={line} onLine={setLine} onAsk={ask}
+          placeholder={t("say what to make: a walk cycle of the hero, icons for the notes…")} look="filled">
           <MadeOn groups={groups} target={target} onTarget={onTarget} />
-          <span class="hint grow">{planner.isBusy ? t("planning…") : t("enter sends · shift+enter a new line")}</span>
-          <button type="button" class="btn filled small" disabled={planner.isBusy || !line.trim()} aria-busy={planner.isBusy} onClick={ask}>{t("plan it")}</button>
-        </div>
+        </PlanCompose>
+        {last?.failed && <div class="note-error" role="alert">{last.failed}</div>}
         {isEmpty && <span class="hint">{last.planned?.said || t("the model planned nothing")}</span>}
       </div>
       <div class="bd-chat-starts">{STARTS.map((start) => <Chip key={start} onClick={() => setLine(tw(start))}>{tw(start)}</Chip>)}</div>

@@ -21,7 +21,7 @@ import { Made, ParkedBand } from "./made.js";
 import { PlannerBand, usePlanner } from "./planner.js";
 import { SaveRecipeDialog } from "./save_dialog.js";
 import { StepForm } from "./step_form.js";
-import { answerOf, argLabel, isAt, isEndedAt, isLive, planOf, recipeOf, stepLabel, stepState, stripSteps } from "./model.js";
+import { answerOf, argLabel, isAt, isEndedAt, isLive, isWaiting, planOf, recipeOf, stateText, stepLabel, stepState, stepsOf, stripSteps } from "./model.js";
 import type { Knobs, PlanStep, Recipe, Run, RunTarget, StepDesc, StripStep } from "./model.js";
 import { useRecipes, useRunActions } from "./use_recipes.js";
 import { RUN_ASK_EVENT, runAsked, takeRunAsk } from "../../shared/recipe_run_ask.js";
@@ -39,7 +39,7 @@ function useChosen(recipes: Recipe[], runs: Run[], draft: PlanStep[] | null) {
   const isNew = view === NEW;
   const newRecipe = recipes.find((r) => r.id === recipeId) ?? null;
   const recipe = run ? recipes.find((r) => r.id === recipeOf(run)) ?? null : newRecipe;
-  const shownSteps = run ? (run.body as { steps: Recipe["steps"] }).steps : isNew ? draft || newRecipe?.steps : null;
+  const shownSteps = run ? stepsOf(run) : isNew ? draft || newRecipe?.steps : null;
   const steps = useMemo(() => stripSteps(shownSteps || []), [shownSteps]);
   const states = steps.map((step) => stepState(run, step, steps));
   const followed = steps[states.findIndex((state) => isAt(state) || isEndedAt(state))] ?? null;
@@ -58,12 +58,12 @@ function useFollowGoing(runs: Run[], onGoing: (run: Run) => void): void {
     if (settled.current || runs.length === 0) return;
     settled.current = true;
     const newest = [...runs].reverse();
-    const going = newest.find((run) => run.state === "parked") ?? newest.find(isLive);
+    const going = newest.find(isWaiting) ?? newest.find(isLive);
     if (going) onGoing(going);
   }, [runs]);
 }
 
-// A run asked for from outside the place (the jobs bar's *open the run →* and *answer…*,
+// A run asked for from outside the place (the jobs page's *open the run →* and *answer…*,
 // shared/recipe_run_ask.ts) opens in its tab once the line has it; asked again while the place
 // is open, it is heard at once.
 function useRunAsk(runs: Run[], openRun: (id: string) => void): void {
@@ -162,7 +162,7 @@ function PlanView({ data, actions, chosen, board, target, onTarget, draft, setDr
         done={new Set(planSteps.filter((_, i) => states[i] === "done").map((s) => s.id))} disabled={new Set()} onStep={chosen.setStep}
         attention={new Set(planSteps.filter((_, i) => states[i] === "parked").map((s) => s.id))}
         notes={Object.fromEntries(planSteps.map((s, i) => [s.id, stepNote(states[i], s, data.steps[s.step])]))} />
-      {run?.state === "parked" && <ParkedBand run={run} descs={data.steps} steps={planSteps} isBusy={actions.isBusy} onGoOn={() => actions.goOn(run)} onFinish={() => actions.goOn(run, { again: false })} onAssets={onAssets} />}
+      {run && isWaiting(run) && <ParkedBand run={run} descs={data.steps} steps={planSteps} isBusy={actions.isBusy} onGoOn={() => actions.goOn(run)} onFinish={() => actions.goOn(run, { again: false })} onAssets={onAssets} />}
       <div class="rc-body">
         {step && <StepForm step={planSteps.find((s) => s.id === step.id) ?? step} desc={data.steps[step.step]} knobs={knobs[step.id] || {}} disabled={!!run}
           onKnob={(name, value) => setKnobs((now) => ({ ...now, [step.id]: { ...(now[step.id] || {}), [name]: value } }))} onStop={(stop) => setStops((now) => ({ ...now, [step.id]: stop }))}
@@ -176,13 +176,13 @@ function PlanView({ data, actions, chosen, board, target, onTarget, draft, setDr
   );
 }
 
+// The states a step says before anything else.
+const SAID_STATES: string[] = ["running", "interrupted", "failed", "stopped"];
+
 // What the strip says under a step: running, cut off there, where the run failed or was stopped,
 // that it stops for you, or what it gives.
 function stepNote(state: string, step: StripStep, desc: StepDesc | undefined): string {
-  if (state === "running") return t("running");
-  if (state === "interrupted") return t("cut off");
-  if (state === "failed") return t("failed");
-  if (state === "stopped") return t("stopped");
+  if (SAID_STATES.includes(state)) return stateText(state);
   if (step.stop || desc?.stops) return t("stops for you");
   return desc?.gives ? t("gives {what}", { what: argLabel(desc.gives) }) : step.step;
 }

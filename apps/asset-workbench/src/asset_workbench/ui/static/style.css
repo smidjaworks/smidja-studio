@@ -3629,14 +3629,13 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .rc-planner-log { min-width: 0; }
 .rc-planner-head { display: flex; align-items: baseline; gap: 10px; }
 .rc-planner-compose .agent-compose-box { width: 100%; box-sizing: border-box; }
-.rc-planner-foot { display: flex; align-items: center; gap: 8px; }
+.rc-compose-foot { display: flex; align-items: center; gap: 8px; }
 /* The recipes place's start page (panels/recipes/start.tsx, empty-state canvas C): the planner's
    line and the recipes to open, in one column. */
 .rc-start { width: 100%; max-width: 760px; margin: 0 auto; padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 18px; }
 .rc-start .empty-state { padding: 12px 0 0; }
 .rc-start-line { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md); background: var(--bg-panel); }
-.rc-start-foot { display: flex; align-items: center; gap: 8px; }
 
 /* A save refused for overwriting: asked inline, under the set bar, until answered. */
 .replace-ask { flex: none; display: flex; align-items: center; gap: 12px; margin: 12px 20px 0; padding: 10px 14px;

@@ -5,10 +5,9 @@
 // save as a recipe. The exchange lives on the page while the place is open; the plan is what is
 // kept. A plan that answers after another recipe was chosen is told, but no longer made the draft.
 
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
-import { useBanner } from "../../ui/banner.js";
 import { IconAlert } from "../../ui/icons.js";
 import { AgentCallRow, AgentCalls, AgentCompose, AgentMessage, callEnd } from "../../shared/agent_log.js";
 import { errorText, t } from "../../lib/i18n.js";
@@ -50,7 +49,6 @@ export type Planner = { exchanges: Exchange[]; isBusy: boolean; ask: (text: stri
 // page is still told in the band once the place opens on it. `choice` is the recipe the place is
 // on when a plan is asked; a plan that answers once it is on another is told but not made the draft.
 export function usePlanner(on: RunTarget, choice: string | null, onPlanned: (steps: PlanStep[]) => void): Planner {
-  const showBanner = useBanner();
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [isBusy, setBusy] = useState(false);
   const chosen = useRef(choice);
@@ -66,10 +64,32 @@ export function usePlanner(on: RunTarget, choice: string | null, onPlanned: (ste
         setExchanges((before) => before.map((e) => (e === asked ? { ...e, planned } : e)));
         if (planned.steps.length && chosen.current === askedOn) onPlanned(planned.steps);
       })
-      .catch((e) => { setExchanges((before) => before.map((x) => (x === asked ? { ...x, failed: errorText(e) } : x))); showBanner.error(e); })
+      .catch((e) => { setExchanges((before) => before.map((x) => (x === asked ? { ...x, failed: errorText(e) } : x))); })
       .finally(() => setBusy(false));
   };
   return { exchanges, isBusy, ask };
+}
+
+type PlanComposeProps = {
+  isBusy: boolean; line: string; onLine: (line: string) => void; onAsk: () => void; placeholder: string;
+  // `filled` where asking is the one thing to do there (the start page), `tonal` in the band.
+  look: "filled" | "tonal";
+  // Before the hint in the box's foot: what the plan is made on.
+  children?: ComponentChildren;
+};
+
+// The planner's box: the line, how it is sent, and *plan it*.
+export function PlanCompose({ isBusy, line, onLine, onAsk, placeholder, look, children }: PlanComposeProps): JSX.Element {
+  return (
+    <>
+      <AgentCompose rows={3} label={t("tell the planner")} value={line} placeholder={placeholder} onLine={onLine} onSend={onAsk} disabled={isBusy} />
+      <div class="rc-compose-foot">
+        {children}
+        <span class="hint grow">{isBusy ? t("planning…") : t("enter sends · shift+enter a new line")}</span>
+        <button type="button" class={`btn ${look} small`} disabled={isBusy || !line.trim()} aria-busy={isBusy} onClick={onAsk}>{t("plan it")}</button>
+      </div>
+    </>
+  );
 }
 
 type PlannerBandProps = { planner: Planner; steps: PlanStep[] | null; descs: Record<string, StepDesc> };
@@ -84,10 +104,7 @@ export function PlannerBand({ planner, steps, descs }: PlannerBandProps): JSX.El
         {planner.exchanges.slice(-3).map((exchange, at) => <ExchangeView key={at} exchange={exchange} descs={descs} />)}
       </div>
       <div class="rc-planner-compose stack gap-6">
-        <AgentCompose rows={3} label={t("tell the planner")} value={line} placeholder={t("say what to make, or change a step…")}
-          onLine={setLine} onSend={ask} disabled={planner.isBusy} />
-        <div class="rc-planner-foot"><span class="hint grow">{planner.isBusy ? t("planning…") : t("enter sends · shift+enter a new line")}</span>
-          <button type="button" class="btn tonal small" disabled={planner.isBusy || !line.trim()} onClick={ask}>{t("plan it")}</button></div>
+        <PlanCompose isBusy={planner.isBusy} line={line} onLine={setLine} onAsk={ask} placeholder={t("say what to make, or change a step…")} look="tonal" />
       </div>
     </div>
   );

@@ -7,13 +7,14 @@ import { useState } from "../../vendor/hooks.module.js";
 import { PageHead } from "../../ui/page_head.js";
 import { Segmented } from "../../ui/toggles.js";
 import { EmptyState } from "../../ui/empty.js";
-import { IconRing, IconRepeat } from "../../ui/icons.js";
+import { IconRepeat } from "../../ui/icons.js";
 import { ListRow, ListRows } from "../../ui/list_row.js";
 import { placeItem } from "../../lib/route.js";
 import { t, tn } from "../../lib/i18n.js";
 import { timeText } from "../../lib/format.js";
-import { isCutOff, isLive, isWaiting, progressOf, runNumber, stateText, stepLabel } from "./model.js";
+import { isCutOff, isEnded, isLive, isWaiting, progressOf, runNumber, startedText, stateText, stepLabel } from "./model.js";
 import type { Run, StepDesc } from "./model.js";
+import { RunRing } from "./run_tabs.js";
 
 type Filter = "all" | "going" | "ended";
 
@@ -30,7 +31,7 @@ export function AllRuns({ runs, descs, isBusy, onOpen, onStop }: AllRunsProps): 
   const newest = [...runs].reverse();
   const waiting = newest.filter(isWaiting);
   const going = newest.filter(isLive);
-  const ended = newest.filter((run) => !isLive(run) && !isWaiting(run));
+  const ended = newest.filter(isEnded);
   const row = (run: Run) => <RunRow key={run.id} run={run} runs={runs} descs={descs} isBusy={isBusy} onOpen={onOpen} onStop={onStop} />;
   const isShown = (part: Filter) => filter === "all" || filter === part;
   const isEmpty = (isShown("going") ? waiting.length + going.length : 0) + (isShown("ended") ? ended.length : 0) === 0;
@@ -64,14 +65,14 @@ type RunRowProps = { run: Run; runs: Run[]; descs: Record<string, StepDesc>; isB
 function RunRow({ run, runs, descs, isBusy, onOpen, onStop }: RunRowProps): JSX.Element {
   const { done, total, at } = progressOf(run);
   const where = at ? t("step {n} of {total}, {step}", { n: done + 1, total, step: stepLabel(descs[at.step], at.step) }) : stateText(run.state);
-  const isEnded = !isLive(run) && !isWaiting(run);
-  const when = isEnded ? t("ended {when}", { when: timeText(run.ended_at) }) : t("started {when}", { when: timeText(run.started_at ?? run.asked_at) });
-  const line = [isEnded ? (run.error || t("{done} of {total} steps", { done, total })) : where, when].join(" · ");
+  const isOver = isEnded(run);
+  const when = isOver ? t("ended {when}", { when: timeText(run.ended_at) }) : t("started {when}", { when: startedText(run) });
+  const line = [isOver ? (run.error || t("{done} of {total} steps", { done, total })) : where, when].join(" · ");
   return (
-    <ListRow lead={<IconRing className="rt-ring" size="xl" percent={total ? (done * 100) / total : 0} spin={run.state === "waiting"} />}
+    <ListRow lead={<RunRing run={run} size="xl" />}
       name={run.label} kind={t("run {n}", { n: runNumber(runs, run) })} line={line}
       what={<span class={"rc-run-state " + run.state}>{isLive(run) && !isCutOff(run) ? `${done}/${total}` : stateText(run.state)}</span>}>
-      {!isEnded && <button type="button" class="btn text small" disabled={isBusy} onClick={() => onStop(run)}>{t("stop the run")}</button>}
+      {!isOver && <button type="button" class="btn text small" disabled={isBusy} onClick={() => onStop(run)}>{t("stop the run")}</button>}
       <button type="button" class={"btn small " + (isWaiting(run) ? "filled" : "tonal")} onClick={() => onOpen(run.id)}>{t("open")}</button>
     </ListRow>
   );

@@ -9,7 +9,7 @@ import { useAction } from "../../ui/action.js";
 import { useRecipeRuns } from "../../shared/recipe_runs.js";
 import type { Knobs, PlanStep, Recipe, Run, RunTarget, StepDesc } from "./model.js";
 
-export type Recipes = {
+type Recipes = {
   recipes: Recipe[];
   steps: Record<string, StepDesc>;
   runs: Run[];
@@ -52,7 +52,7 @@ export function useRecipes(): Recipes {
   };
 }
 
-export type RunActions = {
+type RunActions = {
   // An action asked and not answered yet: the run's buttons wait for it.
   isBusy: boolean;
   run: (recipe: Recipe, on: RunTarget, knobs: Knobs) => Promise<Run | null>;
