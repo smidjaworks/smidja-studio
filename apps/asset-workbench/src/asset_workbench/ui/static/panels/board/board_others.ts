@@ -36,7 +36,7 @@ export type Start = { select: string[] } | null;
 
 // A question about the boards: rename, remove or export a board (in which format), or send
 // things to another.
-export type Asking = { what: "rename" | "remove" | "export"; id: string } | { what: "send"; copy: boolean; ids: ReadonlySet<string> };
+type Asking = { what: "rename" | "remove" | "export"; id: string } | { what: "send"; copy: boolean; ids: ReadonlySet<string> };
 
 type OthersOptions = { boardId: string; list: BoardList; onList: OnList; docs: DocState; sel: Selection };
 
@@ -151,8 +151,6 @@ export function useOtherBoards(options: OthersOptions) {
   };
   return { asking, setAsking, tabMenu, setTabMenu, boardRow, pickBoard, send: useSend(options), ...files };
 }
-
-export type OtherBoards = ReturnType<typeof useOtherBoards>;
 
 // A tab's right-click: what can be done to that board.
 export const tabItems = (id: string, canRemove: boolean): MenuItem[] => [

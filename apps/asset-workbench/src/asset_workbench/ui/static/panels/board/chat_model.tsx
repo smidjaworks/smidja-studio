@@ -9,8 +9,9 @@
 // cannot be picked.
 
 import type { JSX } from "preact";
-import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
+import { useAnswer } from "../../lib/hooks.js";
 import { t } from "../../lib/i18n.js";
 import { SelectBox } from "../../ui/select.js";
 
@@ -31,19 +32,11 @@ function modelOfValue(value: string): ChatModel | null {
 // Every provider's models, read when the compose row first shows; asked again on request. A read
 // that fails says so (`failed`) rather than looking like no model to choose; one that answers after
 // the row is gone is dropped.
-export function useChatModels(): { models: Models | null; failed: boolean; refresh: () => void } {
-  const [models, setModels] = useState<Models | null>(null);
-  const [failed, setFailed] = useState(false);
-  const isLive = useRef(true);
-  useEffect(() => () => { isLive.current = false; }, []);
-  const read = (refresh: boolean): void => {
-    api.llmModels(refresh).then(
-      (answer) => { if (isLive.current) { setModels(answer); setFailed(false); } },
-      () => { if (isLive.current) setFailed(true); },
-    );
-  };
-  useEffect(() => read(false), []);
-  return { models, failed, refresh: () => read(true) };
+function useChatModels(): { models: Models | null; failed: boolean; refresh: () => void } {
+  const [asked, setAsked] = useState(0);
+  // Asked again after a failed first read, it stays failed until there is an answer.
+  const { answer, error } = useAnswer(() => api.llmModels(asked > 0), [asked]);
+  return { models: answer, failed: !!error || (asked > 0 && !answer), refresh: () => setAsked((count) => count + 1) };
 }
 
 // The chip's rows when the models could not be read: that, and ask again.
@@ -59,7 +52,7 @@ const toolsWord = (tools: string): string =>
 const working = (models: Models): Models["providers"] => models.providers.filter((provider) => !provider.problem);
 
 // The rows: the settings' model, each working provider's models, then ask again.
-export function modelChoices(models: Models, chosen: ChatModel | null): Choice[] {
+function modelChoices(models: Models, chosen: ChatModel | null): Choice[] {
   const current = models.current;
   const rows: Choice[] = [{ value: "", label: current.id || t("the settings' model"), detail: t("the settings' model") }];
   for (const provider of working(models)) {

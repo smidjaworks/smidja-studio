@@ -41,7 +41,7 @@ it into characters, prompts and palettes).
   while the chat is on; since 2026-11-10, before that an icon after the zoom): pressed while the
   chat shows, it opens or closes the chat's sheet and undocks a pinned one; alt+2 does the same;
   then, after a rule, the zoom: zoom out / percent / zoom in (magnifier icons, so no + reads as an
-  add) and fit (an icon too, Lucide maximize-2; *fit the board · F* in its title).
+  add) and fit (an icon too, Lucide maximize-2; *fit the board (F)* in its title, F being the key as bound).
   The empty board's buttons are the same adds (`AddButtons`) and *talk to the board…*, the one
   filled button. The chat itself is not in the dock: it is a sheet at the foot (below).
 - **Where an added thing lands.** One given a point stays there: a double-click, a drop, the
@@ -404,7 +404,7 @@ it into characters, prompts and palettes).
     card's size), and the page puts a `sound` on the board (`pickedItem`, `kinds.tsx`).
   - A **character** (`CastShelf`, `panels/board/character_pick.tsx`): the catalog's characters as
     tiles, two to a row (`.bd-cast-tile`). A tile shows what the card will: the portrait, the name,
-    *role · 2 of 3 made* (or *role · nothing made*) and the made animations small, standing still and
+    *role · 2 of 3 made* (or *role · nothing made yet*) and the made animations small, standing still and
     playing while the tile is hovered or focused (*nothing made yet* with none). A search filters by
     name or role; Enter in it puts on the only one it leaves. A character with a card on this board
     is marked *on this board* and cannot be put on twice. Under the tiles, how many the catalog holds

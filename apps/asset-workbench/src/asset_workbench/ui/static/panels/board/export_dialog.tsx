@@ -16,12 +16,12 @@ import { DialogFoot } from "../../ui/dialog_foot.js";
 import { FormRow, FormRows } from "../../ui/form_rows.js";
 import { exportFile } from "./board_others.js";
 
-// Each format: its name, what its file holds and the file's extension.
+// Each format: its name and what its file holds.
 const FORMATS = [
-  { id: "smidjaboard", title: w("a board file"), ext: ".smidjaboard",
+  { id: "smidjaboard", title: w("a board file"),
     body: w("its things, relations and pictures under their own names; it can be brought back into any game") },
-  { id: "board", title: w("a board zip"), ext: ".zip", body: w("the same, as a plain zip") },
-  { id: "markdown", title: w("markdown"), ext: ".zip",
+  { id: "board", title: w("a board zip"), body: w("the same, as a plain zip") },
+  { id: "markdown", title: w("markdown"),
     body: w("board.md and its pictures, to read anywhere: groups in reading order, notes as written, the relations listed") },
 ];
 

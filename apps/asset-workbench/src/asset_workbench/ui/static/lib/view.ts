@@ -32,6 +32,10 @@ export function zoomAt(view: View, pointX: number, pointY: number, zoom: number)
   };
 }
 
+// A point on screen as a point on the plane, whose element `rect` bounds.
+export const pointIn = (view: View, rect: DOMRect, clientX: number, clientY: number): { x: number; y: number } =>
+  ({ x: (clientX - rect.left - view.x) / view.zoom, y: (clientY - rect.top - view.y) / view.zoom });
+
 // The wheel over the element `ref` holds zooms at the pointer, between `min` and `max`. It is a
 // listener of its own (not onWheel) so it can stop the page scrolling. The newest view and
 // `onView` are the ones used; `deps` say when to listen again (the element drawn anew).

@@ -14,8 +14,7 @@ import { useLatestAsk } from "../../lib/hooks.js";
 import * as api from "../../lib/api.js";
 import { t } from "../../lib/i18n.js";
 import { isBoolean, usePref } from "../../lib/prefs.js";
-import { NO_TOOLS, agentTools } from "../../lib/agent_tools.js";
-import type { AgentTools } from "../../lib/agent_tools.js";
+import { useAgentTools } from "../../shared/use_agent_tools.js";
 import { useProgress } from "../../state/progress.js";
 import { applyOps } from "../../lib/sync/ops.js";
 import type { Op } from "../../lib/sync/ops.js";
@@ -33,7 +32,7 @@ export type Asked = { text: string; reads: string[]; web?: boolean };
 export const CHAT_STAGE = "board-chat";
 
 // The model's message whose proposal waits, if the chat ends with one.
-export function waitingOf(chat: Chat | null): ChatMessage | null {
+function waitingOf(chat: Chat | null): ChatMessage | null {
   const last = chat?.messages[chat.messages.length - 1];
   return last?.proposal?.state === "waiting" ? last : null;
 }
@@ -63,16 +62,6 @@ export function proposedOf(doc: BoardDoc, boardId: string, changes: ReadonlyArra
   const ops = kept.flatMap((change) => change.ops as unknown as Op[]);
   const ghosts = new Set(ops.filter((op) => op.op === "put").map((op) => op.id as string));
   return { doc: applyOps(doc, ops, BOARD_SHAPE).doc, ghosts };
-}
-
-// The agent tools' descriptions, read once the drawer opens: null until they are (a row is
-// worded from its tool's); none when they cannot be read, and a row then says its tool's name.
-function useAgentTools(isOpen: boolean): AgentTools | null {
-  const [tools, setTools] = useState<AgentTools | null>(null);
-  useEffect(() => {
-    if (isOpen && !tools) agentTools().then(setTools, () => setTools(NO_TOOLS));
-  }, [isOpen]);
-  return tools;
 }
 
 type Requests = { newest: () => () => boolean; pending: { current: number } };
@@ -134,10 +123,10 @@ export function useBoardChat(boardId: string, isOpen: boolean) {
   const requests = useRequests();
   useChatRead(boardId, isOpen, requests, setChat, setProblem);
   const answered = (isNewest: () => boolean) => (next: Chat): void => { if (isNewest()) { setChat(next); setOff(new Set()); } };
-  // A refused change rereads the chat: an apply that failed partway kept what it had sent.
+  // A refused change rereads the chat: an apply that failed partway kept what it had sent. The
+  // refusal is said; a chat that cannot be read again stays as it was shown.
   const refused = (isNewest: () => boolean) => (error: unknown): void => {
     setProblem(error);
-    // The refusal is said; a chat that cannot be read again stays as it was shown.
     api.board.chat.read(boardId).then((next) => isNewest() && setChat(next)).catch(() => {});
   };
   const { isChanging, changed } = useChange(requests, answered, refused, setProblem);
@@ -150,9 +139,7 @@ export function useBoardChat(boardId: string, isOpen: boolean) {
     try {
       answered(isNewest)(await track(t("talking to the board"), (id) => api.board.chat.talk(boardId, { text, reads, web }, id), { stage: CHAT_STAGE }));
     } catch (error) {
-      setProblem(error);
-      // The problem is said; a chat that cannot be read again stays as it was shown.
-      api.board.chat.read(boardId).then((next) => isNewest() && setChat(next)).catch(() => {});
+      refused(isNewest)(error);
     } finally {
       requests.pending.current -= 1;
       setAsked(null);

@@ -17,7 +17,8 @@ import { ownName, pictureUrl } from "./model.js";
 import type { BoardDoc, MadeLink, PictureItem } from "./model.js";
 import { nameOf } from "./kinds.js";
 import { useCast } from "./character.js";
-import { MAX_PALETTE, partsOf } from "./making.js";
+import { partsOf } from "./making.js";
+import { MAX_COLOURS } from "./swatch_model.js";
 import type { Scope } from "./making.js";
 import { t, tw } from "../../lib/i18n.js";
 
@@ -52,7 +53,7 @@ export function handPalette(tabs: GenerateTabs | null, colours: ReadonlyArray<st
   const tab = tabs?.active || "1";
   const key = tabKey(tab, "palette");
   const was = pref<object | null>(key, null, (value) => !!value && typeof value === "object");
-  setPref(key, { prompt: true, picture: false, snap: false, ...(was || {}), on: true, colors: colours.slice(0, MAX_PALETTE) });
+  setPref(key, { prompt: true, picture: false, snap: false, ...(was || {}), on: true, colors: colours.slice(0, MAX_COLOURS) });
   return { kind: "palette", label: t("palette · tab {tab}", { tab }), tab };
 }
 

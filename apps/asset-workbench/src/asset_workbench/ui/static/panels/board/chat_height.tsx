@@ -13,7 +13,7 @@ const FULL = 0;
 // style.css clamps the sheet to the same 260px, so the grip and the sheet stop together.
 const SMALLEST = 260;
 
-export type ChatHeight = { style: string | undefined; handleGrip: (down: PointerEvent) => void; reset: () => void };
+type ChatHeight = { style: string | undefined; handleGrip: (down: PointerEvent) => void; reset: () => void };
 
 export function useChatHeight(): ChatHeight {
   const [height, setHeight] = usePref<number>("board.chat.height", FULL, { scope: "global", valid: (value) => typeof value === "number" });

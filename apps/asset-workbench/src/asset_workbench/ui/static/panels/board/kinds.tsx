@@ -55,7 +55,7 @@ import type { MarkdownOptions } from "../../lib/markdown.js";
 import { IconImage, IconNote, IconPage, IconPalette, IconPencil, IconPlus, IconRectDashed, IconUser, IconVolume } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
 import { t, tn, w } from "../../lib/i18n.js";
-import { frameOf, isMoving, newId } from "./model.js";
+import { GROUP_HEAD, GROUP_PAD, frameOf, isMoving, newId } from "./model.js";
 import type {
   BoardItem, ChangeOptions, CharacterItem, Frame, GroupItem, InkItem, ItemPatch, NoteItem, PictureItem, PictureSource, Point, SoundItem, SwatchItem,
 } from "./model.js";
@@ -74,7 +74,7 @@ export type BoardPicture = Answer<"chooseBoardPicture">;
 // The shelf's tabs (shelf.tsx).
 export type ShelfTab = "pictures" | "animations" | "sounds" | "characters";
 
-export type Reads = "pictures" | "notes" | "colours";
+type Reads = "pictures" | "notes" | "colours";
 
 // What a thing's bar and menu are handed by the place (selection_bar.tsx, board.tsx).
 export type KindContext = {
@@ -99,10 +99,10 @@ export type KindContext = {
 // A character, asset or background shown in the catalog; a character on one of its views
 // (`view`: sides, moves).
 export type OnCatalog = (kind: string, id: string, view?: "sides" | "moves") => void;
-export type MenuContext = Pick<KindContext, "patch" | "coloursFrom" | "draw" | "openCatalog">;
+type MenuContext = Pick<KindContext, "patch" | "coloursFrom" | "draw" | "openCatalog">;
 // What an add is handed: `add` puts a thing on the board (`write`: written at once), `shelf` opens
 // the shelf on a tab (null: the last one) for a point, `draw` picks the pen up.
-export type AddContext = { add: (item: BoardItem, opts?: { write?: boolean }) => void; shelf: (tab: ShelfTab | null, point: Point) => void; draw: () => void };
+type AddContext = { add: (item: BoardItem, opts?: { write?: boolean }) => void; shelf: (tab: ShelfTab | null, point: Point) => void; draw: () => void };
 export type BodyProps<I> = {
   item: I;
   zoom: number;
@@ -125,7 +125,7 @@ export type KindAdd = {
 
 // A kind's entry, for items of the kind `I`. Its functions are written as methods so an entry for
 // one kind serves where any kind's is asked for (kindFor), each called with its own kind's items.
-export type Kind<I extends BoardItem = BoardItem> = {
+type Kind<I extends BoardItem = BoardItem> = {
   label: string;
   container?: boolean;
   named?: boolean;
@@ -180,7 +180,7 @@ export function pickedItem(answer: BoardPicture, at: Point): BoardItem {
   return createPicture(at, { ...frameOf(answer.w, answer.h, !!answer.source.media), source: answer.source, name: answer.name || "", file: answer.file });
 }
 // `at` is the frame of what it holds; the title sits above it.
-const createGroup = (at: Frame): GroupItem => ({ id: newId(), kind: "group", x: at.x - 24, y: at.y - 44, w: at.w + 48, h: at.h + 68, name: "" });
+const createGroup = (at: Frame): GroupItem => ({ id: newId(), kind: "group", x: at.x - GROUP_PAD, y: at.y - GROUP_HEAD, w: at.w + 2 * GROUP_PAD, h: at.h + GROUP_HEAD + GROUP_PAD, name: "" });
 
 // A note's line in the list: a page's to-dos, else its words.
 function noteLine(item: NoteItem): string {

@@ -7,10 +7,11 @@ import { Markdown } from "../../lib/markdown.js";
 import { IconNote } from "../../ui/icons.js";
 import { TextArea } from "../../ui/fields.js";
 import { t } from "../../lib/i18n.js";
-import { edgeLine } from "./model.js";
+import { EDGE_NOTE_MAX, edgeLine } from "./model.js";
+import { keep } from "./own_events.js";
 import type { BoardEdge, BoardItem, EdgeLine } from "./model.js";
 import type { Ghost } from "./canvas_pointer.js";
-import { GhostLine } from "../../shared/plane_parts.js";
+import { ArrowMarker, GhostLine } from "../../shared/plane_parts.js";
 
 // A press on a relation selects it; the right-click is its menu.
 export type EdgeHandlers = {
@@ -41,8 +42,7 @@ type EdgeLinesProps = {
 export function EdgeLines({ lines, selEdge, ghost, handlers, proposed }: EdgeLinesProps): JSX.Element {
   return (
     <svg class="bd-edges" aria-hidden="true">
-      <defs><marker id="bd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-        <path d="M0 0L10 5L0 10z" /></marker></defs>
+      <defs><ArrowMarker id="bd-arrow" /></defs>
       {lines.map(([edge, line]) => (
         <g key={edge.id} class={edgeClass("bd-edge", edge, selEdge, proposed)}>
           <line x1={line.x1} y1={line.y1} x2={line.x2} y2={line.y2} class="bd-edge-hit"
@@ -86,8 +86,6 @@ type EdgeNoteProps = {
   onEdgeNote: (id: string, note: string) => void;
 };
 
-const keep = (e: Event) => e.stopPropagation();
-
 // A relation's note, under its chip while it is selected: read, or written after a click.
 export function EdgeNote({ lines, selEdge, noteEdit, handlers, onNoteEdit, onEdgeNote }: EdgeNoteProps): JSX.Element | null {
   const shown = lines.find(([edge]) => selEdge === edge.id && (edge.note || noteEdit === edge.id));
@@ -108,7 +106,7 @@ type EdgeNoteTextProps = { value: string; onText: (text: string) => void; onDone
 
 // A relation's note being written: focused at once; Escape or leaving it stops.
 function EdgeNoteText({ value, onText, onDone }: EdgeNoteTextProps): JSX.Element {
-  return <TextArea bare autoFocus className="bd-edge-note-text" value={value} spellcheck={false} maxLength={4000}
+  return <TextArea bare autoFocus className="bd-edge-note-text" value={value} spellcheck={false} maxLength={EDGE_NOTE_MAX}
     label={t("the relation's note, in markdown")} placeholder={t("why the two are related…")}
     onInput={(e) => onText(e.currentTarget.value)}
     onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") onDone(); }} onBlur={onDone} />;

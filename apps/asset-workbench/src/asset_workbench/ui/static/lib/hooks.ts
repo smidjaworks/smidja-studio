@@ -255,8 +255,10 @@ type CarriesFiles = { dataTransfer?: DataTransfer | null; clipboardData?: DataTr
 // Every file a drop or a paste carries, in the order given.
 export const filesOf = (event: CarriesFiles): File[] => [...((event.clipboardData || event.dataTransfer)?.files || [])];
 
+export const isImageFile = (file: File): boolean => file.type.startsWith("image/");
+
 // Every image file a drop or a paste carries, in the order given.
-export const imageFilesOf = (event: CarriesFiles): File[] => filesOf(event).filter((file) => file.type.startsWith("image/"));
+export const imageFilesOf = (event: CarriesFiles): File[] => filesOf(event).filter(isImageFile);
 
 // Whether a drag carries files at all (their types are hidden until the drop).
 export const dragsFiles = (event: { dataTransfer?: DataTransfer | null }): boolean =>

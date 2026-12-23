@@ -15,7 +15,6 @@ import type { JSX } from "preact";
 import { useEffect, useRef } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { clamp } from "../../lib/format.js";
-import { useAction } from "../../ui/action.js";
 import { Check } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { NumberField } from "../../ui/fields.js";
@@ -70,7 +69,7 @@ export function openBoardPrompts(key: string, open: PromptsOpen, live: PromptsLi
   openDialog(BOARD_PROMPTS, key, open, live);
 }
 
-export type PromptsDialogProps = { sessionId: string; open: PromptsOpen; live: PromptsLive | null; onDone: () => void; onClose: () => void };
+type PromptsDialogProps = { sessionId: string; open: PromptsOpen; live: PromptsLive | null; onDone: () => void; onClose: () => void };
 
 // The parts the writer reads, each a tick with what it holds.
 function readsOf(parts: Parts): [ReadKey, string][] {

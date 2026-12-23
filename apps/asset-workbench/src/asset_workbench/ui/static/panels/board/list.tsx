@@ -18,7 +18,7 @@ import { PanelGrip } from "../../ui/panel_grip.js";
 import { LayersStrip } from "../../shared/layers_strip.js";
 import type { LayerRowData } from "../../shared/layers_row.js";
 import { isContainer, kindFor, nameOf } from "./kinds.js";
-import { membersOf, textOf } from "./model.js";
+import { NAME_MAX, membersOf, textOf } from "./model.js";
 import type { BoardDoc, BoardItem, Point } from "./model.js";
 import { Relations } from "./selection_bar.js";
 import { toggled } from "../../lib/collections.js";
@@ -114,7 +114,7 @@ export function BoardList({ doc, selection, open, onOpen, onPick, onShow, onRena
   };
   const one = selection.size === 1 ? byId.get([...selection][0]) : null;
   return <LayersStrip className={"bd-list" + (waiting ? " waiting" : "")} rows={rows} open={open} onOpen={onOpen}
-    title={t("on the board")} foldLabel={t("fold the list")} showLabel={t("show the list of what is on the board")} nameMax={120}
+    title={t("on the board")} foldLabel={t("fold the list")} showLabel={t("show the list of what is on the board")} nameMax={NAME_MAX}
     onPick={onPick} onDouble={onShow} onHover={onHover} onRename={onRename} onMenu={onMenu} onMove={move} nameAsk={nameAsk}
     empty={query ? t("nothing here is called that") : t("nothing on the board yet")}
     top={<TextField bare type="search" className="fbar-search" label={t("find on the board")} placeholder={t("find on the board")}

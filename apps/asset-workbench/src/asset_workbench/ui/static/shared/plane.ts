@@ -17,7 +17,7 @@
 import { useRef, useState } from "../vendor/hooks.module.js";
 import { clamp } from "../lib/format.js";
 import { useElementSize, useLatest } from "../lib/hooks.js";
-import { useWheelZoom } from "../lib/view.js";
+import { pointIn, useWheelZoom } from "../lib/view.js";
 import type { Size } from "../lib/view.js";
 import { usePlaneDrag } from "./plane_drag.js";
 import type { Ghost, Moving, PlaneLive } from "./plane_drag.js";
@@ -74,7 +74,7 @@ export function usePlane(options: PlaneOptions) {
   // A point on the screen as a point on the plane.
   const toPlane = (e: { clientX: number; clientY: number }): Place => {
     const rect = (planeRef.current as HTMLDivElement).getBoundingClientRect(); // a press reaches only a drawn plane
-    return { x: (e.clientX - rect.left - view.x) / view.zoom, y: (e.clientY - rect.top - view.y) / view.zoom };
+    return pointIn(view, rect, e.clientX, e.clientY);
   };
   useWheelZoom(planeRef, { view, onView: setView, min: zoomMin, max: zoomMax }, [ready]);
   const size = useElementSize(planeRef, [ready]);

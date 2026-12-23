@@ -6,7 +6,7 @@ import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
 import { keyOf } from "../../lib/keymap.js";
 import { knob } from "../../lib/knobs.js";
-import { dragsFiles } from "../../lib/hooks.js";
+import { dragsFiles, filesOf } from "../../lib/hooks.js";
 import { usePlaceStatus } from "../../lib/place_status.js";
 import { KeyHints } from "../../ui/key_hints.js";
 import { ContextMenu } from "../../ui/menus.js";
@@ -18,7 +18,7 @@ import { NameDialog } from "../../shared/name_dialog.js";
 import { carriesHeld, heldIn } from "../../shared/shelf_drag.js";
 import { SavePaletteDialog } from "../../shared/saved_palettes.js";
 import { namedColoursOf, scopeName } from "./making.js";
-import { t, tn, tw } from "../../lib/i18n.js";
+import { t, tn } from "../../lib/i18n.js";
 import type { BoardDoc } from "./model.js";
 import { isContainer } from "./kinds.js";
 import { BoardTabs, SendDialog, carried } from "./boards.js";
@@ -43,7 +43,7 @@ export function savingText(board: BoardState): string {
   return saving === "failed" ? t("not saved") : t("saved");
 }
 
-export function BoardHead({ board, doc }: PartProps): JSX.Element {
+export function BoardHead({ board, doc }: Pick<PartProps, "board" | "doc">): JSX.Element {
   const { others, docs, props } = board;
   const groups = doc.items.filter(isContainer).length;
   const selected = board.sel.selection.size;
@@ -65,12 +65,10 @@ export function BoardHead({ board, doc }: PartProps): JSX.Element {
 }
 
 // The empty board: what it is about, the adds, and the chat while it is on.
-export function BoardEmpty({ board }: PartProps): JSX.Element {
+export function BoardEmpty({ board }: Pick<PartProps, "board">): JSX.Element {
   return (
     <EmptyState className="bd-empty" icon={IconBoard} title={t("what is the game about?")}
-      action={<>
-        <AddButtons onAdd={(id) => putInView(board, id)} onChat={() => showChat(board)} />
-      </>}>
+      action={<AddButtons onAdd={(id) => putInView(board, id)} onChat={() => showChat(board)} />}>
       {t("Drop pictures here, paste one, or double-click anywhere to write a note.")}<br />
       {t("Nothing here is a prompt yet; any of it can become one later.")}
     </EmptyState>
@@ -85,7 +83,7 @@ export function dropOn(board: BoardState, e: DragEvent): void {
     board.shelf.drop(held, board.views.pointAt(e.clientX, e.clientY));
     return;
   }
-  const files = [...(e.dataTransfer?.files || [])];
+  const files = filesOf(e);
   if (!files.length) return;
   e.preventDefault();
   board.edits.upload(files, board.views.pointAt(e.clientX, e.clientY));
@@ -107,7 +105,7 @@ export function BoardHints({ board }: { board: BoardState }): JSX.Element {
 }
 
 // The board's questions: rename or remove a board (one there is in the list).
-function BoardQuestions({ board, doc }: PartProps): JSX.Element | null {
+function BoardQuestions({ board, doc }: Pick<PartProps, "board" | "doc">): JSX.Element | null {
   const { others, props } = board;
   const asking = others.asking;
   const asked = asking && (asking.what === "rename" || asking.what === "remove") ? others.boardRow(asking.id) : null;
@@ -129,7 +127,7 @@ function BoardQuestions({ board, doc }: PartProps): JSX.Element | null {
 
 // "export the board", for the board shown or another tab's: of another the page knows only how
 // many things it holds.
-function BoardExport({ board, doc }: PartProps): JSX.Element | null {
+function BoardExport({ board, doc }: Pick<PartProps, "board" | "doc">): JSX.Element | null {
   const { others, props } = board;
   const asking = others.asking;
   const asked = asking?.what === "export" ? others.boardRow(asking.id) : null;
@@ -154,8 +152,8 @@ export function BoardDialogs({ board, actions, doc }: PartProps): JSX.Element {
         value={scopeName(opened.scope)} onClose={() => making.setMaking(null)} />}
       {others.tabMenu && <ContextMenu at={others.tabMenu.at} label={t("the board {name}", { name: others.boardRow(others.tabMenu.id)?.name || "" })}
         items={tabItems(others.tabMenu.id, props.list.boards.length >= 2)} onPick={others.pickBoard} onClose={() => others.setTabMenu(null)} />}
-      <BoardQuestions board={board} actions={actions} doc={doc} />
-      <BoardExport board={board} actions={actions} doc={doc} />
+      <BoardQuestions board={board} doc={doc} />
+      <BoardExport board={board} doc={doc} />
       {asking?.what === "send" && <SendDialog list={props.list} count={carried(doc.items, asking.ids).size} copy={asking.copy}
         onPick={(target) => others.send(target, asking.ids, asking.copy)} onClose={() => others.setAsking(null)} />}
     </>

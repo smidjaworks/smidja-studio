@@ -382,6 +382,8 @@ def test_a_page_is_a_card_and_is_written_in_its_drawer(workbench, page):
     expect(page.get_by_role("dialog", name="Lore")).to_be_visible()
     page.keyboard.press("Escape")
     expect(page.get_by_role("dialog", name="Lore")).to_have_count(0)
+    # Closed, it is written nowhere: its handle is back and a press takes it.
+    expect(page.locator(".bd-resize")).to_have_count(1)
     page.keyboard.press("Enter")  # the page is still selected
     expect(page.get_by_role("dialog", name="Lore")).to_be_visible()
     page.get_by_role("dialog", name="Lore").get_by_role("button", name="close").first.click()

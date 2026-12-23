@@ -61,7 +61,7 @@ def test_strokes_drawn_together_are_one_drawing_kept_on_the_board(workbench, pag
     _stroke(page, at, [(200, 200), (240, 230), (300, 210), (340, 260)])
     _stroke(page, at, [(220, 290), (330, 300)])
     page.keyboard.press("h")
-    expect(bar.get_by_role("button", name="highlighter · H")).to_have_attribute(
+    expect(bar.get_by_role("button", name="highlighter (H)")).to_have_attribute(
         "aria-pressed", "true"
     )
     _stroke(page, at, [(200, 250), (330, 250)])

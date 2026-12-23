@@ -5,10 +5,13 @@
 
 import { useEffect, useRef } from "../../vendor/hooks.module.js";
 import { defineKeys, useKeymap } from "../../lib/keymap.js";
+import { filesOf } from "../../lib/hooks.js";
+import { isTyping } from "../../lib/keys.js";
 import { useCommands } from "../../lib/commands.js";
 import { UNDO_ACTIONS } from "../../lib/history.js";
 import { defineKnobs } from "../../lib/knobs.js";
 import { t, w } from "../../lib/i18n.js";
+import { NOTE_SIZE, PAGE_SIZE, TEXT_MAX } from "./model.js";
 import type { BoardItem } from "./model.js";
 import { KINDS, isContainer, kindFor } from "./kinds.js";
 import { oneSelected } from "./board_actions.js";
@@ -18,8 +21,8 @@ import type { BoardState } from "./board_state.js";
 defineKnobs("board", {
   dblclick: { default: "note", label: w("a double-click on the plane adds"), kind: "choice",
     options: [["note", w("a note")], ["page", w("a page")], ["nothing", w("nothing")]] },
-  note_size: { default: [220, 140], label: w("a new note is"), hint: w("width × height, in board units"), kind: "size", min: 80, max: 2000, step: 10, unit: "px" },
-  page_size: { default: [520, 420], label: w("a new page is"), kind: "size", min: 80, max: 2000, step: 10, unit: "px" },
+  note_size: { default: NOTE_SIZE, label: w("a new note is"), hint: w("width × height, in board units"), kind: "size", min: 80, max: 2000, step: 10, unit: "px" },
+  page_size: { default: PAGE_SIZE, label: w("a new page is"), kind: "size", min: 80, max: 2000, step: 10, unit: "px" },
   save_after: { default: 500, label: w("save after"), hint: w("the pause after a change before the board is written"), kind: "number", min: 100, max: 5000, step: 100, unit: "ms" },
 });
 
@@ -51,11 +54,6 @@ defineKeys("board.pen", {
   thinner: { keys: ["["], label: w("thinner") },
   thicker: { keys: ["]"], label: w("thicker") },
 });
-
-const isTyping = (e: Event): boolean => {
-  const target = e.target as HTMLElement; // a key or a paste always has an element for its target
-  return /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable;
-};
 
 type Act = (fn: (one: BoardItem | null) => unknown) => (e: KeyboardEvent) => boolean;
 
@@ -105,7 +103,7 @@ function useBoardScope(board: BoardState, actions: BoardActions, act: Act) {
 }
 
 // The chat's key, heard even while typing in its box (so it closes what it opened) and with a page
-// open: it opens or closes the drawer, and undocks a pinned column (board_state.ts, `toggle`).
+// open: it opens or closes the sheet, and unpins a pinned band (board_state.ts, `toggle`).
 function useChatKey(board: BoardState) {
   useKeymap("board", { chat: () => { board.talk.toggle(); return true; } }, { typing: true });
 }
@@ -128,12 +126,12 @@ function usePaste(board: BoardState) {
   const pasteRef = useRef<(e: ClipboardEvent) => void>(() => {});
   pasteRef.current = (e) => {
     if (isTyping(e) || sel.pageOpen || document.querySelector(".dialog-scrim")) return;
-    const files = [...(e.clipboardData?.files || [])];
+    const files = filesOf(e);
     if (files.length) { e.preventDefault(); edits.upload(files, views.centreOfView(), true); return; }
     const text = e.clipboardData?.getData("text/plain");
     if (text && text.trim()) {
       e.preventDefault();
-      edits.add(KINDS.note.create(views.centreOfView(), { w: 240, h: 160, text: text.slice(0, 20000) }), { near: views.centreOfView() });
+      edits.add(KINDS.note.create(views.centreOfView(), { text: text.slice(0, TEXT_MAX) }), { near: views.centreOfView() });
     }
   };
   useEffect(() => {

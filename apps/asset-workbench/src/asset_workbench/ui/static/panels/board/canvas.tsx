@@ -24,7 +24,6 @@ import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { useKeymap } from "../../lib/keymap.js";
 import { useWheelZoom } from "../../lib/view.js";
-import type { View } from "../../lib/view.js";
 import type { MarkdownOptions } from "../../lib/markdown.js";
 import { t, tw, w } from "../../lib/i18n.js";
 import { Chip } from "../../ui/chip.js";
@@ -32,11 +31,11 @@ import { ownName } from "./model.js";
 import type { BoardItem, Frame, MadeLink, Point } from "./model.js";
 import { isContainer, kindFor } from "./kinds.js";
 import { Stroke } from "./ink.js";
-import type { PenState } from "./ink.js";
 import { useCanvasPointer } from "./canvas_pointer.js";
 import type { PointerOptions } from "./canvas_pointer.js";
 import { EdgeLabels, EdgeLines, EdgeNote, placed } from "./canvas_edges.js";
 import type { EdgeHandlers } from "./canvas_edges.js";
+import type { BoardMenu } from "./board_menus.js";
 import { CatalogTieLabels, CatalogTieLines, useCatalogTies } from "./catalog_ties.js";
 import { DragBox, RelateDot } from "../../shared/plane_parts.js";
 
@@ -46,9 +45,9 @@ export const ZOOM_MAX = 4;
 const MADE_TITLE: Record<string, string> = { character: w("open the character in the catalog"), asset: w("open the asset in the catalog"), background: w("open the background in the catalog"), prompts: w("open the prompts in generate"), palette: w("open generate, where the palette is on") };
 
 // A right-click on the board, a thing or a relation: what it was on, where on the board and on screen.
-export type CanvasMenu = { kind: "board" | "item" | "edge"; id: string | null; point: Point; at: Point; fromList?: boolean };
+type CanvasMenu = BoardMenu & { point: Point };
 
-export type BoardCanvasProps = Omit<PointerOptions, "isPanning"> & {
+type BoardCanvasProps = Omit<PointerOptions, "isPanning"> & {
   selEdge: string | null;
   hover?: string | null;
   // What a change made elsewhere just touched: ringed a moment (board_sync.ts).

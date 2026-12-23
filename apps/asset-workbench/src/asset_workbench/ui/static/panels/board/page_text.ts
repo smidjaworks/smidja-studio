@@ -34,7 +34,7 @@ export function withBody(text: string, body: string): string {
 
 // ---- putting markdown in ----
 
-export type LineKind = "heading" | "list" | "todo" | "quote";
+type LineKind = "heading" | "list" | "todo" | "quote";
 
 // What starts a line of a kind, and the start of any marked line (taken off before another goes on).
 const LINE_KINDS: Record<LineKind, { start: string; is: RegExp }> = {

@@ -13,7 +13,7 @@ import { DialogError } from "../../ui/dialog_error.js";
 import { DialogFoot } from "../../ui/dialog_foot.js";
 import { FormRow, FormRows } from "../../ui/form_rows.js";
 import { useAction } from "../../ui/action.js";
-import { bounds, newId } from "./model.js";
+import { BOARD_NAME_MAX, bounds, newId } from "./model.js";
 import type { BoardDoc, BoardEdge, BoardItem, Point } from "./model.js";
 import { t, tn } from "../../lib/i18n.js";
 
@@ -81,7 +81,7 @@ export function SendDialog({ list, count, copy, onPick, onClose }: SendDialogPro
           </div>
         </FormRow>}
         <FormRow label={t("a new board")}>
-          <TextField bare label={t("a new board")} value={name} placeholder={t("its name")} maxLength={60} onInput={(e) => setName(e.currentTarget.value)} />
+          <TextField bare label={t("a new board")} value={name} placeholder={t("its name")} maxLength={BOARD_NAME_MAX} onInput={(e) => setName(e.currentTarget.value)} />
         </FormRow>
         <DialogError error={problem} />
       </FormRows>

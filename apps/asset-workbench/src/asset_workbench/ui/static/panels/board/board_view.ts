@@ -7,6 +7,7 @@ import { clamp } from "../../lib/format.js";
 import { pref, setPref } from "../../lib/prefs.js";
 import { useElementSize } from "../../lib/hooks.js";
 import type { ElementSize } from "../../lib/hooks.js";
+import { pointIn, zoomAt } from "../../lib/view.js";
 import type { View } from "../../lib/view.js";
 import { bounds } from "./model.js";
 import type { BoardItem, Frame, Point } from "./model.js";
@@ -68,10 +69,7 @@ export function useBoardView(boardId: string, isReady: boolean) {
     const frame = bounds(things);
     if (frame && size.width) setView(viewOn(frame, size, 160, 1));
   };
-  const zoomBy = (factor: number) => setView((was) => {
-    const zoom = clampZoom(was.zoom * factor);
-    return { zoom, x: size.width / 2 - ((size.width / 2 - was.x) * zoom) / was.zoom, y: size.height / 2 - ((size.height / 2 - was.y) * zoom) / was.zoom };
-  });
+  const zoomBy = (factor: number) => setView((was) => zoomAt(was, size.width / 2, size.height / 2, clampZoom(was.zoom * factor)));
   // The thing in the middle of the view, at the same zoom.
   const centreOn = (item: Frame) =>
     setView((was) => ({ ...was, x: size.width / 2 - (item.x + item.w / 2) * was.zoom, y: size.height / 2 - (item.y + item.h / 2) * was.zoom }));
@@ -92,7 +90,7 @@ export function useBoardView(boardId: string, isReady: boolean) {
   // A board point from a point on screen.
   const pointAt = (clientX: number, clientY: number): Point => {
     const rect = (holderRef.current as HTMLDivElement).getBoundingClientRect(); // a drop lands on the holder, so it is there
-    return { x: (clientX - rect.left - view.x) / view.zoom, y: (clientY - rect.top - view.y) / view.zoom };
+    return pointIn(view, rect, clientX, clientY);
   };
   return { view, setView, size, holderRef, centreOfView, fit, frameThings, zoomBy, centreOn, reveal, isAway, keepAbove, pointAt };
 }

@@ -8,7 +8,7 @@ import { keyOf, useKeymapVersion } from "../../lib/keymap.js";
 import { Switch } from "../../ui/toggles.js";
 import { ComboBox } from "../../ui/select.js";
 import { TextField } from "../../ui/fields.js";
-import { RELATIONS, coloursOf, membersOf, ownName, pictureUrl } from "./model.js";
+import { NAME_MAX, RELATIONS, RELATION_MAX, membersOf, ownName, pictureColours } from "./model.js";
 import type { BoardDoc, BoardEdge, BoardItem, ChangeOptions, EdgePatch, ItemPatch } from "./model.js";
 import { kindFor, nameOf, reading } from "./kinds.js";
 import type { KindContext, OnCatalog } from "./kinds.js";
@@ -16,6 +16,7 @@ import { becomes, makeItems } from "./board_menus.js";
 import { scopeOf } from "./making.js";
 import { useCast } from "./character.js";
 import type { CastRead } from "./cast.js";
+import { keep, leave } from "./own_events.js";
 import { CatalogSave } from "./board_catalog_save.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 
@@ -23,9 +24,6 @@ import { t, tn, tw } from "../../lib/i18n.js";
 export type BarAction = "note" | "reverse" | "remove" | "group" | "relate" | "edit" | "colours" | "draw";
 
 type FieldRef = { current: HTMLSpanElement | null };
-const keep = (e: Event) => e.stopPropagation();
-// Enter in a field leaves it: onEnter hears the input's own keydown, so its target is the input.
-const leave = (e: KeyboardEvent) => (e.currentTarget as HTMLInputElement).blur();
 
 type EdgeBarProps = { doc: BoardDoc; edge: BoardEdge; fieldRef: FieldRef; onEdge: (id: string, patch: EdgePatch) => void; onAction: (what: BarAction) => void };
 
@@ -39,7 +37,7 @@ function EdgeBar({ doc, edge, fieldRef, onEdge, onAction }: EdgeBarProps): JSX.E
       <span class="hint">{nameOf(from)} →</span>
       <span class="bd-bar-field" ref={fieldRef}>
         <ComboBox label={t("what it is to it")} value={edge.label} placeholder={t("name it: favourite weapon, lives in…")}
-          options={RELATIONS} onInput={(e) => onEdge(edge.id, { label: e.currentTarget.value.slice(0, 80) })} />
+          options={RELATIONS} onInput={(e) => onEdge(edge.id, { label: e.currentTarget.value.slice(0, RELATION_MAX) })} />
       </span>
       <span class="hint">→ {nameOf(to)}</span>
       <Switch label={t("loose")} title={t("dashed: reminds me of, left out when making")} checked={!!edge.loose}
@@ -88,14 +86,14 @@ function contextOf(props: SelectionBarProps, it: BoardItem, fieldRef: FieldRef, 
   const nameField = (
     <span class="bd-bar-field" ref={fieldRef}>
       <TextField bare ariaLabel={t("name")} value={ownName(it)} placeholder={tw(kindFor(it).namePlaceholder) || t("name it")}
-        maxLength={120} onInput={(e) => onItem(it.id, { name: e.currentTarget.value })} onEnter={leave} />
+        maxLength={NAME_MAX} onInput={(e) => onItem(it.id, { name: e.currentTarget.value })} onEnter={leave} />
     </span>
   );
   return {
     nameField, patch: (patch, opts) => onItem(it.id, patch, opts), edit: () => onAction("edit"), coloursFrom: () => onAction("colours"),
     draw: () => onAction("draw"), remove: () => onAction("remove"), boardColours: boardColours ? boardColours() : [],
     things: doc.items, put: props.onPut, makes, becomes: becomes(it, true), make: (id) => props.onMake(id, it.id), openCatalog: props.onCatalog ?? null,
-    count: (id) => membersOf(doc.items, id).length, pictures: reading(doc.items, "pictures", cast), colours: (picture) => coloursOf(pictureUrl(picture, 200)),
+    count: (id) => membersOf(doc.items, id).length, pictures: reading(doc.items, "pictures", cast), colours: pictureColours,
   };
 }
 

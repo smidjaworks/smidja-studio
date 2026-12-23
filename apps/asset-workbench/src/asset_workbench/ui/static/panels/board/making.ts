@@ -5,15 +5,14 @@
 // is given. The dialog is prompts_dialog.tsx; what talks to the server is make.tsx. The chat's
 // chips name a thing as these do (chat.tsx).
 
-import { joined } from "../../lib/format.js";
+import { cutText, joined } from "../../lib/format.js";
 import { titleOf } from "../../lib/markdown.js";
 import { membersOf, ownName } from "./model.js";
 import type { BoardDoc, BoardItem, NoteItem, PictureItem } from "./model.js";
 import { isContainer, kindFor, nameOf, reading } from "./kinds.js";
+import { MAX_COLOURS } from "./swatch_model.js";
 import type { CastRead } from "./cast.js";
 import { tn } from "../../lib/i18n.js";
-
-export const MAX_PALETTE = 16;
 
 // What a make acts on: a group's things (and the things of the groups inside it), or the things
 // selected (a selected group counts as its things). `owners` are what the made link is kept on.
@@ -74,7 +73,7 @@ export function partsOf(doc: BoardDoc, scope: Scope, cast: CastRead | null): Par
   return {
     pictures: reading(things, "pictures", cast),
     notes: reading(things, "notes", cast).filter((note) => note.text.trim()),
-    colours: [...new Set(reading(things, "colours", cast).flatMap((swatch) => swatch.colours))].slice(0, MAX_PALETTE),
+    colours: [...new Set(reading(things, "colours", cast).flatMap((swatch) => swatch.colours))].slice(0, MAX_COLOURS),
     colourNames: colourNamesOf(things, cast),
     relations: relationsOf(doc, ids),
     // A group's make may also read the notes of no group: the board's loose thoughts about the game.
@@ -93,7 +92,7 @@ export function namedColoursOf(scope: Scope, cast: CastRead | null): { hex: stri
   return hexes.map((hex) => (names[hex] ? { hex, name: names[hex] } : { hex }));
 }
 
-export type Idea = {
+type Idea = {
   name: string;
   notes: ReadonlyArray<NoteItem>;
   described: ReadonlyArray<[string, string]>;
@@ -122,7 +121,7 @@ export const describedOf = (pictures: ReadonlyArray<PictureItem>, said: Record<s
 export function chipName(it: BoardItem): string {
   if (it.kind !== "note" || kindFor(it).reads !== "notes" || titleOf(it.text)) return nameOf(it);
   const words = it.text.replace(/[#*_`>[\]]|- \[[ x]\]/g, " ").replace(/\s+/g, " ").trim();
-  return words.length > 32 ? words.slice(0, 31) + "…" : words || nameOf(it);
+  return cutText(words, 32) || nameOf(it);
 }
 
 // "2 notes · a page · a picture · a swatch": what the things read are.

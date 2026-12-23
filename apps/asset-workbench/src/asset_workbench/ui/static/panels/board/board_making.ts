@@ -6,8 +6,9 @@ import { useState } from "../../vendor/hooks.module.js";
 import { useBanner } from "../../ui/banner.js";
 import { useProgress } from "../../state/progress.js";
 import { t, tn } from "../../lib/i18n.js";
-import { coloursOf, pictureUrl } from "./model.js";
+import { pictureColours } from "./model.js";
 import type { MadeLink } from "./model.js";
+import { MAX_COLOURS } from "./swatch_model.js";
 import { reading } from "./kinds.js";
 import { describePictures, handPalette } from "./make.js";
 import type { GenerateTabs } from "./make.js";
@@ -23,9 +24,9 @@ import type { Workflow } from "../../shared/pipelines_model.js";
 export const IN_CATALOG = new Set(["character", "asset", "background"]);
 
 // A make dialog: what it makes, of which scope (the catalog's, or a saved palette named).
-export type Making = { what: "catalog" | "saved-palette"; scope: Scope };
+type Making = { what: "catalog" | "saved-palette"; scope: Scope };
 
-export type MakingOptions = {
+type MakingOptions = {
   boardId: string;
   workflows: ReadonlyArray<Workflow>;
   docs: DocState;
@@ -41,7 +42,7 @@ function coloursFor(docs: DocState, scope: Scope, cast: CastRead): Promise<strin
   const colours = paletteOf(docs.current(), scope, cast);
   if (colours.length) return Promise.resolve(colours);
   const pictures = reading(scope.things, "pictures", cast);
-  return Promise.all(pictures.slice(0, 4).map((p) => coloursOf(pictureUrl(p, 200)))).then((all) => [...new Set(all.flat())].slice(0, 16));
+  return Promise.all(pictures.slice(0, 4).map((p) => pictureColours(p))).then((all) => [...new Set(all.flat())].slice(0, MAX_COLOURS));
 }
 
 export function useBoardMaking({ boardId, workflows, docs, cast, tabs, onTabs, onOpenTab }: MakingOptions) {
@@ -49,13 +50,11 @@ export function useBoardMaking({ boardId, workflows, docs, cast, tabs, onTabs, o
   const track = useProgress();
   const [making, setMaking] = useState<Making | null>(null);
   const keepMade = (scope: Scope, link: MadeLink) => docs.change((doc) => withMade(doc, scope.owners, link));
-  const made = (scope: Scope) => (link: MadeLink, answer: GenerateTabs | null = null, thenOpen = false) => {
+  // What the catalog's dialog made.
+  const made = (scope: Scope) => (link: MadeLink) => {
     setMaking(null);
     keepMade(scope, link);
-    if (answer && onTabs) onTabs(answer);
-    if (IN_CATALOG.has(link.kind)) showBanner.done(t("made {name}; it is in the catalog", { name: link.name ?? "" }));
-    else if (thenOpen && onOpenTab && link.tab) onOpenTab(link.tab);
-    else showBanner.done(t("wrote {what}; they wait in generate", { what: link.label }));
+    showBanner.done(t("made {name}; it is in the catalog", { name: link.name ?? "" }));
   };
   // "prompts…": its dialog is the shell's (app/session_dialogs.tsx), so the writer may outlive
   // this place. Written, the link is kept on what it was made from; done, the tab opens or a toast says so.
@@ -86,5 +85,3 @@ export function useBoardMaking({ boardId, workflows, docs, cast, tabs, onTabs, o
   };
   return { making, setMaking, made, openPrompts, giveColours, describeAll };
 }
-
-export type MakingControls = ReturnType<typeof useBoardMaking>;

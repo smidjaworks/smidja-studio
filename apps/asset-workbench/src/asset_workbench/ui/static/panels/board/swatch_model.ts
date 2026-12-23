@@ -15,7 +15,7 @@ export const swatchWidth = (count: number): number => Math.max(120, count * 30 +
 export type BoardColour = { hex: string; name: string };
 
 // `hex` moved toward white (by > 0) or black (by < 0), by that share of the way.
-export function shade(hex: string, by: number): string {
+function shade(hex: string, by: number): string {
   const to = by > 0 ? 255 : 0;
   const [r, g, b] = hexToRgb(hex).map((value) => value + (to - value) * Math.abs(by));
   return hexOf(r, g, b);
@@ -58,7 +58,7 @@ export function addItems(item: SwatchItem, pictures: ReadonlyArray<PictureItem>,
   ];
 }
 
-export type AddToOptions = {
+type AddToOptions = {
   pictures: ReadonlyArray<PictureItem>;
   coloursOf: (picture: PictureItem) => Promise<string[]>;
   patch: (patch: ItemPatch) => void;

@@ -20,7 +20,6 @@ import * as api from "../../lib/api.js";
 import { joined } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
 import { Chip } from "../../ui/chip.js";
-import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { IconUser } from "../../ui/icons.js";
 import { MenuButton } from "../../ui/menus.js";
 import { useAction } from "../../ui/action.js";
@@ -29,7 +28,7 @@ import { sourceOf } from "../../shared/sources.js";
 import { TrackLine } from "../../shared/track_player.js";
 import { useLive, useSeen } from "./live.js";
 import { keepButton } from "./sound.js";
-import { laidOut, madeOf, partRefs, reelOf } from "./cast.js";
+import { characterOf, laidOut, madeLine, madeOf, partRefs, reelOf } from "./cast.js";
 import type { Cast, Character, MadeSlot, ReelSlot } from "./cast.js";
 import type { CharacterItem } from "./model.js";
 import type { BodyProps, KindContext } from "./kinds.js";
@@ -42,7 +41,7 @@ export const useCast = (): Cast | null => useContext(CastContext);
 function useCharacter(item: CharacterItem): Character | null | undefined {
   const cast = useCast();
   if (!cast?.data) return undefined;
-  return cast.data.characters.find((one) => one.id === item.ref) ?? null;
+  return characterOf(cast, item.ref) ?? null;
 }
 
 // A character's reel as the board's catalog has it: none before it is read, or for none.
@@ -59,13 +58,8 @@ export function Portrait({ character }: { character: Character | null | undefine
 
 // "enemy · 48 px · 2 of 5 made", or "enemy · nothing made yet": what the catalog knows of it.
 function factsOf(character: Character, reel: ReelSlot[]): string {
-  const made = madeOf(reel).length;
-  if (!made) return joined(character.role, t("nothing made yet"));
-  return joined(
-    character.role,
-    character.effective_height ? `${character.effective_height} px` : null,
-    t("{made} of {all} made", { made, all: reel.length }),
-  );
+  const hasSize = madeOf(reel).length > 0 && character.effective_height;
+  return joined(character.role, hasSize && `${character.effective_height} px`, madeLine(reel));
 }
 
 type HeadProps = { item: CharacterItem; character: Character | null | undefined; reel: ReelSlot[] };

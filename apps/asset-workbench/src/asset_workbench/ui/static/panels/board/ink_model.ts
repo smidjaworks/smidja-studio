@@ -18,9 +18,9 @@ import { newId } from "./model.js";
 import type { BoardDoc, BoardItem, InkItem, Pen, Point, Stroke } from "./model.js";
 
 export const SIZES: Record<Pen, number[]> = { pen: [2, 4, 8], marker: [6, 10, 16], highlighter: [12, 20, 32] };
-export const STROKES_MAX = 500;
-export const STROKE_NUMBERS = 4000;
-export const INK_MAX = 400_000;
+const STROKES_MAX = 500;
+const STROKE_NUMBERS = 4000;
+const INK_MAX = 400_000;
 // How near (in board units) a stroke must start to the drawing being made to join it.
 const NEAR = 160;
 const PAD = 2;
@@ -112,7 +112,7 @@ export function thin(points: ReadonlyArray<number>, tolerance: number): number[]
 }
 
 // A stroke too long for one is cut into pieces that overlap by a point.
-export function pieces(stroke: Stroke): Stroke[] {
+function pieces(stroke: Stroke): Stroke[] {
   const points = stroke.points;
   if (points.length <= STROKE_NUMBERS) return [stroke];
   const out: Stroke[] = [];
@@ -137,7 +137,7 @@ function boxOf(points: ReadonlyArray<number>, pad: number): Box {
 
 const numbersIn = (it: InkItem): number => it.strokes.reduce((n, stroke) => n + stroke.points.length, 0);
 // How many numbers of points the board's drawings hold.
-export const inkOf = (items: ReadonlyArray<BoardItem>): number => items.reduce((n, it) => n + (it.kind === "ink" ? numbersIn(it) : 0), 0);
+const inkOf = (items: ReadonlyArray<BoardItem>): number => items.reduce((n, it) => n + (it.kind === "ink" ? numbersIn(it) : 0), 0);
 
 // Whether a stroke whose box is `box` (board units) lands near the drawing `it`.
 const near = (it: InkItem, box: Box): boolean =>
@@ -167,7 +167,7 @@ function withStroke(it: InkItem, stroke: Stroke): InkItem {
     vw: Math.round(x1 - x0), vh: Math.round(y1 - y0), strokes: [...strokes, { ...stroke, points: shift(local) }] };
 }
 
-export type PutStroke = { items: BoardItem[]; into: string };
+type PutStroke = { items: BoardItem[]; into: string };
 
 // Where a finished stroke goes: `items` with it in, and the drawing it went into. `into` is the
 // drawing the pen is drawing into (its session's, or the one chosen with *draw into*), `forced`

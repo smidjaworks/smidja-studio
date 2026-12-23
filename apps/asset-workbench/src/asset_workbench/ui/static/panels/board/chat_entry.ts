@@ -10,7 +10,7 @@ import { w } from "../../lib/i18n.js";
 import { IconChat } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
 
-export type ChatEntry = {
+type ChatEntry = {
   id: "chat";
   label: string;
   desc: string;

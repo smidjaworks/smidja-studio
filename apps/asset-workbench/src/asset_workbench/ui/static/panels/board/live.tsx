@@ -20,7 +20,7 @@ import * as api from "../../lib/api.js";
 import { isBoolean, usePref } from "../../lib/prefs.js";
 import { t, tn } from "../../lib/i18n.js";
 import { isMotionReduced } from "../../lib/motion.js";
-import { Switch } from "../../ui/toggles.js";
+import { Switch, checkedOf } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { Sprite, sheetAnimUrl, usePlayback } from "../../shared/anim_play.js";
 import type { Clock } from "../../shared/anim_play.js";
@@ -29,11 +29,11 @@ import type { PictureItem } from "./model.js";
 import type { KindContext } from "./kinds.js";
 
 // What a library entry plays, as the server reads it from the entry and its atlas.
-export type Played = Answer<"getCatalogPlayed">;
+type Played = Answer<"getCatalogPlayed">;
 // The frame set a sheet or an animation was saved from, and the step to open it on.
 export type OpenSet = (madeOn: NonNullable<Played["made_on"]>, step: string) => void;
 
-export type BoardLive = {
+type BoardLive = {
   clock: Clock;
   isPlaying: boolean;
   setPlaying: (isOn: boolean) => void;
@@ -77,11 +77,11 @@ export function useBoardLive(hasLive: boolean, onOpenSet: OpenSet | null = null)
 export function LiveSwitch({ live }: { live: BoardLive }): JSX.Element | null {
   if (!live.hasLive) return null;
   return <Switch label={t("animate")} title={t("play the animations on this board; off, each shows its first frame")}
-    checked={live.isPlaying} onChange={(e) => live.setPlaying((e.currentTarget as HTMLInputElement).checked)} />;
+    checked={live.isPlaying} onChange={(e) => live.setPlaying(checkedOf(e))} />;
 }
 
 // What a moving picture plays: undefined while it is asked, null when it cannot be read.
-export function usePlayed(item: PictureItem): Played | null | undefined {
+function usePlayed(item: PictureItem): Played | null | undefined {
   const { ref, anim } = item.source;
   const [played, setPlayed] = useState<Played | null | undefined>(undefined);
   useEffect(() => {

@@ -9,14 +9,14 @@ import type { JSX } from "preact";
 import { IconExpand, IconZoomIn, IconZoomOut } from "../../ui/icons.js";
 import { ExperimentalMark } from "../../ui/experimental_mark.js";
 import { chatEntry } from "./chat_entry.js";
-import { keyOf } from "../../lib/keymap.js";
+import { keyOf, withKey } from "../../lib/keymap.js";
 import { knob } from "../../lib/knobs.js";
 import { ADD_KEPT, DOCK_ADDS } from "./kinds.js";
 import type { KindAdd } from "./kinds.js";
 import { t, tw } from "../../lib/i18n.js";
 import { IconButton } from "../../ui/icon_button.js";
 
-const tipOf = (add: KindAdd): string => tw(add.desc) + (add.key ? ` · ${add.key}` : "");
+const tipOf = (add: KindAdd): string => withKey(tw(add.desc), add.key ?? "");
 
 type BoardDockProps = {
   onAdd: (id: string) => void;
@@ -41,14 +41,14 @@ export function BoardDock({ onAdd, zoom, onZoom, onFit, canFit, isShelfOpen, cha
           <add.icon size="md" />{tw(add.label)}</button>)}
       </div>
       {entry && <button type="button" class="bd-tool bd-chat-btn" aria-pressed={chat.isShown}
-        title={`${tw(entry.desc)} · ${keyOf("board", "chat")}`} onClick={chat.onToggle}>
+        title={withKey(tw(entry.desc), keyOf("board", "chat"))} onClick={chat.onToggle}>
         <entry.icon size="md" />{tw(entry.label)}<ExperimentalMark item={entry} size="icon" /></button>}
       <span class="bd-dock-rule"></span>
       <div class="bd-dock-zoom" role="group" aria-label={t("zoom")}>
         <IconButton icon={IconZoomOut} look="bd-tool icon" label={t("zoom out")} onClick={() => onZoom(1 / step())} />
         <span class="mono">{Math.round(zoom * 100)}%</span>
         <IconButton icon={IconZoomIn} look="bd-tool icon" label={t("zoom in")} onClick={() => onZoom(step())} />
-        <IconButton icon={IconExpand} look="bd-tool icon" label={t("fit the board")} hint={t("fit the board · F")} disabled={!canFit} onClick={onFit} />
+        <IconButton icon={IconExpand} look="bd-tool icon" label={t("fit the board")} hint={withKey(t("fit the board"), keyOf("board", "fit"))} disabled={!canFit} onClick={onFit} />
       </div>
     </div>
   );

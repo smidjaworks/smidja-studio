@@ -15,26 +15,25 @@ import { TextArea } from "../../ui/fields.js";
 import { Chip } from "../../ui/chip.js";
 import { IconPlus } from "../../ui/icons.js";
 import { t, tn } from "../../lib/i18n.js";
-import { isMoving, pictureUrl } from "./model.js";
+import { NOTE_SIZE, PAGE_SIZE, isMoving, pictureUrl } from "./model.js";
 import type { GroupItem, InkItem, ItemPatch, NoteItem, PictureItem, SwatchItem } from "./model.js";
 import { PageCard } from "./page.js";
 import { MovingBar, MovingPicture } from "./live.js";
 import { SIZES } from "./ink_model.js";
 import { widthOptions } from "./ink.js";
 import { MAX_COLOURS, addItems, addTo } from "./swatch_model.js";
+import { keep } from "./own_events.js";
 import type { BodyProps, KindContext } from "./kinds.js";
 
 // A new note's or page's size, [w, h], from settings › behaviour.
 export const sizeOf = (isPageSize: boolean): [number, number] =>
-  knob("board", isPageSize ? "page_size" : "note_size", isPageSize ? [520, 420] : [220, 140]);
+  knob("board", isPageSize ? "page_size" : "note_size", isPageSize ? PAGE_SIZE : NOTE_SIZE);
 // A note made a page grows to a page's size; made a note again it keeps its size.
 export const asPage = (item: NoteItem, isOn: boolean): ItemPatch => {
   const [w, h] = sizeOf(true);
   return { page: isOn || undefined, ...(isOn && item.w < w * 0.8 ? { w, h } : {}) };
 };
 
-// Wheel and press inside a note being written stay the note's: the board neither zooms nor drags.
-const keep = (e: Event) => e.stopPropagation();
 
 const wordsIn = (text: string | null): number => (text ?? "").split(/\s+/).filter(Boolean).length;
 

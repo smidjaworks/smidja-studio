@@ -12,6 +12,7 @@
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
+import { t } from "../../lib/i18n.js";
 import { useBanner } from "../../ui/banner.js";
 import { playsOf } from "../../shared/catalog_slots.js";
 import { drawnFrom } from "../../shared/character_refs.js";
@@ -60,7 +61,8 @@ export const createCharacter = (at: Point, character: { id: string; name: string
   ref: character.id, name: character.name,
 });
 
-const characterOf = (cast: CastRead | null, ref: string): Character | undefined =>
+// The character `ref` names in the board's catalog; undefined before it is read, or for one it has not.
+export const characterOf = (cast: CastRead | null, ref: string): Character | undefined =>
   cast?.data?.characters.find((one) => one.id === ref);
 
 // How high a card is (kinds.tsx, `tall`): what its character has in the board's catalog `cast`,
@@ -110,7 +112,7 @@ export function useCastNames(items: ReadonlyArray<BoardItem> | undefined, cast: 
   useEffect(() => {
     if (!cast.data || !items) return;
     for (const card of cardsOf(items)) {
-      const name = cast.data.characters.find((one) => one.id === card.ref)?.name;
+      const name = characterOf(cast, card.ref)?.name;
       if (name != null && name !== card.name) patch(card.id, { name }, { history: false });
     }
   }, [items, cast.data]);
@@ -210,6 +212,12 @@ export function readingsOf(card: CharacterItem, cast: CastRead | null): BoardIte
 // One column of a card's reel: an animation type the character has made (`url` plays it) or
 // still owes (required, nothing to play).
 export type ReelSlot = { type: AnimType; url: string | null };
+
+// What is made of a character, as a line says it: "2 of 5 made", or "nothing made yet".
+export const madeLine = (reel: ReadonlyArray<ReelSlot>): string => {
+  const made = madeOf(reel).length;
+  return made ? t("{made} of {all} made", { made, all: reel.length }) : t("nothing made yet");
+};
 
 // A reel's slots that play, in their order.
 export type MadeSlot = { type: AnimType; url: string };

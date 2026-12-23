@@ -204,6 +204,9 @@ export const firstKeyOf = (scope: string, id: string): string => {
   return keys.length ? chordText(keys[0]) : "";
 };
 
+// A tip with its action's key after it, "undo (ctrl Z)"; the label alone while no key is bound.
+export const withKey = (label: string, key: string): string => (key ? `${label} (${key})` : label);
+
 // [[keys, what], …] for KeyHints: the scope's actions with a key, in their order, or `only` (ids).
 export function hintsFor(scope: string, only: ReadonlyArray<string> | null = null): [string, string][] {
   const bindings = bindingsOf(scope);

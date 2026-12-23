@@ -17,12 +17,13 @@
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { toggled } from "../../lib/collections.js";
 import { errorText, t, tn, tw, w } from "../../lib/i18n.js";
 import { Drawer } from "../../ui/drawer.js";
 import { PinButton } from "../../ui/pin_button.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { Chip } from "../../ui/chip.js";
-import { Check, Switch } from "../../ui/toggles.js";
+import { Check, Switch, checkedOf } from "../../ui/toggles.js";
 import { IconChat, IconNote, IconPage, IconPalette, IconRectDashed, IconStop } from "../../ui/icons.js";
 import { AgentCallRow, AgentCallWhat, AgentCalls, AgentCompose, AgentMessage, callEnd } from "../../shared/agent_log.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
@@ -50,8 +51,8 @@ const STARTS = [w("a few notes and a palette for a game about …"), w("group wh
 
 // open    shown or not, while it is a sheet (the Drawer slides it in and away)
 // docked  pinned: a band under the canvas, drawn as long as it is pinned
-// onPin   the head's pin; onClose its × (the column's unpins it)
-export type ChatPanelProps = {
+// onPin   the head's pin; onClose its × (the band's unpins it)
+type ChatPanelProps = {
   chat: BoardChatState;
   doc: BoardDoc;
   selection: ReadonlySet<string>;
@@ -97,7 +98,7 @@ function ChatHeadActions({ chat, isPinned, onPin }: ChatHeadProps): JSX.Element 
   return (
     <>
       <Switch label={t("ask first")} title={t("the model proposes; nothing changes until you apply")} checked={chat.isAskFirst}
-        disabled={chat.isBusy || !chat.chat} onChange={(event) => chat.setAskFirst((event.currentTarget as HTMLInputElement).checked)} />
+        disabled={chat.isBusy || !chat.chat} onChange={(event) => chat.setAskFirst(checkedOf(event))} />
       <button type="button" class="btn text small" disabled={chat.isBusy || !said} onClick={() => setClearing(true)}>{t("clear…")}</button>
       <PinButton isPinned={isPinned} onPin={onPin} label={isPinned ? t("unpin the chat") : t("pin the chat")}
         title={isPinned ? t("unpin the chat: show it only when opened") : t("pin the chat under the board")} />
@@ -319,7 +320,7 @@ function ChipIcon({ item }: { item: BoardItem }): JSX.Element {
 function ChatReads({ doc, selection, onSelection, isRunning }: ChatComposeProps): JSX.Element {
   const owners = doc.items.filter((it) => selection.has(it.id));
   const summary = readsSummary(scopeOf(doc.items, selection).things, useCast());
-  const drop = (id: string) => onSelection(new Set([...selection].filter((key) => key !== id)));
+  const drop = (id: string) => onSelection(toggled(selection, id, false));
   return (
     <div class="bd-reads">
       <div class="bd-reads-head">

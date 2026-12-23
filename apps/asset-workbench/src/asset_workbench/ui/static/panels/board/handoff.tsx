@@ -21,7 +21,7 @@ import type { PartProps } from "./board_parts.js";
 
 // What the button is: a make of some things (`ids`, with the make entries for them), or the way
 // to the prompts that wait.
-export type Handoff =
+type Handoff =
   | { makes: MenuItem[]; ids: ReadonlySet<string>; title: string; line: string }
   | { makes: null; title: string; line: string };
 
@@ -45,7 +45,7 @@ function waiting(doc: BoardDoc): Handoff | null {
 // The button for a board and its selection, or null for none. The whole board is its things in
 // no group and its groups (a group stands for what it holds, as a selected one does); a
 // character's card as the board's catalog `cast` has it.
-export function handoffOf(doc: BoardDoc, selection: ReadonlySet<string>, cast: CastRead | null): Handoff | null {
+function handoffOf(doc: BoardDoc, selection: ReadonlySet<string>, cast: CastRead | null): Handoff | null {
   const picked = doc.items.filter((it) => selection.has(it.id)).map((it) => it.id);
   if (picked.length) return makeOf(doc, new Set(picked), t("make from the selection… →"), cast) ?? waiting(doc);
   const all = doc.items.filter((it) => !it.group).map((it) => it.id);

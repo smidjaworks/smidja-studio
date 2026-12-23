@@ -6,6 +6,8 @@
 // go (shift: a straight line), and the eraser calls `onErase` as it goes (alt: cut).
 
 import { useRef, useState } from "../../vendor/hooks.module.js";
+import { toggled } from "../../lib/collections.js";
+import { pointIn } from "../../lib/view.js";
 import type { View } from "../../lib/view.js";
 import { inside, membersOf, overlaps } from "./model.js";
 import { boxBetween } from "../../shared/plane_geometry.js";
@@ -16,7 +18,7 @@ import { SIZES, thin } from "./ink_model.js";
 import type { PenState } from "./ink.js";
 
 // The frames a drag changes, by item id.
-export type FrameMap = Record<string, Partial<Frame>>;
+type FrameMap = Record<string, Partial<Frame>>;
 
 export type PointerOptions = {
   doc: BoardDoc;
@@ -63,11 +65,7 @@ const touchedBy = (items: ReadonlyArray<BoardItem>, box: Frame): BoardItem[] =>
 
 // The selection after a press on `id`: shift toggles it, else it alone unless already in.
 function chosenAfter(selection: ReadonlySet<string>, id: string, isAdding: boolean): ReadonlySet<string> {
-  if (isAdding) {
-    const chosen = new Set(selection);
-    if (chosen.has(id)) chosen.delete(id); else chosen.add(id);
-    return chosen;
-  }
+  if (isAdding) return toggled(selection, id);
   return selection.has(id) ? selection : new Set([id]);
 }
 
@@ -87,6 +85,9 @@ function finished(drag: Extract<Drag, { mode: "ink" }>, end: Point, zoom: number
   return [varies ? raw.map((value) => Math.round(value * 10) / 10) : thin(raw, 0.6 / zoom),
     varies && pressure ? pressure.map((value) => Math.round(value * 100) / 100) : null];
 }
+
+// How far the eraser reaches round the pointer, in screen pixels.
+const ERASER_REACH = 8;
 
 type Where = (e: { clientX: number; clientY: number }) => Point;
 
@@ -114,10 +115,7 @@ export function useCanvasPointer(options: PointerOptions) {
   const [wet, setWet] = useState<Stroke | null>(null);
   const byId = new Map(doc.items.map((it) => [it.id, it]));
   const stage = () => stageRef.current as HTMLDivElement; // the stage is drawn whenever its handlers can run
-  const point: Where = (e) => {
-    const rect = stage().getBoundingClientRect();
-    return { x: (e.clientX - rect.left - view.x) / view.zoom, y: (e.clientY - rect.top - view.y) / view.zoom };
-  };
+  const point: Where = (e) => pointIn(view, stage().getBoundingClientRect(), e.clientX, e.clientY);
   const capture = (e: PointerEvent) => stage().setPointerCapture(e.pointerId);
   const parts: DragParts = { options, dragRef, point, capture, setWet, setBox, setGhost };
   const presses = usePresses(parts, byId);
@@ -138,7 +136,7 @@ function pressOnPlane({ options, dragRef, point, capture, setWet, setBox }: Drag
   const p = point(e);
   if (pen?.tool === "eraser") {
     dragRef.current = { mode: "erase", last: p };
-    options.onErase(p, 8 / view.zoom, e.altKey, true);
+    options.onErase(p, ERASER_REACH / view.zoom, e.altKey, true);
     return;
   }
   if (pen) {
@@ -221,7 +219,7 @@ function inkAlong(drag: Extract<Drag, { mode: "ink" }>, e: PointerEvent, p: Poin
 
 // The eraser along the way from the last point, so a quick swipe misses nothing.
 function eraseAlong(drag: Extract<Drag, { mode: "erase" }>, e: PointerEvent, p: Point, zoom: number, onErase: PointerOptions["onErase"]): void {
-  const reach = 8 / zoom;
+  const reach = ERASER_REACH / zoom;
   const steps = Math.max(1, Math.ceil(Math.hypot(p.x - drag.last.x, p.y - drag.last.y) / reach));
   for (let i = 1; i <= steps; i++) {
     onErase({ x: drag.last.x + ((p.x - drag.last.x) * i) / steps, y: drag.last.y + ((p.y - drag.last.y) * i) / steps }, reach, e.altKey, false);

@@ -31,7 +31,7 @@ const OFFLINE_TOAST_MS = 3000;
 export type Saving = SyncStatus;
 
 // What the hook needs of the document: its copy now, setting it, and its undo.
-export type DocHooks = {
+type DocHooks = {
   docRef: { current: BoardDoc | null };
   setDoc: (doc: BoardDoc) => void;
   remember: () => void;
@@ -89,6 +89,7 @@ export function useBoardSync(boardId: string, hooks: DocHooks, doc: BoardDoc | n
   const [failed, setFailed] = useState<string | null>(null);
   const outside = useOutside(boardId, hooks);
   const syncRef = useRef<SyncedDoc<BoardDoc> | null>(null);
+  const begin = (): void => { syncRef.current?.start().then(hooks.setDoc).catch((e) => setFailed(errorText(e))); };
   useEffect(() => {
     const sync = new SyncedDoc<BoardDoc>({
       key: "board/" + boardId, shape: BOARD_SHAPE, wire: boardWire(boardId), local: () => hooks.docRef.current,
@@ -97,13 +98,13 @@ export function useBoardSync(boardId: string, hooks: DocHooks, doc: BoardDoc | n
       onError: (e) => showBanner.error(e instanceof Error ? e : String(e), { action: { label: t("reload the board"), onClick: () => { sync.reload(); } } }),
     });
     syncRef.current = sync;
-    sync.start().then(hooks.setDoc).catch((e) => setFailed(errorText(e)));
+    begin();
     return () => sync.close();
   }, []);
   // The first read failed: asked again (the place shows why meanwhile).
   const retry = (): void => {
     setFailed(null);
-    syncRef.current?.start().then(hooks.setDoc).catch((e) => setFailed(errorText(e)));
+    begin();
   };
   useEffect(() => {
     const sync = syncRef.current;

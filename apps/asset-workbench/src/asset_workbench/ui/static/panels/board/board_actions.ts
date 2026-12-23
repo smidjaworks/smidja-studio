@@ -141,7 +141,6 @@ function usePictureMake(board: BoardState) {
 function useMenuPick(board: BoardState, action: (what: string) => void, rows: ReturnType<typeof useListRows>) {
   const { docs, sel, edits, pen, others, menu, setMenu, lists } = board;
   const makeFrom = useMake(board).make;
-  const showBanner = useBanner();
   const pictureMake = usePictureMake(board);
   const edgePick = (id: string, edgeId: string) => {
     if (id === "name") sel.focusName();
@@ -176,8 +175,8 @@ function useMenuPick(board: BoardState, action: (what: string) => void, rows: Re
   };
 }
 
-// The chat shown (the empty board's filled button, the palette): its drawer, in place of a page's
-// or a swatch's sheet, or, pinned, the column already beside the board (chat.tsx).
+// The chat shown (the empty board's filled button, the palette): its sheet, in place of a page's
+// or a swatch's, or, pinned, the band already under the board (chat.tsx).
 export function showChat(board: BoardState): void {
   if (!board.talk.isPinned) board.sel.setPageOpen(null);
   board.talk.setOpen(true);
@@ -185,7 +184,7 @@ export function showChat(board: BoardState): void {
 
 // What the board's menu puts at its point (kinds.tsx, `adds`), and, `isFree`, what the dock and
 // the empty board put in free space near `p`, the middle of the view (board_edits.ts, `near`).
-export function putAt(board: BoardState, id: string, p: Point, isFree = false): void {
+function putAt(board: BoardState, id: string, p: Point, isFree = false): void {
   const near = isFree ? { near: p } : {};
   [...ADDS, ADD_KEPT].find((add) => add.id === id)?.put(p, {
     add: (item, opts) => board.edits.add(item, { ...opts, ...near }),

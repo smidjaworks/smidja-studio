@@ -25,9 +25,10 @@
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
-import { useBanner } from "../../ui/banner.js";
+import { refusedBy, useBanner } from "../../ui/banner.js";
 import { CouldNotLoad, Loading } from "../../ui/empty.js";
 import { errorText, t } from "../../lib/i18n.js";
+import { EDGE_NOTE_MAX, NAME_MAX, TEXT_MAX } from "./model.js";
 import type { BoardDoc } from "./model.js";
 import { BoardCanvas } from "./canvas.js";
 import { Minimap } from "../../shared/minimap.js";
@@ -78,7 +79,7 @@ export function BoardPlace(props: PlaceProps): JSX.Element {
   useEffect(read, []);
   // A change to the list: its answer, once it comes; `then` is what a new board starts with.
   const onOwnList: OnList = (answer, then = null) => answer.then((next) => { setStart(then); setList(next); return next; })
-    .catch((e) => { showBanner.error(e); return false as const; });
+    .catch(refusedBy(showBanner));
   const onList = useFollowedList({ list, setList, onList: onOwnList });
   if (failed) return <CouldNotLoad title={t("the boards could not be read")} onRetry={read}>{failed}</CouldNotLoad>;
   if (!list) return <Loading>{t("reading the boards…")}</Loading>;
@@ -96,14 +97,14 @@ function BoardEditor(props: BoardEditorProps): JSX.Element {
   return (
     <LiveProvider value={board.live}><CastProvider value={board.cast}>
       <div class="bd-place">
-        <BoardHead board={board} actions={actions} doc={doc} />
+        <BoardHead board={board} doc={doc} />
         <div class="bd-body">
           <BoardRows board={board} actions={actions} doc={doc} />
           <div class="bd-main">
             <div class={"bd-holder" + (board.talk.isOpen && !board.talk.isPinned ? " bd-chat-up" : "")} ref={board.views.holderRef}
               onDragOver={allowDrop} onDrop={(e) => dropOn(board, e)}>
               <BoardPlane board={board} actions={actions} doc={doc} />
-              {!doc.items.length && <BoardEmpty board={board} actions={actions} doc={doc} />}
+              {!doc.items.length && <BoardEmpty board={board} />}
               <BoardOver board={board} actions={actions} doc={doc} />
               <BoardSheets board={board} actions={actions} doc={doc} />
             </div>
@@ -130,7 +131,7 @@ function BoardRows({ board, actions, doc }: PartProps): JSX.Element {
     <BoardList doc={doc} selection={sel.selection} open={lists.isListOpen} onOpen={lists.openList}
       width={lists.listWidth} onWidth={lists.setListWidth}
       onPick={actions.pickRow} onShow={actions.frameRow} onHover={lists.setHover} nameAsk={lists.nameAsk} waiting={!!pen.pen}
-      onRename={(id, name) => docs.patchItem(id, { name: name.slice(0, 120) })} onMenu={handleMenu}
+      onRename={(id, name) => docs.patchItem(id, { name: name.slice(0, NAME_MAX) })} onMenu={handleMenu}
       onMoveInto={edits.moveInto} onRelation={sel.selectEdge} />
   );
 }
@@ -148,7 +149,7 @@ function BoardPlane({ board, actions, doc }: PartProps): JSX.Element {
     <BoardCanvas doc={shown.doc} proposed={shown.ghosts} view={views.view} onView={views.setView} selection={sel.selection} selEdge={sel.selEdge}
       cast={board.cast} hover={lists.hover} changed={docs.changed} onSelect={handleSelect}
       editing={sel.editing} onEdit={edits.startEdit} mdFor={actions.mdFor}
-      onNoteText={(id, text) => docs.patchItem(id, { text: text.slice(0, 20000) }, { history: false })}
+      onNoteText={(id, text) => docs.patchItem(id, { text: text.slice(0, TEXT_MAX) }, { history: false })}
       onBegin={docs.remember}
       onItems={(frames) => docs.setDoc((was) => (was ? { ...was, items: was.items.map((it) => (frames[it.id] ? { ...it, ...frames[it.id] } : it)) } : was))}
       onDone={() => docs.setDoc((was) => (was ? { ...was, items: regroup(was.items) } : was))}
@@ -156,7 +157,7 @@ function BoardPlane({ board, actions, doc }: PartProps): JSX.Element {
       onRename={(id) => { sel.select(new Set([id])); sel.focusName(); }}
       onEdgeLabel={(id) => { sel.selectEdge(id); sel.focusName(); }}
       noteEdit={sel.noteEdit} onNoteEdit={edits.startEdgeNote}
-      onEdgeNote={(id, note) => docs.patchEdge(id, { note: note.slice(0, 4000) }, { history: false })}
+      onEdgeNote={(id, note) => docs.patchEdge(id, { note: note.slice(0, EDGE_NOTE_MAX) }, { history: false })}
       onMade={actions.followMade}
       pen={pen.pen} onStroke={pen.drawn} onErase={pen.rubbed} onDraw={(id) => pen.startPen(id)} />
   );
@@ -216,7 +217,7 @@ function OpenSheet({ board, actions, doc }: PartProps): JSX.Element | null {
     return <PageEditor item={page} mdOpts={actions.mdFor(page)} where={others.boardRow(props.boardId)?.name || ""}
       names={[...actions.named.values()].filter((it) => it.id !== page.id).map((it) => nameOf(it).trim())}
       colours={boardColours(doc.items)} saving={savingText(board)}
-      onText={(text) => docs.patchItem(page.id, { text: text.slice(0, 20000) }, { history: false })} onClose={close} />;
+      onText={(text) => docs.patchItem(page.id, { text: text.slice(0, TEXT_MAX) }, { history: false })} onClose={close} />;
   }
   const swatch = swatchOf(doc, sel.pageOpen);
   if (!swatch) return null;

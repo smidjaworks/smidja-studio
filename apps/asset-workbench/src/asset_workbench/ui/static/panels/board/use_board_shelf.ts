@@ -5,11 +5,10 @@
 
 import { useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
-import { useBanner } from "../../ui/banner.js";
-import { readImageFile } from "../../shared/picker.js";
-import { pictureSource, rememberPicture } from "../../shared/picturepicker.js";
+import { refusedBy, useBanner } from "../../ui/banner.js";
+import { usePicturePuts } from "../../shared/picture_puts.js";
 import type { HeldThing } from "../../shared/shelf_drag.js";
-import { CARD_W, cardHeight, cardsOf, createCharacter, reelOf } from "./cast.js";
+import { CARD_W, cardHeight, cardsOf, characterOf, createCharacter, reelOf } from "./cast.js";
 import type { Cast } from "./cast.js";
 import type { DocState } from "./board_doc.js";
 import type { Edits } from "./board_edits.js";
@@ -33,21 +32,15 @@ export function useBoardShelf({ docs, edits, views, cast }: ShelfOptions) {
     if (point) edits.add(make(point));
     else edits.add(make(middle), { near: middle });
   };
-  const ask = (body: BodyOf<"chooseBoardPicture">, spot: Point | null): Promise<unknown> => api.board.picture(body)
-    .then((answer: BoardPicture) => put((at) => pickedItem(answer, at), spot))
-    .catch((error) => showBanner.error(error));
-  const putKept = (thing: { kind: string; id: string }, spot: Point | null = null): void => {
-    ask(pictureSource({ ...thing, name: "" }), spot).then(() => rememberPicture(thing));
-  };
+  const { putKept, putFile } = usePicturePuts((body, spot) => api.board.picture(body)
+    .then((answer: BoardPicture) => { put((at) => pickedItem(answer, at), spot); return true; })
+    .catch(refusedBy(showBanner)));
   // A character has one card on a board: one already there is not put on twice.
   const putCharacter = (id: string, spot: Point | null = null): void => {
     const { data, matrix } = cast;
-    const character = data?.characters.find((one) => one.id === id);
+    const character = characterOf(cast, id);
     if (!data || !matrix || !character || cardsOf(docs.current().items).some((card) => card.ref === id)) return;
     put((at) => createCharacter(at, character, cardHeight(character, reelOf(data, matrix, character), CARD_W)), spot);
-  };
-  const putFile = (file: File): void => {
-    readImageFile(file).then((read) => ask({ upload: { name: read.name, data: read.data } }, null)).catch((error) => showBanner.error(error));
   };
   const drop = (thing: HeldThing, spot: Point): void => {
     if (thing.what === "character") putCharacter(thing.id, spot);
@@ -61,5 +54,3 @@ export function useBoardShelf({ docs, edits, views, cast }: ShelfOptions) {
   };
   return { isOpen, tab, setTab, open, close: () => setOpen(false), putKept, putCharacter, putFile, drop };
 }
-
-export type BoardShelfState = ReturnType<typeof useBoardShelf>;

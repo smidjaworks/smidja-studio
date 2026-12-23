@@ -7,7 +7,7 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { placeItem, setHashParams, useHashParam } from "../../lib/route.js";
-import { useBanner } from "../../ui/banner.js";
+import { refusedBy, useBanner } from "../../ui/banner.js";
 import { areaKindLabel } from "../../shared/catalog_status.js";
 import { SelectBox } from "../../ui/select.js";
 import { NumberField, TextField } from "../../ui/fields.js";
@@ -144,7 +144,7 @@ export function LevelsPlace({ version, onChanged }: LevelsPlaceProps): JSX.Eleme
   if (open) return <LevelEditor key={open} areaId={open} version={version} onBack={() => setHashParams({ level: null })} />;
   const remove = (card: Card) => api.catalog.areas.remove(card.area.id)
     .then(() => { showBanner.done(t("removed {name}", { name: card.area.name })); load(); onChanged(); })
-    .catch((e) => { showBanner.error(e); return false; });
+    .catch(refusedBy(showBanner));
   return (
     <div class="stage">
       <PageHead title={t("levels")} place={placeItem("levels")} count={data !== null && tn(data.levels.length, "{n} level", "{n} levels")}

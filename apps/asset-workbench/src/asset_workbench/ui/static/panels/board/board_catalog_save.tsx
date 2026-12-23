@@ -13,7 +13,9 @@ import { MenuButton } from "../../ui/menus.js";
 import { RELATION_KINDS, kindWord, mutualAtFirst } from "../../shared/relation_kinds.js";
 import type { RelationKind } from "../../shared/relation_kinds.js";
 import { useCast } from "./character.js";
+import { characterOf } from "./cast.js";
 import type { Cast } from "./cast.js";
+import { RELATION_MAX } from "./model.js";
 import type { BoardDoc, BoardEdge, CharacterItem } from "./model.js";
 
 const AS_WRITTEN = "as-written";
@@ -23,9 +25,8 @@ function charactersOf(doc: BoardDoc, edge: BoardEdge, cast: Cast | null) {
   const card = (id: string) => doc.items.find((it): it is CharacterItem => it.id === id && it.kind === "character");
   const from = card(edge.from);
   const to = card(edge.to);
-  const named = (ref: string | undefined) => cast?.data?.characters.find((one) => one.id === ref);
-  const a = named(from?.ref);
-  const b = named(to?.ref);
+  const a = from && characterOf(cast, from.ref);
+  const b = to && characterOf(cast, to.ref);
   return a && b && a.id !== b.id ? { from: a, to: b } : null;
 }
 
@@ -48,7 +49,7 @@ export function CatalogSave({ doc, edge }: CatalogSaveProps): JSX.Element | null
   if (!ends || !cast) return null;
   const save = async (picked: string) => {
     const kind: RelationKind = picked === AS_WRITTEN ? "other" : (picked as RelationKind);
-    const body = { from_id: ends.from.id, to_id: ends.to.id, kind, label: (edge.label || "").slice(0, 80), mutual: mutualAtFirst(kind) };
+    const body = { from_id: ends.from.id, to_id: ends.to.id, kind, label: (edge.label || "").slice(0, RELATION_MAX), mutual: mutualAtFirst(kind) };
     try {
       await api.catalog.relations.save(body);
       banner.done(t("kept in the catalog: {from} and {to}", { from: ends.from.name, to: ends.to.name }));

@@ -15,14 +15,14 @@ import { Drawer } from "../../ui/drawer.js";
 import { IconGrip, IconPalette, IconPlus, IconX } from "../../ui/icons.js";
 import { IconButton } from "../../ui/icon_button.js";
 import { t, tn } from "../../lib/i18n.js";
+import { moved } from "../../lib/collections.js";
 import { joined } from "../../lib/format.js";
 import type { ItemPatch, PictureItem, SwatchItem } from "./model.js";
 import { MAX_COLOURS, addItems, addTo, namesOf, withColours } from "./swatch_model.js";
+import { leave } from "./own_events.js";
 import { useCopy } from "../../shared/use_copy.js";
 
 const HEX6 = /^#?([0-9a-f]{6})$/i;
-// Enter in a field leaves it: onEnter hears the input's own keydown, so its target is the input.
-const leave = (e: KeyboardEvent) => (e.currentTarget as HTMLInputElement).blur();
 
 type HexFieldProps = { value: string; label: string; onHex: (hex: string) => void };
 
@@ -61,11 +61,7 @@ function useSwatchSheet({ item, pictures = [], coloursOf, onPatch }: SwatchSheet
   const set = (nextColours: string[], nextNames: string[]) => onPatch(withColours(item, nextColours, nextNames));
   const move = (from: number, to: number) => {
     if (from === to || to < 0 || to >= colours.length) return;
-    const nextColours = [...colours];
-    const nextNames = [...names];
-    nextColours.splice(to, 0, nextColours.splice(from, 1)[0]);
-    nextNames.splice(to, 0, nextNames.splice(from, 1)[0]);
-    set(nextColours, nextNames);
+    set(moved(colours, from, to), moved(names, from, to));
     setChosen(to);
   };
   const remove = (at: number) => {

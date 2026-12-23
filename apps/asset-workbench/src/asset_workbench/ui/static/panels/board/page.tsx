@@ -25,6 +25,7 @@ import { EmptySlot } from "../../ui/empty.js";
 import { IconColumns, IconEye, IconPage, IconPencil } from "../../ui/icons.js";
 import { t, tn, w } from "../../lib/i18n.js";
 import type { NoteItem } from "./model.js";
+import { FIRST_COLOUR } from "./swatch_model.js";
 import type { BoardColour } from "./swatch_model.js";
 import { answering, bodyOf, caretOf, hashAt, indentLines, leadOf, nextLine, put, withBody, wrapIn } from "./page_text.js";
 import type { HashTyped } from "./page_text.js";
@@ -121,7 +122,7 @@ function useHashList(areaRef: AreaRef, colours: ReadonlyArray<BoardColour>) {
 // picked it replaces the one it put, quietly (the picker keeps the focus). Back in the text, the
 // last one is put in again as typed, so one undo takes the colour out.
 function useColourPick(areaRef: AreaRef) {
-  const [colour, setColour] = useState("#f08a4b");
+  const [colour, setColour] = useState(FIRST_COLOUR);
   const putRef = useRef<{ from: number; code: string; under: string } | null>(null);
   const pick = (hex: string) => {
     setColour(hex);
@@ -216,10 +217,13 @@ function PageWrite({ editor }: { editor: Editor }): JSX.Element {
 
 type PageView = "write" | "split" | "preview";
 
+// The page's heading as it is written into its text; the server cuts a note's title there too.
+const TITLE_MAX = 80;
+
 // The drawer's head: the title field, and the facts under it.
 function PageTitle({ item, setTitle, areaRef }: { item: NoteItem; setTitle: (title: string) => void; areaRef: AreaRef }): JSX.Element {
   return <TextField bare className="bd-page-name" ariaLabel={t("the page's title")} value={leadOf(item.text).head ?? ""}
-    placeholder={t("untitled page")} maxLength={80}
+    placeholder={t("untitled page")} maxLength={TITLE_MAX}
     onInput={(e) => setTitle(e.currentTarget.value)} onEnter={() => areaRef.current?.focus()} />;
 }
 

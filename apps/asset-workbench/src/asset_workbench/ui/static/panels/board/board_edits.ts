@@ -3,9 +3,10 @@
 // opening a thing to write it. Each is one step of undo; the document's changes are board_model.ts's.
 
 import * as api from "../../lib/api.js";
+import { isImageFile } from "../../lib/hooks.js";
 import { useBanner } from "../../ui/banner.js";
 import { readImageFile } from "../../shared/picker.js";
-import { about, bounds, coloursOf, freeSpot, newId, pictureUrl } from "./model.js";
+import { about, bounds, freeSpot, isPage, newId, pictureColours } from "./model.js";
 import type { BoardItem, PictureItem, Point } from "./model.js";
 import { KINDS, isContainer, kindFor, pickedItem } from "./kinds.js";
 import type { BoardPicture } from "./kinds.js";
@@ -17,7 +18,7 @@ type EditsOptions = { docs: DocState; sel: Selection; views: ViewState };
 
 // `near`: the thing was given no point of its own (the dock, a key, a paste), so it goes in free
 // space nearest that one (model.ts, freeSpot) and is brought into view.
-export type AddOptions = { select?: boolean; write?: boolean; near?: Point };
+type AddOptions = { select?: boolean; write?: boolean; near?: Point };
 
 // Adding: a thing selected once it is on the board, and written at once when asked (`write`: a
 // note in place, a page in its drawer); pictures dropped, pasted or chosen. One put at a point (a
@@ -30,7 +31,7 @@ function useAdding({ docs, sel, views }: EditsOptions) {
     docs.change((doc) => withItems(doc, [item]));
     if (near) views.reveal(item);
     if (select) sel.select(new Set([item.id]));
-    if (write) { if (item.kind === "note" && item.page) sel.setPageOpen(item.id); else sel.setEditing(item.id); }
+    if (write) { if (isPage(item)) sel.setPageOpen(item.id); else sel.setEditing(item.id); }
   };
   // Several things at once (a character's parts laid out), selected: one step of undo.
   const addAll = (items: BoardItem[]) => {
@@ -38,20 +39,19 @@ function useAdding({ docs, sel, views }: EditsOptions) {
     sel.select(new Set(items.map((item) => item.id)));
     views.reveal(items[0]);
   };
-  const addNote = (p: Point, isPage = false) => add(KINDS.note.create(p, { page: isPage }), { write: true });
-  const addNoteInView = (isPage = false) =>
-    add(KINDS.note.create(views.centreOfView(), { page: isPage }), { write: true, near: views.centreOfView() });
+  const addNote = (p: Point, asPage = false) => add(KINDS.note.create(p, { page: asPage }), { write: true });
+  const addNoteInView = (asPage = false) =>
+    add(KINDS.note.create(views.centreOfView(), { page: asPage }), { write: true, near: views.centreOfView() });
   const addPicture = (answer: BoardPicture, p: Point, isFree = false) =>
     add(pickedItem(answer, p), isFree ? { near: p } : {});
   const upload = (files: File[], p: Point, isFree = false) => {
-    files.filter((file) => file.type.startsWith("image/")).forEach((file, i) => {
+    files.filter(isImageFile).forEach((file, i) => {
       readImageFile(file)
         .then((read) => api.board.picture({ upload: { name: read.name, data: read.data } }))
         .then((answer) => addPicture(answer, { x: p.x + i * 30, y: p.y + i * 30 }, isFree))
         .catch((e) => showBanner.error(e));
     });
   };
-  const pictureColours = (item: PictureItem) => coloursOf(pictureUrl(item, 200));
   const coloursFrom = (item: PictureItem) => pictureColours(item)
     .then((colours) => add(KINDS.swatch.create({ x: item.x, y: item.y + item.h + 16 }, { colours })))
     .catch((e) => showBanner.error(e));
@@ -107,11 +107,15 @@ export function useBoardEdits(options: EditsOptions) {
     if (!id) { sel.setEditing(null); return; }
     docs.remember();
     const it = docs.current().items.find((x) => x.id === id);
-    if ((it?.kind === "note" && it.page) || kindFor(it).opens) { sel.select(new Set([id])); sel.setPageOpen(id); }
+    // Open in a sheet it is not also written in place: once the sheet is closed, the thing on the
+    // board takes a press and shows its handles again.
+    if (!isPage(it) && !kindFor(it).opens) { sel.setEditing(id); return; }
+    sel.select(new Set([id]));
+    sel.setEditing(null);
+    sel.setPageOpen(id);
     // A swatch stays in sight above its sheet. The sheet is as tall as its colours, so this keeps
     // clear of the most it can be (style.css: .bd-swatch-drawer, max-height min(60%, 520px)).
-    if (it && kindFor(it).opens) views.keepAbove(it, views.size.height - Math.min(views.size.height * 0.6, 520) - 16);
-    else sel.setEditing(id);
+    if (it && !isPage(it)) views.keepAbove(it, views.size.height - Math.min(views.size.height * 0.6, 520) - 16);
   };
   return {
     ...useAdding(options), ...useGrouping(options), removeSelected, startEdgeNote, startEdit,

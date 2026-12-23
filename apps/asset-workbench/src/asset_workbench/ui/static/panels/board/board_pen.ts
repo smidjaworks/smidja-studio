@@ -12,7 +12,7 @@ import { SIZES, erase, putStroke } from "./ink_model.js";
 import type { PenPatch, PenState, PenTool } from "./ink.js";
 import type { Point, Stroke } from "./model.js";
 import { regroup } from "./board_model.js";
-import { boardColours } from "./swatch_model.js";
+import { MAX_COLOURS, boardColours } from "./swatch_model.js";
 import type { DocState, Selection } from "./board_doc.js";
 
 type Held = Pick<PenState, "tool" | "colour" | "size">;
@@ -30,7 +30,7 @@ const penPref = (): Held => pref("board.pen", PEN, isHeld);
 function penColoursOf(docs: DocState): string[] {
   const items = docs.current().items;
   return [...new Set([...boardColours(items).map((colour) => colour.hex),
-    ...items.flatMap((it) => (it.kind === "ink" ? it.strokes.map((stroke) => stroke.colour) : []))])].slice(0, 16);
+    ...items.flatMap((it) => (it.kind === "ink" ? it.strokes.map((stroke) => stroke.colour) : []))])].slice(0, MAX_COLOURS);
 }
 
 export function useBoardPen(docs: DocState, sel: Selection) {
@@ -78,5 +78,3 @@ export function useBoardPen(docs: DocState, sel: Selection) {
   };
   return { pen, startPen, stopPen, penWith, widthBy, drawn, rubbed, penColours: () => penColoursOf(docs) };
 }
-
-export type PenControls = ReturnType<typeof useBoardPen>;

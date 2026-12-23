@@ -4,7 +4,7 @@
 // when picked.
 
 import type { ComponentType, JSX } from "preact";
-import { keyOf } from "../../lib/keymap.js";
+import { keyOf, withKey } from "../../lib/keymap.js";
 import { MenuButton } from "../../ui/menus.js";
 import { ColorBox } from "../../ui/color_box.js";
 import {
@@ -13,6 +13,7 @@ import {
 import type { IconProps } from "../../ui/icons.js";
 import { IconButton } from "../../ui/icon_button.js";
 import { t } from "../../lib/i18n.js";
+import { FIRST_COLOUR } from "./swatch_model.js";
 import type { BoardColour } from "./swatch_model.js";
 import { insert, lineKind, wrapIn } from "./page_text.js";
 
@@ -20,10 +21,7 @@ type AreaRef = { current: HTMLTextAreaElement | null };
 type ColourPick = { colour: string; pick: (hex: string) => void };
 
 // A tool's title, with its key when it has one.
-const tipOf = (label: string, id: string | null): string => {
-  const key = id && keyOf("board.page", id);
-  return key ? `${label} (${key})` : label;
-};
+const tipOf = (label: string, id: string | null): string => withKey(label, id ? keyOf("board.page", id) : "");
 
 type ToolProps = {
   label: string;
@@ -47,7 +45,7 @@ const helpItems = (): MenuItem[] => [
   { id: "bold", label: <kbd>**bold**</kbd>, desc: t("bold; *italic*") },
   { id: "todo", label: <kbd>- [ ] </kbd>, desc: t("a to-do, ticked in the preview") },
   { id: "link", label: <kbd>[[thing]]</kbd>, desc: t("a thing on the board, shown from the preview") },
-  { id: "colour", label: <kbd>`#f08a4b`</kbd>, desc: t("a colour, shown with its swatch") },
+  { id: "colour", label: <kbd>`{FIRST_COLOUR}`</kbd>, desc: t("a colour, shown with its swatch") },
 ];
 
 function putHelp(el: HTMLTextAreaElement, id: string, colour: string): void {

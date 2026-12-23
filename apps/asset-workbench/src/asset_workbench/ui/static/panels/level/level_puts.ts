@@ -6,10 +6,8 @@
 
 import { useRef } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
-import { useBanner } from "../../ui/banner.js";
-import { readImageFile } from "../../shared/picker.js";
-import { pictureSource, rememberPicture } from "../../shared/picturepicker.js";
-import type { PictureSource } from "../../shared/picturepicker.js";
+import { refusedBy, useBanner } from "../../ui/banner.js";
+import { usePicturePuts } from "../../shared/picture_puts.js";
 import type { HeldThing } from "../../shared/shelf_drag.js";
 import { middleOf } from "./editor_acts.js";
 import type { ActsView, LayerChanges, Picking } from "./editor_acts.js";
@@ -80,18 +78,12 @@ export function useLevelPuts(areaId: string, doc: LevelDoc, ui: ActsView, layerC
   const showBanner = useBanner();
   const { next, addProp, addSprite } = useThingPuts(doc, ui);
   const { addLayer, repaint } = useLayerPictures(areaId, doc, ui, layerChanges);
-  const ask = (source: PictureSource, spot: Point | null): Promise<unknown> => {
+  const { putKept, putFile } = usePicturePuts((source, spot) => {
     const isLayer = ui.shelf === "layer";
     return api.levels.picture({ area_id: areaId, ...source })
-      .then((answer) => (isLayer ? addLayer(answer) : addProp(answer, spot)))
-      .catch((error) => showBanner.error(error));
-  };
-  const putKept = (thing: { kind: string; id: string }, spot: Point | null = null): void => {
-    ask(pictureSource({ ...thing, name: "" }), spot).then(() => rememberPicture(thing));
-  };
-  const putFile = (file: File): void => {
-    readImageFile(file).then((read) => ask({ upload: { name: read.name, data: read.data } }, null)).catch((error) => showBanner.error(error));
-  };
+      .then((answer) => { if (isLayer) addLayer(answer); else addProp(answer, spot); return true; })
+      .catch(refusedBy(showBanner));
+  });
   const drop = (thing: HeldThing, spot: Point): void => {
     const slot = thing.what === "slot" ? doc.slotOf(thing.id) : null;
     if (slot) addSprite(slot, spot);

@@ -10,7 +10,7 @@
 import type { JSX } from "preact";
 import { Segmented } from "../../ui/toggles.js";
 import { ColorBox } from "../../ui/color_box.js";
-import { keyOf } from "../../lib/keymap.js";
+import { keyOf, withKey } from "../../lib/keymap.js";
 import { IconBrush, IconEraser, IconHighlighter, IconPencil } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
 import { t, tw, w } from "../../lib/i18n.js";
@@ -19,7 +19,7 @@ import type { InkItem, Pen, Stroke as StrokeData } from "./model.js";
 // ---- what is drawn ----
 
 // A stroke's path, smoothed through the midpoints of its points.
-export function pathOf(points: ReadonlyArray<number>): string {
+function pathOf(points: ReadonlyArray<number>): string {
   if (points.length < 4) return `M${points[0]} ${points[1]}l0.01 0`;
   let path = `M${points[0]} ${points[1]}`;
   for (let i = 2; i < points.length - 2; i += 2) {
@@ -75,21 +75,19 @@ export type PenTool = Pen | "eraser";
 export type PenState = { tool: PenTool; colour: string; size: number; into: string | null; forced: boolean };
 export type PenPatch = Partial<Pick<PenState, "tool" | "colour" | "size">>;
 
-type Tool = { value: PenTool; icon: (props: IconProps) => JSX.Element; label: string; key: string };
+type Tool = { value: PenTool; icon: (props: IconProps) => JSX.Element; label: string };
 
+// Each named by its key's action in the pen's scope (board_keys.ts).
 const TOOLS: Tool[] = [
-  { value: "pen", icon: IconPencil, label: w("pen"), key: "pen" },
-  { value: "marker", icon: IconBrush, label: w("marker"), key: "marker" },
-  { value: "highlighter", icon: IconHighlighter, label: w("highlighter"), key: "highlighter" },
-  { value: "eraser", icon: IconEraser, label: w("eraser"), key: "eraser" },
+  { value: "pen", icon: IconPencil, label: w("pen") },
+  { value: "marker", icon: IconBrush, label: w("marker") },
+  { value: "highlighter", icon: IconHighlighter, label: w("highlighter") },
+  { value: "eraser", icon: IconEraser, label: w("eraser") },
 ];
-const tipOf = (label: string, id: string): string => {
-  const key = keyOf("board.pen", id);
-  return key ? `${label} · ${key}` : label;
-};
+const tipOf = (tool: Tool): string => withKey(tw(tool.label), keyOf("board.pen", tool.value));
 
 // A width's dot, `px` across.
-export function PenDot({ px }: { px: number }): JSX.Element {
+function PenDot({ px }: { px: number }): JSX.Element {
   return <span class="bd-pen-dot" style={`width:${px}px;height:${px}px`}></span>;
 }
 
@@ -106,7 +104,7 @@ export function PenBar({ pen, colours, onPen, onDone }: PenBarProps): JSX.Elemen
   return (
     <div class="bd-dock bd-pen-bar" role="toolbar" aria-label={t("the pen")}>
       <Segmented label={t("draw with")} value={pen.tool} onChange={(tool: PenTool) => onPen({ tool })}
-        options={TOOLS.map((o) => ({ value: o.value, title: tipOf(tw(o.label), o.key), label: <o.icon size="md" /> }))} />
+        options={TOOLS.map((o) => ({ value: o.value, title: tipOf(o), label: <o.icon size="md" /> }))} />
       <span class="bd-dock-rule"></span>
       <ColorBox label={t("the pen's colour")} value={pen.colour} onInput={(e) => onPen({ colour: e.currentTarget.value })}
         palette={colours} paletteLabel={t("on this board")} disabled={isErasing} />

@@ -26,7 +26,7 @@ const asCall = (call: ChatCall) => ({ tool: call.tool, args: call.args as Args }
 export const callText = (call: ChatCall, words: RowWords): string => callSays(words.tools, asCall(call), words.names);
 
 // A page a search found: its title and address.
-export type FoundPage = { title: string; url: string };
+type FoundPage = { title: string; url: string };
 
 // What a search answered (its result holds `results` and who searched, `by`), or null.
 function searchOf(call: ChatCall): { by: string; results: FoundPage[] } | null {

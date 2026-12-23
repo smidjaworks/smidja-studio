@@ -3,7 +3,7 @@
 // a thing put into a group, the writer's notes placed, …), so the place's hooks only choose which
 // to make and keep them for undo. What the document is, is model.ts's.
 
-import { RECOLOUR_OF, bounds, groupAt, isPage, newId } from "./model.js";
+import { GROUP_HEAD, GROUP_PAD, RECOLOUR_OF, bounds, groupAt, isPage, newId } from "./model.js";
 import type { BoardDoc, BoardEdge, BoardItem, EdgePatch, ItemPatch, MadeLink, NoteItem, Point } from "./model.js";
 import { KINDS, isContainer, kindFor } from "./kinds.js";
 import { tn, t } from "../../lib/i18n.js";
@@ -85,8 +85,8 @@ function placeIn(doc: BoardDoc, it: BoardItem, groupId: string | null): { at: Po
   const group = doc.items.find((x) => x.id === groupId);
   if (!group) return null;
   const held = bounds(doc.items.filter((x) => x.group === groupId && x.id !== it.id));
-  const at = { x: group.x + 24, y: held ? held.y + held.h + 24 : group.y + 44 };
-  return { at, grown: { ...group, w: Math.max(group.w, at.x + it.w + 24 - group.x), h: Math.max(group.h, at.y + it.h + 24 - group.y) } };
+  const at = { x: group.x + GROUP_PAD, y: held ? held.y + held.h + GROUP_PAD : group.y + GROUP_HEAD };
+  return { at, grown: { ...group, w: Math.max(group.w, at.x + it.w + GROUP_PAD - group.x), h: Math.max(group.h, at.y + it.h + GROUP_PAD - group.y) } };
 }
 
 export function movedInto(doc: BoardDoc, id: string, groupId: string | null): BoardDoc {

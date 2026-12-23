@@ -1,12 +1,11 @@
 // Everything the board editor (board.tsx) holds, gathered from its hooks: the document and its
 // undo (board_doc.ts), the selection, the view (board_view.ts), the verbs (board_edits.ts), the pen
 // (board_pen.ts), making (board_making.ts), the other boards (board_others.ts), the chat open or
-// pinned, and the place's own few: the picture dialog's point, the list shown or folded, the thing
+// pinned, and the place's own few: the list shown or folded, the thing
 // the list's pointer is over, a name the list is asked to type, and the menu open.
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
-import { isBoolean, pref, setPref, usePref } from "../../lib/prefs.js";
-import type { Point } from "./model.js";
+import { isBoolean, usePref } from "../../lib/prefs.js";
 import type { BoardList } from "./boards.js";
 import type { GenerateTabs } from "./make.js";
 import type { Workflow } from "../../shared/pipelines_model.js";
@@ -54,8 +53,7 @@ export type BoardEditorProps = PlaceProps & {
 // dragged to (null: it follows the screen), kept for every game; the thing its pointer is over,
 // ringed on the board; a name it is asked to type (F2).
 function useListState() {
-  const [isListOpen, setListOpen] = useState(() => pref("board.list", true, isBoolean));
-  const openList = (isOn: boolean) => { setListOpen(isOn); setPref("board.list", isOn); };
+  const [isListOpen, openList] = usePref("board.list", true, { valid: isBoolean });
   const [listWidth, setListWidth] = usePref<number | null>("board.list.width", null, { scope: "global", valid: (value) => typeof value === "number" });
   const [hover, setHover] = useState<string | null>(null);
   const [nameAsk, setNameAsk] = useState<{ id: string } | null>(null);
@@ -83,17 +81,16 @@ const CHAT_PIN_PREF = "board.chat.pinned";
 
 function useTalk(boardId: string) {
   const [isOpen, setOpen] = useState(false);
-  const [isPinned, setPinned] = useState(() => pref(CHAT_PIN_PREF, false, isBoolean));
+  const [isPinned, setPin] = usePref(CHAT_PIN_PREF, false, { scope: "global", valid: isBoolean });
   const isShown = isPinned || isOpen;
   const chat = useBoardChat(boardId, isShown);
-  const setPin = (next: boolean) => { setPinned(next); setPref(CHAT_PIN_PREF, next, { scope: "global" }); };
   return {
     isOpen, isPinned, isShown, chat, setOpen,
-    // The head's button and its key: pinned, they undock and close it; else they open or close the drawer.
+    // The head's button and its key: pinned, they unpin and close it; else they open or close the sheet.
     toggle: () => { if (isPinned) { setPin(false); setOpen(false); } else setOpen(!isOpen); },
-    // Its ×: the column unpins back to a closed drawer; the drawer closes.
+    // Its ×: the band unpins to a closed sheet; the sheet closes.
     close: () => { if (isPinned) setPin(false); else setOpen(false); },
-    // Its pin: the drawer docks; the column becomes a drawer again, closed.
+    // Its pin: the sheet becomes the band; the band becomes a sheet again, closed.
     flipPin: () => { setPin(!isPinned); setOpen(false); },
   };
 }

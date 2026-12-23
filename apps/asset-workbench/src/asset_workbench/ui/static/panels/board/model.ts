@@ -14,6 +14,23 @@ import { inside, overlaps } from "../../shared/plane_geometry.js";
 import { isContainer } from "./kinds.js";
 
 export type { Point };
+
+// How long the board's words may be: a note's text, a relation's note and name, a thing's name, a
+// board's name. The server holds the same (board.py).
+export const TEXT_MAX = 20000;
+export const EDGE_NOTE_MAX = 4000;
+export const RELATION_MAX = 80;
+export const NAME_MAX = 120;
+export const BOARD_NAME_MAX = 60;
+
+// What a new note and a new page measure until settings › behaviour says otherwise, [w, h].
+export const NOTE_SIZE: [number, number] = [220, 140];
+export const PAGE_SIZE: [number, number] = [520, 420];
+
+// A group's frame round what it holds: its sides and foot, and its head, where its name is.
+export const GROUP_PAD = 24;
+export const GROUP_HEAD = 44;
+
 export type Frame = Point & { w: number; h: number };
 
 // What a thing was made into (make.tsx); `name` is what the page says of it, not kept.
@@ -33,7 +50,6 @@ export type SoundItem = ItemBase & { kind: "sound"; source: PictureSource; name:
 // A catalog character's card: `ref` its id there, `name` its name as last seen (character.tsx).
 export type CharacterItem = ItemBase & { kind: "character"; ref: string; name: string };
 export type BoardItem = NoteItem | PictureItem | SwatchItem | InkItem | GroupItem | SoundItem | CharacterItem;
-export type KindName = BoardItem["kind"];
 export type BoardEdge = Schema<"BoardEdge">;
 export type BoardDoc = { items: BoardItem[]; edges: BoardEdge[] };
 
@@ -69,7 +85,7 @@ export const RELATIONS = ["wields", "wears", "lives in", "enemy of", "friend of"
 // What relates a picture recoloured from the board to the one it was made from.
 export const RECOLOUR_OF = "recolour of";
 
-export const centre = (frame: Frame): Point => ({ x: frame.x + frame.w / 2, y: frame.y + frame.h / 2 });
+const centre = (frame: Frame): Point => ({ x: frame.x + frame.w / 2, y: frame.y + frame.h / 2 });
 
 // Whether a point is in a frame, and two frames overlap: the shared plane's.
 export { inside, overlaps };
@@ -151,7 +167,7 @@ export function edgeLine(a: Frame, b: Frame): EdgeLine {
 }
 
 // A frame `w` × `h` no bigger than `max` on its long side.
-export function fitted(w: number, h: number, max = 240): { w: number; h: number } {
+function fitted(w: number, h: number, max = 240): { w: number; h: number } {
   const scale = Math.min(1, max / Math.max(w, h, 1));
   return { w: Math.max(16, Math.round(w * scale)), h: Math.max(16, Math.round(h * scale)) };
 }
@@ -206,6 +222,10 @@ function distinct(ranked: Rgb[], count: number): string[] {
 
 // The `count` colours a picture is mostly made of, by a coarse count of its pixels (transparent
 // ones left out), most common first, near repeats skipped.
-export function coloursOf(url: string, count = 5): Promise<string[]> {
+function coloursOf(url: string, count = 5): Promise<string[]> {
   return loadImage(url).then((img) => distinct(rankedColours(img), count));
 }
+
+// A picture on the board's colours, counted on a thumbnail this wide.
+const COUNTED_WIDTH = 200;
+export const pictureColours = (picture: PictureItem): Promise<string[]> => coloursOf(pictureUrl(picture, COUNTED_WIDTH));

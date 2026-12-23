@@ -7,7 +7,7 @@ import { enabledOnly, withMarks } from "../../lib/flags.js";
 import type { FeatureMark } from "../../lib/flags.js";
 import { w } from "../../lib/i18n.js";
 
-export type ChatReach = {
+type ChatReach = {
   id: "web";
   label: string;
   title: string;

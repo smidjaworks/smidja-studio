@@ -15,7 +15,7 @@ import { Sprite, usePlayback } from "../../shared/anim_play.js";
 import type { Clock } from "../../shared/anim_play.js";
 import { holds } from "../../shared/shelf_drag.js";
 import { Portrait } from "./character.js";
-import { madeOf, reelOf } from "./cast.js";
+import { madeLine, madeOf, reelOf } from "./cast.js";
 import type { Cast, CatalogData, Character, Coverage, ReelSlot } from "./cast.js";
 
 type Read = { data: CatalogData; matrix: Coverage };
@@ -29,11 +29,8 @@ function useCatalogRead(cast: Cast): Read | null | false {
   return isFailed ? false : null;
 }
 
-// "player · 2 of 3 made", or "player · nothing made".
-function tileFacts(character: Character, reel: ReelSlot[]): string {
-  const made = madeOf(reel).length;
-  return joined(character.role, made ? t("{made} of {all} made", { made, all: reel.length }) : t("nothing made"));
-}
+// "player · 2 of 3 made", or "player · nothing made yet".
+const tileFacts = (character: Character, reel: ReelSlot[]): string => joined(character.role, madeLine(reel));
 
 type TileProps = {
   character: Character;
