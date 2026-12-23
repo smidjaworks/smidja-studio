@@ -19,7 +19,7 @@ export function hexToRgb(hex: string): Triple {
 }
 
 // recolour.py NEUTRAL_CHROMA: under it a group is a grey, and takes a target's chroma as it is.
-const NEUTRAL_CHROMA = 0.035;
+export const NEUTRAL_CHROMA = 0.035;
 
 const LINEAR = Float64Array.from({ length: 256 }, (_, byte) => {
   const part = byte / 255;

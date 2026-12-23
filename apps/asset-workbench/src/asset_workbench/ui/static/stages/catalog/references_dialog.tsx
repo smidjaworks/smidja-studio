@@ -115,7 +115,7 @@ export function ReferencesDialog({ character, act, role, onClose }: ReferencesDi
       <PickerBody places={["renders", "library", "frameset", "disk", ...Object.keys(custom)]} side={side} custom={custom}
         first={board ? "mine" : "renders"} chosen={picked.map((p) => p.key)} multi={true}
         aside={<PickedAside picked={picked} portrait={portrait} problem={problem} onPortrait={picks.setPortrait} onLeave={picks.leave} />}
-        refuse={(item) => (have.has(item.key) ? "already a reference" : null)} starredFirst={true}
+        refuse={(item) => (have.has(item.key) ? t("already a reference") : null)} starredFirst={true}
         keep={(item) => isPicture(item) && (item.from !== "library" || !item.kind || item.kind === "still")}
         onClick={picks.click} onTake={take} heading={t("references for {name}", { name: character.name })}
         empty={{ mine: t("no pictures among the things it was made of"), refs: t("no references yet"), boards: t("no pictures on the boards"),

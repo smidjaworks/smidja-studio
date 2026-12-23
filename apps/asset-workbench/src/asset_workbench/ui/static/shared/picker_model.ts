@@ -5,7 +5,7 @@
 // (sources.ts keyOf), because a render's id and a library entry's id can be the same string.
 
 import { groupByRun, runLabel } from "./gallery_scope.js";
-import { keyOf } from "./sources.js";
+import { keyOf, assetKindWord } from "./sources.js";
 import { bytesText, dayText, folderName, sizeText } from "../lib/format.js";
 import { t, tn, w } from "../lib/i18n.js";
 
@@ -97,10 +97,10 @@ export function groupsOf(tab: string, shown: PickerItem[], starredFirst: boolean
 }
 
 // A render is told by its seed; a picture added to the gallery from disk has none and goes by its name.
-const captionOf = (item: PickerItem): string => (item.from === "render" && item.seed != null ? "seed " + item.seed
+const captionOf = (item: PickerItem): string => (item.from === "render" && item.seed != null ? t("seed {seed}", { seed: item.seed })
   : item.label || item.project || folderName(item.file) || item.id);
 const subOf = (item: PickerItem): string => (item.from === "frameset" ? tn(item.count || 0, "{n} frame", "{n} frames")
-  : item.from === "library" && item.kind && item.kind !== "still" ? item.kind : "");
+  : item.from === "library" && item.kind && item.kind !== "still" ? assetKindWord(item.kind) : "");
 export const nameOf = (item: PickerItem): string => item.label || item.prompt || folderName(item.file) || item.id;
 
 // What a tile says, by the pickers' parts (show…, settings › gallery): the first word is the
@@ -108,13 +108,13 @@ export const nameOf = (item: PickerItem): string => item.label || item.prompt ||
 export const wordsOf = (item: PickerItem, on: Set<string>): string[] => {
   const said = [
     on.has("title") && captionOf(item),
-    on.has("seed") && item.seed != null && "seed " + item.seed,
-    on.has("kind") && (subOf(item) || item.kind),
+    on.has("seed") && item.seed != null && t("seed {seed}", { seed: item.seed }),
+    on.has("kind") && (subOf(item) || assetKindWord(item.kind)),
     on.has("date") && item.created != null && dayText(item.created),
     on.has("size") && sizeText(item.width, item.height),
     on.has("file_size") && item.file_size != null && bytesText(item.file_size),
     on.has("pipeline") && item.params && item.params.workflow,
-    on.has("tab") && item.tab && "tab " + item.tab,
+    on.has("tab") && item.tab && t("tab {id}", { id: item.tab }),
   ].filter((word): word is string => !!word);
   return [...new Set(said)];
 };
@@ -122,6 +122,7 @@ export const wordsOf = (item: PickerItem, on: Set<string>): string[] => {
 // What a tile is called for a screen reader: its name, starred, chosen (and where in the order).
 export function tileLabel(item: PickerItem, refused: string | null, chosenAt: number, isMulti: boolean): string {
   if (refused) return `${nameOf(item)}: ${refused}`;
-  const chosen = chosenAt >= 0 ? (isMulti ? `, chosen ${chosenAt + 1}` : ", chosen") : "";
-  return `${nameOf(item)}${item.starred ? ", starred" : ""}${chosen}`;
+  const name = item.starred ? t("{name}, starred", { name: nameOf(item) }) : nameOf(item);
+  if (chosenAt < 0) return name;
+  return isMulti ? t("{name}, chosen {n}", { name, n: chosenAt + 1 }) : t("{name}, chosen", { name });
 }

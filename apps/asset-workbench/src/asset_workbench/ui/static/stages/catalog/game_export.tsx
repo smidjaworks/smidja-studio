@@ -40,6 +40,7 @@ import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconChecklist } from "../../ui/icons.js";
 import { Avatar } from "../../shared/catalog_status.js";
 import { useEngines } from "../../shared/engines.js";
+import { EXPORT_PREF, ID_PATTERN, VARIATION_IDS } from "../../shared/export_options.js";
 import { t, tc, tn, tw, w } from "../../lib/i18n.js";
 import { noteOf, stateOf } from "./game_words.js";
 
@@ -58,7 +59,8 @@ type Choice = [string, string];
 const PLAIN: Choice = ["plain", w("plain")];
 const FIRST_ENGINES: Choice[] = [["godot", "Godot"], PLAIN];
 const WHICH: Choice[] = [["approved", w("approved")], ["review", w("+ to review")], ["all", w("all")]];
-const VARIATIONS: Choice[] = [["each", w("each its own folder")], ["base_only", w("the base only")]];
+const VARIATION_WORDS: Record<(typeof VARIATION_IDS)[number], string> = { each: w("each its own folder"), base_only: w("the base only") };
+const VARIATIONS: Choice[] = VARIATION_IDS.map((id) => [id, VARIATION_WORDS[id]]);
 // Why the plan is empty, by which sheets were asked for: a status is set by hand, so slots that
 // have their frame set and were never approved are the usual cause.
 const EMPTY: Record<string, string> = {
@@ -71,15 +73,12 @@ const EMPTY: Record<string, string> = {
 const SHEET_WRITES: Record<string, string> = {
   godot: w("each sheet as a SpriteFrames resource"),
   unity: w("each sheet with the .png.meta Unity slices it by"),
-  aseprite: w("each sheet with Aseprite's JSON export beside it"),
   plain: w("the sheets and their atlas JSON, for any engine"),
 };
 // What an engine writes, for the hint under the chips.
 const sheetWrites = (id: string): string => (SHEET_WRITES[id] ? tw(SHEET_WRITES[id]) : "");
 // A list's choices with their words in the page's language.
 const inWords = (list: Choice[]): Segment[] => list.map(([id, label]) => [id, tw(label)]);
-// The id pattern an export starts from, and its field's placeholder: names, not words.
-const ID_PATTERN = "{character}/{variation}/{animation}_{direction}";
 const DEFAULTS: Options = {
   engine: "godot", folder: "", pattern: ID_PATTERN, which: "approved",
   frame_data: true, manifest: true, hold_drift: true, variations: "each", write_followed: false,
@@ -89,8 +88,6 @@ const valid = (value: unknown): boolean => {
   const options = value as Partial<Options> | null; // a stored value, read field by field
   return !!options && typeof options === "object" && typeof options.engine === "string" && isOption(WHICH, options.which);
 };
-
-// What a Check's box says now.
 
 // The body without a remembered `replace`: the server's default stands, and the conflict choice says it.
 function bodyOf(options: Options): Body {
@@ -118,7 +115,7 @@ function usePlan(body: Body, ticks: Ticks) {
 
 // The dialog's choices, the plan they make, and the export.
 function useGameExport(onClose: () => void) {
-  const [stored, setOptions] = usePref("export.game", DEFAULTS, { valid });
+  const [stored, setOptions] = usePref(EXPORT_PREF, DEFAULTS, { valid });
   // What was remembered before a choice was added takes the new choice's default. A game in a
   // Godot project opens on its art folder unless the folder kept is inside the project already.
   const [opened] = useState(() => startFolder(stored.folder || "", "art"));

@@ -11,7 +11,7 @@ import { IconLock, IconMore, IconUnlock } from "../ui/icons.js";
 import { MenuButton } from "../ui/menus.js";
 import { hexOf, hexToRgb, isStill, movedColour } from "./colour_math.js";
 import type { Group, Move, Moves, Table } from "./colour_math.js";
-import { canSplit, nameOf } from "./colour_table.js";
+import { canSplit, nameOf, GROUP_NAME_MAX } from "./colour_table.js";
 import { t, tn } from "../lib/i18n.js";
 
 // What a row can do; the panel makes them of the colour work in hand.
@@ -71,7 +71,7 @@ type PickProps = { group: Group; name: string; isPicked: boolean; acts: RowActs;
 function GroupPick({ group, name, isPicked, acts, isRenaming, setRenaming }: PickProps): JSX.Element {
   if (isRenaming) {
     return <span class="colour-pick renaming"><Shades group={group} />
-      <InlineName name={name} label={t("group name")} className="colour-name" maxLength={40} editing onEditing={setRenaming}
+      <InlineName name={name} label={t("group name")} className="colour-name" maxLength={GROUP_NAME_MAX} editing onEditing={setRenaming}
         onRename={(typed) => acts.rename(group.id, typed)} /></span>;
   }
   return (

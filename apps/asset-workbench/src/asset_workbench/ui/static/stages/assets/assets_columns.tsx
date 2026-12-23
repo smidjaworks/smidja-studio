@@ -16,6 +16,7 @@ import { mediaOf } from "../../shared/pipeline_kind.js";
 import { useClipHover } from "../../shared/clip_hover.js";
 import { TrackLine, TrackWave } from "../../shared/track_player.js";
 import { assetWhat } from "../../shared/asset_tile.js";
+import { assetKindWord } from "../../shared/sources.js";
 import { pipelineTitle } from "../generate_tabs.js";
 import { STATES, SWEPT, sweptLabels, sweptValue } from "./assets_model.js";
 import type { Entry } from "./assets_model.js";
@@ -74,7 +75,7 @@ function partColumns(part: string, { list, tabNames, workflows }: ColumnContext)
   const pipelineOf = (item: Entry) => (item.params && item.params.workflow) || null;
   if (part === "title") return [{ id: "title", label: t("title"), sortable: true, cell: (item) => text(item.label || item.prompt || assetWhat(item)) }];
   if (part === "seed") return [{ id: "seed", label: t("seed"), width: "96px", sortable: true, cell: (item) => text(item.seed != null ? String(item.seed) : "", true) }];
-  if (part === "kind") return [{ id: "kind", label: t("kind"), width: "88px", sortable: true, cell: (item) => text(item.kind || t("still")) }];
+  if (part === "kind") return [{ id: "kind", label: t("kind"), width: "88px", sortable: true, cell: (item) => text(assetKindWord(item.kind) || t("still")) }];
   if (part === "date") return [{ id: "date", label: tc("column", "made"), width: "88px", sortable: true, cell: (item) => text(item.created ? dayText(item.created) : "", true) }];
   if (part === "size") return [{ id: "size", label: t("size"), width: "150px", sortable: true, cell: (item) => <SizeCell item={item} /> }];
   if (part === "file_size") return [{ id: "file_size", label: t("file size"), width: "84px", sortable: true, cell: (item) => text(item.file_size != null ? bytesText(item.file_size) : "", true) }];

@@ -28,6 +28,7 @@ import { FolderField, useFolder } from "../../shared/folder_browser.js";
 import { ConflictChoice } from "../../shared/exportdialog.js";
 import { useEngines } from "../../shared/engines.js";
 import type { EngineChoice } from "../../shared/engines.js";
+import { EXPORT_PREF } from "../../shared/export_options.js";
 import { errorText, t, tn, tw, w } from "../../lib/i18n.js";
 import type { Level } from "./model.js";
 
@@ -65,9 +66,8 @@ export const engineLabel = (engine: Engine): string => WORDS[engine].label;
 
 // The folder a level is exported to: its own, else the one the catalog's game export last used.
 export const exportFolder = (level: Level): string =>
-  startFolder(level.export.folder || pref<{ folder?: string } | null>("export.game", null)?.folder || "", "folder");
+  startFolder(level.export.folder || pref<{ folder?: string } | null>(EXPORT_PREF, null)?.folder || "", "folder");
 
-// Godot alone until the server's list of engines is read.
 // Why a picture does not go, as features/catalog/exports/level.py (and workbench-export's target)
 // say it: a stable few of the server's words, drawn in the page's; another is said as it is.
 const WHY_HELD = new Set([
@@ -76,8 +76,8 @@ const WHY_HELD = new Set([
 ]);
 const whyHeld = (why: string): string => (WHY_HELD.has(why) ? tw(why) : why);
 
+// Godot alone until the server's list of engines is read.
 const FIRST_ENGINES: EngineChoice[] = [["godot", "Godot"]];
-
 
 // What a write to `folder` with `engine` would do, asked again a moment after either changes
 // (at once the first time); with no folder, what to choose.

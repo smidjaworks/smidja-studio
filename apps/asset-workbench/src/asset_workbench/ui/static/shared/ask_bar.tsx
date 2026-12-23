@@ -76,6 +76,18 @@ export function AddReference({ form }: { form: EditForm }): JSX.Element | null {
   );
 }
 
+type WordsBoxProps = { label: string; placeholder?: string; value: string; isFocused: boolean; onInput: (words: string) => void; onEnter: () => void };
+
+// The line a bar takes words in: it grows as they wrap, and Enter renders.
+export function WordsBox({ label, placeholder = label, value, isFocused, onInput, onEnter }: WordsBoxProps): JSX.Element {
+  return (
+    <label class="writer-idea">
+      <TextArea bare autoFocus={isFocused} rows={1} maxLength={PROMPT_MAX} ariaLabel={label} placeholder={placeholder} value={value}
+        sendsOnEnter onSubmit={(event) => { event.preventDefault(); onEnter(); }} onInput={(event) => onInput(event.currentTarget.value)} />
+    </label>
+  );
+}
+
 // The words: what should change, or the whole prompt (ask_prompt.tsx).
 type AskWordsProps = { form: EditForm; isPrompt: boolean; isNext: boolean; isFocused: boolean; onWords: (words: string) => void; onEnter: () => void };
 
@@ -83,12 +95,7 @@ export function AskWords({ form, isPrompt, isNext, isFocused, onWords, onEnter }
   const count = form.total / form.seeds;
   const asks = isPrompt ? t("the whole prompt") : count > 1 ? t("what should change on all {n}?", { n: count }) : isNext ? t("what else should change?") : t("what should change?");
   const type = (text: string) => { if (isPrompt) form.own.touch(); onWords(text); form.setInstruction(text); };
-  return (
-    <label class="writer-idea">
-      <TextArea bare autoFocus={isFocused} rows={1} maxLength={PROMPT_MAX} ariaLabel={asks} placeholder={asks} value={form.instruction}
-        sendsOnEnter onSubmit={(event) => { event.preventDefault(); onEnter(); }} onInput={(event) => type(event.currentTarget.value)} />
-    </label>
-  );
+  return <WordsBox label={asks} value={form.instruction} isFocused={isFocused} onInput={type} onEnter={onEnter} />;
 }
 
 // What the place hears of an edit: asked (its id on the line, how many pictures it makes), what

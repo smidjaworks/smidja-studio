@@ -13,9 +13,10 @@ import { Check, checkedOf, Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { Captioned, NumberField, TextField } from "../../ui/fields.js";
 import { directionText, statusMeta } from "../../shared/catalog_status.js";
+import { MIRROR } from "../../shared/assign_model.js";
 import { folderName, joined } from "../../lib/format.js";
 import { t, tn, tw, w } from "../../lib/i18n.js";
-import { OPPOSITE, SEEDS, mirrorName, useDirections } from "./directions.js";
+import { SEEDS, mirrorName, useDirections } from "./directions.js";
 import type { DirectionRow, Directions, DirectionsDialogProps, Phase } from "./directions.js";
 import { ClipLanding, ViewPick } from "./directions_runs.js";
 import type { CatalogLink } from "./state.js";
@@ -139,16 +140,16 @@ type AskRowProps = { direction: string; row: DirectionRow; dirs: Directions };
 
 // One missing direction: mirror, edit + clip (its view's and clip's words) or skip.
 function AskRow({ direction: d, row, dirs }: AskRowProps): JSX.Element {
-  const opposite = dirs.linked(OPPOSITE[d]);
-  const canMirror = !!(OPPOSITE[d] && opposite);
+  const opposite = dirs.linked(MIRROR[d]);
+  const canMirror = !!(MIRROR[d] && opposite);
   return (
     <div class="dirs-row" role="row">
       <b role="rowheader">{directionText(d)}</b>
       <div role="cell"><Segmented label={t("{direction} made by", { direction: directionText(d) })} value={row.choice} onChange={(choice) => dirs.setRow(d, { choice })}
-        options={[{ value: "mirror", label: t("mirror"), disabled: !canMirror, title: canMirror ? t("{ref}, flipped", { ref: opposite?.ref }) : t("no {direction} to flip", { direction: directionText(OPPOSITE[d] || "opposite") }) },
-          ["edit", "edit + clip"], ["skip", "skip"]]} /></div>
+        options={[{ value: "mirror", label: t("mirror"), disabled: !canMirror, title: canMirror ? t("{ref}, flipped", { ref: opposite?.ref }) : t("no {direction} to flip", { direction: directionText(MIRROR[d] || "opposite") }) },
+          ["edit", t("edit + clip")], ["skip", t("skip")]]} /></div>
       {row.choice === "mirror"
-        ? <span role="cell" class="dirs-span hint">{opposite?.ref}, flipped: the same frames, no clip; at once, for review</span>
+        ? <span role="cell" class="dirs-span hint">{t("{ref}, flipped: the same frames, no clip; at once, for review", { ref: opposite?.ref })}</span>
         : row.choice === "skip" ? <span role="cell" class="dirs-span hint">{t("left as it is")}</span>
         : (
           <>
@@ -172,7 +173,7 @@ function AskFoot({ dirs, onClose }: FootProps): JSX.Element {
   const { mirrors, edits, session } = dirs;
   const isReady = dirs.order.length > 0 && (!edits.length || (!!dirs.editWf && !!dirs.clipWf
     && edits.every((d) => session.rows[d].instruction.trim() && session.rows[d].motion.trim())));
-  const now = (d: string) => mirrorName(dirs.linked(OPPOSITE[d]) as CatalogLink, d); // a mirror is offered only where its opposite is linked
+  const now = (d: string) => mirrorName(dirs.linked(MIRROR[d]) as CatalogLink, d); // a mirror is offered only where its opposite is linked
   const outcome = joined(
     mirrors.length && t("now: {what}", { what: mirrors.map(now).join(", ") }),
     edits.length && tn(edits.length, "{renders} renders ({n} view × {seeds} seeds); {n} clip after your picks",

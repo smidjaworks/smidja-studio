@@ -10,12 +10,11 @@ import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
-import { TextArea } from "../../ui/fields.js";
 import { useProgress } from "../../state/progress.js";
 import { useComfyDown } from "../../state/comfy.js";
 import * as api from "../../lib/api.js";
 import { t } from "../../lib/i18n.js";
-import { AskFrame, AskGo, AskHowChip } from "../../shared/ask_bar.js";
+import { AskFrame, AskGo, AskHowChip, WordsBox } from "../../shared/ask_bar.js";
 import { AskHow } from "../../shared/ask_how.js";
 import { startEdit } from "../../shared/edit_render.js";
 import { heldId } from "../../shared/held_picture.js";
@@ -92,11 +91,8 @@ function HerBar({ base, her, onBack, onMade, onOtherWays }: HerBarProps): JSX.El
     <>
       {isHowOpen && !isDown && <AskHow form={form} />}
       <AskFrame pictures={[her]} onBack={onBack} label={t("a new variation")} words={
-        <label class="writer-idea">
-          <TextArea bare autoFocus rows={1} maxLength={4000} ariaLabel={asks} placeholder={t("{name}, but… made of embers, in a winter coat", { name: base.name })}
-            value={form.instruction} sendsOnEnter onSubmit={(event) => { event.preventDefault(); if (!isDown) begin(); }}
-            onInput={(event) => form.setInstruction(event.currentTarget.value)} />
-        </label>}>
+        <WordsBox label={asks} placeholder={t("{name}, but… made of embers, in a winter coat", { name: base.name })} value={form.instruction} isFocused
+          onInput={form.setInstruction} onEnter={() => { if (!isDown) begin(); }} />}>
         <span class="grow"></span>
         <button type="button" class="btn text" onClick={onOtherWays}>{t("other ways…")}</button>
         {!isDown && <AskHowChip form={form} isOpen={isHowOpen} onToggle={() => setHowOpen(!isHowOpen)} />}

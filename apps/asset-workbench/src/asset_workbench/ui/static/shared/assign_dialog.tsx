@@ -28,6 +28,7 @@ import { EMPTY_CATALOG, directionsOf, fpsOf, ownerKey, ownerOf, slotsOf, statusO
 import type { AssignEntry, Owner, Slot } from "./assign_model.js";
 import { AssignMenu } from "./assign_menu.js";
 import type { Point, SlotAsk } from "./assign_menu.js";
+import { assetKindWord } from "./sources.js";
 
 export { underButton } from "./assign_menu.js";
 export type { Point } from "./assign_menu.js";
@@ -127,7 +128,7 @@ function AssignFile({ assigning, isGiven }: { assigning: Assigning; isGiven: boo
   return (
     <>
       <PaneBar>
-        <span class="hint grow">{entry.label || entry.id} · {entry.kind}{isSheet
+        <span class="hint grow">{entry.label || entry.id} · {assetKindWord(entry.kind)}{isSheet
           ? ` · ${tn(named.length, "{n} animation", "{n} animations")}`
           : entry.count ? ` · ${tn(entry.count, "{n} frame", "{n} frames")}` : ""}</span>
         {!isGiven && <button type="button" class="btn text small" onClick={() => setEntry(null)}>{t("choose another")}</button>}

@@ -17,12 +17,13 @@ import { useAction } from "../../ui/action.js";
 import type { Action } from "../../ui/action.js";
 import { forgetSession, openDialog, sessionId, useSessionState } from "../../state/dialog_sessions.js";
 import { useLaunch } from "../../state/dialog_watch.js";
-import { startEdit, pipelineLabel } from "../../shared/edit_render.js";
+import { startEdit, pipelineLabel, SNAP_COLOURS } from "../../shared/edit_render.js";
 import { useWorkflowList, useWorkflowPref } from "../../shared/edit_workflows.js";
 import { directionLabel, directionText } from "../../shared/catalog_status.js";
 import { stillText, viewOf, viewText } from "../../shared/views.js";
 import { cameraOf } from "../../shared/game_view.js";
 import type { View } from "../../shared/game_view.js";
+import { MIRROR } from "../../shared/assign_model.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { errorText, t, tn } from "../../lib/i18n.js";
@@ -49,7 +50,6 @@ export type DirectionsDialogProps = {
 };
 type Workflow = Schema<"Workflow">;
 
-export const OPPOSITE: Record<string, string> = { left: "right", right: "left", up_left: "up_right", up_right: "up_left", down_left: "down_right", down_right: "down_left" };
 // Which way the character moves in the clip (model prompts move.way.*).
 const MOVES: Record<string, string> = {
   up: "move.way.up", down: "move.way.down", left: "move.way.left", right: "move.way.right",
@@ -57,7 +57,6 @@ const MOVES: Record<string, string> = {
   down_left: "move.way.down_left", down_right: "move.way.down_right",
 };
 export const SEEDS = 4;
-const SNAP_COLOURS = 16;
 const viewFor = (d: string, camera: string): string => viewText(viewOf(d), modelPrompt("view.keep_pixels"), camera);
 const moveNote = (type: AnimType, d: string): string =>
   modelPrompt("move.note", { name: type.name, way: modelPrompt(MOVES[d]) }, type.loops ? "loop" : null);
@@ -137,7 +136,7 @@ export function useDirections(props: DirectionsDialogProps) {
   const plan = planOf(rows, directions);
   const id = sessionId(DIRECTIONS, sessionKey);
   const kept = useSession(id, plan.missing, (d) => ({
-    choice: OPPOSITE[d] && plan.linked(OPPOSITE[d]) ? "mirror" : "edit",
+    choice: MIRROR[d] && plan.linked(MIRROR[d]) ? "mirror" : "edit",
     instruction: viewFor(d, camera), motion: `${owner.description || owner.name}, ${moveNote(type, d)}`, pick: null,
   }));
   // One step runs at a time (begin, opening the set's project), its failure said in the dialog.
@@ -169,7 +168,7 @@ function useRuns({ owner, type, act, reload, onClose }: DirectionsDialogProps, s
     api.catalog.animations.save({ character_id: owner.id, anim_type_id: type.id, directions: [d], ...change });
   const label = (d: string) => `${owner.name} · ${type.name} · ${directionLabel(d)}`;
   const mirror = async (d: string) => {
-    const from = state.linked(OPPOSITE[d]) as CatalogLink; // a mirror is offered only where its opposite is linked
+    const from = state.linked(MIRROR[d]) as CatalogLink; // a mirror is offered only where its opposite is linked
     const built = await api.build.mirror({ name: mirrorName(from, d), source: from.ref } as BodyOf<"mirrorFrameSet">); // flip is left to the server's default, horizontal
     await slot(d, { status: "needs_review", source: { kind: "frameset", ref: built.name, project: base?.project, ...(built.id ? { set_id: built.id } : {}) } });
   };

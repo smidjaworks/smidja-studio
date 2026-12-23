@@ -19,8 +19,6 @@ import { indexById } from "../lib/collections.js";
 import { classes } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 
-// The most renders the compare view lays side by side.
-
 // How long each clip is, by its render: asked once, however often its tile is drawn.
 const clipLengths = new Map<string, Promise<number>>();
 const lengthOf = (id: string): Promise<number> => {

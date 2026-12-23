@@ -28,6 +28,7 @@ import { Thumb } from "./thumb.js";
 import { TileSize, useTileSize } from "./tilesize.js";
 import type { TileSizeName } from "./tilesize.js";
 import { usePointed } from "./pickdetail.js";
+import { assetKindWord } from "./sources.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
 type CopyKind = "library" | "prompts";
@@ -117,7 +118,7 @@ function PictureGrid({ copyFrom, size }: { copyFrom: CopyFrom; size: TileSizeNam
   return (
     <PickGrid size={size}>
       {entries.map((entry) => <ImageTile pick key={entry.id} on={chosen.has(entry.id)} thumb={thumbOf(game, entry)}
-        caption={entry.label || entry.kind || t("still")} title={entry.prompt || entry.label || ""} pointer={pointed.handlers(entry.id)}
+        caption={entry.label || assetKindWord(entry.kind) || t("still")} title={entry.prompt || entry.label || ""} pointer={pointed.handlers(entry.id)}
         label={t("copy {name}", { name: entry.label || entry.id })} onClick={() => toggle(entry)} />)}
     </PickGrid>
   );
@@ -204,7 +205,7 @@ function Pointed({ kind, copyFrom }: CopyPartProps): JSX.Element | null {
   return (
     <div class="pick-detail copy-detail">
       {thumbOf(game, shown, 320)}
-      <div class="pick-detail-head"><span class="mono">{shown.label || shown.kind || t("still")}</span></div>
+      <div class="pick-detail-head"><span class="mono">{shown.label || assetKindWord(shown.kind) || t("still")}</span></div>
       {shown.prompt && <p class="pick-detail-prompt">{shown.prompt}</p>}
     </div>
   );

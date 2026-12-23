@@ -132,7 +132,6 @@ export default {
   "files changed since the workbench wrote them": "soubory změněné od chvíle, kdy je workbench zapsal",
   "each sheet as a SpriteFrames resource": "každý list jako zdroj SpriteFrames",
   "each sheet with the .png.meta Unity slices it by": "každý list s .png.meta, podle kterého ho Unity rozřeže",
-  "each sheet with Aseprite's JSON export beside it": "každý list a vedle něj JSON export Aseprite",
   "the sheets and their atlas JSON, for any engine": "listy a jejich JSON atlasu, pro jakýkoli engine",
   "a page to read, a table for each group": "stránka ke čtení, tabulka pro každou skupinu",
   "a row for each missing thing, for a spreadsheet": "řádek pro každou chybějící věc, do tabulkového procesoru",
@@ -611,4 +610,7 @@ export default {
   "give it a portrait from the assets first": "nejdřív mu dej portrét z podkladů",
   "stands {n} px tall in its portrait": "na portrétu stojí {n} px vysoko",
   "for {name}": "pro {name}",
+  "already a reference": "už je referencí",
+  "edit + clip": "úprava + klip",
+  "{ref}, flipped: the same frames, no clip; at once, for review": "{ref}, převrácené: tytéž snímky, žádný klip; hned, ke kontrole",
 };

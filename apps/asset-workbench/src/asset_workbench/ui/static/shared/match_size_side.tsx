@@ -4,7 +4,7 @@
 // pictures matched under the reference (several); the right, a 320 column of what is decided:
 // what it is matched to, the place that stays, the resample, the facts.
 
-import type { ComponentChildren, JSX } from "preact";
+import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { t, tn } from "../lib/i18n.js";
 import { AnchorGrid } from "../ui/anchor_grid.js";
@@ -12,8 +12,9 @@ import { Facts } from "../ui/facts.js";
 import { Select } from "../ui/select.js";
 import { Segmented } from "../ui/toggles.js";
 import { DialogStage, PaneBar, PaneScroll } from "../ui/two_pane.js";
+import { Captioned } from "../ui/fields.js";
 import { PickOneDialog, nameOf } from "./picker.js";
-import { MatchFigure, MatchTable, ReferenceStrip, scaleText } from "./match_size_parts.js";
+import { MatchFigure, MatchTable, ReferenceStrip, scaleText, resamples } from "./match_size_parts.js";
 import type { Anchor, Resample } from "./match_size_parts.js";
 import type { Matching } from "./match_size.js";
 
@@ -25,10 +26,6 @@ const anchorCells = (): Record<number, { value: Anchor; label: string }> => ({
   4: { value: "centre", label: t("centre") },
   7: { value: "feet", label: t("feet") },
 });
-const resamples = (): Choice[] => [
-  { value: "nearest", label: t("nearest (pixel art)") },
-  { value: "smooth", label: t("smooth (Lanczos)") },
-];
 const keptWords = (anchor: Anchor): string => (anchor === "feet" ? t("feet kept") : anchor === "centre" ? t("centre kept") : t("top kept"));
 
 // "choose from assets…": any still of the assets as the reference, one click.
@@ -137,23 +134,18 @@ function MatchFacts({ state, isSeveral }: PaneProps): JSX.Element {
   );
 }
 
-// A word over its control, in the column.
-function Field({ label, children }: { label: string; children: ComponentChildren }): JSX.Element {
-  return <div class="field-col"><div class="field-cap">{label}</div>{children}</div>;
-}
-
 export function MatchSide({ state, isSeveral }: PaneProps): JSX.Element {
   const { knobs, set } = state;
   return (
     <>
-      <Field label={t("match to")}><Segmented label={t("match to")} wide value={knobs.by}
-        options={[["picture", t("a picture")], ["standing", t("the standing height")]]} onChange={(by) => set({ by })} /></Field>
-      <Field label={t("place")}><AnchorGrid label={t("anchor")} value={knobs.anchor} options={anchorCells()} onChange={(anchor) => set({ anchor })}
-        caption={keptWords(knobs.anchor)} /></Field>
+      <Captioned label={t("match to")}><Segmented label={t("match to")} wide value={knobs.by}
+        options={[["picture", t("a picture")], ["standing", t("the standing height")]]} onChange={(by) => set({ by })} /></Captioned>
+      <Captioned label={t("place")}><AnchorGrid label={t("anchor")} value={knobs.anchor} options={anchorCells()} onChange={(anchor) => set({ anchor })}
+        caption={keptWords(knobs.anchor)} /></Captioned>
       <Select label={t("resample")} value={knobs.resample} options={resamples()}
         onChange={(e) => set({ resample: e.currentTarget.value as Resample })} /* the options are the Resample values */ />
-      {isSeveral && <Field label={t("keep as")}><Segmented label={t("keep as")} wide value={knobs.keep}
-        options={[["new", t("new assets")], ["replace", t("in their place")]]} onChange={(keep) => set({ keep })} /></Field>}
+      {isSeveral && <Captioned label={t("keep as")}><Segmented label={t("keep as")} wide value={knobs.keep}
+        options={[["new", t("new assets")], ["replace", t("in their place")]]} onChange={(keep) => set({ keep })} /></Captioned>}
       <MatchFacts state={state} isSeveral={isSeveral} />
       <p class="hint match-note">{t("The picture keeps its canvas; only the character is scaled. Room that opens is see-through, what passes the edge is cut.")}</p>
     </>

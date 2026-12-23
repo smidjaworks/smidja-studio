@@ -33,6 +33,7 @@ import { replacesNow } from "./edit/save_choice.js";
 import type { SaveChoice } from "./edit/save_choice.js";
 import { MenuButton } from "../../ui/menus.js";
 import { t, tn } from "../../lib/i18n.js";
+import { resamples } from "../../shared/match_size_parts.js";
 
 // px: the height one frame is drawn at in the strips, as large as the left allows a few frames
 const cellOf = (frames: number): number => (frames <= 4 ? 190 : 96);
@@ -57,10 +58,6 @@ type Knobs = Omit<CharacterKnobs, "target" | "grow" | "reference"> & { which: Wh
 type Standing = { name: string; height: number };
 
 const anchors = (): [Anchor, string][] => [["feet", t("feet")], ["centre", t("centre")], ["top", t("top")]];
-const resamples = (): Choice[] => [
-  { value: "nearest", label: t("nearest (pixel art)") },
-  { value: "smooth", label: t("smooth (Lanczos)") },
-];
 
 // Where the box's anchor line is in a frame, for the anchor in force.
 function anchorY(frame: SizeFrame, anchor: string): number {

@@ -6,6 +6,7 @@
 import { pref } from "../lib/prefs.js";
 import { t, tn } from "../lib/i18n.js";
 import { placeHref } from "../lib/route.js";
+import { EXPORT_PREF, ID_PATTERN, VARIATION_IDS } from "./export_options.js";
 
 export type Licences = Answer<"checkGameLicences">;
 export type LicenceFile = Licences["files"][number];
@@ -36,21 +37,19 @@ type Stored = { engine?: unknown; folder?: unknown; pattern?: unknown; variation
 
 // The check's body: the folder, engine and names the game export was last run with.
 export function exportBody(): Body | null {
-  const stored = pref<Stored | null>("export.game", null);
+  const stored = pref<Stored | null>(EXPORT_PREF, null);
   const folder = typeof stored?.folder === "string" ? stored.folder.trim() : "";
   if (!stored || !folder) return null;
-  const pattern = typeof stored.pattern === "string" && stored.pattern.trim() ? stored.pattern.trim() : PATTERN;
+  const pattern = typeof stored.pattern === "string" && stored.pattern.trim() ? stored.pattern.trim() : ID_PATTERN;
   return {
     ...CHECKED, folder, pattern,
     engine: oneOf(stored.engine, ENGINES, "godot"),
-    variations: oneOf(stored.variations, VARIATIONS, "each"),
+    variations: oneOf(stored.variations, VARIATION_IDS, "each"),
     write_followed: stored.write_followed === true,
   };
 }
 
 const ENGINES = ["godot", "unity", "plain"] as const;
-const VARIATIONS = ["each", "base_only"] as const;
-const PATTERN = "{character}/{variation}/{animation}_{direction}";
 // What the check sends of the rest: every sheet whatever its status, nothing written.
 const CHECKED = { which: "all", frame_data: true, manifest: true, hold_drift: false, conflicts: null, replace: false } as const;
 const oneOf = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T =>

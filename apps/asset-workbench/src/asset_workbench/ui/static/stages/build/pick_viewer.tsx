@@ -9,7 +9,7 @@ import { usePlayer } from "../../lib/player.js";
 import { clamp } from "../../lib/format.js";
 import { Facts } from "../../ui/facts.js";
 import { Thumb } from "../../shared/thumb.js";
-import { closeOnSelf, FramesBar, FrameStrip, StageNav, usePreloaded, useViewerKeys, ViewerShell } from "../../shared/viewer_shell.js";
+import { closeOnSelf, FramesBar, FrameStrip, StageNav, usePreloaded, useViewerKeys, ViewerShell, rateOf } from "../../shared/viewer_shell.js";
 import * as api from "./api.js";
 import { fmt } from "./pick_model.js";
 import type { PickFrame } from "./pick_model.js";
@@ -22,7 +22,7 @@ type Size = { width: number; height: number };
 // The player over the picks: opened stopped at `start` (an index into the picks).
 function usePicksPlayer(count: number, start: number, firstFps: number) {
   const [fps, setFps] = useState(String(firstFps));
-  const rate = clamp(Number(fps) || firstFps, 1, 60);
+  const rate = rateOf(fps, firstFps);
   const player = usePlayer(count, () => 1000 / rate, { playing: false });
   useLayoutEffect(() => { player.setAt(clamp(start, 0, count - 1)); }, []);
   const at = Math.min(player.at, count - 1);

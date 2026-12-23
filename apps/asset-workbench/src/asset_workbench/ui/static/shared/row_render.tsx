@@ -16,11 +16,11 @@ import { IconButton } from "../ui/icon_button.js";
 import { IconPlay } from "../ui/icons.js";
 import { STATE_TEXT, rowStates } from "./row_render_model.js";
 import type { PromptRow, RenderState, RowState } from "./row_render_model.js";
+import { SEED_CHOICES } from "./render_options.js";
 import { t, tn, tw } from "../lib/i18n.js";
 
 export { rowStates } from "./row_render_model.js";
 
-export const COUNTS = [1, 2, 4, 8];
 
 // useProgress()'s track, as a row render puts its prompts on the render line.
 type TrackRender = (label: string, run: null,
@@ -112,7 +112,7 @@ export function StaleNote({ rr, primary = true }: StaleNoteProps): JSX.Element |
     </span>
     <span class="grow"></span>
     <span class="hint rr-per">{t("images each")}
-      <SelectBox label={t("images for each prompt")} size="sm" value={String(rr.per)} options={COUNTS.map(String)}
+      <SelectBox label={t("images for each prompt")} size="sm" value={String(rr.per)} options={SEED_CHOICES.map(String)}
         onChange={(event) => rr.setPer(Number(event.currentTarget.value))} /></span>
     <button type="button" class={"btn small " + (primary ? "filled" : "tonal")} disabled={rr.todo.length === 0 || rr.isComfyDown}
       onClick={rr.renderTodo}>{t("render the {n}", { n: rr.todo.length })}</button>

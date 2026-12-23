@@ -15,7 +15,7 @@ import { NumberField } from "../ui/fields.js";
 import { useFocusInside } from "../ui/dialog.js";
 import { Transport } from "./anim_play.js";
 import { t } from "../lib/i18n.js";
-import { classes } from "../lib/format.js";
+import { classes, clamp } from "../lib/format.js";
 
 // A click on the element itself, not on what it holds, closes: the scrim, the stage's margin.
 export const closeOnSelf = (onClose: () => void) => (event: MouseEvent): void => {
@@ -152,6 +152,13 @@ export function FrameStrip({ count, index, onPick, cell, cellLabel = (at) => t("
   );
 }
 
+// How fast frames play, in frames a second.
+const FPS_MIN = 1;
+const FPS_MAX = 60;
+
+// The speed as typed in the bar's field; `fallback` while it holds no number.
+export const rateOf = (typed: string, fallback: number): number => clamp(Number(typed) || fallback, FPS_MIN, FPS_MAX);
+
 type FramesBarProps = {
   playing: boolean;
   onToggle: () => void;
@@ -162,14 +169,14 @@ type FramesBarProps = {
 };
 
 // The bar between a frames viewer's stage and its strip: a frame back, play and a frame on with
-// the `counter` ("frame 3 / 12"), and the frames a second (1 to 60) as typed.
+// the `counter` ("frame 3 / 12"), and the frames a second as typed (`rateOf`).
 export function FramesBar({ playing, onToggle, onStep, counter, fps, onFps }: FramesBarProps): JSX.Element {
   return (
     <div class="fsv-bar">
       <Transport playing={playing} onToggle={onToggle} onStep={onStep}>
         <span class="mono fsv-at">{counter}</span></Transport>
       <span class="grow"></span>
-      <div class="fsv-fps"><NumberField label={t("fps")} value={fps} min={1} max={60} step={1}
+      <div class="fsv-fps"><NumberField label={t("fps")} value={fps} min={FPS_MIN} max={FPS_MAX} step={1}
         onInput={(event) => onFps(event.currentTarget.value)} /></div>
     </div>
   );

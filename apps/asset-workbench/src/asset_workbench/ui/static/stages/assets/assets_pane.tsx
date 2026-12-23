@@ -26,6 +26,7 @@ import { mediaOf } from "../../shared/pipeline_kind.js";
 import { assetWhat } from "../../shared/asset_tile.js";
 import { runTitle } from "../../shared/assets_search.js";
 import { useReveal } from "../../shared/use_reveal.js";
+import { assetKindWord } from "../../shared/sources.js";
 import { pipelineTitle } from "../generate_tabs.js";
 import { STATES } from "./assets_model.js";
 import type { Entry } from "./assets_model.js";
@@ -42,7 +43,7 @@ type Said = (item: Entry) => string;
 function factParts({ tabNames, workflows }: Omit<ColumnContext, "list">): [string, Said, boolean][] {
   const pipeline = (item: Entry) => (item.params && item.params.workflow) || "";
   return [
-    [t("kind"), (item) => item.kind || t("still"), false],
+    [t("kind"), (item) => assetKindWord(item.kind) || t("still"), false],
     [t("size"), sizeSaid, true],
     [t("seed"), (item) => (item.seed != null ? String(item.seed) : ""), true],
     [t("pipeline"), (item) => (pipeline(item) ? pipelineTitle(workflows, pipeline(item)) : ""), false],

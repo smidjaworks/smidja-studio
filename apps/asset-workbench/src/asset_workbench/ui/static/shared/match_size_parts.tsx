@@ -11,6 +11,11 @@ type Height = Schema<"PictureHeight">;
 export type Anchor = NonNullable<Schema<"PictureMatchKnobs">["anchor"]>;
 export type Resample = NonNullable<Schema<"PictureMatchKnobs">["resample"]>;
 
+// How the pixels of a scaled picture are made.
+export const resamples = (): Choice[] => [
+  { value: "nearest", label: t("nearest (pixel art)") },
+  { value: "smooth", label: t("smooth (Lanczos)") },
+];
 
 // The scale that brings a picture's character to `target`, two decimals as the server says it.
 export const scaleText = (height: number, target: number): string => "×" + (target / height).toFixed(2);

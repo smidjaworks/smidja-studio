@@ -599,7 +599,7 @@ export default {
   "{name} is back to its guess, {kind}": "{name} se vrátilo k odhadu: {kind}",
   "{name} is treated as {kind} now": "{name} se teď bere jako {kind}",
   "{name} is used by {who}.": "{name} používá {who}.",
-  "{name} is {size}; a source image is at most 12 MB": "{name} má {size}; zdrojový obrázek má nejvýš 12 MB",
+  "{name} is {size}; a source image is at most {max}": "{name} má {size}; zdrojový obrázek má nejvýš {max}",
   "{name}, frame {n}": "{name}, snímek {n}",
   "{name}: frames": "{name}: snímky",
   "{n} / {count} prompts": "{n} / {count} promptů",
@@ -864,4 +864,8 @@ export default {
   "could not read the pictures": "obrázky se nepodařilo přečíst",
   "could not read the folders": "složky se nepodařilo přečíst",
   "its frames open as sets": "její snímky se otevřou jako sady",
+  "{percent}% approved": "schváleno {percent} %",
+  "{name}, starred": "{name}, s hvězdičkou",
+  "{name}, chosen": "{name}, vybráno",
+  "{name}, chosen {n}": "{name}, vybráno jako {n}.",
 };

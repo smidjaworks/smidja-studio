@@ -11,6 +11,7 @@ import { t, tn } from "../lib/i18n.js";
 import { bytesText, classes, dayText, sizeText } from "../lib/format.js";
 import { ImageTile } from "./imagetile.js";
 import type { CardProps } from "./imagetile.js";
+import { assetKindWord } from "./sources.js";
 
 export type Asset = {
   id: string;
@@ -45,7 +46,7 @@ export function assetWhat(item: Asset, { seed = true }: { seed?: boolean } = {})
   if (seed && item.seed != null) return t("seed {seed}", { seed: item.seed });
   if (item.width) return sizeText(item.width, item.height);
   if (item.count) return tn(item.count, "{n} frames", "{n} frames");
-  return item.label || item.kind || t("from disk");
+  return item.label || assetKindWord(item.kind) || t("from disk");
 }
 
 // One part of the caption, or null when the asset has nothing to say for it.
@@ -53,7 +54,7 @@ function said(item: Asset, part: string, tabName: (tab: string) => string): stri
   const params = item.params || {};
   if (part === "title") return item.label || item.prompt || null;
   if (part === "seed") return item.seed != null ? t("seed {seed}", { seed: item.seed }) : null;
-  if (part === "kind") return item.kind || t("still");
+  if (part === "kind") return assetKindWord(item.kind) || t("still");
   if (part === "date") return item.created != null ? dayText(item.created) : null;
   if (part === "size") return sizeText(item.width || params.width, item.height || params.height) || null;
   if (part === "file_size") return item.file_size != null ? bytesText(item.file_size) : null;
@@ -105,7 +106,7 @@ export function AssetTile({
   const words = captionWords(item, parts, tabName);
   const hasMarks = parts.has("marks");
   const badge = item.kind && BUILT.has(item.kind)
-    ? <span class={"kind-badge kind-" + item.kind}>{item.kind}</span>
+    ? <span class={"kind-badge kind-" + item.kind}>{assetKindWord(item.kind)}</span>
     : undefined;
   return <ImageTile {...card} item={item} src={src}
     onStar={hasMarks ? onStar : undefined} onKeep={hasMarks ? onKeep : undefined}

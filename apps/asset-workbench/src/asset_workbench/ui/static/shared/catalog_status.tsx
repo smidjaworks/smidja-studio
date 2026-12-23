@@ -158,9 +158,7 @@ export function Avatar({ name, size = "m", src = "", starred = false }: AvatarPr
 }
 
 // How much of a row is approved, as a ring.
-type RingProps = { percent: number; label?: string };
-
-export function Ring({ percent, label }: RingProps): JSX.Element {
+export function Ring({ percent }: { percent: number }): JSX.Element {
   return <span class="ring" style={`--p:${clamp(percent, 0, 100)}`} role="img"
-    aria-label={label || `${percent}% approved`}></span>;
+    aria-label={t("{percent}% approved", { percent })}></span>;
 }

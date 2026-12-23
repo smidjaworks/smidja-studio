@@ -42,7 +42,7 @@ export function useKeptSources(): KeptSources {
   };
   const keepFile = (file: File): Promise<KeptPicture> => {
     if (file.size > MAX_BYTES) {
-      return Promise.reject(new Error(t("{name} is {size}; a source image is at most 12 MB", { name: file.name, size: bytesText(file.size) })));
+      return Promise.reject(new Error(t("{name} is {size}; a source image is at most {max}", { name: file.name, size: bytesText(file.size), max: bytesText(MAX_BYTES) })));
     }
     return readImageFile(file)
       .then((read: { name: string; data: string }) => api.generate.keepSource({ upload: { name: read.name, data: read.data } }))

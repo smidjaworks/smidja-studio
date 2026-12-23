@@ -2,7 +2,7 @@
 // two. Each answers a new table; the server reads it again (its shades dark to light, its colour,
 // tone and count worked out), so what a change leaves of those is only a stand-in.
 
-import { lchOf } from "./colour_math.js";
+import { lchOf, NEUTRAL_CHROMA } from "./colour_math.js";
 import type { Group, Table } from "./colour_math.js";
 import { tw, w } from "../lib/i18n.js";
 
@@ -19,8 +19,11 @@ export const nameOf = (group: Group): string => group.name || tw(TONES[group.ton
 const changed = (table: Table, id: string, change: (group: Group) => Group): Table =>
   ({ ...table, groups: table.groups.map((group) => (group.id === id ? change(group) : group)) });
 
+// The longest name a colour group takes.
+export const GROUP_NAME_MAX = 40;
+
 export function renamed(table: Table, id: string, name: string): Table {
-  return changed(table, id, ({ name: _was, ...rest }) => (name.trim() ? { ...rest, name: name.trim().slice(0, 40) } : rest));
+  return changed(table, id, ({ name: _was, ...rest }) => (name.trim() ? { ...rest, name: name.trim().slice(0, GROUP_NAME_MAX) } : rest));
 }
 
 export function locked(table: Table, id: string, isLocked: boolean): Table {
@@ -52,7 +55,7 @@ const HUE_GAP = 12;
 // The shades in two by hue, when they are coloured and their hues have a gap; else null.
 function halvesByHue(shades: Shade[]): Shade[][] | null {
   const hued = shades.map((shade) => ({ shade, lch: lchOf(shade.colour) }));
-  if (hued.some((each) => each.lch[1] < 0.035)) return null;
+  if (hued.some((each) => each.lch[1] < NEUTRAL_CHROMA)) return null;
   hued.sort((a, b) => a.lch[2] - b.lch[2]);
   const hues = hued.map((each) => each.lch[2]);
   // Round the circle: start after the widest gap, so no half is cut by where 0 degrees is.

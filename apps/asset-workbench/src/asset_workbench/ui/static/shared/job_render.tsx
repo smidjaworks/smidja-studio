@@ -36,7 +36,7 @@ function Tile({ item, prompt, skipping, onOpen }: TileProps): JSX.Element {
   return <ImageTile compact status={item.status} item={item} skipping={skipping}
     src={doneId ? api.generate.thumbUrl(doneId, JOB_THUMB) : undefined} playSrc={doneId ? api.generate.imageUrl(doneId) : undefined}
     alt={prompt} error={item.error}
-    caption={item.status === "done" ? `seed ${item.seed}` : `image ${item.image_index + 1}`}
+    caption={item.status === "done" ? t("seed {seed}", { seed: item.seed ?? "" }) : t("image {n}", { n: item.image_index + 1 })}
     onOpen={onOpen && (() => onOpen(item.image_id ?? ""))} />;
 }
 

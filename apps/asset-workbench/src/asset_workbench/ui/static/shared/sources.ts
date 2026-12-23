@@ -13,7 +13,7 @@
 //   starred                         whether it carries a star
 
 import * as api from "../lib/api.js";
-import { w } from "../lib/i18n.js";
+import { w, tw } from "../lib/i18n.js";
 import { media, ofLibrary } from "../lib/media.js";
 
 // A picture as code holds it: its source `kind` and `id`, or a catalog link's `ref` (a frame
@@ -43,6 +43,15 @@ export type Source = {
 // Whether an id is of a picture kept in the project's references/ (kept_sources.tsx), which goes
 // wherever a render's id would.
 export const isKeptId = (id: unknown): boolean => typeof id === "string" && id.startsWith("ref:");
+
+// What an asset is, by the library's kinds and the media a render can be.
+const KIND_WORDS: Record<string, string> = {
+  still: w("still"), clip: w("clip"), track: w("track"), sheet: w("sheet"), animation: w("animation"),
+  image: w("image"), video: w("video"), audio: w("audio"),
+};
+
+// A kind as a tile, a menu or a fact says it; "" for none.
+export const assetKindWord = (kind: string | null | undefined): string => (kind ? tw(KIND_WORDS[kind] ?? kind) : "");
 
 // A link names its target `ref`; everything else `id`.
 const rawIdOf = (picture: PictureRef) => (picture.ref !== undefined ? picture.ref : picture.id);

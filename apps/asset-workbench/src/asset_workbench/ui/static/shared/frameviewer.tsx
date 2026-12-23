@@ -13,7 +13,7 @@ import { EmptyState } from "../ui/empty.js";
 import { History } from "./history.js";
 import { SetVersions, useSetVersions } from "./frameset_versions.js";
 import type { SetVersionsState } from "./frameset_versions.js";
-import { closeOnSelf, FramesBar, FrameStrip, StageNav, usePreloaded, useViewerKeys, ViewerShell } from "./viewer_shell.js";
+import { closeOnSelf, FramesBar, FrameStrip, StageNav, usePreloaded, useViewerKeys, ViewerShell, rateOf } from "./viewer_shell.js";
 import { Facts } from "../ui/facts.js";
 import { t } from "../lib/i18n.js";
 
@@ -97,7 +97,7 @@ export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }: Frame
   const versions = useSetVersions(set);
   const { frameUrl } = versions;
   const count = Math.max(1, versions.count || 0);
-  const rate = clamp(Number(fps) || DEFAULT_FPS, 1, 60);
+  const rate = rateOf(fps, DEFAULT_FPS);
   const { at: index, setAt: setIndex, playing, setPlaying, toggle } = usePlayer(count, () => 1000 / rate, { playing: false });
   usePreloaded(Array.from({ length: count }, (_, at) => frameUrl(at, BIG)));
 

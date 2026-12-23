@@ -24,6 +24,7 @@ import type { ViewerFolds } from "./viewer_folds.js";
 import { MetadataBlock, metadataSummary } from "./lightbox_metadata.js";
 import { useCopy } from "./use_copy.js";
 import type { OpenTarget } from "./open_in.js";
+import { assetKindWord } from "./sources.js";
 
 // What a render was made with; the size of a library sheet or animation is on the entry instead.
 type RenderParams = {
@@ -95,7 +96,7 @@ function fileFactsOf(item: LightboxItem): Fact[] {
   return [
     [t("size"), sizeText(params?.width, params?.height) || sizeText(item.width, item.height) || null, { mono: true }],
     [t("file size"), item.file_size == null ? null : bytesText(item.file_size), { mono: true }],
-    [t("kind"), item.kind || mediaOf(item) || null],
+    [t("kind"), assetKindWord(item.kind || mediaOf(item)) || null],
     item.imported
       ? [t("from disk"), item.created == null ? null : t("imported {date}", { date: dayText(item.created, { year: true }) }), { mono: true }]
       : [t("saved"), item.created == null ? null : dayText(item.created, { year: true }), { mono: true }],

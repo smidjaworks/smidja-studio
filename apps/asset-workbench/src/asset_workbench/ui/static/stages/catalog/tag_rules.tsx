@@ -12,6 +12,7 @@ import { EditFoot, EditRow, SetupTable } from "./setup_table.js";
 import type { RowFormProps, SetupRemoval } from "./setup_table.js";
 import type { Act, CatalogData } from "./state.js";
 import { t, tn, tw, w } from "../../lib/i18n.js";
+import { assetKindWord } from "../../shared/sources.js";
 
 type TagRule = Schema<"TagRule">;
 type RuleField = TagRule["field"];
@@ -23,7 +24,7 @@ const OPS: Record<RuleField, string> = { prompt: w("contains"), label: w("contai
 const UNIT: Partial<Record<RuleField, string>> = { size: w("px (longer side)") };
 
 export const sentence = (rule: Pick<TagRule, "field" | "value">): string =>
-  `${tw(rule.field)} ${tw(OPS[rule.field])} ${rule.value}${rule.field === "size" ? " px" : ""}`;
+  `${tw(rule.field)} ${tw(OPS[rule.field])} ${rule.field === "kind" ? assetKindWord(rule.value) : rule.value}${rule.field === "size" ? " px" : ""}`;
 
 type RuleFormProps = RowFormProps<TagRule, { act: Act }>;
 
@@ -55,7 +56,7 @@ type RuleValueProps = { draft: RuleDraft; onChange: (value: string) => void };
 // The rule's value: a kind from the list, else typed.
 function RuleValue({ draft, onChange }: RuleValueProps): JSX.Element {
   return draft.field === "kind"
-    ? <Field><SelectBox label={t("rule kind")} value={draft.value} options={KINDS} onChange={(e) => onChange(e.currentTarget.value)} /></Field>
+    ? <Field><SelectBox label={t("rule kind")} value={draft.value} options={KINDS.map((kind) => [kind, assetKindWord(kind)])} onChange={(e) => onChange(e.currentTarget.value)} /></Field>
     : <TextField label={t("rule value")} value={draft.value} placeholder={draft.field === "size" ? "1024" : "fox"}
         onInput={(e) => onChange(e.currentTarget.value)} />;
 }

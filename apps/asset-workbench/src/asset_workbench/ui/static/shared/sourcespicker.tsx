@@ -80,7 +80,7 @@ export function SourcesPicker({ images, initial = [], keep = null, onUse, onClos
     <PickerBody places={keep ? ["renders", "library", "disk"] : ["renders"]} given={{ renders: [...images].reverse() }}
       multi={true} chosen={keys} onClick={click} onTake={keep ? take : null}
       keep={keep ? (item) => item.from !== "library" || isPictureItem(item) : null}
-      refuse={(item) => (item.from === "library" || isPicture(item) ? null : "not a picture")}
+      refuse={(item) => (item.from === "library" || isPicture(item) ? null : t("not a picture"))}
       empty={EMPTY} />
     <SourcesFoot chosen={chosen} onUse={onUse} onClose={onClose} />
   </PickerDialog>;

@@ -43,11 +43,11 @@ function choiceOf(item: PickerItem): PictureChoice {
   const kind = item.from;
   const preview = sourceOf(kind).thumbUrl(item, 200);
   if (kind === "render") {
-    const detail = ["renders", pipelineOf(item), runLabel(runOf(item)), item.seed != null ? "seed " + item.seed : null].filter(Boolean);
+    const detail = [t("renders"), pipelineOf(item), runLabel(runOf(item)), item.seed != null ? t("seed {seed}", { seed: item.seed }) : null].filter(Boolean);
     return { kind, id: item.id, name: folderName(item.file) || item.id, detail: detail.join(" · "), preview };
   }
   const made = dayText(item.created, { year: true }) || null;
-  return { kind, id: item.id, name: folderName(item.file) || item.id, detail: joined("assets", item.project, made), preview };
+  return { kind, id: item.id, name: folderName(item.file) || item.id, detail: joined(t("assets"), item.project, made), preview };
 }
 
 // How a chosen picture is sent: a render or library entry by its id, else the file itself.

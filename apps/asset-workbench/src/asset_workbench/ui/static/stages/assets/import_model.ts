@@ -70,8 +70,9 @@ export function refusalWord(error: Schema<"Error"> | undefined): string {
 
 // What a drop takes, for the veil's hint.
 export function takesText(on: KindId[]): string {
-  if (on.length > 1) return t("pictures up to 12 MB, sounds up to 20 MB each");
-  return on[0] === "sounds" ? t("sounds, up to 20 MB each") : t("pictures, up to 12 MB each");
+  const mostOf = (id: KindId) => KINDS.find((kind) => kind.id === id)?.maxMb ?? 0;
+  if (on.length > 1) return t("pictures up to {pictures} MB, sounds up to {sounds} MB each", { pictures: mostOf("pictures"), sounds: mostOf("sounds") });
+  return on[0] === "sounds" ? t("sounds, up to {mb} MB each", { mb: mostOf("sounds") }) : t("pictures, up to {mb} MB each", { mb: mostOf("pictures") });
 }
 
 export function turnsOf<Item>(items: Item[], size = TURN): Item[][] {
