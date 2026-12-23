@@ -5,6 +5,7 @@
 
 import type { JSX } from "preact";
 import { HANDLES } from "../../../shared/crop_drag.js";
+import { sizeText } from "../../../lib/format.js";
 import type { CanvasSizing } from "./canvas_sizing.js";
 import type { Side } from "./model/canvas.js";
 import type { Size } from "./model/types.js";
@@ -37,7 +38,7 @@ export function CanvasBox({ sizing, frame, zoom }: CanvasBoxProps): JSX.Element 
         {HANDLES.map((handle) => <span key={handle} class="crop-handle" data-at={handle} aria-hidden="true"></span>)}
         {SIDES.filter((side) => sides[side] !== 0).map((side) =>
           <span key={side} class={"canvas-gain" + (sides[side] < 0 ? " cut" : "")} data-side={side}>{gained(sides[side])}</span>)}
-        {isPending && <span class="canvas-size">{size.width}×{size.height}</span>}
+        {isPending && <span class="canvas-size">{sizeText(size.width, size.height)}</span>}
       </div>
     </>
   );

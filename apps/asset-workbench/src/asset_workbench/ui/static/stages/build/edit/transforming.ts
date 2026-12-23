@@ -43,7 +43,7 @@ let GROUP = 0;
 export const nextGroup = (): number => ++GROUP;
 const PAD: Spec = { flip: null, angle: 0 };
 
-type TransformingEnv = {
+export type TransformingEnv = {
   bump: () => void;
   ctx: ToolCtx;
   finishOps: (frames: Frame[]) => void;

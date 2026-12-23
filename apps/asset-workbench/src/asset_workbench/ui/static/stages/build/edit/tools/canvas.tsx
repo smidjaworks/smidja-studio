@@ -5,16 +5,18 @@
 
 import type { JSX } from "preact";
 import { t, tn, w } from "../../../../lib/i18n.js";
+import { sizeText } from "../../../../lib/format.js";
 import { IconCanvas } from "../../../../ui/icons.js";
 import { draggedSides, gripAt } from "../model/canvas.js";
 import type { Room } from "../model/canvas.js";
+import { inWords } from "../anchors.js";
 import { Pills } from "../pills.js";
 import type { CanvasSettings } from "../settings.js";
 import type { CanvasBar, Tool, ToolOptionsProps } from "./types.js";
 
 // How near an edge a press takes hold of it, in screen pixels.
 const REACH = 8;
-const SNAPS: Segment[] = [["off", w("off")], ["8", "8"], ["16", "16"], ["32", "32"]];
+const SNAPS: [string, string][] = [["off", w("off")], ["8", "8"], ["16", "16"], ["32", "32"]];
 
 function RoomPills({ canvas }: { canvas: CanvasBar }): JSX.Element {
   const { room, backdrop, setRoom } = canvas.sizing;
@@ -33,11 +35,11 @@ function CanvasOptions({ settings, setSettings, canvas }: ToolOptionsProps): JSX
   if (!canvas) return null;
   const { size, isPending, frameCount, cancel } = canvas.sizing;
   const set = (patch: Partial<CanvasSettings>) => setSettings({ canvas: patch });
-  const to = `${size.width}×${size.height}`;
+  const to = sizeText(size.width, size.height);
   return (
     <>
       <span class="option-label" title={t("a dragged side ends on a multiple of this")}>{t("sides land on")}</span>
-      <Pills value={settings.canvas.snap} options={SNAPS} onPick={(snap) => set({ snap })} />
+      <Pills value={settings.canvas.snap} options={inWords(SNAPS)} onPick={(snap) => set({ snap })} />
       <RoomPills canvas={canvas} />
       {isPending && (
         <>
