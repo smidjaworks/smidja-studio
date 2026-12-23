@@ -238,7 +238,7 @@ type CaptionedProps = { label: Children; className?: string; children: Component
 
 export function Captioned({ label, className = "", children }: CaptionedProps): JSX.Element {
   return (
-    <div class={"field-col" + (className ? ` ${className}` : "")}>
+    <div class={classes("field-col", className)}>
       <span class="field-cap">{label}</span>
       {children}
     </div>
@@ -253,7 +253,7 @@ type KnobProps = { label: Children; title?: string; className?: string; as?: "di
 
 export function Knob({ label, title, className = "", as: Tag = "div", children }: KnobProps): JSX.Element {
   return (
-    <Tag class={"knob" + (className ? ` ${className}` : "")} title={title}>
+    <Tag class={classes("knob", className)} title={title}>
       <span class="knob-label">{label}</span>
       {children}
     </Tag>
