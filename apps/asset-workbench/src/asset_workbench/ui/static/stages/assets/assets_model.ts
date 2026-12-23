@@ -26,7 +26,6 @@ export type Layout = "grid" | "run" | "prompt" | "look" | "sweep";
 export type View = "tiles" | "details";
 
 export const PAGE = 120;
-export const SEARCH_DELAY = 150; // ms of quiet after typing before the server is asked
 
 export const GESTURES: [string, string][] = [[w("click"), w("select one")], [w("ctrl-click"), w("add or take one")],
   [w("shift-click"), w("select up to here")], [w("right-click"), w("menu")]];

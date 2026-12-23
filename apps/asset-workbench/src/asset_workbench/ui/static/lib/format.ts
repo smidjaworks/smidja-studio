@@ -39,6 +39,10 @@ export function clamp(value: number, low: number, high: number): number {
   return Math.max(low, Math.min(high, value));
 }
 
+// A pipeline's file as the page names it, from its ref ("game:walk.json") or its file name: "walk".
+export const pipelineFileName = (ref: string | null | undefined): string =>
+  (String(ref || "").split(":").pop() ?? "").replace(/\.json$/, "");
+
 // The class attribute from the names that apply: `classes("tile", on && "on", className)` is
 // "tile on" when `on`, with `className` after it when there is one.
 export const classes = (...names: (string | false | null | undefined)[]): string => names.filter(Boolean).join(" ");

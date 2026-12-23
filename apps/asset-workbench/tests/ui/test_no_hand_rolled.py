@@ -308,6 +308,19 @@ PATTERNS = {
             "app:stages/catalog/gallery_panel.tsx",  # .cat-gpanel-role: left for the micro-head pass (UI-S4)
         },
     ),
+    "an option's count written beside its words (counted, ui/toggles.tsx)": (
+        r'<>\{[^{}]*\} <span class="mono">\{[^{}]*\}</span></>',
+        {
+            "app:ui/toggles.tsx",
+        },
+    ),
+    "a pipeline's file name cut by hand (pipelineFileName, lib/format.ts)": (
+        r"\.replace\(/\\\.json\$/",
+        {
+            "app:lib/format.ts",
+            "app:panels/board/prompts_dialog.tsx",  # a title may hold a colon: only the extension goes
+        },
+    ),
 }
 
 # What went wrong in a dialog is a DialogError (D1): a file that draws a dialog holds no error line of

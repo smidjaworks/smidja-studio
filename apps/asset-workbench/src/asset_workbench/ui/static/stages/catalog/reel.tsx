@@ -13,9 +13,9 @@ import { t, tn } from "../../lib/i18n.js";
 import { EmptySlot, EmptyState } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import { Segmented, Switch } from "../../ui/toggles.js";
-import { PlayBar, Sprite, behindClass, useAnims, usePlayback } from "../../shared/anim_play.js";
+import { PlayBar, Sprite, behindClass, useAnims, usePlayback, CHARACTER_ZOOMS } from "../../shared/anim_play.js";
 import type { AnimState, Clock } from "../../shared/anim_play.js";
-import { DIRECTIONS, underButton } from "../../shared/assign_dialog.js";
+import { underButton, directionsOf } from "../../shared/assign_dialog.js";
 import type { Point } from "../../shared/assign_dialog.js";
 import { directionText } from "../../shared/catalog_status.js";
 import { SlotButtons, useSlotMenu } from "./slot_menu.js";
@@ -33,7 +33,7 @@ function useReel(data: CatalogData, matrix: CoverageMatrix, character: Character
   const [typeId, setTypeId] = useState<string | null>(null);
   const row = rowOf(matrix, character.id);
   const types = matrix.anim_types.filter((a) => row && row.cells[a.id] && !row.cells[a.id].not_needed);
-  const names = DIRECTIONS[character.directions] || [""];
+  const names = directionsOf(character.directions);
   const standing = character.standing_height || null;
   const facings = row ? facingsOf(data, character, row, types, names, isMirroring) : [];
   const anims = useAnims([...new Set(playedOf(facings).map((x) => x.url))]);
@@ -72,7 +72,7 @@ export function ReelView({ data, matrix, character, act, open, onOpenSet }: Reel
   const { off, isMirroring, setMirroring } = reel;
   return (
     <div class="cat-section cat-reel">
-      <PlayBar playback={reel.playback} zooms={["fit", 1, 2, 3, 4]}
+      <PlayBar playback={reel.playback} zooms={CHARACTER_ZOOMS}
         extra={<>{reel.names.length > 1 && <Switch label={t("mirror a missing side")} checked={isMirroring} onChange={() => setMirroring(!isMirroring)} />}
           <span class="grow"></span>
           {off.length > 0 && <span class="reel-off">{tn(off.length, "{n} off: {list}", "{n} off: {list}", { list: off.join(", ") })}</span>}</>} />

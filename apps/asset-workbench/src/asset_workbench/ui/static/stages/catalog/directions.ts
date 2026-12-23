@@ -17,7 +17,7 @@ import { useAction } from "../../ui/action.js";
 import type { Action } from "../../ui/action.js";
 import { forgetSession, openDialog, sessionId, useSessionState } from "../../state/dialog_sessions.js";
 import { useLaunch } from "../../state/dialog_watch.js";
-import { startEdit } from "../../shared/edit_render.js";
+import { startEdit, pipelineLabel } from "../../shared/edit_render.js";
 import { useWorkflowList, useWorkflowPref } from "../../shared/edit_workflows.js";
 import { directionLabel, directionText } from "../../shared/catalog_status.js";
 import { stillText, viewOf, viewText } from "../../shared/views.js";
@@ -73,7 +73,7 @@ export const openDirections = (open: DirectionsOpen): void => openDialog(DIRECTI
 
 const usable = (kind: string) => (workflow: Workflow): boolean => workflow.type === kind && (workflow.needs || []).length > 0;
 const pipelineOptions = (list: ReadonlyArray<Workflow>): Array<{ value: string; label: string }> =>
-  list.map((workflow) => ({ value: workflow.ref, label: `${workflow.name.replace(/\.json$/, "")} · ${workflow.scope}` }));
+  list.map((workflow) => ({ value: workflow.ref, label: pipelineLabel(workflow) }));
 // The mirror's new frame set: its source's name and the direction.
 export const mirrorName = (from: CatalogLink, d: string): string => `${from.ref}-${d.replace(/_/g, "-")}`;
 

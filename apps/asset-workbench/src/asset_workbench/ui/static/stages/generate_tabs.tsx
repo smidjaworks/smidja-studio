@@ -16,7 +16,7 @@ import type { PipelineKind } from "../shared/pipeline_kind.js";
 import { NameDialog } from "../shared/name_dialog.js";
 import { ConfirmDialog } from "../shared/confirm.js";
 import { workflowOf } from "../shared/pipelines_model.js";
-import { joined } from "../lib/format.js";
+import { joined, pipelineFileName } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";
 import { entryTab } from "../state/progress_model.js";
 
@@ -27,11 +27,10 @@ export type RenderLine = Schema<"RenderLine">;
 export type TabName = { name: string; task: string; kind: PipelineKind | null };
 export type TabStatus = { running: true; done: number; total: number } | { running?: false; waiting?: number; held?: boolean };
 
-const fileName = (ref: string): string => (String(ref).split(":").pop() || "").replace(/\.json$/, "");
 
 // A pipeline as the page names it: its model and task (`flux · text to image`), else its file name.
 export const pipelineTitle = (workflows: ReadonlyArray<Workflow>, ref: string): string =>
-  workflowOf(workflows, ref)?.title || fileName(ref);
+  workflowOf(workflows, ref)?.title || pipelineFileName(ref);
 
 // Each tab's name (its own, `tab <id>` until renamed) and what it renders with: its pipeline's
 // model and task (`flux · text to image`), the file name when no loader names a model.
@@ -110,7 +109,7 @@ function shownTab(tab: GenerateTab, names: Record<string, TabName>, line: Render
   return {
     id: tab.id, name, sub: task, kind: kind ? "k-" + kind : "",
     title: tab.pipeline
-      ? t("{name}: renders with {task} ({file}); double-click to rename", { name, task, file: fileName(tab.pipeline) })
+      ? t("{name}: renders with {task} ({file}); double-click to rename", { name, task, file: pipelineFileName(tab.pipeline) })
       : t("{name}: no pipeline chosen yet; double-click to rename", { name }),
     lead: tabLead(status, kind),
     tail: tabTail(status),

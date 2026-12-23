@@ -20,7 +20,7 @@ import { PaneBar, PaneScroll, TwoPane } from "../../ui/two_pane.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
-import { Check, Segmented } from "../../ui/toggles.js";
+import { Check, Segmented, counted } from "../../ui/toggles.js";
 import { Select } from "../../ui/select.js";
 import { Captioned, NumberField } from "../../ui/fields.js";
 import * as buildApi from "./api.js";
@@ -296,7 +296,6 @@ type FrameTableProps = { state: Normalising; survey: SizeSurvey; goal: number | 
 
 // The table's own bar: which rows it shows (all · rescaled, each with its count) and how a tick works.
 function FramesBar({ state, survey }: { state: Normalising; survey: SizeSurvey }): JSX.Element {
-  const counted = (words: string, n: number) => <>{words} <span class="mono">{n}</span></>;
   const options: Segment[] = [
     { value: "all", label: counted(t("all"), survey.frames.length), name: t("all") },
     { value: "rescaled", label: counted(t("rescaled"), state.changing), name: t("rescaled") },

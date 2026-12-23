@@ -9,6 +9,9 @@ import { IconLock } from "./icons.js";
 // event's currentTarget.
 export const checkedOf = (event: Event): boolean => (event.currentTarget as HTMLInputElement).checked;
 
+// An option's or a tab's words with how many it holds after them, in figures.
+export const counted = (words: Children, n: number | string): JSX.Element => <>{words} <span class="mono">{n}</span></>;
+
 // `ariaLabel` names a switch that has no caption of its own (one in a table row). `disabled`
 // cannot be turned (its track dimmed); `locked` is disabled for good, with a lock before its
 // label ("always on": a feature that cannot be turned off, settings › features).

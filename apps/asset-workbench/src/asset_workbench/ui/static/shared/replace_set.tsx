@@ -22,6 +22,9 @@ type Footprint = Answer<"frameSetFootprint">;
 
 const MODES: [SetMode, string][] = [["add", w("add to it")], ["replace", w("replace it")], ["new", w("new name")]];
 
+// The longest name a frame set or a sheet takes (the server's frameset.py, `_NAME`).
+export const SET_NAME_MAX = 64;
+
 // What replacing `found` takes with it, in words; "" when nothing was made of its frames.
 function goesLine(found: Footprint): string {
   const parts = [
@@ -57,10 +60,10 @@ function IfTakenChips({ set }: { set: SetNameState }): JSX.Element {
 
 // The two as a form's rows (ui/form_rows.tsx): the name with "free" or "taken" as its hint, and
 // what a taken name does.
-export function SetNameRow({ set, label, title, maxLength }: SetNameFieldProps): JSX.Element {
+export function SetNameRow({ set, label, title }: SetNameFieldProps): JSX.Element {
   return (
     <FormRow label={label} hint={<TakenHint set={set} />}>
-      <TextField bare label={label} title={title} value={set.name} maxLength={maxLength}
+      <TextField bare label={label} title={title} value={set.name} maxLength={SET_NAME_MAX}
         onInput={(event) => set.type(event.currentTarget.value)} />
     </FormRow>
   );
@@ -167,13 +170,13 @@ export function TakenHint({ set }: { set: SetNameState }): JSX.Element {
   return <span class={"handoff-free" + (set.isTaken ? " taken" : "")}>{word}</span>;
 }
 
-type SetNameFieldProps = { set: SetNameState; label: string; title?: string; maxLength?: number };
+type SetNameFieldProps = { set: SetNameState; label: string; title?: string };
 
 // The name's field, captioned with whether it is free.
-export function SetNameField({ set, label, title, maxLength }: SetNameFieldProps): JSX.Element {
+export function SetNameField({ set, label, title }: SetNameFieldProps): JSX.Element {
   return (
     <Captioned label={<>{label}{" "}<TakenHint set={set} /></>}>
-      <TextField bare label={label} title={title} value={set.name} maxLength={maxLength}
+      <TextField bare label={label} title={title} value={set.name} maxLength={SET_NAME_MAX}
         onInput={(event) => set.type(event.currentTarget.value)} />
     </Captioned>
   );

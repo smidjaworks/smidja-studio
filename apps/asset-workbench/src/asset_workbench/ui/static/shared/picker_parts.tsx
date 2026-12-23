@@ -18,11 +18,11 @@ import { ShowMenu } from "./show_menu.js";
 import { FilterBar, FilterNoMatch, NO_FILTER } from "./filter_bar.js";
 import { TABS, nameOf, tileLabel, wordsOf } from "./picker_model.js";
 import type { CustomPlace, PickerGroup, PickerItem, PlaceId } from "./picker_model.js";
-import { Segmented } from "../ui/toggles.js";
+import { Segmented, counted } from "../ui/toggles.js";
 import { DropVeil } from "../ui/drop_veil.js";
 import { useFileInput } from "../ui/file_input.js";
 import { joined } from "../lib/format.js";
-import { useProgressive } from "../lib/hooks.js";
+import { useProgressive, PROGRESSIVE_STEP } from "../lib/hooks.js";
 import { t, tw } from "../lib/i18n.js";
 
 const NO_KEPT = new Set<string>();
@@ -92,7 +92,6 @@ type PickerPartProps = { picker: PickerView; options: PickerOptions };
 
 const labelOf = (id: string, custom: Record<string, CustomPlace> = {}): string => custom[id]?.label || tw(TABS[id as PlaceId][0]);
 // A place's tab: its name and how many pictures it holds.
-const counted = (words: string, n: number | string): JSX.Element => <>{words} <span class="mono">{n}</span></>;
 const placeTab = (picker: PickerView, custom: Record<string, CustomPlace> | undefined) =>
   (id: string) => [id, counted(labelOf(id, custom), picker.counted(id))] as const;
 
@@ -233,7 +232,7 @@ function PickerTiles({ picker, options, groups, count }: PickerTilesProps): JSX.
       ))}
       {batches.held > 0 && <div class="lib-more" ref={(element) => { batches.sentinelRef.current = element; }}>
         <span class="hint">{t("showing {n} of {total}", { n: batches.limit, total: count })}</span>
-        <button type="button" class="btn tonal" onClick={batches.more}>{t("show {n} more", { n: Math.min(96, batches.held) })}</button>
+        <button type="button" class="btn tonal" onClick={batches.more}>{t("show {n} more", { n: Math.min(PROGRESSIVE_STEP, batches.held) })}</button>
       </div>}
     </>
   );

@@ -8,6 +8,7 @@ import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { NameDialog } from "./name_dialog.js";
+import { SET_NAME_MAX } from "./replace_set.js";
 import { t, tn } from "../lib/i18n.js";
 
 type Footprint = Answer<"frameSetFootprint">;
@@ -70,7 +71,7 @@ export function RenameSetDialog({ set, onClose, onDone }: RenameSetDialogProps):
     { onError: (error) => { showBanner.error(error); onClose(); } });
   const rename = (to: string) => renameOne(set, to).then((renamed) => { onDone(renamed); return renamed; });
   return (
-    <NameDialog title={tn(set.count, "rename {name} · {n} frame", "rename {name} · {n} frames", { name: set.name })} label={t("new name")} max={64}
+    <NameDialog title={tn(set.count, "rename {name} · {n} frame", "rename {name} · {n} frames", { name: set.name })} label={t("new name")} max={SET_NAME_MAX}
       value={set.name} yes={t("rename")} onYes={rename} onClose={onClose}>
       <MovesWithIt found={found} />
     </NameDialog>

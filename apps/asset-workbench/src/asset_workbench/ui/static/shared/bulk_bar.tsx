@@ -14,6 +14,8 @@ import type { EditPicture } from "./edit_modes.js";
 import { RemoveSelected, SelectionBar } from "./selection_bar.js";
 import { exportMenu } from "./exportdialog.js";
 import type { ExportWay } from "./exportdialog.js";
+import { MAX_TAG_LENGTH } from "./tag_editor.js";
+import { COMPARE_MIN, compareRefusal } from "./compare_limits.js";
 
 // The rarer actions a selection bar keeps under "more", each only where it is offered: the make
 // list's rows for the selection (`make`, shared/make_list.tsx; `onMake(id)` hears one picked),
@@ -36,10 +38,10 @@ function moreItems(count: number, { make, onMatch, onCatalog, onCompare }: BulkA
     onMatch && { id: "match", label: t("match size to one picture…"), icon: <IconRuler size="md" />,
       desc: t("each picture's character scaled to one height, on its own canvas") },
     onCatalog && { id: "catalog", label: t("add to the catalog…"), icon: <IconChecklist size="md" />, group: t("keep") },
-    !!make?.length && onCompare && count >= 2 && "divider",
-    onCompare && count >= 2 && {
-      id: "compare", label: t("compare {n}", { n: count }), icon: <IconColumns size="md" />, disabled: count > 4,
-      desc: count > 4 ? t("compare takes 2 to 4 renders") : t("see them side by side"),
+    !!make?.length && onCompare && count >= COMPARE_MIN && "divider",
+    onCompare && count >= COMPARE_MIN && {
+      id: "compare", label: t("compare {n}", { n: count }), icon: <IconColumns size="md" />, disabled: !!compareRefusal(count),
+      desc: compareRefusal(count) || t("see them side by side"),
     },
   ];
   return offered.filter((item): item is MenuItem => !!item);
@@ -68,7 +70,7 @@ function BulkTagBox({ count, tags, isUntagging, onUntagging, onTag }: BulkTagBox
   };
   return <span class="bulk-tag">
     <TextField bare className="tagedit-input bulk-input" label={tn(count, "tag {n} image", "tag {n} images")} placeholder={t("add a tag…")}
-      value={draft} maxLength={24} onInput={(event) => setDraft(event.currentTarget.value)}
+      value={draft} maxLength={MAX_TAG_LENGTH} onInput={(event) => setDraft(event.currentTarget.value)}
       onKeyDown={handleKeyDown} />
     <button type="button" class="btn text small" disabled={tags.length === 0}
       aria-expanded={isUntagging} onClick={() => onUntagging(!isUntagging)}>{t("untag")} <IconChevronDown size="sm" /></button>

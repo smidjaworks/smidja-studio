@@ -20,6 +20,7 @@ import { workflowOf } from "../shared/pipelines_model.js";
 import { indexById } from "../lib/collections.js";
 import { TextArea } from "../ui/fields.js";
 import { t, tw } from "../lib/i18n.js";
+import { pipelineFileName } from "../lib/format.js";
 import { IconButton } from "../ui/icon_button.js";
 
 
@@ -51,7 +52,7 @@ export function KindChip({ preset }: { preset: Workflow | null }): JSX.Element |
   const what = preset.needs && preset.needs.length ? KINDS[kind].fromPicture : KINDS[kind].makes;
   return <span class={"kind-chip k-" + kind} title={t("the pipeline chosen for this game: {name}", { name: preset.name })}>
     <PipelineIcon type={kind} size="sm" /><b>{tw(KINDS[kind].name)}</b> · {what}
-    <span class="kind-chip-name">{preset.name.replace(/\.json$/, "")}</span></span>;
+    <span class="kind-chip-name">{pipelineFileName(preset.name)}</span></span>;
 }
 
 const promptOf = (picture: StripPicture): string => ("prompt" in picture ? picture.prompt : "") || "";

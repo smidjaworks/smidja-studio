@@ -27,7 +27,7 @@ import type { Clock, Playback, ViewChoices, Zoom } from "./anim_clock.js";
 export { HEIGHT_OFF, loadAnim, sheetAnimUrl, standsOf, standsOff, useAnim, useAnims } from "./anim_decode.js";
 export type { Anim, AnimState, SheetDraw } from "./anim_decode.js";
 export {
-  BEHIND, behindClass, frameAt, sequence, usePlayback, useViewChoices, VIEW_ZOOMS, viewScale,
+  BEHIND, CHARACTER_ZOOMS, behindClass, frameAt, sequence, usePlayback, useViewChoices, VIEW_ZOOMS, viewScale,
 } from "./anim_clock.js";
 export type { Behind, Clock, Playback, ViewChoices, Zoom } from "./anim_clock.js";
 
@@ -207,7 +207,7 @@ type PlayBarProps = { playback: Playback; zooms?: Zoom[]; extra?: Children };
 
 // Play / pause, a frame back and on, speed, zoom and what is behind, for every sprite of a view.
 // `zooms` are the zooms offered; `extra` goes at the end of the bar.
-export function PlayBar({ playback, zooms = ["fit", 1, 2, 4], extra = null }: PlayBarProps): JSX.Element {
+export function PlayBar({ playback, zooms = VIEW_ZOOMS, extra = null }: PlayBarProps): JSX.Element {
   const { playing, setPlaying, step } = playback;
   return <ViewBar view={playback} playing={playing} onToggle={() => setPlaying(!playing)} onStep={step} zooms={zooms} extra={extra} />;
 }

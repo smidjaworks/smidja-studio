@@ -8,9 +8,9 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { useBanner } from "../ui/banner.js";
 import { jobLine, useJob, useProgress } from "../state/progress.js";
-import { pipelineName, useDescribePipelines } from "./describe_pick.js";
+import { useDescribePipelines } from "./describe_pick.js";
 import * as api from "../lib/api.js";
-import { joined } from "../lib/format.js";
+import { joined, pipelineFileName } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import { noDescribePipeline } from "./pipeline_needs.js";
 
@@ -98,7 +98,7 @@ export function MatchSummary({ result }: { result: MatchResult }): JSX.Element {
       {result.odd.length
         ? t("{n} of {count} look like the same character", { n: same, count: result.checked.length })
         : t("all {count} look like the same character", { count: result.checked.length })}{
-        result.agree ? " · " + t("they agree on {what}", { what: result.agree }) : ""} · {t("checked with {pipeline}", { pipeline: pipelineName(result.workflow) })}</p>
+        result.agree ? " · " + t("they agree on {what}", { what: result.agree }) : ""} · {t("checked with {pipeline}", { pipeline: pipelineFileName(result.workflow) })}</p>
   );
 }
 

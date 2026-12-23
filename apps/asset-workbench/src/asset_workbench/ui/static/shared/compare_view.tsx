@@ -21,6 +21,7 @@ import { clamp } from "../lib/format.js";
 import { indexById } from "../lib/collections.js";
 import { StarButton } from "./star_button.js";
 import { KeepButton } from "./marks.js";
+import { COMPARE_MAX } from "./compare_limits.js";
 import { t, tc, tn, tw, w } from "../lib/i18n.js";
 
 // The compare view's keys (lib/keymap.ts): the columns' first, the flicker's pause, and Escape.
@@ -34,7 +35,6 @@ defineKeys("compare", {
 });
 
 const COMPARE_MIN = 2;
-const COMPARE_MAX = 4;
 
 // A render compared: its picture or clip, its prompt and seed, and its star.
 export type CompareItem = MediaItem & { id: string; prompt?: string | null; seed?: number | null; starred?: boolean | null; src?: string };

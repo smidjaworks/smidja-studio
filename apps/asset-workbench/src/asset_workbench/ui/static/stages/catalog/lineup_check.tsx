@@ -7,9 +7,9 @@ import type { JSX } from "preact";
 import { t } from "../../lib/i18n.js";
 import { EmptySlot } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
-import { PlayBar, Sprite, behindClass } from "../../shared/anim_play.js";
+import { PlayBar, Sprite, behindClass, CHARACTER_ZOOMS } from "../../shared/anim_play.js";
 import type { Anim, AnimState, Playback } from "../../shared/anim_play.js";
-import { DIRECTIONS, underButton } from "../../shared/assign_dialog.js";
+import { underButton, directionsOf } from "../../shared/assign_dialog.js";
 import type { Point } from "../../shared/assign_dialog.js";
 import { directionText } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
@@ -67,12 +67,12 @@ export function HeightCheck({ data, cast, typeId, facing, size, animOf, zoom, sc
     act(api.catalog.characters.save({ id: line.character.id, standing_height: line.stands }),
       t("{name} stands {n} px now", { name: line.character.name, n: line.stands }));
   const assignTo = (character: Character, at: Point) => assign({ character, animTypeId: typeId, at,
-    directions: (DIRECTIONS[character.directions] || [""]).includes(facing) ? [facing] : null });
+    directions: directionsOf(character.directions).includes(facing) ? [facing] : null });
 
   return (
     <>
       <LineupHead hint={t("does every character stand as tall as it should, and move at the same pace")} tools={tools} off={off} />
-      <PlayBar playback={playback} zooms={["fit", 1, 2, 3, 4]} extra={extra} />
+      <PlayBar playback={playback} zooms={CHARACTER_ZOOMS} extra={extra} />
       <div class="lineup-check">
         <div class="anim-scroll lineup-floor"><div class="anim-lineup">
           <div class={"anim-stage-floor " + behindClass(playback.behind)} style={{ height: `${high + FLOOR}px` }}>

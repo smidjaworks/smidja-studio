@@ -3,7 +3,7 @@
 // things read. Pure, so the panel and a test read it the same.
 
 import { sourceOf } from "./sources.js";
-import { DAY_MS, agoText, dayText } from "../lib/format.js";
+import { DAY_MS, agoText, dayText, pipelineFileName } from "../lib/format.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
 export type HistoryNode = Schema<"ItemHistoryNode">;
@@ -59,7 +59,7 @@ export function when(iso: string | undefined): string {
 // The line under a step: its pipeline, its seed, and where it is kept when not here.
 export function metaLine(node: HistoryNode): string {
   const bits: string[] = [];
-  if (node.workflow) bits.push(String(node.workflow).replace(/\.json$/, ""));
+  if (node.workflow) bits.push(pipelineFileName(node.workflow));
   if (node.seed != null) bits.push(t("seed {seed}", { seed: node.seed }));
   const home = sourceOf(node).home;
   if (home) bits.push(tw(home));

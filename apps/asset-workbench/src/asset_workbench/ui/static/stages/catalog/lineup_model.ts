@@ -4,7 +4,7 @@
 
 import { HEIGHT_OFF, standsOf } from "../../shared/anim_play.js";
 import type { Anim, AnimState } from "../../shared/anim_play.js";
-import { DIRECTIONS, MIRROR } from "../../shared/assign_dialog.js";
+import { MIRROR, directionsOf } from "../../shared/assign_dialog.js";
 import { ROLES } from "../../shared/catalog_status.js";
 import { playsOf, slotOf } from "./slot_player.js";
 import type { AnimType, CatalogData, Character, CoverageMatrix } from "./state.js";
@@ -31,7 +31,7 @@ export type GridRow = { type: AnimType; cells: Member[] };
 // Which slot of a character shows for an anim type facing a way: that way, else the opposite one
 // mirrored, else any way it has (as drawn). {slot, direction, mirrored} or null.
 export function pick(data: CatalogData, character: Character, typeId: string, facing: string): Pick | null {
-  const names = DIRECTIONS[character.directions] || [""];
+  const names = directionsOf(character.directions);
   const has = (side: string) => playsOf(slotOf(data, character, typeId, side));
   const shown = (side: string, isMirrored: boolean, asDrawn?: boolean): Pick | null => {
     const ref = has(side);

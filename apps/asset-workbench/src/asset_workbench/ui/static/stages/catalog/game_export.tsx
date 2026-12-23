@@ -17,14 +17,14 @@
 import type { JSX } from "preact";
 import { FollowsMark } from "./variation_parts.js";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
-import { useAnswer } from "../../lib/hooks.js";
+import { useAnswer, PLAN_DELAY } from "../../lib/hooks.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { DialogFoot } from "../../ui/dialog_foot.js";
 import { PaneBar, TwoPane } from "../../ui/two_pane.js";
 import { TabPanel, Tabs, usePanelId } from "../../ui/tabs.js";
 import { useBanner } from "../../ui/banner.js";
-import { Check, checkedOf, Segmented } from "../../ui/toggles.js";
+import { Check, checkedOf, Segmented, counted } from "../../ui/toggles.js";
 import { Captioned, TextField } from "../../ui/fields.js";
 import { MoreFold } from "../../ui/fold_section.js";
 import { ChipGroup } from "../../ui/chip.js";
@@ -109,7 +109,7 @@ function usePlan(body: Body, ticks: Ticks) {
   // manifest are always of the rows ticked.
   const [chosenKey, setChosenKey] = useState("[]");
   const [plan] = useAnswer<Plan>((held) => api.catalog.gamePlan({ ...body, only: held ? chosenOf(held) : null }),
-    [JSON.stringify(body), chosenKey], { delay: (held) => (held ? 350 : 0), empty: null, onError: (error) => showBanner.error(error) });
+    [JSON.stringify(body), chosenKey], { delay: (held) => (held ? PLAN_DELAY : 0), empty: null, onError: (error) => showBanner.error(error) });
   const chosen = chosenOf(plan);
   const ticked = JSON.stringify(chosen);
   useEffect(() => setChosenKey(ticked), [ticked]);
@@ -242,7 +242,7 @@ function GameMain({ exporting }: { exporting: Exporting }): JSX.Element {
   return (
     <>
       <Tabs label={t("what the export writes")} value={tab} onChange={setTab} panel={panel}
-        tabs={[["rows", <>{t("what will be written")} <span class="mono">{plan ? plan.rows.length : ""}</span></>], ["manifest", t("assets.json")]]} />
+        tabs={[["rows", counted(t("what will be written"), plan ? plan.rows.length : "")], ["manifest", t("assets.json")]]} />
       <TabPanel panel={panel} value={tab}>{tab === "manifest"
         ? <pre class="cat-preview game-manifest">{plan ? plan.manifest : ""}</pre>
         : <><WhichBar exporting={exporting} /><PlanList exporting={exporting} /></>}</TabPanel>
@@ -251,7 +251,6 @@ function GameMain({ exporting }: { exporting: Exporting }): JSX.Element {
 }
 
 // The "which sheets" choices, each with how many sheets it would list once the plan has said.
-const counted = (words: string, n: number): JSX.Element => <>{words} <span class="mono">{n}</span></>;
 const whichChoices = (plan: Plan | null): Segment[] => WHICH.map(([id, label]) => [id, plan
   ? counted(tw(label), plan.which_counts[id as keyof Plan["which_counts"]]) : tw(label)]);
 

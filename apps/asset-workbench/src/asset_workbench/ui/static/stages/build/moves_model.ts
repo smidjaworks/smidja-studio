@@ -63,8 +63,6 @@ export type SaidFrom = "prompt" | "catalog" | "none" | "own";
 export type Said = { from: SaidFrom; text: string };
 // The pipeline's negative prompt, as generate's parameters name it: where an override goes.
 export type NegativeField = { node: string; widget: string; value: string };
-// The most an edit's instruction holds (the server's EditBody).
-export const MAX_SENT = 4000;
 // A move asked onto the render line.
 export type AskedMove = { id: string; name: string; loops: boolean; instruction: string };
 // The part of a clip that loops, in seconds, and how far its ends are apart.
@@ -198,11 +196,4 @@ export function facedRows(now: MovesSession, types: AnimType[], faces: string): 
 
 export function slug(text: string): string {
   return String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "moves";
-}
-
-// A character's directions by count, as the catalog names them (catalog/vocab.py).
-export function directionsOf(count: number): string[] {
-  const named: Record<number, string[]> = { 1: [""], 2: ["left", "right"], 4: ["up", "right", "down", "left"],
-    8: ["up", "up_right", "right", "down_right", "down", "down_left", "left", "up_left"] };
-  return named[count] || [""];
 }

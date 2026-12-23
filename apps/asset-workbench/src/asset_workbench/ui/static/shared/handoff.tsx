@@ -17,7 +17,7 @@ import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
 import { DialogFoot } from "../ui/dialog_foot.js";
 import { PaneBar, PaneScroll, TwoPane } from "../ui/two_pane.js";
-import { Segmented } from "../ui/toggles.js";
+import { Segmented, counted } from "../ui/toggles.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { ChipGroup } from "../ui/chip.js";
@@ -63,8 +63,6 @@ const ORDER_WORDS: Record<string, string> = {
   prompt: w("in prompt order"), seed: w("lowest seed first"), given: w("as selected in assets"),
 };
 // A choice's words and how many it holds.
-const counted = (words: string, n: number): JSX.Element => <>{words} <span class="mono">{n}</span></>;
-
 type FrameTileProps = { image: HandoffImage; index: number; odd: OddRender | null; isWhy: boolean; onLeaveOut: () => void };
 
 // One frame as it will arrive: its number and seed; one that differs is marked in place, and under
@@ -111,10 +109,10 @@ function FramesPane({ sheet }: { sheet: Sheet }): JSX.Element {
 
 // The right column, in the order it is decided: name, a taken name, order, the check, then open.
 function HandoffSide({ sheet, note }: { sheet: Sheet; note: string }): JSX.Element {
-  const { then, setThen, setName, cleanName, order, setOrder } = sheet;
+  const { then, setThen, setName, order, setOrder } = sheet;
   return (
     <>
-      <SetNameField set={setName} label={t("frame set name")} maxLength={64} />
+      <SetNameField set={setName} label={t("frame set name")} />
       <IfTaken set={setName} />
       <Captioned label={t("order")}>
         <ChipGroup className="handoff-choices" label={t("order")} value={order} onChange={setOrder}

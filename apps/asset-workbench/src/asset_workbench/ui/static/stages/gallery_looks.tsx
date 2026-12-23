@@ -10,15 +10,17 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { useBanner } from "../ui/banner.js";
 import { jobLine, useJob, useProgress } from "../state/progress.js";
-import { DescribePipelineSelect, pipelineName, useDescribePipelines } from "../shared/describe_pick.js";
+import { DescribePipelineSelect, useDescribePipelines } from "../shared/describe_pick.js";
 import { isPicture } from "../shared/pipeline_kind.js";
 import { noDescribePipeline } from "../shared/pipeline_needs.js";
+import { MAX_TAG_LENGTH } from "../shared/tag_editor.js";
 import * as api from "../lib/api.js";
 import { InlineName } from "../ui/fields.js";
 import { CouldNotLoad } from "../ui/empty.js";
 import { LookTags } from "./gallery_look_tags.js";
 import { indexById } from "../lib/collections.js";
 import { t, tn } from "../lib/i18n.js";
+import { pipelineFileName } from "../lib/format.js";
 
 type Looks = Schema<"Looks">;
 type LooksAnswer = Schema<"LooksAnswer">;
@@ -104,7 +106,7 @@ export function lookGroups<T extends Shown>(looks: Looks | null, shown: T[]): La
 // A group's tag, shown as a chip; clicking it lets it be renamed (Enter saves; Esc, or leaving
 // the field, leaves it as it was).
 function LookTag({ tag, onRename }: { tag: string | null; onRename: (tag: string) => void }): JSX.Element {
-  return <InlineName name={tag || ""} onRename={onRename} label={t("the look's tag")} maxLength={24} blurKeeps={false}
+  return <InlineName name={tag || ""} onRename={onRename} label={t("the look's tag")} maxLength={MAX_TAG_LENGTH} blurKeeps={false}
     className="tag-chip look-tag" inputClassName="tagedit-input look-tag-input" title={t("the tag its renders carry; click to rename")}
     ariaLabel={tag ? t("tag {tag}, rename it", { tag }) : t("give this look a tag")}>{tag ? `# ${tag}` : t("+ tag")}</InlineName>;
 }
@@ -205,7 +207,7 @@ export function LooksBar<T extends Shown>(props: LooksBarProps<T>): JSX.Element 
   if (state.unread) return <CouldNotLoad inline title={t("the looks could not be read")} error={state.unread} onRetry={state.reread} />;
   if (!state.looks) return <BeforeGroupingBar props={props} target={target} why={why} />;
   return <div class="looks-tools row gap-10">
-    <span class="hint">{t("grouped with {pipeline}", { pipeline: pipelineName(state.looks.workflow) })}</span>
+    <span class="hint">{t("grouped with {pipeline}", { pipeline: pipelineFileName(state.looks.workflow) })}</span>
     <span class="grow"></span>
     <Tools state={state} target={target} why={why} onClear={onClear} />
     <button type="button" class="btn tonal small" disabled={state.isRunning || !!why} title={why}

@@ -7,7 +7,7 @@ import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { useAnswer } from "../../lib/hooks.js";
 import * as api from "../../lib/api.js";
-import { Segmented } from "../../ui/toggles.js";
+import { Segmented, counted } from "../../ui/toggles.js";
 import { CouldNotLoad, Loading } from "../../ui/empty.js";
 import { LOOK } from "../../shared/licences_model.js";
 import { ModelLinks, ModelVerdict } from "../../shared/model_links.js";
@@ -46,8 +46,8 @@ function ModelsBody({ answer }: { answer: Models }): JSX.Element {
   const restricted = supported.filter((model) => LOOK.includes(model.verdict)).length;
   return <>
     <Segmented label={t("show")} value={only} onChange={setOnly} options={[
-      { value: "supported", label: <>{t("supported")} <span class="mono">{supported.length}</span></> },
-      { value: "all", label: <>{t("every known model")} <span class="mono">{answer.models.length}</span></> }]} />
+      { value: "supported", label: counted(t("supported"), supported.length) },
+      { value: "all", label: counted(t("every known model"), answer.models.length) }]} />
     {restricted > 0 && <div class="note-warn" role="note">{tn(restricted, "{n} of the supported models is restricted for a game you sell here. Any pipeline you add runs as well: a model marked commercial ok under every known model is a safe choice.", "{n} of the supported models are restricted for a game you sell here. Any pipeline you add runs as well: a model marked commercial ok under every known model is a safe choice.")}</div>}
     <ModelsTable models={only === "supported" ? supported : answer.models} region={answer.region} />
     <p class="set-quiet">{t("Supported: a starter pipeline ships for it and the tests run that pipeline. Any other ComfyUI pipeline runs too; every known model lists the models whose licence was read.")}</p>

@@ -7,7 +7,7 @@
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
-import { useAnswer } from "../lib/hooks.js";
+import { useAnswer, PLAN_DELAY } from "../lib/hooks.js";
 import { bytesText } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";
 import { useAction } from "../ui/action.js";
@@ -78,7 +78,7 @@ function useMovePlan(id: string, path: string) {
   const where = path.trim();
   const asked = useAnswer<MovePlan & { askedFor: string }>(
     () => (where ? api.projects.movePlan(id, where).then((plan) => ({ ...plan, askedFor: where })) : null), [id, where],
-    { delay: (held) => (held ? 350 : 0), empty: null });
+    { delay: (held) => (held ? PLAN_DELAY : 0), empty: null });
   const plan = asked.answer;
   return { plan, isEmpty: !where, isStale: !!plan && plan.askedFor !== where, unread: asked.error, reread: asked.reload };
 }

@@ -9,7 +9,7 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
-import { Segmented } from "../ui/toggles.js";
+import { Segmented, counted } from "../ui/toggles.js";
 import { SelectBox } from "../ui/select.js";
 import { IconComfy, IconPlus } from "../ui/icons.js";
 import { FolderField, useFolder } from "./folder_browser.js";
@@ -87,7 +87,7 @@ function PipelinesTools({ workflows, only, onOnly, into, onInto, isImporting, on
   return <div class="game-tab-tools row gap-10">
     {counts.length > 1 && <Segmented className="pkinds" label={t("show")} value={only} onChange={onOnly}
       options={[["all", workflows.length] as [string, number], ...counts].map(([kind, count]) => ({ value: kind, className: kind === "all" ? "" : "k-" + kind,
-        label: <>{kind === "all" ? t("all") : kindName(kind)} <span class="mono">{count}</span></> }))} />}
+        label: counted(kind === "all" ? t("all") : kindName(kind), count) }))} />}
     <span class="grow"></span>
     <span class="hint">{t("import into")}</span>
     <Segmented label={t("import into")} value={into} onChange={onInto}

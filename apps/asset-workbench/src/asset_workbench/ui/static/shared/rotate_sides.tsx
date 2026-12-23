@@ -24,6 +24,9 @@ function LeaveOut({ name, onClick }: { name: string; onClick: () => void }): JSX
   return <IconButton icon={IconX} size="sm" label={label} onClick={onClick} />;
 }
 
+// The longest words one side is asked with.
+const SIDE_WORDS_MAX = 400;
+
 // A chosen side: its arrow and name, its own words, and the × that leaves it out.
 function SideRow({ rotate, id }: RowProps): JSX.Element {
   const { session, update } = rotate;
@@ -31,7 +34,7 @@ function SideRow({ rotate, id }: RowProps): JSX.Element {
   return (
     <div class="rot-row">
       <span class="rot-row-name"><DirectionArrow at={AT[id]} size="sm" />{name}</span>
-      <TextField bare ariaLabel={t("{side} · what to ask for", { side: name })} value={wordsOf(session, id)} maxLength={400}
+      <TextField bare ariaLabel={t("{side} · what to ask for", { side: name })} value={wordsOf(session, id)} maxLength={SIDE_WORDS_MAX}
         placeholder={t("the {side} view of the same character", { side: name })}
         onInput={(event) => { const words = event.currentTarget.value; update((now) => withWords(now, id, words)); }} />
       <LeaveOut name={name} onClick={() => update((now) => toggledSide(now, id))} />
@@ -44,9 +47,9 @@ function OtherRow({ rotate }: SidesProps): JSX.Element {
   const { session, update } = rotate;
   return (
     <div class="rot-row other">
-      <TextField bare autoFocus ariaLabel={t("other direction")} value={session.other} maxLength={400}
+      <TextField bare autoFocus ariaLabel={t("other direction")} value={session.other} maxLength={SIDE_WORDS_MAX}
         placeholder={t("e.g. seen from above, looking down")} onInput={(event) => update({ other: event.currentTarget.value })} />
-      <TextField bare ariaLabel={t("{side} · what to ask for", { side: t("other") })} value={wordsOf(session, OTHER)} maxLength={400}
+      <TextField bare ariaLabel={t("{side} · what to ask for", { side: t("other") })} value={wordsOf(session, OTHER)} maxLength={SIDE_WORDS_MAX}
         placeholder={t("the same character, seen that way")}
         onInput={(event) => { const words = event.currentTarget.value; update((now) => withWords(now, OTHER, words)); }} />
       <LeaveOut name={t("other")} onClick={() => update(withoutOther)} />

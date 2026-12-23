@@ -10,8 +10,9 @@ import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
 import { t, tn, tw } from "../../lib/i18n.js";
-import { directionsOf, faceOf } from "./moves_model.js";
+import { faceOf } from "./moves_model.js";
 import type { AnimType, BuiltSheet, MovesCharacter } from "./moves_model.js";
+import { directionsOf } from "../../shared/assign_model.js";
 
 type Character = Schema<"Character">;
 

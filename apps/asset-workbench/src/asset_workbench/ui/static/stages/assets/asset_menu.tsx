@@ -16,6 +16,7 @@ import { exportMenu } from "../../shared/exportdialog.js";
 import type { ExportWay } from "../../shared/exportdialog.js";
 import { isVerb, makeVerb } from "../../shared/make_list.js";
 import { useOpenIn } from "../../shared/open_in.js";
+import { compareRefusal } from "../../shared/compare_limits.js";
 import type { Entry } from "./assets_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 import type { Handoffs } from "./use_handoffs.js";
@@ -26,8 +27,6 @@ type Place = { list: AssetsList; viewer: Viewer; states: States; handoffs: Hando
 type Programs = ReturnType<typeof useOpenIn>;
 // A row and what picking it does; a submenu's rows have none.
 type Row = Exclude<MenuItem, "divider"> & { onPick?: () => void };
-
-const COMPARED = 4;
 
 // One asset: the viewer, and the programs that open its kind of file.
 function openRows([item]: Entry[], { list, viewer }: Place, programs: Programs): Row[] {
@@ -65,10 +64,10 @@ function moreRows(chosen: Entry[], { handoffs }: Place): Row[] {
 // Several: what takes them together.
 function togetherRows(chosen: Entry[], place: Place): Row[] {
   const { handoffs } = place;
-  const isTooMany = chosen.length > COMPARED;
+  const refusal = compareRefusal(chosen.length);
   return [
-    { id: "compare", label: t("compare {n}", { n: chosen.length }), icon: <IconColumns size="md" />, disabled: isTooMany,
-      desc: isTooMany ? t("compare takes 2 to 4 renders") : undefined, onPick: () => handoffs.toCompare(chosen) },
+    { id: "compare", label: t("compare {n}", { n: chosen.length }), icon: <IconColumns size="md" />, disabled: !!refusal,
+      desc: refusal || undefined, onPick: () => handoffs.toCompare(chosen) },
     { id: "match", label: t("match size to one picture…"), icon: <IconRuler size="md" />, onPick: () => handoffs.toMatch(chosen) },
     ...moreRows(chosen, place),
     ...(handoffs.canBuild ? [{ id: "build", label: t("build sprites →"), icon: <IconLayers size="md" />, onPick: () => { handoffs.toBuild(chosen); } }] : []),

@@ -6,7 +6,7 @@ import type { JSX } from "preact";
 import { t } from "../../lib/i18n.js";
 import { EmptySlot, EmptyState } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
-import { PlayBar, Sprite, behindClass } from "../../shared/anim_play.js";
+import { PlayBar, Sprite, behindClass, CHARACTER_ZOOMS } from "../../shared/anim_play.js";
 import type { AnimState, Playback } from "../../shared/anim_play.js";
 import { HEAD, ROW_FLOOR, everyRowsOf } from "./lineup_model.js";
 import type { EveryCell, EveryRow, GridRow, Member } from "./lineup_model.js";
@@ -38,7 +38,7 @@ export function EveryAnimation({ grid, members, animOf, scaleOf, playback, onPla
   return (
     <>
       <LineupHead hint={t("every animation, every character, one floor per animation")} tools={tools} off={off} />
-      <PlayBar playback={playback} zooms={["fit", 1, 2, 3, 4]} extra={extra} />
+      <PlayBar playback={playback} zooms={CHARACTER_ZOOMS} extra={extra} />
       {rows.length === 0
         ? <EmptyState className="cat-empty" icon={IconFilm} title={t("no animation required yet")}>{t("The cast requires no animation yet: give its characters a template.")}</EmptyState>
         : <div class="anim-scroll"><div class="lineup-grid" role="table" aria-label={t("every animation")}>

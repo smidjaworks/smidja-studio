@@ -21,7 +21,7 @@ import { useProgress } from "../state/progress.js";
 import { useComfyDown } from "../state/comfy.js";
 import { openSettings } from "../lib/settings_link.js";
 import { t } from "../lib/i18n.js";
-import { EDIT_MODE, VARIANT_MODE } from "./edit_modes.js";
+import { EDIT_MODE, VARIANT_MODE, PROMPT_MAX } from "./edit_modes.js";
 import type { EditPicture } from "./edit_modes.js";
 import { bodyOf, editKey, useEditForm } from "./edit_pictures.js";
 import type { EditForm } from "./edit_pictures.js";
@@ -31,8 +31,6 @@ import { AskOn } from "./ask_on.js";
 import { AskDiff, AskSays } from "./ask_prompt.js";
 import { useWritten } from "./ask_written.js";
 import { heldIds } from "./held_picture.js";
-
-const MAX_WORDS = 4000;
 
 // The words typed last for the same pictures, a change not rendered yet or their whole prompt, while
 // the page is open.
@@ -87,7 +85,7 @@ export function AskWords({ form, isPrompt, isNext, isFocused, onWords, onEnter }
   const type = (text: string) => { if (isPrompt) form.own.touch(); onWords(text); form.setInstruction(text); };
   return (
     <label class="writer-idea">
-      <TextArea bare autoFocus={isFocused} rows={1} maxLength={MAX_WORDS} ariaLabel={asks} placeholder={asks} value={form.instruction}
+      <TextArea bare autoFocus={isFocused} rows={1} maxLength={PROMPT_MAX} ariaLabel={asks} placeholder={asks} value={form.instruction}
         sendsOnEnter onSubmit={(event) => { event.preventDefault(); onEnter(); }} onInput={(event) => type(event.currentTarget.value)} />
     </label>
   );

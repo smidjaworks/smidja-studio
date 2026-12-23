@@ -56,12 +56,13 @@ function hearHover(element: HTMLVideoElement): () => void {
   return register(element);
 }
 
-// Plays it; a browser that will not start it with sound gets it muted, and one that cannot play
-// it at all leaves it on its first frame.
-function playHover(element: HTMLVideoElement): void {
+// Plays it; a browser that will not start it with sound gets it muted (`onMuted` is told), and
+// one that cannot play it at all leaves it on its first frame.
+export function playOrMute(element: HTMLVideoElement, onMuted?: () => void): void {
   element.play().catch((error: Error) => {
     if (error.name !== "NotAllowedError" || element.muted) return;
     element.muted = true;
+    onMuted?.();
     element.play().catch(() => {});
   });
 }
@@ -79,7 +80,7 @@ function ClipHoverLayer({ src, label }: { src: string; label: string }): JSX.Ele
       request = requestAnimationFrame(tick);
     };
     const release = hearHover(element);
-    playHover(element);
+    playOrMute(element);
     request = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(request);

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { usePref } from "../lib/prefs.js";
 import { w } from "../lib/i18n.js";
 import type { Anim } from "./anim_decode.js";
+import { PLAY_SPEEDS } from "./play_controls.js";
 
 // A view's zoom: a whole number, or "fit" (fitZoom in anim_play.tsx).
 export type Zoom = "fit" | number;
@@ -13,7 +14,8 @@ export type Behind = "checker" | "dark" | "light";
 
 export const BEHIND: [Behind, string][] = [["checker", w("checker")], ["dark", w("dark")], ["light", w("light")]];
 export const behindClass = (behind: Behind): string => "anim-behind-" + behind;
-export const SPEEDS: [number, string][] = [[0.5, "½×"], [1, "1×"], [2, "2×"]];
+// An animation plays at a clip's speeds but the slowest.
+export const SPEEDS: [number, string][] = PLAY_SPEEDS.slice(1);
 const isSpeed = (value: unknown) => SPEEDS.some(([speed]) => speed === value);
 
 // The order frames play in: straight through, or there and back.
@@ -140,6 +142,8 @@ export type ViewChoices = {
 
 // The zooms an editor's player offers (animate's, compose's); the lightbox goes further.
 export const VIEW_ZOOMS: Zoom[] = ["fit", 1, 2, 4];
+// Those of a character's views in the catalog (its line-ups, reel and sides), 3 among them.
+export const CHARACTER_ZOOMS: Zoom[] = ["fit", 1, 2, 3, 4];
 
 type ViewOptions = { zooms?: Zoom[]; grid?: boolean };
 

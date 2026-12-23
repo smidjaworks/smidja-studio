@@ -3,6 +3,7 @@
 
 import type { JSX } from "preact";
 import { t } from "../lib/i18n.js";
+import { pipelineFileName } from "../lib/format.js";
 import { PipelineIcon, kindOf } from "../shared/pipeline_kind.js";
 import { Stepper } from "../panels/stepper.js";
 import { MAKE_STEPS, halfOf, isBuildHalf, placeOfHalf } from "./steps.js";
@@ -15,7 +16,7 @@ type PipelineNoteProps = { pipeline: string; kind: string | null };
 function PipelineNote({ pipeline, kind }: PipelineNoteProps): JSX.Element {
   return (
     <span class="step-kind">{kind && <span class={"k-icon k-" + kindOf(kind)} title={t("{kind} pipeline", { kind: kindOf(kind) })}>
-      <PipelineIcon type={kind} size="xs" /></span>}{String(pipeline).split(":").pop()?.replace(/\.json$/, "")}</span>
+      <PipelineIcon type={kind} size="xs" /></span>}{pipelineFileName(pipeline)}</span>
   );
 }
 

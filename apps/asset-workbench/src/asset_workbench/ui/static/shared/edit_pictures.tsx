@@ -51,7 +51,7 @@ import { useEditRun } from "./edit_render.js";
 import { heldIds } from "./held_picture.js";
 import { EditPipelineField } from "./pipeline_needs.js";
 import { Thumb } from "./thumb.js";
-import { EDIT, EDIT_MODE, LOOK, VARIANT_MODE } from "./edit_modes.js";
+import { EDIT, EDIT_MODE, LOOK, VARIANT_MODE, PROMPT_MAX } from "./edit_modes.js";
 import type { EditMode, EditPicture, LookOpen } from "./edit_modes.js";
 import { useEditPipeline } from "./edit_workflows.js";
 import { VariantPrompt, useOwnPrompt } from "./variant_prompt.js";
@@ -71,7 +71,7 @@ export type { EditPicture, LookOpen };
 // Pictures shown in the "what goes in" strip; the rest are counted.
 const SHOWN = 8;
 // How much of what was asked the session keeps, to fill in again when the edit did not run.
-const ASKED_KEPT = 4000;
+const ASKED_KEPT = PROMPT_MAX;
 
 // What was put on the line: the edit's instruction (or a variant's prompt), how many images it
 // makes, and whether it was a variant (a session from before E1 has no `variant`: its kind says).
@@ -229,7 +229,7 @@ export function EditText({ form, presets = null, onPreset = null }: EditTextProp
     <>
       {mode.isVariant
         ? <VariantPrompt value={instruction} onInput={setInstruction} state={form.own} />
-        : <TextArea label={t("instruction")} rows={3} value={instruction} maxLength={4000}
+        : <TextArea label={t("instruction")} rows={3} value={instruction} maxLength={PROMPT_MAX}
           placeholder={t("the same character holding a staff, same outfit and colours…")}
           onInput={(event) => setInstruction(event.currentTarget.value)} />}
       <div class="fedit-presets" role="group" aria-label={t("presets")}>

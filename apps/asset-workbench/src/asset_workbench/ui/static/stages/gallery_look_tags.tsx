@@ -9,6 +9,7 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { KeptTagChip } from "../ui/chip.js";
 import { TextField } from "../ui/fields.js";
 import { offeredTags, useVocabulary } from "../shared/tag_vocab.js";
+import { MAX_TAG_LENGTH } from "../shared/tag_editor.js";
 import { t, tn } from "../lib/i18n.js";
 
 // The most tags a look puts on its pictures besides its look tag (the server's MAX_LOOK_TAGS).
@@ -48,7 +49,7 @@ function useDraft(saved: Saved) {
   return [draft, setDraft] as const;
 }
 
-// "+ tag": Enter adds what is typed (an old spelling as the tag kept for it); the game's tags
+// "+ tag": Enter or a comma adds what is typed (an old spelling as the tag kept for it); the game's tags
 // that match are offered beside it while something is typed.
 function AddTag({ draft, onAdd }: { draft: LookTagsDraft; onAdd: (tag: string) => void }): JSX.Element {
   const [typed, setTyped] = useState("");
@@ -57,11 +58,13 @@ function AddTag({ draft, onAdd }: { draft: LookTagsDraft; onAdd: (tag: string) =
   const needle = typed.trim().toLowerCase();
   const isFull = draft.kept.length >= MAX_LOOK_TAGS;
   const add = (tag: string) => { onAdd(aliases[tag] || tag); setTyped(""); };
+  const addTyped = () => { if (needle) add(needle); };
+  const handleKeyDown = (event: KeyboardEvent) => { if (event.key === ",") { event.preventDefault(); addTyped(); } };
   const offered = needle ? offeredTags(vocabulary).filter((tag) => tag.includes(needle) && !draft.kept.includes(tag) && !tag.startsWith("look-")).slice(0, 5) : [];
   return <>
-    <TextField bare className="tagedit-input look-add-tag" ariaLabel={t("add a tag to this look")} value={typed} maxLength={24}
+    <TextField bare className="tagedit-input look-add-tag" ariaLabel={t("add a tag to this look")} value={typed} maxLength={MAX_TAG_LENGTH}
       placeholder={isFull ? t("tag limit reached") : t("+ tag")} disabled={isFull}
-      onInput={(event) => setTyped(event.currentTarget.value)} onEnter={() => needle && add(needle)} />
+      onInput={(event) => setTyped(event.currentTarget.value)} onEnter={addTyped} onKeyDown={handleKeyDown} />
     {offered.map((tag) => <button type="button" class="tag-chip pick" key={tag} onClick={() => add(tag)}>+ {tag}</button>)}
   </>;
 }

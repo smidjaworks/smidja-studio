@@ -59,6 +59,8 @@ export type Toaster = Show & { info: ShowKind; done: ShowKind; warn: ShowKind; e
 
 // How long each kind shows; an error has no time and waits for its ×, a working one for its caller.
 const SHOWN_MS: Record<ToastKind, number | null> = { info: 6000, done: 6000, warn: 10000, error: null, working: null };
+// A done toast whose action is the way on to what was made: long enough to read it and take it.
+export const ACTION_TOAST_MS = 15000;
 // More than this and the oldest fold into "+N more".
 const AT_ONCE = 3;
 const IconWorking = ({ size }: IconProps) => <IconRing spin size={size} className="load-ring" />;

@@ -13,7 +13,7 @@ import { usePlayer } from "../lib/player.js";
 import { Switch } from "../ui/toggles.js";
 import { SpeedChoice } from "./play_controls.js";
 import { behindClass, drawFrame, sequence, Sprite, standsOf, useAnim, useViewChoices, ViewBar } from "./anim_play.js";
-import { fitScale } from "./anim_clock.js";
+import { fitScale, SPEEDS } from "./anim_clock.js";
 import type { Anim, Behind, ViewChoices, Zoom } from "./anim_play.js";
 import { FrameStrip, useViewerKeys, ViewerShell } from "./viewer_shell.js";
 import { Loading } from "../ui/empty.js";
@@ -32,7 +32,7 @@ const ZOOMS: Zoom[] = ["fit", 4, 8, 16];
 type TrySpeed = "file" | number;
 // The one speed control: the file's timings scaled, then fps for every frame; ids as strings, "x"
 // before a scale.
-const SPEED_OPTIONS: [string, string][] = [["x0.5", "½×"], ["x1", "1×"], ["x2", "2×"],
+const SPEED_OPTIONS: [string, string][] = [...SPEEDS.map(([speed, label]): [string, string] => ["x" + speed, label]),
   ...[6, 8, 10, 12, 15].map((fps): [string, string] => [String(fps), `${fps} fps`])];
 const STRIP = 64;
 

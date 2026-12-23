@@ -24,14 +24,14 @@ import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { folderName } from "../lib/format.js";
 import { t, tn, errorText } from "../lib/i18n.js";
-import { DIRECTIONS, EMPTY_CATALOG, fpsOf, ownerKey, ownerOf, slotsOf, statusOf, takenSlots, usedByOf } from "./assign_model.js";
+import { EMPTY_CATALOG, directionsOf, fpsOf, ownerKey, ownerOf, slotsOf, statusOf, takenSlots, usedByOf } from "./assign_model.js";
 import type { AssignEntry, Owner, Slot } from "./assign_model.js";
 import { AssignMenu } from "./assign_menu.js";
 import type { Point, SlotAsk } from "./assign_menu.js";
 
 export { underButton } from "./assign_menu.js";
 export type { Point } from "./assign_menu.js";
-export { DIRECTIONS, MIRROR } from "./assign_model.js";
+export { MIRROR, directionsOf } from "./assign_model.js";
 
 type AssignAsk = { character: { id: string; name: string }; animTypeId?: string; directions?: string[] | null; at?: Point };
 
@@ -90,7 +90,7 @@ function useAssignDialog({ entry: given = null, owner: givenOwner = null, animTy
   const sheet = useSheetAnimation(entry, chosen, typeName);
   const who = ownerOf(owner);
   const character = who?.character_id ? catalog.characters.find((one) => one.id === who.character_id) : undefined;
-  const names = who?.asset_id ? [""] : DIRECTIONS[character?.directions || 1];
+  const names = who?.asset_id ? [""] : directionsOf(character?.directions);
   const directions = (picked || names).filter((direction) => names.includes(direction));
   // A sheet is assigned as the slot's sheet, an animation as its animation.
   const use = entry?.kind === "sheet" ? "sheet" : "animation";

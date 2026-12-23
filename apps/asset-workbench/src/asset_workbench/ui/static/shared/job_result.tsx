@@ -12,6 +12,9 @@ import type { FailedImage, JobPrompt, RunImage, UnfinishedImage } from "./job_mo
 import { Segments, WrittenFrom } from "./job_parts.js";
 import { t } from "../lib/i18n.js";
 
+// How wide a job's tiles ask their pictures.
+export const JOB_THUMB = 260;
+
 type RetryCall = (images: ReadonlyArray<FailedImage | UnfinishedImage>) => void;
 
 type ResultHeadProps = {
@@ -68,7 +71,7 @@ function ResultRow({ promptIndex, listed, images, failed, unfinished, onOpen, on
     <div class="rtext-col"><div class="rtext">{prompt ? prompt.prompt : images[0]?.prompt}</div><WrittenFrom prompt={prompt} /></div>
     <div class="rtiles">
       {images.map((image) => <ImageTile compact key={image.id} item={image}
-        src={api.generate.thumbUrl(image.id, 260)} playSrc={api.generate.imageUrl(image.id)} alt={image.prompt} caption={t("seed {seed}", { seed: image.seed ?? "" })}
+        src={api.generate.thumbUrl(image.id, JOB_THUMB)} playSrc={api.generate.imageUrl(image.id)} alt={image.prompt} caption={t("seed {seed}", { seed: image.seed ?? "" })}
         onOpen={() => onOpen(image.id)} onStar={onStar ? () => onStar(image) : undefined} />)}
       {failed.map((fail) => <ImageTile compact key={"f" + fail.index} status="failed" error={fail.error}
         caption={t("image {n}", { n: fail.image_index + 1 })}

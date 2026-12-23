@@ -9,7 +9,7 @@
 import { modelPrompt } from "../../lib/model_prompts.js";
 import type { JSX } from "preact";
 import { t, tn } from "../../lib/i18n.js";
-import { pad } from "../../lib/format.js";
+import { pad, pipelineFileName } from "../../lib/format.js";
 import { Segmented, Check } from "../../ui/toggles.js";
 import { TextArea, TextField } from "../../ui/fields.js";
 import { IconBookmark, IconCheck, IconCopy, IconRefine, IconRefresh, IconSparkles, IconTrash } from "../../ui/icons.js";
@@ -94,7 +94,7 @@ function RowUnder({ row, at, rows, loop, isMusic, shape, isWriting, acts }: RowP
       onClick={() => acts.openRefine(at)}>{tn(row.refine.rounds.length, "refined · {n} round", "refined · {n} rounds")}</button>}
     {isSong && !row.editing && <SongLine lyrics={row.lyrics} />}
     {row.source && !row.editing && <RowSource source={row.source} rows={rows}
-      used={shape.needsPicture} pipelineName={shape.preset && shape.preset.name.replace(/\.json$/, "")}
+      used={shape.needsPicture} pipelineName={shape.preset && pipelineFileName(shape.preset.name)}
       disabled={isWriting} onChange={() => acts.choosePicture(at)} />}
   </div>;
 }

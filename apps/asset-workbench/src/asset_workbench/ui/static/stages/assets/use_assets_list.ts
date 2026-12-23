@@ -2,7 +2,7 @@
 // their marks, how they are laid out, and which of them are this project's renders.
 
 import { useContext, useEffect, useMemo, useRef, useState } from "../../vendor/hooks.module.js";
-import { useAnswer } from "../../lib/hooks.js";
+import { useAnswer, SEARCH_DELAY } from "../../lib/hooks.js";
 import { useBanner } from "../../ui/banner.js";
 import type { ToastWhat } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
@@ -17,7 +17,7 @@ import { toggled } from "../../lib/collections.js";
 import { sortedRows } from "../../lib/table_sort.js";
 import type { TableSort } from "../../lib/table_sort.js";
 import { useDetailsPane } from "../../ui/details_pane.js";
-import { SEARCH_DELAY, STATE_TERM, columnValue, fullFacets, hereIn, isLayout, isView, laidOut } from "./assets_model.js";
+import { STATE_TERM, columnValue, fullFacets, hereIn, isLayout, isView, laidOut } from "./assets_model.js";
 import type { ColumnNames } from "./assets_model.js";
 import type { Entry, Layout, View } from "./assets_model.js";
 import { useAddress, useOpeningState } from "./use_address.js";

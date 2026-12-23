@@ -4,7 +4,7 @@
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
-import { useAnswer } from "../lib/hooks.js";
+import { useAnswer, SEARCH_DELAY } from "../lib/hooks.js";
 import type { AnswerState } from "../lib/hooks.js";
 import { useAction } from "../ui/action.js";
 import { TextField } from "../ui/fields.js";
@@ -13,7 +13,7 @@ import { DialogFoot } from "../ui/dialog_foot.js";
 import { DialogError } from "../ui/dialog_error.js";
 import { PaneScroll, TwoPane } from "../ui/two_pane.js";
 import { CouldNotLoad, Loading, NoMatch } from "../ui/empty.js";
-import { PromptDiff, SEARCH_DELAY, VersionList, usePromptVersions } from "./prompt_parts.js";
+import { PromptDiff, VersionList, usePromptVersions } from "./prompt_parts.js";
 import type { LibraryPrompt } from "./prompt_parts.js";
 import { PromptRow } from "./prompt_row.js";
 import { t } from "../lib/i18n.js";

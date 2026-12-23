@@ -15,7 +15,7 @@ import { Segmented } from "../ui/toggles.js";
 import { clamp } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 
-// The speeds a clip or a track plays at; an animation offers the middle three (anim_clock.ts).
+// The speeds a clip or a track plays at; an animation offers all but the first (anim_clock.ts).
 export const PLAY_SPEEDS: [number, string][] = [[0.25, "¼×"], [0.5, "½×"], [1, "1×"], [2, "2×"]];
 export const isPlaySpeed = (value: unknown): boolean => PLAY_SPEEDS.some(([speed]) => speed === value);
 

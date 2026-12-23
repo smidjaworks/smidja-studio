@@ -5,7 +5,7 @@
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
-import { useAnswer } from "../lib/hooks.js";
+import { useAnswer, SEARCH_DELAY } from "../lib/hooks.js";
 import { usePref } from "../lib/prefs.js";
 import { useBanner } from "../ui/banner.js";
 import { useAction } from "../ui/action.js";
@@ -20,7 +20,6 @@ import { TextArea } from "../ui/fields.js";
 import { t, tn, tx } from "../lib/i18n.js";
 
 const PAGE = 100; // how many saved prompts show before "show more"
-export const SEARCH_DELAY = 150; // ms of quiet after typing before the library is asked
 const QUERY_KEYS = ["tag", "project", "label", "is", "has"];
 
 // The day a prompt was saved, "Oct 23".

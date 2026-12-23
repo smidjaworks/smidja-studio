@@ -6,7 +6,7 @@ import { t, tc, tn, tw } from "../../lib/i18n.js";
 import * as api from "../../lib/api.js";
 import { setHashParams } from "../../lib/route.js";
 import { SelectBox } from "../../ui/select.js";
-import { Segmented } from "../../ui/toggles.js";
+import { Segmented, counted } from "../../ui/toggles.js";
 import { Chip, ChipGroup } from "../../ui/chip.js";
 import { PageHead } from "../../ui/page_head.js";
 import { TileSize } from "../../shared/tilesize.js";
@@ -70,8 +70,7 @@ function FacetsPicks({ list }: FacetsProps): JSX.Element {
   return (
     <div class="fbar-row">
       <Segmented label={t("review state")} value={state} onChange={(chosen) => { address.setState(chosen); marked.bulk.onClear(); }}
-        options={STATES.map(([id, label]) => ({ value: id, label: <>{tw(label)} <span class="mono">{
-          id === "all" ? totalAll : counts.states[id]}</span></> }))} />
+        options={STATES.map(([id, label]) => ({ value: id, label: counted(tw(label), id === "all" ? totalAll : counts.states[id]) }))} />
       <span class="fbar-sep"></span>
       <ChipGroup className="lib-kinds" label={t("kind")} value={kind} onChange={address.setKind}
         options={KINDS.filter((k) => !k.ifAny || kindCount(k.id) > 0 || kind === k.id)

@@ -10,7 +10,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
-import { useAnswer } from "../../lib/hooks.js";
+import { useAnswer, PLAN_DELAY } from "../../lib/hooks.js";
 import { bytesText } from "../../lib/format.js";
 import { pref } from "../../lib/prefs.js";
 import { startFolder } from "../../shared/godot_model.js";
@@ -84,7 +84,7 @@ const FIRST_ENGINES: EngineChoice[] = [["godot", "Godot"]];
 function useExportPlan(areaId: string, folder: string, engine: Engine) {
   const where = folder.trim();
   const asked = useAnswer<Plan>(() => (where ? api.levels.exportPlan({ area_id: areaId, folder: where, engine }) : null),
-    [where, areaId, engine], { delay: (held) => (held ? 350 : 0), empty: null });
+    [where, areaId, engine], { delay: (held) => (held ? PLAN_DELAY : 0), empty: null });
   const problem = !where ? WORDS[engine].choose : asked.error ? errorText(asked.error) : "";
   return { plan: asked.answer, problem };
 }

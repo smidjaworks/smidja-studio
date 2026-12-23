@@ -11,13 +11,10 @@ import { t, tn } from "../lib/i18n.js";
 import * as api from "../lib/api.js";
 import { offeredTags, useVocabulary } from "./tag_vocab.js";
 
+// How many tags one thing holds, and how long one is (the server's catalog of marks, marks.py).
 export const MAX_TAGS = 12;
+export const MAX_TAG_LENGTH = 24;
 
-// Adds a tag on Enter or comma. It offers the open game's tags (shared/tag_vocab.ts), then
-// `suggestions` (tags the caller knows of); a tag typed under an old spelling is added as the
-// tag kept for it. `suggest` (`{render_id}` or `{library_id}`, a picture) adds *suggest tags*:
-// the describe model looks at it and its tags come back as rows to add from (TagSuggestions).
-// `onAddAll(tags)` adds several at once (else `onAdd` is called for each).
 // A picture describe looks at for tag suggestions.
 export type SuggestTarget = { render_id?: string; library_id?: string };
 // What describe suggested: the game's tags it named, words said another way, tags new to the game.
@@ -58,6 +55,22 @@ function useTagAdding({ tags, onAdd, onAddAll }: Pick<TagEditorProps, "tags" | "
   return { draft, setDraft, vocabulary, aliases, isFull, add, addAll };
 }
 
+type TagOffersProps = { label: string; tags: string[]; disabled?: boolean; onAdd: (tag: string) => void };
+
+// A row of tags to add with a click, said what they are; nothing with none.
+function TagOffers({ label, tags, disabled, onAdd }: TagOffersProps): JSX.Element | null {
+  if (!tags.length) return null;
+  return <div class="tag-row sug">
+    <span class="hint">{label}</span>
+    {tags.map((tag) => <button type="button" class="tag-chip pick" key={tag} disabled={disabled} onClick={() => onAdd(tag)}>+ {tag}</button>)}
+  </div>;
+}
+
+// Adds a tag on Enter or comma. It offers the open game's tags (shared/tag_vocab.ts), then
+// `suggestions` (tags the caller knows of); a tag typed under an old spelling is added as the
+// tag kept for it. `suggest` (`{render_id}` or `{library_id}`, a picture) adds *suggest tags*:
+// the describe model looks at it and its tags come back as rows to add from (TagSuggestions).
+// `onAddAll(tags)` adds several at once (else `onAdd` is called for each).
 export function TagEditor({ tags, suggestions = [], onAdd, onAddAll = null, onRemove, inputRef, suggest = null, head = true }: TagEditorProps): JSX.Element {
   const [suggested, setSuggested] = useState<Suggested | null>(null);
   const { draft, setDraft, vocabulary, aliases, isFull, add, addAll } = useTagAdding({ tags, onAdd, onAddAll });
@@ -76,13 +89,10 @@ export function TagEditor({ tags, suggestions = [], onAdd, onAddAll = null, onRe
     </div>}
     <TextField bare inputRef={inputRef} className="tagedit-input" label={t("add a tag")}
       placeholder={isFull ? t("tag limit reached") : t("add a tag, press Enter")} disabled={isFull}
-      value={draft} maxLength={24} onInput={(event) => setDraft(event.currentTarget.value)}
+      value={draft} maxLength={MAX_TAG_LENGTH} onInput={(event) => setDraft(event.currentTarget.value)}
       onKeyDown={handleKeyDown} />
     {keptAs && <div class="tag-row sug"><span class="hint">{t("{typed} is written {tag} in this game", { typed: needle, tag: keptAs })}</span></div>}
-    {offered.length > 0 && !(suggested && !needle) && <div class="tag-row sug">
-      <span class="hint">{t("this game's tags")}</span>
-      {offered.map((tag) => <button type="button" class="tag-chip pick" key={tag} onClick={() => add(tag)}>+ {tag}</button>)}
-    </div>}
+    {!(suggested && !needle) && <TagOffers label={t("this game's tags")} tags={offered} onAdd={add} />}
     {suggest && <TagSuggestions picture={suggest} tags={tags} isFull={isFull} answer={suggested}
       onAnswer={setSuggested} onAdd={add} onAddAll={addAll} />}
   </div>;
@@ -108,16 +118,10 @@ export function TagSuggestions({ picture, tags, isFull, answer, onAnswer, onAdd,
   const listed = answer ? answer.listed.filter((tag) => !tags.includes(tag)) : [];
   const fresh = answer ? answer.new.filter((tag) => !tags.includes(tag)) : [];
   const room = Math.max(0, MAX_TAGS - tags.length);
-  return <>{answer && listed.length > 0 && <div class="tag-row sug">
-      <span class="hint">{t("suggested from this game's tags")}</span>
-      {listed.map((tag) => <button type="button" class="tag-chip pick" key={tag} disabled={isFull} onClick={() => onAdd(tag)}>+ {tag}</button>)}
-    </div>}
+  return <><TagOffers label={t("suggested from this game's tags")} tags={listed} disabled={isFull} onAdd={onAdd} />
     {answer && answer.said_as.length > 0 && <div class="tag-row sug"><span class="hint">{t("said as {words}: kept as {tags}", {
       words: answer.said_as.map((said) => said.word), tags: answer.said_as.map((said) => said.tag) })}</span></div>}
-    {answer && fresh.length > 0 && <div class="tag-row sug">
-      <span class="hint">{t("new to this game")}</span>
-      {fresh.map((tag) => <button type="button" class="tag-chip pick" key={tag} disabled={isFull} onClick={() => onAdd(tag)}>+ {tag}</button>)}
-    </div>}
+    <TagOffers label={t("new to this game")} tags={fresh} disabled={isFull} onAdd={onAdd} />
     {answer && !listed.length && !fresh.length && <div class="tag-row sug"><span class="hint">{t("nothing more to suggest")}</span></div>}
     <div class="tagedit-suggest row gap-8">
       <button type="button" class="btn tonal small" disabled={busy} onClick={ask}>

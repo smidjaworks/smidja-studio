@@ -16,6 +16,7 @@ import { recolourSets } from "./colour_acts.js";
 import { batchOf } from "./editor_derived.js";
 import { newSetName } from "./editor_panel.js";
 import { NameDialog } from "../../../shared/name_dialog.js";
+import { SET_NAME_MAX } from "../../../shared/replace_set.js";
 import type { EditMenu } from "./menus.js";
 import type { MenuAsk } from "./frame_menus.js";
 import type { Editor } from "./editor.js";
@@ -78,7 +79,7 @@ function Normalising({ editor: e }: EditorProps): JSX.Element | null {
 function NewSetNaming({ editor: e }: EditorProps): JSX.Element | null {
   const ask = e.newSetAsk;
   if (!ask) return null;
-  return <NameDialog title={t("save as a new set")} label={t("new set's name")} max={64} value={ask.name} suggested yes={t("make the set")}
+  return <NameDialog title={t("save as a new set")} label={t("new set's name")} max={SET_NAME_MAX} value={ask.name} suggested yes={t("make the set")}
     onClose={() => e.setNewSetAsk(null)}
     onYes={(name) => e.work.actions.derive({ ...ask.body, into: "set", name }, true)}>
     <p class="hint">{t("the set open now stays as it is; the new one is made from it and opened")}</p>

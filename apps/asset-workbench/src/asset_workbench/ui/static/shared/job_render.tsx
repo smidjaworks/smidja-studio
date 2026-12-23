@@ -16,6 +16,7 @@ import { pad } from "../lib/format.js";
 import { SEGMENT, eta, promptState, renderCounts, renderTitle, statusIn } from "./job_model.js";
 import type { Job, JobPrompt, RenderCounts, RenderItem } from "./job_model.js";
 import { Segments, Spinner, WrittenFrom } from "./job_parts.js";
+import { JOB_THUMB } from "./job_result.js";
 import { t, tn } from "../lib/i18n.js";
 
 // The render line's controls (useJob's `renders`).
@@ -33,7 +34,7 @@ type TileProps = { item: RenderItem; prompt: string; skipping: boolean; onOpen: 
 function Tile({ item, prompt, skipping, onOpen }: TileProps): JSX.Element {
   const doneId = item.status === "done" && item.image_id ? item.image_id : null;
   return <ImageTile compact status={item.status} item={item} skipping={skipping}
-    src={doneId ? api.generate.thumbUrl(doneId, 260) : undefined} playSrc={doneId ? api.generate.imageUrl(doneId) : undefined}
+    src={doneId ? api.generate.thumbUrl(doneId, JOB_THUMB) : undefined} playSrc={doneId ? api.generate.imageUrl(doneId) : undefined}
     alt={prompt} error={item.error}
     caption={item.status === "done" ? `seed ${item.seed}` : `image ${item.image_index + 1}`}
     onOpen={onOpen && (() => onOpen(item.image_id ?? ""))} />;

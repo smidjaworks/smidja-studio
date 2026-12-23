@@ -13,12 +13,11 @@ import { SEED_LIMIT, pipelineLabel, startEdit } from "../../shared/edit_render.j
 import { RenderOptions } from "../../shared/render_options.js";
 import { heldId } from "../../shared/held_picture.js";
 import { ModelNotice } from "../../shared/model_status.js";
+import { PROMPT_MAX } from "../../shared/edit_modes.js";
 import { sizeText } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
 import { useComfyDown } from "../../state/comfy.js";
-import {
-  MAX_SENT, canClip, facedRows, isLengthy, isWritten, lengthOverride, mergedOverrides, negativeOverride, sentOf, unwantedOf,
-} from "./moves_model.js";
+import { canClip, facedRows, isLengthy, isWritten, lengthOverride, mergedOverrides, negativeOverride, sentOf, unwantedOf } from "./moves_model.js";
 import type { AskedMove, MoveRow } from "./moves_model.js";
 import { MoveRowLine } from "./moves_row.js";
 import { UnwantedField, useSaid } from "./moves_shared.js";
@@ -41,12 +40,12 @@ export function useAsk(moves: Moves) {
   const hasSeed = source.seed != null;
   const canSeed = hasSeed && source.seed! + knobs.seeds <= SEED_LIMIT; // hasSeed: the seed is a number
   const sent = (id: string): string => sentOf(row(id), session);
-  const tooLong = chosen.find((type) => sent(type.id).trim().length > MAX_SENT) || null;
+  const tooLong = chosen.find((type) => sent(type.id).trim().length > PROMPT_MAX) || null;
   const picture = useClipPicture(source);
   // A canvas round the picture is sent once the picture's size is read.
   const isSet = (session.canvas.preset === "picture" || !!picture.size) && !!knobs.workflow && clips.some((wf) => wf.ref === knobs.workflow);
   // Whether a move can be asked for: the pipeline and the canvas are known, and it has words that fit.
-  const canAsk = (id: string): boolean => isSet && isWorded(row(id)) && sent(id).trim().length <= MAX_SENT;
+  const canAsk = (id: string): boolean => isSet && isWorded(row(id)) && sent(id).trim().length <= PROMPT_MAX;
   const isReady = chosen.length > 0 && chosen.every((type) => canAsk(type.id));
   const isAllOpen = chosen.length > 0 && chosen.every((type) => row(type.id).open);
   return {
@@ -162,7 +161,7 @@ export function AskFoot({ moves, ask }: StepProps): JSX.Element {
   return (
     <>
       <span class={"hint grow" + (ask.tooLong ? " warn" : "")}>{ask.tooLong
-        ? t("what is sent for {move} is over {max} characters; shorten it", { move: ask.tooLong.name, max: MAX_SENT })
+        ? t("what is sent for {move} is over {max} characters; shorten it", { move: ask.tooLong.name, max: PROMPT_MAX })
         : chosen.length ? `${tn(chosen.length, "{n} move", "{n} moves")} × ${tn(knobs.seeds, "{n} seed", "{n} seeds")} = ${tn(chosen.length * knobs.seeds, "{n} clip", "{n} clips")}${clipSize ? ` ${t("at {size}", { size: sizeText(clipSize.w, clipSize.h) })}` : ""} · ${t("kept in assets as {label}", { label: `${source.name} · ${chosen[0].name} · clip` })}`
         : t("no move chosen")}</span>
       <button type="button" class="btn text" onClick={() => moves.setAskStep(1)}>{t("← the picture")}</button>

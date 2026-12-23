@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import type { Toaster } from "../../ui/banner.js";
-import { PAGE, SEARCH_DELAY } from "./assets_model.js";
+import { PAGE } from "./assets_model.js";
 import type { Entry } from "./assets_model.js";
+import { SEARCH_DELAY } from "../../lib/hooks.js";
 
 type Page = { key: string | null; entries: Entry[] | null; total: number };
 type EntriesChange = Entry[] | null | ((now: Entry[]) => Entry[] | null);

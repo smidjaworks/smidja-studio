@@ -10,9 +10,10 @@ import { SentText } from "../../ui/sent_text.js";
 import { IconChevronDown, IconChevronRight } from "../../ui/icons.js";
 import { IconButton } from "../../ui/icon_button.js";
 import { t } from "../../lib/i18n.js";
-import { LENGTHS, MAX_SENT, isWritten } from "./moves_model.js";
+import { LENGTHS, isWritten } from "./moves_model.js";
 import type { AnimType } from "./moves_model.js";
 import type { Ask } from "./moves_ask.js";
+import { PROMPT_MAX } from "../../shared/edit_modes.js";
 
 type RowProps = { type: AnimType; ask: Ask };
 
@@ -42,7 +43,7 @@ function PlainSent({ type, ask }: RowProps): JSX.Element {
   return (
     <SentText title={t("what is sent · {move}", { move: type.name })} composed={ask.sent(type.id)} own={row.sent}
       aside={ask.h3.writesH3 ? t("the plain words, not written for H3 yet") : undefined}
-      maxLength={MAX_SENT} onOwn={(sent) => ask.setRow(type.id, { sent })}
+      maxLength={PROMPT_MAX} onOwn={(sent) => ask.setRow(type.id, { sent })}
       hint={t("the character, how it moves and the ticks, as one text · yours once you change it")}
       actions={ask.h3.writesH3 && <WriteButton type={type} ask={ask} />} />
   );
@@ -53,7 +54,7 @@ function H3Sent({ type, ask }: RowProps): JSX.Element {
   const row = ask.row(type.id);
   return (
     <SentText mono rows={9} title={t("what is sent · {move}", { move: type.name })} aside={t("written for MiniMax H3")}
-      composed={row.h3 || ""} own={row.h3Own ? row.h3 : null} maxLength={MAX_SENT}
+      composed={row.h3 || ""} own={row.h3Own ? row.h3 : null} maxLength={PROMPT_MAX}
       onOwn={(h3) => ask.setRow(type.id, h3 === null ? { h3Own: false } : { h3, h3Own: true })}
       hint={t("the writer turned the move and the ticks into H3's three parts · yours once you change it")}
       back={{ label: t("back to the plain words"), onBack: () => ask.h3.plain(type.id) }}

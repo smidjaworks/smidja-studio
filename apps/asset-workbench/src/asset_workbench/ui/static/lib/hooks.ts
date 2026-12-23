@@ -123,6 +123,11 @@ function askAndListen<T>(ask: Ask<T>, options: AnswerOptions<T>, held: T | null,
   };
 }
 
+// How long an ask waits for quiet (`delay`), in ms: a search box's words, and a dry run of an
+// export, which reads the whole game each time.
+export const SEARCH_DELAY = 150;
+export const PLAN_DELAY = 350;
+
 // What `ask()` answers, asked again whenever `deps` change: after `delay` ms of quiet when one is
 // given (a search being typed), and an answer to an older ask is dropped, so a slow one never
 // overwrites a newer one. `ask` may return null to ask nothing this time (the answer stays).
@@ -384,13 +389,15 @@ export function useScrollAlong(row: ElementRef<HTMLElement>, selector: string, a
   }, [at]);
 }
 
+// How many of a long list are drawn at a time.
+export const PROGRESSIVE_STEP = 96;
 type Progressive = { limit: number; more: () => void; sentinelRef: { current: HTMLElement | null }; held: number };
 
 // A long list drawn `step` at a time: `limit` is how many to draw, `more()` adds a batch,
 // and the element `sentinelRef` is put on (after the last one drawn) adds the next batch
 // on its own when it scrolls near the bottom of the view. Everything that works on the
 // whole list -- filters, counts, keep shown -- still has it; only drawing is held back.
-export function useProgressive(count: number, step = 96): Progressive {
+export function useProgressive(count: number, step = PROGRESSIVE_STEP): Progressive {
   const [limit, setLimit] = useState(step);
   const sentinelRef = useRef<HTMLElement | null>(null);
   const more = (): void => setLimit((now: number) => now + step);

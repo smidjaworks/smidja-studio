@@ -8,6 +8,7 @@ import { useState } from "../../vendor/hooks.module.js";
 import { PromptsPane, StylesPane } from "../../shared/prompt_panes.js";
 import { Drawer } from "../../ui/drawer.js";
 import { TabPanel, Tabs, usePanelId } from "../../ui/tabs.js";
+import { counted } from "../../ui/toggles.js";
 import { t } from "../../lib/i18n.js";
 
 type PromptsPaneProps = Parameters<typeof PromptsPane>[0];
@@ -32,8 +33,6 @@ type PromptLibraryProps = {
   onRemoveStyle: StylesPaneProps["onRemove"];
   onClose: () => void;
 };
-
-const counted = (words: string, n: number): JSX.Element => <>{words} <span class="mono">{n}</span></>;
 
 export function PromptLibrary({
   count, revision, styles, rules, hasPrompts, replaceable,

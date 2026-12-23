@@ -14,6 +14,7 @@ import * as api from "../../lib/api.js";
 import { joined } from "../../lib/format.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { NameDialog } from "../../shared/name_dialog.js";
+import { SET_NAME_MAX } from "../../shared/replace_set.js";
 import { t, tn } from "../../lib/i18n.js";
 import { isSame, nearestLeft, readOpenSheets, sheetsReconciled, writeOpenSheets } from "./open_tabs.js";
 import type { OpenSheets } from "./open_tabs.js";
@@ -106,7 +107,7 @@ export function SheetTabs({ build, state }: { build: BuildBase; state: BuildStat
       active={shownSheet(state)} onOpen={openSheet} onClose={(name) => closeSheets([name])} onCloseMany={closeSheets} closeLast closeTitle={t("close this tab; the sheet stays in assets")}
       newLabel={t("open a sheet")} newTitle={t("open another of the game's sheets as a tab")}
       newItems={openItems(rows || [], names, state.active)} onNew={handleNew} />
-    {isNaming && <NameDialog title={t("new sheet from {set}", { set: state.active ?? "" })} suggested label={t("sheet name")} max={64}
+    {isNaming && <NameDialog title={t("new sheet from {set}", { set: state.active ?? "" })} suggested label={t("sheet name")} max={SET_NAME_MAX}
       value={`${state.active}-sheet`} yes={t("start the sheet")} onYes={make} onClose={() => setNaming(false)} />}
   </>;
 }

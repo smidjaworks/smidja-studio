@@ -13,9 +13,7 @@ import { useAnswer } from "../lib/hooks.js";
 import * as api from "../lib/api.js";
 import { t } from "../lib/i18n.js";
 import type { EditPicture } from "./edit_modes.js";
-
-// The longest prompt an edit render takes.
-const MAX_PROMPT = 4000;
+import { PROMPT_MAX } from "./edit_modes.js";
 
 type Own = Answer<"getOwnPrompt">;
 
@@ -58,7 +56,7 @@ export function VariantPrompt({ value, onInput, state }: VariantPromptProps): JS
   const canRestore = !!own && own.origin !== "none" && value !== own.prompt;
   return (
     <div class="fedit-prompt">
-      <TextArea label={t("prompt · the words that made it; change what should differ")} rows={6} value={value} maxLength={MAX_PROMPT}
+      <TextArea label={t("prompt · the words that made it; change what should differ")} rows={6} value={value} maxLength={PROMPT_MAX}
         placeholder={own?.origin === "none" ? t("what the picture shows, and what should differ") : ""}
         onInput={(event: { currentTarget: HTMLTextAreaElement }) => type(event.currentTarget.value)} />
       <div class="fedit-prompt-foot row gap-6">

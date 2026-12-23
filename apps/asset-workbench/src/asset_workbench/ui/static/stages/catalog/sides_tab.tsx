@@ -7,9 +7,9 @@ import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { t } from "../../lib/i18n.js";
 import { Segmented } from "../../ui/toggles.js";
-import { DIRECTIONS } from "../../shared/assign_dialog.js";
 import { openInAssets } from "../../shared/open_assets.js";
 import { sideOf } from "../../shared/views.js";
+import { directionsOf } from "../../shared/assign_dialog.js";
 import { CharacterSides, usePictureHost, usePicturePage } from "../assets/assets.js";
 import type { SideId } from "../assets/assets.js";
 import { WithPortrait } from "./portrait_page.js";
@@ -21,7 +21,7 @@ type SidesTabProps = Parameters<typeof SidesView>[0] & { onDetails: () => void }
 
 // The places of the grid the character's directions need (none for one direction).
 const needsOf = (character: Character): ReadonlySet<SideId> =>
-  new Set((DIRECTIONS[character.directions] || []).flatMap((direction) => { const side = sideOf(direction); return side ? [side.id] : []; }));
+  new Set(directionsOf(character.directions).flatMap((direction) => { const side = sideOf(direction); return side ? [side.id] : []; }));
 
 function PortraitSides({ character, picture, folder }: { character: Character } & Portrait): JSX.Element {
   const host = usePictureHost(folder);

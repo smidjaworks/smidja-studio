@@ -11,6 +11,7 @@ import { t } from "../lib/i18n.js";
 import { TextArea } from "../ui/fields.js";
 import { IconDice } from "../ui/icons.js";
 import type { MakeAgain } from "./make_list.js";
+import { PROMPT_MAX } from "./edit_modes.js";
 
 // The field on screen now, for the selection bar's *again…*.
 let shownField: HTMLTextAreaElement | null = null;
@@ -48,7 +49,7 @@ export function AgainWords({ prompt, pipeline, isFromPicture, again }: AgainWord
     <section class="lbx-block again-words" aria-label={t("again, with other words")}>
       <div class="lbx-block-head"><span class="lbx-label">{t("prompt")}</span><span class="grow"></span>
         <span class="hint">{t("change it to render other words")}</span></div>
-      <label class="writer-idea"><TextArea bare rows={3} ariaLabel={t("prompt")} value={draft} maxLength={4000} inputRef={field}
+      <label class="writer-idea"><TextArea bare rows={3} ariaLabel={t("prompt")} value={draft} maxLength={PROMPT_MAX} inputRef={field}
         onInput={(event) => setDraft(event.currentTarget.value)} onSubmit={render} /></label>
       <div class="again-words-row">
         <button type="button" class="btn tonal small" disabled={!!again.why} title={again.why || ""} onClick={again.open}>

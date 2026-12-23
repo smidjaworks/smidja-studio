@@ -12,7 +12,7 @@ import { useAnswer } from "../lib/hooks.js";
 import * as api from "../lib/api.js";
 import { copyText } from "../lib/download.js";
 import { useBanner } from "../ui/banner.js";
-import { Segmented } from "../ui/toggles.js";
+import { Segmented, counted } from "../ui/toggles.js";
 import { Facts } from "../ui/facts.js";
 import { CouldNotLoad, EmptyState, Loading } from "../ui/empty.js";
 import { IconChecklist } from "../ui/icons.js";
@@ -101,11 +101,11 @@ type ToolsProps = { licences: Licences; view: string; onView: (view: string) => 
 function LicencesTools({ licences, view, onView, only, onOnly }: ToolsProps): JSX.Element {
   return <div class="game-tab-tools row gap-10">
     <Segmented label={t("view")} value={view} onChange={onView} options={[
-      { value: "files", label: <>{t("the files")} <span class="mono">{licences.files.length}</span></> },
-      { value: "models", label: <>{t("the models")} <span class="mono">{licences.uses.length}</span></> }]} />
+      { value: "files", label: counted(t("the files"), licences.files.length) },
+      { value: "models", label: counted(t("the models"), licences.uses.length) }]} />
     {view === "files" && <Segmented label={t("show")} value={only} onChange={onOnly} options={[
-      { value: "look", label: <>{t("needs a look")} <span class="mono">{licences.counts.look}</span></> },
-      { value: "all", label: <>{t("every file")} <span class="mono">{licences.files.length}</span></> }]} />}
+      { value: "look", label: counted(t("needs a look"), licences.counts.look) },
+      { value: "all", label: counted(t("every file"), licences.files.length) }]} />}
     <span class="grow"></span>
     <span class="hint">{licences.region === "eu" ? t("read for a studio in the EU") : t("read for a studio outside the EU")} · <a href="#/settings/appearance">{t("change in settings")}</a></span>
   </div>;

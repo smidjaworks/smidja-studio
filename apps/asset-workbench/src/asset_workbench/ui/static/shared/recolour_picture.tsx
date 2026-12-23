@@ -12,7 +12,7 @@ import * as api from "../lib/api.js";
 import type { PictureRef } from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { useAction } from "../ui/action.js";
-import { useBanner } from "../ui/banner.js";
+import { useBanner, ACTION_TOAST_MS } from "../ui/banner.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogFoot } from "../ui/dialog_foot.js";
 import { DialogError } from "../ui/dialog_error.js";
@@ -110,7 +110,7 @@ export function useRecolour({ source, variant = false, onMade }: MakeRecolour) {
     () => api.recolourPicture.make({ ...picture, name: colours.worn, groups: colours.moved, table: colours.table!, ...options }), // kept only with groups
     {
       onDone: (made) => {
-        showBanner.done(madeLine(made), { ms: 15000, action: { label: t("show it"), onClick: () => openHistoryItem({ kind: "library", id: made.picture.id }) } });
+        showBanner.done(madeLine(made), { ms: ACTION_TOAST_MS, action: { label: t("show it"), onClick: () => openHistoryItem({ kind: "library", id: made.picture.id }) } });
         onMade(made);
       },
     },

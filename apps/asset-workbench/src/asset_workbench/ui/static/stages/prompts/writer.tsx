@@ -12,6 +12,7 @@ import { Knob, NumberField, TextArea, TextField } from "../../ui/fields.js";
 import { SplitButton } from "../../ui/menus.js";
 import { FoldSection } from "../../ui/fold_section.js";
 import { targetOptions } from "../../lib/target_models.js";
+import { pipelineFileName } from "../../lib/format.js";
 import { IconImage } from "../../ui/icons.js";
 import { Thumb } from "../../shared/thumb.js";
 import * as api from "../../lib/api.js";
@@ -30,7 +31,7 @@ export function KindNote({ shape, rows, clips, isWriting }: KindNoteProps): JSX.
   if (!shape.fromPictures || clips.isKindNoteShut || !rows.some((row) => !row.culled) || rows.some((row) => row.source)) return null;
   const pictures = picturesOf(rows, clips.images);
   const kept = rows.filter((row) => !row.culled).length;
-  const pipeline = <b>{(shape.preset?.name || "").replace(/\.json$/, "")}</b>;
+  const pipeline = <b>{pipelineFileName(shape.preset?.name)}</b>;
   return <div class="kind-note" role="status">
     <IconImage size="lg" />
     <span>{pictures.length

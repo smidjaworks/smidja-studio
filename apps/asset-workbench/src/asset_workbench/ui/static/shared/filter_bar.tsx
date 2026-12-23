@@ -5,7 +5,7 @@
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { toggledIn } from "../lib/collections.js";
-import { Segmented } from "../ui/toggles.js";
+import { Segmented, counted } from "../ui/toggles.js";
 import { TextField } from "../ui/fields.js";
 import { IconImage, IconStar } from "../ui/icons.js";
 import { Chip } from "../ui/chip.js";
@@ -100,8 +100,8 @@ export function FilterBar({ items, totals, filter, onChange, shown, searchable =
     <div class="fbar-row">
       {starChip ? <Chip on={filter.starredOnly} count={starCount} onClick={() => onChange({ ...filter, starredOnly: !filter.starredOnly })}><IconStar size="xs" filled={true} /> {t("starred")}</Chip>
         : <Segmented label={t("show")} value={filter.starredOnly} onChange={(starredOnly: boolean) => onChange({ ...filter, starredOnly })}
-        options={[[false, <>{t("all")} <span class="mono">{all}</span></>],
-          [true, <><IconStar size="xs" filled={true} /> {t("starred")} <span class="mono">{starCount}</span></>]]} />}
+        options={[[false, counted(t("all"), all)],
+          [true, counted(<><IconStar size="xs" filled={true} /> {t("starred")}</>, starCount)]]} />}
       {(chips.length > 0 || picked.length > 0) && <span class="fbar-sep"></span>}
       {[...picked, ...chips].map(([tag, count]) => <Chip key={tag} on={filter.tags.includes(tag)} count={count}
         onClick={() => toggleTag(tag)}>{tag}</Chip>)}

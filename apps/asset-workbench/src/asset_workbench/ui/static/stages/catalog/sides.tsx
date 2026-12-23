@@ -12,9 +12,9 @@ import { t, tn } from "../../lib/i18n.js";
 import { EmptySlot } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import { Segmented, Switch } from "../../ui/toggles.js";
-import { PlayBar, Sprite, behindClass, useAnims, usePlayback } from "../../shared/anim_play.js";
+import { PlayBar, Sprite, behindClass, useAnims, usePlayback, CHARACTER_ZOOMS } from "../../shared/anim_play.js";
 import type { Anim, AnimState, Clock } from "../../shared/anim_play.js";
-import { DIRECTIONS, underButton, useAssign } from "../../shared/assign_dialog.js";
+import { underButton, useAssign, directionsOf } from "../../shared/assign_dialog.js";
 import type { Point } from "../../shared/assign_dialog.js";
 import { directionText } from "../../shared/catalog_status.js";
 import { layoutOf } from "../../shared/game_view.js";
@@ -32,7 +32,7 @@ function useSides(data: CatalogData, matrix: CoverageMatrix, character: Characte
   const types = matrix.anim_types.filter((a) => row && row.cells[a.id] && !row.cells[a.id].not_needed);
   const [picked, setPicked] = useState<string | null>(null);
   const type = types.find((a) => a.id === picked) || types.find((a) => a.loops) || types[0] || null;
-  const names = DIRECTIONS[character.directions] || [""];
+  const names = directionsOf(character.directions);
   const view: View | null = data.game ? data.game.view : null;
   const layout = layoutOf(view, names.length);
   const sides = type && row ? sidesOf(data, character, row, type, names, isMirroring) : [];
@@ -67,7 +67,7 @@ export function SidesView({ data, matrix, character, act, open, onOpenSet }: Sid
     <div class="cat-section cat-sides">
       {types.length > 1 && <Segmented label={t("animation")} value={type && type.id} onChange={sides.setPicked}
         options={types.map((a): Segment => [a.id, a.name])} />}
-      <PlayBar playback={sides.playback} zooms={["fit", 1, 2, 3, 4]} extra={extra} />
+      <PlayBar playback={sides.playback} zooms={CHARACTER_ZOOMS} extra={extra} />
       {!type
         ? <p class="hint">{t("It requires no animation yet: give it a template under details.")}</p>
         : <div class="sides-body">

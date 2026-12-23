@@ -12,6 +12,9 @@ export type EditPicture = { key: string; render?: string; library?: string; thum
 
 type Pictures = ReadonlyArray<EditPicture>;
 
+// The longest instruction, or prompt, an edit render takes (the server's EditBody).
+export const PROMPT_MAX = 4000;
+
 export type EditMode = {
   // The mode's kind (a look's, a variation's are their sessions'; an edit and a variant share `edit`).
   kind: string;

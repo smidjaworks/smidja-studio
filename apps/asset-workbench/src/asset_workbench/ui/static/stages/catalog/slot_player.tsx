@@ -10,7 +10,7 @@ import { Segmented } from "../../ui/toggles.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { AnimPlayer } from "../../shared/anim_player.js";
 import { playsOf } from "../../shared/catalog_slots.js";
-import { DIRECTIONS, useAssign } from "../../shared/assign_dialog.js";
+import { useAssign, directionsOf } from "../../shared/assign_dialog.js";
 import { StatusTag, directionText } from "../../shared/catalog_status.js";
 import { useLibrary } from "./portrait.js";
 import { ownerOfType } from "./variation_model.js";
@@ -79,7 +79,7 @@ const frameSetOf = (slot: Slot): CatalogLink | null => (slot && slot.source && s
 function useSlotChoice(data: CatalogData, character: Character, startType: string, startDirection: string) {
   const [typeId, setTypeId] = useState(startType);
   const [direction, setDirection] = useState(startDirection);
-  const names = DIRECTIONS[character.directions] || [""];
+  const names = directionsOf(character.directions);
   const isPlayable = (typeOf: string, side: string) => !!playsOf(slotOf(data, character, typeOf, side));
   const types = data.anim_types.filter((a) => names.some((side) => isPlayable(a.id, side)));
   const pickType = (id: string) => {

@@ -92,7 +92,7 @@ export default {
   "the portrait is not a picture in assets; link one from assets first": "portrét není obrázek z podkladů; nejdřív připoj obrázek z podkladů",
   "the other sides of the portrait, as references": "další strany portrétu jako reference",
   "compare {n}": "porovnat {n}",
-  "compare takes 2 to 4 renders": "porovnat jde 2 až 4 rendery",
+  "compare takes {min} to {max} renders": "porovnat jde {min} až {max} rendery",
   "see them side by side": "zobrazit je vedle sebe",
   "open full file": "otevřít celý soubor",
   "{n} left out: {why}": { one: "{n} vynechán: {why}", few: "{n} vynechány: {why}", other: "{n} vynecháno: {why}" },

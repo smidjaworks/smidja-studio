@@ -39,6 +39,7 @@ import {
 import type { ComposeKnobs, ComposeStageInfo } from "./compose_state.js";
 import { layerMenu, menuRun, stripRows } from "./compose_rows.js";
 import type { LayerRowData } from "../../shared/layers_strip.js";
+import { SET_NAME_MAX } from "../../shared/replace_set.js";
 import "./stage_keys.js";
 import { t, tn } from "../../lib/i18n.js";
 import { folderName } from "../../lib/format.js";
@@ -147,7 +148,7 @@ function ComposeEditor({ stage, composed, data, onSaved, Gallery, onStep }: Comp
       </div>
       {layout && <TimelineCard editor={editor} composed={composed} data={data} layout={layout} v={stage.revision} />}
       {view.menu && <LayerMenuAt editor={editor} doc={doc.layers} rows={rows} menu={view.menu} onSelect={composed.setSelected} />}
-      {isNaming && <NameDialog title={t("a set of {sheet} with its layers", { sheet })} suggested label={t("set name")} max={64}
+      {isNaming && <NameDialog title={t("a set of {sheet} with its layers", { sheet })} suggested label={t("set name")} max={SET_NAME_MAX}
         value={`${sheet}-layered`} yes={t("make the set")} onYes={makeSet} onClose={() => setNaming(false)} />}
     </div>
   );

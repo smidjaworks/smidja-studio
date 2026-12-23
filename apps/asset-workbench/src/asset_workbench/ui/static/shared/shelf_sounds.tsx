@@ -11,7 +11,7 @@ import { useAnswer } from "../lib/hooks.js";
 import { CouldNotLoad, EmptyState, Loading, NoMatch } from "../ui/empty.js";
 import { TextField } from "../ui/fields.js";
 import { IconVolume } from "../ui/icons.js";
-import { Segmented } from "../ui/toggles.js";
+import { Segmented, counted } from "../ui/toggles.js";
 import { applyFilter } from "./filter_bar.js";
 import { mediaOf } from "./pipeline_kind.js";
 import { nameOf, ofLibrary } from "./picker_model.js";
@@ -32,8 +32,6 @@ const SHOWS: Record<Show, (item: PickerItem) => boolean> = {
 
 const readSounds = () => api.library.list()
   .then((answer) => ofLibrary(answer.entries.filter((entry) => entry.exists !== false)).filter((item) => mediaOf(item) === "audio"));
-
-const counted = (label: string, n: number): JSX.Element => <>{label} <span class="mono">{n}</span></>;
 
 function SoundShow({ sounds, show, onShow }: { sounds: PickerItem[]; show: Show; onShow: (show: Show) => void }): JSX.Element {
   const labels: [Show, string][] = [["all", t("all")], ["sung", t("sung")], ["instrumental", t("instrumental")], ["starred", t("starred")]];

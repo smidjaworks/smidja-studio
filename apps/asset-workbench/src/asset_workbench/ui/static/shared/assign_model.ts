@@ -21,12 +21,13 @@ export const fpsOf = (animation: SheetAnimation): number | string =>
   (animation.ms ? Math.max(1, Math.round((animation.count * 1000) / animation.ms)) : "?");
 
 // The names a direction count means, in compass order (the server's vocab.DIRECTIONS).
-export const DIRECTIONS: Record<number, string[]> = {
+const DIRECTIONS: Record<number, string[]> = {
   1: [""],
   2: ["left", "right"],
   4: ["up", "right", "down", "left"],
   8: ["up", "up_right", "right", "down_right", "down", "down_left", "left", "up_left"],
 };
+export const directionsOf = (count: number | null | undefined): string[] => DIRECTIONS[count ?? 1] || [""];
 // The direction a sprite faces when one facing the other way is drawn mirrored (up and down have none).
 export const MIRROR: Record<string, string> = {
   left: "right", right: "left", up_left: "up_right", up_right: "up_left", down_left: "down_right", down_right: "down_left",

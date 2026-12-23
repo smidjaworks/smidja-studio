@@ -31,6 +31,7 @@ import { usePlayerKeys } from "./player_keys.js";
 import { ClipControls, ClipCorner, ClipRangeRow, ClipSeekBar, ZOOMS } from "./clip_controls.js";
 import { isPlaySpeed } from "./play_controls.js";
 import type { ClipFrames, ClipPrefs, RangeEnd } from "./clip_controls.js";
+import { playOrMute } from "./clip_hover.js";
 import { t } from "../lib/i18n.js";
 import { isMotionReduced } from "../lib/motion.js";
 
@@ -91,12 +92,7 @@ function useAutoplay(video: VideoRef, hush: () => void) {
   useEffect(() => {
     const element = video.current;
     if (!element || isMotionReduced()) return;
-    element.play().catch((error: Error) => {
-      if (error.name !== "NotAllowedError" || element.muted) return;
-      element.muted = true;
-      hush();
-      element.play().catch(() => {});
-    });
+    playOrMute(element, hush);
   }, []);
 }
 

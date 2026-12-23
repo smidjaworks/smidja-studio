@@ -15,7 +15,7 @@ import { Segmented } from "../ui/toggles.js";
 import { AskFrame } from "./ask_bar.js";
 import type { EditPicture } from "./edit_modes.js";
 import { THEN } from "./handoff_model.js";
-import { TakenChips, TakenHint, freeName, useSetName } from "./replace_set.js";
+import { TakenChips, TakenHint, freeName, useSetName, SET_NAME_MAX } from "./replace_set.js";
 
 type Built = Answer<"buildFrameSet">;
 
@@ -41,7 +41,7 @@ export function BuildBar({ renders, pictures, onBack, onBuilt, onOtherWays }: Bu
     <AskFrame pictures={pictures} onBack={onBack} label={t("a frame set from the selection")}>
       <span class="ask-what">{t("into a frame set")}</span>
       <TextField bare className="select text ask-field" label={t("frame set name")} placeholder={t("frame set name")} value={setName.name}
-        maxLength={64} autoFocus onInput={(event) => setName.type(event.currentTarget.value)} onEnter={() => { if (!isBlocked) build(); }} />
+        maxLength={SET_NAME_MAX} autoFocus onInput={(event) => setName.type(event.currentTarget.value)} onEnter={() => { if (!isBlocked) build(); }} />
       <TakenHint set={setName} />
       {setName.isTaken && <TakenChips set={setName} />}
       <span class="grow"></span>

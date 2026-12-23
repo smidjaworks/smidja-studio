@@ -13,13 +13,13 @@ import { RenderLightbox } from "./lightbox.js";
 import { useRenders } from "./renders.js";
 import { CompareView } from "./compare_view.js";
 import type { EditItem, EditRun } from "./edit_render.js";
+import { COMPARE_MAX, COMPARE_MIN } from "./compare_limits.js";
 import * as api from "../lib/api.js";
 import { indexById } from "../lib/collections.js";
 import { classes } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 
 // The most renders the compare view lays side by side.
-const COMPARE_MAX = 4;
 
 // How long each clip is, by its render: asked once, however often its tile is drawn.
 const clipLengths = new Map<string, Promise<number>>();
@@ -123,7 +123,7 @@ export function RunCompare({ run }: RunCompareProps): JSX.Element | null {
     .filter(isDone)
     .slice(0, COMPARE_MAX)
     .map((item) => ({ id: item.image_id as string, media: item.media, seed: item.seed }));
-  if (items.length < 2) return null;
+  if (items.length < COMPARE_MIN) return null;
   return <>
     <button type="button" class="btn text small run-compare" onClick={() => setOpen(true)}>{t("compare {n}…", { n: items.length })}</button>
     {isOpen && <CompareView items={items} onClose={() => setOpen(false)} />}

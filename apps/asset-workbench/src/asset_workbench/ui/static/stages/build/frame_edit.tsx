@@ -48,6 +48,7 @@ import { sendBody, sendOption, useSendSide } from "../../shared/send_side.js";
 import type { SendSide } from "../../shared/send_side.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 import { ComfyNotice } from "../../shared/comfy_status.js";
+import { PROMPT_MAX } from "../../shared/edit_modes.js";
 import { useComfyDown } from "../../state/comfy.js";
 
 // The render once asked: what it was asked with, whether one frame, the name suggested, how many.
@@ -162,7 +163,7 @@ function AskFields({ ask, count, isEnhanced, sendSide }: { ask: Ask; count: numb
   const { instruction, setInstruction, mode, setMode, seeds, setSeeds, snap, setSnap, skipEnhancer, setSkipEnhancer, choose } = ask;
   return (
     <>
-      <TextArea label={t("instruction")} rows="3" value={instruction} maxLength={4000}
+      <TextArea label={t("instruction")} rows="3" value={instruction} maxLength={PROMPT_MAX}
         placeholder={t("the same character seen from behind, same pose…")}
         onInput={(e) => setInstruction(e.currentTarget.value)} />
       <div class="fedit-presets" role="group" aria-label={t("presets")}>

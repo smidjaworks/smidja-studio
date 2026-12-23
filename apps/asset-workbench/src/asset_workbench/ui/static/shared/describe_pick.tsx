@@ -42,6 +42,3 @@ export function DescribePipelineSelect({ pick, disabled }: DescribePipelineSelec
   return <Select label={t("describe pipeline")} value={pick.workflow} disabled={disabled}
     options={pick.pipelines.map(describeOption)} onChange={(event) => pick.setWorkflow(event.currentTarget.value)} />;
 }
-
-// The pipeline's name, for "checked with …".
-export const pipelineName = (ref: string | null | undefined): string => String(ref || "").split(":").pop() ?? "";

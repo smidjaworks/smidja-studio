@@ -13,7 +13,7 @@ import { t, tn, tw } from "../lib/i18n.js";
 import { useBanner } from "../ui/banner.js";
 import { useAction } from "../ui/action.js";
 import type { Action } from "../ui/action.js";
-import { Segmented } from "../ui/toggles.js";
+import { Segmented, counted } from "../ui/toggles.js";
 import { TextField } from "../ui/fields.js";
 import { SelectBox } from "../ui/select.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
@@ -27,6 +27,7 @@ import { RemoveDialog } from "./remove_dialog.js";
 import { readVocabulary, setVocabulary, useVocabulary } from "./tag_vocab.js";
 import { SHOWS, STORES, assetsHref, carriedBy, itemsOf, lookAlikes, shownRows, showCounts } from "./tags_tab_model.js";
 import type { TagChange, TagRow, TagShow, Vocabulary } from "./tags_tab_model.js";
+import { MAX_TAG_LENGTH } from "./tag_editor.js";
 
 export { assetsHref } from "./tags_tab_model.js";
 
@@ -63,7 +64,7 @@ function TagsTools({ query, onQuery, show, onShow, counts, onNew }: TagsToolsPro
     <TextField bare type="search" className="fbar-search tags-search" label={t("search tags")}
       placeholder={t("search tags")} value={query} onInput={(event) => onQuery(event.currentTarget.value)} />
     <Segmented label={t("show")} value={show} onChange={onShow}
-      options={SHOWS.map(([id, label]) => ({ value: id, label: <>{tw(label)} <span class="mono">{counts[id]}</span></> }))} />
+      options={SHOWS.map(([id, label]) => ({ value: id, label: counted(tw(label), counts[id]) }))} />
     <span class="grow"></span>
     <button type="button" class="btn filled small" onClick={onNew}>
       <IconPlus size="sm" /> {t("new tag…")}</button>
@@ -125,11 +126,11 @@ type TagDialogsProps = { asking: Asking; tags: ReturnType<typeof useTags>; all: 
 
 // The dialog the row (or the new tag button) asked for.
 function TagDialogs({ asking, tags, all, onClose }: TagDialogsProps): JSX.Element {
-  if (asking.kind === "new") return <NameDialog title={t("new tag")} label={t("tag")} max={24}
+  if (asking.kind === "new") return <NameDialog title={t("new tag")} label={t("tag")} max={MAX_TAG_LENGTH}
     yes={t("make tag")} onYes={tags.make} onClose={onClose} />;
   const row = asking.row;
   if (asking.kind === "rename") return <NameDialog title={t("rename {tag}", { tag: row.tag })} label={t("new name")}
-    max={24} value={row.tag} yes={t("rename")} onYes={(to: string) => tags.rename(row, to)} onClose={onClose} />;
+    max={MAX_TAG_LENGTH} value={row.tag} yes={t("rename")} onYes={(to: string) => tags.rename(row, to)} onClose={onClose} />;
   if (asking.kind === "merge") return <MergeDialog row={row} tags={all} onMerge={(into) => tags.merge([row.tag], into)} onClose={onClose} />;
   return <RemoveDialog what={row.tag} kind={t("tag")} lead={t("Taken off:")} goes={carriedBy(row)}
     stays={t("The pictures, prompts and catalog items stay; only the tag goes, with its old spellings and the auto-tag rules that add it.")}

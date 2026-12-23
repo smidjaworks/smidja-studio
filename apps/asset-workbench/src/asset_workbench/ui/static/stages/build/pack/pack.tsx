@@ -18,7 +18,7 @@
 
 import type { JSX } from "preact";
 import { useRef, useState } from "../../../vendor/hooks.module.js";
-import { useBanner } from "../../../ui/banner.js";
+import { useBanner, ACTION_TOAST_MS } from "../../../ui/banner.js";
 import { setOfFolder } from "../../../lib/format.js";
 import * as api from "../api.js";
 import { StageHead } from "../chrome.js";
@@ -81,7 +81,7 @@ function usePackSave(knobs: PackKnobs, joining: { current: Joining }, shown: Sho
       const data = await api.pack.save({ ...payload(knobs), ...joinedBody(joining.current), ...shown });
       // Lost frames are an error and stay; a plain save's toast stays long enough to take its way on.
       if (data.changed.length) showBanner.error(savedLine(data));
-      else showBanner.done(savedLine(data), { action: onwardOf(data, onward), ms: 15000 });
+      else showBanner.done(savedLine(data), { action: onwardOf(data, onward), ms: ACTION_TOAST_MS });
       setSaves((n) => n + 1);
       if (onSaved) onSaved();
     } catch (error) {
