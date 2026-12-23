@@ -91,5 +91,56 @@ Step 'closing the game''s window leaves the first' {
     Invoke-InPage "/games/$($script:Game)/(#.*)?$" "chrome.webview.postMessage('window:close')"
     Wait-For 'the window gone' { (Get-ShellWindows).Count -eq $before - 1 } | Out-Null
     $kept = Get-Content -Raw C:\home\windows.json | ConvertFrom-Json
-    if (@($kept.games).Count -ne 0) { throw "windows.json still says $($kept.games)" }
+    # The first window became fox-run's by itself, which its page tells the window.
+    $fox = Get-GameId 'fox-run'
+    if (@($kept.games).Count -ne 1 -or @($kept.games)[0] -ne $fox) { throw "windows.json says '$($kept.games)', not $fox" }
+}
+
+# What the Godot addon does: starts the program again with --open and --find.
+function Open-FromGodot([string] $folder, [string] $file) {
+    $asked = @('--open', $folder)
+    if ($file) { $asked += '--find', $file }
+    Start-Process C:\window\shell.exe -ArgumentList $asked | Out-Null
+}
+
+Step 'the home says where the program is' {
+    $app = Get-Content -Raw C:\home\desktop-app.json | ConvertFrom-Json
+    if ($app.exe -ne 'C:\window\shell.exe' -or -not $app.version) { throw "it says $app" }
+}
+
+Step 'a second start opens a project not listed yet, on the file' {
+    New-Item -ItemType Directory C:\games\owl-den | Out-Null
+    Set-Content C:\games\owl-den\project.godot 'config_version=5'
+    $before = (Get-ShellWindows).Count
+    Open-FromGodot 'C:\games\owl-den' 'res://art/owl.tres'
+    Wait-For 'the game''s window' { (Get-ShellWindows).Count -eq $before + 1 } | Out-Null
+    $script:Owl = Get-GameId 'owl-den'
+    Wait-For 'its Godot tab' { Get-Pages | Where-Object { $_.url -match "/games/$($script:Owl)/#/game\?tab=godot" } } | Out-Null
+    if (Test-Path C:\games\owl-den\.gitignore) { throw 'the .gitignore was written without asking' }
+}
+
+Step 'another file moves that window''s page without loading it again' {
+    $before = (Get-ShellWindows).Count
+    $page = "/games/$($script:Owl)/(#.*)?$"
+    # A page loaded again would have lost this listener.
+    Invoke-InPage $page "addEventListener('hashchange', (event) => { document.title = 'heard ' + event.newURL; })"
+    Open-FromGodot 'C:\games\owl-den' 'res://art/owlet.tres'
+    Wait-For 'the page to hear it' { Get-Pages | Where-Object { $_.title -like 'heard *#/game?tab=godot&find=res%3A%2F%2Fart%2Fowlet.tres' } } | Out-Null
+    if ((Get-ShellWindows).Count -ne $before) { throw 'it opened another window' }
+}
+
+Step 'a game its window''s page opened by itself is found there' {
+    $before = (Get-ShellWindows).Count
+    Open-FromGodot 'C:\games\fox-run' 'res://art/fox.tres'
+    $fox = Get-GameId 'fox-run'
+    Wait-For 'its Godot tab' { Get-Pages | Where-Object { $_.url -match "/games/$fox/#/game\?tab=godot" } } | Out-Null
+    if ((Get-ShellWindows).Count -ne $before) { throw 'it opened another window' }
+}
+
+Step 'a folder that is no Godot project is not listed' {
+    $before = (Get-ShellWindows).Count
+    Open-FromGodot 'C:\games\footage' ''
+    Start-Sleep 3
+    if ((Invoke-RestMethod "$Base/projects.json").entries | Where-Object { $_.path -like '*footage' }) { throw 'it is listed' }
+    if ((Get-ShellWindows).Count -ne $before) { throw 'a window opened for it' }
 }

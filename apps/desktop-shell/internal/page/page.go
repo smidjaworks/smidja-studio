@@ -2,7 +2,7 @@
 // meant for a new window, `unsaved:1` / `unsaved:0` for work only the page holds, `theme:...` for
 // the colours it paints (internal/look), `pick:...` for a folder or file to pick in the system's
 // own window (internal/pick), and `window:...` for what its caption asks of the frame
-// (internal/frame), and `game:open:<id>`, `game:here:<id>` and `game:games` for which game shows in
+// (internal/frame), and `game:open:<id>`, `game:here:<id>`, `game:shows:<id>` and `game:games` for which game shows in
 // which window (internal/windows, ADR 0009). Only the server's own page is heard; anything else in the window (a page a
 // link led to) is ignored.
 //
@@ -45,20 +45,28 @@ const (
 	GameHere
 	// ShowGames is `game:games`: show the games window.
 	ShowGames
+	// GameShown is `game:shows:<id>`: the page moved to that game by itself, or, with no id, to the
+	// games page.
+	GameShown
 )
 
-// GameAsk is a game message: what it asks, and the game's id (none for ShowGames).
+// GameAsk is a game message: what it asks, and the game's id (none for ShowGames, windows.Games for
+// a GameShown of the games page).
 type GameAsk struct {
 	Kind GameKind
 	ID   string
 }
 
-// readGame reads a `game:...` message; nil when it is none of the three or names no usable id.
+// readGame reads a `game:...` message; nil when it is none of the four or names no usable id.
 func readGame(message string) *GameAsk {
 	if message == "game:games" {
 		return &GameAsk{Kind: ShowGames}
 	}
-	for prefix, kind := range map[string]GameKind{"game:open:": OpenGame, "game:here:": GameHere} {
+	if message == "game:shows:" {
+		return &GameAsk{Kind: GameShown, ID: windows.Games}
+	}
+	prefixes := map[string]GameKind{"game:open:": OpenGame, "game:here:": GameHere, "game:shows:": GameShown}
+	for prefix, kind := range prefixes {
 		if id, ok := strings.CutPrefix(message, prefix); ok && windows.Valid(id) {
 			return &GameAsk{Kind: kind, ID: id}
 		}
@@ -70,10 +78,12 @@ func readGame(message string) *GameAsk {
 type Page struct {
 	origin  atomic.Value // string, "http://127.0.0.1:<port>", empty until the server answers
 	unsaved atomic.Bool
+	spoken  atomic.Bool // the page loaded last has posted something: its scripts run
 }
 
-// Serve tells the page's origin: the server's address, once it answers.
+// Serve tells the page's origin, the server's address, as the window is sent to a page there.
 func (p *Page) Serve(address string) {
+	p.spoken.Store(false)
 	if u, err := url.Parse(address); err == nil {
 		p.origin.Store(u.Scheme + "://" + u.Host)
 	}
@@ -82,11 +92,16 @@ func (p *Page) Serve(address string) {
 // Unsaved says whether the page last said it holds work only it has.
 func (p *Page) Unsaved() bool { return p.unsaved.Load() }
 
+// Spoken says whether the page the window was last sent to has posted anything (it says its theme
+// as it starts): only then can it be told something.
+func (p *Page) Spoken() bool { return p.spoken.Load() }
+
 // Leave forgets the server's page as the window leaves it (a restart, a failed start): what it
 // said it held is gone with it, and nothing it still posts is heard.
 func (p *Page) Leave() {
 	p.origin.Store("")
 	p.unsaved.Store(false)
+	p.spoken.Store(false)
 }
 
 // Heard handles one message from the page, sent by a frame at origin in a window whose top
@@ -96,6 +111,7 @@ func (p *Page) Heard(message, origin, topOrigin string) Reply {
 	if !p.fromServer(origin) || !p.fromServer(topOrigin) {
 		return Reply{}
 	}
+	p.spoken.Store(true)
 	switch {
 	case message == "unsaved:1":
 		p.unsaved.Store(true)

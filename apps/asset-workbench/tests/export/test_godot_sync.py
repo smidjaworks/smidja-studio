@@ -3,11 +3,15 @@ level into the project's art folder, planned first, a file changed in Godot kept
 
 from __future__ import annotations
 
+import http.client
 import json
 from types import SimpleNamespace
+from urllib.parse import urlencode, urlsplit
 
 from catalog.test_catalog_routes import _walker_set, enemy
 from conftest import get_json, open_game, post_json
+
+from asset_workbench.services import updates
 
 PROJECT = """config_version=5
 
@@ -104,6 +108,70 @@ def test_the_open_dialog_reads_a_project_and_the_gitignore_lines_go_in_only_when
     )
     (folder / "smidja" / ".asset-workbench").mkdir(exist_ok=True)
     assert get_json(bare_workbench.base, f"/projects/godot.json?path={folder}")["worked"] is True
+
+
+def _link(wb, folder):
+    return get_json(wb.root, "/projects/godot/link?" + urlencode({"folder": str(folder)}))
+
+
+def test_the_addon_finds_its_project_s_game_by_the_folder_and_nothing_is_listed(
+    bare_workbench, tmp_path
+):
+    folder = _godot(tmp_path, "knight & quest")
+
+    before = _link(bare_workbench, folder)
+
+    assert before == {
+        "game": None,
+        "label": None,
+        "app_version": updates.current_version(),
+        "contract": 1,
+    }
+    assert get_json(bare_workbench.root, "/projects.json")["entries"] == []
+    assert [p.name for p in folder.iterdir()] == ["project.godot"]
+
+    entry, _ = _open(bare_workbench, folder, label="Knight Quest")
+
+    # As Godot writes its folder, with a slash at the end, and by the game's own work folder.
+    for asked in (folder, f"{folder.as_posix()}/", folder / "smidja"):
+        found = _link(bare_workbench, asked)
+        assert (found["game"], found["label"]) == (entry["id"], "Knight Quest"), asked
+    for other in (tmp_path, folder / "art", tmp_path / "gone", "", " "):
+        assert _link(bare_workbench, other)["game"] is None, other
+
+
+def _as_godot_sends(wb, method, path, body=b""):
+    """The status and answer of a request with the headers Godot's HTTPRequest puts on it: the
+    address as Host, no Origin and none of a browser's Sec-Fetch-*."""
+    at = urlsplit(wb.root)
+    connection = http.client.HTTPConnection("127.0.0.1", at.port, timeout=30)
+    try:
+        connection.putrequest(method, path, skip_host=True, skip_accept_encoding=True)
+        connection.putheader("Host", f"127.0.0.1:{at.port}")
+        if body:
+            connection.putheader("Content-Type", "application/json")
+            connection.putheader("Content-Length", str(len(body)))
+        connection.putheader("User-Agent", "GodotEngine/4.5.1.stable.official (Windows)")
+        connection.putheader("Accept", "*/*")
+        connection.endheaders(body or None)
+        response = connection.getresponse()
+        return response.status, json.loads(response.read())
+    finally:
+        connection.close()
+
+
+def test_the_addon_s_requests_pass_the_local_only_guard(bare_workbench, tmp_path):
+    folder = _godot(tmp_path)
+    entry, _ = _open(bare_workbench, folder)
+    query = urlencode({"folder": str(folder)})
+
+    status, link = _as_godot_sends(bare_workbench, "GET", f"/projects/godot/link?{query}")
+    assert status == 200 and link["game"] == entry["id"], link
+
+    status, plan = _as_godot_sends(
+        bare_workbench, "POST", f"/games/{entry['id']}/catalog/export/godot/plan", b"{}"
+    )
+    assert status == 200 and "rows" in plan, plan
 
 
 def test_a_game_that_is_not_a_godot_project_is_refused_sync(workbench):

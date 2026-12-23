@@ -1,0 +1,25 @@
+get:
+  tags:
+  - Projects
+  summary: The game that lives in a Godot project
+  description: >-
+    What the Godot addon asks of the project it runs in: the listed game whose project folder (or
+    its `smidja/`) this is, or null for one that is not listed. Belongs to no game. Reads, never
+    lists or opens a game.
+  operationId: readGodotLink
+  parameters:
+  - name: folder
+    in: query
+    required: true
+    description: The project's folder on disk, as Godot's `globalize_path("res://")` gives it.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/godot.yaml#/GodotLink
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

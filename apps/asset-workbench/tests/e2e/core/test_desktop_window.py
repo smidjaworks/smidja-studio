@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import re
 
-from conftest import post_json
+from conftest import get_json, post_json
 from playwright.sync_api import expect
 
 from e2e.conftest import (
@@ -322,6 +322,11 @@ def test_a_game_is_opened_from_the_systems_window_with_no_dialog(workbench, page
     answer_pick(page, asked_to_pick(page, 2), str(game))
     expect(shown_game(page)).to_have_text("meadow")
     expect(page.get_by_role("dialog")).to_have_count(0)
+    # The page moved to it by itself: the window is told, once.
+    listed = get_json(workbench.root, "/projects.json")["entries"]
+    meadow = next(entry["id"] for entry in listed if entry["label"] == "meadow")
+    page_until(page, lambda: f"game:shows:{meadow}" in posted(page))
+    assert len([m for m in posted(page) if m.startswith("game:shows:")]) == 1
     # Nothing is made in it yet, so it begins on its board.
     page_until(page, lambda: "#/board" in page.url)
 

@@ -48,6 +48,8 @@ type shell struct {
 	address atomic.Value              // string: the server's page, once it answers
 	run     atomic.Pointer[serverRun] // the server started last; nil when attached to one
 	failed  atomic.Pointer[failedStart]
+	asking  atomic.Pointer[launch.Open] // a Godot project to show once the server answers (open.go)
+	opening sync.Mutex                  // one such ask at a time
 
 	leaving  atomic.Bool // the window may close now: asked, or the server is gone
 	quitOnce sync.Once
@@ -197,6 +199,7 @@ func (s *shell) ready(address string, run *serverRun) {
 		sw.window.SetURL(windows.Address(address, game))
 	}
 	go s.watchTray(address)
+	go s.openAsked()
 }
 
 func (s *shell) serverAddress() string {

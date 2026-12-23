@@ -219,6 +219,9 @@ def probe_projects_and_prompts(s: Session, root: Path, ctx: Shared) -> None:
     s.call("POST", "/projects/open", body={})  # 400
     s.call("GET", "/projects.json")
     s.call("GET", "/projects/summaries.json")
+    for folder in (project, root / "gone"):  # a listed game's, then none's
+        asked = urllib.parse.urlencode({"folder": str(folder)})
+        s.call("GET", "/projects/godot/link", f"/projects/godot/link?{asked}")
     s.call("GET", "/sources.json")
     footage = s.call("POST", "/sources/add", body={"path": str(walk)})
     s.call("POST", "/sources/add", body={"path": str(root / "gone")})  # 400

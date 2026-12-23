@@ -28,6 +28,26 @@ GodotFolder:
       description: The lines of `smidja/renders/`, `smidja/frames/`, `smidja/out/` its `.gitignore` lacks.
   required: [project, folder, name, version, work, worked, gitignore]
 
+GodotLink:
+  type: object
+  description: The listed game that lives in a Godot project, for the addon in that project.
+  properties:
+    game:
+      type: [string, 'null']
+      description: The game's id, as `/games/{id}/` takes it; null when none is listed there.
+    label:
+      type: [string, 'null']
+      description: The game's name; null when none is listed there.
+    app_version:
+      type: string
+      description: The running workbench's version.
+    contract:
+      type: integer
+      description: >-
+        The version of what the addon relies on, 1 now. Raised when an answer or an address it uses
+        changes its meaning.
+  required: [game, label, app_version, contract]
+
 GodotGame:
   type: object
   description: The open game's Godot project, as its Godot tab and about show it.

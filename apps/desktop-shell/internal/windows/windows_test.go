@@ -169,3 +169,26 @@ func TestTheShownGamesAreKeptForTheRelay(t *testing.T) {
 		t.Fatalf("emptied: %v", got)
 	}
 }
+
+func TestAPageThatMovedByItselfIsFoundByItsNewGame(t *testing.T) {
+	w := New()
+	w.Add("main", Games)
+	if before, changed := w.Moved("main", "fox"); before != Games || !changed {
+		t.Fatalf("got %q %v", before, changed)
+	}
+	if got, ok := w.Of("fox"); !ok || got != "main" {
+		t.Fatalf("fox: %q %v", got, ok)
+	}
+	if _, ok := w.Of(Games); ok {
+		t.Fatal("it is still the games window")
+	}
+	if before, changed := w.Moved("main", "owl"); before != "fox" || !changed {
+		t.Fatalf("got %q %v", before, changed)
+	}
+	if _, changed := w.Moved("main", "owl"); changed {
+		t.Fatal("said twice")
+	}
+	if _, changed := w.Moved("gone", "owl"); changed {
+		t.Fatal("a window that is not recorded moved")
+	}
+}

@@ -12,7 +12,7 @@ from sprite_workbench.web.errors import Missing
 
 from .... import activity_days, godot_project, projects, sources
 from ....projectdir import DIRNAME
-from ....services import game_relocate, godot_move
+from ....services import game_relocate, godot_move, updates
 from ....services.registry import Registry
 from ....services.thumbs_cache import ThumbCache
 from ....web.deps import get_registry, get_thumb_cache
@@ -165,6 +165,33 @@ def godot_folder(path: str) -> FolderGodot:
         "work": str(work),
         "worked": (work / DIRNAME).is_dir() or _worked_in(folder),
         "gitignore": godot_project.git_missing(folder),
+    }
+
+
+# The contract between the workbench and the Godot addon; raised when an answer or an address the
+# addon relies on changes its meaning.
+GODOT_CONTRACT = 1
+
+
+class GodotLink(TypedDict):
+    """The game that lives in a Godot project's folder, for the addon in that project."""
+
+    game: str | None
+    label: str | None
+    app_version: str
+    contract: int
+
+
+@router.get("/projects/godot/link", response_model=None)
+def godot_link(folder: str, registry: Registry = Depends(get_registry)) -> GodotLink:
+    """The listed game that lives in the Godot project at ``folder`` (or whose ``smidja/`` it is),
+    asked by the Godot addon; ``game`` null when none is listed. Reads, never lists or opens one."""
+    game, label = (registry.listed_at(folder) if folder.strip() else None) or (None, None)
+    return {
+        "game": game,
+        "label": label,
+        "app_version": updates.current_version(),
+        "contract": GODOT_CONTRACT,
     }
 
 

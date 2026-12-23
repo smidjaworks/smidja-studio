@@ -13,7 +13,8 @@ It depends on no project's code, and nothing imports it. The installer
 ## What it does
 
 1. Keeps one copy per user (Wails' single-instance lock): a second start shows the window last
-   in front.
+   in front, or the Godot project it names (below). Each start writes where the program is to the
+   home's `desktop-app.json`, `{"exe", "version"}` (`internal/appfile`).
 2. Shows a splash (`splash.html`) and starts `runtime\pythonw.exe -m asset_workbench.desktop
    --shell --port N` from the folder it sits in, on a free port, with `SMIDJA_LAUNCHER=1`, inside a
    job object that kills the server with the window.
@@ -43,7 +44,8 @@ It depends on no project's code, and nothing imports it. The installer
    `game:open:<id>` shows that game's window, or makes one at `/games/<id>/`; `game:here:<id>` loads
    the game in the window that sent it (when another window shows that game, that window shows
    instead); `game:games` shows the games window: the one there is, the first window back as it,
-   or a new one (`window.go`). Which window shows which game is `internal/windows`; the games shown
+   or a new one (`window.go`); `game:shows:<id>` says the page moved to another game by itself (a
+   folder opened in it; no id for the games page), so the window is found by the game it shows. Which window shows which game is `internal/windows`; the games shown
    in a window are kept in the home's `windows.json`, where workbench-mcp reads which game to relay
    to.
 5. A window is frameless (`Frameless: true`): Windows keeps its border, shadow, rounded corners,
@@ -100,6 +102,18 @@ line is the game's of the window in front (`/games/<id>/renders`; none while the
 is in front, the server keeping no open game); other games' work is said only in `/busy`'s words. `--no-browser`, which the start-at-sign-in shortcut passes, starts the window hidden in
 the tray. Anything else on the command line (a workspace folder) goes on to the server.
 
+`--open <folder> --find <res:// path>`, in either order and `--find` left out at will, shows the
+game of a Godot project: what the Godot addon starts the program with, whether or not it runs
+already (`open.go`). The game's window shows, or, when it has none, the games window becomes it
+(unless that holds unsaved work), or a new one is made, at `/games/<id>/#/game?tab=godot&find=<path>`.
+A page that runs is told its new hash by script, never loaded again, so what it has not saved
+stays, and hears `hashchange` for the same file asked twice too. The game is found by
+`GET /projects/godot/link`; a folder not listed is listed (`POST /projects/add`) when it holds
+`project.godot`, its `.gitignore` left alone since nobody was asked; for any other folder the window
+last in front shows. Before the server answers, the ask waits for it. The two are read strictly
+(`internal/launch`): a `--find` that is not `res://…` is dropped, neither reaches the server, and
+the only address made of them is the server's own.
+
 The server's output goes to the home's `logs\desktop.log`; past 1 MB a start begins it afresh
 and keeps the last one as `desktop.log.1`. The window's own crash (a panic in any goroutine) is
 written to `logs\desktop-shell-crash.log` (`debug.SetCrashOutput`): a windowsgui exe has no
@@ -122,9 +136,12 @@ Its right-click menu and stray file drops are the page's to refuse (`lib/window_
 | `failed.go`          | a start that failed: its page, its buttons, trying again                                        |
 | `place.go`           | putting the window where it last was, keeping where it is                                       |
 | `pick.go`            | the system's own file window, and telling the page something                                    |
+| `open.go`            | a Godot project's game shown from outside: `--open`, `--find`, a second start                   |
 | `tray.go`            | the tray icon, its menu, and asking the server what runs                                        |
 | `splash.html`        | what the window shows until the server answers                                                  |
 | `failed.html`        | what the window shows when the server could not start                                           |
+| `internal/appfile`   | `desktop-app.json`: where the program is, for the Godot addon                                   |
+| `internal/godot`     | a Godot project's folder, and the page's place that finds a file of it                          |
 | `internal/launch`    | the command line                                                                                |
 | `internal/sidecar`   | the server's command line, the job object, its log, `/health`, `/busy`, `/renders`, `/quit`     |
 | `internal/page`      | what the page posts (the game messages too), and from which origin it is heard (`origin_*.go`)  |

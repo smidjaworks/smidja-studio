@@ -183,6 +183,19 @@ class Registry:
         """The listed project ``entry_id`` (as ``entries`` gives it), or None."""
         return next((e for e in self.entries() if e["id"] == entry_id), None)
 
+    def listed_at(self, folder: str | Path) -> tuple[str, str] | None:
+        """The id and label of the listed project that lives in ``folder``, its own or its work
+        root (a Godot game's ``smidja/``); None when none does."""
+        return next(
+            (
+                (e["id"], e["label"])
+                for e in self.entries()
+                if sources.same_path(e["path"], folder)
+                or sources.same_path(projects.work_root(e), folder)
+            ),
+            None,
+        )
+
     def known(self) -> list[KnownFolder]:
         """The folders the request's game reads (``current``): its own, then each footage folder (see ``sources``),
         or for a request that names no game every game's. Each as ``{id, label, path, frames, output_root}``, and

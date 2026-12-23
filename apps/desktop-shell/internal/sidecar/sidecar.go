@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -147,6 +148,52 @@ func HoldLine(address string, hold bool) {
 	if answer, err := client.Post(address+route, "application/json", nil); err == nil {
 		answer.Body.Close()
 	}
+}
+
+// GameAt is the id of the listed game that lives in folder, a Godot project's
+// (`GET /projects/godot/link`), or "" when none does.
+func GameAt(address, folder string) (string, error) {
+	client := http.Client{Timeout: 10 * time.Second}
+	answer, err := client.Get(address + "projects/godot/link?folder=" + url.QueryEscape(folder))
+	if err != nil {
+		return "", err
+	}
+	defer answer.Body.Close()
+	var said struct {
+		Game *string `json:"game"`
+	}
+	if err := read(answer, &said); err != nil || said.Game == nil {
+		return "", err
+	}
+	return *said.Game, nil
+}
+
+// AddGame lists the game in folder (`POST /projects/add`), as the open dialog does with its
+// .gitignore tick off, and answers its id.
+func AddGame(address, folder string) (string, error) {
+	body, err := json.Marshal(map[string]string{"path": folder})
+	if err != nil {
+		return "", err
+	}
+	client := http.Client{Timeout: 10 * time.Second}
+	answer, err := client.Post(address+"projects/add", "application/json", bytes.NewReader(body))
+	if err != nil {
+		return "", err
+	}
+	defer answer.Body.Close()
+	var said struct {
+		ID string `json:"id"`
+	}
+	err = read(answer, &said)
+	return said.ID, err
+}
+
+// read decodes answer's JSON into said; any status but 200 is an error.
+func read(answer *http.Response, said any) error {
+	if answer.StatusCode != http.StatusOK {
+		return fmt.Errorf("the server answered %s", answer.Status)
+	}
+	return json.NewDecoder(answer.Body).Decode(said)
 }
 
 // Quit asks the server to stop; it does once its answer is out.

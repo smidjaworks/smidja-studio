@@ -223,3 +223,43 @@ func TestTheRenderLineIsAskedUnderTheGamesPrefix(t *testing.T) {
 		t.Fatal("the game's render line was not read")
 	}
 }
+
+func TestAGameIsFoundByItsFolder(t *testing.T) {
+	address := server(t, map[string]http.HandlerFunc{"GET /projects/godot/link": func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("folder") == "D:/games/fox & hare+" {
+			w.Write([]byte(`{"game": "fox", "label": "Fox", "app_version": "1.0.0", "contract": 1}`))
+			return
+		}
+		w.Write([]byte(`{"game": null, "label": null, "app_version": "1.0.0", "contract": 1}`))
+	}})
+	if game, err := GameAt(address, "D:/games/fox & hare+"); err != nil || game != "fox" {
+		t.Errorf("listed: %q, %v", game, err)
+	}
+	if game, err := GameAt(address, "D:/games/owl"); err != nil || game != "" {
+		t.Errorf("not listed: %q, %v", game, err)
+	}
+}
+
+func TestAServerThatCannotSayWhichGameIsAnError(t *testing.T) {
+	address := server(t, nil) // 404: an older server
+	if _, err := GameAt(address, "D:/games/fox"); err == nil {
+		t.Error("no error finding")
+	}
+	if _, err := AddGame(address, "D:/games/fox"); err == nil {
+		t.Error("no error adding")
+	}
+}
+
+func TestAGameIsAddedByItsFolderAlone(t *testing.T) {
+	var sent map[string]any
+	address := server(t, map[string]http.HandlerFunc{"POST /projects/add": func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&sent)
+		w.Write([]byte(`{"id": "fox", "label": "fox"}`))
+	}})
+	if game, err := AddGame(address, "D:/games/fox"); err != nil || game != "fox" {
+		t.Fatalf("%q, %v", game, err)
+	}
+	if len(sent) != 1 || sent["path"] != "D:/games/fox" { // no gitignore: the person was not asked
+		t.Fatalf("sent %v", sent)
+	}
+}

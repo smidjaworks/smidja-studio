@@ -123,6 +123,19 @@ func (w *Windows) Here(window, game string) (show string, load bool) {
 	return window, true
 }
 
+// Moved records that window's page went to game by itself (Games for the games page), and answers
+// the game it showed and whether that changed anything: not for a window that is not recorded.
+func (w *Windows) Moved(window, game string) (before string, changed bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	before, ok := w.shows[window]
+	if !ok || before == game {
+		return "", false
+	}
+	w.shows[window] = game
+	return before, true
+}
+
 // After is what follows a window's close.
 type After int
 

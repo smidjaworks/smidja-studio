@@ -232,6 +232,8 @@ paths:
     $ref: ./paths/projects@close.yaml
   /projects/godot.json:
     $ref: ./paths/projects@godot.json.yaml
+  /projects/godot/link:
+    $ref: ./paths/projects@godot@link.yaml
   /projects/godot/move/plan:
     $ref: ./paths/projects@godot@move@plan.yaml
   /projects/godot/move:

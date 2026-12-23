@@ -38,6 +38,9 @@ func main() {
 func run(options launch.Options) int {
 	s := newShell(installFolder(), home.Folder(os.Getenv), options)
 	keepCrashes(s.home)
+	if workingDir, err := os.Getwd(); err == nil {
+		s.ask(options.Open.From(workingDir))
+	}
 	icon, _ := os.ReadFile(filepath.Join(s.install, "icon.ico"))
 	s.icon = icon
 	systemIcon := trayicon.System(icon) // the .ico on Windows, a PNG elsewhere
@@ -47,10 +50,11 @@ func run(options launch.Options) int {
 		Icon:        systemIcon,
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID:               uniqueID,
-			OnSecondInstanceLaunch: func(application.SecondInstanceData) { s.show() },
+			OnSecondInstanceLaunch: s.secondStart,
 		},
 		RawMessageHandler: s.heard,
 	}, s.home))
+	s.keepWhere() // past application.New, which ends a second start: only the running one writes it
 	theme := look.Remembered(s.home)
 	s.theme.Store(&theme)
 	s.main = &shellWindow{name: mainName, window: s.app.Window.NewWithOptions(windowOptions(theme))}

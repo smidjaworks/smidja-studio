@@ -13,9 +13,11 @@
 // `window:<minimise|maximise|close|drag>`, `window:resize:<edge>`, and `pick:<json>` for a folder or
 // a file picked in the system's own window (shell_pick.ts), the one message the window answers.
 // A window per game (ADR 0009): `game:open:<id>` shows that game's window or makes one,
-// `game:here:<id>` tells the window that sent it that it shows that game now, and `game:games`
-// shows the games window; the shell's `internal/windows` reads them.
+// `game:here:<id>` tells the window that sent it that it shows that game now, `game:games`
+// shows the games window, and `game:shows:<id>` (no id for the games page) says the page moved to
+// another game by itself, a folder opened in it; the shell's `internal/windows` reads them.
 
+import { addressGame, onShownGame } from "./api.js";
 import { holdsUnsaved } from "./unsaved.js";
 import { guardWindow } from "./window_guards.js";
 import { startWindowFrame } from "./window_frame.js";
@@ -143,10 +145,25 @@ function reportTheme(): void {
   tell();
 }
 
+// The window sends a page to a game itself; it cannot see the page move to another (a folder
+// opened in it, Back), so it is told, and finds the game's window by it.
+function reportShownGame(): void {
+  let told = addressGame();
+  const tell = () => {
+    const shown = addressGame();
+    if (shown === told) return;
+    told = shown;
+    host?.postMessage(`game:shows:${shown ?? ""}`);
+  };
+  onShownGame(tell);
+  addEventListener("popstate", tell);
+}
+
 export function startDesktopWindow(): void {
   if (!host) return;
   sendLeavingLinksOut();
   guardWindow();
+  reportShownGame();
   reportUnsaved();
   reportTheme();
   startWindowFrame((message) => host?.postMessage(message));

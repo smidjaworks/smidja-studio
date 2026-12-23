@@ -885,7 +885,14 @@ another branch.
   Each window opens where its game's window last was, maximised if it was (kept by game in the
   home's `window-places.json` when it closes, hides or quits; the one window's `window-place.json`
   of before is read for a window with none); a place no screen shows any more is not used. The
-  games shown in a window are kept in the home's `windows.json`, which `workbench-mcp` reads.
+  games shown in a window are kept in the home's `windows.json`, which `workbench-mcp` reads; a page
+  that moves to another game by itself (a folder opened in it) says so (`game:shows:<id>`).
+  Started with `--open <Godot project's folder>` and, at will, `--find <res:// path>` (the Godot
+  addon does, the app running or not) it shows that project's game in its window, else in the games
+  window, else in a new one, at `#/game?tab=godot&find=<path>`; the page of a window already open
+  moves there without loading again. A project not listed is listed first, its `.gitignore` left
+  alone; a folder without `project.godot` only brings the window last in front. The home's
+  `desktop-app.json` (`{"exe", "version"}`, written at each start) says which program to start.
   In the window every *choose…* of a `FolderField` (and *choose files…* for a workflow, a video or a
   program) is the system's own file window, opened at the path shown (`lib/shell_pick.ts` posts
   `pick:<json>`, `internal/pick` reads it, the answer is a `smidja:picked` event); a field that
@@ -1095,7 +1102,7 @@ until the API's `events.yaml` is regenerated from it.
 
 ## Routes
 `features/core/routes/`: `projects.py` (list, closed, summaries, activity, previews, add, a folder's
-Godot read and move, rename, remove, close, open), `sources.py` (the open game's footage folders), `games.py` (copying another game's library
+Godot read and move, the game in a Godot project's folder for the addon (`GET /projects/godot/link`), rename, remove, close, open), `sources.py` (the open game's footage folders), `games.py` (copying another game's library
 entries and prompts; the reading is under its prefix), `state.py`, `events.py`, `progress.py`, `settings.py`, `checks.py`
 (`GET /checks`, `POST /checks/{id}/run`, `PUT /checks/{id}`: settings › connections' checks), `features.py`
 (`GET /features.json`, `POST /features`: settings › features), `about.py` (`GET /about`, `POST

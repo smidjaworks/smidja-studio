@@ -186,6 +186,9 @@ func TestTheGameMessagesAreRead(t *testing.T) {
 		"game:open:fox":     {Kind: OpenGame, ID: "fox"},
 		"game:here:3f2a-77": {Kind: GameHere, ID: "3f2a-77"},
 		"game:games":        {Kind: ShowGames},
+		"game:shows:fox":    {Kind: GameShown, ID: "fox"},
+		"game:shows:":       {Kind: GameShown},
+		"game:shows:a/b":    nil,
 		"game:open:":        nil,
 		"game:here:a/b":     nil,
 		"game:games:fox":    nil,
@@ -202,5 +205,28 @@ func TestAGameMessageFromAnotherOriginIsNotHeard(t *testing.T) {
 	p := serving()
 	if got := p.Heard("game:open:fox", "https://example.com/", served).Game; got != nil {
 		t.Errorf("answered %+v", got)
+	}
+}
+
+func TestThePageHasSpokenOnceTheServersPagePosts(t *testing.T) {
+	const origin = "http://127.0.0.1:8765"
+	var p Page
+	p.Serve(origin + "/")
+	p.Heard("unsaved:0", "http://evil.example", "http://evil.example")
+	if p.Spoken() {
+		t.Fatal("another site's page was heard")
+	}
+	p.Heard("unsaved:0", origin, origin)
+	if !p.Spoken() {
+		t.Fatal("it posted")
+	}
+	p.Serve(origin + "/") // sent to another page there
+	if p.Spoken() {
+		t.Fatal("the next page has posted nothing yet")
+	}
+	p.Heard("unsaved:0", origin, origin)
+	p.Leave()
+	if p.Spoken() {
+		t.Fatal("it was left")
 	}
 }

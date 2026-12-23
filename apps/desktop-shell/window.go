@@ -63,8 +63,8 @@ func (s *shell) every() []*shellWindow {
 }
 
 // newGameWindow makes a window for game (windows.Games for the games window), loading its page,
-// and shows it once that has loaded, where that game's window last was.
-func (s *shell) newGameWindow(game string) {
+// at hash ("" for none), and shows it once that has loaded, where that game's window last was.
+func (s *shell) newGameWindow(game, hash string) {
 	address := s.serverAddress()
 	if address == "" {
 		return
@@ -72,7 +72,7 @@ func (s *shell) newGameWindow(game string) {
 	options := windowOptions(*s.theme.Load())
 	options.Name = "game-" + strconv.FormatInt(s.made.Add(1), 10)
 	options.HTML = ""
-	options.URL = windows.Address(address, game)
+	options.URL = windows.Address(address, game) + hash
 	sw := &shellWindow{name: options.Name}
 	sw.page.Serve(address)
 	s.windows.Add(sw.name, game)
@@ -89,7 +89,7 @@ func (s *shell) newGameWindow(game string) {
 }
 
 // game does what a game message asks (lib/shell.ts): show a game's window or make one, load a game
-// in the window that asked, or show the games window.
+// in the window that asked, show the games window, or take note of a page that moved by itself.
 func (s *shell) game(sender *shellWindow, ask page.GameAsk) {
 	switch ask.Kind {
 	case page.ShowGames:
@@ -99,15 +99,20 @@ func (s *shell) game(sender *shellWindow, ask page.GameAsk) {
 			s.showWindow(s.byName(name))
 			return
 		}
-		s.newGameWindow(ask.ID)
+		s.newGameWindow(ask.ID, "")
 	case page.GameHere:
-		s.here(sender, ask.ID)
+		s.here(sender, ask.ID, "")
+	case page.GameShown:
+		if before, changed := s.windows.Moved(sender.name, ask.ID); changed {
+			s.keepShown()
+			s.release(before)
+		}
 	}
 }
 
-// here loads game in sender, unless another window shows it, which then shows. The game sender
+// here loads game in sender, at hash ("" for none), unless another window shows it, which then shows. The game sender
 // showed is let go when no other window shows it.
-func (s *shell) here(sender *shellWindow, game string) {
+func (s *shell) here(sender *shellWindow, game, hash string) {
 	before, _ := s.windows.Game(sender.name)
 	s.keepPlace(sender)
 	show, load := s.windows.Here(sender.name, game)
@@ -116,7 +121,9 @@ func (s *shell) here(sender *shellWindow, game string) {
 		return
 	}
 	s.keepShown()
-	sender.window.SetURL(windows.Address(s.serverAddress(), game))
+	address := s.serverAddress()
+	sender.page.Serve(address)
+	sender.window.SetURL(windows.Address(address, game) + hash)
 	s.release(before)
 }
 
@@ -149,7 +156,7 @@ func (s *shell) showGames() {
 		s.showWindow(s.main)
 		return
 	}
-	s.newGameWindow(windows.Games)
+	s.newGameWindow(windows.Games, "")
 }
 
 // keepShown writes the games shown in a window to the home, where workbench-mcp reads them.
