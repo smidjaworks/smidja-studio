@@ -15,7 +15,7 @@ import type { LibraryById } from "./portrait.js";
 import { castOrder, hasUnsaved } from "./character_model.js";
 import { ownText, rowOf, variationRowOf } from "./variation_model.js";
 import type { CatalogData, Character, CoverageMatrix } from "./state.js";
-import { t, tn } from "../../lib/i18n.js";
+import { t, tn, tw } from "../../lib/i18n.js";
 
 type CharacterListProps = {
   data: CatalogData;
@@ -80,7 +80,7 @@ function itemHint(data: CatalogData, matrix: CoverageMatrix, c: Character): stri
   if (c.variant_of) return ownText(variationRowOf(matrix, c.id));
   const variations = data.characters.filter((v) => v.variant_of === c.id).length;
   const template = c.template_id ? data.templates.find((one) => one.id === c.template_id)?.name : "";
-  const facts = [c.role, variations ? tn(variations, "{n} variation", "{n} variations") : tn(c.directions, "{n} direction", "{n} directions")];
+  const facts = [tw(c.role), variations ? tn(variations, "{n} variation", "{n} variations") : tn(c.directions, "{n} direction", "{n} directions")];
   return [...facts, ...(template ? [template] : [])].join(" · ");
 }
 

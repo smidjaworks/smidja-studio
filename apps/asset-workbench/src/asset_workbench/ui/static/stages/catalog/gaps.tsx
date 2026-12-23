@@ -23,7 +23,7 @@ import { EmptyState, Loading } from "../../ui/empty.js";
 import { toggled, toggledIn } from "../../lib/collections.js";
 import type { CatalogAnimation, CatalogContext, CatalogData, CatalogDrawer, CoverageMatrix } from "./state.js";
 import { rowOf } from "./variation_model.js";
-import { t, tn } from "../../lib/i18n.js";
+import { t, tw } from "../../lib/i18n.js";
 
 type WorkItem = Schema<"WorkItem">;
 type Gaps = Answer<"getGaps">;
@@ -45,7 +45,7 @@ export function fold(items: ReadonlyArray<WorkItem>, directionsOf: Map<string, n
   return [...lines.values()].map((line) => {
     const every = directionsOf.get(line.owner_id) ?? 0;
     line.directionText = line.directions.length === 0 ? "-"
-      : every > 1 && line.directions.length === every ? `all ${every}`
+      : every > 1 && line.directions.length === every ? t("all {n}", { n: every })
       : line.directions.map(directionText).join(", ");
     return line;
   });
@@ -58,7 +58,7 @@ function grouped(lines: ReadonlyArray<GapLine>): GapGroup[] {
   const groups = new Map<string, GapGroup>();
   for (const line of lines) {
     const key = line.kind === "background" ? "area:" + line.owner_id : isAssetKind(line.kind) ? "assets" : "character:" + line.owner_id;
-    const group = groups.get(key) || { key, owner_id: line.owner_id, name: isAssetKind(line.kind) ? "Assets" : line.owner,
+    const group = groups.get(key) || { key, owner_id: line.owner_id, name: isAssetKind(line.kind) ? t("assets") : line.owner,
       detail: isAssetKind(line.kind) ? "" : line.detail, kind: line.kind, lines: [] };
     group.lines.push(line);
     groups.set(key, group);
@@ -142,7 +142,7 @@ function GapsHead({ data, gaps, isFoldable, isAllFolded, onFoldAll, onExport }: 
       <div class="cat-scope"><SelectBox label={t("scope")} value={gaps.scope} options={scopeOptions(data)}
         onChange={(e) => gaps.setScope(e.currentTarget.value)} /></div>
       <Segmented label={t("priority")} value={gaps.priority} onChange={gaps.setPriority}
-        options={[["", "all"], ...PRIORITIES.map((p): Segment => [p.id, p.label])]} />
+        options={[["", t("all")], ...PRIORITIES.map((p): Segment => [p.id, p.label])]} />
       {STATUSES.filter((s) => s.id !== "approved").map((s) => <Chip key={s.id} on={gaps.status.includes(s.id)}
         count={counts(s.id)} onClick={() => gaps.toggleStatus(s.id)}>{s.label}</Chip>)}
       <span class="grow"></span>
@@ -172,7 +172,7 @@ function gapColumns(nextOf: (line: GapLine) => StageInfo | null): Column<GapRow>
     } },
     { id: "directions", label: t("directions"), width: "220px", cell: ({ line }) => <span class="hint">{line.directionText}</span> },
     { id: "status", label: t("status"), width: "130px", cell: ({ line }) => <StatusTag status={line.status} /> },
-    { id: "priority", label: t("priority"), width: "90px", cell: ({ line }) => <span class={"pri " + line.priority}>{line.priority}</span> },
+    { id: "priority", label: t("priority"), width: "90px", cell: ({ line }) => <span class={"pri " + line.priority}>{tw(line.priority)}</span> },
     { id: "notes", label: t("notes"), cell: ({ line }) => <span class="hint dt-text">{line.notes}</span> },
   ];
 }

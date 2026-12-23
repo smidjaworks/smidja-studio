@@ -81,7 +81,7 @@ function MeasurePortrait({ id, hasPortrait, onHeight }: MeasurePortraitProps): J
 
 // The template choice: no template, or one of the catalog's with how many animations it holds.
 export const templateOptions = (data: CatalogData): Choice[] =>
-  [{ value: NO_TEMPLATE, label: t("no template") }, ...data.templates.map((one) => ({ value: one.id, label: one.name, detail: `${one.anim_type_ids.length} animations` }))];
+  [{ value: NO_TEMPLATE, label: t("no template") }, ...data.templates.map((one) => ({ value: one.id, label: one.name, detail: tn(one.anim_type_ids.length, "{n} animation", "{n} animations") }))];
 
 type RequirementChipProps = { kind: "" | "added" | "removed"; label: string; onClick: () => void; children: Children };
 

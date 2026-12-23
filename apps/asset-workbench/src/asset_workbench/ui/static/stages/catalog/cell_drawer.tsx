@@ -8,6 +8,7 @@ import { useState } from "../../vendor/hooks.module.js";
 import { toggledIn } from "../../lib/collections.js";
 import { Avatar, stagesOf, statusMeta } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
+import { useAction } from "../../ui/action.js";
 import * as api from "../../lib/api.js";
 import { joined } from "../../lib/format.js";
 import { Drawer } from "../../ui/drawer.js";
@@ -22,7 +23,7 @@ import type { DirectionsOpen } from "./directions.js";
 import type { DirectionsOwner } from "./directions.js";
 import { Compass, FileLinks, FormFields, MakeOffer, QuickPicks, StagesNote } from "./cell_drawer_parts.js";
 import type { CellForm, FileChanges, SlotRows } from "./cell_drawer_parts.js";
-import { t, tn } from "../../lib/i18n.js";
+import { t, tn, tw } from "../../lib/i18n.js";
 
 type Status = Schema<"Status">;
 type Priority = Schema<"Priority">;
@@ -106,23 +107,24 @@ export function CellDrawer({ data, drawer, act, reload, still, onClose, onOpenSe
   const character = drawer.kind === "cell" ? data.characters.find((c) => c.id === drawer.ownerId) : undefined;
   const sounds = useCellSounds(character, act);
   const { picked, form, set } = cell;
+  const saving = useAction();
   if (!owner || !type) return null;
   // The stages of the frame set the picked directions are linked to, as saved (not as being edited).
   const savedRows = picked.map((d) => rows[d]).filter((row): row is CatalogAnimation => !!row);
   const stages = stagesOf(savedRows);
-  const save = (status = form.status) => sounds.save().then((isKept) => isKept === undefined ? undefined : act(api.catalog.animations.save({
+  const save = (status = form.status) => saving.run(() => sounds.save().then((isKept) => isKept === undefined ? undefined : act(api.catalog.animations.save({
       [OWNED_BY[drawer.kind]]: owner.id,
       anim_type_id: type.id, directions: picked,
       status: status as Status, priority: form.priority as Priority, // the form's choices are the schema's
       frames: wholeField(form.frames), fps: wholeField(form.fps),
       frame_w: wholeField(form.frame_w), frame_h: wholeField(form.frame_h), source: form.source || null, notes: form.notes,
       ...cell.files,
-    }), t("{owner} · {type} saved", { owner: owner.name, type: type.name }))).then((saved) => { if (saved) onClose(); });
+    }), t("{owner} · {type} saved", { owner: owner.name, type: type.name }))).then((saved) => { if (saved) onClose(); }));
   const reset = () =>
     act(Promise.all(picked.flatMap((d) => { const row = rows[d]; return row ? [api.catalog.animations.remove(row.id)] : []; })),
       t("set back to missing")).then((done) => { if (done) onClose(); });
   const { toMake, from } = makeOf(directions, rows, isAsset);
-  const hint = joined(isAsset ? t("asset") : owner.role, type.loops ? t("loops") : t("plays once"),
+  const hint = joined(isAsset ? t("asset") : tw(owner.role), type.loops ? t("loops") : t("plays once"),
     type.frames && type.fps ? t("suggested {n} frames at {fps} fps", { n: type.frames, fps: type.fps })
       : type.frames ? t("suggested {n} frames", { n: type.frames }) : type.fps ? t("{fps} fps", { fps: type.fps }) : "");
   return (
@@ -130,7 +132,7 @@ export function CellDrawer({ data, drawer, act, reload, still, onClose, onOpenSe
       lead={<Avatar name={owner.name} />} onClose={onClose}
       foot={<>
         <button type="button" class="btn tonal" disabled={!picked.some((d) => rows[d])} onClick={() => cell.setResetting(true)}>{t("reset to missing…")}</button>
-        <button type="button" class="btn filled" disabled={picked.length === 0} onClick={() => save()}>{picked.length > 1 ? t("save {n} directions", { n: picked.length }) : t("save")}</button></>}>
+        <button type="button" class="btn filled" disabled={picked.length === 0 || saving.busy} aria-busy={saving.busy} onClick={() => save()}>{picked.length > 1 ? t("save {n} directions", { n: picked.length }) : t("save")}</button></>}>
       {toMake.length > 0 && onUseProject && <MakeOffer toMake={toMake} from={from}
         onMake={() => openDirections({ ...drawer, name: `${owner.name} ${type.name}` })} />}
       {directions.length > 1 && <DirectionsPick name={owner.name} layout={layout} directions={directions} rows={rows} cell={cell} />}

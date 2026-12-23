@@ -2,7 +2,7 @@
 // board's ghost line while a tie is drawn), and a character's card with the board's relate dot.
 
 import type { JSX } from "preact";
-import { t } from "../../lib/i18n.js";
+import { t, tw } from "../../lib/i18n.js";
 import { Avatar } from "../../shared/catalog_status.js";
 import { curve } from "../../shared/plane.js";
 import type { Frame, Place } from "../../shared/plane.js";
@@ -71,7 +71,7 @@ export function CharacterNode({ character, place, isOn, isMoving, zoom, onDown, 
       onContextMenu={menuOn(onMenu, character.id)}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }}>
       <Avatar name={character.name} size="s" src={linkThumb(character.portrait, byId, 96)} />
-      <span class="rel-node-name"><b>{character.name}</b><span class="hint">{character.variant_of ? t("variation") : character.role}</span></span>
+      <span class="rel-node-name"><b>{character.name}</b><span class="hint">{character.variant_of ? t("variation") : tw(character.role)}</span></span>
       {onRelate && <RelateDot at={{ x: NODE_W, y: NODE_H / 2 }} zoom={zoom} title={t("drag to another character to relate them")} onDown={onRelate} />}
     </div>
   );

@@ -16,7 +16,7 @@ import { IconLayers, IconPlus } from "../../ui/icons.js";
 import { AREA_KIND_WORDS, Avatar, StatusTag, areaKindLabel } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
 import { sizeText } from "../../lib/format.js";
-import { t, tn } from "../../lib/i18n.js";
+import { t, tn, tw } from "../../lib/i18n.js";
 import { RemoveInMore } from "./fields.js";
 import { NewItem } from "./character_list.js";
 import type { Act, CatalogData, CatalogDrawer } from "./state.js";
@@ -112,11 +112,11 @@ function AreaRows({ data, draft, set, isNew }: AreaRowsProps): JSX.Element {
 
 const LAYER_COLUMNS = [
   { id: "name", label: t("background"), cell: (b: Background) => <><b>{b.name}</b>{b.variant && <span class="hint"> {b.variant}</span>}</> },
-  { id: "type", label: t("type"), width: "110px", cell: (b: Background) => <span class="hint">{b.type}{b.tileable ? " · " + t("tiles") : ""}</span> },
+  { id: "type", label: t("type"), width: "110px", cell: (b: Background) => <span class="hint">{tw(b.type)}{b.tileable ? " · " + t("tiles") : ""}</span> },
   { id: "depth", label: t("depth"), width: "70px", cell: (b: Background) => <span class="mono hint">{b.depth}</span> },
   { id: "size", label: t("size"), width: "90px", cell: (b: Background) => <span class="mono hint">{sizeText(b.w, b.h) || "–"}</span> },
   { id: "status", label: t("status"), width: "130px", cell: (b: Background) => <StatusTag status={b.status} /> },
-  { id: "priority", label: t("priority"), width: "90px", cell: (b: Background) => <span class={"pri " + b.priority}>{b.priority}</span> },
+  { id: "priority", label: t("priority"), width: "90px", cell: (b: Background) => <span class={"pri " + b.priority}>{tw(b.priority)}</span> },
 ];
 
 // The area's layers, front to back, in the one table; a click opens one's drawer.

@@ -19,7 +19,7 @@ import type { CharacterDraft } from "./character_model.js";
 import { FamilyStrip } from "./family_strip.js";
 import { familyOf, ownText, rowOf, variationRowOf } from "./variation_model.js";
 import type { CatalogData, Character, CoverageMatrix } from "./state.js";
-import { t, tc, tn } from "../../lib/i18n.js";
+import { t, tc, tn, tw } from "../../lib/i18n.js";
 
 export type View = "details" | "gallery" | "sheets" | "scenes" | "story" | "reel" | "sides" | "moves" | "sounds" | "relations";
 
@@ -97,7 +97,7 @@ function headHint(data: CatalogData, matrix: CoverageMatrix, draft: CharacterDra
   const { base, variations } = familyOf(data, live);
   if (live.variant_of) return [t("a variation of {name}", { name: base.name }), ownText(variationRowOf(matrix, live.id))].join(" · ");
   const row = rowOf(matrix, live.id);
-  const parts = [draft.role, tn(draft.directions, "{n} direction", "{n} directions")];
+  const parts = [tw(draft.role), tn(draft.directions, "{n} direction", "{n} directions")];
   if (row && row.total) parts.push(t("{n} of {count} approved", { n: row.done, count: row.total }));
   if (variations.length) parts.push(tn(variations.length, "the base of {n} variation", "the base of {n} variations"));
   return parts.join(" · ");

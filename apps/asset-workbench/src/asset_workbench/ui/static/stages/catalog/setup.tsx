@@ -33,7 +33,7 @@ type Lists = { data: CatalogData; act: Act };
 type AnimTypeDraft = { name: string; category: AnimType["category"]; loops: boolean; frames: string; fps: string };
 type PresetLayer = { name: string; type: LayerType };
 
-const CATEGORIES = ["movement", "combat", "reaction", "interaction", "emote"];
+const CATEGORIES = [w("movement"), w("combat"), w("reaction"), w("interaction"), w("emote")];
 
 type SectionProps = { title: ComponentChildren; hint: ComponentChildren; children?: ComponentChildren };
 
@@ -71,7 +71,7 @@ function AnimTypeRow({ draft, set }: AnimTypeCells): JSX.Element {
   return (
     <tr class="dt-row editing">
       <td><TextField bare label={t("name")} value={draft.name} onInput={(e) => set({ name: e.currentTarget.value })} /></td>
-      <td><SelectBox label={t("group")} value={draft.category} options={CATEGORIES} onChange={(e) => set({ category: e.currentTarget.value as AnimType["category"] })} /></td>
+      <td><SelectBox label={t("group")} value={draft.category} options={CATEGORIES.map((id) => [id, tw(id)])} onChange={(e) => set({ category: e.currentTarget.value as AnimType["category"] })} /></td>
       <td><SelectBox label={t("plays")} value={draft.loops ? "loops" : "once"} options={[["loops", t("loops")], ["once", t("plays once")]]}
         onChange={(e) => set({ loops: e.currentTarget.value === "loops" })} /></td>
       <td class="dt-num"><TextField bare className="select text mono" label={t("frames")} value={draft.frames} onInput={(e) => set({ frames: e.currentTarget.value })} /></td>
@@ -83,7 +83,7 @@ function AnimTypeRow({ draft, set }: AnimTypeCells): JSX.Element {
 
 const ANIM_TYPE_COLUMNS: Column<AnimType>[] = [
   { id: "name", label: t("name"), cell: (a) => <b>{a.name}</b> },
-  { id: "group", label: t("group"), width: "170px", cell: (a) => <span class="hint">{a.category}</span> },
+  { id: "group", label: t("group"), width: "170px", cell: (a) => <span class="hint">{tw(a.category)}</span> },
   { id: "plays", label: t("plays"), width: "170px", cell: (a) => <span class="hint">{a.loops ? t("loops") : t("plays once")}</span> },
   { id: "frames", label: t("frames"), width: "90px", className: "dt-num", cell: (a) => <span class="mono">{a.frames ?? "–"}</span> },
   { id: "fps", label: t("fps"), width: "90px", className: "dt-num", cell: (a) => <span class="mono">{a.fps ?? "–"}</span> },

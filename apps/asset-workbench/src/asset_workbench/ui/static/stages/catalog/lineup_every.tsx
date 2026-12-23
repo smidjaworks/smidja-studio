@@ -3,7 +3,7 @@
 // a row. A click on a sprite opens the player; on an empty cell, the slot.
 
 import type { JSX } from "preact";
-import { t } from "../../lib/i18n.js";
+import { t, tw } from "../../lib/i18n.js";
 import { EmptySlot, EmptyState } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import { PlayBar, Sprite, behindClass, CHARACTER_ZOOMS } from "../../shared/anim_play.js";
@@ -46,7 +46,7 @@ export function EveryAnimation({ grid, members, animOf, scaleOf, playback, onPla
             <span role="columnheader"></span>
             {members.map((character) => <div key={character.id} role="columnheader" class="lineup-name">
               <b>{character.name}</b>
-              <span class="hint">{character.standing_height ? t("{role} · set {n} px", { role: character.role, n: character.standing_height }) : character.role}</span>
+              <span class="hint">{character.standing_height ? t("{role} · set {n} px", { role: tw(character.role), n: character.standing_height }) : tw(character.role)}</span>
             </div>)}
           </div>
           {rows.map((row) => <EveryFloor key={row.type.id} row={row} columns={columns} scaleOf={scaleOf} playback={playback}

@@ -23,7 +23,7 @@ import { directionText } from "./catalog_status.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { folderName } from "../lib/format.js";
-import { t, tn, errorText } from "../lib/i18n.js";
+import { t, tn, tw, errorText } from "../lib/i18n.js";
 import { EMPTY_CATALOG, directionsOf, fpsOf, ownerKey, ownerOf, slotsOf, statusOf, takenSlots, usedByOf } from "./assign_model.js";
 import type { AssignEntry, Owner, Slot } from "./assign_model.js";
 import { AssignMenu } from "./assign_menu.js";
@@ -156,7 +156,7 @@ function AnimationField({ assigning }: { assigning: Assigning }): JSX.Element {
 function SlotFields({ assigning }: { assigning: Assigning }): JSX.Element {
   const { catalog, owner, setOwner, setPicked, typeId, setTypeId, who, names, directions, taken, already, use } = assigning;
   const owners = [
-    ...catalog.characters.map((one) => ({ value: ownerKey({ character_id: one.id }), label: one.name, detail: `${one.role} · ${tn(one.directions, "{n} direction", "{n} directions")}` })),
+    ...catalog.characters.map((one) => ({ value: ownerKey({ character_id: one.id }), label: one.name, detail: `${tw(one.role)} · ${tn(one.directions, "{n} direction", "{n} directions")}` })),
     ...catalog.assets.map((one) => ({ value: ownerKey({ asset_id: one.id }), label: one.name, detail: t("asset") })),
   ];
   return (

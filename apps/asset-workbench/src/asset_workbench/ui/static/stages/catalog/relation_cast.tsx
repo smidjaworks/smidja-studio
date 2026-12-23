@@ -4,7 +4,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
-import { t } from "../../lib/i18n.js";
+import { t, tw } from "../../lib/i18n.js";
 import { TextField } from "../../ui/fields.js";
 import { ListRow, ListRows } from "../../ui/list_row.js";
 import { Avatar } from "../../shared/catalog_status.js";
@@ -17,7 +17,7 @@ type RowProps = { character: Character; isOn: boolean; onPut: (isOn: boolean) =>
 
 function CastRow({ character, isOn, onPut }: RowProps): JSX.Element {
   const { byId } = useLibrary();
-  const role = character.variant_of ? t("variation") : character.role;
+  const role = character.variant_of ? t("variation") : tw(character.role);
   const drag = (e: DragEvent) => { e.dataTransfer?.setData(CAST_DRAG, character.id); if (e.dataTransfer) e.dataTransfer.effectAllowed = "copy"; };
   return (
     <ListRow lead={<Avatar name={character.name} size="s" src={linkThumb(character.portrait, byId, 96)} />} name={character.name}

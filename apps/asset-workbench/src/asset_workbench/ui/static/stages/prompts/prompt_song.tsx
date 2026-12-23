@@ -62,7 +62,7 @@ export function SongEditor({ caption, lyrics, onCaption, onLyrics }: SongEditorP
   };
   return <div class="song-editor stack gap-8">
     <Segmented label={t("caption or lyrics")} value={tab} onChange={setTab}
-      options={[["caption", "caption"], ["lyrics", "lyrics"]]} />
+      options={[["caption", t("caption")], ["lyrics", t("lyrics")]]} />
     {tab === "caption"
       ? <TextArea bare label={t("caption")} value={caption} onInput={(event) => onCaption(event.currentTarget.value)}
           placeholder={t("genre and mood, then the voice, then the instruments and how it builds")} />

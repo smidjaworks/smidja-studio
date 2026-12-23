@@ -12,7 +12,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
-import { t } from "../../lib/i18n.js";
+import { t, tw } from "../../lib/i18n.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import { usePref } from "../../lib/prefs.js";
@@ -20,6 +20,7 @@ import { Segmented } from "../../ui/toggles.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { fitZoom, standsOf, useAnims, usePlayback } from "../../shared/anim_play.js";
 import type { Anim, AnimState } from "../../shared/anim_play.js";
+import { directionText } from "../../shared/catalog_status.js";
 import { useAssign } from "../../shared/assign_dialog.js";
 import { SlotPlayer, playsOf } from "./slot_player.js";
 import { FACINGS, ORDERS, ROOM, ROW_ROOM, VIEWS, isOneOf, ordered, pick } from "./lineup_model.js";
@@ -124,7 +125,7 @@ function LineupTools({ choices, playable }: LineupToolsProps): JSX.Element {
       {choices.view === "one" && <ChipGroup label={t("animation")} value={choices.typeId} onChange={choices.setChosen} className="cat-chips row gap-8"
         options={playable.map((a) => ({ value: a.id, label: a.name }))} />}
       <Segmented label={t("facing")} value={choices.facing} onChange={choices.setFacing}
-        options={FACINGS.map((side): Segment => [side, side])} />
+        options={FACINGS.map((side): Segment => [side, directionText(side)])} />
       <span class="hint">{t("order")}</span>
       <Segmented label={t("order")} value={choices.order} onChange={choices.setOrder}
         options={[["height", t("by height")], ["name", t("by name")], ["role", t("by role")]]} />
@@ -141,7 +142,7 @@ function LineupExtra({ choices, roles }: LineupExtraProps): JSX.Element {
       <span class="hint">{t("size")}</span>
       <Segmented label={t("size")} value={choices.size} onChange={choices.setSize} options={[["true", t("true scale")], ["same", t("same height")]]} />
       {roles.length > 1 && <Segmented label={t("role")} value={choices.role} onChange={choices.setRole}
-        options={[["all", t("all")], ...roles.map((r): Segment => [r, r])]} />}
+        options={[["all", t("all")], ...roles.map((r): Segment => [r, tw(r)])]} />}
     </>
   );
 }

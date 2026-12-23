@@ -12,7 +12,7 @@ import { CatAdd, CatFrame, CatSearch, matches } from "./frame.js";
 import { Avatar, Ring, STATUSES, StatusTag, areaKindLabel, statusMeta } from "../../shared/catalog_status.js";
 import { sizeText } from "../../lib/format.js";
 import type { CatalogContext, CatalogData, CatalogDrawer } from "./state.js";
-import { t, tn } from "../../lib/i18n.js";
+import { t, tn, tw } from "../../lib/i18n.js";
 
 type Area = Schema<"Area">;
 type Background = Schema<"Background">;
@@ -112,6 +112,6 @@ function AreaCell({ area, name, cell, open }: AreaCellProps): JSX.Element {
     <div role="cell"><button type="button" class={"cat-cell " + statusMeta(low).cls + (low === "missing" && cell.some((b) => b.priority === "must") ? " must" : "")}
       aria-label={`${area.name} ${name}: ${statusMeta(low).label}`} onClick={() => open({ kind: "background", id: first.id })}>
       <StatusTag status={low} />
-      <span class="hint">{cell.length > 1 ? tn(cell.length, "{n} variant", "{n} variants") : sizeText(first.w, first.h) || first.type}</span></button></div>
+      <span class="hint">{cell.length > 1 ? tn(cell.length, "{n} variant", "{n} variants") : sizeText(first.w, first.h) || tw(first.type)}</span></button></div>
   );
 }

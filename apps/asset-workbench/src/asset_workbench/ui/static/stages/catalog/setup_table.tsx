@@ -8,6 +8,7 @@ import type { ComponentChildren, JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { DataTable, oneGroup } from "../../ui/data_table.js";
 import type { Column } from "../../ui/data_table.js";
+import { useAction } from "../../ui/action.js";
 import { MenuButton } from "../../ui/menus.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconArrowDown, IconArrowUp, IconChecklist, IconMore, IconPlus, IconTrash } from "../../ui/icons.js";
@@ -90,13 +91,15 @@ export function EditRow({ span, children }: EditRowProps): JSX.Element {
 
 type EditFootProps = { span: number; isNew: boolean; canSave: boolean; onSave: () => unknown; onCancel: () => void };
 
-// The edited row's foot: cancel, then save (add while it is new), on the right.
+// The edited row's foot: cancel, then save (add while it is new), on the right. `onSave` answers its
+// promise: until it settles a second press is ignored, so nothing is added twice.
 export function EditFoot({ span, isNew, canSave, onSave, onCancel }: EditFootProps): JSX.Element {
+  const saving = useAction();
   return (
     <tr class="dt-edit-foot"><td colSpan={span}><div class="cat-row">
       <span class="grow"></span>
       <button type="button" class="btn text small" onClick={onCancel}>{t("cancel")}</button>
-      <button type="button" class="btn filled small" disabled={!canSave} onClick={onSave}>{isNew ? t("add") : t("save")}</button>
+      <button type="button" class="btn filled small" disabled={!canSave || saving.busy} aria-busy={saving.busy} onClick={() => saving.run(onSave)}>{isNew ? t("add") : t("save")}</button>
     </div></td></tr>
   );
 }

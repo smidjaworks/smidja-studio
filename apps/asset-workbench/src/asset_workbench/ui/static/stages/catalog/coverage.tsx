@@ -40,8 +40,7 @@ const isShown = (row: CoverageRow, character: Character | undefined, { role, isM
   return true;
 };
 
-const directionsText = (character: Character): string =>
-  (character.directions === 1 ? "1 direction" : character.directions + " directions");
+const directionsText = (character: Character): string => tn(character.directions, "{n} direction", "{n} directions");
 
 type CoverageTabProps = Pick<CatalogContext, "data" | "matrix" | "open"> & { onGo: (tab: string) => void };
 
@@ -125,7 +124,7 @@ function Matrix({ matrix, rows, characters, slotRows, byId, open, onClear, isSho
       <div class="cat-mx-wrap"><div class="cat-mx" role="table" aria-label={t("coverage")}>
         <div class="cat-r head" role="row" style={grid}>
           <span role="columnheader">{t("character")}</span>
-          {columns.map((a) => <span key={a.id} role="columnheader" title={a.category}>{a.name}</span>)}
+          {columns.map((a) => <span key={a.id} role="columnheader" title={tw(a.category)}>{a.name}</span>)}
           <span role="columnheader">{t("done")}</span>
         </div>
         {rows.map((row) => {

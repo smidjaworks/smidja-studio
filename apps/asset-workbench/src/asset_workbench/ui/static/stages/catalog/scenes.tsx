@@ -11,6 +11,7 @@ import { TextField } from "../../ui/fields.js";
 import { IconAudio, IconPlus, IconTrash } from "../../ui/icons.js";
 import { IconButton } from "../../ui/icon_button.js";
 import { EmptyState } from "../../ui/empty.js";
+import { useAction } from "../../ui/action.js";
 import { Drawer, useWasOpen } from "../../ui/drawer.js";
 import { AnimPlayer } from "../../shared/anim_player.js";
 import { Avatar, StatusTag, directionText, statusMeta } from "../../shared/catalog_status.js";
@@ -68,10 +69,11 @@ function SceneDrawer({ data, scene, character, act, still, viewing, onView, onOp
     notes: scene.notes, layers: scene.layers.map(({ animation_id, label }) => ({ animation_id, label })),
   });
   const set = (change: Partial<SceneForm>) => setForm((now) => ({ ...now, ...change }));
-  const save = () => act(api.catalog.scenes.save({
+  const saving = useAction();
+  const save = () => saving.run(() => act(api.catalog.scenes.save({
     id: scene.id, name: form.name, status: form.status as Scene["status"], priority: form.priority as Scene["priority"], // the form's choices are the schema's
     source: form.source || null, notes: form.notes, layers: form.layers,
-  }), t("saved {name}", { name: scene.name })).then((saved) => saved && onClose());
+  }), t("saved {name}", { name: scene.name })).then((saved) => saved && onClose()));
   const remove = () => act(api.catalog.scenes.remove(scene.id), t("removed {name}", { name: scene.name })).then((removed) => removed && onClose());
   const facts = joined(scene.length_ms && msText(scene.length_ms), tn(scene.layers.length, "{n} layer", "{n} layers"),
     tn(scene.cues.length, "{n} sound", "{n} sounds"));
@@ -80,7 +82,7 @@ function SceneDrawer({ data, scene, character, act, still, viewing, onView, onOp
       lead={<Avatar name={character.name} />} onClose={onClose}
       foot={<><ConfirmButton what={t("this scene")} kind={t("scene")} onConfirm={remove}
           used={scene.layers.length + scene.cues.length > 0 ? t("it holds {what}", { what: facts }) : ""} />
-        <button type="button" class="btn filled" disabled={!form.name.trim()} onClick={save}>{t("save")}</button></>}>
+        <button type="button" class="btn filled" disabled={!form.name.trim() || saving.busy} aria-busy={saving.busy} onClick={save}>{t("save")}</button></>}>
       <SceneTop data={data} scene={scene} onView={onView} onOpenSet={onOpenSet} />
       <TextField label={t("name")} value={form.name} onInput={(e) => set({ name: e.currentTarget.value })} />
       <div class="cat-grid2">
@@ -121,7 +123,7 @@ function LayersField({ data, layers, onChange }: LayersFieldProps): JSX.Element 
         <div class="cat-row">
           <SelectBox label={t("add a slot as a layer")} placeholder={t("add a slot…")} value="" searchable={options.length > 8} options={options}
             onChange={(e) => onChange([...layers, { animation_id: e.currentTarget.value, label: "" }])} />
-          <TextField label="" placeholder={t("or a name, for a sprite with no slot")} value={label} onInput={(e) => setLabel(e.currentTarget.value)} />
+          <TextField ariaLabel={t("a layer's name")} placeholder={t("or a name, for a sprite with no slot")} value={label} onInput={(e) => setLabel(e.currentTarget.value)} />
           <button type="button" class="btn tonal small" disabled={!label.trim()}
             onClick={() => { onChange([...layers, { animation_id: null, label: label.trim() }]); setLabel(""); }}>{t("add")}</button>
         </div>
@@ -175,8 +177,9 @@ export function ScenesView({ data, character, act, onOpenSet }: ScenesViewProps)
   const [open, setOpen] = useState<string | null>(null); // a scene's id
   const [viewed, setViewed] = useState<LibraryEntry | null>(null); // the file the full player shows
   const [name, setName] = useState("");
-  const add = () => act(api.catalog.scenes.save({ character_id: character.id, name: name.trim() }), t("added {name}", { name: name.trim() }))
-    .then((made) => { if (made) { setName(""); setOpen(made.id); } });
+  const adding = useAction();
+  const add = () => adding.run(() => act(api.catalog.scenes.save({ character_id: character.id, name: name.trim() }), t("added {name}", { name: name.trim() }))
+    .then((made) => { if (made) { setName(""); setOpen(made.id); } }));
   const shown = scenes.find((s) => s.id === open);
   // Saved, a scene's drawer is drawn afresh (its key), in place.
   const still = useWasOpen(!!shown);
@@ -185,8 +188,8 @@ export function ScenesView({ data, character, act, onOpenSet }: ScenesViewProps)
       <p class="hint">{t("Several sprites animated together, with sounds along the way. A scene counts on its own, beside the slots.")}</p>
       {scenes.map((scene) => <SceneCard key={scene.id} scene={scene} byId={byId} onOpen={() => setOpen(scene.id)} />)}
       <div class="cat-row cat-scene-add">
-        <TextField label="" placeholder={t("a new scene's name, like sword swing")} value={name} onInput={(e) => setName(e.currentTarget.value)} />
-        <button type="button" class="btn tonal" disabled={!name.trim()} onClick={add}><IconPlus size="md" /> {t("scene")}</button>
+        <TextField ariaLabel={t("a new scene's name")} placeholder={t("a new scene's name, like sword swing")} value={name} onInput={(e) => setName(e.currentTarget.value)} />
+        <button type="button" class="btn tonal" disabled={!name.trim() || adding.busy} aria-busy={adding.busy} onClick={add}><IconPlus size="md" /> {t("scene")}</button>
         <span class="hint">{t("then choose its file: an animation from assets")}</span>
       </div>
       {shown && <SceneDrawer key={shown.id + shown.updated} data={data} scene={shown} character={character} act={act} still={still}

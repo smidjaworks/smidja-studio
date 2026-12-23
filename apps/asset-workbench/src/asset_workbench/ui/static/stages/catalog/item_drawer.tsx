@@ -15,6 +15,7 @@ import { ItemFields, itemDraft } from "./item_fields.js";
 import type { ItemDraft } from "./item_fields.js";
 import type { FieldLink } from "./link_field.js";
 import * as api from "../../lib/api.js";
+import { useAction } from "../../ui/action.js";
 import { Drawer } from "../../ui/drawer.js";
 import { ConfirmButton, Field, NotesField, PriorityField, StatusField, TagsField, counted, usedBy } from "./fields.js";
 import { text, wholeField } from "./state.js";
@@ -54,19 +55,20 @@ function BackgroundDrawer({ data, drawer, act, still, onClose }: ItemDrawerProps
   const found = data.backgrounds.find((b) => b.id === drawer.id);
   const [draft, setDraft] = useState(() => backgroundDraft(data, drawer, found));
   const set = (change: Partial<BackgroundDraft>) => setDraft((now) => ({ ...now, ...change }));
-  const save = () =>
+  const saving = useAction();
+  const save = () => saving.run(() =>
     act(api.catalog.backgrounds.save({
       ...(found ? { id: found.id } : {}), area_id: draft.area_id, name: draft.name, type: draft.type, depth: Number(draft.depth) || 0,
       w: wholeField(draft.w), h: wholeField(draft.h), tileable: draft.tileable, variant: draft.variant,
       status: draft.status as Status, priority: draft.priority as Priority, // the form's choices are the schema's
       source: draft.source, artist: draft.artist, license: draft.license, notes: draft.notes, tags: draft.tags,
-    }), t("saved {name}", { name: draft.name })).then((saved) => saved && onClose());
+    }), t("saved {name}", { name: draft.name })).then((saved) => saved && onClose()));
   const remove = () => act(api.catalog.backgrounds.remove((found as Background).id), t("removed {name}", { name: (found as Background).name })).then((removed) => removed && onClose()); // only a saved background offers remove
   const area = data.areas.find((a) => a.id === draft.area_id);
   return (
     <Drawer still={still} title={found ? `${area?.name || "?"} · ${found.name}` : t("new background")} hint={found ? t("background") : t("one layer or scene an area needs")} onClose={onClose}
       foot={<>{found && <ConfirmButton what={t("this background")} kind={t("background")} onConfirm={remove} used={found.source ? t("its file is linked") : ""} />}
-        <button type="button" class="btn filled" disabled={!draft.name.trim() || !draft.area_id} onClick={save}>{found ? t("save") : t("add")}</button></>}>
+        <button type="button" class="btn filled" disabled={!draft.name.trim() || !draft.area_id || saving.busy} aria-busy={saving.busy} onClick={save}>{found ? t("save") : t("add")}</button></>}>
       <Field label={t("area")}>
         <SelectBox label={t("area")} value={draft.area_id} options={data.areas.map((a) => ({ value: a.id, label: a.name }))} onChange={(e) => set({ area_id: e.currentTarget.value })} /></Field>
       <TextField label={t("name")} value={draft.name} placeholder={t("far hills")} onInput={(e) => set({ name: e.currentTarget.value })} />
@@ -118,20 +120,21 @@ function AssetDrawer({ data, drawer, act, open, still, onClose }: ItemDrawerProp
   const found = data.assets.find((a) => a.id === drawer.id);
   const [draft, setDraft] = useState(() => assetDraft(drawer, found));
   const set = (change: Partial<AssetDraft>) => setDraft((now) => ({ ...now, ...change }));
-  const save = () =>
+  const saving = useAction();
+  const save = () => saving.run(() =>
     act(api.catalog.assets.save({
       ...(found ? { id: found.id } : {}), name: draft.name, type_id: draft.type_id || null, ...(draft.status ? { status: draft.status as Status } : {}),
       priority: draft.priority as Priority, w: wholeField(draft.w), h: wholeField(draft.h), // the form's choices are the schema's
       source: draft.source, artist: draft.artist, license: draft.license, notes: draft.notes, tags: draft.tags,
       grip: draft.grip, slot_id: draft.slot_id, usually: draft.usually, layer: draft.layer,
-    }), t("saved {name}", { name: draft.name })).then((saved) => { if (saved) { if (found) onClose(); else open({ kind: "asset", id: saved.id }); } });
+    }), t("saved {name}", { name: draft.name })).then((saved) => { if (saved) { if (found) onClose(); else open({ kind: "asset", id: saved.id }); } }));
   const remove = () => act(api.catalog.assets.remove((found as Asset).id), t("removed {name}", { name: (found as Asset).name })).then((removed) => removed && onClose()); // only a saved asset offers remove
   const mine = found ? data.animations.filter((a) => a.asset_id === found.id) : [];
   return (
     <Drawer still={still} title={found ? found.name : t("new asset")} hint={found ? typePath(data.asset_types, found.type_id) || t("asset") : t("a prop, item, pickup, effect or UI element")} onClose={onClose}
       foot={<>{found && <ConfirmButton what={t("this asset")} kind={t("asset")} onConfirm={remove} used={[found.source && t("its file is linked"),
         usedBy([counted(mine.length, (n) => tn(n, "{n} animation", "{n} animations"))])].filter(Boolean).join("; ")} />}
-        <button type="button" class="btn filled" disabled={!draft.name.trim()} onClick={save}>{found ? t("save") : t("add")}</button></>}>
+        <button type="button" class="btn filled" disabled={!draft.name.trim() || saving.busy} aria-busy={saving.busy} onClick={save}>{found ? t("save") : t("add")}</button></>}>
       <TextField label={t("name")} value={draft.name} placeholder={t("Lantern")} onInput={(e) => set({ name: e.currentTarget.value })} />
       <div class="cat-grid2">
         <Field label={t("type")}>

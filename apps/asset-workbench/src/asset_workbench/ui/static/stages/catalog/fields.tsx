@@ -7,6 +7,7 @@ import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { PRIORITIES, STATUS_OPTIONS } from "../../shared/catalog_status.js";
 import { IconMore, IconTrash } from "../../ui/icons.js";
+import { useAction } from "../../ui/action.js";
 import { MenuButton } from "../../ui/menus.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { CatalogRemoveDialog } from "../../shared/catalog_removal.js";
@@ -47,7 +48,7 @@ export function PriorityField({ value, onChange, wide = false }: PriorityFieldPr
 
 type NotesFieldProps = { value: string; onChange: (notes: string) => void; label?: string; rows?: number };
 
-export function NotesField({ value, onChange, label = "notes", rows = 3 }: NotesFieldProps): JSX.Element {
+export function NotesField({ value, onChange, label = t("notes"), rows = 3 }: NotesFieldProps): JSX.Element {
   return (
     <Field as="label" label={label}>
       <TextArea bare className="notes-box" rows={rows} label={label} value={value} onInput={(e) => onChange(e.currentTarget.value)} /></Field>
@@ -127,11 +128,13 @@ export function usedBy(counts: ReadonlyArray<readonly [number, string]>): string
 
 type FormActionsProps = { canSave?: boolean; saveLabel?: string; onSave: () => unknown; onCancel: () => void; children?: ComponentChildren };
 
-// Save and cancel under an inline form; `children` (its delete) after them.
+// Save and cancel under an inline form; `children` (its delete) after them. `onSave` answers its
+// promise: until it settles a second press is ignored, so nothing is added twice.
 export function FormActions({ canSave = true, saveLabel, onSave, onCancel, children }: FormActionsProps): JSX.Element {
+  const saving = useAction();
   return (
     <div class="cat-row">
-      <button type="button" class="btn filled" disabled={!canSave} onClick={onSave}>{saveLabel ?? t("save")}</button>
+      <button type="button" class="btn filled" disabled={!canSave || saving.busy} aria-busy={saving.busy} onClick={() => saving.run(onSave)}>{saveLabel ?? t("save")}</button>
       <button type="button" class="btn text" onClick={onCancel}>{t("cancel")}</button>
       {children}
     </div>

@@ -17,9 +17,9 @@ import type { LightboxItem, MarkChange } from "../../shared/lightbox_details.js"
 import * as api from "../../lib/api.js";
 import { entrySize, linkLabel, linkThumb, markLibrary, useLibrary } from "./portrait.js";
 import type { LibraryEntry } from "./portrait.js";
-import { fromKey, keyOf, sourceOf } from "../../shared/sources.js";
+import { assetKindWord, fromKey, keyOf, sourceOf } from "../../shared/sources.js";
 import { Thumb } from "../../shared/thumb.js";
-import { folderName } from "../../lib/format.js";
+import { folderName, joined } from "../../lib/format.js";
 import { Field } from "./fields.js";
 import { t } from "../../lib/i18n.js";
 import { IconButton } from "../../ui/icon_button.js";
@@ -217,7 +217,7 @@ function PortraitCaption({ value, look, actions, onChoose, onClear }: PortraitCa
   const { entry, isGone } = look;
   const where = isGone ? t("choose another, or clear it")
     : value.kind === "frameset" ? t("frame set in {project} · shows its first frame", { project: folderName(value.project) })
-    : `assets · ${entry ? entry.kind : ""}${entrySize(entry) ? " · " + entrySize(entry) : ""}`;
+    : joined(t("assets"), entry && assetKindWord(entry.kind), entrySize(entry));
   return (
     <>
       <div class="pt-cap"><b class={isGone ? "broken" : ""}>{look.name}{goneWord(look)}</b>

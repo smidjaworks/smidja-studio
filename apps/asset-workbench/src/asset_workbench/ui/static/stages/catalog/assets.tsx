@@ -18,7 +18,7 @@ import { sizeText } from "../../lib/format.js";
 import { ConfirmButton, Field, FormActions, counted, usedBy } from "./fields.js";
 import { EmptyState, NoMatch } from "../../ui/empty.js";
 import type { Act, CatalogContext, CatalogData, CatalogDrawer } from "./state.js";
-import { t, tn } from "../../lib/i18n.js";
+import { t, tn, tw } from "../../lib/i18n.js";
 
 type AssetType = Schema<"AssetType">;
 type Asset = Schema<"Asset">;
@@ -157,6 +157,6 @@ function assetColumns(data: CatalogData): Column<Asset>[] {
       return <span class="hint">{all.length ? t("{n} of {count} approved", { n: all.filter((n) => n.status === "approved").length, count: all.length }) : "–"}</span>;
     } },
     { id: "status", label: t("status"), width: "130px", cell: (a) => <StatusTag status={a.status} /> },
-    { id: "priority", label: t("priority"), width: "90px", cell: (a) => <span class={"pri " + a.priority}>{a.priority}</span> },
+    { id: "priority", label: t("priority"), width: "90px", cell: (a) => <span class={"pri " + a.priority}>{tw(a.priority)}</span> },
   ];
 }

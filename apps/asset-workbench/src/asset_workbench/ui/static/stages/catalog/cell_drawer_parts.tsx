@@ -12,7 +12,7 @@ import { Chip } from "../../ui/chip.js";
 import { PriorityField, StatusField } from "./fields.js";
 import type { CatalogAnimation, OpenSet } from "./state.js";
 import { IconChevronRight } from "../../ui/icons.js";
-import { t, tn, tx } from "../../lib/i18n.js";
+import { t, tn, tw, tx, w } from "../../lib/i18n.js";
 
 // A cell's slots by direction ("" for a single direction).
 export type SlotRows = Record<string, CatalogAnimation | undefined>;
@@ -22,7 +22,7 @@ export type FileChanges = { sheet_ref?: string; anim_ref?: string; anim_name?: s
 type FileField = "sheet_ref" | "anim_ref";
 
 const FILE_LINES: ReadonlyArray<readonly [FileField, "sheet_ok" | "anim_ok", string, string[]]> = [
-  ["sheet_ref", "sheet_ok", "sheet", ["sheet"]], ["anim_ref", "anim_ok", "animation", ["animation"]],
+  ["sheet_ref", "sheet_ok", w("sheet"), ["sheet"]], ["anim_ref", "anim_ok", w("animation"), ["animation"]],
 ];
 
 // A slot's file as the link field shows it: a library entry, with whether it is still there.
@@ -104,7 +104,7 @@ export function FileLinks({ rows, files, onChange }: FileLinksProps): JSX.Elemen
         const name = field === "sheet_ref" && !("anim_name" in files) ? shared(rows, "anim_name") : null;
         const plays = name && name !== "mixed" ? t("plays its animation {name}", { name }) : "";
         return (
-          <LinkField key={field} label={label} kinds={kinds} title={t("choose the {what}", { what: label })}
+          <LinkField key={field} label={tw(label)} kinds={kinds} title={t("choose the {what}", { what: tw(label) })}
             hint={now === "mixed" ? t("the picked directions differ; choosing one sets it for all") : plays}
             value={now === "mixed" ? null : fileLink(now, ok)}
             onChange={(link) => onChange((before) => ({ ...before, [field]: link ? link.ref : "", ...(field === "sheet_ref" ? { anim_name: "" } : {}) }))} />

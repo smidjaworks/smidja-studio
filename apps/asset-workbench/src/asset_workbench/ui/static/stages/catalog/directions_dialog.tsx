@@ -138,7 +138,7 @@ function AskRow({ direction: d, row, dirs }: AskRowProps): JSX.Element {
     <div class="dirs-row" role="row">
       <b role="rowheader">{directionText(d)}</b>
       <div role="cell"><Segmented label={t("{direction} made by", { direction: directionText(d) })} value={row.choice} onChange={(choice) => dirs.setRow(d, { choice })}
-        options={[{ value: "mirror", label: t("mirror"), disabled: !canMirror, title: canMirror ? t("{ref}, flipped", { ref: opposite?.ref }) : t("no {direction} to flip", { direction: directionText(MIRROR[d] || "opposite") }) },
+        options={[{ value: "mirror", label: t("mirror"), disabled: !canMirror, title: canMirror ? t("{ref}, flipped", { ref: opposite?.ref }) : t("no {direction} to flip", { direction: MIRROR[d] ? directionText(MIRROR[d]) : t("opposite") }) },
           ["edit", t("edit + clip")], ["skip", t("skip")]]} /></div>
       {row.choice === "mirror"
         ? <span role="cell" class="dirs-span hint">{t("{ref}, flipped: the same frames, no clip; at once, for review", { ref: opposite?.ref })}</span>
