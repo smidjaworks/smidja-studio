@@ -49,6 +49,14 @@ export default {
   "showing only {name}": "jen {name}",
   "show all": "ukázat vše",
   "{name} is locked: unlock it in the layers to move it here": "{name} je zamčená: odemkni ji ve vrstvách, ať s ní tu pohneš",
+  "blend|add": "přičíst",
+  "between keys|hold": "držet",
+  "linear": "lineárně",
+  "ease": "pozvolna",
+  "frame|first": "první",
+  "frame|last": "poslední",
+  "order|front": "vpředu",
+  "{n} · still": "{n} · bez pohybu",
   // ---- after the save: add to the catalog as a scene (stages/build/compose_scene.tsx) ----
   "on {sheet} ›": "na {sheet} ›",
 };

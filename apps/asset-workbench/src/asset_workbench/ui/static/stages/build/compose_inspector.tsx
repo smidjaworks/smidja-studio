@@ -5,18 +5,17 @@
 import type { JSX } from "preact";
 import { Pills } from "./edit/pills.js";
 import { FrameStrip } from "./compose_strip.js";
-import { framesOf, isShadow, nameOf, offsetOf, sourceLabel } from "./compose_model.js";
+import { framesOf, isShadow, nameOf, offsetOf, sourceLabel, BLENDS, blendWord } from "./compose_model.js";
 import type { ComposeData, ComposeSet, Layer, LayerKey, PlanRow } from "./compose_model.js";
-import { NumberField } from "../../ui/fields.js";
+import { NumberField, number } from "../../ui/fields.js";
 import { Select } from "../../ui/select.js";
-import { Switch } from "../../ui/toggles.js";
+import { Switch, checkedOf } from "../../ui/toggles.js";
 import { clamp } from "../../lib/format.js";
-import { t, tw, w } from "../../lib/i18n.js";
+import { t, tw, w, tc } from "../../lib/i18n.js";
 
 const MODES: [string, string][] = [["time", w("own timing")], ["fit", w("fit")], ["runs", w("runs")], ["once", w("once")], ["pin", w("pin")]];
 const SCOPES: [string, string][] = [["this", w("this frame")], ["from", w("from here")], ["all", w("all frames")]];
 const MISSING: [string, string][] = [["hold", w("stay")], ["interpolate", w("work out")], ["hide", w("hide")]];
-const BLENDS: [string, string][] = [["normal", w("normal")], ["add", w("add")], ["multiply", w("multiply")]];
 const BLEND_HINT: Record<string, string> = {
   normal: w("it covers what is under it"),
   add: w("its light is added to what is under it: a glow, a spark, fire"),
@@ -32,13 +31,10 @@ const MODE_HINT: Record<string, string> = {
 // A list's choices with their words in the page's language.
 const inWords = (list: [string, string][]): Segment[] => list.map(([id, label]) => [id, tw(label)]);
 
-const number = (value: string): number | null => (value === "" || Number.isNaN(Number(value)) ? null : Number(value));
 // What a field's input hears: its typed text.
 type Typed = { currentTarget: { value: string } };
 // The typed number, when it is one.
 const typedNumber = (event: Typed): number | null => number(event.currentTarget.value);
-// A switch's input, checked or not.
-const isChecked = (event: Event): boolean => (event.currentTarget as HTMLInputElement).checked;
 
 type Patch = (change: Partial<Layer>) => void;
 
@@ -71,8 +67,8 @@ function Look({ layer, row, onPatch, onKey }: LookProps): JSX.Element {
   const blend = layer.blend || "normal";
   return (
     <>
-      <div class="ci-sec"><b>{t("look")}</b><span class="count">{row ? `${Math.round(row.opacity ?? 100)}% · ${blend}` : ""}</span></div>
-      {!isShadow(layer) && <><Pills label={t("blend")} value={blend} options={inWords(BLENDS)} onPick={(picked: string) => onPatch({ blend: picked })} />
+      <div class="ci-sec"><b>{t("look")}</b><span class="count">{row ? `${Math.round(row.opacity ?? 100)}% · ${blendWord(blend)}` : ""}</span></div>
+      {!isShadow(layer) && <><Pills label={t("blend")} value={blend} options={BLENDS.map(([id, word]): Segment => [id, word()])} onPick={(picked: string) => onPatch({ blend: picked })} />
         <span class="ci-hint">{tw(BLEND_HINT[blend])}</span></>}
       <div class="ci-fields">
         <NumberField label={t("opacity %")} title={t("how much of it shows, on the frames the scope reaches")} min="0" max="100" step="5"
@@ -100,7 +96,7 @@ function ShadowInspector({ layer, row, scope, onScope, onPatch, onKey, onClearKe
         <NumberField label={t("softness px")} title={t("how far its edge is blurred")} min="0" max="64" value={layer.softness}
           onInput={(e) => { const n = typedNumber(e); if (n !== null) onPatch({ softness: clamp(n, 0, 64) }); }} />
       </div>
-      <Switch label={t("shrink as the pivot rises")} checked={!!layer.shrink} onChange={(e) => onPatch({ shrink: isChecked(e) })} />
+      <Switch label={t("shrink as the pivot rises")} checked={!!layer.shrink} onChange={(e) => onPatch({ shrink: checkedOf(e) })} />
       <span class="ci-hint">{t("it stays on the ground line of the lowest frame; a jump makes it smaller")}</span>
       <Look layer={layer} row={row} onPatch={onPatch} onKey={onKey} />
       <div class="ci-sec"><b>{t("place")}</b><span class="count">{isKeyed ? t("moved on this frame") : t("under the feet")}</span></div>
@@ -173,11 +169,11 @@ function PlaceSection({ layer, row, scope, onScope, onPatch, onKey, onClearKey }
       <Pills label={t("order")} value={row ? row.z : layer.order}
         options={[["front", t("in front")], ["behind", t("behind")]]} onPick={(z: LayerKey["z"]) => onKey({ z })} />
       <div class="ci-fields">
-        <Switch label={t("flip")} checked={layer.flip} onChange={(e) => onPatch({ flip: isChecked(e) })} />
+        <Switch label={t("flip")} checked={layer.flip} onChange={(e) => onPatch({ flip: checkedOf(e) })} />
         <button type="button" class="btn tonal small" disabled={!isKeyed} onClick={onClearKey}>{t("follow the hand")}</button>
       </div>
       <Pills label={t("between keys")} value={layer.between}
-        options={[["hold", "hold"], ["linear", "linear"], ["ease", "ease"]]} onPick={(between: string) => onPatch({ between })} />
+        options={[["hold", tc("between keys", "hold")], ["linear", t("linear")], ["ease", t("ease")]]} onPick={(between: string) => onPatch({ between })} />
     </>
   );
 }
@@ -200,9 +196,9 @@ function TimingSection({ layer, set, position, shown, onPatch, onPin, onWindow }
       {layer.mode === "once" && <div class="ci-fields">
         <NumberField label={t("from position")} min="1" value={layer.at + 1}
           onInput={(e) => { const n = typedNumber(e); if (n !== null && n >= 1) onPatch({ at: n - 1 }); }} />
-        <Select label={t("before")} value={layer.before} options={["first", "hidden"]}
+        <Select label={t("before")} value={layer.before} options={[["first", tc("frame", "first")], ["hidden", t("hidden")]]}
           onChange={(e) => onPatch({ before: e.currentTarget.value })} />
-        <Select label={t("after")} value={layer.after} options={["last", "first", "hidden"]}
+        <Select label={t("after")} value={layer.after} options={[["last", tc("frame", "last")], ["first", tc("frame", "first")], ["hidden", t("hidden")]]}
           onChange={(e) => onPatch({ after: e.currentTarget.value })} />
       </div>}
       {layer.mode === "pin" && <Select label={t("position {n} shows", { n: position + 1 })} value={shown}

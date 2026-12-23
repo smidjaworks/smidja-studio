@@ -17,25 +17,25 @@
 import type { JSX } from "preact";
 import { Fragment } from "preact";
 import { useRef, useState } from "../../../vendor/hooks.module.js";
-import { usePref } from "../../../lib/prefs.js";
+import { isChoiceOf, usePref } from "../../../lib/prefs.js";
 import { useScrollAlong } from "../../../lib/hooks.js";
 import { Segmented } from "../../../ui/toggles.js";
 import { t, tw, w } from "../../../lib/i18n.js";
 import { Thumb } from "../../../shared/thumb.js";
+import { runLabel } from "./animate_model.js";
+import type { Plan, Run } from "./animate_model.js";
 
-type Run = { from: number; to: number; times: number };
-type Plan = { order: number[]; effective: number[]; passes?: (number[] | null)[] };
+// As much of a plan as this draws: the scene hands its own.
+type Played = Pick<Plan, "order" | "effective"> & { passes?: (number[] | null)[] };
 // A stretch of played positions: one pass of a run, or one position outside runs (run and pass
 // null). Positions inclusive.
 type Stretch = { run: number | null; pass: number | null; from: number; to: number };
 
 const VIEWS: [string, string][] = [["timeline", w("timeline")], ["pictures", w("pictures")]];
-const runLabel = (run: Run) => {
-  const frames = run.from === run.to ? `${run.from + 1}` : `${run.from + 1} – ${run.to + 1}`;
-  return run.times === 0 ? `${frames} until` : `${frames} ×${run.times}`;
-};
+const runWords = ({ from, to, times }: Run): string =>
+  (times === 0 ? t("{frames} until", { frames: runLabel(from, to) }) : `${runLabel(from, to)} ×${times}`);
 
-function stretches(passes: Plan["passes"], count: number): Stretch[] {
+function stretches(passes: Played["passes"], count: number): Stretch[] {
   const out: Stretch[] = [];
   for (let p = 0; p < count; p++) {
     const where = passes && passes[p];
@@ -60,7 +60,7 @@ type Shared = {
 };
 
 type PlayedSequenceProps = {
-  plan: Plan;
+  plan: Played;
   position: number;
   onSeek: (position: number) => void;
   // A frame's small picture (96 px), by what `plan.order` names.
@@ -81,7 +81,7 @@ export function PlayedSequence({
   plan, position, onSeek, thumbOf, runs = NO_RUNS, selected = null, picking = null, base = [], mode = "frames",
   onChooseRun = () => {}, held = () => false,
 }: PlayedSequenceProps): JSX.Element {
-  const [view, setView] = usePref("animate.what_plays", "timeline", { valid: (x: unknown) => VIEWS.some(([id]) => id === x), scope: "global" });
+  const [view, setView] = usePref("animate.what_plays", "timeline", { valid: isChoiceOf(VIEWS), scope: "global" });
   const order = plan.order;
   const durations = plan.effective;
   const passes = plan.passes || [];
@@ -206,7 +206,7 @@ function Timeline(props: TimelineProps): JSX.Element {
         {runLabels(parts).map((l) => (
           <span key={`${l.run}-${l.from}`} class={"seq-label" + (chosen(runs[l.run]) ? " on" : "")}
             style={`left: ${pct(starts[l.from])}; width: ${pct(starts[l.to] + durations[l.to] - starts[l.from])}`}>
-            {runs[l.run] ? runLabel(runs[l.run]) : ""}</span>
+            {runs[l.run] ? runWords(runs[l.run]) : ""}</span>
         ))}
       </div>
       <div class="seq-bar" ref={scrub.bar} role="slider" tabindex={0} aria-label={t("where it plays")} aria-valuemin={1}
@@ -249,8 +249,8 @@ function Pictures({ order, parts, runs, now, chosen, pickedFrames, hit, thumbOf,
         if (!run) return positions.map((p) => pic(p));
         return (
           <div key={`g${part.from}`} class={"seq-group" + (chosen(run) ? " on" : "")} role="group"
-            aria-label={`${runLabel(run)}, ${t("pass {n}", { n: part.pass })}`}>
-            <span class="seq-group-label">{part.pass === 1 ? `${runLabel(run)} · ${t("pass {n}", { n: 1 })}` : t("pass {n}", { n: part.pass })}</span>
+            aria-label={`${runWords(run)}, ${t("pass {n}", { n: part.pass })}`}>
+            <span class="seq-group-label">{part.pass === 1 ? `${runWords(run)} · ${t("pass {n}", { n: 1 })}` : t("pass {n}", { n: part.pass })}</span>
             <div class="seq-group-pics">{positions.map((p) => pic(p, true))}</div>
           </div>
         );

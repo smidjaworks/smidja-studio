@@ -13,6 +13,8 @@ import { HISTORY_CAP, nextSeq } from "./history.js";
 import { unmerged } from "./merge.js";
 import type { Frame, HeldFrames, Layer, LayerKindName, Layout, LayoutOp, NewLayoutOp, Pixels, Side, Slot } from "./types.js";
 
+// How long a layer's name may be, in edit and in compose: compose.py's and edit.py's MAX_NAME.
+export const LAYER_NAME_MAX = 40;
 export const MAX_LAYERS = 16;
 
 // The layout every set starts with: the stack the page has always kept.

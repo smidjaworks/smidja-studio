@@ -8,6 +8,7 @@
 // tiles with the tile's ×N badge, and the selected one has the clip player's drag ends.
 
 import type { JSX, RefObject } from "preact";
+import { Fragment } from "preact";
 import { useLayoutEffect, useRef, useState } from "../../../vendor/hooks.module.js";
 import { IconMinus, IconPlus, IconRepeat } from "../../../ui/icons.js";
 import * as api from "../api.js";
@@ -94,7 +95,7 @@ function StripTile({ src, inside, now, times, steppers, title, it, tabbable, v, 
       {...it.props}
       onClick={onClick}
       onContextMenu={onContextMenu}>
-      <Thumb draggable={false} alt={"frame " + (src + 1)}
+      <Thumb draggable={false} alt={t("frame {n}", { n: src + 1 })}
         src={api.animate.thumbUrl(src, 96, v)} />
       {inside && times > 1 ? <span class="times">×{times}</span> : null}
       <div class="bar">
@@ -128,6 +129,9 @@ function RunBadge({ run, on }: { run: Run; on: boolean }): JSX.Element {
   return <>{on ? `${label} ×${run.times}` : `×${run.times}`}</>;
 }
 
+// How far a run's outline stands out from its tiles, each side.
+const RUN_BLEED = 4;
+
 type RunBoxProps = {
   box: Box;
   run: Run | null;
@@ -145,7 +149,7 @@ function RunBox({ box, run, on, picksRuns, onSelectRun, onMenu, onDragEnd }: Run
   return (
     <>
       <div class={"strip-run" + (!run ? " picking" : on ? " on" : "")}
-        style={`left: ${box.left - 4}px; width: ${box.width + 8}px`}
+        style={`left: ${box.left - RUN_BLEED}px; width: ${box.width + 2 * RUN_BLEED}px`}
         onClick={run && picksRuns ? (e) => { if (e.target === e.currentTarget) onSelectRun(run.from); } : undefined}
         onContextMenu={run && picksRuns ? (e) => { e.preventDefault(); onMenu(run.from, { x: e.clientX, y: e.clientY }); } : undefined}
         title={run && picksRuns ? (on ? t("the run chosen: click to let go") : t("click to choose this run")) : undefined}>
@@ -154,7 +158,7 @@ function RunBox({ box, run, on, picksRuns, onSelectRun, onMenu, onDragEnd }: Run
           onClick={() => onSelectRun(run.from)}><RunBadge run={run} on={on} /></button>}
       </div>
       {ends.map((end) => <span key={`${box.key}-${end}`} class="strip-run-end"
-        style={`left: ${end === "from" ? box.left - 4 : box.left + box.width + 4}px`}
+        style={`left: ${end === "from" ? box.left - RUN_BLEED : box.left + box.width + RUN_BLEED}px`}
         title={end === "from" ? t("drag: where the run starts") : t("drag: where the run ends")}
         onPointerDown={(e) => {
           e.preventDefault();
@@ -208,14 +212,14 @@ export function SheetStrip({ count, base, repeats, now, mode, onToggle, onPick, 
         const inside = base.includes(src);
         const it = inside && reorder ? reorder.item(base.indexOf(src)) : { className: "", props: {} };
         return (
-          <>
-            <StripTile key={src} src={src} inside={inside} now={src === now} times={countOf(src)} steppers={inside && !picksRuns}
+          <Fragment key={src}>
+            <StripTile src={src} inside={inside} now={src === now} times={countOf(src)} steppers={inside && !picksRuns}
               title={tileTitle(src, inside, picksRuns, picking, countOf(src))} it={it} tabbable={inside && !!reorder} v={v}
               onClick={(e) => (e.shiftKey ? onShiftPick(src) : picksRuns ? onPick(src) : onToggle(src))}
               onContextMenu={(e) => { if (!inside) return; e.preventDefault(); onMenu(src, { x: e.clientX, y: e.clientY }); }}
               onCount={(times) => onCount(src, times)} />
             {seam && seamAfter === src && <SeamMark seam={seam} title={t("the loop jumps here, back to its first frame")} />}
-          </>
+          </Fragment>
         );
       })}
       {seam && seamAfter == null && <SeamMark seam={seam} title={t("the loop jumps here, back to the first frame")} />}

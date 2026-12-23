@@ -14,17 +14,15 @@ import { useReorder } from "../../../ui/reorder.js";
 import { IconX } from "../../../ui/icons.js";
 import { IconButton } from "../../../ui/icon_button.js";
 import { t } from "../../../lib/i18n.js";
+import { boxStyle, NUMBERED_COLUMNS } from "./pack_model.js";
+import type { GridCell, Layout, LayoutFrame, LayoutSheet } from "./pack_model.js";
 
 type Box = { x: number; y: number; w: number; h: number };
-type Frame = Box & { file: string };
-type Cell = Box & { n: number };
-type Span = { set: string | null; first: number; count: number; order?: string[]; left_out?: string[] };
-type Sheet = { width: number; height: number; layout: string; columns?: number };
-export type Layout = { sheet?: Sheet; frames?: Frame[]; sets?: Span[] } | null;
+type Span = NonNullable<Layout["sets"]>[number];
 
 type PackCellsOptions = {
-  layout: Layout;
-  cells: Cell[];
+  layout: Layout | null;
+  cells: GridCell[];
   imgRef: RefObject<HTMLImageElement | null>;
   onOrder: (set: string | null, files: string[]) => void;
   // A frame taken off the sheet: its set and file name (the file stays in the set).
@@ -33,14 +31,10 @@ type PackCellsOptions = {
 };
 
 // `leftOut`: how many frames are off the sheet, which the line offers to bring back.
-type PackCells = { overlay: JSX.Element | null; line: JSX.Element | null; ordered: boolean; leftOut: number };
-
-const pct = (part: number, whole: number) => `${(part / whole) * 100}%`;
-const boxStyle = (box: Box, sheet: Sheet) =>
-  `left: ${pct(box.x, sheet.width)}; top: ${pct(box.y, sheet.height)}; width: ${pct(box.w, sheet.width)}; height: ${pct(box.h, sheet.height)}`;
+export type PackCells = { overlay: JSX.Element | null; line: JSX.Element | null; ordered: boolean; leftOut: number };
 
 // The frame cut out of the preview, as the picture a drag carries.
-function lift(event: DragEvent, img: HTMLImageElement | null, sheet: Sheet | undefined, frame: Frame | undefined): void {
+function lift(event: DragEvent, img: HTMLImageElement | null, sheet: LayoutSheet | undefined, frame: LayoutFrame | undefined): void {
   if (!event.dataTransfer || !img || !img.naturalWidth || !sheet || !frame) return;
   const scale = img.naturalWidth / sheet.width;
   const shown = img.getBoundingClientRect().width / sheet.width;
@@ -92,7 +86,7 @@ export function usePackCells({ layout, cells, imgRef, onOrder, onLeaveOut, disab
 
 type Reorder = ReturnType<typeof useReorder>;
 type Leave = { can: (at: number) => boolean; out: (at: number) => void };
-type CellsOverlayProps = { sheet: Sheet; cells: Cell[]; frames: Frame[]; reorder: Reorder; leave: Leave };
+type CellsOverlayProps = { sheet: LayoutSheet; cells: GridCell[]; frames: LayoutFrame[]; reorder: Reorder; leave: Leave };
 
 // A grid's cells in order, the frame in each, and the first empty one as the place after the
 // last; a packed sheet's frames where they were packed.
@@ -102,7 +96,7 @@ function CellsOverlay({ sheet, cells, frames, reorder, leave }: CellsOverlayProp
   const targets = isGrid
     ? cells.slice(0, count + (cells.length > count ? 1 : 0)).map((c, i) => ({ at: i, box: c as Box, n: c.n }))
     : frames.map((f, i) => ({ at: i, box: f as Box, n: i + 1 }));
-  const isNumbered = isGrid && (sheet.columns ?? 0) <= 16;
+  const isNumbered = isGrid && sheet.columns <= NUMBERED_COLUMNS;
   return (
     <div class={"pack-grid movable" + (isGrid ? "" : " boxes")} role="list" aria-label={t("the sheet's frames, in their order")}>
       {targets.map(({ at, box, n }) => {

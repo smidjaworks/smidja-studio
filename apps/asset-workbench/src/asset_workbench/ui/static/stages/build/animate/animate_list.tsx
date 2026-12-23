@@ -4,7 +4,7 @@
 
 import type { JSX } from "preact";
 import { ReorderList } from "../../../ui/reorder.js";
-import { rowSummary } from "./animate_model.js";
+import { rowSummary, NEW, NEW_FLIP } from "./animate_model.js";
 import type { AnimRow, Draft, SheetState } from "./animate_model.js";
 import { t } from "../../../lib/i18n.js";
 
@@ -12,7 +12,7 @@ type AnimationListProps = {
   sheet: SheetState;
   rows: AnimRow[];
   item: AnimRow | null;
-  // A name, "+new", or "+flip" (of `flipping`).
+  // A name, NEW, or NEW_FLIP (of `flipping`).
   chosen: string | null;
   flipping: string | null;
   drafts: Record<string, Draft>;
@@ -35,10 +35,10 @@ export function AnimationList({ sheet, rows, item, chosen, flipping, drafts, onO
           <span class="anim-name">{a.name}{drafts[a.name] ? <Unsaved /> : null}</span>
           <span class="anim-meta">{rowSummary(a)}</span>
         </button>}>
-        <button type="button" role="option" aria-selected={chosen === "+new"}
-          class={"anim-item new" + (chosen === "+new" ? " on" : "")} onClick={() => onOpen("+new")}>
-          {t("+ new animation")}{drafts["+new"] ? <Unsaved /> : null}</button>
-        {chosen === "+flip" && <button type="button" role="option" aria-selected="true" class="anim-item new on">
+        <button type="button" role="option" aria-selected={chosen === NEW}
+          class={"anim-item new" + (chosen === NEW ? " on" : "")} onClick={() => onOpen(NEW)}>
+          {t("+ new animation")}{drafts[NEW] ? <Unsaved /> : null}</button>
+        {chosen === NEW_FLIP && <button type="button" role="option" aria-selected="true" class="anim-item new on">
           {t("+ flip of \"{name}\"", { name: flipping })}</button>}
       </ReorderList>
       {item && !item.flip_of && <>

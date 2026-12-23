@@ -6,9 +6,7 @@
 import { fullRect, thumbOf } from "./pixels.js";
 import { KINDS, layerOf } from "./model/layers.js";
 import { layersNow, recordPatch } from "./model/history.js";
-import {
-  MAX_LAYERS, canRemove, conform, doLayout, freshId, freshName, layerCopies, mergeTarget, mergedData, slotOf,
-} from "./model/layout.js";
+import { MAX_LAYERS, canRemove, conform, doLayout, freshId, freshName, layerCopies, mergeTarget, mergedData, slotOf, LAYER_NAME_MAX } from "./model/layout.js";
 import { ensureLoaded } from "./store.js";
 import type { EditStore } from "./store.js";
 import type { Toaster } from "../../../ui/banner.js";
@@ -105,7 +103,7 @@ async function duplicate(env: LayeringEnv, id: string): Promise<void> {
   const slot = slotOf(layout, id);
   if (!slot || isFull(env)) return;
   await loadAll(env);
-  const copy = { ...slot, id: freshId(layout, slot.kind), name: `${slot.name} copy`.slice(0, 40) };
+  const copy = { ...slot, id: freshId(layout, slot.kind), name: `${slot.name} copy`.slice(0, LAYER_NAME_MAX) };
   doLayout(layout, env.store.frames, { type: "add", label: `duplicate ${slot.name}`, slot: copy, at: indexOf(env, id) + 1, data: layerCopies(env.store.frames, id) });
   choose(env, copy.id);
   laidOut(env, held(env));
@@ -121,7 +119,7 @@ function setProps(env: LayeringEnv, id: string, after: SlotProps, label: string)
 }
 
 function rename(env: LayeringEnv, id: string, name: string): void {
-  const clean = String(name || "").trim().slice(0, 40);
+  const clean = String(name || "").trim().slice(0, LAYER_NAME_MAX);
   const slot = slotOf(env.store.layout, id);
   if (!slot || !clean || clean === slot.name) return;
   setProps(env, id, { name: clean }, `rename ${slot.name}`);

@@ -29,8 +29,8 @@ import type { Folder } from "../../shared/folder_browser.js";
 import { ProgressBar } from "../../ui/progress_bar.js";
 import { useAction } from "../../ui/action.js";
 import { folderName, percentOf } from "../../lib/format.js";
-import { NumberField } from "../../ui/fields.js";
-import { Check } from "../../ui/toggles.js";
+import { NumberField, number } from "../../ui/fields.js";
+import { Check, checkedOf } from "../../ui/toggles.js";
 import { t, tc, tw, w } from "../../lib/i18n.js";
 import { IfTaken, SetNameRow, modeWord, takenLine, useSetName } from "../../shared/replace_set.js";
 import type { SetNameState } from "../../shared/replace_set.js";
@@ -61,12 +61,6 @@ function leafName(path: string): string {
 export function clipName(render: ImportRender): string {
   const words = (render.prompt || "").toLowerCase().match(/[a-z0-9]+/g) || [];
   return words.slice(0, 3).join("-") || "clip";
-}
-
-function number(text: string | null | undefined): number | null {
-  if (text === "" || text == null) return null;
-  const value = Number(text);
-  return Number.isFinite(value) ? value : null;
 }
 
 // A clip's player hands its range over (render.range, in seconds): the frames between its ends.
@@ -215,8 +209,7 @@ function ImportFields({ state, render }: ImportFieldsProps): JSX.Element {
       {render && <FormRow label={t("then")} hint={t("straight on to a sheet: pick, remove background, pack")}>
         <Check label={t("on to a sheet")} checked={fields.lane}
           title={t("each step with the knobs it was last left on; it stops at the first one that needs you")}
-          // Check's change event comes from its checkbox input
-          onChange={(e) => fields.setLane((e.currentTarget as HTMLInputElement).checked)} />
+          onChange={(e) => fields.setLane(checkedOf(e))} />
       </FormRow>}
       <TakenFold setName={setName} />
     </>

@@ -36,7 +36,7 @@ const lookOf = (row: PlanRow): string =>
 type ShadowShapeProps = { row: PlanRow; scale: number };
 
 // A shadow row: the ellipse the server draws, centred in its box and blurred as much.
-export function ShadowShape({ row, scale }: ShadowShapeProps): JSX.Element {
+function ShadowShape({ row, scale }: ShadowShapeProps): JSX.Element {
   const { width, height, softness } = row.shadow!; // drawn only for a shadow's row
   const left = ((row.size[0] - width) / 2) * scale;
   const top = ((row.size[1] - height) / 2) * scale;

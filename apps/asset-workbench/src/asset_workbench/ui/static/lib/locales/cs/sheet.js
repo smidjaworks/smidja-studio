@@ -99,6 +99,7 @@ export default {
   "drop to move it on the sheet; the files keep their names, saved animations follow their frames": "pusť a přesune se na listu; soubory si nechají jména, uložené animace jdou za svými snímky",
   "last": "na konec",
   "first": "na začátek",
+  "{frames} until": "{frames} dokud hra neřekne",
   "between {a} and {b}": "mezi {a} a {b}",
   "frame {n} · {file}: drag it before another, or alt+arrow; delete takes it off the sheet": "snímek {n} · {file}: přetáhni ho před jiný, nebo alt+šipka; delete ho sundá z listu",
   "take frame {n} off the sheet": "sundat snímek {n} z listu",

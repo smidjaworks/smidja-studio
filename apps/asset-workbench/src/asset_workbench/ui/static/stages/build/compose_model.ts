@@ -2,8 +2,9 @@
 // shape). Every function returns a new document and never touches the one it is given, so the
 // stage can hand the old one to undo.
 
-import { indexById } from "../../lib/collections.js";
-import { t } from "../../lib/i18n.js";
+import { indexById, moved as movedIn } from "../../lib/collections.js";
+import { t, tc } from "../../lib/i18n.js";
+import { LAYER_NAME_MAX } from "./edit/model/layout.js";
 
 const SLUG = /[^a-z0-9_-]+/g;
 
@@ -49,8 +50,14 @@ export type ComposeBase = WireState["base"];
 export const composeData = (state: WireState): ComposeData => state as unknown as ComposeData;
 
 // A layer that is a drawn shadow under the base's feet, not pictures (see compose.py).
-export const SHADOW = "shadow:";
+const SHADOW = "shadow:";
 export const isShadow = (layer: Layer): boolean => layer.set === SHADOW;
+
+// A blend's word on the page.
+export const BLENDS: [string, () => string][] = [
+  ["normal", () => t("normal")], ["add", () => tc("blend", "add")], ["multiply", () => t("multiply")],
+];
+export const blendWord = (blend: string): string => (BLENDS.find(([id]) => id === blend)?.[1] ?? (() => blend))();
 
 // The document with composed position `position` (from 0) held for `ms` milliseconds; null lets
 // it play as the base does again. Holds are compose's own: the sheet's animation keeps its timing.
@@ -70,12 +77,15 @@ export function sourceLabel(set: string, sheet = ""): string {
   return cut < 0 ? `${sheet} › ${rest}` : `${rest.slice(0, cut)} › ${rest.slice(cut + 1)}`;
 }
 
+// The point of the base a layer rides until told: the hand, else the first there is.
+export const defaultPoint = (points: string[]): string => (points.includes("hand") ? "hand" : points[0] || "hand");
+
 // A layer for `set`, with an id no other layer has, riding the base's hand when it has one. A
 // sheet animation is named after the animation and plays at its own timing.
 export function newLayer(set: string, layers: { id: string }[], points: string[], use: number[] | null | undefined, point?: string): Layer {
   const id = freeId(sourceLabel(set).split(" › ").pop()!, layers); // split always gives one part
   return {
-    id, set, ...(use ? { use } : {}), to: point || (points.includes("hand") ? "hand" : points[0] || "hand"), grip: "pivot",
+    id, set, ...(use ? { use } : {}), to: point || defaultPoint(points), grip: "pivot",
     mode: set.startsWith("anim:") ? "time" : "fit", speed: 1, start: 0, at: 0, before: "first", after: "first",
     between: "linear", missing: "hold", order: "front", flip: false, visible: true, lock: false,
     dx: 0, dy: 0, rot: 0, blend: "normal", opacity: 100, pin: {}, frames: {},
@@ -102,7 +112,7 @@ export function freeId(name: string, layers: { id: string }[]): string {
 // The same layer again, keys and all, under a new id, right above it.
 export function duplicate(layer: Layer, layers: Layer[]): { copy: Layer; layers: Layer[] } {
   const copy = { ...layer, id: freeId(layer.id, layers), frames: { ...layer.frames }, pin: { ...layer.pin } };
-  if (layer.name) copy.name = `${layer.name} copy`.slice(0, MAX_NAME);
+  if (layer.name) copy.name = `${layer.name} copy`.slice(0, LAYER_NAME_MAX);
   const at = layers.indexOf(layer) + 1;
   return { copy, layers: [...layers.slice(0, at), copy, ...layers.slice(at)] };
 }
@@ -113,13 +123,12 @@ export function duplicate(layer: Layer, layers: Layer[]): { copy: Layer; layers:
 // (compose.py keeps them so); the strip lists them top first with the base between. `BASE` is
 // the base's row: no layer may have it as an id.
 export const BASE = "@base";
-export const MAX_NAME = 40;
 
 // What the page calls a layer: its name, else its id (which stays its key).
 export const nameOf = (layer: { id: string; name?: string }): string => layer.name || layer.id;
 
 // The ids top first, the base among them.
-export function stackOf(layers: Layer[]): string[] {
+function stackOf(layers: Layer[]): string[] {
   const side = (isBehind: boolean) => layers.filter((layer) => (layer.order === "behind") === isBehind).reverse().map((layer) => layer.id);
   return [...side(false), BASE, ...side(true)];
 }
@@ -137,10 +146,7 @@ export function restacked(layers: Layer[], ids: string[]): Layer[] {
 
 // The row at `from` (top first, the base counted) moved to `to`.
 export function moved(layers: Layer[], from: number, to: number): Layer[] {
-  const ids = stackOf(layers);
-  const [id] = ids.splice(from, 1);
-  ids.splice(to, 0, id);
-  return restacked(layers, ids);
+  return restacked(layers, movedIn(stackOf(layers), from, to));
 }
 
 // A layer at the top of the stack, or right under the base.

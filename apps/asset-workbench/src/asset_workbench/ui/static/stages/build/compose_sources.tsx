@@ -7,16 +7,16 @@
 import type { ComponentType, JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { useFileInput } from "../../ui/file_input.js";
-import { dragsFiles } from "../../lib/hooks.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import * as api from "./api.js";
 import { FrameStrip } from "./compose_strip.js";
-import { sourceLabel } from "./compose_model.js";
+import { sourceLabel, defaultPoint } from "./compose_model.js";
 import type { ComposeData, ComposeSet } from "./compose_model.js";
 import { Select } from "../../ui/select.js";
 import { TabPanel, Tabs, usePanelId } from "../../ui/tabs.js";
 import { t, tn } from "../../lib/i18n.js";
+import { useFileDrop } from "../../lib/hooks.js";
 
 const tabs = (): [string, string][] => [["sheets", t("sheets")], ["gallery", t("assets")], ["sets", t("frame sets")], ["file", t("file")]];
 
@@ -36,7 +36,7 @@ export const filesOf = (list: FileList | File[]): PicturePick[] =>
 
 // "6 · 10 fps", "1 · still": a sheet animation's frames and pace, as its row says them.
 export function pace({ count, ms }: { count: number; ms?: number }): string {
-  if (count < 2 || !ms) return `${count} · still`;
+  if (count < 2 || !ms) return t("{n} · still", { n: count });
   return `${count} · ${Math.round((count * 10000) / ms) / 10} fps`;
 }
 
@@ -53,7 +53,7 @@ function useSourcePicks(data: ComposeData, hasGallery: boolean) {
   const [pictures, setPictures] = useState<PicturePick[]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
   const [range, setRange] = useState<number[] | null>(null);
-  const [point, setPoint] = useState(data.base.points.includes("hand") ? "hand" : data.base.points[0] || "");
+  const [point, setPoint] = useState(defaultPoint(data.base.points));
   const toggle = (pick: PicturePick) =>
     setPictures((now) => (now.some((p) => p.key === pick.key) ? now.filter((p) => p.key !== pick.key) : [...now, pick]));
   const addFiles = (list: FileList | File[]) =>
@@ -90,16 +90,13 @@ function sourceOf({ tab, animation, set, range, pictures, point }: Picks): Layer
 
 export function SourceDrawer({ data, sheet, Gallery, replacing, onAdd, onClose }: SourceDrawerProps): JSX.Element {
   const picks = useSourcePicks(data, !!Gallery);
-  const [isOver, setOver] = useState(false);
   const { tab, setTab, pictures, toggle, addFiles } = picks;
+  const [isOver, drop] = useFileDrop((dropped) => { setTab("file"); addFiles(dropped); });
   const files = useFileInput(addFiles, { accept: "image/*", multiple: true, label: t("choose image files") });
   const source = sourceOf(picks);
   const panel = usePanelId();
   return (
-    <div class="cs-drawer" role="region" aria-label={replacing ? t("replace the source") : t("add a layer")}
-        onDragOver={(e) => { if (dragsFiles(e)) { e.preventDefault(); setOver(true); } }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(e) => { e.preventDefault(); setOver(false); setTab("file"); addFiles(e.dataTransfer!.files); }}>
+    <div class="cs-drawer" role="region" aria-label={replacing ? t("replace the source") : t("add a layer")} {...drop}>
       <div class="cs-head"><b>{replacing ? t("replace the source") : t("add a layer")}</b>
         <button type="button" class="btn text small" onClick={onClose}>{t("close")}</button></div>
       <Tabs label={t("where the pictures come from")} className="cs-tabs" value={tab} tabs={tabs().filter(([key]) => key !== "gallery" || Gallery)} onChange={setTab} panel={panel} />
@@ -120,7 +117,7 @@ export function SourceDrawer({ data, sheet, Gallery, replacing, onAdd, onClose }
       <div class="cs-foot">
         <span class="note">{summaryOf(picks, sheet)}</span>
         {!replacing && <Select label={t("ride")} title={t("the point of the base it rides")} value={picks.point}
-          options={data.base.points.length ? data.base.points : [picks.point || "hand"]} onChange={(e) => picks.setPoint(e.currentTarget.value)} />}
+          options={data.base.points.length ? data.base.points : [picks.point]} onChange={(e) => picks.setPoint(e.currentTarget.value)} />}
         <button type="button" class="btn filled" disabled={!source} onClick={() => { if (source) onAdd(source); }}>{replacing ? t("replace") : t("add layer")}</button>
       </div>
     </div>

@@ -16,7 +16,6 @@ import { useState } from "../../vendor/hooks.module.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import * as api from "./api.js";
 import { useBanner } from "../../ui/banner.js";
-import { dragsFiles } from "../../lib/hooks.js";
 import { useViewChoices, ViewBar } from "../../shared/anim_play.js";
 import { StageHead } from "./chrome.js";
 import { ContextMenu } from "../../ui/menus.js";
@@ -42,10 +41,11 @@ import type { LayerRowData } from "../../shared/layers_strip.js";
 import { SET_NAME_MAX } from "../../shared/replace_set.js";
 import "./stage_keys.js";
 import { t, tn } from "../../lib/i18n.js";
-import { folderName } from "../../lib/format.js";
+import { folderName, sizeText } from "../../lib/format.js";
+import { useFileDrop } from "../../lib/hooks.js";
 import { NumberField } from "../../ui/fields.js";
 import { Select } from "../../ui/select.js";
-import { Segmented, Switch } from "../../ui/toggles.js";
+import { Segmented, Switch, checkedOf } from "../../ui/toggles.js";
 
 type ComposeStageProps = {
   stage: ComposeStageInfo; onSaved?: (() => void) | null; Gallery?: GalleryTab | null; onStep?: ((step: string) => void) | null;
@@ -92,7 +92,7 @@ function useComposeView() {
 type View = ReturnType<typeof useComposeView>;
 
 // The page's view, the playback, and the edits a layer takes, over a document that has a sheet.
-function useComposeEditor(stage: ComposeStageInfo, composed: Composed, data: ComposeData) {
+function useComposeEditor(composed: Composed, data: ComposeData) {
   const { doc, plan, knobs, commit, selected, setSelected } = composed;
   const view = useComposeView();
   // How the player is looked at: its view row (speed, zoom, onion skin, grid, behind), remembered.
@@ -122,7 +122,7 @@ type ComposeEditorProps = Omit<ComposeStageProps, "stage"> & { stage: ComposeSta
 
 function ComposeEditor({ stage, composed, data, onSaved, Gallery, onStep }: ComposeEditorProps): JSX.Element {
   const showBanner = useBanner();
-  const editor = useComposeEditor(stage, composed, data);
+  const editor = useComposeEditor(composed, data);
   const { doc } = composed;
   const [isNaming, setNaming] = useState(false);
   const sheet = folderName(data.sheet).replace(/\.png$/i, "");
@@ -162,7 +162,7 @@ function ComposeHead({ stage, composed, data, sheet, onSave }: ComposeHeadProps)
   const animations = data.base.animations;
   const count = plan
     ? [tn(plan.animate.played, "{n} position", "{n} positions"), `${plan.animate.total_ms} ms`,
-      `${plan.animate.size[0]}×${plan.animate.size[1]}`, tn(doc.layers.length, "{n} layer", "{n} layers")].join(" · ")
+      sizeText(plan.animate.size[0], plan.animate.size[1]), tn(doc.layers.length, "{n} layer", "{n} layers")].join(" · ")
     : tn(stage.count, "{n} frame", "{n} frames");
   return (
     <StageHead title={t("layers")} count={count} folder={stage.input}
@@ -205,15 +205,14 @@ type OwnTimingProps = {
 
 // On a base that is every frame of the sheet, the timing is this page's knobs.
 function OwnTiming({ knobs, set, sheet, heldNote, onStep }: OwnTimingProps): JSX.Element {
-  const isChecked = (event: Event) => (event.currentTarget as HTMLInputElement).checked;
   return (
     <>
       <NumberField label={t("fps")} min="0.1" step="0.5" value={knobs.fps}
         onInput={(e) => set("fps", e.currentTarget.value)} />
       <NumberField label={t("loop")} title={t("times to repeat, 0 for forever")} min="0" value={knobs.loop}
         onInput={(e) => set("loop", e.currentTarget.value)} />
-      <Switch label={t("reverse")} checked={knobs.reverse} onChange={(e) => set("reverse", isChecked(e))} />
-      <Switch label={t("boomerang")} checked={knobs.boomerang} onChange={(e) => set("boomerang", isChecked(e))} />
+      <Switch label={t("reverse")} checked={knobs.reverse} onChange={(e) => set("reverse", checkedOf(e))} />
+      <Switch label={t("boomerang")} checked={knobs.boomerang} onChange={(e) => set("boomerang", checkedOf(e))} />
       <span class="compose-timing">{t("every frame of {sheet}, timed here", { sheet })}{heldNote}
         {onStep && <button type="button" class="btn text small" onClick={() => onStep("animate")}>{t("make an animation on the sheet →")}</button>}</span>
     </>
@@ -261,21 +260,13 @@ type PreviewProps = { editor: Editor; composed: Composed; data: ComposeData; sta
 function PreviewCard({ editor, composed, data, stage }: PreviewProps): JSX.Element {
   const { view, viewing, layout, playback, layer, placing, sources } = editor;
   const { doc, plan, knobs, selected } = composed;
-  const [isDropping, setDropping] = useState(false);
   const { position } = playback;
   const notes = [...(layout ? layout.notes : []), ...(plan ? plan.animate.notes : [])];
-  const dropped = (event: DragEvent) => {
-    event.preventDefault();
-    setDropping(false);
-    const pictures = filesOf(event.dataTransfer!.files); // a drop always carries its transfer
-    if (pictures.length) sources.attach({ kind: "images", pictures, point: "" });
-  };
+  const [isDropping, drop] = useFileDrop((files) => sources.attach({ kind: "images", pictures: filesOf(files), point: "" }));
   return (
     <div class="card compose-main">
       <PreviewLabel view={view} layer={layer} doc={doc.layers} format={knobs.format} />
-      <div class={"cp-drop" + (isDropping ? " over" : "")}
-        onDragOver={(e) => { if (dragsFiles(e)) { e.preventDefault(); setDropping(true); } }}
-        onDragLeave={() => setDropping(false)} onDrop={dropped}>
+      <div class={"cp-drop" + (isDropping ? " over" : "")} {...drop}>
         <ComposePlayer layout={layout} base={data.base} layers={doc.layers} selected={selected}
           solo={view.solo} baseHidden={view.isBaseHidden}
           position={position} tool={view.tool} onPlace={placing.place} onTurn={(id, rot) => placing.place(id, { rot })}
@@ -288,7 +279,7 @@ function PreviewCard({ editor, composed, data, stage }: PreviewProps): JSX.Eleme
           ? t("{name} is locked: unlock it in the layers to move it here", { name: nameOf(layer) })
           : t("drag to move it on this frame (or turn it, with the turn tool) · arrows nudge, shift 5 px · Del follows the hand again · ctrl+d copies the previous frame")
         : t("add a layer, or drop a picture here, to begin")}</p>
-      {notes.length ? <div class="notes">{notes.map((note) => <p class="note">{note}</p>)}</div> : null}
+      {notes.length ? <div class="notes">{notes.map((note) => <p key={note} class="note">{note}</p>)}</div> : null}
     </div>
   );
 }
@@ -299,7 +290,7 @@ function PreviewBar({ editor, canPlay }: { editor: Editor; canPlay: boolean }): 
   const { order, at, isPlaying, setPlaying } = playback;
   const extra = (
     <>
-      <Switch label={t("show the point")} checked={view.showPoints} onChange={(e) => view.setShowPoints((e.currentTarget as HTMLInputElement).checked)} />
+      <Switch label={t("show the point")} checked={view.showPoints} onChange={(e) => view.setShowPoints(checkedOf(e))} />
       <span class="grow"></span>
       <Segmented label={t("what dragging on the preview does")} value={view.tool} onChange={view.setTool}
         options={[["move", t("move")], ["turn", t("turn")]]} />

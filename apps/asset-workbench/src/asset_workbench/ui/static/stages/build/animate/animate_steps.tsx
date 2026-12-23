@@ -5,10 +5,11 @@
 // (`6=280`, by the frame's place among the animation's frames), never a list of its own.
 
 import type { JSX } from "preact";
-import { useEffect, useRef } from "../../../vendor/hooks.module.js";
+import { useRef } from "../../../vendor/hooks.module.js";
 import { heldAt } from "./animate_model.js";
 import type { Plan } from "./animate_model.js";
 import { t } from "../../../lib/i18n.js";
+import { useScrollAlong } from "../../../lib/hooks.js";
 
 type StepTimesProps = {
   plan: Plan;
@@ -26,10 +27,7 @@ export const placeOf = (plan: Plan, base: number[], position: number): number =>
 
 export function StepTimes({ plan, base, holds, position, chosen, onStep, thumbOf }: StepTimesProps): JSX.Element {
   const gridRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const now = gridRef.current && gridRef.current.querySelector(".tl-base.now");
-    if (now) now.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [position]);
+  useScrollAlong(gridRef, ".tl-base.now", position);
   const steps = plan.order.map((_, p) => p);
   const ms = plan.durations ?? plan.effective;
   const columns = `grid-template-columns: repeat(${steps.length}, minmax(48px, 1fr))`;

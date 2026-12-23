@@ -9,7 +9,7 @@ import { EMPTY_KNOBS } from "./pick_model.js";
 import { openingKnobs } from "./pick_knobs.js";
 import { DEFAULTS as PACK_DEFAULTS, payload } from "./pack/pack.js";
 import { bgKnobs, recallSettings } from "./edit/store.js";
-import { DEFAULT_FLAG } from "./sizes.js";
+import { DEFAULT_FLAG, median } from "./sizes.js";
 import * as buildApi from "./api.js";
 import * as api from "../../lib/api.js";
 import { tn } from "../../lib/i18n.js";
@@ -42,11 +42,11 @@ export function removeBackground(knobs: LaneKnobs) {
 }
 
 // How far the heights of a set's frames stray from their median, in percent.
-export function heightSpread(frames: { height: number }[]): number {
-  const heights = frames.map((frame) => frame.height).filter((height) => height > 0).sort((a, b) => a - b);
+function heightSpread(frames: { height: number }[]): number {
+  const heights = frames.map((frame) => frame.height).filter((height) => height > 0);
   if (heights.length < 2) return 0;
-  const median = heights[Math.floor(heights.length / 2)];
-  return Math.round((Math.max(...heights.map((height) => Math.abs(height - median))) / median) * 100);
+  const middle = median(heights);
+  return Math.round((Math.max(...heights.map((height) => Math.abs(height - middle))) / middle) * 100);
 }
 
 // How far the open set's heights stray, in percent, when past the flag (look before packing);

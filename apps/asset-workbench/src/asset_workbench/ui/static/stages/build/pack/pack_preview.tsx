@@ -8,12 +8,11 @@ import { IconGrid } from "../../../ui/icons.js";
 import { Segmented } from "../../../ui/toggles.js";
 import { AtlasCheck } from "./pack_check.js";
 import { FrameData } from "./pack_data.js";
+import type { PackCells } from "./pack_cells.js";
 import { SheetAnimations } from "../animate/animate.js";
-import { boxStyle, tint } from "./pack_model.js";
+import { boxStyle, NUMBERED_COLUMNS, tint } from "./pack_model.js";
 import type { GridCell, Layout, LayoutFrame, LayoutSheet } from "./pack_model.js";
 import { t, tn } from "../../../lib/i18n.js";
-
-type CellDrag = { overlay: JSX.Element | null; line: JSX.Element | null; ordered: boolean; leftOut: number };
 
 type PreviewCardProps = {
   view: string;
@@ -29,7 +28,7 @@ type PreviewCardProps = {
   onFrameData: () => void;
   name: string;
   picture: Omit<SheetPictureProps, "src">;
-  cellDrag: CellDrag;
+  cellDrag: PackCells;
   onFileOrder: () => void;
   onBringBack: () => void;
 };
@@ -136,7 +135,7 @@ function SheetPicture({ src, sheet, imgRef, zoom, pixelated, cells, regions, ove
           <img ref={imgRef} src={src} alt={t("sheet preview")} style={sheet ? fittedWidth(sheet, zoom) : ""} />
           {overlay || sheet && cells.length > 0 && <div class="pack-grid" aria-hidden="true">
             {cells.map((c) => <span key={c.n} class="pack-cell" style={boxStyle(c, sheet)}>
-              {(sheet.columns <= 16) && <span class="pack-cell-n">{c.n}</span>}</span>)}
+              {sheet.columns <= NUMBERED_COLUMNS && <span class="pack-cell-n">{c.n}</span>}</span>)}
           </div>}
           {sheet && regions.map(({ frame, at }) => at >= 0 && <span key={frame.index} class="pack-region" aria-hidden="true"
             style={`${tint(at)}; ${boxStyle(frame, sheet)}`}></span>)}

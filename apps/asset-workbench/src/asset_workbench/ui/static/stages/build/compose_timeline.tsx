@@ -3,11 +3,12 @@
 // whether it is in front or behind.
 
 import type { JSX } from "preact";
-import { useEffect, useRef } from "../../vendor/hooks.module.js";
+import { useRef } from "../../vendor/hooks.module.js";
 import * as api from "./api.js";
 import { label, nameOf, offsetOf } from "./compose_model.js";
 import type { ComposeLayout, Layer, PlanRow, Side } from "./compose_model.js";
-import { t } from "../../lib/i18n.js";
+import { t, tc } from "../../lib/i18n.js";
+import { useScrollAlong } from "../../lib/hooks.js";
 
 type TimelineProps = {
   layout: ComposeLayout; layer: Layer | null; position: number;
@@ -18,10 +19,7 @@ type TimelineProps = {
 // `ms(p)` is how long position p plays, `held(p)` whether that is a hold of the scene's own.
 export function Timeline({ layout, layer, position, ms, held, onSeek, onOrder, v }: TimelineProps): JSX.Element {
   const gridRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const now = gridRef.current && gridRef.current.querySelector(".tl-base.now");
-    if (now) now.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [position]);
+  useScrollAlong(gridRef, ".tl-base.now", position);
 
   const rows = layer ? layout.layers[layer.id] || [] : [];
   const positions = Array.from({ length: layout.length }, (_, p) => p);
@@ -70,7 +68,7 @@ function LayerRows({ layer, rows, positions, position, columns, onSeek, onOrder,
           return <button key={p} type="button" disabled={!row}
             class={"tl-order " + (row ? row.z : "none")}
             title={t("in front of the base or behind it, on this frame")} onClick={() => onOrder(p, row!.z === "behind" ? "front" : "behind")}>
-            {row ? row.z : ""}
+            {row ? (row.z === "front" ? tc("order", "front") : t("behind")) : ""}
           </button>; // the button is disabled where there is no row, so its click has one
         })}
       </div>

@@ -19,7 +19,7 @@ import { AnimHead, AnimPlayer, StripMode, StripOrderHint, TimingKnobs } from "./
 import { useDraft, useFrameEdits } from "./animate_draft.js";
 import type { AnimDraft } from "./animate_draft.js";
 import { useEditorActions } from "./animate_actions.js";
-import { heldAt, runsText, withHold } from "./animate_model.js";
+import { heldAt, runsText, withHold, isNameTaken } from "./animate_model.js";
 import { holdKeys, HoldRow } from "../holds.js";
 import { placeOf, StepTimes } from "./animate_steps.js";
 import type { Holding } from "../holds.js";
@@ -103,7 +103,7 @@ function useAnimationEditor({ sheet, item, start, names, onStored, onDraft, onRe
     ...holdKeys(holding),
   });
   const trimmed = draft.name.trim();
-  const isTaken = !!trimmed && trimmed !== (item && item.name) && names.includes(trimmed);
+  const isTaken = isNameTaken(names, trimmed, item);
   const reorder = mode === "frames" && frames.unique ? frames.reorder : null;
   return {
     sheet, item, draft, frames, actions, runMenu, mode, setMode, isTurned, trimmed, isTaken, reorder, holding, steps,
@@ -123,7 +123,7 @@ export function AnimationEditor(props: AnimationEditorProps): JSX.Element {
   return (
     <div class="anim-edit">
       <AnimHead name={draft.name} onName={(name) => { draft.setName(name); draft.changed(); }} summary={planSummary(plan, knobs.loop)}
-        dirty={draft.dirty} taken={isTaken} canSave={!!plan && !!trimmed && !isTaken} onSave={actions.store} />
+        dirty={draft.dirty} taken={isTaken} canSave={!!plan && !!trimmed && !isTaken} busy={actions.busy} onSave={actions.store} />
       <TimingKnobs knobs={knobs} set={draft.set} runs={runs.draft ?? runsText(runs.runs)} onRuns={runs.type} onRunsBlur={runs.blur} looping={!!runs.loopRun} />
       <AnimPlayer plan={plan} count={order.length} position={play.position} now={play.now} before={play.before} resample={knobs.resample}
         view={play.view} playing={player.playing} onToggle={() => player.setPlaying((p) => !p)} onStep={player.step} hint={play.hint(runs.runs)} v={revision} />
@@ -173,11 +173,11 @@ function EditorFoot({ editor }: { editor: Editor }): JSX.Element {
             onFine={() => { draft.history.record(draft.before()); draft.setFine((now) => new Set([...now, seamKey!])); }} /* a shown seam has a key */ />
         : null}
       {plan && plan.notes.length
-        ? <div class="notes">{plan.notes.map((note) => <p class="note">{note}</p>)}</div>
+        ? <div class="notes">{plan.notes.map((note) => <p key={note} class="note">{note}</p>)}</div>
         : null}
-      <PreviewFile knobs={knobs} set={draft.set} item={item} dirty={draft.dirty} onWrite={actions.writeFile} />
+      <PreviewFile knobs={knobs} set={draft.set} item={item} dirty={draft.dirty} busy={actions.busy} onWrite={actions.writeFile} />
       {item && <div class="anim-foot">
-        <button type="button" class="btn text danger" onClick={actions.remove}>{t("remove \"{name}\" from the sheet…", { name: item.name })}</button>
+        <button type="button" class="btn text danger" disabled={actions.busy} aria-busy={actions.busy} onClick={actions.remove}>{t("remove \"{name}\" from the sheet…", { name: item.name })}</button>
       </div>}
     </>
   );

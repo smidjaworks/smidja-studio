@@ -82,7 +82,7 @@ export type PixelSnap = { size: number; detected: boolean; from: number[]; to: n
 export type Layout = {
   sheet: LayoutSheet;
   frames: LayoutFrame[];
-  sets?: { set: string | null; first: number; count: number; order?: string[] }[];
+  sets?: { set: string | null; first: number; count: number; order?: string[]; left_out?: string[] }[];
   occupancy: number;
   source: { count: number };
   pixel_snap?: PixelSnap | null;
@@ -128,6 +128,9 @@ export function gridCells(sheet: LayoutSheet | null | undefined, knobs: PackKnob
     h: ch,
   }));
 }
+
+// A grid of more columns than this draws no numbers on its cells: they would not fit.
+export const NUMBERED_COLUMNS = 16;
 
 // A box over the sheet preview, as percentages of the sheet, so it scales with the picture.
 export const boxStyle = (box: { x: number; y: number; w: number; h: number }, sheet: { width: number; height: number }): string =>

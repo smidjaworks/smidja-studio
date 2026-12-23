@@ -28,8 +28,8 @@ import { AnimationList } from "./animate_list.js";
 import { AnimationEditor } from "./animate_editor.js";
 import { FlipEditor } from "./animate_flip.js";
 import { useHeldDrafts } from "./animate_held.js";
-import { grouped, opened } from "./animate_model.js";
-import type { Draft, SheetAnimation, SheetState } from "./animate_model.js";
+import { grouped, opened, NEW, NEW_FLIP } from "./animate_model.js";
+import type { SheetAnimation, SheetState } from "./animate_model.js";
 import "../stage_keys.js";
 import { t } from "../../../lib/i18n.js";
 
@@ -44,13 +44,13 @@ function useSheet(version: string | null) {
   const showBanner = useBanner();
   const [read] = useAnswer<SheetState>(() => api.animate.state(), [version], { onError: (error) => showBanner.error(error) });
   const [sheet, setSheet] = useState<SheetState | null>(null);
-  const [chosen, setChosen] = useState<string | null>(null); // a name, "+new", or "+flip" (of `flipping`)
+  const [chosen, setChosen] = useState<string | null>(null); // a name, NEW, or NEW_FLIP (of `flipping`)
   useEffect(() => {
     if (!read) return;
     setSheet(read);
     const rows = grouped(read.animations);
-    setChosen((now) => (now && (now === "+new" || rows.some((a) => a.name === now))
-      ? now : rows.length ? rows[0].name : "+new"));
+    setChosen((now) => (now && (now === NEW || rows.some((a) => a.name === now))
+      ? now : rows.length ? rows[0].name : NEW));
   }, [read]);
   return { sheet, setSheet, chosen, setChosen };
 }
@@ -75,7 +75,7 @@ function sheetActions(view: SheetView, sheet: SheetState, onSaved?: () => void) 
   const names = [...new Set([...rows.map((a) => a.name), ...sheet.animations.map((a) => a.name)])];
   const item = rows.find((a) => a.name === chosen) || null;
   const open = (key: string) => { setChosen(key); setFresh((n) => n + 1); };
-  const draftKey = item ? item.name : "+new";
+  const draftKey = item ? item.name : NEW;
   const withAnimations = (animations: SheetAnimation[]) => setSheet({ ...sheet, animations });
   const forget = (...keys: string[]) => setDrafts((now) => {
     const next = { ...now };
@@ -87,28 +87,27 @@ function sheetActions(view: SheetView, sheet: SheetState, onSaved?: () => void) 
     const from = opened(item, sheet.count, sheet.sets);
     let n = 2;
     while (names.includes(`${item.name}-${n}`)) n += 1;
-    setDrafts((now) => ({ ...now, "+new": { ...from, name: `${item.name}-${n}`, dirty: true } }));
-    open("+new");
+    setDrafts((now) => ({ ...now, [NEW]: { ...from, name: `${item.name}-${n}`, dirty: true } }));
+    open(NEW);
+  };
+  // A flip keeps no draft: it has nothing to lose but its name and which way it mirrors.
+  const storedFlip = (animations: SheetAnimation[], name: string) => {
+    withAnimations(animations);
+    setChosen(name);
+    if (onSaved) onSaved();
   };
   return {
     rows, names, item, open, draftKey, copy,
     stored: (animations: SheetAnimation[], name: string) => {
-      withAnimations(animations);
       forget(draftKey, name);
-      setChosen(name);
-      if (onSaved) onSaved();
+      storedFlip(animations, name);
     },
     removed: (animations: SheetAnimation[]) => {
       withAnimations(animations);
       forget(draftKey);
-      open(animations.length ? grouped(animations)[0].name : "+new");
+      open(animations.length ? grouped(animations)[0].name : NEW);
     },
-    // A flip keeps no draft: it has nothing to lose but its name and which way it mirrors.
-    storedFlip: (animations: SheetAnimation[], name: string) => {
-      withAnimations(animations);
-      setChosen(name);
-      if (onSaved) onSaved();
-    },
+    storedFlip,
     reorderRows: (from: number, to: number) => reorderRows(view, sheet, rows.map((a) => a.name), [from, to], onSaved),
   };
 }
@@ -147,9 +146,9 @@ export function SheetAnimations({ version, onSaved, onPack }: SheetAnimationsPro
   return (
     <div class="anim-split">
       <AnimationList sheet={sheet} rows={rows} item={item} chosen={chosen} flipping={flipping} drafts={drafts}
-        onOpen={open} onMove={onMove} onCopy={copy} onFlip={() => { if (item) { setFlipping(item.name); open("+flip"); } }} />
-      {chosen === "+flip" || (item && item.flip_of)
-        ? <FlipEditor key={`${version}:${chosen}:${fresh}`} sheet={sheet} item={chosen === "+flip" ? null : item}
+        onOpen={open} onMove={onMove} onCopy={copy} onFlip={() => { if (item) { setFlipping(item.name); open(NEW_FLIP); } }} />
+      {chosen === NEW_FLIP || (item && item.flip_of)
+        ? <FlipEditor key={`${version}:${chosen}:${fresh}`} sheet={sheet} item={chosen === NEW_FLIP ? null : item}
             of={flipping} names={names} onStored={storedFlip} onRemoved={removed} />
         : <AnimationEditor key={`${version}:${draftKey}:${fresh}`} sheet={sheet} item={item}
             start={drafts[draftKey] || null} names={names}

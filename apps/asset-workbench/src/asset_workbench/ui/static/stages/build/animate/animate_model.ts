@@ -41,6 +41,10 @@ export type AnimKnobs = Timing & FileKnobs;
 // Compose times its drawn frames with the same knobs.
 export const DEFAULTS: Omit<AnimKnobs, "frames"> = (({ frames, ...timing }) => ({ ...timing, ...FILE }))(TIMING);
 
+// What the list has chosen when it is no animation of the sheet: a new one, or a flip being made.
+export const NEW = "+new";
+export const NEW_FLIP = "+flip";
+
 // A sheet frame played several times where it stands: {sheet frame: times}.
 export type Repeats = Record<number, number>;
 // A stretch of sheet frames played `times` over, by sheet frame (`times` 0: until the game says).
@@ -109,9 +113,9 @@ export type Draft = { knobs: Timing; repeats: Repeats; runs?: Run[]; name?: stri
 const shiftHold = (text: string, by: number) =>
   text.replace(/^(\d+)(?:-(\d+))?(?==)/, (_, a: string, b?: string) =>
     [a, b].filter((n) => n != null).map((n) => Number(n) + by).join("-"));
-export const holdsOut = (text: string): string[] =>
+const holdsOut = (text: string): string[] =>
   text ? text.split(",").map((part) => part.trim()).filter(Boolean).map((part) => shiftHold(part, -1)) : [];
-export const holdsIn = (list: string[] | null | undefined): string => (list || []).map((part) => shiftHold(part, 1)).join(", ");
+const holdsIn = (list: string[] | null | undefined): string => (list || []).map((part) => shiftHold(part, 1)).join(", ");
 
 const orNull = (value: number | string) => (value === "" ? null : Number(value));
 
@@ -289,6 +293,10 @@ export function opened(item: SheetAnimation | null, count: number, sets: SheetSe
 // The preview file's knobs out of all of them.
 export const pickFile = (knobs: FileKnobs): FileKnobs =>
   Object.fromEntries(Object.keys(FILE).map((k) => [k, knobs[k as keyof FileKnobs]])) as FileKnobs;
+
+// Whether another animation of the sheet than `own` (the one being edited) has the name typed.
+export const isNameTaken = (names: string[], name: string, own: { name: string } | null): boolean =>
+  !!name && name !== own?.name && names.includes(name);
 
 // The two ways a flip mirrors.
 export const FLIPS: [string, string][] = [["h", w("left – right")], ["v", w("up – down")]];

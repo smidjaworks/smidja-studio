@@ -22,14 +22,14 @@ import type { ComposeData, ComposeDoc, ComposeLayout, Layer, LayerKey, PlanRow }
 import type { LayerSource, PicturePick } from "./compose_sources.js";
 import { holdKeys } from "./holds.js";
 import type { Holding } from "./holds.js";
+import { LAYER_NAME_MAX } from "./edit/model/layout.js";
 
-export { MAX_HOLD_MS } from "./holds.js";
 export const MAX_LAYERS = 8; // compose.py's MAX_LAYERS
 
 // The open set's build stage, as the host hands it to a page.
 export type ComposeStageInfo = { input: string; count: number; revision?: string | null };
 export type ComposeKnobs = typeof DEFAULTS;
-export type ComposePlan = Answer<"planCompose">;
+type ComposePlan = Answer<"planCompose">;
 type Commit = (next: ComposeDoc, group?: string | null) => void;
 
 // The knobs' plan of the composed animation: asked again whenever the knobs or layers change, and
@@ -104,23 +104,15 @@ export function useComposeDoc(stage: ComposeStageInfo) {
 export function usePlayback(plan: ComposePlan | null, layout: ComposeLayout | null, speed = 1) {
   const order = plan ? plan.animate.order : layout ? layout.base.map((_, p) => p) : [];
   const durations = plan ? plan.animate.effective : [];
-  const { at, setAt, playing, setPlaying } = usePlayer(order.length, (i) => durations[i], { playing: false, speed });
+  const { at, playing, setPlaying, step, goTo } = usePlayer(order.length, (i) => durations[i], { playing: false, speed });
   const place = Math.min(at, order.length - 1);
   const position = order.length ? order[place] : 0;
   const before = order.length ? order[(place - 1 + order.length) % order.length] : 0;
-  const seekPlayed = (i: number) => {
-    setPlaying(false);
-    setAt(i);
-  };
   const seek = (p: number) => {
     const index = order.indexOf(p);
-    seekPlayed(index >= 0 ? index : p);
+    goTo(index >= 0 ? index : p);
   };
-  const step = (delta: number) => {
-    setPlaying(false);
-    setAt((now) => (now + delta + order.length) % order.length);
-  };
-  return { order, at, position, before, isPlaying: playing, setPlaying, seek, seekPlayed, step };
+  return { order, at, position, before, isPlaying: playing, setPlaying, seek, seekPlayed: goTo, step };
 }
 
 // How long a composed position plays: its hold, else its base frame's milliseconds in the sheet
@@ -135,7 +127,7 @@ export function useHolds(doc: ComposeDoc, data: ComposeData, knobs: ComposeKnobs
   const holdingAt = (p: number): Holding => ({
     position: p, held: holds[String(p)] ?? null, own: ownMs(p), hold: (ms, typed) => hold(p, ms, typed ? `hold-${p}` : undefined),
   });
-  return { holds, ownMs, msAt, hold, holdingAt };
+  return { holds, msAt, holdingAt };
 }
 
 type PlacingOptions = {
@@ -238,7 +230,7 @@ export function useLayerRows({ doc, commit, setBaseHidden }: StackOptions) {
   const find = (id: string) => doc.layers.find((l) => l.id === id);
   const rename = (id: string, name: string) => {
     const target = find(id);
-    const clean = String(name || "").trim().slice(0, 40);
+    const clean = String(name || "").trim().slice(0, LAYER_NAME_MAX);
     if (!target || clean === nameOf(target)) return;
     commit(mapLayer(doc, id, { name: clean && clean !== id ? clean : undefined }));
   };

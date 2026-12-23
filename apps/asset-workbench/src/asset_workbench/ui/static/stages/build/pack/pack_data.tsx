@@ -4,7 +4,7 @@
 
 import type { JSX } from "preact";
 import type { Layout, LayoutDrift, LayoutFrame } from "./pack_model.js";
-import { t, tx } from "../../../lib/i18n.js";
+import { t, tx, tw } from "../../../lib/i18n.js";
 
 type AnchorBox = Schema<"AnchorBox">;
 
@@ -12,8 +12,8 @@ type AnchorBox = Schema<"AnchorBox">;
 const list = (value: AnchorBox | number[] | undefined): string => {
   if (!value) return t("none");
   if (Array.isArray(value)) return value.join(", ");
-  if ("points" in value) return `polygon · ${value.points.map((corner) => corner.join(",")).join(" ")}`;
-  return `${value.shape} · ${value.box.join(", ")}`;
+  if ("points" in value) return `${t("polygon")} · ${value.points.map((corner) => corner.join(",")).join(" ")}`;
+  return `${tw(value.shape)} · ${value.box.join(", ")}`;
 };
 
 // How the set's heights drift, in one line: the frames the survey flagged, or nothing.

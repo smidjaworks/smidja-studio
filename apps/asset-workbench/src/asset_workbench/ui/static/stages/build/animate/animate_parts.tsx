@@ -8,7 +8,7 @@ import type { JSX } from "preact";
 import { IconFilm } from "../../../ui/icons.js";
 import { EmptySlot } from "../../../ui/empty.js";
 import { NumberField, TextField } from "../../../ui/fields.js";
-import { Segmented, Switch } from "../../../ui/toggles.js";
+import { Segmented, Switch, checkedOf } from "../../../ui/toggles.js";
 import { behindClass, PixelGrid, viewScale, ViewBar } from "../../../shared/anim_play.js";
 import type { ViewChoices } from "../../../shared/anim_play.js";
 import { moved } from "../../../lib/collections.js";
@@ -16,8 +16,6 @@ import * as api from "../api.js";
 import type { AnimKnobs, Picking, Plan } from "./animate_model.js";
 import type { StripReorder } from "./animate_strip.js";
 import { t, tx } from "../../../lib/i18n.js";
-
-type Value = { currentTarget: { value: string } };
 
 type AnimHeadProps = {
   name: string;
@@ -27,19 +25,20 @@ type AnimHeadProps = {
   // Another animation on the sheet has the name.
   taken: boolean;
   canSave: boolean;
+  busy: boolean;
   onSave: () => void;
 };
 
-export function AnimHead({ name, onName, summary, dirty, taken, canSave, onSave }: AnimHeadProps): JSX.Element {
+export function AnimHead({ name, onName, summary, dirty, taken, canSave, busy, onSave }: AnimHeadProps): JSX.Element {
   return (
     <div class="anim-head">
       <TextField label={t("name")} title={t("the animation's name, as the game will call it (idle, run, attack)")}
         value={name} placeholder={t("idle")}
-        onInput={(e: Value) => onName(e.currentTarget.value)} />
+        onInput={(e) => onName(e.currentTarget.value)} />
       <span class="anim-sum">{summary}
         {dirty ? <span class="unsaved"> {t("· not saved")}</span> : null}</span>
       <span class="anim-acts">
-        <button type="button" class="btn filled" disabled={!canSave} onClick={onSave}
+        <button type="button" class="btn filled" disabled={!canSave || busy} aria-busy={busy} onClick={onSave}
           title={taken ? t("another animation on this sheet has that name") : t("keep it in the sheet's atlas, where the engine exports read it")}>
           {t("save to sheet")}</button>
       </span>
@@ -68,23 +67,23 @@ export function TimingKnobs({ knobs, set, runs, onRuns, onRunsBlur, looping }: T
         onInput={(e) => set("duration", e.currentTarget.value)} />
       <TextField label={t("durations")} title={t("milliseconds per frame, spelled out: 100x3,500,100x2")}
         value={knobs.durations} placeholder="100x3,500"
-        onInput={(e: Value) => set("durations", e.currentTarget.value)} />
+        onInput={(e) => set("durations", e.currentTarget.value)} />
       <TextField label={t("holds")} title={t("hold some frames longer: last=400, 5-8=200 (positions in the animation, from 1)")}
         value={knobs.holds} placeholder={t("last=400")}
-        onInput={(e: Value) => set("holds", e.currentTarget.value)} />
+        onInput={(e) => set("holds", e.currentTarget.value)} />
       <TextField label={t("runs")} title={t("frames played more than once, one pass after another, numbered as on the strip: 3-6x3; x0 loops until the game says")}
         value={runs} placeholder="3-6x3"
-        onInput={(e: Value) => onRuns(e.currentTarget.value)}
+        onInput={(e) => onRuns(e.currentTarget.value)}
         onBlur={onRunsBlur} />
       <NumberField label={t("loop")} title={looping ? t("the loop part loops until the game says; the start and the end play once") : t("times it plays, 0 for forever")}
         min="0" value={knobs.loop} disabled={looping}
         onInput={(e) => set("loop", e.currentTarget.value)} />
       <Switch label={t("reverse")} title={t("play the frames backwards")}
         checked={knobs.reverse}
-        onChange={(e) => set("reverse", (e.currentTarget as HTMLInputElement).checked)} />
+        onChange={(e) => set("reverse", checkedOf(e))} />
       <Switch label={t("boomerang")} title={t("append the return leg for a ping-pong loop")}
         checked={knobs.boomerang}
-        onChange={(e) => set("boomerang", (e.currentTarget as HTMLInputElement).checked)} />
+        onChange={(e) => set("boomerang", checkedOf(e))} />
     </div>
   );
 }

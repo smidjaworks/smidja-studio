@@ -19,6 +19,7 @@
 import type { JSX } from "preact";
 import { useRef, useState } from "../../../vendor/hooks.module.js";
 import { useBanner, ACTION_TOAST_MS } from "../../../ui/banner.js";
+import { useAction } from "../../../ui/action.js";
 import { setOfFolder } from "../../../lib/format.js";
 import * as api from "../api.js";
 import { StageHead } from "../chrome.js";
@@ -76,20 +77,20 @@ type Shown = { revision?: string; sheet?: string };
 function usePackSave(knobs: PackKnobs, joining: { current: Joining }, shown: Shown, onward: Onward, onSaved?: () => void) {
   const showBanner = useBanner();
   const [saves, setSaves] = useState(0);
-  const save = async () => {
-    try {
-      const data = await api.pack.save({ ...payload(knobs), ...joinedBody(joining.current), ...shown });
-      // Lost frames are an error and stay; a plain save's toast stays long enough to take its way on.
-      if (data.changed.length) showBanner.error(savedLine(data));
-      else showBanner.done(savedLine(data), { action: onwardOf(data, onward), ms: ACTION_TOAST_MS });
-      setSaves((n) => n + 1);
-      if (onSaved) onSaved();
-    } catch (error) {
-      showBanner.error(error as Error);
-    }
+  const { busy, run } = useAction();
+  const onDone = (data: Saved) => {
+    // Lost frames are an error and stay; a plain save's toast stays long enough to take its way on.
+    if (data.changed.length) showBanner.error(savedLine(data));
+    else showBanner.done(savedLine(data), { action: onwardOf(data, onward), ms: ACTION_TOAST_MS });
+    setSaves((n) => n + 1);
+    if (onSaved) onSaved();
   };
-  return { saves, save };
+  const save = () => run(() => api.pack.save({ ...payload(knobs), ...joinedBody(joining.current), ...shown }), { onDone });
+  return { saves, save, busy };
 }
+
+// The room a snapped sheet is enlarged into.
+const SNAP_ROOM = { width: 600, height: 240 };
 
 // The sheet as the preview draws it: snapped or not, a snapped (small) sheet drawn a whole
 // number of times larger so its pixels show, and the grid of its cells.
@@ -97,7 +98,7 @@ function sheetPicture(layout: Layout | null, knobs: PackKnobs) {
   const snapped = layout && layout.pixel_snap;
   const sheet = layout && layout.sheet;
   const zoom = snapped && snapped.size > 1 && sheet
-    ? Math.max(1, Math.floor(Math.min(600 / sheet.width, 240 / sheet.height))) : 1;
+    ? Math.max(1, Math.floor(Math.min(SNAP_ROOM.width / sheet.width, SNAP_ROOM.height / sheet.height))) : 1;
   return { snapped, sheet, zoom, cells: gridCells(sheet, knobs) };
 }
 
@@ -124,7 +125,7 @@ export function PackStage({ stage, sheet: sheetName, onSaved, onAssign, startVie
   const joining = useRef<Joining>({ joined: [], own: "", ownAt: 0, order: {}, leftOut: {} });
   const sheetImg = useRef<HTMLImageElement | null>(null);
   const { knobs, set, notify, layout, preview, snapPair } = usePackLayout(joining);
-  const { saves, save } = usePackSave(knobs, joining, { revision: stage.revision, sheet: sheetName }, { onAssign, onAnimate: () => setView("animations") }, onSaved);
+  const { saves, save, busy } = usePackSave(knobs, joining, { revision: stage.revision, sheet: sheetName }, { onAssign, onAnimate: () => setView("animations") }, onSaved);
   const sets = useSheetSets(joining, () => notify(knobs), saves);
   const saved = useSavedAnimations(saves, view === "animations");
   const exporting = knobs.exports.length;
@@ -151,7 +152,7 @@ export function PackStage({ stage, sheet: sheetName, onSaved, onAssign, startVie
             <AnimationsLine animations={saved.animations} toMake={toMakeOf(sets, name, saved.animations)} name={name}
               onEdit={view !== "animations" ? () => setView("animations") : null} />
           </div>
-          <button type="button" class="btn filled" disabled={!layout} onClick={save}>
+          <button type="button" class="btn filled" disabled={!layout || busy} aria-busy={busy} onClick={save}>
             {exporting ? tn(exporting, "save sheet + {n} export", "save sheet + {n} exports") : t("save sheet")}
           </button>
         </div>

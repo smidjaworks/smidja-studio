@@ -18,7 +18,6 @@ import type { SetRow, useSheetSets } from "./pack_sets.js";
 import { t, tn } from "../../../lib/i18n.js";
 
 type Sets = ReturnType<typeof useSheetSets>;
-type Value = { currentTarget: { value: string } };
 
 type SetsCardProps = {
   sets: Sets;
@@ -82,7 +81,7 @@ function OwnSetRow({ at, name, count, joining, animation, onAnimation }: OwnSetR
       {joining && <>
         <TextField bare label={t("animation {name} brings", { name })} className="select text pack-set-anim"
           value={animation} placeholder={name} maxLength={64}
-          onInput={(e: Value) => onAnimation(e.currentTarget.value)} />
+          onInput={(e) => onAnimation(e.currentTarget.value)} />
         <span class="pack-set-gap" aria-hidden="true"></span>
       </>}
     </div>
@@ -103,7 +102,7 @@ function JoinedSetRow({ at, row, onAnimation, onTakeOff }: JoinedSetRowProps): J
       <span class="pack-set-count">{row.count}</span>
       <TextField bare label={t("animation {name} brings", { name: rowName(row) })} className="select text pack-set-anim"
         value={row.animation} placeholder={rowName(row)} maxLength={64}
-        onInput={(e: Value) => onAnimation(e.currentTarget.value)} />
+        onInput={(e) => onAnimation(e.currentTarget.value)} />
       <IconButton icon={IconX} size="sm" label={t("take {name} off the sheet", { name: rowName(row) })} hint={t("take it off the sheet")}
         onClick={() => onTakeOff(row.set)} />
     </div>

@@ -13,7 +13,7 @@ import { errorText, t, tn } from "../../lib/i18n.js";
 import { heightsOff, laneKnobs, pickSuggested, removeBackground } from "./lane.js";
 import type { LaneKnobs } from "./lane.js";
 import { MAX_FRAMES, slug } from "./moves_model.js";
-import { freeName, takenNames } from "../../shared/replace_set.js";
+import { freeName, takenNames, SET_NAME_MAX } from "../../shared/replace_set.js";
 import type { FrameSet, LineStatus, SheetLine, SheetMove, SheetState } from "./moves_model.js";
 import { AssignMoves } from "./moves_assign.js";
 import type { Moves } from "./use_moves.js";
@@ -39,9 +39,10 @@ function sheetRun(name: string, moves: SheetMove[], onState: (state: SheetState)
   const set = (change: Partial<SheetState>) => { now = { ...now, ...change }; onState(now); };
   return {
     set, now: () => now,
-    line: (id: string, status: LineStatus, text = "") => set({ lines: { ...now.lines, [id]: { ...now.lines[id], status, text } } }),
-    // A line that keeps the frame set it reached, so a stopped move's button can open it.
-    lineWith: (id: string, status: LineStatus, text: string, result: FrameSet) => set({ lines: { ...now.lines, [id]: { status, text, result } } }),
+    // `result` is the frame set the move reached, which a stopped move's button opens; a line said
+    // without one keeps the one it had.
+    line: (id: string, status: LineStatus, text = "", result = now.lines[id]?.result) =>
+      set({ lines: { ...now.lines, [id]: { status, text, result } } }),
   };
 }
 
@@ -60,17 +61,17 @@ async function throughLane(run: SheetRun, move: SheetMove, knobs: LaneKnobs, tak
   run.line(move.id, "running", t("{n} frames · picking", { n: made.frames.length }));
   const { picks, tooFew } = await pickSuggested(knobs, name);
   if (tooFew) {
-    run.lineWith(move.id, "stopped", tooFew, made);
+    run.line(move.id, "stopped", tooFew, made);
     return null;
   }
   run.line(move.id, "running", t("picked {n} · removing the background", { n: picks.length }));
   const cut = await removeBackground(knobs);
   const spread = await heightsOff();
   if (spread) {
-    run.lineWith(move.id, "stopped", t("heights differ by {spread}%: look before packing", { spread }), cut);
+    run.line(move.id, "stopped", t("heights differ by {spread}%: look before packing", { spread }), cut);
     return null;
   }
-  run.lineWith(move.id, "ready", t("picked {n} · cut out", { n: picks.length }), cut);
+  run.line(move.id, "ready", t("picked {n} · cut out", { n: picks.length }), cut);
   return { move, set: cut.name, result: cut };
 }
 
@@ -119,11 +120,17 @@ const sheetMovesOf = (moves: Moves): SheetMove[] => moves.session.asked
   .filter((move) => moves.session.picks[move.id])
   .map((move) => ({ ...move, clip: moves.session.picks[move.id], range: moves.session.ranges[move.id] || null }));
 
+// How long the name may be: each set is the name, a dash and its move (throughLane), with room for
+// the "-12" a taken one gets, and the server takes a set's name only so long.
+const nameMaxOf = (moves: SheetMove[]): number =>
+  Math.max(1, SET_NAME_MAX - Math.max(0, ...moves.map((move) => move.name.length)) - "-".length - "-12".length);
+
 export function MovesSheet({ moves }: { moves: Moves }): JSX.Element {
   const { source, character, catalog, session, update } = moves;
   const state = session.sheet;
   const picked = sheetMovesOf(moves);
-  const [name, setName] = useState(() => state?.name || slug(source.name) + "-moves");
+  const nameMax = nameMaxOf(picked);
+  const [name, setName] = useState(() => (state?.name || slug(source.name) + "-moves").slice(0, nameMax));
   const [owner, setOwner] = useState(character ? character.id : "");
   const started = state && state.lines ? state : null;
   const isStarted = !!started;
@@ -135,21 +142,19 @@ export function MovesSheet({ moves }: { moves: Moves }): JSX.Element {
     void buildSheet(run, picked, work).finally(work.end);
   };
   return (
-    <div class="moves-build">
-      <div class="moves-build-main stack gap-8">
-        <div class="moves-knobs">
-          <Captioned label={t("frame sets and sheet")} className="grow">
-            <TextField bare label={t("frame sets and sheet")} value={name} disabled={isStarted} maxLength={80}
-              onInput={(e) => setName(e.currentTarget.value)} /></Captioned>
-          {!isStarted && <button type="button" class="btn filled" disabled={!name.trim()} onClick={start}>
-            {tn(picked.length, "build {n} move", "build {n} moves")}</button>}
-        </div>
-        <span class="hint">{t("Each clip is extracted, thinned to the frames that stand out and cut out, as a frame set of its own, with the knobs each build page last remembered; the moves that went through share one sheet, an animation each.")}</span>
-        <SheetLines moves={picked} state={started} />
-        <DialogError error={started && started.failed} />
-        {started && started.sheet && <AssignMoves sheet={started.sheet} types={catalog ? catalog.anim_types : []}
-          characters={catalog ? catalog.characters : []} character={character} owner={owner} onOwner={setOwner} faces={session.faces} />}
+    <div class="moves-build stack gap-8">
+      <div class="moves-knobs">
+        <Captioned label={t("frame sets and sheet")} className="grow">
+          <TextField bare label={t("frame sets and sheet")} value={name} disabled={isStarted} maxLength={nameMax}
+            onInput={(e) => setName(e.currentTarget.value)} /></Captioned>
+        {!isStarted && <button type="button" class="btn filled" disabled={!name.trim()} onClick={start}>
+          {tn(picked.length, "build {n} move", "build {n} moves")}</button>}
       </div>
+      <span class="hint">{t("Each clip is extracted, thinned to the frames that stand out and cut out, as a frame set of its own, with the knobs each build page last remembered; the moves that went through share one sheet, an animation each.")}</span>
+      <SheetLines moves={picked} state={started} />
+      <DialogError error={started && started.failed} />
+      {started && started.sheet && <AssignMoves sheet={started.sheet} types={catalog ? catalog.anim_types : []}
+        characters={catalog ? catalog.characters : []} character={character} owner={owner} onOwner={setOwner} faces={session.faces} />}
     </div>
   );
 }

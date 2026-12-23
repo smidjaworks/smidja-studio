@@ -29,7 +29,7 @@ async function usersOf(name: string): Promise<string[]> {
 }
 
 // `stays` says what is not touched; a flip says its own.
-export function removeAsk(name: string, animations: SheetAnimation[], stays = t("The frames themselves stay on the sheet.")): RemoveAsk {
+function removeAsk(name: string, animations: SheetAnimation[], stays = t("The frames themselves stay on the sheet.")): RemoveAsk {
   const flips = animations.filter((animation) => animation.flip_of === name).length;
   return {
     goes: flips ? [[t("flips of it"), flips]] : undefined,
@@ -38,3 +38,8 @@ export function removeAsk(name: string, animations: SheetAnimation[], stays = t(
     stays,
   };
 }
+
+// The question asked before `name` is taken off the sheet; whether the person said yes.
+export const askRemove = (name: string, animations: SheetAnimation[], stays?: string) =>
+  api.askFirst({ title: t("remove “{name}” from the sheet?", { name }), action: t("remove “{name}”", { name }), danger: true,
+    remove: removeAsk(name, animations, stays) });

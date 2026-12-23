@@ -6,7 +6,7 @@ import type { JSX } from "preact";
 import { IconArrowDown, IconArrowUp, IconCopy, IconEye, IconImage, IconPencil, IconTrash } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
 import * as api from "./api.js";
-import { BASE, isShadow, nameOf, sourceLabel } from "./compose_model.js";
+import { BASE, isShadow, nameOf, sourceLabel, blendWord } from "./compose_model.js";
 import type { ComposeData, Layer } from "./compose_model.js";
 import type { LayerRowData } from "../../shared/layers_strip.js";
 import { keyOf } from "../../lib/keymap.js";
@@ -14,7 +14,7 @@ import { t, tn } from "../../lib/i18n.js";
 
 // A menu row that runs something when it is picked.
 export type RunItem = Exclude<MenuItem, "divider"> & { run: () => void };
-export type LayerMenu = { label: string; head?: JSX.Element; items: (RunItem | "divider")[] };
+type LayerMenu = { label: string; head?: JSX.Element; items: (RunItem | "divider")[] };
 
 type RowsOptions = {
   layers: Layer[]; data: ComposeData; sheet: string; selected: string | null; isBaseHidden: boolean; v?: string | null;
@@ -26,7 +26,7 @@ function lineOf(layer: Layer, isGone: boolean): string {
   const opacity = (layer.opacity ?? 100) < 100 ? ` · ${Math.round(layer.opacity)}%` : "";
   if (isShadow(layer)) return t("under the base") + opacity;
   const span = layer.use ? ` · ${layer.use[0] + 1}–${layer.use[1] + 1}` : "";
-  const blend = layer.blend && layer.blend !== "normal" ? ` · ${layer.blend}` : "";
+  const blend = layer.blend && layer.blend !== "normal" ? ` · ${blendWord(layer.blend)}` : "";
   return t("on {point}", { point: layer.to }) + span + opacity + blend;
 }
 
@@ -78,7 +78,7 @@ export function stripRows(options: RowsOptions): LayerRowData[] {
 }
 
 // What a layer's menu does; each names the layer it was opened on.
-export type MenuActions = {
+type MenuActions = {
   rename: (id: string) => void; duplicate: (id: string) => void; replace: (id: string) => void;
   toFront: (id: string) => void; behind: (id: string) => void; solo: (id: string) => void; remove: (id: string) => void;
 };
