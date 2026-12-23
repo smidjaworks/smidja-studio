@@ -103,7 +103,7 @@ function NewRow({ label, autoFocus, onKeep, onLeave }: { label: string; autoFocu
   );
 }
 
-export type ScriptProps = {
+type ScriptProps = {
   data: DialogView;
   blocks: Map<string, string | null>;
   picked: string | null;

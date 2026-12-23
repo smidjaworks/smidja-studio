@@ -6,7 +6,7 @@
 
 import type { ComponentType, JSX } from "preact";
 import { t, tw, w } from "../../../../lib/i18n.js";
-import { keyOf } from "../../../../lib/keymap.js";
+import { keyOf, withKey } from "../../../../lib/keymap.js";
 import { IconFlipAcross, IconFlipDown, IconRotate, IconTurnLeft, IconTurnRight } from "../../../../ui/icons.js";
 import type { IconProps } from "../../../../ui/icons.js";
 import { IconButton } from "../../../../ui/icon_button.js";
@@ -30,7 +30,7 @@ const QUICK: [Spec, string, ComponentType<IconProps>, string][] = [
 function QuickButtons({ transform }: { transform: TransformBar }): JSX.Element {
   return (
     <>
-      {QUICK.map(([spec, id, Icon, words]) => <IconButton key={id} icon={Icon} label={tw(words)} hint={`${tw(words)} (${keyOf("edit", id)})`}
+      {QUICK.map(([spec, id, Icon, words]) => <IconButton key={id} icon={Icon} label={tw(words)} hint={withKey(tw(words), keyOf("edit", id))}
         onClick={() => transform.run(spec)} />)}
     </>
   );

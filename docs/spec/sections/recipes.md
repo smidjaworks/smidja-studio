@@ -72,7 +72,7 @@ chosen step's form below, the planner a band at the foot).
   runs. A `PageHead` (*recipes*, the counts), the
   place's `EmptyState` (*what should the board become?*), the planner's box with *made on* and
   *plan it* (its one filled button; the plan opens the place as its draft, the exchange then told
-  in the band), start lines as `Chip`s that fill the box, and *or open a recipe*: a `ListRow` per
+  in the band; a plan that failed says why under the box), start lines as `Chip`s that fill the box, and *or open a recipe*: a `ListRow` per
   recipe (its steps' labels, what it runs on, its steps and runs) that opens it; when the recipes
   cannot be read, an inline `CouldNotLoad` says why with *try again* (desktop look canvas
   2026-12-04, A4). *Start over* comes back

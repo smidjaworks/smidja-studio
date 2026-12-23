@@ -89,7 +89,7 @@ async function packMoves(run: SheetRun, ready: ReadyMove[], knobs: LaneKnobs): P
 }
 
 // Every move in turn, then the sheet of those that went through. The build runs in this page: it
-// says how far it is to the jobs bar (state/page_work.ts), and a stop asked there is heard
+// says how far it is to the jobs page (state/page_work.ts), and a stop asked there is heard
 // between two moves (the move it is on finishes; the frame sets made so far stay).
 async function buildSheet(run: SheetRun, moves: SheetMove[], work: WorkReport): Promise<void> {
   const knobs = laneKnobs();

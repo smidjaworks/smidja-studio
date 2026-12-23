@@ -1,5 +1,5 @@
 // What a board chat's line may reach besides the board (docs/adr/0001, phase 8): the web, through
-// Tavily. A registry (lib/flags.ts): an entry belonging to a feature names it, and `chatReaches()`
+// the search provider settings › web search has chosen. A registry (lib/flags.ts): an entry belonging to a feature names it, and `chatReaches()`
 // answers the list with what is off left out, so the chat never asks a flag
 // (tests/ui/test_flags_boundary.py).
 

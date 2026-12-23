@@ -112,7 +112,7 @@ export const isCutOff = (job: Pick<TrackedJob, "entry">): boolean => job.entry?.
 // its caller waits for it, and it stops at once, with no image to finish first.
 export const isCalled = (entry: Pick<RenderEntry, "kind"> | undefined): boolean => entry?.kind === "describe" || entry?.kind === "split";
 
-// A place in a line, as renders and the jobs bar say it; one a restart cut off has no place until the line goes on.
+// A place in a line, as renders and the jobs page say it; one a restart cut off has no place until the line goes on.
 export const placeText = (place: number | undefined, isHeld: boolean): string =>
   (isHeld ? t("cut off by a restart") : place ? t("number {n} in line", { n: place }) : t("waiting"));
 
@@ -124,7 +124,7 @@ export const stepText = (job: TrackedJob | null): string | null =>
 // or before a reload).
 function adoptedJob(entry: RenderEntry, key: string | null, place: number): TrackedJob {
   return {
-    // A describe or a split shows on no stage of its own: the jobs bar is where it is followed.
+    // A describe or a split shows on no stage of its own: the jobs page is where it is followed.
     ...freshJob(entry.id, entry.label, isCalled(entry) ? null : "generate"), queued: entry.state !== "running",
     render: true, project: key, adopted: true, entry, place, held: [], stopped_prompts: [], paused: false,
   };

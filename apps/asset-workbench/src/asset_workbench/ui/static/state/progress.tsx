@@ -55,7 +55,7 @@ function useJobState(): { track: Track; state: JobState } {
   const { jobs } = store;
   return {
     track,
-    // `shown`: the stage on screen, whose own panel shows its job in full (the jobs bar lists it
+    // `shown`: the stage on screen, whose own panel shows its job in full (the jobs page lists it
     // under *here, on this page*).
     state: { jobs, line: lineStore.line, cancel, show, dismiss, setViewer, isLive, renders, shown: store.visible.current, view },
   };
@@ -84,7 +84,7 @@ export function useProgress(): Track {
 type UseJobOptions = { tab?: string | null };
 
 // The newest job this stage started, plus the controls. Calling it also tells
-// the provider this stage is on screen, so the bar lists its job as this page's. With opts.tab, only
+// the provider this stage is on screen, so the jobs page lists its job as this page's. With opts.tab, only
 // the jobs started in that generate tab count.
 export function useJob(stage: string, opts: UseJobOptions = {}) {
   const { jobs, line, cancel, show, dismiss, setViewer, renders } = useContext(JobContext);

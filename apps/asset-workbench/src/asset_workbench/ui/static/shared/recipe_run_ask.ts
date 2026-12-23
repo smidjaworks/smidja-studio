@@ -1,4 +1,4 @@
-// Asking the recipes place to open a run from anywhere (the jobs bar's *open the run →* and
+// Asking the recipes place to open a run from anywhere (the jobs page's *open the run →* and
 // *answer…*): the ask waits while the place is not there yet, and the place takes it as it
 // arrives and once it has read the run (panels/recipes/recipes.tsx).
 

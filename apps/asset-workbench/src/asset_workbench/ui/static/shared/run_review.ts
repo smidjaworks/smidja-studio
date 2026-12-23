@@ -2,7 +2,7 @@
 // on its own. A job's renders can sit in several run folders (a retry makes a folder per image),
 // so the run is the job: its address is #/assets?review=1&job=<id>, several jobs (a dialog's
 // renders, a generate run and its retries) with commas, and the server answers their own renders
-// (`job:` in the assets' search, catalog/library_query.py). The jobs bar's finished render cards
+// (`job:` in the assets' search, catalog/library_query.py). The jobs page's finished render cards
 // and generate's "this run" open it; the review stage names the run and drops the filter by its
 // chip.
 

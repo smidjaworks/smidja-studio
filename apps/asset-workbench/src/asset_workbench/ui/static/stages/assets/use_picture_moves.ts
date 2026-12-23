@@ -26,7 +26,7 @@ const CHARACTER_MOVES = "character_moves";
 
 type Opens = (result: FrameSet, stage: string) => void;
 
-// Whose moves they are (a character's, made from its portrait), and the address the jobs bar
+// Whose moves they are (a character's, made from its portrait), and the address the jobs page
 // leads back to.
 export type MovesOwner = { character: MovesCharacter; back: string };
 

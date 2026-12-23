@@ -2,7 +2,7 @@
 // session asked for is settled from the render line by its id (so a reload, or a dialog closed
 // since, loses nothing), one the line no longer holds is let go, and a session whose renders have
 // all ended is told once, by a toast with the button that opens its dialog. Also the strips the
-// jobs bar draws for them. The shell mounts it (app/session_dialogs.tsx).
+// jobs page draws for them. The shell mounts it (app/session_dialogs.tsx).
 
 import { useContext, useEffect, useRef } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
@@ -182,7 +182,7 @@ function tellTask(id: string, task: SessionTask, opened: OpenedDialog | null, sh
   else showBanner.done(t("{what}: ready", { what }), how);
 }
 
-// A session as the jobs bar draws it: one strip for all its renders, the jobs it stands for,
+// A session as the jobs page draws it: one strip for all its renders, the jobs it stands for,
 // the one rendering now, and whether one of them was cut off by a restart (held until the line
 // is resumed).
 export type DialogStrip = { session: DialogSession; job: TrackedJob; current: TrackedJob | null; mine: TrackedJob[]; isCutOff: boolean };
@@ -212,8 +212,8 @@ export function dialogStrips(sessions: DialogSession[], jobs: TrackedJob[]): { s
   return { strips: shown.map((session) => stripOf(session, jobs)), owned };
 }
 
-// A session's task as the jobs bar draws it: one strip, shown while it runs (hidden, it stays in
-// the bar and is left out of the pill's count) and, ended, until its dialog is opened or the
+// A session's task as the jobs page draws it: one strip, shown while it runs (hidden, it stays in
+// the list and is left out of the pill's count) and, ended, until its dialog is opened or the
 // strip dismissed. A task that follows a tracked job
 // counts with it, and that job's own strip is left out (`owned`).
 export type TaskStrip = { session: DialogSession; task: SessionTask; job: TrackedJob };

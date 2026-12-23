@@ -353,6 +353,25 @@ PATTERNS = {
         r"onAssign\((?:[\w.]+, )?underButton\(",
         {"app:shared/assign_menu.tsx"},
     ),
+    "an edge's arrow head (ArrowMarker, shared/plane_parts.tsx)": (
+        r"<marker id=",
+        {
+            "app:shared/plane_parts.tsx",
+            "app:stages/catalog/relation_graph_parts.tsx",  # the relations map's own, smaller head
+        },
+    ),
+    "a picked picture's row in a panel (PickedPicture, shared/picked_picture.tsx)": (
+        _CLASS + r"dsc-picked\b",
+        {"app:shared/picked_picture.tsx"},
+    ),
+    "the agent tools' descriptions read by hand (useAgentTools, shared/use_agent_tools.ts)": (
+        r"\bagentTools\(\)",
+        {"app:lib/agent_tools.ts", "app:shared/use_agent_tools.ts"},
+    ),
+    "a time in ms written by hand (msText, lib/format.ts)": (
+        r"\$\{[\w.]+\.ms\} ms`",
+        set(),
+    ),
 }
 
 # What went wrong in a dialog is a DialogError (D1): a file that draws a dialog holds no error line of

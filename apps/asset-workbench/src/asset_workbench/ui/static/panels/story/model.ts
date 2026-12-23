@@ -20,7 +20,7 @@ export type DialogView = Schema<"DialogView">;
 export type DialogLine = Schema<"DialogLineView">;
 export type FlowNode = Schema<"FlowNode">;
 export type FlowEdge = Schema<"FlowEdge">;
-export type Owed = Schema<"Owed">;
+type Owed = Schema<"Owed">;
 
 // How long the name of an act, a quest or a dialog may be.
 export const NAME_MAX = 120;

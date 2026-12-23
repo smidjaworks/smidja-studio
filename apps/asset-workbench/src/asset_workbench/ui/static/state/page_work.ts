@@ -1,6 +1,6 @@
 // Work this page does by itself, in turns, with no job on the server to follow and no dialog
 // session of its own to hang a task on (dialog_tasks.ts): make moves' sheet build, an import into
-// the assets. It reports here so the jobs bar (panels/jobs/) can list it under *here, on this
+// the assets. It reports here so the jobs page (panels/jobs/) can list it under *here, on this
 // page*; nothing of it outlives the page. What does the work begins it, says how far it is, and
 // ends it whichever way it went:
 //

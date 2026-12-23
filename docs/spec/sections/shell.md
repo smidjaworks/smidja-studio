@@ -325,7 +325,7 @@ another branch.
   posts it (`useFlags().change`, `POST /features`) and reloads the page; a refusal is said under
   the row. When the features could not be read, an inline `CouldNotLoad` offers *reload the page*. The search finds a place by its name and title, under *features ›*. Model prompts
   (`panels/model_prompts_section.tsx`, TODO canvas 2026-11-06, P1; `docs/spec/model-prompts.md`,
-  Layers): a line saying how many are edited with *reset all N…* (a `ConfirmDialog`), then every
+  Layers; unread, an inline `CouldNotLoad` with *try again*): a line saying how many are edited with *reset all N…* (a `ConfirmDialog`), then every
   prompt in a list by group (the id before its first dot; an edited one dotted, a reply contract
   greyed with a lock) beside the one picked: its title, key and *reset to default*, its text in a
   mono `TextArea` kept when the box is left or on ctrl+Enter (the server's refusal under it), its

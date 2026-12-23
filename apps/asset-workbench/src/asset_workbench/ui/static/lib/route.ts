@@ -9,7 +9,7 @@
 // with a game or none, over the place shown, and cannot be turned off. Its section is named by
 // its id, as the settings list has it (#/settings/web_search, #/settings/model_prompts).
 // The jobs page (#/jobs, panels/jobs/page.tsx) is no item of nav.json either: a place the router
-// knows that the rail does not list, opened from the jobs bar, the palette and Shift+J.
+// knows that the rail does not list, opened from the jobs pill, the palette and Shift+J.
 //
 // Generate and compose are the two halves of a project's steps; a step is named as the stepper
 // names it (the generate step is "render", the compose step "scene"). Older links still open:

@@ -326,8 +326,7 @@ def test_a_page_is_a_card_and_is_written_in_its_drawer(workbench, page):
     page.get_by_role("toolbar", name="add to the board").get_by_role(
         "button", name="page", exact=True
     ).click()
-    drawer = page.get_by_role("dialog", name="untitled page")
-    expect(drawer).to_be_visible()
+    expect(page.get_by_role("dialog", name="untitled page")).to_be_visible()
     text = page.get_by_label("the page, in markdown")
     expect(text).to_be_focused()
     expect(page.locator(".bd-page-empty")).to_contain_text("nothing written yet")

@@ -91,7 +91,7 @@ type BoardListProps = {
 };
 
 /**
- * `selection` the ids selected, `hover` the id ringed.
+ * `selection` the ids selected.
  * `onPick(id, event)`, `onShow(id)` (frame it), `onRename(id, name)`, `onHover(id | null)`,
  * `onMenu(id, at)`, `onMoveInto(id, groupId | null)`, `onRelation(edgeId)`; `nameAsk` ({ id })
  * starts typing a name; `waiting` while the pen is held (the rows wait). `width` the width dragged

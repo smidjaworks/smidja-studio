@@ -59,7 +59,7 @@ function useMovesKnobs() {
  * directions, owed}) ticks the moves it owes and is who the sheet's moves go to.
  * `onOpen(result, stage)` opens the build half on the set the sheet was packed from.
  * `id` is the session's when it is not the dialog's own, and `onReopen` what leads back to it
- * from the jobs bar (a picture's page, stages/assets/picture_moves.tsx).
+ * from the jobs page (a picture's page, stages/assets/picture_moves.tsx).
  */
 export type MovesProps = {
   source: MovesSource;

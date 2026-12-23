@@ -1,7 +1,7 @@
 // Importing into the assets (import canvas 2026-11-15): files chosen, dropped on the place or
 // pasted are read and sent in turns, kept at once, and said in a toast; with settings › assets'
 // *list the files first* on they are listed in a dialog instead (import_dialog.tsx), which
-// imports what it is told to. A turn that fails, or a stop asked from the jobs bar, ends the
+// imports what it is told to. A turn that fails, or a stop asked from the jobs page, ends the
 // import there: what the turns before it brought in is said and shown all the same. The rules
 // and the words are import_model.ts.
 
@@ -108,7 +108,7 @@ export function useImport(list: AssetsList, ways: ImportWays) {
     const left = leftText(sent);
     if (left) showBanner.warn(left);
   };
-  // The import is the page's own work: the jobs bar lists it while it goes (state/page_work.ts),
+  // The import is the page's own work: the jobs page lists it while it goes (state/page_work.ts),
   // with a stop when it takes more than one turn (it ends between turns).
   const importNow = (files: File[], tags: string[] = []): Promise<void> => {
     setBusy(true);

@@ -1,7 +1,7 @@
 // The title bar: the mark, then in the middle where the window stands, "fox girl › render › tab 1"
 // (TODO canvas 2026-12-19, w1 and ok-b2): the game's name opens its menu (app/game_menu.tsx), the
 // rest is the search and opens the ctrl+K palette (the games page has the search alone); then the actions grouped by scope, left to right, with a rule between groups:
-// the jobs pill (the jobs bar's button) and the project's history, the log (when settings › log
+// the jobs pill (it opens the jobs page) and the project's history, the log (when settings › log
 // turns it on), then the app (dark mode and settings). While settings is shown
 // (app/settings_dialog.ts) the gear is pressed. What the workbench watches is the status bar's,
 // at the window's foot (app/shell_status_bar.tsx). In the desktop window the bar is the window's
