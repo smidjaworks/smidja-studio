@@ -44,7 +44,7 @@ export function EveryAnimation({ grid, members, animOf, scaleOf, playback, onPla
         : <div class="anim-scroll"><div class="lineup-grid" role="table" aria-label={t("every animation")}>
           <div class="lineup-grid-head" role="row" style={columns}>
             <span role="columnheader"></span>
-            {members.map((character) => <div key={character.id} role="columnheader" class="anim-name">
+            {members.map((character) => <div key={character.id} role="columnheader" class="lineup-name">
               <b>{character.name}</b>
               <span class="hint">{character.standing_height ? t("{role} · set {n} px", { role: character.role, n: character.standing_height }) : character.role}</span>
             </div>)}

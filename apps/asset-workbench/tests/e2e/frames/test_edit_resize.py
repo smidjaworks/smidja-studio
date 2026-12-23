@@ -55,13 +55,13 @@ def _resize_to_a_side_and_a_size(page, panel):
     # 24 art pixels of 8, the white keyed away from every frame: a 14x16 sprite, padded to 32.
     expect(size.locator(".size-readout")).to_have_text("192×192 · 8 px grid → 14×16 → 32×32")
     # 14x16 into 32 is twice over: every art pixel 2x2, nothing to warn about.
-    expect(size.locator(".size-note")).to_have_count(0)
+    expect(size.locator(".size-info")).to_have_count(0)
     expect(page.locator(".hud-chip.saved-size")).to_have_text("preview 32×32")
     # Before and after at one scale.
     expect(size.locator(".ba")).to_have_attribute("aria-label", "before 192×192, after 32×32")
     with page.expect_response("**/build/edit/resize"):
         choose(size, SIZE, "24")
-    expect(size.locator(".size-note")).to_contain_text("14×16 to 21×24 is not a whole step")
+    expect(size.locator(".size-info")).to_contain_text("14×16 to 21×24 is not a whole step")
     with page.expect_response("**/build/edit/resize"):
         choose(size, SIZE, "32")
     return size

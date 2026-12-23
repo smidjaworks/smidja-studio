@@ -360,7 +360,7 @@ def test_the_line_up_stands_every_character_on_one_floor_and_checks_heights_and_
     expect(actors).to_have_count(3)
     expect(actors.locator("canvas")).to_have_count(3)
     # By height, tallest first: Fox Girl 20 px, Old Tinker 18, Moss Imp 12.
-    names = page.locator(".anim-names .anim-name")
+    names = page.locator(".anim-names .lineup-name")
     expect(names).to_have_text(["Fox Girl", "Old Tinker", "Moss Imp"])
     table = page.get_by_role("table", name="heights and pace")
     # The one table (DataTable): the character is its first cell, what is off a warn span.

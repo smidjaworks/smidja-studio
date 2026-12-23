@@ -133,7 +133,7 @@ function ResizeReadout({ info, thumb }: ResizeReadoutProps): JSX.Element {
     <>
       <Cap>{t("before · after")}</Cap><BeforeAfter info={info} thumb={thumb} />
       <p class="panel-hint size-readout" title={readout(info)}>{readout(info)}</p>
-      {info.note && <p class="panel-hint size-note">{info.note}</p>}
+      {info.note && <p class="panel-hint size-info">{info.note}</p>}
     </>
   );
 }

@@ -85,7 +85,7 @@ export function HeightCheck({ data, cast, typeId, facing, size, animOf, zoom, sc
             </div>
           </div>
           <div class="anim-cast anim-names" style={columns}>
-            {lines.map((line) => <div key={line.character.id} class="anim-name"><b>{line.character.name}</b></div>)}
+            {lines.map((line) => <div key={line.character.id} class="lineup-name"><b>{line.character.name}</b></div>)}
           </div>
         </div></div>
         <div class="lineup-side">

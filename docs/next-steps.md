@@ -148,9 +148,9 @@ ids are used below). What was not done:
   project or frame set is open (as pick/group does). Folding that into `frameset.none_open` would
   let the schema drop the 409.
 - **build.css differences kept (UI-S5).** `.btn.small` (square), `.hint`, `.card-label`, `.fields`,
-  `.fields .knob`, `.checker`, `.filmstrip`, `.anim-name`, `.strip-run-row` still differ from
+  `.fields .knob`, `.checker`, `.filmstrip`, `.strip-run-row` still differ from
   style.css on purpose (removing them changes edit, pick and pack). drift.md lists `.btn.small`,
-  `.hint`, `.card-label` and `.fields`; `.checker`, `.filmstrip`, `.anim-name` and
+  `.hint`, `.card-label` and `.fields`; `.checker`, `.filmstrip` and
   `.strip-run-row` are not in it yet.
 - **Recolour yes words (UI-X7).** *keep the recolour* (a picture) and *recolour* (a new set) left
   apart: the two make different things.

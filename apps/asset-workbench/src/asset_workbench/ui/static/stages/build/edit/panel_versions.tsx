@@ -57,7 +57,7 @@ function VersionRow({ version, row, isCurrent, ticked, busy, onToggle, onMakeCur
         label={<><b class="mono">{versionLabel(version.n)}</b> <span class="chip mark">{version.mark}</span> <span class="version-what" title={version.what}>{version.what}</span></>} />
       <span class="mono version-size">{row ? bytesText(row.bytes) : ""}</span>
       {(kept || canSwitch) && <span class="version-more">
-        {kept && <span class="hint version-kept">{keptText(kept)}</span>}
+        {kept && <span class="version-kept">{keptText(kept)}</span>}
         {canSwitch && <button type="button" class="btn text small" disabled={busy} onClick={() => onMakeCurrent!(version.n)}>{t("make current")}</button>}
       </span>}
     </li>

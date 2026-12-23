@@ -202,15 +202,6 @@
 .shade-cell .shade-chip { width: auto; height: 38px; border-radius: 5px; }
 .shade-hex { font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); text-align: center; }
 .shade-foot { color: var(--text-secondary); border-top: 1px solid var(--border-subtle); padding-top: 8px; }
-.swatch {
-  width: 28px;
-  height: 22px;
-  padding: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: 3px;
-  background: none;
-  cursor: pointer;
-}
 .square-btn {
   width: 26px;
   height: 26px;
@@ -550,7 +541,7 @@ canvas.pixels {
 /* An opening section eases in (fold-open, style.css) rather than snapping, with motion left out for those who ask. */
 @media (prefers-reduced-motion: reduce) { .panel-body { animation: none; } .fold-chev { transition: none; } }
 .size-readout { font-family: var(--font-mono); color: var(--text-body); }
-.size-note { color: var(--text-body); }
+.size-info { color: var(--text-body); }
 .panel-body .pair .knob { display: flex; flex: 1; min-width: 0; gap: 6px; }
 .panel-body .pair .knob .select { width: 100%; }
 .btn.stacked { flex-direction: column; gap: 1px; line-height: 1.2; padding: 6px 8px; }
@@ -852,8 +843,8 @@ canvas.pixels {
   top: 3px;
   padding: 0 4px;
   border-radius: 3px;
-  background: rgba(0, 0, 0, .6);
-  color: #fff;
+  background: var(--on-media-bg);
+  color: var(--on-media-text);
   font-size: 9px;
   font-family: var(--font-mono);
 }
@@ -1090,14 +1081,13 @@ canvas.pixels {
   background: var(--scrim);
 }
 .lightbox img { max-width: 92vw; max-height: 84vh; border-radius: var(--radius-md); }
-.lightbox .cap { color: #fff; padding: 8px; font-size: 12.5px; }
+.lightbox .cap { color: var(--on-media-text); padding: 8px; font-size: 12.5px; }
 /* Under the frame on the pick page: whether it is picked, and the button that turns it round. */
 .lightbox-pick { display: flex; align-items: center; gap: 10px; padding-top: 6px; }
 .lightbox-state { display: inline-flex; align-items: center; gap: 4px; color: var(--on-media-text); font-size: 12.5px; }
 .lightbox-state.on { color: var(--accent-info); font-weight: 600; }
 
 .card .hint { padding: 0; }
-.card .empty { padding: 12px; }
 
 /* Animate's loop seam: a mark after the strip's last tile, and a card saying what to do. */
 .seam-mark { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 2px;
@@ -1112,10 +1102,6 @@ canvas.pixels {
 /* The preview card's head on the sheet page, and the atlas check over the data view
    (stages/build/pack/pack_check.tsx). */
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.card-head .fseg { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--border-strong); border-radius: 7px; }
-.card-head .fseg button { padding: 2px 12px; border: 0; border-radius: 5px; background: none; color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
-.card-head .fseg button.on { background: var(--bg-input); color: var(--text-body); }
-.card-head .fseg button:disabled { opacity: .5; cursor: default; }
 .sheet-check { font-size: 12px; padding: 8px 10px; border-radius: var(--radius-sm); line-height: 1.5; margin-bottom: 10px; }
 .sheet-check.ok { color: var(--accent-ok); background: var(--accent-ok-bg); }
 .sheet-check.bad { color: var(--accent-danger); background: var(--accent-danger-bg); }

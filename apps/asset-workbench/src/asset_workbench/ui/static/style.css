@@ -605,7 +605,7 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 }
 .step.done .step-dot { background: var(--accent-ok-bg); color: var(--accent-ok); }
 .step.on .step-dot { background: var(--accent-brand); color: var(--accent-brand-text); }
-.step-link { width: 28px; height: 1px; background: var(--border-strong); margin: 0 4px; }
+.step-link { width: 14px; height: 1px; background: var(--border-strong); margin: 0 2px; }
 
 /* One half of the chain per place: generate (orange) and compose (blue), labelled by the place. */
 .step-group {
@@ -635,7 +635,6 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 .step.on .step-note { color: var(--text-secondary); }
 .step.attention .step-dot { background: var(--accent-warn); color: var(--bg-app); }
 .step.attention .step-note { color: var(--accent-warn); font-weight: 600; }
-.stepper .step-link { width: 14px; margin: 0 2px; }
 /* The clock lives in the rail's own header; the title bar only shows it where the
    rail is off-screen (narrow windows). */
 
@@ -893,7 +892,6 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
    its kind's name, the row's icon and group name in the kind's colour. */
 .pipe-find { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); }
 .pipe-find .plib-search { flex: 1; min-width: 0; box-sizing: border-box; }
-.pipe-list { padding: 4px 8px 12px; }
 .pipe-group { display: flex; align-items: baseline; gap: 8px; padding: 12px 8px 4px; }
 .pipe-group-name { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--accent-brand); }
 .pipe-group[class*="k-"] .pipe-group-name { color: var(--kind); }
@@ -966,11 +964,10 @@ button.badge:focus-visible { outline: 2px solid var(--accent-info); outline-offs
 button.look-name { font: inherit; font-weight: 600; padding: 0; border: none; background: none; cursor: pointer; }
 button.look-name:hover { text-decoration: underline dotted; }
 .look-name-input { width: 16em; height: 26px; }
-.look-tag { cursor: pointer; font: inherit; font-size: 11.5px; }
-.look-tag-input { width: 14em; height: 26px; }
+.look-tag { cursor: pointer; font: inherit; }
+.look-tag-input { width: 14em; }
 /* A look's tags (gallery_look_tags.tsx): kept and struck chips, "+ tag", then apply on the right. */
-.look-tags { gap: 6px; }
-.look-add-tag { width: 9em; height: 24px; }
+.look-add-tag { width: 9em; }
 .look-summary { min-width: 0; }
 .look-group.later .look-name { color: var(--text-secondary); }
 
@@ -1040,7 +1037,7 @@ button.look-name:hover { text-decoration: underline dotted; }
   padding: 12px 24px; background: var(--bg-bar); border-top: 1px solid var(--border-strong); }
 .render-cost { display: flex; flex-direction: column; }
 .render-line { font-weight: 600; font-variant-numeric: tabular-nums; }
-.render-state { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; }
+.render-state { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; white-space: nowrap; }
 .render-state.blocked { color: var(--accent-warn); }
 .render-state.ready { color: var(--accent-ok); }
 /* What is in the way, as a warn pill; a button (↑) when it can take the person there. */
@@ -3721,8 +3718,8 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .stale-text b { font-weight: 600; color: var(--text-primary); }
 .stale-note label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .row-render { display: inline-flex; align-items: center; gap: 8px; margin-right: 6px; }
-.render-state { font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
-.render-state.edited, .render-state.never { color: var(--accent-warn); }
+.row-render .render-state { font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+.row-render .render-state.edited, .row-render .render-state.never { color: var(--accent-warn); }
 .row-takes { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
 /* Kept renders the open frame set does not have (stages/build/build_setbar.tsx). */
 .newer { position: relative; }
@@ -5073,7 +5070,7 @@ button.cat-sheet-pic:focus-visible { outline: 2px solid var(--accent-info); outl
 .anim-actor { display: flex; align-items: flex-end; justify-content: center; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; }
 .anim-actor:hover .anim-sprite { outline: 1px dashed var(--accent-info); outline-offset: 4px; }
 .anim-actor.none.empty-slot { cursor: default; padding: 8px; border: 1px dashed var(--border-input); }
-.anim-name { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 0 6px; }
+.lineup-name { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 0 6px; }
 /* The line-up's height check: the floor beside its table; a set height's dashed line, the bracket to it. */
 .lineup-off { color: var(--accent-warn); font-size: 12.5px; }
 .lineup-check { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
