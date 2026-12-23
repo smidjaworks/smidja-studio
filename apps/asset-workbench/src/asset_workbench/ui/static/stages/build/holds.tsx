@@ -8,7 +8,7 @@ import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { NumberField } from "../../ui/fields.js";
 import { t } from "../../lib/i18n.js";
 
-export const MAX_HOLD_MS = 60000; // compose.py's MAX_HOLD_MS
+const MAX_HOLD_MS = 60000; // compose.py's MAX_HOLD_MS
 const MIN_HOLD_MS = 10;
 
 // The position in view (from 0), its own hold (null: none), how long it plays without one, and

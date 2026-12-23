@@ -22,13 +22,13 @@ defineKeys("frame_edit", {
 });
 
 // A result to look at: its render, its number in the run, the frame of the set it was made from.
-export type Lookable = { id: string; n: number; frame: number };
+type Lookable = { id: string; n: number; frame: number };
 
 const VIEWS: ReadonlyArray<BeforeAfterView> = ["split", "side", "flicker"];
 
 // The finished results in the run's order, each with the frame it was made from: the one frame
 // sent, or with every frame sent (one seed each) the frame in the result's place.
-export function lookables(items: ReadonlyArray<EditItem>, frames: ReadonlyArray<number>, one: boolean): Lookable[] {
+function lookables(items: ReadonlyArray<EditItem>, frames: ReadonlyArray<number>, one: boolean): Lookable[] {
   return items.filter((item) => item.status === "done" && !!item.image_id)
     .sort((a, b) => a.index - b.index)
     .map((item) => ({ id: item.image_id as string, n: item.index + 1, frame: (one ? frames[0] : frames[item.index]) ?? frames[0] ?? 0 }));
@@ -46,7 +46,7 @@ export function useResultLook(items: ReadonlyArray<EditItem>, frames: ReadonlyAr
   return { looked, setLooked, keys };
 }
 
-export type ResultLook = ReturnType<typeof useResultLook>;
+type ResultLook = ReturnType<typeof useResultLook>;
 
 type ResultPaneProps = { set: string; look: ResultLook; chosen: string | null; onChoose?: ((imageId: string) => void) | null };
 

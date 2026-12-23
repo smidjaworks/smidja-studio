@@ -22,7 +22,7 @@ import { t, tn } from "../../../lib/i18n.js";
 
 type Plan = Answer<"recolourPlan">;
 type Worn = Pick<Look, "groups" | "table">;
-export type MakeOptions = { pack: boolean; variant: boolean };
+type MakeOptions = { pack: boolean; variant: boolean };
 
 // A look's name as a set's name holds it (sprite_workbench/colours.py suffix).
 const slugOf = (name: string): string => name.replace(/[^A-Za-z0-9_.-]+/g, "-").replace(/^[-._ ]+|[-._ ]+$/g, "") || "look";
@@ -113,7 +113,7 @@ function MakeOptionChecks({ ask, plan }: OptionsProps): JSX.Element {
   const sheets = sets.filter((set) => set.sheet).length;
   const character = plan.character;
   return (
-    <div class="recolour-switches stack gap-6">
+    <div class="stack gap-6">
       <Check label={t("pack the sheets too")} disabled={!sheets} checked={options.pack && sheets > 0}
         title={sheets ? t("each new set is packed as its source's sheet was, its animations with it") : t("none of these sets has a saved sheet")}
         onChange={(event) => setOptions({ ...options, pack: checkedOf(event) })} />

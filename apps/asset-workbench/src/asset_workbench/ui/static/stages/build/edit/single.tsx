@@ -53,7 +53,7 @@ function CropOver({ editor: e, onCrop, onCancel }: CropProps): JSX.Element | nul
 }
 
 // What is laid on as the picture is kept: the match size chosen, then the crop drawn.
-export type SingleSteps = {
+type SingleSteps = {
   crop: TurnStep | null; setCrop: (crop: TurnStep | null) => void;
   match: MatchChoice | null; setMatch: (match: MatchChoice | null) => void;
 };

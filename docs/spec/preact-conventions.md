@@ -151,7 +151,7 @@ The shared modules and their jobs (kept in folders; see
 | `banner.tsx`      | the one snackbar, via a context provider and `useBanner()`                                           |
 | `progress.tsx`    | the one progress bar, via a context provider and `useProgress()` (the host's)                        |
 | `chrome.tsx`      | `StageHead`, the heading row every stage opens with; the title bar, tabs and stepper are the host's  |
-| `zoom_box.tsx`, … | the build pages' own pieces, one file each (`zoom_box.tsx`, `height_bars.tsx`, `frame_lightbox.tsx`) |
+| `zoom_box.tsx`, … | the build pages' own pieces, one file each (`zoom_box.tsx`, `frame_lightbox.tsx`) |
 | `format.ts`       | small pure formatters (path tail; the host's byte count and date)                                    |
 | `icons.tsx`       | inline Lucide SVGs, each drawn in `currentColor`                                                     |
 | `stages/*`        | one module per step; a step that grows past one file becomes a folder                                |

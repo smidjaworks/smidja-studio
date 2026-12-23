@@ -58,8 +58,7 @@ function SelectionActs({ shade, isNone, hasFrame, onAct, onInvert, onNone }: Sel
 
 // What a rule tile's picture shows: this frame with the rule's take lit (canvas
 // Av9UErvhCUZhjEPSGzscG4, B, rule_thumbs.ts), or the rule's own small sprite (A, rule_glyph.tsx);
-// settings › appearance chooses (S2, lib/selection_tiles.ts), and `ruleTilePicture` overrides it.
-export type { RuleTilePicture };
+// settings › appearance chooses (S2, lib/selection_tiles.ts).
 
 // One tile's picture: the frame dimmed under its take (the accent through the take's mask), the
 // rule's sprite, or nothing while the frame's is not drawn.
@@ -84,7 +83,7 @@ function RuleTiles({ mode, setSelect, thumbs, shows }: RuleTilesProps): JSX.Elem
     name: tw(rule.label),
     disabled: thumbs.bare,
     wrap: (button: JSX.Element) => <HoverTip title={tw(rule.label)} guide={rule.guide} note={bare} warn>{button}</HoverTip>,
-    label: <><RuleThumb mode={rule.value} picture={thumbs.pictures[rule.value]} shows={shows} /><span class="seg-tile-name">{tw(rule.label)}</span></>,
+    label: <><RuleThumb mode={rule.value} picture={thumbs.pictures[rule.value]} shows={shows} /><span>{tw(rule.label)}</span></>,
   }));
   return (
     <div class="tiles-wrap">
@@ -114,16 +113,15 @@ export type SelectionTabProps = {
   colour: string; setColour: (colour: string) => void; palette: () => string[]; sample: OnSample | null;
   onSelect: (event?: MouseEvent) => void; onInvert: () => void; onNone: () => void; onAct: (kind: SelectionAct) => void;
   // The frame in view, for the rule tiles' pictures, and what says it changed (its index, version).
-  frame: Frame | null; frameKey: string; ruleTilePicture?: RuleTilePicture;
+  frame: Frame | null; frameKey: string;
 };
 
 export function SelectionTab({
   select, setSelect, how, setHow, count, outline, target, active, hasFrame, colour, setColour, palette, sample,
-  onSelect, onInvert, onNone, onAct, frame, frameKey, ruleTilePicture,
+  onSelect, onInvert, onNone, onAct, frame, frameKey,
 }: SelectionTabProps): JSX.Element {
   const isMismatch = select.mode === "mismatch";
-  const chosen = useSelectionTiles();
-  const shows = ruleTilePicture ?? chosen;
+  const shows = useSelectionTiles();
   const thumbs = useRuleThumbs(frame, frameKey, select, shows === "frame");
   const rule = MODES.find((mode) => mode.value === select.mode) || MODES[0];
   return (

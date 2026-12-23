@@ -7,7 +7,8 @@ import { keyOf } from "../../../lib/keymap.js";
 import { tidyMenu } from "../../../ui/menus.js";
 import type { EditMenu, Maybe, RunItem } from "./menus.js";
 import type { Point } from "./model/types.js";
-import { t } from "../../../lib/i18n.js";
+import { t, tw } from "../../../lib/i18n.js";
+import { sizeText } from "../../../lib/format.js";
 
 // A mark under the pointer: its kind, its name (a point's), its value.
 export type Mark = { kind: MarkKind; name: string; value: MarkBox };
@@ -27,7 +28,7 @@ export function markAt(entry: MarkEntry, p: Point, zoom: number): Mark | null {
   return null;
 }
 
-const BOX_SHAPES = ["rect", "ellipse", "capsule"];
+const BOX_SHAPES = marks.BOX_SHAPES.map(([id]) => id);
 
 export type MarkActs = {
   copyMark: (mark: Mark, indices: number[] | null) => void;
@@ -40,15 +41,15 @@ type MarkMenuAbout = { mark: Mark; index: number; count: number; checkedOthers: 
 
 // A box's shape and bounds; null for a point or the pivot.
 function boxOf(mark: Mark): { shape: string; bounds: number[] } | null {
-  if (mark.kind !== "hurtbox" && mark.kind !== "hitbox") return null;
+  if (!marks.isBoxKind(mark.kind)) return null;
   return { shape: marks.shapeOf(mark.value), bounds: marks.boundsOf(mark.value) };
 }
 
 function markTitle(mark: Mark, box: { shape: string; bounds: number[] } | null): string {
   const xy = mark.value as number[]; // a point's and the pivot's value is [x, y]
   if (mark.kind === "point") return `${mark.name} · ${xy[0]}, ${xy[1]}`;
-  if (mark.kind === "pivot") return `pivot · ${xy[0]}, ${xy[1]}`;
-  return `${mark.kind} · ${box ? box.shape : null} ${box ? box.bounds[2] : ""}×${box ? box.bounds[3] : ""}`;
+  if (mark.kind === "pivot") return `${t("pivot")} · ${xy[0]}, ${xy[1]}`;
+  return box ? `${tw(mark.kind)} · ${tw(box.shape)} ${sizeText(box.bounds[2], box.bounds[3])}` : tw(mark.kind);
 }
 
 // A box's other shapes, and "make convex" for an outline that is not.
@@ -71,7 +72,7 @@ export function markMenu({ mark, index, count, checkedOthers, foot }: MarkMenuAb
   const box = boxOf(mark);
   const xy = mark.value as number[]; // read only for the pivot, whose value is [x, y]
   return {
-    label: `${mark.kind} menu`,
+    label: t("{name} menu", { name: tw(mark.kind) }),
     head: <span class="ctx-hex">{markTitle(mark, box)}</span>,
     items: tidyMenu<RunItem>([
       { id: "next", label: t("copy to the next frame"), disabled: index >= count - 1, run: () => acts.copyMark(mark, [index + 1]) },

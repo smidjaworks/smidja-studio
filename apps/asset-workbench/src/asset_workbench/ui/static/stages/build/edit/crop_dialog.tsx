@@ -32,7 +32,7 @@ import { replacesNow, useSaveChoiceHere } from "./save_choice.js";
 import type { SaveChoice } from "./save_choice.js";
 import type { DeriveAsk } from "./actions.js";
 
-export type CropDialogProps = {
+type CropDialogProps = {
   ask: CropAsk; set: string | null; resample: Schema<"CropKnobs">["resample"]; count: number; checked: number[]; revision: string; hands: () => unknown; busy: boolean;
   onClose: () => void; onCrop: (body: DeriveAsk) => Promise<unknown>; onNewSet: ((body: DeriveAsk) => void) | null;
 };

@@ -142,7 +142,7 @@ def test_the_sets_layout_lays_every_frame_out_and_its_steps_undo(workbench, page
       out.moved = ids(frames.get(0));
       // shine (blue) is now under paint (red): merging paint down lays red over blue.
       const up = layers.layerOf(frames.get(0), "paint"), low = layers.layerOf(frames.get(0), "paint-2");
-      const data = new Map([[0, { upper: up.data.slice(), lowerBefore: low.data.slice(), lowerAfter: layout.mergedData(frames.get(0), up, low) }]]);
+      const data = new Map([[0, { upper: up.data.slice(), lowerBefore: low.data.slice(), lowerAfter: layout.mergedData(up, low) }]]);
       layout.doLayout(lay, frames, { type: "merge", label: "merge", upper: { ...layout.slotOf(lay, "paint") }, at: 2, lower: "paint-2", data });
       out.merged = ids(frames.get(0));
       out.mergedPx = Array.from(layers.layerOf(frames.get(0), "paint-2").data.slice(0, 4));
@@ -200,7 +200,7 @@ def test_an_undone_remove_or_merge_lays_the_layer_back_where_it_was(workbench, p
       layout.stepLayout(lay, frames, -1);
       out.unremoved = ids();
       const up = layers.layerOf(f, "paint-2"), low = layers.layerOf(f, "paint");
-      const data = new Map([[0, { upper: up.data.slice(), lowerBefore: low.data.slice(), lowerAfter: layout.mergedData(f, up, low) }]]);
+      const data = new Map([[0, { upper: up.data.slice(), lowerBefore: low.data.slice(), lowerAfter: layout.mergedData(up, low) }]]);
       layout.doLayout(lay, frames, { type: "merge", label: "merge", upper: middle, at: 2, lower: "paint", data });
       out.merged = ids();
       layout.stepLayout(lay, frames, -1);
@@ -246,7 +246,7 @@ SET_OF_TWO = """
     const data = new Map();
     frames.forEach((f, index) => {
       const up = layers.layerOf(f, "paint-2"), low = layers.layerOf(f, "paint");
-      data.set(index, { upper: up.data.slice(), lowerBefore: low.data.slice(), lowerAfter: layout.mergedData(f, up, low) });
+      data.set(index, { upper: up.data.slice(), lowerBefore: low.data.slice(), lowerAfter: layout.mergedData(up, low) });
     });
     layout.doLayout(lay, frames, { type: "merge", label: "merge", upper: { ...layout.slotOf(lay, "paint-2") }, at: 2, lower: "paint", data });
   };

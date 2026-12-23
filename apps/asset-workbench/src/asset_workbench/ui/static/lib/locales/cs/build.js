@@ -98,7 +98,6 @@ export default {
   "brush smaller": "menší štětec",
   "centre": "střed",
   "change it on the sheet →": "změnit to na listu →",
-  "character height of each frame against the set median": "výška postavy v každém snímku proti mediánu sady",
   "character size…": "velikost postavy…",
   "stands for {n} frames of the clip": { one: "zastupuje {n} snímek klipu", few: "zastupuje {n} snímky klipu", other: "zastupuje {n} snímků klipu" },
   "the frames picked from": "snímky, ze kterých se vybírá",

@@ -4,7 +4,7 @@
 
 import type { JSX } from "preact";
 import { IconAnchor } from "../../../../ui/icons.js";
-import { PLACES, SHAPES, inWords } from "../anchors.js";
+import { PLACES, SHAPES, inWords, isBoxKind } from "../anchors.js";
 import type { MarkKind } from "../anchors.js";
 import { Pills } from "../pills.js";
 import { Check, checkedOf } from "../../../../ui/toggles.js";
@@ -15,7 +15,7 @@ import { t, w } from "../../../../lib/i18n.js";
 function AnchorOptions({ settings, setSettings }: ToolOptionsProps): JSX.Element {
   const pickShape = (shape: string) => {
     // A shape is for a box: choosing one from pivot or point moves to the hurtbox.
-    const isBox = settings.anchors.place === "hurtbox" || settings.anchors.place === "hitbox";
+    const isBox = isBoxKind(settings.anchors.place);
     setSettings({ anchors: isBox ? { shape } : { shape, place: "hurtbox" } });
   };
   return (

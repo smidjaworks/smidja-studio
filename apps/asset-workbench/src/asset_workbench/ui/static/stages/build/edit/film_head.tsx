@@ -22,7 +22,7 @@ const FPS_OPTIONS: Segment[] = FILM_FPS.map((fps) => [fps, String(fps)]);
 const NAMED = 6;
 
 // The checks of the strip: every frame's index, the checked ones, the ways to check many at once.
-export type FilmChecks = {
+type FilmChecks = {
   every: number[];
   checked: Set<number>;
   off: number[];
@@ -45,7 +45,7 @@ export type FilmHeights = {
 };
 
 // "frames 13 to 15", "frame 4", "frames 2, 5, 9…".
-export function framesText(indices: ReadonlyArray<number>): string {
+function framesText(indices: ReadonlyArray<number>): string {
   const numbers = [...indices].sort((a, b) => a - b).map((index) => index + 1);
   if (!numbers.length) return "";
   const [first, last] = [numbers[0], numbers[numbers.length - 1]];

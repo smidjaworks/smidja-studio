@@ -129,7 +129,7 @@ function MethodTiles({ method, thumbs, refused, setBg }: MethodTilesProps): JSX.
     disabled: !!refused[name],
     wrap: (button: JSX.Element) => <HoverTip title={name} guide={METHODS[name]} note={refused[name]} warn>{button}</HoverTip>,
     label: <><span class="seg-tile-thumb">{thumbs[name] ? <img src={thumbs[name]} alt="" draggable={false} /> : ""}</span>
-      <span class="seg-tile-name">{name}</span></>,
+      <span>{name}</span></>,
   }));
   return (
     <div class="tiles-wrap">

@@ -37,7 +37,7 @@ const sheetItem = (choice: SaveChoice): MenuItem =>
 
 // The menu's rows: how a version is saved, the save that opens the sheet and a new set where the
 // save offers them, and remembering.
-export function saveMenuItems(choice: SaveChoice | null, newSet: boolean, sheet = false): MenuItem[] {
+function saveMenuItems(choice: SaveChoice | null, newSet: boolean, sheet = false): MenuItem[] {
   const items: MenuItem[] = choice ? howItems(choice) : [];
   if (items.length && (newSet || sheet)) items.push("divider");
   if (choice && sheet) items.push(sheetItem(choice));

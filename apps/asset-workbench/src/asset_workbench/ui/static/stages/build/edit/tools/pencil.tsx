@@ -9,22 +9,23 @@ import { Swatch } from "./options.js";
 import type { Session } from "../model/session.js";
 import type { Point } from "../model/types.js";
 import type { Gesture, Tool, ToolCtx, ToolOptionsProps } from "./types.js";
+import { inWords } from "../anchors.js";
 import { clamp } from "../../../../lib/format.js";
 import { t, w } from "../../../../lib/i18n.js";
 
 const PENCIL_SIZES: [number, string][] = [[1, "1 px"], [2, "2"], [3, "3"], [4, "4"]];
-const PENCIL_MODES: [string, string][] = [["draw", "draw"], ["erase", "erase"]];
+const PENCIL_MODES: [string, string][] = [["draw", w("draw")], ["erase", w("erase")]];
 
 type Stroke = { size: number; last: Point | null; session: Session };
 
-function PencilOptions({ tool, settings, setSettings, palette, sample }: ToolOptionsProps): JSX.Element {
+function PencilOptions({ settings, setSettings, palette, sample }: ToolOptionsProps): JSX.Element {
   return (
     <>
       <span class="option-label">{t("size")}</span>
       <Pills value={settings.pixelSize} options={PENCIL_SIZES} onPick={(pixelSize) => setSettings({ pixelSize })} />
       <Swatch settings={settings} setSettings={setSettings} palette={palette} sample={sample} />
       <span class="vsep"></span>
-      <Pills value={settings.pencilMode} options={PENCIL_MODES} onPick={(pencilMode) => setSettings({ pencilMode })} />
+      <Pills value={settings.pencilMode} options={inWords(PENCIL_MODES)} onPick={(pencilMode) => setSettings({ pencilMode })} />
     </>
   );
 }

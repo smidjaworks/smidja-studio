@@ -19,7 +19,7 @@ type Step = { status: Status; text: string };
 type StepId = "extract" | "pick" | "background" | "sheet";
 type Opens = "pick" | "edit" | "pack";
 // A frame set the lane works on: the extract's, then the one the background removal made.
-export type LaneSet = { name: string; frames: unknown[] };
+type LaneSet = { name: string; frames: unknown[] };
 // Where the lane ended: the set, the build step to open, and whether it stopped short.
 type LaneEnd = { result: LaneSet; stage: Opens; stopped: boolean };
 

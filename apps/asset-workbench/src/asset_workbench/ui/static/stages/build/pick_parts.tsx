@@ -70,7 +70,7 @@ export function useFrameGrid({ frames, shown, choose, toggle }: GridAsk) {
 }
 
 // The frames the grid draws, by index: all of them, or those a filter shows.
-export const drawnOf = (frames: PickFrame[], shown: number[] | null): number[] => (shown ? shown : frames.map((_, i) => i));
+const drawnOf = (frames: PickFrame[], shown: number[] | null): number[] => (shown ? shown : frames.map((_, i) => i));
 
 // The frame drawn before or after `at` (`step` -1 or 1), stepping over those a filter hides; `at` when there is none.
 export function nextDrawn(at: number, step: number, count: number, shown: number[] | null): number {

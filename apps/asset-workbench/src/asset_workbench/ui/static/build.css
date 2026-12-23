@@ -1133,16 +1133,6 @@ button.size-chip:hover { color: var(--text-primary); }
 .hud-chip.size-chip:hover { color: var(--on-media-text); border-color: var(--accent-info); }
 .hud-chip.size-chip.warn { color: var(--accent-warn); border-color: var(--accent-warn); }
 
-.height-bars { display: block; overflow: visible; }
-.hb-band { fill: var(--text-secondary); opacity: .12; }
-.hb-median { stroke: var(--text-secondary); stroke-dasharray: 3 3; }
-.hb-floor { stroke: var(--border-input); }
-.hb-bar rect:first-of-type { fill: var(--text-tertiary); }
-.hb-bar.off rect:first-of-type { fill: var(--accent-warn); }
-.hb-hit { fill: transparent; }
-.hb-bar.pick { cursor: pointer; }
-.hb-active { fill: none; stroke: var(--accent-info); stroke-width: 1.5; }
-
 /* The lines over the canvas: the frame wrap is the frame, so a row of the frame is a top in px. */
 .size-guides { position: absolute; inset: 0; pointer-events: none; }
 .size-guides .guide { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--text-secondary); }

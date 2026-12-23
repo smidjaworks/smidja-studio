@@ -30,7 +30,7 @@ type LikenessResult = Schema<"FrameLikeness">;
 type OddFrame = LikenessResult["odd"][number];
 type Pipelines = Answer<"getDescribeState">["workflows"];
 // A frame tagged on the pick page: the word and why.
-export type FrameMark = { text: string; title: string };
+type FrameMark = { text: string; title: string };
 type Selected = Set<number>;
 type SetSelected = (change: (now: Selected) => Selected) => void;
 

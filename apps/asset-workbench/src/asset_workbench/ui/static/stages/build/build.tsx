@@ -41,7 +41,7 @@ import { useOpenSets } from "./use_open_sets.js";
 import { readOpenSets, readOpenSheets, reopening } from "./open_tabs.js";
 import { openSetOf } from "./build_state.js";
 
-export type BuildStageProps = {
+type BuildStageProps = {
   name: string; version: number; animationsAsk?: number; game?: string | null;
   onSaved?: (() => void) | null; onContinue?: (() => void) | null; onNewSet: () => void;
   onStart?: ((step: string) => void) | null; onManage: () => void; onFootage?: (() => void) | null;

@@ -1,6 +1,6 @@
 // Edit's layers strip, left of the picture next to the tool rail: what the tools paint on, beside
 // what they paint with (canvas 2026-10-25, B2). The strip is the build stages' shared one
-// (../layers_strip.js); this gives it edit's rows: one per layer of the set's layout, top of the
+// (../layers_strip.tsx); this gives it edit's rows: one per layer of the set's layout, top of the
 // list drawn on top, the source fixed at the bottom; the highlighted row is the one the tools
 // paint on. Props only: the layout and the actions come from index.tsx (layering.ts).
 

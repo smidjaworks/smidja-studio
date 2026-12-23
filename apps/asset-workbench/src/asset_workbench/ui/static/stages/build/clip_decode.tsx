@@ -14,7 +14,7 @@ import { Segmented } from "../../ui/toggles.js";
 
 // What the pick step opens with: the frames it suggests, or every frame decoded.
 export type PickStart = "suggested" | "every";
-export type ClipFacts = Answer<"getRenderClip">;
+type ClipFacts = Answer<"getRenderClip">;
 type Clip = { id: string; prompt?: string | null; seed?: number | null };
 
 // The clip's frames, frame rate and length; null while asked, or when it cannot be read.

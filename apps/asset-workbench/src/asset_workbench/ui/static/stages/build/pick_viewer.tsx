@@ -99,7 +99,7 @@ function PickFacts({ picks, at, frames, heights, size }: PickFactsProps): JSX.El
   );
 }
 
-export type PickViewerProps = {
+type PickViewerProps = {
   picks: number[];
   frames: PickFrame[];
   start: number;

@@ -19,7 +19,7 @@ import { fullPictureUrl } from "../../shared/send_side.js";
 
 // The picture every move starts from, whole: its address, its size once read, and its top-left
 // colour (what the corner fill is).
-export type ClipPicture = { src: string; size: Size | null; corner: string | null };
+type ClipPicture = { src: string; size: Size | null; corner: string | null };
 
 // The top-left pixel of a loaded picture, as a CSS colour.
 function cornerOf(image: HTMLImageElement): string | null {

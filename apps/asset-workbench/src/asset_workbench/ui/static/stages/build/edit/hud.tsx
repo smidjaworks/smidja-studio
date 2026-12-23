@@ -41,7 +41,7 @@ type EditorProps = { editor: Editor };
 function SelectionChip({ editor: e }: EditorProps): JSX.Element {
   return (
     <span class="hud-chip selected" onPointerDown={stop}>
-      <button type="button" class="sel-count" title={t("pixels selected on this frame; click for the selection tab")}
+      <button type="button" title={t("pixels selected on this frame; click for the selection tab")}
         onClick={() => e.showTab("selection")}>{t("{n} px selected", { n: e.frame ? e.frame.selectionCount : 0 })}</button>
       <IconButton icon={IconX} size="xs" look="deselect" label={t("clear the selection")} hint={t("clear the selection (ctrl+d)")} onClick={e.work.selecting.dropSelection} />
     </span>

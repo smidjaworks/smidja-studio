@@ -14,6 +14,7 @@ import type { SaveChoice } from "./save_choice.js";
 import { Body, TabFoot, Cap } from "./panel_parts.js";
 import type { ResizeSettings } from "./settings.js";
 import type { MenuButtonType } from "./panel_anchors.js";
+import { inWords } from "./anchors.js";
 import { t, tw, w } from "../../../lib/i18n.js";
 import { sizeText } from "../../../lib/format.js";
 
@@ -25,11 +26,13 @@ type SetResize = (patch: Partial<ResizeSettings>) => void;
 const SIDES = ["256", "128", "96", "64", "48", "32", "24", "16"];
 const PRESETS: Segment[] = [["source", w("source")], ["art", w("art")], ["side", w("side")], ["custom", w("custom")]];
 
-const RESAMPLES: Record<string, string> = {
-  snap: w("pixel art: one colour per painted block, then to the size with hard pixels"),
-  nearest: w("hard pixels straight from the frame, soft edges and all"),
-  smooth: w("blended, for art that is not pixel art"),
-};
+const FITS: [ResizeSettings["fit"], string][] = [["pad", w("pad")], ["crop", w("crop")], ["stretch", w("stretch")]];
+
+const RESAMPLES: { value: ResizeSettings["resample"]; label: string; title: string }[] = [
+  { value: "snap", label: w("snap"), title: w("pixel art: one colour per painted block, then to the size with hard pixels") },
+  { value: "nearest", label: w("nearest"), title: w("hard pixels straight from the frame, soft edges and all") },
+  { value: "smooth", label: w("smooth"), title: w("blended, for art that is not pixel art") },
+];
 
 // Where a frame stays put as it is fitted: resize.py knows the centre and the feet.
 const ANCHOR_CELLS: Record<number, { value: ResizeSettings["anchor"]; label: string }> = {
@@ -55,8 +58,8 @@ export function sizeSummary(resize: ResizeSettings, info: ResizeInfo | null): st
   if (resize.preset === "source") return t("source size");
   if (resize.preset === "art") return info ? t("art · {size}", { size: dims(info.to) }) : t("art");
   const side = resize.preset === "custom" ? `${resize.width}×${resize.height}` : `${resize.preset}×${resize.preset}`;
-  if (resize.fit === "stretch") return `${side} · stretch`;
-  return `${side} · ${resize.fit} · ${resize.anchor}`;
+  if (resize.fit === "stretch") return `${side} · ${tw("stretch")}`;
+  return `${side} · ${tw(resize.fit)} · ${tw(resize.anchor)}`;
 }
 
 type SizeBoxProps = { pair: number[]; most: number; className: string; img: string | null };
@@ -93,14 +96,14 @@ type FitKnobsProps = { resize: ResizeSettings; setResize: SetResize };
 function FitKnobs({ resize, setResize }: FitKnobsProps): JSX.Element {
   return (
     <>
-      <Pills label={t("fit")} value={resize.fit} options={[["pad", "pad"], ["crop", "crop"], ["stretch", "stretch"]]} onPick={(fit) => setResize({ fit })} />
+      <Pills label={t("fit")} value={resize.fit} options={inWords(FITS)} onPick={(fit) => setResize({ fit })} />
       {resize.fit !== "stretch" &&
         <div class="knob-row pill-row"><span class="row-label">{t("anchor")}</span>
           <AnchorGrid label={t("anchor")} value={resize.anchor} options={ANCHOR_CELLS}
             onChange={(anchor) => setResize({ anchor })} caption={tw(ANCHOR_WORDS[resize.anchor])} />
         </div>}
       <Pills label={t("resample")} value={resize.resample}
-        options={Object.keys(RESAMPLES).map((r) => ({ value: r, label: r, title: tw(RESAMPLES[r]) }))}
+        options={RESAMPLES.map((each) => ({ ...each, label: tw(each.label), title: tw(each.title) }))}
         onPick={(resample) => setResize({ resample })} />
     </>
   );

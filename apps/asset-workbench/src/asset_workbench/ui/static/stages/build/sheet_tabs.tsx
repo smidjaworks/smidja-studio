@@ -28,7 +28,7 @@ const NEW_SHEET = "+new-sheet";
 const ALL_SHEETS = "+all-sheets";
 
 // The sheet shown: the open one, or the open set's own.
-export const shownSheet = (state: BuildState): string | null => (state.active ? state.sheet ?? state.active : null);
+const shownSheet = (state: BuildState): string | null => (state.active ? state.sheet ?? state.active : null);
 
 // The open sheets, held as the game's, read again into the sheets there are now.
 function useOpenSheets(build: BuildBase, state: BuildState, rows: SheetRow[] | null) {

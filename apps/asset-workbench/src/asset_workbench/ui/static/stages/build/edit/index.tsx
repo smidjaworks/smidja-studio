@@ -1,9 +1,7 @@
-// The edit stage: a workspace from docs/spec/new_partial_design.html. A tool rail
-// (hand, restore brush, eraser, colour brush, magic eraser), an options bar
-// that follows the tool, the frame on a checkerboard at its own pixels,
-// a properties panel where background removal is an explicit action -- on
-// this frame or on a checked batch -- with the frame's history beside it,
-// and a filmstrip of every frame underneath.
+// The edit stage: a tool rail, an options bar that follows the tool, the
+// frame on a checkerboard at its own pixels, a properties panel where background
+// removal is an explicit action -- on this frame or on a checked batch -- with the
+// frame's history beside it, and a filmstrip of every frame underneath.
 //
 // This module lays the workspace out; editor.ts is its state and its pointer and keyboard work:
 // zoom and pan, the batch, and handing the pointer to the tool in hand. Each
@@ -49,8 +47,6 @@ import type { Redraw } from "./redraw/redraw.js";
 import { RedrawCentre } from "./redraw/centre.js";
 import { WaySwitch } from "./redraw/way_switch.js";
 import { t } from "../../../lib/i18n.js";
-
-export type { EditStageProps };
 
 type BarProps = { editor: Editor; tool: Tool; turn: Turn; redraw: Redraw };
 

@@ -52,7 +52,7 @@ type SizeFrame = SizeSurvey["frames"][number];
 type Drawn = SizeSurvey & { cell: number[]; line: number; anchor: string; scales: (number | null)[] };
 
 // Edit's saved character knobs: the dialog's starting point, and what it hands back.
-export type CharacterKnobs = {
+type CharacterKnobs = {
   target: Which; height: number | string; anchor: Anchor; flag: number | string; resample: Resample; grow?: boolean;
   reference?: number;
 };

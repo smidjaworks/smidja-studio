@@ -23,7 +23,7 @@ export function useFrameMenu(set: string | null | undefined) {
   return { menu, open, close: () => setMenu(null) };
 }
 
-export type FrameMenuState = ReturnType<typeof useFrameMenu>;
+type FrameMenuState = ReturnType<typeof useFrameMenu>;
 
 export function FrameMenu({ set, menu }: { set: string; menu: FrameMenuState }): JSX.Element | null {
   const showBanner = useBanner();

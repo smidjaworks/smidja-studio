@@ -13,7 +13,8 @@ import { Body } from "./panel_parts.js";
 import type { AnchorActs } from "./placing_acts.js";
 import type { AnchorSettings } from "./settings.js";
 import type { Size } from "./model/types.js";
-import { t, tn } from "../../../lib/i18n.js";
+import { t, tn, tw } from "../../../lib/i18n.js";
+import { sizeText } from "../../../lib/format.js";
 import { IconButton } from "../../../ui/icon_button.js";
 
 // The host's MenuButton (ui/menus), handed in through the stage.
@@ -36,7 +37,7 @@ export function anchorsSummary(held: Marks, active: number, frameCount: number):
 
 const boxChip = (value: MarkBox): string => {
   const b = boundsOf(value);
-  return !Array.isArray(value) && value.shape === "polygon" ? `outline · ${value.points.length} pts` : `${shapeOf(value)} ${b[2]}×${b[3]}`;
+  return !Array.isArray(value) && value.shape === "polygon" ? t("outline · {n} pts", { n: value.points.length }) : `${tw(shapeOf(value))} ${sizeText(b[2], b[3])}`;
 };
 
 type RemoveProps = { title: string; onClick: () => void };
@@ -80,12 +81,12 @@ type MarkListProps = { entry: MarkEntry; names: string[]; selected: string; coun
 function MarkList({ entry, names, selected, count, act, onSelect }: MarkListProps): JSX.Element {
   const row = { onSelect };
   return (
-    <div class="mark-list stack gap-2" role="group" aria-label={t("marks on this frame")}>
-      {entry.pivot && <MarkRow key="pivot" markKey="pivot" kind="pivot" name="pivot" chip={`${entry.pivot[0]}, ${entry.pivot[1]}`} isOn={selected === "pivot"} {...row}>
+    <div class="stack gap-2" role="group" aria-label={t("marks on this frame")}>
+      {entry.pivot && <MarkRow key="pivot" markKey="pivot" kind="pivot" name={t("pivot")} chip={`${entry.pivot[0]}, ${entry.pivot[1]}`} isOn={selected === "pivot"} {...row}>
         <RemoveButton title={t("remove the pivot")} onClick={() => act.clear("pivot")} /></MarkRow>}
-      {entry.hurtbox && <MarkRow key="hurtbox" markKey="hurtbox" kind="hurtbox" name="hurtbox" chip={boxChip(entry.hurtbox)} isOn={selected === "hurtbox"} {...row}>
+      {entry.hurtbox && <MarkRow key="hurtbox" markKey="hurtbox" kind="hurtbox" name={t("hurtbox")} chip={boxChip(entry.hurtbox)} isOn={selected === "hurtbox"} {...row}>
         <RemoveButton title={t("remove the hurtbox")} onClick={() => act.clear("hurtbox")} /></MarkRow>}
-      {entry.hitbox && <MarkRow key="hitbox" markKey="hitbox" kind="hitbox" name="hitbox" chip={boxChip(entry.hitbox)} isOn={selected === "hitbox"} {...row}>
+      {entry.hitbox && <MarkRow key="hitbox" markKey="hitbox" kind="hitbox" name={t("hitbox")} chip={boxChip(entry.hitbox)} isOn={selected === "hitbox"} {...row}>
         <RemoveButton title={t("remove the hitbox")} onClick={() => act.clear("hitbox")} /></MarkRow>}
       {names.map((name) => {
         const at = (entry.points || {})[name];

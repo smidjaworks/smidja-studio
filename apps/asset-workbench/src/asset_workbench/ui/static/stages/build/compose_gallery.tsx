@@ -11,7 +11,7 @@ import type { PickerItem } from "../../shared/picker.js";
 import { t } from "../../lib/i18n.js";
 
 // What compose takes from the gallery: a layer's source, uploaded from `src`.
-export type GalleryPick = { key: string; label: string; src: string };
+type GalleryPick = { key: string; label: string; src: string };
 
 type ComposeGalleryProps = { picked: Iterable<string>; onToggle: (pick: GalleryPick) => void };
 
