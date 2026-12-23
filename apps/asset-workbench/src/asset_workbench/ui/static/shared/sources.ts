@@ -40,6 +40,10 @@ export type Source = {
 };
 
 
+// Whether an id is of a picture kept in the project's references/ (kept_sources.tsx), which goes
+// wherever a render's id would.
+export const isKeptId = (id: unknown): boolean => typeof id === "string" && id.startsWith("ref:");
+
 // A link names its target `ref`; everything else `id`.
 const rawIdOf = (picture: PictureRef) => (picture.ref !== undefined ? picture.ref : picture.id);
 const idOf = (picture: PictureRef): string => String(rawIdOf(picture));

@@ -17,8 +17,6 @@ const MAX_BYTES = 12 * 1024 * 1024;
 // A source picture copied into the project's references/.
 export type KeptPicture = { id: string; label: string; from: string; file: string; kept: true };
 
-export const isKeptId = (id: unknown): boolean => typeof id === "string" && id.startsWith("ref:");
-
 // A kept picture from its id alone, for one read back from prompts.json: the copy is named by the
 // id, and `label` (the row's source label) is what it is shown by.
 export const keptPicture = (id: string, label = "", from = "disk"): KeptPicture =>

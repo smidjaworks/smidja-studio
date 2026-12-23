@@ -9,17 +9,15 @@ import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { NameDialog } from "./name_dialog.js";
 import { SET_NAME_MAX } from "./replace_set.js";
+import { footprint, type Footprint, type SetRef } from "./set_ref.js";
 import { t, tn } from "../lib/i18n.js";
 
-type Footprint = Answer<"frameSetFootprint">;
 // The answer of either route: the place's names no sets, the set bar's does.
 export type RenamedSet = Answer<"renameFrameSetIn">;
 
-// A set to rename: the open project's when it names no `project` (its folder).
-type SetRef = { name: string; count: number; project?: string | null };
+// A set to rename, with its frames counted for the title.
+type CountedSetRef = SetRef & { count: number };
 
-const footprint = ({ name, project }: SetRef): Promise<Footprint> =>
-  (project ? api.framesets.footprint(project, name) : api.build.footprint(name));
 const renameOne = ({ name, project }: SetRef, to: string): Promise<RenamedSet> =>
   (project ? api.framesets.rename(project, name, to) : api.build.rename(name, to));
 
@@ -63,7 +61,7 @@ function MovesWithIt({ found }: { found: Footprint | null }): JSX.Element {
   );
 }
 
-type RenameSetDialogProps = { set: SetRef; onClose: () => void; onDone: (renamed: RenamedSet) => void };
+type RenameSetDialogProps = { set: CountedSetRef; onClose: () => void; onDone: (renamed: RenamedSet) => void };
 
 export function RenameSetDialog({ set, onClose, onDone }: RenameSetDialogProps): JSX.Element {
   const showBanner = useBanner();

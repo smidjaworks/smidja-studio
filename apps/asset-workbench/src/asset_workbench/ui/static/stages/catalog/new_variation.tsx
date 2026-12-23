@@ -229,7 +229,7 @@ function PlainAsk(props: PartProps): JSX.Element {
   const isHave = choices.start === "have";
   const shown = isHave
     ? <div class="fedit-in"><LinkField portrait label={t("its picture")} subject={choices.name.trim() || base.name} value={picked} onChange={setPicked} /></div>
-    : her ? <EditInput pictures={[her]} one={her} />
+    : her ? <EditInput picture={her} />
     : <EmptyState inline needs title={t("{name} has no picture yet", { name: base.name })}
       action={<button type="button" class="btn tonal small" onClick={() => choices.setStart("have")}>{t("a picture I have")}</button>}>
       {t("Give her a portrait in details, or start from a picture you have.")}</EmptyState>;

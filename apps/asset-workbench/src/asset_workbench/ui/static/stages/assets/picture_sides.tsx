@@ -129,7 +129,7 @@ function SidesBar({ picture, form, draft, change, asks }: BarProps): JSX.Element
         <span class="ask-on"><span class="ask-name wide" title={names}>{names || t("click the empty places")}</span></span>
         <span class="grow"></span>
         {!isDown && <AskHowChip form={form} isOpen={isHowOpen} onToggle={() => setHowOpen(!isHowOpen)} />}
-        <AskGo total={asked.length * form.each} isReady={asked.length > 0 && !asks.isBusy} isDown={isDown} onGo={go} />
+        <AskGo total={asked.length * form.seeds} isReady={asked.length > 0 && !asks.isBusy} isDown={isDown} onGo={go} />
       </AskFrame>
     </>
   );
@@ -156,7 +156,7 @@ function useSidesParts({ host, page, onOpen, onFlipped, needs = NO_NEEDS }: Side
   const side = data && shownId ? sideState(data, shownId, page.coming) : null;
   return { sideLabel: t("this side"),
     main: data ? <SidesGrid data={data} page={page} draft={draft} shown={shownId} needs={needs} onPick={pick} /> : <Loading>{t("reading its sides…")}</Loading>,
-    side: data && side ? <SidePane data={data} page={page} side={side} draft={draft} change={change} acts={acts} asks={asks} each={form.each} onOpen={onOpen} />
+    side: data && side ? <SidePane data={data} page={page} side={side} draft={draft} change={change} acts={acts} asks={asks} each={form.seeds} onOpen={onOpen} />
       : <p class="hint">{data && t("Click an empty place to ask for that side, or a picture to see its takes.")}</p>,
     foot: <SidesBar picture={picture} form={form} draft={draft} change={change} asks={asks} /> };
 }

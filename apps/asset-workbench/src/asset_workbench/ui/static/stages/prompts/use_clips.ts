@@ -6,9 +6,10 @@
 import { useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
-import { isKeptId, useKeptSources } from "../../shared/kept_sources.js";
+import { useKeptSources } from "../../shared/kept_sources.js";
 import { useRenders } from "../../shared/renders.js";
 import type { HeldRender } from "../../shared/renders.js";
+import { isKeptId } from "../../shared/sources.js";
 import type { PipelineShape } from "../clip_sources.js";
 import { marked, plain, writtenOf } from "./prompts_model.js";
 import type { Undo } from "./prompts_model.js";

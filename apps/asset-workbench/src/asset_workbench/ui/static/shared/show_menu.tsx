@@ -11,8 +11,6 @@ import { ROWS, useShown } from "../lib/show_parts.js";
 import type { Shown } from "../lib/show_parts.js";
 import { openSettings } from "../lib/settings_link.js";
 
-export { OPEN_SETTINGS_EVENT } from "../lib/settings_link.js";
-
 // A show menu's lines, here and in the viewer's eye (shared/lightbox_tools.tsx): a tick per part
 // (`on` the ones shown), a line, *reset to defaults* while the place has a choice of its own,
 // then `after`.

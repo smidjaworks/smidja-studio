@@ -9,20 +9,17 @@ import { Captioned, NumberField } from "../../ui/fields.js";
 import { Segmented } from "../../ui/toggles.js";
 import { AnchorGrid } from "../../ui/anchor_grid.js";
 import { HelpTip } from "../../ui/help_tip.js";
-import * as api from "../../lib/api.js";
 import { sizeText } from "../../lib/format.js";
 import { t, tw } from "../../lib/i18n.js";
 import { ANCHOR_CELLS, FILLS, MOST_SIDE, PRESETS, anchorWords, canvasSize, placeOf } from "./moves_canvas.js";
 import type { CanvasFill, CanvasPreset, ClipCanvas, Size } from "./moves_canvas.js";
 import type { MovesSource } from "./moves_model.js";
 import type { Moves } from "./use_moves.js";
+import { fullPictureUrl } from "../../shared/send_side.js";
 
 // The picture every move starts from, whole: its address, its size once read, and its top-left
 // colour (what the corner fill is).
 export type ClipPicture = { src: string; size: Size | null; corner: string | null };
-
-const fullUrl = (source: MovesSource): string =>
-  source.render ? api.generate.imageUrl(source.render) : source.library ? api.library.imageUrl(source.library) : source.thumb;
 
 // The top-left pixel of a loaded picture, as a CSS colour.
 function cornerOf(image: HTMLImageElement): string | null {
@@ -38,7 +35,7 @@ function cornerOf(image: HTMLImageElement): string | null {
 
 /** The picture read at its own size. */
 export function useClipPicture(source: MovesSource): ClipPicture {
-  const src = fullUrl(source);
+  const src = fullPictureUrl(source) ?? source.thumb;
   const image = useLoadedImage(src);
   const corner = useMemo(() => (image ? cornerOf(image) : null), [image]);
   return { src, size: image ? { w: image.naturalWidth, h: image.naturalHeight } : null, corner };

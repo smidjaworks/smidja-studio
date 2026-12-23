@@ -6,11 +6,11 @@
 import type { ComponentChildren, JSX } from "preact";
 import { useBanner } from "../ui/banner.js";
 import { pipelineOf, runLabel, runOf } from "./gallery_scope.js";
-import { isPicture } from "./pipeline_kind.js";
 import { pref, setPref } from "../lib/prefs.js";
 import { PickerBody, readImageFile } from "./picker.js";
 import type { PickerItem } from "./picker.js";
 import { isSendable, keyOf, sourceOf } from "./sources.js";
+import { isPictureItem } from "./pipeline_kind.js";
 import { dayText, folderName, joined } from "../lib/format.js";
 import { indexById } from "../lib/collections.js";
 import { t } from "../lib/i18n.js";
@@ -62,10 +62,6 @@ const EMPTY = {
   renders: t("no renders held in this game yet; render something, or pick from assets"),
   library: t("nothing kept in assets yet; keep some renders there first"),
 };
-
-// Only pictures: a clip or a track is not something the workflow can load as one, and an animation
-// is not a single picture either (a sheet is fine to describe).
-export const isPictureItem = (item: PickerItem): boolean => isPicture(item) && item.kind !== "animation";
 
 // The pictures used before that the open place holds.
 function recentIn(tab: string, all: PickerItem[]): PickerItem[] {

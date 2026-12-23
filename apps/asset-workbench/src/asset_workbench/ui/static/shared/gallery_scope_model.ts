@@ -4,6 +4,7 @@
 // the stage already holds.
 
 import { locale } from "../lib/i18n.js";
+import { countedDesc } from "../lib/collections.js";
 
 // What these read of a render.
 export type ScopedImage = {
@@ -56,14 +57,8 @@ export function applyScope<T extends ScopedImage>(images: T[], scope: Scope, kep
 }
 
 // [name, count] pairs, most used first.
-export function pipelinesOf(images: ReadonlyArray<ScopedImage>): Array<[string, number]> {
-  const counts = new Map<string, number>();
-  for (const image of images) {
-    const name = pipelineOf(image);
-    if (name) counts.set(name, (counts.get(name) || 0) + 1);
-  }
-  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-}
+export const pipelinesOf = (images: ReadonlyArray<ScopedImage>): Array<[string, number]> =>
+  countedDesc(images.map(pipelineOf).filter((name): name is string => !!name));
 
 export type Run = { id: string; count: number; keptCount: number; pipelines: Set<string> };
 

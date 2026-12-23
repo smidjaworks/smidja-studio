@@ -45,18 +45,6 @@ const versionsOf = (set: VersionedSetRef): Promise<Versions> =>
 const forgetIn = (set: VersionedSetRef, numbers: number[]): Promise<Versions> =>
   (set.project ? api.framesets.forgetVersions(set.project, set.name, numbers) : api.build.forgetVersions(numbers));
 
-// Why a version stays, in words, as edit's versions tab and a save's note say it ("kept: …").
-export function keptText(kept: Kept): string {
-  const name = kept.name || "";
-  if (kept.why === "first") return t("kept: the set's own frames");
-  if (kept.why === "current") return t("kept: the current");
-  if (kept.why === "edit") return t("kept: edit works on it");
-  if (kept.why === "pick") return t("kept: the current pick was made from it");
-  if (kept.why === "sheet") return t("kept: sheet {name} uses it", { name });
-  if (kept.why === "link") return t("kept: {name} links it", { name });
-  return t("kept: {name} in assets was made from it", { name });
-}
-
 // Why a version stays, as the dialog's locked row says it beside the lock ("the current").
 function heldText(kept: Kept): string {
   const name = kept.name || "";
@@ -68,6 +56,9 @@ function heldText(kept: Kept): string {
   if (kept.why === "link") return t("{name} links it", { name });
   return t("{name} in assets was made from it", { name });
 }
+
+// The same as edit's versions tab and a save's note say it.
+export const keptText = (kept: Kept): string => t("kept: {why}", { why: heldText(kept) });
 
 // The versions with their words, newest first, as the space lists them.
 function ticksOf(space: Space, held: Versions): VersionTick[] {

@@ -12,7 +12,7 @@ import { takeModelSettings } from "../state/llm.js";
 import { takeSavedServices } from "../state/saved_services.js";
 import { useBanner } from "../ui/banner.js";
 import { onCheckAnswered } from "../state/checks.js";
-import { OPEN_SETTINGS_EVENT } from "../shared/show_menu.js";
+import { OPEN_SETTINGS_EVENT } from "../lib/settings_link.js";
 import type { Start } from "./start.js";
 
 export type Settings = Answer<"getSettings">;

@@ -27,7 +27,7 @@ import { useShown } from "../lib/show_parts.js";
 import { applyFilter, NO_FILTER } from "./filter_bar.js";
 import { groupsOf, ofLibrary, ofRenders, ofSets } from "./picker_model.js";
 import type { CustomPlace, PickerItem } from "./picker_model.js";
-import { PickerLines, PickerMain, PickerPlaces, PickerSources, PickerTop } from "./picker_parts.js";
+import { PickerLines, PickerMain, PickerPlaces, PickerSources, PickerTop, NO_KEPT } from "./picker_parts.js";
 import type { PickerView, SideEntry, Unread } from "./picker_parts.js";
 import { imageFileOf } from "./picker_disk.js";
 import { heldRenders } from "./renders.js";
@@ -39,7 +39,6 @@ export type { PickerItem } from "./picker_model.js";
 export { readImageFile } from "./picker_disk.js";
 export type { ReadFile } from "./picker_disk.js";
 
-const NO_KEPT = new Set<string>();
 
 // Lists a caller already holds, used instead of asking the server again.
 type GivenPictures = { renders?: ReadonlyArray<Schema<"Render">> | null; library?: ReadonlyArray<Schema<"LibraryEntry">> | null };

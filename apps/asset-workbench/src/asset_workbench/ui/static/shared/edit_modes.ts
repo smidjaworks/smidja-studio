@@ -63,24 +63,8 @@ export const VARIANT_MODE: EditMode = {
 // A variation's picture: the character (picture 1) holding or wearing the items (pictures 2..),
 // each in the slot it goes in. Its first result becomes the variation's picture and one of its
 // references (the edit's `portrait_of`, saved by the server as it lands); all wait in assets.
-// catalog › make › a variation… › items (stages/catalog/new_variation.tsx) puts the same set on the
-// line in its own session; this kind is kept for the sessions a reload brings back. Its id is
-// still "look", what those sessions were saved under before looks became variations.
+// catalog › make › a variation… › items (stages/catalog/new_variation.tsx) puts the set on the line.
 export const LOOK = "look";
 
 // The character (a variation, `id`) a picture is made for: `slots[i]` is the slot the item in picture i + 2 goes in.
 export type LookOpen = { id: string; name: string; slots: string[] };
-
-const lookOf = (pictures: Pictures): string => t("a picture of {what}", { what: pictures[0]?.label || t("this variation") });
-
-export const LOOK_MODE: EditMode = {
-  kind: LOOK, isVariant: false, tag: "variation",
-  title: lookOf,
-  kept: () => t("the first becomes the variation's picture and her reference; all wait in assets"),
-  go: (total) => tn(total, "render {n} picture", "render {n} pictures"),
-  notReady: () => t("choose a pipeline and write an instruction"),
-  job: lookOf,
-  launched: (total) => tn(total, "rendering {n} picture of the variation. Carry on; it is followed in the title bar.",
-    "rendering {n} pictures of the variation. Carry on; they are followed in the title bar."),
-  failed: (why) => t("the variation's picture failed: {why}", { why }),
-};

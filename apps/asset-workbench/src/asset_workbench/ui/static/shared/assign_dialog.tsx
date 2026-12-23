@@ -155,8 +155,8 @@ function AnimationField({ assigning }: { assigning: Assigning }): JSX.Element {
 function SlotFields({ assigning }: { assigning: Assigning }): JSX.Element {
   const { catalog, owner, setOwner, setPicked, typeId, setTypeId, who, names, directions, taken, already, use } = assigning;
   const owners = [
-    ...catalog.characters.map((one) => ({ value: "c:" + one.id, label: one.name, detail: `${one.role} · ${tn(one.directions, "{n} direction", "{n} directions")}` })),
-    ...catalog.assets.map((one) => ({ value: "a:" + one.id, label: one.name, detail: t("asset") })),
+    ...catalog.characters.map((one) => ({ value: ownerKey({ character_id: one.id }), label: one.name, detail: `${one.role} · ${tn(one.directions, "{n} direction", "{n} directions")}` })),
+    ...catalog.assets.map((one) => ({ value: ownerKey({ asset_id: one.id }), label: one.name, detail: t("asset") })),
   ];
   return (
     <>

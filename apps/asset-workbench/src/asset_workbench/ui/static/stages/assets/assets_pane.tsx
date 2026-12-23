@@ -11,6 +11,7 @@ import * as api from "../../lib/api.js";
 import { t, tw } from "../../lib/i18n.js";
 import { folderName } from "../../lib/format.js";
 import { inDesktopWindow } from "../../lib/shell.js";
+import { countedDesc } from "../../lib/collections.js";
 import { DetailsPane } from "../../ui/details_pane.js";
 import type { Fact } from "../../ui/facts.js";
 import { Thumb } from "../../shared/thumb.js";
@@ -94,10 +95,8 @@ function OneAsset({ item, at, list, states, tabNames, workflows, open, onFold, o
 
 // The tags on every one of them, then those on only some.
 function SharedTags({ items }: { items: ReadonlyArray<Entry> }): JSX.Element | null {
-  const counts = new Map<string, number>();
-  for (const tag of items.flatMap(tagsOf)) counts.set(tag, (counts.get(tag) || 0) + 1);
-  if (counts.size === 0) return null;
-  const tags = [...counts].sort((a, b) => b[1] - a[1]);
+  const tags = countedDesc(items.flatMap(tagsOf));
+  if (!tags.length) return null;
   const onAll = tags.filter(([, count]) => count === items.length), onSome = tags.filter(([, count]) => items.length > count);
   return <>
     {onAll.length > 0 && <div class="dpane-tag-row"><span class="hint">{t("on all")}</span>{onAll.map(([tag]) => <span key={tag} class="tag-chip">{tag}</span>)}</div>}

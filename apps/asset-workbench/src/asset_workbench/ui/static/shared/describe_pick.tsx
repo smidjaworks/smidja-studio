@@ -3,11 +3,12 @@
 // The pick page's likeness check, the build hand-off sheet's and the gallery's "by look" use it.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useState } from "../vendor/hooks.module.js";
 import { Select } from "../ui/select.js";
 import { describeOption } from "./pipeline_kind.js";
 import * as api from "../lib/api.js";
 import { t } from "../lib/i18n.js";
+import { useAnswer } from "../lib/hooks.js";
 
 type DescribeWorkflow = Answer<"getDescribeState">["workflows"][number];
 
@@ -22,16 +23,11 @@ export type DescribePipelines = {
 // read, which the picker says the same way). The choice starts at `preferred` (the one used
 // before) while it is still set up, else at the saved one.
 export function useDescribePipelines(preferred = ""): DescribePipelines {
-  const [pipelines, setPipelines] = useState<DescribeWorkflow[] | null>(null);
-  const [workflow, setWorkflow] = useState(preferred);
-  useEffect(() => {
-    api.describe.state()
-      .then((state) => {
-        setPipelines(state.workflows);
-        setWorkflow((now) => (now && state.workflows.some((w) => w.ref === now) ? now : state.workflow || ""));
-      })
-      .catch(() => setPipelines([]));
-  }, []);
+  const asked = useAnswer(() => api.describe.state(), []);
+  const [picked, setWorkflow] = useState(preferred);
+  const pipelines = asked.answer?.workflows ?? (asked.error ? [] : null);
+  const isStillThere = !asked.answer || asked.answer.workflows.some((one) => one.ref === picked);
+  const workflow = picked && isStillThere ? picked : asked.answer?.workflow || "";
   return { pipelines, workflow, setWorkflow, none: pipelines !== null && pipelines.length === 0 };
 }
 

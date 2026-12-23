@@ -42,10 +42,12 @@ function useSizes(before: string, after: string) {
   return { box: (side: Side) => boxOf(sizes[side], sizes[other(side)]), loaded };
 }
 
-// How long each of the two shows, before or after, while `on`; longer where less motion is asked for.
+// How long each of two pictures shows while they are swapped in place.
 const FLICKER_MS = 500;
 const CALM_FLICKER_MS = 1500;
-function useFlicker(on: boolean): boolean {
+// Which of the two is shown: swapped while `on`, slower where less motion is asked for, and left as
+// it is while not.
+export function useFlicker(on: boolean): boolean {
   const [isBefore, setBefore] = useState(false);
   useEffect(() => {
     if (!on) return undefined;

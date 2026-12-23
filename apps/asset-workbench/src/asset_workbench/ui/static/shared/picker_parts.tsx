@@ -25,7 +25,7 @@ import { joined } from "../lib/format.js";
 import { useProgressive, PROGRESSIVE_STEP } from "../lib/hooks.js";
 import { t, tw } from "../lib/i18n.js";
 
-const NO_KEPT = new Set<string>();
+export const NO_KEPT = new Set<string>();
 
 export type Filter = typeof NO_FILTER;
 export type Scope = typeof NO_SCOPE;

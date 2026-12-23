@@ -45,7 +45,6 @@ export default {
   "kept in assets as edits, linked to what they were made from": "zůstanou v podkladech jako úpravy, propojené s tím, z čeho vznikly",
   "choose a pipeline and write an instruction": "vyber pipeline a napiš pokyn",
   "render {n} edits": { one: "vykreslit {n} úpravu", few: "vykreslit {n} úpravy", other: "vykreslit {n} úprav" },
-  "render {n} pictures": { one: "vykreslit {n} obrázek", few: "vykreslit {n} obrázky", other: "vykreslit {n} obrázků" },
   // ---- rendering -------------------------------------------------------------------
   "editing {what}": "upravuji {what}",
   "the edit failed: {why}": "úprava selhala: {why}",

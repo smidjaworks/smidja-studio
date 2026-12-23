@@ -15,6 +15,7 @@ import type { EditPicture } from "../../shared/edit_pictures.js";
 import { useDialogSessions } from "../../state/dialog_sessions.js";
 import { countText, runTitle } from "../../shared/assets_search.js";
 import type { PromptGroup } from "../../shared/gallery_scope_model.js";
+import { isKeptId } from "../../shared/sources.js";
 import { pipelineTitle } from "../generate_tabs.js";
 import { LookGroups } from "../gallery_looks.js";
 import { SweepGroups } from "../gallery_sweeps.js";
@@ -146,7 +147,7 @@ function sourceName(group: RunGroup): string {
 // The pictures as the edit dialog takes them. A picture copied in from the library (`ref:`) has
 // no thumbnail of its own here.
 const sourcePictures = (group: RunGroup, name: string): EditPicture[] => group.source!.images.map((image) => (
-  { key: image, render: image, thumb: image.startsWith("ref:") ? "" : api.generate.thumbUrl(image, 320), label: group.source!.images.length === 1 ? name : "" }));
+  { key: image, render: image, thumb: isKeptId(image) ? "" : api.generate.thumbUrl(image, 320), label: group.source!.images.length === 1 ? name : "" }));
 
 // The band over an edit's or a variant's results (gaps canvas 6B): the picture they were made
 // from, the same asked again with its words to change, and the rest dropped once some are kept.

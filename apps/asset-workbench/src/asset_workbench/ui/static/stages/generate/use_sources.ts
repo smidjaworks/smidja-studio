@@ -6,8 +6,9 @@
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { useBanner } from "../../ui/banner.js";
 import { useAnswer } from "../../lib/hooks.js";
-import { isKeptId, keptPicture, useKeptSources } from "../../shared/kept_sources.js";
+import { keptPicture, useKeptSources } from "../../shared/kept_sources.js";
 import type { KeptPicture } from "../../shared/kept_sources.js";
+import { isKeptId } from "../../shared/sources.js";
 import * as api from "../../lib/api.js";
 import { isPaletteSlot } from "../generate_palette.js";
 import type { Prompt, Slot, SlotPicture, Source } from "../generate_sources.js";

@@ -36,7 +36,7 @@ export const SEARCH_KEYS = [
 const KEY_HINTS: ReadonlyArray<[string, string]> = [
   ["tag", w("a tag")], ["project", w("the project it was made in")], ["pipeline", w("the pipeline that made it")],
   ["tab", w("a generate tab")], ["run", w("one run")], ["seed", w("a seed, or a..b")], ["starred", w("yes")], ["imported", w("yes: a file from disk")],
-  ["busy", w("yes: a busy background")], ["missing", w("yes: the file is gone")], ["date", w("today, week, a day, a..b")],
+  ["busy", w("yes: a busy background")], ["missing", w("yes: the file is gone")], ["date", w("today, yesterday, week, a day, a..b")],
   ["size", w("square, tall, wide or >=N")], ["w", w(">N, <N or N pixels")], ["h", w(">N, <N or N pixels")],
   ["bytes", w(">2mb")], ["used", w("catalog, level, board, frameset or none")], ["character", w("a character's name")],
 ];
@@ -97,7 +97,7 @@ export function offers(facets: SearchFacets, tabNames: Record<string, string>): 
     ...valueOffers("tab", facets.tabs || [], (id) => (tabNames[id] ? `${id} (${tabNames[id]})` : id)),
     ...(facets.runs || []).map(([run, , count]) => ({ value: term("run", run), label: `run:${runLabel(run)}`, desc: countWord(count) })),
     ...plainOffers("used", ["catalog", "level", "board", "frameset", "none"]),
-    ...plainOffers("date", ["today", "week"]),
+    ...plainOffers("date", ["today", "yesterday", "week"]),
     ...plainOffers("size", ["square", "tall", "wide"]),
   ];
 }

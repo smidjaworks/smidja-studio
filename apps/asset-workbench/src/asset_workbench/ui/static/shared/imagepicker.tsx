@@ -7,12 +7,9 @@
 import type { JSX } from "preact";
 import { PickOneDialog } from "./picker.js";
 import type { PickerItem } from "./picker.js";
-import { isPicture } from "./pipeline_kind.js";
-import type { MediaCarrier } from "./pipeline_kind.js";
+import { isPictureItem } from "./pipeline_kind.js";
+import { isKeptId } from "./sources.js";
 import { t } from "../lib/i18n.js";
-
-// A library picture to start from: not a clip, a track or an animation.
-export const isStartPicture = (item: MediaCarrier & { kind?: string | null }): boolean => isPicture(item) && item.kind !== "animation";
 
 // What the start picker says where a place has nothing.
 const EMPTY = { renders: t("no renders yet; render something first, then come back"), library: t("nothing kept in assets yet") };
@@ -31,8 +28,8 @@ export function ImagePicker({ images, title, current, onPick, onLibrary = null, 
   const isWide = !!(onLibrary && onTake);
   return <PickOneDialog title={title} onClose={onClose}
     places={isWide ? ["renders", "library", "disk"] : ["renders"]} given={{ renders: images }}
-    keep={isWide ? (item) => item.from !== "library" || isStartPicture(item) : null}
-    chosen={current && !String(current).startsWith("ref:") ? ["render:" + current] : []}
+    keep={isWide ? (item) => item.from !== "library" || isPictureItem(item) : null}
+    chosen={current && !isKeptId(current) ? ["render:" + current] : []}
     onPick={(item) => (item.from === "library" ? onLibrary?.(item) : onPick(item.id))} onTake={isWide ? onTake : null}
     empty={EMPTY} />;
 }

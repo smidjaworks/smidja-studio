@@ -80,7 +80,7 @@ export function AddReference({ form }: { form: EditForm }): JSX.Element | null {
 type AskWordsProps = { form: EditForm; isPrompt: boolean; isNext: boolean; isFocused: boolean; onWords: (words: string) => void; onEnter: () => void };
 
 export function AskWords({ form, isPrompt, isNext, isFocused, onWords, onEnter }: AskWordsProps): JSX.Element {
-  const count = form.total / form.each;
+  const count = form.total / form.seeds;
   const asks = isPrompt ? t("the whole prompt") : count > 1 ? t("what should change on all {n}?", { n: count }) : isNext ? t("what else should change?") : t("what should change?");
   const type = (text: string) => { if (isPrompt) form.own.touch(); onWords(text); form.setInstruction(text); };
   return (

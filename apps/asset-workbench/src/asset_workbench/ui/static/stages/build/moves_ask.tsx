@@ -9,13 +9,14 @@ import { EmptyState } from "../../ui/empty.js";
 import { GoToPipelines } from "../../shared/pipeline_needs.js";
 import { SelectBox } from "../../ui/select.js";
 import { Captioned } from "../../ui/fields.js";
-import { SEED_LIMIT, pipelineLabel, startEdit } from "../../shared/edit_render.js";
+import { pipelineLabel, startEdit } from "../../shared/edit_render.js";
 import { RenderOptions } from "../../shared/render_options.js";
 import { heldId } from "../../shared/held_picture.js";
 import { ModelNotice } from "../../shared/model_status.js";
 import { PROMPT_MAX } from "../../shared/edit_modes.js";
 import { sizeText } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
+import { seedFits } from "../../lib/seeds.js";
 import { useComfyDown } from "../../state/comfy.js";
 import { canClip, facedRows, isLengthy, isWritten, lengthOverride, mergedOverrides, negativeOverride, sentOf, unwantedOf } from "./moves_model.js";
 import type { AskedMove, MoveRow } from "./moves_model.js";
@@ -38,7 +39,7 @@ export function useAsk(moves: Moves) {
     update((now) => ({ rows: { ...now.rows, [id]: { ...(now.rows || {})[id], ...change } } }));
   const chosen = types.filter((type) => row(type.id).on);
   const hasSeed = source.seed != null;
-  const canSeed = hasSeed && source.seed! + knobs.seeds <= SEED_LIMIT; // hasSeed: the seed is a number
+  const canSeed = seedFits(source.seed, knobs.seeds);
   const sent = (id: string): string => sentOf(row(id), session);
   const tooLong = chosen.find((type) => sent(type.id).trim().length > PROMPT_MAX) || null;
   const picture = useClipPicture(source);

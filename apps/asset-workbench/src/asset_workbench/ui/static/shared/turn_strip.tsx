@@ -112,10 +112,13 @@ export function TurnPicture({ turn, alt }: { turn: Turn; alt: string }): JSX.Ele
   );
 }
 
-function ReplaceAsk({ target, onYes, onClose }: { target: TurnTarget; onYes: () => Promise<boolean>; onClose: () => void }): JSX.Element {
+type ReplaceAskProps = { label: string; onYes: () => Promise<boolean>; onClose: () => void };
+
+// Whether a changed picture takes the place of the one it was made from (`label`), here and on edit's page.
+export function ReplaceAsk({ label, onYes, onClose }: ReplaceAskProps): JSX.Element {
   return (
-    <ConfirmDialog title={t("replace {name}?", { name: target.label })} action={t("replace")} onConfirm={onYes} onClose={onClose}
-      body={t("The changed picture takes its place: its tags, its star and whatever uses it (the catalog, a board, a level) show it from now on. The picture it shows now is not lost: it is kept as “{name} · before”, dropped, to restore from dropped.", { name: target.label })} />
+    <ConfirmDialog title={t("replace {name}?", { name: label })} action={t("replace")} onConfirm={onYes} onClose={onClose}
+      body={t("The changed picture takes its place: its tags, its star and whatever uses it (the catalog, a board, a level) show it from now on. The picture it shows now is not lost: it is kept as “{name} · before”, dropped, to restore from dropped.", { name: label })} />
   );
 }
 
@@ -130,7 +133,7 @@ function Changed({ turn, target }: { turn: Turn; target: TurnTarget }): JSX.Elem
         title={target.replaceWhy || ""} onClick={() => setAsking(true)}>{t("replace this one…")}</button>
       <button type="button" class="btn filled small" disabled={turn.busy || !turn.changed} aria-busy={turn.busy}
         onClick={() => turn.keep("new")}>{t("save as a new asset")}</button>
-      {asking && <ReplaceAsk target={target} onYes={() => turn.keep("replace")} onClose={() => setAsking(false)} />}
+      {asking && <ReplaceAsk label={target.label} onYes={() => turn.keep("replace")} onClose={() => setAsking(false)} />}
     </>
   );
 }

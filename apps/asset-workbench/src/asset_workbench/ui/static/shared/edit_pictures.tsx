@@ -45,9 +45,8 @@ import { Chip } from "../ui/chip.js";
 import { useProgress } from "../state/progress.js";
 import { forgetSession, openDialog, runOf, sessionId, useSessionState } from "../state/dialog_sessions.js";
 import { useLaunch } from "../state/dialog_watch.js";
-import { EDIT_PRESETS, LOOK_PRESETS, presetText, SEED_LIMIT, SNAP_COLOURS, canEdit, startEdit } from "./edit_render.js";
+import { EDIT_PRESETS, LOOK_PRESETS, presetText, SNAP_COLOURS, canEdit, startEdit, useEditRun } from "./edit_render.js";
 import type { EditPreset } from "./edit_render.js";
-import { useEditRun } from "./edit_render.js";
 import { heldIds } from "./held_picture.js";
 import { EditPipelineField } from "./pipeline_needs.js";
 import { Thumb } from "./thumb.js";
@@ -64,12 +63,11 @@ import { SentChip, fullPictureUrl } from "./send_side.js";
 import type { SendSide } from "./send_side.js";
 import { PictureSlotRows, SlotStage, lookSlotsBody, slotsBody, usePictureSlots } from "./edit_slots.js";
 import { t, tn, tw } from "../lib/i18n.js";
+import { seedFits } from "../lib/seeds.js";
 
 export { EDIT };
 export type { EditPicture, LookOpen };
 
-// Pictures shown in the "what goes in" strip; the rest are counted.
-const SHOWN = 8;
 // How much of what was asked the session keeps, to fill in again when the edit did not run.
 const ASKED_KEPT = PROMPT_MAX;
 
@@ -139,38 +137,28 @@ export function useEditForm(pictures: EditPicture[], mode: EditMode, text: strin
   const [sameSeed, setSameSeed] = usePref("picture_edit.same_seed", true);
   const [snap, setSnap] = usePref("picture_edit.snap", false);
   const [skipEnhancer, setSkipEnhancer] = usePref("frame_edit.skip_enhancer", true);
-  const each = seeds;
   const one = pictures.length === 1 ? pictures[0] : null;
   // One picture's own seed is the likeliest to keep it as it is; the seeds after it follow on.
   const hasSeed = !!one && one.seed != null;
-  const seedFits = hasSeed && one!.seed! + each <= SEED_LIMIT;
+  const isSeedFree = seedFits(one?.seed, seeds);
   const chosen = (edits || []).find((one) => one.ref === workflow);
   return {
     mode, own, fillPrompt, edits, workflow, setWorkflow, slots: shown, pictureSlots, knobs, instruction, setInstruction, seeds, setSeeds, setSameSeed, snap, setSnap,
-    skipEnhancer, setSkipEnhancer, each, one, hasSeed, seedFits, fromSeed: sameSeed && seedFits,
+    skipEnhancer, setSkipEnhancer, one, hasSeed, isSeedFree, fromSeed: sameSeed && isSeedFree,
     // A look's pictures are one set (her and the items she holds); an edit's are each edited.
-    total: (mode.kind === LOOK ? 1 : pictures.length) * each,
+    total: (mode.kind === LOOK ? 1 : pictures.length) * seeds,
     isEnhanced: !!chosen?.enhancer, isReady: !!(chosen && instruction.trim()),
   };
 }
 
 export type EditForm = ReturnType<typeof useEditForm>;
 
-type EditInputProps = { pictures: EditPicture[]; one: EditPicture | null; send?: SendSide | null };
-
-// What goes in: the one render big (with what it is sent at, when smaller: `send`), or a strip of them.
-export function EditInput({ pictures, one, send = null }: EditInputProps): JSX.Element {
+// What goes in, large: the one picture.
+export function EditInput({ picture }: { picture: EditPicture }): JSX.Element {
   return (
     <div class="fedit-in">
       <span class="field-cap">{t("what goes in")}</span>
-      {one
-        ? <div class="fedit-pic"><Thumb className="fedit-big" src={one.thumb} alt={one.label || t("the render")} lazy={false} />
-          {send && <SentChip send={send} />}</div>
-        : <div class="fedit-strip">
-          {pictures.slice(0, SHOWN).map((picture) => <span class="fedit-frame fit-contain" key={picture.key} title={picture.label || ""}>
-            <Thumb src={picture.thumb} alt={picture.label || ""} /></span>)}
-          {pictures.length > SHOWN && <span class="hint">{t("and {n} more", { n: pictures.length - SHOWN })}</span>}
-        </div>}
+      <div class="fedit-pic"><Thumb className="fedit-big" src={picture.thumb} alt={picture.label || t("the render")} lazy={false} /></div>
       <span class="hint">{t("the renders stay as they are; what comes back is new")}</span>
     </div>
   );
@@ -242,8 +230,8 @@ export function EditText({ form, presets = null, onPreset = null }: EditTextProp
 // The render options: the seeds, the picture's own seed, generate's knobs, snap and the enhancer.
 export function EditFields({ form }: { form: EditForm }): JSX.Element {
   return (
-    <RenderOptions seeds={form.each} onSeeds={form.setSeeds} each={form.total > form.each}
-      fromSeed={form.hasSeed ? { seed: form.one?.seed, checked: form.fromSeed, fits: form.seedFits, onChange: form.setSameSeed } : null}
+    <RenderOptions seeds={form.seeds} onSeeds={form.setSeeds} each={form.total > form.seeds}
+      fromSeed={form.hasSeed ? { seed: form.one?.seed, checked: form.fromSeed, fits: form.isSeedFree, onChange: form.setSameSeed } : null}
       snap={{ checked: form.snap, onChange: form.setSnap }}
       enhancer={form.isEnhanced ? { checked: form.skipEnhancer, onChange: form.setSkipEnhancer } : null}
       knobs={knobsOption(form.knobs)} />
@@ -254,7 +242,7 @@ export function EditFields({ form }: { form: EditForm }): JSX.Element {
 // and every picture slot says what it gets.
 export function bodyOf(form: EditForm, images: string[]): Record<string, unknown> {
   return {
-    workflow: form.workflow, images, instruction: form.instruction.trim(), seeds: form.each,
+    workflow: form.workflow, images, instruction: form.instruction.trim(), seeds: form.seeds,
     tags: [form.mode.tag], ...knobsBody(form.knobs),
     ...(form.slots.length ? { slots: slotsBody(form.slots, form.pictureSlots.chosen) } : {}),
     ...(form.mode.isVariant ? { variant: true } : {}),

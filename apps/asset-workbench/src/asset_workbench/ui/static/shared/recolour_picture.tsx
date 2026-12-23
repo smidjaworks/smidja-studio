@@ -142,7 +142,7 @@ export function RecolourPictureDialog({ source, variant = false, onClose, onMade
     <Dialog label={t("recolour a picture")} size="tool" locked={action.busy} onClose={onClose} className="rcp-dialog">
       <DialogHeader title={t("recolour {name}", { name: source.name })} onClose={onClose} />
       <TwoPane main={<><PaneBar><span class="hint grow">{facts}</span><ViewModes mode={mode} onMode={setMode} /></PaneBar>
-        <RecolourView url={recolour.url} colours={colours} mode={mode} onMode={null} /></>}
+        <RecolourView url={recolour.url} colours={colours} mode={mode} /></>}
         side={<RecolourPane recolour={recolour} />} />
       <DialogFoot outcome={t("a new picture beside this one, kept in assets and linked to what it was made from")} onCancel={onClose}
         commit={t("keep the recolour")} onCommit={recolour.keep} disabled={!recolour.isReady} busy={action.busy} busyLabel={t("recolouring…")} />

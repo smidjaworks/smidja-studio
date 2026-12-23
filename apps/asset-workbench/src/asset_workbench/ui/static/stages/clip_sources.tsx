@@ -14,9 +14,10 @@ import { KINDS, PipelineIcon, isPicture, kindOf } from "../shared/pipeline_kind.
 import type { PipelineKind } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
 import { useAnswer, useFileDrop, usePastedFiles } from "../lib/hooks.js";
-import { SourcePicture, isKeptId, keptPicture, keptWord } from "../shared/kept_sources.js";
+import { SourcePicture, keptPicture, keptWord } from "../shared/kept_sources.js";
 import type { KeptPicture } from "../shared/kept_sources.js";
 import { workflowOf } from "../shared/pipelines_model.js";
+import { isKeptId } from "../shared/sources.js";
 import { indexById } from "../lib/collections.js";
 import { TextArea } from "../ui/fields.js";
 import { t, tw } from "../lib/i18n.js";

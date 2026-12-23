@@ -163,7 +163,7 @@ export default {
   "this week": "tento týden",
   "to review": "k posouzení",
   "today": "dnes",
-  "today, week, a day, a..b": "today, week, den, a..b",
+  "today, yesterday, week, a day, a..b": "today, yesterday, week, den, a..b",
   "tracks": "skladby",
   "unused": "nepoužité",
   "used": "použité",

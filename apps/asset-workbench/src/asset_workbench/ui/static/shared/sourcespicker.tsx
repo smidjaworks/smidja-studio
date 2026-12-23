@@ -7,13 +7,12 @@
 
 import type { JSX } from "preact";
 import { useRef } from "../vendor/hooks.module.js";
-import { isPicture } from "./pipeline_kind.js";
-import { isStartPicture } from "./imagepicker.js";
-import { isKeptId } from "./kept_sources.js";
+import { isPicture, isPictureItem } from "./pipeline_kind.js";
 import type { KeptSources } from "./kept_sources.js";
 import { PickerBody, PickerDialog } from "./picker.js";
 import { DialogFoot } from "../ui/dialog_foot.js";
 import type { PickerItem } from "./picker.js";
+import { isKeptId } from "./sources.js";
 import { useOrderedPicks } from "../lib/range_pick.js";
 import { t, tn } from "../lib/i18n.js";
 
@@ -61,7 +60,7 @@ type SourcesFootProps = { chosen: Choice[]; onUse: (ids: string[]) => void; onCl
 
 // What is chosen and how many from disk, then cancel or use.
 function SourcesFoot({ chosen, onUse, onClose }: SourcesFootProps): JSX.Element {
-  const fromDisk = chosen.filter((choice) => choice.key.startsWith("ref:")).length;
+  const fromDisk = chosen.filter((choice) => isKeptId(choice.key)).length;
   const count = chosen.length;
   const outcome = tn(count, "{n} picture chosen", "{n} pictures chosen") + (fromDisk > 0 ? " · " + t("{n} from disk", { n: fromDisk }) : "");
   return <DialogFoot outcome={outcome} onCancel={onClose} disabled={count === 0} onCommit={() => onUse(chosen.map((choice) => choice.id as string))}
@@ -80,7 +79,7 @@ export function SourcesPicker({ images, initial = [], keep = null, onUse, onClos
   return <PickerDialog title={t("choose source pictures")} onClose={onClose}>
     <PickerBody places={keep ? ["renders", "library", "disk"] : ["renders"]} given={{ renders: [...images].reverse() }}
       multi={true} chosen={keys} onClick={click} onTake={keep ? take : null}
-      keep={keep ? (item) => item.from !== "library" || isStartPicture(item) : null}
+      keep={keep ? (item) => item.from !== "library" || isPictureItem(item) : null}
       refuse={(item) => (item.from === "library" || isPicture(item) ? null : "not a picture")}
       empty={EMPTY} />
     <SourcesFoot chosen={chosen} onUse={onUse} onClose={onClose} />

@@ -8,10 +8,10 @@ import { useBanner } from "../ui/banner.js";
 import { bytesText } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { RemoveDialog, type UsedRow } from "./remove_dialog.js";
+import { footprint, type Footprint, type SetRef } from "./set_ref.js";
 import { useAnswer } from "../lib/hooks.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
-type Footprint = Answer<"frameSetFootprint">;
 type Counted = "frames" | "versions" | "cutouts" | "sheets" | "animations" | "scenes" | "pictures" | "bytes";
 
 // The labels are marked words, drawn with tw().
@@ -29,11 +29,6 @@ const EXTRA_ROWS: ReadonlyArray<[Counted, string]> = [
   ["pictures", w("added pictures")],
 ];
 
-// A set to remove: the open project's when it names no `project` (its folder).
-type SetRef = { name: string; project?: string | null };
-
-const footprint = ({ name, project }: SetRef): Promise<Footprint> =>
-  (project ? api.framesets.footprint(project, name) : api.build.footprint(name));
 const removeOne = ({ name, project }: SetRef): Promise<unknown> => (project ? api.framesets.remove(project, name) : api.build.remove(name));
 
 // What stays, in words: the sets made from these that are not going too, and the renders.

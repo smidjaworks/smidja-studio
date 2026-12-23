@@ -11,11 +11,10 @@ import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogFoot } from "../ui/dialog_foot.js";
 import { DialogError } from "../ui/dialog_error.js";
 import { useAction } from "../ui/action.js";
-import { t } from "../lib/i18n.js";
 
 type NameDialogProps = {
   title: string;
-  label?: string;
+  label: string;
   max?: number;
   value?: string;
   suggested?: boolean;
@@ -25,7 +24,7 @@ type NameDialogProps = {
   children?: ComponentChildren;
 };
 
-export function NameDialog({ title, label = t("board name"), max = 60, value = "", suggested = false, yes, onYes, onClose, children }: NameDialogProps): JSX.Element {
+export function NameDialog({ title, label, max = 60, value = "", suggested = false, yes, onYes, onClose, children }: NameDialogProps): JSX.Element {
   const [name, setName] = useState(value);
   const { busy, problem, run } = useAction({ inline: true });
   const handleYes = () => {

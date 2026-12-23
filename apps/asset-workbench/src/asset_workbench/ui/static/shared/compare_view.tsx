@@ -6,7 +6,7 @@
 // apart side by side; B steps through the rest of the selection.
 
 import type { JSX } from "preact";
-import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { useRef, useState } from "../vendor/hooks.module.js";
 import { Segmented } from "../ui/toggles.js";
 import { Slider } from "../ui/slider.js";
 import { isPicture } from "./pipeline_kind.js";
@@ -17,6 +17,7 @@ import { usePref } from "../lib/prefs.js";
 import { isTyping } from "../lib/keys.js";
 import { defineKeys, handle, useKeymap } from "../lib/keymap.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { useFlicker } from "../ui/before_after.js";
 import { clamp } from "../lib/format.js";
 import { indexById } from "../lib/collections.js";
 import { StarButton } from "./star_button.js";
@@ -107,14 +108,9 @@ function useOverlay(items: CompareItem[]) {
   const [view, setView] = usePref<View>("compare.view", "slider", { valid: (value) => VIEWS.some(([id]) => id === value) });
   const [split, setSplit] = useState(50);
   const [bAt, setBAt] = useState(1);
-  const [isBShown, setBShown] = useState(false);
   const [isPaused, setPaused] = useState(false);
   const box = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (view !== "flicker" || isPaused) return undefined;
-    const timer = setInterval(() => setBShown((isOn) => !isOn), 500);
-    return () => clearInterval(timer);
-  }, [view, isPaused]);
+  const isBShown = useFlicker(view === "flicker" && !isPaused);
   useKeymap("compare", {
     pause: (event) => {
       if (view !== "flicker") return false;

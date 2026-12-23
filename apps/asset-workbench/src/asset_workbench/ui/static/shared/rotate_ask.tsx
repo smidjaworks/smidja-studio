@@ -7,19 +7,18 @@
 import type { JSX } from "preact";
 import { NoEditPipeline } from "./pipeline_needs.js";
 import { Select } from "../ui/select.js";
-import { SEED_LIMIT, canEdit, editPipelineChoices, startEdit } from "./edit_render.js";
+import { canEdit, editPipelineChoices, startEdit } from "./edit_render.js";
 import { knobsBody, knobsOption } from "./edit_knobs.js";
 import { heldId } from "./held_picture.js";
-import { SentChip } from "./send_side.js";
+import { SentChip, fullPictureUrl } from "./send_side.js";
 import { Thumb } from "./thumb.js";
 import { DialogFoot } from "../ui/dialog_foot.js";
 import { SIDES } from "./views.js";
-import * as api from "../lib/api.js";
 import { RenderOptions } from "./render_options.js";
 import { t, tn } from "../lib/i18n.js";
+import { seedFits } from "../lib/seeds.js";
 import { useComfyDown } from "../state/comfy.js";
 import { askedSides, facing, sideText, viewBody } from "./rotate_model.js";
-import type { RotateSource } from "./rotate_model.js";
 import { RotateSides } from "./rotate_sides.js";
 import type { Rotate } from "./rotate_dialog.js";
 
@@ -29,10 +28,10 @@ function askOf(rotate: Rotate) {
   const { session, source, camera, knobs } = rotate;
   const asked = askedSides(session, camera);
   const hasSeed = source.seed != null;
-  const seedFits = hasSeed && source.seed! + knobs.seeds <= SEED_LIMIT;
+  const isSeedFree = seedFits(source.seed, knobs.seeds);
   const edits = (knobs.workflows || []).filter(canEdit);
   return {
-    asked, total: asked.length * knobs.seeds, hasSeed, seedFits, fromSeed: knobs.sameSeed && seedFits, edits,
+    asked, total: asked.length * knobs.seeds, hasSeed, isSeedFree, fromSeed: knobs.sameSeed && isSeedFree, edits,
     isEnhanced: !!edits.find((one) => one.ref === knobs.workflow)?.enhancer,
     isReady: !!knobs.workflow && asked.length > 0 && asked.every((side) => side.instruction) && edits.some((one) => one.ref === knobs.workflow),
   };
@@ -42,10 +41,6 @@ type Ask = ReturnType<typeof askOf>;
 type StepProps = { rotate: Rotate };
 type AskPartProps = { rotate: Rotate; ask: Ask };
 
-// The picture at full size where there is one (a render's, a library entry's), else its thumbnail.
-const pictureOf = (source: RotateSource): string =>
-  source.render ? api.generate.imageUrl(source.render) : source.library ? api.library.imageUrl(source.library) : source.thumb;
-
 // What goes in: the picture, large (with what it is sent at, when smaller), and the way it faces,
 // which is then not a side to ask for.
 function SourceColumn({ rotate }: StepProps): JSX.Element {
@@ -54,7 +49,7 @@ function SourceColumn({ rotate }: StepProps): JSX.Element {
     <div class="rot-in">
       <div class="field">
         <span>{t("what goes in")}</span>
-        <figure class="rot-picture"><Thumb src={pictureOf(source)} alt={t("the picture to see from another side")} lazy={false} />
+        <figure class="rot-picture"><Thumb src={fullPictureUrl(source) ?? source.thumb} alt={t("the picture to see from another side")} lazy={false} />
           <SentChip send={knobs.editKnobs.send} /></figure>
       </div>
       <Select label={t("this picture faces")} value={session.faces}
@@ -79,10 +74,10 @@ function PipelineKnob({ rotate, ask }: AskPartProps): JSX.Element {
 // seed strategy, the pipeline's parameters), snap and the enhancer.
 function AskKnobs({ rotate, ask }: AskPartProps): JSX.Element {
   const { knobs, source } = rotate;
-  const { hasSeed, seedFits, fromSeed } = ask;
+  const { hasSeed, isSeedFree, fromSeed } = ask;
   return (
     <RenderOptions seeds={knobs.seeds} onSeeds={knobs.setSeeds} each
-      fromSeed={hasSeed ? { seed: source.seed, checked: fromSeed, fits: seedFits, onChange: knobs.setSameSeed } : null}
+      fromSeed={hasSeed ? { seed: source.seed, checked: fromSeed, fits: isSeedFree, onChange: knobs.setSameSeed } : null}
       snap={{ checked: knobs.snap, onChange: knobs.setSnap }}
       enhancer={ask.isEnhanced ? { checked: knobs.skipEnhancer, onChange: knobs.setSkipEnhancer } : null}
       knobs={knobsOption(knobs.editKnobs)} />

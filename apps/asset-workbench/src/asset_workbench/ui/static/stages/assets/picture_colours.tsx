@@ -34,7 +34,7 @@ export function ColoursView({ list, item, frame }: ColoursViewProps): JSX.Elemen
   const { canUndo, undo } = useColourUndo(colours);
   const moved = Object.keys(colours.moved).length;
   return <ViewerPage {...frame} sideLabel={t("its colours")}
-    main={<RecolourView url={recolour.url} colours={colours} mode={colours.isBefore ? "before" : "after"} onMode={null} />}
+    main={<RecolourView url={recolour.url} colours={colours} mode={colours.isBefore ? "before" : "after"} />}
     side={<RecolourPane recolour={recolour} />}
     foot={<AskFrame pictures={[editPicture(makeSubject(item, isHere))]} onBack={null} label={t("what to do with the colours")}>
       <span class="ask-on">{moved ? tn(moved, "{n} colour changed", "{n} colours changed") : t("click a colour and change it")}</span>

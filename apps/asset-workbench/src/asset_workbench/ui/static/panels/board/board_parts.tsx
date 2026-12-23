@@ -114,7 +114,7 @@ function BoardQuestions({ board, doc }: PartProps): JSX.Element | null {
   if (!asking || !asked) return null;
   const isHere = asked.id === props.boardId;
   if (asking.what === "rename") {
-    return <NameDialog title={t("rename {name}", { name: asked.name })} value={asked.name} yes={t("rename")}
+    return <NameDialog title={t("rename {name}", { name: asked.name })} label={t("board name")} value={asked.name} yes={t("rename")}
       onYes={(name) => props.onList(api.board.rename(asked.id, name))} onClose={() => others.setAsking(null)} />;
   }
   const here: [string, number][] = [[t("things"), doc.items.length], [t("relations"), doc.edges.length]];

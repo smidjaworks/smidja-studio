@@ -45,3 +45,10 @@ export function orderedFirst<T>(order: ReadonlyArray<T>, all: Iterable<T>): T[] 
   const every = [...all];
   return [...order.filter((key) => every.includes(key)), ...every.filter((key) => !order.includes(key))];
 }
+
+// Each name with how often it comes, the most often first, then by name.
+export function countedDesc(names: Iterable<string>): [string, number][] {
+  const counts = new Map<string, number>();
+  for (const name of names) counts.set(name, (counts.get(name) || 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}

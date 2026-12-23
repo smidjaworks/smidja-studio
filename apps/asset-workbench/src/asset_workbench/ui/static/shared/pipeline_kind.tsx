@@ -40,6 +40,8 @@ export type MediaCarrier = { media?: string | null; kind?: string | null };
 export const mediaOf = (item: MediaCarrier | null | undefined): string =>
   (item && (item.media || ofLibrary(item.kind)?.id)) || "image";
 export const isPicture = (item: MediaCarrier | null | undefined): boolean => mediaOf(item) === "image";
+// One picture a pipeline can load: not a clip or a track, nor an animation (a sheet is fine to describe).
+export const isPictureItem = (item: MediaCarrier & { kind?: string | null }): boolean => isPicture(item) && item.kind !== "animation";
 
 // A clip's or a track's mark on its thumbnail; a picture needs none.
 export function MediaBadge({ item }: { item: MediaCarrier | null | undefined }): JSX.Element | null {

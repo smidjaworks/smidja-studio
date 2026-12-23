@@ -3810,9 +3810,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
   background: var(--bg-panel); border: 1px solid var(--border-subtle); }
 /* The big picture holds its on-media chip (`.bd.kind`): what it is sent at, when smaller (R2). */
 .fedit-pic { position: relative; display: flex; }
-.fedit-strip { display: flex; flex-wrap: wrap; gap: 4px; max-height: 120px; overflow-y: auto; }
-.fedit-frame { width: 44px; height: 44px; padding: 0; border-radius: var(--radius-sm); cursor: pointer;
-  border: 1px solid var(--border-subtle); background: var(--bg-panel); }
 .fedit-frames { padding: 4px 0; }
 .fedit-slot { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; font-size: 13px;
   border-radius: var(--radius-sm); background: var(--bg-panel); }

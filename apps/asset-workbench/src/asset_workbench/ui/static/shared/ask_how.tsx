@@ -28,13 +28,13 @@ const pipelineOf = ({ edits, workflow }: EditForm): string => {
 // What the chip says: the pipeline, how many each, and every setting changed from the workflow's.
 export function howSummary(form: EditForm): string {
   const { params, size } = form.knobs;
-  return joined(pipelineOf(form), String(form.each), size.trim(),
+  return joined(pipelineOf(form), String(form.seeds), size.trim(),
     ...params.changed.map((field) => changedWords(field, params.values[paramKey(field)])));
 }
 
 function SeedChoice({ form }: { form: EditForm }): JSX.Element {
   const options = [{ value: "new", label: t("new each time") },
-    ...(form.hasSeed && form.seedFits ? [{ value: "own", label: t("from its seed, {seed}", { seed: form.one?.seed }) }] : [])];
+    ...(form.hasSeed && form.isSeedFree ? [{ value: "own", label: t("from its seed, {seed}", { seed: form.one?.seed }) }] : [])];
   return (
     <Captioned label={t("seed")}><SelectBox label={t("seed")} value={form.fromSeed ? "own" : "new"} options={options}
       onChange={(event) => form.setSameSeed(event.currentTarget.value === "own")} /></Captioned>
@@ -48,8 +48,8 @@ function MainSettings({ form, isOneEach }: { form: EditForm; isOneEach: boolean 
     <div class="ask-how-grid">
       <Captioned label={t("pipeline")}><SelectBox label={t("pipeline")} value={form.workflow} options={editPipelineChoices(form.edits || [])}
         onChange={(event) => form.setWorkflow(event.currentTarget.value)} /></Captioned>
-      <Captioned label={t("pictures")}><Segmented label={t("pictures")} value={form.each} onChange={form.setSeeds}
-        options={SEED_CHOICES.map((count) => ({ value: count, label: String(count), disabled: isOneEach && count !== form.each,
+      <Captioned label={t("pictures")}><Segmented label={t("pictures")} value={form.seeds} onChange={form.setSeeds}
+        options={SEED_CHOICES.map((count) => ({ value: count, label: String(count), disabled: isOneEach && count !== form.seeds,
           title: isOneEach ? t("one of each frame, all from one seed, so they stay alike") : undefined }))} /></Captioned>
       <SeedChoice form={form} />
       <SendSideField send={form.knobs.send} />

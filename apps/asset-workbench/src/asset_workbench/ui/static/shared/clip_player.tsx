@@ -34,6 +34,7 @@ import type { ClipFrames, ClipPrefs, RangeEnd } from "./clip_controls.js";
 import { playOrMute } from "./clip_hover.js";
 import { t } from "../lib/i18n.js";
 import { isMotionReduced } from "../lib/motion.js";
+import { base64Part } from "../lib/base64.js";
 
 export { along } from "./clip_controls.js";
 
@@ -204,7 +205,7 @@ function framePng(video: HTMLVideoElement): string | null {
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;
   canvas.getContext("2d")?.drawImage(video, 0, 0);
-  return canvas.toDataURL("image/png").split(",", 2)[1];
+  return base64Part(canvas.toDataURL("image/png"));
 }
 
 const frameFileName = (item: ClipItem, frame: number): string =>

@@ -54,8 +54,8 @@ function useFramesForm(e: Editor, frames: number[]): EditForm {
   const set = e.version?.set ?? "";
   const pictures: EditPicture[] = frames.map((index) => ({ key: String(index), thumb: routes.sourceUrl(index, 128, e.stage.revision) }));
   const form = useEditForm(pictures, EDIT_MODE, drafts.get(set) ?? lastWords(e));
-  const each = frames.length > 1 ? 1 : form.each;
-  return { ...form, each, total: frames.length * each, setInstruction: (words) => { drafts.set(set, words); form.setInstruction(words); } };
+  const each = frames.length > 1 ? 1 : form.seeds;
+  return { ...form, seeds: each, total: frames.length * each, setInstruction: (words) => { drafts.set(set, words); form.setInstruction(words); } };
 }
 
 const lastWords = (e: Editor): string => {
@@ -72,7 +72,7 @@ function AskFrames({ editor: e, redraw }: BarProps): JSX.Element {
   const begin = () => {
     if (!isReady || isDown) return;
     const { images: _images, ...body } = bodyOf(form, []);
-    redraw.send(body, frames, form.each);
+    redraw.send(body, frames, form.seeds);
   };
   return (
     <>

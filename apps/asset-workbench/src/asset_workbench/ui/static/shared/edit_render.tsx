@@ -27,7 +27,6 @@ export const editPipelineChoices = (edits: ReadonlyArray<EditPipeline & { ref: s
   edits.map((one) => ({ value: one.ref, label: pipelineLabel(one), detail: tn((one.needs || []).length, "takes {n} picture", "takes {n} pictures") }));
 // How many colours "snap to its colours" moves every result to.
 export const SNAP_COLOURS = 16;
-export { SEED_LIMIT } from "../lib/seeds.js";
 
 // Instructions to start from (the model reads English), and the name each suggests for what it
 // makes. `label` is a word of the page, marked for the catalogs and drawn with tw.

@@ -4,7 +4,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
-import { toggledIn } from "../lib/collections.js";
+import { toggledIn, countedDesc } from "../lib/collections.js";
 import { Segmented, counted } from "../ui/toggles.js";
 import { TextField } from "../ui/fields.js";
 import { IconImage, IconStar } from "../ui/icons.js";
@@ -25,11 +25,7 @@ export function tagsOf(item: FilterItem): string[] {
 }
 
 // [name, count] pairs, most used first.
-function tagCounts(items: ReadonlyArray<FilterItem>): TagCount[] {
-  const counts = new Map<string, number>();
-  for (const item of items) for (const tag of tagsOf(item)) counts.set(tag, (counts.get(tag) || 0) + 1);
-  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-}
+const tagCounts = (items: ReadonlyArray<FilterItem>): TagCount[] => countedDesc(items.flatMap(tagsOf));
 
 export const NO_FILTER: Filter = { starredOnly: false, tags: [], text: "" };
 

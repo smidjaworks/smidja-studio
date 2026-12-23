@@ -9,14 +9,16 @@
 // with a pipeline (stages/build/frame_edit.tsx) ask it.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useState } from "../vendor/hooks.module.js";
 import { Select } from "../ui/select.js";
 import { HelpTip } from "../ui/help_tip.js";
 import { pref, setPref } from "../lib/prefs.js";
 import { sizeText } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { t } from "../lib/i18n.js";
+import { useLoadedImage } from "../lib/load_image.js";
 import type { Workflow } from "./pipelines_model.js";
+import { isKeptId } from "./sources.js";
 
 export type PictureSize = { w: number; h: number };
 
@@ -38,23 +40,8 @@ const isQwen = (pipeline: Workflow | undefined): boolean => /^qwen image\b/.test
 
 // A render's or a library entry's picture at its own size; null for one with no file to read.
 export const fullPictureUrl = (picture: { render?: string | null; library?: string | null }): string | null =>
-  picture.render && !picture.render.startsWith("ref:") ? api.generate.imageUrl(picture.render)
+  picture.render && !isKeptId(picture.render) ? api.generate.imageUrl(picture.render)
     : picture.library ? api.library.imageUrl(picture.library) : null;
-
-// The picture at `src` read at its own size; null until it has loaded (or with no `src`).
-function usePictureSize(src: string | null): PictureSize | null {
-  const [size, setSize] = useState<PictureSize | null>(null);
-  useEffect(() => {
-    setSize(null);
-    if (!src) return undefined;
-    let isLive = true;
-    const image = new Image();
-    image.onload = () => { if (isLive) setSize({ w: image.naturalWidth, h: image.naturalHeight }); };
-    image.src = src;
-    return () => { isLive = false; };
-  }, [src]);
-  return size;
-}
 
 // The side chosen (0: as it is), the picture's own size and the one it is sent at when smaller.
 export type SendSide = { side: number; setSide: (side: number) => void; source: PictureSize | null; sent: PictureSize | null };
@@ -66,7 +53,8 @@ export function useSendSide(workflow: string | null | undefined, pipelines: Read
   const [, redraw] = useState(0);
   const side = pref(key, fallback, isSide);
   const setSide = (next: number): void => { setPref(key, next); redraw((count) => count + 1); };
-  const source = usePictureSize(src);
+  const image = useLoadedImage(src);
+  const source = image ? { w: image.naturalWidth, h: image.naturalHeight } : null;
   const fitted = source && side ? fitSide(source, side) : null;
   return { side, setSide, source, sent: fitted && fitted !== source ? fitted : null };
 }
