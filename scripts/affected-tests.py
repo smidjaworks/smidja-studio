@@ -265,6 +265,16 @@ LIB_DEPENDENTS = {
     "workbench-agent": ({MCP}, {"core"}),
     "workbench-core": (set(), {"core"}),
     "sprite-workbench": (set(), {"frames"}),
+    # Every file written whole and every path compared goes through it.
+    "workbench-fs": (
+        {
+            "libs/sprite-workbench",
+            "libs/workbench-core",
+            "libs/workbench-export",
+            "libs/workbench-sync",
+        },
+        {"core", "frames", "export", "make", "gallery", "catalog"},
+    ),
     # Every area that records an event, and the API schema generated from it.
     "workbench-events": (
         {"libs/sprite-workbench", "schemas/workbench-api"},
