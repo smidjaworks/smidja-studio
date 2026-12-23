@@ -1,8 +1,8 @@
 // Which place of the rail is shown, and the shell's asks: the open dialog, the open game's
 // sources dialog, where another game opens, the ctrl+K palette and the visit count a place is drawn afresh by.
 
-import { useState } from "../vendor/hooks.module.js";
-import { isPlace, SETTINGS_PLACE } from "../lib/route.js";
+import { useEffect, useState } from "../vendor/hooks.module.js";
+import { isPlace, SETTINGS_PLACE, setHashParams, useHashParam } from "../lib/route.js";
 import { useKeymap } from "../lib/keymap.js";
 import type { Start } from "./start.js";
 import type { Door, GodotAsk } from "./open_game.js";
@@ -38,6 +38,16 @@ export function useShellAsks() {
   // The ctrl+K palette, open or not; `visit` is up each time it opens a place on something, so
   // that place is drawn again and reads what it was asked to show from the address.
   const [isPaletteOpen, setPaletteOpen] = useState(false);
+  // What the palette opens on: a file's path, from the address's `?find=` (the Godot addon's *find*).
+  const [paletteStart, setPaletteStart] = useState("");
+  const find = useHashParam("find");
+  useEffect(() => {
+    if (!find) return;
+    setPaletteStart(find);
+    setPaletteOpen(true);
+    setHashParams({ find: null });
+  }, [find]);
+  const closePalette = (): void => { setPaletteOpen(false); setPaletteStart(""); };
   const [visit, setVisit] = useState(0);
   // ctrl+K (cmd+K) opens the palette from anywhere, a field included; a dialog open over the page
   // hears its keys first, so it stays the dialog's.
@@ -48,7 +58,7 @@ export function useShellAsks() {
     },
   }, { typing: true });
   return {
-    openAsk, setOpenAsk, godotAsk, setGodotAsk, sourcesAsk, setSourcesAsk, gameWindowAsk, setGameWindowAsk, isPaletteOpen, setPaletteOpen, visit,
+    openAsk, setOpenAsk, godotAsk, setGodotAsk, sourcesAsk, setSourcesAsk, gameWindowAsk, setGameWindowAsk, isPaletteOpen, setPaletteOpen, paletteStart, closePalette, visit,
     revisit: () => setVisit((count) => count + 1),
   };
 }

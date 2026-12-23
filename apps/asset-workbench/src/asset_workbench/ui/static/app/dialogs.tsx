@@ -27,7 +27,7 @@ export function ShellDialogs({ shell, gameLabel }: ShellDialogsProps): JSX.Eleme
       {asks.openAsk && <OpenProjectDialog shell={shell} intent={asks.openAsk} />}
       {asks.godotAsk && <GodotOpenDialog path={asks.godotAsk.path} godot={asks.godotAsk.godot} onClose={() => asks.setGodotAsk(null)}
         onOpened={(answer, id) => landOpened(core, actions.landOn, asks.godotAsk!.door, answer, id)} />}
-      {asks.isPaletteOpen && <CommandPalette onClose={() => asks.setPaletteOpen(false)} onOpen={actions.openHit} />}
+      {asks.isPaletteOpen && <CommandPalette key={asks.paletteStart} start={asks.paletteStart} onClose={asks.closePalette} onOpen={actions.openHit} />}
       {asks.sourcesAsk && core.activeId &&
         <SourcesDialog game={gameLabel || t("this game")} adding={asks.sourcesAsk.adding}
           onChanged={projects.bump} onClose={() => asks.setSourcesAsk(null)} />}

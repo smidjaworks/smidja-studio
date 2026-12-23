@@ -36,7 +36,8 @@ type TreeRowProps = {
 // The deepest indent drawn; a deeper row stands at it.
 const DEEPEST = 4;
 
-function TreeFold({ open, onFold, label }: { open?: boolean; onFold?: (open: boolean) => void; label: string }): JSX.Element {
+// The chevron that folds a row; a table whose rows hold others draws it too (shared/godot_table.tsx).
+export function TreeFold({ open, onFold, label }: { open?: boolean; onFold?: (open: boolean) => void; label: string }): JSX.Element {
   if (open === undefined || !onFold) return <span class="tree-fold blank" aria-hidden="true"></span>;
   return (
     <button type="button" class="tree-fold" aria-expanded={open}

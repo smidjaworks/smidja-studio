@@ -184,9 +184,10 @@ function openHit(core: ShellCore, go: Visits, hit: PaletteHit, step?: string | n
     catalog.setTab("characters");
     place.setPlace("catalog");
     core.asks.revisit(); // the tab picks the character as it is drawn
-  } else if (hit.kind === "asset") {
-    catalog.setTab("assets");
-    place.setPlace("catalog");
+  } else if (hit.kind === "asset" || hit.kind === "background") {
+    go.openInCatalog(hit.kind, hit.id);
+  } else if (hit.kind === "level") {
+    go.visitPlace("levels", { level: hit.id });
   } else if (hit.kind === "library") {
     // Narrowed by what was typed, so the entry is among what the library shows, and opened.
     go.visitPlace("assets", { q: hit.q, item: hit.id, state: "all" });

@@ -18,24 +18,25 @@ import { FormRow, FormRows } from "../ui/form_rows.js";
 import { SettingGroup, SettingRow } from "../ui/setting_row.js";
 import { CouldNotLoad, Loading } from "../ui/empty.js";
 import { FolderField, useFolder } from "./folder_browser.js";
-import { GodotFacts, SyncTable, useGodotSync, useSyncRun } from "./godot_tab.js";
+import { GodotFacts, useGodotSync, useSyncRun } from "./godot_tab.js";
+import { SyncTable } from "./godot_table.js";
 import { changesLine, changing, syncedLine, writes } from "./godot_model.js";
-import type { SyncPlan } from "./godot_model.js";
+import type { OpenHit, SyncPlan } from "./godot_model.js";
 
 type MovePlan = Answer<"planMoveIntoGodot">;
-type SyncProps = { onSynced: () => void; onClose: () => void };
+type SyncProps = { onOpenHit: OpenHit; onSynced: () => void; onClose: () => void };
 
-type SyncBodyProps = { plan: SyncPlan | null; problem: unknown; onRetry: () => void };
+type SyncBodyProps = { plan: SyncPlan | null; problem: unknown; onRetry: () => void; onOpenHit: OpenHit };
 
 // What a sync would change; a failed read says so with a retry, never "reading…" for good.
-function SyncBody({ plan, problem, onRetry }: SyncBodyProps): JSX.Element {
+function SyncBody({ plan, problem, onRetry, onOpenHit }: SyncBodyProps): JSX.Element {
   if (problem) return <CouldNotLoad inline title={t("could not read the Godot project")} error={problem} onRetry={onRetry} />;
   if (!plan) return <Loading inline>{t("reading what a sync would write…")}</Loading>;
-  return <SyncTable rows={changing(plan)} />;
+  return <SyncTable rows={changing(plan)} onOpenHit={onOpenHit} />;
 }
 
 // The sync as a dialog: what changes, then cancel or sync.
-function SyncDialog({ onSynced, onClose }: SyncProps): JSX.Element {
+function SyncDialog({ onOpenHit, onSynced, onClose }: SyncProps): JSX.Element {
   const { game, plan, problem, reload } = useGodotSync();
   const { busy, problem: refused, sync } = useSyncRun(game, () => { onSynced(); onClose(); }, { inline: true });
   const n = plan ? writes(plan) : 0;
@@ -44,7 +45,7 @@ function SyncDialog({ onSynced, onClose }: SyncProps): JSX.Element {
       <DialogHeader title={t("sync to Godot")} onClose={onClose} />
       <FormRows>
         <FormRow label={t("what changes")} wide>
-          <SyncBody plan={plan} problem={problem} onRetry={reload} />
+          <SyncBody plan={plan} problem={problem} onRetry={reload} onOpenHit={onOpenHit} />
         </FormRow>
         <DialogError error={refused} />
       </FormRows>
@@ -55,7 +56,7 @@ function SyncDialog({ onSynced, onClose }: SyncProps): JSX.Element {
 }
 
 // About for a game in a Godot project: its facts, and how much a sync would change.
-export function GodotAbout(): JSX.Element {
+export function GodotAbout({ onOpenHit }: { onOpenHit: OpenHit }): JSX.Element {
   const { game, plan, reload } = useGodotSync();
   const [isOpen, setOpen] = useState(false);
   return (
@@ -66,7 +67,7 @@ export function GodotAbout(): JSX.Element {
           <button type="button" class="btn filled" onClick={() => setOpen(true)}>{t("sync to Godot…")}</button>
         </SettingRow>
       </SettingGroup>
-      {isOpen && <SyncDialog onSynced={reload} onClose={() => setOpen(false)} />}
+      {isOpen && <SyncDialog onOpenHit={onOpenHit} onSynced={reload} onClose={() => setOpen(false)} />}
     </>
   );
 }

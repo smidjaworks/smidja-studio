@@ -13,6 +13,7 @@ import { SettingGroup, SettingRow } from "../ui/setting_row.js";
 import { Segmented } from "../ui/toggles.js";
 import * as api from "../lib/api.js";
 import { GodotAbout, MoveIntoGodot } from "../shared/godot_about.js";
+import type { OpenHit } from "../shared/godot_model.js";
 
 type View = NonNullable<BodyOf<"saveGame">["view"]>;
 
@@ -35,10 +36,10 @@ function useGameView(folder: string | null) {
 }
 
 type AboutTabProps = {
-  game: string | null; gameId: string | null; folder: string | null; isGodot: boolean; onMoved: (id: string) => void;
+  game: string | null; gameId: string | null; folder: string | null; isGodot: boolean; onMoved: (id: string) => void; onOpenHit: OpenHit;
 };
 
-export function AboutTab({ game, gameId, folder, isGodot, onMoved }: AboutTabProps): JSX.Element {
+export function AboutTab({ game, gameId, folder, isGodot, onMoved, onOpenHit }: AboutTabProps): JSX.Element {
   const { hasCatalog, shown, isSaved, error, choose } = useGameView(folder);
   return (
     <div class="game-about">
@@ -53,7 +54,7 @@ export function AboutTab({ game, gameId, folder, isGodot, onMoved }: AboutTabPro
             options={[["", t("not set")], ["side", t("side view")], ["top_down", t("top-down")], ["isometric", t("isometric")]]} />
         </SettingRow>
       </SettingGroup>
-      {isGodot ? <GodotAbout /> : <MoveIntoGodot id={gameId} onMoved={onMoved} />}
+      {isGodot ? <GodotAbout onOpenHit={onOpenHit} /> : <MoveIntoGodot id={gameId} onMoved={onMoved} />}
     </div>
   );
 }

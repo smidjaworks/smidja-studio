@@ -32,6 +32,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import cast
 
 from export_model import LEVEL_VERSION, Level, LevelWriter
 from sprite_workbench.web.errors import Invalid, Missing
@@ -154,9 +155,9 @@ class _Gathering:
         return picture_file.png_bytes(picture_file.opened(path, path.name).convert("RGBA")), ".png"
 
 
-def _of_background(kind: str, game: str | None, background: dict) -> marks.Marks:
+def _of_background(kind: str, game: str | None, background: Mapping[str, object]) -> marks.Marks:
     """A background's or a tileset's picture: its catalog entry, and what that is made from."""
-    source = background.get("source") or {}
+    source = cast("Mapping[str, object]", background.get("source") or {})
     asset = source.get("ref") if source.get("kind") == "library" else None
     return marks.made(
         kind,

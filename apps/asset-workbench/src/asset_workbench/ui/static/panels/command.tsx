@@ -7,11 +7,12 @@
 // what can be done. What was opened from here is remembered (`command.recent`) and comes first.
 // A command to an experimental place ends its row in the mini badge (experimental tag canvas
 // 2026-11-04, 3A), read off the command as its label is.
+// A file's path instead of words (Godot's *Copy Path*) lists what made that file.
 // What the list holds is worked out in command_model.ts.
 
 import type { JSX } from "preact";
 import { useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
-import { commandsNow, searchHits } from "../lib/commands.js";
+import { commandsNow, isFilePath, madeByHits, searchHits } from "../lib/commands.js";
 import { useAnswer } from "../lib/hooks.js";
 import type { OfferedCommand } from "../lib/commands.js";
 import { Dialog } from "../ui/dialog.js";
@@ -33,17 +34,17 @@ const NO_HITS: Hit[] = [];
 // once); a search that fails shows no hits, and what the page offers still lists.
 function useSearchHits(needle: string, isActionsOnly: boolean): Hit[] {
   const isAsked = !isActionsOnly && !!needle;
-  const [hits] = useAnswer(() => isAsked && searchHits(needle), [needle, isActionsOnly],
+  const [hits] = useAnswer(() => isAsked && (isFilePath(needle) ? madeByHits(needle) : searchHits(needle)), [needle, isActionsOnly],
     { delay: isAsked ? DELAY : 0, initial: NO_HITS, empty: NO_HITS });
   return hits ?? NO_HITS;
 }
 
-type UsePaletteOptions = { onOpen: (hit: Hit, step?: string) => void; onClose: () => void };
+type UsePaletteOptions = { start: string; onOpen: (hit: Hit, step?: string) => void; onClose: () => void };
 
 // What the palette holds: the words, the hit Tab opened (whose actions the list shows instead),
 // the rows in sections and the highlighted one, and the keys that move through them.
-function usePalette({ onOpen, onClose }: UsePaletteOptions) {
-  const [text, setText] = useState("");
+function usePalette({ start, onOpen, onClose }: UsePaletteOptions) {
+  const [text, setText] = useState(start);
   const [cursor, setCursor] = useState(0);
   const [on, setOn] = useState<Hit | null>(null);
   // Read once, as it opens: what the page offers does not change while the palette covers it.
@@ -65,7 +66,7 @@ function usePalette({ onOpen, onClose }: UsePaletteOptions) {
     onClose();
     command.run();
   };
-  const sections = sectionsOf(paletteRows({ on, hits, commands, recent, needle, isActionsOnly }, { openHit, runCommand }));
+  const sections = sectionsOf(paletteRows({ on, hits, commands, recent, needle, isActionsOnly, isFile: !isActionsOnly && isFilePath(needle) }, { openHit, runCommand }));
   const flat = sections.flatMap((section) => section.rows);
   const at = Math.min(cursor, Math.max(0, flat.length - 1));
   const handleKeyDown = keyHandlerOf({ flat, at, on, text, setCursor, setOn });
@@ -144,15 +145,16 @@ function PaletteList({ sections, at, onPoint, empty }: PaletteListProps): JSX.El
 }
 
 // `onOpen(hit, step)` goes where a hit lives (App knows the places); `onClose` closes the palette.
-type CommandPaletteProps = { onOpen: (hit: Hit, step?: string) => void; onClose: () => void };
+// `start` is what the box holds as it opens (a file's path, from the address's `?find=`).
+type CommandPaletteProps = { start?: string; onOpen: (hit: Hit, step?: string) => void; onClose: () => void };
 
-export function CommandPalette({ onOpen, onClose }: CommandPaletteProps): JSX.Element {
-  const palette = usePalette({ onOpen, onClose });
+export function CommandPalette({ start = "", onOpen, onClose }: CommandPaletteProps): JSX.Element {
+  const palette = usePalette({ start, onOpen, onClose });
   const { text, setText, on, needle, sections, flat, at } = palette;
   const inputRef = useRef<HTMLInputElement | null>(null);
   // Into the box before the dialog would focus itself, so typing starts at once.
   useEffect(() => { if (inputRef.current) inputRef.current.focus(); }, []);
-  const empty = flat.length ? null : needle ? t("nothing fits “{query}”", { query: needle }) : t("type to search");
+  const empty = flat.length ? null : isFilePath(needle) ? t("nothing in this game says it made that file") : needle ? t("nothing fits “{query}”", { query: needle }) : t("type to search");
   return (
     <Dialog label={t("search everything")} onClose={onClose} className="cmdk" scrimClass="cmdk-scrim">
       <div class="cmdk-field">

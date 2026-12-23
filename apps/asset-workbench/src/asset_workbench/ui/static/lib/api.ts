@@ -970,6 +970,9 @@ export const catalog = {
     plan: (): Promise<Answer<"planGodotSync">> => postJson("/catalog/export/godot/plan", {}),
     sync: (): Promise<Answer<"syncGodot">> => postJson("/catalog/export/godot", {}),
   },
+  // What made an exported file, by its path (`res://…`, or whole on disk) or by the file itself.
+  madeBy: (path: string): Promise<Answer<"readMadeBy">> => getJson("/catalog/made-by.json" + query({ path })),
+  madeByFile: (name: string, data: string): Promise<Answer<"findMadeBy">> => postJson("/catalog/made-by", { name, data }),
   dump: (): Promise<Answer<"dumpCatalog">> => getJson("/catalog/dump"),
   restore: (document: BodyOf<"restoreCatalog">, overwrite = false): Promise<Answer<"restoreCatalog">> =>
     postJson("/catalog/restore", document, overwrite ? { "X-Overwrite": "1" } : undefined),

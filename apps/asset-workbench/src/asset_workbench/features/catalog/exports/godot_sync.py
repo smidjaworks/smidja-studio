@@ -29,6 +29,7 @@ from typing import TypedDict, cast
 
 from sprite_workbench.web.errors import Invalid
 from workbench_export import FileSet, GameFolder
+from workbench_export.files import data_of
 from workbench_export.target import LEDGER, Plan, Row, State
 
 from .... import clock, game_ids, game_keys, godot_project, sources
@@ -38,6 +39,7 @@ from ....services.registry import Registry
 from ....studio import Studio
 from . import game as game_export
 from . import level as level_export
+from . import made_by, marks
 
 
 class GodotGame(TypedDict):
@@ -57,12 +59,14 @@ class GodotGame(TypedDict):
 
 
 class SyncRow(TypedDict):
-    """One file sync writes: its path as the game names it, what it is, what writing does."""
+    """One file sync writes: its path as the game names it, what it is, what writing does, and
+    what in the game made it (None for the manifest, and for what was removed since)."""
 
     path: str
     what: str
     state: State
     recorded: bool
+    made_by: made_by.Hit | None
 
 
 class SyncPlan(TypedDict):
@@ -100,6 +104,10 @@ class Catalog:
     picture_of: Callable[[Found | None], Path | None]
     entry_of: Callable[[str], Found | None]
     atlas_of: Callable[[str], Found | None]
+
+    def names(self) -> made_by.Names:
+        """What a file's marks are looked up in."""
+        return made_by.Names(self.snapshot, self.entry_of, self.registry)
 
     def level_areas(self) -> list[str]:
         """The areas whose level was saved, in the catalog's order."""
@@ -283,7 +291,16 @@ def _planned(part: _Part) -> Plan:
     }
 
 
-def _row(part: _Part, row: Row) -> SyncRow:
+def _reference(part: _Part, path: str) -> str:
+    """A part's file as the game names it."""
+    return godot_project.reference(f"{part.under}/{path}" if part.under else path)
+
+
+def _said(part: _Part, path: str) -> marks.Marks:
+    return marks.of_data(path, data_of(part.files.files[path]))
+
+
+def _row(part: _Part, row: Row, names: made_by.Names) -> SyncRow:
     rel = f"{part.under}/{row['path']}" if part.under else row["path"]
     state: State = row["state"]
     # The manifest is merged with what the game has, so a change made there is kept in it.
@@ -294,6 +311,7 @@ def _row(part: _Part, row: Row) -> SyncRow:
         "what": _what(rel),
         "state": state,
         "recorded": row["recorded"],
+        "made_by": names.main(_said(part, row["path"])),
     }
 
 
@@ -304,9 +322,14 @@ def _parts(studio: Studio, catalog: Catalog, staged: Path) -> tuple[list[_Part],
 
 
 def _answer(
-    studio: Studio, parts: list[_Part], planned: Sequence[Plan], held: list[Held]
+    studio: Studio,
+    catalog: Catalog,
+    parts: list[_Part],
+    planned: Sequence[Plan],
+    held: list[Held],
 ) -> SyncPlan:
-    rows = [_row(part, row) for part, done in zip(parts, planned) for row in done["rows"]]
+    names = catalog.names()
+    rows = [_row(part, row, names) for part, done in zip(parts, planned) for row in done["rows"]]
     for done in planned:
         held = [*held, *done["held"]]
     rows.sort(key=lambda r: r["path"])
@@ -326,7 +349,7 @@ def plan(studio: Studio, catalog: Catalog) -> SyncPlan:
     require(studio)
     with tempfile.TemporaryDirectory(prefix="godot-sync-") as staging:
         parts, held = _parts(studio, catalog, Path(staging))
-        return _answer(studio, parts, [_planned(p) for p in parts], held)
+        return _answer(studio, catalog, parts, [_planned(p) for p in parts], held)
 
 
 def sync(studio: Studio, catalog: Catalog) -> Synced:
@@ -340,12 +363,10 @@ def sync(studio: Studio, catalog: Catalog) -> Synced:
             GameFolder(p.root, ledger=p.ledger).write(p.files, "replace" if p.replace else "keep")
             for p in parts
         ]
-    answer = _answer(studio, parts, done, held)
-    written = [
-        godot_project.reference(f"{p.under}/{rel}" if p.under else rel)
-        for p, wrote in zip(parts, done)
-        for rel in wrote["written"]
-    ]
+        answer = _answer(studio, catalog, parts, done, held)
+        origins = {_reference(p, rel): _said(p, rel) for p in parts for rel in p.files.files}
+    made_by.keep(studio, {path: said for path, said in origins.items() if said})
+    written = [_reference(p, rel) for p, wrote in zip(parts, done) for rel in wrote["written"]]
     kept = [r["path"] for r in answer["rows"] if r["state"] == "changed"]
     stamp = clock.now()
     project_file(studio.folder, "godot").update(

@@ -126,9 +126,18 @@ programs, the look, the log) stays in the title bar's settings.
     and the **work folder**, `res://smidja/`, which Godot skips;
   - a tool row: a `Segmented` *what changes N / every file N*, *last synced …* and
     `btn filled` *sync N files to Godot*;
-  - the plan (`POST /catalog/export/godot/plan`) as a `.game-table`: `res://…`, what it is
-    (sheet, atlas, SpriteFrames, TileSet, level, picture, manifest) and a badge: *new* and
-    *update* `info`, *unchanged* `mini`, *changed in Godot · kept* `warn`.
+  - the plan (`POST /catalog/export/godot/plan`) as a `.game-table` (`shared/godot_table.tsx`,
+    canvas 2026-12-22, A2): a row per thing in the game the files come from (each plan row's
+    `made_by`, a search hit), its name a `.cat-link-btn` that opens it as the palette would, what it
+    is (sheet, TileSet, level, picture, manifest), its files on one line (`res://art/fox/walk .json
+    .png .tres`) and a badge: *new* and *update* `info`, *unchanged* `mini`, *changed in Godot · kept*
+    `warn`. Files that differ show the one to look at first and how many (*1 · changed in Godot ·
+    kept*). A `TreeFold` unfolds a source to a row per file, each with its own badge; the one in the
+    head unfolds or folds them all. `assets.json` is *every sheet*; what was removed since, *no longer
+    in the game*.
+  - a file dropped on the tab (`shared/godot_find.ts`, C1; a `DropVeil`, *drop to find what made it*)
+    is asked what made it (`POST /catalog/made-by`): a toast *idle.png comes from Moss Imp · idle*
+    with *open*. Of several, the first is asked.
 
   The sync (`POST /catalog/export/godot`) is the game export, with its last options
   (`export.game`), into the art folder, plus every saved level under `<art>/levels/<slug>/`,
@@ -137,7 +146,11 @@ programs, the look, the log) stays in the title bar's settings.
   (`features/catalog/exports/marks.py`: the game, the slot, the frame set, the picture in the
   assets, the level or background): XMP in a picture, `metadata/smidja` in a `.tres` or `.tscn`, a
   `smidja` key in an atlas, so a file moved in Godot can still be traced. The game and level
-  exports write the same. Done, a toast says *synced 5 files to Knight Quest*, and the
+  exports write the same. `exports/made_by.py` turns the ids back into hits, for a path pasted in the
+  palette ([shell](shell.md)) and a dropped file: the slot, level or background, the frame set, the
+  picture; for another listed game's file, that game. A file that lost its ids is found by the path a
+  sync wrote it at, kept in `godot-origins.json`. A path outside the project is read only when it is
+  whole and on this computer. Done, a toast says *synced 5 files to Knight Quest*, and the
   game's `godot.json` keeps `synced` and what was written.
   - **In the status panel** (`shared/godot_status.ts`, [shell](shell.md)): a *Godot* row
     under *this game*, *N files to sync · last synced 12 minutes ago* (`warn`, so the status bar's

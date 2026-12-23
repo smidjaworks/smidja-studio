@@ -1,6 +1,7 @@
 // The game place's Godot tab (canvas 2026-11-21, 2A), shown for a game in a Godot project: the
 // project's facts, the art folder sync writes into (edited here only) and the work folder Godot
-// skips, then what a sync would write and the sync. The table is about's sync dialog's too (2B).
+// skips, then what a sync would write and the sync. The table (godot_table.tsx) is about's sync
+// dialog's too (2B). A file dropped on the tab is asked what made it (godot_find.ts).
 // Words for a plan are shared/godot_model.ts's; the server plans and syncs.
 
 import type { JSX } from "preact";
@@ -14,8 +15,11 @@ import { TextField } from "../ui/fields.js";
 import { SettingGroup, SettingRow } from "../ui/setting_row.js";
 import { Segmented } from "../ui/toggles.js";
 import { CouldNotLoad, Loading } from "../ui/empty.js";
-import { changing, godotPlanChanged, stateBadge, syncedLine, syncedSaid, whatWord, writes } from "./godot_model.js";
-import type { GodotGame, SyncPlan, SyncRow } from "./godot_model.js";
+import { changing, godotPlanChanged, syncedLine, syncedSaid, writes } from "./godot_model.js";
+import type { GodotGame, OpenHit, SyncPlan } from "./godot_model.js";
+import { SyncTable } from "./godot_table.js";
+import { useFindDropped } from "./godot_find.js";
+import { DropVeil } from "../ui/drop_veil.js";
 
 type Shown = "changing" | "all";
 
@@ -25,26 +29,6 @@ export function useGodotSync() {
   const plan = useAnswer<SyncPlan>(() => api.catalog.godot.plan(), [game.answer && game.answer.art]);
   const reload = (): void => { game.reload(); plan.reload(); };
   return { game: game.answer, plan: plan.answer, problem: game.error || plan.error, reload };
-}
-
-type SyncTableProps = { rows: ReadonlyArray<SyncRow> };
-
-// A row per file: where it goes in the project, what it is, and what a sync does with it.
-export function SyncTable({ rows }: SyncTableProps): JSX.Element {
-  if (rows.length === 0) return <p class="hint">{t("Nothing to write: every file is as the workbench has it.")}</p>;
-  return (
-    <div class="game-table-wrap"><table class="game-table" aria-label={t("files to sync")}>
-      <thead><tr><th>{t("file")} res://…</th><th>{t("what")}</th><th>{t("state")}</th></tr></thead>
-      <tbody>{rows.map((row) => {
-        const badge = stateBadge(row.state);
-        return <tr key={row.path}>
-          <td class="mono">{row.path}</td>
-          <td class="dim">{whatWord(row.what)}</td>
-          <td><span class={"badge " + badge.look}>{badge.word}</span></td>
-        </tr>;
-      })}</tbody>
-    </table></div>
-  );
 }
 
 // The project's name, the Godot it was made with, and its folder.
@@ -105,14 +89,16 @@ export function useSyncRun(game: GodotGame | null, onDone: () => void, { inline 
   return { busy, problem, sync };
 }
 
-export function GodotTab(): JSX.Element {
+export function GodotTab({ onOpenHit }: { onOpenHit: OpenHit }): JSX.Element {
+  const [dragged, dropHandlers] = useFindDropped(onOpenHit);
   const { game, plan, problem, reload } = useGodotSync();
   const [shown, setShown] = useState<Shown>("changing");
   const { busy, sync } = useSyncRun(game, reload);
   if (problem) return <CouldNotLoad inline title={t("could not read the Godot project")} error={problem} onRetry={reload} />;
   if (!game) return <Loading inline>{t("reading the Godot project…")}</Loading>;
   return (
-    <div class="game-tab stack">
+    <div class="game-tab stack" {...dropHandlers}>
+      {dragged !== null && <DropVeil title={t("drop to find what made it")} hint={t("a picture, SpriteFrames, TileSet or level from the Godot project")} />}
       <GodotFacts game={game} />
       <SettingGroup label={t("folders")}>
         <ArtRow game={game} onSaved={reload} />
@@ -122,7 +108,7 @@ export function GodotTab(): JSX.Element {
       </SettingGroup>
       {plan ? <>
         <SyncTools plan={plan} shown={shown} onShown={setShown} synced={game.synced} busy={busy} onSync={sync} />
-        <SyncTable rows={shown === "all" ? plan.rows : changing(plan)} />
+        <SyncTable rows={shown === "all" ? plan.rows : changing(plan)} onOpenHit={onOpenHit} />
       </> : <Loading inline>{t("reading what a sync would write…")}</Loading>}
     </div>
   );

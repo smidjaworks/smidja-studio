@@ -795,6 +795,9 @@ ErrorCode:
     - export.pattern_empty
     - export.target_is_file
     - export.target_unusable
+    - made_by.no_file
+    - made_by.too_large
+    - made_by.not_a_game_file
     - godot.bad_art
     - godot.already_in_project
     - godot.work_taken

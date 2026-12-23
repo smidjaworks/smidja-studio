@@ -18,6 +18,7 @@ import { SourcesPanel } from "../shared/games.js";
 import { TagsTab } from "../shared/tags_tab.js";
 import { LicencesTab } from "../shared/licences_tab.js";
 import { GodotTab } from "../shared/godot_tab.js";
+import type { OpenHit } from "../shared/godot_model.js";
 import { AboutTab } from "./game_about.js";
 import { t, tw, w } from "../lib/i18n.js";
 
@@ -43,6 +44,7 @@ type GamePlaceProps = {
   version: number;
   onChanged: () => void;
   onMoved: (id: string) => void;
+  onOpenHit: OpenHit;
   pipeline: string | null;
   onPipelineCleared: () => void;
 };
@@ -50,7 +52,7 @@ type GamePlaceProps = {
 type GameTabBodyProps = GamePlaceProps & { tab: string };
 
 // The open tab's own page.
-function GameTabBody({ tab, game, gameId, folder, isGodot, version, onChanged, onMoved, pipeline, onPipelineCleared }: GameTabBodyProps): JSX.Element {
+function GameTabBody({ tab, game, gameId, folder, isGodot, version, onChanged, onMoved, onOpenHit, pipeline, onPipelineCleared }: GameTabBodyProps): JSX.Element {
   return (
     <>
       {tab === "disk" && <DiskTab game={game} version={version} onChanged={onChanged} />}
@@ -58,8 +60,8 @@ function GameTabBody({ tab, game, gameId, folder, isGodot, version, onChanged, o
       {tab === "sources" && <SourcesPanel onChanged={onChanged} />}
       {tab === "tags" && <TagsTab />}
       {tab === "licences" && <LicencesTab />}
-      {tab === "godot" && <GodotTab />}
-      {tab === "about" && <AboutTab game={game} gameId={gameId} folder={folder} isGodot={isGodot} onMoved={onMoved} />}
+      {tab === "godot" && <GodotTab onOpenHit={onOpenHit} />}
+      {tab === "about" && <AboutTab game={game} gameId={gameId} folder={folder} isGodot={isGodot} onMoved={onMoved} onOpenHit={onOpenHit} />}
     </>
   );
 }

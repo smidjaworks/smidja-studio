@@ -10,10 +10,14 @@ export type SyncPlan = Answer<"planGodotSync">;
 export type SyncRow = SyncPlan["rows"][number];
 export type Synced = Answer<"syncGodot">;
 type RowState = SyncRow["state"];
+// What made a file, as a search hit; opened as the palette opens one.
+type Hit = Schema<"SearchHit">;
+export type OpenHit = (hit: Hit) => void;
+export type Badge = { look: string; word: string };
 type Studio = Answer<"getProjectState">;
 
 // Each state's badge: its look (a `.badge` class) and its words.
-export function stateBadge(state: RowState): { look: string; word: string } {
+export function stateBadge(state: RowState): Badge {
   if (state === "new") return { look: "info", word: t("new") };
   if (state === "update") return { look: "info", word: t("update") };
   if (state === "changed") return { look: "warn", word: t("changed in Godot · kept") };
@@ -28,6 +32,57 @@ export function whatWord(what: SyncRow["what"]): string {
   if (what === "level") return t("level");
   if (what === "picture") return t("picture");
   return t("manifest");
+}
+
+// The files of one thing in the game: `hit` is what made them, null for the manifest and for what
+// is no longer in the game.
+export type SyncSource = { key: string; hit: Hit | null; rows: SyncRow[] };
+
+function sourceKey({ made_by: hit, what }: SyncRow): string {
+  if (hit) return `${hit.kind}:${hit.id}:${hit.label}`;
+  return what === "manifest" ? "manifest" : "gone";
+}
+
+// The rows by what made them, in the order each first appears.
+export function sourcesOf(rows: ReadonlyArray<SyncRow>): SyncSource[] {
+  const sources = new Map<string, SyncSource>();
+  for (const row of rows) {
+    const key = sourceKey(row);
+    const source = sources.get(key) ?? { key, hit: row.made_by, rows: [] };
+    source.rows.push(row);
+    sources.set(key, source);
+  }
+  return [...sources.values()];
+}
+
+export function sourceName({ hit, key }: SyncSource): string {
+  if (hit) return hit.label;
+  return key === "manifest" ? t("every sheet") : t("no longer in the game");
+}
+
+// What a source's files are, by the one that says it best (a sheet, not its atlas).
+const BEST: ReadonlyArray<SyncRow["what"]> = ["level", "sheet", "TileSet", "picture", "SpriteFrames", "atlas", "manifest"];
+export const whatOf = (rows: ReadonlyArray<SyncRow>): SyncRow["what"] =>
+  BEST.find((what) => rows.some((row) => row.what === what)) ?? rows[0].what;
+
+// A source's state: its files' own when they agree, else the one to look at first and how many.
+export function stateOf(rows: ReadonlyArray<SyncRow>): Badge {
+  const first = (["changed", "new", "update", "unchanged"] as const).find((state) => rows.some((row) => row.state === state)) ?? "unchanged";
+  const badge = stateBadge(first);
+  const n = rows.filter((row) => row.state === first).length;
+  return n === rows.length ? badge : { ...badge, word: `${n} · ${badge.word}` };
+}
+
+// A source's files on one line: those that differ only in their ending together
+// (`res://art/fox/walk .json .png .tres`).
+export function filesLine(rows: ReadonlyArray<SyncRow>): string {
+  const endings = new Map<string, string[]>();
+  for (const { path } of rows) {
+    const dot = path.lastIndexOf(".");
+    const stem = path.slice(0, dot);
+    endings.set(stem, [...(endings.get(stem) ?? []), path.slice(dot)]);
+  }
+  return [...endings].map(([stem, all]) => (all.length === 1 ? stem + all[0] : `${stem} ${all.join(" ")}`)).join(" · ");
 }
 
 // The files a sync changes or keeps: every one that is not the same already.

@@ -52,7 +52,7 @@
 <li><a href="app-catalog.html"><span class="label">Catalog</span><span class="pno" aria-hidden="true">p.15</span></a></li>
 <li><a href="app-level.html"><span class="label">Levels</span><span class="pno" aria-hidden="true">p.16</span></a></li>
 <li><a href="app-story.html"><span class="label">Story</span><span class="pno" aria-hidden="true">p.17</span></a></li>
-<li><a href="app-game.html"><span class="label">Game</span><span class="pno" aria-hidden="true">p.18</span></a><ul class="side-sub"><li><a href="app-disk.html"><span class="label">Disk</span><span class="pno" aria-hidden="true">p.19</span></a></li><li><a href="app-godot.html" aria-current="page"><span class="label">Working in a Godot project</span><span class="pno" aria-hidden="true">p.20</span></a><ul class="toc"><li class="lvl2"><a href="#open-the-project-as-the-game">Open the project as the game</a></li><li class="lvl2"><a href="#the-godot-tab">The Godot tab</a></li><li class="lvl3"><a href="#art-folder">Art folder</a></li><li class="lvl3"><a href="#sync-to-godot">Sync to Godot</a></li><li class="lvl2"><a href="#sync-from-about">Sync from about</a></li><li class="lvl2"><a href="#see-when-it-is-behind">See when it is behind</a></li><li class="lvl2"><a href="#move-a-game-into-a-godot-project">Move a game into a Godot project</a></li><li class="lvl2"><a href="#the-exports-still-work">The exports still work</a></li></ul></li></ul></li>
+<li><a href="app-game.html"><span class="label">Game</span><span class="pno" aria-hidden="true">p.18</span></a><ul class="side-sub"><li><a href="app-disk.html"><span class="label">Disk</span><span class="pno" aria-hidden="true">p.19</span></a></li><li><a href="app-godot.html" aria-current="page"><span class="label">Working in a Godot project</span><span class="pno" aria-hidden="true">p.20</span></a><ul class="toc"><li class="lvl2"><a href="#open-the-project-as-the-game">Open the project as the game</a></li><li class="lvl2"><a href="#the-godot-tab">The Godot tab</a></li><li class="lvl3"><a href="#art-folder">Art folder</a></li><li class="lvl3"><a href="#sync-to-godot">Sync to Godot</a></li><li class="lvl3"><a href="#find-where-a-file-came-from">Find where a file came from</a></li><li class="lvl2"><a href="#sync-from-about">Sync from about</a></li><li class="lvl2"><a href="#see-when-it-is-behind">See when it is behind</a></li><li class="lvl2"><a href="#move-a-game-into-a-godot-project">Move a game into a Godot project</a></li><li class="lvl2"><a href="#the-exports-still-work">The exports still work</a></li></ul></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
 <li><a href="app-shell.html"><span class="label">Shell and settings</span><span class="pno" aria-hidden="true">p.21</span></a></li>
@@ -93,7 +93,7 @@
 <p>The <strong>art folder</strong> is where the art goes in your project. It is <code>art</code> unless you type another, such as <code>assets/sprites</code>. Press Enter or leave the field to keep it. It must be a folder inside the project, and it cannot be under <code>smidja/</code>.</p>
 <p>The <strong>work folder</strong> below it is <code>res://smidja/</code>, where the game's work lives. It cannot be changed.</p>
 <h3 id="sync-to-godot">Sync to Godot</h3>
-<p>Under the folders, a table lists every file a sync writes, by its <code>res://</code> path, with what it is and what a sync does with it:</p>
+<p>Under the folders, a table lists what a sync writes. Each row is one thing in your game, such as a character's animation or a level, with the files it becomes, by their <code>res://</code> path. Click its name to open it. The arrow before the name unfolds the row into its files, one by one, and the arrow at the top of the table unfolds them all. The last column says what a sync does:</p>
 <ul>
 <li><strong>new</strong>: the file is not in the project yet;</li>
 <li><strong>update</strong>: the app has a newer version than the one it wrote last time;</li>
@@ -102,6 +102,13 @@
 </ul>
 <p><strong>what changes</strong> shows only the files a sync would touch, and <strong>every file</strong> shows them all. Press <strong>sync N files to Godot</strong> to write them. A message says how many went, for example <em>synced 5 files to Knight Quest</em>, and the tab says when you last synced.</p>
 <p>A sync writes the same files as the catalog's game export with the options you last chose there: every approved sheet with its atlas and its SpriteFrames, and the game's <code>assets.json</code>. Each SpriteFrames finds its picture by its path in the project, so it opens in Godot as it is. Every saved level goes too, under <code>levels/</code> in the art folder.</p>
+<h3 id="find-where-a-file-came-from">Find where a file came from</h3>
+<p>You are in Godot, looking at a sprite, and want to change it. Which animation was it? There are two ways to ask:</p>
+<ul>
+<li><strong>Paste its path.</strong> In Godot, right-click the file and choose <strong>Copy Path</strong>. In the app press Ctrl+K and paste. Under <strong>made this file</strong> you get the animation, level or background it comes from, then the frame set and the picture behind it. Press Enter to open the first.</li>
+<li><strong>Drop the file.</strong> Drag the file from your file manager onto the <strong>Godot</strong> tab. A message says what it comes from, with a button to <strong>open</strong> it.</li>
+</ul>
+<p>This works because every file a sync or an export writes carries a small note of what it was made from. Renaming or moving the file in Godot does not lose it. A file from another of your games says which game that is. If you synced before the app wrote these notes, sync once more and every file gets one.</p>
 <h2 id="sync-from-about">Sync from about</h2>
 <p>The <strong>about</strong> tab of a Godot game shows the project again and says how many files changed since the last sync. <strong>sync to Godot…</strong> opens the same table in a dialog, with <strong>cancel</strong> and <strong>sync</strong>. The art folder is changed only in the Godot tab.</p>
 <h2 id="see-when-it-is-behind">See when it is behind</h2>

@@ -22,7 +22,7 @@ The **work folder** below it is `res://smidja/`, where the game's work lives. It
 
 ### Sync to Godot
 
-Under the folders, a table lists every file a sync writes, by its `res://` path, with what it is and what a sync does with it:
+Under the folders, a table lists what a sync writes. Each row is one thing in your game, such as a character's animation or a level, with the files it becomes, by their `res://` path. Click its name to open it. The arrow before the name unfolds the row into its files, one by one, and the arrow at the top of the table unfolds them all. The last column says what a sync does:
 
 - **new**: the file is not in the project yet;
 - **update**: the app has a newer version than the one it wrote last time;
@@ -32,6 +32,15 @@ Under the folders, a table lists every file a sync writes, by its `res://` path,
 **what changes** shows only the files a sync would touch, and **every file** shows them all. Press **sync N files to Godot** to write them. A message says how many went, for example *synced 5 files to Knight Quest*, and the tab says when you last synced.
 
 A sync writes the same files as the catalog's game export with the options you last chose there: every approved sheet with its atlas and its SpriteFrames, and the game's `assets.json`. Each SpriteFrames finds its picture by its path in the project, so it opens in Godot as it is. Every saved level goes too, under `levels/` in the art folder.
+
+### Find where a file came from
+
+You are in Godot, looking at a sprite, and want to change it. Which animation was it? There are two ways to ask:
+
+- **Paste its path.** In Godot, right-click the file and choose **Copy Path**. In the app press Ctrl+K and paste. Under **made this file** you get the animation, level or background it comes from, then the frame set and the picture behind it. Press Enter to open the first.
+- **Drop the file.** Drag the file from your file manager onto the **Godot** tab. A message says what it comes from, with a button to **open** it.
+
+This works because every file a sync or an export writes carries a small note of what it was made from. Renaming or moving the file in Godot does not lose it. A file from another of your games says which game that is. If you synced before the app wrote these notes, sync once more and every file gets one.
 
 ## Sync from about
 

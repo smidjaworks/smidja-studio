@@ -4737,6 +4737,11 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .game-table td { padding: 6px 10px; border-bottom: 1px solid var(--border-subtle); color: var(--text-body); }
 .game-table .mono { font-family: var(--font-mono); }
 .game-table .dim { color: var(--text-secondary); }
+/* A sync's sources (shared/godot_table.tsx): the fold and the name on one line; a file's row is quieter. */
+.sync-from { display: inline-flex; align-items: center; gap: 4px; }
+.sync-from .tree-fold { height: 18px; }
+.sync-from .tree-fold[aria-expanded="true"] .fold-chev { transform: rotate(90deg); }
+.game-table .sync-file td { background: var(--bg-app); }
 
 /* The picker (shared/picker.js): every place a picture is chosen. The tile is ImageTile's pick shape. */
 .pkr { display: flex; flex-direction: column; gap: 10px; min-width: 0; --pick: 130px; }

@@ -162,6 +162,8 @@ export default {
   "settings › {tab}": "nastavení › {tab}",
   "open in {step}": "otevřít v kroku {step}",
   "recent": "nedávné",
+  "made this file": "z čeho soubor vznikl",
+  "nothing in this game says it made that file": "nic v téhle hře neříká, že z toho ten soubor vznikl",
   "go to": "přejít na",
   "search everything": "hledat všude",
   "what to do on {name}": "co udělat s {name}",

@@ -94,7 +94,14 @@ GodotSyncRow:
       recorded:
         type: boolean
         description: A sync or an export wrote it before (the folder's ledger has it).
-    required: [what]
+      made_by:
+        description: >-
+          What in the game made it, as a search hit; null for the manifest and for what was
+          removed since. Rows with the same kind, id and label come from one source.
+        oneOf:
+        - $ref: './search.yaml#/SearchHit'
+        - type: 'null'
+    required: [what, made_by]
 
 GodotSyncPlan:
   type: object

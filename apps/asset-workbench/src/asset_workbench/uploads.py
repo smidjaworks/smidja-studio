@@ -80,6 +80,19 @@ JSON = Kind(
 PALETTE_FILES = Registry([JSON])
 
 
+# Godot's own text files: no sniff knows them, so the name vouches.
+GODOT_TEXT = Kind(
+    "godot",
+    "data",
+    (".tres", ".tscn"),
+    ("text/plain", ".tres", ".tscn"),
+    max_bytes=MAX_UPLOAD_BYTES,
+    by_name=True,
+)
+# An exported file dropped to find what made it (game › Godot).
+GAME_FILES = Registry([*PICTURE_KINDS, JSON, GODOT_TEXT])
+
+
 # A forge imported for the writer (settings › LLM): a Markdown file, text a sniff does not know,
 # so its name vouches. No probe: the route reads it with prompt-forge's reader next, whose
 # ForgeError says why one is no forge. Its contract is held to 32 KB, the file to a little

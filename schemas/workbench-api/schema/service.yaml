@@ -976,6 +976,10 @@ paths:
     $ref: ./paths/catalog@export@godot@plan.yaml
   /catalog/export/godot:
     $ref: ./paths/catalog@export@godot.yaml
+  /catalog/made-by.json:
+    $ref: ./paths/catalog@made-by.json.yaml
+  /catalog/made-by:
+    $ref: ./paths/catalog@made-by.yaml
   /catalog/dump:
     $ref: ./paths/catalog@dump.yaml
   /catalog/restore:

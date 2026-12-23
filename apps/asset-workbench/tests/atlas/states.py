@@ -583,6 +583,21 @@ GUIDE = [
 
 GODOT = [
     s("game-godot", "game", "tab › Godot, files to sync", "#/game?tab=godot", scene="godot"),
+    s(
+        "game-godot-files",
+        "game",
+        "tab › Godot, a source unfolded to its files",
+        "#/game?tab=godot",
+        button(re.compile("^unfold Moss Imp", re.I), within=".game-table"),
+        scene="godot",
+    ),
+    s(
+        "shell-search-file",
+        "shell",
+        "the palette on a file's path, what made it",
+        "#/game?tab=godot&find=res%3A%2F%2Fart%2Fmoss_imp%2Fidle.png",
+        scene="godot",
+    ),
 ]
 
 STATES: list[State] = [

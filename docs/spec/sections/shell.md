@@ -829,7 +829,11 @@ another branch.
   ends in the mini badge). ↑↓ move, ↵ opens, Tab lists what can be done on the
   highlighted hit (a set or a project: open in pick, edit, sheet or layers, the last labelled
   *scene*), a leading `>` lists
-  only what can be done. A library entry or a prompt opens its place narrowed by what was typed,
+  only what can be done. A file's path instead of words (`res://…` as Godot copies it, or whole on
+  disk; `isFilePath`) lists what made that file under *made this file*, the nearest first
+  (`GET /catalog/made-by.json`, [game](game.md)), or *nothing in this game says it made that file*. An
+  address with `?find=<path>` opens the palette on that path, and the key leaves the address. A
+  library entry or a prompt opens its place narrowed by what was typed,
   with that one open (the address is written before the place is drawn again). What was opened
   from here is kept (`command.recent`, shared) and shown first with nothing typed. A command that
   names a keymap action (`key: "board.fit"`) shows that key at its right, as bound now. No key hints

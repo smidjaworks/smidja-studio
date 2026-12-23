@@ -82,6 +82,10 @@ def test_godot(bare_workbench, page, tmp_path):
         folder = _godot(tmp_path)
         _open(bare_workbench, folder)
         _approved_idle(bare_workbench, tmp_path, folder / "smidja")
+        post_json(bare_workbench.base, "/catalog/export/godot", {})
+        # One changed in Godot and one gone, so the table has something to say.
+        (folder / "art/moss_imp/idle.tres").write_text("[resource]\n", encoding="utf-8")
+        (folder / "art/assets.json").unlink()
     capture_all(bare_workbench, page, states)
 
 

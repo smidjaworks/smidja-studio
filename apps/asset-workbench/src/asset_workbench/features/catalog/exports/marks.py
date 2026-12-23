@@ -84,10 +84,14 @@ def _json_with(data: bytes, marks: Marks) -> bytes:
 def read(path: Path) -> Marks:
     """What the file at ``path`` says of itself; empty when it says nothing or is gone."""
     try:
-        data = path.read_bytes()
+        return of_data(path.name, path.read_bytes())
     except OSError:
         return {}
-    ending = path.suffix.lower()
+
+
+def of_data(name: str, data: bytes) -> Marks:
+    """What a file's bytes say of it; ``name`` tells what kind of file it is."""
+    ending = PurePosixPath(name).suffix.lower()
     if ending in PICTURES:
         return read_xmp(data, SPACE)
     text = data.decode("utf-8", errors="replace")

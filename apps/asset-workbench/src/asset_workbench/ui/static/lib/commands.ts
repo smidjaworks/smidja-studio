@@ -58,6 +58,16 @@ export function searchHits(needle: string): Promise<Schema<"SearchHit">[]> {
   return api.search(needle).then((answer) => enabledOnly(answer.hits));
 }
 
+// Whether what was typed is a file's path, not a name: as Godot copies one (`res://…`), or whole on
+// disk (`D:\\games\\…`, `/home/…/idle.png`), in quotes or not.
+export const isFilePath = (text: string): boolean => /^["']?(res:\/\/.|[a-z]:[\\/].|\\\\.|\/.+\.\w+["']?$)/i.test(text.trim());
+
+// What made the file at `path`, as hits; none when it says nothing or is not there. `q` is empty,
+// so the assets open on the hit and are not narrowed by the path.
+export function madeByHits(path: string): Promise<(Schema<"SearchHit"> & { q: string })[]> {
+  return api.catalog.madeBy(path).then((answer) => enabledOnly(answer.hits).map((hit) => ({ ...hit, q: "" })), () => []);
+}
+
 // How well `text` fits `needle`, lower is better, or null when it does not: the whole of it,
 // its start, the start of a word in it, anywhere in it. The server ranks names the same way.
 export function rank(text: unknown, needle: unknown): number | null {

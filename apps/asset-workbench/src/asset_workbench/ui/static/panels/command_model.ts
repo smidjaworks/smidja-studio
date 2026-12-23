@@ -98,16 +98,18 @@ export type RowsOptions = {
   recent: RecentEntry[];
   needle: string;
   isActionsOnly: boolean;
+  // What was typed is a file's path: the hits are what made it, the nearest first.
+  isFile: boolean;
 };
 
 // The rows, in order: recent, the server's hits (those opened before first), then the commands.
-export function paletteRows({ on, hits, commands, recent, needle, isActionsOnly }: RowsOptions, go: PaletteGo): PaletteRow[] {
+export function paletteRows({ on, hits, commands, recent, needle, isActionsOnly, isFile }: RowsOptions, go: PaletteGo): PaletteRow[] {
   if (on) return actionRows(on, go);
   const recentKeys = new Set(recent.map((entry) => entry.key));
-  const ordered = [...hits].sort((a, b) => Number(recentKeys.has(hitKey(b))) - Number(recentKeys.has(hitKey(a))));
+  const ordered = isFile ? hits : [...hits].sort((a, b) => Number(recentKeys.has(hitKey(b))) - Number(recentKeys.has(hitKey(a))));
   return [
     ...(needle ? [] : recentRows(recent, commands, isActionsOnly, go)),
-    ...ordered.map((hit) => ({ key: hitKey(hit), section: t("go to"), label: hit.label, detail: hit.detail, hit, go: () => go.openHit(hit) })),
+    ...ordered.map((hit) => ({ key: hitKey(hit), section: isFile ? t("made this file") : t("go to"), label: hit.label, detail: hit.detail, hit, go: () => go.openHit(hit) })),
     ...commandRows(commands, needle, recentKeys, go),
   ];
 }

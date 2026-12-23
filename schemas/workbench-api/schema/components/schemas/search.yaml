@@ -17,11 +17,12 @@ SearchHit:
   description: >
     One thing that fits. `kind` says what it is and how the page opens it: a project by its
     id, a character or asset by its catalog id, a frame set by its name in `project` (a
-    folder), a library entry or a saved prompt by its id.
+    folder), a library entry or a saved prompt by its id. A level (by its area) and a background
+    come only from what made a file (`MadeBy`).
   properties:
     kind:
       type: string
-      enum: [project, character, asset, frameset, library, prompt]
+      enum: [project, character, asset, frameset, library, prompt, level, background]
     id:
       type: string
     label:
@@ -43,9 +44,35 @@ SearchHit:
       type: string
       description: >
         The feature the hit belongs to (settings › features), when it is one that can be
-        turned off: `catalog` on a character or an asset. The palette leaves a hit out while
+        turned off: `catalog` on a character or an asset, `levels` on a level. The palette leaves a hit out while
         its feature is not enabled; a hit without one is always shown.
       examples:
         - catalog
   required: [kind, id, label, detail]
   additionalProperties: false
+
+MadeBy:
+  type: object
+  description: What made an exported file, the nearest first; no hits when nothing says.
+  properties:
+    path:
+      type: string
+      description: The file, as the game names it when it is in the game's project.
+    hits:
+      type: array
+      items:
+        $ref: '#/SearchHit'
+  required: [path, hits]
+  additionalProperties: false
+
+MadeByFileBody:
+  type: object
+  properties:
+    name:
+      type: string
+      maxLength: 255
+      description: The file's name; its ending says what it is.
+    data:
+      type: string
+      description: The file, base64.
+  required: [name, data]

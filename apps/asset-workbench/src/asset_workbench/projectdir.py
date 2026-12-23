@@ -51,6 +51,8 @@ STATE = {
     "references": StateFile("references.json", sort_keys=True),
     # A game in a Godot project: its art folder and when it was last synced (godot_sync.py).
     "godot": StateFile("godot.json", sort_keys=True),
+    # What each file synced into a Godot project was made from, by its res:// path (made_by.py).
+    "godot_origins": StateFile("godot-origins.json", sort_keys=True),
     # Which game this is, kept in it so it moves with the folder (game_ids.py).
     "game": StateFile("game.json", sort_keys=True),
 }

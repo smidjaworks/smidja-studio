@@ -18,7 +18,7 @@ from workbench_core import JsonFile, install_middleware
 from ..audit import AuditLog
 from ..checks import Scheduler
 from ..checks.kinds import app_checks, every_of
-from ..features.catalog.routes import catalog, godot, levels, story
+from ..features.catalog.routes import catalog, godot, levels, made_by, story
 from ..features.core.editors import EditorService
 from ..features.core.routes import (
     about,
@@ -143,6 +143,7 @@ ROUTERS = (
     search.router,
     levels.router,
     godot.router,
+    made_by.router,
     story.router,
     build_ui.router,
     updates.router,
@@ -175,6 +176,8 @@ NOT_CHANGES = (
     "/build/edit/strays",
     "/build/edit/work",
     "/catalog/export/game/plan",
+    # A file handed in to say what made it; nothing is kept.
+    "/catalog/made-by",
     # Game › licences reads the game's folder and the pipelines' models; nothing is written.
     "/catalog/export/game/licences",
     # Asking a connection whether it answers, as settings' test does.

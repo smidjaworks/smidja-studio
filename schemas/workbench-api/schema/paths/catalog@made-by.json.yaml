@@ -1,0 +1,33 @@
+get:
+  tags:
+  - Catalog
+  summary: What made an exported file, by its path
+  description: >-
+    The ids an exported file carries (XMP in a picture, `metadata/smidja` in a .tres or .tscn, a
+    `smidja` key in an atlas), looked up; a file that says nothing is looked up by the path a sync
+    wrote it at. Hits as the search gives them, the nearest first: the catalog's slot, level or
+    background, the frame set, the picture in the assets; or the other listed game it is from. No
+    hits when nothing says. Refused (`made_by.no_file`) for a path that names no such file.
+  operationId: readMadeBy
+  parameters:
+  - name: path
+    in: query
+    required: true
+    description: The file as Godot names it (`res://art/knight/walk.png`), or its whole path on disk.
+    schema:
+      type: string
+      minLength: 1
+      maxLength: 2000
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/search.yaml#/MadeBy
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

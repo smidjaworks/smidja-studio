@@ -51,6 +51,13 @@ def test_the_godot_tab_syncs_the_art_and_says_so(bare_workbench, page, tmp_path)
     table = page.get_by_role("table", name="files to sync")
     expect(table).to_contain_text("res://art/")
     expect(table.locator(".badge.info").first).to_have_text("new")
+    # A row per source; unfolded, a row per file.
+    expect(table.locator("tr.sync-file")).to_have_count(0)
+    table.get_by_role("button", name=re.compile("^unfold Moss Imp · idle", re.I)).click()
+    expect(table.locator("tr.sync-file")).to_have_count(3)
+    table.get_by_role("button", name="unfold every source").click()
+    expect(table.locator("tr.sync-file")).to_have_count(4)
+    table.get_by_role("button", name="fold every source", exact=True).click()
     page.get_by_role("button", name=re.compile(r"^sync \d+ files? to Godot$")).click()
 
     expect(page.get_by_text(re.compile(r"synced \d+ files? to Knight Quest"))).to_be_visible()
@@ -178,3 +185,64 @@ def test_a_game_outside_godot_has_no_godot_row(bare_workbench, page, tmp_path):
     panel = page.get_by_role("dialog", name="status")
     expect(panel.get_by_role("group", name="ComfyUI", exact=True)).to_be_visible()
     expect(panel.get_by_role("group", name="Godot", exact=True)).to_have_count(0)
+
+
+def _synced(wb, tmp_path):
+    folder = _godot(tmp_path)
+    _open(wb, folder)
+    _approved_idle(wb, tmp_path, folder / "smidja")
+    assert post_json(wb.base, "/catalog/export/godot", {})[0] == 200
+    return folder
+
+
+MOSS_IDLE = re.compile("moss imp · idle", re.I)
+
+
+def test_a_source_opens_and_its_file_s_path_in_the_search_finds_it(bare_workbench, page, tmp_path):
+    _synced(bare_workbench, tmp_path)
+    page.goto(f"{bare_workbench.base}/#/game?tab=godot")
+    page.get_by_role("button", name=re.compile("^every file")).click()
+    table = page.get_by_role("table", name="files to sync")
+    table.get_by_role("button", name=MOSS_IDLE).and_(page.locator(".cat-link-btn")).click()
+    expect(page).to_have_url(re.compile("#/catalog"))
+
+    page.keyboard.press("Control+k")
+    page.get_by_role("searchbox", name="search everything").fill("res://art/moss_imp/idle.png")
+    results = page.get_by_role("listbox", name="results")
+    expect(results).to_contain_text("made this file")
+    expect(results.get_by_role("option").first).to_contain_text(MOSS_IDLE)
+    expect(results).to_contain_text("idle-set")
+
+
+def test_an_address_that_asks_for_a_file_opens_the_search_on_it(bare_workbench, page, tmp_path):
+    _synced(bare_workbench, tmp_path)
+    page.goto(f"{bare_workbench.base}/#/game?tab=godot&find=res%3A%2F%2Fart%2Fmoss_imp%2Fidle.tres")
+
+    box = page.get_by_role("searchbox", name="search everything")
+    expect(box).to_have_value("res://art/moss_imp/idle.tres")
+    expect(page.get_by_role("option").first).to_contain_text(MOSS_IDLE)
+    expect(page).to_have_url(re.compile(r"#/game\?tab=godot$"))
+
+
+def test_a_file_dropped_on_the_tab_says_what_made_it(bare_workbench, page, tmp_path):
+    folder = _synced(bare_workbench, tmp_path)
+    page.goto(f"{bare_workbench.base}/#/game?tab=godot")
+    tab = page.locator(".game-tab")
+    expect(tab).to_be_visible()
+    text = (folder / "art/moss_imp/idle.tres").read_text(encoding="utf-8")
+    carried = page.evaluate_handle(
+        """(text) => {
+          const data = new DataTransfer();
+          data.items.add(new File([text], "idle.tres"));
+          return data;
+        }""",
+        text,
+    )
+    tab.dispatch_event("dragover", {"dataTransfer": carried})
+    expect(page.locator(".drop-veil")).to_contain_text("drop to find what made it")
+    tab.dispatch_event("drop", {"dataTransfer": carried})
+
+    toast = page.locator(".toast", has_text="idle.tres comes from")
+    expect(toast).to_contain_text(MOSS_IDLE)
+    toast.get_by_role("button", name="open").click()
+    expect(page).to_have_url(re.compile("#/catalog"))

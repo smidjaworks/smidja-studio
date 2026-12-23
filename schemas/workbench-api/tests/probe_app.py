@@ -843,6 +843,16 @@ def probe_catalog_characters(s: Session, ctx: Shared) -> None:
     )
 
 
+def probe_made_by(s: Session, scene: Path) -> None:
+    """What made an exported file, by its path and by the file."""
+    made_by = "/catalog/made-by.json?path="
+    s.call("GET", "/catalog/made-by.json", made_by + urllib.parse.quote(str(scene)))
+    s.call("GET", "/catalog/made-by.json", made_by + "res%3A%2F%2F..%2Fgone.png")  # 404
+    handed = base64.b64encode(scene.read_bytes()).decode()
+    s.call("POST", "/catalog/made-by", body={"name": scene.name, "data": handed})
+    s.call("POST", "/catalog/made-by", body={"name": "notes.txt", "data": "aGk="})  # 400
+
+
 def probe_catalog_levels(s: Session, ctx: Shared) -> None:
     area, tiles, background, preset, kinds, goblin = (
         ctx.area,
@@ -881,6 +891,7 @@ def probe_catalog_levels(s: Session, ctx: Shared) -> None:
         "POST", "/levels/export/plan", body={"area_id": area["id"], "folder": str(game.parent)}
     )  # 400: no project.godot
     s.call("POST", "/levels/export", body={"area_id": area["id"], "folder": str(game)})
+    probe_made_by(s, next(game.rglob("*.tscn")))
     s.call(
         "POST",
         "/levels/save",

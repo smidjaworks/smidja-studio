@@ -1,0 +1,25 @@
+post:
+  tags:
+  - Catalog
+  summary: What made an exported file, by the file
+  description: >-
+    As `GET /catalog/made-by.json`, for a file handed in: by what it says of itself alone. Nothing
+    is kept. Refused for a file that is no picture, .tres, .tscn or .json, or is too large.
+  operationId: findMadeBy
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/search.yaml#/MadeByFileBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/search.yaml#/MadeBy
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
