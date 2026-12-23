@@ -8,7 +8,9 @@ import { Knob, NumberField, TextField } from "../../ui/fields.js";
 import { TilePalette, useTileset } from "./tiles.js";
 import { COLLISIONS, seams } from "./tiles_paint.js";
 import type { TileCollision, Tileset } from "./tiles_paint.js";
-import { typed } from "./inspectors.js";
+import { joined } from "../../lib/format.js";
+import { InspectHead, rangedNumber } from "./inspect_parts.js";
+import { SOURCE_TILE } from "./model.js";
 import type { Layer, Stamp, TileLayer } from "./model.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 
@@ -60,12 +62,11 @@ export function TileInspector(props: TileInspectorProps): JSX.Element {
   const found = seams(layer.cells, set).length;
   return (
     <div class="lv-inspect">
-      <div class="lv-inspect-head stack gap-2"><b>{layer.name}</b>
-        <span class="hint">{t("a tile layer")} · {tn(layer.cells.length, "{n} cell", "{n} cells")}{set ? ` · ${tn(set.columns * set.rows, "{n} tile", "{n} tiles")}` : ""}</span></div>
+      <InspectHead name={layer.name} hint={joined(t("a tile layer"), tn(layer.cells.length, "{n} cell", "{n} cells"), set && tn(set.columns * set.rows, "{n} tile", "{n} tiles"))} />
       <TextField label={t("name")} value={layer.name} onInput={(e) => onChange({ name: e.currentTarget.value })} />
       <TilesetChoice layer={layer} tilesets={tilesets} onChange={onChange} />
-      <NumberField label={t("a tile in the tileset")} unit="px" min={1} max={1024} value={String(layer.src)}
-        onInput={(e) => { const value = typed(e.currentTarget.value); if (value !== null && value >= 1 && value <= 1024) onChange({ src: Math.round(value) }); }} />
+      <NumberField label={t("a tile in the tileset")} unit="px" min={SOURCE_TILE[0]} max={SOURCE_TILE[1]} value={String(layer.src)}
+        onInput={rangedNumber(SOURCE_TILE, (src) => onChange({ src: Math.round(src) }))} />
       {set && <PalettePart {...props} set={set} />}
       <Switch label={t("mark solid tiles")} checked={isMarking} onChange={(e) => props.onMarking(checkedOf(e))} />
       <Knob label={t("collision")}>

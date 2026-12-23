@@ -8,7 +8,7 @@ import type { ComponentChildren, JSX } from "preact";
 import { IconRedo, IconUndo } from "../../../ui/icons.js";
 import { TOOLS } from "./tools/index.js";
 import type { OnSample, Tool, TransformBar } from "./tools/index.js";
-import { keyOf } from "../../../lib/keymap.js";
+import { firstKeyOf, keyOf, withKey } from "../../../lib/keymap.js";
 import type { EditSettings, SettingsPatch } from "./settings.js";
 import type { NearbyShades } from "./pixels.js";
 import { t, tw } from "../../../lib/i18n.js";
@@ -49,8 +49,8 @@ export function OptionsBar({
         {Options &&
           <Options tool={tool} settings={settings} setSettings={setSettings} palette={palette} sample={sample} shades={shades} transform={transform} />}
       </div>
-      <IconButton icon={IconUndo} look="square-btn" label={t("undo")} hint={t("undo (ctrl+z)")} disabled={!canUndo} onClick={onUndo} />
-      <IconButton icon={IconRedo} look="square-btn" label={t("redo")} hint={t("redo (ctrl+shift+z)")} disabled={!canRedo} onClick={onRedo} />
+      <IconButton icon={IconUndo} look="square-btn" label={t("undo")} hint={withKey(t("undo"), keyOf("edit", "undo"))} disabled={!canUndo} onClick={onUndo} />
+      <IconButton icon={IconRedo} look="square-btn" label={t("redo")} hint={withKey(t("redo"), firstKeyOf("edit", "redo"))} disabled={!canRedo} onClick={onRedo} />
     </div>
   );
 }
@@ -66,7 +66,7 @@ export function ToolRail({ current, onPick }: ToolRailProps): JSX.Element {
           <button type="button"
             class={"tool" + (tool.id === current ? " on" : "")}
             aria-label={tw(tool.label)} aria-pressed={tool.id === current}
-            title={tw(tool.label) + " (" + keyOf("edit.tools", "tool." + tool.id) + ")"}
+            title={withKey(tw(tool.label), keyOf("edit.tools", "tool." + tool.id))}
             onClick={() => onPick(tool.id)}
           >
             <tool.Icon size="lg" />

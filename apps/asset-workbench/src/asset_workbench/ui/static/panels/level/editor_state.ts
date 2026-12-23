@@ -13,7 +13,8 @@ import type { EditorMode } from "./editor_keys.js";
 import { addItems, layerMenu, levelMenu, thingMenu, tilesMenu } from "./menus.js";
 import type { LevelShelfTab, Menu } from "./menus.js";
 import { openSplit } from "./split.js";
-import { playable, usePlay } from "./play.js";
+import { playable } from "./play_model.js";
+import { usePlay } from "./play.js";
 import type { PlaySettings } from "./play.js";
 import { useBudget } from "./budget.js";
 import type { CanvasMenuAsk } from "./canvas.js";
@@ -24,7 +25,7 @@ import type { ItemKind, Level, Point, Selection, Stamp, ThingKind } from "./mode
 import { t, tw, w } from "../../lib/i18n.js";
 
 // A menu open at a point of the page.
-export type OpenMenu = Menu & { at: Point };
+type OpenMenu = Menu & { at: Point };
 
 // How the level is looked at: the zoom, the grid, snapping, animation and the edge check.
 function useLook() {
@@ -69,7 +70,7 @@ function useEditorView() {
   };
 }
 
-export type EditorView = ReturnType<typeof useEditorView>;
+type EditorView = ReturnType<typeof useEditorView>;
 
 // Play and budget mode: who can play, who does, the game's frame, and what the level weighs.
 function usePlayMode(areaId: string, doc: LevelDoc, ui: EditorView) {

@@ -14,7 +14,7 @@ import { holds } from "../../shared/shelf_drag.js";
 import { isPictureItem } from "../../shared/pipeline_kind.js";
 import type { EditorState } from "./editor_state.js";
 import type { LevelShelfTab } from "./menus.js";
-import { statusOf } from "./inspectors.js";
+import { statusMeta } from "../../shared/catalog_status.js";
 import type { Slot } from "./model.js";
 import { t } from "../../lib/i18n.js";
 
@@ -42,7 +42,7 @@ function SlotRow({ slot, onAdd }: { slot: Slot; onAdd: () => void }): JSX.Elemen
     <button type="button" class="lv-slot" draggable onDragStart={holds({ what: "slot", id: slot.id })} onClick={(e) => { if (!isRepeat(e)) onAdd(); }}>
       <span class="lv-slot-pic"><SlotPicture slot={slot} /></span>
       <span class="lv-slot-text"><b>{slot.owner}</b><span class="hint">{slot.animation}{slot.direction ? ` · ${slot.direction}` : ""}</span></span>
-      <span class={"chip" + (slot.status === "approved" ? " ok" : " warn")}>{statusOf(slot.status)}</span>
+      <span class={"chip" + (slot.status === "approved" ? " ok" : " warn")}>{statusMeta(slot.status).label}</span>
     </button>
   );
 }

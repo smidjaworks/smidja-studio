@@ -19,11 +19,11 @@ import { stepText } from "../../state/progress_model.js";
 import { useBanner } from "../../ui/banner.js";
 import { useAction } from "../../ui/action.js";
 import { TextField } from "../../ui/fields.js";
+import { PickedPicture } from "../../shared/picked_picture.js";
 import { PicturePicker, rememberPicture } from "../../shared/picturepicker.js";
 import type { PictureChoice } from "../../shared/picturepicker.js";
 import * as api from "../../lib/api.js";
 import { isSendable, sourceOf } from "../../shared/sources.js";
-import { Thumb } from "../../shared/thumb.js";
 import { AskForm, Result } from "./describe_parts.js";
 import type { AnswerLine, AskSettings, DescribePreset, DescribeState, Description } from "./describe_parts.js";
 import { t, tx } from "../../lib/i18n.js";
@@ -250,10 +250,7 @@ function DescribeFoot({ describe, phase, canInsert, onInsert, onClose }: FootPro
 function PickedStrip({ describe }: { describe: Describe }): JSX.Element | null {
   const { picked, isRunning } = describe;
   if (!picked) return null;
-  return <div class="dsc-picked">
-    <Thumb src={picked.preview} lazy={false} />
-    <span class="hint grow"><b>{picked.name}</b><br />{picked.detail}</span>
-    <button type="button" class="btn tonal small" disabled={isRunning} onClick={() => describe.setChoosing(true)}>{t("change picture")}</button></div>;
+  return <PickedPicture picked={picked} disabled={isRunning} onChange={() => describe.setChoosing(true)} />;
 }
 
 // `onDone`: the session is finished with (inserted, or closed while nothing runs); `onClose` only shuts it.

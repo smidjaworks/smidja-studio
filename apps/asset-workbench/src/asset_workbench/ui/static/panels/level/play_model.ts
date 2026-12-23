@@ -6,25 +6,26 @@
 import { clamp } from "../../lib/format.js";
 import { propRect } from "./canvas_parts.js";
 import type { Rect } from "./canvas_parts.js";
+import { statusMeta } from "../../shared/catalog_status.js";
+import { cameraMax, spawnMarker } from "./model.js";
 import type { Level, Point, Slot } from "./model.js";
 import { t, tn, tw, w } from "../../lib/i18n.js";
 
 const GRAVITY = 2400; // game px / s²
 const STATES = ["idle", "run", "jump", "attack"] as const;
-export type PlayState = (typeof STATES)[number];
-export type Facing = "left" | "right";
+type PlayState = (typeof STATES)[number];
+type Facing = "left" | "right";
 // A slot's animation name that plays a state, best first.
 const NAMES: Record<PlayState, string[]> = { idle: ["idle", "stand"], run: ["run", "walk"], jump: ["jump", "fall"], attack: ["attack", "slash", "swing", "hit"] };
 export const ATTACK_MS = 400;
-const STATUS_WORDS: Record<string, string> = { approved: w("approved"), needs_review: w("to review"), in_progress: w("in progress"), planned: w("planned"), missing: w("missing") };
 // A state's name, as a finding says it.
 const STATE_WORDS: Record<PlayState, string> = { idle: w("idle"), run: w("run"), jump: w("jump"), attack: w("attack") };
 
 export type Body = { x: number; y: number; vx: number; vy: number; isGrounded: boolean; facing: Facing; attack: number; state: PlayState; since: number };
 // What a step shows: the body, how long it has been in its state, the camera and the box.
 export type PlayFrame = { x: number; y: number; facing: Facing; state: PlayState; ms: number; cameraX: number; box: Rect };
-export type Playing = { run: number; jump: number };
-export type SlotPick = { slot: Slot | null; mirrored: boolean; missing: boolean };
+type Playing = { run: number; jump: number };
+type SlotPick = { slot: Slot | null; mirrored: boolean; missing: boolean };
 export type Finding = { tone: string; title: string; text: string };
 
 // The characters (and assets) that have a slot with a sheet, by owner name.
@@ -61,7 +62,7 @@ function solidCells(level: Level): { solid: Set<string>; oneWay: Set<string> } {
 }
 
 function spawnOf(level: Level): Point {
-  const marker = level.markers.find((each) => each.name.toLowerCase() === "spawn") || level.markers[0];
+  const marker = spawnMarker(level);
   return marker ? { x: marker.x, y: marker.y } : { x: level.tile * 2, y: level.h };
 }
 
@@ -71,7 +72,7 @@ export function startBody(level: Level): Body {
 }
 
 // The level as the body meets it.
-export type World = ReturnType<typeof worldOf>;
+type World = ReturnType<typeof worldOf>;
 
 export function worldOf(level: Level) {
   const { solid, oneWay } = solidCells(level);
@@ -131,7 +132,7 @@ export function stepBody(world: World, body: Body, held: Set<string>, dt: number
   if (state !== body.state) { body.state = state; body.since = 0; }
   body.since += dt * 1000;
   const { level, halfW, tall } = world;
-  const cameraX = Math.round(clamp(body.x - level.view_w / 2, 0, level.w - level.view_w));
+  const cameraX = Math.round(clamp(body.x - level.view_w / 2, 0, cameraMax(level)));
   return { x: Math.round(body.x), y: Math.round(body.y), facing: body.facing, state: body.state, ms: body.since, cameraX,
     box: { left: body.x - halfW, top: body.y - tall, width: halfW * 2, height: tall } };
 }
@@ -147,7 +148,7 @@ function stateFindings(slots: Slot[], owner: string): Finding[] {
         ? t("{name} has no {state} slot with a sheet; idle is shown.", { name: owner, state: said })
         : t("{name} has no {state} slot with a sheet; nothing is shown.", { name: owner, state: said }) });
     } else if (right.slot && right.slot.status !== "approved") {
-      out.push({ tone: "warn", title: t("{state} is {status}", { state: tw(STATE_WORDS[state]), status: tw(STATUS_WORDS[right.slot.status] || right.slot.status) }),
+      out.push({ tone: "warn", title: t("{state} is {status}", { state: tw(STATE_WORDS[state]), status: statusMeta(right.slot.status).label }),
         text: t("{name} › {animation} is played here, but only approved slots go to the game.", { name: owner, animation: right.slot.animation }) });
     }
   }

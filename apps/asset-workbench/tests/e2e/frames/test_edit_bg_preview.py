@@ -74,7 +74,7 @@ def test_preview_shows_the_frame_keyed_by_the_knobs_tinted_where_it_goes_with_a_
     expect(grip).to_have_attribute("aria-valuenow", "25")
     expect(after).to_have_attribute("style", re.compile(r"inset\(0(px)? 0(px)? 0(px)? 25%\)"))
     # The drag moved the split, not the frame: nothing was painted.
-    expect(page.get_by_title("undo (ctrl+z)")).to_be_disabled()
+    expect(page.get_by_title("undo (ctrl Z)")).to_be_disabled()
 
     page.keyboard.press("Shift+P")
     expect(frame.locator(".bg-preview")).to_have_count(0)

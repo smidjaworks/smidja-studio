@@ -22,6 +22,7 @@ import { DialogError } from "../../ui/dialog_error.js";
 import { DialogFoot } from "../../ui/dialog_foot.js";
 import { useJobs, useProgress } from "../../state/progress.js";
 import { stepText } from "../../state/progress_model.js";
+import { PickedPicture } from "../../shared/picked_picture.js";
 import { PicturePicker, pictureSource, rememberPicture } from "../../shared/picturepicker.js";
 import type { PictureChoice } from "../../shared/picturepicker.js";
 import { ComfyNotice } from "../../shared/comfy_status.js";
@@ -35,7 +36,7 @@ import { useTask } from "../../state/dialog_tasks.js";
 
 export const SPLIT = "level-split";
 // A layer of the level a result can go to, as the dialog needs it.
-export type DrawnLayer = Pick<Layer, "id" | "name" | "scroll" | "suggested">;
+type DrawnLayer = Pick<Layer, "id" | "name" | "scroll" | "suggested">;
 // What the dialog is opened with: the level, and its drawn layers back to front as they then were.
 export type SplitOpen = { area: { id: string; name: string }; drawn: DrawnLayer[] };
 // The editor's own: the level read again once the layers are placed.
@@ -56,7 +57,7 @@ const EMPTY = 0.01;
 
 // Where each result goes to start with: the results back to front onto the drawn layers back to front,
 // any left over onto new layers; an empty one nowhere.
-export function placements(results: SplitLayer[], drawn: ReadonlyArray<{ id: string }>): string[] {
+function placements(results: SplitLayer[], drawn: ReadonlyArray<{ id: string }>): string[] {
   let next = 0;
   return results.map((result) => (result.cover < EMPTY ? SKIP : next < drawn.length ? drawn[next++].id : NEW));
 }
@@ -122,11 +123,7 @@ function SplitForm({ split, picked }: { split: Split; picked: PictureChoice }): 
   return (
     <div class="dialog-body stack">
       <ComfyNotice what={t("splitting")} />
-      <div class="dsc-picked">
-        <Thumb src={picked.preview} lazy={false} />
-        <span class="hint grow"><b>{picked.name}</b><br />{picked.detail}</span>
-        <button type="button" class="btn tonal small" disabled={split.isRunning} onClick={() => split.setChoosing(true)}>{t("change picture")}</button>
-      </div>
+      <PickedPicture picked={picked} disabled={split.isRunning} onChange={() => split.setChoosing(true)} />
       <Captioned label={t("pipeline")}>
         <SelectBox label={t("pipeline")} value={chosen} placeholder={t("no pipeline takes a picture")}
           options={workflows.map((each) => ({ value: each.ref, label: each.name, detail: each.scope }))}

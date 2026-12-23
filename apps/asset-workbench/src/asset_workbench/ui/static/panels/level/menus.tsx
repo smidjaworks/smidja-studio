@@ -6,6 +6,7 @@
 import type { ComponentType, JSX } from "preact";
 import { IconArrowDown, IconArrowUp, IconColumns, IconCopy, IconCrosshair, IconEye, IconEyeOff, IconGrid, IconHand, IconImage, IconLayers, IconPin, IconRect, IconTrash } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
+import { firstKeyOf, keyOf } from "../../lib/keymap.js";
 import { tidyMenu } from "../../ui/menus.js";
 import type { ItemKind, ItemPatch, Layer, Point, Prop, Sprite, ThingKind, TileLayer } from "./model.js";
 import { t, tw, tc } from "../../lib/i18n.js";
@@ -82,13 +83,13 @@ export function thingMenu(kind: ThingKind, index: number, thing: Thing, acts: Le
     label: name,
     head: <span>{name} · {word}</span>,
     items: tidyMenu<RunItem>([
-      { id: "duplicate", label: t("duplicate"), icon: icon(IconCopy), key: "ctrl+d", run: () => acts.duplicate(kind, index) },
-      isPlaced && { id: "forward", label: t("bring forward"), icon: icon(IconArrowUp), key: "]", run: () => acts.restack(kind, index, 1) },
-      isPlaced && { id: "back", label: t("send back"), icon: icon(IconArrowDown), key: "[", run: () => acts.restack(kind, index, -1) },
-      isPlaced && { id: "flip", label: t("flip"), icon: icon(IconColumns), key: "h", on: thing.flip, run: () => acts.patch(kind, index, { flip: !thing.flip }) },
+      { id: "duplicate", label: t("duplicate"), icon: icon(IconCopy), key: keyOf("level", "duplicate"), run: () => acts.duplicate(kind, index) },
+      isPlaced && { id: "forward", label: t("bring forward"), icon: icon(IconArrowUp), key: keyOf("level", "forward"), run: () => acts.restack(kind, index, 1) },
+      isPlaced && { id: "back", label: t("send back"), icon: icon(IconArrowDown), key: keyOf("level", "back"), run: () => acts.restack(kind, index, -1) },
+      isPlaced && { id: "flip", label: t("flip"), icon: icon(IconColumns), key: keyOf("level", "flip"), on: thing.flip, run: () => acts.patch(kind, index, { flip: !thing.flip }) },
       ...(kind === "prop" ? propRows(index, thing as Prop, acts) : []), // a prop's thing is a prop
       "divider",
-      { id: "remove", label: t("remove from the level"), icon: icon(IconTrash), key: "del", danger: true, run: () => acts.remove(kind, index) },
+      { id: "remove", label: t("remove from the level"), icon: icon(IconTrash), key: firstKeyOf("level", "remove"), danger: true, run: () => acts.remove(kind, index) },
     ]),
   };
 }

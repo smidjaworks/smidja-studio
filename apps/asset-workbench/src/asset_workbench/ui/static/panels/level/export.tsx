@@ -65,7 +65,7 @@ const STATE_WORD: Record<Exclude<RowState, "changed">, string> = { new: t("new")
 export const engineLabel = (engine: Engine): string => WORDS[engine].label;
 
 // The folder a level is exported to: its own, else the one the catalog's game export last used.
-export const exportFolder = (level: Level): string =>
+const exportFolder = (level: Level): string =>
   startFolder(level.export.folder || pref<{ folder?: string } | null>(EXPORT_PREF, null)?.folder || "", "folder");
 
 // Why a picture does not go, as features/catalog/exports/level.py (and workbench-export's target)

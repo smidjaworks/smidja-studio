@@ -18,19 +18,21 @@ import { useElementSize } from "../../lib/hooks.js";
 import { ContextMenu } from "../../ui/menus.js";
 import { IconLevel } from "../../ui/icons.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
-import { LevelCanvas, ScreenStrip } from "./canvas.js";
+import { LevelCanvas } from "./canvas.js";
+import { ScreenStrip } from "./canvas_parts.js";
 import type { Paint, Player } from "./canvas.js";
 import { LevelList } from "./list.js";
 import { addItems, runItem } from "./menus.js";
 import { LevelPictureDialog } from "./picture.js";
 import { LevelExportDialog } from "./export.js";
-import { slotFor } from "./play.js";
+import { slotFor } from "./play_model.js";
 import { BudgetMain } from "./budget.js";
 import { LevelShelf } from "./shelf.js";
 import { middleOf } from "./editor_acts.js";
 import { useEditor } from "./editor_state.js";
 import type { EditorState } from "./editor_state.js";
 import { EditTools, EditorHead, Inspector, LevelHints, PlayTools } from "./editor_parts.js";
+import { itemsOf, listOf, patched } from "./model.js";
 import type { Layer, Level, TileLayer } from "./model.js";
 import { t, tw, w } from "../../lib/i18n.js";
 
@@ -79,8 +81,7 @@ function LevelStage({ editor, level, paint, zoom, tileImage }: StageProps): JSX.
         onHeld={editor.edits.drop}
         onMove={(kind, index, x, y) => doc.setLevel((now) => {
           const current = now as Level; // a drag needs a level
-          const key = kind === "sprite" ? "sprites" : kind === "prop" ? "props" : "markers";
-          return { ...current, [key]: (current[key] as { x: number; y: number }[]).map((item, at) => (at === index ? { ...item, x, y } : item)) };
+          return { ...current, [listOf(kind)]: patched(itemsOf(current, kind), index, { x, y }) };
         })}
         onDone={() => { doc.setSaved("saving…"); doc.store(doc.latest.current as Level); }} />
       {isEmpty && !isPlaying && <EmptyState className="lv-empty" icon={IconLevel} title={t("an empty level")}>{t("Right-click it to add a background layer, a character or a prop where you pressed, or use + add at the foot of the list.")}</EmptyState>}
@@ -88,10 +89,8 @@ function LevelStage({ editor, level, paint, zoom, tileImage }: StageProps): JSX.
   );
 }
 
-type MainProps = StageProps;
-
 // The middle: the tools, the level, the camera strip and the key hints.
-function LevelMain({ editor, level, paint, zoom, tileImage }: MainProps): JSX.Element {
+function LevelMain({ editor, level, paint, zoom, tileImage }: StageProps): JSX.Element {
   const { ui } = editor;
   const isPlaying = ui.mode === "play";
   return (

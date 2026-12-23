@@ -21,7 +21,7 @@ import { t } from "../../lib/i18n.js";
 const drawOf = (answer: PlacedPicture) => ({ image: api.library.imageUrl(answer.entry_id), w: answer.w, h: answer.h });
 
 // The point, or as many tiles to its right as it takes to stand on nothing placed there before.
-export function clearOf(level: Level, point: Point): Point {
+function clearOf(level: Level, point: Point): Point {
   const taken = new Set([...level.props, ...level.sprites].map((thing) => `${thing.x},${thing.y}`));
   let x = point.x;
   while (taken.has(`${x},${point.y}`) && x + level.tile <= level.w) x += level.tile;

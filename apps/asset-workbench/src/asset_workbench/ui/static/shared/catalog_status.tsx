@@ -14,6 +14,7 @@ import { t, tc, tw, w } from "../lib/i18n.js";
 export type AreaKind = Schema<"Area">["kind"];
 export const AREA_KIND_WORDS: ReadonlyArray<readonly [kind: AreaKind, word: string]> = [["level", w("level")], ["biome", w("area")], ["screen", w("menu")]];
 export const areaKindLabel = (kind: string): string => tw(AREA_KIND_WORDS.find(([at]) => at === kind)?.[1] ?? kind);
+export const areaKindOptions = (): [AreaKind, string][] => AREA_KIND_WORDS.map(([kind, word]) => [kind, tw(word)]);
 
 // Lowest first, as the server orders them: a cell shows the lowest among its directions.
 type StatusInfo = { id: string; label: string; cls: string };

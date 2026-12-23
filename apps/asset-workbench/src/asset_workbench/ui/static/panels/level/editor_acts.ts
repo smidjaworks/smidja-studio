@@ -8,7 +8,7 @@ import { clamp } from "../../lib/format.js";
 import { useBanner } from "../../ui/banner.js";
 import { cellList, cellMap } from "./tiles_paint.js";
 import type { Bounds, CellMap } from "./tiles_paint.js";
-import { itemsOf, layerDepths, listOf, markerName, patched, propsReordered, restacked, tileName, withCopy } from "./model.js";
+import { cameraMax, itemsOf, layerDepths, listOf, markerName, patched, propsReordered, restacked, tileName, withCopy } from "./model.js";
 import type { ItemKind, ItemPatch, Level, Point, Selection } from "./model.js";
 import type { LevelActs, LevelShelfTab, PictureMode } from "./menus.js";
 import { useLevelPuts } from "./level_puts.js";
@@ -119,7 +119,7 @@ export function useLevelActs(areaId: string, doc: LevelDoc, ui: ActsView, layerC
     openShelf: puts.openShelf,
     addMarker: adds.addMarker,
     addTiles: () => { adds.addTiles(); ui.setView("layers"); },
-    cameraTo: (x) => ui.setCameraX(clamp(Math.round(x - level.view_w / 2), 0, level.w - level.view_w)),
+    cameraTo: (x) => ui.setCameraX(clamp(Math.round(x - level.view_w / 2), 0, cameraMax(level))),
     ownerOf: (sprite) => doc.slotOf(sprite.animation_id)?.owner || t("character"),
     duplicate: items.duplicate,
     restack: items.restack,

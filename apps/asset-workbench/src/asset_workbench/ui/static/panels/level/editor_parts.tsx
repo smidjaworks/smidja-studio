@@ -2,23 +2,24 @@
 // camera strip and the key hints under it, and the inspector on the right.
 
 import type { JSX } from "preact";
-import { keyOf } from "../../lib/keymap.js";
+import { firstKeyOf, keyOf, withKey } from "../../lib/keymap.js";
 import { checkedOf, Segmented, Switch } from "../../ui/toggles.js";
 import { KeyHints } from "../../ui/key_hints.js";
 import { IconChevronLeft, IconPlay, IconRedo, IconUndo } from "../../ui/icons.js";
 import { IconButton } from "../../ui/icon_button.js";
 import * as api from "../../lib/api.js";
-import { sizeText } from "../../lib/format.js";
-import { errorText, t, tn, tw, w, tc } from "../../lib/i18n.js";
+import { errorText, t, tw, w, tc } from "../../lib/i18n.js";
 import { TILE_TOOLS } from "./tiles_paint.js";
 import type { TileTool } from "./tiles_paint.js";
 import type { Paint } from "./canvas.js";
 import { BudgetPanel } from "./budget.js";
-import { PlayPanel, findings } from "./play.js";
+import { PlayPanel } from "./play.js";
+import { findings } from "./play_model.js";
 import { LayerInspector, LevelInspector, MarkerInspector, PropInspector, SpriteInspector } from "./inspectors.js";
 import { TileInspector } from "./tile_inspector.js";
 import { engineLabel } from "./export.js";
 import { areaKindLabel } from "../../shared/catalog_status.js";
+import { isThing, itemsOf, levelFacts, spawnMarker } from "./model.js";
 import type { Layer, Level, Marker, Prop, Sprite } from "./model.js";
 import type { EditorMode } from "./editor_keys.js";
 import type { EditorState } from "./editor_state.js";
@@ -61,7 +62,7 @@ export function EditorHead({ editor, level, onBack }: HeadProps): JSX.Element {
     <div class="lv-head">
       <button type="button" class="btn text small" onClick={onBack}><IconChevronLeft size="md" /> {t("levels")}</button>
       <h1 class="lv-title">{area.name}</h1>
-      <span class="hint">{areaKindLabel(area.kind)} · {sizeText(level.w, level.h)} · {tn(Math.ceil(level.w / level.view_w), "{n} screen", "{n} screens")} · {t("{n} px tiles", { n: level.tile })}</span>
+      <span class="hint">{areaKindLabel(area.kind)} · {levelFacts(level)}</span>
       <span class={"hint lv-saved" + (doc.saved === "not saved" ? " warn" : "")} role="status">{tw(SAVED_WORDS[doc.saved])}</span>
       <Segmented label={t("mode")} value={ui.mode} options={MODES} onChange={handleMode} />
       <LiveButton editor={editor} level={level} />
@@ -71,7 +72,7 @@ export function EditorHead({ editor, level, onBack }: HeadProps): JSX.Element {
 
 // Over the level in play mode: who plays, from where, and the zoom.
 export function PlayTools({ editor, level, owner }: { editor: EditorState; level: Level; owner: string }): JSX.Element {
-  const from = level.markers.find((marker: Marker) => marker.name.toLowerCase() === "spawn") ? "spawn" : level.markers[0]?.name || t("the left");
+  const from = spawnMarker(level)?.name || t("the left");
   return (
     <div class="lv-tools"><span class="hint">{owner ? t("playing as {name} from {from}", { name: owner, from }) : t("nobody to play from {from}", { from })}</span>
       <span class="grow"></span>
@@ -85,7 +86,7 @@ function PaintTools({ editor, paint, name }: { editor: EditorState; paint: Paint
   return (
     <>
       <Segmented label={t("paint tool")} value={editor.ui.tool} onChange={(tool: TileTool) => editor.ui.setTool(tool)}
-        options={TILE_TOOLS.map(([value, label]) => ({ value, label: tw(label), title: `${tw(label)} (${keyOf("level", value)})` }))} />
+        options={TILE_TOOLS.map(([value, label]) => ({ value, label: tw(label), title: withKey(tw(label), keyOf("level", value)) }))} />
       <span class="hint">{!paint.stamp && paint.tool !== "erase" ? t("painting {name}: pick a tile in the inspector", { name }) : t("painting {name}", { name })}</span>
     </>
   );
@@ -96,8 +97,8 @@ export function EditTools({ editor, level, paint }: { editor: EditorState; level
   const { doc, ui } = editor;
   return (
     <div class="lv-tools">
-      <IconButton icon={IconUndo} label={t("undo")} hint={t("undo (ctrl+z)")} disabled={!doc.canUndo} onClick={doc.undo} />
-      <IconButton icon={IconRedo} label={t("redo")} hint={t("redo (ctrl+shift+z)")} disabled={!doc.canRedo} onClick={doc.redo} />
+      <IconButton icon={IconUndo} label={t("undo")} hint={withKey(t("undo"), keyOf("level", "undo"))} disabled={!doc.canUndo} onClick={doc.undo} />
+      <IconButton icon={IconRedo} label={t("redo")} hint={withKey(t("redo"), firstKeyOf("level", "redo"))} disabled={!doc.canRedo} onClick={doc.redo} />
       {paint && <PaintTools editor={editor} paint={paint} name={level.tiles[paint.index]?.name ?? ""} />}
       <Switch label={t("grid")} checked={ui.hasGrid} onChange={(e) => ui.setGrid(checkedOf(e))} />
       {!paint && <><Switch label={t("snap to tiles")} checked={ui.isSnapped} onChange={(e) => ui.setSnap(checkedOf(e))} /><Switch label={t("animate")} checked={ui.isAnimated} onChange={(e) => ui.setAnimate(checkedOf(e))} /></>}
@@ -120,7 +121,7 @@ function selectedInspector({ editor, level, tilesets }: { editor: EditorState; l
   const { ui, edits, doc } = editor;
   const selection = ui.selection;
   const index = selection && "index" in selection ? selection.index : -1;
-  const item = selection && selection.kind !== "layer" && selection.kind !== "tiles" ? level[selection.kind === "sprite" ? "sprites" : selection.kind === "prop" ? "props" : "markers"][index] : null;
+  const item = isThing(selection?.kind) ? itemsOf(level, selection.kind)[index] : null;
   const patch = (kind: "sprite" | "prop" | "marker" | "tiles") => (change: object): void => edits.patchItem(kind, index, change);
   if (selection?.kind === "sprite" && item) {
     const sprite = item as Sprite; // a sprite's item

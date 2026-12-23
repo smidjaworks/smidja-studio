@@ -13,7 +13,7 @@ import { FormRow, FormRows } from "../../ui/form_rows.js";
 import { DataTable, oneGroup } from "../../ui/data_table.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconLayers, IconPlus } from "../../ui/icons.js";
-import { AREA_KIND_WORDS, Avatar, StatusTag, areaKindLabel } from "../../shared/catalog_status.js";
+import { Avatar, StatusTag, areaKindLabel, areaKindOptions } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
 import { sizeText } from "../../lib/format.js";
 import { t, tn, tw } from "../../lib/i18n.js";
@@ -25,8 +25,6 @@ import type { Act, CatalogData, CatalogDrawer } from "./state.js";
 type Area = Schema<"Area">;
 type Background = Schema<"Background">;
 type AreaDraft = { name: string; kind: Area["kind"]; notes: string; preset: string };
-
-const AREA_KINDS = (): [Area["kind"], string][] => AREA_KIND_WORDS.map(([kind]) => [kind, areaKindLabel(kind)]);
 
 export const mineOf = (data: CatalogData, areaId: string): Background[] =>
   data.backgrounds.filter((b) => b.area_id === areaId).sort((a, b) => a.depth - b.depth);
@@ -104,7 +102,7 @@ function AreaRows({ data, draft, set, isNew }: AreaRowsProps): JSX.Element {
   return (
     <div class="cat-detail-cols one"><FormRows label={t("area")}>
       <FormRow label={t("name")}><TextField bare label={t("name")} placeholder={t("Whispering Woods")} value={draft.name} onInput={(e) => set({ name: e.currentTarget.value })} /></FormRow>
-      <FormRow label={t("kind")}><Segmented label={t("kind")} value={draft.kind} onChange={(kind) => set({ kind })} options={AREA_KINDS()} /></FormRow>
+      <FormRow label={t("kind")}><Segmented label={t("kind")} value={draft.kind} onChange={(kind) => set({ kind })} options={areaKindOptions()} /></FormRow>
       {presets.length > 0 && <FormRow label={t("layers")} hint={isNew ? t("a preset makes one background for each of its layers") : t("one to draw per layer; layers it already has are left alone")}>
         <SelectBox label={t("layer preset")} placeholder={t("choose a preset…")} value={draft.preset} options={presets} onChange={(e) => set({ preset: e.currentTarget.value })} /></FormRow>}
       <FormRow label={t("notes")} wide><TextArea bare className="notes-box" rows={2} label={t("notes")} value={draft.notes} onInput={(e) => set({ notes: e.currentTarget.value })} /></FormRow>

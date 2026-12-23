@@ -4,6 +4,7 @@
 
 import { defineKeys, useKeymap } from "../../lib/keymap.js";
 import type { ActionHandler } from "../../lib/keymap.js";
+import { UNDO_ACTIONS } from "../../lib/history.js";
 import { isThing, itemsOf } from "./model.js";
 import type { Item, Level, Point, Selection, Sprite, ThingKind } from "./model.js";
 import type { TileTool } from "./tiles_paint.js";
@@ -11,8 +12,7 @@ import type { LevelEdits } from "./editor_acts.js";
 import { t } from "../../lib/i18n.js";
 
 defineKeys("level", {
-  undo: { keys: ["ctrl+z"], label: t("undo") },
-  redo: { keys: ["ctrl+shift+z", "ctrl+y"], label: t("redo"), hint: false },
+  ...UNDO_ACTIONS,
   brush: { keys: ["b"], label: t("brush") },
   box: { keys: ["r"], label: t("box") },
   fill: { keys: ["f"], label: t("fill") },

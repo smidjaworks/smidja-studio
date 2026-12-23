@@ -17,7 +17,7 @@ const MERGE_MS = 800;
 
 export type SaveState = "saved" | "saving…" | "not saved";
 // What the live link last did: the save's `exported` (what was written, or an error).
-export type Written = NonNullable<Answer<"saveLevel">["exported"]>;
+type Written = NonNullable<Answer<"saveLevel">["exported"]>;
 
 // A placed sprite without the slot the server reads it with.
 const plainSprite = (sprite: Sprite): Sprite => {

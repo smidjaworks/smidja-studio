@@ -11,6 +11,7 @@ import { useRef } from "../../vendor/hooks.module.js";
 import { clamp } from "../../lib/format.js";
 import { TileLayerCanvas } from "./tiles.js";
 import type { Paint, Player } from "./canvas.js";
+import { cameraMax } from "./model.js";
 import type { Layer, Level, Prop, Slot, SlotDraw, TileLayer } from "./model.js";
 import { t } from "../../lib/i18n.js";
 
@@ -19,7 +20,7 @@ export type Rect = { left: number; top: number; width: number; height: number };
 type Drawn = { x: number; y: number; scale: number; flip: boolean; name: string };
 
 // How many game pixels one sheet pixel of this sprite becomes.
-export function spriteScale(level: Level, sprite: Drawn, slot: Slot | null): number {
+function spriteScale(level: Level, sprite: Drawn, slot: Slot | null): number {
   const first = slot?.draw?.frames[0];
   const base = slot?.standing || first?.sh || 32;
   return (level.actor_h / base) * (sprite.scale || 1);
@@ -38,7 +39,7 @@ function frameAt(draw: SlotDraw, ms: number): number {
 }
 
 // Where a sprite's picture sits around its feet, in game pixels.
-export function spriteRect(level: Level, sprite: Drawn, slot: Slot | null): Rect {
+function spriteRect(level: Level, sprite: Drawn, slot: Slot | null): Rect {
   const draw = slot?.draw;
   if (!draw) return { left: sprite.x - 8, top: sprite.y - 24, width: 16, height: 24 };
   const scale = spriteScale(level, sprite, slot);
@@ -129,7 +130,7 @@ type ScreenStripProps = { level: Level; layers: Layer[]; cameraX: number; onCame
 // The level as a strip under the canvas: the camera's frame is dragged along it.
 export function ScreenStrip({ level, layers, cameraX, onCamera }: ScreenStripProps): JSX.Element {
   const ref = useRef<HTMLDivElement | null>(null);
-  const max = Math.max(0, level.w - level.view_w);
+  const max = cameraMax(level);
   const moveTo = (e: PointerEvent): void => {
     const box = (ref.current as HTMLDivElement).getBoundingClientRect(); // drawn while it is pressed
     const x = ((e.clientX - box.left) / box.width) * level.w - level.view_w / 2;

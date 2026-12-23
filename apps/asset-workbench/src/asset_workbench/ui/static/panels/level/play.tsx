@@ -13,11 +13,9 @@ import { SelectBox } from "../../ui/select.js";
 import { Knob, NumberField } from "../../ui/fields.js";
 import { ATTACK_MS, startBody, stepBody, worldOf } from "./play_model.js";
 import type { Body, Finding, PlayFrame } from "./play_model.js";
-import type { Level, Slot } from "./model.js";
+import { InspectHead, rangedNumber } from "./inspect_parts.js";
+import type { Level, Range, Slot } from "./model.js";
 import { t, tn, tc } from "../../lib/i18n.js";
-
-export { findings, playable, slotFor } from "./play_model.js";
-export type { PlayFrame } from "./play_model.js";
 
 // Play mode's keys (lib/keymap.js), held while the game runs.
 defineKeys("level.play", {
@@ -30,6 +28,10 @@ defineKeys("level.play", {
 
 // How the character plays: its speed and jump, and whether its box shows and time runs slow.
 export type PlaySettings = { run: number; jump: number; boxes: boolean; slow: boolean };
+
+// How fast it may run (px a second) and how high it may jump (tiles).
+const RUN_SPEED: Range = [10, 2000];
+const JUMP_TILES: Range = [0.5, 20];
 
 // A key in a field that takes text is the field's; a switch or a button just clicked keeps the game's keys.
 const inText = (event: KeyboardEvent): boolean => {
@@ -95,14 +97,12 @@ type PlayPanelProps = {
 
 // How fast and how high, each passed up only when it is in range.
 function PlayNumbers({ settings, onSettings }: Pick<PlayPanelProps, "settings" | "onSettings">): JSX.Element {
-  const num = (key: "run" | "jump", min: number, max: number): InputHandler => (e) => {
-    const typed = Number(e.currentTarget.value);
-    if (e.currentTarget.value !== "" && typed >= min && typed <= max) onSettings({ [key]: typed });
-  };
   return (
     <>
-      <NumberField label={t("run")} unit="px/s" min={10} max={2000} step={10} value={String(settings.run)} onInput={num("run", 10, 2000)} />
-      <NumberField label={t("jump")} unit={tc("level", "tiles")} min={0.5} max={20} step={0.5} value={String(settings.jump)} onInput={num("jump", 0.5, 20)} />
+      <NumberField label={t("run")} unit="px/s" min={RUN_SPEED[0]} max={RUN_SPEED[1]} step={10} value={String(settings.run)}
+        onInput={rangedNumber(RUN_SPEED, (run) => onSettings({ run }))} />
+      <NumberField label={t("jump")} unit={tc("level", "tiles")} min={JUMP_TILES[0]} max={JUMP_TILES[1]} step={0.5} value={String(settings.jump)}
+        onInput={rangedNumber(JUMP_TILES, (jump) => onSettings({ jump }))} />
     </>
   );
 }
@@ -111,7 +111,7 @@ function PlayNumbers({ settings, onSettings }: Pick<PlayPanelProps, "settings" |
 export function PlayPanel({ owners, owner, onOwner, settings, onSettings, found, frame }: PlayPanelProps): JSX.Element {
   return (
     <div class="lv-inspect">
-      <div class="lv-inspect-head stack gap-2"><b>{tc("level", "play")}</b><span class="hint">{t("a try in the page; nothing is saved")}</span></div>
+      <InspectHead name={tc("level", "play")} hint={t("a try in the page; nothing is saved")} />
       <Knob label={t("as")}>
         <SelectBox label={t("play as")} value={owner || ""} placeholder={t("choose who plays…")}
           options={[...owners.keys()].map((name) => ({ value: name, label: name, detail: tn((owners.get(name) ?? []).length, "{n} slot", "{n} slots") }))}

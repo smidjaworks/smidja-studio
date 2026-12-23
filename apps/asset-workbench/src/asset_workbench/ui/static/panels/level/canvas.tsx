@@ -16,8 +16,6 @@ import { carriesHeld, heldIn } from "../../shared/shelf_drag.js";
 import type { HeldThing } from "../../shared/shelf_drag.js";
 import type { Layer, Level, Point, Selection, Slot, Stamp, ThingKind, TileLayer } from "./model.js";
 
-export { ScreenStrip, propRect, spriteRect, spriteScale } from "./canvas_parts.js";
-
 // While a tile layer is selected, the pointer is its tool.
 export type Paint = {
   index: number;
@@ -171,7 +169,7 @@ function MarkersOf({ level, hidden, selection, on }: Omit<ThingsProps, "slotOf" 
     title={`${marker.name} · ${marker.x}, ${marker.y}`}><span>{marker.name}</span></div>)}</>;
 }
 
-export type LevelCanvasProps = {
+type LevelCanvasProps = {
   level: Level; layers: Layer[]; hidden: Set<string>; slotOf: (id: string | null) => Slot | null; selection: Selection;
   onSelect: (selection: Selection) => void; onMove: (kind: ThingKind, index: number, x: number, y: number) => void; onDone: () => void;
   zoom: number; cameraX: number; hasGrid: boolean; isSnapped: boolean; isAnimated: boolean;

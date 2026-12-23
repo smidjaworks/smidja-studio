@@ -12,49 +12,39 @@ import { SelectBox } from "../../ui/select.js";
 import { Knob, NumberField, TextField } from "../../ui/fields.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import * as api from "../../lib/api.js";
-import type { Layer, Level, LevelPatch, Marker, Prop, Slot, Sprite } from "./model.js";
-import { sizeText } from "../../lib/format.js";
+import { statusMeta } from "../../shared/catalog_status.js";
+import { InspectHead, PlaceFields, rangedNumber, typed } from "./inspect_parts.js";
+import { ACTOR_HEIGHT, LEVEL_SIZE, PROP_SCALE, SEAM_STRIP, SPRITE_SCALE, TILE_SIZE, VIEW_SIZE } from "./model.js";
+import type { Layer, Level, LevelPatch, Marker, Prop, Range, Slot, Sprite } from "./model.js";
+import { joined, sizeText } from "../../lib/format.js";
 import { t, tw, w } from "../../lib/i18n.js";
 
 type NumberKey = "w" | "h" | "view_w" | "view_h" | "tile" | "actor_h";
-const NUMBERS: [NumberKey, string, number, number, number][] = [
-  ["w", w("width"), 16, 65536, 16], ["h", w("height"), 16, 65536, 16], ["view_w", w("camera width"), 16, 8192, 16],
-  ["view_h", w("camera height"), 16, 8192, 16], ["tile", w("tile"), 4, 256, 1], ["actor_h", w("a character stands"), 4, 2048, 1],
+// The level's own numbers, each with its range and its step.
+const NUMBERS: [NumberKey, string, Range, number][] = [
+  ["w", w("width"), LEVEL_SIZE, 16], ["h", w("height"), LEVEL_SIZE, 16], ["view_w", w("camera width"), VIEW_SIZE, 16],
+  ["view_h", w("camera height"), VIEW_SIZE, 16], ["tile", w("tile"), TILE_SIZE, 1], ["actor_h", w("a character stands"), ACTOR_HEIGHT, 1],
 ];
-export const STATUS_WORDS: Record<string, string> = { approved: w("approved"), needs_review: w("to review"), in_progress: w("in progress"), planned: w("planned"), missing: w("missing") };
-export const statusOf = (status: string): string => tw(STATUS_WORDS[status] || status);
 const slotLabel = (slot: Slot): string => `${slot.owner} · ${slot.animation}${slot.direction ? ` · ${slot.direction}` : ""}`;
-// A number typed into a field, or null while it is not one yet.
-export const typed = (text: string): number | null => (String(text).trim() === "" || Number.isNaN(Number(text)) ? null : Number(text));
-
-// A field's number, passed up as `key` once it is one.
-const numberTo = <T,>(onChange: (patch: Partial<T>) => void) => (key: keyof T): InputHandler => (e) => {
-  const value = typed(e.currentTarget.value);
-  if (value !== null) onChange({ [key]: value } as Partial<T>); // one of T's number fields
-};
 
 type SpriteInspectorProps = { sprite: Sprite; slot: Slot | null; slots: Slot[]; onChange: (patch: Partial<Sprite>) => void; onRemove: () => void };
 
 export function SpriteInspector({ sprite, slot, slots, onChange, onRemove }: SpriteInspectorProps): JSX.Element {
-  const options = slots.map((each) => ({ value: each.id, label: slotLabel(each), detail: statusOf(each.status) }));
+  const options = slots.map((each) => ({ value: each.id, label: slotLabel(each), detail: statusMeta(each.status).label }));
   if (sprite.animation_id && !slots.some((each) => each.id === sprite.animation_id) && slot) options.unshift({ value: slot.id, label: slotLabel(slot), detail: t("no sheet") });
-  const num = numberTo<Sprite>(onChange);
   return (
     <div class="lv-inspect">
-      <div class="lv-inspect-head stack gap-2"><b>{sprite.name || slot?.owner || t("sprite")}</b>
-        <span class="hint">{slot ? `${tw(slot.owner_kind)} · ${statusOf(slot.status)}` : t("its slot is gone")}</span></div>
+      <InspectHead name={sprite.name || slot?.owner || t("sprite")} hint={slot ? `${tw(slot.owner_kind)} · ${statusMeta(slot.status).label}` : t("its slot is gone")} />
       <Knob label={t("slot")}>
         <SelectBox label={t("slot")} value={sprite.animation_id || ""} options={options} placeholder={t("choose a slot…")}
           onChange={(e) => onChange({ animation_id: e.currentTarget.value || null })} /></Knob>
       <TextField label={t("name in the game")} value={sprite.name} placeholder={slot?.owner || ""}
         onInput={(e) => onChange({ name: e.currentTarget.value })} />
-      <div class="lv-form-row">
-        <NumberField label="x" unit="px" min={0} value={String(sprite.x)} onInput={num("x")} />
-        <NumberField label="y" unit="px" min={0} value={String(sprite.y)} onInput={num("y")} />
-      </div>
-      <NumberField label={t("scale")} min={0.05} max={20} step={0.05} value={String(sprite.scale)} onInput={num("scale")} />
+      <PlaceFields thing={sprite} onChange={onChange} />
+      <NumberField label={t("scale")} min={SPRITE_SCALE[0]} max={SPRITE_SCALE[1]} step={0.05} value={String(sprite.scale)}
+        onInput={rangedNumber(SPRITE_SCALE, (scale) => onChange({ scale }))} />
       <Switch label={t("flip")} checked={sprite.flip} onChange={(e) => onChange({ flip: checkedOf(e) })} />
-      {slot && slot.status !== "approved" && <p class="hint warn">{t("This slot is {status}: only approved slots go to the game.", { status: statusOf(slot.status) })}</p>}
+      {slot && slot.status !== "approved" && <p class="hint warn">{t("This slot is {status}: only approved slots go to the game.", { status: statusMeta(slot.status).label })}</p>}
       {slot && !slot.draw && <p class="hint warn">{t("This slot has no sheet yet, so it is drawn as a box.")}</p>}
       <button type="button" class="btn text danger" onClick={onRemove}>{t("remove from the level")}</button>
     </div>
@@ -64,15 +54,11 @@ export function SpriteInspector({ sprite, slot, slots, onChange, onRemove }: Spr
 type MarkerInspectorProps = { marker: Marker; onChange: (patch: Partial<Marker>) => void; onRemove: () => void };
 
 export function MarkerInspector({ marker, onChange, onRemove }: MarkerInspectorProps): JSX.Element {
-  const num = numberTo<Marker>(onChange);
   return (
     <div class="lv-inspect">
-      <div class="lv-inspect-head stack gap-2"><b>{marker.name}</b><span class="hint">{t("a marker: a point the game looks up by name")}</span></div>
+      <InspectHead name={marker.name} hint={t("a marker: a point the game looks up by name")} />
       <TextField label={t("name")} value={marker.name} onInput={(e) => onChange({ name: e.currentTarget.value })} />
-      <div class="lv-form-row">
-        <NumberField label="x" unit="px" min={0} value={String(marker.x)} onInput={num("x")} />
-        <NumberField label="y" unit="px" min={0} value={String(marker.y)} onInput={num("y")} />
-      </div>
+      <PlaceFields thing={marker} onChange={onChange} />
       <button type="button" class="btn text danger" onClick={onRemove}>{t("remove the marker")}</button>
     </div>
   );
@@ -82,15 +68,11 @@ type PropInspectorProps = { prop: Prop; onChange: (patch: Partial<Prop>) => void
 
 // A prop's place, size and side, and how Godot gets it.
 function PropFields({ prop, onChange }: Pick<PropInspectorProps, "prop" | "onChange">): JSX.Element {
-  const num = numberTo<Prop>(onChange);
   return (
     <>
-      <div class="lv-form-row">
-        <NumberField label="x" unit="px" min={0} value={String(prop.x)} onInput={num("x")} />
-        <NumberField label="y" unit="px" min={0} value={String(prop.y)} onInput={num("y")} />
-      </div>
-      <NumberField label={t("scale")} min={0.01} max={20} step={0.05} value={String(prop.scale)}
-        onInput={(e) => { const value = typed(e.currentTarget.value); if (value !== null && value >= 0.01 && value <= 20) onChange({ scale: value }); }} />
+      <PlaceFields thing={prop} onChange={onChange} />
+      <NumberField label={t("scale")} min={PROP_SCALE[0]} max={PROP_SCALE[1]} step={0.05} value={String(prop.scale)}
+        onInput={rangedNumber(PROP_SCALE, (scale) => onChange({ scale }))} />
       <Switch label={t("flip")} checked={prop.flip} onChange={(e) => onChange({ flip: checkedOf(e) })} />
       <Knob label={t("drawn")}>
         <Segmented label={t("drawn")} value={prop.front ? "front" : "behind"} options={[["behind", t("behind the characters")], ["front", t("in front")]]}
@@ -106,8 +88,7 @@ export function PropInspector({ prop, onChange, onReplace, onRemove }: PropInspe
   const draw = prop.draw;
   return (
     <div class="lv-inspect">
-      <div class="lv-inspect-head stack gap-2"><b>{prop.name || t("prop")}</b>
-        <span class="hint">{draw ? t("a prop · {size} picture", { size: sizeText(draw.w, draw.h) }) : t("its picture is gone")}</span></div>
+      <InspectHead name={prop.name || t("prop")} hint={draw ? t("a prop · {size} picture", { size: sizeText(draw.w, draw.h) }) : t("its picture is gone")} />
       <div class="lv-prop-pic">
         <span class={"lv-thumb" + (draw ? "" : " none")} style={draw ? `background-image:url("${draw.image}")` : ""} aria-hidden="true"></span>
         <button type="button" class="btn tonal small" onClick={onReplace}>{draw ? t("replace the picture…") : t("choose a picture…")}</button>
@@ -140,8 +121,8 @@ function SeamCheck({ layer, onMended }: { layer: Layer; onMended: (entryId: stri
         </div><span class={"hint" + (seam.wraps ? "" : " warn")} role="status">{seam.wraps
           ? t("The edges meet (ΔE {delta} down the seam).", { delta: seam.delta })
           : t("The right edge doesn't meet the left: ΔE {delta} down the seam.", { delta: seam.delta })}</span>
-        {!seam.wraps && <><NumberField label={t("strip")} unit="px" min={4} max={1024} step={4} value={String(strip)}
-            onInput={(e) => { const value = Number(e.currentTarget.value); if (value >= 4 && value <= 1024) setStrip(Math.round(value)); }} /><button type="button" class="btn tonal small" disabled={isBusy} onClick={mend}>{isBusy ? t("mending…") : t("mend the seam")}</button><p class="hint">{t("Blends {n} px at each edge into the picture's middle, so the edges meet. Makes a new picture; the old one stays in assets.", { n: strip })}</p></>}</>}
+        {!seam.wraps && <><NumberField label={t("strip")} unit="px" min={SEAM_STRIP[0]} max={SEAM_STRIP[1]} step={4} value={String(strip)}
+            onInput={rangedNumber(SEAM_STRIP, (value) => setStrip(Math.round(value)))} /><button type="button" class="btn tonal small" disabled={isBusy} onClick={mend}>{isBusy ? t("mending…") : t("mend the seam")}</button><p class="hint">{t("Blends {n} px at each edge into the picture's middle, so the edges meet. Makes a new picture; the old one stays in assets.", { n: strip })}</p></>}</>}
     </div>
   );
 }
@@ -166,8 +147,7 @@ function LayerScroll({ layer, onChange }: Pick<LayerInspectorProps, "layer" | "o
 export function LayerInspector({ layer, onChange, onFront, onPicture, onMended }: LayerInspectorProps): JSX.Element {
   return (
     <div class="lv-inspect">
-      <div class="lv-inspect-head stack gap-2"><b>{layer.name}</b>
-        <span class="hint">{tw(layer.type)}{layer.variant ? ` · ${layer.variant}` : ""} · {statusOf(layer.status)}</span></div>
+      <InspectHead name={layer.name} hint={joined(tw(layer.type), layer.variant, statusMeta(layer.status).label)} />
       {!layer.image && <EmptyState inline needs title={t("needs a picture")}>{t("Choose one below, link one to this background in the catalog, or split one.")}</EmptyState>}
       <div class="lv-prop-pic">
         {layer.image && <span class="lv-thumb" style={`background-image:url("${layer.image}")`} aria-hidden="true"></span>}
@@ -183,10 +163,10 @@ export function LayerInspector({ layer, onChange, onFront, onPicture, onMended }
 export function LevelInspector({ level, onChange }: { level: Level; onChange: (patch: LevelPatch) => void }): JSX.Element {
   return (
     <div class="lv-inspect">
-      <div class="lv-inspect-head stack gap-2"><b>{t("the level")}</b><span class="hint">{t("in game pixels")}</span></div>
+      <InspectHead name={t("the level")} hint={t("in game pixels")} />
       <div class="lv-form-row">
-        {NUMBERS.map(([key, label, min, max, step]) => <NumberField key={key} label={tw(label)} unit="px" min={min} max={max} step={step}
-          value={String(level[key])} onInput={(e) => { const value = typed(e.currentTarget.value); if (value !== null && value >= min && value <= max) onChange({ [key]: Math.round(value) }); }} />)}
+        {NUMBERS.map(([key, label, range, step]) => <NumberField key={key} label={tw(label)} unit="px" min={range[0]} max={range[1]} step={step}
+          value={String(level[key])} onInput={rangedNumber(range, (value) => onChange({ [key]: Math.round(value) }))} />)}
       </div>
       <p class="hint">{t("A character's standing height (catalog › characters) is drawn {n} px tall here; a sprite's scale multiplies it.", { n: level.actor_h })}</p>
     </div>

@@ -8,7 +8,8 @@ import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { placeItem, setHashParams, useHashParam } from "../../lib/route.js";
 import { refusedBy, useBanner } from "../../ui/banner.js";
-import { areaKindLabel } from "../../shared/catalog_status.js";
+import { areaKindLabel, areaKindOptions } from "../../shared/catalog_status.js";
+import type { AreaKind } from "../../shared/catalog_status.js";
 import { SelectBox } from "../../ui/select.js";
 import { NumberField, TextField } from "../../ui/fields.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
@@ -25,15 +26,13 @@ import { PageHead } from "../../ui/page_head.js";
 import { ItemMenu } from "../../shared/item_menu.js";
 import { CatalogRemoveDialog } from "../../shared/catalog_removal.js";
 import { LevelEditor } from "./editor.js";
-import { sizeText } from "../../lib/format.js";
+import { LEVEL_SIZE, TILE_SIZE, levelFacts } from "./model.js";
 import { t, tn } from "../../lib/i18n.js";
 
 type Card = Schema<"LevelCard">;
 type Preset = Schema<"LevelsOverview">["presets"][number];
-type AreaKind = Schema<"Area">["kind"];
 
-const AREA_KINDS: AreaKind[] = ["level", "biome", "screen"];
-const kindOf = (value: string): AreaKind => value as AreaKind; // the kind field's options are AREA_KINDS
+const kindOf = (value: string): AreaKind => value as AreaKind; // the kind field's options are the kinds
 
 // The area's drawn layers stacked back to front, as the card's picture.
 function Stack({ layers }: { layers: Card["layers"] }): JSX.Element {
@@ -59,7 +58,7 @@ function LevelCard({ card, onOpen, onRemove }: LevelCardProps): JSX.Element {
         <Stack layers={layers} />
         <span class="lv-card-body">
           <span class="lv-card-title"><b>{area.name}</b><span class="hint">{areaKindLabel(area.kind)}</span></span>
-          <span class="hint">{level ? `${sizeText(level.w, level.h)} · ${t("{n} px tiles", { n: level.tile })} · ${tn(Math.ceil(level.w / level.view_w), "{n} screen", "{n} screens")}` : t("not drawn as a level yet")}</span>
+          <span class="hint">{level ? levelFacts(level) : t("not drawn as a level yet")}</span>
           <span class="lv-chips">
             <span class="chip">{tn(layers.length, "{n} layer", "{n} layers")}</span>
             {missing > 0 && <span class="chip warn">{t("{n} missing", { n: missing })}</span>}
@@ -86,14 +85,14 @@ function NewLevelFields({ draft, presets, onDraft }: { draft: Draft; presets: Pr
         <TextField bare label={t("name")} value={draft.name} placeholder={t("Whispering Woods 1-1")} autoFocus={true} onInput={(e) => set({ name: e.currentTarget.value })} />
       </FormRow>
       <FormRow label={t("kind")}>
-        <SelectBox label={t("kind")} value={draft.kind} options={AREA_KINDS} onChange={(e) => set({ kind: kindOf(e.currentTarget.value) })} />
+        <SelectBox label={t("kind")} value={draft.kind} options={areaKindOptions()} onChange={(e) => set({ kind: kindOf(e.currentTarget.value) })} />
       </FormRow>
       <FormRow label={t("layer preset")}>
         <SelectBox label={t("layer preset")} value={draft.preset_id} options={options} onChange={(e) => set({ preset_id: e.currentTarget.value })} />
       </FormRow>
-      <FormRow label={t("width")} narrow><span class="set-knob"><NumberField label={t("width")} unit="px" min={16} max={65536} step={16} value={draft.w} onInput={(e) => set({ w: e.currentTarget.value })} /></span></FormRow>
-      <FormRow label={t("height")} narrow><span class="set-knob"><NumberField label={t("height")} unit="px" min={16} max={65536} step={16} value={draft.h} onInput={(e) => set({ h: e.currentTarget.value })} /></span></FormRow>
-      <FormRow label={t("tile")} narrow><span class="set-knob"><NumberField label={t("tile")} unit="px" min={4} max={256} value={draft.tile} onInput={(e) => set({ tile: e.currentTarget.value })} /></span></FormRow>
+      <FormRow label={t("width")} narrow><span class="set-knob"><NumberField label={t("width")} unit="px" min={LEVEL_SIZE[0]} max={LEVEL_SIZE[1]} step={16} value={draft.w} onInput={(e) => set({ w: e.currentTarget.value })} /></span></FormRow>
+      <FormRow label={t("height")} narrow><span class="set-knob"><NumberField label={t("height")} unit="px" min={LEVEL_SIZE[0]} max={LEVEL_SIZE[1]} step={16} value={draft.h} onInput={(e) => set({ h: e.currentTarget.value })} /></span></FormRow>
+      <FormRow label={t("tile")} narrow><span class="set-knob"><NumberField label={t("tile")} unit="px" min={TILE_SIZE[0]} max={TILE_SIZE[1]} value={draft.tile} onInput={(e) => set({ tile: e.currentTarget.value })} /></span></FormRow>
     </>
   );
 }

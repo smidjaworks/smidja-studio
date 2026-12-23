@@ -28,7 +28,7 @@ import { COLLISIONS } from "./tiles_paint.js";
 import type { ItemKind, Layer, Level, Prop, Selection, Slot, Sprite } from "./model.js";
 import { t, tw, w, tc } from "../../lib/i18n.js";
 
-export const VIEWS = ["layers", "things", "markers"] as const;
+const VIEWS = ["layers", "things", "markers"] as const;
 export type ListView = (typeof VIEWS)[number];
 const VIEW_WORDS: Record<ListView, string> = { layers: w("layers"), things: w("things"), markers: w("markers") };
 
@@ -184,7 +184,7 @@ function useListContext(props: LevelListProps, needle: string): ListContext {
   };
 }
 
-export type LevelListProps = {
+type LevelListProps = {
   view: ListView; onView: (view: ListView) => void; layers: Layer[]; level: Level; slotOf: (id: string | null) => Slot | null;
   selection: Selection; hidden: Set<string>; onToggle: (key: string) => void; onSelect: (selection: Selection) => void;
   onMenu: (kind: ItemKind | "layer", key: number | string, e: MouseEvent) => void;

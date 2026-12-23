@@ -40,7 +40,7 @@ export function Group({ label, rows, detail = rows.length, isOpen, isFinding, on
   );
 }
 
-export type RowProps = {
+type RowProps = {
   isOn: boolean;
   label: string;
   detail?: Children;

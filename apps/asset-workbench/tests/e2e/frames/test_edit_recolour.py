@@ -92,7 +92,7 @@ def test_the_tab_finds_the_groups_and_a_moved_group_shows_on_the_canvas_only(
     assert shown[AT_DARK][1] < shown[AT_RED][1]  # the shading is kept
     assert shown[AT_BLUE] == (*BLUE, 255) and shown[(0, 0)][3] == 0
     # Only the canvas: nothing is a step yet, and the preview turns off.
-    expect(page.locator('.square-btn[title="undo (ctrl+z)"]')).to_be_disabled()
+    expect(page.locator('.square-btn[title="undo (ctrl Z)"]')).to_be_disabled()
     chip.click()
     expect(chip).to_have_text("recolour preview off")
     page.wait_for_function(
