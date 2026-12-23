@@ -3,7 +3,7 @@
 
 ``current()`` is the platform this runs on, with one adapter per question it is asked:
 
-- ``programs``: where programs are installed and what counts as one;
+- ``programs``: which picture programs there are, where they are installed and what counts as one;
 - ``processes``: showing a folder or a file in the system's file manager, starting a program that
   outlives the workbench, running one unseen;
 - ``install``: how the installed app is laid out (the setup's bundled Python, the other copies
@@ -24,7 +24,7 @@ from __future__ import annotations
 import subprocess
 import sys
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
 from typing import Protocol
@@ -33,11 +33,47 @@ from typing import Protocol
 Command = list[str] | str
 
 
+@dataclass(frozen=True)
+class Installed:
+    """How one program is installed on a system."""
+
+    # Its file's names, the likeliest first; a glob may be one.
+    names: tuple[str, ...]
+    # Folder globs under a root, "" for the root itself; one that names a file (its ending is one
+    # of ``Programs.endings``) is the program's whole path.
+    folders: tuple[str, ...] = ()
+    # Folders under a Steam library's ``steamapps/common``.
+    steam: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Example:
+    """A program and its folders as they would be here, for the starter ``editors.yaml``."""
+
+    tools: str
+    name: str
+    file: str
+    folder: str
+    mark: str
+    opens: tuple[str, ...] = field(default=("png", "jpg", "psd"))
+
+
 class Programs(Protocol):
     """The programs installed on this system."""
 
+    # The picture programs there are for this system, by the id the app knows them by
+    # (features/core/editors.py says what each opens).
+    known: Mapping[str, Installed]
+    # What a program's file name ends in here, without the dot; none where it may be anything.
+    endings: tuple[str, ...]
+    example: Example
+
     def roots(self, env: Mapping[str, str]) -> list[Path]:
         """The folders programs are installed under, read from ``env`` (names upper-cased)."""
+        ...
+
+    def steam(self, env: Mapping[str, str]) -> list[Path]:
+        """Where Steam may be installed, read from ``env`` as ``roots`` is."""
         ...
 
     def recorded(self, exe: str) -> Path | None:
@@ -48,6 +84,10 @@ class Programs(Protocol):
         """Whether an existing file ``path`` can be a program the user picked."""
         ...
 
+    def can_start(self, path: Path) -> bool:
+        """Whether the system would start the existing file ``path`` at all."""
+        ...
+
 
 class Processes(Protocol):
     """Programs started, the file manager among them."""
@@ -56,8 +96,8 @@ class Processes(Protocol):
         """Show ``folder`` in the system's file manager, leaving the request free at once."""
         ...
 
-    def reveal_command(self, path: Path) -> Command:
-        """What shows ``path`` in the file manager: selected where the system can, else its folder."""
+    def reveal(self, path: Path) -> None:
+        """Show ``path`` in the file manager: selected where the system can, else its folder."""
         ...
 
     def launch_detached(self, command: Command) -> None:
@@ -107,9 +147,9 @@ def for_name(name: str) -> Platform:
         from .mac import MacProcesses
 
         return Platform(name, PosixPrograms(), MacProcesses(), PosixInstall())
-    from .linux import LinuxProcesses
+    from .linux import LinuxProcesses, LinuxPrograms
 
-    return Platform(name, PosixPrograms(), LinuxProcesses(), PosixInstall())
+    return Platform(name, LinuxPrograms(), LinuxProcesses(), PosixInstall())
 
 
 @cache

@@ -74,3 +74,17 @@ def test_a_path_that_leaves_the_folder_is_none(tmp_path, rel):
 
 def test_a_path_inside_the_folder_is_resolved(tmp_path):
     assert inside(tmp_path, "levels/a/../b.tscn") == (tmp_path / "levels/b.tscn").resolve()
+
+
+def test_a_folder_of_the_game_that_is_a_link_is_written_through(tmp_path):
+    game, disk = tmp_path / "game", tmp_path / "disk"
+    game.mkdir()
+    disk.mkdir()
+    try:
+        (game / "assets").symlink_to(disk, target_is_directory=True)
+    except OSError:
+        pytest.skip("this account may not make links")
+    assert inside(game, "assets/fox.png") == game.resolve() / "assets" / "fox.png"
+    # By the words, never through the link: assets/.. is the game, not what the disk is in.
+    assert inside(game, "assets/../fox.png") == game.resolve() / "fox.png"
+    assert inside(game, "assets/../../fox.png") is None

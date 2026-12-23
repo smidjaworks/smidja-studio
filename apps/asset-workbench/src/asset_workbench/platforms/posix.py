@@ -1,36 +1,58 @@
 """What Linux and macOS answer alike: programs on ``PATH`` only, started in the ordinary way.
 
-What the server did off Windows before this package, kept as it was: no install roots, no
-record of installed programs, any file can be a program, and no installed copy of the app. The
-Linux answers proper (Flatpak and Steam roots, the executable bit, the Linux install) come with
-Linux support (ADR 0010).
+No record of installed programs is kept here, a program is a file marked as one (the executable
+bit), and there is no installed copy of the app yet (ADR 0010).
 """
 
 from __future__ import annotations
 
+import os
 import subprocess
 from collections.abc import Mapping
 from pathlib import Path
 
-from . import Command
+from . import Command, Example, Installed
 
 
 class PosixPrograms:
+    known: Mapping[str, Installed] = {
+        "aseprite": Installed(("aseprite",)),
+        "gimp": Installed(("gimp",)),
+        "krita": Installed(("krita",)),
+    }
+    endings: tuple[str, ...] = ()
+    example: Example = Example(
+        "~/Apps",
+        "LibreSprite",
+        "libresprite",
+        "/opt/libresprite",
+        "Ls",
+        ("png", "gif", "ase", "aseprite"),
+    )
+
     def roots(self, env: Mapping[str, str]) -> list[Path]:
+        return []
+
+    def steam(self, env: Mapping[str, str]) -> list[Path]:
         return []
 
     def recorded(self, exe: str) -> Path | None:
         return None
 
     def is_program(self, path: Path) -> bool:
-        return True
+        return self.can_start(path)
+
+    def can_start(self, path: Path) -> bool:
+        return os.access(path, os.X_OK)
 
 
 class PosixProcesses:
     """All but the file manager, which each system has its own way to."""
 
     def launch_detached(self, command: Command) -> None:
-        start(command, own_session=False)
+        # A session of its own: the window ends the server's whole process group as it quits, and
+        # an editor with unsaved work must not go with it.
+        start(command, own_session=True)
 
     def run_unseen(
         self, command: list[str], *, cwd: Path, env: Mapping[str, str], timeout: float

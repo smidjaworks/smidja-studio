@@ -11,6 +11,7 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { t, tw, w } from "../lib/i18n.js";
 import { inDesktopWindow } from "../lib/shell.js";
 import { pickPath } from "../lib/shell_pick.js";
+import { programFiles } from "../lib/system.js";
 import { Captioned, TextField } from "../ui/fields.js";
 
 // What is picked: a folder, a ComfyUI workflow, a video, or an image editor's program.
@@ -28,16 +29,16 @@ export function useFolder(pick: BrowsePick, bound: BoundPath | null = null): Fol
 }
 
 // The files each pick takes, and what they are called in the system window's filter.
-const FILES: Partial<Record<BrowsePick, { files: string[]; kind: string }>> = {
-  workflow: { files: ["json"], kind: w("workflows") },
-  video: { files: ["avi", "m4v", "mkv", "mov", "mp4", "webm"], kind: w("videos") },
-  program: { files: ["exe"], kind: w("programs") },
+const FILES: Partial<Record<BrowsePick, { files: () => string[]; kind: string }>> = {
+  workflow: { files: () => ["json"], kind: w("workflows") },
+  video: { files: () => ["avi", "m4v", "mkv", "mov", "mp4", "webm"], kind: w("videos") },
+  program: { files: programFiles, kind: w("programs") },
 };
 
 // Asks the system's window for what `folder` picks, opened at the path shown; a cancel changes nothing.
 async function pickInWindow(folder: Folder, title: string, onFile: ((path: string) => void) | null): Promise<void> {
   const taken = FILES[folder.pick];
-  const path = await pickPath({ title, start: folder.path, ...(taken && { files: taken.files, kind: tw(taken.kind) }) });
+  const path = await pickPath({ title, start: folder.path, ...(taken && { files: taken.files(), kind: tw(taken.kind) }) });
   if (!path) return;
   folder.setPath(path);
   if (taken && onFile) onFile(path);

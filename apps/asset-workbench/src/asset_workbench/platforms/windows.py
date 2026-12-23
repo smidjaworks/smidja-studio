@@ -13,13 +13,39 @@ import subprocess
 from collections.abc import Mapping
 from pathlib import Path
 
-from . import Command
+from . import Command, Example, Installed
 
 # Where Windows keeps the path a program's installer recorded for it.
 APP_PATHS = r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths"
 
 
 class WindowsPrograms:
+    known: Mapping[str, Installed] = {
+        "aseprite": Installed(("Aseprite.exe",), ("Aseprite", "Aseprite*"), steam=("Aseprite",)),
+        "clip-studio-paint": Installed(
+            ("CLIPStudioPaint.exe",),
+            (
+                "CELSYS/CLIP STUDIO*/CLIP STUDIO PAINT",
+                "CELSYS/CLIP STUDIO PAINT",
+                "CLIP STUDIO PAINT",
+                "CELSYS/CLIP STUDIO*/CLIP STUDIO/CLIPStudio.exe",
+            ),
+        ),
+        "photoshop": Installed(("Photoshop.exe",), ("Adobe/Adobe Photoshop*", "Adobe/Photoshop*")),
+        "gimp": Installed(("gimp-*.exe",), ("GIMP*/bin", "GIMP*")),
+        "krita": Installed(("krita.exe",), ("Krita*/bin", "Krita*"), steam=("Krita",)),
+        "paint-net": Installed(("paintdotnet.exe",), ("paint.net", "Paint.NET*")),
+    }
+    endings: tuple[str, ...] = ("exe",)
+    example: Example = Example(
+        "D:\\Tools",
+        "Affinity Photo",
+        "Photo.exe",
+        "Affinity/Photo*",
+        "Af",
+        ("png", "jpg", "psd", "afphoto"),
+    )
+
     def roots(self, env: Mapping[str, str]) -> list[Path]:
         roots = [
             Path(env[name])
@@ -30,8 +56,14 @@ class WindowsPrograms:
             roots.append(Path(env["LOCALAPPDATA"]) / "Programs")
         return roots
 
+    def steam(self, env: Mapping[str, str]) -> list[Path]:
+        return [root / "Steam" for root in self.roots(env)]
+
     def recorded(self, exe: str) -> Path | None:
-        import winreg
+        try:
+            import winreg
+        except ImportError:  # these answers asked for on another system, in a test
+            return None
 
         for hive in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
             try:
@@ -47,15 +79,23 @@ class WindowsPrograms:
     def is_program(self, path: Path) -> bool:
         return path.suffix.lower() == ".exe"
 
+    def can_start(self, path: Path) -> bool:
+        return True
+
+
+def explorer_line(path: Path) -> str:
+    """What has Explorer show ``path`` selected: one command line said as it is. Explorer splits
+    its own arguments on commas, so the path is always quoted (list2cmdline quotes only a space,
+    and a,b.png would open Documents)."""
+    return f'explorer /select,"{path}"'
+
 
 class WindowsProcesses:
     def open_folder(self, folder: Path) -> None:
         os.startfile(folder)  # pyright: ignore[reportAttributeAccessIssue] -- Windows has it
 
-    def reveal_command(self, path: Path) -> Command:
-        # One command line said as it is: Explorer splits its own arguments on commas, so the path
-        # is always quoted (list2cmdline quotes only a space, and a,b.png would open Documents).
-        return f'explorer /select,"{path}"'
+    def reveal(self, path: Path) -> None:
+        self.launch_detached(explorer_line(path))
 
     def launch_detached(self, command: Command) -> None:
         """Also out of the desktop window's job (CREATE_BREAKAWAY_FROM_JOB), so quitting the app

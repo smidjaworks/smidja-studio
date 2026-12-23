@@ -2,22 +2,18 @@
 
 from __future__ import annotations
 
-import sys
+import os
 from pathlib import Path
 
 import pytest
 
-from asset_workbench.features.core.editors import (
-    BY_ID,
-    KEEP_COPIES,
-    EditorService,
-    find,
-    reveal_command,
-)
+from asset_workbench.features.core.editors import KEEP_COPIES, EditorService, builtin, find
 from asset_workbench.platforms import for_name
 
 # Where Windows installs programs: these finds read Program Files, on any system.
 WINDOWS = for_name("win32")
+LINUX = for_name("linux")
+BY_ID = {spec.id: spec for spec in builtin(WINDOWS)}
 
 
 def _exe(path: Path) -> Path:
@@ -138,6 +134,7 @@ def _service(tmp_path, found=None, launched=None):
         tmp_path / "home" / "editors.json",
         finder=lambda: dict(found or {}),
         launcher=launched.append,
+        platform=WINDOWS,
     ), launched
 
 
@@ -161,8 +158,6 @@ def test_scanning_again_picks_up_an_editor_installed_since_startup(tmp_path):
     assert [row["id"] for row in service.scan() if row["found"]] == ["aseprite"]
 
 
-@pytest.mark.windows
-@pytest.mark.skipif(sys.platform != "win32", reason="only Windows insists on .exe")
 def test_a_path_that_is_not_a_program_is_refused(tmp_path):
     service, _ = _service(tmp_path)
     notes = tmp_path / "notes.txt"
@@ -345,20 +340,23 @@ def test_opening_a_file_the_editor_does_not_open_is_refused_and_starts_nothing(t
 
 
 def test_revealing_shows_the_file_itself_in_the_file_manager(tmp_path):
-    service, launched = _service(tmp_path)
+    shown: list[Path] = []
+    service = EditorService(
+        tmp_path / "home" / "editors.json", finder=dict, revealer=shown.append, platform=WINDOWS
+    )
     image = tmp_path / "render.png"
     image.write_bytes(b"pixels")
     answer = service.reveal(image)
-    assert launched == [reveal_command(image)]
+    assert shown == [image]
     assert answer == {"file": "render.png", "folder": str(tmp_path)}
     assert not service.copies.exists()  # no copy: it is the file itself that is shown
 
 
 def test_a_missing_file_manager_is_not_said_as_a_missing_file(tmp_path):
-    def no_file_manager(argv: list[str] | str) -> None:
+    def no_file_manager(path: Path) -> None:
         raise FileNotFoundError("xdg-open")
 
-    service = EditorService(tmp_path / "editors.json", finder=dict, launcher=no_file_manager)
+    service = EditorService(tmp_path / "editors.json", finder=dict, revealer=no_file_manager)
     image = tmp_path / "render.png"
     image.write_bytes(b"pixels")
     with pytest.raises(OSError, match=r"could not show render.png") as refused:
@@ -371,3 +369,100 @@ def test_revealing_a_file_that_has_gone_starts_nothing(tmp_path):
     with pytest.raises(FileNotFoundError):
         service.reveal(tmp_path / "gone.png")
     assert launched == []
+
+
+# ---- on Linux ----
+
+
+def _linux(home: Path, program: str) -> Path | None:
+    known = {spec.id: spec for spec in builtin(LINUX)}
+    return find(known[program], {"HOME": str(home)}, which=_nowhere, platform=LINUX)
+
+
+def _program(path: Path) -> Path:
+    _exe(path).chmod(0o755)
+    return path
+
+
+def test_linux_lists_the_programs_there_are_for_it():
+    assert [spec.id for spec in builtin(LINUX)] == ["aseprite", "gimp", "krita"]
+
+
+@pytest.mark.parametrize(
+    ("program", "where"),
+    [
+        ("aseprite", ".local/share/Steam/steamapps/common/Aseprite/aseprite"),
+        ("aseprite", ".steam/steam/steamapps/common/Aseprite/aseprite"),
+        ("aseprite", ".local/bin/aseprite"),
+        ("gimp", ".local/share/flatpak/exports/bin/org.gimp.GIMP"),
+        ("krita", ".local/share/flatpak/exports/bin/org.kde.krita"),
+        ("krita", "Applications/krita-5.2.9-x86_64.appimage"),
+        ("gimp", "Applications/GIMP-3.0.4-x86_64.AppImage"),
+    ],
+)
+def test_a_linux_program_is_found_where_it_is_installed(tmp_path, program, where):
+    installed = _program(tmp_path / where)
+    assert _linux(tmp_path, program) == installed
+
+
+def test_a_linux_program_on_path_is_found_by_the_name_it_has_there(tmp_path):
+    known = {spec.id: spec for spec in builtin(LINUX)}
+    asked: list[str] = []
+    found = find(
+        known["gimp"],
+        {"HOME": str(tmp_path)},
+        which=lambda name: asked.append(name) or (f"/usr/bin/{name}" if name == "gimp" else None),
+        platform=LINUX,
+    )
+    assert found == Path("/usr/bin/gimp") and asked == ["gimp"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows has no executable bit")
+def test_a_linux_file_not_marked_as_a_program_is_none(tmp_path):
+    path = _exe(tmp_path / "Applications" / "krita-5.2.9.appimage")
+    path.chmod(0o644)
+    assert _linux(tmp_path, "krita") is None
+    service = EditorService(tmp_path / "home" / "editors.json", finder=dict, platform=LINUX)
+    with pytest.raises(ValueError, match="not a program this system can start"):
+        service.set_path("krita", str(path))
+    path.chmod(0o755)
+    assert _linux(tmp_path, "krita") == path
+    service.set_path("krita", str(path))
+
+
+def test_a_program_of_another_system_listed_by_hand_opens_what_the_app_knows_it_opens(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / "editors.yaml").write_text(
+        "programs:\n  - name: Photoshop\n    exe: photoshop.sh\n", encoding="utf-8"
+    )
+    service = EditorService(home / "editors.json", finder=dict, platform=LINUX)
+    rows = {row["id"]: row for row in service.listing()}
+    assert set(rows) == {"aseprite", "gimp", "krita", "photoshop"}
+    assert ".psd" in rows["photoshop"]["opens"]
+
+
+@pytest.mark.parametrize(
+    ("folder", "home"), [("~/tools", "HOME"), ("$HOME/tools", "HOME"), ("%TOOLS%", "TOOLS")]
+)
+def test_a_folder_in_the_yaml_is_read_as_a_person_types_one(tmp_path, folder, home):
+    platform = WINDOWS if "%" in folder else LINUX
+    at = tmp_path / ("tools" if home == "HOME" else "")
+    known = {spec.id: spec for spec in builtin(platform)}
+    name = "Aseprite.exe" if platform is WINDOWS else "aseprite"
+    installed = _program(at / "aseprite-1.3" / name)
+    env = {home: str(tmp_path)}
+    found = find(
+        known["aseprite"], env, which=_nowhere, app_path=_nowhere, extra_dirs=[folder],
+        platform=platform,
+    )  # fmt: skip
+    assert found == installed
+
+
+def test_the_starter_file_shows_a_program_of_its_own_system(tmp_path):
+    for platform, shown in ((WINDOWS, "Photo.exe"), (LINUX, "libresprite")):
+        service = EditorService(
+            tmp_path / platform.name / "editors.json", finder=dict, platform=platform
+        )
+        text = service.config.read_text(encoding="utf-8")
+        assert shown in text and ("Paint.NET" in text) == (platform is WINDOWS)

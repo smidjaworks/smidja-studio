@@ -148,7 +148,11 @@ class GameFolder:
                     if row["state"] == "unchanged":
                         ledger[row["path"]] = _hash(data)
                     continue
-                write_atomic_bytes(self.root / row["path"], data)
+                # As planned: root / path would follow a `..` through a link, out of the folder.
+                target = inside(self.root, row["path"])
+                if target is None:
+                    continue
+                write_atomic_bytes(target, data)
                 ledger[row["path"]] = _hash(data)
                 written.append(row["path"])
         finally:

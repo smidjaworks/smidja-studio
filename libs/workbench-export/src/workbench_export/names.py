@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from collections.abc import Mapping
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -54,10 +55,12 @@ def make_id(pattern: str, tokens: Mapping[str, str]) -> str:
 
 
 def inside(root: Path, rel: str) -> Path | None:
-    """``root / rel`` when it stays inside ``root``; None for an absolute path or one that climbs out."""
+    """``root / rel`` when it stays inside ``root``; None for an absolute path or one that climbs
+    out. By the words of ``rel``: a folder of the game that is a link (its ``assets`` on another
+    disk) is the game's own, and is written through."""
     # Both spellings on every system: a `C:/...` from a Windows page is not a folder name on Linux.
     if not rel or PurePosixPath(rel).is_absolute() or PureWindowsPath(rel).anchor:
         return None
     base = root.resolve()
-    target = (base / rel).resolve()
+    target = Path(os.path.normpath(base / rel))
     return target if base in target.parents else None

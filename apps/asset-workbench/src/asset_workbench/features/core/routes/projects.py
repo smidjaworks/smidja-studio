@@ -122,9 +122,9 @@ def preview(
 @router.post("/projects/add")
 def add(body: AddBody, registry: Registry = Depends(get_registry)) -> dict:
     entry = registry.add(
-        Path(body.path),
+        current().typed(body.path),
         label=body.label,
-        output_root=Path(body.output_root) if body.output_root else None,
+        output_root=current().typed(body.output_root) if body.output_root else None,
     )
     if body.gitignore and projects.is_godot(entry):
         godot_project.ignore_in_git(entry["path"])

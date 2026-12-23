@@ -8,9 +8,9 @@ import pytest
 
 from asset_workbench.features.core.editors import (
     ANY,
-    BY_ID,
     PICTURES,
     EditorService,
+    builtin,
     find,
     read_config,
 )
@@ -18,6 +18,7 @@ from asset_workbench.platforms import for_name
 
 # Where Windows installs programs: these finds read Program Files, on any system.
 WINDOWS = for_name("win32")
+BY_ID = {spec.id: spec for spec in builtin(WINDOWS)}
 
 
 def _exe(path: Path) -> Path:
@@ -36,7 +37,7 @@ def _service(tmp_path, yaml_text=None, launched=None):
     if yaml_text is not None:
         (home / "editors.yaml").write_text(yaml_text, encoding="utf-8")
     launched = [] if launched is None else launched
-    service = EditorService(home / "editors.json", launcher=launched.append)
+    service = EditorService(home / "editors.json", launcher=launched.append, platform=WINDOWS)
     return service, launched
 
 

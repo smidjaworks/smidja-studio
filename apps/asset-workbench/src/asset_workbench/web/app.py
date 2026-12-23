@@ -47,6 +47,7 @@ from ..features.core.routes import (
     state,
     static,
     sync,
+    system,
     updates,
     vectors,
 )
@@ -102,6 +103,7 @@ ROUTERS = (
     features.router,
     checks.router,
     health.router,
+    system.router,
     busy.router,
     about.router,
     model_prompts.router,

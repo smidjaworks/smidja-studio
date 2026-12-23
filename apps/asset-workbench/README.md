@@ -953,11 +953,12 @@ general patterns last, and raise `read` when you re-check the file.
 
 A render in the gallery, an image in the library, the viewer's foot and a frame in the pick
 grid carry a small **open in** icon. It starts one of the programs the server knows on the
-image: **Aseprite**, **Clip Studio Paint**, **Photoshop**, **GIMP**, **Krita** and
-**Paint.NET** are built in, and any other is a few lines in `editors.yaml` in the workbench
+image: **Aseprite**, **GIMP** and **Krita** are built in, on Windows **Clip Studio Paint**,
+**Photoshop** and **Paint.NET** too, and any other is a few lines in `editors.yaml` in the workbench
 home. The server looks for each when it starts, in the Windows registry's App Paths, in the
-folders the program is said to install into (under Program Files, the local Programs folder
-and any `search_dirs` of your own), in Steam's libraries and on `PATH`; settings ›
+folders the program is said to install into (under Program Files and the local Programs folder; on
+Linux in `~/.local/bin`, `~/bin`, `~/Applications`, `/opt` and Flatpak's; and under
+any `search_dirs` of your own), in Steam's libraries and on `PATH`; settings ›
 **programs** lists what was found and where, shows or hides each, scans again, and
 takes a path for one installed somewhere unusual.
 
@@ -970,11 +971,16 @@ search_dirs:                 # looked in for every program, besides Program File
 programs:
   - name: Affinity Photo     # the id is made from the name; a built-in's name replaces it
     exe: Photo.exe
-    search_dirs:             # globs under each search root, or absolute; one ending in .exe
-      - Affinity/Photo*      # is a whole file glob
+    search_dirs:             # globs under each search root, or absolute; on Windows one ending
+      - Affinity/Photo*      # in .exe is a whole file glob
     args: ["{file}"]         # optional; {file} is the copy
     mark: Af                 # optional badge text
 ```
+
+A folder there is written as you would type it: `~` and `$HOME` on Linux, `%USERPROFILE%` on Windows.
+What the app knows of the programs (which there are on a system, their files and folders) is
+`platforms/`'s `Programs.known`; what each opens is `CATALOGUE` in `features/core/editors.py`. On Linux a
+program is a file that is marked as executable.
 
 A mistake in it never stops the workbench: the entry is skipped and settings › programs says why.
 

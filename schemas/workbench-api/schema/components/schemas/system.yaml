@@ -1,0 +1,17 @@
+System:
+  type: object
+  description: The system the server runs on, as far as the page has to know it.
+  properties:
+    folds_case:
+      type: boolean
+      description: Whether two paths that differ only in case are one file (Windows).
+    program_endings:
+      type: array
+      description: >-
+        What a program's file name ends in, without the dot (`exe` on Windows); empty where it
+        may be anything (Linux, where a program is a file marked as executable).
+      items:
+        type: string
+      examples:
+        - [exe]
+  required: [folds_case, program_endings]

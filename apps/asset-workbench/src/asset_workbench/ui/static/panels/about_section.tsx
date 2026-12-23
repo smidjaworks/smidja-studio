@@ -8,7 +8,7 @@ import type { JSX } from "preact";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { bytesText, durationText } from "../lib/format.js";
-import { inDesktopWindow } from "../lib/shell.js";
+import { windowEngine } from "../lib/shell.js";
 import { useBanner } from "../ui/banner.js";
 import { CouldNotLoad, Loading } from "../ui/empty.js";
 import { HelpTip } from "../ui/help_tip.js";
@@ -45,7 +45,8 @@ function browserOf(agent: string): string {
 
 function windowText(): string {
   const browser = browserOf(navigator.userAgent);
-  return inDesktopWindow() ? t("the Smidja Studio window · WebView2 ({browser})", { browser }) : t("a browser · {browser}", { browser });
+  const engine = windowEngine();
+  return engine ? t("the Smidja Studio window · {engine} ({browser})", { engine, browser }) : t("a browser · {browser}", { browser });
 }
 
 function comfyText(about: About, health: ComfyHealth): string {

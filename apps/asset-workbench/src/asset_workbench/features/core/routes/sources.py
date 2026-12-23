@@ -7,6 +7,8 @@ from pathlib import Path
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, field_validator
 
+from workbench_fs import current
+
 from .... import sources
 from ....services import game_relocate
 from ....studio import Studio
@@ -69,9 +71,9 @@ def add(body: SourceBody, studio: Studio = Depends(get_studio)) -> dict:
     """Read frames from a folder too; it opens as a set named after it. Nothing is copied."""
     row = sources.add(
         studio.folder,
-        Path(body.path),
+        current().typed(body.path),
         label=body.label,
-        output_root=Path(body.output_root) if body.output_root else None,
+        output_root=current().typed(body.output_root) if body.output_root else None,
     )
     return {"source": row, **listing(studio)}
 

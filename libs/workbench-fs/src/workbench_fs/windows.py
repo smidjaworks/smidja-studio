@@ -44,6 +44,7 @@ Answer = TypeVar("Answer")
 
 class Windows(FileSystem):
     name = "win32"
+    folds_case = True
 
     def fold(self, text: str) -> str:
         return ntpath.normcase(text)

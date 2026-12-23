@@ -22,14 +22,17 @@ const webKitGtk: HostFinder = (page) => {
   return external && typeof external.postMessage === "function" ? external : null;
 };
 
-const FINDERS: readonly HostFinder[] = [webView2, webKitGtk];
+// Each engine by the name about gives it (settings › about).
+const FINDERS: readonly [engine: string, find: HostFinder][] = [["WebView2", webView2], ["WebKitGTK", webKitGtk]];
+
+type FoundWindow = { engine: string; host: WindowHost };
 
 // The window this page is shown in, or null in a browser.
-export function findWindowHost(page: Window | undefined): WindowHost | null {
+export function findWindow(page: Window | undefined): FoundWindow | null {
   if (page === undefined) return null;
-  for (const find of FINDERS) {
+  for (const [engine, find] of FINDERS) {
     const host = find(page);
-    if (host) return host;
+    if (host) return { engine, host };
   }
   return null;
 }

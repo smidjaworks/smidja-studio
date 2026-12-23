@@ -28,6 +28,8 @@ class FileSystem(ABC):
     """One system's files. ``name`` is its ``sys.platform``."""
 
     name: str
+    # Whether two names that differ only in case are one file here.
+    folds_case: bool
 
     # ---- comparing paths --------------------------------------------------------
 

@@ -39,6 +39,7 @@ PREFIX = "/games/"
 # The routes that belong to no game: the same for every window, never prefixed (ADR 0009).
 NO_GAME = (
     "/health",
+    "/system",
     "/busy",
     "/quit",
     "/projects",

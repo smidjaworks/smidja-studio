@@ -391,7 +391,7 @@ step and the library place of before are this one place.
   the commit says the same (`setCommitWords`, `shared/replace_set.tsx`): *make <set>*, *add to
   <set>* or a red *replace <set>*. One clip chosen by itself still opens pick on its frames.
 - **Item dialog** (the lightbox): tabs *details*, *history*, *more like this*; actions in the header;
-  an *open in* menu to external programs (Aseprite, Clip Studio Paint, Photoshop, ... from
+  an *open in* menu to external programs (Aseprite, GIMP, Krita, on Windows Photoshop and others, more from
   `editors.yaml`; the program works on a copy). A program is offered only for the file types it
   opens (each built-in one's list in `features/core/editors.py`, `opens:` in `editors.yaml`, the common
   pictures when unsaid), so a clip or a track gets only the programs that read it, or no icon; the

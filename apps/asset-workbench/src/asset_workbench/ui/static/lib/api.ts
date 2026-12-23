@@ -641,6 +641,9 @@ export const llmConnections = {
   use: (id: string): Promise<Answer<"useLlmConnection">> => postJson(connectionPath(id, "/use"), {}),
 };
 
+// What the page has to know of the server's system; lib/system.ts reads it once.
+export const system = (): Promise<Answer<"getSystem">> => getJson("/system.json");
+
 // Which features the page shows (settings › features); state/flags.tsx reads them once.
 export const features = {
   read: (): Promise<Answer<"getFeatures">> => getJson("/features.json"),

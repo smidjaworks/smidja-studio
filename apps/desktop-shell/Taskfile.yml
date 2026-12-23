@@ -8,31 +8,41 @@ vars:
     sh: '{{if eq OS "windows"}}echo "$(git --exec-path)/../../../bin/sh.exe"{{else}}echo sh{{end}}'
   VERSION:
     sh: '"{{.SH}}" -c "sed -n \"s/^version = \\\"\(.*\)\\\"/\1/p\" ../asset-workbench/pyproject.toml"'
+  # Windows: Wails needs no C, and winres puts the icon and version in the exe. Elsewhere the window
+  # is GTK's, reached through C: it needs GTK 4's and WebKitGTK 6.0's headers (README.md).
+  # 64-bit whatever this machine's own Go defaults to.
+  GOARCH: '{{if eq ARCH "arm64"}}arm64{{else}}amd64{{end}}'
+  APP: '{{if eq OS "windows"}}Smidja Studio.exe{{else}}smidja-studio{{end}}'
+  DEV: '{{if eq OS "windows"}}Smidja Studio (dev).exe{{else}}smidja-studio-dev{{end}}'
+  GUI: '{{if eq OS "windows"}}-H windowsgui {{end}}'
+  CGO: '{{if eq OS "windows"}}0{{else}}1{{end}}'
 
 tasks:
   build:
-    desc: Build "Smidja Studio.exe" (64-bit, its icon, version and manifest) into this folder
+    desc: Build the window into this folder ("Smidja Studio.exe" with its icon, version and manifest; smidja-studio on Linux)
     env:
-      GOARCH: amd64
-      CGO_ENABLED: "0"
+      GOARCH: "{{.GOARCH}}"
+      CGO_ENABLED: "{{.CGO}}"
     cmds:
-      - go run ./cmd/winres -icon ../asset-workbench/branding/smidja-studio/smidja-studio.ico -version {{.VERSION}}
-      - go build -tags production -trimpath -ldflags "-H windowsgui -s -w -X main.version={{.VERSION}}" -o "Smidja Studio.exe" .
+      - cmd: go run ./cmd/winres -icon ../asset-workbench/branding/smidja-studio/smidja-studio.ico -version {{.VERSION}}
+        platforms: [windows]
+      - go build -tags production -trimpath -ldflags "{{.GUI}}-s -w -X main.version={{.VERSION}}" -o "{{.APP}}" .
 
   build:dev:
-    desc: 'Build "Smidja Studio (dev).exe": DevTools on F12, F5 and Ctrl+R reload; what `task run` shows'
+    desc: 'Build the development window: DevTools on F12, F5 and Ctrl+R reload; what `task run` shows'
     env:
-      GOARCH: amd64
-      CGO_ENABLED: "0"
+      GOARCH: "{{.GOARCH}}"
+      CGO_ENABLED: "{{.CGO}}"
     cmds:
-      - go run ./cmd/winres -icon ../asset-workbench/branding/smidja-studio/smidja-studio.ico -version {{.VERSION}}
-      - go build -trimpath -ldflags "-H windowsgui -X main.version={{.VERSION}}" -o "Smidja Studio (dev).exe" .
+      - cmd: go run ./cmd/winres -icon ../asset-workbench/branding/smidja-studio/smidja-studio.ico -version {{.VERSION}}
+        platforms: [windows]
+      - go build -trimpath -ldflags "{{.GUI}}-X main.version={{.VERSION}}" -o "{{.DEV}}" .
 
   attach:
     desc: 'Build, then show a server already running from a checkout: task shell:attach -- http://127.0.0.1:8765'
     deps: [build]
     cmds:
-      - '"./Smidja Studio.exe" --attach {{.CLI_ARGS}}'
+      - '"./{{.APP}}" --attach {{.CLI_ARGS}}'
 
   test:
     desc: Run the tests of internal/ (everything but the window itself)
@@ -40,6 +50,11 @@ tasks:
       - '"{{.SH}}" ./test.sh {{.CLI_ARGS}}'
 
   check:
-    desc: Check the window itself in Windows Sandbox, off this desktop (-- --keep leaves the sandbox open)
+    desc: Check the window itself off this desktop, in Windows Sandbox or, on Linux, in Docker (-- --keep leaves the sandbox open)
     cmds:
-      - python ../../scripts/window-check.py {{.CLI_ARGS}}
+      - python ../../scripts/{{if eq OS "windows"}}window-check.py{{else}}window-check-linux.py{{end}} {{.CLI_ARGS}}
+
+  check:linux:
+    desc: Check the Linux window in Docker, on a virtual display, from any system
+    cmds:
+      - python ../../scripts/window-check-linux.py {{.CLI_ARGS}}

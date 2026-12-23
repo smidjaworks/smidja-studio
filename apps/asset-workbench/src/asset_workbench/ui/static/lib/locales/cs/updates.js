@@ -64,7 +64,7 @@ export default {
   "Python": "Python",
   "the setup's own": "vlastní z instalátoru",
   "installed on this computer": "nainstalovaný v tomhle počítači",
-  "the Smidja Studio window · WebView2 ({browser})": "okno Smidja Studia · WebView2 ({browser})",
+  "the Smidja Studio window · {engine} ({browser})": "okno Smidja Studia · {engine} ({browser})",
   "a browser · {browser}": "prohlížeč · {browser}",
   "system": "systém",
   "data folder": "složka s daty",

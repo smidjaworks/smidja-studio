@@ -1,8 +1,8 @@
 """Other programs an image can be opened in: which are installed, and starting one on a copy.
 
-A program is data, an ``EditorSpec``: a name, the executable's file name, and the directories it
-is usually installed in. The ones built in (Aseprite, Clip Studio Paint, Photoshop, GIMP, Krita,
-Paint.NET) are joined by whatever the user lists in ``editors.yaml`` beside ``editors.json``,
+A program is data, an ``EditorSpec``: a name, its file's names, and the directories it is usually
+installed in. The ones the system has (Aseprite, GIMP and Krita everywhere; Clip Studio Paint,
+Photoshop and Paint.NET on Windows) are joined by whatever the user lists in ``editors.yaml`` beside ``editors.json``,
 which is theirs to edit by hand and never written here::
 
     search_dirs:            # looked in for every program, besides Program Files and the like
@@ -21,12 +21,14 @@ webp, bmp, gif, tga, tiff), and one that replaces a built-in keeps the built-in'
 page offers a program only for the files it opens, and the server refuses to start one on
 any other (``editor.cannot_open``), so a clip is never handed to a paint program.
 
-A ``search_dirs`` entry ending in ``.exe`` is a whole file glob rather than a directory, for a
-program whose executable is named differently in another place. A program with the id of a
+A ``search_dirs`` entry is a path as a person types one (``~`` and the system's variables are read).
+On Windows one ending in ``.exe`` is a whole file glob rather than a directory, for a program whose
+executable is named differently in another place. A program with the id of a
 built-in one replaces it. Where a program is looked for, in order: where the system recorded it
-(Windows' App Paths), its ``search_dirs`` under every root (the system's program folders, on
-Windows Program Files and the local Programs folder, and the yaml's own ``search_dirs``), Steam's
-libraries, then ``PATH``. What differs between systems is asked of ``platforms`` (ADR 0010). A path the user sets by hand in
+(Windows' App Paths), its ``search_dirs`` under every root (the system's program folders: Program
+Files on Windows; ``/opt``, ``~/.local/bin`` and Flatpak's on Linux; and the yaml's own
+``search_dirs``), Steam's libraries, then ``PATH``. What differs between systems is asked of
+``platforms`` (ADR 0010). A path the user sets by hand in
 the page wins over what was found.
 
 An image is opened as a *copy* in the workbench home, never the file itself: a render's file
@@ -42,7 +44,7 @@ import re
 import shutil
 import threading
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TypedDict
@@ -51,7 +53,7 @@ import yaml
 
 from sprite_workbench.web.errors import Invalid
 from workbench_core import JsonFile
-from workbench_fs import current
+from workbench_fs import FileSystem, for_name
 
 from ... import platforms
 from ...platforms import Command, Platform
@@ -73,22 +75,28 @@ PICTURES = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tga", ".tif", ".
 # In ``opens``, any file at all.
 ANY = "*"
 
-STARTER = """\
+
+def starter(platform: Platform) -> str:
+    """The commented ``editors.yaml`` left to edit, its example a program of this system."""
+    example = platform.programs.example
+    names = ", ".join(spec.name for spec in builtin(platform))
+    whole = "".join(f"; one ending in .{end} is a whole file" for end in platform.programs.endings)
+    return f"""\
 # Programs the "open in" menu can start, besides the ones built in
-# (Aseprite, Clip Studio Paint, Photoshop, GIMP, Krita, Paint.NET).
+# ({names}).
 # Edit this file, then press detect in settings > programs.
 #
 # search_dirs:               # looked in for every program
-#   - D:\\Tools
+#   - {example.tools}
 #
 # programs:
-#   - name: Affinity Photo    # the id is made from the name
-#     exe: Photo.exe
-#     search_dirs:            # globs under each search root, or absolute;
-#       - Affinity/Photo*     # one ending in .exe is a whole file glob
-#     args: ["{file}"]        # optional; {file} is the copy
-#     mark: Af                # optional two-letter badge
-#     opens: [png, jpg, psd, afphoto]   # optional; the file types it is offered for:
+#   - name: {example.name}    # the id is made from the name
+#     exe: {example.file}
+#     search_dirs:            # globs under each search root, or absolute{whole}
+#       - {example.folder}
+#     args: ["{{file}}"]        # optional; {{file}} is the copy
+#     mark: {example.mark}                # optional two-letter badge
+#     opens: [{", ".join(example.opens)}]   # optional; the file types it is offered for:
 #                                       # extensions, or "*" for any file. Without it,
 #                                       # png, jpg, webp, bmp, gif, tga and tiff
 """
@@ -103,7 +111,8 @@ def _exts(words: str) -> tuple[str, ...]:
 class EditorSpec:
     id: str
     name: str
-    exe: str
+    # Its file's names, the likeliest first; a glob may be one.
+    names: tuple[str, ...] = ()
     # Directory globs under a search root (Program Files and the like), newest version last
     # once sorted; the executable is looked for inside each. Absolute ones stand on their own.
     search_dirs: tuple[str, ...] = ()
@@ -136,30 +145,20 @@ class EditorSpec:
         return words[0][:2].capitalize() if words else "?"
 
 
-BUILTIN: tuple[EditorSpec, ...] = (
+# What each program the app knows opens. Which of them there are on this system, under what names
+# and in which folders, is ``platforms``' word (``Programs.known``).
+CATALOGUE: tuple[EditorSpec, ...] = (
     EditorSpec(
         "aseprite",
         "Aseprite",
-        "Aseprite.exe",
-        ("Aseprite", "Aseprite*"),
-        steam=("Aseprite",),
         mark="As",
-        builtin=True,
         # Its own documents and the formats it imports (psd since 1.3); no video.
         opens=_exts("ase aseprite png gif jpg jpeg webp bmp tga ico pcx pcc flc fli qoi psd"),
     ),
     EditorSpec(
         "clip-studio-paint",
         "Clip Studio Paint",
-        "CLIPStudioPaint.exe",
-        (
-            "CELSYS/CLIP STUDIO*/CLIP STUDIO PAINT",
-            "CELSYS/CLIP STUDIO PAINT",
-            "CLIP STUDIO PAINT",
-            "CELSYS/CLIP STUDIO*/CLIP STUDIO/CLIPStudio.exe",
-        ),
         mark="Cs",
-        builtin=True,
         # File > open: its own documents, Photoshop's and the common pictures. A movie is only
         # imported into an animation from inside, never opened from the command line; no gif.
         opens=_exts("clip lip cmc png jpg jpeg bmp tif tiff tga psd psb webp"),
@@ -167,10 +166,7 @@ BUILTIN: tuple[EditorSpec, ...] = (
     EditorSpec(
         "photoshop",
         "Photoshop",
-        "Photoshop.exe",
-        ("Adobe/Adobe Photoshop*", "Adobe/Photoshop*"),
         mark="Ps",
-        builtin=True,
         # Pictures, and a clip as a video layer on its timeline.
         opens=_exts(
             "psd psb png jpg jpeg jpe gif bmp dib tif tiff tga webp avif heic exr hdr"
@@ -180,10 +176,7 @@ BUILTIN: tuple[EditorSpec, ...] = (
     EditorSpec(
         "gimp",
         "GIMP",
-        "gimp-*.exe",
-        ("GIMP*/bin", "GIMP*"),
         mark="Gi",
-        builtin=True,
         # GIMP 2.10 and 3; no video or sound.
         opens=_exts(
             "xcf png jpg jpeg jpe gif bmp tif tiff tga webp psd ico pcx pbm pgm ppm pnm"
@@ -193,11 +186,7 @@ BUILTIN: tuple[EditorSpec, ...] = (
     EditorSpec(
         "krita",
         "Krita",
-        "krita.exe",
-        ("Krita*/bin", "Krita*"),
-        steam=("Krita",),
         mark="Kr",
-        builtin=True,
         # A video is imported as animation from inside, not opened from the command line.
         opens=_exts(
             "kra ora png jpg jpeg gif bmp tif tiff tga webp psd xcf exr heic heif avif jxl"
@@ -207,25 +196,35 @@ BUILTIN: tuple[EditorSpec, ...] = (
     EditorSpec(
         "paint-net",
         "Paint.NET",
-        "paintdotnet.exe",
-        ("paint.net", "Paint.NET*"),
         mark="Pn",
-        builtin=True,
         # Without plugins: no psd.
         opens=_exts(
             "pdn png jpg jpeg jpe jfif gif bmp dib tif tiff tga webp heic avif dds ico jxl qoi"
         ),
     ),
 )
-BY_ID = {spec.id: spec for spec in BUILTIN}
+_OPENS = {spec.id: spec.opens for spec in CATALOGUE}
+
+
+def builtin(platform: Platform) -> list[EditorSpec]:
+    """The programs known on ``platform``, as they are installed there."""
+    known = platform.programs.known
+    return [
+        replace(
+            spec,
+            names=known[spec.id].names,
+            search_dirs=known[spec.id].folders,
+            steam=known[spec.id].steam,
+            builtin=True,
+        )
+        for spec in CATALOGUE
+        if spec.id in known
+    ]
+
 
 Finder = Callable[[], "dict[str, Path]"]
 Launcher = Callable[[Command], None]
-
-
-def reveal_command(path: Path) -> Command:
-    """What shows ``path`` in the file manager of the system this runs on."""
-    return platforms.current().processes.reveal_command(path)
+Revealer = Callable[[Path], None]
 
 
 def _slug(name: str) -> str:
@@ -323,7 +322,7 @@ def _program(number: int, entry: object) -> tuple[EditorSpec | None, str | None]
     spec = EditorSpec(
         _slug(label),
         label.strip(),
-        exe.strip(),
+        (exe.strip(),),
         where,
         steam,
         args or ("{file}",),
@@ -333,25 +332,20 @@ def _program(number: int, entry: object) -> tuple[EditorSpec | None, str | None]
     return spec, None
 
 
-def merge(user: list[EditorSpec]) -> list[EditorSpec]:
+def merge(user: list[EditorSpec], platform: Platform) -> list[EditorSpec]:
     """The built-in programs with the user's added, theirs replacing a built-in of the same id.
-    One that replaces a built-in and says nothing of what it opens keeps the built-in's list."""
-    specs = {spec.id: spec for spec in BUILTIN}
+    One the app knows (on this system or another) that says nothing of what it opens keeps the
+    app's list."""
+    specs = {spec.id: spec for spec in builtin(platform)}
     for spec in user:
-        same = BY_ID.get(spec.id)
-        specs[spec.id] = replace(spec, opens=same.opens) if same and not spec.opens else spec
+        specs[spec.id] = replace(spec, opens=spec.opens or _OPENS.get(spec.id, ()))
     return list(specs.values())
 
 
-def _expand(text: str, env: dict) -> str:
-    return re.sub(r"%([^%]+)%", lambda m: env.get(m.group(1).upper(), m.group(0)), text)
-
-
-def _steam_commons(roots: list[Path]) -> list[Path]:
-    """Every ``steamapps/common`` folder: the default install and the libraries it lists."""
+def _steam_commons(installs: list[Path]) -> list[Path]:
+    """Every ``steamapps/common`` folder: each install's own and the libraries it lists."""
     libraries: list[Path] = []
-    for root in roots:
-        steam = root / "Steam"
+    for steam in installs:
         libraries.append(steam)
         try:
             text = (steam / "steamapps" / "libraryfolders.vdf").read_text(
@@ -368,30 +362,17 @@ def _wild(text: str) -> bool:
     return any(c in text for c in "*?[")
 
 
-def _app_path(exe: str) -> Path | None:
-    """Where the system recorded ``exe`` when it was installed, if it did."""
-    return None if _wild(exe) else platforms.current().programs.recorded(exe)
-
-
-def _newest(pattern: str) -> Path | None:
-    """The file a glob finds with the highest name, so the newest version."""
+def _newest(pattern: str, platform: Platform) -> Path | None:
+    """The program a glob finds with the highest name, so the newest version."""
     hits = sorted(Path(p) for p in glob.glob(pattern) if Path(p).is_file())
-    return hits[-1] if hits else None
-
-
-def _candidate(base: Path, entry: str, exe: str) -> str:
-    """The glob for one ``search_dirs`` entry under ``base``: a directory holding ``exe``,
-    or a whole file glob when the entry names an executable itself."""
-    if entry.lower().endswith(".exe"):
-        return str(base / entry)
-    return str(base / entry / exe)
+    return next((hit for hit in reversed(hits) if platform.programs.can_start(hit)), None)
 
 
 def find(
     spec: EditorSpec,
-    env: dict | None = None,
-    which=shutil.which,
-    app_path=_app_path,
+    env: Mapping[str, str] | None = None,
+    which: Callable[[str], str | None] = shutil.which,
+    app_path: Callable[[str], Path | None] | None = None,
     extra_dirs: tuple[str, ...] | list[str] = (),
     platform: Platform | None = None,
 ) -> Path | None:
@@ -399,71 +380,84 @@ def find(
 
     ``extra_dirs`` are the user's own search roots: the spec's directories are tried under
     them as under Program Files, and so are the folders directly in them. ``platform`` says
-    where programs are installed (the one this runs on when not given).
+    where programs are installed (the one this runs on when not given), ``app_path`` where the
+    system recorded one (the platform's own word when not given).
     """
-    # Windows names are case-insensitive, but a dict is not: upper-case them once.
-    env = {name.upper(): value for name, value in (os.environ if env is None else env).items()}
-    recorded = app_path(spec.exe)
-    if recorded is not None:
-        return recorded
-    roots = (platform or platforms.current()).programs.roots(env)
-    extra = [Path(_expand(d, env)) for d in extra_dirs]
-    for pattern in _patterns(spec, env, roots, extra):
-        hit = _newest(pattern)
+    platform = platform or platforms.current()
+    env = os.environ if env is None else env
+    plain = [name for name in spec.names if not _wild(name)]
+    for name in plain:
+        recorded = (app_path or platform.programs.recorded)(name)
+        if recorded is not None:
+            return recorded
+    for pattern in _patterns(spec, env, extra_dirs, platform):
+        hit = _newest(pattern, platform)
         if hit:
             return hit
-    on_path = None if _wild(spec.exe) else which(spec.exe)
-    return Path(on_path) if on_path else None
+    return next((Path(found) for name in plain if (found := which(name))), None)
 
 
-def _patterns(spec: EditorSpec, env: dict, roots: list[Path], extra: list[Path]):
+def _patterns(
+    spec: EditorSpec,
+    env: Mapping[str, str],
+    extra_dirs: tuple[str, ...] | list[str],
+    platform: Platform,
+) -> Iterator[str]:
     """The globs ``find`` tries, in order: the spec's folders under each root, its absolute
     folders, the user's own roots and what is directly in them, then Steam's libraries."""
-    for root in [*roots, *extra]:
-        for entry in spec.search_dirs:
-            yield _candidate(root, entry, spec.exe)
-    for entry in spec.search_dirs:
-        expanded = _expand(entry, env)
-        if Path(expanded).is_absolute():
-            yield expanded if expanded.lower().endswith(".exe") else str(Path(expanded) / spec.exe)
-    for root in extra:
-        for inside in ("", "*", "*/bin"):
-            yield str(root / inside / spec.exe)
-    for common in _steam_commons(roots):
-        for folder in spec.steam:
-            yield str(common / folder / spec.exe)
+    files: FileSystem = for_name(platform.name)
+    # Windows names are case-insensitive, but a dict is not: upper-case them once.
+    upper = {name.upper(): value for name, value in env.items()}
+    extra = [files.typed(folder, env) for folder in extra_dirs]
+    folders: list[Path] = []
+    for root in [*platform.programs.roots(upper), *extra]:
+        folders += [root / entry for entry in spec.search_dirs]
+    absolute = (files.typed(entry, env) for entry in spec.search_dirs)
+    folders += [folder for folder in absolute if folder.is_absolute()]
+    folders += [root / inside for root in extra for inside in ("", "*", "*/bin")]
+    for common in _steam_commons(platform.programs.steam(upper)):
+        folders += [common / folder for folder in spec.steam]
+    for folder in folders:
+        if folder.suffix[1:].lower() in platform.programs.endings:
+            yield str(folder)  # an entry that names the program itself
+        else:
+            yield from (str(folder / name) for name in spec.names)
 
 
-def find_all(specs=BUILTIN, extra_dirs=()) -> dict[str, Path]:
+def find_all(specs: list[EditorSpec], extra_dirs: list[str], platform: Platform) -> dict[str, Path]:
     """Every given program that is installed, by id."""
     found = {}
     for spec in specs:
-        path = find(spec, extra_dirs=extra_dirs)
+        path = find(spec, extra_dirs=extra_dirs, platform=platform)
         if path is not None:
             found[spec.id] = path
     return found
-
-
-def launch(command: Command) -> None:
-    """Start a program and leave it running on its own, whatever happens to the workbench."""
-    platforms.current().processes.launch_detached(command)
 
 
 class EditorService:
     """The programs found at startup, the user's own choices about them, and opening an image."""
 
     def __init__(
-        self, path: Path, *, finder: Finder | None = None, launcher: Launcher = launch
+        self,
+        path: Path,
+        *,
+        finder: Finder | None = None,
+        launcher: Launcher | None = None,
+        revealer: Revealer | None = None,
+        platform: Platform | None = None,
     ) -> None:
+        self._platform = platform or platforms.current()
         self.path = Path(path)
         # The user's hand-edited list of programs and search directories, beside the state.
         self.config = self.path.with_name("editors.yaml")
         self.copies = self.path.with_name("opened")
         self._finder = finder
-        self._launcher = launcher
+        # Starts a program and leaves it running on its own, whatever happens to the workbench.
+        self._launcher = launcher or self._platform.processes.launch_detached
+        self._revealer = revealer or self._platform.processes.reveal
         self._lock = threading.Lock()
         self._found: dict[str, Path] = {}
-        self._specs: dict[str, EditorSpec] = {s.id: s for s in BUILTIN}
+        self._specs: dict[str, EditorSpec] = {s.id: s for s in builtin(self._platform)}
         self._extra: list[str] = []
         self._problems: list[str] = []
         self._starter()
@@ -474,14 +468,14 @@ class EditorService:
         try:
             if not self.config.exists():
                 self.config.parent.mkdir(parents=True, exist_ok=True)
-                self.config.write_text(STARTER, encoding="utf-8")
+                self.config.write_text(starter(self._platform), encoding="utf-8")
         except OSError:
             pass
 
     def _reload(self) -> None:
         """Read the yaml again; its programs join the built-in ones."""
         user, extra, problems = read_config(self.config)
-        self._specs = {s.id: s for s in merge(user)}
+        self._specs = {s.id: s for s in merge(user, self._platform)}
         self._extra = extra
         self._problems = problems
 
@@ -505,7 +499,7 @@ class EditorService:
     def _search(self) -> dict[str, Path]:
         if self._finder is not None:
             return self._finder()
-        return find_all(list(self._specs.values()), self._extra)
+        return find_all(list(self._specs.values()), self._extra, self._platform)
 
     def _known(self, editor_id: str) -> EditorSpec:
         spec = self._specs.get(editor_id)
@@ -579,12 +573,14 @@ class EditorService:
             if path is None or not path.strip():
                 state["paths"].pop(editor_id, None)
             else:
-                chosen = current().typed(path)
+                chosen = for_name(self._platform.name).typed(path)
                 if not chosen.is_file():
                     raise Invalid("editor.not_a_file", "{path} is not a file", path=chosen)
-                if not platforms.current().programs.is_program(chosen):
+                if not self._platform.programs.is_program(chosen):
                     raise Invalid(
-                        "editor.not_a_program", "{name} is not a program (.exe)", name=chosen.name
+                        "editor.not_a_program",
+                        "{name} is not a program this system can start",
+                        name=chosen.name,
                     )
                 state["paths"][editor_id] = str(chosen)
             self._write(state)
@@ -632,12 +628,12 @@ class EditorService:
         return {"editor": spec.name, "file": copy.name, "folder": str(self.copies)}
 
     def reveal(self, source: Path) -> Revealed:
-        """Show ``source`` in the system's file manager, selected where it can be (Explorer)."""
+        """Show ``source`` in the system's file manager, selected where it can be."""
         source = Path(source)
         if not source.is_file():
             raise FileNotFoundError(str(source))
         try:
-            self._launcher(reveal_command(source))
+            self._revealer(source)
         except OSError as error:
             # Not a FileNotFoundError: that says the image is gone (404), and here the file
             # manager is the one missing (no xdg-open).

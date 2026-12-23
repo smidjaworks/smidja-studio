@@ -7,8 +7,6 @@ from pathlib import Path
 import pytest
 from conftest import get_json, make_folder, post_json, raw_status
 
-from asset_workbench.features.core.editors import reveal_command
-
 
 def _render(workbench) -> str:
     post_json(workbench.base, "/prompts/generate", {"anchor": "a fox girl", "count": 1})
@@ -238,7 +236,7 @@ def test_revealing_a_render_shows_its_own_file_in_the_file_manager(workbench):
     assert status == 200, answer
     shown = Path(answer["folder"]) / answer["file"]
     assert shown.is_file()
-    assert workbench.editors.launched == [reveal_command(shown)]
+    assert workbench.editors.revealed == [shown] and workbench.editors.launched == []
 
 
 def test_revealing_a_library_image_without_naming_its_game_is_refused(bare_workbench):

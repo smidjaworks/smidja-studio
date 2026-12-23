@@ -1,0 +1,15 @@
+get:
+  tags:
+  - Server
+  summary: What the page has to know of the server's system
+  description: >-
+    How the system the server runs on compares paths, and how it names programs. The page reads
+    it once as it starts. Needs no open project.
+  operationId: getSystem
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/system.yaml#/System

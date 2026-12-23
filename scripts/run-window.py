@@ -3,8 +3,8 @@
 
 What `task run` does after syncing the workbench's .venv and building the window's development
 build (DevTools on F12, F5 and Ctrl+R reload). Starts the checkout's server (`asset-workbench
---port N --no-browser`, on a free port), waits for `/health`, then opens `Smidja Studio (dev).exe
---attach` on it. When the window quits, the server
+--port N --no-browser`, on a free port), waits for `/health`, then opens the window
+(`--attach`) on it. When the window quits, the server
 is asked to stop (`POST /quit`) and killed if it has not within 10 s. Arguments go to the
 server (a workspace folder, `--stage`). While it runs, `desktop.lock` in the workbench home names its port,
 as the installed app's does, so workbench-mcp finds it; an installed app that is running keeps its
@@ -26,7 +26,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKBENCH = ROOT / "apps" / "asset-workbench"
-WINDOW = ROOT / "apps" / "desktop-shell" / "Smidja Studio (dev).exe"
+# What `task shell:build:dev` builds here (apps/desktop-shell/Taskfile.yml).
+WINDOW_NAME = "Smidja Studio (dev).exe" if sys.platform == "win32" else "smidja-studio-dev"
+WINDOW = ROOT / "apps" / "desktop-shell" / WINDOW_NAME
 VENV_BIN = "Scripts" if sys.platform == "win32" else "bin"
 SERVER = WORKBENCH / ".venv" / VENV_BIN / "asset-workbench"
 START_LIMIT = 90.0

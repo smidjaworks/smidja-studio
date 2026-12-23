@@ -18,6 +18,8 @@ _VARIABLE = re.compile(r"\$(?:\{(\w+)\}|(\w+))")
 
 
 class Posix(FileSystem):
+    folds_case = False
+
     def __init__(self, name: str = "linux") -> None:
         self.name = name
 

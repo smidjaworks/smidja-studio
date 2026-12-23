@@ -110,7 +110,8 @@ Libs marked stdlib-only in their README stay that way. No lib knows the app.
   `expanduser` or a writer of your own; the tools stand alone and do not take it
   ([ADR 0011](docs/adr/0011-files-behind-workbench-fs.md)).
 - What else differs is asked of `asset_workbench.platforms` (the server's programs), of a
-  `_windows.go`/`_other.go` pair (desktop-shell) or of `lib/window_host.ts` (the page), never with a
+  `_windows.go`/`_linux.go`/`_other.go` file (desktop-shell), of `lib/window_host.ts` (the page's
+  window) or `lib/system.ts` (the page, about the server's system), never with a
   `sys.platform` check in place; `tests/core/test_platforms.py` holds the server's side
   ([ADR 0010](docs/adr/0010-os-specific-code-behind-platforms.md)).
 - `site/` links into the repo; nothing links to or imports from it. The guide's one source is
@@ -216,7 +217,7 @@ Around the code:
   A Windows-only test carries `@pytest.mark.windows`.
 - The desktop window, and anything that opens a window, a system dialog or takes the mouse or the
   keyboard, is checked in Windows Sandbox, never on this desktop, where someone is working:
-  `task shell:check` ([desktop-shell](apps/desktop-shell/README.md#checking-the-window)).
+  `task shell:check`; the Linux window in Docker: `task shell:check:linux` ([desktop-shell](apps/desktop-shell/README.md#checking-the-window)).
 - Python type-checks with basedpyright at its project's level (`[tool.basedpyright]`;
   `tests/test_types.py`, asset-workbench's `tests/core/test_types.py`, fails otherwise): no new bare `dict`/`list` or `Any` in a signature,
   a JSON shape is a `TypedDict`, a baseline only shrinks ([types](CONTRIBUTING.md#types-basedpyright)).

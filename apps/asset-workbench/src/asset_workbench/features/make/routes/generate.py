@@ -13,6 +13,7 @@ from comfy_batch import load_workflow
 from sprite_workbench.web.errors import Invalid, Missing, Refusal
 from workbench_events import Deleted
 from workbench_files import Reason, Refused
+from workbench_fs import current
 
 from .... import model_prompts, uploads
 from ....backdrops import hex_of
@@ -110,7 +111,7 @@ def import_workflow(
     comfy: ComfyService = Depends(get_comfy),
 ) -> dict:
     """Copy a workflow in, and say what this ComfyUI lacks to run it; it is kept either way."""
-    entry = comfy.import_workflow(Path(body.path), body.scope, studio.folder)
+    entry = comfy.import_workflow(current().typed(body.path), body.scope, studio.folder)
     return {
         "imported": entry,
         "check": comfy.check(Path(entry["path"])),

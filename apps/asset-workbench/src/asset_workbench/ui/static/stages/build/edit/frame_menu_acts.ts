@@ -105,7 +105,8 @@ async function pngOf(f: Frame): Promise<Blob> {
 export async function copyPng(env: MenusEnv, index: number): Promise<void> {
   try {
     const f = env.store.frames.get(index);
-    const blob = f ? await pngOf(f) : await getBlob(routes.sourceUrl(index, null, env.store.revision));
+    // The picture is promised, not waited for: WebKit takes a write only while the click lasts.
+    const blob = f ? pngOf(f) : getBlob(routes.sourceUrl(index, null, env.store.revision));
     await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
     env.showBanner.done(t("copied frame {n} as a PNG", { n: index + 1 }));
   } catch (error) {

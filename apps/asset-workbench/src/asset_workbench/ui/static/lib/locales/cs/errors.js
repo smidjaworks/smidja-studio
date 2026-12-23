@@ -377,7 +377,7 @@ export default {
 
   // ---- editors, export, extract -----------------------------------------------
   "editor.not_a_file": "{path} není soubor",
-  "editor.not_a_program": "{name} není program (.exe)",
+  "editor.not_a_program": "{name} není program, který by tento systém uměl spustit",
   "editor.not_found": "{name} se nenašel; nastav jeho cestu v nastavení",
   "editor.cannot_open": "{name} neotevře {file}",
   "editor.unknown": "takový editor není: {id}",

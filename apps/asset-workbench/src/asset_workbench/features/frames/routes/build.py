@@ -18,6 +18,7 @@ from sprite_workbench.compose import ComposeStage
 from sprite_workbench.web.errors import Conflict, Invalid
 from sprite_workbench.web.routes.compose import get_composing
 from workbench_events import Likeness
+from workbench_fs import current
 
 from .... import model_prompts
 from ....services.comfy_service import ComfyService
@@ -242,7 +243,7 @@ def import_frames(
     of this project instead of a file on disk.
     """
     if body.source == "folder":
-        return studio.import_folder(body.path, body.name, mode=body.mode)
+        return studio.import_folder(str(current().typed(body.path)), body.name, mode=body.mode)
     with board.job(watch, "decoding video", total=body.max_frames) as job:
         # Keyword args of import_video, each of its own type.
         decode: dict[str, Any] = dict(  # pyright: ignore[reportExplicitAny] -- see above
@@ -256,7 +257,7 @@ def import_frames(
         try:
             if body.render_id:
                 return studio.import_render(body.render_id, body.name, **decode)
-            return studio.import_video(body.path, body.name, **decode)
+            return studio.import_video(str(current().typed(body.path)), body.name, **decode)
         except Stopped:
             return {"cancelled": True}
 

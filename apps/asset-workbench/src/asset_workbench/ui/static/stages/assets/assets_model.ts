@@ -5,6 +5,7 @@
 import { t, tw, w } from "../../lib/i18n.js";
 import { isChoiceOf } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
+import { sameFolder } from "../../lib/system.js";
 import { assetWhat } from "../../shared/asset_tile.js";
 import { groupByPrompt } from "../../shared/gallery_scope.js";
 import type { PromptGroup } from "../../shared/gallery_scope_model.js";
@@ -68,11 +69,9 @@ const NO_FACETS: Facets = {
 };
 export const fullFacets = (facets: Facets | null): Facets => facets ?? NO_FACETS;
 
-export const norm = (path: string | null | undefined): string => String(path || "").replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
-
 // Whether a picture is a render of the open project's (`folder`): only those build, compare and edit.
 export const hereIn = (folder: string | null | undefined) => (item: Entry): boolean =>
-  !!item.render_id && !!folder && norm(item.project_path) === norm(folder);
+  !!item.render_id && !!folder && sameFolder(item.project_path, folder);
 
 // What a group's renders were made from, when they are one edit's or one variant's results
 // (gaps canvas 6B): the pictures (render ids), and the words asked.

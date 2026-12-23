@@ -2,3 +2,5 @@
 *.syso
 # Built
 *.exe
+/smidja-studio
+/smidja-studio-dev

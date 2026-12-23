@@ -81,10 +81,7 @@ func (s *shell) loaded() {
 // about:blank, as page.Own wants.
 func (s *shell) showOwn(html string) {
 	s.main.page.Leave()
-	select {
-	case <-s.firstLoad:
-	case <-time.After(ownPageWait):
-	}
+	s.splashLoaded()
 	if s.onServerPage.Swap(false) {
 		select {
 		case <-s.navigated: // an old one, not this
@@ -97,6 +94,15 @@ func (s *shell) showOwn(html string) {
 		}
 	}
 	s.main.window.SetHTML(html)
+}
+
+// splashLoaded waits for the first page: what is sent to the window before that is lost, since the
+// splash then loads over it (always so on Linux with a server that answers at once, --attach).
+func (s *shell) splashLoaded() {
+	select {
+	case <-s.firstLoad:
+	case <-time.After(ownPageWait):
+	}
 }
 
 // serverRun is one start of the server.
@@ -187,6 +193,7 @@ func (s *shell) ready(address string, run *serverRun) {
 		default:
 		}
 	}
+	s.splashLoaded()
 	for _, sw := range s.every() {
 		game, shown := s.windows.Game(sw.name)
 		if !shown {

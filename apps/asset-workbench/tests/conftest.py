@@ -43,7 +43,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import RequestUsage
 
-from asset_workbench import forges, model_prompts, settings
+from asset_workbench import forges, model_prompts, platforms, settings
 from asset_workbench.features.core.editors import EditorService
 from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.server import studio_server
@@ -894,11 +894,17 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
     editors = SimpleNamespace(
         programs=programs,
         launched=[],
+        revealed=[],
         found={"aseprite": programs / "Aseprite.exe", "photoshop": programs / "Photoshop.exe"},
     )
     # `service` is the server's own, so a test can make it look again after changing `found`.
     editors.service = EditorService(
-        home / "editors.json", finder=lambda: dict(editors.found), launcher=editors.launched.append
+        home / "editors.json",
+        finder=lambda: dict(editors.found),
+        launcher=editors.launched.append,
+        revealer=editors.revealed.append,
+        # Windows' programs on every system: its list is the longest.
+        platform=platforms.for_name("win32"),
     )
     server = studio_server(
         Studio(project) if open_project else None,

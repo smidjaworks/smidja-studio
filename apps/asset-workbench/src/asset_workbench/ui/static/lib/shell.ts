@@ -22,12 +22,16 @@ import { holdsUnsaved } from "./unsaved.js";
 import { guardWindow } from "./window_guards.js";
 import { startWindowFrame } from "./window_frame.js";
 import type { WindowAsk } from "./window_frame.js";
-import { findWindowHost } from "./window_host.js";
+import { findWindow } from "./window_host.js";
 import type { WindowHost } from "./window_host.js";
 
-const host: WindowHost | null = findWindowHost(typeof window === "undefined" ? undefined : window);
+const found = findWindow(typeof window === "undefined" ? undefined : window);
+const host: WindowHost | null = found?.host ?? null;
 
 export const inDesktopWindow = (): boolean => host !== null;
+
+// The engine the desktop window draws the page with (WebView2, WebKitGTK); null in a browser.
+export const windowEngine = (): string | null => found?.engine ?? null;
 
 // A message only the desktop window hears (shell_pick.ts's); nothing in a browser.
 export function postToWindow(message: string): void {

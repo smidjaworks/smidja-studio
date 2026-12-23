@@ -26,7 +26,7 @@ info:
 
     The server keeps no open game for every window: a game route asked for without
     the prefix is refused, 409 `game.unnamed`. The routes that belong to no game never need it:
-    `/health`, `/busy`, `/quit`, `/projects*`, `/settings*`, `/features*`, the
+    `/health`, `/system.json`, `/busy`, `/quit`, `/projects*`, `/settings*`, `/features*`, the
     providers and connections, `/checks*`, `/audit*`, the guide and the static files.
     An address the server writes into an answer (a level's pictures, an item's history
     thumbnails) carries the request's prefix when it had one, so it names the same game.
@@ -100,7 +100,7 @@ tags:
   - name: Settings
     description: The workbench's settings, the prompt writer's LLM keys (kept in the OS keyring), and the choices the page remembers.
   - name: Editors
-    description: Other programs an image can be opened in (Aseprite, Clip Studio Paint, Photoshop), found when the server starts.
+    description: Other programs an image can be opened in (Aseprite, GIMP, Krita; Clip Studio Paint, Photoshop and Paint.NET on Windows), found when the server starts.
   - name: Files
     description: Browsing the server's disk for the folder and file pickers.
   - name: Progress
@@ -430,6 +430,8 @@ paths:
     $ref: ./paths/generate@compat.yaml
   /health:
     $ref: ./paths/health.yaml
+  /system.json:
+    $ref: ./paths/system.json.yaml
   /busy:
     $ref: ./paths/busy.yaml
   /about:

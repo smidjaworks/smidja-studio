@@ -50,12 +50,16 @@ time). A function particular to a system has the same signature in `x_windows.go
 `internal/look`, `internal/placement`, `internal/update`, `internal/home`, and a new
 `internal/desktop` (show a folder or a file, a menu item's text, the bundled Python's path). The
 main package's Windows parts (Wails' Windows options, WebView2's navigation event and version) are
-in `window_windows.go` with `window_other.go` beside it, so the main package carries no build
-constraint and type-checks for every system. The `_other` files compile and say plainly what they
-do not do yet.
+in `window_windows.go`, so the main package carries no build constraint and type-checks for every
+system. Since 2026-12-23 what is Linux's alone has a `x_linux.go` (`window`, `internal/desktop`,
+`internal/placement`), with `x_other.go` standing in elsewhere (macOS); `x_other.go` is still both
+where they answer alike. What needs the window itself takes an interface of its own (`Window`), not
+an HWND.
 
 **The page: `lib/window_host.ts`.** One finder per window engine; `lib/shell.ts` speaks to
-whichever host is found and knows no engine. WebView2's is the only one so far.
+whichever host is found and knows no engine: WebView2's and WebKitGTK's. What the page has to know
+of the *server's* system (how paths compare, what a program's file is called) it reads once from
+`GET /system.json` through `lib/system.ts`, never from the browser, which may be on another one.
 
 ## Not decided here
 

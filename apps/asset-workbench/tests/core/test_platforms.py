@@ -7,11 +7,15 @@ import ast
 import os
 import subprocess
 import sys
-from pathlib import Path
+import time
+from pathlib import Path, PurePosixPath
 
 import pytest
 
 from asset_workbench import platforms
+from asset_workbench.platforms import linux
+from asset_workbench.platforms.linux import show_items
+from asset_workbench.platforms.windows import explorer_line
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "asset_workbench"
 OWN = SRC / "platforms"
@@ -84,26 +88,58 @@ def test_a_command_run_unseen_answers_what_it_printed_and_is_killed_past_its_tim
 def test_explorer_shows_a_file_selected_its_path_always_quoted():
     # One command line, the path always quoted: Explorer splits on a comma as on a space.
     for path in (Path("C:/a b/c.png"), Path("C:/g/hero,idle.png")):
-        assert WINDOWS.processes.reveal_command(path) == f'explorer /select,"{path}"'
+        assert explorer_line(path) == f'explorer /select,"{path}"'
 
 
-def test_the_finder_shows_a_file_selected_and_linux_its_folder(tmp_path):
-    path = tmp_path / "frame.png"
-    assert MAC.processes.reveal_command(path) == ["open", "-R", str(path)]
-    assert LINUX.processes.reveal_command(path) == ["xdg-open", str(tmp_path)]
+def test_linux_asks_the_file_manager_for_a_file_by_an_address_with_no_comma_in_it():
+    # dbus-send reads a comma as the next address.
+    asked = show_items(PurePosixPath("/games/fox run/hero,idle.png"))
+    assert "array:string:file:///games/fox%20run/hero%2Cidle.png" in asked
+
+
+@pytest.mark.parametrize("answers", [0, 1, None])
+def test_linux_opens_the_folder_where_no_file_manager_answers(tmp_path, monkeypatch, answers):
+    def run(command: list[str], **_: object) -> subprocess.CompletedProcess[bytes]:
+        if answers is None:
+            raise FileNotFoundError("dbus-send")
+        return subprocess.CompletedProcess(command, answers)
+
+    opened: list[Path] = []
+    monkeypatch.setattr(linux.subprocess, "run", run)
+    monkeypatch.setattr(LINUX.processes, "open_folder", opened.append)
+    LINUX.processes.reveal(tmp_path / "frame.png")
+    assert opened == ([] if answers == 0 else [tmp_path])
 
 
 def test_windows_programs_live_under_program_files_and_the_local_programs_folder(tmp_path):
     env = {"PROGRAMFILES": "C:/pf", "PROGRAMFILES(X86)": "C:/pf86", "LOCALAPPDATA": "C:/me"}
     roots = WINDOWS.programs.roots(env)
     assert roots == [Path("C:/pf"), Path("C:/pf86"), Path("C:/me") / "Programs"]
-    assert LINUX.programs.roots(env) == []
+    assert WINDOWS.programs.steam(env)[0] == Path("C:/pf/Steam")
+
+
+def test_linux_programs_live_in_the_home_in_opt_and_in_flatpaks_folder():
+    roots = LINUX.programs.roots({"HOME": "/home/fox"})
+    assert Path("/home/fox/.local/bin") in roots and Path("/opt") in roots
+    assert Path("/var/lib/flatpak/exports/bin") in roots
 
 
 def test_a_program_picked_on_windows_is_an_exe(tmp_path):
     assert WINDOWS.programs.is_program(tmp_path / "Aseprite.EXE")
     assert not WINDOWS.programs.is_program(tmp_path / "aseprite.sh")
-    assert LINUX.programs.is_program(tmp_path / "aseprite")
+    assert WINDOWS.programs.endings == ("exe",) and LINUX.programs.endings == ()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows has no sessions of processes")
+def test_a_program_started_on_linux_is_in_a_session_of_its_own(tmp_path):
+    # The window ends the server's process group as it quits; an editor must outlive that.
+    said = tmp_path / "session"
+    script = f"import os; open({str(said)!r}, 'w').write(str(os.getsid(0)))"
+    LINUX.processes.launch_detached([sys.executable, "-c", script])
+    until = time.monotonic() + 20
+    while not (said.is_file() and said.read_text()) and time.monotonic() < until:
+        time.sleep(0.05)
+    assert int(said.read_text()) != os.getsid(0)
 
 
 def test_the_setup_install_is_the_embeddable_python_with_its_pth(tmp_path):

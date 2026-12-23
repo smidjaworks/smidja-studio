@@ -22,10 +22,12 @@ import { ServerHealthProvider } from "./state/server.js";
 import { App } from "./app/app_shell.js";
 import { readStart } from "./app/start.js";
 import { startDesktopWindow } from "./lib/shell.js";
-// The words the page builds what a model reads from (lib/model_prompts.ts), and which features
+import { loadSystem } from "./lib/system.js";
+// The words the page builds what a model reads from (lib/model_prompts.ts), what the server's
+// system is like (lib/system.ts), and which features
 // are on (settings › features), before anything reads the places or the address: the router, the
 // rail, the palette and the keys are drawn from the places turned on.
-await Promise.all([loadFlags(), loadModelPrompts()]);
+await Promise.all([loadFlags(), loadModelPrompts(), loadSystem()]);
 
 // The shell's keys (lib/keymap.ts), heard in every place: no place may reuse them.
 defineKeys("shell", {

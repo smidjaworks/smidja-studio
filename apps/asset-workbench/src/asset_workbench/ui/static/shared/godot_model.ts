@@ -4,6 +4,7 @@
 
 import { agoText } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";
+import { isInFolder } from "../lib/system.js";
 
 export type GodotGame = Answer<"readGodotGame">;
 export type SyncPlan = Answer<"planGodotSync">;
@@ -126,15 +127,10 @@ export function rememberGame(studio: Studio | null): void {
 // export's); null for any other game.
 export const godotFolders = (): OpenGodot | null => openGodot;
 
-const inside = (path: string, folder: string): boolean => {
-  const norm = (p: string) => p.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
-  return !!path && (norm(path) === norm(folder) || norm(path).startsWith(norm(folder) + "/"));
-};
-
 // The folder an export starts on in a Godot game: `own` when it is inside the project, else
 // `start` (the project or its art folder). Any other game keeps `own`.
 export function startFolder(own: string, which: "folder" | "art"): string {
-  if (!openGodot || inside(own, openGodot.folder)) return own;
+  if (!openGodot || isInFolder(own, openGodot.folder)) return own;
   return openGodot[which];
 }
 

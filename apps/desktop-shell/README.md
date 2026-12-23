@@ -131,6 +131,7 @@ Its right-click menu and stray file drops are the page's to refuse (`lib/window_
 | `main.go`            | the app and its first window                                                                    |
 | `window.go`          | a window per game and the games window: making, showing, closing them, the game messages        |
 | `window_windows.go`  | what a window asks of Wails on Windows: WebView2's data, DevTools port, title bar theme         |
+| `window_linux.go`    | the same on Linux: the app's id, WebKitGTK's version, the window as `placement` asks it          |
 | `shell.go`           | starting, watching and stopping the server; closing                                             |
 | `build_dev.go`       | the dev build's keys and single-instance id; `build_production.go` the release's                |
 | `failed.go`          | a start that failed: its page, its buttons, trying again                                        |
@@ -162,15 +163,19 @@ Its right-click menu and stray file drops are the page's to refuse (`lib/window_
 
 ## Build and test
 
-Needs Go (any host Go: the build is `GOARCH=amd64`, `CGO_ENABLED=0`).
+On Windows, needs Go alone (any host Go: the build is `GOARCH=amd64`, `CGO_ENABLED=0`). On Linux the
+window is GTK's, reached through C: `gcc`, `pkg-config` and the headers of GTK 4 (4.14 or newer) and
+WebKitGTK 6.0 (`libgtk-4-dev libwebkitgtk-6.0-dev` on Debian and Ubuntu). The first build there takes
+some minutes. The tasks are the same on both.
 
 ```powershell
-task shell:build                                  # Smidja Studio.exe here, version from the app's pyproject (also -X main.version)
+task shell:build                                  # Smidja Studio.exe here (smidja-studio on Linux), version from the app's pyproject (also -X main.version)
 task run                                          # from the root: the checkout's server on a free port, in the dev window
-task shell:build:dev                              # "Smidja Studio (dev).exe": F12 opens DevTools, F5 and Ctrl+R reload
+task shell:build:dev                              # "Smidja Studio (dev).exe" (smidja-studio-dev): F12 opens DevTools, F5 and Ctrl+R reload
 task shell:attach -- http://127.0.0.1:8765        # the window on a server running from a checkout
 task shell:test                                   # go test ./internal/...
-task shell:check                                  # the window itself, in Windows Sandbox
+task shell:check                                  # the window itself, in Windows Sandbox (on Linux, as below)
+task shell:check:linux                            # the Linux window, in Docker, from any system
 ```
 
 `--attach <address>` shows a server that is already running (`uv run asset-workbench --port 8765`)
@@ -184,27 +189,31 @@ same (`window_windows.go` `devtools`): the guide's recorder (`demo-record`'s `--
 it. Nobody else sets it, so a person's window has none.
 
 The tests cover `internal/`, which is everything but the window. The Docker runner runs them on
-Linux through `test.sh`. The installer's smoke test starts the staged exe hidden, finds its server
+Linux through `test.sh`, which also vets the whole window for Windows and for Linux. The installer's smoke test starts the staged exe hidden, finds its server
 through `desktop.lock` and quits it through `/quit`.
 
 ### Per-OS files
 
-What the window asks of the operating system sits only in `*_windows.go` files, each with a
-`*_other.go` (`//go:build !windows`) of the same functions, chosen when built, as
-`internal/sidecar`'s job object does: `window_*.go` (Wails' Windows options, the page-loaded
-event, WebView2's version), `internal/desktop` (Explorer, `&&` in menus, `runtime\pythonw.exe`),
-`internal/home` (`USERPROFILE` or `HOME`), `internal/frame`, `internal/look`, `internal/placement`,
+What the window asks of the operating system sits only in files of its own, with the same functions
+in each, chosen when built. `x_windows.go` is Windows' adapter. Where Linux has its own way, it is in
+`x_linux.go`, and `x_other.go` (`//go:build !windows && !linux`) stands in elsewhere, so the window
+still builds on macOS: `window_*.go` (Wails' options, the page-loaded event, the webview's version,
+the window as `placement` asks it), `internal/desktop` (the file manager, menu words, a file window's
+filter, the bundled Python, the tray) and `internal/placement`. Where Linux and macOS answer alike,
+`x_other.go` (`//go:build !windows`) is both: `internal/home`, `internal/frame`, `internal/look`,
 `internal/update`, `internal/page` (`origin_*`), `internal/answer`, `internal/trayicon` (`system_*`)
-and `internal/sidecar` (`job_*`; `deathsig_linux.go` is the one Linux-only part). Everything else is
+and `internal/sidecar` (`job_*`; `deathsig_linux.go` is Linux's part of it).
+
+`placement`, `look` and `frame` take the window as a small `Window` interface of what they need of it
+there (its HWND on Windows, its bounds on Linux), never an HWND from their caller. Everything else is
 plain Go, and the main package and every internal one build for every system:
 `GOOS=linux CGO_ENABLED=0 go vet -tags purego ./...` (Wails' cgo-free backend; without cgo or that
 tag its Linux build stops by design).
 
 ### Linux
 
-The `_other` forms are the Linux window's (WebKitGTK through Wails), built but not yet packaged
-nor checked on a desktop; some are still stand-ins (a no-op paint, `xdg-open`, no kept place, no
-update). What differs there:
+Built and checked in a container (*Checking the window*), not yet packaged nor updated. What differs
+there:
 
 - **Messages.** WebKitGTK names no frame: Wails fills only `OriginInfo.Origin`, the address the
   window shows, so `page.Sources` takes it as both the sender and the top. The page posts through
@@ -235,6 +244,14 @@ update). What differs there:
   and the SVG) are what a package installs under `share/applications` and `share/icons`; GTK4
   takes the window's and the dock's icon from them, not from bytes. Its `Exec` names
   `smidja-studio`, which packaging decides (later).
+- **The window's place.** GTK gives a hidden window no position, so the size is given before it shows
+  and the position after (`placement.Put`, `Shown`). X11 has both; on Wayland a program is told no
+  position and may ask for none, so the size and whether it was maximised come back and the
+  compositor places it. A maximised window does not say what it goes back to: the size from before is
+  kept.
+- **Files.** A file is shown selected through `org.freedesktop.FileManager1` (Nautilus, Dolphin, Nemo,
+  Thunar), its folder through `xdg-open` where nothing answers. A file window's filter names each
+  ending in lower and upper case, since GTK tells them apart; `"*"` is any file, for a program.
 - **Signals.** SIGTERM, SIGINT and SIGHUP (a logout, a kill, Ctrl+C) stop the server and quit,
   asking nothing (`endSignals`; none on Windows).
 - **Not handled yet:** WebKit's downloads (`<a download>`): Wails 3.1.0 exposes no download signal,
