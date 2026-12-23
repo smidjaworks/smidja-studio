@@ -46,7 +46,7 @@ export async function getJson<T>(url: string, headers?: RequestHeaders): Promise
 // two windows on two games each read and write their own. The routes that belong to no game stay
 // unprefixed: the same list as the server's (web/game_scope.py NO_GAME; a test holds them equal).
 const NO_GAME = [
-  "/health", "/busy", "/quit", "/projects", "/settings", "/features", "/providers", "/connections",
+  "/health", "/system", "/busy", "/quit", "/projects", "/settings", "/features", "/providers", "/connections",
   "/checks", "/audit", "/files", "/guide", "/static",
 ];
 const GAME_PREFIX = "/games/";

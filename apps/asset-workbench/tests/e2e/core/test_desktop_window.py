@@ -65,11 +65,11 @@ def test_webkits_host_is_found_by_the_top_document_only(workbench, page):
     page.goto(f"{workbench.base}/")
     page_until(page, lambda: "unsaved:0" in posted(page))
     found = page.evaluate(
-        """() => import('/lib/window_host.js').then(({ findWindowHost }) => {
+        """() => import('/lib/window_host.js').then(({ findWindow }) => {
             const frame = document.createElement('iframe'); document.body.appendChild(frame);
             const inner = frame.contentWindow;
             inner.webkit = { messageHandlers: { external: { postMessage: () => {} } } };
-            const result = [findWindowHost(window) !== null, findWindowHost(inner) !== null];
+            const result = [findWindow(window) !== null, findWindow(inner) !== null];
             frame.remove();
             return result;
         })"""
