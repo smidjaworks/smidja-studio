@@ -6,7 +6,7 @@
 import type { JSX } from "preact";
 import { NumberField, TextField } from "../../ui/fields.js";
 import { Select } from "../../ui/select.js";
-import { Switch } from "../../ui/toggles.js";
+import { Switch, checkedOf } from "../../ui/toggles.js";
 import { Facts } from "../../ui/facts.js";
 import type { BoardCounts } from "./board_scope.js";
 import { t, tw } from "../../lib/i18n.js";
@@ -24,7 +24,7 @@ function FieldRow({ field, value, disabled, onChange }: FieldRowProps): JSX.Elem
       onChange={(event) => onChange((event.target as HTMLSelectElement).value)} disabled={disabled} />;
   }
   if (field.type === "boolean") {
-    return <Switch label={label} title={field.description} checked={!!shown} onChange={(event) => onChange((event.target as HTMLInputElement).checked)} disabled={disabled} />;
+    return <Switch label={label} title={field.description} checked={!!shown} onChange={(event) => onChange(checkedOf(event))} disabled={disabled} />;
   }
   if (field.type === "integer" || field.type === "number") {
     return <NumberField label={label} title={field.description} value={shown as number | string} min={field.min} max={field.max} step={field.type === "integer" ? 1 : undefined}
@@ -60,7 +60,7 @@ export function StepForm({ step, desc, knobs, disabled, onKnob, onStop, reads, u
         <span class="card-label">{stepLabel(desc, step.step)}</span>
         <span class="chip">{step.step}</span>
         <span class="hint grow">{desc ? t("gives {what}", { what: argLabel(desc.gives) }) : ""}</span>
-        {!desc?.stops && <Switch label={t("stop for me after it")} checked={step.stop} onChange={(event) => onStop((event.target as HTMLInputElement).checked)} disabled={disabled} />}
+        {!desc?.stops && <Switch label={t("stop for me after it")} checked={step.stop} onChange={(event) => onStop(checkedOf(event))} disabled={disabled} />}
       </div>
       {isReading && reads && <BoardReads reads={reads} />}
       {step.step === "read_board" && unread && <div class="note-warn" role="alert">{t("the board could not be read, so what this step reads is not counted")}</div>}

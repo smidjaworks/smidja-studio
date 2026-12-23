@@ -14,7 +14,7 @@ import { IconButton } from "../ui/icon_button.js";
 import { IconPipette, IconRefresh } from "../ui/icons.js";
 import { TabCap } from "../ui/panel_tabs.js";
 import { Slider } from "../ui/slider.js";
-import { Switch } from "../ui/toggles.js";
+import { Switch, checkedOf } from "../ui/toggles.js";
 import { hexOf, hexToRgb, isStill, movedColour } from "./colour_math.js";
 import type { Group, Move, Table } from "./colour_math.js";
 import { joined, locked, nameOf, renamed, split } from "./colour_table.js";
@@ -93,7 +93,7 @@ function MoveKnobs({ group, move, onMove, palette, sample }: KnobsProps): JSX.El
         </span>
       </div>
       {hasTarget && <Switch label={t("keep the shading")} title={t("each shade keeps its step in lightness; off fills the group with the one colour")}
-        checked={!move.flat} onChange={(event) => onMove({ flat: !(event.currentTarget as HTMLInputElement).checked })} />}
+        checked={!move.flat} onChange={(event) => onMove({ flat: !checkedOf(event) })} />}
       <Slider layout="row" label={t("hue")} unit="°" min="-180" max="180" value={move.hue ?? 0} onInput={(event) => onMove({ hue: valueOf(event) })} />
       <Slider layout="row" label={t("saturation")} unit="%" min="0" max="200" value={Math.round((move.saturation ?? 1) * 100)}
         onInput={(event) => onMove({ saturation: valueOf(event) / 100 })} />

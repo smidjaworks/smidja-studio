@@ -5,7 +5,7 @@
 // steps make each its own frame set. Then where the clips land.
 
 import type { JSX } from "preact";
-import { Check } from "../ui/toggles.js";
+import { Check, checkedOf } from "../ui/toggles.js";
 import { Select } from "../ui/select.js";
 import { TextArea } from "../ui/fields.js";
 import { startEdit, useEditRun, canClip } from "./edit_render.js";
@@ -122,7 +122,7 @@ function ClipColumn({ rotate, side }: { rotate: Rotate; side: ClipSide }): JSX.E
       <div class="rot-col-head"><h4>{sideText(side.id)}</h4>
         {side.isOwn ? <><span class="rot-head">{t("this picture")}</span><span class="grow"></span>
           <Check label={t("a clip too")} checked={session.clipSource}
-            onChange={(event) => update({ clipSource: (event.currentTarget as HTMLInputElement).checked })} /></>
+            onChange={(event) => update({ clipSource: checkedOf(event) })} /></>
           : null}</div>
       <div class="rot-big"><Thumb src={side.isOwn ? source.thumb : api.generate.thumbUrl(side.image, 320)} lazy={false} /></div>
       {(!side.isOwn || session.clipSource) && <><TextArea rows={4} label={t("how it moves")} ariaLabel={t("{side} clip", { side: sideText(side.id) })}

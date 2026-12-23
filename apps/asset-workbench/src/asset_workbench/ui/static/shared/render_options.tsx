@@ -11,7 +11,7 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import { FoldSection } from "../ui/fold_section.js";
-import { Check, Segmented } from "../ui/toggles.js";
+import { Check, Segmented, checkedOf } from "../ui/toggles.js";
 import { HelpTip } from "../ui/help_tip.js";
 import { joined } from "../lib/format.js";
 import { usePref } from "../lib/prefs.js";
@@ -44,7 +44,6 @@ type RenderOptionsProps = {
   children?: ComponentChildren;
 };
 
-const isChecked = (event: Event): boolean => (event.currentTarget as HTMLInputElement).checked;
 
 // What the folded bar says: every knob the maker has, in the order they are drawn.
 function optionsSummary({ seeds, oneSeed, fromSeed, snap, enhancer, knobs }: RenderOptionsProps): string {
@@ -69,7 +68,7 @@ function SeedRow({ fromSeed, seeds }: { fromSeed: SeedTick; seeds: number }): JS
   return (
     <div class="ropt-tick row gap-10">
       <Check label={t("start from its seed ({seed})", { seed: fromSeed.seed })} checked={isOn} disabled={!fromSeed.fits} help={<SeedHelp />}
-        title={fromSeed.fits ? "" : t("too high to count on from")} onChange={(event) => fromSeed.onChange(isChecked(event))} />
+        title={fromSeed.fits ? "" : t("too high to count on from")} onChange={(event) => fromSeed.onChange(checkedOf(event))} />
       {isOn && seeds > 1 && <span class="hint">{t("the other seeds follow it")}</span>}
       {!fromSeed.fits && <span class="hint">{t("too high to count on from")}</span>}
     </div>
@@ -79,11 +78,11 @@ function SeedRow({ fromSeed, seeds }: { fromSeed: SeedTick; seeds: number }): JS
 // The two ticks as every maker draws them, the ask bar's panel (ask_how.tsx) too.
 export const SnapTick = ({ label, checked, onChange }: SnapChoice): JSX.Element => (
   <Check label={label || t("snap to its colours ({n})", { n: SNAP_COLOURS })} checked={checked} help={<SnapHelp />}
-    onChange={(event) => onChange(isChecked(event))} />);
+    onChange={(event) => onChange(checkedOf(event))} />);
 
 export const EnhancerTick = ({ checked, onChange }: Tick): JSX.Element => (
   <Check label={t("skip the prompt enhancer (faster)")} checked={checked} help={<EnhancerHelp />}
-    onChange={(event) => onChange(isChecked(event))} />);
+    onChange={(event) => onChange(checkedOf(event))} />);
 
 export function RenderOptions(props: RenderOptionsProps): JSX.Element {
   const { seeds, onSeeds, each = false, oneSeed = false, fromSeed, snap, enhancer, knobs, children } = props;

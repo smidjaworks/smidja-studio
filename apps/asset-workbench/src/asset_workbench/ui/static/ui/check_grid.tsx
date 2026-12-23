@@ -6,7 +6,7 @@
 import type { JSX } from "preact";
 import { toggled } from "../lib/collections.js";
 import { t } from "../lib/i18n.js";
-import { Check } from "./toggles.js";
+import { Check, checkedOf } from "./toggles.js";
 
 type Named = readonly [id: string, name: string];
 type Ticks = Record<string, string[]>;
@@ -35,7 +35,7 @@ export function CheckGrid({ label, rows, columns, value, onChange }: CheckGridPr
           {columns.map(([column, columnName]) => (
             <td key={column}>
               <Check checked={has(column, row)} ariaLabel={t("{row} in {place}", { row: rowName, place: columnName })}
-                onChange={(e) => tick(column, row, (e.currentTarget as HTMLInputElement).checked)} />
+                onChange={(e) => tick(column, row, checkedOf(e))} />
             </td>
           ))}
         </tr>

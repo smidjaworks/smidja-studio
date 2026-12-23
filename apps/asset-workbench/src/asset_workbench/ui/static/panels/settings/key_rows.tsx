@@ -3,7 +3,7 @@
 // kind implies (behaviour canvas 2026-10-27, B1). A search draws the same rows with a crumb.
 
 import type { JSX } from "preact";
-import { Segmented, Switch } from "../../ui/toggles.js";
+import { Segmented, Switch, checkedOf } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { NumberField } from "../../ui/fields.js";
 import { SettingRow } from "../../ui/setting_row.js";
@@ -71,7 +71,7 @@ type KnobControlProps = { knob: KnobState; label: string; onSet: (value: unknown
 
 function KnobControl({ knob, label, onSet }: KnobControlProps): JSX.Element {
   const options = (knob.options ?? []).map(([value, name]) => [value, tw(name)] as [string, string]); // a choice's values are strings
-  if (knob.kind === "switch") return <Switch ariaLabel={label} checked={!!knob.value} onChange={(e) => onSet((e.currentTarget as HTMLInputElement).checked)} />; // a switch is a check box
+  if (knob.kind === "switch") return <Switch ariaLabel={label} checked={!!knob.value} onChange={(e) => onSet(checkedOf(e))} />; // a switch is a check box
   if (knob.kind === "choice") {
     return options.length <= 4
       ? <Segmented label={label} value={knob.value} options={options} onChange={onSet} />

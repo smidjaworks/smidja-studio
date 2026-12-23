@@ -25,7 +25,7 @@
 
 import { Fragment } from "preact";
 import type { ComponentChildren, JSX, RefObject } from "preact";
-import { Check } from "./toggles.js";
+import { Check, checkedOf } from "./toggles.js";
 import { IconChevronDown, IconChevronUp } from "./icons.js";
 import { classes } from "../lib/format.js";
 import { ariaSortOf } from "../lib/table_sort.js";
@@ -103,7 +103,7 @@ function HeadRow<R>({ props }: { props: DataTableProps<R> }): JSX.Element {
   const all = check?.all;
   return <thead><tr>
     {check && <th class="dt-check">{all && <Check ariaLabel={all.label} checked={all.checked}
-      onChange={(event) => all.onChange((event.currentTarget as HTMLInputElement).checked)} />}</th>}
+      onChange={(event) => all.onChange(checkedOf(event))} />}</th>}
     {columns.map((column) => <Heading key={column.id} column={column} sort={sort} onSort={onSort} />)}
     {actions && <th class="dt-acts" aria-label={actionsLabel}></th>}
   </tr></thead>;

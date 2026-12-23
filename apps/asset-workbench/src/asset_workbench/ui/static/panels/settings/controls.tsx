@@ -9,7 +9,7 @@
 import { joined, timeText } from "../../lib/format.js";
 import type { JSX } from "preact";
 import { useBanner } from "../../ui/banner.js";
-import { Segmented, Switch } from "../../ui/toggles.js";
+import { Segmented, Switch, checkedOf } from "../../ui/toggles.js";
 import { HelpTip } from "../../ui/help_tip.js";
 import { setSelectionTiles, useSelectionTiles } from "../../lib/selection_tiles.js";
 import { setGameWindowChoice, useGameWindowChoice } from "../../lib/game_window.js";
@@ -124,7 +124,7 @@ function KindControl({ state, row }: ControlProps): JSX.Element | null {
       options={(row.options ?? []).map((option) => [option.value, tw(option.label)])} onChange={(e) => pick(row.id, e.currentTarget.value)} />;
   }
   if (row.kind === "chips") return <ChipsSetting state={state} row={row} />;
-  if (row.kind === "switch") return <Switch ariaLabel={tw(row.label)} checked={!!valueOf(state, row.id)} onChange={(e) => pick(row.id, (e.currentTarget as HTMLInputElement).checked)} />; // a switch is a check box
+  if (row.kind === "switch") return <Switch ariaLabel={tw(row.label)} checked={!!valueOf(state, row.id)} onChange={(e) => pick(row.id, checkedOf(e))} />; // a switch is a check box
   if (row.kind === "check grid") {
     return <CheckGrid label={tw(row.label)} value={(valueOf(state, row.id) as Schema<"ShowGrid"> | undefined) || {}} // a check grid row holds a grid
       rows={named(row.rows)} columns={named(row.columns)} onChange={(value) => pick(row.id, value)} />;

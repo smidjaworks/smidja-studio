@@ -7,7 +7,7 @@
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
-import { Switch } from "../ui/toggles.js";
+import { Switch, checkedOf } from "../ui/toggles.js";
 import { MenuButton } from "../ui/menus.js";
 import { IconCheck, IconFolder, IconMore, IconRefresh } from "../ui/icons.js";
 import { editorsChanged, editorsInfo, markOf, useEditors } from "../shared/open_in.js";
@@ -57,7 +57,7 @@ function Row({ row, apply }: RowProps): JSX.Element {
         <Where row={row} busy={busy} tried={tried} />
         {row.found
           ? <Switch ariaLabel={t("offer {name} in the open-in menus", { name: row.name })} checked={row.shown}
-              onChange={(e) => act(() => api.editors.setShown(row.id, (e.currentTarget as HTMLInputElement).checked), { onDone: apply })} />
+              onChange={(e) => act(() => api.editors.setShown(row.id, checkedOf(e)), { onDone: apply })} />
           : <span></span>}
         <MenuButton icon={<IconMore size="md" />} label={t("more for {name}", { name: row.name })}
           disabled={busy} items={rowMenu(row)} onPick={pick} />

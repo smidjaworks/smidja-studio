@@ -43,7 +43,6 @@ PATTERNS = {
         r"<svg\b",
         {
             "app:ui/icons.tsx",
-            "app:stages/build/height_bars.tsx",  # HeightBars, a chart
             "app:shared/track_player.tsx",  # a track's waveform, a chart
             "app:stages/build/edit/anchor_layer.tsx",  # the anchor marks drawn over the frame
             "app:stages/build/edit/select_ants.tsx",  # the selection's marching ants over the frame
@@ -334,6 +333,12 @@ PATTERNS = {
         r"type === \"(?:image|video)\" && \([\w.]+\.needs",
         {
             "app:shared/edit_render.tsx",
+        },
+    ),
+    "the checkbox read by hand (ui/toggles.tsx checkedOf)": (
+        r"as HTMLInputElement\)\.checked",
+        {
+            "app:ui/toggles.tsx",  # checkedOf itself
         },
     ),
 }

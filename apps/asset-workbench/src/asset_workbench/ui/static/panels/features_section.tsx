@@ -17,7 +17,7 @@ import { NAV_ITEMS } from "../lib/nav.js";
 import { iconOf } from "../ui/nav_rail.js";
 import { ExperimentalMark } from "../ui/experimental_mark.js";
 import { SettingGroup, SettingRow } from "../ui/setting_row.js";
-import { Switch } from "../ui/toggles.js";
+import { Switch, checkedOf } from "../ui/toggles.js";
 import { CouldNotLoad } from "../ui/empty.js";
 import { errorText, t, tw } from "../lib/i18n.js";
 
@@ -104,7 +104,7 @@ export function FeatureRow({ feature, crumb = null }: FeatureRowProps): JSX.Elem
         ? <Switch locked checked={feature.on} ariaLabel={name} label={t("always on")}
             title={t("the flow runs through it, so it stays on")} />
         : <Switch checked={isOn} ariaLabel={name}
-            onChange={(event) => turn((event.currentTarget as HTMLInputElement).checked)} />}
+            onChange={(event) => turn(checkedOf(event))} />}
     </SettingRow>
   );
 }
