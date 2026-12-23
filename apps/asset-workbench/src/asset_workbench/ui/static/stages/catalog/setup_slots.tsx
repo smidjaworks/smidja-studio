@@ -13,6 +13,7 @@ import type { Column } from "../../ui/data_table.js";
 import { Field, counted, usedBy } from "./fields.js";
 import { EditFoot, EditRow, SetupTable } from "./setup_table.js";
 import type { RowFormProps, SetupRemoval } from "./setup_table.js";
+import { LAYER_CHOICES } from "./items_model.js";
 import { typePath } from "./item_drawer.js";
 import type { Act, CatalogData, ItemSlot } from "./state.js";
 import { t, tn } from "../../lib/i18n.js";
@@ -33,7 +34,7 @@ function SlotForm({ data, item, span, act, onDone }: RowFormProps<ItemSlot, List
       <TextField label={t("name")} value={draft.name} placeholder={t("tail")} onInput={(e) => set({ name: e.currentTarget.value })} />
       <TextField label={t("point")} title={t("the point of her animations an attached item rides, as edit's anchors name it")} value={draft.point}
         placeholder={t("hand")} onInput={(e) => set({ point: e.currentTarget.value })} />
-      <Field label={t("layer")}><Segmented label={t("layer")} value={draft.layer} options={[["front", t("in front")], ["behind", t("behind")]]}
+      <Field label={t("layer")}><Segmented label={t("layer")} value={draft.layer} options={LAYER_CHOICES}
         onChange={(layer: ItemSlot["layer"]) => set({ layer })} /></Field>
       <Field label={t("items of")}><SelectBox label={t("items of")} value={draft.type_id} options={types} onChange={(e) => set({ type_id: e.currentTarget.value })} /></Field>
       <Switch label={t("always drawn in")} checked={draft.drawn_only} onChange={() => set({ drawn_only: !draft.drawn_only })} />

@@ -66,7 +66,7 @@ function Pictures({ stage }: StageProps): JSX.Element | null {
 
 // Every dialog the step can have open; each draws nothing while it is shut.
 export function PromptsDialogs({ stage }: StageProps): JSX.Element {
-  const { dialogs, batch, from } = stage;
+  const { dialogs, batch } = stage;
   return <>
     {dialogs.isOwnOpen && <OwnPromptsDialog rows={batch.rows} knownTags={stage.knownTags} onAdd={dialogs.addFromDialog}
       onClose={() => dialogs.setOwnOpen(false)} />}

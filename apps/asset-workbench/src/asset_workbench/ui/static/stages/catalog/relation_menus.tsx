@@ -11,7 +11,7 @@ import { ContextMenu } from "../../ui/menus.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { RELATION_KINDS, kindWord, tieClass } from "../../shared/relation_kinds.js";
 import type { CharacterRelation, RelationKind } from "../../shared/relation_kinds.js";
-import { nameOf } from "./relation_model.js";
+import { nameOf, reversed, tieTitle, tieWhat } from "./relation_model.js";
 import type { RelationsMap, RelationsMenu } from "./relation_map.js";
 import type { Act, CatalogData } from "./state.js";
 
@@ -44,18 +44,22 @@ const cardItems = (map: RelationsMap, id: string): MenuItem[] => {
 
 type MenuProps = { data: CatalogData; act: Act; map: RelationsMap; menu: RelationsMenu; onOpen: (id: string) => void };
 
+// A new tie saved, and said; the tie, or undefined when it was refused.
+type NewTie = { from_id: string; to_id: string; kind: RelationKind; label: string; mutual: boolean };
+export const saveTie = (act: Act, data: CatalogData, tie: NewTie) =>
+  act(api.catalog.relations.save(tie), t("tied {from} and {to}", { from: nameOf(data, tie.from_id), to: nameOf(data, tie.to_id) }));
+
 // A kind picked at a drop: the tie saved one way, then picked so the editor opens on it.
 function relateAs(props: MenuProps, from: string, to: string, kind: RelationKind): void {
   const { data, act, map } = props;
-  act(api.catalog.relations.save({ from_id: from, to_id: to, kind, label: "", mutual: false }),
-    t("tied {from} and {to}", { from: nameOf(data, from), to: nameOf(data, to) })).then((saved) => { if (saved) map.pick(saved.id); });
+  saveTie(act, data, { from_id: from, to_id: to, kind, label: "", mutual: false }).then((saved) => { if (saved) map.pick(saved.id); });
 }
 
 function tieAction(props: MenuProps, tie: CharacterRelation, id: string): void {
   const { act, map } = props;
   const save = (change: Omit<BodyOf<"saveCharacterRelation">, "id">) => act(api.catalog.relations.save({ id: tie.id, ...change }));
   if (id.startsWith("kind:")) save({ kind: id.slice(5) as RelationKind });
-  if (id === "reverse") save({ from_id: tie.to_id, to_id: tie.from_id });
+  if (id === "reverse") save(reversed(tie));
   if (id === "mutual") save({ mutual: !tie.mutual });
   if (id === "edit") map.pick(tie.id);
   if (id === "remove") map.setRemoving(tie.id);
@@ -82,8 +86,16 @@ export function RelationsMenuView(props: MenuProps): JSX.Element | null {
   }
   const tie = data.character_relations.find((r) => r.id === menu.id);
   if (!tie) return null;
-  return <ContextMenu at={menu.at} label={t("the tie's menu")} head={`${nameOf(data, tie.from_id)} ${tie.mutual ? "⇄" : "→"} ${nameOf(data, tie.to_id)}`}
+  return <ContextMenu at={menu.at} label={t("the tie's menu")} head={tieTitle(data, tie)}
     items={tieItems(tie)} onClose={close} onPick={(id) => tieAction(props, tie, id)} />;
+}
+
+type RemoveTieProps = { data: CatalogData; act: Act; tie: CharacterRelation; onGone?: () => void; onClose: () => void };
+
+// *remove…* on a tie, wherever it is listed or drawn.
+export function RemoveTie({ data, act, tie, onGone, onClose }: RemoveTieProps): JSX.Element {
+  return <RemoveDialog what={tieWhat(data, tie)} kind={t("tie")}
+    onConfirm={() => act(api.catalog.relations.remove(tie.id), t("removed the tie")).then(onGone)} onClose={onClose} />;
 }
 
 type RemovingProps = { data: CatalogData; act: Act; map: RelationsMap };
@@ -93,6 +105,5 @@ export function RemovingTie({ data, act, map }: RemovingProps): JSX.Element | nu
   const tie = data.character_relations.find((r) => r.id === map.removing);
   if (!tie) return null;
   const done = () => { if (map.picked === tie.id) map.pick(null); };
-  return <RemoveDialog what={t("the tie between {from} and {to}", { from: nameOf(data, tie.from_id), to: nameOf(data, tie.to_id) })} kind={t("tie")}
-    onConfirm={() => act(api.catalog.relations.remove(tie.id), t("removed the tie")).then(done)} onClose={() => map.setRemoving(null)} />;
+  return <RemoveTie data={data} act={act} tie={tie} onGone={done} onClose={() => map.setRemoving(null)} />;
 }

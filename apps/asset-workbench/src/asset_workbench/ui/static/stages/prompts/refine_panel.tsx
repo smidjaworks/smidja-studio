@@ -19,7 +19,6 @@ import type { PictureChoice } from "../../shared/picturepicker.js";
 import { ComfyNotice } from "../../shared/comfy_status.js";
 import { useComfyDown } from "../../state/comfy.js";
 import { useDescribePipelines } from "../../shared/describe_pick.js";
-import * as api from "../../lib/api.js";
 import { QUEUED, pictureChoice, stepName, useLoops } from "./refine_model.js";
 import type { PanelPicture, Refine, RefineForm, RefineRound, RefineSession, RoundSettings } from "./refine_model.js";
 import { RoundCard, RoundSteps } from "./refine_round.js";

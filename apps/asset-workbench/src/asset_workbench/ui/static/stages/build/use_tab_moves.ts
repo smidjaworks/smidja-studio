@@ -10,7 +10,7 @@ import type { BuildState } from "./build_setbar.js";
 // `landedOn` is the state shown as the move was answered: one read after it says where it went.
 type Move = { name: string | null; landedOn?: BuildState | null };
 
-export type TabMoves = {
+type TabMoves = {
   // Whether `state` was read after the last move, so what it has open is so.
   isSettled: () => boolean;
   // The tab the page is on or going to; `shown` is what the state has open.

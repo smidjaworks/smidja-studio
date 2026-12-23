@@ -20,9 +20,9 @@ export type SweepAxis = Schema<"SweepAxis">;
 // One axis as the fold holds it: the setting (`node::widget`), its name, and the values as typed.
 export type AxisDraft = { key: string; label: string; text: string };
 
-export const MAX_AXES = 2;
-export const MAX_VALUES = 8;
-export const MAX_CELLS = 48;
+const MAX_AXES = 2;
+const MAX_VALUES = 8;
+const MAX_CELLS = 48;
 export const NO_SWEEP: AxisDraft[] = [{ key: "", label: "", text: "" }];
 const SEEDS = new Set(["seed", "noise_seed"]);
 

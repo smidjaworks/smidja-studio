@@ -9,7 +9,7 @@ import { t, tn, tw, w } from "../../../lib/i18n.js";
 import { boundsOf } from "./anchor_shapes.js";
 
 export {
-  MAX_CORNERS, boundsOf, convexOf, hull, isConvex, polygonFrom, selfIntersects, shapeOf, thin, withShape,
+  MAX_CORNERS, boundsOf, convexOf, isConvex, polygonFrom, selfIntersects, shapeOf, withShape,
 } from "./anchor_shapes.js";
 export type { Polygon } from "./anchor_shapes.js";
 
@@ -22,6 +22,7 @@ export type MarkEntry = Schema<"FrameAnchors">;
 export type Marks = { points: string[]; frames: Record<number, MarkEntry> };
 export type MarkKind = "pivot" | "hurtbox" | "hitbox" | "point";
 export type BoxKind = "hurtbox" | "hitbox";
+export const isBoxKind = (kind: MarkKind): kind is BoxKind => kind === "hurtbox" || kind === "hitbox";
 // What a clear takes: one kind of mark, or all of them.
 export type ClearScope = "all" | "pivot" | "hurtbox" | "hitbox" | "points";
 // A mark's value, or one worked out per frame (null leaves that frame alone).
@@ -34,10 +35,14 @@ export const PLACES: [MarkKind, string][] = [
   ["hitbox", w("hitbox")],
   ["point", w("point")],
 ];
-export const SHAPES: [string, string][] = [
+// The shapes a box has by its bounds alone.
+export const BOX_SHAPES: [string, string][] = [
   ["rect", w("rect")],
   ["ellipse", w("ellipse")],
   ["capsule", w("capsule")],
+];
+export const SHAPES: [string, string][] = [
+  ...BOX_SHAPES,
   ["polygon", w("polygon")],
   ["freehand", w("freehand")],
 ];
@@ -143,16 +148,17 @@ export function place(held: Marks, indices: number[], kind: MarkKind, value: Mar
   return next;
 }
 
+// The entry's points but `name`, on an object of its own.
+function withoutPoint(entry: MarkEntry, name: string): void {
+  if (!entry.points) return;
+  entry.points = { ...entry.points };
+  delete entry.points[name];
+}
+
 export function clear(held: Marks, indices: number[], kind: MarkKind, name = ""): Marks {
   return touch(held, indices, (entry) => {
-    if (kind === "point") {
-      if (entry.points) {
-        entry.points = { ...entry.points };
-        delete entry.points[name];
-      }
-    } else {
-      delete entry[kind];
-    }
+    if (kind === "point") withoutPoint(entry, name);
+    else delete entry[kind];
   });
 }
 
@@ -162,12 +168,7 @@ export function addPoint(held: Marks, name: string): Marks {
 
 // A point name goes from the set, and from every frame that placed it.
 export function removePoint(held: Marks, name: string): Marks {
-  const next = touch(held, Object.keys(held.frames).map(Number), (entry) => {
-    if (entry.points) {
-      entry.points = { ...entry.points };
-      delete entry.points[name];
-    }
-  });
+  const next = touch(held, Object.keys(held.frames).map(Number), (entry) => withoutPoint(entry, name));
   return { ...next, points: held.points.filter((p) => p !== name) };
 }
 

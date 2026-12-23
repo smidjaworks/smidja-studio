@@ -21,7 +21,7 @@ export type RelationsMenu =
   | { kind: "card"; id: string; at: Place };
 
 // The form *relate two…* opened, with the ends it starts on.
-export type Relating = { from?: string; to?: string };
+type Relating = { from?: string; to?: string };
 
 const isPlaces = (value: unknown): value is Record<string, Place> => !!value && typeof value === "object";
 

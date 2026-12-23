@@ -40,7 +40,7 @@ type WantProps = { want: WantForm; isBusy: boolean };
 // How many rounds *auto-run* runs without asking: a setting of the round, so it sits with the
 // others (dialog consistency canvas 2026-11-18, 6A), and auto-run itself beside its number
 // (approved 2026-12-19, D23), so the foot is close, use round n and run round n+1.
-export type AutoRounds = { count: number; most: number; onCount: (count: number) => void; canRun: boolean; onRun: () => void };
+type AutoRounds = { count: number; most: number; onCount: (count: number) => void; canRun: boolean; onRun: () => void };
 
 // The rounds auto-run runs unasked, captioned as the round's other settings, and auto-run beside it.
 function AutoRoundsField({ auto, isBusy }: { auto: AutoRounds; isBusy: boolean }): JSX.Element {

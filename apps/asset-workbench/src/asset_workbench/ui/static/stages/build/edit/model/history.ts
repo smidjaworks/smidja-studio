@@ -26,9 +26,9 @@ export const nextSeq = (): number => ++SEQ;
 
 // An op type: how it is undone ("before") and done again ("after") on the frame. Each entry is
 // handed only ops of its own type (OPS is looked up by `op.type`).
-export type OpType = { apply: (frame: Frame, op: FrameOp, side: Side) => void };
+type OpType = { apply: (frame: Frame, op: FrameOp, side: Side) => void };
 
-export const OPS: Record<string, OpType> = {
+const OPS: Record<string, OpType> = {
   patch: {
     apply(frame, op, side) {
       if (op.type !== "patch") return;
@@ -148,7 +148,7 @@ export function recordTransform(
 const isResizing = (op: FrameOp): boolean =>
   op.type === "transform" && (op.before.width !== op.after.width || op.before.height !== op.after.height);
 
-export type GroupStep = { moved: Frame[]; kept: Frame[] };
+type GroupStep = { moved: Frame[]; kept: Frame[] };
 
 // Undo (dir -1) or redo (+1) the step `group` on every frame in `frames` that has it, as one: each
 // goes to just before the step or just after it. A frame worked on since keeps the step with the

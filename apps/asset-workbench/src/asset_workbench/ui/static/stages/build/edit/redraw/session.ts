@@ -33,7 +33,7 @@ const fresh = (): RedrawState => ({ way: "hand", asks: [], picks: {}, kept: [] }
 // A frame's name without its ending: a version saves its frames as PNGs.
 export const stemOf = (name: string): string => name.replace(/\.[^.]+$/, "");
 
-export type RedrawChange = Partial<RedrawState> | ((now: RedrawState) => Partial<RedrawState>);
+type RedrawChange = Partial<RedrawState> | ((now: RedrawState) => Partial<RedrawState>);
 export type RedrawSession = {
   id: string;
   state: RedrawState;

@@ -2,7 +2,7 @@
 // which slot of a character shows facing a way, the middle pace, what is off, the cast's order,
 // and the measured lines and rows the two views draw.
 
-import { HEIGHT_OFF, standsOf } from "../../shared/anim_play.js";
+import { standsOf, standsOff } from "../../shared/anim_play.js";
 import type { Anim, AnimState } from "../../shared/anim_play.js";
 import { MIRROR, directionsOf } from "../../shared/assign_dialog.js";
 import { ROLES } from "../../shared/catalog_status.js";
@@ -17,6 +17,11 @@ export const ROW_FLOOR = 14; // the same under each floor of "every animation"
 export const ROOM = 300; // px the tallest file may stand at "fit"
 export const ROW_ROOM = 110; // the same in a floor of "every animation"
 export const HEAD = 120; // px of a floor's head in "every animation"
+// The least room, in px, an empty cast still gets: a floor's height and a character's column.
+export const FLOOR_HIGH = 160;
+export const FLOOR_WIDE = 130;
+export const ROW_HIGH = 84; // the same in "every animation"
+export const ROW_WIDE = 110;
 
 export const isOneOf = (choices: string[]) => (value: unknown): boolean => typeof value === "string" && choices.includes(value);
 
@@ -47,17 +52,20 @@ export function pick(data: CatalogData, character: Character, typeId: string, fa
 
 // The middle pace: of an even count, halfway between the two middle ones, so of two characters at
 // 8 and 12 neither is said to be off, rather than always the slower one.
-export const median = (values: number[]): number | null => {
+const median = (values: number[]): number | null => {
   const sorted = [...values].sort((a, b) => a - b);
   const half = Math.floor(sorted.length / 2);
   if (!sorted.length) return null;
   return sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
 };
 
-// Off by the line-up's two rules: a set standing height more than a tenth from the measured one,
-// and an fps 2 or more from the middle one.
-export const heightOff = (stands: number | null, set: number | null | undefined): boolean => !!(stands && set && Math.abs(stands - set) / set > HEIGHT_OFF);
-export const fpsOff = (fps: number | null | undefined, middle: number | null): boolean => !!(fps && middle && Math.abs(fps - middle) >= 2);
+// The middle pace of a cast doing one animation.
+export const middleFps = (cast: Member[], animOf: (member: Member) => AnimState): number | null =>
+  median(cast.map(animOf).filter((anim): anim is Anim => !!anim).map((a) => a.fps));
+
+// Off by the line-up's two rules: a set standing height more than a tenth from the measured one
+// (`standsOff`), and an fps 2 or more from the middle one.
+const fpsOff = (fps: number | null | undefined, middle: number | null): boolean => !!(fps && middle && Math.abs(fps - middle) >= 2);
 // A signed difference in px, with a real minus.
 export const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 
@@ -77,12 +85,12 @@ export function ordered<Entry extends { character: Character }>(cast: Entry[], o
 export type Line = Member & { anim: AnimState; stands: number | null; set: number | null; isTall: boolean; isQuick: boolean };
 
 export function linesOf(cast: Member[], type: AnimType | undefined, animOf: (member: Member) => AnimState): Line[] {
-  const fpsMiddle = median(cast.map(animOf).filter((anim): anim is Anim => !!anim).map((a) => a.fps));
+  const fpsMiddle = middleFps(cast, animOf);
   return cast.map((member) => {
     const anim = animOf(member);
     const stands = standsOf(anim);
     const set = member.character.standing_height || null;
-    return { ...member, anim, stands, set, isTall: !!(type && type.loops) && heightOff(stands, set), isQuick: fpsOff(anim && anim.fps, fpsMiddle) };
+    return { ...member, anim, stands, set, isTall: !!(type && type.loops) && standsOff(anim, set), isQuick: fpsOff(anim && anim.fps, fpsMiddle) };
   });
 }
 
@@ -94,7 +102,7 @@ export function everyRowsOf(grid: GridRow[], members: Character[], animOf: (memb
   const columnOf = new Map(members.map((character, i) => [character.id, i]));
   return grid.map((row) => {
     const cells = [...row.cells].sort((a, b) => (columnOf.get(a.character.id) ?? 0) - (columnOf.get(b.character.id) ?? 0));
-    const middle = median(cells.map(animOf).filter((anim): anim is Anim => !!anim).map((a) => a.fps));
+    const middle = middleFps(cells, animOf);
     return {
       ...row,
       cells: cells.map((member) => {
@@ -102,7 +110,7 @@ export function everyRowsOf(grid: GridRow[], members: Character[], animOf: (memb
         const stands = standsOf(anim);
         // A standing height is how tall a character stands, so only a looping type (idle, walk, run) is
         // held to it: a jump's arc, a raised attack or a death is meant to be taller or shorter.
-        const isTall = row.type.loops ? heightOff(stands, member.character.standing_height) : false;
+        const isTall = row.type.loops && standsOff(anim, member.character.standing_height);
         return { ...member, anim, stands, isOff: isTall || fpsOff(anim && anim.fps, middle) };
       }),
     };

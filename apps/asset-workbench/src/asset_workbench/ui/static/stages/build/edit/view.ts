@@ -14,7 +14,7 @@ export const MAX_ZOOM = 32;
 // The room left round a frame fitted to the view, both sides together.
 export const FIT_MARGIN = 40;
 
-export type ViewEnv = {
+type ViewEnv = {
   active: number;
   live: Live;
   setCorners: StateSetter<number[][] | null>;

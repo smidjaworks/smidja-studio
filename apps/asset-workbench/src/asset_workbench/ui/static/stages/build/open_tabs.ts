@@ -10,7 +10,7 @@
 import { ownPref, setPref } from "../../lib/prefs.js";
 
 export type Mode = "pick" | "edit";
-export type SetTab = { name: string; mode?: Mode };
+type SetTab = { name: string; mode?: Mode };
 // A set closed lately; its version and that version's mark when it was the open one.
 export type Recent = { name: string; at: string; mode?: Mode; version?: number; mark?: string | null };
 export type OpenSets = { sets: SetTab[]; active: string | null; recent: Recent[] };
@@ -19,7 +19,7 @@ export type OpenSheets = { sheets: string[]; active: string | null };
 const SETS_KEY = "frames.open_sets";
 const SHEETS_KEY = "frames.open_sheets";
 // How many closed sets are remembered.
-export const RECENT_KEPT = 8;
+const RECENT_KEPT = 8;
 
 export const isMode = (step: string): step is Mode => step === "pick" || step === "edit";
 

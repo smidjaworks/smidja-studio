@@ -31,7 +31,7 @@ type FrameSet = { id?: string | null; name: string; project: string; projectLabe
 // A picture in the viewer; a library entry's id rides along so its star can be changed.
 type ViewedItem = LightboxItem & { entryId?: string };
 
-export function describeLink(link: FieldLink | null | undefined): string {
+function describeLink(link: FieldLink | null | undefined): string {
   if (!link) return "";
   const source = sourceOf(link);
   return `${source.home || source.word(link)} · ${link.ref}${link.project ? " · " + link.project : ""}`;

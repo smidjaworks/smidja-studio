@@ -34,7 +34,7 @@ const FIRST = new Set(["undo", "redo", "checkAll", "cancel", "pan", "layerBelow"
 // What the keys still do with AI: move about the set and the frame, and look at it as it was.
 const AI_KEYS = new Set(["pan", "zoomIn", "zoomOut", "fit", "actualSize", "pixelGrid", "prevFrame", "nextFrame", "playFrames", "checkAll", "showOriginal"]);
 
-export type KeysEnv = {
+type KeysEnv = {
   actualSize: (frame: Size | null | undefined) => void;
   askRemove: () => void;
   checkAll: () => void;

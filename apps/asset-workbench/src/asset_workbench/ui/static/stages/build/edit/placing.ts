@@ -5,8 +5,8 @@
 // keeps and hands in through `env` with the rest of what placing needs. tools/anchors.tsx reaches this through `ctx.anchors`.
 
 import * as marks from "./anchors.js";
-import type { MarkKind, Measured, Polygon } from "./anchors.js";
-import { anchorTargets, clampPair, frameIndices, frameSize, marksHeld, pointName, put, surveyed } from "./placing_marks.js";
+import type { MarkKind, Measured, Polygon, BoxKind } from "./anchors.js";
+import { clampPair, frameIndices, frameSize, marksHeld, pointName, put, surveyed } from "./placing_marks.js";
 import type { MarksHeld, PlaceCtx, PlacingEnv } from "./placing_marks.js";
 import { makeAnchorActs } from "./placing_acts.js";
 import type { AnchorActs } from "./placing_acts.js";
@@ -18,8 +18,6 @@ type Going =
   | { freehand: true; kind: MarkKind }
   | { freehand?: false; kind: MarkKind; start: Point; name: string; shape: string };
 
-const BOX_KINDS: MarkKind[] = ["hurtbox", "hitbox"];
-
 const roundPoint = (p: Point): Point => ({ x: Math.round(p.x), y: Math.round(p.y) });
 
 // The corner of a polygon within a few screen pixels of `p`, or -1.
@@ -28,9 +26,9 @@ const cornerNear = (at: PlaceCtx, points: number[][], p: Point): number =>
 
 // A press on a box kind: a polygon's corner taken to a drag, a polygon corner added, or a freehand
 // loop begun; undefined when it is a plain box, dragged out as any other mark.
-function startOnBox(at: PlaceCtx, event: PointerEvent, p: Point, kind: MarkKind): Gesture | null | undefined {
+function startOnBox(at: PlaceCtx, event: PointerEvent, p: Point, kind: BoxKind): Gesture | null | undefined {
   const shape = at.live.current.settings.anchors.shape;
-  const there = marks.entryOf(at.currentMarks(), at.live.current.active)[kind as "hurtbox" | "hitbox"]; // a box kind
+  const there = marks.entryOf(at.currentMarks(), at.live.current.active)[kind];
   const i = there && !Array.isArray(there) && "points" in there && !at.live.current.corners ? cornerNear(at, there.points, p) : -1;
   if (i >= 0) {
     at.snapshot();
@@ -58,13 +56,13 @@ export function startPlacing(at: PlaceCtx, event: PointerEvent, p: Point): Gestu
     return null;
   }
   const kind = set.place;
-  if (BOX_KINDS.includes(kind)) {
+  if (marks.isBoxKind(kind)) {
     const onBox = startOnBox(at, event, p, kind);
     if (onBox !== undefined) return onBox;
   }
   at.snapshot();
   const going: Going = { kind, start, name: kind === "point" ? pointName(at) : "", shape: set.shape };
-  if (BOX_KINDS.includes(kind)) at.setDraft(marks.boxBetween(start, start, frameSize(at)!)); // a press lands only on a frame held
+  if (marks.isBoxKind(kind)) at.setDraft(marks.boxBetween(start, start, frameSize(at)!)); // a press lands only on a frame held
   else put(at, kind, [start.x, start.y], going.name);
   return placingGesture(at, event, going);
 }
@@ -85,7 +83,7 @@ function keepPlacing(at: PlaceCtx, going: Going, p: Point): void {
     return;
   }
   const here = roundPoint(p);
-  if (BOX_KINDS.includes(going.kind)) at.setDraft(marks.boxBetween(going.start, here, frameSize(at)!)); // the frame pressed on
+  if (marks.isBoxKind(going.kind)) at.setDraft(marks.boxBetween(going.start, here, frameSize(at)!)); // the frame pressed on
   else put(at, going.kind, [here.x, here.y], going.name);
 }
 
@@ -96,7 +94,7 @@ function endPlacing(at: PlaceCtx, going: Going): void {
     if (path.length >= 3) at.setLoop(path);
     return;
   }
-  if (BOX_KINDS.includes(going.kind)) {
+  if (marks.isBoxKind(going.kind)) {
     at.setDraft((box) => {
       if (box) put(at, going.kind, marks.withShape(going.shape, box));
       return null;
@@ -135,9 +133,9 @@ export function closePolygon(at: PlaceCtx, list: number[][]): void {
 }
 
 // A corner dragged: the outline follows unless it would cross itself.
-function moveCorner(at: PlaceCtx, kind: MarkKind, i: number, p: Point): void {
+function moveCorner(at: PlaceCtx, kind: BoxKind, i: number, p: Point): void {
   const size = frameSize(at);
-  const here = marks.entryOf(at.currentMarks(), at.live.current.active)[kind as "hurtbox" | "hitbox"]; // a box kind
+  const here = marks.entryOf(at.currentMarks(), at.live.current.active)[kind];
   if (!size || !here || Array.isArray(here) || !("points" in here)) return;
   const to = clampPair([Math.round(p.x), Math.round(p.y)], size);
   const points = here.points.map((q, k) => (k === i ? to : q));
@@ -171,7 +169,7 @@ function nudge(at: PlaceCtx, dx: number, dy: number): boolean {
   const name = pointName(at);
   const present = set.place === "point" ? (here.points || {})[name] : here[set.place];
   if (!size || !present) return false;
-  at.setHeld(marks.move(at.currentMarks(), anchorTargets(at), set.place, name, dx, dy, size));
+  at.setHeld(marks.move(at.currentMarks(), at.targetIndices(), set.place, name, dx, dy, size));
   return true;
 }
 

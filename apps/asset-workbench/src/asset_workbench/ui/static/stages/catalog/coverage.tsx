@@ -9,10 +9,11 @@
 
 import type { JSX } from "preact";
 import { AreaMatrix } from "./backgrounds.js";
+import { RoleFilter, matrixGrid } from "./frame.js";
 import { useState } from "../../vendor/hooks.module.js";
 import { Segmented } from "../../ui/toggles.js";
 import { MenuButton } from "../../ui/menus.js";
-import { Avatar, DirectionSquares, Ring, ROLES, StagePips, stagesOf, STATUSES, statusMeta, StatusTag } from "../../shared/catalog_status.js";
+import { Avatar, DirectionSquares, Ring, StagePips, stagesOf, STATUSES, statusMeta, StatusTag } from "../../shared/catalog_status.js";
 import { IconChevronDown, IconChevronRight, IconPlus } from "../../ui/icons.js";
 import { ExportCatalog } from "./gaps_export.js";
 import { GameExport } from "./game_export.js";
@@ -67,7 +68,7 @@ export function CoverageTab({ data, matrix, open, onGo }: CoverageTabProps): JSX
       <div class="cat-tools">
         <Segmented label={t("coverage of")} value={of} onChange={setOf} options={[["characters", t("characters")], ["backgrounds", t("backgrounds")]]} />
         {of === "characters" && <>
-        <Segmented label={t("role")} value={role} onChange={setRole} options={[["all", t("all")], ...ROLES.map((name) => [name, tw(name)])] as [string, string][]} />
+        <RoleFilter value={role} onChange={setRole} />
         <Chip on={isMustOnly} onClick={() => setMustOnly(!isMustOnly)}>{t("must only")}</Chip>
         <Chip on={isHidingDone} onClick={() => setHidingDone(!isHidingDone)}>{t("hide complete")}</Chip>
         {matrix.rows.some((row) => row.variations.length) && <Segmented label={t("variations")} className="cat-fold" value={fold} onChange={setFold}
@@ -118,7 +119,7 @@ type FamilyFold = { isOpen: boolean; onFlip: () => void };
 function Matrix({ matrix, rows, characters, slotRows, byId, open, onClear, isShowingVariations }: MatrixProps): JSX.Element {
   const columns = matrix.anim_types;
   const foldOf = useFamilyFolds(isShowingVariations);
-  const grid = `grid-template-columns: 250px repeat(${columns.length}, minmax(0, 1fr)) 150px; min-width: ${250 + columns.length * 112 + 190}px`;
+  const grid = matrixGrid(250, columns.length);
   return (
     <>
       <div class="cat-mx-wrap"><div class="cat-mx" role="table" aria-label={t("coverage")}>

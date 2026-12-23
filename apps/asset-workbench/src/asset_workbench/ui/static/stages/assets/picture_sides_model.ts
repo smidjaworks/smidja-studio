@@ -28,7 +28,7 @@ export type SidesDraft = { chosen: SideId[]; words: Record<string, string>; extr
 export const NO_DRAFT: SidesDraft = { chosen: [], words: {}, extra: "" };
 
 // The side the picture itself faces: as was said, else the front.
-export function facesOf(page: PicturePageData): Side {
+function facesOf(page: PicturePageData): Side {
   const facing = Object.entries(page.sides).find(([, side]) => side.chosen === page.picture.id);
   return (facing?.[0] as Side | undefined) ?? "front";
 }

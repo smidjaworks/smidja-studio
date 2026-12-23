@@ -34,7 +34,7 @@ export function CatalogView({ catalog, onOpenSet, onUseProject, onOpenBoard, onS
   if (data === null || matrix === null) return <Loading>{t("reading the catalog…")}</Loading>;
 
   const go = (name: string) => { setTab(name); setDrawer(null); setAsking(null); };
-  const ctx: CatalogContext = { data, matrix, act, open: setDrawer, reload, onOpenSet, onUseProject, onOpenBoard, onSoundTab, askVariation: setAsking };
+  const ctx: CatalogContext = { data, matrix, act, open: setDrawer, onOpenSet, onUseProject, onOpenBoard, onSoundTab, askVariation: setAsking };
   const close = () => setDrawer(null);
   const still = useWasOpen(!!drawer);
 

@@ -18,14 +18,14 @@ export type CropScope = "one" | "checked" | "every";
 export type CropAfter = "keep" | "fit" | "centre";
 // The most room around the box: frame-sizer's crop.py MAX_ROOM.
 export const MAX_ROOM = 512;
-export type PxBox = [number, number, number, number];
+type PxBox = [number, number, number, number];
 type Found = Schema<"CropFound">;
 
 // The dialog asked for, on the frame it shows first.
 export type CropAsk = { frame: number };
 
 // The box holding every box given; null when none is.
-export function unionOf(boxes: ReadonlyArray<ReadonlyArray<number> | null | undefined>): PxBox | null {
+function unionOf(boxes: ReadonlyArray<ReadonlyArray<number> | null | undefined>): PxBox | null {
   const held = boxes.filter((box): box is number[] => !!box);
   if (!held.length) return null;
   const left = Math.min(...held.map((b) => b[0]));
@@ -57,7 +57,7 @@ export function toPixels(box: CropBox, cell: ReadonlyArray<number>): PxBox {
 }
 
 // The frames a scope crops, by position: the frame shown, the checked, or every one.
-export function scopeFrames(scope: CropScope, shown: number, checked: ReadonlyArray<number>, count: number): number[] {
+function scopeFrames(scope: CropScope, shown: number, checked: ReadonlyArray<number>, count: number): number[] {
   if (scope === "one") return [shown];
   if (scope === "checked") return [...checked].sort((a, b) => a - b);
   return [...Array(count).keys()];

@@ -5,6 +5,7 @@ import { hexOf } from "../../../shared/colour_math.js";
 import type { PixelColour } from "./tools/index.js";
 import type { PointerEnv } from "./pointer.js";
 import type { Point } from "./model/types.js";
+import { tc } from "../../../lib/i18n.js";
 
 export type ClientPoint = { clientX: number; clientY: number };
 
@@ -50,5 +51,5 @@ export function readPixel(env: PointerEnv, event: PointerEvent): void {
   // The picker's shades follow the pointer; they stay where it left when it goes to the bar.
   if (env.effectiveTool() === "picker") env.setHover((was) => (was && was.x === at.x && was.y === at.y ? was : { x: at.x, y: at.y }));
   env.readoutSwatch.current!.style.background = at.alpha ? at.hex : "transparent"; // inside the chip, mounted with it
-  env.readoutText.current!.textContent = `x ${at.x} · y ${at.y} · ${at.alpha ? at.hex.slice(1) : "clear"}`; // inside the chip
+  env.readoutText.current!.textContent = `x ${at.x} · y ${at.y} · ${at.alpha ? at.hex.slice(1) : tc("pixel", "clear")}`; // inside the chip
 }

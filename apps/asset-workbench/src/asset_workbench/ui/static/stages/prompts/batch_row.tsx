@@ -10,7 +10,7 @@ import { modelPrompt } from "../../lib/model_prompts.js";
 import type { JSX } from "preact";
 import { t, tn } from "../../lib/i18n.js";
 import { pad, pipelineFileName } from "../../lib/format.js";
-import { Segmented, Check } from "../../ui/toggles.js";
+import { Segmented, Check, checkedOf } from "../../ui/toggles.js";
 import { TextArea, TextField } from "../../ui/fields.js";
 import { IconBookmark, IconCheck, IconCopy, IconRefine, IconRefresh, IconSparkles, IconTrash } from "../../ui/icons.js";
 import { IconButton } from "../../ui/icon_button.js";
@@ -122,7 +122,7 @@ function RowMain(props: RowProps): JSX.Element {
   const [stateId, stateText] = rowState(row, rr, at, isKept);
   return <tr class="prow-main">
     <td class="pt-sel"><Check ariaLabel={t("select prompt {n}", { n: at + 1 })} checked={isSelected}
-      onChange={(event) => acts.select(at, (event.currentTarget as HTMLInputElement).checked)} /></td>
+      onChange={(event) => acts.select(at, checkedOf(event))} /></td>
     <td class="pidx">{pad(at + 1)}</td>
     <td class="plabel" title={row.axes?.length ? row.axes.join(" · ") : undefined}>{row.label}</td>
     <td>

@@ -6,24 +6,22 @@ import { useState } from "../../vendor/hooks.module.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { useBanner } from "../../ui/banner.js";
 import { SelectBox } from "../../ui/select.js";
-import { IconBoard, IconMore, IconTrash } from "../../ui/icons.js";
+import { IconBoard, IconTrash } from "../../ui/icons.js";
 import { IconButton } from "../../ui/icon_button.js";
-import { MenuButton } from "../../ui/menus.js";
 import { Chip } from "../../ui/chip.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { Thumb } from "../../shared/thumb.js";
 import * as api from "../../lib/api.js";
 import { ReferencesDialog } from "./references_dialog.js";
+import { RemoveInMore } from "./fields.js";
 import { CatFold } from "./cat_fold.js";
-import { linkThumb, useLibrary } from "./portrait.js";
+import { linkThumb, sameLink, useLibrary } from "./portrait.js";
 import { drawnFrom } from "../../shared/character_refs.js";
 import type { Act, CatalogLink, Character, OpenBoard } from "./state.js";
 import { t, tn } from "../../lib/i18n.js";
 
 type CharacterBoard = Schema<"CharacterBoard">;
 type BoardSummary = Answer<"listBoards">["boards"][number];
-
-const sameLink = (a: CatalogLink, b: CatalogLink): boolean => a.kind === b.kind && a.ref === b.ref && (a.project || null) === (b.project || null);
 
 type ReferencesProps = { character: Character; act: Act; onGallery?: () => void };
 
@@ -109,20 +107,8 @@ function BoardLink({ link, onOpenBoard, onUnlink }: BoardLinkProps): JSX.Element
       <span class="grow"></span>
       {isThere && !link.removed && onOpenBoard && <button type="button" class="btn text small"
         onClick={() => onOpenBoard(link.board_id, link.item_ids)}>{t("open on the board →")}</button>}
-      <BoardLinkMore name={link.name ?? t("board")} onUnlink={onUnlink} />
+      <RemoveInMore name={link.name ?? t("board")} dialog={(onClose) => <RemoveDialog what={t("the link to this board")} kind={t("board")}
+        stays={t("The board stays as it is; only its link to this character goes.")} onConfirm={onUnlink} onClose={onClose} />} />
     </div>
-  );
-}
-
-// The link's ⋯: "remove…" asks first; the board itself stays (RemoveInMore's way, fields.tsx).
-function BoardLinkMore({ name, onUnlink }: { name: string; onUnlink: () => unknown }): JSX.Element {
-  const [isAsking, setAsking] = useState(false);
-  return (
-    <>
-      <MenuButton icon={<IconMore size="md" />} label={t("more for {name}", { name })} title={t("more")}
-        items={[{ id: "remove", label: t("remove…"), danger: true, icon: <IconTrash size="md" /> }]} onPick={() => setAsking(true)} />
-      {isAsking && <RemoveDialog what={t("the link to this board")} kind={t("board")}
-        stays={t("The board stays as it is; only its link to this character goes.")} onConfirm={onUnlink} onClose={() => setAsking(false)} />}
-    </>
   );
 }

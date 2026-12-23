@@ -44,7 +44,7 @@ export function draftOf(character: Character): CharacterDraft {
 // place opened in between throws nothing away, and a form made afresh by a change written at once
 // (a template, a reference) keeps what was typed. Only the fields changed are kept, laid over the
 // character as it is saved now; a reload is asked about (lib/unsaved.ts).
-export type DraftChanges = Partial<CharacterDraft>;
+type DraftChanges = Partial<CharacterDraft>;
 const unsaved = new Map<string, DraftChanges>();
 guardUnload(() => unsaved.size > 0);
 

@@ -16,7 +16,7 @@ export type Written = Schema<"WrittenBatch">;
 // `yours` marks a prompt written by hand. `refine` is what its refine panel kept (settings and
 // rounds), which travels with the prompt. `source` is the render a clip prompt starts from.
 // `lyrics` are what a song's caption is sung with (prompt_song.tsx).
-export type PlainPrompt = {
+type PlainPrompt = {
   label: string;
   prompt: string;
   lyrics?: string;

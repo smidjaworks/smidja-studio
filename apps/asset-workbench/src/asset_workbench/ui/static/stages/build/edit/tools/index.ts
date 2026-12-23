@@ -2,14 +2,15 @@
 // Tool), and index.tsx knows tools only through it: adding one is a file beside this one and a line
 // in TOOLS (its settings' defaults go in settings.ts SETTINGS).
 //
-//   id, label, Icon, hint        name, rail glyph, the hint under the canvas (its key: stage_keys.js, "tool.<id>")
+//   id, label, Icon, hint        name, rail glyph, the hint under the canvas (its key: stage_keys.ts, "tool.<id>")
 //   sep                          a rail separator before it
 //   cursor                       "brush" (a circle) or "pixel" (a square on the pixel); none without
 //   cursorSide(settings)         how many frame pixels across the cursor is
 //   alt                          the id of the tool alt lends while held
 //   viewClass                    a class on the viewport while it is in hand
 //   withoutFrame                 it acts before a frame has loaded (the hand)
-//   Options                      its part of the options bar: ({ tool, settings, setSettings, checkedCount })
+//   Options                      its part of the options bar: ({ tool, settings, setSettings, palette, sample,
+//                                shades, transform })
 //   down(ctx, event, p)          the left button went down at frame pixel p; returns a gesture
 //                                { move(sample), end(), coalesced } to follow the drag, or nothing
 //   rightDown(ctx, event, p)     the same for a right drag (it starts once the pointer moves; a still
@@ -35,7 +36,6 @@
 //              stepMarks, history(which), acts
 //   transform  the transform tool's free turn (transforming.ts): angle() and setAngle(a) the angle
 //              previewed, centre() what it turns about, pending(), apply(), cancel()
-//   ui         banner, the toaster (useBanner)
 
 import anchors from "./anchors.js";
 import transform from "./transform.js";

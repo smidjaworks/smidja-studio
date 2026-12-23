@@ -27,7 +27,7 @@ import type { Character } from "./state.js";
 // The kind of a cast row's drag (relation_cast.tsx): a character's id.
 export const CAST_DRAG = "application/x-smidja-character";
 
-export type RelationGraphProps = {
+type RelationGraphProps = {
   characters: Character[];
   places: Map<string, Place>;
   relations: CharacterRelation[];

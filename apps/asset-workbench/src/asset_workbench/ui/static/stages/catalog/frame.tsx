@@ -40,5 +40,15 @@ export function RoleFilter({ value, onChange }: { value: string; onChange: (role
   return <Segmented label={t("role")} value={value} onChange={onChange} options={options} />;
 }
 
+// The two coverage matrices' columns: a head (who the row is of), one per animation or layer, how much
+// is done. Narrower than its least width, the matrix scrolls: a column keeps CELL, and the
+// done column room for its ring and numbers.
+const DONE = 150;
+const CELL = 112;
+const DONE_ROOM = 190;
+
+export const matrixGrid = (head: number, columns: number): string =>
+  `grid-template-columns: ${head}px repeat(${Math.max(columns, 1)}, minmax(0, 1fr)) ${DONE}px; min-width: ${head + columns * CELL + DONE_ROOM}px`;
+
 // Whether a name holds what was searched for, in any case.
 export const matches = (name: string, query: string): boolean => name.toLowerCase().includes(query.trim().toLowerCase());

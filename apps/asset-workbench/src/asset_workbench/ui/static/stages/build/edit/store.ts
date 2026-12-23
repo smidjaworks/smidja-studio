@@ -191,7 +191,7 @@ function exportFrame(frame: Frame): FrameWork | null {
   return entry;
 }
 
-export type DirtyWork = {
+type DirtyWork = {
   frames: Record<number, FrameWork | null>;
   versions: Map<Frame, number>;
   layout: Schema<"EditLayout"> | null;

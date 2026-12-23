@@ -12,6 +12,10 @@ export type LibraryById = Map<string, LibraryEntry>;
 // A link as the catalog holds it; `ok` false once its target is gone.
 export type LinkLike = { kind: string; ref: string; project?: string | null; ok?: boolean };
 
+// Whether two links point at the same thing.
+export const sameLink = (a: LinkLike, b: LinkLike): boolean =>
+  a.kind === b.kind && a.ref === b.ref && (a.project || null) === (b.project || null);
+
 type Listener = (next: LibraryEntry[]) => void;
 
 let entries: LibraryEntry[] | null = null; // the library's entries, or null until first read

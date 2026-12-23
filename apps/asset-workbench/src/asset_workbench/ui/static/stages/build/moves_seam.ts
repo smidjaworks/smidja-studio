@@ -17,7 +17,7 @@ const LOOKS = 48;
 // A clip's facts and its seam.
 export type ClipSeam = { frames: number; fps: number; seconds: number; seam: number };
 // Where one clean cycle ends: the frame, how far it is from the first, and the range's end in seconds.
-export type FoundLoop = { end: number; frame: number; seam: number };
+type FoundLoop = { end: number; frame: number; seam: number };
 
 // A frame's pixels, WIDTH wide.
 function framePixels(img: HTMLImageElement): Uint8ClampedArray {

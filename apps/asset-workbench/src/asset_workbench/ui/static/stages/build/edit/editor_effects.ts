@@ -66,7 +66,7 @@ export function useFramesLoad(s: EditorState, fit: (frame: Size) => void): void 
 }
 
 // The layer drawn on its own: the one soloed (alt+click its eye), else none.
-export function shownAlone(s: EditorState): string | null {
+function shownAlone(s: EditorState): string | null {
   const { solo: alone } = s.live.current;
   return alone && slotOf(s.store.layout, alone) ? alone : null;
 }
@@ -127,6 +127,10 @@ export function useKeepCentre(s: EditorState, frame: Frame | null): void {
   }, [frame, frame && frame.width, frame && frame.height, active]);
 }
 
+// How long the work rests before the server is asked what it would be sized to, and measures it.
+const RESIZE_WAIT_MS = 400;
+const SURVEY_WAIT_MS = 600;
+
 // The set as the save would size it, for the readout and the saved-size view.
 // The trim box and the grid are the whole set's, so the hand work goes up with
 // it; after a pause, since a stroke or a typed size comes in bursts. Not while busy, as the
@@ -149,7 +153,7 @@ export function useResizePreview(s: EditorState, resizeNow: ResizeKnobs | null, 
           setResizeInfo(null);
           s.showBanner.error(error);
         });
-    }, 400);
+    }, RESIZE_WAIT_MS);
     return () => {
       look.abort();
       clearTimeout(timer);
@@ -175,7 +179,7 @@ export function useSizeSurvey(s: EditorState): void {
         .size(exportStore(s.store), normaliseKnobs(settings.character, {}, standing), s.stage.revision, look.signal)
         .then((answer) => !look.signal.aborted && s.setSurvey(answer))
         .catch((error: Error) => !look.signal.aborted && s.showBanner.error(error));
-    }, 600);
+    }, SURVEY_WAIT_MS);
     return () => {
       look.abort();
       clearTimeout(timer);

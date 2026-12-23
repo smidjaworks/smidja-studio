@@ -22,7 +22,7 @@ type AspectSize = Extract<NonNullable<MediaKnobs["size"]>, { mode: "aspect" }>;
 type Snap = NonNullable<NonNullable<MediaKnobs["duration"]>["snap"]>;
 // What the card holds, each as typed.
 export type KnobValues = { aspect: string; megapixels: string; duration: string; frames: string; steps: string; track: TrackValues };
-export type ClipLength = { frames: number | null; seconds: number | null };
+type ClipLength = { frames: number | null; seconds: number | null };
 
 // Sizes shaped for video, for a graph that types its size into its latent node.
 export const VIDEO_SIZES = ["832×480", "480×832", "1280×720", "720×1280", "512×512"];
@@ -61,7 +61,7 @@ export function initialValues(knobs: Knobs, overrides: Overrides | null | undefi
 }
 
 // As the graph's math node works it out (services/media_knobs.frames_for).
-export function framesFor(seconds: number, snap: Snap): number {
+function framesFor(seconds: number, snap: Snap): number {
   const frames = Math.max(snap.min, Math.round(seconds * snap.per_second));
   return snap.step > 1 ? frames + ((((snap.min - frames) % snap.step) + snap.step) % snap.step) : frames;
 }
@@ -89,7 +89,7 @@ export function clipLength(knobs: Knobs | null | undefined, values: Pick<KnobVal
 }
 
 // "W:H" at the start of an aspect ratio's name, and a size near `megapixels` at that ratio.
-export function sizeFor(aspect: string, megapixels: string | number, multiple: number | null | undefined): [number, number] | null {
+function sizeFor(aspect: string, megapixels: string | number, multiple: number | null | undefined): [number, number] | null {
   const match = /^(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)/.exec(aspect || "");
   const mp = Number(megapixels);
   if (!match || !(mp > 0)) return null;

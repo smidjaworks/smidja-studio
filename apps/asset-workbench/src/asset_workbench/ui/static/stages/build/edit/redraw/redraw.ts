@@ -20,8 +20,8 @@ import type { RedrawAsk, RedrawSession, RedrawState } from "./session.js";
 // The most frames one edit render takes (the server's EditBody.frames).
 export const MAX_FRAMES = 64;
 
-export type RedrawView = "before" | "after";
-export type RedrawPhase = "ask" | "busy" | "choose";
+type RedrawView = "before" | "after";
+type RedrawPhase = "ask" | "busy" | "choose";
 
 type RunOf = { ask: RedrawAsk; run: EditRunState };
 

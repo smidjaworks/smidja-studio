@@ -67,7 +67,8 @@ const kept = (): string => t("the first becomes the variation's picture; all wai
 const launched = (total: number): string => tn(total, "rendering {n} picture of the variation. Carry on; it is followed in the title bar.",
   "rendering {n} pictures of the variation. Carry on; they are followed in the title bar.");
 const failed = (why: string): string => t("the variation's picture failed: {why}", { why });
-const jobOf = (pictures: ReadonlyArray<EditPicture>): string => t("a new variation · {name}", { name: pictures[0]?.label || "" });
+export const variationTitle = (name: string): string => t("a new variation · {name}", { name });
+const jobOf = (pictures: ReadonlyArray<EditPicture>): string => variationTitle(pictures[0]?.label || "");
 
 // her picture: her own prompt, changed where the variation differs (a variant's box).
 export const HER_MODE: EditMode = {

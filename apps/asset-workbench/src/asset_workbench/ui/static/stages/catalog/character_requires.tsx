@@ -7,6 +7,7 @@ import { NumberField } from "../../ui/fields.js";
 import { IconX } from "../../ui/icons.js";
 import { Chip } from "../../ui/chip.js";
 import { CatFold } from "./cat_fold.js";
+import { HEIGHT_OFF } from "../../shared/anim_play.js";
 import * as api from "../../lib/api.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { useBanner } from "../../ui/banner.js";
@@ -15,9 +16,6 @@ import { NO_TEMPLATE } from "./character_model.js";
 import type { CharacterDraft } from "./character_model.js";
 import type { Act, AnimType, CatalogData, Character } from "./state.js";
 import { t, tn } from "../../lib/i18n.js";
-
-// How far a linked set may stand from the height before the chip turns amber: edit's default flag.
-const DRIFT = 0.1;
 
 type SpriteSizeProps = {
   draft: CharacterDraft;
@@ -39,7 +37,8 @@ export function SpriteSize({ draft, set, character, inherited, hideLabel = false
   const [sizes] = useAnswer(() => (id ? api.catalog.characters.sizes(id) : null), [id, character && character.updated], { empty: null });
   const stands = Number(draft.standing_height) || inherited || 0;
   const sets = sizes ? sizes.sets : [];
-  const isDrifting = stands > 0 && sets.some((s) => Math.abs(s.median - stands) > stands * DRIFT);
+  // Amber once a linked set stands off by more than any view lets pass.
+  const isDrifting = stands > 0 && sets.some((s) => Math.abs(s.median - stands) > stands * HEIGHT_OFF);
   const spread = sizes && sets.length ? (sizes.min === sizes.max ? `${sizes.min} px` : `${sizes.min}–${sizes.max} px`) : "";
   const title = sets.map((s) => t("{name}: {median} px ({n} frames)", { name: s.name, median: s.median, n: s.frames })).join("\n");
   return (

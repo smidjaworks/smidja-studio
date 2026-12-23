@@ -13,7 +13,7 @@ import { canvasMenu, tileMenu } from "./menus.js";
 import type { CanvasActs, EditMenu, TileActs } from "./menus.js";
 import { markAt, markMenu } from "./mark_menu.js";
 import type { Mark, MarkActs } from "./mark_menu.js";
-import { canvasActs, copyPng, markActs, shownFrame, tileActs } from "./frame_menu_acts.js";
+import { canvasActs, markActs, shownFrame, tileActs } from "./frame_menu_acts.js";
 import type { AnchorActs } from "./placing_acts.js";
 import type { Measured } from "./anchors.js";
 import type { PixelColour, Tool, ToolCtx } from "./tools/index.js";
@@ -95,12 +95,10 @@ export type MenusEnv = {
   versions?: Answer<"getVersions"> | null;
 };
 
-export type MenuActs = CanvasActs & TileActs & MarkActs;
+type MenuActs = CanvasActs & TileActs & MarkActs;
 
 export type Menus = {
-  menuActs: MenuActs;
   openFrameMenu: (press: RightPress) => void;
-  copyPng: (index: number) => Promise<void>;
   menuProps: (menu: MenuAsk) => EditMenu;
   jumpHistory: (cursor: number) => void;
   stepFrame: (delta: number) => void;
@@ -211,9 +209,7 @@ export function makeMenus(env: MenusEnv): Menus {
   const { frame, live } = env;
   const menuActs: MenuActs = { ...canvasActs(env), ...tileActs(env), ...markActs(env) };
   return {
-    menuActs,
     openFrameMenu: (right) => openFrameMenu(env, right),
-    copyPng: (index) => copyPng(env, index),
     menuProps: (menu) => menuProps(env, menu, menuActs),
     jumpHistory: (cursor) => {
       if (!frame) return;

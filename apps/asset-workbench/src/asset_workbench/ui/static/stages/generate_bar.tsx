@@ -14,7 +14,7 @@ import type { Unit } from "../shared/pipeline_kind.js";
 
 const IMAGES: Unit = UNITS.image;
 
-export type CostLine = { line: string; note: string; total: number };
+type CostLine = { line: string; note: string; total: number };
 
 // The sum the bar shows, and a time guess from how long earlier renders took.
 export function costLine(prompts: number, per: number, seconds: number | null | undefined, unit: Unit = IMAGES): CostLine {

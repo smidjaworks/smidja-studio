@@ -48,6 +48,13 @@ export function shown(frame: Pick<Frame, "width" | "height" | "source" | "layers
   return out.data;
 }
 
+// 1 for every pixel of RGBA `px` with any alpha.
+function opaqueOf(px: Pixels): Uint8Array {
+  const out = new Uint8Array(px.length / 4);
+  for (let i = 0; i < out.length; i++) out[i] = px[i * 4 + 3] > 0 ? 1 : 0;
+  return out;
+}
+
 // The pixels next to (x, y) inside the image, 4-neighbour.
 function neighbours(x: number, y: number, width: number, height: number): number[] {
   const out: number[] = [];
@@ -148,8 +155,7 @@ export function selectBy(frame: Frame, rule: SelectRule): Picked {
 // The pixels `rule` picks on RGBA pixels `px` of `width` × `height` (selectBy's arithmetic; the
 // selection tab's tiles run it on the frame made small, rule_thumbs.ts).
 export function selectOn(px: Pixels, width: number, height: number, rule: SelectRule): Picked {
-  const opaque = new Uint8Array(width * height);
-  for (let i = 0; i < opaque.length; i++) opaque[i] = px[i * 4 + 3] > 0 ? 1 : 0;
+  const opaque = opaqueOf(px);
   const w = Math.max(1, Math.round(rule.width));
   const selection = new Uint8Array(width * height);
   let outline: string | null = null;
@@ -178,10 +184,7 @@ export function hold(frame: Frame, selection: Uint8Array | null): void {
 
 // Every pixel the frame shows with any alpha: the whole sprite (the frame menu's).
 export function opaqueSelection(frame: Frame): Uint8Array {
-  const px = shown(frame);
-  const out = new Uint8Array(frame.width * frame.height);
-  for (let i = 0; i < out.length; i++) out[i] = px[i * 4 + 3] > 0 ? 1 : 0;
-  return out;
+  return opaqueOf(shown(frame));
 }
 
 // The region of `matches` pixels joined to `start` (4-neighbour), into `out`.

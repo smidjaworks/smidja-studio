@@ -192,6 +192,9 @@ export function useAnims(urls: string[]): Record<string, AnimState> {
 
 // How tall the opaque part stands, in the file's pixels, or null when it is all clear.
 export const standsOf = (anim: AnimState): number | null => (anim && anim.box ? anim.box.bottom - anim.box.top + 1 : null);
+// How far a file's clear rows hang under its feet at `zoom`: a sprite stands on a floor by its lowest
+// opaque pixel, so they go below the line.
+export const clearUnder = (anim: AnimState, zoom: number): number => (anim && anim.box ? (anim.height - 1 - anim.box.bottom) * zoom : 0);
 // How far a measured height may be from a character's set standing height before it is said.
 export const HEIGHT_OFF = 0.1;
 // Whether an animation stands off its character's set standing height (false when either is unknown).

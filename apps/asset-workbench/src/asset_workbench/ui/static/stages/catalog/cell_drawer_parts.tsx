@@ -10,12 +10,10 @@ import { LinkField } from "./link_field.js";
 import type { FieldLink } from "./link_field.js";
 import { Chip } from "../../ui/chip.js";
 import { PriorityField, StatusField } from "./fields.js";
-import type { CatalogAnimation, OpenSet } from "./state.js";
+import type { CatalogAnimation, OpenSet, SlotRows } from "./state.js";
 import { IconChevronRight } from "../../ui/icons.js";
 import { t, tn, tw, tx, w } from "../../lib/i18n.js";
 
-// A cell's slots by direction ("" for a single direction).
-export type SlotRows = Record<string, CatalogAnimation | undefined>;
 export type CellForm = { status: string; priority: string; frames: string; fps: string; frame_w: string; frame_h: string; source: FieldLink | null; notes: string };
 // The files changed in the form: only those are sent, so a save of several directions keeps each one's own.
 export type FileChanges = { sheet_ref?: string; anim_ref?: string; anim_name?: string };

@@ -17,6 +17,7 @@ import { AREA_KIND_WORDS, Avatar, StatusTag, areaKindLabel } from "../../shared/
 import * as api from "../../lib/api.js";
 import { sizeText } from "../../lib/format.js";
 import { t, tn, tw } from "../../lib/i18n.js";
+import { CatalogRemoveDialog } from "../../shared/catalog_removal.js";
 import { RemoveInMore } from "./fields.js";
 import { NewItem } from "./character_list.js";
 import type { Act, CatalogData, CatalogDrawer } from "./state.js";
@@ -65,7 +66,8 @@ export function AreaDetail({ data, area, act, open, onDone, onCancel }: AreaDeta
         <div class="grow"><h2>{area ? area.name : t("new area")}</h2>
           <div class="hint">{area ? `${areaKindLabel(area.kind)} · ${t("{n} of {count} approved", { n: approvedOf(mine), count: mine.length })}` : t("not added yet")}</div></div>
         {area && <button type="button" class="btn tonal small" onClick={() => open({ kind: "background", id: null, areaId: area.id })}><IconPlus size="sm" /> {t("background")}</button>}
-        {area && <RemoveInMore removal={{ kind: "area", id: area.id, name: area.name }} onConfirm={form.remove} />}
+        {area && <RemoveInMore name={area.name}
+          dialog={(onClose) => <CatalogRemoveDialog kind="area" id={area.id} name={area.name} onConfirm={form.remove} onClose={onClose} />} />}
         {!area && onCancel && <button type="button" class="btn text" onClick={onCancel}>{t("cancel")}</button>}
         {(!area || form.isChanged) && <button type="button" class="btn filled" disabled={!form.draft.name.trim() || form.isSaving} onClick={form.save}>{area ? t("save") : t("add")}</button>}
       </div></div>

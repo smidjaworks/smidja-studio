@@ -28,7 +28,7 @@ export function replacedText(replaced: Replaced): string {
 }
 
 // The versions past the newest `keep` that nothing holds, newest first.
-export function pastNewest(space: Space, keep: number): number[] {
+function pastNewest(space: Space, keep: number): number[] {
   const newestFirst = [...space.versions].sort((a, b) => b.n - a.n);
   return newestFirst.slice(Math.max(0, keep)).filter((row) => !row.kept).map((row) => row.n);
 }

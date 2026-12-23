@@ -11,7 +11,7 @@ type SweepAxis = { label: string };
 // What a sweep's render carries in `params.sweep`: the sweep, its settings and this cell's values.
 type SweepMark = { id: string; axes: SweepAxis[]; values: number[] };
 
-export type SweepGroup = {
+type SweepGroup = {
   id: string;
   axes: SweepAxis[];
   first: SweepAxis;

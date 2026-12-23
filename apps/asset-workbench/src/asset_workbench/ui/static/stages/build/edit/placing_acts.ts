@@ -4,7 +4,7 @@
 
 import * as marks from "./anchors.js";
 import type { ClearScope, MarkBox, MarkKind } from "./anchors.js";
-import { anchorTargets, frameSize, put, surveyed } from "./placing_marks.js";
+import { frameSize, put, surveyed } from "./placing_marks.js";
 import type { PlaceCtx } from "./placing_marks.js";
 import { tn } from "../../../lib/i18n.js";
 
@@ -23,7 +23,7 @@ export type AnchorActs = {
 
 function clearMark(at: PlaceCtx, kind: MarkKind, name = ""): void {
   at.snapshot();
-  at.setHeld(marks.clear(at.currentMarks(), anchorTargets(at), kind, name));
+  at.setHeld(marks.clear(at.currentMarks(), at.targetIndices(), kind, name));
 }
 
 // From the clear menu: one kind of mark (or all) off every frame, or off this frame only.
@@ -66,7 +66,8 @@ function addMark(at: PlaceCtx, kind: MarkKind): void {
 
 // The selected box's outline as its convex hull.
 function makeConvex(at: PlaceCtx, kind: MarkKind): void {
-  const there = marks.entryOf(at.currentMarks(), at.live.current.active)[kind as "hurtbox" | "hitbox"]; // only a box has an outline
+  if (!marks.isBoxKind(kind)) return; // only a box has an outline
+  const there = marks.entryOf(at.currentMarks(), at.live.current.active)[kind];
   const hull = there && !Array.isArray(there) && "points" in there && marks.convexOf(there);
   if (!hull) return;
   at.snapshot();
@@ -75,8 +76,9 @@ function makeConvex(at: PlaceCtx, kind: MarkKind): void {
 
 function copyPrevious(at: PlaceCtx): void {
   const active = at.live.current.active;
-  if (active > 0) at.snapshot();
-  if (active > 0) at.setHeld(marks.copyFrom(at.currentMarks(), active - 1, active));
+  if (active <= 0) return;
+  at.snapshot();
+  at.setHeld(marks.copyFrom(at.currentMarks(), active - 1, active));
 }
 
 export function makeAnchorActs(at: PlaceCtx): AnchorActs {

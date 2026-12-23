@@ -1,6 +1,6 @@
 // What a tool gets (tools/types.ts says what each part holds): its way to the frames (doc), the
-// canvas (view), the settings, the selection, the anchors' placing work, the transform's and the
-// banner. The editor makes it on every render and keeps it in `ctxRef` for the keys.
+// canvas (view), the settings, the selection, the anchors' placing work and the transform's.
+// The editor makes it on every render and keeps it in `ctxRef` for the keys.
 
 import { number } from "../../../ui/fields.js";
 import { beginEdit } from "./model/session.js";
@@ -15,7 +15,7 @@ import { toolById } from "./tools/index.js";
 import type { AnchorsCtx, ToolCtx } from "./tools/index.js";
 
 // Made after the ctx, reached at call time.
-export type CtxLate = () => { selecting: Selecting; transforming: Transforming; applyTurn: () => void };
+type CtxLate = () => { selecting: Selecting; transforming: Transforming; applyTurn: () => void };
 
 // The tool in effect: the hand while space is held or the frames are changed with AI, the tool's `alt` while alt is.
 export function effectiveTool(s: EditorState): string {
@@ -75,7 +75,6 @@ export function makeToolCtx(s: EditorState, pointer: Pointer, placing: Placing, 
     },
     view: { pixelAt: pointer.pixelAt, colourAt: pointer.colourAt, capture: pointer.capture, startPan: pointer.startPan, zoom: () => live.current.zoom },
     settings: { get: () => live.current.settings, set: s.setSettings },
-    ui: { banner: s.showBanner },
     // Reached at call time: the selection's actions are made after this (selecting.ts).
     selection: {
       pick: (pick, how) => late().selecting.pickSelection(pick, how),

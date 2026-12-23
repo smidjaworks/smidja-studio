@@ -30,7 +30,6 @@ import { MoreFold } from "../../ui/fold_section.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { ConflictChoice } from "../../shared/exportdialog.js";
 import { FolderField, useFolder } from "../../shared/folder_browser.js";
-import type { Folder } from "../../shared/folder_browser.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
@@ -312,7 +311,6 @@ function PlanTable({ rows, isTicked, onTick }: PlanTableProps): JSX.Element {
   );
 }
 
-// A copy of the base's sheet, or the variations that take this one and get no copy.
 // Which rows are the base's: a followed one written as a copy, a base row the variations follow.
 function FollowsNote({ row }: { row: PlanRow }): JSX.Element | null {
   if (row.follows) return <FollowsMark label={t("the base's, copied")} />;

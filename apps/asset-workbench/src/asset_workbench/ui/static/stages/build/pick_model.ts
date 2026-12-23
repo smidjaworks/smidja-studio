@@ -118,7 +118,7 @@ export function heldSelection(selectionKey: string, count: number): Set<number> 
 
 // The size line: it compares the picks with each other when there are any (those are the frames
 // that become the animation); with none picked it looks at the whole folder.
-export type SizeLine = {
+type SizeLine = {
   heights: number[]; scope: number[]; survey: Survey | null; offIndices: number[];
   driftOf: (i: number) => Survey["frames"][number] | null;
 };

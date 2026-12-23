@@ -6,7 +6,7 @@ import { w } from "../../lib/i18n.js";
 import { number } from "../../ui/fields.js";
 
 export type CanvasPreset = "picture" | "square" | "wide" | "own";
-export type CanvasAnchor = NonNullable<Schema<"ClipCanvas">["anchor"]>;
+type CanvasAnchor = NonNullable<Schema<"ClipCanvas">["anchor"]>;
 export type CanvasFill = NonNullable<Schema<"ClipCanvas">["fill"]>;
 // A size in pixels.
 export type Size = { w: number; h: number };

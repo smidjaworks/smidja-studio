@@ -10,8 +10,7 @@ import type { RowRenderState } from "../../shared/row_render.js";
 import { folded } from "./prompts_model.js";
 import type { BatchRow } from "./prompts_model.js";
 
-// The step's keys (settings › keys, `prompts`): a cursor over the table's rows, and what it does
-// to the row it is on. Escape clears the selection first, then the cursor.
+// The step's keys, as settings › keys lists them.
 defineKeys("prompts", {
   move: { keys: ["arrowup", "arrowdown"], label: w("move"), fixed: true },
   select: { keys: ["x"], label: w("select") },

@@ -26,6 +26,11 @@ export function underButton(event: { currentTarget: HTMLElement }): Point {
   return { x: Math.round(box.left), y: Math.round(box.bottom) + 4 };
 }
 
+// *assign a sheet…* on an empty slot: its menu opens under it.
+export function AssignButton({ onAssign }: { onAssign: (at: Point) => void }): JSX.Element {
+  return <button type="button" class="btn tonal small" aria-haspopup="menu" onClick={(event) => onAssign(underButton(event))}>{t("assign a sheet…")}</button>;
+}
+
 // The newest sheets looked into, and the most animations listed.
 const SHEETS = 8;
 const ROWS = 10;

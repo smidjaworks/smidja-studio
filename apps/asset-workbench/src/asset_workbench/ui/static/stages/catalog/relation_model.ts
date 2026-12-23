@@ -32,6 +32,16 @@ export const groupOf = (kind: RelationKind): string => GROUPS.find((group) => gr
 
 export const nameOf = (data: CatalogData, id: string): string => data.characters.find((c) => c.id === id)?.name ?? "?";
 
+// The two ends as a head says them ("Ember Matron → Fire Mage", ⇄ both ways), and as removing the
+// tie asks about it.
+export const tieTitle = (data: CatalogData, tie: CharacterRelation): string =>
+  `${nameOf(data, tie.from_id)} ${tie.mutual ? "⇄" : "→"} ${nameOf(data, tie.to_id)}`;
+export const tieWhat = (data: CatalogData, tie: CharacterRelation): string =>
+  t("the tie between {from} and {to}", { from: nameOf(data, tie.from_id), to: nameOf(data, tie.to_id) });
+
+// The tie the other way round: "Fire Mage is Ember Matron's", instead.
+export const reversed = (tie: CharacterRelation): { from_id: string; to_id: string } => ({ from_id: tie.to_id, to_id: tie.from_id });
+
 // The tie in words: "Ember Matron is Fire Mage's mother", or, both ways, its note's first line.
 export function tieSentence(data: CatalogData, relation: CharacterRelation): string {
   const words = relation.label || kindWord(relation.kind);

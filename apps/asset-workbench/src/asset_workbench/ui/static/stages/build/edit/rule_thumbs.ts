@@ -72,7 +72,7 @@ const hasSeeThrough = (px: Pixels): boolean => {
 };
 
 // Every rule's picture on `frame`, with `rule`'s knobs; only whether it is bare without `wantPictures`.
-export function ruleThumbsOf(frame: Frame, rule: SelectRule, wantPictures: boolean): RuleThumbs {
+function ruleThumbsOf(frame: Frame, rule: SelectRule, wantPictures: boolean): RuleThumbs {
   const px = shown(frame);
   if (!hasSeeThrough(px)) return { pictures: {}, bare: true };
   if (!wantPictures) return NONE;

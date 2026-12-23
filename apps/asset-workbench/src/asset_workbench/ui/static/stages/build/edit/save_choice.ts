@@ -8,7 +8,7 @@ import { createContext } from "../../../vendor/preact.module.js";
 import { useContext, useState } from "../../../vendor/hooks.module.js";
 import { pref, setPref } from "../../../lib/prefs.js";
 
-export type SaveHow = "version" | "replace";
+type SaveHow = "version" | "replace";
 type Remembered = Record<string, SaveHow>;
 
 const PREF = "edit.save.how";

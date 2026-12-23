@@ -53,7 +53,7 @@ function picturesOf(doc: BoardDoc, ids: ReadonlyArray<string>): PickerItem[] {
 // A frame set of the game's goes by its id (ADR 0007).
 const linkOf = (item: PickerItem): PictureLink => (item.from === "frameset"
   ? { kind: "frameset", ref: item.id, project: item.project, ...(typeof item.set_id === "string" ? { set_id: item.set_id } : {}) }
-  : { kind: (item.from === "render" ? "render" : item.from) as PictureLink["kind"], ref: item.id }); // a picker item comes from one of the link's kinds
+  : { kind: item.from as PictureLink["kind"], ref: item.id }); // a picker item comes from one of the link's kinds
 
 const itemOfLink = (link: CatalogLink): PickerItem => (link.kind === "frameset"
   ? { from: "frameset", id: link.ref, project: link.project ?? undefined, key: keyOf(link), label: link.ref, prompt: "", starred: false }

@@ -14,7 +14,7 @@ import * as api from "../../lib/api.js";
 import { clamp } from "../../lib/format.js";
 import { Field } from "./fields.js";
 import { linkThumb, useLibrary } from "./portrait.js";
-import { holdersOf, slotNamed } from "./items_model.js";
+import { HOW_CHOICES, LAYER_CHOICES, holdersOf, slotNamed } from "./items_model.js";
 import type { How, Layer } from "./items_model.js";
 import type { Act, CatalogAsset, CatalogData } from "./state.js";
 import { t } from "../../lib/i18n.js";
@@ -39,10 +39,10 @@ export function ItemFields({ data, asset, draft, set, act }: ItemFieldsProps): J
       <div class="cat-grid2">
         <Field label={t("usually")}>
           <Segmented label={t("usually")} value={slot?.drawn_only ? "drawn_in" : draft.usually ?? "attached"} disabled={!!slot?.drawn_only}
-            options={[["attached", t("attached")], ["drawn_in", t("drawn in")]]} onChange={(usually: How) => set({ usually })} /></Field>
+            options={HOW_CHOICES} onChange={(usually: How) => set({ usually })} /></Field>
         <Field label={t("layer")}>
           <Segmented label={t("layer")} value={draft.layer ?? slot?.layer ?? "front"}
-            options={[["front", t("in front")], ["behind", t("behind")]]} onChange={(layer: Layer) => set({ layer })} /></Field>
+            options={LAYER_CHOICES} onChange={(layer: Layer) => set({ layer })} /></Field>
       </div>
       {asset && <Holders data={data} asset={asset} slotId={draft.slot_id} act={act} />}
     </>

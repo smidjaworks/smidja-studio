@@ -23,7 +23,7 @@ export type Snapshot = { width: number; height: number; source: Pixels; sourceOp
 export type Side = "before" | "after";
 
 type OpBase = { label: string; seq: number; at: number; group?: number };
-export type OpenOp = OpBase & { type: "open" };
+type OpenOp = OpBase & { type: "open" };
 export type PatchOp = OpBase & { type: "patch"; rect: Rect; layers: Record<string, { before: Pixels; after: Pixels }> };
 export type SwapOp = OpBase & { type: "swap"; before: Snapshot; after: Snapshot; bare?: boolean };
 export type TransformOp = OpBase & {
@@ -41,7 +41,7 @@ export type NewOp = WithoutStamp<FrameOp>;
 
 // What a frame's work came to the last time it was read off its pixels (store.ts exportFrame).
 export type FrameWork = { source: SourceOp | null; layers: LayerWire[] };
-export type LayerWire = Schema<"LayerWork">;
+type LayerWire = Schema<"LayerWork">;
 
 // A frame record: its original pixels, its source and layer stack, its history, a version every
 // finished op bumps and `kept`, the version last kept on the server. The selection (select.ts
@@ -90,9 +90,9 @@ export type SlotProps = Partial<Pick<Slot, "name" | "visible" | "opacity">>;
 // `undoneAt` is the count when it was last taken back: any frame's step after that drops its redo.
 type LayoutOpBase = { label: string; seq: number; time: number; undoneAt?: number };
 export type MergedData = { upper: Pixels; lowerBefore: Pixels; lowerAfter: Pixels };
-export type AddOp = LayoutOpBase & { type: "add" | "remove"; slot: Slot; at: number; data: Map<number, Pixels> | null };
-export type PropsOp = LayoutOpBase & { type: "props"; id: string; before: SlotProps; after: SlotProps };
-export type MoveOp = LayoutOpBase & { type: "move"; from: number; to: number };
+type AddOp = LayoutOpBase & { type: "add" | "remove"; slot: Slot; at: number; data: Map<number, Pixels> | null };
+type PropsOp = LayoutOpBase & { type: "props"; id: string; before: SlotProps; after: SlotProps };
+type MoveOp = LayoutOpBase & { type: "move"; from: number; to: number };
 export type MergeOp = LayoutOpBase & { type: "merge"; upper: Slot; at: number; lower: string; data: Map<number, MergedData>;
   // While it is taken back: what puts each frame's steps as they were on the merged layer (merge.ts).
   restore?: (() => void)[] };

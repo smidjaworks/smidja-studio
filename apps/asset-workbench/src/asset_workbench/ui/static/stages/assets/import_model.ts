@@ -20,7 +20,7 @@ export const KINDS: Kind[] = [
   { id: "pictures", suffixes: [".png", ".jpg", ".jpeg", ".webp", ".gif"], maxMb: 12 },
   { id: "sounds", suffixes: [".wav", ".ogg", ".mp3", ".flac"], maxMb: 20 },
 ];
-export const EVERY_KIND: KindId[] = KINDS.map((kind) => kind.id);
+const EVERY_KIND: KindId[] = KINDS.map((kind) => kind.id);
 // How many files one request carries (the server's limit); more go in turns.
 export const TURN = 20;
 

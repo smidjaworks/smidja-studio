@@ -78,5 +78,3 @@ export function useRefineRows({ batch, rr, apply, saveNow }: UseRefineRowsOption
   return { loops, refineRid, setRefineRid, refineAt, refining, applyRefined, saveRefine: (at: number, refine: Refine) => saveRefines(new Map([[at, refine]])),
     openRefine, applyLoopProposal };
 }
-
-export type RefineRows = ReturnType<typeof useRefineRows>;

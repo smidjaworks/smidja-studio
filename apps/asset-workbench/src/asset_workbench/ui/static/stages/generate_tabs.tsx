@@ -23,10 +23,10 @@ import { entryTab } from "../state/progress_model.js";
 
 export type Workflow = Schema<"Workflow">;
 export type GenerateTab = Schema<"GenerateTab">;
-export type ClosedTab = Schema<"ClosedTab">;
+type ClosedTab = Schema<"ClosedTab">;
 export type RenderLine = Schema<"RenderLine">;
 export type TabName = { name: string; task: string; kind: PipelineKind | null };
-export type TabStatus = { running: true; done: number; total: number } | { running?: false; waiting?: number; held?: boolean };
+type TabStatus = { running: true; done: number; total: number } | { running?: false; waiting?: number; held?: boolean };
 
 // A pipeline as the page names it: its model and task (`flux · text to image`), else its file name.
 export const pipelineTitle = (workflows: ReadonlyArray<Workflow>, ref: string): string =>
@@ -44,7 +44,7 @@ export function tabNames(tabs: ReadonlyArray<GenerateTab>, workflows: ReadonlyAr
 
 // Where a tab's renders stand in the line: the one going (done of total), else one held after a
 // restart, else how many wait.
-export function tabStatus(line: RenderLine | null | undefined, id: string): TabStatus | null {
+function tabStatus(line: RenderLine | null | undefined, id: string): TabStatus | null {
   const mine = ((line && line.entries) || []).filter((entry) => entryTab(entry) === id);
   const running = mine.find((entry) => entry.state === "running");
   if (running) {

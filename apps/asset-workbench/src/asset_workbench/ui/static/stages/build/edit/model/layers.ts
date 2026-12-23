@@ -112,7 +112,7 @@ export function composite(frame: Composited, out: CompositeOut, rect: Rect, view
 }
 
 // One layer as a PNG data URL; a mask's value goes in the alpha of white pixels.
-export function layerPng(frame: Pick<Frame, "width" | "height">, layer: Pick<Layer, "kind" | "data">): string {
+function layerPng(frame: Pick<Frame, "width" | "height">, layer: Pick<Layer, "kind" | "data">): string {
   const canvas = makeCanvas(frame.width, frame.height);
   const ctx = canvas.getContext("2d")!; // a 2d context is always there for a fresh canvas
   const image = ctx.createImageData(frame.width, frame.height);

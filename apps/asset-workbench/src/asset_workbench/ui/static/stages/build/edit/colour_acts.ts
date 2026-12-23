@@ -11,7 +11,7 @@ import type { Editor } from "./editor.js";
 import { t, tn } from "../../../lib/i18n.js";
 
 // What the host's onRecolour is handed: the look, the sets, the hand work and the two switches.
-export type RecolourAsk = BodyOf<"recolourSets">;
+type RecolourAsk = BodyOf<"recolourSets">;
 export type OnRecolour = (body: RecolourAsk) => Promise<unknown>;
 
 // `found` with the names and locks of the groups the look moved, on the groups their colours

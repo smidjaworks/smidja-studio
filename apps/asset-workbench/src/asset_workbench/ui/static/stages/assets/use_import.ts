@@ -44,7 +44,7 @@ type Turns = { onTurn?: (done: number, total: number) => void; isStopped?: () =>
 // read, the others go to `send` (the import, or its check) a turn at a time. A turn that fails
 // ends the sending and is answered, not thrown (`failed`), so what the turns before it were
 // told is kept; the files of that turn and of those after it are `left`.
-export async function sendTurns(files: File[], on: KindId[], send: Send, { onTurn = () => {}, isStopped = () => false }: Turns = {}): Promise<Sent> {
+async function sendTurns(files: File[], on: KindId[], send: Send, { onTurn = () => {}, isStopped = () => false }: Turns = {}): Promise<Sent> {
   const said = new Map<File, ImportedFile>();
   for (const file of files) {
     const error = refusalOf(file, on);

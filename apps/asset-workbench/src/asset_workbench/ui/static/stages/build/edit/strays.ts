@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from "../../../vendor/hooks.module.js";
 import { errorText } from "../../../lib/i18n.js";
+import { toggledIn } from "../../../lib/collections.js";
 import { routes } from "./routes.js";
 import { exportStore } from "./store.js";
 import type { EditorState } from "./editor_state.js";
@@ -15,7 +16,7 @@ import type { BgPreview } from "./bg_preview.js";
 export type StrayFrame = Schema<"StrayFrame">;
 export type StrayFind = Schema<"StrayFind">;
 export type StrayKind = StrayFind["kind"];
-export type StrayKnobs = Schema<"StrayKnobs">;
+type StrayKnobs = Schema<"StrayKnobs">;
 type Keep = Record<number, string[]>;
 
 export type Strays = {
@@ -51,7 +52,7 @@ export function strayKnobs(s: StraySettings): StrayKnobs {
 }
 
 // Every find of the frames, in the order "next find" goes through them.
-export function findsInOrder(frames: Map<number, StrayFrame>): { frame: number; find: StrayFind }[] {
+function findsInOrder(frames: Map<number, StrayFrame>): { frame: number; find: StrayFind }[] {
   return [...frames.values()].sort((a, b) => a.frame - b.frame)
     .flatMap((looked) => looked.finds.map((find) => ({ frame: looked.frame, find })));
 }
@@ -144,10 +145,7 @@ function useKeep(s: EditorState): KeepState {
     if (revision.current !== s.stage.revision) setKeep({});
     revision.current = s.stage.revision;
   }, [s.stage.revision]);
-  const toggle = (id: string) => setKeep((was) => {
-    const held = was[s.active] ?? [];
-    return { ...was, [s.active]: held.includes(id) ? held.filter((one) => one !== id) : [...held, id] };
-  });
+  const toggle = (id: string) => setKeep((was) => ({ ...was, [s.active]: toggledIn(was[s.active] ?? [], id) }));
   return { keep, toggle, keepNone: () => setKeep({}) };
 }
 

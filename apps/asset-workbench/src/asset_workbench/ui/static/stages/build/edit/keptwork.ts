@@ -88,6 +88,9 @@ function useRestore(env: KeptWorkEnv, setKeep: StateSetter<KeepState>): void {
   }, []);
 }
 
+// How long a change rests before it is kept: strokes come in bursts.
+const KEEP_WAIT_MS = 600;
+
 export function useKeptWork(env: KeptWorkEnv): KeptWork {
   const { store, stage } = env;
   const [keep, setKeep] = useState<KeepState>(() => (store.keptAt ? { state: "kept", at: store.keptAt } : null));
@@ -131,7 +134,7 @@ export function useKeptWork(env: KeptWorkEnv): KeptWork {
 
   const keepSoon = (): void => {
     clearTimeout(keepTimer.current);
-    keepTimer.current = setTimeout(keepWork, 600);
+    keepTimer.current = setTimeout(keepWork, KEEP_WAIT_MS);
   };
 
   return { keep, keepWork, keepSoon };

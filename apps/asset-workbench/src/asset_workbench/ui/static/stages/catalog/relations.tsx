@@ -9,7 +9,7 @@
 // picked, the cast (relation_cast.tsx) to choose who is on it. State: relation_map.ts.
 
 import type { JSX } from "preact";
-import { t, tn, tw } from "../../lib/i18n.js";
+import { t, tw } from "../../lib/i18n.js";
 import { Chip } from "../../ui/chip.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconChecklist } from "../../ui/icons.js";

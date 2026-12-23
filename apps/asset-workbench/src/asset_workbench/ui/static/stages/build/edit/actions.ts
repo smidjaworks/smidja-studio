@@ -23,7 +23,7 @@ import type { Frame } from "./model/types.js";
 export type DeriveAsk = { op: string; [knob: string]: unknown };
 export type OnDerive = (body: DeriveAsk) => Promise<unknown> | void;
 
-export type ActionsEnv = {
+type ActionsEnv = {
   finishOps: (frames: Frame[]) => void;
   folder: string;
   keepWork: () => Promise<void>;

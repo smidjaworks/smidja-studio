@@ -617,6 +617,6 @@ export default {
   "for {name}": "pro {name}",
   "already a reference": "už je referencí",
   "edit + clip": "úprava + klip",
-  "opposite": "opačný směr",
+  "opposite": "opačný",
   "{ref}, flipped: the same frames, no clip; at once, for review": "{ref}, převrácené: tytéž snímky, žádný klip; hned, ke kontrole",
 };

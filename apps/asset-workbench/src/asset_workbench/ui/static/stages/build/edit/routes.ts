@@ -1,4 +1,4 @@
-// Edit's routes (stages/build/api.js `edit`), as edit's modules call them: the same functions,
+// Edit's routes (stages/build/api.ts `edit`), as edit's modules call them: the same functions,
 // typed by the schema's bodies and answers (types/api.d.ts), which the page's models are.
 
 import * as api from "../api.js";

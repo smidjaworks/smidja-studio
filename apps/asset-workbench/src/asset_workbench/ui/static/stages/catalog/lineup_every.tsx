@@ -6,16 +6,16 @@ import type { JSX } from "preact";
 import { t, tw } from "../../lib/i18n.js";
 import { EmptySlot, EmptyState } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
-import { PlayBar, Sprite, behindClass, CHARACTER_ZOOMS } from "../../shared/anim_play.js";
+import { PlayBar, Sprite, behindClass, clearUnder, CHARACTER_ZOOMS } from "../../shared/anim_play.js";
 import type { AnimState, Playback } from "../../shared/anim_play.js";
-import { HEAD, ROW_FLOOR, everyRowsOf } from "./lineup_model.js";
+import { HEAD, ROW_FLOOR, ROW_HIGH, ROW_WIDE, everyRowsOf } from "./lineup_model.js";
 import type { EveryCell, EveryRow, GridRow, Member } from "./lineup_model.js";
 import { LineupHead } from "./lineup_head.js";
 import type { CatalogDrawer, Character } from "./state.js";
 
 type Columns = { gridTemplateColumns: string };
 
-export type EveryAnimationProps = {
+type EveryAnimationProps = {
   grid: GridRow[];
   members: Character[];
   animOf: (member: Member) => AnimState;
@@ -32,7 +32,7 @@ export type EveryAnimationProps = {
 export function EveryAnimation({ grid, members, animOf, scaleOf, playback, onPlay, open, tools, extra }: EveryAnimationProps): JSX.Element {
   const rows = everyRowsOf(grid, members, animOf);
   const off = rows.reduce((n, row) => n + row.cells.filter((cell) => cell.isOff).length, 0);
-  const wide = Math.max(110, ...rows.flatMap((row) => row.cells.map((cell) => (cell.anim ? cell.anim.width * scaleOf(cell.anim) + 20 : 0))));
+  const wide = Math.max(ROW_WIDE, ...rows.flatMap((row) => row.cells.map((cell) => (cell.anim ? cell.anim.width * scaleOf(cell.anim) + 20 : 0))));
   const columns: Columns = { gridTemplateColumns: `${HEAD}px repeat(${Math.max(1, members.length)}, minmax(${Math.ceil(wide)}px, 1fr))` };
 
   return (
@@ -70,7 +70,7 @@ type EveryFloorProps = {
 function EveryFloor({ row, columns, scaleOf, playback, onPlay, open }: EveryFloorProps): JSX.Element {
   const needed = row.cells.filter((cell) => cell.cell);
   const made = needed.filter((cell) => cell.shows).length;
-  const high = Math.max(84, ...row.cells.map((cell) => (cell.anim && cell.anim.box ? (cell.anim.box.bottom + 1) * scaleOf(cell.anim) : 0))) + 12;
+  const high = Math.max(ROW_HIGH, ...row.cells.map((cell) => (cell.anim && cell.anim.box ? (cell.anim.box.bottom + 1) * scaleOf(cell.anim) : 0))) + 12;
   return (
     <div class={"lineup-row " + behindClass(playback.behind)} role="row" aria-label={row.type.name} style={columns}>
       <span class="anim-floor" style={{ bottom: `${ROW_FLOOR}px`, left: `${HEAD}px` }}></span>
@@ -110,7 +110,7 @@ function EveryCellView({ cell, typeName, high, scale: z, playback, onPlay, onOpe
       </div>
     );
   }
-  const under = anim && anim.box ? (anim.height - 1 - anim.box.bottom) * z : 0;
+  const under = clearUnder(anim, z);
   return (
     <div role="cell" class="lineup-cell" style={{ height: `${high + ROW_FLOOR}px` }}>
       <button type="button" class="anim-actor" aria-label={label} title={t("{what}: open the player", { what: label })}

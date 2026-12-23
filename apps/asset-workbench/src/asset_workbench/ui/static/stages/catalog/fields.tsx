@@ -10,10 +10,9 @@ import { IconMore, IconTrash } from "../../ui/icons.js";
 import { useAction } from "../../ui/action.js";
 import { MenuButton } from "../../ui/menus.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
-import { CatalogRemoveDialog } from "../../shared/catalog_removal.js";
 import { TextArea } from "../../ui/fields.js";
 import { TagEditor } from "../../shared/tag_editor.js";
-import { listText, t, tn } from "../../lib/i18n.js";
+import { listText, t } from "../../lib/i18n.js";
 
 type FieldProps = { label?: ComponentChildren; hint?: string; as?: "div" | "label"; children?: ComponentChildren };
 
@@ -68,48 +67,44 @@ export function TagsField({ tags, onChange, clean = (tag) => tag }: TagsFieldPro
   );
 }
 
-// A character or an area to remove: the server counts what goes with it (CatalogRemoveDialog).
-type Counted = { kind: "character" | "area"; id: string; name: string };
-type ConfirmButtonProps = { what?: string; kind?: string; used?: string; also?: string; removal?: Counted; onConfirm: () => unknown };
+type ConfirmButtonProps = { what: string; kind?: string; used?: string; onConfirm: () => unknown };
 
 const sentence = (words: string): string => (words ? words[0].toUpperCase() + words.slice(1) + "." : "");
 
 // remove… for a catalog item (canvas 2026-10-23, 4A): red text at the start of a drawer's foot or
 // after a form's save and cancel, asking with RemoveAsk. `what` names it in the question ("this
-// character") and `kind` on the button ("remove character"; without one, `what` less its "this");
-// `used` says what uses it and `also` what goes with it. A character or an area gives `removal`
-// instead: its dialog is the one every place asks with.
-export function ConfirmButton({ what = "this", kind, used = "", also = "", removal, onConfirm }: ConfirmButtonProps): JSX.Element {
+// background") and `kind` on the button ("remove background"; without one, `what` less its "this");
+// `used` says what uses it.
+export function ConfirmButton({ what, kind, used = "", onConfirm }: ConfirmButtonProps): JSX.Element {
   const [isAsking, setAsking] = useState(false);
   return (
     <>
       <button type="button" class="btn text remove" onClick={() => setAsking(true)}>{t("remove…")}</button>
-      {isAsking && removal && <CatalogRemoveDialog {...removal} onConfirm={onConfirm} onClose={() => setAsking(false)} />}
-      {isAsking && !removal && <RemoveAsk what={what} kind={kind} used={used} also={also} onConfirm={onConfirm} onClose={() => setAsking(false)} />}
+      {isAsking && <RemoveAsk what={what} kind={kind} used={used} onConfirm={onConfirm} onClose={() => setAsking(false)} />}
     </>
   );
 }
 
-export type RemoveAskProps = { what: string; kind?: string; used?: string; also?: string; onConfirm: () => unknown; onClose: () => void };
+export type RemoveAskProps = { what: string; kind?: string; used?: string; onConfirm: () => unknown; onClose: () => void };
 
-// The shared RemoveDialog (canvas 2026-10-24, 1A) for a catalog item: what uses it and what goes
-// with it said as sentences under the question. A setup row's ⋯ asks with it too.
-export function RemoveAsk({ what, kind, used = "", also = "", onConfirm, onClose }: RemoveAskProps): JSX.Element {
-  const stays = [sentence(used), sentence(also)].filter(Boolean).join(" ");
-  return <RemoveDialog what={what} kind={kind ?? what.replace(/^(this|the) /, "")} stays={stays || undefined} onConfirm={onConfirm} onClose={onClose} />;
+// The shared RemoveDialog (canvas 2026-10-24, 1A) for a catalog item: what uses it said as a
+// sentence under the question. A setup row's ⋯ asks with it too.
+export function RemoveAsk({ what, kind, used = "", onConfirm, onClose }: RemoveAskProps): JSX.Element {
+  return <RemoveDialog what={what} kind={kind ?? what.replace(/^(this|the) /, "")} stays={sentence(used) || undefined} onConfirm={onConfirm} onClose={onClose} />;
 }
 
-type RemoveInMoreProps = { removal: Counted; onConfirm: () => unknown };
+type RemoveInMoreProps = { name: string; dialog: (onClose: () => void) => JSX.Element };
 
 // A thing's head ⋯ (TODO canvas 2026-12-19, ok-a3): "remove…" lives in it, never beside save, and
-// asks with the dialog every place removes a character or an area with.
-export function RemoveInMore({ removal, onConfirm }: RemoveInMoreProps): JSX.Element {
+// opens the `dialog` that asks: a character's and an area's is CatalogRemoveDialog, which counts
+// what goes with it on the server.
+export function RemoveInMore({ name, dialog }: RemoveInMoreProps): JSX.Element {
   const [isAsking, setAsking] = useState(false);
   return (
     <>
-      <MenuButton icon={<IconMore size="md" />} label={t("more for {name}", { name: removal.name })} title={t("more")}
+      <MenuButton icon={<IconMore size="md" />} label={t("more for {name}", { name })} title={t("more")}
         items={[{ id: "remove", label: t("remove…"), danger: true, icon: <IconTrash size="md" /> }]} onPick={() => setAsking(true)} />
-      {isAsking && <CatalogRemoveDialog {...removal} onConfirm={onConfirm} onClose={() => setAsking(false)} />}
+      {isAsking && dialog(() => setAsking(false))}
     </>
   );
 }

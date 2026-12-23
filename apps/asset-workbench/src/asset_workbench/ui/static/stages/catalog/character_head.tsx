@@ -13,6 +13,7 @@ import { Avatar } from "../../shared/catalog_status.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import { tiesOf } from "./relation_model.js";
 import type { CharacterStory } from "./story_view.js";
+import { CatalogRemoveDialog } from "../../shared/catalog_removal.js";
 import { RemoveInMore } from "./fields.js";
 import { neededOf } from "./character_model.js";
 import type { CharacterDraft } from "./character_model.js";
@@ -26,7 +27,7 @@ export type View = "details" | "gallery" | "sheets" | "scenes" | "story" | "reel
 // A view's name and how many it holds.
 const counted = (label: string, n: number | string): JSX.Element => <>{label} <span class="n">{n}</span></>;
 
-// A character is seen nine ways: its details, its gallery (gallery.tsx), its sheets, its scenes,
+// A character is seen several ways: its details, its gallery (gallery.tsx), its sheets, its scenes,
 // where the story names it (story_view.tsx; the count is its quests and dialogs, once read), its
 // reel, its sides, its sounds (sounds_view.tsx) and its ties to the others (relations_view.tsx).
 function views(data: CatalogData, matrix: CoverageMatrix, character: Character, story: CharacterStory | null): Segment[] {
@@ -46,7 +47,7 @@ function views(data: CatalogData, matrix: CoverageMatrix, character: Character, 
     ["reel", <><IconPlay size="sm" /> {t("reel")}</>], ["sides", t("sides")], moves, ["sounds", counted(t("sounds"), character.sounds.length)], related];
 }
 
-export type CharacterHeadProps = {
+type CharacterHeadProps = {
   data: CatalogData;
   matrix: CoverageMatrix;
   draft: CharacterDraft;
@@ -127,7 +128,8 @@ export function CharacterHead(props: CharacterHeadProps): JSX.Element {
         <div class="grow"><HeadName data={data} draft={draft} live={live} />
           <div class="hint">{isFresh ? t("not added yet") : headHint(data, matrix, draft, live)}</div></div>
         {live && <MakeMenu data={data} live={live} onFillIn={onFillIn} onNewVariation={onNewVariation} />}
-        {draft.id && <RemoveInMore removal={{ kind: "character", id: draft.id, name: draft.name }} onConfirm={onRemove} />}
+        {live && <RemoveInMore name={draft.name}
+          dialog={(onClose) => <CatalogRemoveDialog kind="character" id={live?.id ?? ""} name={draft.name} onConfirm={onRemove} onClose={onClose} />} />}
         {isUnsaved && !isFresh && <Unsaved onRevert={onRevert} />}
         {isFresh && onCancel && <button type="button" class="btn text" onClick={onCancel}>{t("cancel")}</button>}
         <button type="button" class="btn filled" disabled={!draft.name.trim() || isSaving} aria-busy={isSaving} onClick={onSave}>{isFresh ? t("add") : t("save")}</button>

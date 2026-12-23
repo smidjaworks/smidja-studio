@@ -39,7 +39,7 @@ let shownStep: { current: (described: Described) => void } | null = null;
 // What the anchor was made from: a prompt of the batch ("write variations of this one"; page-only)
 // or a picture described, and the one-step undo either leaves. Lines the model read off a picture
 // go in as the subject to the anchor and the way it is drawn to the rules, after what was written.
-export function useAnchorFrom(line: WriterLine, batch: BatchRows, openRules: () => void) {
+function useAnchorFrom(line: WriterLine, batch: BatchRows, openRules: () => void) {
   const showBanner = useBanner();
   const [fromPrompt, setFromPrompt] = useState<string | null>(null);
   // The library prompt the anchor came from, so the variations written from it are filed under it.

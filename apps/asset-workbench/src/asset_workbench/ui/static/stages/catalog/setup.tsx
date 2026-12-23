@@ -16,6 +16,7 @@ import { IconButton } from "../../ui/icon_button.js";
 import { saveBlob } from "../../lib/download.js";
 import { TagRules } from "./tag_rules.js";
 import { ItemSlots } from "./setup_slots.js";
+import { moved } from "../../lib/collections.js";
 import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
 import { Field, counted, usedBy } from "./fields.js";
@@ -91,9 +92,7 @@ const ANIM_TYPE_COLUMNS: Column<AnimType>[] = [
 
 function AnimTypes({ data, act }: Lists): JSX.Element {
   const move = (index: number, by: number) => {
-    const next = data.anim_types.map((a) => a.id);
-    [next[index], next[index + by]] = [next[index + by], next[index]];
-    act(api.catalog.animTypes.reorder(next));
+    act(api.catalog.animTypes.reorder(moved(data.anim_types.map((a) => a.id), index, index + by)));
   };
   const removal = (a: AnimType): SetupRemoval => ({ what: t("this animation type"), kind: t("animation type"),
     used: usedBy([

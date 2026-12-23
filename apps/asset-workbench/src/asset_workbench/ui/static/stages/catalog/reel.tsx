@@ -13,9 +13,10 @@ import { t, tn } from "../../lib/i18n.js";
 import { EmptySlot, EmptyState } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import { Segmented, Switch } from "../../ui/toggles.js";
-import { PlayBar, Sprite, behindClass, useAnims, usePlayback, CHARACTER_ZOOMS } from "../../shared/anim_play.js";
+import { PlayBar, Sprite, behindClass, clearUnder, useAnims, usePlayback, CHARACTER_ZOOMS } from "../../shared/anim_play.js";
 import type { AnimState, Clock } from "../../shared/anim_play.js";
-import { underButton, directionsOf } from "../../shared/assign_dialog.js";
+import { AssignButton } from "../../shared/assign_menu.js";
+import { directionsOf } from "../../shared/assign_dialog.js";
 import type { Point } from "../../shared/assign_dialog.js";
 import { directionText } from "../../shared/catalog_status.js";
 import { SlotButtons, useSlotMenu } from "./slot_menu.js";
@@ -23,6 +24,7 @@ import type { SlotAt, SlotWays } from "./slot_menu.js";
 import { extentOf, facingsOf, groundOf, isOff, offOf, onStageOf, playedOf, stageReadout, stageZoomOf, tileZoomOf } from "./reel_model.js";
 import type { Played, Shown } from "./reel_model.js";
 import type { Act, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenSet } from "./state.js";
+import { pointOf } from "../../lib/pointer.js";
 import { rowOf } from "./variation_model.js";
 
 // What the character shows in every direction, its animations decoded, and what is on the stage.
@@ -54,7 +56,7 @@ const slotAtOf = (character: Character, shown: Played): SlotAt => ({
 // A right-click on what shows a slot opens its menu there.
 const menuOn = (ways: SlotWays, at: SlotAt) => (event: MouseEvent): void => {
   event.preventDefault();
-  ways.openMenu(at, { x: event.clientX, y: event.clientY });
+  ways.openMenu(at, pointOf(event));
 };
 
 type ReelViewProps = {
@@ -136,7 +138,7 @@ type EmptyTileProps = { shown: Extract<Shown, { isEmpty: true }>; onAssign: (at:
 function EmptyTile({ shown, onAssign }: EmptyTileProps): JSX.Element {
   return (
     <EmptySlot className="reel-empty" icon={IconFilm}
-      action={<button type="button" class="btn tonal small" aria-haspopup="menu" onClick={(event) => onAssign(underButton(event))}>{t("assign a sheet…")}</button>}>
+      action={<AssignButton onAssign={onAssign} />}>
       {shown.type.name}<span class={"reel-lack" + (shown.isRequired ? " danger" : "")}>{shown.isRequired ? t("not made") : t("nothing linked")}</span>
     </EmptySlot>
   );
@@ -146,7 +148,7 @@ type FigureProps = { shown: Played; anim: AnimState; zoom: number; clock: Clock;
 
 // An animation standing by its lowest opaque pixel: the clear rows under it go below its box.
 function Figure({ shown, anim, zoom, clock, alt = "", className = "" }: FigureProps): JSX.Element {
-  const under = anim && anim.box ? (anim.height - 1 - anim.box.bottom) * zoom : 0;
+  const under = clearUnder(anim, zoom);
   return (
     <span class={"reel-figure " + className} style={{ bottom: `${-under}px` }}>
       <Sprite url={shown.url} anim={anim} clock={clock} zoom={zoom} mirror={!!shown.isMirrored} alt={alt} />

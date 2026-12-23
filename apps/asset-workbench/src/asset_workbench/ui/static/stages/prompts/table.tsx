@@ -5,7 +5,7 @@
 import type { JSX } from "preact";
 import { t } from "../../lib/i18n.js";
 import { ComfyNotice } from "../../shared/comfy_status.js";
-import { Check } from "../../ui/toggles.js";
+import { Check, checkedOf } from "../../ui/toggles.js";
 import { TextField } from "../../ui/fields.js";
 import { MenuButton } from "../../ui/menus.js";
 import { KeyHints } from "../../ui/key_hints.js";
@@ -78,13 +78,13 @@ export function TableHead({ rows, rendered, kept, table, savedCount, isLibraryOp
   </div>;
 }
 
-type RowsTableProps = { rows: Row[]; table: Table; row: (at: number) => JSX.Element };
+type RowsTableProps = { table: Table; row: (at: number) => JSX.Element };
 
-function RowsTable({ rows, table, row }: RowsTableProps): JSX.Element {
+function RowsTable({ table, row }: RowsTableProps): JSX.Element {
   return <div class="plist"><table class="ptable" aria-label={t("prompts")}>
     <thead><tr>
       <th class="pt-sel"><Check ariaLabel={t("select every prompt shown")} checked={table.isAllShown}
-        onChange={(event) => table.selectShown((event.currentTarget as HTMLInputElement).checked)} /></th>
+        onChange={(event) => table.selectShown(checkedOf(event))} /></th>
       <th class="pidx" aria-label={t("number")}></th>
       <th class="plabel">{t("label")}</th>
       <th>{t("prompt")}</th>
@@ -126,7 +126,7 @@ export function PromptsTable({ rows, table, rr, context, refining, isKept, bulk,
       : table.shown.length === 0
       ? <NoMatch inline title={t("no prompt matches “{filter}”", { filter: table.filter })} clear={t("clear the filter")}
           onClear={() => table.setFilter("")} />
-      : <RowsTable rows={rows} table={table} row={drawRow} />}
+      : <RowsTable table={table} row={drawRow} />}
     {rows.length > 0 && <KeyHints scope="prompts" dock={bulk} />}
   </div>;
 }

@@ -7,6 +7,7 @@ import type { JSX } from "preact";
 import { useEffect } from "../../vendor/hooks.module.js";
 import { Sprite, Transport, useAnim } from "../../shared/anim_play.js";
 import type { Anim, AnimState } from "../../shared/anim_play.js";
+import { fitScale } from "../../shared/anim_clock.js";
 import { usePlayer } from "../../lib/player.js";
 import { EmptySlot } from "../../ui/empty.js";
 import * as api from "../../lib/api.js";
@@ -21,6 +22,8 @@ type SceneCue = Schema<"SceneCue">;
 
 // The tallest the drawer's player draws the file; a small one is drawn a whole number of times larger.
 const STAGE = 160;
+// The same on a scene's card.
+const CARD = 72;
 
 // The library entry a scene's composed file is, while it is still there.
 export function sceneFileOf(scene: Scene, byId: LibraryById): LibraryEntry | null {
@@ -64,8 +67,8 @@ function PlayingSprite({ url, live, alt }: PlayingSpriteProps): JSX.Element {
   const shown = live ? player.at : 0;
   // Let go, it is the first frame again: the card's still.
   useEffect(() => { player.setPlaying(live); if (!live) player.setAt(0); }, [live]);
-  const fit = anim ? Math.min(72 / anim.width, 72 / anim.height) : 1;
-  return <Sprite url={url} anim={anim} index={shown} zoom={fit >= 1 ? Math.floor(fit) : fit} alt={alt} className="px" />;
+  const zoom = anim ? fitScale([anim.width, anim.height], CARD, CARD) : 1;
+  return <Sprite url={url} anim={anim} index={shown} zoom={zoom} alt={alt} className="px" />;
 }
 
 type ScenePlayerProps = { scene: Scene; file: LibraryEntry; way: SceneWay; onView: () => void; onOpenScene: (() => void) | null };
@@ -77,11 +80,11 @@ export function ScenePlayer({ scene, file, way, onView, onOpenScene }: ScenePlay
   const anim = useAnim(url);
   const player = useScenePlay(anim, true);
   const count = anim ? anim.frames.length : 0;
-  const fit = anim ? Math.min(STAGE / anim.width, STAGE / anim.height) : 1;
+  const zoom = anim ? fitScale([anim.width, anim.height], STAGE, STAGE) : 1;
   return (
     <div class="cat-scene-player stack gap-8">
       <div class="cat-scene-stage checker">
-        <Sprite url={url} anim={anim} index={count ? player.at : 0} zoom={fit >= 1 ? Math.floor(fit) : fit}
+        <Sprite url={url} anim={anim} index={count ? player.at : 0} zoom={zoom}
           alt={count ? t("{title}, frame {n} of {count}", { title: scene.name, n: player.at + 1, count }) : scene.name} />
       </div>
       <div class="cat-row cat-scene-bar">

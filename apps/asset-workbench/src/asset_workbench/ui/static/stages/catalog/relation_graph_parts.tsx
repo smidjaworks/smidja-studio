@@ -9,6 +9,7 @@ import type { Frame, Place } from "../../shared/plane.js";
 import { GhostLine, RelateDot } from "../../shared/plane_parts.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import { NODE_H, NODE_W } from "./relation_model.js";
+import { pointOf } from "../../lib/pointer.js";
 import { hasArrow, tieChip } from "../../shared/relation_kinds.js";
 import type { CharacterRelation } from "../../shared/relation_kinds.js";
 import type { Character } from "./state.js";
@@ -19,7 +20,7 @@ type MenuFor = ((id: string, at: Place) => void) | undefined;
 const menuOn = (onMenu: MenuFor, id: string) => (onMenu ? (event: MouseEvent) => {
   event.preventDefault();
   event.stopPropagation();
-  onMenu(id, { x: event.clientX, y: event.clientY });
+  onMenu(id, pointOf(event));
 } : undefined);
 
 type EdgesProps = {

@@ -2,7 +2,7 @@
 // and the answer as lines to tick, each going to the anchor or to the rules.
 
 import type { JSX } from "preact";
-import { Check, Segmented } from "../../ui/toggles.js";
+import { Check, Segmented, checkedOf } from "../../ui/toggles.js";
 import { Select } from "../../ui/select.js";
 import { TextArea, TextField } from "../../ui/fields.js";
 import { IconStar } from "../../ui/icons.js";
@@ -51,7 +51,7 @@ export function Result({ result, items, onItems, isRawShown, onRawShown, asked }
     {items.length === 0 && <p class="hint">{t("the model answered with nothing; ask again")}</p>}
     {items.map((item, i) => <div class="dsc-row" key={i}>
       <Check checked={item.on} ariaLabel={t("use {name}", { name: item.label })}
-        onChange={(event) => change(i, { on: (event.currentTarget as HTMLInputElement).checked })} />
+        onChange={(event) => change(i, { on: checkedOf(event) })} />
       <span class="dsc-key">{item.label}</span>
       <TextArea bare className="dsc-val" rows="2" label={item.label} value={item.text}
         onInput={(event) => change(i, { text: event.currentTarget.value })} />

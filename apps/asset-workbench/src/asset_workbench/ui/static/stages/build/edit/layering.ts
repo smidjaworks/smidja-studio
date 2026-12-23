@@ -16,7 +16,7 @@ import { t } from "../../../lib/i18n.js";
 // How long opacity moves on one layer stay one step: a slider dragged is one change.
 const FADE_MERGE_MS = 1500;
 
-export type LayeringEnv = {
+type LayeringEnv = {
   bump: () => void;
   finishOps: (frames: Frame[]) => void;
   folder: string;
@@ -39,7 +39,6 @@ export type Layering = {
   mergeDown: (id: string) => Promise<void>;
   clear: (id: string, frames: Frame[]) => void;
   stepActive: (dir: number) => void;
-  paintedFrames: (id: string) => Set<number>;
   paintedOn: (id: string) => number;
   canRemove: (id: string) => boolean;
   canMerge: (id: string) => boolean;
@@ -93,7 +92,7 @@ function add(env: LayeringEnv, kind: LayerKindName = "pixels"): void {
   if (isFull(env)) return;
   const slot: Slot = { id: freshId(layout, kind), kind, name: freshName(layout, kind), visible: true, opacity: 1 };
   // Above the active layer, so what is added lands where the eye is.
-  doLayout(layout, env.store.frames, { type: "add", label: `new ${kind === "mask" ? "mask" : "layer"}`, slot, at: indexOf(env, layout.active) + 1, data: null });
+  doLayout(layout, env.store.frames, { type: "add", label: kind === "mask" ? t("new mask") : t("new layer"), slot, at: indexOf(env, layout.active) + 1, data: null });
   choose(env, slot.id);
   laidOut(env);
 }
@@ -104,7 +103,7 @@ async function duplicate(env: LayeringEnv, id: string): Promise<void> {
   if (!slot || isFull(env)) return;
   await loadAll(env);
   const copy = { ...slot, id: freshId(layout, slot.kind), name: `${slot.name} copy`.slice(0, LAYER_NAME_MAX) };
-  doLayout(layout, env.store.frames, { type: "add", label: `duplicate ${slot.name}`, slot: copy, at: indexOf(env, id) + 1, data: layerCopies(env.store.frames, id) });
+  doLayout(layout, env.store.frames, { type: "add", label: t("duplicate {name}", { name: slot.name }), slot: copy, at: indexOf(env, id) + 1, data: layerCopies(env.store.frames, id) });
   choose(env, copy.id);
   laidOut(env, held(env));
 }
@@ -122,7 +121,7 @@ function rename(env: LayeringEnv, id: string, name: string): void {
   const clean = String(name || "").trim().slice(0, LAYER_NAME_MAX);
   const slot = slotOf(env.store.layout, id);
   if (!slot || !clean || clean === slot.name) return;
-  setProps(env, id, { name: clean }, `rename ${slot.name}`);
+  setProps(env, id, { name: clean }, t("rename {name}", { name: slot.name }));
 }
 
 // A drag of the opacity slider is one step: moves soon after one another on the same layer
@@ -149,7 +148,7 @@ function fade(env: LayeringEnv, id: string, opacity: number): void {
 function move(env: LayeringEnv, from: number, to: number): void {
   const { layout } = env.store;
   if (from === to || to < 0 || to >= layout.layers.length) return;
-  doLayout(layout, env.store.frames, { type: "move", label: `move ${layout.layers[from].name}`, from, to });
+  doLayout(layout, env.store.frames, { type: "move", label: t("move {name}", { name: layout.layers[from].name }), from, to });
   laidOut(env);
 }
 
@@ -161,7 +160,7 @@ function remove(env: LayeringEnv, id: string): void {
     env.showBanner.error(slot.kind === "mask" ? t("the set keeps one mask at least") : t("the set keeps one paint layer at least"));
     return;
   }
-  doLayout(layout, env.store.frames, { type: "remove", label: `delete ${slot.name}`, slot: { ...slot }, at: indexOf(env, id), data: layerCopies(env.store.frames, id) });
+  doLayout(layout, env.store.frames, { type: "remove", label: t("delete {name}", { name: slot.name }), slot: { ...slot }, at: indexOf(env, id), data: layerCopies(env.store.frames, id) });
   laidOut(env, held(env));
 }
 
@@ -178,7 +177,7 @@ async function mergeDown(env: LayeringEnv, id: string): Promise<void> {
   env.store.frames.forEach((f, index) => {
     const up = layerIn(f, id);
     const low = layerIn(f, lower.id);
-    data.set(index, { upper: up.data.slice(), lowerBefore: low.data.slice(), lowerAfter: mergedData(f, up, low) });
+    data.set(index, { upper: up.data.slice(), lowerBefore: low.data.slice(), lowerAfter: mergedData(up, low) });
   });
   doLayout(layout, env.store.frames, { type: "merge", label: t("merge {name} down", { name: upper.name }), upper: { ...upper }, at: indexOf(env, id), lower: lower.id, data });
   laidOut(env, held(env));
@@ -194,7 +193,7 @@ function clear(env: LayeringEnv, id: string, frames: Frame[]): void {
     if (!layer) continue;
     const before = layersNow(f, [id]);
     layer.data = KINDS[layer.kind].initial(f);
-    recordPatch(f, `clear ${slot.name}`, [id], fullRect(f), before);
+    recordPatch(f, t("clear {name}", { name: slot.name }), [id], fullRect(f), before);
     changed.push(f);
   }
   env.finishOps(changed);
@@ -209,12 +208,8 @@ function painted(env: LayeringEnv, f: Frame): Set<string> {
   return f.painted.ids;
 }
 
-// The frames held that have something on the layer, by index.
-function paintedFrames(env: LayeringEnv, id: string): Set<number> {
-  const out = new Set<number>();
-  env.store.frames.forEach((f, index) => painted(env, f).has(id) && out.add(index));
-  return out;
-}
+// How many frames held have something on the layer.
+const paintedOn = (env: LayeringEnv, id: string): number => held(env).filter((f) => painted(env, f).has(id)).length;
 
 export function makeLayering(env: LayeringEnv): Layering {
   const { layout } = env.store;
@@ -225,7 +220,7 @@ export function makeLayering(env: LayeringEnv): Layering {
     rename: (id, name) => rename(env, id, name),
     toggle: (id) => {
       const slot = slotOf(layout, id);
-      if (slot) setProps(env, id, { visible: !slot.visible }, `${slot.visible ? "hide" : "show"} ${slot.name}`);
+      if (slot) setProps(env, id, { visible: !slot.visible }, slot.visible ? t("hide {name}", { name: slot.name }) : t("show {name}", { name: slot.name }));
     },
     fade: (id, opacity) => fade(env, id, opacity),
     move: (from, to) => move(env, from, to),
@@ -237,8 +232,7 @@ export function makeLayering(env: LayeringEnv): Layering {
       const k = indexOf(env, layout.active) + dir;
       if (k >= 0 && k < layout.layers.length) choose(env, layout.layers[k].id);
     },
-    paintedFrames: (id) => paintedFrames(env, id),
-    paintedOn: (id) => paintedFrames(env, id).size,
+    paintedOn: (id) => paintedOn(env, id),
     canRemove: (id) => canRemove(layout, id),
     canMerge: (id) => !!mergeTarget(layout, id),
   };

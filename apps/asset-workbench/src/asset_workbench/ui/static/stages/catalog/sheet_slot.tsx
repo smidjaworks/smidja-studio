@@ -10,13 +10,14 @@ import { EmptySlot } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import { Sprite, useAnim } from "../../shared/anim_play.js";
 import type { Anim, Clock } from "../../shared/anim_play.js";
-import { underButton } from "../../shared/assign_dialog.js";
+import { AssignButton } from "../../shared/assign_menu.js";
 import type { Point } from "../../shared/assign_dialog.js";
 import { directionText } from "../../shared/catalog_status.js";
 import type { SlotAt, SlotWays } from "./slot_menu.js";
 import { playsOf } from "./slot_player.js";
 import type { LibraryById, LibraryEntry } from "./portrait.js";
 import type { CatalogAnimation } from "./state.js";
+import { pointOf } from "../../lib/pointer.js";
 import * as api from "../../lib/api.js";
 import { folderName, joined } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
@@ -95,8 +96,7 @@ function SlotBadges({ slot, files }: { slot: CatalogAnimation; files: SlotFiles 
 // A slot with nothing to show: never assigned, or its file is gone.
 function NoSheet({ slot, onAssign }: { slot: CatalogAnimation | undefined; onAssign?: (at: Point) => void }): JSX.Element {
   const isBroken = !!((slot?.anim_ref && slot.anim_ok === false) || (slot?.sheet_ref && slot.sheet_ok === false));
-  const assign = onAssign && <button type="button" class="btn tonal small" aria-haspopup="menu"
-    onClick={(event) => onAssign(underButton(event))}>{t("assign a sheet…")}</button>;
+  const assign = onAssign && <AssignButton onAssign={onAssign} />;
   return <EmptySlot className="cat-sheet-none" icon={IconFilm} action={assign}>{isBroken ? t("its file is gone") : t("no sheet yet")}</EmptySlot>;
 }
 
@@ -104,9 +104,7 @@ function NoSheet({ slot, onAssign }: { slot: CatalogAnimation | undefined; onAss
 function openMenuOf(shown: SlotAt, ways: SlotWays) {
   return (event: MouseEvent) => {
     event.preventDefault();
-    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const isKey = event.clientX === 0 && event.clientY === 0;
-    ways.openMenu(shown, isKey ? { x: box.left, y: box.top } : { x: event.clientX, y: event.clientY });
+    ways.openMenu(shown, pointOf(event));
   };
 }
 

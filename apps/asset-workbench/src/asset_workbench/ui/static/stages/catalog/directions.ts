@@ -27,16 +27,15 @@ import { MIRROR } from "../../shared/assign_model.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { errorText, t, tn } from "../../lib/i18n.js";
-import type { Act, AnimType, CatalogAnimation, CatalogLink, UseProject } from "./state.js";
+import type { Act, AnimType, CatalogLink, SlotRows, UseProject } from "./state.js";
 
 // The character (or asset) whose cell it is.
 export type DirectionsOwner = { id: string; name: string; description?: string };
-export type MadeBy = "mirror" | "edit" | "skip";
+type MadeBy = "mirror" | "edit" | "skip";
 // What one missing direction is made by, its view's and its clip's words, and the view picked.
 export type DirectionRow = { choice: MadeBy; instruction: string; motion: string; pick: string | null };
 export type Phase = "ask" | "views" | "clips";
 export type Session = { phase: Phase; rows: Record<string, DirectionRow> };
-export type SlotRows = Record<string, CatalogAnimation | undefined>;
 export type DirectionsDialogProps = {
   owner: DirectionsOwner;
   type: AnimType;
@@ -73,7 +72,7 @@ export const openDirections = (open: DirectionsOpen): void => openDialog(DIRECTI
 export const mirrorName = (from: CatalogLink, d: string): string => `${from.ref}-${d.replace(/_/g, "-")}`;
 
 // The frame set a direction is linked to, if any.
-export const linkedOf = (rows: SlotRows) => (d: string | undefined): CatalogLink | null => {
+const linkedOf = (rows: SlotRows) => (d: string | undefined): CatalogLink | null => {
   const source = d === undefined ? null : rows[d]?.source;
   return source && source.kind === "frameset" ? source : null;
 };

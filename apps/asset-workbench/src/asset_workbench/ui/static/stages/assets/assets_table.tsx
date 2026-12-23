@@ -29,7 +29,7 @@ type Group = TableGroup<Entry>;
 const ORDER = TILE_PARTS.map(([part]) => part);
 
 // The sort the headings show: a column's, else the sort menu's (made, or the star).
-export function tableSortOf(sort: string, byColumn: TableSort): TableSort {
+function tableSortOf(sort: string, byColumn: TableSort): TableSort {
   if (byColumn) return byColumn;
   if (sort === "starred") return { column: "star", direction: "descending" };
   return { column: "date", direction: sort === "oldest" ? "ascending" : "descending" };
@@ -37,7 +37,7 @@ export function tableSortOf(sort: string, byColumn: TableSort): TableSort {
 
 // A heading clicked: made turns newest and oldest about, the star is starred first, any other
 // column sorts by it (and turns it around on a second click).
-export function sortByHeading(list: AssetsList, column: string): void {
+function sortByHeading(list: AssetsList, column: string): void {
   const { address, seeing } = list;
   if (column === "date" || column === "star") {
     seeing.setByColumn(null);

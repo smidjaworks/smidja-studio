@@ -6,7 +6,7 @@
 export const DEFAULT_FLAG = 10; // percent
 
 // A frame's height against the target: how far it drifts, and whether past the flag.
-export type SurveyFrame = { height: number; drift: number; off: boolean };
+type SurveyFrame = { height: number; drift: number; off: boolean };
 export type Survey = { target: number; frames: SurveyFrame[]; min: number; max: number; off: number[] };
 
 export function median(values: number[]): number {

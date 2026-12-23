@@ -94,7 +94,7 @@ type PromptsStageProps = {
 
 export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, onChanged, onGallery }: PromptsStageProps): JSX.Element {
   const stage = usePromptsStage({ pipeline, tabs, onChanged });
-  const { dialogs, table, refine, from, clips } = stage;
+  const { dialogs, table, refine, clips } = stage;
   useTableKeys({ rows: stage.batch.rows, table, rr: stage.rr, onEdit: stage.acts.startEdit, onRemove: stage.acts.removeRow,
     isActive: !dialogs.isOwnOpen && !table.removing && !dialogs.isLibraryOpen && refine.refineAt < 0
       && clips.picking === null });

@@ -24,7 +24,7 @@ import type { Anim, AnimState } from "./anim_decode.js";
 import { BEHIND, frameAt, SPEEDS, VIEW_ZOOMS } from "./anim_clock.js";
 import type { Clock, Playback, ViewChoices, Zoom } from "./anim_clock.js";
 
-export { HEIGHT_OFF, sheetAnimUrl, standsOf, standsOff, useAnim, useAnims } from "./anim_decode.js";
+export { HEIGHT_OFF, clearUnder, sheetAnimUrl, standsOf, standsOff, useAnim, useAnims } from "./anim_decode.js";
 export type { Anim, AnimState } from "./anim_decode.js";
 export { CHARACTER_ZOOMS, behindClass, sequence, usePlayback, useViewChoices, viewScale } from "./anim_clock.js";
 export type { Behind, Clock, Playback, ViewChoices, Zoom } from "./anim_clock.js";

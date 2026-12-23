@@ -12,6 +12,7 @@ import { MenuButton } from "../../ui/menus.js";
 import { DataTable, oneGroup } from "../../ui/data_table.js";
 import type { Column } from "../../ui/data_table.js";
 import { Avatar, STATUS_OPTIONS, StatusTag } from "../../shared/catalog_status.js";
+import { typesUnder } from "./items_model.js";
 import { typePath } from "./item_drawer.js";
 import * as api from "../../lib/api.js";
 import { sizeText } from "../../lib/format.js";
@@ -24,23 +25,11 @@ type AssetType = Schema<"AssetType">;
 type Asset = Schema<"Asset">;
 type TypeDraft = { name: string; default_status: string; parent_id: string };
 
-// The ids of a type and everything under it.
-function within(types: ReadonlyArray<AssetType>, id: string): Set<string | null> {
-  const found = new Set<string | null>([id]);
-  for (let isGrowing = true; isGrowing;) {
-    isGrowing = false;
-    for (const type of types) {
-      if (type.parent_id && found.has(type.parent_id) && !found.has(type.id)) { found.add(type.id); isGrowing = true; }
-    }
-  }
-  return found;
-}
-
 type TypeFormProps = { data: CatalogData; item: Partial<AssetType>; parentId?: string; act: Act; onDone: () => void };
 
 function TypeForm({ data, item, parentId, act, onDone }: TypeFormProps): JSX.Element {
   const [draft, setDraft] = useState<TypeDraft>({ name: item.name || "", default_status: item.default_status || "missing", parent_id: item.id ? item.parent_id || "" : parentId || "" });
-  const blocked = item.id ? within(data.asset_types, item.id) : new Set<string | null>();
+  const blocked = typesUnder(data.asset_types, item.id ?? null);
   const save = () =>
     act(api.catalog.assetTypes.save({ ...(item.id ? { id: item.id } : {}), name: draft.name, default_status: draft.default_status as AssetType["default_status"], parent_id: draft.parent_id || null }), // the status picked is one of STATUS_OPTIONS
       t("saved {name}", { name: draft.name })).then((saved) => saved && onDone());
@@ -57,7 +46,7 @@ function TypeForm({ data, item, parentId, act, onDone }: TypeFormProps): JSX.Ele
         <SelectBox label={t("default status")} value={draft.default_status} options={STATUS_OPTIONS} onChange={(e) => setDraft({ ...draft, default_status: e.currentTarget.value })} /></Field>
       <FormActions canSave={!!draft.name.trim()} saveLabel={item.id ? t("save") : t("add")} onSave={save} onCancel={onDone}>
         {item.id && <ConfirmButton what={t("this asset type")} kind={t("asset type")} onConfirm={remove} used={usedBy([
-          counted(data.assets.filter((a) => within(data.asset_types, item.id as string).has(a.type_id)).length, (n) => tn(n, "{n} asset", "{n} assets")),
+          counted(data.assets.filter((a) => typesUnder(data.asset_types, item.id as string).has(a.type_id)).length, (n) => tn(n, "{n} asset", "{n} assets")),
         ])} />}
       </FormActions>
     </div>
@@ -70,7 +59,7 @@ type TypeListProps = { data: CatalogData; chosen: string; onChoose: (id: string)
 // many assets are filed under it; the short row height.
 function TypeList({ data, chosen, onChoose }: TypeListProps): JSX.Element {
   const childrenOf = (parent: string | null) => data.asset_types.filter((type) => (type.parent_id || null) === parent);
-  const count = (id: string) => data.assets.filter((a) => within(data.asset_types, id).has(a.type_id)).length;
+  const count = (id: string) => data.assets.filter((a) => typesUnder(data.asset_types, id).has(a.type_id)).length;
   const row = (id: string, name: string, n: number, depth: number) => (
     <button type="button" key={id || "all"} class={"cat-item small" + (chosen === id ? " on" : "")} aria-pressed={chosen === id}
       style={depth ? `padding-left:${14 + depth * 14}px` : undefined} onClick={() => onChoose(id)}>
@@ -85,7 +74,7 @@ type AssetsHeadProps = { data: CatalogData; chosen: string; onType: (id: string)
 
 // The detail's one head: the type (or *all assets*), what it holds, and ⋯ (a type added, this one edited).
 function AssetsHead({ data, chosen, onType }: AssetsHeadProps): JSX.Element {
-  const n = chosen ? data.assets.filter((a) => within(data.asset_types, chosen).has(a.type_id)).length : data.assets.length;
+  const n = chosen ? data.assets.filter((a) => typesUnder(data.asset_types, chosen).has(a.type_id)).length : data.assets.length;
   const items = [{ id: "new", label: t("add a type…"), icon: <IconPlus size="md" /> },
     ...(chosen ? [{ id: chosen, label: t("edit this type…"), icon: <IconPencil size="md" /> }] : [])];
   return (
@@ -103,7 +92,7 @@ export function AssetsTab({ data, act, open }: AssetsTabProps): JSX.Element {
   const [chosen, setChosen] = useState("");
   const [editing, setEditing] = useState<string | null>(null); // a type id, or "new"
   const [query, setQuery] = useState("");
-  const scope = chosen ? within(data.asset_types, chosen) : null;
+  const scope = chosen ? typesUnder(data.asset_types, chosen) : null;
   const shown = data.assets.filter((a) => (!scope || scope.has(a.type_id)) && matches(`${a.name} ${a.tags.join(" ")}`, query));
   const editedType = editing && editing !== "new" ? data.asset_types.find((type) => type.id === editing) : undefined;
   const add = () => open({ kind: "asset", id: null, typeId: chosen });

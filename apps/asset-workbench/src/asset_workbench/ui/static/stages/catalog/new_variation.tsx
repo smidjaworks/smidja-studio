@@ -42,7 +42,7 @@ import { t, tw } from "../../lib/i18n.js";
 import { useLibrary } from "./portrait.js";
 import { LinkField } from "./link_field.js";
 import type { FieldLink } from "./link_field.js";
-import { HER_MODE, ITEMS_MODE, VARIATION, VARIATION_PRESETS, asPicture, itemPictures, itemsText, renders } from "./new_variation_model.js";
+import { HER_MODE, ITEMS_MODE, VARIATION, VARIATION_PRESETS, asPicture, itemPictures, itemsText, renders, variationTitle } from "./new_variation_model.js";
 import type { ItemPicture, Start } from "./new_variation_model.js";
 import { ItemField, NameField, OwnTypes, StartBar } from "./new_variation_fields.js";
 import type { CatalogData, Character } from "./state.js";
@@ -62,8 +62,6 @@ type VariationSession = { asked: Asked | null; made: MadeVariation | null };
 // The dialog opened on a base, from any place: the shell draws it.
 export const openNewVariation = (base: Character, live: VariationLive | null = null): void =>
   openDialog(VARIATION, base.id, { base: { id: base.id, name: base.name } } satisfies VariationOpen, live);
-
-export const variationTitle = (name: string): string => t("a new variation · {name}", { name });
 
 type NewVariationDialogProps = {
   base: Character; data: CatalogData; onMade: (made: MadeVariation) => void; onResults?: (() => void) | null; onClose: () => void;

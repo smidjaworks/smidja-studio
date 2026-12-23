@@ -51,7 +51,7 @@ export const playedOf = (facings: Facing[]): Played[] => facings.flatMap((facing
 
 const isIdle = (shown: Played): boolean => shown.type.name.trim().toLowerCase() === "idle";
 
-export type OnStage = { facing: Facing | undefined; chosen: Played | undefined; idle: Played | undefined };
+type OnStage = { facing: Facing | undefined; chosen: Played | undefined; idle: Played | undefined };
 
 // The direction and the animation on the stage: the ones picked, else the first direction with a
 // file of its own, and its idle, else the first that plays.
@@ -63,7 +63,7 @@ export function onStageOf(facings: Facing[], direction: string | null, typeId: s
   return { facing, idle, chosen: played.find((shown) => shown.type.id === typeId) ?? idle ?? played[0] };
 }
 
-export type Extent = { wide: number; tall: number };
+type Extent = { wide: number; tall: number };
 
 // The room figures standing on one spot need, in file pixels: `tall` over the floor (the standing
 // line's too), `wide` twice the farthest opaque pixel from the middle, for a file stands by its middle.

@@ -33,7 +33,7 @@ function paintSelected(
 }
 
 // Every selected pixel gone: cut and paint both, as the pencil erases.
-export function eraseSelected(frame: Frame, { cut, paints }: Pick<RoleLayers, "cut" | "paints">, selection: Uint8Array): void {
+export function eraseSelected({ cut, paints }: Pick<RoleLayers, "cut" | "paints">, selection: Uint8Array): void {
   for (let i = 0; i < selection.length; i++) {
     if (!selection[i]) continue;
     cut.data[i] = 0;

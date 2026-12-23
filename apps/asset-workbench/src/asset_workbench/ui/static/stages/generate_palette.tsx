@@ -24,7 +24,7 @@ import { IconButton } from "../ui/icon_button.js";
 
 // How "from an image" reads a picture: keep its small bright colours (eyes, a gem) among the
 // few, or fold them into their neighbours for the colours that cover it best.
-export type Accents = "keep" | "fold";
+type Accents = "keep" | "fold";
 
 // The palette as the step holds it: whether it is on, its colours, where they go, and how
 // "from an image" reads a picture (absent in a palette kept before it was asked: keep).

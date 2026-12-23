@@ -34,7 +34,7 @@ export const FILE = {
 };
 export const FILE_KEY = "animate.file";
 
-export type Timing = typeof TIMING;
+type Timing = typeof TIMING;
 export type FileKnobs = typeof FILE;
 export type AnimKnobs = Timing & FileKnobs;
 
@@ -80,7 +80,7 @@ type KeptKnobs = {
   runs?: { start: number; end: number; times: number }[];
 };
 // A set on the sheet, where its frames sit.
-export type SheetSet = { set: string; first: number; count: number; own?: boolean };
+type SheetSet = { set: string; first: number; count: number; own?: boolean };
 // The saved sheet, as /animate/state.json answers it.
 export type SheetState = {
   sheet: string | null;

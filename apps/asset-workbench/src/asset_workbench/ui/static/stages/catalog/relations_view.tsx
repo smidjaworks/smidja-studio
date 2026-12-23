@@ -12,11 +12,11 @@ import { IconChecklist, IconMore } from "../../ui/icons.js";
 import { ListRow, ListRows } from "../../ui/list_row.js";
 import { MenuButton } from "../../ui/menus.js";
 import { Avatar } from "../../shared/catalog_status.js";
-import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import { RelateForm } from "./relation_forms.js";
+import { RemoveTie } from "./relation_menus.js";
 import { RelationGraph } from "./relation_graph.js";
-import { GROUPS, groupOf, layoutAround, nameOf, otherEnd, showRelation, tieSentence, tiesOf } from "./relation_model.js";
+import { GROUPS, groupOf, layoutAround, otherEnd, reversed, showRelation, tieSentence, tiesOf } from "./relation_model.js";
 import { tieChip } from "../../shared/relation_kinds.js";
 import type { CharacterRelation } from "../../shared/relation_kinds.js";
 import type { Act, CatalogData, Character } from "./state.js";
@@ -55,7 +55,7 @@ function TieRow({ data, tie, seenFrom, act, onChoose, onMap }: TieRowProps): JSX
   const other = data.characters.find((c) => c.id === otherEnd(tie, seenFrom));
   const pick = (id: string) => {
     if (id === "map") onMap();
-    if (id === "reverse") act(api.catalog.relations.save({ id: tie.id, from_id: tie.to_id, to_id: tie.from_id }));
+    if (id === "reverse") act(api.catalog.relations.save({ id: tie.id, ...reversed(tie) }));
     if (id === "remove") setRemoving(true);
   };
   return (
@@ -63,8 +63,7 @@ function TieRow({ data, tie, seenFrom, act, onChoose, onMap }: TieRowProps): JSX
       <button type="button" class="btn text small" onClick={() => other && onChoose(other.id)}>{t("open →")}</button>
       <MenuButton label={t("the tie's menu")} icon={<IconMore size="md" />} onPick={pick}
         items={[{ id: "map", label: t("edit in the relations map") }, { id: "reverse", label: t("reverse") }, { id: "remove", label: t("remove…"), danger: true }]} />
-      {isRemoving && <RemoveDialog what={t("the tie between {from} and {to}", { from: nameOf(data, tie.from_id), to: nameOf(data, tie.to_id) })} kind={t("tie")}
-        onConfirm={() => act(api.catalog.relations.remove(tie.id), t("removed the tie"))} onClose={() => setRemoving(false)} />}
+      {isRemoving && <RemoveTie data={data} act={act} tie={tie} onClose={() => setRemoving(false)} />}
     </ListRow>
   );
 }

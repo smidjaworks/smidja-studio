@@ -16,18 +16,18 @@ import { useAnswer } from "../../lib/hooks.js";
 import { Field, NotesField } from "./fields.js";
 import { text, whole, wholeField } from "./state.js";
 import { CellSounds, useCellSounds } from "./cell_sounds.js";
-import type { AnimType, CatalogAnimation, CatalogContext, CatalogData, CatalogDrawer } from "./state.js";
+import type { AnimType, CatalogAnimation, CatalogContext, CatalogData, CatalogDrawer, SlotRows } from "./state.js";
 import { ConfirmDialog } from "../../shared/confirm.js";
 import { openDirections } from "./directions.js";
 import type { DirectionsOpen } from "./directions.js";
 import type { DirectionsOwner } from "./directions.js";
 import { Compass, FileLinks, FormFields, MakeOffer, QuickPicks, StagesNote } from "./cell_drawer_parts.js";
-import type { CellForm, FileChanges, SlotRows } from "./cell_drawer_parts.js";
+import type { CellForm, FileChanges } from "./cell_drawer_parts.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 
 type Status = Schema<"Status">;
 type Priority = Schema<"Priority">;
-type CellDrawerProps = Pick<CatalogContext, "data" | "act" | "reload" | "onOpenSet" | "onUseProject" | "onSoundTab"> & {
+type CellDrawerProps = Pick<CatalogContext, "data" | "act" | "onOpenSet" | "onUseProject" | "onSoundTab"> & {
   drawer: Extract<CatalogDrawer, { kind: "cell" | "assetAnim" }>;
   still?: boolean;
   onClose: () => void;
@@ -101,7 +101,7 @@ function useCellDrawer(directions: string[], rows: SlotRows, type: AnimType | un
   return { picked, setPicked, toggle, form, set, files, setFiles, isResetting, setResetting, history: history || [] };
 }
 
-export function CellDrawer({ data, drawer, act, reload, still, onClose, onOpenSet, onUseProject, onSoundTab }: CellDrawerProps): JSX.Element | null {
+export function CellDrawer({ data, drawer, act, still, onClose, onOpenSet, onUseProject, onSoundTab }: CellDrawerProps): JSX.Element | null {
   const { isAsset, owner, type, layout, directions, rows } = cellOf(data, drawer);
   const cell = useCellDrawer(directions, rows, type);
   const character = drawer.kind === "cell" ? data.characters.find((c) => c.id === drawer.ownerId) : undefined;

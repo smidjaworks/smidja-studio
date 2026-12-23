@@ -7,13 +7,14 @@ import type { JSX } from "preact";
 import { t } from "../../lib/i18n.js";
 import { EmptySlot } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
-import { PlayBar, Sprite, behindClass, CHARACTER_ZOOMS } from "../../shared/anim_play.js";
-import type { Anim, AnimState, Playback } from "../../shared/anim_play.js";
-import { underButton, directionsOf } from "../../shared/assign_dialog.js";
+import { PlayBar, Sprite, behindClass, clearUnder, CHARACTER_ZOOMS } from "../../shared/anim_play.js";
+import type { AnimState, Playback } from "../../shared/anim_play.js";
+import { AssignButton } from "../../shared/assign_menu.js";
+import { directionsOf } from "../../shared/assign_dialog.js";
 import type { Point } from "../../shared/assign_dialog.js";
 import { directionText } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
-import { FLOOR, linesOf, median, signed } from "./lineup_model.js";
+import { FLOOR, FLOOR_HIGH, FLOOR_WIDE, linesOf, middleFps, signed } from "./lineup_model.js";
 import type { Line, Member } from "./lineup_model.js";
 import { LineupHead } from "./lineup_head.js";
 import { DataTable, oneGroup } from "../../ui/data_table.js";
@@ -23,7 +24,7 @@ import type { Act, AnimType, CatalogData, Character } from "./state.js";
 type Assign = (ask: { character: Character; animTypeId?: string; directions?: string[] | null; at?: Point }) => void;
 type Columns = { gridTemplateColumns: string };
 
-export type HeightCheckProps = {
+type HeightCheckProps = {
   data: CatalogData;
   cast: Member[];
   typeId: string | undefined;
@@ -41,16 +42,17 @@ export type HeightCheckProps = {
   extra: Children;
 };
 
-// How high the floor stands, how wide each column is, and the ruler's marks.
+// How high the floor stands, how wide each column is, and the ruler's marks. The px added are air:
+// over the tallest, over a set height's line, and beside a sprite for its bracket.
 function floorOf(lines: Line[], scaleOf: (anim: AnimState) => number, size: string, tallest: number) {
-  const high = Math.max(160, ...lines.map((line) => {
+  const high = Math.max(FLOOR_HIGH, ...lines.map((line) => {
     if (!line.anim || !line.anim.box) return 0;
     const z = scaleOf(line.anim);
     // The file's top over the floor, and the set height's line with room for it.
     return Math.max((line.anim.box.bottom + 1) * z, (line.set || 0) * z + 12);
   })) + 24;
   // Every column as wide as the widest sprite and its bracket, so the names line up under them.
-  const wide = Math.max(130, ...lines.map((line) => (line.anim ? line.anim.width * scaleOf(line.anim) + 80 : 0)));
+  const wide = Math.max(FLOOR_WIDE, ...lines.map((line) => (line.anim ? line.anim.width * scaleOf(line.anim) + 80 : 0)));
   const columns: Columns = { gridTemplateColumns: `repeat(${Math.max(1, lines.length)}, ${Math.ceil(wide)}px)` };
   const ruler = size === "true" ? Array.from({ length: Math.floor(tallest / 16) }, (_, i) => (i + 1) * 16) : [];
   return { high, columns, ruler };
@@ -59,7 +61,7 @@ function floorOf(lines: Line[], scaleOf: (anim: AnimState) => number, size: stri
 // One animation: the floor on the left, the table on the right.
 export function HeightCheck({ data, cast, typeId, facing, size, animOf, zoom, scaleOf, tallest, playback, onPlay, act, assign, tools, extra }: HeightCheckProps): JSX.Element {
   const type = data.anim_types.find((a) => a.id === typeId);
-  const fpsMiddle = median(cast.map(animOf).filter((anim): anim is Anim => !!anim).map((a) => a.fps));
+  const fpsMiddle = middleFps(cast, animOf);
   const lines = linesOf(cast, type, animOf);
   const off = lines.filter((line) => line.isTall || line.isQuick).length;
   const { high, columns, ruler } = floorOf(lines, scaleOf, size, tallest);
@@ -117,12 +119,12 @@ function Actor({ line, type, high, scale: z, playback, onPlay, onAssign }: Actor
   if (!line.shows) {
     return <EmptySlot className="anim-actor none" icon={IconFilm}
       style={{ height: `${high + FLOOR}px` }}
-      action={<button type="button" class="btn tonal small" aria-haspopup="menu" onClick={(event) => onAssign(underButton(event))}>{t("assign a sheet…")}</button>}>{type
+      action={<AssignButton onAssign={onAssign} />}>{type
         ? t("no {type} yet", { type: type.name }) : t("no file yet")}</EmptySlot>;
   }
   const { shows, anim } = line;
   // Stand on the floor by the lowest opaque pixel: the clear rows under it go below the line.
-  const under = anim && anim.box ? (anim.height - 1 - anim.box.bottom) * z : 0;
+  const under = clearUnder(anim, z);
   const half = anim ? (anim.width * z) / 2 : 0;
   return (
     <button type="button" class="anim-actor" style={{ height: `${high + FLOOR}px` }}

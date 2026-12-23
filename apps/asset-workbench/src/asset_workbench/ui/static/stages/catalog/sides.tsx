@@ -12,15 +12,16 @@ import { t, tn } from "../../lib/i18n.js";
 import { EmptySlot } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import { Segmented, Switch } from "../../ui/toggles.js";
-import { PlayBar, Sprite, behindClass, useAnims, usePlayback, CHARACTER_ZOOMS } from "../../shared/anim_play.js";
+import { PlayBar, Sprite, behindClass, clearUnder, useAnims, usePlayback, CHARACTER_ZOOMS } from "../../shared/anim_play.js";
 import type { Anim, AnimState, Clock } from "../../shared/anim_play.js";
-import { underButton, useAssign, directionsOf } from "../../shared/assign_dialog.js";
+import { AssignButton } from "../../shared/assign_menu.js";
+import { useAssign, directionsOf } from "../../shared/assign_dialog.js";
 import type { Point } from "../../shared/assign_dialog.js";
 import { directionText } from "../../shared/catalog_status.js";
 import { layoutOf } from "../../shared/game_view.js";
 import type { Layout, View } from "../../shared/game_view.js";
 import { SlotPlayer } from "./slot_player.js";
-import { SAY, listedOf, placeOf, readoutOf, sideName, sidesOf, sizeOf } from "./sides_model.js";
+import { LOW, SAY, listedOf, placeOf, readoutOf, sideName, sidesOf, sizeOf } from "./sides_model.js";
 import type { Side, SidesSize } from "./sides_model.js";
 import type { Act, AnimType, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenSet } from "./state.js";
 import { rowOf } from "./variation_model.js";
@@ -158,11 +159,10 @@ type SideCellProps = {
 // One side: its sprite standing by its lowest opaque pixel, or an empty slot, with its name and readout.
 function SideCell({ side, anim, size, clock, label, place, onPlay, onAssign }: SideCellProps): JSX.Element {
   const { zoom, high, wide } = size;
-  const under = anim && anim.box ? (anim.height - 1 - anim.box.bottom) * zoom : 0;
+  const under = clearUnder(anim, zoom);
   const body = side.isEmpty
-    ? <EmptySlot className="sides-empty" icon={IconFilm} style={{ height: `${Math.min(96, high - 8)}px` }}
-        action={<button type="button" class="btn tonal small"
-          aria-haspopup="menu" onClick={(event) => onAssign(side.direction, underButton(event))}>{t("assign a sheet…")}</button>}>
+    ? <EmptySlot className="sides-empty" icon={IconFilm} style={{ height: `${Math.min(LOW, high - 8)}px` }}
+        action={<AssignButton onAssign={(at) => onAssign(side.direction, at)} />}>
         {side.isRequired ? t("not made") : t("nothing linked")}</EmptySlot>
     : <button type="button" class="sides-sprite" aria-label={label}
         title={t("{name}: open the player", { name: label })} style={{ marginBottom: `${-under}px` }}

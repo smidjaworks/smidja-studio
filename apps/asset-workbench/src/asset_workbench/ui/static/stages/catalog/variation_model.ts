@@ -10,9 +10,9 @@ import { t, tn } from "../../lib/i18n.js";
 export type CoverageRow = Schema<"CoverageRow">;
 export type VariationRow = Schema<"VariationRow">;
 export type Cell = Schema<"Cell">;
-export type Family = { base: Character; variations: Character[] };
+type Family = { base: Character; variations: Character[] };
 // What one animation type is to a variation: its own cell, the base's it plays, or not needed.
-export type CellKind = "own" | "follows" | "not_needed";
+type CellKind = "own" | "follows" | "not_needed";
 
 // The base a character belongs to (itself for a base) and its variations, in the matrix's order.
 export function familyOf(data: CatalogData, character: Character): Family {

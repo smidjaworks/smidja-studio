@@ -8,6 +8,7 @@ import type { TrackedJob } from "../../state/progress.js";
 import { useRefineLoops } from "../../state/refine.js";
 import type { ChosenPicture, FormPicture, RefineForm, RefineLoop, RefineLoops, RefineRound, RoundSettings } from "../../state/refine.js";
 import * as api from "../../lib/api.js";
+import { folded } from "./prompts_model.js";
 import { t, tw, w } from "../../lib/i18n.js";
 
 export type Refine = Schema<"Refine">;
@@ -31,7 +32,7 @@ export const COUNTS = [1, 2, 4];
 export const STEPS: Array<[string, string]> = [["render", w("1 · render")], ["describe", w("2 · describe")], ["improve", w("3 · improve the prompt")]];
 // What the server says while a round's render waits for another render to finish (compared, not shown).
 export const QUEUED = "waiting for the render queue";
-export const STEP_TEXT: Record<string, string> = { render: w("rendering"), describe: w("describing the renders"), improve: w("improving the prompt") };
+const STEP_TEXT: Record<string, string> = { render: w("rendering"), describe: w("describing the renders"), improve: w("improving the prompt") };
 // What a step is doing, in the page's language.
 export const stepText = (step: string): string => tw(STEP_TEXT[step] ?? step);
 // A step's name, as a failure says where it stopped (state/refine_model.ts, whose toast says it too).
@@ -57,8 +58,6 @@ export const verdictOf = (lines: RefineRound["lines"], label: string): string | 
 // A label's line across a round's images: what each said, whether they agree, and whether all said it.
 export type SeenRow = { label: string; said: Array<{ at: number; text: string }>; agree: boolean; everywhere: boolean };
 
-const normal = (text: string): string => text.toLowerCase().replace(/\s+/g, " ").trim();
-
 // The lines of every image in a round, one row per label: where the images say the same, the
 // line is shown once; where they disagree, the row lists what each one said.
 export function mergeSeen(seen: RefineRound["seen"]): SeenRow[] {
@@ -70,7 +69,7 @@ export function mergeSeen(seen: RefineRound["seen"]): SeenRow[] {
   }));
   return rows.map((row) => ({
     ...row,
-    agree: row.said.every((said) => normal(said.text) === normal(row.said[0].text)),
+    agree: row.said.every((said) => folded(said.text) === folded(row.said[0].text)),
     everywhere: row.said.length === seen.length,
   }));
 }
@@ -84,7 +83,7 @@ export const whereSaid = (row: SeenRow, total: number): string => {
 };
 
 // The stored copy of a picture, as a choice the describe step understands.
-export const storedPicture = (picture: StoredPicture): PanelPicture => {
+const storedPicture = (picture: StoredPicture): PanelPicture => {
   const id = picture.file.split("/").pop();
   return { kind: "reference", id, name: picture.name, preview: api.prompts.referenceUrl(picture.file, 160) };
 };

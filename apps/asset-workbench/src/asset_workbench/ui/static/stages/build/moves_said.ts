@@ -13,7 +13,7 @@ import type { MovesCatalog, MovesCharacter, MovesSession, MovesSource, Said, Sai
 // what is not wanted in every move, and the clip's canvas. Words read from a prompt or the catalog
 // belong to one character, so only where they came from is kept; words written by hand are kept
 // as they are.
-export type MovesSetup = { from: SaidFrom; text?: string; keeps: Record<string, boolean>; unwanted: string; canvas?: ClipCanvas };
+type MovesSetup = { from: SaidFrom; text?: string; keeps: Record<string, boolean>; unwanted: string; canvas?: ClipCanvas };
 
 const SETUP = "moves.setup";
 const FROMS: ReadonlyArray<SaidFrom> = ["prompt", "catalog", "none", "own"];
@@ -23,7 +23,7 @@ const isSetup = (value: unknown): boolean =>
 
 export const readSetup = (): MovesSetup | null => pref<MovesSetup | null>(SETUP, null, isSetup);
 
-export function setupOf(session: MovesSession): MovesSetup {
+function setupOf(session: MovesSession): MovesSetup {
   const { from, text } = session.said;
   return { from, ...(from === "own" ? { text } : {}), keeps: session.keeps, unwanted: session.unwanted, canvas: session.canvas };
 }

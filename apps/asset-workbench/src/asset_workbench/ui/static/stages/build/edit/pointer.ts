@@ -49,7 +49,6 @@ export type PointerEnv = {
 };
 
 export type Pointer = {
-  viewportPoint: (event: ClientPoint) => Point;
   pixelAt: (event: ClientPoint) => Point;
   targetFrames: () => Frame[];
   checkAll: () => void;
@@ -222,7 +221,6 @@ function onPointerUp(env: PointerEnv, event?: PointerEvent): void {
 export function makePointer(env: PointerEnv): Pointer {
   const { live } = env;
   return {
-    viewportPoint: (event) => viewportPoint(env, event),
     pixelAt: (event) => pixelAt(env, event),
     targetFrames: () => targetFrames(env),
     // Read through `live`, so the keys' handler (bound once) checks the frames there are now.

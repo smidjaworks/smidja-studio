@@ -44,7 +44,7 @@ export function VariationDock({ ask, act, onClose }: VariationDockProps): JSX.El
 
 type VariationBarProps = { base: Character; onBack: () => void; onMade: (made: MadeVariation) => void; onOtherWays: () => void };
 
-export function VariationBar({ base, onBack, onMade, onOtherWays }: VariationBarProps): JSX.Element {
+function VariationBar({ base, onBack, onMade, onOtherWays }: VariationBarProps): JSX.Element {
   const { byId } = useLibrary();
   const her = asPicture(base.portrait, byId, base.name);
   if (!her) {

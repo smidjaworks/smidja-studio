@@ -77,7 +77,7 @@ export type SheetState = {
   name: string; lines: Record<string, SheetLine>; result: FrameSet | null; sheet: BuiltSheet | null; failed: string | null;
 };
 
-export type MovesPhase = "ask" | "pick" | "sheet";
+type MovesPhase = "ask" | "pick" | "sheet";
 export type MovesSession = {
   phase: MovesPhase; faces: string; rows: Record<string, MoveRow> | null; keeps: Record<string, boolean>;
   said: Said; unwanted: string; canvas: ClipCanvas;
@@ -90,7 +90,7 @@ export const newSession = (): MovesSession => ({
 });
 
 export const faceOf = (faces: string) => FACES.find((face) => face.value === faces) || FACES[0];
-export const wayOf = (faces: string): string => modelPrompt(faceOf(faces).way);
+const wayOf = (faces: string): string => modelPrompt(faceOf(faces).way);
 
 /** The words a move starts from. */
 export function motionOf(name: string, faces: string): string {

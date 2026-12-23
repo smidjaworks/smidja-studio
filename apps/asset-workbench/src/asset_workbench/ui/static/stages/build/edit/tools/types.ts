@@ -4,7 +4,6 @@
 import type { ComponentChildren, ComponentType } from "preact";
 import type { IconProps } from "../../../../ui/icons.js";
 import type { Sampler } from "../../../../ui/color_box.js";
-import type { Toaster } from "../../../../ui/banner.js";
 import type { How } from "../model/mask.js";
 import type { Role } from "../model/layers.js";
 import type { Session } from "../model/session.js";
@@ -66,7 +65,6 @@ export type ToolCtx = {
     zoom: () => number;
   };
   settings: { get: () => EditSettings; set: (patch: SettingsPatch) => void };
-  ui: { banner: Toaster };
   selection: {
     pick: (pick: (frame: Frame) => Uint8Array, how: How) => void;
     nudge: (dx: number, dy: number) => boolean;

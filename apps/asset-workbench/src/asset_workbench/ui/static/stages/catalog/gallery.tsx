@@ -19,7 +19,7 @@ import { ImageTile } from "../../shared/imagetile.js";
 import { TileSize, tileClass, useTileSize } from "../../shared/tilesize.js";
 import { DRAWN_FROM } from "../../shared/character_refs.js";
 import type { RefRole } from "../../shared/character_refs.js";
-import { linkLabel, linkThumb, useLibrary } from "./portrait.js";
+import { linkLabel, linkThumb, sameLink, useLibrary } from "./portrait.js";
 import type { LibraryById } from "./portrait.js";
 import { ReferencesDialog } from "./references_dialog.js";
 import { GalleryBulk, GalleryPanel } from "./gallery_panel.js";
@@ -34,8 +34,7 @@ const FILTERS: ReadonlyArray<[GalleryFilter, string]> = [["all", w("all")], ["re
 // What a picture added under a filter is: what the filter shows, a reference under *all*.
 const addedAs = (filter: GalleryFilter): RefRole => (filter === "all" ? DRAWN_FROM : filter);
 
-const isPortraitOf = (character: Character, ref: GalleryRef): boolean => !!character.portrait
-  && character.portrait.kind === ref.kind && character.portrait.ref === ref.ref && (character.portrait.project || null) === (ref.project || null);
+const isPortraitOf = (character: Character, ref: GalleryRef): boolean => !!character.portrait && sameLink(ref, character.portrait);
 
 type GalleryViewProps = { character: Character; act: Act };
 
@@ -120,7 +119,7 @@ type GalleryTileProps = {
 // One picture: the app's card (`ImageTile`), the whole picture on the checker, what it is at its
 // foot, *portrait* at the top right, the tick that adds it to the picked or takes it out, and its
 // caption under it (its name when it has none). One whose file is gone wears the card's `missing`.
-export function GalleryTile({ link, byId, isPortrait, isPicked, onClick, onTick, onOpen }: GalleryTileProps): JSX.Element {
+function GalleryTile({ link, byId, isPortrait, isPicked, onClick, onTick, onOpen }: GalleryTileProps): JSX.Element {
   const name = link.caption || linkLabel(link, byId);
   const marks = <>
     {isPortrait && <span class="cat-gtile-mark top">{t("portrait")}</span>}

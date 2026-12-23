@@ -40,7 +40,7 @@ function halfHull(list: number[][]): number[][] {
 }
 
 // The convex hull of some pixels (Andrew's monotone chain), counter-clockwise on screen.
-export function hull(points: number[][]): number[][] {
+function hull(points: number[][]): number[][] {
   const pts = [...new Map(points.map((p) => [p[0] + "," + p[1], p])).values()].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   if (pts.length < 3) return pts;
   return [...halfHull(pts), ...halfHull([...pts].reverse())];
@@ -48,7 +48,7 @@ export function hull(points: number[][]): number[][] {
 
 // An outline thinned to at most `max` corners by dropping the corner that adds the least area, so a
 // notch that matters stays and a wobble goes.
-export function thin(corners: number[][], max: number): number[][] {
+function thin(corners: number[][], max: number): number[][] {
   const out = [...corners];
   while (out.length > Math.max(3, max)) {
     let least = 0;

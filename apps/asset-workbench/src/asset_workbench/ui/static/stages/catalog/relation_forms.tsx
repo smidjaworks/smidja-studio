@@ -7,18 +7,23 @@ import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { t, tc } from "../../lib/i18n.js";
+import { useAction } from "../../ui/action.js";
 import { SelectBox } from "../../ui/select.js";
 import { Segmented } from "../../ui/toggles.js";
 import { TextArea, TextField } from "../../ui/fields.js";
 import { ConfirmButton, Field } from "./fields.js";
-import { kindOptions, nameOf } from "./relation_model.js";
+import { saveTie } from "./relation_menus.js";
+import { kindOptions, nameOf, reversed, tieTitle, tieWhat } from "./relation_model.js";
 import type { CharacterRelation, RelationKind } from "../../shared/relation_kinds.js";
 import type { Act, CatalogData } from "./state.js";
+
+// The longest a tie's label is typed: a few words, drawn on its line.
+const LABEL_MAX = 80;
 
 type Ways = { mutual: boolean; onChange: (mutual: boolean) => void };
 
 // Both ways or one way, as the canvas says it.
-export function WaysField({ mutual, onChange }: Ways): JSX.Element {
+function WaysField({ mutual, onChange }: Ways): JSX.Element {
   return <Segmented label={t("which way")} value={mutual ? "both" : "one"} onChange={(way: string) => onChange(way === "both")}
     options={[["both", t("both ways")], ["one", tc("tie", "one way")]]} />;
 }
@@ -44,19 +49,20 @@ export function RelateForm({ data, act, fromId, initial, onDone, onSaved }: Rela
   const [kind, setKind] = useState<RelationKind>("family");
   const [label, setLabel] = useState("");
   const [mutual, setMutual] = useState(false);
-  const relate = () => act(api.catalog.relations.save({ from_id: from, to_id: to, kind, label: label.trim(), mutual }),
-    t("tied {from} and {to}", { from: nameOf(data, from), to: nameOf(data, to) })).then((saved) => { if (saved) { onDone(); onSaved?.(saved.id); } });
+  const saving = useAction();
+  const relate = () => saving.run(() => saveTie(act, data, { from_id: from, to_id: to, kind, label: label.trim(), mutual })
+    .then((saved) => { if (saved) { onDone(); onSaved?.(saved.id); } }));
   return (
     <div class="panel cat-inline rel-form" role="group" aria-label={t("relate")}>
       {!fromId && <Field label={t("from")}><SelectBox label={t("from")} value={from} options={characterOptions(data, "")} onChange={(e) => setFrom(e.currentTarget.value)} /></Field>}
       <Field label={t("to")}><SelectBox label={t("to")} value={to} placeholder={t("choose a character")} options={characterOptions(data, from)} onChange={(e) => setTo(e.currentTarget.value)} /></Field>
       <Field label={fromId ? t("{name} is their", { name: nameOf(data, fromId) }) : t("kind")}>
         <SelectBox label={t("kind")} value={kind} options={kindOptions()} onChange={(e) => setKind(e.currentTarget.value as RelationKind)} /></Field>
-      <Field as="label" label={t("label")}><TextField bare label={t("label")} value={label} maxLength={80} placeholder={t("mother, sister, rival since the frost festival")}
+      <Field as="label" label={t("label")}><TextField bare label={t("label")} value={label} maxLength={LABEL_MAX} placeholder={t("mother, sister, rival since the frost festival")}
         onInput={(e) => setLabel(e.currentTarget.value)} onEnter={() => { if (to) relate(); }} /></Field>
       <div class="cat-row rel-form-foot"><WaysField mutual={mutual} onChange={setMutual} /><span class="grow"></span>
         <button type="button" class="btn text" onClick={onDone}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={!from || !to} onClick={relate}>{t("relate")}</button></div>
+        <button type="button" class="btn filled" disabled={!from || !to || saving.busy} aria-busy={saving.busy} onClick={relate}>{t("relate")}</button></div>
     </div>
   );
 }
@@ -72,16 +78,16 @@ export function TieEditor({ data, act, relation, onGone }: TieEditorProps): JSX.
   const to = nameOf(data, relation.to_id);
   return (
     <aside class="panel cat-inline rel-editor" aria-label={t("the tie")}>
-      <div><h3>{from} {relation.mutual ? "⇄" : "→"} {to}</h3><span class="hint">{t("a tie kept in the catalog")}</span></div>
+      <div><h3>{tieTitle(data, relation)}</h3><span class="hint">{t("a tie kept in the catalog")}</span></div>
       <Field label={t("kind")}><SelectBox label={t("kind")} value={relation.kind} options={kindOptions()} onChange={(e) => save({ kind: e.currentTarget.value as RelationKind })} /></Field>
-      <Field as="label" label={t("label")}><TextField bare label={t("label")} value={label} maxLength={80} onInput={(e) => setLabel(e.currentTarget.value)}
+      <Field as="label" label={t("label")}><TextField bare label={t("label")} value={label} maxLength={LABEL_MAX} onInput={(e) => setLabel(e.currentTarget.value)}
         onBlur={() => { if (label !== relation.label) save({ label }); }} onEnter={() => save({ label })} /></Field>
       <WaysField mutual={relation.mutual} onChange={(mutual) => save({ mutual })} />
       <TextArea label={t("note · markdown")} rows={6} value={note} maxLength={4000} onInput={(e) => setNote(e.currentTarget.value)}
         onBlur={() => { if (note !== relation.note) save({ note }); }} />
       <div class="cat-row"><button type="button" class="btn text" title={t("{to} is {from}'s, instead", { from, to })}
-        onClick={() => save({ from_id: relation.to_id, to_id: relation.from_id })}>{t("reverse")}</button><span class="grow"></span>
-        <ConfirmButton what={t("the tie between {from} and {to}", { from, to })} kind={t("tie")}
+        onClick={() => save(reversed(relation))}>{t("reverse")}</button><span class="grow"></span>
+        <ConfirmButton what={tieWhat(data, relation)} kind={t("tie")}
           onConfirm={() => act(api.catalog.relations.remove(relation.id), t("removed the tie")).then(onGone)} /></div>
     </aside>
   );

@@ -12,7 +12,7 @@ import type { FrameSource, ListedSet, ListedSheet } from "./frame_sets_model.js"
 // A set in the tree: the set, the sheets packed from it, and the set it was made from (by its name
 // as it is now, and the version it was made from when that is known).
 export type TreeSet = { set: ListedSet; sheets: ListedSheet[]; from: { name: string; version: number | null } | null };
-export type TreeVariation = { character: SetCharacter; sets: TreeSet[] };
+type TreeVariation = { character: SetCharacter; sets: TreeSet[] };
 export type TreeCharacter = { character: SetCharacter; label: string; sets: TreeSet[]; variations: TreeVariation[] };
 export type SetTree = { characters: TreeCharacter[]; none: TreeSet[] };
 

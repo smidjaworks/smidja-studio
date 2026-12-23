@@ -13,9 +13,9 @@ import { MAX_TAG_LENGTH } from "../shared/tag_editor.js";
 import { t, tn } from "../lib/i18n.js";
 
 // The most tags a look puts on its pictures besides its look tag (the server's MAX_LOOK_TAGS).
-export const MAX_LOOK_TAGS = 8;
+const MAX_LOOK_TAGS = 8;
 
-export type LookTagsDraft = { kept: string[]; struck: string[] };
+type LookTagsDraft = { kept: string[]; struck: string[] };
 type Saved = { tags: string[]; struck: string[] };
 
 // Kept becomes struck and struck kept; a tag added here and struck again is simply gone.
@@ -31,7 +31,7 @@ export function added(draft: LookTagsDraft, tag: string): LookTagsDraft {
 }
 
 // How many tags the pictures would gain or lose on "apply".
-export function changeCount(draft: LookTagsDraft, saved: Saved): number {
+function changeCount(draft: LookTagsDraft, saved: Saved): number {
   return draft.kept.filter((tag) => !saved.tags.includes(tag)).length + saved.tags.filter((tag) => !draft.kept.includes(tag)).length;
 }
 

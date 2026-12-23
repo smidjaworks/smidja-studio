@@ -14,6 +14,8 @@ export type CoverageMatrix = Answer<"getCatalogCoverage">;
 export type Character = Schema<"Character">;
 export type AnimType = Schema<"AnimType">;
 export type CatalogAnimation = Schema<"Animation">;
+// A cell's slots by direction ("" for a single direction).
+export type SlotRows = Record<string, CatalogAnimation | undefined>;
 export type CatalogLink = Schema<"Link">;
 export type ItemSlot = Schema<"ItemSlot">;
 export type CharacterItem = Schema<"CharacterItem">;
@@ -44,7 +46,6 @@ export type CatalogContext = {
   matrix: CoverageMatrix;
   act: Act;
   open: (drawer: CatalogDrawer) => void;
-  reload: () => Promise<void>;
   onOpenSet?: OpenSet;
   onUseProject?: UseProject;
   onOpenBoard?: OpenBoard;

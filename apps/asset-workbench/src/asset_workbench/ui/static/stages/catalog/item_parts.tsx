@@ -11,7 +11,7 @@ import { IconButton } from "../../ui/icon_button.js";
 import { Avatar } from "../../shared/catalog_status.js";
 import { linkThumb } from "./portrait.js";
 import type { LibraryById } from "./portrait.js";
-import { itemsFor, slotHint } from "./items_model.js";
+import { HOW_CHOICES, LAYER_CHOICES, itemsFor, slotHint } from "./items_model.js";
 import type { How, Layer } from "./items_model.js";
 import type { CatalogAsset, CatalogData, CharacterItem, ItemSlot } from "./state.js";
 import { t } from "../../lib/i18n.js";
@@ -19,7 +19,7 @@ import { t } from "../../lib/i18n.js";
 type ItemChipProps = { asset: CatalogAsset; byId: LibraryById; detail?: string; onRemove?: () => void };
 
 // An item: its picture and name, the line beneath, and × to take it out of where it is.
-export function ItemChip({ asset, byId, detail, onRemove }: ItemChipProps): JSX.Element {
+function ItemChip({ asset, byId, detail, onRemove }: ItemChipProps): JSX.Element {
   return (
     <span class="item-chip">
       <Avatar name={asset.name} size="s" src={linkThumb(asset.source, byId, 64)} />
@@ -54,14 +54,12 @@ function SlotPick({ data, slot, onPick }: { data: CatalogData; slot: ItemSlot; o
 
 // Attached or drawn in (an outfit is only drawn in), and front or behind while attached.
 function SlotHow({ slot, held, onChange }: { slot: ItemSlot; held: CharacterItem; onChange: (change: SlotChange) => void }): JSX.Element {
-  const hows: [How, string][] = [["attached", t("attached")], ["drawn_in", t("drawn in")]];
-  const layers: [Layer, string][] = [["front", t("in front")], ["behind", t("behind")]];
   return (
     <span class="slot-how">
-      {held.how === "attached" && <Segmented label={t("drawn in front of her or behind")} value={held.layer} options={layers}
+      {held.how === "attached" && <Segmented label={t("drawn in front of her or behind")} value={held.layer} options={LAYER_CHOICES}
         onChange={(layer: Layer) => onChange({ layer })} />}
       <Segmented label={t("attached or drawn in")} value={held.how} disabled={slot.drawn_only}
-        options={slot.drawn_only ? [hows[1]] : hows} onChange={(how: How) => onChange({ how })} />
+        options={slot.drawn_only ? HOW_CHOICES.filter(([how]) => how === "drawn_in") : HOW_CHOICES} onChange={(how: How) => onChange({ how })} />
     </span>
   );
 }

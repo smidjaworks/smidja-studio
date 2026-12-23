@@ -81,13 +81,13 @@ export function useLooks(onMarks?: ((images: Render[]) => void) | null) {
   return { looks, unread, reread: () => setAsked((n: number) => n + 1), pick, isRunning, progress, group, merge, rename, edit, stop: () => cancel() };
 }
 
-export type LooksState = ReturnType<typeof useLooks>;
+type LooksState = ReturnType<typeof useLooks>;
 
 // `name` is what the head shows (the look's own, else "look A"); `count` all its renders, shown or not.
-export type LookGroup<T> = {
+type LookGroup<T> = {
   at: number; name: string; summary: string; tag: string | null; tags: string[]; struck: string[]; count: number; items: T[];
 };
-export type LaidLooks<T> = { groups: LookGroup<T>[]; ungrouped: T[] };
+type LaidLooks<T> = { groups: LookGroup<T>[]; ungrouped: T[] };
 
 // The saved groups laid over what the gallery shows now: each group keeps only its renders
 // that pass the filters, and the shown renders in no group come last.
@@ -111,7 +111,7 @@ function LookTag({ tag, onRename }: { tag: string | null; onRename: (tag: string
     ariaLabel={tag ? t("tag {tag}, rename it", { tag }) : t("give this look a tag")}>{tag ? `# ${tag}` : t("+ tag")}</InlineName>;
 }
 
-export type LookTarget = { ids: string[]; label: string; why: string; note: string; ticked: number };
+type LookTarget = { ids: string[]; label: string; why: string; note: string; ticked: number };
 
 function targetLabel(ticked: number, shown: number, left: number): string {
   if (ticked > 0) return left > 0 ? t("group the first {n} selected", { n: MAX }) : t("group the {n} selected by look", { n: ticked });
@@ -122,7 +122,7 @@ function targetLabel(ticked: number, shown: number, left: number): string {
 // the pictures to group can be picked in this layout; with none ticked, the first MAX shown go.
 // `ids` is empty when the run cannot start, and `why` then says what to do. `note` is a hint
 // that does not block (some are left for the next run).
-export function lookTarget(pictures: ReadonlyArray<Shown>, selected: ReadonlySet<string>, minimum = MIN): LookTarget {
+function lookTarget(pictures: ReadonlyArray<Shown>, selected: ReadonlySet<string>, minimum = MIN): LookTarget {
   const ticked = pictures.filter((item) => selected.has(item.id));
   const pool = ticked.length > 0 ? ticked : pictures;
   const take = pool.slice(0, MAX).map((item) => item.id);
@@ -157,7 +157,7 @@ function Tools({ state, target, why, onClear }: ToolsProps): JSX.Element {
 }
 
 // What the bar over the looks reads: the renders shown, those ticked, and clearing them.
-export type LooksBarProps<T extends Shown> = {
+type LooksBarProps<T extends Shown> = {
   state: LooksState;
   shown: T[];
   selected?: ReadonlySet<string> | null;
@@ -165,7 +165,7 @@ export type LooksBarProps<T extends Shown> = {
 };
 
 // What a look's head acts with: keep them, the catalog, build.
-export type LookHeadProps<T extends Shown> = {
+type LookHeadProps<T extends Shown> = {
   state: LooksState;
   onKeep: (items: T[]) => void;
   onBuild?: ((items: T[]) => void) | null;

@@ -22,6 +22,7 @@ export type PlacingEnv = {
   showBanner: Toaster;
   capture: (event: PointerEvent) => void;
   pixelAt: (event: { clientX: number; clientY: number }) => Point;
+  // The frames a mark lands on: this one and the checked, as every other act of the page.
   targetIndices: () => number[];
   lassoPts: { current: number[][] };
   lastCorner: { current: number | null };
@@ -86,9 +87,6 @@ export function marksHeld({ store, setSaved, bump }: PlacingEnv): MarksHeld {
 
 export const frameIndices = (at: PlaceCtx): number[] => at.live.current.frames.map((f) => f.index);
 
-// The frames a mark lands on: this one and the checked, as every other act of the page.
-export const anchorTargets = (at: PlaceCtx): number[] => at.targetIndices();
-
 export function frameSize(at: PlaceCtx): Size | null {
   const f = at.store.frames.get(at.live.current.active);
   return f ? { width: f.width, height: f.height } : null;
@@ -118,5 +116,5 @@ export function put(at: PlaceCtx, kind: MarkKind, value: MarkBox, name = ""): vo
   } else {
     make = clampShape(value, size);
   }
-  at.setHeld(marks.place(at.currentMarks(), anchorTargets(at), kind, make, name));
+  at.setHeld(marks.place(at.currentMarks(), at.targetIndices(), kind, make, name));
 }

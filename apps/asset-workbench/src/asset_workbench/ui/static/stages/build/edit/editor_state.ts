@@ -25,11 +25,11 @@ import type { ToolCtx } from "./tools/index.js";
 import type { FrameEntry, Live, LiveState, Survey } from "./live.js";
 import type { FrameWork, Point } from "./model/types.js";
 
-// The host's normalise dialog (stages/build/normalise.js), behind the filmstrip's "normalise…".
-export type NormaliseProps = {
+// The host's normalise dialog (stages/build/normalise.tsx), behind the filmstrip's "normalise…".
+type NormaliseProps = {
   character: CharacterSettings;
   standing: { name: string; height: number } | null;
-  frames: FrameEntry[];
+ 
   revision: string;
   hands: () => Record<number, FrameWork>;
   busy: boolean;

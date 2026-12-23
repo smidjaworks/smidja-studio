@@ -24,7 +24,7 @@ import type { SoundAction, SoundDraft } from "./sounds_model.js";
 import type { Act, OpenSoundTab } from "./state.js";
 
 // A track's name as the library labels it, else its id.
-export const trackName = (byId: LibraryById, id: string): string => byId.get(id)?.label || byId.get(id)?.prompt || id;
+const trackName = (byId: LibraryById, id: string): string => byId.get(id)?.label || byId.get(id)?.prompt || id;
 
 type SoundAddProps = {
   action: SoundAction;

@@ -2,6 +2,7 @@
 // matrix of every combination, a pasted list one prompt per item, each checked against the batch.
 // Pure, so the dialog and a test read the same rules.
 import { joined } from "../../lib/format.js";
+import { folded } from "./prompts_model.js";
 
 
 // A list number or bullet at the start of a line: "1. ", "2) ", "- ", "* ".
@@ -16,7 +17,7 @@ const ESCAPED = "{}|";
 
 // A piece of the text: said as it is, or a choice of words.
 type Part = string | string[];
-export type PasteMode = "numbered" | "blank" | "lines" | "one";
+type PasteMode = "numbered" | "blank" | "lines" | "one";
 export type OwnRow = { label: string; prompt: string; axes: string[] };
 // A row the field makes; `twin` is the label of the batch's row with the same words (null: repeated above).
 export type MadeRow = OwnRow & { twin?: string | null };
@@ -119,8 +120,6 @@ export function splitPasted(text: string, mode: PasteMode): string[] {
   return items.map((item) => item.trim().replace(LEAD, "").trim()).filter(Boolean);
 }
 
-const same = (text: string): string => text.toLowerCase().replace(/\s+/g, " ").trim();
-
 // Everything the field makes: the mode it was read in, how many prompts the braces make
 // (counted before any is written out), and each prompt with its label, axes and whether it is
 // already in the batch (or repeated above), which leaves it out.
@@ -130,10 +129,10 @@ export function readOwn(text: string, label: string, rows: ReadonlyArray<{ promp
   const count = items.reduce((total, item) => total + expand(item, 0).count, 0);
   const braces = items.some((item) => expand(item, 0).axes.length > 0);
   if (count > MATRIX_MAX) return { mode, braces, count, made: [] };
-  const seen = new Map<string, string | null>(rows.map((row) => [same(row.prompt), row.label]));
+  const seen = new Map<string, string | null>(rows.map((row) => [folded(row.prompt), row.label]));
   const made = items.flatMap((item) => matrixRows(label, item)).map((row) => {
-    const twin = seen.get(same(row.prompt));
-    if (twin === undefined) seen.set(same(row.prompt), null);
+    const twin = seen.get(folded(row.prompt));
+    if (twin === undefined) seen.set(folded(row.prompt), null);
     return { ...row, twin: twin === undefined ? undefined : twin };
   });
   return { mode, braces, count, made };

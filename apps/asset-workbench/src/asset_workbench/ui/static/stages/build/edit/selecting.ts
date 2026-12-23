@@ -14,13 +14,19 @@ import { redoable, stepLayout, undoable } from "./model/layout.js";
 import { stepGroup } from "./model/history.js";
 import type { Live } from "./live.js";
 import type { Toaster } from "../../../ui/banner.js";
-import { tn } from "../../../lib/i18n.js";
+import { tn, tw, w } from "../../../lib/i18n.js";
 import type { Frame, FrameOp } from "./model/types.js";
 
 // What the selection section's buttons and keys do to the selected pixels.
 export type SelectionAct = "erase" | "fill" | "recolour" | "darker" | "lighter";
 
-export type SelectingEnv = {
+// What the history calls each.
+const ACT_STEPS: Record<SelectionAct, string> = {
+  erase: w("erase selection"), fill: w("fill selection"), recolour: w("recolour selection"),
+  darker: w("darker selection"), lighter: w("lighter selection"),
+};
+
+type SelectingEnv = {
   bump: () => void;
   ctx: ToolCtx;
   ctxRef: RefObject<ToolCtx | null>;
@@ -116,13 +122,13 @@ function actOnSelection(env: SelectingEnv, kind: SelectionAct): void {
   for (const target of session.targets) {
     const { frame: f, layers } = target;
     const selection = f.selection!; // only frames with a selection were handed to the session
-    if (kind === "erase") sel.eraseSelected(f, layers, selection);
+    if (kind === "erase") sel.eraseSelected(layers, selection);
     else if (kind === "fill") sel.fillSelected(f, layers, selection, rgb);
     else if (kind === "recolour") sel.recolourSelected(f, layers, selection, rgb);
     else sel.shadeSelected(f, layers, selection, kind === "darker" ? -shade : shade);
     session.touched(target, sel.rectOf(selection, f.width));
   }
-  ctx.doc.commit(session, `${kind} selection`);
+  ctx.doc.commit(session, tw(ACT_STEPS[kind]));
 }
 
 // The frame's op undo (dir -1) or redo (dir 1) would take, if any.
@@ -167,7 +173,7 @@ function step(env: SelectingEnv, dir: number): void {
 }
 
 export function makeSelecting(env: SelectingEnv): Selecting {
-  const { frame, store, finishOps, bump } = env;
+  const { store, bump } = env;
   return {
     pickSelection: (pick, how) => pickSelection(env, pick, how),
     selectNow: (event) => selectNow(env, event),

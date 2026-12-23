@@ -42,7 +42,7 @@ let GROUP = 0;
 export const nextGroup = (): number => ++GROUP;
 const PAD: Spec = { flip: null, angle: 0 };
 
-export type TransformingEnv = {
+type TransformingEnv = {
   bump: () => void;
   ctx: ToolCtx;
   finishOps: (frames: Frame[]) => void;
@@ -58,9 +58,9 @@ export type TransformingEnv = {
 
 // The frame as a free turn would leave it: its picture, its size, where its corner sits on the frame.
 export type TurnPreview = { data: Pixels; width: number; height: number; dx: number; dy: number };
-export type TransformKnobs = Partial<TransformSettings>;
+type TransformKnobs = Partial<TransformSettings>;
 // What a turn lands on: this frame and the checked, the selected pixels, or every frame.
-export type TransformOn = "frame" | "selection" | "every";
+type TransformOn = "frame" | "selection" | "every";
 
 export type Transforming = {
   apply: (spec: Spec, on?: TransformOn, indices?: number[] | null, knobs?: TransformKnobs | null) => Promise<void>;
@@ -111,7 +111,7 @@ function liftAndTurn(f: Frame, layers: RoleLayers, selection: Uint8Array, g: Geo
   }
   const moved = resample(lifted, 4, g, smooth);
   const landed = moveMask(selection, g);
-  sel.eraseSelected(f, layers, selection);
+  sel.eraseSelected(layers, selection);
   layOnPaint(layers.paint.data, moved);
   return landed;
 }
@@ -210,7 +210,7 @@ async function apply(env: TransformingEnv, spec: Spec, on: TransformOn = "frame"
 
 // What a free turn turns about, in the frame's pixels, and the box drawn round it: the selection's
 // when this frame has one, else the frame's.
-function boxOf(env: TransformingEnv, f: Frame | null | undefined): Rect | null {
+function boxOf(f: Frame | null | undefined): Rect | null {
   if (!f) return null;
   const r = f.selection ? sel.rectOf(f.selection, f.width) : null;
   return r || { x: 0, y: 0, w: f.width, h: f.height };
@@ -241,7 +241,7 @@ export function makeTransforming(env: TransformingEnv): Transforming {
       const here = env.store.frames.get(env.live.current.active);
       return apply(env, spec, here && here.selection ? "selection" : "frame");
     },
-    boxOf: (f) => boxOf(env, f),
+    boxOf,
     previewOf: (f, angle) => previewOf(env, f, angle),
     bump: env.bump,
   };

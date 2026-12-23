@@ -13,6 +13,7 @@ import type { AnimType, CatalogAnimation, CatalogData, Character, CoverageMatrix
 
 const ROOM = 120; // px the tallest sprite may stand at "fit"
 export const SAY = 40; // px under a side's floor: its name and readout
+export const LOW = 96; // px a side stands high at the least, an empty slot's box too
 const NARROW = 128; // px a side's cell is at the least (an empty slot and its button fit)
 
 type GridPlace = Record<string, [column: number, row: number]>;
@@ -45,10 +46,11 @@ export function sidesOf(data: CatalogData, character: Character, row: CoverageRo
 
 export type SidesSize = { zoom: number; high: number; wide: number };
 
-// The zoom, and every side as high and as wide as the largest, so the layout's grid is even.
+// The zoom, and every side as high and as wide as the largest (and a little air), so the layout's
+// grid is even.
 export function sizeOf(known: Anim[], zoomChosen: Zoom): SidesSize {
   const zoom = fitZoom(zoomChosen, Math.max(0, ...known.map((a) => a.height)), ROOM);
-  const high = Math.max(96, ...known.map((a) => (a.box ? (a.box.bottom + 1) * zoom : a.height * zoom))) + 8;
+  const high = Math.max(LOW, ...known.map((a) => (a.box ? (a.box.bottom + 1) * zoom : a.height * zoom))) + 8;
   const wide = Math.max(NARROW, ...known.map((a) => a.width * zoom + 16));
   return { zoom, high, wide };
 }

@@ -91,7 +91,7 @@ async function putJson<T>(url: string, payload: unknown): Promise<T> {
 }
 
 // An image answer as an object URL; the caller revokes it when done.
-export async function postImage(url: string, payload: unknown): Promise<string> {
+async function postImage(url: string, payload: unknown): Promise<string> {
   return URL.createObjectURL(await (await post(url, payload)).blob());
 }
 

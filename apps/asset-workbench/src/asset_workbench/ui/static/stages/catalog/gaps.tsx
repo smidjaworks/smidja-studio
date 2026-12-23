@@ -28,7 +28,7 @@ import { t, tw } from "../../lib/i18n.js";
 type WorkItem = Schema<"WorkItem">;
 type Gaps = Answer<"getGaps">;
 // Items of one owner and animation that share a status, as one line.
-export type GapLine = WorkItem & { directions: string[]; animationIds: string[]; directionText: string };
+type GapLine = WorkItem & { directions: string[]; animationIds: string[]; directionText: string };
 type GapGroup = { key: string; owner_id: string; name: string; detail: string; kind: WorkItem["kind"]; lines: GapLine[] };
 
 // Items of one owner and animation that share a status, priority and note become one line. The server

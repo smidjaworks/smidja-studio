@@ -114,7 +114,7 @@ export function mergeTarget(layout: Layout, id: string): Slot | null {
 //   merge    `upper` (at `at`) laid onto `lower`: `data` holds each frame's upper, lower before, lower after
 type LayoutOpType = { apply: (layout: Layout, frames: HeldFrames, op: LayoutOp, side: Side) => void };
 
-export const LAYOUT_OPS: Record<string, LayoutOpType> = {
+const LAYOUT_OPS: Record<string, LayoutOpType> = {
   add: {
     apply(layout, frames, op, side) {
       if (op.type !== "add") return;
@@ -160,7 +160,7 @@ function applyMerge(layout: Layout, frames: HeldFrames, op: Extract<LayoutOp, { 
     op.restore?.forEach((put) => put());
     op.restore = undefined;
     const merged = new Map([...frames].filter(([index]) => op.data.has(index))
-      .map(([, f]) => [f, mergedData(f, layerOf(f, op.upper.id)!, layerOf(f, op.lower)!)])); // both are in the layout until the take below
+      .map(([, f]) => [f, mergedData(layerOf(f, op.upper.id)!, layerOf(f, op.lower)!)])); // both are in the layout until the take below
     take(layout, frames, op.upper.id);
     merged.forEach((data, f) => { layerOf(f, op.lower)!.data = data; }); // the lower layer stays in the layout
     return;
@@ -231,7 +231,7 @@ export function stepLayout(layout: Layout, frames: HeldFrames, dir: number): voi
 }
 
 // `upper` laid onto `lower` on one frame, as the composite would draw the two: a new lower.
-export function mergedData(frame: Frame, upper: Layer, lower: Layer): Pixels {
+export function mergedData(upper: Layer, lower: Layer): Pixels {
   const out = lower.data.slice();
   const o = upper.opacity;
   if (upper.kind === "mask") {

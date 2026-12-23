@@ -16,8 +16,7 @@ import { markRewriting, placeClipRewrite, placeRewrite, renumbered } from "./row
 import type { BatchRows } from "./use_batch.js";
 import { t } from "../../lib/i18n.js";
 
-// What generate does once a batch exists. "replace" is the only one that throws
-// work away, so it alone leaves an undo behind.
+// How long the undo of a *replace* stays offered: the only way of writing that throws work away.
 const UNDO_MS = 30000;
 let rewriteSeq = 0;
 

@@ -8,7 +8,7 @@ import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { Segmented } from "../../ui/toggles.js";
 import { AreaDetail, AreaList, approvedOf, mineOf } from "./background_areas.js";
-import { CatAdd, CatFrame, CatSearch, matches } from "./frame.js";
+import { CatAdd, CatFrame, CatSearch, matches, matrixGrid } from "./frame.js";
 import { Avatar, Ring, STATUSES, StatusTag, areaKindLabel, statusMeta } from "../../shared/catalog_status.js";
 import { sizeText } from "../../lib/format.js";
 import type { CatalogContext, CatalogData, CatalogDrawer } from "./state.js";
@@ -62,7 +62,7 @@ type AreaMatrixProps = { data: CatalogData; open: (drawer: CatalogDrawer) => voi
 
 export function AreaMatrix({ data, open, onEdit }: AreaMatrixProps): JSX.Element {
   const names = layerNames(data.backgrounds);
-  const grid = `grid-template-columns: 220px repeat(${Math.max(names.length, 1)}, minmax(0, 1fr)) 150px; min-width: ${220 + names.length * 112 + 190}px`;
+  const grid = matrixGrid(220, names.length);
   return (
     <div class="cat-mx-wrap"><div class="cat-mx" role="table" aria-label={t("backgrounds")}>
       <div class="cat-r head" role="row" style={grid}>

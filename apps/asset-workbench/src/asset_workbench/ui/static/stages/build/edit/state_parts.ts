@@ -83,7 +83,7 @@ export function useDocks(): DocksState {
 // A take of the set is its next version (sets and characters canvas 2026-11-22, A1); "save as a new
 // set…" beside a take's button asks a name first: what the take is (`body`, a derive's op and
 // knobs) and the name offered.
-export type NewSetAsk = { body: { op: string; [knob: string]: unknown }; name: string };
+type NewSetAsk = { body: { op: string; [knob: string]: unknown }; name: string };
 export type NewSetAskState = { newSetAsk: NewSetAsk | null; setNewSetAsk: (ask: NewSetAsk | null) => void };
 
 export function useNewSetAsk(): NewSetAskState {

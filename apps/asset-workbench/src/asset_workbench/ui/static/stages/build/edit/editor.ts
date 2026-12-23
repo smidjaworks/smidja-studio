@@ -80,7 +80,7 @@ const toolOf = (s: EditorState): Tool => toolById(s.settings.tool);
 
 // Whether a background removal is keyed here and saved as the set's next version: in a host that
 // keeps versions and makes takes of the set (A1).
-export const keysHereOf = (s: EditorState): boolean => !!(s.onDerive && s.version);
+const keysHereOf = (s: EditorState): boolean => !!(s.onDerive && s.version);
 
 // What the handlers bound once read at the moment they run, written on every render.
 function writeLive(s: EditorState): void {

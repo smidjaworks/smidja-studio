@@ -11,7 +11,7 @@ import { TextArea } from "../../ui/fields.js";
 import { t, tn, w } from "../../lib/i18n.js";
 
 // The section tags Music 3 knows, in the order a song usually runs.
-export const SONG_TAGS = ["intro", "verse", "pre-chorus", "chorus", "bridge", "hook", "inst", "solo", "outro"];
+const SONG_TAGS = ["intro", "verse", "pre-chorus", "chorus", "bridge", "hook", "inst", "solo", "outro"];
 
 // What the writer is given for a music target: an idea, the person's own lyrics, or nothing to sing.
 export const SONG_MODES: Array<[string, string, string]> = [
