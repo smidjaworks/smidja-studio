@@ -15,8 +15,12 @@ import (
 // Opening a Godot project's game from outside: `--open <folder> --find <res:// path>`, on the
 // command line that starts the app or on a second start's, which the running one hears.
 
-// keepWhere writes where this program is to the home, for the Godot addon to start it by.
+// keepWhere writes where this program is to the home, for the Godot addon to start it by. A window
+// attached to a checkout's server cannot start on its own, so it leaves an installed app's word.
 func (s *shell) keepWhere() {
+	if s.options.Attach != "" && appfile.Stands(s.home) {
+		return
+	}
 	if exe, err := os.Executable(); err == nil {
 		_ = appfile.Write(s.home, appfile.App{Exe: exe, Version: version})
 	}

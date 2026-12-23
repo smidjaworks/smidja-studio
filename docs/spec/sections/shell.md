@@ -892,7 +892,8 @@ another branch.
   window, else in a new one, at `#/game?tab=godot&find=<path>`; the page of a window already open
   moves there without loading again. A project not listed is listed first, its `.gitignore` left
   alone; a folder without `project.godot` only brings the window last in front. The home's
-  `desktop-app.json` (`{"exe", "version"}`, written at each start) says which program to start.
+  `desktop-app.json` (`{"exe", "version"}`, written at each start; a window attached to a checkout's server
+  leaves one whose program is there) says which program to start.
   In the window every *choose…* of a `FolderField` (and *choose files…* for a workflow, a video or a
   program) is the system's own file window, opened at the path shown (`lib/shell_pick.ts` posts
   `pick:<json>`, `internal/pick` reads it, the answer is a `smidja:picked` event); a field that

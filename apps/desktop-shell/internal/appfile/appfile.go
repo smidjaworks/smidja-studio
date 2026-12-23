@@ -17,6 +17,20 @@ type App struct {
 	Version string `json:"version"`
 }
 
+// Stands says whether home's file names a program that is still there.
+func Stands(home string) bool {
+	raw, err := os.ReadFile(filepath.Join(home, Name))
+	if err != nil {
+		return false
+	}
+	var app App
+	if json.Unmarshal(raw, &app) != nil || app.Exe == "" {
+		return false
+	}
+	_, err = os.Stat(app.Exe)
+	return err == nil
+}
+
 // Write replaces home's file whole, so a reader never sees half of one.
 func Write(home string, app App) error {
 	raw, err := json.Marshal(app)

@@ -39,22 +39,24 @@ export function useShellAsks() {
   // that place is drawn again and reads what it was asked to show from the address.
   const [isPaletteOpen, setPaletteOpen] = useState(false);
   // What the palette opens on: a file's path, from the address's `?find=` (the Godot addon's *find*).
-  const [paletteStart, setPaletteStart] = useState("");
+  // `count` is up with each ask, so the palette starts afresh on the same path asked for again.
+  const [paletteStart, setPaletteStart] = useState({ text: "", count: 0 });
   const find = useHashParam("find");
   useEffect(() => {
     if (!find) return;
-    setPaletteStart(find);
+    setPaletteStart(({ count }) => ({ text: find, count: count + 1 }));
     setPaletteOpen(true);
     setHashParams({ find: null });
   }, [find]);
-  const closePalette = (): void => { setPaletteOpen(false); setPaletteStart(""); };
+  const closePalette = (): void => { setPaletteOpen(false); setPaletteStart((held) => ({ ...held, text: "" })); };
   const [visit, setVisit] = useState(0);
   // ctrl+K (cmd+K) opens the palette from anywhere, a field included; a dialog open over the page
   // hears its keys first, so it stays the dialog's.
   useKeymap("shell", {
     palette: (event) => {
       event.preventDefault();
-      setPaletteOpen((isOpen) => !isOpen);
+      if (isPaletteOpen) closePalette();
+      else setPaletteOpen(true);
     },
   }, { typing: true });
   return {

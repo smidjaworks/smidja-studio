@@ -30,3 +30,23 @@ func TestTheFileSaysWhereTheAppIsNow(t *testing.T) {
 		t.Errorf("the home holds %v", left)
 	}
 }
+
+func TestItStandsWhileItsProgramIsThere(t *testing.T) {
+	home := t.TempDir()
+	if Stands(home) {
+		t.Error("no file stands")
+	}
+	program := filepath.Join(home, "Smidja Studio.exe")
+	if err := Write(home, App{Exe: program}); err != nil {
+		t.Fatal(err)
+	}
+	if Stands(home) {
+		t.Error("its program is not there")
+	}
+	if err := os.WriteFile(program, nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if !Stands(home) {
+		t.Error("its program is there")
+	}
+}

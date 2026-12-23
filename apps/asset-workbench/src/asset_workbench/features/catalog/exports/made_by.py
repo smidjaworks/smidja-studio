@@ -222,7 +222,9 @@ def _located(studio: Studio, asked: str) -> tuple[Path, str | None]:
         return path, rel
     path = Path(text)
     is_share = text.startswith(("\\\\", "//"))
-    if not path.is_absolute() or (is_share and not text.lower().startswith(str(folder).lower())):
+    if not path.is_absolute() or (
+        is_share and not str(path).lower().startswith(str(folder).lower())
+    ):
         raise _missing(asked)
     return path, _inside(folder, path)
 

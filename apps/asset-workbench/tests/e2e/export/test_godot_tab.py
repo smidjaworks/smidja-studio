@@ -223,6 +223,15 @@ def test_an_address_that_asks_for_a_file_opens_the_search_on_it(bare_workbench, 
     expect(page.get_by_role("option").first).to_contain_text(MOSS_IDLE)
     expect(page).to_have_url(re.compile(r"#/game\?tab=godot$"))
 
+    # Asked for again while the box says something else, and gone once the search is closed.
+    box.fill("something else")
+    page.evaluate("location.hash = '#/game?tab=godot&find=res%3A%2F%2Fart%2Fmoss_imp%2Fidle.tres'")
+    expect(box).to_have_value("res://art/moss_imp/idle.tres")
+    page.keyboard.press("Escape")
+    expect(box).to_have_count(0)
+    page.keyboard.press("Control+k")
+    expect(box).to_have_value("")
+
 
 def test_a_file_dropped_on_the_tab_says_what_made_it(bare_workbench, page, tmp_path):
     folder = _synced(bare_workbench, tmp_path)
