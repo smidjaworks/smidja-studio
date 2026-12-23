@@ -1194,6 +1194,26 @@ button.size-chip:hover { color: var(--text-primary); }
 .edit-options .transform-angle .knob { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
 .edit-options .transform-angle .dd { width: 112px; }
 .edit-options .transform-angle .dd-box { height: 26px; }
+/* The canvas tool (canvas_box.tsx): the room it adds under the frame, the canvas held by the crop
+   box's handles, what it leaves out under the scrim, and what each side gains. */
+.edit-viewport.canvasing { cursor: move; }
+.edit-viewport.canvasing .frame-wrap { isolation: isolate; }
+.canvas-room { position: absolute; z-index: -1; box-sizing: border-box; border-style: solid; }
+.canvas-room.clear { background: repeating-conic-gradient(var(--border-strong) 0 25%, var(--bg-panel-raised) 0 50%) 0 0 / 16px 16px border-box; }
+.canvas-was { inset: 0; }
+.canvas-box { position: absolute; box-sizing: border-box; border: 1px solid var(--accent-info); box-shadow: 0 0 0 100vmax var(--scrim); }
+.canvas-gain, .canvas-size { position: absolute; padding: 1px 5px; border-radius: var(--radius-sm); font-size: 11px; line-height: 16px;
+  font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; background: var(--on-media-bg); color: var(--on-media-text); }
+.canvas-gain.cut { color: var(--accent-warn); }
+.canvas-gain[data-side="left"] { right: 100%; top: 50%; margin-right: 8px; transform: translateY(-50%); }
+.canvas-gain[data-side="right"] { left: 100%; top: 50%; margin-left: 8px; transform: translateY(-50%); }
+.canvas-gain[data-side="top"] { bottom: 100%; left: 50%; margin-bottom: 8px; transform: translateX(-50%); }
+.canvas-gain[data-side="bottom"] { top: 100%; left: 50%; margin-top: 8px; transform: translateX(-50%); }
+.canvas-size { left: 0; top: 100%; margin-top: 8px; }
+.canvas-to { font-size: 12px; font-variant-numeric: tabular-nums; }
+.hud-chip.canvas-cuts { border-color: var(--accent-warn); color: var(--accent-warn); }
+.canvas-knobs { display: contents; }
+.canvas-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .frame-wrap.previewing canvas.pixels { visibility: hidden; }
 .transform-preview { position: absolute; image-rendering: pixelated; pointer-events: none; }
 .transform-box { position: absolute; box-sizing: border-box; border: 1px dashed var(--accent-info); pointer-events: none; transform-origin: 50% 50%; }

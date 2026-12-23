@@ -393,6 +393,8 @@ EDIT_STATES = [
       chain(rclick(".film-tile", nth=1), item("remove this frame…"))),
     s("edit-transform", "edit", "transform", EDIT,
       chain(rclick_at("canvas.pixels", 120, 120), lambda page: page.get_by_role("menuitem", name="transform").hover())),
+    s("edit-canvas", "edit", "canvas size", EDIT,
+      chain(rclick_at("canvas.pixels", 120, 120), item(re.compile("^canvas size")), button("+16 all round"), wait(".canvas-gain"))),
     s("edit-normalise", "edit", "normalise character size", EDIT, button("normalise…")),
     s("edit-crop", "edit", "crop the set", EDIT,
       chain(rclick(".film-tile"), item(re.compile("^crop…")), wait(".crop-veil.held .crop-box"))),

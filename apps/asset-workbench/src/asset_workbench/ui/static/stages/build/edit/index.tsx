@@ -23,7 +23,7 @@ import { nearbyShades } from "./pixels.js";
 import { useEditor } from "./editor.js";
 import type { Editor } from "./editor.js";
 import type { EditStageProps } from "./editor_state.js";
-import { canStep, cleanedOf } from "./editor_derived.js";
+import { canStep, canvasBarOf, cleanedOf } from "./editor_derived.js";
 import { panelDots, panelFoot, panelParts, panelScope } from "./editor_panel.js";
 import { transformBarOf, useTurnPreview } from "./turn_preview.js";
 import type { Turn } from "./turn_preview.js";
@@ -64,7 +64,7 @@ function EditOptions({ editor: e, tool, turn, redraw }: BarProps): JSX.Element {
     : null;
   return <OptionsBar tool={tool} settings={settings} setSettings={e.setSettings} canUndo={canStep(e, -1)} canRedo={canStep(e, 1)}
     onUndo={e.work.selecting.undo} onRedo={e.work.selecting.redo} palette={e.work.pointer.framePalette}
-    sample={e.sample} shades={shades} transform={transformBarOf(e, turn)} way={<WayOf editor={e} redraw={redraw} />} />;
+    sample={e.sample} shades={shades} transform={transformBarOf(e, turn)} canvas={canvasBarOf(e)} way={<WayOf editor={e} redraw={redraw} />} />;
 }
 
 type EditorProps = { editor: Editor };

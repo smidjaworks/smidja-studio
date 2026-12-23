@@ -43,7 +43,7 @@ function SelectionChip({ editor: e }: EditorProps): JSX.Element {
     <span class="hud-chip selected" onPointerDown={stop}>
       <button type="button" title={t("pixels selected on this frame; click for the selection tab")}
         onClick={() => e.showTab("selection")}>{t("{n} px selected", { n: e.frame ? e.frame.selectionCount : 0 })}</button>
-      <IconButton icon={IconX} size="xs" look="deselect" label={t("clear the selection")} hint={t("clear the selection (ctrl+d)")} onClick={e.work.selecting.dropSelection} />
+      <IconButton icon={IconX} size="xs" look="deselect" label={t("deselect")} hint={t("deselect (ctrl+d)")} onClick={e.work.selecting.dropSelection} />
     </span>
   );
 }
@@ -75,6 +75,13 @@ function RecolourChip({ editor: e }: EditorProps): JSX.Element | null {
   );
 }
 
+// The canvas waiting would cut into the character: allowed, and said.
+function CutChip({ editor: e }: EditorProps): JSX.Element | null {
+  const { cuts, frameCount } = e.sizing;
+  if (!cuts) return null;
+  return <span class="hud-chip canvas-cuts">{frameCount > 1 ? t("cuts the character on {n} of {count}", { n: cuts, count: frameCount }) : t("cuts the character")}</span>;
+}
+
 // The strays on this frame, and those kept, while their tab is on screen.
 function StrayChips({ editor: e }: EditorProps): JSX.Element | null {
   const { here } = e.strays;
@@ -100,6 +107,7 @@ export function HudChips({ editor: e, current }: HudProps): JSX.Element {
       <LayerNotes editor={e} current={current} />
       {frame && frame.selection && <SelectionChip editor={e} />}
       <SizeChip editor={e} />
+      <CutChip editor={e} />
       <RecolourChip editor={e} />
       <StrayChips editor={e} />
       <span class="hud-chip readout" ref={e.readoutEl} style="visibility:hidden">

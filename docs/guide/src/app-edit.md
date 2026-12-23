@@ -71,7 +71,7 @@ Every colour swatch (the pencil's, the colour brush's, the ones in the panel) op
 
 The **magic wand** and the **lasso** select pixels, much as they do in Photoshop. A click with the wand selects the area of similar colour under it. **tolerance** says how similar, and **contiguous** limits it to one connected area instead of that colour across the whole frame. The lasso selects what you draw a loop around. Hold **shift** to add to the selection and **alt** to take away from it.
 
-The selection is drawn as a moving dashed outline, and a chip on the picture counts its pixels. While pixels are selected, every tool paints only inside the selection. Press **Del** to erase the selected pixels and **Esc** to clear the selection. With the wand or the lasso in hand, the arrow keys nudge the selection.
+The selection is drawn as a moving dashed outline, and a chip on the picture counts its pixels. While pixels are selected, every tool paints only inside the selection. Press **Del** to erase the selected pixels and **Esc** to deselect. With the wand or the lasso in hand, the arrow keys nudge the selection.
 
 ![the wand selecting two loose puffs of dust, and Del erasing them, 21 seconds](../media/edit-select.mp4)
 
@@ -86,6 +86,16 @@ Three settings in the options bar decide the details. **edges** says what happen
 Every frame of a set stays one size, because a sprite sheet needs equal cells. So when one frame grows, all the others grow with it. A frame's anchors and selection turn with it, and a turn made on several frames at once is a single undo.
 
 The flips and quarter turns also have keys that work with any tool: **Shift+H** flips across, **Shift+V** flips down, and **Ctrl+[** and **Ctrl+]** turn 90° left and right.
+
+### Changing the canvas size
+
+The **canvas size** tool makes the canvas larger or smaller without scaling the picture, like Canvas Size in Photoshop or Clip Studio Paint. Drag an edge or a corner outwards to add room around the picture, or inwards to cut some off. Hold **alt** to move the opposite side by the same amount, or drag inside the box to slide the canvas over the picture. Press **Enter** to set the new canvas or **Esc** to drop it.
+
+If you know the numbers, type them in the **size** tab, which opens with the tool. You can give the new width and height and choose on the small grid which part of the picture stays put, or say how much each side gains. A number below 0 cuts that side. **+16 all round** and **make it square** do the two most common changes for you.
+
+**new room** in the options bar says what the added space holds. **backdrop** continues the colour at the frame's edge, and **see-through** leaves it empty. If you still want to remove a background, do it before you change the canvas, or save first.
+
+The new canvas goes on every frame of the set, because a set has one size, and a single undo takes it back from all of them. When you cut into the character, a note on the picture says on how many frames.
 
 ## Paint layers and masks
 
@@ -367,12 +377,12 @@ The tool keys are in the table under Tools. The rest:
 | **Ctrl+Z**, **Ctrl+Shift+Z**     | undo, redo                                                                              |
 | **Ctrl+A**                       | check every frame                                                                       |
 | **Del**                          | erase the selected pixels; on the filmstrip, remove the frame or the checked frames     |
-| **Esc**                          | clear the selection, or cancel a turn                                                   |
+| **Esc**                          | deselect, or cancel a turn or a new canvas                                              |
 | **Ctrl+Shift+I**                 | invert the selection                                                                    |
 | **Shift+H**, **Shift+V**         | flip across, flip down                                                                  |
 | **Ctrl+[**, **Ctrl+]**           | turn 90° left, right                                                                    |
-| **Enter**                        | apply a free turn, or close a polygon                                                   |
-| **Ctrl+D**                       | with the anchors tool, copy the previous frame's anchors; otherwise clear the selection |
+| **Enter**                        | apply a free turn or a new canvas, or close a polygon                                   |
+| **Ctrl+D**                       | with the anchors tool, copy the previous frame's anchors; otherwise deselect            |
 | **Shift+N**                      | new paint layer                                                                         |
 | **Ctrl+J**                       | duplicate the layer                                                                     |
 | **Ctrl+E**                       | merge the layer down                                                                    |

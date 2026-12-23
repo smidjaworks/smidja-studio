@@ -42,10 +42,11 @@ export type CanvasActs = {
   transform: (spec: Spec) => void;
   turnBy: (indices: number[] | null, checkedOnes?: boolean) => void;
   turnEvery: () => void;
+  canvasSize: () => void;
 };
 
 type CanvasMenuAbout = {
-  px: PixelColour | null; selected: boolean; keyed: boolean; colour: string;
+  px: PixelColour | null; selected: boolean; selectedElsewhere: boolean; keyed: boolean; colour: string;
   canUndo: boolean; canRedo: boolean; grid: boolean; hasFrame: boolean;
 };
 
@@ -71,21 +72,23 @@ function pixelItems(px: PixelColour | null, keyed: boolean, acts: CanvasActs): M
 }
 
 // The selection's actions when there is one, else ways to make one.
-function selectionItems(selected: boolean, hasFrame: boolean, colour: string, acts: CanvasActs): MenuRow[] {
+function selectionItems(selected: boolean, selectedElsewhere: boolean, hasFrame: boolean, colour: string, acts: CanvasActs): MenuRow[] {
   if (selected) {
     return [
+      { id: "deselect", label: t("deselect"), key: keyOf("edit", "deselect"), run: acts.deselect },
+      { id: "invert", label: t("invert"), key: keyOf("edit", "invert"), run: acts.invert },
+      "divider",
       { id: "erase", label: t("erase the selection"), key: keyOf("edit", "erase"), run: () => acts.onSelection("erase") },
       { id: "fill", label: t("fill"), icon: dot(colour), run: () => acts.onSelection("fill") },
       { id: "recolour", label: t("recolour"), icon: dot(colour), run: () => acts.onSelection("recolour") },
       { id: "darker", label: t("darker"), run: () => acts.onSelection("darker") },
       { id: "lighter", label: t("lighter"), run: () => acts.onSelection("lighter") },
-      "divider",
-      { id: "invert", label: t("invert"), key: keyOf("edit", "invert"), run: acts.invert },
-      { id: "deselect", label: t("clear the selection"), key: keyOf("edit", "deselect"), run: acts.deselect },
     ];
   }
   if (!hasFrame) return [];
   return [
+    // Only other frames of the batch have pixels selected.
+    ...(selectedElsewhere ? [{ id: "deselect", label: t("deselect"), desc: t("on the other frames"), run: acts.deselect }] : []),
     { id: "sprite", label: t("select the whole sprite"), run: acts.selectSprite },
     { id: "edge", label: t("select its edge"), desc: t("band 1 px"), run: acts.selectEdge },
   ];
@@ -94,16 +97,17 @@ function selectionItems(selected: boolean, hasFrame: boolean, colour: string, ac
 // On the frame: the pixel under the press first (its colour, and what to do with it), then the
 // selection's actions when there is one (else ways to make one), then history and the view.
 // `px` is colourAt's answer for the press, or null off the frame.
-export function canvasMenu({ px, selected, keyed, colour, canUndo, canRedo, grid, hasFrame }: CanvasMenuAbout, acts: CanvasActs): EditMenu {
+export function canvasMenu({ px, selected, selectedElsewhere, keyed, colour, canUndo, canRedo, grid, hasFrame }: CanvasMenuAbout, acts: CanvasActs): EditMenu {
   return {
     label: t("frame menu"),
     head: px && <CanvasHead px={px} />,
     items: tidyMenu<RunItem>([
       ...pixelItems(px, keyed, acts),
       "divider",
-      ...selectionItems(selected, hasFrame, colour, acts),
+      ...selectionItems(selected, selectedElsewhere, hasFrame, colour, acts),
       "divider",
       hasFrame && transformItems(acts),
+      hasFrame && { id: "canvas", label: t("canvas size"), key: keyOf("edit.tools", "tool.canvas"), run: acts.canvasSize },
       "divider",
       { id: "undo", label: t("undo"), key: keyOf("edit", "undo"), disabled: !canUndo, run: acts.undo },
       { id: "redo", label: t("redo"), key: keyOf("edit", "redo"), disabled: !canRedo, run: acts.redo },

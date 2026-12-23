@@ -1066,6 +1066,15 @@ export function IconRuler(props: IconProps): JSX.Element {
   );
 }
 
+// Lucide "frame": edit's canvas size tool.
+export function IconCanvas(props: IconProps): JSX.Element {
+  return (
+    <Icon {...props}>
+      <path d="M22 6H2" /><path d="M22 18H2" /><path d="M6 2v20" /><path d="M18 2v20" />
+    </Icon>
+  );
+}
+
 // Lucide "crop": a picture cut to a box.
 export function IconCrop(props: IconProps): JSX.Element {
   return (

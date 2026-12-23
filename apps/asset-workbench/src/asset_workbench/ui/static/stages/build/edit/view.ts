@@ -7,6 +7,7 @@ import type { RefObject } from "preact";
 import { clamp } from "../../../lib/format.js";
 import type { EditSettings } from "./settings.js";
 import type { Live } from "./live.js";
+import type { Sides } from "./model/canvas.js";
 import type { Point, Size } from "./model/types.js";
 
 export const MIN_ZOOM = 0.25;
@@ -31,6 +32,8 @@ export type View = {
   fit: (frame: Size | null | undefined) => void;
   zoomBy: (factor: number, centre?: Point | null) => void;
   actualSize: (frame: Size | null | undefined) => void;
+  // The frame with `sides` round it brought into view, when some of it is out.
+  reveal: (frame: Size | null | undefined, sides: Sides) => void;
 };
 
 // The zoom that shows the whole frame with a margin: whole from 1x up.
@@ -80,6 +83,20 @@ export function useView(env: ViewEnv): View {
     setPan(centred(view, frame, 1));
   }
 
+  function reveal(frame: Size | null | undefined, sides: Sides): void {
+    const element = viewport.current;
+    if (!element || !frame) return;
+    const [left, top] = [Math.max(0, sides.left), Math.max(0, sides.top)];
+    const whole = { width: frame.width + left + Math.max(0, sides.right), height: frame.height + top + Math.max(0, sides.bottom) };
+    const { zoom: was, pan } = live.current;
+    const [x, y] = [pan.x - left * was, pan.y - top * was];
+    if (x >= 0 && y >= 0 && x + whole.width * was <= element.clientWidth && y + whole.height * was <= element.clientHeight) return;
+    const zoom = Math.min(was, fitZoom(element, whole));
+    const at = centred(element, whole, zoom);
+    setZoom(zoom);
+    setPan({ x: at.x + left * zoom, y: at.y + top * zoom });
+  }
+
   useEffect(() => {
     setCorners(null);
     setRubber(null);
@@ -87,5 +104,5 @@ export function useView(env: ViewEnv): View {
     setLoop(null);
   }, [settings.tool, settings.anchors.place, settings.anchors.shape, active]);
 
-  return { fit, zoomBy, actualSize };
+  return { fit, zoomBy, actualSize, reveal };
 }

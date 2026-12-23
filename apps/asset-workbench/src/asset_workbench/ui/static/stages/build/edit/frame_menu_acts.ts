@@ -45,6 +45,7 @@ export function canvasActs(env: MenusEnv): CanvasActs {
     transform: (spec) => late().transforming.byKey(spec),
     turnBy: (indices, checkedOnes = false) => late().askTurn({ indices: checkedOnes ? [...live.current.checked] : indices }),
     turnEvery: () => late().askTurn({ every: true }),
+    canvasSize: () => setSettings({ tool: "canvas" }),
   };
 }
 

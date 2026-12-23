@@ -11,6 +11,7 @@ import { entryOf } from "./anchors.js";
 import { AnchorLayer } from "./anchor_layer.js";
 import { SelectionAnts } from "./select_ants.js";
 import { LoopPopover, SizeGuides, TransformBox } from "./overlays.js";
+import { CanvasBox } from "./canvas_box.js";
 import { CompareView, VARIANTS } from "./compare.js";
 import type { Variant } from "./compare.js";
 import { ResizedView } from "./resized.js";
@@ -60,6 +61,7 @@ function FrameLayer({ editor: e, frame, current, turn }: FrameLayerProps): JSX.E
       {(frame.selection || e.selLoop) && <SelectionAnts path={frame.selectionPath} loop={e.selLoop} zoom={zoom} />}
       <PixelGrid editor={e} />
       {turn.box && <TransformBox box={turn.box} angle={turn.angle} zoom={zoom} preview={turn.preview} />}
+      {e.sizing.isOn && <CanvasBox sizing={e.sizing} frame={frame} zoom={zoom} />}
       {settings.guides && survey && survey.frames[active] && <SizeGuides survey={survey} index={active} zoom={zoom} />}
       {(current === "anchors" || e.shown.includes("anchors")) &&
         <AnchorLayer entry={entryOf(e.held, active)} draft={e.draft} draftKind={anchors.place}

@@ -36,8 +36,11 @@
 //              stepMarks, history(which), acts
 //   transform  the transform tool's free turn (transforming.ts): angle() and setAngle(a) the angle
 //              previewed, centre() what it turns about, pending(), apply(), cancel()
+//   canvas     the canvas tool's sides waiting (canvas_sizing.ts): sides() and setSides(s), pending(),
+//              apply(), cancel()
 
 import anchors from "./anchors.js";
+import canvas from "./canvas.js";
 import transform from "./transform.js";
 import { colour, eraser, restore } from "./brush.js";
 import hand from "./hand.js";
@@ -47,9 +50,9 @@ import picker from "./picker.js";
 import wand from "./wand.js";
 import type { Tool } from "./types.js";
 
-export type { AnchorsCtx, Gesture, PixelColour, OnSample, Tool, ToolCtx, ToolOptionsProps, TransformBar } from "./types.js";
+export type { AnchorsCtx, Gesture, PixelColour, OnSample, Tool, ToolCtx, ToolOptionsProps, CanvasBar, TransformBar } from "./types.js";
 
-export const TOOLS: Tool[] = [hand, restore, eraser, colour, wand, lasso, pencil, picker, anchors, transform];
+export const TOOLS: Tool[] = [hand, restore, eraser, colour, wand, lasso, pencil, picker, anchors, transform, canvas];
 
 // The tool record for an id; the eraser when the id is unknown.
 export function toolById(id: string): Tool {

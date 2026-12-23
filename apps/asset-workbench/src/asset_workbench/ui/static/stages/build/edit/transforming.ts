@@ -24,6 +24,7 @@ import type { RoleLayers } from "./model/layers.js";
 import { recordTransform } from "./model/history.js";
 import { geometry, mapEntry, moveMask, ownSize, resample, transformFrame, turnBy, type Edges } from "./model/transform.js";
 import type { Box, Geometry, Spec } from "./model/transform.js";
+import { fillRoom } from "./model/canvas.js";
 import { ensureLoaded } from "./store.js";
 import type { EditStore } from "./store.js";
 import type { ToolCtx } from "./tools/index.js";
@@ -125,8 +126,9 @@ function setMarks(store: EditStore, index: number, entry: MarkEntry | undefined)
   store.anchors = { ...held, frames };
 }
 
-// `f` turned by `g` as one step of `group`, its marks and its selection with it.
-function land(store: EditStore, f: Frame, g: Geometry, label: string, group: number, smooth: boolean): void {
+// `f` turned by `g` as one step of `group`, its marks and its selection with it; `fill` colours the
+// room round it (the canvas tool), else that is see-through.
+export function land(store: EditStore, f: Frame, g: Geometry, label: string, group: number, smooth: boolean, fill: number[] | null = null): void {
   const index = f.index;
   const marksBefore = store.anchors ? store.anchors.frames[index] : undefined;
   const marksAfter = marksBefore ? mapEntry(marksBefore, g) : undefined;
@@ -136,7 +138,10 @@ function land(store: EditStore, f: Frame, g: Geometry, label: string, group: num
     sel.hold(frame, side === "after" ? selAfter : selBefore);
     if (marksBefore) setMarks(store, index, side === "after" ? marksAfter : marksBefore);
   };
-  recordTransform(f, label, group, (frame) => transformFrame(frame, g, smooth), also);
+  recordTransform(f, label, group, (frame) => {
+    transformFrame(frame, g, smooth);
+    if (fill) fillRoom(frame, g, fill);
+  }, also);
   also(f, "after");
 }
 
@@ -153,9 +158,9 @@ function turnSelections(ctx: ToolCtx, frames: Frame[], spec: Spec, smooth: boole
   ctx.doc.commit(session, labelOf(spec));
 }
 
-const everyIndex = (env: TransformingEnv): number[] => Array.from({ length: env.frameCount() }, (_, i) => i);
+export const everyIndex = (env: TransformingEnv): number[] => Array.from({ length: env.frameCount() }, (_, i) => i);
 
-async function loadFrames(env: TransformingEnv, indices: number[]): Promise<Frame[]> {
+export async function loadFrames(env: TransformingEnv, indices: number[]): Promise<Frame[]> {
   const frames: Frame[] = [];
   for (const index of indices) frames.push(await ensureLoaded(env.folder, index));
   return frames;

@@ -8,6 +8,7 @@ import { canRedo, canUndo, jumpTo, touched } from "./store.js";
 import type { EditStore } from "./store.js";
 import { redoable, undoable } from "./model/layout.js";
 import { toolById } from "./tools/index.js";
+import type { CanvasBar } from "./tools/index.js";
 import type { Editor } from "./editor.js";
 import type { Scope } from "./panel_parts.js";
 import type { StepTarget } from "./set_steps.js";
@@ -31,6 +32,12 @@ export function canStep(e: Editor, dir: number): boolean {
   const frameCan = dir < 0 ? canUndo(e.frame) : canRedo(e.frame);
   const layoutCan = dir < 0 ? !!undoable(e.store.layout) : !!redoable(e.store.layout, e.store.frames);
   return frameCan || layoutCan || (!!own && own.can(e.work.ctx, dir));
+}
+
+// The canvas tool's part of the options bar.
+export function canvasBarOf(e: Editor): CanvasBar | null {
+  if (!e.frame || !e.sizing.isOn) return null;
+  return { sizing: e.sizing, from: `${e.frame.width}×${e.frame.height}`, busy: e.busy, apply: e.work.applyCanvas };
 }
 
 // Compare keys the frame under the panel's knobs, each method and grid in turn.

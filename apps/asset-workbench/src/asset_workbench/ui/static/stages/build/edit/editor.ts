@@ -19,6 +19,8 @@ import { makePlacing } from "./placing.js";
 import type { Placing } from "./placing.js";
 import { makeTransforming } from "./transforming.js";
 import type { Transforming } from "./transforming.js";
+import { setCanvas, useCanvasSizing } from "./canvas_sizing.js";
+import type { CanvasSizing } from "./canvas_sizing.js";
 import { makeActions } from "./actions.js";
 import type { Actions } from "./actions.js";
 import { makeSelecting } from "./selecting.js";
@@ -52,7 +54,7 @@ import type { Frame } from "./model/types.js";
 // The parts' actions, made on every render.
 export type Work = {
   pointer: Pointer; layering: Layering; placing: Placing; ctx: ToolCtx; transforming: Transforming;
-  actions: Actions; selecting: Selecting; menus: Menus; applyTurn: () => void; toggleChecked: (index: number) => void;
+  actions: Actions; selecting: Selecting; menus: Menus; applyTurn: () => void; applyCanvas: () => void; toggleChecked: (index: number) => void;
 };
 
 export type Editor = EditorState & {
@@ -66,6 +68,8 @@ export type Editor = EditorState & {
   isResizePreview: boolean;
   showSaved: boolean;
   resizeInfo: Answer<"previewResize"> | null;
+  // What the canvas tool holds.
+  sizing: CanvasSizing;
   bgShown: BgPreview | null;
   strays: Strays;
   film: FilmPlay;
@@ -87,21 +91,23 @@ function writeLive(s: EditorState): void {
   s.live.current = {
     settings: s.settings, zoom: s.zoom, pan: s.pan, active: s.active, checked: s.checked, bgPreview: s.bgPreview,
     comparing: s.comparing, spaceHeld: s.spaceHeld, altHeld: s.altHeld, frames: s.frames, corners: s.corners, loop: s.loop,
-    solo: s.solo, turnText: s.turnText, marksShown: s.shown.includes("anchors"), keysHere: keysHereOf(s),
+    solo: s.solo, turnText: s.turnText, sides: s.sides, marksShown: s.shown.includes("anchors"), keysHere: keysHereOf(s),
     replace: replacesNow(s.saveChoice), isAi: s.isAi,
   };
   s.surveyRef.current = s.survey;
 }
 
-function makeWork(s: EditorState, view: View, kept: KeptWork, frame: Frame | null, held: Marks): Work {
+function makeWork(s: EditorState, view: View, kept: KeptWork, frame: Frame | null, held: Marks, sizing: CanvasSizing): Work {
   const frameCount = () => s.frames.length;
   const pointer = makePointer({ ...s, ...kept, effectiveTool: () => effectiveTool(s), zoomBy: view.zoomBy, late: () => ({ ctx, openFrameMenu: (press) => { if (!s.live.current.isAi) menus.openFrameMenu(press); } }) });
   const { finishOps, targetFrames, targetIndices } = pointer;
   const layering = makeLayering({ ...s, finishOps, frameCount, keepSoon: kept.keepSoon });
   const placing = makePlacing({ ...s, capture: pointer.capture, pixelAt: pointer.pixelAt, targetIndices });
-  const ctx = makeToolCtx(s, pointer, placing, () => ({ selecting, transforming, applyTurn }));
+  const ctx = makeToolCtx(s, pointer, placing, () => ({ selecting, transforming, applyTurn, applyCanvas }));
   s.ctxRef.current = ctx;
-  const transforming = makeTransforming({ ...s, ctx, finishOps, frameCount, targetFrames, targetIndices });
+  const turningEnv = { ...s, ctx, finishOps, frameCount, targetFrames, targetIndices };
+  const transforming = makeTransforming(turningEnv);
+  const applyCanvas = () => { void setCanvas(turningEnv, s, sizing.room); };
   // The free turn waiting, applied as the quick ones are.
   const applyTurn = () => {
     const angle = number(s.live.current.turnText);
@@ -117,7 +123,7 @@ function makeWork(s: EditorState, view: View, kept: KeptWork, frame: Frame | nul
     removeBackground: actions.removeBackground,
     late: () => ({ chosenTool: toolOf(s), toggleChecked, transforming, askTurn: s.setTurnAsk, askCrop: s.setCropAsk, askRemove: s.setRemoveAsk }),
   });
-  return { pointer, layering, placing, ctx, transforming, actions, selecting, menus, applyTurn, toggleChecked };
+  return { pointer, layering, placing, ctx, transforming, actions, selecting, menus, applyTurn, applyCanvas, toggleChecked };
 }
 
 function useWorkKeys(s: EditorState, view: View, work: Work, colours: Colours, film: FilmPlay): EditKeys {
@@ -138,7 +144,7 @@ export function useEditor(props: EditStageProps): Editor {
   const resizeNow = resizeKnobs(s.settings.resize);
   // A custom size half typed in is not a size yet.
   const isResizeReady = !!resizeNow && ("art" in resizeNow || (resizeNow.width >= 1 && resizeNow.height >= 1));
-  const isSizeShown = isResizeReady && !s.isAi && (!s.onDerive || s.shown.includes("size"));
+  const isSizeShown = isResizeReady && !s.isAi && s.settings.tool !== "canvas" && (!s.onDerive || s.shown.includes("size"));
   const isResizePreview = isSizeShown && !!s.onDerive;
   const showSaved = isSizeShown && s.sizeView === "saved";
   writeLive(s);
@@ -156,7 +162,8 @@ export function useEditor(props: EditStageProps): Editor {
   useNormaliseAsk(s);
   const bgShown = useBgPreview(s, frame);
   const film = useFilmPlay(s);
-  const work = makeWork(s, view, kept, frame, held);
+  const sizing = useCanvasSizing(s, frame, view);
+  const work = makeWork(s, view, kept, frame, held, sizing);
   const strays = useStrays(s, work.pointer.targetIndices());
   // The tool or the frame changes: a turn waiting is dropped.
   // Before the next event, not after the paint: a typed angle must not be wiped by a late reset.
@@ -164,5 +171,5 @@ export function useEditor(props: EditStageProps): Editor {
   const keys = useWorkKeys(s, view, work, colours, film);
   // The set bar's "recolour…": the colours tab, shown.
   useEffect(() => { if (s.recolourAsk) { s.redraw.change({ way: "hand" }); s.showTab("colours"); } }, [s.recolourAsk]);
-  return { ...s, frame, held, resizeNow, isResizeReady, isSizeShown, isResizePreview, showSaved, resizeInfo, bgShown, strays, film, view, kept, colours, work, keys };
+  return { ...s, frame, held, resizeNow, isResizeReady, isSizeShown, isResizePreview, showSaved, resizeInfo, sizing, bgShown, strays, film, view, kept, colours, work, keys };
 }

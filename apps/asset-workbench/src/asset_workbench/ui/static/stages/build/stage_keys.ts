@@ -24,11 +24,11 @@ defineKeys("pick", {
 defineKeys("edit", {
   ...UNDO_ACTIONS,
   checkAll: { keys: ["ctrl+a"], label: w("check every frame") },
-  cancel: { keys: ["escape"], label: w("cancel the sampler, leave compare, clear the selection"), fixed: true },
+  cancel: { keys: ["escape"], label: w("cancel the sampler, leave compare, deselect"), fixed: true },
   pan: { keys: ["space"], label: w("pan"), fixed: true },
   altMode: { keys: ["alt"], label: w("the tool's alt mode"), fixed: true },
   erase: { keys: ["delete", "backspace"], label: w("erase the selection") },
-  deselect: { keys: ["ctrl+d"], label: w("clear the selection") },
+  deselect: { keys: ["ctrl+d"], label: w("deselect") },
   invert: { keys: ["ctrl+shift+i"], label: w("invert the selection") },
   layerBelow: { keys: ["alt+["], label: w("paint on the layer below") },
   layerAbove: { keys: ["alt+]"], label: w("paint on the layer above") },
@@ -69,9 +69,11 @@ defineKeys("edit.tools", {
   "tool.picker": { keys: ["i"], label: w("picker") },
   "tool.anchors": { keys: ["a"], label: w("anchors") },
   "tool.transform": { keys: ["t"], label: w("transform") },
+  // K plays the frames: S, for size.
+  "tool.canvas": { keys: ["s"], label: w("canvas size") },
   pencilSize: { keys: ["[", "]"], label: w("pencil: the next size"), fixed: true, hint: false },
   nudge: { keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], label: w("nudge the selection or a mark (shift: 8 px)"), fixed: true, hint: false },
-  anchorDraft: { keys: ["enter", "backspace", "escape"], label: w("anchors: close the shape, drop a corner, drop the draft; transform: apply the turn, drop it"), fixed: true, hint: false },
+  anchorDraft: { keys: ["enter", "backspace", "escape"], label: w("anchors: close the shape, drop a corner, drop the draft; transform and canvas size: apply, drop it"), fixed: true, hint: false },
   anchorDelete: { keys: ["delete"], label: w("anchors: remove the mark"), fixed: true, hint: false },
   anchorCopy: { keys: ["ctrl+d"], label: w("anchors: copy the previous frame's marks"), fixed: true, hint: false },
 });

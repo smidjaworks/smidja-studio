@@ -26,6 +26,9 @@ export type CharacterSettings = {
   resample: Schema<"NormaliseKnobs">["resample"]; grow: boolean; reference?: number;
 };
 export type AnchorSettings = { place: MarkKind; point: string; follow: boolean; shape: string; simplify: number; convex: boolean };
+// `snap` is what a dragged side of the canvas lands on ("off" or a number), `anchor` the cell (0-8) the
+// picture stays at as a size is typed.
+export type CanvasSettings = { snap: string; anchor: string };
 export type TransformSettings = { edges: Edges; pixels: string };
 
 // `mode` is where the background's colour comes from: "removed" (read off the frame before its cut)
@@ -40,11 +43,11 @@ export type EditSettings = {
   pixelSize: number; pencilMode: string; pixelGrid: boolean; pickerWindow: number; pickerClose: number;
   tolerance: number; contiguous: boolean; selectHow: How; select: SelectRule; moreKnobs: boolean; guides: boolean;
   bg: BgSettings; resize: ResizeSettings; character: CharacterSettings; anchors: AnchorSettings; transform: TransformSettings;
-  strays: StraySettings;
+  strays: StraySettings; canvas: CanvasSettings;
 };
 
 // A change to the settings: any knob, and part of a nested group.
-export type SettingsPatch = Partial<Omit<EditSettings, "bg" | "resize" | "character" | "anchors" | "select" | "transform" | "strays">> & {
+export type SettingsPatch = Partial<Omit<EditSettings, "bg" | "resize" | "character" | "anchors" | "select" | "transform" | "strays" | "canvas">> & {
   bg?: Partial<BgSettings>;
   resize?: Partial<ResizeSettings>;
   character?: Partial<CharacterSettings>;
@@ -52,6 +55,7 @@ export type SettingsPatch = Partial<Omit<EditSettings, "bg" | "resize" | "charac
   select?: Partial<SelectRule>;
   transform?: Partial<TransformSettings>;
   strays?: Partial<StraySettings>;
+  canvas?: Partial<CanvasSettings>;
 };
 
 export const SETTINGS: EditSettings = {
@@ -100,6 +104,8 @@ export const SETTINGS: EditSettings = {
   // The transform tool (transforming.ts): what a turn does at the edges ("grow" the canvas or
   // "crop"), how a free angle resamples ("nearest" keeps pixel art crisp, "smooth").
   transform: { edges: "grow", pixels: "nearest" },
+  // The canvas tool (canvas_sizing.ts).
+  canvas: { snap: "off", anchor: "4" },
   // The strays tab (strays.ts): what is looked for, and what counts; sprite-cleaner's own defaults.
   strays: {
     leftover: true, speck: true, pinhole: true, odd: false, mode: "removed", colour: "#ffffff", tolerance: 48,
@@ -114,9 +120,9 @@ let recalled = false;
 export function recallSettings(): EditSettings {
   if (recalled) return SETTINGS;
   recalled = true;
-  const { tool, bg, resize, character, anchors, select, transform, strays, ...rest } = SETTINGS;
-  const saved = remembered("edit.settings", { ...rest, bg: null, resize: null, character: null, anchors: null, select: null, transform: null, strays: null });
-  const { bg: savedBg, resize: savedResize, character: savedCharacter, anchors: savedAnchors, select: savedSelect, transform: savedTransform, strays: savedStrays, ...kept } = saved;
+  const { tool, bg, resize, character, anchors, select, transform, strays, canvas, ...rest } = SETTINGS;
+  const saved = remembered("edit.settings", { ...rest, bg: null, resize: null, character: null, anchors: null, select: null, transform: null, strays: null, canvas: null });
+  const { bg: savedBg, resize: savedResize, character: savedCharacter, anchors: savedAnchors, select: savedSelect, transform: savedTransform, strays: savedStrays, canvas: savedCanvas, ...kept } = saved;
   Object.assign(SETTINGS, kept);
   SETTINGS.bg = layOver(bg, savedBg);
   SETTINGS.resize = layOver(resize, savedResize);
@@ -125,6 +131,7 @@ export function recallSettings(): EditSettings {
   SETTINGS.select = layOver(select, savedSelect);
   SETTINGS.transform = layOver(transform, savedTransform);
   SETTINGS.strays = layOver(strays, savedStrays);
+  SETTINGS.canvas = layOver(canvas, savedCanvas);
   return SETTINGS;
 }
 
@@ -137,7 +144,7 @@ export function rememberSettings(settings: EditSettings): void {
 export function copied(now: EditSettings): EditSettings {
   return {
     ...now, bg: { ...now.bg }, resize: { ...now.resize }, character: { ...now.character }, anchors: { ...now.anchors },
-    select: { ...now.select }, transform: { ...now.transform }, strays: { ...now.strays },
+    select: { ...now.select }, transform: { ...now.transform }, strays: { ...now.strays }, canvas: { ...now.canvas },
   };
 }
 
@@ -153,6 +160,7 @@ export function patched(was: EditSettings, patch: SettingsPatch): EditSettings {
     select: { ...was.select, ...(patch.select || {}) },
     transform: { ...was.transform, ...(patch.transform || {}) },
     strays: { ...was.strays, ...(patch.strays || {}) },
+    canvas: { ...was.canvas, ...(patch.canvas || {}) },
   };
 }
 

@@ -130,7 +130,7 @@ function canvasMenuOf(env: MenusEnv, px: PixelColour | null, acts: MenuActs): Ed
   const set = env.live.current.settings;
   const own = env.late().chosenTool.history;
   return canvasMenu({
-    px, selected: !!(f && f.selection), keyed: isKeyed(set.bg.method),
+    px, selected: !!(f && f.selection), selectedElsewhere: [...env.store.frames.values()].some((one) => one !== f && !!one.selection), keyed: isKeyed(set.bg.method),
     colour: set.colour, canUndo: canUndo(f) || (!!own && own.can(env.ctx, -1)),
     canRedo: canRedo(f) || (!!own && own.can(env.ctx, 1)), grid: set.pixelGrid, hasFrame: !!f,
   }, acts);

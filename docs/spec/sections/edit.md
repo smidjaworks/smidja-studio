@@ -60,7 +60,7 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   foot (`edit_status.ts` over `lib/place_status.ts`), beside where the work goes (*4 frames checked:
   what you do goes to them*), the play and the last save.
 - **Tool rail** (left): hand `h`, restore brush `b`, eraser `e`, colour brush `c`, magic wand
-  `w`, lasso `l`, pencil `p`, picker `i`, anchors `a`, transform `t`. Space holds the hand, the middle button pans
+  `w`, lasso `l`, pencil `p`, picker `i`, anchors `a`, transform `t`, canvas size `s` (`k` plays the frames). Space holds the hand, the middle button pans
   under any tool, alt turns the eraser into the restore brush and the pencil and the colour brush
   into the picker, `[ ]` resize the brush. The colour brush paints on the layer picked in the
   layers strip; the eraser and the restore brush fade every paint layer as well as changing the
@@ -84,6 +84,21 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   since keeps the turn under that work (a toast names it), and a step that changed the size is then
   not undone at all until that work is, since a set's frames are of one size. A merge taken back
   leaves what other frames had drawn on them since (`model/merge.ts`).
+- **Canvas size** (canvas 2026-12-23, A; `tools/canvas.tsx`, the work `canvas_sizing.ts`, the arithmetic
+  `model/canvas.ts`, the box `canvas_box.tsx`): room added round the picture, or cut off it, nothing
+  scaled. What waits is what each side gains. Drag an edge or a corner (alt: the opposite one as far;
+  *sides land on* off / 8 / 16 / 32 rounds the dragged side's whole length), or drag inside to move
+  the canvas over the picture. The old edge is dashed, what is left out dimmed, each side's gain on a
+  chip (warn when it cuts). `enter` or *set the canvas on N frames* sets it, `esc` or *cancel* drops
+  it, another tool drops it too; another frame does not, since it is the set's. Every side is kept
+  at 1 to 4096 px with a pixel of the frame in it. Picking the tool shows the size tab, whose
+  *canvas* half has the numbers. *new room* is *see-through* or the *backdrop*, the colour most of
+  the frame's edge has, read on each frame; it starts as the backdrop while the frame shown has one
+  (a frame of the set without one gets see-through room). It lands on every frame of the set as one
+  undo step, with the layers, the anchors and the selection moved along (`transforming.ts` `land`),
+  and goes up as a turn does, the frame's picture as its source. So the background is removed before
+  it, or after a save. With the heights measured, a chip says *cuts the character on n of N*: said,
+  not refused.
 - **Layers strip** (left of the picture, next to the rail; `layers_strip.tsx`, canvas 2026-10-25,
   B2; the strip itself is the shared `LayersStrip`, `shared/layers_strip.tsx` (its rows `shared/layers_row.tsx`; with the build stages' opacity, `stages/build/layers_strip.tsx`),
   which compose's layers use too, and edit's file gives it edit's rows): one row per layer of the set's layout, top drawn on top, the source locked at the bottom.
@@ -129,12 +144,12 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   - *on the frame*: the pixel under the press (swatch, hex, x and y), then *use as the colour*,
     *key this colour out* (sets the key colour and removes the background, not for `checker` or
     `outline`), *select this region* or *this colour everywhere* (the wand at the tolerance in the
-    settings); with a selection its actions (erase, fill, recolour, darker, lighter, invert,
-    *clear the selection*), without one *select the whole sprite* and *its edge* (band 1 px); undo, redo, real
+    settings); with a selection *deselect* and *invert* first, then its actions (erase, fill, recolour, darker,
+    lighter); without one *deselect* while only other frames have pixels selected, *select the whole sprite* and *its edge* (band 1 px); undo, redo, real
     size, fit, pixel grid, and *transform ›* (a submenu: flip across, flip down, turn left 90°,
     turn right 90°, turn 180°, *turn by…* — the shared dialog asking the angle, edges and pixels —
     and *on every frame…*, the same dialog asking which transform too; a `rows` dialog, 680, its
-    yes counting the frames: *turn N frames*, *flip N frames*). A right press that moves is the tool's right drag instead.
+    yes counting the frames: *turn N frames*, *flip N frames*), and *canvas size*, which picks the tool. A right press that moves is the tool's right drag instead.
   - *on an anchor mark*, while the marks show (anchors tool or section): copy it to the next frame,
     the checked or every frame; snap a pivot to the foot line; a box's other shapes (rect, ellipse,
     capsule) or *make convex*; delete. The press selects the mark too. Undone with the marks' undo.
@@ -311,8 +326,10 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     (the wand's and lasso's `selectHow`, which *select by <rule> · on <target>* also lays its pick on
     by; shift and alt on the button still add and take),
     keep outline colour with its swatch, then *do to it*: erase, fill, recolour, darker,
-    lighter, invert, clear, with the shared colour and the step.
-  - *size*: preset *source / art / side / custom* (a side is 256…16 in a list, 64 first; custom is
+    lighter, invert, deselect, with the shared colour and the step.
+  - *size*: *canvas | scale*. *canvas* picks the canvas tool and has its numbers (`panel_canvas.tsx`):
+    width, height, a 3×3 anchor grid saying where the picture stays as those are typed, what each side
+    gains, *+16 all round*, *make it square* and the set button; *scale* puts the hand back. Scale: preset *source / art / side / custom* (a side is 256…16 in a list, 64 first; custom is
     width × height), fit (`pad`, `crop`, `stretch`), anchor as an **anchor grid** (3×3; only
     centre and feet are offered, what `resize.py` knows) with a caption, resample (`snap` by
     default, `nearest`, `smooth`), trim, a before → after at one scale and the readout. On
@@ -515,7 +532,7 @@ they step frames as before.
 
 The selection is a 0/1 array on the frame record (`frame.selection`), drawn as marching ants (an SVG
 of its outline, `antsPath`, over the canvas; still under reduced motion), with a `N px selected ✕`
-chip in the HUD: the count shows the selection tab, the ✕ clears it (*clear the selection*; the frames
+chip in the HUD: the count shows the selection tab, the ✕ clears it (*deselect*; the frames
 are *unchecked*). It stays through every tool and colour
 change, and while it is held every tool paints inside it only (`paint.ts` `inside`; there is no
 switch). Making, inverting or dropping it is not a history step; every action on it is one
@@ -891,3 +908,7 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   strip's head and the one *work on* row. *save & continue to sheet* became *save v<n>*, then *open the
   sheet*: saving and leaving are two acts. Left alone: the set bar (since 2026-12-22 under the editor's tabs, [build](build.md)), the
   layers list, the tool order, the crop and normalise dialogs, and what *with AI* asks.
+- 2026-12-23, canvas size (canvas https://claude.ai/artifact/Di8q9DxePdiLxT9pAM7rms): A, a tool with its
+  numbers in the size tab, over B, a dialog. It is set on the page like a turn, not derived like *crop…*,
+  so it undoes with the hand work and is saved with it. *Clear the selection* became *deselect* and
+  moved to the head of the selection's rows in the frame's menu, where it had not been found.

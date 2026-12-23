@@ -21,6 +21,8 @@ import { useSaveChoice } from "./save_choice.js";
 import type { SaveChoice, SetVersionNumbers } from "./save_choice.js";
 import { useRedrawSession } from "./redraw/session.js";
 import type { RedrawSession } from "./redraw/session.js";
+import { NO_SIDES } from "./model/canvas.js";
+import type { Room, Sides } from "./model/canvas.js";
 import type { ToolCtx } from "./tools/index.js";
 import type { FrameEntry, Live, LiveState, Survey } from "./live.js";
 import type { FrameWork, Point } from "./model/types.js";
@@ -100,6 +102,9 @@ function useViewState() {
   // dialog when a menu asked for it.
   const [turnText, setTurnText] = useState("");
   const [turnAsk, setTurnAsk] = useState<TurnAsk | null>(null);
+  // The canvas tool's sides waiting, and what new room holds when it was picked (canvas_sizing.ts).
+  const [sides, setSides] = useState<Sides>(NO_SIDES);
+  const [room, setRoom] = useState<Room | null>(null);
   const [normalising, setNormalising] = useState(false);
   // "recolour · new set…" is up (recolour_dialog.tsx).
   const [recolouring, setRecolouring] = useState(false);
@@ -110,7 +115,7 @@ function useViewState() {
   return {
     zoom, setZoom, pan, setPan, bgPreview, setBgPreview, split, setSplit, solo, setSolo, nameAsk, setNameAsk, comparing, setComparing,
     sizeView, setSizeView, spaceHeld, setSpaceHeld, altHeld, setAltHeld, hovering, setHovering, hover, setHover,
-    selLoop, setSelLoop, menu, setMenu, turnText, setTurnText, turnAsk, setTurnAsk, normalising, setNormalising,
+    selLoop, setSelLoop, menu, setMenu, turnText, setTurnText, turnAsk, setTurnAsk, sides, setSides, room, setRoom, normalising, setNormalising,
     recolouring, setRecolouring, cropAsk, setCropAsk, removeAsk, setRemoveAsk,
   };
 }

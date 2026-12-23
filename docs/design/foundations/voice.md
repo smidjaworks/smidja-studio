@@ -43,7 +43,7 @@ person is putting it off, not cancelling anything.
 | download               | export, when it only saves a file                                                                                       |
 | export…                | export, when it opens a dialog                                                                                          |
 | remove…                | delete, drop (discard only for a draft)                                                                                 |
-| deselect               | clear selection, clear, none, drop the selection. Edit holds pixels and frames both: *clear the selection*, *uncheck*   |
+| deselect               | clear selection, clear, none, drop the selection. In edit it is pixels that are deselected; frames are *unchecked*   |
 
 ## One word per state
 

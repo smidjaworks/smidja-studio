@@ -1,12 +1,14 @@
 // The panel's size tab: the size the whole set is resized to (or saved at when the host keeps no
 // sets): a preset, how a frame fits it, where it stays put, how its pixels are resampled, and what
-// the set's resize preview said it will do.
+// the set's resize preview said it will do. Its other half is the canvas (panel_canvas.tsx).
 
 import type { JSX } from "preact";
 import { AnchorGrid } from "../../../ui/anchor_grid.js";
-import { checkedOf, Switch } from "../../../ui/toggles.js";
+import { checkedOf, Segmented, Switch } from "../../../ui/toggles.js";
 import { NumberField } from "../../../ui/fields.js";
 import { Select } from "../../../ui/select.js";
+import { CanvasKnobs } from "./panel_canvas.js";
+import type { CanvasPart } from "./panel_canvas.js";
 import { Pills } from "./pills.js";
 import { SaveSplitButton } from "./new_set_menu.js";
 import { replacesNow } from "./save_choice.js";
@@ -152,6 +154,8 @@ export type SizeTabProps = {
   next: number | null; onNewSet: (() => void) | null; MenuButton: MenuButtonType | null;
   // "crop…": the set cut to one box (crop_dialog.tsx), for a host that keeps versions.
   onCrop?: (() => void) | null;
+  // The canvas half while the canvas tool is in hand, null for the scale; `onHalf` picks one.
+  canvas: CanvasPart | null; onHalf: (half: "canvas" | "scale") => void;
 };
 
 // What the resize button says: the version it saves, or the one it replaces (3A).
@@ -167,11 +171,27 @@ function sourceLine(source: string, frameCount: number, derives: boolean): strin
   return [t("{size}, as it came.", { size: source }), set].filter(Boolean).join(" ");
 }
 
-export function SizeTab({ source, resize, setResize, info, frameCount, derives, ready, busy, onResize, thumb, next, onNewSet, MenuButton, onCrop = null }: SizeTabProps): JSX.Element {
+// *canvas* adds room or cuts, nothing scaled (the canvas tool's numbers); *scale* resizes the frames.
+export function SizeTab(props: SizeTabProps): JSX.Element {
+  const { canvas, onHalf, onCrop = null, busy } = props;
+  return (
+    <Body className="size-section">
+      <Segmented wide label={t("what changes")} value={canvas ? "canvas" : "scale"} onChange={onHalf} options={[
+        { value: "canvas", label: t("canvas"), title: t("room added round the picture, or cut off it") },
+        { value: "scale", label: t("scale"), title: t("the picture itself made smaller or larger") },
+      ]} />
+      {canvas ? <CanvasKnobs part={canvas} /> : <ScaleKnobs {...props} />}
+      {onCrop && <button type="button" class="btn tonal small" disabled={busy} onClick={onCrop}
+        title={t("cut the frames to one box, found around the character")}>{t("crop…")}</button>}
+    </Body>
+  );
+}
+
+function ScaleKnobs({ source, resize, setResize, info, frameCount, derives, ready, busy, onResize, thumb, next, onNewSet, MenuButton }: SizeTabProps): JSX.Element {
   const isArt = resize.preset === "art";
   const isResizing = resize.preset !== "source";
   return (
-    <Body className="size-section">
+    <>
       <SizePick resize={resize} setResize={setResize} frameCount={frameCount} derives={derives} />
       {isResizing && !isArt && <FitKnobs resize={resize} setResize={setResize} />}
       {isResizing && <Switch label={t("trim to the sprite first")} checked={resize.trim} onChange={(e) => setResize({ trim: checkedOf(e) })} />}
@@ -185,8 +205,6 @@ export function SizeTab({ source, resize, setResize, info, frameCount, derives, 
             title={t("all {n} frames at this size, as the set's next version; the versions before it stay", { n: frameCount })}
             MenuButton={onNewSet ? MenuButton : null} onNewSet={onNewSet} />
         </TabFoot>}
-      {onCrop && <button type="button" class="btn tonal small" disabled={busy} onClick={onCrop}
-        title={t("cut the frames to one box, found around the character")}>{t("crop…")}</button>}
-    </Body>
+    </>
   );
 }

@@ -58,7 +58,7 @@ async function keyInPlace(env: ActionsEnv, indices: number[], knobs: ReturnType<
   for (const index of indices) {
     const f = await ensureLoaded(env.folder, index);
     // The key is made of the original; a turned frame is keyed as a new set (the host's derive).
-    if (f.sourceOp && f.sourceOp.op === "transform") throw new Error(t("frame {n} is turned; remove the background before turning it", { n: index + 1 }));
+    if (f.sourceOp && f.sourceOp.op === "transform") throw new Error(t("frame {n} was turned or its canvas set; save it first, then remove the background", { n: index + 1 }));
     const keyed = await imageDataOf(await routes.keyed(index, knobs, env.stage.revision));
     applyKey(f, keyed, knobs);
     changed.push(f);

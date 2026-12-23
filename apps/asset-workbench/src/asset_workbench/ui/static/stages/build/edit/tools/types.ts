@@ -8,6 +8,8 @@ import type { How } from "../model/mask.js";
 import type { Role } from "../model/layers.js";
 import type { Session } from "../model/session.js";
 import type { Spec } from "../model/transform.js";
+import type { Sides } from "../model/canvas.js";
+import type { CanvasSizing } from "../canvas_sizing.js";
 import type { Frame, Point } from "../model/types.js";
 import type { NearbyShades } from "../pixels.js";
 import type { EditSettings, SettingsPatch } from "../settings.js";
@@ -34,6 +36,9 @@ export type TransformBar = {
   apply: () => void;
   cancel: () => void;
 };
+
+// The canvas tool's part of it: what waits, the size it starts from, and setting it on every frame.
+export type CanvasBar = { sizing: CanvasSizing; from: string; busy: boolean; apply: () => void };
 
 export type AnchorsCtx = {
   start: (event: PointerEvent, p: Point) => Gesture | null;
@@ -79,6 +84,7 @@ export type ToolCtx = {
     apply: () => void;
     cancel: () => void;
   };
+  canvas: { sides: () => Sides; setSides: (sides: Sides) => void; pending: () => boolean; apply: () => void; cancel: () => void };
 };
 
 export type ToolOptionsProps = {
@@ -89,6 +95,7 @@ export type ToolOptionsProps = {
   sample: OnSample | null;
   shades: NearbyShades | null;
   transform: TransformBar | null;
+  canvas: CanvasBar | null;
   children?: ComponentChildren;
 };
 

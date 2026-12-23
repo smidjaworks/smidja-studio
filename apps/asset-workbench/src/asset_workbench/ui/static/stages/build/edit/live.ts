@@ -4,6 +4,7 @@
 
 import type { RefObject } from "preact";
 import type { EditSettings } from "./settings.js";
+import type { Sides } from "./model/canvas.js";
 import type { Point } from "./model/types.js";
 
 // A frame of the set as the server lists it.
@@ -24,6 +25,8 @@ export type LiveState = {
   loop: number[][] | null;
   solo: string | null;
   turnText: string;
+  // What each side of the canvas would gain (the canvas tool).
+  sides: Sides;
   marksShown: boolean;
   // Whether a background removal is keyed here and saved as edit saves, the set's next version (a
   // host that keeps versions), rather than made by the host's derive.

@@ -29,7 +29,7 @@ function statusParts(e: Editor, tool: Tool): (string | false)[] {
   return [
     e.saved && !!e.version && t("saved v{n}", { n: e.version.current }),
     checkedLine(e),
-    e.isResizePreview ? t("nothing is resized until you press resize") : toolLine(e, tool),
+    e.isResizePreview ? t("nothing is resized until you press resize") : e.sizing.isPending ? t("the frames are as they were until you set the canvas") : toolLine(e, tool),
     !!e.strays.here && e.strays.here.cut && t("strays: click a mark to keep it"),
   ];
 }

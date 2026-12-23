@@ -7,7 +7,7 @@ import { Fragment } from "preact";
 import type { ComponentChildren, JSX } from "preact";
 import { IconRedo, IconUndo } from "../../../ui/icons.js";
 import { TOOLS } from "./tools/index.js";
-import type { OnSample, Tool, TransformBar } from "./tools/index.js";
+import type { CanvasBar, OnSample, Tool, TransformBar } from "./tools/index.js";
 import { firstKeyOf, keyOf, withKey } from "../../../lib/keymap.js";
 import type { EditSettings, SettingsPatch } from "./settings.js";
 import type { NearbyShades } from "./pixels.js";
@@ -26,6 +26,7 @@ type OptionsBarProps = {
   sample?: OnSample | null;
   shades?: NearbyShades | null;
   transform?: TransformBar | null;
+  canvas?: CanvasBar | null;
   // The switch between by hand and with AI, first in the bar.
   way?: ComponentChildren;
 };
@@ -34,7 +35,7 @@ type OptionsBarProps = {
 // held, the restore brush while alt is -- not just the one selected. Too many options for the
 // window scroll in their own part; undo and redo stay at the bar's end.
 export function OptionsBar({
-  tool, settings, setSettings, canUndo, canRedo, onUndo, onRedo, palette, sample = null, shades = null, transform = null, way = null,
+  tool, settings, setSettings, canUndo, canRedo, onUndo, onRedo, palette, sample = null, shades = null, transform = null, canvas = null, way = null,
 }: OptionsBarProps): JSX.Element {
   const Options = tool.Options;
   return (
@@ -47,7 +48,7 @@ export function OptionsBar({
         </span>
         <span class="vsep"></span>
         {Options &&
-          <Options tool={tool} settings={settings} setSettings={setSettings} palette={palette} sample={sample} shades={shades} transform={transform} />}
+          <Options tool={tool} settings={settings} setSettings={setSettings} palette={palette} sample={sample} shades={shades} transform={transform} canvas={canvas} />}
       </div>
       <IconButton icon={IconUndo} look="square-btn" label={t("undo")} hint={withKey(t("undo"), keyOf("edit", "undo"))} disabled={!canUndo} onClick={onUndo} />
       <IconButton icon={IconRedo} look="square-btn" label={t("redo")} hint={withKey(t("redo"), firstKeyOf("edit", "redo"))} disabled={!canRedo} onClick={onRedo} />

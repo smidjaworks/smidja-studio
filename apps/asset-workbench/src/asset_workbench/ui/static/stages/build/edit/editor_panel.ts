@@ -13,6 +13,7 @@ import type { BackgroundTabProps } from "./panel_background.js";
 import type { SelectionTabProps } from "./panel_selection.js";
 import type { AnchorsTabProps } from "./panel_anchors.js";
 import type { StraysTabProps } from "./panel_strays.js";
+import type { CanvasPart } from "./panel_canvas.js";
 import type { Scope } from "./panel_parts.js";
 import type { VersionsTabProps } from "./panel_versions.js";
 import { t } from "../../../lib/i18n.js";
@@ -101,8 +102,17 @@ function versionsPart(e: Editor): VersionsTabProps {
   };
 }
 
+// The size tab's canvas half, while the canvas tool is in hand.
+function canvasPart(e: Editor): CanvasPart | null {
+  if (!e.sizing.isOn) return null;
+  return {
+    sizing: e.sizing, frame: e.frame, anchor: e.settings.canvas.anchor, setCanvas: (canvas) => e.setSettings({ canvas }),
+    busy: e.busy, onApply: e.work.applyCanvas,
+  };
+}
+
 export function panelParts(e: Editor): PanelParts {
-  const { settings, frame, frames, busy } = e;
+  const { settings, setSettings, frame, frames, busy } = e;
   const { actions, menus } = e.work;
   return {
     background: backgroundPart(e),
@@ -120,6 +130,7 @@ export function panelParts(e: Editor): PanelParts {
       onNewSet: e.onDerive ? () => e.setNewSetAsk({ body: actions.resizeAsked(), name: newSetName(e, sizeSuffix(e)) }) : null,
       onCrop: e.onDerive ? () => e.setCropAsk({ frame: e.active }) : null,
       MenuButton: e.MenuButton || null,
+      canvas: canvasPart(e), onHalf: (half) => setSettings({ tool: half === "canvas" ? "canvas" : "hand" }),
     },
     anchors: anchorsPart(e),
     versions: versionsPart(e),

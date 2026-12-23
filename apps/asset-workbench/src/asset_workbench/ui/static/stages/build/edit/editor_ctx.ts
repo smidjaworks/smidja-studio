@@ -4,6 +4,7 @@
 
 import { number } from "../../../ui/fields.js";
 import { beginEdit } from "./model/session.js";
+import { NO_SIDES, isChanged } from "./model/canvas.js";
 import { angleOf } from "./transforming.js";
 import type { Transforming } from "./transforming.js";
 import { markDirty } from "./editor_effects.js";
@@ -15,7 +16,7 @@ import { toolById } from "./tools/index.js";
 import type { AnchorsCtx, ToolCtx } from "./tools/index.js";
 
 // Made after the ctx, reached at call time.
-type CtxLate = () => { selecting: Selecting; transforming: Transforming; applyTurn: () => void };
+type CtxLate = () => { selecting: Selecting; transforming: Transforming; applyTurn: () => void; applyCanvas: () => void };
 
 // The tool in effect: the hand while space is held or the frames are changed with AI, the tool's `alt` while alt is.
 export function effectiveTool(s: EditorState): string {
@@ -63,6 +64,16 @@ function transformCtx(s: EditorState, late: CtxLate): ToolCtx["transform"] {
   };
 }
 
+function canvasCtx(s: EditorState, late: CtxLate): ToolCtx["canvas"] {
+  return {
+    sides: () => s.live.current.sides,
+    setSides: s.setSides,
+    pending: () => isChanged(s.live.current.sides),
+    apply: () => late().applyCanvas(),
+    cancel: () => { s.setSides(NO_SIDES); s.setRoom(null); },
+  };
+}
+
 export function makeToolCtx(s: EditorState, pointer: Pointer, placing: Placing, late: CtxLate): ToolCtx {
   const { store, live } = s;
   return {
@@ -84,5 +95,6 @@ export function makeToolCtx(s: EditorState, pointer: Pointer, placing: Placing, 
     anchors: anchorsCtx(s, placing),
     // Reached at call time: the transform's work is made after this (transforming.ts).
     transform: transformCtx(s, late),
+    canvas: canvasCtx(s, late),
   };
 }

@@ -10,6 +10,18 @@ end in the order they were made.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-12-23 · Edit: canvas size is a tool, and pixels are deselected
+
+The canvas is made larger or cut by a tool on the rail, not by a dialog as in Photoshop (canvas
+Di8q9DxePdiLxT9pAM7rms, A over B): the edges are dragged on the picture and the numbers are in the
+size tab, whose *canvas | scale* says apart what adds room and what resizes. Its box borrows the crop
+box's handles. A cut into the character is said and allowed, since undo takes it back. Its key is S:
+K plays the frames.
+
+*Clear the selection* is *deselect* again, in edit too. Beside *erase the selection* it read as
+taking the pixels out, and it was not found in the frame's menu. Frames are *checked* and
+*unchecked*, so the word is free. It stands first in the selection's rows.
+
 ## 2026-12-21 · Edit: one strip head, one scope, one filled button
 
 The review of the edit page (canvas 6rWxswnqEiCdUcnMXLvfmu) found one thing said in several places:
@@ -19,9 +31,7 @@ filmstrip's head and the panel's *work on* row, which are one state. A tab's tak
 save is the page's one filled button, so `Transport` got `quiet` and `SaveSplitButton` `filled`. The
 save names the version it makes and stays; the sheet is a press of its own. In a window under 1000 px
 high `PanelTabs` opens one dock (`oneOpen`), because two left neither tab the room to show its own
-button; the person's layout is kept for a taller one. Edit holds two things that could be
-*deselected*, pixels and frames, so there it is *clear the selection* and *uncheck*; everywhere else
-*deselect* stands. No key is written on the edit page; tooltips, menus and settings › keys name them.
+button; the person's layout is kept for a taller one. No key is written on the edit page; tooltips, menus and settings › keys name them.
 
 ## 2026-12-20 · Tabs are three parts, not four
 
