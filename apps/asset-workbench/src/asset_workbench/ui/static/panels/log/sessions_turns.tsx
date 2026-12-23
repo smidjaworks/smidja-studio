@@ -8,7 +8,7 @@ import { DialogFoot } from "../../ui/dialog_foot.js";
 import { CouldNotLoad } from "../../ui/empty.js";
 import { Facts } from "../../ui/facts.js";
 import type { Fact } from "../../ui/facts.js";
-import { costText, countText, msText, timeText, whenText } from "../../lib/format.js";
+import { costText, countText, cutText, msText, timeText, whenText } from "../../lib/format.js";
 import { callDetail, callSays } from "../../lib/agent_tools.js";
 import type { AgentTools, ToolCall } from "../../lib/agent_tools.js";
 import { errorText, t, tw, w } from "../../lib/i18n.js";
@@ -51,7 +51,7 @@ function DidLine({ turn, tools }: { turn: AgentTurn; tools: AgentTools }): JSX.E
     <span class="did">
       {done.length ? done.join(", ") : !said.length && t("no call")}
       {said.length > 0 && <span class="ag-refused">{(done.length ? ", " : "") + said.join(", ")}</span>}
-      {turn.text && <span class="ag-reply"> · “{turn.text.length > 140 ? turn.text.slice(0, 139) + "…" : turn.text}”</span>}
+      {turn.text && <span class="ag-reply"> · “{cutText(turn.text, 140)}”</span>}
     </span>
   );
 }
@@ -75,6 +75,11 @@ function TurnLine({ turn, tools, onTrail }: TurnLineProps): JSX.Element {
   );
 }
 
+// Why the session's turns could not be read, and reading them again.
+function SessionUnread({ failed, onRetry }: { failed: string | null; onRetry: () => void }): JSX.Element | null {
+  return failed ? <CouldNotLoad inline title={t("the session could not be read")} onRetry={onRetry}>{failed}</CouldNotLoad> : null;
+}
+
 type SessionTurnsProps = { session: AgentSession; actions: SessionActions };
 
 // A session unfolded under its row: a line per turn, then what can be done with it.
@@ -83,7 +88,7 @@ export function SessionTurns({ session, actions }: SessionTurnsProps): JSX.Eleme
   const isHere = session.kind === "chat" && !!session.board && session.project === actions.project;
   return (
     <div class="ag-detail">
-      {failed && <CouldNotLoad inline title={t("the session could not be read")} onRetry={reload}>{failed}</CouldNotLoad>}
+      <SessionUnread failed={failed} onRetry={reload} />
       {turns?.map((turn) => <TurnLine key={turn.id} turn={turn} tools={actions.tools} onTrail={actions.onTrail} />)}
       <div class="ag-actions">
         <button type="button" class="btn tonal small" onClick={() => actions.onTurns(session)}>{t("each turn's calls and transcript…")}</button>
@@ -148,7 +153,7 @@ export function TurnsDialog({ session, tools, onClose }: TurnsDialogProps): JSX.
     <Dialog label={title} size="tool" onClose={onClose}>
       <DialogHeader title={title} onClose={onClose} />
       <div class="dialog-body ag-turns">
-        {failed && <CouldNotLoad inline title={t("the session could not be read")} onRetry={reload}>{failed}</CouldNotLoad>}
+        <SessionUnread failed={failed} onRetry={reload} />
         {turns?.map((turn) => <TurnSection key={turn.id} turn={turn} tools={tools} />)}
       </div>
       <DialogFoot onCancel={onClose} cancelLabel={t("close")} />

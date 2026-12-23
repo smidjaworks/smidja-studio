@@ -7,6 +7,7 @@ import { Select } from "../../ui/select.js";
 import { TextArea, TextField } from "../../ui/fields.js";
 import { IconStar } from "../../ui/icons.js";
 import { ComfyNotice } from "../../shared/comfy_status.js";
+import { cutText } from "../../lib/format.js";
 import { describeOption } from "../../shared/pipeline_kind.js";
 import { NoDescribePipeline } from "../../shared/pipeline_needs.js";
 import { Chip, ChipGroup } from "../../ui/chip.js";
@@ -46,7 +47,7 @@ export function Result({ result, items, onItems, isRawShown, onRawShown, asked }
   const change = (index: number, patch: Partial<AnswerLine>) =>
     onItems((now) => now.map((item, i) => (i === index ? { ...item, ...patch } : item)));
   return <div class="stack gap-6">
-    <div class="dsc-asked hint">{t("asked: “{question}”", { question: asked.length > 120 ? asked.slice(0, 120) + "…" : asked })}</div>
+    <div class="dsc-asked hint">{t("asked: “{question}”", { question: cutText(asked, 120) })}</div>
     {result.prose && <p class="note-warn" role="note">{t("note: the model answered in prose, so it is shown as one block. Tick what you want, or ask again with “labelled lines”.")}</p>}
     {items.length === 0 && <p class="hint">{t("the model answered with nothing; ask again")}</p>}
     {items.map((item, i) => <div class="dsc-row" key={i}>

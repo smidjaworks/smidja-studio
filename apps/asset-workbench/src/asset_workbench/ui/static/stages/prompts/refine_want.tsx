@@ -7,6 +7,7 @@ import { Segmented } from "../../ui/toggles.js";
 import { Select, SelectBox } from "../../ui/select.js";
 import { TextArea, TextField } from "../../ui/fields.js";
 import { IconCheck } from "../../ui/icons.js";
+import { cutText } from "../../lib/format.js";
 import { describeOption } from "../../shared/pipeline_kind.js";
 import { NoDescribePipeline } from "../../shared/pipeline_needs.js";
 import { Chip } from "../../ui/chip.js";
@@ -61,7 +62,7 @@ function KeepLines({ want, isBusy }: WantProps): JSX.Element {
     <div class="field-cap">{t("keep these")}</div>
     <div class="tag-row" aria-label={t("lines to keep")}>
       {want.keep.map((line) => <Chip key={line} on={true} title={t("stop keeping this")}
-        disabled={isBusy} onClick={() => want.toggleKeep(line)}><IconCheck size="xs" /> {line.length > 40 ? line.slice(0, 40) + "…" : line}</Chip>)}
+        disabled={isBusy} onClick={() => want.toggleKeep(line)}><IconCheck size="xs" /> {cutText(line, 40)}</Chip>)}
       {want.keep.length === 0 && <EmptyState inline icon={IconCheck} title={t("nothing kept yet")}>{t("Press keep on a line the model saw, or type one below.")}</EmptyState>}
     </div>
     <TextField bare label={t("add a line to keep")} placeholder={t("type one and press Enter, or press keep on a line the model saw")}

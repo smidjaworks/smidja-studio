@@ -5,7 +5,7 @@
 // lines in the trail. Then each turn's calls and transcript (a dialog), the board, and remove….
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
 import { useTypedQuery } from "../../lib/hooks.js";
 import { costText, whenText } from "../../lib/format.js";
 import { usePref } from "../../lib/prefs.js";
@@ -15,7 +15,8 @@ import { TextField } from "../../ui/fields.js";
 import { CouldNotLoad, EmptyState, NoMatch } from "../../ui/empty.js";
 import { IconChat, IconHistory, IconPlug } from "../../ui/icons.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
-import { agentTools, NO_TOOLS } from "../../lib/agent_tools.js";
+import { useAgentTools } from "../../shared/use_agent_tools.js";
+import { NO_TOOLS } from "../../lib/agent_tools.js";
 import type { AgentTools } from "../../lib/agent_tools.js";
 import { t } from "../../lib/i18n.js";
 import { ScopeChoice } from "./trail.js";
@@ -99,9 +100,7 @@ export function Sessions({ filters, project, bar, onTrail, onOpenBoard }: Sessio
   const { typed, setTyped, q } = useTypedQuery();
   const counted = filters.filters.project;
   const { sessions, failed, reload } = useSessions({ kind, project: counted, q });
-  const [tools, setTools] = useState<AgentTools>(NO_TOOLS);
-  // Without the tools' descriptions a call's row says the tool's name.
-  useEffect(() => { agentTools().then(setTools).catch(() => {}); }, []);
+  const tools = useAgentTools() ?? NO_TOOLS;
   const boards = useBoardNames(project);
   const [openId, setOpenId] = useState<string | null>(null);
   const [turnsOf, setTurnsOf] = useState<AgentSession | null>(null);
