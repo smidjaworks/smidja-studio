@@ -39,6 +39,7 @@ write_atomic(path, text)  # whole or not at all, even while the file is being re
 | ------------------------------------------ | --------------- | ------------------------------ | ------------------------ |
 | `key`, `same`, `relative`                  | yes, on `fold`  |                                |                          |
 | `fold`                                     |                 | lower case, `\`                | as it is                 |
+| `folds_case`                               |                 | `True`                         | `False`                  |
 | `typed`                                    | yes, on the three below |                        |                          |
 | `home`, `expand`, `from_url`               |                 | `USERPROFILE`, `%NAME%`, `C:/` and `//server/` | `HOME`, `$NAME`, `/` |
 | `write_bytes`, `write_text`, `copy`        | yes, on `replace` |                              |                          |

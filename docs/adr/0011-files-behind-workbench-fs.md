@@ -29,7 +29,7 @@ The libraries cannot ask `platforms`, which is the app's.
    is the same everywhere is written once in it, and what is not is left to an adapter, `Windows`
    or `Posix` (Linux and macOS). `current()` is the one this runs on.
 2. **It holds what systems differ in about files:** comparing paths (`fold`, `key`, `same`,
-   `relative`), reading a typed one (`typed`), writing and reading a file while others do
+   `relative`, and `folds_case`, which the page asks through `/system.json`), reading a typed one (`typed`), writing and reading a file while others do
    (`write_bytes`, `copy`, `read_text`), and the names every system takes. `pathlib` already reads,
    lists and deletes alike everywhere, so that is not wrapped.
 3. **A library may take it.** workbench-core, workbench-sync, workbench-export and sprite-workbench
