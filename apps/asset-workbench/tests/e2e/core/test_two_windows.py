@@ -37,7 +37,8 @@ def test_a_window_keeps_its_game_when_another_opens_another(workbench, page, tmp
 
     page.get_by_role("button", name="this set").click()
     page.get_by_role("menuitem", name="duplicate").click()
-    assert page_until(page, lambda: list(tmp_path.rglob("deer-copy*")))
+    # The copy's own folder, not a search: it is built beside itself and renamed, under a search's feet.
+    assert page_until(page, (tmp_path / "project" / "frames" / "deer-copy").is_dir)
     assert not list(meadow.rglob("deer-copy*"))
     expect(page.locator(".toast.error")).to_have_count(0)
     expect(shown_game(page)).not_to_have_text("meadow")
