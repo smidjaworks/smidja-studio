@@ -69,6 +69,13 @@ def _name_and_place_a_point(page, panel):
     section.get_by_role("button", name="+ point").click()
     page.mouse.click(*at(page, 60, 50))
     expect(page.locator(".mark-chip", has_text="hand")).to_have_text("hand 60, 50")
+    # Typed with a decimal comma it is a number too, to the nearest pixel.
+    column = section.locator(".mark-fields input").first
+    column.fill("58,6")
+    expect(page.locator(".mark-chip", has_text="hand")).to_have_text("hand 59, 50")
+    column.fill("60")
+    expect(page.locator(".mark-chip", has_text="hand")).to_have_text("hand 60, 50")
+    column.blur()
     expect(panel.get_by_role("tab", name="anchors", exact=True)).to_have_attribute(
         "title", "pivot · hurtbox · 1 point · 1/6"
     )

@@ -21,6 +21,7 @@ import { isChoiceOf, usePref } from "../../../lib/prefs.js";
 import { useScrollAlong } from "../../../lib/hooks.js";
 import { Segmented } from "../../../ui/toggles.js";
 import { t, tw, w } from "../../../lib/i18n.js";
+import { clamp } from "../../../lib/format.js";
 import { Thumb } from "../../../shared/thumb.js";
 import { runLabel } from "./animate_model.js";
 import type { Plan, Run } from "./animate_model.js";
@@ -151,7 +152,7 @@ function useScrub({ order, starts, total, now, hit, onSeek }: TimelineProps) {
   // The played position under the pointer, and where it is across the bar.
   const at = (event: PointerEvent): Peek => {
     const box = bar.current!.getBoundingClientRect(); // the pointer is on the bar
-    const x = Math.min(Math.max(event.clientX - box.left, 0), box.width - 0.01);
+    const x = clamp(event.clientX - box.left, 0, box.width - 0.01);
     const ms = (x / Math.max(1, box.width)) * total;
     let p = 0;
     while (p + 1 < starts.length && starts[p + 1] <= ms) p++;
@@ -161,7 +162,7 @@ function useScrub({ order, starts, total, now, hit, onSeek }: TimelineProps) {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
     e.stopPropagation();
-    onSeek(Math.min(Math.max(now + (e.key === "ArrowLeft" ? -1 : 1), 0), order.length - 1));
+    onSeek(clamp(now + (e.key === "ArrowLeft" ? -1 : 1), 0, order.length - 1));
   };
   const onPointerDown = (e: PointerEvent) => {
     if (e.button !== 0) return;

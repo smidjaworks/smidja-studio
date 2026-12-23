@@ -27,7 +27,7 @@ import type { Marks } from "./anchors.js";
 import type { Frame, FrameWork, HeldFrames, Layout, Pixels } from "./model/types.js";
 import { t } from "../../../lib/i18n.js";
 
-// The lane (stages/build/lane.js) reads these from here, as it always has.
+// The lane (stages/build/lane.ts) reads these from here, as it always has.
 export { bgKnobs, recallSettings } from "./settings.js";
 
 // One folder's entry: its frames, whether what is saved is what is on screen, the revision it was
