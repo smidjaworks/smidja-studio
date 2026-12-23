@@ -61,6 +61,10 @@ def test_a_row_sits_under_its_kind_and_says_what_it_needs(workbench, page, tmp_p
     expect(page.get_by_role("tab", name="pipelines")).to_have_attribute("aria-selected", "true")
 
 
+def _reads_the_pipelines(response) -> bool:
+    return response.request.method == "GET" and response.url.endswith("/generate/workflows")
+
+
 def _pipelines_tab(page, workbench):
     page.goto(workbench.base + "/#/game?tab=pipelines")
     table = page.get_by_role("table", name="pipelines")
@@ -94,8 +98,10 @@ def test_the_pipelines_tab_says_whose_each_is_and_takes_a_kind_by_hand(workbench
     by_ref = {w["ref"]: w for w in get_json(workbench.base, "/generate/workflows")["workflows"]}
     assert by_ref["project:wan-i2v.json"]["type"] == "image"
 
-    # Copied everywhere, it is a row of its own there; removing this game's copy asks first.
-    row.get_by_role("button", name="copy everywhere").click()
+    # Copied everywhere, it is a row of its own there; removing this game's copy asks first. Both
+    # have generate and the assets read the list again: theirs would keep the old one.
+    with page.expect_response(_reads_the_pipelines):
+        row.get_by_role("button", name="copy everywhere").click()
     expect(table.get_by_role("row", name=re.compile("wan-i2v.json"))).to_have_count(2)
     mine = table.get_by_role("row", name=re.compile("wan-i2v.json")).filter(
         has=page.locator(".whose-project")
@@ -103,7 +109,8 @@ def test_the_pipelines_tab_says_whose_each_is_and_takes_a_kind_by_hand(workbench
     mine.get_by_role("button", name="remove…").click()
     ask = page.get_by_role("alertdialog", name="remove wan-i2v.json?")
     expect(ask).to_contain_text("cannot be undone")
-    page.keyboard.press("Enter")
+    with page.expect_response(_reads_the_pipelines):
+        page.keyboard.press("Enter")
     expect(ask).to_have_count(0)
     expect(table.get_by_role("row", name=re.compile("wan-i2v.json"))).to_have_count(1)
     refs = {w["ref"] for w in get_json(workbench.base, "/generate/workflows")["workflows"]}
