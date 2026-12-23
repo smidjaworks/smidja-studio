@@ -8,7 +8,7 @@ import json
 import subprocess
 
 import pytest
-from conftest import get_json, post_json
+from conftest import get_json, post_json, until
 from PIL import Image, ImageDraw
 
 from asset_workbench import platforms
@@ -175,8 +175,12 @@ def test_a_tool_of_a_game_is_not_reached_without_one(workbench):
 
 def test_a_call_for_no_game_is_kept_in_its_agents_session(workbench, frames):
     _run(workbench.base, "files_colour_groups", {"input": str(frames)})
-    kept = get_json(workbench.base, "/agent/sessions.json?kind=mcp")["sessions"]
-    assert [session["project"] for session in kept] == [""]
+
+    def projects():
+        kept = get_json(workbench.base, "/agent/sessions.json?kind=mcp")["sessions"]
+        return [session["project"] for session in kept]
+
+    until(lambda: projects() == [""])  # the trail's writer keeps it a moment later
 
 
 def test_a_command_past_its_time_is_said_so(monkeypatch, frames):
