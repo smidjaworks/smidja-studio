@@ -123,9 +123,10 @@ Step 'another file moves that window''s page without loading it again' {
     $before = (Get-ShellWindows).Count
     $page = "/games/$($script:Owl)/(#.*)?$"
     # A page loaded again would have lost this listener.
+    # DevTools lists a title as HTML, its & as &amp;.
     Invoke-InPage $page "addEventListener('hashchange', (event) => { document.title = 'heard ' + event.newURL; })"
     Open-FromGodot 'C:\games\owl-den' 'res://art/owlet.tres'
-    Wait-For 'the page to hear it' { Get-Pages | Where-Object { $_.title -like 'heard *#/game?tab=godot&find=res%3A%2F%2Fart%2Fowlet.tres' } } | Out-Null
+    Wait-For 'the page to hear it' { Get-Pages | Where-Object { $_.title -like 'heard *#/game?tab=godot&*find=res%3A%2F%2Fart%2Fowlet.tres' } } | Out-Null
     if ((Get-ShellWindows).Count -ne $before) { throw 'it opened another window' }
 }
 
