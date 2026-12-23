@@ -868,7 +868,6 @@ export default {
   "{name}, chosen {n}": "{name}, vybráno jako {n}.",
   // ---- the background a render is asked for (shared/backdrop_field.tsx) --------------------
   "magenta": "purpurová",
-  "background colour": "barva pozadí",
   "your default": "tvoje výchozí",
   "another colour…": "jiná barva…",
   "keep its background": "nechat jeho pozadí",
