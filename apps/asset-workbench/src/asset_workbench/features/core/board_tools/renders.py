@@ -29,7 +29,13 @@ from .workbench import RENDERS, Scratch, boards_of
 # The tool a proposed turn is not offered.
 QUEUES = "queue_render"
 # What only one way takes: an again's other words, an edit's instruction, pipeline and seeds.
-ONLY = {"prompt": "again", "instruction": "edit", "pipeline": "edit", "seeds": "edit"}
+ONLY = {
+    "prompt": "again",
+    "instruction": "edit",
+    "pipeline": "edit",
+    "seeds": "edit",
+    "backdrop": "edit",
+}
 # What is still the line's to do, in the order it does it.
 AHEAD = ("running", "interrupted", "waiting")
 # How many jobs list_renders lists when not told.
@@ -53,6 +59,7 @@ class RenderAsker(Protocol):
         pipeline: str | None,
         seeds: int | None,
         seed: int | None,
+        backdrop: str | None = None,
     ) -> dict[str, object]: ...
 
     def fresh(
@@ -64,6 +71,7 @@ class RenderAsker(Protocol):
         seed: int | None,
         size: str | None,
         lyrics: str | None,
+        backdrop: str | None = None,
     ) -> dict[str, object]: ...
 
     def pipelines(self) -> Mapping[str, object]: ...
@@ -153,6 +161,7 @@ def _asked(asker: RenderAsker, way: str, args: JsonObject) -> dict[str, object]:
         pipeline=_text(args.get("pipeline")),
         seeds=_number(args.get("seeds")),
         seed=seed,
+        backdrop=_text(args.get("backdrop")),
     )
 
 

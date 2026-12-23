@@ -362,6 +362,7 @@ class GenerateStage:
         size: tuple[int, int] | None,
         seed: int,
         lyrics: list[str | None] | None = None,
+        sent: list[str] | None = None,
         seed_strategy: str,
         seed_scope: str,
         images_per_prompt: int,
@@ -383,6 +384,8 @@ class GenerateStage:
         image records the renders its prompt started from (see :meth:`_link`). ``made_with`` is
         what each prompt's images were asked with (``made_with.py``). ``lyrics`` is
         each prompt's words to sing (a music pipeline), and each track keeps the ones it sang.
+        ``sent`` is each prompt as ComfyUI is given it, when that says more than the prompt (the
+        background asked for); an image keeps the prompt itself.
 
         Each image is held, and given its id, the moment it is saved -- so the page
         can show it while the rest are still rendering, and a failure part-way
@@ -418,6 +421,7 @@ class GenerateStage:
                 sweep,
                 lyrics,
                 made_with,
+                sent,
             )
         finally:
             self._rendering.release()
@@ -443,6 +447,7 @@ class GenerateStage:
         sweep,
         lyrics=None,
         made_with: list[MadeWith] | None = None,
+        sent: list[str] | None = None,
     ) -> dict:
         # Forget the last outcome first: a run that dies before finishing must not
         # leave the page (and retry) showing the previous run's failures.
@@ -456,7 +461,7 @@ class GenerateStage:
             if event["event"] == "done":
                 ids = [
                     self._hold(
-                        image,
+                        {**image, "prompt": prompts[image["prompt_index"]]},
                         batch_params,
                         _made_from(source_renders, roles, image.get("prompt_index")),
                         {"made_with": made_with[image["prompt_index"]]} if made_with else None,
@@ -470,7 +475,7 @@ class GenerateStage:
 
         manifest = run_batch(
             graph=graph,
-            prompts=prompts,
+            prompts=sent or prompts,
             lyrics=lyrics,
             node_map_overrides=node_map_overrides,
             overrides=overrides,
@@ -547,7 +552,7 @@ class GenerateStage:
 
         An item may also carry ``slot``, which entry of ``prompt_overrides`` (and of
         ``source_renders``) it takes when it is not its prompt's (an edit, held under no
-        prompt), and ``hold``, fields put on the held image. ``merge`` False keeps the
+        prompt), ``sent``, the prompt as ComfyUI is given it, and ``hold``, fields put on the held image. ``merge`` False keeps the
         images out of the last run, for renders that are not a run of the prompts.
         """
         if not self._rendering.acquire(blocking=False):
@@ -1347,7 +1352,7 @@ class _Retry:
             if event["event"] == "done":
                 made = [
                     self.stage._hold(
-                        {**image, "prompt_index": item["prompt_index"]},
+                        {**image, "prompt_index": item["prompt_index"], "prompt": item["prompt"]},
                         self.batch_params,
                         self.made_from(item),
                         extra=item.get("hold"),
@@ -1371,7 +1376,7 @@ class _Retry:
             graph=self.graph,
             # Stands in for the client: everything but its first queue is the client's own.
             client=cast("ComfyClient", _Adopting(self.client, item.get("prompt_id"))),
-            prompts=[item["prompt"]],
+            prompts=[item.get("sent") or item["prompt"]],
             lyrics=[item["lyrics"]] if item.get("lyrics") is not None else None,
             node_map_overrides=self.node_map_overrides,
             overrides=self.overrides,

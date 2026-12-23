@@ -12,4 +12,4 @@ sample = "walk"
 type = "str"
 sample = "to the left"
 +++
-$name, $way, in place, a steady loop; static camera, plain white background
+$name, $way, in place, a steady loop; static camera, plain background in the colour of the first frame

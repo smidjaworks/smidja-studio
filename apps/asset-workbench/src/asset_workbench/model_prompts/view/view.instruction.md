@@ -18,4 +18,4 @@ type = "str"
 required = false
 sample = ", in a flat side view, the camera level with the character"
 +++
-the same character $view$camera, same pose, same outfit, $keep, plain white background
+the same character $view$camera, same pose, same outfit, $keep

@@ -15,6 +15,7 @@ from workbench_events import Deleted
 from workbench_files import Reason, Refused
 
 from .... import model_prompts, uploads
+from ....backdrops import hex_of
 from ....exports.bundle import contact_sheet, export_folder, export_zip
 from ....services.comfy_service import SEED_LIMIT, ComfyService
 from ....services.gallery_service import GalleryService
@@ -368,8 +369,11 @@ class PaletteExtractBody(BaseModel):
 @router.post("/generate/palette/extract")
 def palette_extract(body: PaletteExtractBody, studio: Studio = Depends(get_studio)) -> dict:
     """The colours that stand for a held picture, for the palette's "from an image"."""
-    file = studio.generate.picture(body.image_id, "choose a picture to take colours from")["file"]
-    return {"colors": extract(Path(file), body.colors, accents=body.accents)}
+    picture = studio.generate.picture(body.image_id, "choose a picture to take colours from")
+    asked = hex_of((picture.get("made_with") or {}).get("backdrop"))
+    return {
+        "colors": extract(Path(picture["file"]), body.colors, accents=body.accents, without=asked)
+    }
 
 
 @router.get("/generate/images.json")

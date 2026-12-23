@@ -50,6 +50,8 @@ class MadeWith(TypedDict, total=False):
     # The colours a generate render was moved to.
     snap_to: list[str]
     skip_enhancer: bool
+    # The background it was asked for (a name or a hex); a generate render's prompt says it too.
+    backdrop: str
     # The whole prompt its pipeline wrote from the words before the render: what was sent.
     written: str
     canvas: dict[str, object]
@@ -70,7 +72,7 @@ class MadeAnswer(TypedDict):
 
 
 # What of an edit's body is kept as it was sent.
-_EDIT_KEYS = ("slots", "size", "max_side", "overrides", "snap", "canvas", "written")
+_EDIT_KEYS = ("slots", "size", "max_side", "overrides", "snap", "canvas", "written", "backdrop")
 # Words an edit is tagged with that say which dialog made it, for one from before it was kept.
 _TAGGED: dict[str, Maker] = {"rotate": "view", "moves": "moves", "variation": "variation"}
 
@@ -89,6 +91,7 @@ def generated(plan: Mapping[str, object], sources: Mapping[str, str]) -> MadeWit
         "overrides": plan.get("overrides"),
         "sources": dict(sources),
         "snap_to": plan.get("snap"),
+        "backdrop": plan.get("backdrop"),
     }
     return _whole("generate", plan.get("workflow"), kept)
 

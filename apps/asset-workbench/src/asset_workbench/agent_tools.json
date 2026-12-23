@@ -2897,6 +2897,11 @@
             "maxLength": 4000,
             "description": "For `edit`, and needed there: what should change, said plainly (\"seen from behind\", \"holding a lantern in the left hand\")."
           },
+          "backdrop": {
+            "type": "string",
+            "pattern": "^(none|magenta|green|white|#[0-9a-f]{6})$",
+            "description": "For `edit` only: the background to ask for, `magenta`, `green`, `white`, `#rrggbb` or `none`; the person's setting when left out. Say `none` for a small change (a colour, a hand, something removed) that should keep the picture's own background."
+          },
           "pipeline": {
             "type": "string",
             "minLength": 1,
@@ -3096,7 +3101,7 @@
     },
     {
       "name": "generate",
-      "description": "Render something new from a prompt, on the open game's render line: a picture, or a clip or a track when the pipeline makes one. It answers at once with its `job_id`, how many jobs are ahead of it, its pipeline and its first seed; nothing is waited for. `prompt` is the whole prompt, sent as it is. `pipeline` is one list_pipelines names that needs no picture; the one the person's open generate tab uses when left out. `count` renders are made, each with the next seed. The person's own prompts and settings stay as they are. Follow it with list_renders, look at what it made with view_picture, and keep what is good with keep_pictures. To change a picture there already, or make one again, use queue_render. It is refused while ComfyUI is not answering.",
+      "description": "Render something new from a prompt, on the open game's render line: a picture, or a clip or a track when the pipeline makes one. It answers at once with its `job_id`, how many jobs are ahead of it, its pipeline and its first seed; nothing is waited for. `prompt` is the whole prompt; `backdrop` asks for the background colour, the person's setting when left out. `pipeline` is one list_pipelines names that needs no picture; the one the person's open generate tab uses when left out. `count` renders are made, each with the next seed. The person's own prompts and settings stay as they are. Follow it with list_renders, look at what it made with view_picture, and keep what is good with keep_pictures. To change a picture there already, or make one again, use queue_render. It is refused while ComfyUI is not answering.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -3105,7 +3110,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 4000,
-            "description": "The whole prompt, sent to the pipeline as it is."
+            "description": "The whole prompt; only the `backdrop` is said after it."
           },
           "pipeline": {
             "type": "string",
@@ -3135,6 +3140,11 @@
             "minLength": 1,
             "maxLength": 8000,
             "description": "For a pipeline that makes audio only, the words sung."
+          },
+          "backdrop": {
+            "type": "string",
+            "pattern": "^(none|magenta|green|white|#[0-9a-f]{6})$",
+            "description": "The background to ask for behind a sprite, so it is easy to remove: `magenta`, `green`, `white`, `#rrggbb` or `none`; for a picture, the person's setting when left out. A prompt that names its own background keeps it. Say `none` for a scene, a tile or a texture."
           }
         },
         "required": [

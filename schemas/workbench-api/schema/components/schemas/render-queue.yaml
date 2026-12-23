@@ -395,6 +395,13 @@ FrameEditBody:
         lands the server keeps it in the library, makes it the character's portrait when it has
         none and adds it to its gallery as a reference, with no page open. One the catalog lacks
         is refused when asked (`catalog.missing`).
+    backdrop:
+      type: [string, 'null']
+      pattern: '^(none|magenta|green|white|#[0-9a-f]{6})$'
+      description: >-
+        The background asked for: a name, `#rrggbb` or `none`. Its words follow the instruction,
+        which stays as typed, unless that names a background itself; a see-through picture is sent
+        laid on it, and `snap` leaves it as it is. Left out, nothing is asked.
     skip_enhancer:
       type: boolean
       default: false

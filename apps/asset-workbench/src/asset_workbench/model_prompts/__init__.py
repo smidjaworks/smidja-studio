@@ -60,7 +60,10 @@ def forge_parts(prompts: Render) -> dict[str, str]:
     Only the built-in forges' pieces (``PARTS``): a forge the person imported (``forges.py``)
     has no model prompt of its own, so it is not edited in settings › model prompts and its
     file's own contract is what the writer is sent. To change it, remove it and import the changed file."""
-    return {name: prompts(f"forge.{name}") for name in FORGE_PARTS}
+    parts = {name: prompts(f"forge.{name}") for name in FORGE_PARTS}
+    # prompt-forge alone has nobody to ask for the background later, so its own rules still say one.
+    parts["qwen"] = f"{parts['qwen']}\n\n{prompts('writer.backdrop')}"
+    return parts
 
 
 __all__ = ["PROMPTS", "Render", "forge_parts", "json_reply", "render", "state", "use_layer"]

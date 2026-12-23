@@ -4,4 +4,4 @@ kind = "fragment"
 target = "video"
 title = "what a move's clip keeps: plain"
 +++
-plain white background
+plain background in the colour of the first frame

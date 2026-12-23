@@ -13,4 +13,4 @@ sample = "with the frost staff"
 type = "str"
 sample = "the item in picture 2 in the main hand"
 +++
-the same character from picture 1, $name: $items. Same pose, same body, same outfit and colours, plain white background
+the same character from picture 1, $name: $items. Same pose, same body, same outfit and colours

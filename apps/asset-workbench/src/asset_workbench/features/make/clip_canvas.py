@@ -108,9 +108,10 @@ def on_canvas(picture: Image.Image, canvas: ClipCanvas) -> Image.Image:
 
 
 def _corner(picture: Image.Image) -> tuple[int, int, int]:
-    """The picture's top-left colour, its alpha left off."""
+    """The picture's top-left colour; white when the picture is see-through there."""
     pixel = picture.getpixel((0, 0))
-    if not isinstance(pixel, tuple):
+    # Under a see-through corner there is no colour to go on with, mostly a black nobody chose.
+    if not isinstance(pixel, tuple) or pixel[3] == 0:
         return WHITE[:3]
     return int(pixel[0]), int(pixel[1]), int(pixel[2])
 

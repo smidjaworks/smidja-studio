@@ -17,6 +17,7 @@ from palette_extractor import extract_palette
 from PIL import Image
 from pydantic import BaseModel, Field, field_validator
 
+from background_remover import remove_background
 from sprite_packer.pixelsnap import apply_palette
 from sprite_workbench.web.errors import Invalid
 
@@ -27,6 +28,7 @@ from ...services.references import ref_id, store_reference
 MAX_COLOURS = 16
 # A source picture slot of a pipeline is the palette's when its title says so.
 SLOT = re.compile(r"palette", re.IGNORECASE)
+KEYED = 48  # how far off the background a pixel may be and be left out of the colours
 SWATCH = 128  # px a side, one swatch in the strip
 _HEX = re.compile(r"^#[0-9a-f]{6}$")
 
@@ -130,14 +132,20 @@ def swatch_strip(colors: list[str]) -> bytes:
     return picture_file.png_bytes(strip)
 
 
-def extract(file: Path, count: int, *, accents: str) -> list[str]:
+def extract(file: Path, count: int, *, accents: str, without: str | None = None) -> list[str]:
     """Up to ``count`` colours that stand for a picture, as ``#rrggbb``, most important first.
 
     palette-extractor chooses them, as ``extract-palette -m kmeans --order importance
     --accents <accents>`` does: ``keep`` keeps a small bright colour (eyes, a gem) among the
-    few, ``fold`` gives the colours that cover the picture best.
+    few, ``fold`` gives the colours that cover the picture best. ``without`` is the background
+    (``#rrggbb``) the picture was asked for: taken out first, since it is no colour of the subject.
     """
-    with Image.open(file) as image:
+    with Image.open(file) as opened:
+        image = (
+            remove_background(opened, to_rgb(without), method="pixel", tolerance=KEYED).image
+            if without
+            else opened
+        )
         try:
             palette = extract_palette(
                 [image],

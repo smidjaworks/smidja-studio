@@ -27,7 +27,7 @@ from sprite_workbench.web.errors import Invalid, Missing
 from workbench_audit import audited
 from workbench_events import Rendered
 
-from ... import lineage, prompt_outputs
+from ... import lineage, model_prompts, prompt_outputs
 from ...catalog.db import Character
 from ...catalog.repository import CatalogRepository
 from ...frameset import read_set
@@ -36,6 +36,7 @@ from ...services.comfy_service import SEED_LIMIT, prompt_enhancer
 from ...services.media_knobs import media_knobs
 from ...services.progress import Job
 from ...services.references import is_ref, ref_id, store_reference
+from .backdrop import Backdrop, filled_png, snap_colours, with_backdrop
 from .clip_canvas import ClipCanvas, canvas_png, check_fits, nearest_aspect
 from .edit_slots import check_held, check_slots, slot_sources
 from .generate_stage import source_ids
@@ -81,6 +82,8 @@ class QueueBody(BaseModel):
     prompt_suffix: str | None = Field(None, max_length=2000)
     palette: dict | None = None
     snap: list[str] | None = Field(None, max_length=16)
+    # The background asked for behind every prompt that names none itself (backdrop.py).
+    backdrop: Backdrop = None
     # Which cell of a sweep this render is ({id, axes, values, index, of}), put on every image it
     # makes so the gallery can lay a sweep out as a grid. Set by POST /renders/sweep.
     sweep: dict | None = None
@@ -100,6 +103,7 @@ class RetryBody(BaseModel):
     overrides: dict[str, dict] | None = None
     sources: dict[str, str | list[str]] | None = None
     snap: list[str] | None = None
+    backdrop: Backdrop = None
 
 
 class MoreBody(BaseModel):
@@ -115,6 +119,8 @@ class PromptsBody(BaseModel):
     # so a change between rounds comes from the words and not the dice.
     text: str | None = Field(None, max_length=4000)
     seed: int | None = Field(None, ge=0, lt=SEED_LIMIT)
+    # The background to ask for when the last render says none; what that one said wins.
+    backdrop: Backdrop = None
 
 
 class ExactItem(BaseModel):
@@ -140,6 +146,8 @@ class ItemsBody(BaseModel):
     overrides: dict[str, dict] | None = None
     sources: dict[str, str | list[str]] | None = None
     snap: list[str] | None = None
+    # The background its prompts already ask for: kept with each image, never added to the words.
+    backdrop: Backdrop = None
     images_per_prompt: int | None = None
     # The images the render made before the restart: its answer leads with them.
     made: list[str] | None = None
@@ -198,6 +206,9 @@ class EditBody(BaseModel):
     # Send the instruction straight to the model when the pipeline would have an LLM rewrite it
     # first (a prompt enhancer); a pipeline without one ignores it.
     skip_enhancer: bool = False
+    # The background asked for: its words follow the instruction (which stays as typed) unless
+    # that names one, a see-through picture is sent on it, and a snap keeps it.
+    backdrop: Backdrop = None
     # The whole prompt the pipeline's enhancer wrote from the instruction, read before the render
     # (``POST /generate/written-prompt``): exactly this is sent, past the enhancer, while the
     # instruction stays what was asked. For one picture of ``images``; kept on each result
@@ -579,10 +590,8 @@ class RenderJobs:
             raise Invalid(
                 "render.images_per_prompt_too_small", "images_per_prompt must be at least 1"
             )
-        if body.prompt_prefix:
-            prompts = [f"{body.prompt_prefix}, {p}" for p in prompts]
-        if body.prompt_suffix:
-            prompts = [f"{p}, {body.prompt_suffix}" for p in prompts]
+        said = body.model_dump()
+        prompts = [_as_said(p, said) for p in prompts]
         return {"body": body, "prompts": prompts, "lyrics": _sung(prompt_lyrics(studio))}
 
     def _retry_items(self, body: BaseModel) -> tuple[list[dict], dict]:
@@ -603,7 +612,10 @@ class RenderJobs:
                         "prompt {number} is no longer in the list",
                         number=item.prompt_index + 1,
                     )
-                asked = {"prompt": prompts[item.prompt_index], "lyrics": lyrics[item.prompt_index]}
+                asked = {
+                    "prompt": _as_said(prompts[item.prompt_index], studio.generate.recipe or {}),
+                    "lyrics": lyrics[item.prompt_index],
+                }
             items.append(
                 {**item.model_dump(), "prompt": asked["prompt"], "lyrics": asked.get("lyrics")}
             )
@@ -649,6 +661,7 @@ class RenderJobs:
         needed = [w["node"] for w in studio.generate.sources(path) if w.get("role") != "reference"]
         recipe = with_own_pictures(recipe, own, needed, wanted)
         _check_prompts_body(body, wanted, len(prompts))
+        recipe = {**recipe, "backdrop": recipe.get("backdrop") or body.backdrop}
         spread = len(wanted) * body.count
         base = body.seed if body.seed is not None else secrets.randbelow(SEED_LIMIT - spread)
         items = [
@@ -656,7 +669,9 @@ class RenderJobs:
                 "prompt_index": index,
                 "image_index": MORE_IMAGE_INDEX + k,
                 "seed": base + at * body.count + k,
-                "prompt": body.text.strip() if body.text is not None else prompts[index],
+                "prompt": _as_said(
+                    body.text.strip() if body.text is not None else prompts[index], recipe
+                ),
                 "lyrics": lyrics[index],
             }
             for at, index in enumerate(wanted)
@@ -696,6 +711,7 @@ class RenderJobs:
                 client,
                 workflow_path=workflow_path,
                 prompts=prompts,
+                sent=[_as_sent(prompt, body.backdrop) for prompt in prompts],
                 lyrics=prepared["lyrics"],
                 size=size,
                 seed=body.seed,
@@ -718,7 +734,7 @@ class RenderJobs:
                 should_stop=job.should_stop,
                 gate=job.gate,
             )
-            self._snap(body.snap, result["run_image_ids"])
+            self._snap(body.snap, result["run_image_ids"], body.backdrop)
             result = {**result, "last_run": studio.generate.note_job(entry_id)}
             if result.get("stopped") or result.get("aborted") or result.get("not_rendered"):
                 studio.generate.note_unfinished(job.items())
@@ -784,7 +800,7 @@ class RenderJobs:
             "plan": {
                 "workflow": body.workflow,
                 "size": _edit_size(body.size, sent[frames[0]], body.max_side),
-                "sources": slot_sources(body.slots, wanted, refs),
+                "sources": slot_sources(body.slots, wanted, self._on_backdrop(refs, body.backdrop)),
             },
         }
 
@@ -856,7 +872,7 @@ class RenderJobs:
                 "sources": (
                     slot_sources(body.slots, wanted, self._on_canvas(images, canvas))
                     if canvas
-                    else sources
+                    else slot_sources(body.slots, wanted, self._on_backdrop(images, body.backdrop))
                 ),
             },
             # Each result is linked to every picture it was given, by the node's title.
@@ -886,6 +902,17 @@ class RenderJobs:
                 ref_id(store_reference(self.studio.folder, canvas_png(data, canvas), ".png"))
             )
         return placed
+
+    def _on_backdrop(self, images: list[str], backdrop: str | None) -> list[str]:
+        """Each picture as it is sent: a see-through one laid on the background asked for (a kept
+        reference, the same file every time), any other as it is."""
+        sent = []
+        for image_id in images:
+            filled = filled_png(self.studio.generate.source_file(image_id), backdrop)
+            sent.append(
+                ref_id(store_reference(self.studio.folder, filled, ".png")) if filled else image_id
+            )
+        return sent
 
     def _canvas_aspect(self, body: EditBody, workflow_path: Path) -> Overrides | None:
         """A pipeline that sizes its clip by an aspect ratio (H3's ResolutionSelector) asked for
@@ -955,7 +982,7 @@ class RenderJobs:
                 merge=False,
             )
             made = result["run_image_ids"]
-            self._snap(prepared["colors"], made)
+            self._snap(prepared["colors"], made, body.backdrop)
             if body.set is not None:
                 # Pictures are linked as they are held (`source_renders`); frames of a set here.
                 self._link_edits(body.set, made)
@@ -1050,10 +1077,14 @@ class RenderJobs:
                 Rendered(count=len(image_ids), seed=seed, workflow=workflow, image_ids=image_ids)
             )
 
-    def _snap(self, colors: list[str] | None, image_ids: list[str]) -> None:
-        """Move the pictures a render made to the palette, when it asked for that."""
+    def _snap(
+        self, colors: list[str] | None, image_ids: list[str], backdrop: str | None = None
+    ) -> None:
+        """Move the pictures a render made to the palette, when it asked for that; the background
+        asked for stays the colour it is."""
         if not colors:
             return
+        colors = snap_colours(colors, backdrop)
         for image_id in image_ids:
             image = self.studio.generate.image(image_id)
             if image.get("media", "image") == "image":
@@ -1104,6 +1135,7 @@ class RenderJobs:
                 items=[
                     {
                         **i,
+                        "sent": _as_sent(i["prompt"], plan.get("backdrop")),
                         "hold": {
                             **filed,
                             "made_with": generated(plan, made_from[i["prompt_index"]]),
@@ -1124,7 +1156,7 @@ class RenderJobs:
                 gate=job.gate,
                 merge=not is_apart,
             )
-            self._snap(plan.get("snap"), result["run_image_ids"])
+            self._snap(plan.get("snap"), result["run_image_ids"], plan.get("backdrop"))
             if not is_apart:
                 result = {**result, "last_run": studio.generate.note_job(entry_id)}
             self._record(result["run_image_ids"], items[0]["seed"], workflow)
@@ -1141,7 +1173,7 @@ def _with_earlier(result: dict, made: list[str] | None) -> dict:
 def _plan_of(recipe: dict) -> dict:
     return {
         key: recipe.get(key)
-        for key in ("workflow", "size", "node_map", "overrides", "sources", "snap")
+        for key in ("workflow", "size", "node_map", "overrides", "sources", "snap", "backdrop")
     }
 
 
@@ -1154,6 +1186,7 @@ def _body_plan(body: BaseModel) -> dict:
         "overrides": body.overrides,
         "sources": body.sources,
         "snap": body.snap,
+        "backdrop": body.backdrop,
     }
 
 
@@ -1164,7 +1197,12 @@ def _as_it_ran(plan: dict[str, object], recipe: Mapping[str, object]) -> dict[st
     ran = cast("Mapping[str, object]", recipe.get("sources") or {})
     named = cast("Mapping[str, object]", plan["sources"] or {})
     sources = {**ran, **{node: picked for node, picked in named.items() if picked}}
-    return {**plan, "sources": sources or None, "snap": plan["snap"] or recipe.get("snap")}
+    return {
+        **plan,
+        "sources": sources or None,
+        "snap": plan["snap"] or recipe.get("snap"),
+        "backdrop": plan["backdrop"] or recipe.get("backdrop"),
+    }
 
 
 def _in_its_cell(plan: dict[str, object], sweep: SweepCell | None) -> dict[str, object]:
@@ -1242,6 +1280,7 @@ def _queue_common(body: BaseModel) -> dict:
         "sources": body.sources,
         "images_per_prompt": body.images_per_prompt,
         **({"character": body.character} if body.character else {}),
+        **({"backdrop": body.backdrop} if body.backdrop else {}),
     }
 
 
@@ -1260,7 +1299,31 @@ def _queue_recipe(body: BaseModel) -> dict:
         **_queue_common(body),
         **({"palette": body.palette} if body.palette else {}),
         **({"snap": body.snap} if body.snap else {}),
+        # What was said round every prompt, so a row rendered alone is asked for the same way.
+        **({"prompt_prefix": body.prompt_prefix} if body.prompt_prefix else {}),
+        **({"prompt_suffix": body.prompt_suffix} if body.prompt_suffix else {}),
     }
+
+
+def _as_said(prompt: str, said: Mapping[str, object]) -> str:
+    """A prompt with what its run says round it, as its images keep it: the character before, the
+    palette after. ``said`` is a queue body or the recipe kept of one."""
+    if said.get("prompt_prefix"):
+        prompt = f"{said['prompt_prefix']}, {prompt}"
+    if said.get("prompt_suffix"):
+        prompt = f"{prompt}, {said['prompt_suffix']}"
+    return prompt
+
+
+def _as_sent(prompt: str, backdrop: object) -> str:
+    """A prompt as ComfyUI is sent it: with the background asked for. An image keeps its prompt
+    without those words, so it still reads as the prompt it was made from (``coverage``)."""
+    return with_backdrop(prompt, cast("str | None", backdrop), prompts=model_prompts.render)
+
+
+def _instruction_sent(body: EditBody) -> str:
+    """An edit's words as the pipeline is sent them: the instruction, then the background."""
+    return _as_sent(body.instruction.strip(), body.backdrop)
 
 
 def _check_written(body: EditBody, workflow_path: Path) -> None:
@@ -1326,6 +1389,7 @@ def _edit_items(
             "slot": at,
             "seed": seeds[k],
             "prompt": edit["instruction"],
+            "sent": _instruction_sent(body),
             "hold": {
                 "label": body.label or name,
                 **({"tags": list(body.tags)} if body.tags else {}),
@@ -1364,7 +1428,7 @@ def _edit_overrides(body: EditBody, workflow_path: Path) -> dict | None:
     skips = body.skip_enhancer or body.written
     enhancer = prompt_enhancer(workflow_path) if skips else None
     if enhancer:
-        sent = (body.written or body.instruction).strip()
+        sent = body.written.strip() if body.written else _instruction_sent(body)
         overrides.setdefault(enhancer["node"], {}).update(
             {enhancer["widget"]: enhancer["bypass"], enhancer["text"]: sent}
         )
@@ -1409,4 +1473,5 @@ def _items_recipe(plan: dict) -> dict:
         # Said when there is none too: it is merged over the last recipe, whose colours may be
         # another pipeline's.
         "snap": plan.get("snap"),
+        "backdrop": plan.get("backdrop"),
     }

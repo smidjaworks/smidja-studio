@@ -16,6 +16,7 @@ from sprite_workbench.web.errors import Conflict, Invalid
 
 from ... import media as media_kinds
 from ... import model_prompts
+from ...backdrops import default_of
 from ...recipes.steps import AppServices, StepContext, Stopped, Wait, step
 from .flows import DescribeBody, describe_picture
 
@@ -220,6 +221,9 @@ def render(ctx: StepContext, args: dict) -> dict:
         raise Invalid("recipe.per_range", "per must be between 1 and {max}", max=MAX_PER)
     studio, app = ctx.studio, ctx.app
     ref = _pipeline(ctx, tab, prompts.get("kind") or "image", args.get("pipeline"))
+    # A clip or a track is asked for no background: a clip has its start picture's.
+    is_image = (prompts.get("kind") or "image") == "image"
+    backdrop = {"backdrop": default_of(app.settings.get())} if is_image else {}
     _comfy_answers(app)
     job = ctx.job_for("render")
     made = _rendered_before(ctx, job)
@@ -228,7 +232,7 @@ def render(ctx: StepContext, args: dict) -> dict:
             studio.tabs.tab(tab).pipeline = ref
             entry = studio.renders.submit(
                 "queue",
-                {"workflow": ref, "images_per_prompt": per},
+                {"workflow": ref, "images_per_prompt": per, **backdrop},
                 f"{ctx.name} · render"[:80],
                 entry_id=job,
             )

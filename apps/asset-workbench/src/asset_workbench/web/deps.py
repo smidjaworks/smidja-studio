@@ -12,6 +12,7 @@ from sqlmodel import Session
 from sprite_workbench.web.errors import Conflict
 
 from ..audit import AgentSessions, AuditLog
+from ..backdrops import default_of
 from ..catalog.repository import CatalogRepository, PromptRepository
 from ..checks import Scheduler
 from ..features.catalog.catalog_service import CatalogService
@@ -239,7 +240,13 @@ def get_render_asks(request: Request) -> RenderAsks:
     """What the agent tool ``queue_render`` puts on the open project's render line (an again, an
     edit), as the make area asks them; the core area's routes take it from here, never from make."""
     state = request.app.state
-    return RenderAsks(get_studio(request), state.comfy, state.gallery, state.preferences)
+    return RenderAsks(
+        get_studio(request),
+        state.comfy,
+        state.gallery,
+        state.preferences,
+        backdrop=default_of(state.settings.get()),
+    )
 
 
 def get_inside(request: Request) -> Inside:

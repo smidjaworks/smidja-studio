@@ -30,7 +30,7 @@ from urllib.parse import urlsplit
 import workbench_websearch as websearch
 from sprite_workbench.web.errors import Invalid
 
-from . import forges, model_licences, providers
+from . import backdrops, forges, model_licences, providers
 
 if TYPE_CHECKING:
     from workbench_flags import FeatureState
@@ -46,7 +46,7 @@ _REGION_WORDS = {"eu": "in the EU", "elsewhere": "elsewhere"}
 STUDIO_REGIONS = tuple((region, _REGION_WORDS[region]) for region in model_licences.REGIONS)
 
 # The shared control a row on the settings page draws.
-Kind = Literal["text", "folder", "choice", "chips", "switch", "secret", "check grid"]
+Kind = Literal["text", "folder", "choice", "chips", "switch", "secret", "check grid", "backdrop"]
 
 # What import into the assets may take (settings › assets › import): each chip's word and the
 # media of the files it switches. features/gallery/importing.py reads it; which files those are
@@ -277,6 +277,17 @@ def studio_region(setting: Setting, value: object) -> str:
             allowed=allowed,
         )
     return str(value)
+
+
+def backdrop(setting: Setting, value: object) -> str:
+    kept = backdrops.cleaned(value)
+    if kept is None:
+        raise Invalid(
+            "settings.backdrop_unknown",
+            "{key} must be magenta, green, white, none or a colour like #ff00ff",
+            key=setting.key,
+        )
+    return kept
 
 
 def check_grid(setting: Setting, value) -> dict[str, list[str]]:
@@ -573,6 +584,20 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("model_prompts", {}),
     # Whether a launched workbench opens a browser tab.
     Setting("open_browser", True, flag),
+    # The background a sprite's render asks for when neither the prompt nor the person says one
+    # (features/make/backdrop.py); its own row, a choice with a colour of one's own.
+    Setting(
+        "render_backdrop",
+        backdrops.DEFAULT,
+        backdrop,
+        section="comfyui",
+        label="background colour for sprites",
+        hint=(
+            "asked for behind a new sprite, view, look or variation, so the background is easy to "
+            "remove; a prompt that names its own background keeps it"
+        ),
+        kind="backdrop",
+    ),
     # Where the studio is, for what a model's licence lets it do there (settings › appearance;
     # game › licences and model_licences.py read it). The EU by default: of the two, the one
     # more licences leave out.

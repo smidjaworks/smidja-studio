@@ -7,7 +7,7 @@ hint = "Make moves' ticks (the move.keep.* fragments), one a line; the clip beco
 
 [vars.keeps]
 type = "str"
-sample = "- fixed camera that does not move\n- plain white background"
+sample = "- fixed camera that does not move\n- plain background in the colour of the first frame"
 +++
 The clip becomes a game sprite's frames, so it must keep each of these. State each one inside the description itself, in your own words where they read better; never drop one:
 

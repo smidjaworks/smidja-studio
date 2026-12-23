@@ -112,6 +112,14 @@ def pick(ctx: StepContext, args: dict) -> dict:
         "type": "object",
         "properties": {
             "method": {"type": "string", "enum": list(KEY_METHODS), "default": "smooth"},
+            "everywhere": {
+                "type": "boolean",
+                "default": False,
+                "description": (
+                    "Take the background out of enclosed gaps too, not only from the edge in. For "
+                    "a background far from the sprite's own colours, like magenta."
+                ),
+            },
         },
     },
 )
@@ -121,7 +129,8 @@ def remove_bg(ctx: StepContext, args: dict) -> dict:
     if not name:
         raise Invalid("recipe.no_frameset", "there is no frame set to key")
     ctx.check()
-    return dict(sprite_work.keyed(ctx.studio, name, {"method": args.get("method") or "smooth"}))
+    key = {"method": args.get("method") or "smooth", "everywhere": bool(args.get("everywhere"))}
+    return dict(sprite_work.keyed(ctx.studio, name, key))
 
 
 @step(

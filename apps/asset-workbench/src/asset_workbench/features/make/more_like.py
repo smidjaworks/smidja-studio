@@ -43,5 +43,6 @@ def recipe_like(
         "sources": pictures or None,
         "images_per_prompt": (before or {}).get("images_per_prompt"),
         **({"snap": snap} if snap else {}),
+        **({"backdrop": made["backdrop"]} if made.get("backdrop") else {}),
         FROM_ASSET: True,
     }

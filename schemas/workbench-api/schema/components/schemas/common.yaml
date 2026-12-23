@@ -516,6 +516,7 @@ ErrorCode:
     - render.size_malformed
     - render.size_too_small
     - render.canvas_smaller
+    - render.backdrop_unknown
     - render.canvas_with_size
     - render.canvas_pictures_only
     - render.no_settings
@@ -876,6 +877,7 @@ ErrorCode:
     - settings.not_bool
     - settings.update_check_unknown
     - settings.studio_region_unknown
+    - settings.backdrop_unknown
     - settings.not_a_grid
     - settings.grid_unknown
     - settings.not_among

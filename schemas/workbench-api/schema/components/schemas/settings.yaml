@@ -135,6 +135,12 @@ Settings:
       type: string
       enum: [day, start, never]
       description: How often the latest release is asked for by itself (settings › updates).
+    backdrop:
+      type: string
+      pattern: '^(none|magenta|green|white|#[0-9a-f]{6})$'
+      description: >-
+        The background a new sprite, view, look or variation is asked for (settings › ComfyUI) when
+        neither its prompt nor the person says one: a name, `#rrggbb` or `none`.
     studio_region:
       type: string
       enum: [eu, elsewhere]
@@ -240,6 +246,7 @@ Settings:
     - features
     - model_prompts
     - update_check
+    - render_backdrop
     - studio_region
     - import_kinds
     - import_list_first
@@ -307,7 +314,7 @@ SettingDescribed:
       description: The version that feature came in, beside `experimental`.
     kind:
       type: string
-      enum: [text, folder, choice, chips, switch, secret, check grid]
+      enum: [text, folder, choice, chips, switch, secret, check grid, backdrop]
       description: >-
         The shared control the row draws; `chips` is `options` of which any number are on, the
         value a list of theirs.
@@ -456,6 +463,8 @@ SettingsBody:
     update_check:
       type: [string, 'null']
       enum: [day, start, never, null]
+    render_backdrop:
+      type: [string, 'null']
     studio_region:
       type: [string, 'null']
       enum: [eu, elsewhere, null]

@@ -80,6 +80,7 @@ def generate(args: JsonObject, caller: Caller) -> Answer:
         seed=cast("int | None", args.get("seed")),
         size=cast("str | None", args.get("size")),
         lyrics=cast("str | None", args.get("lyrics")),
+        backdrop=cast("str | None", args.get("backdrop")),
     )
     body = cast("Mapping[str, object]", entry["body"])
     items = cast("list[Mapping[str, object]]", body["items"])

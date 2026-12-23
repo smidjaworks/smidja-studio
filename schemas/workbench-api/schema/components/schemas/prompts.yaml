@@ -449,6 +449,11 @@ WrittenPromptBody:
       type: [integer, 'null']
       minimum: 64
       maximum: 8192
+    backdrop:
+      type: [string, 'null']
+      pattern: '^(none|magenta|green|white|#[0-9a-f]{6})$'
+      description: >-
+        The background asked for, as in `FrameEditBody`: the enhancer is told it too.
   required:
     - workflow
     - image

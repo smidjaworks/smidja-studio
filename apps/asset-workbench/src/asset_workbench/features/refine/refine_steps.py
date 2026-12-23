@@ -13,6 +13,7 @@ from typing import cast
 
 from sprite_workbench.web.errors import Invalid
 
+from ...backdrops import default_of
 from ...services.describe_service import chosen_pipeline
 from ...web.deps import bind_lines
 from ...web.wire import Upload
@@ -69,7 +70,13 @@ class RefineSteps:
             studio,
             self.state.comfy,
             "prompts",
-            {"indices": [slot], "count": count, "text": text, "seed": seed},
+            {
+                "indices": [slot],
+                "count": count,
+                "text": text,
+                "seed": seed,
+                "backdrop": default_of(self.state.settings.get()),
+            },
             job_id,
             label=f"refine · {label}"[:80],
             gave_up=lambda: self.cancelled(job_id),

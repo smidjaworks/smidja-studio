@@ -166,6 +166,9 @@ MadeWith:
       description: The colours a generate render was moved to.
       items:
         type: string
+    backdrop:
+      type: string
+      description: The background it was asked for, a name or `#rrggbb`; its `prompt` does not say it.
     skip_enhancer:
       type: boolean
     written:
@@ -556,6 +559,12 @@ QueueBody:
       type: [object, 'null']
       description: Which cell of a sweep this render is; set by `POST /renders/sweep`, not by the page's own renders.
       additionalProperties: true
+    backdrop:
+      type: [string, 'null']
+      pattern: '^(none|magenta|green|white|#[0-9a-f]{6})$'
+      description: >-
+        The background asked for behind every prompt that names none itself: a name, `#rrggbb` or
+        `none`. Each image keeps its prompt without those words. Left out, nothing is asked.
   required:
     - workflow
 
@@ -737,6 +746,11 @@ RetryBody:
       items:
         type: string
       description: The colours to move the pictures to, as in `QueueBody.snap`.
+    backdrop:
+      type: [string, 'null']
+      pattern: '^(none|magenta|green|white|#[0-9a-f]{6})$'
+      description: >-
+        As in `QueueBody`; the run's own when left out.
   required:
     - workflow
     - items
@@ -814,6 +828,11 @@ PromptsBody:
       minimum: 0
       exclusiveMaximum: 4294967296
       description: The first seed; each further image takes the next. Random when left out.
+    backdrop:
+      type: [string, 'null']
+      pattern: '^(none|magenta|green|white|#[0-9a-f]{6})$'
+      description: >-
+        The background to ask for when the last render says none.
   required:
     - indices
 
@@ -926,7 +945,11 @@ Backgrounds:
           busy:
             type: boolean
             description: Too much off the main colour to key the background out cleanly.
+          missed:
+            type: boolean
+            description: A flat border, but not the background the render asked for.
         required:
+          - missed
           - off
           - colour
           - busy

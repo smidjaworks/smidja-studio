@@ -21,8 +21,17 @@ from .render_jobs import MORE_IMAGE_INDEX, SOURCE_SIZE
 from .tabs import MAIN
 
 # What of ``made_with`` goes into an edit's body under the same name.
-_EDIT_KEYS = ("slots", "size", "max_side", "overrides", "snap", "skip_enhancer", "canvas")
-_ITEM_KEYS = ("size", "node_map", "overrides", "sources")
+_EDIT_KEYS = (
+    "slots",
+    "size",
+    "max_side",
+    "overrides",
+    "snap",
+    "skip_enhancer",
+    "canvas",
+    "backdrop",
+)
+_ITEM_KEYS = ("size", "node_map", "overrides", "sources", "backdrop")
 # The longest label an edit's body takes.
 _MAX_LABEL = 120
 

@@ -21,6 +21,7 @@ from comfy_batch import media_of
 from sprite_workbench.web.errors import Conflict, Gone, Invalid, Missing, Refusal
 
 from ... import uploads
+from ...backdrops import NONE
 from ...jobs.line import Filed
 from ...preferences import Preferences
 from ...services.comfy_service import SEED_LIMIT, ComfyService
@@ -189,9 +190,13 @@ class RenderAsks:
         comfy: ComfyService,
         gallery: GalleryService,
         preferences: Preferences,
+        *,
+        backdrop: str = NONE,
     ) -> None:
         self.studio, self.comfy, self.gallery = studio, comfy, gallery
         self.shared = preferences
+        # The background asked for when the call says none: the setting's.
+        self.backdrop = backdrop
 
     def again(
         self, *, render: str | None, library: str | None, prompt: str | None, seed: int | None
@@ -213,6 +218,7 @@ class RenderAsks:
         pipeline: str | None,
         seeds: int | None,
         seed: int | None,
+        backdrop: str | None = None,
     ) -> dict[str, object]:
         workflow = self._pipeline(pipeline)
         own_seed, name = self._picture(render, library)
@@ -230,6 +236,7 @@ class RenderAsks:
             "size": SOURCE_SIZE,
             # The page sends every reference node it shows; left as it opens, each gets nothing.
             "slots": {},
+            "backdrop": backdrop or self.backdrop,
             **self._knobs(workflow),
             **self._seed(seed, own_seed, count),
         }
@@ -246,6 +253,7 @@ class RenderAsks:
         seed: int | None,
         size: str | None,
         lyrics: str | None,
+        backdrop: str | None = None,
     ) -> dict[str, object]:
         """Something new from a prompt: exact images of the words given, apart from the project's
         prompts and its last run, and filed in no tab, as an asset asked again is."""
@@ -280,6 +288,8 @@ class RenderAsks:
             for at in range(count)
         ]
         body = {"workflow": workflow["ref"], "items": items, "size": size, "apart": True}
+        if workflow["type"] == "image" or backdrop:
+            body["backdrop"] = backdrop or self.backdrop
         label = f"new: {words}"[:MAX_LABEL]
         return self.studio.renders.submit("items", body, label, filed={"tab": None})
 

@@ -18,8 +18,25 @@ from PIL import Image
 from background_remover import border_flatness
 from background_remover.color import BUSY_SHARE
 
+from ...backdrops import hex_of
+from .palette_use import to_rgb
+
 # The copy the border is read from: plenty to tell a flat border from a busy one.
 WORK_SIDE = 256
+
+
+# How far a border may be from the colour asked, a channel at most, and still be that colour: a
+# model paints "magenta" near #ff00ff, seldom on it.
+MISSED = 96
+
+
+def missed(found: dict, backdrop: str | None) -> bool:
+    """Whether a flat border is another colour than the background asked for."""
+    asked = hex_of(backdrop)
+    if asked is None or found["busy"] or not found["colour"]:
+        return False
+    pairs = zip(to_rgb(asked), to_rgb(found["colour"]), strict=True)
+    return max(abs(a - b) for a, b in pairs) > MISSED
 
 
 def check_file(path: str | Path) -> dict:
@@ -64,5 +81,6 @@ class BackgroundCheck:
                     continue
                 with self._lock:
                     self._seen[key] = found
-            out[image["id"]] = found
+            asked = (image.get("made_with") or {}).get("backdrop")
+            out[image["id"]] = {**found, "missed": missed(found, asked)}
         return out

@@ -8,12 +8,14 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
+from .... import model_prompts
 from ....jobs.comfy_turn import DESCRIBE, in_turn, taken_off
 from ....services.comfy_service import ComfyService
 from ....services.progress import ProgressBoard
 from ....studio import Studio
 from ....web.deps import get_comfy, get_progress_board, get_studio, progress_id
 from ....web.leaving import Leaving, Left, working_until_left
+from ..backdrop import Backdrop, with_backdrop
 from ..written_prompt import writing
 
 router = APIRouter()
@@ -30,6 +32,8 @@ class WrittenBody(BaseModel):
         None, max_length=16
     )
     max_side: int | None = Field(None, ge=64, le=8192)
+    # The background the edit asks for: the enhancer is told it with the instruction.
+    backdrop: Backdrop = None
 
 
 @router.post("/generate/written-prompt")
@@ -51,7 +55,9 @@ async def written_prompt(
             comfy.resolve_workflow(body.workflow, studio.folder),
             name,
             image=body.image,
-            instruction=body.instruction.strip(),
+            instruction=with_backdrop(
+                body.instruction.strip(), body.backdrop, prompts=model_prompts.render
+            ),
             slots=body.slots,
             max_side=body.max_side,
         )
