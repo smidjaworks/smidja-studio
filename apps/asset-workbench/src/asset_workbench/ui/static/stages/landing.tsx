@@ -19,17 +19,16 @@ import { ContextMenu } from "../ui/menus.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
 import { Thumb } from "../shared/thumb.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
-import { MissingCard } from "./landing_missing.js";
+import { MissingCard, PREVIEW_SLOTS } from "./landing_missing.js";
 import type { Relocate } from "./landing_missing.js";
 import { useGamesInWindows } from "../lib/game_window.js";
+import { pointOf } from "../lib/pointer.js";
 import type { Point } from "../lib/pointer.js";
 import { inDesktopWindow, loadGameHere } from "../lib/shell.js";
 
 type ProjectEntry = Schema<"ListedProject">;
 type Summary = Schema<"ProjectSummary">;
 type Day = Schema<"ProjectActivity">["days"][number];
-
-const PREVIEW_SLOTS = 4;
 
 // "opened 3 days ago"; a project never opened since it was added says so.
 function ago(stamp: string | null): string {
@@ -117,9 +116,7 @@ function goWords(isFirst: boolean, isInWindow: boolean): string {
 function ProjectCard({ entry, summary, isFirst, lit, isInWindow, onOpen, onMenu }: ProjectCardProps & { onMenu: (at: Point) => void }): JSX.Element {
   const openMenu = (event: MouseEvent) => {
     event.preventDefault();
-    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const isKey = event.clientX === 0 && event.clientY === 0;
-    onMenu(isKey ? { x: box.left, y: box.top } : { x: event.clientX, y: event.clientY });
+    onMenu(pointOf(event));
   };
   return <button type="button" class={"proj-card" + (isFirst ? " first" : "") + lit} title={entry.path} aria-haspopup="menu"
     onClick={() => onOpen(entry.id)} onContextMenu={openMenu}>

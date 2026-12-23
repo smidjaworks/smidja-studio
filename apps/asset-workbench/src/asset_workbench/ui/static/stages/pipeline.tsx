@@ -6,9 +6,8 @@
 import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { copyText } from "../lib/download.js";
-import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
-import { IconAlert, IconCheck, IconComfy, IconPlus } from "../ui/icons.js";
+import { IconCheck, IconComfy, IconPlus } from "../ui/icons.js";
 import { EmptyState } from "../ui/empty.js";
 import { PlaceHelp } from "../ui/place_help.js";
 import { KINDS, KindTag, PipelineIcon, kindOf, makesLine } from "../shared/pipeline_kind.js";
@@ -20,8 +19,8 @@ import type { Workflow } from "./generate_tabs.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
 // One step of what becomes of what a pipeline makes: [state, title, detail]. `ok` is a step that
-// happens, `warn` one that does not yet, `off` one that cannot follow from it.
-type OutcomeStep = ["ok" | "warn" | "off", string, string];
+// happens, `off` one that cannot follow from it.
+type OutcomeStep = ["ok" | "off", string, string];
 
 const OUTCOME: Record<PipelineKind, OutcomeStep[]> = {
   image: [
@@ -91,7 +90,6 @@ function Outcome({ type }: { type: string | null | undefined }): JSX.Element {
       {steps.map(([state, title, detail]) => <li key={title} class={"outcome-step " + state}>
         <span class="outcome-title">
           {state === "ok" && <IconCheck size="sm" />}
-          {state === "warn" && <IconAlert size="sm" />}
           {tw(title)}
         </span>
         <span class="outcome-detail">{tw(detail)}</span>

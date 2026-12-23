@@ -18,6 +18,7 @@ import { ConfirmDialog } from "../shared/confirm.js";
 import { workflowOf } from "../shared/pipelines_model.js";
 import { joined, pipelineFileName } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";
+import { endedCount } from "../shared/job_model.js";
 import { entryTab } from "../state/progress_model.js";
 
 export type Workflow = Schema<"Workflow">;
@@ -26,7 +27,6 @@ export type ClosedTab = Schema<"ClosedTab">;
 export type RenderLine = Schema<"RenderLine">;
 export type TabName = { name: string; task: string; kind: PipelineKind | null };
 export type TabStatus = { running: true; done: number; total: number } | { running?: false; waiting?: number; held?: boolean };
-
 
 // A pipeline as the page names it: its model and task (`flux · text to image`), else its file name.
 export const pipelineTitle = (workflows: ReadonlyArray<Workflow>, ref: string): string =>
@@ -49,7 +49,7 @@ export function tabStatus(line: RenderLine | null | undefined, id: string): TabS
   const running = mine.find((entry) => entry.state === "running");
   if (running) {
     const items = running.items || [];
-    return { running: true, done: items.filter((item) => item.status !== "queued" && item.status !== "running").length, total: items.length };
+    return { running: true, done: endedCount(items), total: items.length };
   }
   // One a restart cut off is held with the line, and still the tab's to finish.
   if (mine.some((entry) => entry.state === "interrupted")) return { held: true };
@@ -59,13 +59,16 @@ export function tabStatus(line: RenderLine | null | undefined, id: string): TabS
 
 // Pipelines offered for a new tab: those the open tabs use first (another setup on one of them is
 // the usual wish), then a few image, video and audio ones.
+const FROM_OPEN_TABS = 3;
+const OF_EACH_KIND = 2;
+const OFFERED_MOST = 6;
 function offered(workflows: ReadonlyArray<Workflow>, tabs: ReadonlyArray<GenerateTab>): Workflow[] {
   const used = new Set(tabs.map((tab) => tab.pipeline).filter(Boolean));
-  const out = workflows.filter((w) => used.has(w.ref)).slice(0, 3);
+  const out = workflows.filter((w) => used.has(w.ref)).slice(0, FROM_OPEN_TABS);
   for (const kind of ["image", "video", "audio"]) {
-    out.push(...workflows.filter((w) => kindOf(w.type) === kind && !used.has(w.ref)).slice(0, 2));
+    out.push(...workflows.filter((w) => kindOf(w.type) === kind && !used.has(w.ref)).slice(0, OF_EACH_KIND));
   }
-  return out.slice(0, 6);
+  return out.slice(0, OFFERED_MOST);
 }
 
 // "+ new tab"'s menu: duplicate, blank, a pipeline, every pipeline, and the tabs closed lately.

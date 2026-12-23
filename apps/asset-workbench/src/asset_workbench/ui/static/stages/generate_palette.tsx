@@ -71,6 +71,8 @@ export function paletteSummary(palette: Palette, hasSlot: boolean): { summary: s
 }
 
 const NEW_COLOUR = "#808080";
+// How many colours "from an image" reads out of a picture.
+const TAKEN = 5;
 
 type ColoursProps = { value: Palette; hasPictures: boolean; onSet: (change: Partial<Palette>) => void; onChoose: () => void };
 
@@ -182,7 +184,7 @@ export function PalettePanel({ value, onChange, hasSlot, pictures }: PalettePane
   const set = (change: Partial<Palette>) => onChange({ ...value, ...change });
   const handleFromImage = (id: string) => {
     setChoosing(false);
-    api.generate.paletteFrom(id, 5, value.accents ?? "keep")
+    api.generate.paletteFrom(id, TAKEN, value.accents ?? "keep")
       .then((answer) => set({ on: true, colors: answer.colors }))
       .catch((error) => showBanner.error(error));
   };

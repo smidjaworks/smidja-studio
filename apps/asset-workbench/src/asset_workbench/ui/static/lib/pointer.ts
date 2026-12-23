@@ -22,6 +22,14 @@ export function dragOnWindow(onMove: (event: PointerEvent) => void, onEnd?: (eve
 // A place in a picture, a plane or the window.
 export type Point = { x: number; y: number };
 
+// Where a right-click's menu opens: at the pointer, or, for the menu key (which has no place of its
+// own), at the corner of what it was pressed on.
+export function pointOf(event: MouseEvent): Point {
+  if (event.clientX !== 0 || event.clientY !== 0) return { x: event.clientX, y: event.clientY };
+  const box = (event.currentTarget as Element).getBoundingClientRect();
+  return { x: box.left, y: box.top };
+}
+
 // Whether the focus (or a drag) went out of `area`, by a focusout's or a dragleave's
 // `relatedTarget`: moving between two of its own parts is not leaving it, going nowhere is.
 export const hasLeft = (event: { relatedTarget: EventTarget | null }, area: Element | null | undefined): boolean =>

@@ -67,8 +67,6 @@ function useWay(read: FolderRead | null, intent: string | null | undefined) {
   return { way, choose, isGame: isGame && !chosen };
 }
 
-type FolderGodot = FolderRead;
-
 // The folder as the server reads it (worked in, a Godot project), a moment after the path changes.
 function useFolderRead(path: string): FolderRead | null {
   const where = path.trim();
@@ -77,7 +75,7 @@ function useFolderRead(path: string): FolderRead | null {
   return where ? asked.answer : null;
 }
 
-type GodotCardProps = { godot: FolderGodot; gitignore: boolean; onGitignore: (isOn: boolean) => void };
+type GodotCardProps = { godot: FolderRead; gitignore: boolean; onGitignore: (isOn: boolean) => void };
 
 // What opening a Godot project does: its facts, where the work goes, and .gitignore's lines.
 function GodotCard({ godot, gitignore, onGitignore }: GodotCardProps): JSX.Element {
@@ -136,7 +134,7 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
   </Dialog>;
 }
 
-type GodotOpenProps = { path: string; godot: FolderGodot; onOpened: Opened; onClose: () => void };
+type GodotOpenProps = { path: string; godot: FolderRead; onOpened: Opened; onClose: () => void };
 
 // The one question a folder picked in the system's window may still need: a Godot project whose
 // .gitignore does not name what the workbench writes is the person's file, so it is asked first.

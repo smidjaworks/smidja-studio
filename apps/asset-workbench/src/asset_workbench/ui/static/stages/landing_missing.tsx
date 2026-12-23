@@ -22,6 +22,9 @@ type ProjectEntry = Schema<"ListedProject">;
 // The listed game `id` read from `folder`, opened and said; rejects with the refusal.
 export type Relocate = (id: string, name: string, folder: string) => Promise<void>;
 
+// How many preview tiles a game's card has.
+export const PREVIEW_SLOTS = 4;
+
 type WhereProps = { name: string; onChoose: (folder: string) => Promise<void>; onClose: () => void };
 
 // The browser's way to say where the game is now: the path, typed or pasted. A form of rows, as the
@@ -65,7 +68,7 @@ export function MissingCard({ entry, onRemove, onRelocate }: MissingCardProps): 
   const where = useWhereNow(name, choose);
   return <>
     <div class="proj-card missing" title={entry.path}>
-      <span class="proj-tiles">{[0, 1, 2, 3].map((i) => <span class="proj-tile" key={i}></span>)}</span>
+      <span class="proj-tiles">{Array.from({ length: PREVIEW_SLOTS }, (_, i) => <span class="proj-tile" key={i}></span>)}</span>
       <span class="proj-name">{name}</span>
       <span class="proj-path">{entry.path}</span>
       <span class="proj-missing">{t("not found at this path")}</span>

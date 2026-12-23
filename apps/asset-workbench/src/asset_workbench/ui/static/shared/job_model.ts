@@ -47,6 +47,10 @@ export type JobPrompt = { label: string; prompt: string; source?: { prompt?: str
 // The segment class of each status.
 export const SEGMENT: Record<string, string> = { done: "ok", failed: "fail", running: "run", queued: "wait", held: "hold", aborted: "abort", skipped: "skip" };
 
+// How many of a render's items are over, however they ended.
+export const endedCount = (items: ReadonlyArray<{ status?: string | null }>): number =>
+  items.filter((item) => item.status !== "queued" && item.status !== "running").length;
+
 // How long is left, from how long the finished ones took; null until one has finished.
 export function eta(items: ReadonlyArray<RenderItem>, elapsed: number): number | null {
   const finished = items.filter((item) => item.status === "done" || item.status === "failed").length;

@@ -11,7 +11,7 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { Combo, Select } from "../ui/select.js";
 import { Loading } from "../ui/empty.js";
-import { usePref } from "../lib/prefs.js";
+import { usePref, isChoiceOf } from "../lib/prefs.js";
 import { t, tn } from "../lib/i18n.js";
 import { SendSideField, SendSideHint, sendBody, sendSummary, useSendSide } from "./send_side.js";
 import type { Workflow } from "./pipelines_model.js";
@@ -20,8 +20,8 @@ import type { Overrides, RenderField, RenderParams } from "./render_params.js";
 
 // An edit's seeds all start the pictures alike, so "the same seed every image" would make one
 // picture several times: it has the others only.
-const EDIT_STRATEGIES = STRATEGIES.filter((choice) => !(Array.isArray(choice) && choice[0] === "fixed"));
-const isStrategy = (value: unknown): boolean => EDIT_STRATEGIES.some((choice) => Array.isArray(choice) && choice[0] === value);
+const EDIT_STRATEGIES = STRATEGIES.filter(([id]) => id !== "fixed");
+const isStrategy = isChoiceOf(EDIT_STRATEGIES);
 // The size the body asks for when none is typed: the first picture's own.
 const SOURCE_SIZE = "source";
 const NOTHING_HIDDEN: ReadonlySet<string> = new Set<string>();

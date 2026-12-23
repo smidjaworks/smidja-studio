@@ -172,7 +172,6 @@ def test_an_image_pipeline_says_everything_it_makes_comes_back(workbench, page):
 
     outcome = page.get_by_role("region", name="what happens to what it makes")
     expect(outcome.locator(".outcome-step.ok")).to_have_count(4)
-    expect(outcome.locator(".outcome-step.warn")).to_have_count(0)
 
 
 def test_generate_wears_the_kind_and_its_source_image_hint_reads_as_words(

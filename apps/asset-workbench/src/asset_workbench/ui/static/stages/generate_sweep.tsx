@@ -42,7 +42,7 @@ const keyOf = (field: Field): string => `${field.node}::${field.widget}`;
 // The sweep fold's one line: "off", or what varies ("cfg 3, 5, 7 × steps 20, 30").
 export function sweepSummary(axes: ReadonlyArray<AxisDraft>): { summary: string; changed: boolean } {
   const set = axes.filter((axis) => axis.key && axis.label);
-  if (set.length === 0) return { summary: "off", changed: false };
+  if (set.length === 0) return { summary: t("off"), changed: false };
   const said = set.map((axis) => `${axis.label} ${parseValues(axis.text).join(", ") || "…"}`).join(" × ");
   return { summary: said, changed: true };
 }

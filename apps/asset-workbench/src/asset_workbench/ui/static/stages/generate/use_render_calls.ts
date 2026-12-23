@@ -8,7 +8,7 @@ import { useBanner } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
 import { paletteBody } from "../generate_palette.js";
 import type { SweepAxis } from "../generate_sweep.js";
-import { overridesOf, sourcesOf } from "./generate_model.js";
+import { overridesOf, perPromptOf, sourcesOf } from "./generate_model.js";
 import { sizeBody } from "../../shared/render_params.js";
 import type { Params } from "./use_settings.js";
 import type { Settings } from "./use_settings.js";
@@ -40,7 +40,7 @@ function queueBody(parts: BodyParts): QueueBody {
   const { isAudio, character } = settings;
   const body: QueueBody = {
     workflow: pipeline, size: settings.isAspectSized || isAudio ? null : sizeBody(settings.size) || null, seed: Number(settings.seed),
-    seed_strategy: settings.strategy, seed_scope: isAudio ? "image" : settings.scope, images_per_prompt: Number(settings.perPrompt),
+    seed_strategy: settings.strategy, seed_scope: isAudio ? "image" : settings.scope, images_per_prompt: perPromptOf(settings.perPrompt),
   };
   const overrides = overridesBody(parts);
   if (Object.keys(overrides).length) body.overrides = overrides;
@@ -90,7 +90,7 @@ export function useRenderCalls(parts: Omit<BodyParts, "pipeline"> & { pipeline: 
   const queue = () => {
     setBusy((n) => n + 1);
     const options = { stage: "generate", render: { kind: "queue", body: queueBody(whole) }, onStart: parts.run.clearRun, outcome: renderOutcome };
-    track<Schema<"RenderRun">>("rendering", null, options)
+    track<Schema<"RenderRun">>(t("rendering"), null, options)
       .then((answer) => { setSkipped(answer.skipped || []); onChanged && onChanged(); }).catch(fail).finally(done);
   };
   // The same prompts and seeds over a few values of one or two settings: one render per combination.

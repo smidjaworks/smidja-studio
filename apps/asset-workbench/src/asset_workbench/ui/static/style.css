@@ -1596,9 +1596,6 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .outcome-title { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text-primary); }
 .outcome-detail { font-size: 12px; color: var(--text-secondary); }
 .outcome-step.ok .outcome-title { color: var(--accent-ok); }
-.outcome-step.warn { border-color: color-mix(in srgb, var(--accent-warn) 55%, transparent); background: color-mix(in srgb, var(--accent-warn) 8%, var(--bg-panel)); }
-.outcome-step.warn .outcome-title { color: var(--accent-warn); }
-.outcome-step.warn .outcome-detail { color: var(--text-body); }
 .outcome-step.off { border-style: dashed; background: none; }
 .outcome-step.off .outcome-title { color: var(--text-secondary); }
 

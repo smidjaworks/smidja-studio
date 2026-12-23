@@ -12,6 +12,7 @@ import { isPicture } from "../../shared/pipeline_kind.js";
 import { tagsOf } from "../../shared/filter_bar.js";
 import { IconImage } from "../../ui/icons.js";
 import { EmptyState } from "../../ui/empty.js";
+import { endedCount } from "../../shared/job_model.js";
 import * as api from "../../lib/api.js";
 import { useWaiting } from "../../shared/run_review.js";
 import { tabNames } from "../generate_tabs.js";
@@ -36,7 +37,7 @@ function AlsoInLine({ entries, tabs, workflows, onTab }: AlsoInLineProps): JSX.E
       const id = entryTab(entry);
       const name = id === null ? entry.label : names[id] ? names[id].name : t("another tab");
       const items = entry.items || [];
-      const done = items.filter((item) => item.status !== "queued" && item.status !== "running").length;
+      const done = endedCount(items);
       return <button key={entry.id} type="button" class="also-entry" title={t("open {name}", { name })} onClick={() => { if (onTab && id !== null) onTab(id); }}>
         <b>{name}</b> · {entry.state === "running" ? `${done} / ${items.length || "?"}` : entry.state === "interrupted" ? t("cut off by a restart") : t("waiting")}
       </button>;

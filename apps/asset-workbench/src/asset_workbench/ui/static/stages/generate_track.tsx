@@ -6,7 +6,7 @@
 // may end it sooner, so "fit the lyrics" is the cap at its highest, and a chip a shorter one.
 
 import type { JSX } from "preact";
-import { Segmented, Switch } from "../ui/toggles.js";
+import { Segmented, Switch, checkedOf } from "../ui/toggles.js";
 import { Knob, NumberField } from "../ui/fields.js";
 import { t } from "../lib/i18n.js";
 
@@ -20,8 +20,9 @@ export type Overrides = Record<string, Record<string, unknown>>;
 const LENGTHS = [30, 60, 120];
 const FIT = "fit";
 
-const num = (text: unknown): number | null => (String(text).trim() === "" ? null : Number(text));
-const isPositive = (seconds: number | null): seconds is number => seconds !== null && seconds > 0;
+// A number as typed, null for an emptied field.
+export const num = (text: unknown): number | null => (String(text).trim() === "" ? null : Number(text));
+export const isPositive = (value: number | null): value is number => value !== null && value > 0;
 
 // What the card starts on: what the last render here used (its overrides), else the graph's.
 export function trackValues(track: Track, overrides: Overrides | null | undefined): TrackValues {
@@ -91,7 +92,7 @@ export function TrackKnobs({ track, values, onChange, disabled }: TrackKnobsProp
     {track.tiled && <div class="knob-readout wide">
       <Switch label={t("tiled decode")} checked={!!values.tiled} ariaLabel={t("tiled decode")}
         title={t("decode the audio in overlapping tiles: much less memory for a long song, a small risk of seams")}
-        onChange={(event) => set({ tiled: (event.currentTarget as HTMLInputElement).checked })} />
+        onChange={(event) => set({ tiled: checkedOf(event) })} />
       <span class="hint">{t("less memory for long songs")} · {track.tiled.source}</span>
     </div>}
   </div>;

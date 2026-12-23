@@ -11,7 +11,7 @@ import { Knob, NumberField } from "../ui/fields.js";
 import * as api from "../lib/api.js";
 import { joined } from "../lib/format.js";
 import { useAnswer } from "../lib/hooks.js";
-import { trackOverrides, trackValues } from "./generate_track.js";
+import { isPositive, num, trackOverrides, trackValues } from "./generate_track.js";
 import type { Overrides, TrackValues } from "./generate_track.js";
 import { t, tn } from "../lib/i18n.js";
 
@@ -59,9 +59,6 @@ export function initialValues(knobs: Knobs, overrides: Overrides | null | undefi
     track: knobs.track ? trackValues(knobs.track, overrides) : {},
   };
 }
-
-const num = (text: unknown): number | null => (String(text).trim() === "" ? null : Number(text));
-const isPositive = (value: number | null): value is number => value !== null && value > 0;
 
 // As the graph's math node works it out (services/media_knobs.frames_for).
 export function framesFor(seconds: number, snap: Snap): number {

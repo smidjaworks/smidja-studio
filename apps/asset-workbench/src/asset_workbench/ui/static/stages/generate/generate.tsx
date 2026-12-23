@@ -23,7 +23,7 @@ import { paletteBlocker } from "../generate_palette.js";
 import { NO_SWEEP } from "../generate_sweep.js";
 import { trackEach } from "../generate_track.js";
 import type { Workflow } from "../generate_tabs.js";
-import { averageSeconds, blockerOf, missingNumbers } from "./generate_model.js";
+import { averageSeconds, blockerOf, missingNumbers, perPromptOf } from "./generate_model.js";
 import { RenderFolds } from "./folds.js";
 import { LineView, RunLightbox, RunView, SourcePickerDialog } from "./run_view.js";
 import { RenderSetup } from "./setup.js";
@@ -82,12 +82,12 @@ type Stage = ReturnType<typeof useGenerateStage>;
 
 // The bar under the form: the cost of pressing render, and what stops it.
 function Bar({ stage }: { stage: Stage }): JSX.Element {
-  const { settings, run, line, calls, preset } = stage;
+  const { settings, run, line, calls } = stage;
   const { knobs, length } = settings;
   const each = knobs && settings.isAudio ? trackEach(knobs.track, settings.knobValues.track || {})
     : length && length.seconds ? t("≈ {n} s each", { n: Number(length.seconds.toFixed(1)) }) : "";
   const isBlockerShown = stage.isSlotsBlock || !!stage.paletteBlock;
-  return <RenderBar prompts={run.prompts.length} per={Math.max(1, parseInt(String(settings.perPrompt), 10) || 1)}
+  return <RenderBar prompts={run.prompts.length} per={perPromptOf(settings.perPrompt)}
     seconds={averageSeconds(run.images)} blocker={stage.blocker} unit={UNITS[settings.kind]} each={each}
     rendering={calls.busy > 0 || run.isRendering} waiting={line.queued.length} onRender={calls.queue}
     onBlocker={isBlockerShown ? () => focusBlocker(!!stage.paletteBlock, stage.missing[0]?.node ?? null, () => stage.folds.openFold("palette")) : null} />;
@@ -102,7 +102,7 @@ function Form({ stage, pipeline, goPipeline }: { stage: Stage; pipeline: string;
       images={run.images} blocking={stage.blocking} missing={stage.missing} unit={unit} goPipeline={goPipeline} />
     <RenderFolds pipeline={pipeline} settings={settings} params={stage.params} hasPaletteSlot={sources.hasPaletteSlot} images={run.images}
       fold={stage.folds.fold} sweepAxes={stage.sweepAxes} onSweepAxes={stage.setSweepAxes}
-      renders={run.prompts.length * Number(settings.perPrompt || 1)} unit={unit} isBlocked={!!stage.blocker}
+      renders={run.prompts.length * perPromptOf(settings.perPrompt)} unit={unit} isBlocked={!!stage.blocker}
       skipped={stage.calls.skipped} onSweep={stage.calls.sweep} />
   </>;
 }

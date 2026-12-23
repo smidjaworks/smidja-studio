@@ -2,7 +2,7 @@
 // chosen for each node of the pipeline, the optional parameters changed, and what is in the way
 // of a render. Pure.
 
-import { pad } from "../../lib/format.js";
+import { clamp, pad } from "../../lib/format.js";
 import { paramOverrides } from "../../shared/render_params.js";
 import type { Prompt, Slot, SlotPicture, Source } from "../generate_sources.js";
 import type { Overrides } from "../generate_track.js";
@@ -15,14 +15,17 @@ export type Chosen = Record<string, Slot>;
 // Which picker is open: a node's one picture (`index` null) or one prompt's, and who hears the choice.
 export type Picking = { node: string; index: number | null; onChosen?: (id: string) => void };
 
-// The size suggestions and seed strategies are generate's and the variant dialog's (shared/render_params.tsx).
-export { SIZES, STRATEGIES, isChanged, paramKey } from "../../shared/render_params.js";
-export const SCOPES: Choice[] = [
+// The most images one prompt renders in a run (the server's limit).
+export const PER_PROMPT_MOST = 64;
+// How many images each prompt renders, from what the field holds: 1 while it is empty.
+export const perPromptOf = (typed: number | string): number => clamp(parseInt(String(typed), 10) || 1, 1, PER_PROMPT_MOST);
+
+
+export const SCOPES: [string, string, string][] = [
   ["image", t("image"), t("a seed per image")],
   ["prompt", t("prompt"), t("one seed per prompt")],
   ["batch", t("batch"), t("one seed for all")],
 ];
-export const among = (list: ReadonlyArray<Choice>) => (value: unknown): boolean => list.some((choice) => Array.isArray(choice) && choice[0] === value);
 // A tab keeps its knobs under its own keys (lib/prefs.ts tabKey). A tab that never chose one starts
 // on the first tab's.
 export const sizeName = (kind: string): string => `size.${kind === "video" ? "video" : "image"}`;
@@ -107,9 +110,10 @@ export function overridesOf(changed: ReadonlyArray<Field>, values: Record<string
   return overrides;
 }
 
-// How long one render took, over the last few that say so.
+// How long one render took, over the last few that say so: older ones may be another size or pipeline.
+const TIMED_LAST = 16;
 export function averageSeconds(images: ReadonlyArray<Render>): number | null {
-  const timed = images.slice(-16).map((image) => image.params && image.params.render_seconds)
+  const timed = images.slice(-TIMED_LAST).map((image) => image.params && image.params.render_seconds)
     .filter((seconds): seconds is number => typeof seconds === "number" && seconds > 0);
   return timed.length ? timed.reduce((a, b) => a + b, 0) / timed.length : null;
 }

@@ -16,7 +16,8 @@ import { CharacterBar } from "../generate_character.js";
 import { ClipKnobs, VIDEO_SIZES } from "../generate_knobs.js";
 import { TrackKnobs } from "../generate_track.js";
 import type { Workflow } from "../generate_tabs.js";
-import { SCOPES, SIZES, STRATEGIES } from "./generate_model.js";
+import { SIZES, STRATEGIES } from "../../shared/render_params.js";
+import { PER_PROMPT_MOST, SCOPES } from "./generate_model.js";
 import { randomSeed } from "../../lib/seeds.js";
 import type { Render } from "./generate_model.js";
 import type { Settings } from "./use_settings.js";
@@ -71,7 +72,7 @@ const ScopeHelp = (): JSX.Element => <HelpTip title={t("seed scope")} guide={{ p
 function KnobFields({ settings, unit }: KnobFieldsProps): JSX.Element {
   const { knobs, kind, isAudio } = settings;
   return <div class="fields render-knobs">
-    <NumberField label={unit.perPrompt} min="1" max="64" unit={unit.many} value={settings.perPrompt}
+    <NumberField label={unit.perPrompt} min="1" max={PER_PROMPT_MOST} unit={unit.many} value={settings.perPrompt}
       onInput={(event) => settings.choosePerPrompt(event.currentTarget.value)} />
     {isAudio ? null : settings.isAspectSized && knobs?.size
       ? <Knob label={t("size")}>

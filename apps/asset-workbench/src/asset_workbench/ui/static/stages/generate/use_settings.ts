@@ -3,7 +3,7 @@
 // optional parameters, read once their fold is first opened.
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
-import { ownPref, pref, setPref, tabKey, usePref } from "../../lib/prefs.js";
+import { isChoiceOf, ownPref, pref, setPref, tabKey, usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { kindOf } from "../../shared/pipeline_kind.js";
 import { useCharacters } from "../generate_character.js";
@@ -13,9 +13,9 @@ import type { Palette } from "../generate_palette.js";
 import { clipLength, initialValues, knobKeys, knobOverrides, useKnobs } from "../generate_knobs.js";
 import type { KnobValues } from "../generate_knobs.js";
 import type { Workflow } from "../generate_tabs.js";
-import { useRenderParams } from "../../shared/render_params.js";
+import { STRATEGIES, useRenderParams } from "../../shared/render_params.js";
 import type { RenderParams } from "../../shared/render_params.js";
-import { SCOPES, STRATEGIES, among, sizeName } from "./generate_model.js";
+import { SCOPES, sizeName } from "./generate_model.js";
 
 const NONE_HIDDEN: ReadonlySet<string> = new Set<string>();
 
@@ -32,8 +32,8 @@ const isCharacter = (value: unknown): boolean =>
 function useTabPrefs(tab: string) {
   const tk = (name: string) => tabKey(tab, name);
   const mainPref = <T>(name: string, fallback: T, valid: (value: unknown) => boolean): T => pref(tabKey("1", name), fallback, valid);
-  const [strategy, setStrategy] = usePref(tk("strategy"), mainPref("strategy", "increment", among(STRATEGIES)), { valid: among(STRATEGIES) });
-  const [scope, setScope] = usePref(tk("scope"), mainPref("scope", "image", among(SCOPES)), { valid: among(SCOPES) });
+  const [strategy, setStrategy] = usePref(tk("strategy"), mainPref("strategy", "increment", isChoiceOf(STRATEGIES)), { valid: isChoiceOf(STRATEGIES) });
+  const [scope, setScope] = usePref(tk("scope"), mainPref("scope", "image", isChoiceOf(SCOPES)), { valid: isChoiceOf(SCOPES) });
   // A catalog character to render for: its description before every prompt, its references as the
   // source pictures. Kept per tab, so a batch of renders for one character is one pick.
   const [asked, setAsked] = usePref<CharacterUse | null>(tk("character"), mainPref("character", null, isCharacter), { valid: isCharacter });
