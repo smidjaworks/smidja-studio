@@ -187,6 +187,12 @@ def run_boxed(command, tree, tries=5):
         if not running():
             tries -= 1
             if not tries:
+                # A run stopped just as it started leaves its container behind, never started.
+                print(
+                    f"[docker] no start in {CONTAINER}'s name: when `docker ps -a` shows it as"
+                    f" Created and no run is starting, `docker rm {CONTAINER}` frees it",
+                    flush=True,
+                )
                 return code
             time.sleep(2)
 
