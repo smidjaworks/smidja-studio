@@ -5,22 +5,20 @@
 // steps make each its own frame set. Then where the clips land.
 
 import type { JSX } from "preact";
-import { useEffect } from "../vendor/hooks.module.js";
-import { EmptyState } from "../ui/empty.js";
-import { GoToPipelines } from "./pipeline_needs.js";
 import { Check } from "../ui/toggles.js";
 import { Select } from "../ui/select.js";
 import { TextArea } from "../ui/fields.js";
-import { pipelineLabel, startEdit, useEditRun } from "./edit_render.js";
-import { EditTiles, RunCompare } from "./edit_tiles.js";
+import { startEdit, useEditRun, canClip } from "./edit_render.js";
 import { Thumb } from "./thumb.js";
 import { DialogFoot } from "../ui/dialog_foot.js";
 import { PaneBar } from "../ui/two_pane.js";
 import * as api from "../lib/api.js";
 import { t, tn } from "../lib/i18n.js";
-import { canClip, clipSides, sideLabel, sideText, stillOf, tagsOf } from "./rotate_model.js";
+import { clipSides, sideLabel, sideText, stillOf, tagsOf } from "./rotate_model.js";
 import type { AskedSide, ClipSide } from "./rotate_model.js";
 import type { Rotate } from "./rotate_dialog.js";
+import { NoClipPipeline, clipPipelineChoices } from "./pipeline_needs.js";
+import { LandedRun, PickColumn } from "./pick_column.js";
 
 type StepProps = { rotate: Rotate };
 
@@ -33,24 +31,12 @@ type ViewPickProps = { side: AskedSide; runKey: string; chosen: string | null; o
 function ViewPick({ side, runKey, chosen, onPick }: ViewPickProps): JSX.Element {
   const run = useEditRun(runKey);
   const label = sideText(side.id);
-  // A side with one view has nothing to choose between: it is picked as it lands.
-  const only = run && run.done && run.ids.length === 1 ? run.ids[0] : null;
-  useEffect(() => { if (only && !chosen) onPick(only); }, [only]);
-  const seed = run && chosen ? (run.items.find((item) => item.image_id === chosen) || { seed: undefined }).seed : null;
-  const state = !run ? null : run.failed ? t("failed: {why}", { why: run.failed })
-    : chosen ? t("picked") : run.done ? t("pick one") : t("{done} of {total}", { done: run.ids.length, total: run.total });
+  const seed = chosen ? run?.items.find((item) => item.image_id === chosen)?.seed : null;
   return (
-    <section class="rot-col" aria-label={t("{side} view", { side: label })}>
-      <div class="rot-col-head"><h4>{label}</h4>{seed != null && <span class="mono hint">{seed}</span>}<span class="grow"></span>
-        {state && <span class={"hint" + (chosen ? " rot-ok" : "")}>{state}</span>}
-        {run && <RunCompare run={run} />}</div>
-      <div class={"rot-big" + (chosen ? " on" : " empty")}>{chosen
+    <PickColumn label={t("{side} view", { side: label })} title={label} note={seed} run={run} chosen={chosen} onPick={onPick} instruction={side.instruction}
+      over={<div class={"rot-big" + (chosen ? " on" : " empty")}>{chosen
         ? <Thumb src={api.generate.thumbUrl(chosen, 320)} lazy={false} />
-        : <span class="hint">{t("not picked yet")}</span>}</div>
-      {run ? <EditTiles run={run} chosen={chosen} onChoose={onPick} />
-        : <p class="hint">{t("no longer on the render line; what it made is in assets")}</p>}
-      <span class="hint one-line" title={side.instruction}>{side.instruction}</span>
-    </section>
+        : <span class="hint">{t("not picked yet")}</span>}</div>} />
   );
 }
 
@@ -154,11 +140,9 @@ function ClipPipeline({ rotate }: StepProps): JSX.Element {
   const clipWorkflows = (knobs.workflows || []).filter(canClip);
   return (
     <PaneBar>{clipWorkflows.length
-      ? <Select label={t("clip pipeline")} value={knobs.clipWorkflow}
-        options={clipWorkflows.map((one) => ({ value: one.ref, label: pipelineLabel(one) }))}
+      ? <Select label={t("clip pipeline")} value={knobs.clipWorkflow} options={clipPipelineChoices(clipWorkflows)}
         onChange={(event) => knobs.setClipWorkflow(event.currentTarget.value)} />
-      : <EmptyState inline needs title={t("needs a video pipeline that starts from a picture")}
-        action={<GoToPipelines />}>{t("Import an image-to-video workflow.")}</EmptyState>}</PaneBar>
+      : <NoClipPipeline />}</PaneBar>
   );
 }
 
@@ -204,8 +188,7 @@ function ClipLanding({ label, runKey }: { label: string; runKey: string }): JSX.
   return (
     <section class="rot-col" aria-label={t("{side} clip", { side: label })}>
       <div class="rot-col-head"><h4>{label}</h4></div>
-      {run && <><EditTiles run={run} />
-        <span class="hint">{run.failed ? t("failed: {why}", { why: run.failed }) : run.done ? t("in assets") : t("rendering…")}</span></>}
+      {run && <LandedRun run={run} />}
     </section>
   );
 }

@@ -79,7 +79,6 @@ export default {
   "draft with the writer": "navrhnout s pisatelem",
   "clip pipeline": "pipeline klipu",
   "needs a video pipeline that starts from a picture": "chce video pipeline, která začíná z obrázku",
-  "Import an image-to-video workflow.": "Importuj workflow z obrázku na video.",
   "kept in assets; each clip is built into its own frame set": "ponecháno v podkladech; každý klip se sestaví do vlastní sady snímků",
   "← pick": "← výběr",
   "make {n} clips": { one: "udělat {n} klip", few: "udělat {n} klipy", other: "udělat {n} klipů" },

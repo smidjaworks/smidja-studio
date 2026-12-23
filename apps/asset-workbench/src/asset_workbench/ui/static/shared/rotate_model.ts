@@ -6,7 +6,6 @@ import { t } from "../lib/i18n.js";
 import { openDialog } from "../state/dialog_sessions.js";
 import { SNAP_COLOURS } from "./edit_render.js";
 import { SIDES, stillText, viewOf, viewText } from "./views.js";
-import type { Workflow } from "./pipelines_model.js";
 import type { KnobsBody } from "./edit_knobs.js";
 
 // The dialog's kind among the dialog sessions (state/dialog_sessions.ts); a picture's session is
@@ -67,7 +66,6 @@ export const newSession = (): RotateSession => ({
   asked: [], picks: {}, image: null, motions: {}, clipSource: true, clipped: [],
 });
 
-export const canClip = (workflow: Workflow): boolean => workflow.type === "video" && (workflow.needs || []).length > 0;
 export const sideLabel = (id: string): string => (id === OTHER ? t("other") : SIDES.find((side) => side.id === id)?.label || id);
 // The side as the page draws it, in its language (sideLabel stays the English a job's name keeps).
 export const sideText = (id: string): string => (id === OTHER ? t("other") : SIDES.find((side) => side.id === id)?.text || id);

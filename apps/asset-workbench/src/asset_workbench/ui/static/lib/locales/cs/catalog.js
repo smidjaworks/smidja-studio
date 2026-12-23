@@ -106,7 +106,6 @@ export default {
   "choose the {what}": "vybrat {what}",
   "clear filters, show all {n}": "zrušit filtry, ukázat všech {n}",
   "click pictures to pick them; they are added in this order": "klikáním vybírej obrázky; přidají se v tomto pořadí",
-  "tick the view to use": "zaškrtni pohled, který použít",
   "clip": "klip",
   "collapse all": "sbalit vše",
   "composed file": "složený soubor",

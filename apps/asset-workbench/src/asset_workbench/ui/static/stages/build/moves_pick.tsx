@@ -1,13 +1,13 @@
 // Make moves' picking (M3, moves.tsx): a column per move, its clips under it, two to a row and as
 // wide as the column; a clip plays while pointed at, its tick picks it, a click enlarges it, and
-// the move's head compares them (shared/edit_tiles.tsx). A looping move shows its seam, and a big
+// the move's head compares them (shared/pick_column.tsx). A looping move shows its seam, and a big
 // one offers to end the move where its first pose comes back.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { useEditRun } from "../../shared/edit_render.js";
-import { EditTiles, RunCompare } from "../../shared/edit_tiles.js";
 import { Thumb } from "../../shared/thumb.js";
+import { PickColumn } from "../../shared/pick_column.js";
 import * as api from "../../lib/api.js";
 import { t, tn } from "../../lib/i18n.js";
 import { SEAM_FLAG, findLoop, seamOf } from "./moves_seam.js";
@@ -82,22 +82,9 @@ function useSeam({ move, chosen, onRange }: SeamProps) {
 
 function MovePick(props: MovePickProps): JSX.Element {
   const { move, runKey, chosen, onPick } = props;
-  const run = useEditRun(runKey);
-  // A move with one clip has nothing to choose between: it is picked as it lands.
-  const only = run && run.done && run.ids.length === 1 ? run.ids[0] : null;
-  useEffect(() => { if (only && !chosen) onPick(only); }, [only]);
-  return (
-    <section class="rot-col" aria-label={t("{move} clips", { move: move.name })}>
-      <div class="rot-col-head"><h4>{move.name}</h4><span class="mono hint">{move.loops ? t("loops") : t("once")}</span><span class="grow"></span>
-        {run && <span class={"hint" + (chosen ? " rot-ok" : "")}>{run.failed ? t("failed: {why}", { why: run.failed })
-          : chosen ? t("picked") : run.done ? t("pick one") : t("{done} of {total}", { done: run.ids.length, total: run.total })}</span>}
-        {run && <RunCompare run={run} />}</div>
-      {run ? <EditTiles run={run} chosen={chosen} onChoose={onPick} />
-        : <p class="hint">{t("no longer on the render line; what it made is in assets")}</p>}
-      {chosen && move.loops && <MoveSeam {...props} />}
-      <span class="hint one-line" title={move.instruction}>{move.instruction}</span>
-    </section>
-  );
+  return <PickColumn label={t("{move} clips", { move: move.name })} title={move.name} note={move.loops ? t("loops") : t("once")}
+    run={useEditRun(runKey)} chosen={chosen} onPick={onPick} instruction={move.instruction}
+    under={chosen && move.loops && <MoveSeam {...props} />} />;
 }
 
 // A looping move's seam, the loop found in it, and the buttons to find it or use the whole clip.

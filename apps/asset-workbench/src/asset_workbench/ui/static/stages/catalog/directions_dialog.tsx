@@ -7,11 +7,10 @@ import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { DialogFoot } from "../../ui/dialog_foot.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
-import { GoToPipelines, NoEditPipeline } from "../../shared/pipeline_needs.js";
+import { ClipPipelineField, EditPipelineField } from "../../shared/pipeline_needs.js";
 import { IconFilm } from "../../ui/icons.js";
 import { Check, checkedOf, Segmented } from "../../ui/toggles.js";
-import { SelectBox } from "../../ui/select.js";
-import { Captioned, NumberField, TextField } from "../../ui/fields.js";
+import { NumberField, TextField } from "../../ui/fields.js";
 import { directionText, statusMeta } from "../../shared/catalog_status.js";
 import { MIRROR } from "../../shared/assign_model.js";
 import { folderName, joined } from "../../lib/format.js";
@@ -123,15 +122,8 @@ type DirsProps = { dirs: Directions };
 function Pipelines({ dirs }: DirsProps): JSX.Element {
   return (
     <div class="dirs-pipes">
-      {dirs.editOptions.length
-        ? <Captioned label={t("edit pipeline")}>
-          <SelectBox label={t("edit pipeline")} value={dirs.editWf} options={dirs.editOptions} onChange={(e) => dirs.setEditWf(e.currentTarget.value)} /></Captioned>
-        : <NoEditPipeline />}
-      {dirs.clipOptions.length
-        ? <Captioned label={t("clip pipeline")}>
-          <SelectBox label={t("clip pipeline")} value={dirs.clipWf} options={dirs.clipOptions} onChange={(e) => dirs.setClipWf(e.currentTarget.value)} /></Captioned>
-        : <EmptyState inline needs title={t("needs a video pipeline that starts from a picture")}
-            action={<GoToPipelines />}>{t("Import an image-to-video workflow.")}</EmptyState>}
+      <EditPipelineField label={t("edit pipeline")} workflows={dirs.editPipelines} workflow={dirs.editWf} onWorkflow={dirs.setEditWf} />
+      <ClipPipelineField workflows={dirs.clipPipelines} workflow={dirs.clipWf} onWorkflow={dirs.setClipWf} />
     </div>
   );
 }

@@ -12,7 +12,8 @@ import { useWorkflowPref, useWorkflows } from "../../shared/edit_workflows.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { isSeedChoice } from "../../shared/render_options.js";
-import { MOVES, canClip, firstRows, negativeOf, newSession } from "./moves_model.js";
+import { canClip } from "../../shared/edit_render.js";
+import { MOVES, firstRows, negativeOf, newSession } from "./moves_model.js";
 import type { FrameSet, MovesCatalog, MovesCharacter, MovesSession, MovesSource, NegativeField } from "./moves_model.js";
 import { catalogWords, readSetup, startOf } from "./moves_said.js";
 

@@ -4,7 +4,6 @@
 import { modelPrompt } from "../../lib/model_prompts.js";
 import { w } from "../../lib/i18n.js";
 import type { MovesCharacter } from "../../shared/moves_open.js";
-import type { Workflow } from "../../shared/pipelines_model.js";
 import { newCanvas } from "./moves_canvas.js";
 import type { ClipCanvas } from "./moves_canvas.js";
 
@@ -90,7 +89,6 @@ export const newSession = (): MovesSession => ({
   phase: "ask", faces: "right", rows: null, keeps: {}, said: { from: "none", text: "" }, unwanted: "", canvas: newCanvas(), asked: [], picks: {}, ranges: {}, image: null, sheet: null,
 });
 
-export const canClip = (workflow: Workflow): boolean => workflow.type === "video" && (workflow.needs || []).length > 0;
 export const faceOf = (faces: string) => FACES.find((face) => face.value === faces) || FACES[0];
 export const wayOf = (faces: string): string => modelPrompt(faceOf(faces).way);
 

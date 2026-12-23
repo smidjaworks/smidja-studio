@@ -5,14 +5,13 @@
 // and starts them.
 
 import type { JSX } from "preact";
-import { NoEditPipeline } from "./pipeline_needs.js";
-import { Select } from "../ui/select.js";
-import { canEdit, editPipelineChoices, startEdit } from "./edit_render.js";
+import { canEdit, startEdit } from "./edit_render.js";
 import { knobsBody, knobsOption } from "./edit_knobs.js";
 import { heldId } from "./held_picture.js";
 import { SentChip, fullPictureUrl } from "./send_side.js";
 import { Thumb } from "./thumb.js";
 import { DialogFoot } from "../ui/dialog_foot.js";
+import { Select } from "../ui/select.js";
 import { SIDES } from "./views.js";
 import { RenderOptions } from "./render_options.js";
 import { t, tn } from "../lib/i18n.js";
@@ -21,6 +20,7 @@ import { useComfyDown } from "../state/comfy.js";
 import { askedSides, facing, sideText, viewBody } from "./rotate_model.js";
 import { RotateSides } from "./rotate_sides.js";
 import type { Rotate } from "./rotate_dialog.js";
+import { EditPipelineField } from "./pipeline_needs.js";
 
 
 // What the step asks as it stands: the sides, the renders that makes, the seed and the pipeline.
@@ -59,17 +59,6 @@ function SourceColumn({ rotate }: StepProps): JSX.Element {
   );
 }
 
-// The edit pipeline, its options saying how many pictures each takes (as a variant's do), or
-// what is needed when none takes a picture.
-function PipelineKnob({ rotate, ask }: AskPartProps): JSX.Element {
-  const { knobs } = rotate;
-  if (knobs.workflows && !ask.edits.length) {
-    return <NoEditPipeline />;
-  }
-  return <Select label={t("pipeline")} value={knobs.workflow} options={editPipelineChoices(ask.edits)}
-    onChange={(event) => knobs.setWorkflow(event.currentTarget.value)} />;
-}
-
 // The render options, as a variant's: the seeds, the picture's own seed, generate's knobs (size,
 // seed strategy, the pipeline's parameters), snap and the enhancer.
 function AskKnobs({ rotate, ask }: AskPartProps): JSX.Element {
@@ -92,7 +81,7 @@ export function AskBody({ rotate }: StepProps): JSX.Element {
     <div class="rot-ask">
       <SourceColumn rotate={rotate} />
       <div class="rot-form">
-        <PipelineKnob rotate={rotate} ask={ask} />
+        <EditPipelineField workflows={rotate.knobs.workflows && ask.edits} workflow={rotate.knobs.workflow} onWorkflow={rotate.knobs.setWorkflow} />
         <RotateSides rotate={rotate} />
         <AskKnobs rotate={rotate} ask={ask} />
       </div>

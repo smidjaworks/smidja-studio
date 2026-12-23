@@ -20,6 +20,8 @@ type EditPipeline = { type?: string | null; needs?: ReadonlyArray<unknown> | nul
 
 // An image pipeline that takes at least one picture can edit it.
 export const canEdit = (pipeline: EditPipeline): boolean => pipeline.type === "image" && (pipeline.needs || []).length > 0;
+// Whether a pipeline makes a clip from a picture.
+export const canClip = (pipeline: EditPipeline): boolean => pipeline.type === "video" && (pipeline.needs || []).length > 0;
 export const pipelineLabel = (pipeline: EditPipeline): string => `${pipelineFileName(pipeline.name)} · ${pipeline.scope}`;
 // The pipelines an edit dialog offers (a variant, edit with a pipeline, change view), each saying
 // how many pictures it takes.

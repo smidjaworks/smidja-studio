@@ -1,12 +1,12 @@
 // What a dialog says when the pipeline it runs is missing, and where pipelines are imported
 // (game › pipelines): one sentence and one link for each kind, so no dialog words its own. And the
-// edit pipeline's field, the dialogs that edit a picture or a frame draw alike.
+// fields that choose an edit pipeline and a clip pipeline, drawn alike by the dialogs that run one.
 
 import type { JSX } from "preact";
 import { EmptyState, GoTo } from "../ui/empty.js";
 import { SelectBox } from "../ui/select.js";
 import { Captioned } from "../ui/fields.js";
-import { editPipelineChoices } from "./edit_render.js";
+import { editPipelineChoices, pipelineLabel } from "./edit_render.js";
 import type { Workflow } from "./pipelines_model.js";
 import { t } from "../lib/i18n.js";
 
@@ -34,12 +34,30 @@ export function NoDescribePipeline(): JSX.Element {
   return <p class="note-warn" role="alert">{noDescribePipeline()} <GoToPipelines /></p>;
 }
 
-type EditPipelineFieldProps = { workflows: Workflow[] | null; workflow: string; onWorkflow: (ref: string) => void };
+// No pipeline that makes a clip from a picture: what to import, and where.
+export function NoClipPipeline(): JSX.Element {
+  return <EmptyState inline needs title={t("needs a video pipeline that starts from a picture")}
+    action={<GoToPipelines />}>{t("Import an image-to-video workflow, like MiniMax H3.")}</EmptyState>;
+}
+
+type PipelineFieldProps = { workflows: Workflow[] | null; workflow: string; onWorkflow: (ref: string) => void };
 
 // The edit pipeline to run, each saying how many pictures it takes (`workflows` those that can
-// edit, null while read), or what is needed when none can.
-export function EditPipelineField({ workflows, workflow, onWorkflow }: EditPipelineFieldProps): JSX.Element {
+// edit, null while read), or what is needed when none can. `label` where another pipeline stands
+// beside it.
+export function EditPipelineField({ workflows, workflow, onWorkflow, label = t("pipeline") }: PipelineFieldProps & { label?: string }): JSX.Element {
   if (workflows && !workflows.length) return <NoEditPipeline />;
-  return <Captioned label={t("pipeline")}><SelectBox label={t("pipeline")} value={workflow}
+  return <Captioned label={label}><SelectBox label={label} value={workflow}
     options={editPipelineChoices(workflows || [])} onChange={(event) => onWorkflow(event.currentTarget.value)} /></Captioned>;
+}
+
+export const clipPipelineChoices = (clips: ReadonlyArray<Workflow>): Choice[] =>
+  clips.map((clip) => ({ value: clip.ref, label: pipelineLabel(clip) }));
+
+// The clip pipeline to run (`workflows` those that can make a clip of a picture, null while read),
+// or what is needed when none can.
+export function ClipPipelineField({ workflows, workflow, onWorkflow, className }: PipelineFieldProps & { className?: string }): JSX.Element {
+  if (workflows && !workflows.length) return <NoClipPipeline />;
+  return <Captioned label={t("clip pipeline")} className={className}><SelectBox label={t("clip pipeline")} value={workflow}
+    options={clipPipelineChoices(workflows || [])} onChange={(event) => onWorkflow(event.currentTarget.value)} /></Captioned>;
 }

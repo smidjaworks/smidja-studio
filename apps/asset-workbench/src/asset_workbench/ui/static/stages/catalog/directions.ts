@@ -17,7 +17,7 @@ import { useAction } from "../../ui/action.js";
 import type { Action } from "../../ui/action.js";
 import { forgetSession, openDialog, sessionId, useSessionState } from "../../state/dialog_sessions.js";
 import { useLaunch } from "../../state/dialog_watch.js";
-import { startEdit, pipelineLabel, SNAP_COLOURS } from "../../shared/edit_render.js";
+import { startEdit, SNAP_COLOURS, canClip, canEdit } from "../../shared/edit_render.js";
 import { useWorkflowList, useWorkflowPref } from "../../shared/edit_workflows.js";
 import { directionLabel, directionText } from "../../shared/catalog_status.js";
 import { stillText, viewOf, viewText } from "../../shared/views.js";
@@ -48,7 +48,6 @@ export type DirectionsDialogProps = {
   onUseProject: UseProject;
   onClose: () => void;
 };
-type Workflow = Schema<"Workflow">;
 
 // Which way the character moves in the clip (model prompts move.way.*).
 const MOVES: Record<string, string> = {
@@ -70,9 +69,6 @@ export type DirectionsOpen = { kind: "cell" | "assetAnim"; ownerId: string; type
 // catalog as it is then (app/session_dialogs.tsx).
 export const openDirections = (open: DirectionsOpen): void => openDialog(DIRECTIONS, `${open.ownerId}:${open.typeId}`, open);
 
-const usable = (kind: string) => (workflow: Workflow): boolean => workflow.type === kind && (workflow.needs || []).length > 0;
-const pipelineOptions = (list: ReadonlyArray<Workflow>): Array<{ value: string; label: string }> =>
-  list.map((workflow) => ({ value: workflow.ref, label: pipelineLabel(workflow) }));
 // The mirror's new frame set: its source's name and the direction.
 export const mirrorName = (from: CatalogLink, d: string): string => `${from.ref}-${d.replace(/_/g, "-")}`;
 
@@ -111,12 +107,12 @@ function usePlace(base: CatalogLink | null, setProblem: (problem: string) => voi
   useEffect(() => { look(); }, []);
   const isHere = !!base && open === base.project;
   const [listed] = useWorkflowList([], { when: isHere, onError: (error) => setProblem(errorText(error)) });
-  const [editWf, setEditWf] = useWorkflowPref("frame_edit.workflow", listed, usable("image"));
-  const [clipWf, setClipWf] = useWorkflowPref("directions.clip_workflow", listed, usable("video"));
-  const workflows = listed || [];
-  const editOptions = pipelineOptions(workflows.filter(usable("image")));
-  const clipOptions = pipelineOptions(workflows.filter(usable("video")));
-  return { open, look, isHere, editWf, setEditWf, clipWf, setClipWf, editOptions, clipOptions };
+  const [editWf, setEditWf] = useWorkflowPref("frame_edit.workflow", listed, canEdit);
+  const [clipWf, setClipWf] = useWorkflowPref("directions.clip_workflow", listed, canClip);
+  // What there is to choose from; null while the pipelines are read.
+  const edits = listed && listed.filter(canEdit);
+  const clips = listed && listed.filter(canClip);
+  return { open, look, isHere, editWf, setEditWf, clipWf, setClipWf, editPipelines: edits, clipPipelines: clips };
 }
 
 // The knobs under the table: the start frame, snapping the views, tagging the clips.

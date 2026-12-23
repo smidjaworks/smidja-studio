@@ -5,20 +5,17 @@
 // the plain words, or what the writer wrote for MiniMax H3 (moves_h3.ts).
 
 import type { JSX } from "preact";
-import { EmptyState } from "../../ui/empty.js";
-import { GoToPipelines } from "../../shared/pipeline_needs.js";
-import { SelectBox } from "../../ui/select.js";
-import { Captioned } from "../../ui/fields.js";
-import { pipelineLabel, startEdit } from "../../shared/edit_render.js";
+import { startEdit, canClip } from "../../shared/edit_render.js";
 import { RenderOptions } from "../../shared/render_options.js";
 import { heldId } from "../../shared/held_picture.js";
 import { ModelNotice } from "../../shared/model_status.js";
 import { PROMPT_MAX } from "../../shared/edit_modes.js";
+import { ClipPipelineField } from "../../shared/pipeline_needs.js";
 import { sizeText } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
 import { seedFits } from "../../lib/seeds.js";
 import { useComfyDown } from "../../state/comfy.js";
-import { canClip, facedRows, isLengthy, isWritten, lengthOverride, mergedOverrides, negativeOverride, sentOf, unwantedOf } from "./moves_model.js";
+import { facedRows, isLengthy, isWritten, lengthOverride, mergedOverrides, negativeOverride, sentOf, unwantedOf } from "./moves_model.js";
 import type { AskedMove, MoveRow } from "./moves_model.js";
 import { MoveRowLine } from "./moves_row.js";
 import { UnwantedField, useSaid } from "./moves_shared.js";
@@ -144,13 +141,7 @@ export function AskKnobs({ moves, ask }: StepProps): JSX.Element {
   const { knobs } = moves;
   return (
     <div class="moves-knobs">
-      {knobs.workflows && !ask.clips.length
-        ? <EmptyState inline needs title={t("needs a video pipeline that starts from a picture")}
-            action={<GoToPipelines />}>{t("Import an image-to-video workflow, like MiniMax H3.")}</EmptyState>
-        : <Captioned label={t("clip pipeline")} className="grow">
-            <SelectBox label={t("clip pipeline")} value={knobs.workflow}
-              options={ask.clips.map((wf) => ({ value: wf.ref, label: pipelineLabel(wf) }))}
-              onChange={(e) => knobs.setWorkflow(e.currentTarget.value)} /></Captioned>}
+      <ClipPipelineField workflows={knobs.workflows && ask.clips} workflow={knobs.workflow} onWorkflow={knobs.setWorkflow} className="grow" />
     </div>
   );
 }
