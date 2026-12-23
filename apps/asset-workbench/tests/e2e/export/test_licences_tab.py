@@ -3,6 +3,8 @@ wrote, the ones to look at first, the clear ones in a line, and the credits and 
 
 from __future__ import annotations
 
+import re
+
 from conftest import post_json
 from export.test_game_licences import H3, QWEN_2_1, _exported, _made_with
 from playwright.sync_api import expect
@@ -36,6 +38,9 @@ def test_the_tab_opens_on_the_files_to_look_at_and_folds_the_clear_ones(workbenc
     page.get_by_role("button", name="every file").click()
     expect(table.get_by_role("row")).to_have_count(3)
     expect(table).to_contain_text("with a condition")
+    # its own set, not every set of the game
+    idle = table.get_by_role("row").filter(has_text="moss_imp/idle.png")
+    expect(idle.get_by_role("link")).to_have_attribute("href", re.compile(r"[?&]set=idle-set(&|$)"))
     expect(page.get_by_role("button", name="copy disclosure")).to_be_visible()
     expect(page.locator(".card")).to_contain_text("MiniMax H3")
 
