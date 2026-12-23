@@ -273,3 +273,33 @@ def test_a_clear_picture_has_no_colours_to_take(tmp_path):
     with pytest.raises(Invalid) as refused:
         extract(file, 5, accents="keep")
     assert refused.value.code == "palette.clear_picture"
+
+
+def test_a_retry_sends_the_strip_and_snaps_as_its_run_did(workbench, tmp_path):
+    ref = _with_palette_slot(workbench, tmp_path)
+    _prompts(workbench)
+    capture_comfy(workbench, fail={3})
+    _, first = post_json(
+        workbench.base,
+        "/generate/queue",
+        {"workflow": ref, "use_palette": {"colors": COLOURS, "picture": True, "snap": True}},
+    )
+    lost = first["failed"][0]
+    clients = capture_comfy(workbench)
+
+    # the page leaves the palette's slot out: it is not one the person chooses a picture for
+    status, data = post_json(
+        workbench.base,
+        "/generate/retry",
+        {
+            "workflow": ref,
+            "sources": {},
+            "items": [{key: lost[key] for key in ("prompt_index", "image_index", "seed")}],
+        },
+    )
+
+    assert status == 200 and data["retried"][0]["image_id"], data
+    assert clients[-1].uploads[0][0].startswith("asset-workbench-ref-")
+    made = next(i for i in data["images"] if i["id"] == data["retried"][0]["image_id"])
+    file = Path(made["file"])
+    assert file.with_name(f"{file.stem}.unsnapped{file.suffix}").is_file()

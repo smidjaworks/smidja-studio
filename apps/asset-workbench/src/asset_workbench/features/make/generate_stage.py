@@ -47,6 +47,7 @@ from ...sources import norm_file
 from ...stored_paths import from_stored, to_stored
 from .made_with import MadeWith
 from .sent_size import shrunk_png
+from .sweep import SweepCell
 from .tabs import MAIN
 
 _log = logging.getLogger(__name__)
@@ -246,7 +247,7 @@ class GenerateStage:
     def running(self) -> bool:
         return self._rendering.locked()
 
-    def last_sweep(self) -> dict | None:
+    def last_sweep(self) -> SweepCell | None:
         """The sweep cell the last run was, so a retry of what failed in it stays in the cell."""
         return (self._last_run or {}).get("sweep")
 
@@ -630,11 +631,14 @@ class GenerateStage:
             "run_image_ids": run.run_ids,
         }
 
-    def failed_item(self, prompt_index: int, image_index: int) -> dict | None:
-        """``{prompt, lyrics}`` a failed image of the last run was rendered from."""
-        for f in (self._last_run or {}).get("failed", []):
-            if f["prompt_index"] == prompt_index and f["image_index"] == image_index:
-                return {"prompt": f.get("prompt"), "lyrics": f.get("lyrics")}
+    def asked_item(self, prompt_index: int, image_index: int) -> dict[str, str | None] | None:
+        """``{prompt, lyrics}`` an image of the last run that failed, or that a stop left unmade,
+        was asked with."""
+        last = self._last_run or {}
+        for row in (*last.get("failed", []), *last.get("unfinished", [])):
+            here = row["prompt_index"] == prompt_index and row["image_index"] == image_index
+            if here and row.get("prompt"):
+                return {"prompt": row["prompt"], "lyrics": row.get("lyrics")}
         return None
 
     def _merge_retry(
@@ -702,7 +706,7 @@ class GenerateStage:
 
     def note_unfinished(self, items: list[dict]) -> None:
         """The images the last run was stopped before making (interrupted, or never sent),
-        each with its seed, so they can be rendered as they would have been."""
+        each with its seed and its words, so they can be rendered as they would have been."""
         if self._last_run is None:
             return
         self._last_run = {
@@ -713,6 +717,7 @@ class GenerateStage:
                     "image_index": i["image_index"],
                     "seed": i.get("seed"),
                     "aborted": i.get("status") == "aborted",
+                    **{key: i[key] for key in ("prompt", "lyrics") if i.get(key)},
                 }
                 for i in items
                 if i.get("status") in ("queued", "aborted", "skipped") and i.get("seed") is not None

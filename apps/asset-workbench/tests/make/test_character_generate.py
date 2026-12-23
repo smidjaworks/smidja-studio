@@ -1,7 +1,7 @@
 """Generate with a catalog character: its description goes in front of every prompt and its
 references are the source pictures of a pipeline that starts from one."""
 
-from conftest import capture_comfy, get_json, post_json
+from conftest import FakeComfyClient, capture_comfy, get_json, post_json
 
 from make.test_source_images import _edit_pipeline, _img2img
 
@@ -171,3 +171,73 @@ def test_promotional_art_is_never_sent_to_a_render_even_when_named(workbench, tm
     # only the reference went: the poster's picture was never stored for the render
     assert len(list((workbench.project / "references").glob("*.png"))) == 1
     assert len(clients[-1].uploads) == 1
+
+
+def _items(rows):
+    return [{key: row[key] for key in ("prompt_index", "image_index", "seed")} for row in rows]
+
+
+def test_a_retry_starts_from_the_characters_references_again(workbench, tmp_path):
+    ref = _img2img(workbench, tmp_path)
+    character, refs = a_character(workbench)
+    capture_comfy(workbench, fail={3})
+    _, first = post_json(
+        workbench.base,
+        "/generate/queue",
+        {"workflow": ref, "use_character": {"id": character, "references": [refs[1]]}},
+    )
+    clients = capture_comfy(workbench)
+
+    # the page names only the pictures chosen by hand, and here there are none
+    status, data = post_json(
+        workbench.base,
+        "/generate/retry",
+        {"workflow": ref, "sources": {}, "items": _items(first["failed"])},
+    )
+
+    assert status == 200 and data["retried"][0]["image_id"], data
+    assert clients[-1].uploads[0][0].startswith("asset-workbench-ref-")
+
+    # and what is rendered like it afterwards still starts from them
+    status, more = post_json(
+        workbench.base,
+        "/generate/more",
+        {"image_id": data["retried"][0]["image_id"], "count": 1},
+    )
+    assert status == 200, more
+    assert clients[-1].uploads[0][0].startswith("asset-workbench-ref-")
+
+
+def test_what_a_stop_left_unmade_is_made_with_the_words_the_run_was_asked_with(workbench):
+    character, _ = a_character(workbench)
+    watch = "stopped-run"
+
+    def stop_during_the_second(n):
+        if n == 2:
+            post_json(workbench.base, f"/progress/{watch}/cancel", {})
+
+    workbench.fakes.comfy = lambda: FakeComfyClient(on_wait=stop_during_the_second)
+    status, first = post_json(
+        workbench.base,
+        "/generate/queue",
+        {"workflow": "flux.json", "use_character": {"id": character, "describe": True}},
+        headers={"X-Progress-Id": watch},
+    )
+    assert status == 200 and first["stopped"] is True
+    left = get_json(workbench.base, "/generate/images.json")["last_run"]["unfinished"]
+    assert left and all(row["prompt"].startswith("a red fox girl") for row in left)
+    post_json(
+        workbench.base,
+        "/prompts/edit",
+        {"prompts": [{"label": "new", "prompt": "something else entirely", "axes": []}]},
+    )
+    capture_comfy(workbench)
+
+    status, data = post_json(
+        workbench.base, "/generate/retry", {"workflow": "flux.json", "items": _items(left)}
+    )
+
+    assert status == 200 and all(row["image_id"] for row in data["retried"]), data
+    made = {image["id"]: image["prompt"] for image in data["images"]}
+    assert [made[row["image_id"]] for row in data["retried"]] == [row["prompt"] for row in left]
+    assert data["last_run"]["unfinished"] == [] and data["last_run"]["stopped"] is False

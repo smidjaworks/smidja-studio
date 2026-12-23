@@ -195,8 +195,11 @@ per setup, shown on every generate step.
   slot, the palette) the pill is a button with ↑: it scrolls to the slot and focuses its first
   empty row or its choose button, or opens the palette fold.
 - **Job panel** (`shared/jobpanel.tsx`): every image from queued, through sampler steps, to its
-  thumbnail or error, with a star; retry the failed, render *more* of a picture, stop now or after
-  this image, pause / resume the line, and pause, resume or stop one prompt.
+  thumbnail or error, with a star; retry the failed or *render the other n* a stop left unmade
+  (each with the words, seed, pictures, snap and sweep cell of its run, from the last run and the
+  recipe; another pipeline chosen since renders by the page's settings alone), render *more* of a
+  picture, stop now or after this image, pause / resume the line, and pause, resume or stop one
+  prompt.
 
 ## State
 - **Tabs** (`tabs.py`, `GenerateTabs`), in `tabs.json`: the open tabs (each `id` and its `name`

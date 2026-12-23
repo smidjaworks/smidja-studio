@@ -42,6 +42,7 @@ from .generate_stage import source_ids
 from .made_with import EditMaker, edited, generated
 from .palette_use import extract, snap_file
 from .sent_size import sent_size
+from .sweep import SweepCell
 from .variant_service import own_prompt
 
 # Far above any images-per-prompt, so a new tile never shares an (prompt, image) slot
@@ -585,8 +586,8 @@ class RenderJobs:
         return {"body": body, "prompts": prompts, "lyrics": _sung(prompt_lyrics(studio))}
 
     def _retry_items(self, body: BaseModel) -> tuple[list[dict], dict]:
-        """The failed images asked for, each with the text that failed, even if the list was
-        edited since; retried as the sweep cell it was a part of."""
+        """The failed or unmade images asked for, each with the text it was asked with, even if
+        the list was edited since; rendered as their run was, in the sweep cell it was."""
         studio = self.studio
         if not body.items:
             raise Invalid("render.nothing_to_retry", "there is nothing to retry")
@@ -594,22 +595,22 @@ class RenderJobs:
         lyrics = prompt_lyrics(studio)
         items = []
         for item in body.items:
-            failed = studio.generate.failed_item(item.prompt_index, item.image_index)
-            if failed is None:
+            asked = studio.generate.asked_item(item.prompt_index, item.image_index)
+            if asked is None:
                 if not 0 <= item.prompt_index < len(prompts):
                     raise Invalid(
                         "render.prompt_gone",
                         "prompt {number} is no longer in the list",
                         number=item.prompt_index + 1,
                     )
-                failed = {"prompt": prompts[item.prompt_index], "lyrics": lyrics[item.prompt_index]}
+                asked = {"prompt": prompts[item.prompt_index], "lyrics": lyrics[item.prompt_index]}
             items.append(
-                {**item.model_dump(), "prompt": failed["prompt"], "lyrics": failed.get("lyrics")}
+                {**item.model_dump(), "prompt": asked["prompt"], "lyrics": asked.get("lyrics")}
             )
-        plan = _body_plan(body)
-        if studio.generate.last_sweep():
-            plan["sweep"] = studio.generate.last_sweep()
-        return items, plan
+        plan, recipe = _body_plan(body), studio.generate.recipe
+        if not recipe or recipe["workflow"] != plan["workflow"]:
+            return items, plan  # another pipeline chosen since: its nodes are not the run's
+        return items, _in_its_cell(_as_it_ran(plan, recipe), studio.generate.last_sweep())
 
     def _more_items(self, body: BaseModel) -> tuple[list[dict], dict]:
         """More like one image: its prompt again at new seeds, rendered the way it was."""
@@ -1156,6 +1157,28 @@ def _body_plan(body: BaseModel) -> dict:
     }
 
 
+def _as_it_ran(plan: dict[str, object], recipe: Mapping[str, object]) -> dict[str, object]:
+    """A retry's ``plan`` with what the page cannot say again, from how the run was rendered: a
+    character's references, the palette's strip and the colours to snap to. A picture the plan
+    names wins."""
+    ran = cast("Mapping[str, object]", recipe.get("sources") or {})
+    named = cast("Mapping[str, object]", plan["sources"] or {})
+    sources = {**ran, **{node: picked for node, picked in named.items() if picked}}
+    return {**plan, "sources": sources or None, "snap": plan["snap"] or recipe.get("snap")}
+
+
+def _in_its_cell(plan: dict[str, object], sweep: SweepCell | None) -> dict[str, object]:
+    """A retry's ``plan`` with the values of the sweep cell the run was: the page's form holds
+    the settings the sweep started from, not the cell's."""
+    if not sweep:
+        return plan
+    cell: Overrides = {}
+    for axis, value in zip(sweep["axes"], sweep["values"], strict=True):
+        cell.setdefault(axis["node"], {})[axis["widget"]] = value
+    given = cast("Overrides | None", plan["overrides"])
+    return {**plan, "overrides": _merged(given, cell), "sweep": sweep}
+
+
 def _given_items(body: BaseModel) -> tuple[list[dict], dict]:
     """The items a request lists, rendered by the plan it names."""
     apart = (
@@ -1383,5 +1406,7 @@ def _items_recipe(plan: dict) -> dict:
         "node_map": plan.get("node_map"),
         "overrides": plan.get("overrides"),
         "sources": plan.get("sources"),
-        **({"snap": plan["snap"]} if plan.get("snap") else {}),
+        # Said when there is none too: it is merged over the last recipe, whose colours may be
+        # another pipeline's.
+        "snap": plan.get("snap"),
     }

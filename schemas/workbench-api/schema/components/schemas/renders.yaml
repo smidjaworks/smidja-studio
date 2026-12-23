@@ -292,7 +292,8 @@ LastRun:
       type: array
       description: >
         The images a stop left unmade, interrupted (`aborted`) or never sent, each with the
-        seed it would have had; a retry of them makes them as the run would have.
+        seed it would have had and the words it was asked with; a retry of them makes them as
+        the run would have.
       items:
         type: object
         properties:
@@ -304,6 +305,11 @@ LastRun:
             type: integer
           aborted:
             type: boolean
+          prompt:
+            type: string
+            description: The prompt as it was sent, a character's and a palette's words in it.
+          lyrics:
+            type: string
         required:
           - prompt_index
           - image_index

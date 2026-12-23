@@ -80,3 +80,28 @@ def test_a_sweep_that_is_too_big_or_malformed_is_refused_and_leaves_nothing_in_l
         if why:
             assert why in data["message"]
     assert get_json(workbench.base, "/renders")["entries"] == []
+
+
+def test_a_retry_in_a_sweep_renders_the_values_of_its_cell(workbench):
+    capture_comfy(workbench, fail={3})
+    _, made = _sweep(workbench, [CFG], overrides={"3": {"cfg": 1, "steps": 12}})
+    _wait(workbench, [e["id"] for e in made["renders"]])
+    lost = get_json(workbench.base, "/generate/images.json")["last_run"]["failed"][0]
+    clients = capture_comfy(workbench)
+
+    # the page's form still holds the setting the sweep started from
+    status, data = post_json(
+        workbench.base,
+        "/generate/retry",
+        {
+            "workflow": "flux.json",
+            "overrides": {"3": {"cfg": 1, "steps": 12}},
+            "items": [{key: lost[key] for key in ("prompt_index", "image_index", "seed")}],
+        },
+    )
+
+    assert status == 200 and data["retried"][0]["image_id"], data
+    knobs = clients[-1].graphs[0]["3"]["inputs"]
+    assert knobs["cfg"] == 7 and knobs["steps"] == 12
+    image = next(i for i in data["images"] if i["id"] == data["retried"][0]["image_id"])
+    assert image["params"]["sweep"]["values"] == [7]

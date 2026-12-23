@@ -13,6 +13,7 @@ from __future__ import annotations
 import copy
 import itertools
 import uuid
+from typing import TypedDict
 
 from pydantic import BaseModel, Field
 
@@ -27,6 +28,22 @@ class SweepAxis(BaseModel):
     widget: str
     label: str = Field("", max_length=40)
     values: list[float | int] = Field(min_length=2, max_length=8)
+
+
+class SweptField(TypedDict):
+    node: str
+    widget: str
+    label: str
+
+
+class SweepCell(TypedDict):
+    """Which combination of a sweep a render is: ``values`` are its axes', in their order."""
+
+    id: str
+    axes: list[SweptField]
+    values: list[float | int]
+    index: int
+    of: int
 
 
 def _show(value: float | int) -> str:
