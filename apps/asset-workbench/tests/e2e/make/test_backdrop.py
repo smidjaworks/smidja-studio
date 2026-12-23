@@ -60,7 +60,8 @@ def test_generate_starts_at_the_default_and_a_choice_is_the_tabs(workbench, page
 def test_a_prompt_that_names_its_background_switches_the_choice_off(workbench, page):
     choose_pipeline(workbench)
     seed_prompts(workbench, 1)
-    rows = get_json(workbench.base, "/prompts.json")["prompts"]
+    # Only one prompt: where some name none, the choice still holds for those.
+    rows = get_json(workbench.base, "/prompts.json")["prompts"][:1]
     rows[0]["prompt"] = "a deer on a grey background"
     status, answer = post_json(workbench.base, "/prompts/edit", {"prompts": rows})
     assert status == 200, answer
