@@ -163,6 +163,9 @@ def test_a_pick_double_clicked_opens_the_viewer_on_it_and_find_moves_the_grid_cu
     page.locator(".grid .cell").nth(0).focus()  # behind the viewer: still no key reaches it
     page.keyboard.press(" ")
     expect(viewer).to_be_visible()
+    page.keyboard.press(" ")  # the space played the picks: stopped, and back on the one opened
+    page.keyboard.press("End")
+    expect(viewer).to_contain_text("pick 2 / 2")
 
     viewer.get_by_role("button", name="find it in the grid").click()
     expect(viewer).to_have_count(0)

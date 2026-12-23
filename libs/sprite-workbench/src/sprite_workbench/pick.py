@@ -251,8 +251,10 @@ class PickStage:
         count: int = 8,
         loop: bool = False,
         within: tuple[int, int] | None = None,
-    ) -> None:
-        """Rebuild the runs under new knobs, from the stats already held.
+    ) -> dict:
+        """Rebuild the runs under new knobs, from the stats already held, and answer them
+        (``payload``). One at a time, the answer included: of two asked at once (a range dragged),
+        each is answered with its own picks and the later one stays.
 
         ``by`` says what is suggested: ``difference``, one frame of each run, or ``count``, the
         ``count`` frames that say the movement best, from ``within`` (first and last frame), from
@@ -261,31 +263,33 @@ class PickStage:
         Raises ``ValueError`` on a setting the stock tests refuse, which the
         page shows rather than serving a folder it cannot explain.
         """
-        self._check_pick(pick)
-        test = uniqueness_from_flags(
-            given=None,
-            unique=unique,
-            threshold=threshold,
-            compare=compare,
-            scenes=scenes,
-            scene_threshold=scene_threshold,
-        )
-        runs = group_frames(self.stats, test)
-        self._apply(
-            test,
-            runs,
-            unique=unique,
-            threshold=threshold,
-            compare=compare,
-            scenes=scenes,
-            scene_threshold=scene_threshold,
-            pick=pick,
-            skip_blur=skip_blur,
-            by=by,
-            count=count,
-            loop=loop,
-            within=within,
-        )
+        with self._lock:
+            self._check_pick(pick)
+            test = uniqueness_from_flags(
+                given=None,
+                unique=unique,
+                threshold=threshold,
+                compare=compare,
+                scenes=scenes,
+                scene_threshold=scene_threshold,
+            )
+            runs = group_frames(self.stats, test)
+            self._apply(
+                test,
+                runs,
+                unique=unique,
+                threshold=threshold,
+                compare=compare,
+                scenes=scenes,
+                scene_threshold=scene_threshold,
+                pick=pick,
+                skip_blur=skip_blur,
+                by=by,
+                count=count,
+                loop=loop,
+                within=within,
+            )
+            return self.payload()
 
     def payload(self) -> dict:
         """The whole folder as the page sees it."""

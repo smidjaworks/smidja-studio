@@ -121,6 +121,23 @@ def test_a_run_waits_for_the_one_before_it_and_again_when_it_loses_the_start(
     assert next(others, "none left") == "none left"
 
 
+def test_a_start_that_loses_the_name_to_a_run_not_listed_yet_is_tried_again(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    codes = iter([docker_tests.NOT_STARTED, docker_tests.NOT_STARTED, 0])
+    monkeypatch.setattr(docker_tests, "running", lambda: None)
+    monkeypatch.setattr(docker_tests.time, "sleep", lambda _: None)
+    monkeypatch.setattr(docker_tests, "_fed", lambda *_: next(codes))
+    assert docker_tests.run_boxed(["docker", "run"], b"") == 0
+
+
+def test_a_container_that_never_starts_is_given_up(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(docker_tests, "running", lambda: None)
+    monkeypatch.setattr(docker_tests.time, "sleep", lambda _: None)
+    monkeypatch.setattr(docker_tests, "_fed", lambda *_: docker_tests.NOT_STARTED)
+    assert docker_tests.run_boxed(["docker", "run"], b"") == docker_tests.NOT_STARTED
+
+
 def test_only_the_runners_containers_count_as_a_run(monkeypatch: pytest.MonkeyPatch):
     rows = "postgres:16\tdb (Up 9 days)\nsmidja-tests:0372a6\tcool_tesla (Up 5 minutes)\n"
     monkeypatch.setattr(

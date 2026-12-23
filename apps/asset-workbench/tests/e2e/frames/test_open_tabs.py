@@ -124,6 +124,7 @@ def test_pick_is_a_mode_of_the_tab_with_an_address_of_its_own(workbench, page, t
     open_set_tab(page, "deer")
     mode(page, "edit")
     expect(page).to_have_url(re.compile(r"/edit/edit$"))
+    page.wait_for_load_state("networkidle")  # deer's pictures: asked for once fox is open, a 404
     open_set_tab(page, "fox")
     expect(page).to_have_url(re.compile(r"/edit/pick$"))
     open_set_tab(page, "deer")

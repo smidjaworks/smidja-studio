@@ -102,8 +102,7 @@ def frame(index: int, workbench: Workbench = Depends(get_workbench)) -> Response
 @router.post("/pick/group")
 def group(body: RegroupBody, workbench: Workbench = Depends(get_workbench)) -> dict:
     workbench.require_revision("pick", body.revision)
-    workbench.pick.regroup(**body.knobs())
-    return workbench.pick.payload()
+    return workbench.pick.regroup(**body.knobs())
 
 
 @router.post("/pick/save")

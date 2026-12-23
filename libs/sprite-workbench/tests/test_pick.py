@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import math
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
 import pytest
 from PIL import Image, ImageDraw, ImageFilter
 
+import sprite_workbench.pick
 from sprite_workbench.pick import PickStage
 
 SIZE = 256
@@ -286,3 +289,34 @@ def test_a_set_number_keeps_to_the_range_given_and_refuses_one_outside(swinging,
     assert refused.value.code == "pick.range_outside"
     # The refusal changed nothing.
     assert stage.payload()["stretch"]["first"] == 4
+
+
+def test_two_ranges_asked_at_once_are_each_answered_with_their_own_picks(
+    swinging, tmp_path, monkeypatch
+):
+    # A range dragged asks again before the last answer came: the slow first one used to write its
+    # picks over the second's, which was then answered with them.
+    stage = PickStage(swinging, output=tmp_path / "picked")
+    poses, is_first_in, may_go_on = (
+        sprite_workbench.pick.pick_poses,
+        threading.Event(),
+        threading.Event(),
+    )
+
+    def slow_for_the_first(stats, count, *, loop, stretch):
+        if stretch == (20, 35):
+            is_first_in.set()
+            may_go_on.wait(1)
+        return poses(stats, count, loop=loop, stretch=stretch)
+
+    monkeypatch.setattr(sprite_workbench.pick, "pick_poses", slow_for_the_first)
+    with ThreadPoolExecutor(2) as pool:
+        first = pool.submit(stage.regroup, **GROUPING, by="count", count=3, within=(20, 35))
+        assert is_first_in.wait(5)
+        second = pool.submit(stage.regroup, **GROUPING, by="count", count=3, within=(4, 9))
+        may_go_on.set()
+        answers = first.result(5), second.result(5)
+    assert [answer["knobs"]["within"] for answer in answers] == [[20, 35], [4, 9]]
+    assert all(20 <= at <= 35 for at in suggested_by(answers[0]))
+    assert all(4 <= at <= 9 for at in suggested_by(answers[1]))
+    assert stage.payload() == answers[1]

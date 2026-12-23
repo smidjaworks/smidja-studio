@@ -174,14 +174,21 @@ def _fed(command, tree):
     return code
 
 
-def run_boxed(command, tree):
+def run_boxed(command, tree, tries=5):
     """Run `in_docker`'s command with the tree on its stdin, when its turn comes; its exit code."""
     while True:
         wait_for_turn()
         code = _fed(command, tree)
-        # Another run took the name between the look and the start: wait for that one.
-        if code != NOT_STARTED or not running():
+        if code != NOT_STARTED:
             return code
+        # Another run took the name between the look and the start: wait for that one. One that is
+        # still starting or going away holds the name and is not listed as running, so a start
+        # that failed with none running is tried again before it counts.
+        if not running():
+            tries -= 1
+            if not tries:
+                return code
+            time.sleep(2)
 
 
 def test_command(project, args):
