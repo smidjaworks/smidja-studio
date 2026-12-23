@@ -296,6 +296,11 @@ supported, the window by hand on GNOME and KDE first and packaging last, is its 
   reads that still fail as a toast are listed in `docs/design/drift.md` (*Reads that fail as a
   toast*).
 
+- A game's new window is shown after 3 s (`placeWait`, `apps/desktop-shell/place.go`) even when its
+  page has not loaded, and is then plain, without the start's anvil. Seen in Windows Sandbox on
+  2026-12-23, empty for over 20 s, in runs where a page took 33 to 40 s to load; in a quick run it
+  drew by itself after 12 s. Not measured on a real desktop. A splash there would say it is loading.
+
 - The desktop window (ADR 0008, 2026-12-03), checked only by the installer's smoke test and by
   hand from a stage: owed are the quit question with unsaved work and with a render running, a
   real update through the window (exit 75, the setup relaunching the app), a setup on a machine
