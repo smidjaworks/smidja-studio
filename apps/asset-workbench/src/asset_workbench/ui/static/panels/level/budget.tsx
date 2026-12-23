@@ -60,7 +60,7 @@ function BudgetBar({ budget, budgetMb }: { budget: Budget; budgetMb: number }): 
 function CostTable({ items }: { items: Cost[] }): JSX.Element {
   const top = items[0]?.bytes || 1;
   return (
-    <table class="game-table lv-costs" aria-label={t("biggest costs")}>
+    <table class="game-table" aria-label={t("biggest costs")}>
       <thead><tr><th>{t("what")}</th><th>{t("size")}</th><th>{t("memory")}</th><th></th></tr></thead>
       <tbody>{items.map((item, at) => <tr key={at}>
         <td><b>{item.name}</b> <span class="hint">{tw(KIND_WORDS[item.kind] ?? item.kind)}{item.uses.length ? ` · ${item.uses.join(", ")}` : ""}</span></td>

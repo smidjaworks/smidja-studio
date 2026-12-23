@@ -77,7 +77,7 @@ function SweepTable({ group, tile, ordered, isDrawn }: DrawProps & { group: Swee
   const cellLabel = (row: number | null, col: number) =>
     group.axes.map((axis, i) => `${axis.label} ${group.second ? [row, col][i] : col}`).join(", ");
   return <div class="sweep-table" style={`grid-template-columns: ${group.second ? "auto " : ""}repeat(${group.cols.length}, minmax(0, 1fr))`}>
-    {group.second && <span class="sweep-corner hint">{group.first.label} ↓ · {group.second.label} →</span>}
+    {group.second && <span class="hint">{group.first.label} ↓ · {group.second.label} →</span>}
     {group.cols.map((col) => <span class="sweep-head" key={"c" + col}>{(group.second || group.first).label} {col}</span>)}
     {rows.map((row) => <>{group.second && <span class="sweep-head side" key={"r" + row}>{group.first.label} {row}</span>}
       {group.cols.map((col) => <div class="sweep-cell" key={`${row}|${col}`} aria-label={cellLabel(row, col)}>
@@ -100,11 +100,11 @@ type SweepGroupsProps = DrawProps & { laid: SweepLayout };
 
 export function SweepGroups({ laid, tile, ordered, isDrawn }: SweepGroupsProps): JSX.Element {
   return <div class="sweep-groups">
-    {laid.groups.map((group) => <section class="sweep-group" key={group.id} aria-label={t("sweep")}>
+    {laid.groups.map((group) => <section key={group.id} aria-label={t("sweep")}>
       <SweepHead group={group} />
       <SweepTable group={group} tile={tile} ordered={ordered} isDrawn={isDrawn} />
     </section>)}
-    {laid.ungrouped.some(isDrawn) && <section class="sweep-group">
+    {laid.ungrouped.some(isDrawn) && <section>
       <SweepHead group={null} />
       <div class="gallery-grid">{laid.ungrouped.filter(isDrawn).map((image) => tile(image, ordered.indexOf(image)))}</div>
     </section>}

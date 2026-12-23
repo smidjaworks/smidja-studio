@@ -47,7 +47,7 @@ type HeadProps = { counts: PillCounts; shown: JobsShown; backLabel: string | nul
 
 function JobsPageHead({ counts, shown, backLabel, onShown, onBack }: HeadProps): JSX.Element {
   const key = firstKeyOf("jobs", "back");
-  const back = <button type="button" class="btn text small jobs-back" title={t("back where you were ({key})", { key })} onClick={onBack}>
+  const back = <button type="button" class="btn text small" title={t("back where you were ({key})", { key })} onClick={onBack}>
     {t("← {place}", { place: backLabel ?? t("back") })}</button>;
   return (
     <PageHead title={t("jobs")} count={countOf(counts)} hint={t("what runs on this game's lines")} back={back}>

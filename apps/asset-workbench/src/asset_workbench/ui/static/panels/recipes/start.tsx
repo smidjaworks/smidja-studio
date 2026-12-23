@@ -85,7 +85,7 @@ type RecipeListProps = Pick<StartProps, "recipes" | "runs" | "descs" | "onRecipe
 
 function RecipeList({ recipes, runs, descs, onRecipe }: RecipeListProps): JSX.Element {
   return (
-    <div class="rc-start-recipes stack gap-6">
+    <div class="stack gap-6">
       <span class="card-label">{t("or open a recipe")}</span>
       <ListRows label={t("recipes")}>
         {recipes.map((recipe) => {

@@ -116,7 +116,7 @@ export function SweepPanel({ pipeline, open, axes, onAxes, renders, unit = UNITS
   const setAxis = (at: number, change: Partial<AxisDraft>) => onAxes(axes.map((axis, i) => (i === at ? { ...axis, ...change } : axis)));
   const chooseSetting = (at: number, key: string) => setAxis(at, { key, label: byKey[key] ? byKey[key].label : "" });
 
-  return <div class="sweep-bar stack gap-8">
+  return <div class="stack gap-8">
     <span class="hint">{t("the same seeds over a few values of CFG, steps…")}</span>
     {axes.map((axis, i) => <AxisRow key={i} axis={axis} index={i} axes={axes} fields={fields}
       onSetting={(key) => chooseSetting(i, key)} onText={(text) => setAxis(i, { text })} onRemove={() => onAxes(axes.slice(0, 1))} />)}

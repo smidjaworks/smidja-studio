@@ -85,7 +85,7 @@ function Activity({ days, picked, onPick }: ActivityProps): JSX.Element {
   const stats = activityStats(days);
   const day = days.find((d) => d.date === picked);
   const kinds = kindTotals(day ? day.kinds : days);
-  return <div class="activity-card stack gap-10">
+  return <div class="stack gap-10">
     <div class="landing-label">{t("activity")}</div>
     <div class="activity-stats">
       <div><b>{stats.total}</b><span>{tn(stats.total, "event in {weeks} weeks", "events in {weeks} weeks", { weeks: ACTIVITY_WEEKS })}</span></div>

@@ -102,7 +102,7 @@ export function LineupTab({ data, matrix, act, open, onOpenSet }: LineupTabProps
         assign={assign} tools={tools} extra={extra} />;
 
   return (
-    <div class="cat-page cat-frame cat-lineup stack">
+    <div class="cat-page cat-frame stack">
       {playable.length === 0
         ? <EmptyState className="cat-empty" icon={IconFilm} title={t("no animation files yet")}>{t("Save one from animate, or assign one from assets or a character's reel.")}</EmptyState>
         : body}

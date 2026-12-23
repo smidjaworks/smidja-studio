@@ -125,7 +125,7 @@ function OutlineView({ overview, open, version, go, onAsk, onAddQuest, onChanged
 // A step's dialog, open instead of the outline and the map.
 function DialogOpen({ dialogId, version, onChanged }: { dialogId: string; version: number; onChanged: () => void }): JSX.Element {
   return (
-    <div class="stage story-place"><div class="stage-body story-body">
+    <div class="stage"><div class="stage-body story-body">
       <DialogPage key={dialogId} dialogId={dialogId} version={version} onChanged={onChanged}
         onBack={() => setHashParams({ dialog: null, view: null })}
         onOpenQuest={(id) => setHashParams({ dialog: null, view: null, quest: id })}
@@ -149,7 +149,7 @@ export function StoryPlace({ version, onChanged, onOpenCharacter }: StoryPlacePr
   const current = quests.find((quest) => quest.id === open) || null;
   const addQuest = (): void => setNaming({ kind: "quest", actId: current ? current.act_id : null });
   return (
-    <div class="stage story-place">
+    <div class="stage">
       <StoryHead overview={overview} view={view} onAddQuest={addQuest} onAddAct={() => setNaming({ kind: "act" })} />
       <div class="stage-body story-body">
         {asked.error && overview === null

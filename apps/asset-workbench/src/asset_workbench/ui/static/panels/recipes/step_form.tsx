@@ -56,7 +56,7 @@ export function StepForm({ step, desc, knobs, disabled, onKnob, onStop, reads, u
   const isReading = step.step === "read_board" && !!reads;
   return (
     <div class="rc-form">
-      <div class="rc-form-head row gap-10">
+      <div class="row gap-10">
         <span class="card-label">{stepLabel(desc, step.step)}</span>
         <span class="chip">{step.step}</span>
         <span class="hint grow">{desc ? t("gives {what}", { what: argLabel(desc.gives) }) : ""}</span>

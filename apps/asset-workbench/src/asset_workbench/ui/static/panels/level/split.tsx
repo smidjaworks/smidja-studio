@@ -120,7 +120,7 @@ type Split = ReturnType<typeof useSplit>;
 function SplitForm({ split, picked }: { split: Split; picked: PictureChoice }): JSX.Element {
   const { state, workflows, chosen } = split;
   return (
-    <div class="dialog-body lv-split-form stack">
+    <div class="dialog-body stack">
       <ComfyNotice what={t("splitting")} />
       <div class="dsc-picked">
         <Thumb src={picked.preview} lazy={false} />

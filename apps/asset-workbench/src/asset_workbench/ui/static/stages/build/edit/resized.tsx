@@ -54,8 +54,8 @@ export function ResizedView({ preview, index, frameCount, children }: ResizedVie
         <span class="hud-chip">{t("frame {n} / {count}", { n: index + 1, count: frameCount })}</span>
         {preview && <span class="hud-chip resized-scale">{w}×{h} · {Math.round(zoom * 100)}%</span>}
       </div>
-      {!preview && <div class="hud centre hud-hint">{t("sizing the set…")}</div>}
-      <div class="hud bottom-left hud-hint">{t("the saved size · switch to source to edit")}</div>
+      {!preview && <div class="hud centre">{t("sizing the set…")}</div>}
+      <div class="hud bottom-left">{t("the saved size · switch to source to edit")}</div>
       {children}
     </div>
   );

@@ -5,19 +5,10 @@
 
 * { box-sizing: border-box; }
 
-html, body { height: 100%; }
-body {
-  margin: 0;
-  font-family: var(--font-ui);
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--text-primary);
-  background: var(--bg-app);
-}
 /* The scrollbars are style.css's: index.html loads it beside this sheet. */
 
 /* The shared controls (.btn, .switch, .knob, .icon-btn, .select.text, a range) and the stage's
-   frame (.stage, .stage-head, .card, .path, .count) are the app's (style.css): only what a
+   frame (.stage, .stage-head, .card, .count) are the app's (style.css): only what a
    build page draws differently is here. Every stage opens with a heading row, and most
    follow it with a row of knobs closed by a hairline. */
 .stage-head .subtitle { max-width: 36ch; }
@@ -62,7 +53,7 @@ body {
   text-transform: uppercase;
   letter-spacing: .04em;
 }
-.card .select, .card .path { background: var(--bg-app); }
+.card .select { background: var(--bg-app); }
 .card .btn.filled { margin-top: 6px; }
 /* Knobs stacked in a card: label above control, two or three to a row. */
 .fields {
@@ -417,7 +408,7 @@ canvas.pixels {
 .rule-glyph .rg-fringe { fill: var(--text-secondary); }
 .rule-glyph .rg-taken { fill: var(--accent-info); }
 .selection-keep { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.selection-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.selection-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .readout-swatch { width: 8px; height: 8px; border: 1px solid var(--text-tertiary); display: inline-block; }
 .zoom-box {
   gap: 2px;
@@ -597,8 +588,8 @@ canvas.pixels {
   font-size: 11px;
   text-align: left;
   cursor: pointer;
+  transition: background .15s ease, color .15s ease;
 }
-.history-item { transition: background .15s ease, color .15s ease; }
 .history-item:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
 .history-item.on { background: var(--bg-panel-raised); color: var(--text-primary); }
 .history-item.undone { opacity: .45; }
@@ -610,12 +601,12 @@ canvas.pixels {
   z-index: 2; /* its menu opens over the tab's pinned foot */
   padding: 10px 16px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   background: var(--bg-bar);
   border-top: 1px solid var(--border-subtle);
 }
-.panel-foot { flex-wrap: wrap; }
 .panel-foot .keep-note {
   flex-basis: 100%;
   font-size: 11px;
@@ -672,7 +663,6 @@ canvas.pixels {
 .tab-inline { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .tab-count { display: flex; align-items: baseline; gap: 8px; }
 .tab-big { font-family: var(--font-mono); font-size: 16px; font-weight: 400; color: var(--text-primary); }
-.selection-acts { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .sel-act { flex-direction: column; gap: 2px; padding: 4px 0; }
 .sel-act.removes { color: var(--accent-danger); }
 .mark-row.k-pivot .mark-glyph { color: var(--accent-brand); }
@@ -1208,8 +1198,6 @@ button.size-chip:hover { color: var(--text-primary); }
 .anchor-layer .mark-lasso { fill: none; stroke: var(--on-media-text); stroke-width: 1.5; stroke-dasharray: 1 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .lasso-pop { position: absolute; top: 12px; right: 12px; z-index: 5; width: 236px; display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-snackbar); }
 .lasso-pop .lasso-count { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
-.lasso-pop .pair { display: flex; gap: 8px; }
-.lasso-pop .pair .btn { flex: 1; }
 .mark-head .mark-tools { display: inline-flex; align-items: center; gap: 4px; }
 .anchor-layer .mark-cross path { stroke: var(--on-media-text); stroke-width: 1.5; fill: none; vector-effect: non-scaling-stroke; }
 .anchor-layer .mark-cross circle { fill: none; stroke: var(--on-media-text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
@@ -1298,20 +1286,18 @@ button.size-chip:hover { color: var(--text-primary); }
 .compose-main .card-label, .compose-main .note, .compose-main .notes { align-self: stretch; }
 .compose-inspector { flex: 0 0 300px; min-width: 260px; }
 .compose-timeline { margin: 18px 24px 24px; gap: 12px; }
-.compose-file { margin: 0 24px 24px; }
 .compose-controls { align-self: stretch; }
 .compose-hint { font-size: 11.5px; }
 .ci .pills { width: 100%; }
 
-.cp-box { position: relative; flex: none; }
+/* Blended layers mix with the base and each other only, never with the checker behind them. */
+.cp-box { position: relative; flex: none; isolation: isolate; }
 .cp-box.grab { cursor: grab; touch-action: none; }
 .cp-box.turn { cursor: crosshair; }
 .cp-box .cp-img { position: absolute; max-width: none; height: auto; user-select: none; pointer-events: none; }
 .cp-box .cp-layer { position: absolute; }
 .cp-box .cp-layer .cp-img { left: 0; top: 0; width: 100%; height: 100%; }
 .cp-box .cp-layer.on { outline: 1px dashed var(--accent-brand); outline-offset: 1px; }
-/* Blended layers mix with the base and each other only, never with the checker behind them. */
-.cp-box { isolation: isolate; }
 /* A drawn shadow: black at half strength, what compose.py draws (SHADOW_ALPHA). */
 .cp-shadow { position: absolute; border-radius: 50%; background: rgb(0 0 0 / 50%); pointer-events: none; }
 .cp-point { position: absolute; width: 11px; height: 11px; margin: -6px 0 0 -6px; border: 2px solid var(--accent-info); border-radius: 50%; background: color-mix(in srgb, var(--accent-info) 25%, transparent); pointer-events: none; z-index: 99; }
@@ -1365,7 +1351,6 @@ button.size-chip:hover { color: var(--text-primary); }
 .cs-tabs .tabstrip-tab { padding: 6px 8px; }
 /* The sheets tab: each saved sheet's animations, one row each. */
 .cs-anims { display: flex; flex-direction: column; gap: 10px; max-height: 300px; overflow: auto; }
-.cs-anims > .note { margin: 0; }
 .cs-owner { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-anim { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 4px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-panel-raised); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .cs-anim.on { border-color: var(--accent-brand); background: var(--rail-on-bg); }

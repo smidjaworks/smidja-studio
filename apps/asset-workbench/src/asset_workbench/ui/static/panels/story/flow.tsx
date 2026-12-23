@@ -77,7 +77,7 @@ function useFlow({ data, onPick, onChanged }: DialogFlowProps) {
 
 function FlowBar({ hasPlaced, onTidy, onFit }: { hasPlaced: boolean; onTidy: () => void; onFit: () => void }): JSX.Element {
   return (
-    <div class="cat-row story-map-bar">
+    <div class="cat-row">
       <span class="hint">{t("a node is a run of lines; the words are edited in the script")}</span>
       <span class="grow"></span>
       <span class="story-legend"><i class="data"></i>{t("a choice")}</span>

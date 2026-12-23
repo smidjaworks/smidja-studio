@@ -14,7 +14,7 @@ export function FrameStrip({ set, count, range, onRange }: FrameStripProps): JSX
     else onRange(i, Math.max(last, i));
   };
   return (
-    <div class="cs-strip-wrap">
+    <div>
       <div class="cs-strip" role="group" aria-label={t("frames the layer uses")}>
         {Array.from({ length: count }, (_, i) => <button key={i} type="button"
             class={"cs-frame" + (i >= first && i <= last ? " on" : "")}

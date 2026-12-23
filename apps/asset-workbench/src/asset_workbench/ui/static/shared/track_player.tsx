@@ -149,7 +149,7 @@ function TrackControls({ audio, seconds }: TrackControlsProps): JSX.Element {
 
 function SongAbout({ item }: { item: TrackItem }): JSX.Element {
   return (
-    <div class="track-song-about">
+    <div>
       <div class="track-song-head"><span class="lbx-label">{t("caption")}</span>
         {item.prompt && <button type="button" class="btn text small" onClick={() => copyText(item.prompt || "")}><IconCopy size="sm" /> {t("copy")}</button>}</div>
       <p class="track-caption">{item.prompt || t("not recorded")}</p>

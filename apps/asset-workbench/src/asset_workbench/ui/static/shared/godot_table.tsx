@@ -29,7 +29,7 @@ function SourceRows({ source, isOpen, onFold, onOpenHit }: SourceRowsProps): JSX
   const name = sourceName(source);
   return (
     <>
-      <tr class="sync-source">
+      <tr>
         <td><span class="sync-from">
           <TreeFold open={isOpen} onFold={onFold} label={name} />
           {hit

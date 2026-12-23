@@ -112,7 +112,7 @@ export function Writer({ line, idea, anchorRef, onDescribe, isFromPictures, clip
     <ModelNotice what={t("writing prompts")} />
     <div class="writer-line">
       {isFromPictures
-        ? <div class="writer-idea clips"><span class="hint">{tn(clips.clipPics.length, "one prompt per picture · {n} picture", "one prompt per picture · {n} pictures")}</span>
+        ? <div class="writer-idea"><span class="hint">{tn(clips.clipPics.length, "one prompt per picture · {n} picture", "one prompt per picture · {n} pictures")}</span>
             <span class="grow"></span>
             <button type="button" class="btn text small" onClick={() => clips.setWordsOpen(true)}>{t("or start from words")}</button></div>
         : <IdeaField line={line} cue={idea} anchorRef={anchorRef} onDescribe={onDescribe} />}

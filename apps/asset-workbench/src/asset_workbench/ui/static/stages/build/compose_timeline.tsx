@@ -61,7 +61,7 @@ function LayerRows({ layer, rows, positions, position, columns, onSeek, onOrder,
       <div class="tl-row" style={columns}>
         {positions.map((p) => <LayerFrameCell key={p} layer={layer} row={rows[p]} isNow={p === position} onSeek={() => onSeek(p)} v={v} />)}
       </div>
-      <div class="tl-row tl-keys" style={columns}>
+      <div class="tl-row" style={columns}>
         {positions.map((p) => <KeyCell key={p} row={rows[p]} position={p} onSeek={() => onSeek(p)} />)}
       </div>
       <div class="tl-row" style={columns}>

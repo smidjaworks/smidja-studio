@@ -60,7 +60,7 @@ function Proposal({ round, isEditing, isLast, proposalText, onProposal }: Pick<R
 }
 
 export function RoundCard({ round, isLast, isBusy, isEditing, isGone, onGone, proposalText, keep, onKeep, onEditing, onProposal, onAskAgain, onUse }: RoundCardProps): JSX.Element {
-  return <div class="rf-card stack gap-10" aria-label={t("round {n}", { n: round.n })}>
+  return <div class="stack gap-10" aria-label={t("round {n}", { n: round.n })}>
     <div class="field-cap">{t("round {n} · prompt used", { n: round.n })}</div>
     <div class="rf-used">{round.prompt}</div>
     <div class="rf-pair">

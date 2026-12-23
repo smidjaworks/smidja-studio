@@ -44,7 +44,7 @@ export type AutoRounds = { count: number; most: number; onCount: (count: number)
 
 // The rounds auto-run runs unasked, captioned as the round's other settings, and auto-run beside it.
 function AutoRoundsField({ auto, isBusy }: { auto: AutoRounds; isBusy: boolean }): JSX.Element {
-  return <div class="dsc-seg-field"><div class="field-cap">{t("rounds to run unasked")}</div>
+  return <div><div class="field-cap">{t("rounds to run unasked")}</div>
     <div class="rf-auto-row">
       <SelectBox className="rf-auto" size="sm" label={t("rounds to run unasked")} value={String(auto.count)} disabled={isBusy}
         options={Array.from({ length: auto.most }, (_, k): Choice => [String(k + 1), `${k + 1}×`])}
@@ -72,9 +72,9 @@ function KeepLines({ want, isBusy }: WantProps): JSX.Element {
 // How each round runs: images per round, the seed, and the describe pipeline when there is a choice.
 function RoundOptions({ want, isBusy, auto }: WantProps & { auto: AutoRounds }): JSX.Element {
   return <div class="rf-opts stack gap-8">
-    <div class="dsc-seg-field"><div class="field-cap">{t("images per round")}</div>
+    <div><div class="field-cap">{t("images per round")}</div>
       <Segmented label={t("images per round")} value={want.per} disabled={isBusy} onChange={want.setPer} options={COUNTS.map((count): Segment => [count, count])} /></div>
-    <div class="dsc-seg-field"><div class="field-cap">{t("seed")}</div>
+    <div><div class="field-cap">{t("seed")}</div>
       <Segmented label={t("seed")} value={want.sameSeed} disabled={isBusy} onChange={want.setSameSeed}
         options={[[true, t("same every round")], [false, t("new each round")]]} /></div>
     {want.pipelines && want.pipelines.length > 1 && <Select label={t("describe pipeline")} value={want.workflow} disabled={isBusy}

@@ -130,7 +130,7 @@ function PaletteList({ sections, at, onPoint, empty }: PaletteListProps): JSX.El
   return (
     <div class="cmdk-list" role="listbox" aria-label={t("results")} ref={listRef}>
       {sections.map((section) => (
-        <div class="cmdk-section" key={section.name}>
+        <div key={section.name}>
           <div class="cmdk-head">{section.name}</div>
           {section.rows.map((row) => {
             index += 1;

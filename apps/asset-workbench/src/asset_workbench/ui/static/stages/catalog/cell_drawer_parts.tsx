@@ -37,7 +37,7 @@ type CompassProps = { name: string; layout: Array<Array<string | null>>; rows: S
 
 export function Compass({ name, layout, rows, picked, onToggle }: CompassProps): JSX.Element {
   return (
-    <div class={"cat-compass n" + layout.flat().filter(Boolean).length} role="group" aria-label={t("directions")}>
+    <div class="cat-compass" role="group" aria-label={t("directions")}>
       {layout.flat().map((d, i) => (d === null
         ? <span key={i} class="center">{i === 4 && <Avatar name={name} size="s" />}</span>
         : (
@@ -54,7 +54,7 @@ type MakeOfferProps = { toMake: string[]; from: string[]; onMake: () => void };
 
 export function MakeOffer({ toMake, from, onMake }: MakeOfferProps): JSX.Element {
   return (
-    <div class="cat-stage-note dirs-offer">
+    <div class="cat-stage-note">
       <span>{tn(toMake.length, "{these} has no frames yet; make it from {from}", "{these} have no frames yet; make them from {from}",
         { these: toMake.map(directionText).join(", "), from: from.map(directionText).join(", ") })}</span>
       <button type="button" class="btn tonal small" onClick={onMake}>{t("make {n} more", { n: toMake.length })} <IconChevronRight size="sm" /></button></div>
@@ -129,7 +129,7 @@ export function StagesNote({ stages, savedRows, canApprove, isApproved, onApprov
   const isEveryStage = STAGES.every((st) => stages[st.id]);
   const source = savedRows.find((row) => row.source && row.source.stages)?.source;
   return (
-    <div class="cat-stages stack gap-8" role="group" aria-label={t("stages of the linked frame set")}>
+    <div class="stack gap-8" role="group" aria-label={t("stages of the linked frame set")}>
       <div class="cat-stage-row">{STAGES.map((st) => <span key={st.id}
         class={"cat-stage" + (stages[st.id] ? " done" : next && next.id === st.id ? " next" : "")}>{st.label}</span>)}</div>
       {isEveryStage && !isApproved && (

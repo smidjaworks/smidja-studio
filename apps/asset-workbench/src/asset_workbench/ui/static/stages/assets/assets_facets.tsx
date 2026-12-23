@@ -37,7 +37,7 @@ export function AssetsHead({ game, list, onImport, onCopy, onKeepShown }: Assets
       <CopyFromGameButton onOpen={onCopy} />
       <button type="button" class="btn tonal small" disabled={notKept.length === 0}
         onClick={onKeepShown}>{t("keep shown ({n})", { n: notKept.length })}</button>
-      <button type="button" class="btn filled small review-open" disabled={waiting === 0}
+      <button type="button" class="btn filled small" disabled={waiting === 0}
         title={t("one at a time: k keeps, d drops, → skips")}
         onClick={() => setHashParams({ review: "1" }, { push: true })}>{tn(waiting, "review {n} →", "review {n} →")}</button>
     </PageHead>

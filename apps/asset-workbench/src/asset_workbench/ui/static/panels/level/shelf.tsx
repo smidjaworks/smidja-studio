@@ -62,7 +62,7 @@ function ShelfSlots({ slots, onAdd }: { slots: Slot[]; onAdd: (slot: Slot) => vo
       <TextField bare type="search" ariaLabel={t("search a character or an animation")} placeholder={t("search a character or an animation")}
         value={search} onInput={(e) => setSearch(e.currentTarget.value)} />
       {shown.length
-        ? <div class="lv-slots stack gap-6">{shown.map((slot) => <SlotRow key={slot.id} slot={slot} onAdd={() => onAdd(slot)} />)}</div>
+        ? <div class="stack gap-6">{shown.map((slot) => <SlotRow key={slot.id} slot={slot} onAdd={() => onAdd(slot)} />)}</div>
         : <NoMatch inline title={t("no character matches “{query}”", { query })} onClear={() => setSearch("")} />}
     </>
   );

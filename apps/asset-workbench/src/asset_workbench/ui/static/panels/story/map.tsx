@@ -71,7 +71,7 @@ function useStoryMap({ version, current, onChanged }: StoryMapProps) {
 // The map's own bar: what the edges mean, *tidy* and *fit*.
 function MapBar({ nodes, onTidy, onFit }: { nodes: QuestCardData[]; onTidy: () => void; onFit: () => void }): JSX.Element {
   return (
-    <div class="cat-row story-map-bar">
+    <div class="cat-row">
       <span class="hint">{t("an arrow is a flag one quest gives and another needs; a dashed line is a tie drawn by hand")}</span>
       <span class="grow"></span>
       <span class="story-legend"><i class="data"></i>{t("gives → needs")}</span>

@@ -63,7 +63,7 @@ type AddsProps = Omit<MadeListProps, "made"> & { read: OwnReading; chosen: numbe
 // "adds N prompts": the list, or why there is none, and the tick a big matrix waits for.
 function Adds({ read, chosen, off, sure, onFlip, onSure }: AddsProps): JSX.Element {
   const isTooMany = read.count > MATRIX_MAX;
-  return <div class="own-adds" role="group" aria-label={t("what will be added")}>
+  return <div role="group" aria-label={t("what will be added")}>
     <div class="own-adds-head">
       <span class="field-cap">{tn(chosen, "adds {n} prompt", "adds {n} prompts")}</span>
       <span class="grow"></span>
@@ -153,11 +153,11 @@ export function OwnPromptsDialog({ rows, knownTags = [], onAdd, onClose }: OwnPr
         {!isHelperShown && <button type="button" class="btn text small own-ways" onClick={() => setHelperShown(true)}>{t("ways to write several")}</button>}
         <Adds read={own.read} chosen={own.chosen.length} off={own.off} sure={own.sure} onFlip={own.flip} onSure={own.setSure} />
         <div class="own-fields">
-          <label class="field own-label"><span>{t("label (optional)")}</span>
+          <label class="field"><span>{t("label (optional)")}</span>
             <TextField bare value={own.label} ariaLabel={t("label (optional)")}
               placeholder={own.read.braces ? t("from the words") : t("Variation N")}
               onInput={(event) => own.setLabel(event.currentTarget.value)} /></label>
-          <div class="own-tags"><TagEditor tags={own.tags} suggestions={knownTags}
+          <div><TagEditor tags={own.tags} suggestions={knownTags}
             onAdd={(tag) => own.setTags((now) => [...now, tag])} onRemove={(tag) => own.setTags((now) => now.filter((x) => x !== tag))} /></div>
         </div>
         <Check label={t("also add them to the game's saved prompts")} checked={own.save}

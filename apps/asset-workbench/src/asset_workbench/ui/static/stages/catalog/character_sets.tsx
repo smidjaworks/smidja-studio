@@ -25,7 +25,7 @@ function setsWithRows(answer: Answer<"getCatalogFramesets"> | null): GameSet[] {
 
 function SetLinks({ sets, onOpenSet }: { sets: GameSet[]; onOpenSet?: OpenSet }): JSX.Element {
   return (
-    <div class="cat-row cat-sets">
+    <div class="cat-row">
       {sets.map((set) => (
         <button key={set.id ?? set.name} type="button" class="btn tonal small" disabled={!onOpenSet} title={t("open {name}", { name: set.name })}
           onClick={() => onOpenSet && onOpenSet({ project_path: set.project_path, set: set.name })}>

@@ -27,16 +27,16 @@ type SeenGroupProps = KeepProps & { row: SeenRow; round: RefineRound; total: num
 function SeenGroup({ row, round, total, keep, onKeep }: SeenGroupProps): JSX.Element {
   const verdict = verdictOf(round.lines, row.label);
   const first = row.said[0].text;
-  return <div class="rf-group" role="rowgroup">
+  return <div role="rowgroup">
     <div class="rf-line" role="row">
       <span class="rf-key">{row.label}</span>
-      <span class="rf-text">{row.agree ? first : <span class="hint">{t("each image says something else")}</span>}</span>
+      <span>{row.agree ? first : <span class="hint">{t("each image says something else")}</span>}</span>
       {total > 1 && <span class={"rf-where" + (row.agree && row.everywhere ? "" : " part")}>{whereSaid(row, total)}</span>}
       <span class={"rf-verdict " + (verdict || "none")}>{verdict ? tw(VERDICT_WORDS[verdict] ?? verdict) : t("no verdict")}</span>
       {row.agree ? <KeepButton line={`${row.label}: ${first}`} keep={keep} onKeep={onKeep} /> : <span></span>}
     </div>
     {!row.agree && row.said.map((said) => <div class="rf-line rf-sub" role="row" key={said.at}>
-      <span class="rf-key">{t("image {n}", { n: said.at + 1 })}</span><span class="rf-text">{said.text}</span>
+      <span class="rf-key">{t("image {n}", { n: said.at + 1 })}</span><span>{said.text}</span>
       {total > 1 && <span></span>}<span></span>
       <KeepButton line={`${row.label}: ${said.text}`} keep={keep} onKeep={onKeep} />
     </div>)}

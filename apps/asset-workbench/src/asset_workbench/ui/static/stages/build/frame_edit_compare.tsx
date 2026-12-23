@@ -59,7 +59,7 @@ export function ResultPane({ set, look, chosen, onChoose = null }: ResultPanePro
     <span class="field-cap">{t("frame {n} · against result {r}", said)}</span>
     <BeforeAfter className="fedit-ba" before={api.framesets.thumbUrl(null, set, 640, looked.frame)}
       after={api.generate.imageUrl(looked.id)} view={view} />
-    <div class="fedit-compare-row row gap-8">
+    <div class="row gap-8">
       <Segmented label={t("show")} value={view} onChange={setView}
         options={[["split", t("before / after")], ["side", t("side by side")], ["flicker", t("flicker")]]} />
       <span class="grow"></span>

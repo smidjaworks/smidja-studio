@@ -116,7 +116,7 @@ export function PromptsTable({ rows, table, rr, context, refining, isKept, bulk,
     return <BatchRow key={row.rid || row.index} {...context} row={row} at={at} loop={refining[at]}
       isSelected={!!row.rid && table.selected.has(row.rid)} isCursor={row.rid === table.cursorRid} isKept={isKept(row)} />;
   };
-  return <div class="stage-body ptable-body">
+  return <div class="stage-body">
     <StaleNote rr={rr} primary={false} />
     {rr.isReady && <ComfyNotice compact />}
     {rows.length === 0

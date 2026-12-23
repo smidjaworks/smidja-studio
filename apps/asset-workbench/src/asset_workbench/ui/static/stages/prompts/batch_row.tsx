@@ -125,7 +125,7 @@ function RowMain(props: RowProps): JSX.Element {
       onChange={(event) => acts.select(at, (event.currentTarget as HTMLInputElement).checked)} /></td>
     <td class="pidx">{pad(at + 1)}</td>
     <td class="plabel" title={row.axes?.length ? row.axes.join(" · ") : undefined}>{row.label}</td>
-    <td class="pt-text">
+    <td>
       <div class={"ptext" + (isSongOf(row, isMusic) ? " song-caption" : "")} title={row.prompt}
         onClick={() => !row.culled && !row.editing && acts.startEdit(at)}>{row.prompt}</div>
       <RowUnder {...props} />
@@ -146,12 +146,12 @@ function RowEditor({ row, at, isMusic, knownTags, acts }: RowProps): JSX.Element
   };
   return <div class="peditor" role="group" aria-label={t("edit prompt {n}", { n: at + 1 })} onKeyDown={handleKeyDown}>
     <div class="peditor-fields">
-      <label class="field peditor-label"><span>{t("label")}</span>
+      <label class="field"><span>{t("label")}</span>
         <TextField bare ariaLabel={t("label")} value={row.label}
           onInput={(event) => acts.editRow(at, row.prompt, { label: event.currentTarget.value })} /></label>
       {isSongOf(row, isMusic)
         // Not a <label>: the song editor holds buttons, which a label would name and click.
-        ? <div class="field peditor-text"><span>{t("prompt")}</span>
+        ? <div class="field"><span>{t("prompt")}</span>
             <SongEditor caption={row.prompt} lyrics={row.lyrics}
               onCaption={(text) => acts.editRow(at, text)} onLyrics={(lyrics) => acts.editRow(at, row.prompt, { lyrics })} /></div>
         : <TextArea label={t("prompt")} ariaLabel={t("the prompt's text")} autoFocus value={row.prompt}

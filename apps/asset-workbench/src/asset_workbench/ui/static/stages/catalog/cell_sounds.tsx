@@ -34,7 +34,7 @@ export function CellSounds({ character, type, frames, sounds, act, onSoundTab }:
   const put = (next: SoundDraft[]) => sounds.setAll((now) => withActionSounds(now, action, next));
   const cued = new Set(mine.map((sound) => sound.frame).filter((frame): frame is number => frame !== null));
   return (
-    <div class="cat-section snd-cell">
+    <div class="cat-section">
       {!!frames && <FrameTicks frames={frames} cued={cued} />}
       <div class="cat-row"><h3>{t("sounds")}</h3>
         <span class="hint grow">{mine.length ? t("the game picks one of a frame's sounds at random") : t("no sound yet")}</span>
