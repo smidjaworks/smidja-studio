@@ -8,7 +8,7 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { Captioned } from "../ui/fields.js";
 import { Combo, SelectBox } from "../ui/select.js";
-import { Check, Segmented } from "../ui/toggles.js";
+import { Segmented } from "../ui/toggles.js";
 import { IconChevronDown, IconChevronRight } from "../ui/icons.js";
 import { joined } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";

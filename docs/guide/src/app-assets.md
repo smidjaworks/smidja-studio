@@ -92,7 +92,7 @@ The layout groups the rows as it groups the tiles. Each run, prompt, look or swe
 
 ### The details pane
 
-At the right of the place is a pane that tells you about the asset you are on: its picture, its prompt, its kind, size, seed, pipeline, run, state and file, its star and **keep**, and its tags, which you can add to or take away from here too. **details ↵** [opens it up close](#a-picture-up-close), and **open in** opens a copy in another program, and **show in Explorer** opens the folder with the file selected.
+At the right of the place is a pane that tells you about the asset you are on: its picture, its prompt, its kind, size, seed, pipeline, run, state and file, its star and **keep**, and its tags, which you can add to or take away from here too. **details ↵** [opens it up close](#a-picture-up-close), and **open in** opens a copy in another program, and **show in folder** opens the folder with the file selected.
 
 Move with the arrows or click an asset and the pane follows. Select several and it tells you what they share instead: a strip of the first three, each fact once with **(all)** when they all have it or how many have each, and the tags that are on all of them and on only some. To act on them, use the bar at the foot.
 
@@ -121,7 +121,7 @@ A clip, a track or a sheet opens the same way, with the picture view alone.
 
 The pane at the right says everything known about it:
 
-- **details**: its file (size, file size, kind, when it was saved), its metadata, its tags, its prompt and the parameters it was made with. Each is a line you click to open or fold, and a folded line still says what it holds: the size of the file, the picture's id, the tags, the start of the prompt, the seed and steps. **metadata** is what the app knows the picture by: its id, the render it was kept from, its game, the prompt's row and where the file is on disk, with **copy id**, **copy path**, **copy as JSON** and **show in Explorer**. The copy at the end of the prompt's line works while it is folded. File and tags are open when the viewer opens; settings › **tiles and viewer** › **open at first** chooses which are. One you open or fold stays so for the next picture, until you close the viewer. A long prompt stops after six lines; **show all** under it opens the rest, and **show less** folds it again.
+- **details**: its file (size, file size, kind, when it was saved), its metadata, its tags, its prompt and the parameters it was made with. Each is a line you click to open or fold, and a folded line still says what it holds: the size of the file, the picture's id, the tags, the start of the prompt, the seed and steps. **metadata** is what the app knows the picture by: its id, the render it was kept from, its game, the prompt's row and where the file is on disk, with **copy id**, **copy path**, **copy as JSON** and **show in folder**. The copy at the end of the prompt's line works while it is folded. File and tags are open when the viewer opens; settings › **tiles and viewer** › **open at first** chooses which are. One you open or fold stays so for the next picture, until you close the viewer. A long prompt stops after six lines; **show all** under it opens the rest, and **show less** folds it again.
 - **history**: what it was made from and what was made from it (see [History](#history)).
 - **made from**: the chain back alone.
 - **more like this**: hands its prompt and settings to generate, to make more. It says where the prompt goes: the pipeline that made it, and the tab.

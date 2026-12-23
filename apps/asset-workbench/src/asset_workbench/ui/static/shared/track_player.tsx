@@ -12,7 +12,6 @@
 
 import type { JSX } from "preact";
 import { useRef, useState } from "../vendor/hooks.module.js";
-import { copyText } from "../lib/download.js";
 import { classes, playText } from "../lib/format.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { defineKnobs, knob } from "../lib/knobs.js";
@@ -25,6 +24,7 @@ import { usePlayerKeys } from "./player_keys.js";
 import { along } from "./clip_player.js";
 import { useAudio, usePeaks, useTrackToggle } from "./track_audio.js";
 import type { Audio, AudioState } from "./track_audio.js";
+import { useCopy } from "./use_copy.js";
 import { t, tn } from "../lib/i18n.js";
 
 export { toggleTrack } from "./track_audio.js";
@@ -148,10 +148,11 @@ function TrackControls({ audio, seconds }: TrackControlsProps): JSX.Element {
 }
 
 function SongAbout({ item }: { item: TrackItem }): JSX.Element {
+  const copy = useCopy();
   return (
     <div>
       <div class="track-song-head"><span class="lbx-label">{t("caption")}</span>
-        {item.prompt && <button type="button" class="btn text small" onClick={() => copyText(item.prompt || "")}><IconCopy size="sm" /> {t("copy")}</button>}</div>
+        {item.prompt && <button type="button" class="btn text small" onClick={() => copy(item.prompt || "")}><IconCopy size="sm" /> {t("copy")}</button>}</div>
       <p class="track-caption">{item.prompt || t("not recorded")}</p>
       {isSung(item.lyrics)
         ? <div class="song-line">
@@ -163,10 +164,11 @@ function SongAbout({ item }: { item: TrackItem }): JSX.Element {
 }
 
 function SongLyrics({ lyrics }: { lyrics: string }): JSX.Element {
+  const copy = useCopy();
   return (
     <div class="track-lyrics">
       <div class="track-song-head"><span class="lbx-label">{t("lyrics")}</span>
-        <button type="button" class="btn text small" onClick={() => copyText(lyrics)}><IconCopy size="sm" /> {t("copy")}</button></div>
+        <button type="button" class="btn text small" onClick={() => copy(lyrics)}><IconCopy size="sm" /> {t("copy")}</button></div>
       <div class="track-lyrics-text">
         {blocksOf(lyrics).map((block, at) => (
           <div class="track-block" key={at}>

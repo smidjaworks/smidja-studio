@@ -12,13 +12,14 @@ import { useBanner } from "../../ui/banner.js";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { ChipGroup } from "../../ui/chip.js";
-import { copyText, saveBlob } from "../../lib/download.js";
+import { saveBlob } from "../../lib/download.js";
 import * as api from "../../lib/api.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { Captioned } from "../../ui/fields.js";
 import { Loading } from "../../ui/empty.js";
 import type { CatalogData } from "./state.js";
 import { t } from "../../lib/i18n.js";
+import { useCopy } from "../../shared/use_copy.js";
 
 // The scopes the list and the export both offer: the whole catalog, one character, one area, the assets.
 export function scopeOptions(data: CatalogData): Choice[] {
@@ -59,8 +60,7 @@ export function ExportCatalog({ data, scope: start = "project", onClose }: Expor
     [format, group, include, scope], { empty: "", onError: (e) => showBanner.error(e) });
   const action = useAction({ inline: true });
   const download = () => action.run(() => api.catalog.exportFile(params), { onDone: (blob) => { saveBlob(blob, `hand-off.${format}`); onClose(); } });
-  const copy = async () =>
-    ((await copyText(preview || "")) ? showBanner.done(t("copied")) : showBanner.error(t("could not copy")));
+  const copy = useCopy();
   const main = (
     <>
       <PaneBar><span class="field-cap">{t("preview")}</span></PaneBar>
@@ -82,7 +82,7 @@ export function ExportCatalog({ data, scope: start = "project", onClose }: Expor
           <SelectBox label={t("export scope")} value={scope} options={scopeOptions(data)} onChange={(e) => setScope(e.currentTarget.value)} /></Captioned>
         <DialogError error={action.problem} />
       </>} />
-      <DialogFoot onCancel={onClose} cancelLabel={t("close")} second={{ label: t("copy"), disabled: !preview, onClick: copy }}
+      <DialogFoot onCancel={onClose} cancelLabel={t("close")} second={{ label: t("copy"), disabled: !preview, onClick: () => copy(preview || "") }}
         busy={action.busy} onCommit={download} commit={t("download .{format}", { format })} />
     </Dialog>
   );

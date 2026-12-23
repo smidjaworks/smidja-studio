@@ -46,7 +46,6 @@ export default {
   "This copy runs from a checkout at {folder}. Update it there, then start it again:": "Tato kopie běží z checkoutu ve složce {folder}. Aktualizuj ji tam a spusť znovu:",
   "copy": "kopírovat",
   "copied": "zkopírováno",
-  "the browser would not copy": "prohlížeč odmítl kopírovat",
   // ---- the toast, and the status panel's row (app/status_feeds.ts) ---------------------
   "smidja studio {version} is out; you have {mine}": "vyšlo smidja studio {version}; máš {mine}",
   "see what's new…": "co je nového…",

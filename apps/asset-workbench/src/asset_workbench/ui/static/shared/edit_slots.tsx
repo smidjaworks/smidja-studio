@@ -9,7 +9,6 @@ import { DialogStage } from "../ui/two_pane.js";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { useBanner } from "../ui/banner.js";
 import { Segmented } from "../ui/toggles.js";
-import * as api from "../lib/api.js";
 import { t } from "../lib/i18n.js";
 import { ImagePicker } from "./imagepicker.js";
 import { SourcePicture, useKeptSources } from "./kept_sources.js";

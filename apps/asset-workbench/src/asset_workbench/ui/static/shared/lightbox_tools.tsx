@@ -15,11 +15,6 @@ import { StarButton } from "./star_button.js";
 import { pickShown, shownItems } from "./show_menu.js";
 import type { LightboxItem, MarkChange } from "./lightbox_details.js";
 
-// One of the workbench's own actions in an item's ⋯ menu.
-export type MenuAction = ItemAction;
-// The image an editor opens.
-export type EditorTarget = OpenTarget;
-
 type ShowMenuProps = { shown: Set<string>; shownHere: ReturnType<typeof useShown>; without?: ReadonlyArray<string> };
 
 // The eye in the head: which sections this place shows; `without` the ones it never has.
@@ -35,8 +30,8 @@ type ToolsProps = {
   item: LightboxItem;
   menu: Children;
   onMark?: ((item: LightboxItem, change: MarkChange) => void) | null;
-  editorOf?: ((item: LightboxItem) => EditorTarget | null) | null;
-  alsoOf?: ((item: LightboxItem) => MenuAction[]) | null;
+  editorOf?: ((item: LightboxItem) => OpenTarget | null) | null;
+  alsoOf?: ((item: LightboxItem) => ItemAction[]) | null;
   onDelete?: ((item: LightboxItem) => void) | null;
 };
 

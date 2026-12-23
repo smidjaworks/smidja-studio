@@ -7,6 +7,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { copyText } from "../lib/download.js";
 import { IconCopy, IconText } from "../ui/icons.js";
 import { EmptySlot } from "../ui/empty.js";
+import { useBanner } from "../ui/banner.js";
 import { Thumb, thumbRef } from "./thumb.js";
 import type { PickerPicture } from "./thumb.js";
 import { pad } from "../lib/format.js";
@@ -27,9 +28,11 @@ type PickDetailProps = { img: DetailPicture | null | undefined; hint?: string };
 // `img` is the picture pointed at (hovered or focused), else the last one clicked.
 export function PickDetail({ img, hint = t("point at a picture to read the prompt it was made from") }: PickDetailProps): JSX.Element {
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const showBanner = useBanner();
   if (!img) return <aside class="pick-detail empty" aria-label={t("the picture's prompt")}><EmptySlot icon={IconText}>{hint}</EmptySlot></aside>;
   const handleCopy = async () => {
     if (await copyText(img.prompt || "")) setCopiedId(img.id);
+    else showBanner.error(t("could not copy"));
   };
   return <aside class="pick-detail" aria-label={t("the picture's prompt")}>
     <Thumb item={thumbRef(img)} w={320} lazy={false} />

@@ -15,11 +15,10 @@ import { Drawer } from "../../ui/drawer.js";
 import { IconGrip, IconPalette, IconPlus, IconX } from "../../ui/icons.js";
 import { IconButton } from "../../ui/icon_button.js";
 import { t, tn } from "../../lib/i18n.js";
-import { copyText } from "../../lib/download.js";
 import { joined } from "../../lib/format.js";
-import { useBanner } from "../../ui/banner.js";
 import type { ItemPatch, PictureItem, SwatchItem } from "./model.js";
 import { MAX_COLOURS, addItems, addTo, namesOf, withColours } from "./swatch_model.js";
+import { useCopy } from "../../shared/use_copy.js";
 
 const HEX6 = /^#?([0-9a-f]{6})$/i;
 // Enter in a field leaves it: onEnter hears the input's own keydown, so its target is the input.
@@ -160,14 +159,13 @@ export function SwatchSheet(props: SwatchSheetProps): JSX.Element {
   const sheet = useSwatchSheet(props);
   const { grab, over, drop } = useRowDrag(sheet);
   const { colours, chosen, rowsRef, setDrag } = sheet;
-  const showBanner = useBanner();
-  const copy = () => copyText(colours.join(" ")).then((isCopied) => (isCopied ? showBanner.done(t("copied")) : showBanner.error(t("could not copy"))));
+  const copy = useCopy();
   return (
     <Drawer side="bottom" scrim className="bd-swatch-drawer" label={t("the swatch's colours")}
       lead={<span class="bd-page-icon"><IconPalette size="lg" /></span>} title={t("colours")}
       hint={joined(tn(colours.length, "{n} colour", "{n} colours"), saving)}
       actions={<button type="button" class="btn text small" disabled={!colours.length}
-        onClick={copy}>{t("copy hexes")}</button>}
+        onClick={() => copy(colours.join(" "))}>{t("copy hexes")}</button>}
       onClose={onClose}
       foot={<SwatchFoot item={item} pictures={pictures} chosen={chosen} onAdd={sheet.add} />}>
       {colours.length === 0 && <p class="hint">{t("no colours yet: add one below")}</p>}

@@ -73,9 +73,8 @@ Left:
 
 ## 5. Words, behaviour per OS
 
-- "show in Explorer" (`shared/lightbox_metadata.tsx:48`, `stages/assets/assets_pane.tsx:97`, cs
-  `gallery.js:352`) → "show in folder". "the Windows setup", "WebView2 ({browser})" (about,
-  updates; cs `updates.js`), ".exe" in errors (cs `errors.js:371,850`).
+- "the Windows setup", "WebView2 ({browser})" (about, updates; cs `updates.js`), ".exe" in errors
+  (cs `errors.js:371,850`). ("show in Explorer" says "show in folder" since 2026-12-23.)
 - Linux reveal selects the file through D-Bus `org.freedesktop.FileManager1.ShowItems`; `xdg-open`
   children are waited on (zombies); menu mnemonics are `_` on Linux (`MenuText` doubles `_`).
 - Caption buttons are Windows-shaped (`ui/window_controls.tsx`); alt-drag erase and alt-click clash

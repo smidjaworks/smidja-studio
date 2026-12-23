@@ -1,7 +1,7 @@
 // What the assets put in the details pane (ui/details_pane.tsx; desktop look canvas 2026-12-04, L1
 // and L3), beside the tiles or the table alike. One asset in focus (the cursor's, else the one
 // selected): its picture, prompt, facts, star and keep, its tags as the viewer edits them, and
-// details ↵ (the viewer), open in…, and show in Explorer while the page is the desktop window. One a
+// details ↵ (the viewer), open in…, and show in folder while the page is the desktop window. One a
 // pipeline made has its prompt in a field, to ask it again with other words (shared/again_words.tsx).
 // Several selected: what they share, a strip of three, each fact said once with (all) or counted,
 // the tags on all and on some; what is done with them is the selection bar's.
@@ -11,7 +11,6 @@ import * as api from "../../lib/api.js";
 import { t, tw } from "../../lib/i18n.js";
 import { folderName } from "../../lib/format.js";
 import { inDesktopWindow } from "../../lib/shell.js";
-import { useBanner } from "../../ui/banner.js";
 import { DetailsPane } from "../../ui/details_pane.js";
 import type { Fact } from "../../ui/facts.js";
 import { Thumb } from "../../shared/thumb.js";
@@ -25,6 +24,7 @@ import { tagsOf } from "../../shared/filter_bar.js";
 import { mediaOf } from "../../shared/pipeline_kind.js";
 import { assetWhat } from "../../shared/asset_tile.js";
 import { runTitle } from "../../shared/assets_search.js";
+import { useReveal } from "../../shared/use_reveal.js";
 import { pipelineTitle } from "../generate_tabs.js";
 import { STATES } from "./assets_model.js";
 import type { Entry } from "./assets_model.js";
@@ -60,12 +60,6 @@ function sharedValue(items: ReadonlyArray<Entry>, said: Said): string | null {
   return [...counts].map((pair) => pair.join(" ")).join(" · ");
 }
 
-// Asks the server to show the file in Explorer (the desktop window only).
-function useReveal() {
-  const showBanner = useBanner();
-  return (item: Entry) => api.editors.reveal({ kind: "library", id: item.id }).catch((error) => showBanner.error(error));
-}
-
 // Its prompt to change and render again, for one a pipeline made with words it recorded; else null.
 function againWordsOf(item: Entry, workflows: ColumnContext["workflows"], againOf: AssetsPaneProps["againOf"]): JSX.Element | null {
   const again = againOf?.(item);
@@ -94,7 +88,7 @@ function OneAsset({ item, at, list, states, tabNames, workflows, open, onFold, o
     actions={<>
       <button type="button" class="btn tonal small" onClick={() => onDetails(at)}>{t("details")} <kbd>↵</kbd></button>
       {item.exists !== false && <OpenIn target={{ kind: "library", id: item.id }} file={item.file} wide />}
-      {inDesktopWindow() && <button type="button" class="btn tonal small" onClick={() => reveal(item)}>{t("show in Explorer")}</button>}
+      {inDesktopWindow() && <button type="button" class="btn tonal small" onClick={() => reveal({ kind: "library", id: item.id })}>{t("show in folder")}</button>}
     </>} />;
 }
 

@@ -8,7 +8,8 @@ import { useBanner } from "../../ui/banner.js";
 import { useFolds } from "../../ui/fold_section.js";
 import { useJob } from "../../state/progress.js";
 import { useRowRender } from "../../shared/row_render.js";
-import { copyText, saveBlob } from "../../lib/download.js";
+import { useCopy } from "../../shared/use_copy.js";
+import { saveBlob } from "../../lib/download.js";
 import * as api from "../../lib/api.js";
 import { usePipelineShape } from "../clip_sources.js";
 import { openDescribe } from "./describe_dialog.js";
@@ -208,7 +209,8 @@ export function usePromptsStage({ pipeline, tabs, onChanged }: UsePromptsStageOp
     showBanner(t("your prompt is now the anchor; say how many and press add"));
     if (anchorRef.current) { anchorRef.current.scrollIntoView({ block: "center" }); anchorRef.current.focus(); }
   };
-  const copyRow = (prompt: string) => { copyText(prompt).then((isCopied) => isCopied && showBanner.done(t("prompt copied"))); };
+  const copy = useCopy();
+  const copyRow = (prompt: string) => { copy(prompt, t("prompt copied")); };
   const acts = rowActsOf({ core, table, refine, saved, rewrite, variationsOf }, copyRow);
   // Edits are sent first so the file is what the page shows.
   const exportFile = () => sync.apply()

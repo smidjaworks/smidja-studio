@@ -35,7 +35,6 @@ import type { MoreTo } from "./lightbox_details.js";
 import { useRenders } from "./renders.js";
 import type { HeldRender } from "./renders.js";
 import { LightboxFoot, LightboxTools, ShowSectionsMenu } from "./lightbox_tools.js";
-import type { EditorTarget, MenuAction } from "./lightbox_tools.js";
 import type { LightboxItem, MarkChange, SuggestTarget } from "./lightbox_details.js";
 import type { ClipBuildRange } from "./clip_player.js";
 import type { MakeOffer } from "./make_block.js";
@@ -43,6 +42,8 @@ import { TurnStage } from "./lightbox_turn.js";
 import { CompareStage, CompareSwitch, useViewerCompare } from "./lightbox_compare.js";
 import type { CompareTarget, ViewerCompare } from "./lightbox_compare.js";
 import type { TurnTarget } from "./use_turn.js";
+import type { OpenTarget } from "./open_in.js";
+import type { ItemAction } from "./item_menu.js";
 
 export type { LightboxItem, MarkChange } from "./lightbox_details.js";
 
@@ -85,8 +86,8 @@ export type LightboxProps<T extends LightboxItem = LightboxItem> = {
   onDelete?: ((item: T) => void) | null;
   historyOf?: ((item: T) => HistoryTarget) | null;
   madeFromOf?: ((item: T) => CompareTarget | null) | null;
-  editorOf?: ((item: T) => EditorTarget | null) | null;
-  alsoOf?: ((item: T) => MenuAction[]) | null;
+  editorOf?: ((item: T) => OpenTarget | null) | null;
+  alsoOf?: ((item: T) => ItemAction[]) | null;
   makeOf?: ((item: T) => MakeOffer | null) | null;
   turnOf?: ((item: T) => TurnTarget | null) | null;
   knownTags?: string[];

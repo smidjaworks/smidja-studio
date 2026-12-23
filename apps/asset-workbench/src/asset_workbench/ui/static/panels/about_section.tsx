@@ -8,7 +8,6 @@ import type { JSX } from "preact";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { bytesText, durationText } from "../lib/format.js";
-import { copyText } from "../lib/download.js";
 import { inDesktopWindow } from "../lib/shell.js";
 import { useBanner } from "../ui/banner.js";
 import { CouldNotLoad, Loading } from "../ui/empty.js";
@@ -17,6 +16,7 @@ import { SettingGroup, SettingRow } from "../ui/setting_row.js";
 import { downWord, useComfyHealth } from "../state/comfy.js";
 import type { ComfyHealth } from "../state/comfy.js";
 import { t } from "../lib/i18n.js";
+import { useCopy } from "../shared/use_copy.js";
 
 type About = Schema<"About">;
 type Folder = "home" | "logs";
@@ -84,11 +84,8 @@ function OpenFolder({ folder }: { folder: Folder }): JSX.Element {
 }
 
 function CopyDetails({ facts }: { facts: Fact[] }): JSX.Element {
-  const showBanner = useBanner();
-  const copy = (): void => {
-    copyText(detailsText(facts)).then((isCopied) => (isCopied ? showBanner.done(t("copied the details")) : showBanner.error(t("could not copy"))));
-  };
-  return <button type="button" class="btn small tonal" onClick={copy}>{t("copy details")}</button>;
+  const copy = useCopy();
+  return <button type="button" class="btn small tonal" onClick={() => copy(detailsText(facts), t("copied the details"))}>{t("copy details")}</button>;
 }
 
 type AboutSectionProps = { head: (tools: Children) => JSX.Element; onLicences: () => void };

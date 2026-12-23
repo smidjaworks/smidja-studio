@@ -351,7 +351,7 @@ export default {
   "by {column}": "podle: {column}",
   "column|made": "vytvořeno",
   "select every asset shown": "vybrat všechny zobrazené podklady",
-  "show in Explorer": "ukázat v Průzkumníkovi",
+  "show in folder": "ukázat ve složce",
   "{value} (all)": "{value} (všechny)",
   "on all": "na všech",
   "on some": "na některých",

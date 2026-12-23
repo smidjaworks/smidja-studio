@@ -7,7 +7,6 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { hashParams } from "../lib/route.js";
 import * as api from "../lib/api.js";
-import { copyText } from "../lib/download.js";
 import { joined } from "../lib/format.js";
 import { useBanner } from "../ui/banner.js";
 import { Chip } from "../ui/chip.js";
@@ -32,6 +31,7 @@ import { PromptRow } from "../shared/prompt_row.js";
 import { ItemMenu } from "../shared/item_menu.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
 import { TagEditor } from "../shared/tag_editor.js";
+import { useCopy } from "../shared/use_copy.js";
 import { t } from "../lib/i18n.js";
 
 type TagChange = Omit<BodyOf<"tagLibraryPrompt">, "id">;
@@ -92,12 +92,12 @@ type DetailHeadProps = { entry: LibraryPrompt; onEdit: () => void; onRemove: () 
 
 // Its name and where it was saved, with copy, edit and its menu.
 function DetailHead({ entry, onEdit, onRemove }: DetailHeadProps): JSX.Element {
-  const showBanner = useBanner();
+  const copy = useCopy();
   return (
     <PageHead className="pdetail-head" help={false} title={nameOf(entry)}
       hint={`${entry.project || ""}${entry.project ? " · " : ""}${t("saved {when}", { when: savedOn(entry.created) })}`}>
       <IconButton icon={IconCopy} label={t("copy the prompt")} hint={t("copy")}
-        onClick={() => copyText(entry.prompt).then((ok) => ok && showBanner.done(t("prompt copied")))} />
+        onClick={() => copy(entry.prompt, t("prompt copied"))} />
       <IconButton icon={IconPencil} label={t("edit the text")} hint={t("edit; the old text is kept as a version")}
         onClick={onEdit} />
       <ItemMenu label={t("more for {name}", { name: nameOf(entry) })} onRemove={onRemove} />

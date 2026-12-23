@@ -321,6 +321,15 @@ PATTERNS = {
             "app:panels/board/prompts_dialog.tsx",  # a title may hold a colon: only the extension goes
         },
     ),
+    "a copy that says how it went by hand (useCopy, shared/use_copy.ts)": (
+        r"\bcopyText\(",
+        {
+            "app:lib/download.ts",
+            "app:shared/use_copy.ts",
+            "app:shared/pickdetail.tsx",  # says "copied" in its button, where the prompt is read
+            "app:stages/pipeline.tsx",  # a refusal says the path, to copy by hand
+        },
+    ),
 }
 
 # What went wrong in a dialog is a DialogError (D1): a file that draws a dialog holds no error line of

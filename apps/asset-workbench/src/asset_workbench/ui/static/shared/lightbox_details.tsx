@@ -5,7 +5,6 @@
 
 import type { JSX, RefObject } from "preact";
 import { t, tn, tw, w } from "../lib/i18n.js";
-import { copyText } from "../lib/download.js";
 import { bytesText, dayText, sizeText } from "../lib/format.js";
 import { IconCopy, IconDice } from "../ui/icons.js";
 import { IconButton } from "../ui/icon_button.js";
@@ -23,7 +22,8 @@ import { MAX_TAGS } from "./tag_editor.js";
 import { ViewerFold } from "./viewer_folds.js";
 import type { ViewerFolds } from "./viewer_folds.js";
 import { MetadataBlock, metadataSummary } from "./lightbox_metadata.js";
-import type { EditorTarget } from "./lightbox_tools.js";
+import { useCopy } from "./use_copy.js";
+import type { OpenTarget } from "./open_in.js";
 
 // What a render was made with; the size of a library sheet or animation is on the entry instead.
 type RenderParams = {
@@ -103,16 +103,17 @@ function fileFactsOf(item: LightboxItem): Fact[] {
 }
 
 type Again = { why: string | null; open: () => void };
-type TextBlockProps = { label: string; text: string; onCopy: (text: string) => void };
+type TextBlockProps = { label: string; text: string };
 
 // One of two texts in the prompt's fold (what was asked, the prompt written from it): its words, a copy.
-function TextBlock({ label, text, onCopy }: TextBlockProps): JSX.Element {
+function TextBlock({ label, text }: TextBlockProps): JSX.Element {
+  const copy = useCopy();
   return (
     <section class="lbx-block">
       <div class="lbx-block-head">
         <span class="lbx-label">{label}</span>
         <span class="grow"></span>
-        <button type="button" class="btn tonal small" onClick={() => onCopy(text)}><IconCopy size="sm" /> {t("copy")}</button>
+        <button type="button" class="btn tonal small" onClick={() => copy(text)}><IconCopy size="sm" /> {t("copy")}</button>
       </div>
       <ClampText className="lbx-text" text={text} lines={6} />
     </section>
@@ -121,7 +122,8 @@ function TextBlock({ label, text, onCopy }: TextBlockProps): JSX.Element {
 
 // Copy, at a fold's bar, so it works folded.
 function CopyIcon({ text, label }: { text: string; label: string }): JSX.Element {
-  return <IconButton icon={IconCopy} size="sm" className="lbx-fold-copy" label={label} onClick={() => copyText(text)} />;
+  const copy = useCopy();
+  return <IconButton icon={IconCopy} size="sm" className="lbx-fold-copy" label={label} onClick={() => copy(text)} />;
 }
 
 const fileFacts = (item: LightboxItem): Fact[] => fileFactsOf(item).filter(([, value]) => value != null);
@@ -164,9 +166,9 @@ export type DetailsTabProps = {
   onMakePicked?: (() => void) | null;
   // One more of it, asked as it was, under its prompt.
   again?: Again | null;
-  // Which folds are open (viewer_folds.tsx), and the file's place for *show in Explorer*.
+  // Which folds are open (viewer_folds.tsx), and the file's place for *show in folder*.
   folds: ViewerFolds;
-  revealTarget?: EditorTarget | null;
+  revealTarget?: OpenTarget | null;
 };
 
 type MarkProps = DetailsTabProps & { onMark: NonNullable<DetailsTabProps["onMark"]> };
@@ -194,8 +196,8 @@ function PromptFold({ item, folds }: { item: LightboxItem; folds: ViewerFolds })
     <ViewerFold id="prompt" folds={folds} title={t("prompt")} summary={item.prompt}
       aside={<CopyIcon text={item.prompt} label={written ? t("copy what you asked") : t("copy the prompt")} />}>
       {written ? <>
-        <TextBlock label={t("you asked")} text={item.prompt} onCopy={copyText} />
-        <TextBlock label={t("the prompt written from it")} text={written} onCopy={copyText} />
+        <TextBlock label={t("you asked")} text={item.prompt} />
+        <TextBlock label={t("the prompt written from it")} text={written} />
       </> : <ClampText className="lbx-text" text={item.prompt} lines={6} />}
     </ViewerFold>
   );

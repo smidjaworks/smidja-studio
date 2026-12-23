@@ -8,17 +8,16 @@
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
-import { useBanner } from "../ui/banner.js";
 import { Segmented } from "../ui/toggles.js";
 import { Loading } from "../ui/empty.js";
 import { useClickAway } from "../lib/hooks.js";
-import { copyText } from "../lib/download.js";
 import { diffWords } from "../lib/diff.js";
 import type { DiffPart } from "../lib/diff.js";
 import { t } from "../lib/i18n.js";
 import type { EditForm } from "./edit_pictures.js";
 import type { WrittenState } from "./ask_written.js";
 import { ownPromptHint } from "./variant_prompt.js";
+import { useCopy } from "./use_copy.js";
 
 // Long enough to go from the word, across the line of words, to the card over the bar.
 const LEAVE_MS = 450;
@@ -50,11 +49,10 @@ function usePeek(isHeld: boolean) {
 
 // A prompt with its copy at the top of the card, and what else can be done with it.
 function PeekHead({ label, prompt, children = null }: { label: string; prompt: string; children?: Children }): JSX.Element {
-  const showBanner = useBanner();
-  const copy = () => copyText(prompt).then((done) => (done ? showBanner.done(t("copied")) : showBanner.warn(t("could not copy"))));
+  const copy = useCopy();
   return (
     <div class="ask-how-row row"><span class="field-cap">{label}</span><span class="grow"></span>
-      {prompt && <button type="button" class="btn text small" onClick={copy}>{t("copy")}</button>}{children}</div>
+      {prompt && <button type="button" class="btn text small" onClick={() => copy(prompt)}>{t("copy")}</button>}{children}</div>
   );
 }
 

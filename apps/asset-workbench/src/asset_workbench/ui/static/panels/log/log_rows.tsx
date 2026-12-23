@@ -4,12 +4,12 @@
 import type { JSX } from "preact";
 import { IconChevronDown, IconCopy } from "../../ui/icons.js";
 import { folderName, msText } from "../../lib/format.js";
-import { copyText } from "../../lib/download.js";
 import { Facts } from "../../ui/facts.js";
 import type { Fact } from "../../ui/facts.js";
 import { detailOf, logTime } from "./log_model.js";
 import type { AuditEntry } from "./log_model.js";
 import { t, tn } from "../../lib/i18n.js";
+import { useCopy } from "../../shared/use_copy.js";
 
 // The facts an entry's detail lists, those it has.
 function factsOf(entry: AuditEntry): (Fact | null | false | "" | undefined)[] {
@@ -31,7 +31,7 @@ function factsOf(entry: AuditEntry): (Fact | null | false | "" | undefined)[] {
 function Detail({ entry, onFind }: { entry: AuditEntry; onFind: (text: string) => void }): JSX.Element {
   const { traceback } = detailOf(entry);
   const { request_id: requestId, job_id: jobId } = entry;
-  const copy = () => copyText(JSON.stringify(entry, null, 2));
+  const copy = useCopy();
   return (
     <div class={"log-detail " + entry.level}>
       <Facts columns="auto" items={factsOf(entry)} />
@@ -39,7 +39,7 @@ function Detail({ entry, onFind }: { entry: AuditEntry; onFind: (text: string) =
       <div class="log-links">
         {requestId && <button type="button" class="btn text small" onClick={() => onFind(requestId)}>{t("all of {id}", { id: requestId })}</button>}
         {jobId && <button type="button" class="btn text small" onClick={() => onFind(jobId)}>{t("all of job {id}", { id: jobId })}</button>}
-        <button type="button" class="btn text small" onClick={copy}><IconCopy size="sm" /> {t("copy")}</button>
+        <button type="button" class="btn text small" onClick={() => copy(JSON.stringify(entry, null, 2))}><IconCopy size="sm" /> {t("copy")}</button>
       </div>
     </div>
   );

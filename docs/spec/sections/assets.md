@@ -110,7 +110,7 @@ step and the library place of before are this one place.
   its picture, title, prompt (clamped), star and keep (`StarButton`, `KeepButton`), facts (`Facts`:
   kind, size, seed, pipeline, run, state, file), its tags as the viewer edits them (`TagEditor`,
   with *suggest tags* for a picture), *details ↵* (the viewer), *open in…* (`OpenIn`) and, only in
-  the desktop window (`lib/shell.ts` `inDesktopWindow`), *show in Explorer* (`POST
+  the desktop window (`lib/shell.ts` `inDesktopWindow`), *show in folder* (`POST
   /editors/reveal`). Several selected: a strip of the first three, *N selected*, each fact once,
   *(all)* when they share it, else each value with how many; the tags on all and on some (dashed,
   with how many); *act on them in the bar below*: the selection bar acts, the pane does not. With
@@ -183,7 +183,7 @@ step and the library place of before are this one place.
     from. One the list does not hold (an edit that waits to review while *kept* is shown) opens all
     the same, a guest after the one it was reached from (`use_viewer.ts`).
   - The pane beside: *details* (above the folds and never folded, *again, new seed* and *keep*; *file*: size, file size, kind, saved; *metadata*: id, *kept from
-    render*, game, *prompt row*, file path, with *copy id*, *copy path*, *show in Explorer* (the
+    render*, game, *prompt row*, file path, with *copy id*, *copy path*, *show in folder* (the
     window only, through `editorOf`) and *copy as JSON*; tags, prompt with *copy*,
     negative prompt, parameters; each of these a fold saying on its line what it
     holds (`shared/viewer_folds.tsx`, viewer folds canvas 2026-12-20, A2), the prompt's and the
@@ -1095,7 +1095,7 @@ order sent; the check keeps nothing and is not in the audit trail), `gallery.py`
 the edit page of one picture, see [edit](edit.md); `assets/picture/{id}/page.json` and
 `assets/picture/side`, its page; `assets/picture/measure`, `match`, match size), `looks.py` (`generate/likeness`,
 `gallery/looks`, `merge`, `rename`, `edit`), `lineage.py`, `tags.py`. `features/core/routes/editors.py`: `editors/reveal` (`{kind, id}` in, the
-file shown in the file manager: the pane's *show in Explorer*). `features/make/routes/`: `prompt_library.py`
+file shown in the file manager: the pane's *show in folder*). `features/make/routes/`: `prompt_library.py`
 (`library-collections*`), `generate.py` (`images.json`, `mark`, `delete`, `export*`,
 `backgrounds.json`, `prompts`).
 

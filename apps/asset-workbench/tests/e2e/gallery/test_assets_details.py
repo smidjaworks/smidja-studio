@@ -239,8 +239,8 @@ def test_details_opens_the_viewer_from_the_pane(workbench, page):
     pane = _pane(page)
     seed = _rows(page).nth(2).locator("td.dt-col-seed").inner_text()
     expect(pane.locator(".dpane-title")).to_have_text(f"seed {seed}")
-    # Show in Explorer is the desktop window's alone.
-    expect(pane.get_by_role("button", name="show in Explorer")).to_have_count(0)
+    # Show in folder is the desktop window's alone.
+    expect(pane.get_by_role("button", name="show in folder")).to_have_count(0)
     pane.get_by_role("button", name=re.compile("^details ")).click()
     expect(page.get_by_role("region", name="image details", exact=True)).to_be_visible()
     assert page.problems == []

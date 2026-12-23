@@ -25,7 +25,7 @@ import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { classes } from "../lib/format.js";
 import { useNearView } from "../lib/hooks.js";
-import { IconCheck, IconExpand, IconPause, IconStar, IconStop } from "../ui/icons.js";
+import { IconCheck, IconExpand, IconPause, IconStop } from "../ui/icons.js";
 import { MediaBadge, mediaOf } from "./pipeline_kind.js";
 import type { MediaCarrier } from "./pipeline_kind.js";
 import { TrackTile, TrackWave } from "./track_player.js";

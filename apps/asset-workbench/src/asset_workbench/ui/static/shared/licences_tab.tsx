@@ -10,8 +10,6 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { useAnswer } from "../lib/hooks.js";
 import * as api from "../lib/api.js";
-import { copyText } from "../lib/download.js";
-import { useBanner } from "../ui/banner.js";
 import { Segmented, counted } from "../ui/toggles.js";
 import { Facts } from "../ui/facts.js";
 import { CouldNotLoad, EmptyState, Loading } from "../ui/empty.js";
@@ -19,6 +17,7 @@ import { IconChecklist } from "../ui/icons.js";
 import { chipOf, clearLine, creditsText, disclosureText, exportBody, modelsLine, needsLook, setHref } from "./licences_model.js";
 import type { LicenceFile, Licences } from "./licences_model.js";
 import { ModelLinks, ModelVerdict } from "./model_links.js";
+import { useCopy } from "./use_copy.js";
 import { t, tn } from "../lib/i18n.js";
 
 type FileRowProps = { file: LicenceFile; region: string };
@@ -57,10 +56,9 @@ function FilesTable({ files, region }: FilesProps): JSX.Element {
 
 // The credits and the store's AI disclosure, each with its copy button.
 function CopyCard({ licences }: { licences: Licences }): JSX.Element {
-  const showBanner = useBanner();
+  const copy = useCopy();
   const credits = creditsText(licences);
   const disclosure = disclosureText(licences);
-  const copy = (text: string) => copyText(text).then((done) => (done ? showBanner.done(t("copied")) : showBanner.warn(t("could not copy"))));
   return <div class="card">
     <Facts columns={2} items={[[t("credits"), credits || null], [t("Steam AI disclosure"), disclosure]]} none={t("no model asks for a credit")} />
     <div class="game-tab-tools row gap-10"><span class="grow"></span>

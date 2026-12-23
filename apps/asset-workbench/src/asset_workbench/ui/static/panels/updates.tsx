@@ -9,12 +9,12 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { bytesText, percentOf } from "../lib/format.js";
 import { Markdown } from "../lib/markdown.js";
-import { copyText } from "../lib/download.js";
 import { useBanner } from "../ui/banner.js";
 import { ProgressBar } from "../ui/progress_bar.js";
 import { SettingGroup, SettingRow } from "../ui/setting_row.js";
 import { offered, useUpdates } from "../state/updates.js";
 import { errorText, t, tw, w } from "../lib/i18n.js";
+import { useCopy } from "../shared/use_copy.js";
 
 type UpdateStatus = Schema<"UpdateStatus">;
 type Release = Schema<"Release">;
@@ -145,14 +145,13 @@ function Install({ download, latest, isInstalling, onSkip, onDownload, onCancel,
 const STEPS = ["git pull", "cd apps/asset-workbench", "uv sync"];
 
 function FromCheckout({ status, onSkip }: { status: UpdateStatus; onSkip: () => void }): JSX.Element {
-  const showBanner = useBanner();
-  const copy = () => copyText(STEPS.join("\n")).then((ok) => (ok ? showBanner.done(t("copied")) : showBanner.error(t("the browser would not copy"))));
+  const copy = useCopy();
   return (
     <>
       <p class="upd-state">{t("This copy runs from a checkout at {folder}. Update it there, then start it again:", { folder: status.checkout })}</p>
       <div class="upd-steps">
         <pre>{STEPS.join("\n")}</pre>
-        <button type="button" class="btn tonal small" onClick={copy}>{t("copy")}</button>
+        <button type="button" class="btn tonal small" onClick={() => copy(STEPS.join("\n"))}>{t("copy")}</button>
       </div>
       <div class="upd-foot"><button type="button" class="btn text" onClick={onSkip}>{t("skip this version")}</button></div>
     </>
