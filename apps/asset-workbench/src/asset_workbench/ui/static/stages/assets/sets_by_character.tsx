@@ -16,7 +16,7 @@ import { Thumb } from "../../shared/thumb.js";
 import { belongsLabel } from "../../shared/belongs_to.js";
 import { versionLabel } from "../../shared/frameset_versions.js";
 import type { SetCharacter } from "../../shared/set_characters.js";
-import { usePref } from "../../lib/prefs.js";
+import { isFolds, usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { branchSets, currentOf, sheetCount, versionLine } from "./sets_tree_model.js";
 import type { SetTree, TreeCharacter, TreeSet } from "./sets_tree_model.js";
@@ -25,7 +25,7 @@ import type { ListedSet, ListedSheet } from "./frame_sets_model.js";
 import { t, tc, tn } from "../../lib/i18n.js";
 import type { Point } from "../../lib/pointer.js";
 
-export type TreeActions = {
+type TreeActions = {
   onShow: (set: ListedSet) => void;
   onOpen: (set: ListedSet) => void;
   onSheet: (row: ListedSheet) => void;
@@ -41,8 +41,6 @@ type TreeContext = {
   fold: (key: string) => (open: boolean) => void;
   onMenu: (set: ListedSet, at: Point) => void;
 };
-
-const isFolds = (value: unknown): boolean => !!value && typeof value === "object" && !Array.isArray(value);
 
 function useTreeFolds(): Pick<TreeContext, "isOpen" | "fold"> {
   const [held, setHeld] = usePref<Record<string, boolean>>("framesets.tree.folds", {}, { valid: isFolds });

@@ -19,7 +19,7 @@ import { isKeptId } from "../../shared/sources.js";
 import { pipelineTitle } from "../generate_tabs.js";
 import { LookGroups } from "../gallery_looks.js";
 import { SweepGroups } from "../gallery_sweeps.js";
-import { asRenders } from "./assets_model.js";
+import { asRenders, pipelineOf } from "./assets_model.js";
 import type { Entry, RunGroup } from "./assets_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 import type { Handoffs } from "./use_handoffs.js";
@@ -42,14 +42,11 @@ export type TileContext = {
   onOpen: (index: number) => void;
 };
 
-// Each tile wears the pipeline that made it while what is shown came from more than one.
-const pipelineOf = (item: Entry): string | null => (item.params && item.params.workflow) || null;
-
 // `at`: its place in a frame set being built, from 0; -1 when it is none of it.
 type TileMarksProps = { item: Entry; list: AssetsList; isBadged: boolean; workflows: ReadonlyArray<Workflow>; at: number };
 
-// What lies over a tile: its number in a set being built, the review dot, the pipeline badge, a busy
-// background's warning.
+// What lies over a tile: its number in a set being built, the review dot, the badge of the pipeline
+// that made it (while what is shown came from more than one), a busy background's warning.
 function TileMarks({ item, list, isBadged, workflows, at }: TileMarksProps): JSX.Element {
   const pipeline = pipelineOf(item);
   const busy = list.busyOf(item);
@@ -78,7 +75,7 @@ export function tileOf(context: TileContext): Tile {
     kept={item.state === "kept"} selected={marked.selected.has(item.id)}
     onClick={(e) => grid.clickTile(e, item, i)} onMenu={(e) => grid.openMenu(e, item, i)}
     overlay={<TileMarks item={item} list={list} isBadged={isBadged} workflows={workflows} at={numbered ? numbered.indexOf(item.id) : -1} />}
-    onStar={() => marked.apply([item.id], { starred: !item.starred })}
+    onStar={() => { states.toggleStar([item]); }}
     onKeep={() => { states.toggleKeep(item); }}
     onOpen={() => onOpen(ordered.indexOf(item))} />;
   return (item, i) => {

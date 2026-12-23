@@ -10,6 +10,7 @@ import { TextField } from "../ui/fields.js";
 import { IconImage, IconStar } from "../ui/icons.js";
 import { Chip } from "../ui/chip.js";
 import { NoMatch } from "../ui/empty.js";
+import { queryWords } from "../lib/format.js";
 import { listText, t } from "../lib/i18n.js";
 
 // A picture as the filter reads it.
@@ -41,7 +42,7 @@ function haystack(item: FilterItem): string {
 // A picked tag narrows the list: an image must carry every one of them. The
 // search text narrows it too: every word typed has to appear somewhere.
 export function applyFilter<T extends FilterItem>(items: ReadonlyArray<T>, filter: Filter): T[] {
-  const words = filter.text.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = queryWords(filter.text);
   return items.filter(
     (item) =>
       (!filter.starredOnly || item.starred) &&

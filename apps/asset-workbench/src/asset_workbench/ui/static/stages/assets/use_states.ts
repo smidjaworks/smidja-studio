@@ -82,7 +82,7 @@ function useSetState(list: AssetsList, viewer: Viewer) {
 // Removed for good: a render's file goes; a kept file is only forgotten. The viewer moves on to
 // the one that took the removed one's place.
 function useRemove(list: AssetsList, viewer: Viewer) {
-  const { showBanner, fail, pages, changed } = list;
+  const { showBanner, fail, refresh } = list;
   const leave = useLeave(list, viewer);
   const [removing, setRemoving] = useState<Entry[] | null>(null);
   const remove = (chosen: Entry[]) => {
@@ -92,8 +92,7 @@ function useRemove(list: AssetsList, viewer: Viewer) {
       const stuck = r.left || [];
       (stuck.length ? showBanner.error : showBanner.done)(tn(r.removed.length, "removed {n} for good", "removed {n} for good") +
         (stuck.length ? " · " + t("could not delete {files}", { files: stuck.join(", ") }) : ""));
-      changed();
-      pages.reload();
+      refresh();
       return true;
     }).catch((e) => { fail(e); return false; });
   };

@@ -1,4 +1,4 @@
-// What a picture's page reads and does (picture_page.tsx): the picture with its edits and sides
+// What a picture's page reads and does (assets_viewer.tsx; a character's sides and moves are drawn on it too): the picture with its edits and sides
 // (GET /assets/picture/{id}/page.json), read again as the assets change; the sides drafted; and
 // what a side can be given: renders, a take chosen, another side flipped.
 
@@ -17,7 +17,7 @@ import { cameraOf, useGameView } from "../../shared/game_view.js";
 import { sideText, viewBody } from "../../shared/rotate_model.js";
 import { hereIn, pictureSource } from "./assets_model.js";
 import type { Entry } from "./assets_model.js";
-import { forgetAsk, noteAsk, useBeside } from "./beside.js";
+import { askBeside, useBeside } from "./beside.js";
 import type { Coming } from "./beside.js";
 import { NO_DRAFT, askedOf, mirrorOf } from "./picture_sides_model.js";
 import type { PicturePageData, SideId, SidesDraft } from "./picture_sides_model.js";
@@ -69,11 +69,8 @@ export function useAskSides(host: PictureHost, item: Entry, form: EditForm, draf
     const image = await heldId(source);
     const knobs = { workflow: form.workflow, seeds: form.seeds, fromSeed: form.fromSeed, isEnhanced: form.isEnhanced, skipEnhancer: form.skipEnhancer, snap: form.snap, edit: knobsBody(form.knobs) };
     for (const side of asked(ids)) {
-      let onLine = "";
-      track(t("{name} · {side} view", { name: source.name, side: sideText(side.id) }), null, {
-        render: { kind: "edit", body: viewBody(source, image, side, knobs, null) }, stage: "assets",
-        onId: (id) => { onLine = id; noteAsk({ id, sources: [item.id], total: form.seeds, side: side.id }); },
-      }).catch((error) => { forgetAsk(onLine); if (!(error as { cancelled?: boolean }).cancelled) host.fail(error); });
+      askBeside(track, t("{name} · {side} view", { name: source.name, side: sideText(side.id) }), viewBody(source, image, side, knobs, null),
+        { sources: [item.id], total: form.seeds, side: side.id }, host.fail);
     }
   });
   return { asked, ask, isBusy: action.busy };

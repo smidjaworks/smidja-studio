@@ -20,6 +20,9 @@ export type SearchFacets = {
   matched?: { starred: number } | null;
 };
 
+// The most rows one search answers (the server's ceiling), for a list read whole.
+export const SEARCH_MOST = 1000;
+
 // One term: `raw` as typed, minus for a "-" in front, the key (lower case, "" for a word) and the value.
 type Term = { raw: string; minus: boolean; key: string; value: string };
 

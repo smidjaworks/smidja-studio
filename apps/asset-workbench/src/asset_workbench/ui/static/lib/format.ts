@@ -50,6 +50,12 @@ export const classes = (...names: (string | false | null | undefined)[]): string
 // The parts that are there, one line: `joined(size, isNew && t("new"))` is "320×240 · new".
 export const joined = (...parts: (string | 0 | false | null | undefined)[]): string => parts.filter(Boolean).join(" · ");
 
+// A text at most `max` characters long, the … of a cut one among them.
+export const cutText = (text: string, max: number): string => (text.length > max ? text.slice(0, max - 1) + "…" : text);
+
+// The words typed into a filter, lowercased: a row fits when it holds every one.
+export const queryWords = (query: string): string[] => query.toLowerCase().split(/\s+/).filter(Boolean);
+
 // A count on a badge, which has room for one digit: "7", "9+".
 const BADGE_MOST = 9;
 export const badgeText = (count: number): string => (count > BADGE_MOST ? `${BADGE_MOST}+` : String(count));

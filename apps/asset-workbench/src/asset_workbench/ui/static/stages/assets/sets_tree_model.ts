@@ -42,8 +42,8 @@ function treeSets(sets: ListedSet[], all: ListedSet[], sheets: ListedSheet[]): T
   })).sort(setOrder);
 }
 
-// The character a set stands under: its own, the base when its own is a variation (the variation
-// then names the branch), none when its character is not the game's.
+// The character a set stands under: its own (a variation too, which names the branch), none when it
+// is not the game's.
 function ownerOf(set: ListedSet, characters: SetCharacter[]): SetCharacter | undefined {
   return set.character_id ? characters.find((one) => one.id === set.character_id) : undefined;
 }

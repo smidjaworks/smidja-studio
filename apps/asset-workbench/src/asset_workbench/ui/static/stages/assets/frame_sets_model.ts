@@ -2,7 +2,7 @@
 // set of the sources shown, in the chosen order, then narrowed by the words and the filter.
 // Pure, so the place's hook only gathers.
 
-import { bytesText } from "../../lib/format.js";
+import { bytesText, queryWords } from "../../lib/format.js";
 import { tn, w } from "../../lib/i18n.js";
 
 type Overview = Schema<"FrameSetsOverview">;
@@ -11,6 +11,8 @@ export type FrameSource = Overview["projects"][number];
 // (`project_path`, what every call about the set takes as its `project`), and whether
 // another set was made from it.
 export type ListedSet = Schema<"SizedFrameSet"> & { sourceLabel: string; project_path: string; parent_of: boolean };
+// A set opened on its stage, or one of its sheets.
+export type OpenedSet = { project_path: string; set: string; sheet?: string };
 // What removing a set reads of it, and what the remove sheet is given for each.
 export type RemovableSet = Pick<ListedSet, "name" | "external" | "project_path">;
 export type SetToRemove = { name: string; project: string };
@@ -50,7 +52,7 @@ export function listedSets(projects: FrameSource[], narrowed: FrameSource | null
 
 // The sets whose name, source or origin hold every word typed.
 export function matchingSets(all: ListedSet[], query: string): ListedSet[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = queryWords(query);
   return all.filter((set) => words.every((word) => `${set.name} ${set.sourceLabel} ${set.from || ""}`.toLowerCase().includes(word)));
 }
 
@@ -59,13 +61,6 @@ export const filterTest = (filter: string): ((set: ListedSet) => boolean) =>
 
 export const countOf = (matched: ListedSet[], filter: SetFilter): number =>
   filter.test ? matched.filter(filter.test).length : matched.length;
-
-// The head's count: sets, the room they take, and sources when several are shown.
-export function countLine(all: ListedSet[], projects: FrameSource[], narrowed: FrameSource | null): string {
-  const bytes = all.reduce((sum, set) => sum + (set.bytes || 0), 0);
-  return `${tn(all.length, "{n} set", "{n} sets")}${bytes > 0 ? ` · ${bytesText(bytes)}` : ""}${!narrowed && projects.length > 1
-    ? ` · ${tn(projects.length, "{n} source", "{n} sources")}` : ""}`;
-}
 
 // The layouts of the sets (build places rethink canvas 2026-11-17, B): one grid, by source, or as
 // one tree by character (sets and characters canvas 2026-11-23, C1; sets_by_character.tsx).

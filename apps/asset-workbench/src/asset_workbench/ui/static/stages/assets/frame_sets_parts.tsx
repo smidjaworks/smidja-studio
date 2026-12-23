@@ -1,5 +1,5 @@
-// The frame sets place's parts (frame_sets.tsx): the drawer for the set in focus, the toolbar
-// over the grid, and one set's tile with its badge and menu.
+// The frame sets place's parts (frame_sets.tsx): the toolbar over the grid, and one set's
+// tile with its badge and menu.
 
 import type { JSX } from "preact";
 import { setHashParams } from "../../lib/route.js";
@@ -11,7 +11,6 @@ import type { ItemAction } from "../../shared/item_menu.js";
 import { ImageTile } from "../../shared/imagetile.js";
 import * as api from "../../lib/api.js";
 import { ChipGroup } from "../../ui/chip.js";
-import { Thumb } from "../../shared/thumb.js";
 import { TileSize } from "../../shared/tilesize.js";
 import type { TileSizeName } from "../../shared/tilesize.js";
 import { FILTERS, LAYOUTS, SORTS, countOf, sizeLine } from "./frame_sets_model.js";

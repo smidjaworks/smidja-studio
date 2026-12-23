@@ -39,9 +39,8 @@ import type { AskHeard } from "../../shared/ask_bar.js";
 import { forgetAsk, noteAsk } from "./beside.js";
 import { editKey } from "../../shared/edit_pictures.js";
 import { editPicture } from "../../shared/make_list.js";
-import { isPicture } from "../../shared/pipeline_kind.js";
 import { ReviewStage } from "../assets_review.js";
-import { FRAME_SETS, GESTURES, PAGE, asNext } from "./assets_model.js";
+import { FRAME_SETS, GESTURES, PAGE } from "./assets_model.js";
 import type { Entry } from "./assets_model.js";
 import { pipelineTitle } from "../generate_tabs.js";
 import { useAssetsList } from "./use_assets_list.js";
@@ -58,7 +57,7 @@ import { AssetsFacets, AssetsHead } from "./assets_facets.js";
 import { LaidTiles, tileOf } from "./assets_groups.js";
 import type { TileContext } from "./assets_groups.js";
 import { AssetMenu } from "./asset_menu.js";
-import { AssetsDialogs, matchedLine } from "./assets_dialogs.js";
+import { AssetsDialogs, matched } from "./assets_dialogs.js";
 import { AssetsTable } from "./assets_table.js";
 import { AssetsPane } from "./assets_pane.js";
 import { RunAskBand } from "../../shared/run_ask.js";
@@ -143,11 +142,11 @@ function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, o
       <AssetsHead game={game} list={list} onImport={importing.choose} onCopy={() => setCopying(true)} onKeepShown={() => states.keepAll(list.marked.shown)} />
       <RunAskBand onRecipes={onRecipes} />
       <Review list={list} states={states} srcOf={viewer.srcOf} />
-      {isCopying && <CopyFromGame kind="library" onCopied={() => { list.changed(); list.pages.reload(); }}
+      {isCopying && <CopyFromGame kind="library" onCopied={list.refresh}
         onClose={() => setCopying(false)} />}
       <div class="stage-body">
         {list.address.kind === FRAME_SETS
-          ? <><AssetsFacets kindsOnly list={list} tabNames={tabNames} /><SetsInAssets game={game ?? null} onOpenSet={onOpenSet} onChanged={onChanged} /></>
+          ? <><AssetsFacets kindsOnly list={list} tabNames={tabNames} /><SetsInAssets game={game ?? null} onOpenSet={onOpenSet} onChanged={list.changed} /></>
           : <AssetsBody parts={parts} grid={grid} tile={tile} tabNames={tabNames} workflows={workflows} />}
       </div>
       {grid.menuAt && <AssetMenu at={grid.menuAt} list={list} viewer={viewer} states={states} handoffs={handoffs} onClose={grid.closeMenu} />}
@@ -177,12 +176,11 @@ function Review({ list, states, srcOf }: ReviewProps): JSX.Element | null {
   if (!isReviewing) return null;
   const closeReview = () => {
     if (!dropHashParam("review")) setHashParams({ [JOB_PARAM]: null });
-    list.changed();
-    list.pages.reload();
+    list.refresh();
   };
   const run = jobs.length ? { title: runTitle || t("this run"), onAll: () => setHashParams({ [JOB_PARAM]: null }) } : null;
   return <ReviewStage query={[list.narrowing, "state:review", jobTerm(jobs)].filter(Boolean).join(" ")} sort={list.address.sort} run={run}
-    srcOf={srcOf} onState={(item, next) => states.setStateOf([item], asNext(next), { quiet: true })}
+    srcOf={srcOf} onState={(item, next) => states.setStateOf([item], next, { quiet: true })}
     onStar={(item) => api.assets.mark([item.id], { starred: !item.starred }).catch(list.fail)}
     onClose={closeReview} onError={list.fail} />;
 }
@@ -283,7 +281,7 @@ function useAsking({ list, handoffs }: Parts): JSX.Element | null {
     const [measure, other] = two.map(({ id, at }) => ({ id, picture: editPicture(pictures[at]) }));
     const close = () => handoffs.close("matchingTwo");
     return <MatchBar measure={measure} other={other} onBack={close} onOtherWays={() => { close(); handoffs.open("matching", matchingTwo); }}
-      onMatched={(answer) => { list.showBanner.done(matchedLine(answer)); list.changed(); list.pages.reload(); }} />;
+      onMatched={(answer) => matched(list, answer)} />;
   }
   if (!asking || !canAsk) return null;
   const asked = pictures.map(editPicture);

@@ -9,11 +9,12 @@ import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useRef, useState } from "../vendor/hooks.module.js";
 import { t, tn } from "../lib/i18n.js";
 import type { GuidePlace } from "../lib/guide_link.js";
-import { placeOfEntry, searchGuide, useGuideEntries, wordsOf } from "../lib/guide_search.js";
+import { placeOfEntry, searchGuide, useGuideEntries } from "../lib/guide_search.js";
 import type { GuideHit } from "../lib/guide_search.js";
 import { hasLeft } from "../lib/pointer.js";
 import { Options, activeOption, nextId, useAnchoredList, useScrollToHighlight } from "../ui/anchored_list.js";
 import type { OptionRow } from "../ui/anchored_list.js";
+import { queryWords } from "../lib/format.js";
 import { IconSearch } from "../ui/icons.js";
 
 // `text` with the first place `word` is found in it marked.
@@ -26,7 +27,7 @@ function marked(text: string, word: string): ComponentChildren {
 // The hits as the list draws them, under a head that says how many there are.
 function hitRows(hits: ReadonlyArray<GuideHit>, query: string): OptionRow[] {
   const group = tn(hits.length, "{n} place says “{query}”", "{n} places say “{query}”", { query: query.trim() });
-  const words = wordsOf(query);
+  const words = queryWords(query);
   return hits.map((hit, at) => ({
     value: String(at), label: hit.entry.title, desc: hit.entry.page_title, group,
     detail: marked(hit.snippet, words.find((word) => hit.snippet.toLowerCase().includes(word)) ?? ""),
@@ -62,7 +63,7 @@ function Hits({ listRef, boxRef, id, rows, list, query, isFailed, onOpen }: Hits
   const style = useAnchoredList(boxRef, listRef, true);
   useScrollToHighlight(listRef, true, list.hi);
   return (
-    <Options listRef={listRef} id={id} style={style} rows={rows} hi={list.hi} hit={wordsOf(query)[0] ?? ""}
+    <Options listRef={listRef} id={id} style={style} rows={rows} hi={list.hi} hit={queryWords(query)[0] ?? ""}
       isOn={() => false} onHover={list.setHi} onPick={(row) => onOpen(Number(row.value))}
       empty={isFailed ? t("the guide could not be read") : t("nothing in the guide says “{query}”", { query: query.trim() })} />
   );

@@ -19,17 +19,17 @@ import { KeepButton } from "../../shared/marks.js";
 import { editPicture } from "../../shared/make_list.js";
 import { Thumb } from "../../shared/thumb.js";
 import { useViewerKeys } from "../../shared/viewer_shell.js";
-import type { MarkChange } from "../../shared/lightbox_details.js";
 import type { ClipBuildRange } from "../../shared/clip_player.js";
 import type { KeptPicture, TurnTarget } from "../../shared/use_turn.js";
 import { isPicture } from "../../shared/pipeline_kind.js";
 import { tagsOf } from "../../shared/filter_bar.js";
 import { historyOf } from "./use_viewer.js";
 import type { PictureView, Viewer, ViewerItem } from "./use_viewer.js";
-import { makeSubject } from "./assets_model.js";
+import { makeSubject, replaceWhyOf } from "./assets_model.js";
 import type { Entry } from "./assets_model.js";
 import { forgetAsk, noteAsk } from "./beside.js";
 import { useCharacterFirst } from "./character_first.js";
+import { WaitingTake } from "./picture_moves.js";
 import { ColoursView } from "./picture_colours.js";
 import { usePicturePage } from "./use_picture_page.js";
 import type { PicturePage } from "./use_picture_page.js";
@@ -37,7 +37,6 @@ import { clipOf } from "./use_handoffs.js";
 import type { AssetsWays, Handoffs } from "./use_handoffs.js";
 import type { AssetsList } from "./use_assets_list.js";
 import type { States } from "./use_states.js";
-
 
 type AssetsViewerProps = { list: AssetsList; viewer: Viewer; states: States; handoffs: Handoffs; onCatalog: AssetsWays["onCatalog"] };
 
@@ -48,7 +47,7 @@ function turnTarget(item: ViewerItem, onKept: (kept: KeptPicture) => void): Turn
   if (!isStill(item)) return null;
   return {
     id: item.id, label: item.label || t("this picture"), onKept,
-    replaceWhy: item.state === "kept" ? null : t("only a kept asset is replaced; keep it first, or save as a new asset"),
+    replaceWhy: replaceWhyOf(item.state === "kept"),
   };
 }
 
@@ -71,7 +70,7 @@ function EditsLine({ page, onOpen }: { page: PicturePage; onOpen: (entry: Entry)
       {row.map((one) => <button type="button" key={one.id} class={"pic-take" + (one.id === item.id ? " on" : "")} aria-pressed={one.id === item.id}
         aria-label={one.id === first.id ? t("the picture the edits are of") : assetWhat(one)} title={one.prompt || undefined} onClick={() => onOpen(one)}>
         <Thumb src={api.library.thumbUrl(one.id, 160)} alt="" /></button>)}
-      {coming.map((one) => <span key={one.key} class="pic-take wait" role="status">{one.status === "running" ? t("rendering") : t("waiting")}</span>)}
+      {coming.map((one) => <WaitingTake key={one.key} one={one} />)}
       <span class="hint">{tn(edits.length, "{n} edit", "{n} edits")}{data.source && " · " + t("hold space to compare")}</span>
     </div>
   );
@@ -125,7 +124,7 @@ export function AssetsViewer(props: AssetsViewerProps): JSX.Element {
 const editPage = (item: Entry) => { setHashParams({ edit: item.id }, { push: true }); };
 
 function PictureStage({ list, viewer, states, handoffs, parts }: Omit<AssetsViewerProps, "onCatalog"> & { parts: LightboxPage }): JSX.Element {
-  const { showBanner, isHere, marked, counts, all, pages, changed } = list;
+  const { showBanner, isHere, marked, counts, all, refresh } = list;
   const { items, at } = viewer;
   const knownTags = [...new Set([...counts.tags.map(([tag]) => tag), ...all.flatMap(tagsOf)])];
   // A clip's frames decoded (decode frames…, TODO canvas 2026-12-19, item 5): the viewer closes
@@ -136,7 +135,7 @@ function PictureStage({ list, viewer, states, handoffs, parts }: Omit<AssetsView
     handoffs.open("extracting", clipOf(item, range));
   };
   // A picture kept as a new asset, or replaced: the list reads again (the viewer stays on what it shows).
-  const turned = () => { changed(); pages.reload(); };
+  const turned = refresh;
   return (
     <Lightbox items={items} index={at} place="assets" page={parts}
       onIndex={viewer.setOpen} onClose={() => viewer.setOpen(null)}
@@ -150,7 +149,7 @@ function PictureStage({ list, viewer, states, handoffs, parts }: Omit<AssetsView
       onMark={(item, change) => marked.apply([item.id], change)}
       suggestOf={(item) => ({ library_id: item.id })}
       onBuildClip={decodeClip}
-      onFrameSaved={() => { showBanner.done(t("saved the frame; it waits for review")); changed(); pages.reload(); }}
+      onFrameSaved={() => { showBanner.done(t("saved the frame; it waits for review")); refresh(); }}
       knownTags={knownTags} />
   );
 }

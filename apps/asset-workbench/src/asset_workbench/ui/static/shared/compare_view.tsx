@@ -13,7 +13,7 @@ import { isPicture } from "./pipeline_kind.js";
 import { Media } from "./media.js";
 import type { MediaItem } from "./media.js";
 import * as api from "../lib/api.js";
-import { usePref } from "../lib/prefs.js";
+import { usePref, isChoiceOf } from "../lib/prefs.js";
 import { isTyping } from "../lib/keys.js";
 import { defineKeys, handle, useKeymap } from "../lib/keymap.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
@@ -105,7 +105,7 @@ const VIEWS: Array<[View, string, string]> = [
 
 // The overlay's view, the slider's split, which render is B, and the flicker (space pauses it).
 function useOverlay(items: CompareItem[]) {
-  const [view, setView] = usePref<View>("compare.view", "slider", { valid: (value) => VIEWS.some(([id]) => id === value) });
+  const [view, setView] = usePref<View>("compare.view", "slider", { valid: isChoiceOf(VIEWS) });
   const [split, setSplit] = useState(50);
   const [bAt, setBAt] = useState(1);
   const [isPaused, setPaused] = useState(false);

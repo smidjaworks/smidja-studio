@@ -25,12 +25,13 @@ import { useAgain } from "./use_again.js";
 import { usePickFromClip } from "./pick_from_clip.js";
 import type { ClipToPick } from "./pick_from_clip.js";
 import type { Entry } from "./assets_model.js";
+import type { OpenedSet } from "./frame_sets_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 import type { States } from "./use_states.js";
 import type { Viewer } from "./use_viewer.js";
 
 // A row as the render routes take it (build, compare, edit, the viewer's history): its render's id.
-export type RenderRow = Omit<Entry, "id"> & { id: string; src: string; range?: ClipBuildRange };
+type RenderRow = Omit<Entry, "id"> & { id: string; src: string; range?: ClipBuildRange };
 export const asRender = (item: Entry): RenderRow => ({ ...item, id: item.render_id || "", src: api.library.imageUrl(item.id) });
 
 // One asset's "more like this": its label and words (a track's lyrics too), its picture, the
@@ -50,7 +51,7 @@ export type AssetsWays = {
   // Where one asset's row would land, as the viewer says it.
   moreTo?: ((row: MoreLike) => MoreTo) | null;
   // A frame set of the *frame sets* chip opened in edit.
-  onOpenSet?: ((opened: { project_path: string; set: string; sheet?: string }) => void) | null;
+  onOpenSet?: ((opened: OpenedSet) => void) | null;
 };
 
 // The dialogs open, each on the rows it was opened for.

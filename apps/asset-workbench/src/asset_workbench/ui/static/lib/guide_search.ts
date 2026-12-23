@@ -6,6 +6,7 @@
 // word typed must be in the section's heading or its words; a hit in the heading ranks first.
 // The guide is English, so are the words matched; what is drawn around them is translated.
 
+import { queryWords } from "./format.js";
 import { readOnce, useOnce } from "./read_once.js";
 import type { OnceRead } from "./read_once.js";
 import type { GuidePlace } from "./guide_link.js";
@@ -26,9 +27,6 @@ const guideEntries = readOnce<GuideEntry[]>("/guide/search.json", NO_ENTRIES);
 // The guide's sections, [] until they are read (or when the guide has none); `isFailed` when
 // they could not be.
 export const useGuideEntries = (): OnceRead<GuideEntry[]> => useOnce(guideEntries, NO_ENTRIES);
-
-// The words of a search, lower-cased.
-export const wordsOf = (query: string): string[] => query.toLowerCase().split(/\s+/).filter(Boolean);
 
 // The part of `text` around where `word` is first found, with an ellipsis on a cut side.
 function snippetOf(text: string, word: string): string {
@@ -53,7 +51,7 @@ function scoreOf(entry: GuideEntry, words: string[]): number {
 
 // The sections that hold every word of `query`, best first, the guide's order among equals.
 export function searchGuide(entries: ReadonlyArray<GuideEntry>, query: string, max = HITS_MAX): GuideHit[] {
-  const words = wordsOf(query);
+  const words = queryWords(query);
   if (!words.length) return [];
   return entries
     .map((entry, at) => ({ entry, at, score: scoreOf(entry, words) }))

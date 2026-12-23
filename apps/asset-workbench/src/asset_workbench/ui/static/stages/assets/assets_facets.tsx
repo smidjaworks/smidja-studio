@@ -4,6 +4,7 @@
 import type { JSX } from "preact";
 import { t, tc, tn, tw } from "../../lib/i18n.js";
 import * as api from "../../lib/api.js";
+import { firstKeyOf } from "../../lib/keymap.js";
 import { setHashParams } from "../../lib/route.js";
 import { SelectBox } from "../../ui/select.js";
 import { Segmented, counted } from "../../ui/toggles.js";
@@ -23,6 +24,15 @@ import { columnName } from "./assets_columns.js";
 import type { Layout, View } from "./assets_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 
+// Words with the key that does the same, as it is bound now; none, the words alone.
+const withKey = (words: string, action: string): string => {
+  const key = firstKeyOf("assets", action);
+  return key ? `${words} (${key})` : words;
+};
+
+// The review's keys as they are bound now (assets_review.tsx has the scope); a dash for one without.
+const reviewKeys = () => ({ keep: firstKeyOf("review", "keep") || "–", drop: firstKeyOf("review", "drop") || "–", skip: firstKeyOf("review", "skip") || "–" });
+
 type AssetsHeadProps = { game: string | null | undefined; list: AssetsList; onImport: () => void; onCopy: () => void; onKeepShown: () => void };
 
 // The title, what waits and what is kept, import from disk, copy from another game, keep shown, and review.
@@ -38,7 +48,7 @@ export function AssetsHead({ game, list, onImport, onCopy, onKeepShown }: Assets
       <button type="button" class="btn tonal small" disabled={notKept.length === 0}
         onClick={onKeepShown}>{t("keep shown ({n})", { n: notKept.length })}</button>
       <button type="button" class="btn filled small" disabled={waiting === 0}
-        title={t("one at a time: k keeps, d drops, → skips")}
+        title={t("one at a time: {keep} keeps, {drop} drops, {skip} skips", reviewKeys())}
         onClick={() => setHashParams({ review: "1" }, { push: true })}>{tn(waiting, "review {n} →", "review {n} →")}</button>
     </PageHead>
   );
@@ -64,7 +74,7 @@ function FacetsPicks({ list }: FacetsProps): JSX.Element {
   const { address, counts, inCounts, marked } = list;
   const { state, kind, query } = address;
   const totalAll = counts.states.to_review + counts.states.kept + counts.states.dropped;
-  const setCount = useSetCount();
+  const setCount = useSetCount(list.revision);
   const kindCount = (id: string) => (id === "all" ? Object.values(inCounts.kinds).reduce((a, b) => a + b, 0)
     : id === FRAME_SETS ? setCount : inCounts.kinds[id] || 0);
   return (
@@ -114,8 +124,8 @@ function FacetsSearch({ list, tabNames }: FacetsProps): JSX.Element {
       <ShowMenu place="assets" />
       <TileSize value={list.tiles} onChange={list.setTiles} />
       <Segmented<View> label={t("view")} value={list.seeing.view} onChange={list.seeing.setView} className="view-switch" options={[
-        { value: "tiles", label: <IconGrid size="sm" />, name: tc("assets view", "tiles"), title: tc("assets view", "tiles") + " (ctrl+1)" },
-        { value: "details", label: <IconList size="sm" />, name: t("details"), title: t("details") + " (ctrl+2)" }]} />
+        { value: "tiles", label: <IconGrid size="sm" />, name: tc("assets view", "tiles"), title: withKey(tc("assets view", "tiles"), "tilesView") },
+        { value: "details", label: <IconList size="sm" />, name: t("details"), title: withKey(t("details"), "detailsView") }]} />
       <Segmented label={t("layout")} value={layout} onChange={(chosen: Layout) => list.setLayout(chosen)}
         options={layouts.map(([id, label]): Segment => [id, tw(label)])} />
     </div>

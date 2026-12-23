@@ -8,8 +8,9 @@
 
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
-import { t, tw } from "../../lib/i18n.js";
+import { t } from "../../lib/i18n.js";
 import { folderName } from "../../lib/format.js";
+import { firstKeyOf } from "../../lib/keymap.js";
 import { inDesktopWindow } from "../../lib/shell.js";
 import { countedDesc } from "../../lib/collections.js";
 import { DetailsPane } from "../../ui/details_pane.js";
@@ -28,25 +29,26 @@ import { runTitle } from "../../shared/assets_search.js";
 import { useReveal } from "../../shared/use_reveal.js";
 import { assetKindWord } from "../../shared/sources.js";
 import { pipelineTitle } from "../generate_tabs.js";
-import { STATES } from "./assets_model.js";
+import { pipelineOf, stateWord } from "./assets_model.js";
 import type { Entry } from "./assets_model.js";
 import { sizeSaid } from "./assets_columns.js";
 import type { ColumnContext } from "./assets_columns.js";
 import type { States } from "./use_states.js";
 
 const picture = (item: Entry): JSX.Element => <Thumb src={api.library.thumbUrl(item.id, 320)} alt={assetWhat(item)} fallback="" />;
-const stateWord = (state: string | null | undefined): string => tw((STATES.find(([id]) => id === (state || "kept")) || [null, ""])[1]);
+
+// The key that folds the pane, as it is bound now (settings › keys).
+const paneKey = (): string => firstKeyOf("assets", "pane");
 
 type Said = (item: Entry) => string;
 
 // What the facts say of one asset, each part by itself, so several can be told the same way.
 function factParts({ tabNames, workflows }: Omit<ColumnContext, "list">): [string, Said, boolean][] {
-  const pipeline = (item: Entry) => (item.params && item.params.workflow) || "";
   return [
     [t("kind"), (item) => assetKindWord(item.kind) || t("still"), false],
     [t("size"), sizeSaid, true],
     [t("seed"), (item) => (item.seed != null ? String(item.seed) : ""), true],
-    [t("pipeline"), (item) => (pipeline(item) ? pipelineTitle(workflows, pipeline(item)) : ""), false],
+    [t("pipeline"), (item) => (pipelineOf(item) ? pipelineTitle(workflows, pipelineOf(item)!) : ""), false],
     [t("run"), (item) => (item.run ? runTitle(item.run, item.tab, tabNames) : ""), false],
     [t("state"), (item) => stateWord(item.state), false],
   ];
@@ -80,9 +82,9 @@ function OneAsset({ item, at, list, states, tabNames, workflows, open, onFold, o
   const facts: Fact[] = factParts({ tabNames, workflows }).map(([term, said, mono]) => [term, said(item) || null, { mono }]);
   facts.push([t("file"), folderName(item.file), { mono: true, wide: true, title: item.file }]);
   const words = againWordsOf(item, workflows, againOf);
-  return <DetailsPane label={t("details pane")} open={open} onFold={onFold} foldKey="i" more={words}
+  return <DetailsPane label={t("details pane")} open={open} onFold={onFold} foldKey={paneKey()} more={words}
     pictures={[picture(item)]} title={item.label || assetWhat(item)} hint={!words && item.prompt && item.prompt !== item.label ? item.prompt : null} facts={facts}
-    marks={<><StarButton inline on={!!item.starred} label={assetWhat(item)} onClick={() => list.marked.apply([item.id], { starred: !item.starred })} />
+    marks={<><StarButton inline on={!!item.starred} label={assetWhat(item)} onClick={() => { states.toggleStar([item]); }} />
       <KeepButton isKept={item.state === "kept"} onKeep={() => states.toggleKeep(item)} /></>}
     tags={<TagEditor key={item.id} tags={tagsOf(item)} suggestions={known} suggest={mediaOf(item) === "image" ? { library_id: item.id } : null}
       onAdd={(tag) => list.marked.apply([item.id], { add_tags: [tag] })} onAddAll={(tags) => list.marked.apply([item.id], { add_tags: tags })}
@@ -109,7 +111,7 @@ type ManyProps = ColumnContext & { items: Entry[]; open: boolean; onFold: () => 
 
 function ManyAssets({ items, tabNames, workflows, open, onFold }: ManyProps): JSX.Element {
   const facts: Fact[] = factParts({ tabNames, workflows }).map(([term, said, mono]) => [term, sharedValue(items, said), { mono }]);
-  return <DetailsPane label={t("details pane")} open={open} onFold={onFold} foldKey="i"
+  return <DetailsPane label={t("details pane")} open={open} onFold={onFold} foldKey={paneKey()}
     pictures={items.slice(0, 3).map(picture)} title={t("{n} selected", { n: items.length })} facts={facts}
     tags={<SharedTags items={items} />} note={t("act on them in the bar below")} />;
 }
@@ -124,7 +126,7 @@ export function AssetsPane(props: AssetsPaneProps): JSX.Element {
   if (chosen.length > 1) return <ManyAssets {...props} items={chosen} open={seeing.isPaneOpen} onFold={seeing.togglePane} />;
   const focused = (cursor !== null ? laid.ordered[cursor] : undefined) ?? chosen[0];
   if (!focused) {
-    return <DetailsPane label={t("details pane")} open={seeing.isPaneOpen} onFold={seeing.togglePane} foldKey="i"
+    return <DetailsPane label={t("details pane")} open={seeing.isPaneOpen} onFold={seeing.togglePane} foldKey={paneKey()}
       empty={<p class="hint">{t("Click one, or move to it with the arrows, to see what it is here.")}</p>} />;
   }
   return <OneAsset {...props} item={focused} at={laid.ordered.indexOf(focused)} open={seeing.isPaneOpen} onFold={seeing.togglePane} />;

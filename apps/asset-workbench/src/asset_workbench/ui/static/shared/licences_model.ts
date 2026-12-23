@@ -80,4 +80,4 @@ export function disclosureText(licences: Licences): string {
 export const creditsText = (licences: Licences): string => licences.credits.map((name) => t("Made with {name}.", { name })).join("\n");
 
 // The assets on the set's frame sets, where its history is.
-export const setHref = (name: string): string => placeHref("assets", { state: "all", kind: "frameset", q: name });
+export const setHref = (name: string): string => placeHref("assets", { state: "all", kind: "frameset", set: name });

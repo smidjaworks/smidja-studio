@@ -1,18 +1,20 @@
 // The frame sets place: the open game's sets, from its own folder and each footage folder it
 // reads (canvas 2026-10-24, S2), with what each takes on disk, what was made from it and which
 // catalog entries use it. It narrows to one source (?project=<id>), and a set can be opened in
-// its build step or removed from here. Laid out as the library is: the same toolbar, cards, keys
-// and a drawer for the one in focus. What it lists is frame_sets_model.ts; its drawer, toolbar
-// and tiles are frame_sets_parts.tsx.
+// its build step or removed from here. Shown in assets under its kind chips (sets_in_assets.tsx),
+// laid out as the library is: the same toolbar, cards, keys and a band for the one in focus
+// (set_band.tsx). What it lists is frame_sets_model.ts; its toolbar and tiles are
+// frame_sets_parts.tsx.
 
 import type { JSX } from "preact";
 import { useRef, useState } from "../../vendor/hooks.module.js";
-import { useHashParam } from "../../lib/route.js";
+import { setHashParams, useHashParam } from "../../lib/route.js";
 import { gridActions, useGridCursor } from "../../lib/gridcursor.js";
+import { isOnControl } from "../../lib/keys.js";
 import { defineKeys } from "../../lib/keymap.js";
 import { useBanner } from "../../ui/banner.js";
 import { KeyHints } from "../../ui/key_hints.js";
-import { IconChecklist, IconChevronLeft, IconCopy, IconFilm, IconPencil } from "../../ui/icons.js";
+import { IconChecklist, IconCopy, IconFilm, IconPencil } from "../../ui/icons.js";
 import { FrameSetViewer } from "../../shared/frameviewer.js";
 import { RemoveSheet, removedLine } from "../../shared/removeset.js";
 import { RenameSetDialog, renamedLine } from "../../shared/renameset.js";
@@ -21,11 +23,10 @@ import * as api from "../../lib/api.js";
 import { TILE_SIZE_ACTIONS, tileClass, tileSizeActions, useTileSize } from "../../shared/tilesize.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { CouldNotLoad, EmptyState, Loading, NoMatch } from "../../ui/empty.js";
-import { PageHead } from "../../ui/page_head.js";
 import { toggled } from "../../lib/collections.js";
 import { RemoveSelected, SelectionBar } from "../../shared/selection_bar.js";
-import { countLine, filterTest, keyOf, listedSets, listedSheets, matchingSets, removable, sourceGroups } from "./frame_sets_model.js";
-import type { ListedSet, ListedSheet, RemovableSet, SetToRemove, SourceGroup } from "./frame_sets_model.js";
+import { filterTest, keyOf, listedSets, listedSheets, matchingSets, removable, sourceGroups } from "./frame_sets_model.js";
+import type { ListedSet, ListedSheet, OpenedSet, RemovableSet, SetToRemove, SourceGroup } from "./frame_sets_model.js";
 import { usePref } from "../../lib/prefs.js";
 import { SetTile, SetTools, SheetTile } from "./frame_sets_parts.js";
 import { SetBand, useColumns, withBand } from "./set_band.js";
@@ -38,7 +39,7 @@ import { SetsByCharacter } from "./sets_by_character.js";
 import { charactersOf, setTree } from "./sets_tree_model.js";
 import { t, tn, w } from "../../lib/i18n.js";
 
-// The frame sets' keys (lib/keymap.js), under the grid, as in the library; a click opens the drawer.
+// The frame sets' keys (lib/keymap.js), under the grid, as in the library; a click opens the band.
 defineKeys("framesets", gridActions({
   select: { keys: ["x"], label: w("select") },
   remove: { keys: ["delete", "backspace"], label: w("remove") },
@@ -46,25 +47,21 @@ defineKeys("framesets", gridActions({
   ...TILE_SIZE_ACTIONS,
 }));
 
-type OpenedSet = { project_path: string; set: string; sheet?: string };
-
 type FrameSetsPlaceProps = {
   game: string | null;
-  version: number;
   onChanged: () => void;
   onOpenSet: (opened: OpenedSet) => void;
-  onBack?: (() => void) | null;
-  // In assets, under its kind chips (board K): no head of its own, the tiles in the assets' body.
-  inAssets?: boolean;
 };
 
 // What the place holds: the overview, how it is narrowed, filtered, searched and ordered, and
 // which sets are in focus, selected, being removed or shown in the viewer (each by keyOf).
-function useFrameSets(version: number) {
+function useFrameSets() {
   // The source the list is narrowed to (its id), kept in the address; none lists every source.
   const projectId = useHashParam("project");
   const [filter, setFilter] = useState("all");
-  const [query, setQuery] = useState("");
+  // The search too, so a link can open the place on one set (licences' *show its set →*).
+  const query = useHashParam("set") ?? "";
+  const setQuery = (text: string) => setHashParams({ set: text || null });
   const [sort, setSort] = useState("newest");
   const [layout, setLayout] = usePref("framesets.layout", "grid");
   // The tile size is remembered for the whole workbench, not per game.
@@ -82,7 +79,7 @@ function useFrameSets(version: number) {
   // The set whose character is asked (*belongs to…*, the tree's rows).
   const [belonging, setBelonging] = useState<ListedSet | null>(null);
   const showBanner = useBanner();
-  const asked = useAnswer(() => api.framesets.overview(), [version], { onErrorShown: showBanner.error });
+  const asked = useAnswer(() => api.framesets.overview(), [], { onErrorShown: showBanner.error });
   const { answer: overview, reload: load } = asked;
   const projects = overview ? overview.projects : [];
   const narrowed = projects.find((source) => source.id === projectId) || null;
@@ -100,7 +97,7 @@ function useFrameSets(version: number) {
 type FrameSetsState = ReturnType<typeof useFrameSets>;
 
 // The dialogs a set's menu and band open, and what follows each: its done line (said by the shared
-// dialog's module), the list read again, and the drawer and viewer let go of a set gone or renamed.
+// dialog's module), the list read again, and the band and viewer let go of a set gone or renamed.
 function useSetDialogs(state: FrameSetsState, onChanged: () => void) {
   const showBanner = useBanner();
   const failed = (error: unknown): void => { showBanner.error(error as Error); };
@@ -187,8 +184,7 @@ function useFrameSetKeys(state: FrameSetsState, chosen: ListedSet[], focused: Li
       },
       details: (event, at) => {
         const set = under(at);
-        const target = event.target as HTMLElement | null; // a key's target is an element
-        if (!set || (target && /^(BUTTON|A)$/.test(target.tagName))) return false;
+        if (!set || isOnControl(event)) return false;
         event.preventDefault();
         setFocus(state.focus === keyOf(set) ? null : keyOf(set));
       },
@@ -280,20 +276,9 @@ function SetsBody({ game, state, actions, cursor, gridRef, bulkBar }: SetGridPro
   );
 }
 
-// The head of the place, left out in assets, whose own head says where the sets are.
-function SetsHead({ game, state, onBack }: { game: string | null; state: FrameSetsState; onBack?: (() => void) | null }): JSX.Element {
-  const { overview, all } = state;
-  return (
-    <PageHead title={t("frame sets")} hint={game ? t("the sets of {game}, from every source", { game }) : t("the sets of this game, from every source")}
-      count={overview !== null && countLine(all, state.projects, state.narrowed)}>
-      {onBack && overview && overview.active && overview.active.set && <button type="button" class="btn text small" onClick={onBack}><IconChevronLeft size="md" /> {t("back to {name}", { name: overview.active.set })}</button>}
-    </PageHead>
-  );
-}
-
-export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack, inAssets = false }: FrameSetsPlaceProps): JSX.Element {
-  const state = useFrameSets(version);
-  const { overview, all, shown, focus, setFocus, selected, setSelected, removing, setRemoving, viewing, setViewing } = state;
+export function FrameSetsPlace({ game, onChanged, onOpenSet }: FrameSetsPlaceProps): JSX.Element {
+  const state = useFrameSets();
+  const { all, shown, focus, selected, setSelected, removing, setRemoving, viewing, setViewing } = state;
   const actions = useSetActions(state, { onOpenSet, onChanged });
   const focused = all.find((set) => keyOf(set) === focus) || null;
   const viewed = shown.find((set) => keyOf(set) === viewing) || null;
@@ -305,8 +290,7 @@ export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack, in
     <RemoveSelected count={chosen.length} onClick={() => actions.ask(chosen)} />
   </SelectionBar>;
   return (
-    <div class={inAssets ? "assets-sets" : "stage library"}>
-      {!inAssets && <SetsHead game={game} state={state} onBack={onBack} />}
+    <div class="assets-sets">
       <div class="lib-split">
         <div class="stage-body">
           <SetsBody game={game} state={state} actions={actions} cursor={cursor} gridRef={gridRef} bulkBar={bulkBar} />

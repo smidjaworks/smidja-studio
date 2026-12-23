@@ -29,7 +29,7 @@ type ColoursViewProps = { list: AssetsList; item: Entry; frame: PageFrame };
 
 export function ColoursView({ list, item, frame }: ColoursViewProps): JSX.Element {
   const isHere = list.isHere(item);
-  const recolour = useRecolour({ source: pictureSource(item, isHere), onMade: () => { colours.rest(); list.changed(); list.pages.reload(); } });
+  const recolour = useRecolour({ source: pictureSource(item, isHere), onMade: () => { colours.rest(); list.refresh(); } });
   const { colours, action } = recolour;
   const { canUndo, undo } = useColourUndo(colours);
   const moved = Object.keys(colours.moved).length;

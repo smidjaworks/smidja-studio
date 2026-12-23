@@ -17,7 +17,7 @@ import { useAnswer } from "../lib/hooks.js";
 import * as api from "../lib/api.js";
 import { sizeText } from "../lib/format.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
-import { usePref } from "../lib/prefs.js";
+import { isChoiceOf, usePref } from "../lib/prefs.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { isTyping } from "../lib/keys.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
@@ -29,6 +29,7 @@ import { Loading, EmptyState } from "../ui/empty.js";
 import { IconCheck, IconGrid } from "../ui/icons.js";
 import { Media } from "../shared/media.js";
 import { Thumb } from "../shared/thumb.js";
+import { SEARCH_MOST } from "../shared/assets_search_model.js";
 import { runLabel } from "../shared/gallery_scope.js";
 import { StarButton } from "../shared/star_button.js";
 
@@ -45,7 +46,6 @@ const MODES = [["one", w("one")], ["two", w("side by side")]] as const;
 type Said = "kept" | "dropped" | "skipped";
 // What the strip says of each cell.
 const SAID: Record<Said, string> = { kept: w("kept"), dropped: w("dropped"), skipped: w("skipped") };
-const LIMIT = 1000;
 
 type Entry = Schema<"LibraryEntry">;
 
@@ -59,14 +59,14 @@ const factsOf = (item: Entry): Fact[] => [
 ];
 
 // The run reviewed alone: its name, and how to drop the filter for everything that waits.
-export type ReviewedRun = { title: string; onAll: () => void };
+type ReviewedRun = { title: string; onAll: () => void };
 
 type ReviewStageProps = {
   query: string;
   run?: ReviewedRun | null;
   sort: string;
   srcOf: (item: Entry) => string;
-  onState: (item: Entry, next: string) => Promise<boolean>;
+  onState: (item: Entry, next: "kept" | "dropped" | "to_review") => Promise<boolean>;
   onStar: (item: Entry) => Promise<unknown> | void;
   onClose: () => void;
   onError: (error: unknown) => void;
@@ -80,7 +80,7 @@ function useQueue({ query, sort, onClose, onError }: ReviewStageProps) {
   // there is no queue, so nothing is decided on the one read before.
   const asked = useAnswer<Entry[]>(() => {
     setAt(0);
-    return api.assets.search(query, { sort, limit: LIMIT }).then((answer) => answer.entries);
+    return api.assets.search(query, { sort, limit: SEARCH_MOST }).then((answer) => answer.entries);
   }, [query], { onError, empty: [] });
   const queue = asked.loading ? null : asked.answer;
   const setQueue = asked.setAnswer;
@@ -112,7 +112,7 @@ function useReview(props: ReviewStageProps) {
     const now = { ...said, [target.id]: state };
     setSaid(now);
     setAt(ahead(items, at, now));
-    hold(onState(target, state === "kept" ? "kept" : "dropped").then((isDone) => {
+    hold(onState(target, state).then((isDone) => {
       if (!isDone) setSaid((then) => { const rest = { ...then }; delete rest[target.id]; return rest; });
     }));
   };
@@ -217,7 +217,7 @@ function headOf({ queue, items, at, isDone }: Review, run: ReviewedRun | null | 
 export function ReviewStage(props: ReviewStageProps): JSX.Element {
   const review = useReview(props);
   const { queue, items } = review;
-  const [mode, setMode] = usePref("review.mode", "one", { valid: (value) => MODES.some(([id]) => id === value) });
+  const [mode, setMode] = usePref("review.mode", "one", { valid: isChoiceOf(MODES) });
   const { title, step } = headOf(review, props.run);
   return <Dialog label={t("review")} className="review-shell" scrimClass="review-scrim" onClose={review.leave} onKey={review.handleKey}>
     <DialogHeader title={title} step={step} onClose={review.leave}>

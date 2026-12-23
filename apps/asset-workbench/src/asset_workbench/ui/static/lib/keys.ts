@@ -44,6 +44,10 @@ export function isTyping(event: Event): boolean {
   return !!target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || !!target.isContentEditable);
 }
 
+// Whether a key was pressed on a button or a link, which take space and Enter for themselves.
+export const isOnControl = (event: KeyboardEvent): boolean =>
+  !!event.target && /^(BUTTON|A)$/.test((event.target as HTMLElement).tagName);
+
 const keyName = (event: KeyboardEvent): string => (event.key || "").toLowerCase();
 
 function handleKeyDown(event: KeyboardEvent): void {

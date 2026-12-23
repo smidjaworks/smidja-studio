@@ -99,8 +99,7 @@ export function useImport(list: AssetsList, ways: ImportWays) {
     if (!files.some((file) => file.outcome !== "refused")) return;
     // What came in is kept: the place shows it.
     if (address.state !== "kept" && address.state !== "all") address.setState("kept");
-    list.changed();
-    list.pages.reload();
+    list.refresh();
   };
   // What came in is said and shown even when the import ended early; then why it did, and how
   // many files it left.

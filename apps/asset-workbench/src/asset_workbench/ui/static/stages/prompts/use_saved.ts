@@ -3,6 +3,7 @@
 // kept in assets, so a row whose render was kept says so.
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { SEARCH_MOST } from "../../shared/assets_search_model.js";
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
 import { folded, tagsOf } from "./prompts_model.js";
@@ -30,7 +31,7 @@ function useLibraryCounts() {
       .catch((error) => showBanner.error(error));
   };
   const loadStyles = () => api.promptLibrary.styles().then((answer) => setStyles(answer.styles)).catch((error) => showBanner.error(error));
-  const loadKept = () => api.assets.search("state:kept", { limit: 1000 })
+  const loadKept = () => api.assets.search("state:kept", { limit: SEARCH_MOST })
     .then((answer) => setKeptTexts(new Set((answer.entries || []).map((entry) => folded(entry.prompt)).filter(Boolean))))
     .catch(() => {}); // unread, no row is marked as kept; nothing else depends on it
   useEffect(() => { loadSaved(); loadStyles(); loadKept(); }, []);

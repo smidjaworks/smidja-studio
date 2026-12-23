@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { hashParams, onHashParams, setHashParams } from "../../lib/route.js";
 import { isSort, isState } from "./assets_model.js";
-import type { FullFacets, StateId } from "./assets_model.js";
+import type { Facets, StateId } from "./assets_model.js";
 
 type Written = Record<string, string | null>;
 
@@ -25,7 +25,7 @@ function useAsked() {
 export type Address = ReturnType<typeof useAsked>;
 
 // With none asked for, the place opens on what waits for review, else on what is kept.
-export function useOpeningState({ state, setState }: Address, facets: FullFacets | null): void {
+export function useOpeningState({ state, setState }: Address, facets: Facets | null): void {
   useEffect(() => {
     if (state === null && facets) setState(facets.states.to_review > 0 ? "to_review" : "kept");
   }, [state, !!facets]);

@@ -64,9 +64,9 @@ on one open set ([build](build.md)); this is the overview beside them.
 - **Chips** (all / made from another / unused), a **search** (`QueryInput`, plain words), a
   **source** select (only when the game has footage: *all sources*, the main folder, each footage
   folder), **sort** (newest first, largest first, name) and **size** (S / M / L, remembered for the
-  workbench). The source is kept in the address (`?project=<id>`); the set bar's
-  *this set ▾ → manage sets…* opens the chip (the *← back to <set>* link was the old place's head
-  and is not shown in assets).
+  workbench). The source and the search are kept in the address (`?project=<id>`,
+  `?set=<words>`, which the game place's licences open as *show its set →*); the set bar's
+  *this set ▾ → manage sets…* opens the chip.
 - **Keys** (the `framesets` scope of the keymap, as the library's `library` scope; rebound in
   settings › keys, the hints read it): arrows move, `x` selects, `del` removes (the selection, else the
   cursor's set, else the opened one), `enter` opens it in place, `esc` closes it, then clears the selection, `- =` size.

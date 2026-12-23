@@ -42,6 +42,13 @@ export const tabKey = (tab: string, name: string): string => (tab === "1" ? "gen
 // A saved value that must be true or false (a pref's `valid`).
 export const isBoolean = (value: unknown): boolean => typeof value === "boolean";
 
+// A saved record of folds: which are open or pinned, by id.
+export const isFolds = (value: unknown): boolean => !!value && typeof value === "object" && !Array.isArray(value);
+
+// One of `choices`, each its value first with its words after: a saved mode, layout or side.
+export const isChoiceOf = (choices: ReadonlyArray<readonly [unknown, ...unknown[]]>) => (value: unknown): boolean =>
+  choices.some(([id]) => id === value);
+
 // The project's value, then the shared one, then `fallback`; `valid` turns away a stale value.
 export function pref<T>(key: string, fallback: T, valid?: ((value: unknown) => boolean) | null): T {
   for (const value of [held.project?.[key], held.global[key]]) {

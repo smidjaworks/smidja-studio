@@ -21,6 +21,7 @@ import { PictureSummary } from "../build/moves_picture.js";
 import type { AnimType } from "../build/moves_model.js";
 import { MovesSheet } from "../build/moves_sheet.js";
 import type { Entry } from "./assets_model.js";
+import type { Coming } from "./beside.js";
 import { MovePane, SharedPane } from "./picture_move_pane.js";
 import { MovesBar, SheetBar } from "./picture_moves_bar.js";
 import { clipOf, isMissing } from "./picture_moves_model.js";
@@ -32,13 +33,17 @@ import type { PictureHost, PicturePage } from "./use_picture_page.js";
 type TakeProps = { take: Entry; label: string; isOn: boolean; onClick: () => void };
 
 // A clip of a move: it plays while pointed at, and a click makes it the move's.
-export function ClipTake({ take, label, isOn, onClick }: TakeProps): JSX.Element {
+function ClipTake({ take, label, isOn, onClick }: TakeProps): JSX.Element {
   const hover = useClipHover(api.library.imageUrl(take.id), label);
   return (
     <button type="button" class={"pic-take clip" + (isOn ? " on" : "")} aria-pressed={isOn} aria-label={label} onClick={onClick} {...hover.on}>
       <Thumb src={api.library.thumbUrl(take.id, 160)} alt="" />{hover.layer}</button>
   );
 }
+
+// A take on its way: waiting its turn on the line, or rendering.
+export const WaitingTake = ({ one }: { one: Coming }): JSX.Element =>
+  <span class="pic-take wait" role="status">{one.status === "running" ? t("rendering") : t("waiting")}</span>;
 
 type RowProps = { place: MovePlace; works: PictureMoves; isShown: boolean; onShow: () => void };
 
@@ -66,7 +71,7 @@ function MoveLine({ place, works, isShown, onShow }: RowProps): JSX.Element {
       <p title={row.text}>{row.text}</p>
       <div class="takes-line">
         {takes.map((take, at) => <ClipTake key={take.id} take={take} label={t("{move}, take {n}", { move: type.name, n: at + 1 })} isOn={isPicked && take.id === shown?.id} onClick={() => pick(take)} />)}
-        {coming.map((one) => <span key={one.key} class="pic-take wait" role="status">{one.status === "running" ? t("rendering") : t("waiting")}</span>)}
+        {coming.map((one) => <WaitingTake key={one.key} one={one} />)}
         {isMissing(place) && <span class="hint">{t("nothing yet")}</span>}
       </div>
       <RowEnd place={place} works={works} />

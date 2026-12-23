@@ -7,7 +7,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useRef } from "../vendor/hooks.module.js";
-import { useKeys } from "../lib/keys.js";
+import { useKeys, isOnControl } from "../lib/keys.js";
 import { defineKeys } from "../lib/keymap.js";
 import { IconButton } from "../ui/icon_button.js";
 import { IconChevronLeft, IconChevronRight, IconX } from "../ui/icons.js";
@@ -97,9 +97,6 @@ type ViewerKeys = {
   // In the window and not over it: the app's own keys still answer.
   inPlace?: boolean;
 };
-
-export const isOnControl = (event: KeyboardEvent): boolean =>
-  !!event.target && /^(BUTTON|A)$/.test((event.target as HTMLElement).tagName);
 
 // A viewer's keys, as one modal layer (nothing under it hears a key; Escape closes even from a
 // field): left / right `step(-1 | 1)`, home and end, space `toggle()` (not on a focused button,

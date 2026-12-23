@@ -45,7 +45,6 @@ export default {
 
   // ---- the frame sets place ----
   "all sources": "všechny zdroje",
-  "back to {name}": "zpět na {name}",
   "Build one from kept renders in assets, import a folder or a video, or add footage to the game from its tab.": "Postav ji z ponechaných renderů v podkladech, importuj složku nebo video, nebo přidej hře záběry na její záložce.",
   "everything in this game": "vše v této hře",
   "everything in {game}": "vše v {game}",
@@ -65,8 +64,6 @@ export default {
   "show frames": "ukázat snímky",
   "The search and the filter above hide every set.": "Hledání a filtr výše skrývají všechny sady.",
   "the main folder": "hlavní složka",
-  "the sets of this game, from every source": "sady této hry ze všech zdrojů",
-  "the sets of {game}, from every source": "sady hry {game} ze všech zdrojů",
   "which sets": "které sady",
 
   // ---- the prompts place ----

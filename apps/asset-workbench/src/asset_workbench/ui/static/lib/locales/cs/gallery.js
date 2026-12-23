@@ -199,7 +199,7 @@ export default {
   "next": "další",
   "now": "teď",
   "one": "jeden",
-  "one at a time: k keeps, d drops, → skips": "po jednom: k ponechá, d zahodí, → přeskočí",
+  "one at a time: {keep} keeps, {drop} drops, {skip} skips": "po jednom: {keep} ponechá, {drop} zahodí, {skip} přeskočí",
   "reading what waits for review…": "čtu, co čeká na posouzení…",
   "review": "posoudit",
   "review {n} →": { one: "posoudit {n} →", few: "posoudit {n} →", other: "posoudit {n} →" },

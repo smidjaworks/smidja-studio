@@ -8,6 +8,7 @@ import { JobContext } from "../../state/progress_context.js";
 import * as api from "../../lib/api.js";
 import { createListeners } from "../../lib/listeners.js";
 import { isInLine } from "../../state/progress_model.js";
+import type { useProgress } from "../../state/progress.js";
 import type { RenderLine, TrackedJob } from "../../state/progress_model.js";
 import type { CompactItem } from "../../shared/imagetile.js";
 
@@ -34,6 +35,16 @@ export function noteAsk(ask: Ask): void {
 // Taken back, or refused: nothing of it is coming.
 export function forgetAsk(id: string): void {
   if (asks.delete(id)) changed();
+}
+
+type Track = ReturnType<typeof useProgress>;
+
+// Puts an edit on the line and keeps it beside what it was asked of (`ask`); refused or stopped, it
+// is let go, and a failure goes to `onFail`.
+export function askBeside(track: Track, name: string, body: unknown, ask: Omit<Ask, "id">, onFail: (error: unknown) => void): void {
+  let onLine = "";
+  track(name, null, { render: { kind: "edit", body }, stage: "assets", onId: (id) => { onLine = id; noteAsk({ ...ask, id }); } })
+    .catch((error) => { forgetAsk(onLine); if (!(error as { cancelled?: boolean }).cancelled) onFail(error); });
 }
 
 // Stops an ask: off the line while it waits, stopped at once while it renders. False when it

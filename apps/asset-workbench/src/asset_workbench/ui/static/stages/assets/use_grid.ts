@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { useNearEnd } from "../../lib/hooks.js";
 import { useRangePick } from "../../lib/range_pick.js";
 import { useGridCursor } from "../../lib/gridcursor.js";
+import { isOnControl } from "../../lib/keys.js";
 import { useKeymap } from "../../lib/keymap.js";
 import type { Point } from "../../lib/pointer.js";
 import { toggleTrack } from "../../shared/track_player.js";
@@ -21,11 +22,6 @@ import type { States } from "./use_states.js";
 import type { Handoffs } from "./use_handoffs.js";
 
 type Index = number | null;
-
-const isOnButton = (event: KeyboardEvent): boolean => {
-  const target = event.target as Element | null; // a key's target is an element of the page
-  return !!target && /^(BUTTON|A)$/.test(target.tagName);
-};
 
 // Between the tiles: the list, a grid or a group, not anything in one.
 const BETWEEN = ".assets-list, .gallery-grid, .prompt-group";
@@ -82,7 +78,6 @@ function menuByKey(event: KeyboardEvent, i: Index, list: AssetsList, picks: Tile
 // (for remove, whenever something is).
 function gridKeys(list: AssetsList, viewer: Viewer, states: States, handoffs: Handoffs, selectedNow: { current: Entry[] }, picks: TilePicks) {
   const { ordered } = list.laid;
-  const { marked } = list;
   const under = (i: Index) => (i === null ? null : ordered[i]);
   const onItem = (act: (item: Entry) => unknown) => (_event: KeyboardEvent, i: Index) => {
     const item = under(i);
@@ -100,7 +95,7 @@ function gridKeys(list: AssetsList, viewer: Viewer, states: States, handoffs: Ha
     },
     keep: (event: KeyboardEvent, i: Index) => {
       const item = under(i);
-      if (!item || (event.key === " " && isOnButton(event))) return false;
+      if (!item || (event.key === " " && isOnControl(event))) return false;
       event.preventDefault();
       states.toggleState(targets(item), "kept");
     },
@@ -110,7 +105,7 @@ function gridKeys(list: AssetsList, viewer: Viewer, states: States, handoffs: Ha
     select: onItem(picks.toggle),
     play: onItem((item) => toggleTrack(item.id)),
     pane: (event: KeyboardEvent) => { event.preventDefault(); list.seeing.togglePane(); },
-    details: (event: KeyboardEvent, i: Index) => { if (!under(i) || isOnButton(event)) return false; viewer.setOpen(i); },
+    details: (event: KeyboardEvent, i: Index) => { if (!under(i) || isOnControl(event)) return false; viewer.setOpen(i); },
   };
 }
 
@@ -136,9 +131,9 @@ export function useAssetsGrid(list: AssetsList, viewer: Viewer, states: States, 
   const batches = { limit: ordered.length, held: pages.hasMore ? pages.total - all.length : 0, more: pages.more, sentinelRef };
   const selectedNow = useRef<Entry[]>([]);
   selectedNow.current = marked.bulk.items;
-  const { building, extracting, contactFor, folderFor, comparing, makingFor, assigning } = handoffs.is;
+  const { building, extracting, contactFor, folderFor, comparing, makingFor, assigning, matching } = handoffs.is;
   const isDialogOpen = !!(viewer.open !== null || building || extracting || contactFor || folderFor || comparing
-    || states.removing || makingFor || assigning);
+    || states.removing || makingFor || assigning || matching);
   const picks = useTilePicks(list);
   const { cursor, setCursor, gridRef } = useGridCursor({
     count: ordered.length, active: !isDialogOpen, batches, onEscape: marked.bulk.onClear, scope: "assets",

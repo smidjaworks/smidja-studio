@@ -9,7 +9,7 @@ import { DialogFoot } from "../ui/dialog_foot.js";
 import { FormNote, FormRow, FormRows } from "../ui/form_rows.js";
 import { Segmented } from "../ui/toggles.js";
 import * as api from "../lib/api.js";
-import { usePref } from "../lib/prefs.js";
+import { usePref, isChoiceOf } from "../lib/prefs.js";
 import { useAction } from "../ui/action.js";
 import { IfTakenRow, SetNameRow, setCommitWords, takenLine, useSetName } from "./replace_set.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
@@ -35,7 +35,7 @@ type MirrorSheetProps = {
 // A form of three rows (approved 2026-12-19, D8): flip, the new set's name, what a taken name does;
 // the foot says a new set is made and the first stays.
 export function MirrorSheet({ set, taken, onClose, onDone }: MirrorSheetProps): JSX.Element {
-  const [flip, setFlip] = usePref<Flip>("mirror.flip", "horizontal", { valid: (f) => FLIPS.some(([id]) => id === f) });
+  const [flip, setFlip] = usePref<Flip>("mirror.flip", "horizontal", { valid: isChoiceOf(FLIPS) });
   // A name typed by hand stays; the suggested one follows the flip.
   const setName = useSetName({ given: taken, suggest: set + suffixOf(flip) });
   const { busy, problem, run } = useAction({ inline: true });

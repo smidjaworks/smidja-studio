@@ -6,7 +6,7 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
-import { usePref } from "../lib/prefs.js";
+import { usePref, isFolds } from "../lib/prefs.js";
 import { t } from "../lib/i18n.js";
 import { IconChevronRight, IconPin } from "./icons.js";
 import { classes } from "../lib/format.js";
@@ -71,8 +71,6 @@ export function MoreFold({ summary, changed = false, open: isHeld = false, title
     </FoldSection>
   );
 }
-
-const isFolds = (value: unknown): boolean => !!value && typeof value === "object" && !Array.isArray(value);
 
 // The props a FoldSection takes for one fold.
 export type FoldProps = { open: boolean; pinned: boolean; onOpen: (open: boolean) => void; onPin: (pinned: boolean) => void };

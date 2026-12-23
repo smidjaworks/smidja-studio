@@ -12,6 +12,7 @@ import { dropHashParam } from "../../lib/route.js";
 import { useBanner } from "../../ui/banner.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconArrowLeft, IconImage } from "../../ui/icons.js";
+import { replaceWhyOf } from "./assets_model.js";
 import { sendOverwrite, usePage } from "../build/build_host.js";
 import type { SinglePicture } from "../build/edit/single.js";
 import type { TurnStep } from "../../shared/turn_model.js";
@@ -22,7 +23,7 @@ type Ready = { opened: Opened; stage: { input: string; revision: string } };
 
 // Back to where it was opened from: the editor's address is dropped (a step back when opening it
 // pushed one), so the place shows what it showed, the viewer too.
-export const leaveEditor = (): void => { dropHashParam("edit"); };
+const leaveEditor = (): void => { dropHashParam("edit"); };
 
 // The working set for the picture, opened as the page mounts and dropped as it leaves.
 function useWorkingSet(id: string): { ready: Ready | null; failed: string | null } {
@@ -70,7 +71,7 @@ function singleOf(id: string, opened: Opened, showBanner: ReturnType<typeof useB
       return false;
     }
   };
-  return { id, label: opened.label, replaceWhy: opened.kept ? null : t("only a kept asset is replaced; keep it first, or save as a new asset"), onKeep };
+  return { id, label: opened.label, replaceWhy: replaceWhyOf(opened.kept), onKeep };
 }
 
 export function PictureEditor({ id }: { id: string }): JSX.Element {

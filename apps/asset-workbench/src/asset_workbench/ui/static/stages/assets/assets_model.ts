@@ -2,7 +2,8 @@
 // states, kinds, layouts and sorts it offers, the search term a state adds, how the shown rows
 // are laid out and in what order, and what a picture hands the view and moves dialogs.
 
-import { t, w } from "../../lib/i18n.js";
+import { t, tw, w } from "../../lib/i18n.js";
+import { isChoiceOf } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { assetWhat } from "../../shared/asset_tile.js";
 import { groupByPrompt } from "../../shared/gallery_scope.js";
@@ -36,6 +37,8 @@ export const STATES: [StateId, string][] = [
   ["dropped", w("dropped")],
   ["all", w("all")],
 ];
+// A row's state in words; one with none recorded is kept.
+export const stateWord = (state: string | null | undefined): string => tw((STATES.find(([id]) => id === (state || "kept")) || [null, ""])[1]);
 export const STATE_TERM: Record<StateId, string> = { to_review: "state:review", kept: "state:kept", dropped: "state:dropped", all: "state:all" };
 export const FRAME_SETS = "frameset";
 export const KINDS = [
@@ -53,21 +56,17 @@ export const LAYOUTS: [Layout, string][] = [["grid", w("grid")], ["run", w("by r
 export const SORTS: [string, string][] = [["newest", w("newest first")], ["oldest", w("oldest first")], ["starred", w("starred first")]];
 export const VIEWS: View[] = ["tiles", "details"];
 
-// The review stage's decision as a state: it says kept, dropped or to_review.
-export const asNext = (next: string): NextState => next as NextState; // one of the review stage's three
-
 export const isState = (value: unknown): value is StateId => STATES.some(([id]) => id === value);
 export const isSort = (value: unknown): value is string => SORTS.some(([id]) => id === value);
-export const isLayout = (value: unknown): boolean => LAYOUTS.some(([id]) => id === value);
+export const isLayout = isChoiceOf(LAYOUTS);
 export const isView = (value: unknown): boolean => VIEWS.includes(value as View);
 
 // The counts while the server has not answered.
-export type FullFacets = Facets;
-export const NO_FACETS: FullFacets = {
+const NO_FACETS: Facets = {
   total: 0, kinds: {}, imported: 0, projects: [], tabs: [], runs: [], pipelines: [], tags: [], missing: 0,
   states: { to_review: 0, kept: 0, dropped: 0 }, matched: { count: 0, starred: 0, tags: [] },
 };
-export const fullFacets = (facets: Facets | null): FullFacets => facets ?? NO_FACETS;
+export const fullFacets = (facets: Facets | null): Facets => facets ?? NO_FACETS;
 
 export const norm = (path: string | null | undefined): string => String(path || "").replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
 
@@ -77,7 +76,7 @@ export const hereIn = (folder: string | null | undefined) => (item: Entry): bool
 
 // What a group's renders were made from, when they are one edit's or one variant's results
 // (gaps canvas 6B): the pictures (render ids), and the words asked.
-export type GroupSource = { images: string[]; instruction: string; isVariant: boolean };
+type GroupSource = { images: string[]; instruction: string; isVariant: boolean };
 export type RunGroup = { key: string; id: string; tab: string | null; items: Entry[]; source: GroupSource | null };
 
 // An edit of a picture, as its result holds it (a frame set's edit names a set instead).
@@ -92,16 +91,16 @@ function sourceOf(items: Entry[]): GroupSource | null {
 
 const NONE_BESIDE: ReadonlyMap<string, string> = new Map();
 
-// The tiles under the run that made them, newest run first; what no run made comes last. One
-// edit's results are a group of their own, by the words asked: each of its renders is a run of
-// its own on the line, and the group stands where the first of them met does.
 // The group a row falls in when laid out by run: its edit's (by the words asked), else its run's.
 export function groupKeyOf(item: Entry): string {
   const edit = editOf(item);
   return edit ? `\n${edit.variant ? "variant" : "edit"}\n${edit.instruction || ""}` : item.run || "";
 }
 
-// One that landed beside its source (beside.ts) is in the source's group.
+// The tiles under the run that made them, newest run first; what no run made comes last. One
+// edit's results are a group of their own, by the words asked: each of its renders is a run of
+// its own on the line, and the group stands where the first of them met does. One that landed
+// beside its source (beside.ts) is in the source's group.
 export function groupByRun(items: Entry[], beside: ReadonlyMap<string, string> = NONE_BESIDE): RunGroup[] {
   const groups = new Map<string, RunGroup>();
   const rows = new Map(items.map((item) => [item.id, item]));
@@ -147,6 +146,13 @@ export function laidOut(shown: Entry[], layout: string, looks: Parameters<typeof
 
 // A library row where the sweeps take a render: they read only its id and its sweep's marks.
 export const asRenders = (entries: Entry[]): Schema<"Render">[] => entries as unknown as Schema<"Render">[];
+
+// The pipeline a row was made with, null for one no pipeline made.
+export const pipelineOf = (item: Entry): string | null => item.params?.workflow || null;
+
+// Why a turned or edited picture cannot be saved in the place of the one it is of; null when it can.
+export const replaceWhyOf = (isKept: boolean): string | null =>
+  (isKept ? null : t("only a kept asset is replaced; keep it first, or save as a new asset"));
 
 // A row as the make list reads it (shared/make_list.tsx).
 export const makeSubject = (item: Entry, isHere: boolean): MakeSubject => ({ ...pictureSource(item, isHere), isPicture: isPicture(item) });

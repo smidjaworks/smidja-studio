@@ -6,7 +6,7 @@
 
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
-import { t, tc, tn, tw } from "../../lib/i18n.js";
+import { t, tc, tn } from "../../lib/i18n.js";
 import { bytesText, dayText, joined, sizeText } from "../../lib/format.js";
 import { IconStar } from "../../ui/icons.js";
 import type { Column } from "../../ui/data_table.js";
@@ -18,7 +18,7 @@ import { TrackLine, TrackWave } from "../../shared/track_player.js";
 import { assetWhat } from "../../shared/asset_tile.js";
 import { assetKindWord } from "../../shared/sources.js";
 import { pipelineTitle } from "../generate_tabs.js";
-import { STATES, SWEPT, sweptLabels, sweptValue } from "./assets_model.js";
+import { SWEPT, pipelineOf, stateWord, sweptLabels, sweptValue } from "./assets_model.js";
 import type { Entry } from "./assets_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 
@@ -58,8 +58,6 @@ const SizeCell = ({ item }: { item: Entry }): JSX.Element => (mediaOf(item) === 
   ? <TrackLine id={item.id} src={api.library.imageUrl(item.id)} label={item.label || assetWhat(item)} />
   : text(sizeSaid(item), true));
 
-const stateWord = (state: string | null | undefined): string => tw((STATES.find(([id]) => id === (state || "kept")) || [null, ""])[1]);
-
 // A column's name in words, as its heading says it (the sort menu's *by …*).
 export function columnName(column: string): string {
   if (column.startsWith(SWEPT)) return column.slice(SWEPT.length);
@@ -72,7 +70,6 @@ export function columnName(column: string): string {
 
 // The columns of one show… part.
 function partColumns(part: string, { list, tabNames, workflows }: ColumnContext): AssetColumn[] {
-  const pipelineOf = (item: Entry) => (item.params && item.params.workflow) || null;
   if (part === "title") return [{ id: "title", label: t("title"), sortable: true, cell: (item) => text(item.label || item.prompt || assetWhat(item)) }];
   if (part === "seed") return [{ id: "seed", label: t("seed"), width: "96px", sortable: true, cell: (item) => text(item.seed != null ? String(item.seed) : "", true) }];
   if (part === "kind") return [{ id: "kind", label: t("kind"), width: "88px", sortable: true, cell: (item) => text(assetKindWord(item.kind) || t("still")) }];

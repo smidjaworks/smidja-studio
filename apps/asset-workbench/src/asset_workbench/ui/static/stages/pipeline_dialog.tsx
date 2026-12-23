@@ -19,7 +19,7 @@ import { LacksBadge, WHOSE, runsHere } from "../shared/pipelines_table.js";
 import { useCompat, useWorkflowList } from "../shared/edit_workflows.js";
 import { workflowOf } from "../shared/pipelines_model.js";
 import type { Compat, Workflow } from "../shared/pipelines_model.js";
-import { joined } from "../lib/format.js";
+import { joined, queryWords } from "../lib/format.js";
 import { t, tn, tw } from "../lib/i18n.js";
 
 // The kinds the dialog offers, in the order its groups come.
@@ -104,7 +104,7 @@ type PipelineDialogProps = {
 export function PipelineDialog({ current, onUse, onClose, onManage }: PipelineDialogProps): JSX.Element {
   const { workflows, compat, picked, setPicked } = usePipelineChoice(current);
   const [query, setQuery] = useState("");
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = queryWords(query);
   const groups = groupsOf(workflows, current, words);
   const chosen = workflows.find((w) => w.ref === picked) || null;
 

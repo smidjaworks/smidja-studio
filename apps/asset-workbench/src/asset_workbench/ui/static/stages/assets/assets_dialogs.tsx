@@ -23,7 +23,7 @@ type AssetsDialogsProps = { list: AssetsList; states: States; handoffs: Handoffs
 
 // Export, compare and remove: what is chosen, taken somewhere or let go.
 function ChosenDialogs({ list, states, handoffs }: AssetsDialogsProps): JSX.Element {
-  const { all, marked } = list;
+  const { all } = list;
   const { contactFor, folderFor, comparing } = handoffs.is;
   const { removing } = states;
   return (
@@ -35,7 +35,7 @@ function ChosenDialogs({ list, states, handoffs }: AssetsDialogsProps): JSX.Elem
       {comparing && <CompareView items={all.filter((item) => comparing.includes(item.id)).map((item) => ({ ...item, src: api.library.imageUrl(item.id) }))}
         kept={new Set(all.filter((item) => item.state === "kept").map((item) => item.id))} onClose={() => handoffs.close("comparing")}
         onKeep={(item, keep) => { states.setStateOf(all.filter((one) => one.id === item.id), keep ? "kept" : "to_review"); }}
-        onStar={(item) => marked.apply([item.id], { starred: !item.starred })} />}
+        onStar={(item) => { states.toggleStar(all.filter((one) => one.id === item.id)); }} />}
       {removing && <RemoveAssets removing={removing} states={states} />}
     </>
   );
@@ -67,15 +67,21 @@ function HandoffDialogs({ list, handoffs, ways }: AssetsDialogsProps): JSX.Eleme
       {assigning && <AssignDialog entry={assigning} onClose={() => handoffs.close("assigning")}
         onDone={(slots) => { handoffs.close("assigning"); showBanner.done(assignedLine(slots)); }} />}
       {matching && <MatchSizeDialog ids={matching} onClose={() => handoffs.close("matching")}
-        onMatched={(answer) => { showBanner.done(matchedLine(answer)); list.changed(); list.pages.reload(); }} />}
+        onMatched={(answer) => matched(list, answer)} />}
     </>
   );
 }
 
 // What a match made, and what was already at the height.
-export function matchedLine(answer: Answer<"matchPictures">): string {
+function matchedLine(answer: Answer<"matchPictures">): string {
   const made = tn(answer.made.length, "matched {n} picture", "matched {n} pictures");
   return answer.same.length ? t("{made}; {n} already at the height, left as is", { made, n: answer.same.length }) : made;
+}
+
+// A match done: said, and what it made is in the list.
+export function matched(list: AssetsList, answer: Answer<"matchPictures">): void {
+  list.showBanner.done(matchedLine(answer));
+  list.refresh();
 }
 
 export function AssetsDialogs(props: AssetsDialogsProps): JSX.Element {

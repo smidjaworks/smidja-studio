@@ -119,7 +119,9 @@ export function useAssetsList(folder: string | null | undefined, onChanged?: (()
   const changed = () => { setRevision((n) => n + 1); if (onChanged) onChanged(); };
   const query = useAssetsQuery(address, revision, fail);
   const { pages } = query;
-  useRendersLanded(() => { changed(); pages.reload(); });
+  // The counts and the rows read again: something came in, went, or changed on the server.
+  const refresh = () => { changed(); pages.reload(); };
+  useRendersLanded(refresh);
   const all = pages.entries || [];
   const mark = (ids: string[], change: MarkChange) => api.assets.mark(ids, change).then((r) => { changed(); return r; });
   const marked = useMarked(all, pages.setEntries, mark, showBanner, useState(NO_FILTER));
@@ -128,7 +130,7 @@ export function useAssetsList(folder: string | null | undefined, onChanged?: (()
   const seeing = useSeeing(marked.shown, names);
   const beside = useBeside();
   const laid = useLaid(seeing.sorted, layout, beside, pages.setEntries);
-  return { showBanner, fail, address, layout, setLayout, tiles, setTiles, parts, revision, changed, ...query, all, marked, isHere, busyOf, laid, seeing, coming: beside.coming };
+  return { showBanner, fail, address, layout, setLayout, tiles, setTiles, parts, revision, changed, refresh, ...query, all, marked, isHere, busyOf, laid, seeing, coming: beside.coming };
 }
 
 export type AssetsList = ReturnType<typeof useAssetsList>;

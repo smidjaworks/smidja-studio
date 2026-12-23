@@ -1,4 +1,4 @@
-// The picture opened in the assets (picture_page.tsx): which row it is and which of its views,
+// The picture opened in the assets (assets_viewer.tsx): which row it is and which of its views,
 // held in the address (?item=, ?view=), followed when the address changes, and what it is shown
 // as. One reached from its page that the list does not show (an edit that waits to review while
 // what is kept is listed) is a guest: it stands after the one it was reached from.

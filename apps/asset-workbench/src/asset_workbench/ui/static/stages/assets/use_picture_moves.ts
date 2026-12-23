@@ -17,7 +17,7 @@ import { useMoves } from "../build/use_moves.js";
 import type { Moves } from "../build/use_moves.js";
 import { pictureSource } from "./assets_model.js";
 import type { Entry } from "./assets_model.js";
-import { forgetAsk, noteAsk } from "./beside.js";
+import { askBeside } from "./beside.js";
 import { placesOf } from "./picture_moves_model.js";
 import type { PictureHost, PicturePage } from "./use_picture_page.js";
 
@@ -46,7 +46,6 @@ export function usePictureMoves(host: PictureHost, page: PicturePage, onOpen: Op
 }
 
 export type PictureMoves = ReturnType<typeof usePictureMoves>;
-export type MoveActs = ReturnType<typeof useMoveActs>;
 
 function useMoveActs(host: PictureHost, item: Entry, moves: Moves, ask: Ask) {
   const track = useProgress();
@@ -57,11 +56,8 @@ function useMoveActs(host: PictureHost, item: Entry, moves: Moves, ask: Ask) {
   const render = (types: ReadonlyArray<AnimType>) => action.run(async () => {
     const image = await heldId(moves.source);
     for (const type of types) {
-      let onLine = "";
-      track(t("{name} · {move} clip", { name: moves.source.name, move: type.name }), null, {
-        render: { kind: "edit", body: clipBody(moves, ask, type, image) }, stage: "assets",
-        onId: (id) => { onLine = id; noteAsk({ id, sources: [item.id], total: seeds, move: type.name }); },
-      }).catch((error) => { forgetAsk(onLine); if (!(error as { cancelled?: boolean }).cancelled) host.fail(error); });
+      askBeside(track, t("{name} · {move} clip", { name: moves.source.name, move: type.name }), clipBody(moves, ask, type, image),
+        { sources: [item.id], total: seeds, move: type.name }, host.fail);
     }
   });
   const choose = (type: AnimType, clip: string) =>
