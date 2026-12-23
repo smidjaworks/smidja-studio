@@ -457,6 +457,23 @@ behaviour unless said; the copies meant to stay are in CONTRIBUTING.md, *Copies 
 `APP` = `apps/asset-workbench/src/asset_workbench/`, `PAGE` = its `ui/static/`, `SW` =
 `libs/sprite-workbench/src/sprite_workbench/`.
 
+### The page review of 2026-12-23
+
+Its fixes are on main (177f50027). These would change the look, so each waits for a pick; before → after:
+
+- **Job spinner** (`.jspin`): turns at .8s → 1.1s, as the other two rings.
+- **Hints in edit, pick and pack** (`build.css` `.hint`): its 24px side padding also lands on shared parts
+  (`.layers-empty`, `.ask-peek-sent`) → their own padding.
+- **A cut-off run on the jobs page** (`panels/jobs/line_rows.ts` `waitingRow`): looks like any waiting row → held, as its siblings.
+- **Dragged rows** (story outline, level list, swatches): native drag → `ReorderList` with its grip.
+- **Make moves' first step** (`stages/build/moves_ask.tsx`): *← the picture*, *cancel*, *render* → `DialogFoot`'s one quiet button, × to cancel.
+- **Describe and refine**: a caption by hand over a `Segmented` → `Captioned`.
+- **Restoring a catalog backup**: a red strip under the buttons → `ConfirmDialog` (a failed restore must keep it open).
+- **Setup's frames and fps**: plain text boxes → `NumberField` (an empty value stays allowed). Low value.
+- **A picture that could not be opened** (assets): an empty state with the reason → `CouldNotLoad` with *try again*.
+- **No pipeline matches the filter**: a hint line → `NoMatch` with its clear.
+- **`FormActions`' order**: save, cancel, remove → cancel, save, as the dialogs.
+
 ### The UI review of 2026-11-24
 
 What is left of it, place by place, below (the review file is gone; marks: **real** seen in the app,
