@@ -14,7 +14,6 @@ import { LOST, waitingLabel } from "./job_model.js";
 import type { WaitingJob } from "./job_model.js";
 import { Segments, Spinner } from "./job_parts.js";
 
-export { ProgressBar } from "./job_parts.js";
 export { RenderJob } from "./job_render.js";
 export { RenderResult } from "./job_result.js";
 

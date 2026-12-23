@@ -22,6 +22,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from ".
 import { IconButton } from "./icon_button.js";
 import { IconAlert, IconCheck, IconInfo, IconRing, IconWarn, IconX } from "./icons.js";
 import type { IconProps } from "./icons.js";
+import { ProgressBar } from "./progress_bar.js";
 import { errorText, t } from "../lib/i18n.js";
 import { classes } from "../lib/format.js";
 
@@ -209,7 +210,7 @@ function ToastView({ toast, onClose }: { toast: Toast; onClose: () => void }): J
       <div class="toast-body">
         <span class="toast-text">{toast.text}</span>
         {toast.count > 1 && <span class="toast-count">×{toast.count}</span>}
-        {toast.progress !== undefined && <ToastBar progress={toast.progress} />}
+        {toast.progress !== undefined && <ProgressBar percent={toast.progress} label={toast.text} className="toast-bar" />}
         {toast.detail && <span class="toast-count">{toast.detail}</span>}
         {link && <button type="button" class="btn text small toast-link" onClick={link.onClick}>{link.label}</button>}
         {action && (
@@ -218,15 +219,6 @@ function ToastView({ toast, onClose }: { toast: Toast; onClose: () => void }): J
         )}
       </div>
       <IconButton icon={IconX} size="sm" label={t("dismiss")} onClick={onClose} />
-    </div>
-  );
-}
-
-// A working toast's bar: how far, or a sliding third while that is not known.
-function ToastBar({ progress }: { progress: number | null }): JSX.Element {
-  return (
-    <div class="progress-bar toast-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress ?? undefined}>
-      <span class={progress === null ? "indeterminate" : undefined} style={progress === null ? undefined : `width: ${progress}%`}></span>
     </div>
   );
 }

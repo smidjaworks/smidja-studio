@@ -26,9 +26,9 @@ import { isBoolean, usePref } from "../../lib/prefs.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { FolderField, useFolder } from "../../shared/folder_browser.js";
 import type { Folder } from "../../shared/folder_browser.js";
-import { ProgressBar } from "../../shared/jobpanel.js";
+import { ProgressBar } from "../../ui/progress_bar.js";
 import { useAction } from "../../ui/action.js";
-import { folderName } from "../../lib/format.js";
+import { folderName, percentOf } from "../../lib/format.js";
 import { NumberField } from "../../ui/fields.js";
 import { Check } from "../../ui/toggles.js";
 import { t, tc, tw, w } from "../../lib/i18n.js";
@@ -259,7 +259,7 @@ function ImportJob({ job, expected }: { job: TrackedJob; expected: number | null
     <div class="import-job" role="status">
       <div class="import-job-row"><span class="jdot"></span><b>{job.label}</b><span class="grow"></span>
         <span class="mono">{clock(job.elapsed_ms)}</span></div>
-      <ProgressBar job={job} />
+      <ProgressBar percent={job.total ? percentOf(job.done, job.total) : null} label={job.label} />
       <div class="import-job-row hint"><span>{kept}</span></div>
     </div>
   );

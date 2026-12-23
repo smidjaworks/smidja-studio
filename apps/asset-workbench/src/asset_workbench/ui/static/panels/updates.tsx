@@ -7,10 +7,11 @@
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
-import { bytesText } from "../lib/format.js";
+import { bytesText, percentOf } from "../lib/format.js";
 import { Markdown } from "../lib/markdown.js";
 import { copyText } from "../lib/download.js";
 import { useBanner } from "../ui/banner.js";
+import { ProgressBar } from "../ui/progress_bar.js";
 import { SettingGroup, SettingRow } from "../ui/setting_row.js";
 import { offered, useUpdates } from "../state/updates.js";
 import { errorText, t, tw, w } from "../lib/i18n.js";
@@ -100,13 +101,10 @@ function Offer({ status, latest, isInstalling, onSkip, onDownload, onCancel, onI
 type InstallProps = OfferActions & { download: Download; latest: Release; isInstalling: boolean };
 
 function Downloading({ download, latest, onCancel }: { download: Download; latest: Release; onCancel: () => void }): JSX.Element {
-  const share = download.total ? Math.min(100, (100 * download.done) / download.total) : 0;
   return (
     <>
-      <div class="upd-progress" role="progressbar" aria-label={t("downloading {version}", { version: latest.version })}
-        aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share)}>
-        <span style={{ width: share + "%" }}></span>
-      </div>
+      <ProgressBar percent={percentOf(download.done, download.total)} className="upd-progress"
+        label={t("downloading {version}", { version: latest.version })} />
       <div class="upd-foot">
         <span class="grow upd-count">{t("{done} of {total}", { done: bytesText(download.done), total: bytesText(download.total) })}</span>
         <button type="button" class="btn text" onClick={onCancel}>{t("cancel")}</button>

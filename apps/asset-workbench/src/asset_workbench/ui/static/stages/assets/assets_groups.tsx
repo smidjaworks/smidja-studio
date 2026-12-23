@@ -6,6 +6,7 @@ import { Fragment } from "../../vendor/preact.module.js";
 import * as api from "../../lib/api.js";
 import { t, tn } from "../../lib/i18n.js";
 import { IconChevronDown, IconChevronRight, IconRing } from "../../ui/icons.js";
+import { ProgressBar } from "../../ui/progress_bar.js";
 import { AssetTile, assetWhat } from "../../shared/asset_tile.js";
 import { ImageTile } from "../../shared/imagetile.js";
 import { Thumb } from "../../shared/thumb.js";
@@ -94,9 +95,7 @@ function ComingState({ coming }: { coming: Coming }): JSX.Element {
   return <span class="coming-state">
     <span class="coming-word"><IconRing className="load-ring" spin={isRunning} size="sm" />
       {isRunning ? t("rendering") : coming.status === "held" ? t("held") : t("waiting")}</span>
-    {isRunning && <span class="jstrip-bar" role="progressbar" aria-label={t("rendering")}
-      aria-valuemin={0} aria-valuemax={100} aria-valuenow={steps ? percent : undefined}>
-      <span class={"jstrip-fill" + (steps ? "" : " indeterminate")} style={steps ? `width: ${percent}%` : undefined}></span></span>}
+    {isRunning && <ProgressBar percent={steps ? percent : null} label={t("rendering")} />}
     {isRunning && !!steps && <span class="hint mono">{t("step {n} of {count}", { n: step, count: steps })}</span>}
   </span>;
 }

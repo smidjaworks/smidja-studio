@@ -11,6 +11,7 @@ import { clock, stripDetail } from "../../state/progress_model.js";
 import { Thumb } from "../../shared/thumb.js";
 import { IconMore } from "../../ui/icons.js";
 import { MenuButton } from "../../ui/menus.js";
+import { ProgressBar } from "../../ui/progress_bar.js";
 import { STATE_WORDS, stateOf } from "./states.js";
 import type { AgainLine } from "./facts.js";
 import type { JobRow, RowButton } from "./rows.js";
@@ -31,15 +32,6 @@ function useSecondsSince(since: number | null): number | null {
     return () => clearInterval(timer);
   }, [since]);
   return since === null ? null : Math.max(0, Date.now() - since);
-}
-
-function JobBar({ title, bar }: { title: string; bar: number | "moving" }): JSX.Element {
-  const isKnown = bar !== "moving";
-  return (
-    <div class="jstrip-bar" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={isKnown ? bar : undefined}>
-      <span class={"jstrip-fill" + (isKnown ? "" : " indeterminate")} style={isKnown ? `width: ${bar}%` : undefined}></span>
-    </div>
-  );
 }
 
 // Its state: the dot in the state's colour and its word.
@@ -79,8 +71,8 @@ export function JobCell({ row, picture, again = null }: { row: JobRow; picture: 
 export function HowFarCell({ row }: { row: JobRow }): JSX.Element {
   const told = stripDetail(row.job, useIdleMs(row.job?.done ?? 0));
   return (
-    <div class={"jstrip-far" + (told.slow ? " slow" : "")}>
-      {row.bar !== null && <JobBar title={row.title} bar={row.bar} />}
+    <div class={"jstrip-far stack gap-4" + (told.slow ? " slow" : "")}>
+      {row.bar !== null && <ProgressBar percent={row.bar === "moving" ? null : row.bar} label={row.title} />}
       {told.detail && <span class="jstrip-detail mono">{told.detail}</span>}
     </div>
   );
