@@ -54,7 +54,7 @@ export function PreviewFile({ knobs, set, item = null, dirty = false, onWrite = 
 // Writing the preview file of a saved animation; not while it is changed, nor of one in parts.
 function WriteButton({ format, item, dirty, onWrite }: { format: string; item: AnimRow | null; dirty: boolean; onWrite: () => void }): JSX.Element {
   return (
-    <button class="btn tonal" disabled={!item || dirty || !!item.parts} onClick={onWrite}
+    <button type="button" class="btn tonal" disabled={!item || dirty || !!item.parts} onClick={onWrite}
       title={item && item.parts ? t("it is kept in parts (start, loop, end): its loop has no single file")
         : !item || dirty ? t("save it to the sheet first") : t("encode this animation as a file, for assets and for sharing")}>
       {t("write {format} file", { format })}</button>

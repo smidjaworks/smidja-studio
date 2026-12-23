@@ -118,9 +118,9 @@ export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }: Frame
     onGo={go} onToggle={toggle} onFps={setFps} onClose={onClose} />;
   const foot = (
     <>
-      {onRemove && <button class="btn text remove" onClick={() => onRemove(set)}>{t("remove…")}</button>}
+      {onRemove && <button type="button" class="btn text remove" onClick={() => onRemove(set)}>{t("remove…")}</button>}
       <span class="grow"></span>
-      <button class="btn filled" onClick={() => onOpen(set)}>{t("open the set →")}</button>
+      <button type="button" class="btn filled" onClick={() => onOpen(set)}>{t("open the set →")}</button>
     </>
   );
   return (

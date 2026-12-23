@@ -28,7 +28,7 @@ type StepSlotProps = {
 function StepSlot({ step, index, isActive, isDone, isDisabled, needsAttention, why, note, hasLink, onStep }: StepSlotProps): JSX.Element {
   return (
     <div class="step-slot">
-      <button class={"step" + (isActive ? " on" : "") + (isDone ? " done" : "") + (needsAttention ? " attention" : "")}
+      <button type="button" class={"step" + (isActive ? " on" : "") + (isDone ? " done" : "") + (needsAttention ? " attention" : "")}
         aria-current={isActive ? "step" : undefined}
         title={why}
         disabled={isDisabled} onClick={() => onStep(step.id)}>
@@ -49,7 +49,7 @@ function HandoffButton({ handoff }: { handoff: Handoff }): JSX.Element {
   return (
     <>
       <span class="step-link handoff-link"></span>
-      <button class="step-handoff" title={handoff.title} onClick={handoff.onClick}>
+      <button type="button" class="step-handoff" title={handoff.title} onClick={handoff.onClick}>
         <IconGrid size="md" />
         <span class="step-text">
           <span class="step-name">{handoff.label}</span>

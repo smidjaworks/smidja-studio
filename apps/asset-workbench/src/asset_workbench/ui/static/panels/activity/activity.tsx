@@ -105,7 +105,7 @@ function RailBody({ activity, onJump }: RailBodyProps): JSX.Element {
       {events.length > 0 && <FilterCounts counts={activity.counts} filter={filter} onFilter={activity.setFilter} />}
       {events.length === 0
         ? <EmptyState inline className="rail-empty" icon={IconActivity} title={t("nothing yet")}
-          action={<button class="rl-open" onClick={() => onJump("prompts")}>{t("start with prompts →")}</button>}>
+          action={<button type="button" class="rl-open" onClick={() => onJump("prompts")}>{t("start with prompts →")}</button>}>
           {t("Write prompts, render a batch or keep an image and each step lands here, newest first.")}</EmptyState>
         : <div class="rail-list">
           {shown.length === 0 && <EmptyState inline className="rail-empty" icon={IconActivity}

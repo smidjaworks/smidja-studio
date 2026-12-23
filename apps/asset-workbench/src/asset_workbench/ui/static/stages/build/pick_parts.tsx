@@ -132,12 +132,12 @@ export function PickHead({ pick, folder, standing }: PickHeadProps): JSX.Element
       count={<><span>{t("{n} of {count} picked", { n: count, count: frames.length })}</span>{size.survey && <> <SizeChip survey={size.survey}
         offCount={size.offIndices.length} isPicked={count > 0} standing={standing} /></>}</>}
       folder={folder}
-      actions={<>{isOffSuggestions && <button class="btn text"
+      actions={<>{isOffSuggestions && <button type="button" class="btn text"
           title={t("pick the suggested frames again, and follow the knobs")}
           onClick={() => choose(suggested, true)}>{t("back to suggestions")}</button>}
-        <button class="btn tonal" disabled={!frames.length || isAllPicked} title={t("pick every frame shown (ctrl+A)")}
+        <button type="button" class="btn tonal" disabled={!frames.length || isAllPicked} title={t("pick every frame shown (ctrl+A)")}
           onClick={grid.pickAll}>{t("select all")}</button>
-        <button class="btn tonal" disabled={!count} onClick={() => choose(new Set())}>{t("deselect")}</button></>}
+        <button type="button" class="btn tonal" disabled={!count} onClick={() => choose(new Set())}>{t("deselect")}</button></>}
     />
   );
 }

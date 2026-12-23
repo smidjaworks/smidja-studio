@@ -91,7 +91,7 @@ function ShadowInspector({ layer, row, scope, onScope, onPatch, onKey, onClearKe
     <div class="ci">
       <div class="ci-head">
         <b>{nameOf(layer)}</b>
-        <span class="ci-actions"><button class="btn text small" onClick={onRemove}>{t("remove")}</button></span>
+        <span class="ci-actions"><button type="button" class="btn text small" onClick={onRemove}>{t("remove")}</button></span>
       </div>
       <div class="ci-sec"><b>{t("shadow")}</b><span class="count">{t("under the base's pivot")}</span></div>
       <div class="ci-fields">
@@ -107,7 +107,7 @@ function ShadowInspector({ layer, row, scope, onScope, onPatch, onKey, onClearKe
       <div class="ci-fields"><OffsetField name="dx" value={here.dx} onKey={onKey} /><OffsetField name="dy" value={here.dy} onKey={onKey} /></div>
       <Pills label={t("apply to")} value={scope} options={inWords(SCOPES)} onPick={onScope} />
       <div class="ci-fields">
-        <button class="btn tonal small" disabled={!isKeyed} onClick={onClearKey}>{t("back under the feet")}</button>
+        <button type="button" class="btn tonal small" disabled={!isKeyed} onClick={onClearKey}>{t("back under the feet")}</button>
       </div>
     </div>
   );
@@ -123,9 +123,9 @@ function LayerInspector(props: InspectorProps): JSX.Element {
       <div class="ci-head">
         <b>{nameOf(layer)}</b>
         <span class="ci-actions">
-          <button class="btn text small" title={t("a copy with the same keys")} onClick={onDuplicate}>{t("duplicate")}</button>
-          <button class="btn text small" title={t("pick other pictures; its point and keys stay")} onClick={onReplace}>{t("replace")}</button>
-          <button class="btn text small" onClick={onRemove}>{t("remove")}</button>
+          <button type="button" class="btn text small" title={t("a copy with the same keys")} onClick={onDuplicate}>{t("duplicate")}</button>
+          <button type="button" class="btn text small" title={t("pick other pictures; its point and keys stay")} onClick={onReplace}>{t("replace")}</button>
+          <button type="button" class="btn text small" onClick={onRemove}>{t("remove")}</button>
         </span>
       </div>
       <Select label={t("its set")} value={layer.set} options={sets}
@@ -174,7 +174,7 @@ function PlaceSection({ layer, row, scope, onScope, onPatch, onKey, onClearKey }
         options={[["front", t("in front")], ["behind", t("behind")]]} onPick={(z: LayerKey["z"]) => onKey({ z })} />
       <div class="ci-fields">
         <Switch label={t("flip")} checked={layer.flip} onChange={(e) => onPatch({ flip: isChecked(e) })} />
-        <button class="btn tonal small" disabled={!isKeyed} onClick={onClearKey}>{t("follow the hand")}</button>
+        <button type="button" class="btn tonal small" disabled={!isKeyed} onClick={onClearKey}>{t("follow the hand")}</button>
       </div>
       <Pills label={t("between keys")} value={layer.between}
         options={[["hold", "hold"], ["linear", "linear"], ["ease", "ease"]]} onPick={(between: string) => onPatch({ between })} />

@@ -174,10 +174,10 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onMan
           title={comfyHost ? t("open ComfyUI and copy the selected preset's path") : t("set the ComfyUI host in settings first")}>
           <IconComfy size="md" /> {t("open in ComfyUI")}
         </button>
-        <button class="btn tonal" onClick={() => setChoosing(true)}>
+        <button type="button" class="btn tonal" onClick={() => setChoosing(true)}>
           <IconPlus size="md" /> {selected ? t("change pipeline") : t("choose pipeline")}
         </button>
-        <button class="btn filled" disabled={!selected} onClick={onContinue}>
+        <button type="button" class="btn filled" disabled={!selected} onClick={onContinue}>
           {t("continue to prompts →")}
         </button>
       </div>

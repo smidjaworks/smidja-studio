@@ -41,9 +41,9 @@ export function SeamCard({ seam, onShow, onBoomerang = null, onFine, inLoop = fa
           ? t("frame {from} to {to} differs by {by}; a typical step is {typical}. Frame {from} may be a frame too many (take it out of the loop).", seamWords(seam))
           : t("frame {from} to {to} differs by {by}; a typical step is {typical}. Frame {from} may be a frame too many (take it out of the animation), or the cycle may need to play there and back.", seamWords(seam))}</span>
       </div>
-      <button class="btn tonal" onClick={onShow}>{t("show the seam")}</button>
-      {!inLoop && onBoomerang && <button class="btn tonal" onClick={onBoomerang}>{t("play there and back")}</button>}
-      <button class="btn text" onClick={onFine}>{t("it is fine")}</button>
+      <button type="button" class="btn tonal" onClick={onShow}>{t("show the seam")}</button>
+      {!inLoop && onBoomerang && <button type="button" class="btn tonal" onClick={onBoomerang}>{t("play there and back")}</button>}
+      <button type="button" class="btn text" onClick={onFine}>{t("it is fine")}</button>
     </div>
   );
 }

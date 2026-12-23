@@ -230,7 +230,7 @@ function CompactBody({ status, item, src, playSrc, alt, skipping, error, onRetry
   if (status === "running") return <RunningBody item={item} />;
   if (status === "failed") {
     return <div class="rfail"><b>{t("failed")}</b><span title={error}>{error}</span>
-      {onRetry && <button class="btn tonal" aria-label={retryLabel} onClick={onRetry}>{t("retry")}</button>}</div>;
+      {onRetry && <button type="button" class="btn tonal" aria-label={retryLabel} onClick={onRetry}>{t("retry")}</button>}</div>;
   }
   if (status === "held") return <span class="rbox-note"><IconPause size="xl" />{t("held")}</span>;
   if (status === "aborted") return <span class="rbox-note"><IconStop size="lg" />{t("interrupted")}</span>;

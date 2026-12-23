@@ -161,8 +161,8 @@ export function ReplaceAsk({ path, onAnswer }: { path: unknown; onAnswer: (yes: 
         <span>{what === leaf ? t("from an earlier save; replace it?")
           : t("in {folder}, from an earlier save; replace it?", { folder })}</span>
       </div>
-      <button class="btn tonal small" onClick={() => onAnswer(false)}>{t("keep the old one")}</button>
-      <button class="btn filled small" autofocus onClick={() => onAnswer(true)}>{t("replace")}</button>
+      <button type="button" class="btn tonal small" onClick={() => onAnswer(false)}>{t("keep the old one")}</button>
+      <button type="button" class="btn filled small" autofocus onClick={() => onAnswer(true)}>{t("replace")}</button>
     </div>
   );
 }

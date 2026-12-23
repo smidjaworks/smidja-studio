@@ -165,7 +165,7 @@ function ComposeHead({ stage, composed, data, sheet, onSave }: ComposeHeadProps)
     : tn(stage.count, "{n} frame", "{n} frames");
   return (
     <StageHead title={t("layers")} count={count} folder={stage.input}
-      actions={<button class="btn filled" disabled={!plan} onClick={onSave}>{t("make a set of it…")}</button>}>
+      actions={<button type="button" class="btn filled" disabled={!plan} onClick={onSave}>{t("make a set of it…")}</button>}>
       {animations.length > 0 && <Select label={t("on {sheet} ›", { sheet })} title={t("the sheet animation the layers ride")}
         value={data.base.animation} options={animations.map((a) => [a.name, a.name, pace(a)])}
         onChange={(e) => commit({ ...doc, base: e.currentTarget.value })} />}
@@ -191,7 +191,7 @@ function ComposeKnobs({ composed, data, sheet, layout, onStep }: ComposeKnobsPro
     <div class="knobs">
       {chosen
         ? <div class="compose-timing">{t("timing")} <b>{t("{name}'s own", { name: on })} · {pace(chosen)} · {chosen.loop ? t("plays {n}×", { n: chosen.loop + 1 }) : t("loops")}</b>{heldNote}
-            {onStep && <button class="btn text small" onClick={() => onStep("animate")}>{t("change it on the sheet →")}</button>}</div>
+            {onStep && <button type="button" class="btn text small" onClick={() => onStep("animate")}>{t("change it on the sheet →")}</button>}</div>
         : <OwnTiming knobs={knobs} set={set} sheet={sheet} heldNote={heldNote} onStep={onStep} />}
     </div>
   );
@@ -214,7 +214,7 @@ function OwnTiming({ knobs, set, sheet, heldNote, onStep }: OwnTimingProps): JSX
       <Switch label={t("reverse")} checked={knobs.reverse} onChange={(e) => set("reverse", isChecked(e))} />
       <Switch label={t("boomerang")} checked={knobs.boomerang} onChange={(e) => set("boomerang", isChecked(e))} />
       <span class="compose-timing">{t("every frame of {sheet}, timed here", { sheet })}{heldNote}
-        {onStep && <button class="btn text small" onClick={() => onStep("animate")}>{t("make an animation on the sheet →")}</button>}</span>
+        {onStep && <button type="button" class="btn text small" onClick={() => onStep("animate")}>{t("make an animation on the sheet →")}</button>}</span>
     </>
   );
 }

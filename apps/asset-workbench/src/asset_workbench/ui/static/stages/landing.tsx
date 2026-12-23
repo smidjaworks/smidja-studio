@@ -121,7 +121,7 @@ function ProjectCard({ entry, summary, isFirst, lit, isInWindow, onOpen, onMenu 
     const isKey = event.clientX === 0 && event.clientY === 0;
     onMenu(isKey ? { x: box.left, y: box.top } : { x: event.clientX, y: event.clientY });
   };
-  return <button class={"proj-card" + (isFirst ? " first" : "") + lit} title={entry.path} aria-haspopup="menu"
+  return <button type="button" class={"proj-card" + (isFirst ? " first" : "") + lit} title={entry.path} aria-haspopup="menu"
     onClick={() => onOpen(entry.id)} onContextMenu={openMenu}>
     <Previews entry={entry} summary={summary} />
     <span class="proj-name">{gameName(entry)}</span>
@@ -171,11 +171,11 @@ function RemoveGame({ entry, onRemoved, onClose }: RemoveGameProps): JSX.Element
 function NewGameCard({ onNew }: { onNew: (door: string) => void }): JSX.Element {
   return <div class="proj-card new">
     <span class="proj-name">{t("start a new game")}</span>
-    <button class="door" onClick={() => onNew("idea")}>
+    <button type="button" class="door" onClick={() => onNew("idea")}>
       <span class="proj-icon"><IconText size="lg" /></span>
       <span class="door-text"><b>{t("from an idea")}</b><span>{t("prompts, then renders")}</span></span>
     </button>
-    <button class="door" onClick={() => onNew("frames")}>
+    <button type="button" class="door" onClick={() => onNew("frames")}>
       <span class="proj-icon"><IconFilm size="lg" /></span>
       <span class="door-text"><b>{t("from footage")}</b><span>{t("a video or a folder of frames")}</span></span>
     </button>

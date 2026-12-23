@@ -63,7 +63,7 @@ export function ToolRail({ current, onPick }: ToolRailProps): JSX.Element {
       {TOOLS.map((tool) => (
         <Fragment key={tool.id}>
           {tool.sep && <span class="rail-sep"></span>}
-          <button
+          <button type="button"
             class={"tool" + (tool.id === current ? " on" : "")}
             title={tw(tool.label) + " (" + keyOf("edit.tools", "tool." + tool.id) + ")"}
             onClick={() => onPick(tool.id)}

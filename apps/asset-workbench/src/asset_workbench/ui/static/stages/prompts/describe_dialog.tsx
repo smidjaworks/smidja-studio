@@ -217,15 +217,15 @@ function AnswerFoot({ describe, canInsert, onInsert }: AnswerFootProps): JSX.Ele
   return <>
     <span class="hint grow">{t("{n} of {count} ticked", { n: ticked.length, count: items.length })}{
       anchorLines.length || ruleLines.length ? " · " + t("{anchor} to anchor, {rules} to rules", { anchor: anchorLines.length, rules: ruleLines.length }) : ""}</span>
-    <button class="btn text" onClick={describe.askAgain}>{t("edit and ask again")}</button>
+    <button type="button" class="btn text" onClick={describe.askAgain}>{t("edit and ask again")}</button>
     {styleName === null
-      ? <button class="btn tonal" disabled={!ruleLines.length} onClick={() => setStyleName("")}>{t("save style as…")}</button>
+      ? <button type="button" class="btn tonal" disabled={!ruleLines.length} onClick={() => setStyleName("")}>{t("save style as…")}</button>
       : <><TextField bare className="" label={t("style name")} placeholder={t("style name")} value={styleName}
           onInput={(event) => setStyleName(event.currentTarget.value)} />
-        <button class="btn tonal" disabled={!styleName.trim()} onClick={handleSaveStyle}>{t("save")}</button></>}
-    <button class="btn tonal" disabled={!ticked.length || !canInsert} title={canInsert ? "" : t("open generate's prompts step, then “from an image”, to insert")}
+        <button type="button" class="btn tonal" disabled={!styleName.trim()} onClick={handleSaveStyle}>{t("save")}</button></>}
+    <button type="button" class="btn tonal" disabled={!ticked.length || !canInsert} title={canInsert ? "" : t("open generate's prompts step, then “from an image”, to insert")}
       onClick={() => onInsert(true)}>{t("replace anchor")}</button>
-    <button class="btn filled" disabled={!ticked.length || !canInsert} title={canInsert ? "" : t("open generate's prompts step, then “from an image”, to insert")}
+    <button type="button" class="btn filled" disabled={!ticked.length || !canInsert} title={canInsert ? "" : t("open generate's prompts step, then “from an image”, to insert")}
       onClick={() => onInsert(false)}>{t("insert {n}", { n: ticked.length })}</button>
   </>;
 }

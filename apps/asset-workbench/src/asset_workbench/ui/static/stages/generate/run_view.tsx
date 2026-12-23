@@ -77,7 +77,7 @@ export function RunView(props: RunViewProps): JSX.Element | null {
     {runImages.length === 0 && failed.length === 0 && images.length > 0 && <div class="stage-body">
       <EmptyState inline icon={IconImage} className="run-empty"
         title={tx("{images} in this game", { images: <b>{tn(images.length, "{n} image", "{n} images")}</b> })}
-        action={<button class="btn tonal small" onClick={props.goGallery}>{t("review in assets →")}</button>} />
+        action={<button type="button" class="btn tonal small" onClick={props.goGallery}>{t("review in assets →")}</button>} />
     </div>}
   </>;
 }
@@ -86,8 +86,8 @@ export function RunView(props: RunViewProps): JSX.Element | null {
 // the assets on this tab's.
 function ReviewRun({ run, goGallery, goReview }: Pick<RunViewProps, "run" | "goGallery" | "goReview">): JSX.Element {
   const waiting = useWaiting([run.runJobs], run.images)(run.runJobs);
-  if (!waiting) return <button class="btn tonal" onClick={goGallery}>{t("review in assets →")}</button>;
-  return <button class="btn tonal" title={t("review what this run made")} onClick={() => goReview(run.runJobs)}>
+  if (!waiting) return <button type="button" class="btn tonal" onClick={goGallery}>{t("review in assets →")}</button>;
+  return <button type="button" class="btn tonal" title={t("review what this run made")} onClick={() => goReview(run.runJobs)}>
     {tn(waiting, "review {n} →", "review {n} →")}</button>;
 }
 

@@ -112,7 +112,7 @@ function JobHead({ job, counts, controls, waiting, onStop, aside }: JobHeadProps
     <span class="grow"></span>
     {aside}
     {controls && <HeadControls job={job} isPaused={isPaused} controls={controls} waiting={waiting} onStop={stop} />}
-    {!controls && onStop && <button class="btn tonal" disabled={job.cancelling} onClick={onStop}>{t("stop after this image")}</button>}
+    {!controls && onStop && <button type="button" class="btn tonal" disabled={job.cancelling} onClick={onStop}>{t("stop after this image")}</button>}
   </div>;
 }
 

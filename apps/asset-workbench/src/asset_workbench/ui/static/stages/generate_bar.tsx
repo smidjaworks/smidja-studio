@@ -71,7 +71,7 @@ export function RenderBar({ prompts, per, seconds, blocker, rendering, waiting =
     </div>
     <span class="grow"></span>
     {!comfyDown && <RenderState blocker={blocker} isRendering={rendering} waiting={waiting} onBlocker={onBlocker} />}
-    <button class="btn filled" disabled={!!blocker || comfyDown} onClick={onRender}>
+    <button type="button" class="btn filled" disabled={!!blocker || comfyDown} onClick={onRender}>
       {rendering ? t("queue {what}", { what: unit.count(total) }) : t("render {what}", { what: unit.count(total) })}</button>
   </div>;
 }

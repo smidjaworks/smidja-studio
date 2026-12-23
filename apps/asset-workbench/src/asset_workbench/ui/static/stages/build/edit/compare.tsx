@@ -158,7 +158,7 @@ function CompareTile({ variant, tile, isOn, busy, picture, pointer, onUse }: Com
           {tile && url ? t("{pct}% cleared", { pct: Math.round(tile.cleared! * 100) }) + (tile.faded ? " · " + t("{n} faded", { n: tile.faded }) : "") : "" /* a keyed tile has its stats */}
         </span>
         <span class="grow"></span>
-        <button class={"btn small " + (isOn ? "filled" : "tonal")} disabled={busy || !url} onClick={() => onUse(variant)}>
+        <button type="button" class={"btn small " + (isOn ? "filled" : "tonal")} disabled={busy || !url} onClick={() => onUse(variant)}>
           {isOn ? t("in use") : t("use this")}
         </button>
       </div>
@@ -201,7 +201,7 @@ export function CompareView({ index, frame, frameCount, knobsFor, baseKey, revis
           {tw(v.label)}: {tiles[v.id].error!.split(";")[0] /* a refused tile has its error */}
         </span>)}
         <ZoomBox zoom={view.z} onZoom={zoomCentre} />
-        <button class="btn tonal small" onClick={onClose}>{t("close")}</button>
+        <button type="button" class="btn tonal small" onClick={onClose}>{t("close")}</button>
       </div>
       <div class="compare-grid" ref={grid} style={columns}>
         {shown.map((variant) => <CompareTile key={variant.id} variant={variant} tile={tiles[variant.id]} isOn={inUse === variant.id}

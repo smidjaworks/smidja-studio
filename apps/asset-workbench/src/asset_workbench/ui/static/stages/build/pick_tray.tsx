@@ -73,7 +73,7 @@ function PicksBar(props: PicksTrayProps): JSX.Element {
       </div>
       <PicksLoop picks={picks} revision={revision} />
       <div class="picks-save">
-        <button class="btn filled" disabled={!picks.length || isSaving} aria-busy={isSaving} onClick={onSave} title={saveTitle}>{saveLabel}</button>
+        <button type="button" class="btn filled" disabled={!picks.length || isSaving} aria-busy={isSaving} onClick={onSave} title={saveTitle}>{saveLabel}</button>
         {next && <span class="count">{next}</span>}
       </div>
     </div>

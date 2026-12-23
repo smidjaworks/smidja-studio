@@ -79,7 +79,7 @@ export function PromptsJob({ job, count, onStop }: PromptsJobProps): JSX.Element
       <span class="job-title">{job.stalled ? LOST : job.cancelling ? t("Stopping…") : t("Writing prompts")}</span>
       <span class="grow"></span>
       <span class="mono">{clock(job.elapsed_ms)}</span>
-      <button class="btn tonal" disabled={job.cancelling} onClick={onStop}>{t("stop")}</button>
+      <button type="button" class="btn tonal" disabled={job.cancelling} onClick={onStop}>{t("stop")}</button>
     </div>
     <Phases phase={job.phase} />
     <div class="job-line">
@@ -109,8 +109,8 @@ export function PromptsOutcome({ incomplete, received, wanted, onKeep, onRetry }
     {!!incomplete.error && <div class="job-error">{errorText(incomplete.error)}</div>}
     <p class="hint">{t("The {n} it already wrote are kept below.", { n: received })}</p>
     <div class="job-actions">
-      <button class="btn filled" onClick={onRetry}>{t("start over")}</button>
-      <button class="btn tonal" onClick={onKeep}>{t("keep these {n}", { n: received })}</button>
+      <button type="button" class="btn filled" onClick={onRetry}>{t("start over")}</button>
+      <button type="button" class="btn tonal" onClick={onKeep}>{t("keep these {n}", { n: received })}</button>
     </div>
   </div>;
 }
@@ -128,7 +128,7 @@ export function WaitingRenders({ queued, onCancel }: WaitingRendersProps): JSX.E
       <span class="wl-title">{t("Waiting")}</span>
       <span class="hint">{tn(queued.length, "{n} render · each starts when the one before ends", "{n} renders · each starts when the one before ends")}</span>
       <span class="grow"></span>
-      <button class="btn tonal small" onClick={() => queued.forEach((waiting) => onCancel(waiting.id))}>{t("cancel all waiting")}</button>
+      <button type="button" class="btn tonal small" onClick={() => queued.forEach((waiting) => onCancel(waiting.id))}>{t("cancel all waiting")}</button>
     </div>
     <ol class="wlist">
       {queued.map((waiting, index) => <li class="wrow" key={waiting.id}>

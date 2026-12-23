@@ -177,7 +177,7 @@ function EditorFoot({ editor }: { editor: Editor }): JSX.Element {
         : null}
       <PreviewFile knobs={knobs} set={draft.set} item={item} dirty={draft.dirty} onWrite={actions.writeFile} />
       {item && <div class="anim-foot">
-        <button class="btn text danger" onClick={actions.remove}>{t("remove \"{name}\" from the sheet…", { name: item.name })}</button>
+        <button type="button" class="btn text danger" onClick={actions.remove}>{t("remove \"{name}\" from the sheet…", { name: item.name })}</button>
       </div>}
     </>
   );

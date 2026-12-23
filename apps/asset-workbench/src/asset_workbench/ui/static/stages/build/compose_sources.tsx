@@ -101,7 +101,7 @@ export function SourceDrawer({ data, sheet, Gallery, replacing, onAdd, onClose }
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); setTab("file"); addFiles(e.dataTransfer!.files); }}>
       <div class="cs-head"><b>{replacing ? t("replace the source") : t("add a layer")}</b>
-        <button class="btn text small" onClick={onClose}>{t("close")}</button></div>
+        <button type="button" class="btn text small" onClick={onClose}>{t("close")}</button></div>
       <Tabs label={t("where the pictures come from")} className="cs-tabs" value={tab} tabs={tabs().filter(([key]) => key !== "gallery" || Gallery)} onChange={setTab} panel={panel} />
       <TabPanel panel={panel} value={tab}>
       {tab === "sheets" && <SheetsTab picks={picks} sheet={sheet} />}
@@ -121,7 +121,7 @@ export function SourceDrawer({ data, sheet, Gallery, replacing, onAdd, onClose }
         <span class="note">{summaryOf(picks, sheet)}</span>
         {!replacing && <Select label={t("ride")} title={t("the point of the base it rides")} value={picks.point}
           options={data.base.points.length ? data.base.points : [picks.point || "hand"]} onChange={(e) => picks.setPoint(e.currentTarget.value)} />}
-        <button class="btn filled" disabled={!source} onClick={() => { if (source) onAdd(source); }}>{replacing ? t("replace") : t("add layer")}</button>
+        <button type="button" class="btn filled" disabled={!source} onClick={() => { if (source) onAdd(source); }}>{replacing ? t("replace") : t("add layer")}</button>
       </div>
     </div>
   );

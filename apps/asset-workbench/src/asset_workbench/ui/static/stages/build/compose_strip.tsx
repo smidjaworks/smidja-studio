@@ -26,7 +26,7 @@ export function FrameStrip({ set, count, range, onRange }: FrameStripProps): JSX
       </div>
       <div class="cs-strip-foot">
         <span class="count">{t("frames {first}–{last} of {count}", { first: first + 1, last: last + 1, count })}</span>
-        <button class="btn text small" disabled={first === 0 && last === count - 1} onClick={() => onRange(0, count - 1)}>{t("all")}</button>
+        <button type="button" class="btn text small" disabled={first === 0 && last === count - 1} onClick={() => onRange(0, count - 1)}>{t("all")}</button>
       </div>
     </div>
   );

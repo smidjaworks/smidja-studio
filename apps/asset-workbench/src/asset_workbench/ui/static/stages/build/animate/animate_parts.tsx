@@ -39,7 +39,7 @@ export function AnimHead({ name, onName, summary, dirty, taken, canSave, onSave 
       <span class="anim-sum">{summary}
         {dirty ? <span class="unsaved"> {t("· not saved")}</span> : null}</span>
       <span class="anim-acts">
-        <button class="btn filled" disabled={!canSave} onClick={onSave}
+        <button type="button" class="btn filled" disabled={!canSave} onClick={onSave}
           title={taken ? t("another animation on this sheet has that name") : t("keep it in the sheet's atlas, where the engine exports read it")}>
           {t("save to sheet")}</button>
       </span>

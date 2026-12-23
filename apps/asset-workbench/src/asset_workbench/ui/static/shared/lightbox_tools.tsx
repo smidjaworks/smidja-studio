@@ -72,7 +72,7 @@ export function LightboxFoot({ item, useLabel, isKept, onUse, onKeep }: FootProp
   return (
     <>
       <span class="grow"></span>
-      {onUse && <button class="btn filled" onClick={() => onUse(item)}>{useLabel}</button>}
+      {onUse && <button type="button" class="btn filled" onClick={() => onUse(item)}>{useLabel}</button>}
       {onKeep && <KeepButton isKept={isKept} onKeep={() => onKeep(item)} />}
     </>
   );

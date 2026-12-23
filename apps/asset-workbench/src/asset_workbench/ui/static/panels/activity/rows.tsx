@@ -39,7 +39,7 @@ function RowFoot({ shape, onOpen }: { shape: Shape; onOpen: () => void }): JSX.E
     <div class="rl-foot row gap-6">
       {shape.chips.map((chip) => <span class="rl-chip mono" key={chip}>{chip}</span>)}
       <span class="grow"></span>
-      {shape.open && <button class="rl-open" onClick={onOpen}>
+      {shape.open && <button type="button" class="rl-open" onClick={onOpen}>
         {shape.open}</button>}
     </div>
   );
@@ -64,7 +64,7 @@ export function EventRow({ event, isLast, isExpanded, onToggle, onActivate }: Ev
       <span class={classes("rl-node", shape.tint)}><Icon size="sm" /></span>
       <div class={"rl-card" + (isExpanded ? " open" : "")}>
         <div class="rl-top">
-          <button class="rl-main" disabled={!shape.stage}
+          <button type="button" class="rl-main" disabled={!shape.stage}
             title={shape.stage ? t("jump to {stage}", { stage: shape.stage }) : ""} onClick={() => onActivate(event, shape)}>
             <span class="rl-label">{shape.label}</span>
           </button>

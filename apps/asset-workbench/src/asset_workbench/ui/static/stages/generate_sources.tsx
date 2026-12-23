@@ -99,7 +99,7 @@ function OneRow({ label, one, disabled, field, onChoose, onToGallery }: OneRowPr
   return <div class={"source-row source-drop" + (isOver ? " over" : "")} {...drop}
     aria-label={t("{name}: drop or paste a picture here", { name: label })}>
     <SlotThumb image={one} text={isOver ? t("drop") : t("none")} />
-    <button class="btn tonal" disabled={disabled} onClick={onChoose}>
+    <button type="button" class="btn tonal" disabled={disabled} onClick={onChoose}>
       {one ? t("change") : t("choose from assets")}</button>
     {one && one.kept
       ? <span class="source-own">
@@ -128,7 +128,7 @@ function Filmstrip({ prompts, images, imageOf, disabled, onChoose, onMany, many,
     </ul>
     <div class={"filmstrip-side source-drop stack gap-10" + (isOver ? " over" : "")} {...drop}>
       <div class="source-choose">
-        <button class="btn tonal" disabled={disabled || !prompts[at]} onClick={() => onChoose(at, field.assign)}>
+        <button type="button" class="btn tonal" disabled={disabled || !prompts[at]} onClick={() => onChoose(at, field.assign)}>
           {many[at] ? t("change prompt {n}'s picture…", { n: padded(at) }) : t("choose prompt {n}'s picture…", { n: padded(at) })}</button>
         <span class="source-hint">{t("or drop or paste pictures from disk")}</span>
       </div>
@@ -136,9 +136,9 @@ function Filmstrip({ prompts, images, imageOf, disabled, onChoose, onMany, many,
       {note && <div class="source-note" role="status">{note.text}
         <button type="button" class="btn text small" onClick={() => { onMany(note.before); field.setNote(null); }}>{t("undo")}</button></div>}
       <div class="source-tools">
-        <button class="btn tonal small" disabled={disabled} onClick={field.fillRest}>{t("fill the rest with this one")}</button>
-        <button class="btn tonal small" disabled={disabled || !images.length} onClick={field.cycle}>{t("cycle through the renders")}</button>
-        <button class="btn text small" disabled={disabled} onClick={() => onMany({})}>{t("clear all")}</button>
+        <button type="button" class="btn tonal small" disabled={disabled} onClick={field.fillRest}>{t("fill the rest with this one")}</button>
+        <button type="button" class="btn tonal small" disabled={disabled || !images.length} onClick={field.cycle}>{t("cycle through the renders")}</button>
+        <button type="button" class="btn text small" disabled={disabled} onClick={() => onMany({})}>{t("clear all")}</button>
       </div>
     </div>
   </div>;

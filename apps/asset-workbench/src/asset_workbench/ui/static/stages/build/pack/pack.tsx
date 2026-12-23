@@ -151,7 +151,7 @@ export function PackStage({ stage, sheet: sheetName, onSaved, onAssign, startVie
             <AnimationsLine animations={saved.animations} toMake={toMakeOf(sets, name, saved.animations)} name={name}
               onEdit={view !== "animations" ? () => setView("animations") : null} />
           </div>
-          <button class="btn filled" disabled={!layout} onClick={save}>
+          <button type="button" class="btn filled" disabled={!layout} onClick={save}>
             {exporting ? tn(exporting, "save sheet + {n} export", "save sheet + {n} exports") : t("save sheet")}
           </button>
         </div>

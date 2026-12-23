@@ -57,7 +57,7 @@ function ActivityButton({ shell }: TitleBarProps): JSX.Element {
   const { unseen } = shell;
   return (
     <>
-      <button class={"activity-btn" + (activity.isShown ? " on" : "")} aria-pressed={activity.isShown}
+      <button type="button" class={"activity-btn" + (activity.isShown ? " on" : "")} aria-pressed={activity.isShown}
         title={activity.isPinned ? t("unpin the history bar") : t("recent history")}
         aria-label={t("history") + (unseen ? t(", {n} new", { n: unseen }) : "")}
         onClick={activity.toggle}>
@@ -75,7 +75,7 @@ function LogButton({ shell }: TitleBarProps): JSX.Element {
   const { isOpen, setOpen, errors } = shell.logDock;
   return (
     <>
-      <button class={"activity-btn log-btn" + (isOpen ? " on" : "")} aria-pressed={isOpen}
+      <button type="button" class={"activity-btn log-btn" + (isOpen ? " on" : "")} aria-pressed={isOpen}
         title={isOpen ? t("close the log") : t("the log: what changed, and what was sent to ComfyUI and the LLM")}
         aria-label={t("log") + (errors ? tn(errors, ", {n} new error", ", {n} new errors") : "")}
         onClick={() => setOpen(!isOpen)}>

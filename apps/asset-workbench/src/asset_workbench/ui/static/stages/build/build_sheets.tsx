@@ -22,9 +22,9 @@ export function StartBuild({ build }: { build: BuildBase }): JSX.Element {
     <>
       <EmptyState className="start-build" icon={IconFilm} title={t("start with some frames")}
         action={<div class="start-doors">
-          <button class="btn filled" onClick={() => sheets.open("importing", "folder")}>{t("from a folder of images")}</button>
-          <button class="btn filled" onClick={() => sheets.open("importing", "video")}>{t("from a video")}</button>
-          <button class="btn tonal" onClick={props.onNewSet}>{t("from your renders")}</button>
+          <button type="button" class="btn filled" onClick={() => sheets.open("importing", "folder")}>{t("from a folder of images")}</button>
+          <button type="button" class="btn filled" onClick={() => sheets.open("importing", "video")}>{t("from a video")}</button>
+          <button type="button" class="btn tonal" onClick={props.onNewSet}>{t("from your renders")}</button>
         </div>}>{t("import a folder of images or a video, or build a set from the renders you kept")}</EmptyState>
       <ImportFor build={build} />
     </>

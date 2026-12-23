@@ -195,7 +195,7 @@ function AssetsShown({ parts, grid, tile, tabNames, workflows }: AssetsBodyProps
   const { pages } = list;
   const more = pages.hasMore && <div class="lib-more" ref={grid.sentinelRef}>
     <span class="hint">{t("showing {n} of {total}", { n: list.all.length, total: pages.total })}</span>
-    <button class="btn tonal" onClick={pages.more}>{t("show {n} more", { n: Math.min(PAGE, pages.total - list.all.length) })}</button>
+    <button type="button" class="btn tonal" onClick={pages.more}>{t("show {n} more", { n: Math.min(PAGE, pages.total - list.all.length) })}</button>
   </div>;
   if (list.seeing.view === "details") {
     return <div class="assets-list" onClick={grid.clickAway}>

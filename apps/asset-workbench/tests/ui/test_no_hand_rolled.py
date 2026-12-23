@@ -85,6 +85,27 @@ PATTERNS = {
             "app:ui/query_input.tsx",
         },
     ),
+    # untyped, a button in a <form> sends it: every button says what it is
+    'a button with no type (type="button")': (
+        r"<button(?![\w-])(?!" + _TAG + r"\btype=)" + _TAG + ">",
+        set(),
+    ),
+    "a line of parts put together by hand (lib/format.ts joined)": (
+        r'filter\(Boolean\)\.join\(" · "\)',
+        {"app:lib/format.ts"},
+    ),
+    "reduced motion asked of the browser by hand (lib/motion.ts isMotionReduced)": (
+        r"matchMedia\([\"'`]\(prefers-reduced-motion",
+        {"app:lib/motion.ts"},
+    ),
+    "a stored value read by hand (lib/stored.ts readStored)": (
+        r"JSON\.parse\((?:session|local)Storage",
+        {"app:lib/stored.ts"},
+    ),
+    "a pipeline found by its ref by hand (shared/pipelines_model.ts workflowOf)": (
+        r"\.ref === (\w+) \|\| \w+\.name === \1",
+        {"app:shared/pipelines_model.ts"},
+    ),
     # written out (`class="btn small"`) or built (`class={"btn " + …}`, a weight nowhere in it)
     # review 2026-12-20, P-14: an icon alone on a button is IconButton, its label its tooltip too
     "an icon button of its own (IconButton)": (

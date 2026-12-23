@@ -112,7 +112,7 @@ function TextBlock({ label, text, onCopy }: TextBlockProps): JSX.Element {
       <div class="lbx-block-head">
         <span class="lbx-label">{label}</span>
         <span class="grow"></span>
-        <button class="btn tonal small" onClick={() => onCopy(text)}><IconCopy size="sm" /> {t("copy")}</button>
+        <button type="button" class="btn tonal small" onClick={() => onCopy(text)}><IconCopy size="sm" /> {t("copy")}</button>
       </div>
       <ClampText className="lbx-text" text={text} lines={6} />
     </section>

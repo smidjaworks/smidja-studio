@@ -74,7 +74,7 @@ export function FlipEditor(props: FlipEditorProps): JSX.Element {
           value={name} onInput={(e: { currentTarget: { value: string } }) => setName(e.currentTarget.value)} />
         <span class="anim-sum">{t("{played} played · {ms} ms · flip of \"{source}\"", { played: source.frames.length, ms, source: source.name })}</span>
         <span class="anim-acts">
-          <button class="btn filled" disabled={!trimmed || isTaken || isSame} onClick={store}
+          <button type="button" class="btn filled" disabled={!trimmed || isTaken || isSame} onClick={store}
             title={isTaken ? t("another animation on this sheet has that name") : t("keep it in the sheet's atlas; its mirrored frames go on the sheet")}>
             {t("save to sheet")}</button>
         </span>
@@ -87,7 +87,7 @@ export function FlipEditor(props: FlipEditorProps): JSX.Element {
       <p class="anim-hint">{tx("Godot, Aseprite and Unity get it as a plain animation: the mirrored frames are packed onto the sheet. The atlas also says {flipOf} and {flip}, for an engine that would rather flip at play.",
         { flipOf: <code>flip_of</code>, flip: <code>flip</code> })}</p>
       {item && <div class="anim-foot">
-        <button class="btn text danger" onClick={remove}>{t("remove \"{name}\" from the sheet…", { name: item.name })}</button>
+        <button type="button" class="btn text danger" onClick={remove}>{t("remove \"{name}\" from the sheet…", { name: item.name })}</button>
       </div>}
     </div>
   );

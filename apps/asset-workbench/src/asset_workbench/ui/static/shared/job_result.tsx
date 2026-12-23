@@ -29,9 +29,9 @@ function ResultHead({ images, failed, unfinished, isStopped, onRetry }: ResultHe
       : <TickIcon className={"jtick" + (failedCount ? " warn" : "")} stroke={3} />}
     <span class="job-title">{resultTitle(images, failedCount, images.length + failedCount + unfinished.length, isStopped)}</span>
     <span class="grow"></span>
-    {isStopped && unfinished.length > 0 && onRetry && <button class="btn tonal small" onClick={() => onRetry(unfinished)}>
+    {isStopped && unfinished.length > 0 && onRetry && <button type="button" class="btn tonal small" onClick={() => onRetry(unfinished)}>
       {t("render the other {n}", { n: unfinished.length })}</button>}
-    {failedCount > 0 && onRetry && <button class="btn filled" onClick={() => onRetry(failed)}>{failedCount === 1
+    {failedCount > 0 && onRetry && <button type="button" class="btn filled" onClick={() => onRetry(failed)}>{failedCount === 1
         ? t("render the failed one again") : t("render the {n} failed ones again", { n: failedCount })}</button>}
   </div>;
 }
