@@ -173,6 +173,11 @@ def _() -> None:
 @step("the caption drags the window")
 def _() -> None:
     window = only_window()
+    keys("Escape")  # the import dialog, whose backdrop covers the caption
+    wait_for(
+        "the dialog gone",
+        lambda: not page("^http").run("!!document.querySelector('[role=dialog]')"),
+    )
     left, top, _, _ = bounds(window)
     xdo("windowactivate", "--sync", window)
     xdo("mousemove", "--sync", left + 420, top + 20, "mousedown", 1)
@@ -194,12 +199,13 @@ def _() -> None:
     assert not servers(), f"left running: {servers()}"
 
 
-@step("the next start is where the game's window was")
+@step("a game's window comes back where it was")
 def _() -> None:
     global app
-    app = start("--open", str(FOX))
-    wait_for("the game's page", lambda: page(f"/games/{game_id(FOX)}/"), 40)
-    wait_for("the place", lambda: bounds(only_window()) == PLACE, 5)
+    app = start()
+    wait_for("the landing page", landed)
+    post(f"game:open:{game_id(FOX)}", "^http")
+    wait_for("its window at its place", lambda: PLACE in map(bounds, windows(TITLE)))
 
 
 @step("closing the last window ends everything")
@@ -208,7 +214,7 @@ def _() -> None:
         "its words", lambda: page("/games/").run("document.body.innerText.includes('history')")
     )
     post("window:close", "/games/")
-    wait_for("the games window back", landed)
+    only_window()
     post("window:close", "^http")
     app.wait(20)
     assert not servers(), f"left running: {servers()}"
