@@ -3133,22 +3133,6 @@
                 "code": "reportUnknownParameterType",
                 "range": {
                     "startColumn": 8,
-                    "endColumn": 15,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportMissingTypeArgument",
-                "range": {
-                    "startColumn": 25,
-                    "endColumn": 29,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportUnknownParameterType",
-                "range": {
-                    "startColumn": 8,
                     "endColumn": 13,
                     "lineCount": 1
                 }

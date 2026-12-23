@@ -67,7 +67,7 @@ class PickSaveBody(BaseModel):
 
 @router.get("/pick/frames.json")
 def frames(workbench: Workbench = Depends(get_workbench)) -> dict:
-    return workbench.pick.payload()
+    return dict(workbench.pick.payload())
 
 
 @router.get("/pick/sizes.json")
@@ -102,7 +102,7 @@ def frame(index: int, workbench: Workbench = Depends(get_workbench)) -> Response
 @router.post("/pick/group")
 def group(body: RegroupBody, workbench: Workbench = Depends(get_workbench)) -> dict:
     workbench.require_revision("pick", body.revision)
-    return workbench.pick.regroup(**body.knobs())
+    return dict(workbench.pick.regroup(**body.knobs()))
 
 
 @router.post("/pick/save")

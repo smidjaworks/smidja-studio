@@ -69,6 +69,28 @@ class _Counted(TypedDict):
     stretch: Stretch
 
 
+class PickFrame(TypedDict):
+    """One frame of the folder as the page sees it, with its run and whether it is suggested."""
+
+    index: int
+    name: str
+    sharpness: float
+    group: int
+    group_size: int
+    suggested: bool
+    stands_for: int | None
+
+
+class PickPayload(TypedDict):
+    """The whole folder as the page sees it."""
+
+    folder: str
+    count: int
+    knobs: dict[str, object]
+    stretch: Stretch | None
+    frames: list[PickFrame]
+
+
 class PickStage:
     """The measured folder, the runs it falls into, and where a save lands.
 
@@ -251,7 +273,7 @@ class PickStage:
         count: int = 8,
         loop: bool = False,
         within: tuple[int, int] | None = None,
-    ) -> dict:
+    ) -> PickPayload:
         """Rebuild the runs under new knobs, from the stats already held, and answer them
         (``payload``). One at a time, the answer included: of two asked at once (a range dragged),
         each is answered with its own picks and the later one stays.
@@ -291,7 +313,7 @@ class PickStage:
             )
             return self.payload()
 
-    def payload(self) -> dict:
+    def payload(self) -> PickPayload:
         """The whole folder as the page sees it."""
         with self._lock:
             suggested = {item.path for item in self.suggested}
