@@ -45,7 +45,7 @@ function NodesCell({ compat, wf }: PresetProps): JSX.Element | null {
 type PipelinesOptions = { current?: string | null; onCleared?: (() => void) | null; onChanged?: (() => void) | null };
 
 // The presets and the ComfyUI check of them, and what changes them: import, copy, remove, kind.
-// `onCopied()` after an import or a copy is kept.
+// `onChanged()` after each, for whoever holds the list too; `onCopied()` after an import or a copy is kept.
 function usePipelines({ current, onCleared, onChanged, onCopied }: PipelinesOptions & { onCopied: () => void }) {
   const showBanner = useBanner();
   const [workflows, setWorkflows] = useWorkflowList();
@@ -53,6 +53,7 @@ function usePipelines({ current, onCleared, onChanged, onCopied }: PipelinesOpti
   const copy = (path: string, scope: string, line: (workflow: Workflow, check: WorkflowCheck) => string) =>
     api.generate.importWorkflow(path, scope).then((data) => {
       setWorkflows(data.workflows);
+      if (onChanged) onChanged();
       onCopied();
       const check = data.check;
       // A pipeline this ComfyUI cannot run is still kept; the toast warns until it is read.
@@ -60,6 +61,7 @@ function usePipelines({ current, onCleared, onChanged, onCopied }: PipelinesOpti
     }).catch((error) => showBanner.error(error));
   const remove = (wf: Workflow) => api.generate.removeWorkflow(wf.ref).then((data) => {
     setWorkflows(data.workflows);
+    if (onChanged) onChanged();
     if (current && data.pipeline == null && onCleared) onCleared();
     showBanner.done(t("removed {name}", { name: wf.name }));
   }).catch((error) => showBanner.error(error));
