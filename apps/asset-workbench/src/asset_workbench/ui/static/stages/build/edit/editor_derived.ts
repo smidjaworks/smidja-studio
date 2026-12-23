@@ -14,6 +14,7 @@ import type { Scope } from "./panel_parts.js";
 import type { StepTarget } from "./set_steps.js";
 import type { Frame } from "./model/types.js";
 import { isKeyColour, toHex } from "../../../ui/color_model.js";
+import type { Rgb } from "../../../ui/color_model.js";
 import { t } from "../../../lib/i18n.js";
 
 // The frames a stroke lands on beyond this one, and what the buttons call them.
@@ -65,12 +66,41 @@ export function opaqueSource(f: Frame): boolean {
   return f.opaqueSource;
 }
 
-// The frame's own background as a hex, when it is a colour to key by (its top-left pixel, before
-// any edit); null for any other, and for a frame already cut.
+// The commonest colour of a picture's four outermost rings of pixels: the mean of the fullest bin of
+// near shades, since a model paints a flat background with some noise and shades the last pixel most.
+// The server reads a render's alike (features/make/backgrounds.py: two rings of a small copy).
+const RING = 4;
+function borderColour(pixels: ArrayLike<number>, width: number, height: number): Rgb {
+  const bins = new Map<number, { n: number; r: number; g: number; b: number }>();
+  let main = { n: 0, r: 0, g: 0, b: 0 };
+  const count = (x: number, y: number): void => {
+    const i = (y * width + x) * 4;
+    const [r, g, b] = [pixels[i], pixels[i + 1], pixels[i + 2]];
+    const code = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+    const bin = bins.get(code) || { n: 0, r: 0, g: 0, b: 0 };
+    bins.set(code, bin);
+    bin.n += 1; bin.r += r; bin.g += g; bin.b += b;
+    if (bin.n > main.n) main = bin;
+  };
+  for (let y = 0; y < height; y++) {
+    const isEdgeRow = y < RING || y >= height - RING;
+    for (let x = 0; x < width; x++) {
+      if (!isEdgeRow && x === RING) x = Math.max(RING, width - RING);
+      count(x, y);
+    }
+  }
+  const mean = (sum: number): number => Math.round(sum / Math.max(1, main.n));
+  return { r: mean(main.r), g: mean(main.g), b: mean(main.b) };
+}
+
+// The frame's own background as a hex, when it is a colour to key by (read off its border, before
+// any edit); null for any other, and for a frame already cut. Worked out once per frame.
 export function keyBackdrop(f: Frame): string | null {
-  const [r, g, b, alpha] = f.orig;
-  const rgb = { r, g, b };
-  return alpha === 255 && isKeyColour(rgb) ? toHex(rgb) : null;
+  if (f.keyBackdrop === undefined) {
+    const rgb = opaqueSource(f) ? borderColour(f.orig, f.origSize.width, f.origSize.height) : null;
+    f.keyBackdrop = rgb && isKeyColour(rgb) ? toHex(rgb) : null;
+  }
+  return f.keyBackdrop;
 }
 
 // Cleaned: a frame held with a key or hand work.

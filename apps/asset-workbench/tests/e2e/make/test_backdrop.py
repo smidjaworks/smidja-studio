@@ -7,6 +7,7 @@ import re
 
 from conftest import choose, chosen, get_json, post_json, seed_prompts
 from make.test_source_images import _edit_pipeline
+from PIL import ImageDraw
 from playwright.sync_api import expect
 
 from e2e.conftest import (
@@ -99,13 +100,28 @@ def test_a_preset_that_changes_a_part_keeps_the_background_until_one_is_chosen(
     expect(chosen(options, "background")).to_have_attribute("data-value", "green")
 
 
-def test_a_frame_on_magenta_offers_to_clear_the_gaps_too(workbench, page, tmp_path):
-    def on_magenta(n: int):
-        return painted_art(n, background=(255, 0, 255, 255))
+def _shaded(n: int, background=(254, 51, 229, 255), edge=(200, 90, 190, 255)):
+    """Art on a colour as a model paints it: near the one asked for, and its last pixel off it."""
+    art = painted_art(n, background=background)
+    ImageDraw.Draw(art).rectangle((0, 0, art.width - 1, art.height - 1), outline=edge)
+    return art
 
-    import_set(workbench, tmp_path, on_magenta, count=1)
+
+def test_a_frame_on_a_shaded_magenta_offers_the_settings_that_clear_it(workbench, page, tmp_path):
+    import_set(workbench, tmp_path, _shaded, count=1)
     open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
-    offer = panel.get_by_role("button", name="remove it everywhere")
+    offer = panel.get_by_role("button", name="use settings for this background")
+    expect(panel.get_by_text("the background is #fe33e5")).to_be_visible()
     offer.click()
     expect(offer).to_have_count(0)
+    expect(panel.get_by_role("slider", name="tolerance", exact=True)).to_have_value("48")
+    expect(panel.get_by_role("checkbox", name="despill faded edges")).to_be_checked()
+
+
+def test_a_frame_on_white_is_offered_nothing(workbench, page, tmp_path):
+    import_set(workbench, tmp_path, painted_art, count=1)
+    open_stage(page, workbench, "edit")
+    panel = page.locator(".edit-panel")
+    expect(panel.get_by_role("slider", name="tolerance", exact=True)).to_be_visible()
+    expect(panel.get_by_role("button", name="use settings for this background")).to_have_count(0)

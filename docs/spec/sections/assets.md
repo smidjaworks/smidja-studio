@@ -265,7 +265,8 @@ step and the library place of before are this one place.
   know what uses them, never that nothing does. One asset and a selection ask the same way, and
   removing stays allowed). Kept and star state,
   tags, a busy-background warning (the border is not one flat colour, so removing the background
-  will leave fringes; measured once per render by `features/make/backgrounds.py`), or *other bg*, for
+  will leave fringes; a magenta or green may shade further, since edit offers a key that clears it;
+  measured once per render by `features/make/backgrounds.py`), or *other bg*, for
   a flat border that is not the colour the render was asked for (`missed`).
 - **Tracks** (`shared/track_player.tsx`, players canvas 2026-10-23, A2 + A3). The waveform is
   drawn by the page from the track's peaks (`GET /generate/peaks/{id}`, `GET /library/peaks/{id}`;

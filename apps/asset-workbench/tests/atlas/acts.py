@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import json
 import re
+import tempfile
 from collections.abc import Callable
+from pathlib import Path
 
-from conftest import FakeComfyClient, get_json, until
+from conftest import FakeComfyClient, get_json, post_json, until
+from e2e.conftest import painted_art
 from playwright.sync_api import Locator, Page
 
 WRITTEN_PROMPT = (
@@ -130,6 +133,17 @@ def frame_set(name: str) -> Act:
         page.get_by_role("menuitem", name=re.compile(f"^{re.escape(name)}( |$)")).first.click()
 
     return run
+
+
+def magenta_set(page: Page) -> None:
+    """A set of one frame on the magenta a model paints, imported and open. It joins the game's
+    sets, so a state that takes it comes after the others."""
+    folder = Path(tempfile.mkdtemp(prefix="on-magenta-"))
+    painted_art(0, block=16, background=(254, 51, 229, 255)).save(folder / "idle_0.png")
+    source = {"source": "folder", "path": str(folder), "name": "on-magenta"}
+    status, answer = post_json(page.url.split("/#")[0], "/build/frames/import", source)
+    assert status == 200, answer
+    page.reload()
 
 
 def writes(page: Page) -> None:

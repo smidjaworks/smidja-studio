@@ -67,6 +67,7 @@ export type Frame = {
   exported?: { version: number; entry: FrameWork | null };
   painted?: { key: string; ids: Set<string> };
   opaqueSource?: boolean;
+  keyBackdrop?: string | null;
 };
 
 // The frames of a set held in memory, by index.

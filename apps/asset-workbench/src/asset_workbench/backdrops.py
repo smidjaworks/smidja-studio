@@ -5,6 +5,7 @@ what each is in hex. Kept in base, since the setting (``render_backdrop``) and t
 
 from __future__ import annotations
 
+import colorsys
 import re
 from collections.abc import Mapping
 
@@ -29,6 +30,19 @@ def hex_of(value: str | None) -> str | None:
     if not value or value == NONE:
         return None
     return NAMED.get(value, value)
+
+
+# The hues a model paints "magenta" and "green" in (degrees), and how full they stay. The page's
+# copy is ui/color_model.ts `isKeyColour`.
+_KEY_HUES = ((285, 330), (100, 140))
+_KEY_LEAST_S, _KEY_LEAST_V = 0.65, 0.7
+
+
+def is_key_colour(rgb: tuple[int, int, int]) -> bool:
+    """Whether ``rgb`` is a magenta or green a background is painted in to be keyed."""
+    h, s, v = colorsys.rgb_to_hsv(*(channel / 255 for channel in rgb))
+    full = s >= _KEY_LEAST_S and v >= _KEY_LEAST_V
+    return full and any(low <= h * 360 <= high for low, high in _KEY_HUES)
 
 
 def default_of(settings: Mapping[str, object]) -> str:

@@ -19,7 +19,7 @@ from PIL import Image
 from background_remover import border_flatness
 from background_remover.color import BUSY_SHARE
 
-from ...backdrops import hex_of
+from ...backdrops import hex_of, is_key_colour
 from .made_with import backdrop_of
 from .palette_use import to_rgb
 
@@ -34,6 +34,10 @@ class Border(TypedDict):
 
 # The copy the border is read from: plenty to tell a flat border from a busy one.
 WORK_SIDE = 256
+
+# How far (per channel, summed) a border on a colour made to be keyed may shade and still be flat:
+# edit offers a wide key for those, which clears what the model shades towards the edges.
+KEY_TOLERANCE = 96
 
 
 # How far a border may be from the colour asked, a channel at most, and still be that colour: a
@@ -57,6 +61,8 @@ def check_file(path: str | Path) -> Border:
         image = opened.convert("RGBA")
     image.thumbnail((WORK_SIDE, WORK_SIDE))
     share, colour = border_flatness(image)
+    if colour and is_key_colour(colour):
+        share, _ = border_flatness(image, tolerance=KEY_TOLERANCE)
     off = round(1 - share, 3)
     return {
         "off": off,

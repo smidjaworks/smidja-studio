@@ -51,7 +51,7 @@ A tile is its picture, one line under it (what it says and **keep**) and its tag
 
 **show…** picks what the tiles say here: title, seed, kind, date, size (px), file size, pipeline, tab, kept and star. Your choice is remembered. **reset to defaults** goes back to what settings › tiles and viewer says for every place.
 
-A tile may carry a *busy bg* warning. It means the picture's border is not one flat colour, so removing the background later will leave some of it behind. *other bg* means the background is flat, but not in the colour you asked for; it can still be removed, though parts of the character in a similar colour may go with it.
+A tile may carry a *busy bg* warning. It means the picture's border is not one flat colour, so removing the background later will leave some of it behind. A magenta or green background may shade a little without the warning, since edit has settings that clear it. *other bg* means the background is flat, but not in the colour you asked for; it can still be removed, though parts of the character in a similar colour may go with it.
 
 A clip's tile plays the clip in place while you point at it, looping and muted (unless you let previews play sound in settings › **sound**), with how far it is at the tile's foot. If your system asks for reduced motion, it plays from the play mark on the tile instead. An animation's tile shows its first frame and plays the same way while you point at it.
 

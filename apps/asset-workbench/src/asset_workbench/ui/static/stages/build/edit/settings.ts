@@ -58,6 +58,9 @@ export type SettingsPatch = Partial<Omit<EditSettings, "bg" | "resize" | "charac
   canvas?: Partial<CanvasSettings>;
 };
 
+// How far from a plain background's colour still counts as it.
+const PLAIN_TOLERANCE = 12;
+
 export const SETTINGS: EditSettings = {
   tool: "eraser",
   size: 20,
@@ -87,7 +90,7 @@ export const SETTINGS: EditSettings = {
   // The median, the foot line and the frame's character box drawn over the picture.
   guides: false,
   bg: {
-    method: "smooth", mode: "auto", colour: "#ffffff", tolerance: 12, soft: 0, despill: false, defringe: 2,
+    method: "smooth", mode: "auto", colour: "#ffffff", tolerance: PLAIN_TOLERANCE, soft: 0, despill: false, defringe: 2,
     everywhere: false, border: 1, grid: "off", cell: 8, haloWidth: 2, haloTolerance: 128, outlineDark: 60, outlineGap: 1,
   },
   // The size the set is saved at. `preset` is "source", "art", a side in
@@ -198,6 +201,15 @@ export function normaliseKnobs(character: CharacterSettings, extra = {}, standin
     ...extra,
   };
 }
+
+// What clears a background painted to be keyed (a magenta or a green): a render's strays up to 40 a
+// channel from its main colour, so the tolerance goes past that, and at 64 the greys of a character
+// start to take a tint. Measured on Qwen Image renders.
+export const BACKDROP_KEY = { mode: "auto", tolerance: 48, soft: 16, despill: true, everywhere: true, border: 1 };
+
+// Whether the settings are already made for such a background: everywhere, and not at the tolerance
+// a plain one starts with (the user may have moved it since).
+export const isSetForBackdrop = (bg: BgSettings): boolean => bg.everywhere && bg.tolerance > PLAIN_TOLERANCE;
 
 // Whether the method keys a background colour: checker samples its two and outline keys none.
 export const isKeyed = (method: string): boolean => method !== "checker" && method !== "outline";

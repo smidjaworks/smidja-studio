@@ -31,6 +31,7 @@ from atlas.acts import (
     hover,
     item,
     key,
+    magenta_set,
     missing_footage,
     missing_game,
     open_edited,
@@ -630,6 +631,9 @@ STATES: list[State] = [
     *EDITOR,  # last: the picture editor makes its one-picture set the current one
     # After it: no set is open once its tabs are closed, and the states before it want theirs.
     s("edit-nothing-open", "edit", "no set open: the sets open lately", EDIT, close_every_tab),
+    s("edit-magenta-offer", "edit", "panel › background, a frame on magenta", EDIT,
+      chain(magenta_set, section("background"),
+            wait('.edit-panel button:has-text("use settings for this background")'))),
     # After every other state of their scenes: the listing they add to stays answered so.
     State("landing-missing", "landing", "a game made elsewhere, not found here", "#/",
           scene="landing", act=missing_game),

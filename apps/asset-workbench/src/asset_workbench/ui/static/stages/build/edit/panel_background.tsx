@@ -14,7 +14,7 @@ import { Body, Cap, GuideLine, Range, TabFoot, FoldMore, GridKnobs } from "./pan
 import type { BgSettings } from "./settings.js";
 import type { OnSample } from "./tools/index.js";
 import type { MenuButtonType } from "./panel_anchors.js";
-import { isKeyed } from "./settings.js";
+import { BACKDROP_KEY, isKeyed, isSetForBackdrop } from "./settings.js";
 import { HelpTip } from "../../../ui/help_tip.js";
 import { HoverTip } from "../../../ui/hover_tip.js";
 import { joined } from "../../../lib/format.js";
@@ -188,14 +188,14 @@ function MethodKnobs({ bg, setBg }: BgKnobsProps): JSX.Element {
 
 type MoreKnobsProps = BgKnobsProps & { more: boolean; onToggleMore: () => void };
 
-// A frame on a full magenta or green: nothing in the character is that colour, so the gaps between
-// its limbs may go too. Offered, never set: it is one press, and gone once *everywhere* is on.
-function EverywhereOffer({ bg, setBg, backdrop }: BgKnobsProps & { backdrop: string | null }): JSX.Element | null {
-  if (!backdrop || bg.everywhere || bg.method === "outline") return null;
+// A frame on a magenta or green: nothing in the character is that colour, so the key may reach wide
+// and the gaps between its limbs may go too. Offered, never set: it is one press, and gone once set.
+function BackdropOffer({ bg, setBg, backdrop }: BgKnobsProps & { backdrop: string | null }): JSX.Element | null {
+  if (!backdrop || isSetForBackdrop(bg) || bg.method === "outline") return null;
   return (
     <div>
-      <p class="panel-hint">{t("the background is {colour}, a colour made to be removed: the gaps inside the character can go too", { colour: backdrop })}</p>
-      <button type="button" class="btn text small" onClick={() => setBg({ everywhere: true })}>{t("remove it everywhere")}</button>
+      <p class="panel-hint">{t("the background is {colour}, a colour made to be removed: all of it can go, the gaps inside the character too", { colour: backdrop })}</p>
+      <button type="button" class="btn text small" onClick={() => setBg(BACKDROP_KEY)}>{t("use settings for this background")}</button>
     </div>
   );
 }
@@ -272,9 +272,9 @@ export function BackgroundTab(props: BackgroundTabProps): JSX.Element {
       <Cap>{t("method")}<HelpTip title={t("method")} guide={{ page: "tool-background-remover", anchor: "pixel-art-and-other-methods" }} /></Cap>
       <MethodTiles method={bg.method} thumbs={thumbs} refused={refused} setBg={setBg} />
       <GuideLine section={METHODS[bg.method] || METHODS.smooth} />
+      <BackdropOffer bg={bg} setBg={setBg} backdrop={props.backdrop} />
       {isKeyed(bg.method) && <KeyRow bg={bg} setBg={setBg} palette={palette} sample={sample} />}
       <MethodKnobs bg={bg} setBg={setBg} />
-      <EverywhereOffer bg={bg} setBg={setBg} backdrop={props.backdrop} />
       <MoreKnobs bg={bg} setBg={setBg} more={props.more} onToggleMore={props.onToggleMore} />
       <BgFoot {...props} />
     </Body>

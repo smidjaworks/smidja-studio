@@ -453,6 +453,6 @@ export default {
   "{n} of {count} checked": "označeno {n} z {count}",
   "{size}, as it came.": "{size}, jak přišla.",
   // A frame on a colour made to be keyed (panel_background.tsx).
-  "the background is {colour}, a colour made to be removed: the gaps inside the character can go too": "pozadí je {colour}, barva určená k odebrání: můžou zmizet i mezery uvnitř postavy",
-  "remove it everywhere": "odebrat ji všude",
+  "the background is {colour}, a colour made to be removed: all of it can go, the gaps inside the character too": "pozadí je {colour}, barva určená k odebrání: může zmizet celé, i v mezerách uvnitř postavy",
+  "use settings for this background": "použít nastavení pro toto pozadí",
 };
