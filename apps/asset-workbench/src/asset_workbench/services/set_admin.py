@@ -16,8 +16,8 @@ from typing import TYPE_CHECKING, cast
 from sprite_workbench import versions
 from sprite_workbench import work as kept_work
 from sprite_workbench.web.errors import Exists, Missing
-from workbench_core.jsonstore import write_atomic
 from workbench_events import Removed
+from workbench_fs import write_atomic
 
 from .. import frameset
 from ..events import EventLog

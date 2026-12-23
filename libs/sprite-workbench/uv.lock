@@ -849,6 +849,7 @@ dependencies = [
     { name = "sprite-cleaner" },
     { name = "sprite-packer" },
     { name = "workbench-events" },
+    { name = "workbench-fs" },
 ]
 
 [package.dev-dependencies]
@@ -871,6 +872,7 @@ requires-dist = [
     { name = "sprite-cleaner", editable = "../../tools/sprite-cleaner" },
     { name = "sprite-packer", editable = "../../tools/sprite-packer" },
     { name = "workbench-events", editable = "../workbench-events" },
+    { name = "workbench-fs", editable = "../workbench-fs" },
 ]
 
 [package.metadata.requires-dev]
@@ -929,3 +931,13 @@ dev = [
     { name = "pytest", specifier = ">=8.3.0" },
     { name = "pyyaml", specifier = ">=6.0" },
 ]
+
+[[package]]
+name = "workbench-fs"
+version = "1.0.0"
+source = { editable = "../workbench-fs" }
+
+[package.metadata]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.3.0" }]

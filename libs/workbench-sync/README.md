@@ -3,8 +3,8 @@
 Documents that only the server writes. The page and any other writer (another tab, a script, an
 agent) send *changes* to a document, not the whole of it. The server applies each change to the
 document as it is now, keeps it, and tells everyone who is listening. It is a library only: no
-command, no routes, no pages, and no dependencies outside the standard library. It knows nothing
-of the app.
+command, no routes, no pages, and no dependencies but [workbench-fs](../workbench-fs/README.md),
+which writes its files whole. It knows nothing of the app.
 
 asset-workbench is its user. The board is the first document kept this way
 (`src/asset_workbench/board.py`, `docsync.py`, `features/core/routes/sync.py`; the page's copy of the rules
@@ -15,7 +15,7 @@ is `ui/static/lib/sync/`). See `docs/spec/sync.md`.
 | Module     | What it gives                                                                                  |
 | ---------- | ---------------------------------------------------------------------------------------------- |
 | `ops.py`   | `Shape` (a document's collections and its cleaner); `validate`, `apply`, `diff`, `touched`; `OpError` |
-| `store.py` | `DocStore`: `read`, `apply(Batch)`, `replace`, one lock per path; `Batch`, `Written`; `write_text` |
+| `store.py` | `DocStore`: `read`, `apply(Batch)`, `replace`, one lock per path; `Batch`, `Written` |
 | `bus.py`   | `ChangeBus`: `publish`, `since(seq)`, `wait(seq, timeout)`; `epoch`, `last`                     |
 
 ## A document and its changes

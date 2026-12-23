@@ -21,7 +21,7 @@ from .ops import (
     touched,
     validate,
 )
-from .store import Batch, DocStore, Written, write_text
+from .store import Batch, DocStore, Written
 
 __all__ = [
     "KINDS",
@@ -45,5 +45,4 @@ __all__ = [
     "diff",
     "touched",
     "validate",
-    "write_text",
 ]

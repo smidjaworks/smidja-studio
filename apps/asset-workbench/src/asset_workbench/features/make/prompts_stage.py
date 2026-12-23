@@ -13,7 +13,8 @@ from pathlib import Path
 from prompt_forge import ForgeError, generate_variations
 from sprite_workbench.refusals import invalid_from
 from sprite_workbench.web.errors import Invalid, error_body
-from workbench_core.jsonstore import read_json, write_atomic
+from workbench_core.jsonstore import read_json
+from workbench_fs import write_atomic
 
 from ...forges import loaded as loaded_forges
 from ...model_prompts import Render, forge_parts

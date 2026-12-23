@@ -17,9 +17,9 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TypedDict, cast
 
-from sprite_workbench.names import same_name
 from sprite_workbench.web.errors import Exists
 from workbench_core.jsonstore import JsonFile, JsonObject, read_json
+from workbench_fs import same_name
 
 from .. import frameset
 

@@ -13,6 +13,8 @@ dependencies = [
     # and the leading-slash middleware lean on its routing); raise after a green run.
     "fastapi>=0.115.0,<0.163",
     "uvicorn>=0.30.0",
+    # Files read and written whole, on every system.
+    "workbench-fs>=1.0.0",
 ]
 
 [dependency-groups]
@@ -29,6 +31,9 @@ build-backend = "hatchling.build"
 # uv trusts the system certificate store rather than its own bundled roots,
 # so installs also work behind a TLS-inspecting proxy.
 native-tls = true
+
+[tool.uv.sources]
+workbench-fs = { path = "../workbench-fs", editable = true }
 
 [tool.basedpyright]
 # The type check (tests/test_types.py): src only, at this level; CONTRIBUTING.md#types.

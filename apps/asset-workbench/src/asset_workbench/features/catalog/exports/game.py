@@ -55,6 +55,7 @@ from workbench_export import (
     slug,
 )
 from workbench_export.target import Row
+from workbench_fs import current
 
 from .... import frameset
 from ....catalog import coverage, family
@@ -320,7 +321,8 @@ def _files_of(row: ExportRow) -> list[str]:
 
 def _target(folder: str) -> GameFolder | None:
     """The game's folder to plan against, when it is there."""
-    return GameFolder(folder) if folder and Path(folder).expanduser().is_dir() else None
+    chosen = current().typed(folder)
+    return GameFolder(chosen) if folder and chosen.is_dir() else None
 
 
 def _frames(folder: Path) -> list[Path]:

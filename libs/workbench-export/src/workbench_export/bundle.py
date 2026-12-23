@@ -17,7 +17,8 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import TypedDict
 
-from ._atomic import write_atomic
+from workbench_fs import write_atomic_bytes
+
 from .files import FileSet, data_of
 from .names import UNSAFE_IN_NAMES
 
@@ -133,7 +134,9 @@ def bundle_folder(
         shutil.copy2(_file(item), target / name)
         entries.append(_entry(name, item))
     manifest = _free(target, "manifest.json")
-    write_atomic(target / manifest, _manifest(entries, skipped, source, exported).encode("utf-8"))
+    write_atomic_bytes(
+        target / manifest, _manifest(entries, skipped, source, exported).encode("utf-8")
+    )
     return {
         "folder": str(target),
         "written": len(entries),

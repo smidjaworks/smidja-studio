@@ -11,6 +11,7 @@ from pathlib import Path
 
 from sprite_workbench.web.errors import Invalid
 from workbench_export import CONFLICTS
+from workbench_fs import current
 
 
 def chosen_folder(folder: str | None) -> Path:
@@ -18,7 +19,7 @@ def chosen_folder(folder: str | None) -> Path:
     text = (folder or "").strip()
     if not text:
         raise Invalid("export.no_folder", "choose the game's folder")
-    return Path(text).expanduser()
+    return current().typed(text)
 
 
 def game_root(folder: str | None) -> Path:

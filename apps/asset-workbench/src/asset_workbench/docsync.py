@@ -11,11 +11,10 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from workbench_core.jsonstore import write_atomic
 from workbench_sync import ChangeBus, DocStore
 
 BUS = ChangeBus()
-STORE = DocStore(BUS, write=write_atomic)
+STORE = DocStore(BUS)
 
 
 def scope_of(folder: str | Path) -> str:

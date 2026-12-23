@@ -14,14 +14,13 @@ that name is left alone and the copy takes the next free name.
 from __future__ import annotations
 
 import filecmp
-import os
 import uuid
 from collections.abc import Callable, Collection, Sequence
 from pathlib import Path
 from typing import Literal, TypedDict
 
-from sprite_workbench.names import portable_part
 from sprite_workbench.web.errors import Gone, Invalid
+from workbench_fs import current, portable_part
 
 from .. import clock, gallery
 from ..frameset import IMAGE_SUFFIXES
@@ -289,9 +288,7 @@ class SaveFlow:
         landed = self._landing(studio)
 
         def held() -> dict[str, dict]:
-            return {
-                os.path.normcase(e["file"]): e for e in self._library(studio).annotated_entries()
-            }
+            return {current().fold(e["file"]): e for e in self._library(studio).annotated_entries()}
 
         library = held()
         where = {p: landed(p) for p in dict.fromkeys(pictures)}

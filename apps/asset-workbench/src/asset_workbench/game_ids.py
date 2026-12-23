@@ -12,11 +12,12 @@ holds, gets a new one the same way.
 
 from __future__ import annotations
 
-import os
 import threading
 import uuid
 from pathlib import Path
 from typing import TypedDict
+
+from workbench_fs import current
 
 from .projectdir import project_file
 
@@ -62,4 +63,4 @@ def is_path(value: str) -> bool:
 def slashed(path: str | Path) -> str:
     """A path as two compare it whatever wrote it: forward slashes, no trailing one, in the case
     this system compares."""
-    return os.path.normcase(str(path).replace("\\", "/").rstrip("/"))
+    return current().fold(str(path).replace("\\", "/").rstrip("/"))

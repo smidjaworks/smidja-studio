@@ -50,9 +50,9 @@ from urllib.parse import quote
 
 from PIL import Image
 
-from sprite_workbench.names import portable_name, portable_part
 from sprite_workbench.web.errors import Invalid, Missing
-from workbench_core.jsonstore import JsonFile, JsonObject, write_atomic_bytes
+from workbench_core.jsonstore import JsonFile, JsonObject
+from workbench_fs import portable_name, portable_part, write_atomic_bytes
 from workbench_sync import Batch, DocStore, OpError, Shape, Written
 
 from . import clock

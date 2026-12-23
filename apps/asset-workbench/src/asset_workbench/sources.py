@@ -11,28 +11,25 @@ slashes) and read back as this system's paths.
 
 from __future__ import annotations
 
-import os
 import uuid
 from collections.abc import Mapping
 from pathlib import Path
 
 from sprite_workbench.web.errors import Invalid, Missing
+from workbench_fs import current
 
 from .projectdir import project_file
 from .stored_paths import from_stored, to_stored
 
 
 def norm_file(file: str | Path) -> str:
-    """A path as two compare it: resolved (links followed), in the case the system compares."""
-    try:
-        return os.path.normcase(str(Path(file).resolve()))
-    except (OSError, TypeError, ValueError):
-        return os.path.normcase(str(file))
+    """A path as two compare it (``FileSystem.key``): resolved, in the case the system compares."""
+    return current().key(file)
 
 
 def same_path(a: str | Path, b: str | Path) -> bool:
-    """Whether ``a`` and ``b`` are one file or folder (``norm_file`` of each)."""
-    return norm_file(a) == norm_file(b)
+    """Whether ``a`` and ``b`` are one file or folder."""
+    return current().same(a, b)
 
 
 def load(game: str | Path) -> list[dict]:

@@ -27,9 +27,8 @@ from typing import NotRequired, TypedDict
 from PIL import Image
 
 from sprite_workbench import operations
-from sprite_workbench.names import name_problem, same_name
 from sprite_workbench.web.errors import Exists, Invalid, Missing
-from workbench_core.jsonstore import write_atomic
+from workbench_fs import name_problem, same_name, write_atomic
 
 FRAMES_DIR = "frames"
 MANIFEST = "frameset.json"

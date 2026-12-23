@@ -29,7 +29,7 @@ it has run on a Linux desktop yet. Left:
 | L5 | The program picker shows only `*.exe`; the server refuses a non-`.exe` with "(.exe)". | `shared/folder_browser.tsx:34`, `editors.py` `editor.not_a_program` | The page asks the server which kind a program is (an `executable` kind, no extension); the words per OS. Schema change. |
 | L6 | Exports into a game folder whose `assets/` is a symlink are held as "outside the folder" (`resolve()` before the containment check). | `workbench_export/names.py:61-63` | Check containment on the lexical path (normpath), resolve only to refuse `..` escapes. |
 | L8 | The page compares folders lowercased with `\`→`/`: two games differing in case count as one. | `stages/assets/assets_model.ts:73-77`, `shared/godot_model.ts:75-81` | Compare as the server sends them (or ask the server). |
-| L9 | Pasted `file:///home/...` and typed `~/games` are not turned into paths everywhere; `strip()` breaks names ending in a space. | `folder_browser.tsx:66-69`; server routes | One server-side "typed path" reader. |
+| L9 | Pasted `file:///home/...` and typed `~/games` are not turned into paths everywhere (the reader is built, `workbench_fs` `typed`; exports, moving a game and the programs use it). | the other server routes that take a path | Read it through `current().typed`. |
 | L10 | GTK file filters are case-sensitive: `CLIP.MP4` hidden. | `internal/pick/pick.go:57` | Add upper-case forms. |
 | L12 | Clipboard image copy awaits before `clipboard.write`: WebKit refuses (no user gesture left). | `stages/build/edit/frame_menu_acts.ts:113-116` | Pass a Promise of the blob to `ClipboardItem`. |
 

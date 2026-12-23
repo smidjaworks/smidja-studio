@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from prompt_forge.forges import Forge, ForgeError, builtin_forges, gathered, read_forge
-from workbench_core.jsonstore import write_atomic_bytes
+from workbench_fs import write_atomic_bytes
 
 log = logging.getLogger(__name__)
 

@@ -11,7 +11,7 @@ tools do not depend on it.
 | --------------- | ------------------------------------------------------------------------- |
 | `server.py`     | `LocalServer` (uvicorn bound to 127.0.0.1 on construction) and `serve()`  |
 | `middleware.py` | `install_middleware(app)`: the loopback-only guard and `//` collapsing    |
-| `jsonstore.py`  | `JsonFile` (a JSON document read and changed under a lock), `read_json` (a lenient read for a file only looked at: empty when missing, broken or of the other shape), `write_atomic` and `write_atomic_bytes`, with the Windows replace retry; on Windows a read shares delete and a write renames the POSIX way, so polling a file never fails a save of it (`read_text_shared`) |
+| `jsonstore.py`  | `JsonFile` (a JSON document read and changed under a lock), `read_json` (a lenient read for a file only looked at: empty when missing, broken or of the other shape), both through [workbench-fs](../workbench-fs/README.md), so polling a file never fails a save of it; `write_atomic` and `write_atomic_bytes` are workbench-fs's |
 
 The loopback-only guard refuses any request whose `Host` is not loopback (DNS
 rebinding), any state change whose `Origin` is not the page the server
@@ -44,6 +44,7 @@ A consumer lists it as an editable path source in its `pyproject.toml`:
 ```toml
 [tool.uv.sources]
 workbench-core = { path = "../../libs/workbench-core", editable = true }
+workbench-fs = { path = "../../libs/workbench-fs", editable = true }
 ```
 
 ## Tests

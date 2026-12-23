@@ -22,12 +22,12 @@ from typing import TYPE_CHECKING, cast
 
 from sprite_workbench import operations
 from sprite_workbench import redraw as redraw_frames
-from sprite_workbench.names import same_name
 from sprite_workbench.outputs import images_in
 from sprite_workbench.versions import Kept, Versions
 from sprite_workbench.versions import stored as stored_versions
 from sprite_workbench.web.errors import Conflict, Exists, Invalid, Missing
 from workbench_events import Built, Removed
+from workbench_fs import same_name
 
 from . import frameset, godot_project, lineage, sources
 from .board import Boards

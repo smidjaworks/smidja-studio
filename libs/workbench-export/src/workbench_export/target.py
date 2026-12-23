@@ -22,7 +22,8 @@ import json
 from pathlib import Path
 from typing import Literal, TypedDict, cast
 
-from ._atomic import write_atomic
+from workbench_fs import write_atomic_bytes
+
 from .files import FileSet, data_of, size_of
 from .names import inside
 
@@ -147,13 +148,13 @@ class GameFolder:
                     if row["state"] == "unchanged":
                         ledger[row["path"]] = _hash(data)
                     continue
-                write_atomic(self.root / row["path"], data)
+                write_atomic_bytes(self.root / row["path"], data)
                 ledger[row["path"]] = _hash(data)
                 written.append(row["path"])
         finally:
             # Kept even when a file fails halfway: what was written is the workbench's, and the
             # next write sees it as an update, not as a file changed in the game.
-            write_atomic(
+            write_atomic_bytes(
                 self.ledger, json.dumps({"files": ledger}, indent=1, sort_keys=True).encode()
             )
         return {**answer, "written": written, "stopped": False}

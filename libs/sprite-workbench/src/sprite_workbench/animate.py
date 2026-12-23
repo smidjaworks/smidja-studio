@@ -60,9 +60,9 @@ from animation_builder.seam import loop_seam, small
 from animation_builder.sheet import cut_frames, read_atlas
 from sprite_packer import set_animations
 from sprite_packer.mirror import FLIPS, mirror_frames, packed_count
+from workbench_fs import name_problem, same_name
 
 from .knobs import whole
-from .names import name_problem, same_name
 from .pack import parse_color
 from .positions import at
 from .refusals import Exists, Invalid, invalid_on

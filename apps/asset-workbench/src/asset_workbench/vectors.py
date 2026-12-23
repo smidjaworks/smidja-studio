@@ -19,7 +19,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from sprite_workbench.web.errors import Invalid, Missing
-from workbench_core.jsonstore import write_atomic
+from workbench_fs import write_atomic
 
 from .board_shapes import Stroke
 

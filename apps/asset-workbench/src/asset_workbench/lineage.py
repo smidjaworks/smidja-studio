@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, NamedTuple, TypedDict
 from sqlalchemy.exc import SQLAlchemyError
 
 from sprite_workbench.web.errors import Invalid
-from workbench_core.jsonstore import write_atomic_bytes
+from workbench_fs import write_atomic_bytes
 
 from . import clock, game_ids, sources
 

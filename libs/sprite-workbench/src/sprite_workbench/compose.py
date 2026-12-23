@@ -82,9 +82,10 @@ from animation_builder import find_images
 from animation_builder.sheet import read_atlas
 from animation_builder.timing import MIN_DURATION_MS
 from sprite_packer.mirror import packed_count
+from workbench_fs import write_atomic_bytes
 
 from . import anchors as anchor_marks
-from .atomic import write_bytes, write_json
+from .atomic import write_json
 from .knobs import is_number
 from .pack import decoded_picture, marked
 from .refusals import Invalid
@@ -281,7 +282,7 @@ class WithImages:
         count = sum(1 for f in held.iterdir() if f.suffix == ".png") if held.is_dir() else 0
         buffer = BytesIO()
         picture.save(buffer, "PNG")
-        write_bytes(held / f"{count + 1:04d}.png", buffer.getvalue())
+        write_atomic_bytes(held / f"{count + 1:04d}.png", buffer.getvalue())
         return {"set": IMAGE + name, "count": count + 1}
 
 

@@ -21,6 +21,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 
 from sprite_workbench.web.errors import Invalid, Missing
+from workbench_fs import current
 
 from .. import game_ids, godot_project, projects, settings, sources
 from ..busy import Busy
@@ -52,7 +53,7 @@ class SourceMoved(TypedDict):
 
 def _chosen(folder: str) -> Path:
     """The folder chosen, which must be one here."""
-    chosen = Path(folder.strip()).expanduser()
+    chosen = current().typed(folder)
     if not folder.strip() or not chosen.is_dir():
         raise Invalid("project.no_folder", "no such directory: {path}", path=chosen)
     return godot_project.project_of(chosen.resolve())
@@ -148,7 +149,7 @@ def relocate_source(studio: Studio, source_id: str, folder: str) -> SourceMoved:
     row = next((r for r in sources.load(studio.folder) if r["id"] == source_id), None)
     if row is None:
         raise Missing("source.missing", "no footage folder {id}", id=source_id)
-    chosen = Path(folder.strip()).expanduser()
+    chosen = current().typed(folder)
     if not folder.strip() or not chosen.is_dir():
         raise Invalid("source.folder_missing", "no such directory: {path}", path=chosen)
     chosen = chosen.resolve()

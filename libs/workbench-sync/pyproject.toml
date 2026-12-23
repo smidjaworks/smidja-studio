@@ -8,8 +8,11 @@ authors = [
     { name = "ppincak", email = "peter.pincak@hotmail.com" }
 ]
 requires-python = ">=3.11"
-# Standard library only: the host says what a document holds and where it lives.
-dependencies = []
+# Nothing from outside the repo: the host says what a document holds and where it lives.
+dependencies = [
+    # A document's file, written whole.
+    "workbench-fs>=1.0.0",
+]
 
 [dependency-groups]
 dev = [
@@ -24,6 +27,9 @@ build-backend = "hatchling.build"
 # uv trusts the system certificate store rather than its own bundled roots,
 # so installs also work behind a TLS-inspecting proxy.
 native-tls = true
+
+[tool.uv.sources]
+workbench-fs = { path = "../workbench-fs", editable = true }
 
 [tool.basedpyright]
 # The type check (tests/test_types.py): src only, at this level; CONTRIBUTING.md#types.

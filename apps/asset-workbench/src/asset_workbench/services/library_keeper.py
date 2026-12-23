@@ -13,7 +13,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from workbench_core.jsonstore import write_atomic_bytes
+from workbench_fs import write_atomic_bytes
 
 from .. import lineage
 

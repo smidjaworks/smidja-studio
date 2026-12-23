@@ -20,10 +20,10 @@ from pathlib import Path
 
 from sprite_packer import export_path, write_exports
 from workbench_events import Animated, BuildEvent, Built, Cutout, EventSink, Packed, Picked
+from workbench_fs import copy_atomic, portable_part, write_atomic
 
-from .. import atomic, operations
+from .. import operations
 from ..chain import Workbench
-from ..names import portable_part
 from ..remove import FramesRemoved, remove_frames
 
 
@@ -322,12 +322,10 @@ def _copy_whole(output: Path, destination: Path) -> None:
     """Copy a finished file and its manifest beside it, each under another name first, so a
     library never holds half a sheet. The manifest names its source folder from where it was
     written; the copy names it in full, since it no longer sits there."""
-    atomic.copy_file(output, destination)
+    copy_atomic(output, destination)
     manifest = output.with_suffix(".json")
     if manifest.is_file():
-        atomic.write_bytes(
-            destination.with_suffix(".json"), _source_named_in_full(manifest).encode("utf-8")
-        )
+        write_atomic(destination.with_suffix(".json"), _source_named_in_full(manifest))
 
 
 def _source_named_in_full(manifest: Path) -> str:

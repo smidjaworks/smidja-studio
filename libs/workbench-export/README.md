@@ -3,8 +3,8 @@
 Writing exports out of a workbench. The host gathers what an export holds (which sheets, which
 pictures, what is held back and why) and makes the files' bytes; this library names them, keeps
 them inside the folder they go to, and writes them there without losing what the folder's owner
-changed. It is a library only: no command, no pages, and no dependencies outside the standard
-library.
+changed. It is a library only: no command, no pages, and no dependencies but
+[workbench-fs](../workbench-fs/README.md), which writes its files whole.
 
 asset-workbench's exports are its users (`src/asset_workbench/exports/`). The engine file formats
 (Godot `.tres`/`.tscn`, Unity `.meta`, Tiled, plain JSON) are not here: the export adapters write

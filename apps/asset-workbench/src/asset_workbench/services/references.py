@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import NotRequired, TypedDict, cast
 
 from sprite_workbench.web.errors import Gone, Missing
-from workbench_core.jsonstore import write_atomic_bytes
+from workbench_fs import write_atomic_bytes
 
 from ..frameset import IMAGE_SUFFIXES
 from ..projectdir import project_file

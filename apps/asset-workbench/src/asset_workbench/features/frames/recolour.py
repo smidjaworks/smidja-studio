@@ -27,7 +27,7 @@ from sprite_packer.recolour import GroupTable, Move
 from sprite_workbench import anchors as anchor_marks
 from sprite_workbench import colours
 from sprite_workbench.web.errors import Invalid, Missing, Refusal
-from workbench_core.jsonstore import write_atomic
+from workbench_fs import write_atomic
 
 from ... import clock, lineage
 from ...catalog.repository import CatalogRepository

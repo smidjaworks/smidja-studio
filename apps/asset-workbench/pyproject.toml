@@ -41,6 +41,8 @@ dependencies = [
     # Files handed in (import, a dropped picture, a sound) are checked by it: declared kinds,
     # content sniffed with puremagic, limits, our probes (uploads.py, docs/adr/0002).
     "workbench-files>=1.0.0",
+    # Paths compared and read as typed, files written whole, on every system (docs/adr/0011).
+    "workbench-fs>=1.0.0",
     # Which features the page shows: the registry, the switches in settings.json, what is enabled.
     "workbench-flags>=1.0.0",
     # The LLM providers and the models each offers: a registry, model sources, what a model can do.
@@ -137,6 +139,7 @@ workbench-agent = { path = "../../libs/workbench-agent", editable = true }
 workbench-audit = { path = "../../libs/workbench-audit", editable = true }
 workbench-export = { path = "../../libs/workbench-export", editable = true }
 workbench-files = { path = "../../libs/workbench-files", editable = true }
+workbench-fs = { path = "../../libs/workbench-fs", editable = true }
 workbench-flags = { path = "../../libs/workbench-flags", editable = true }
 workbench-llm = { path = "../../libs/workbench-llm", editable = true }
 workbench-websearch = { path = "../../libs/workbench-websearch", editable = true }

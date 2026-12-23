@@ -9,6 +9,7 @@ from pathlib import Path
 
 from sprite_workbench.web.errors import Invalid
 from workbench_export.bundle import Bundled, bundle_folder, bundle_zip
+from workbench_fs import current
 
 from .. import clock
 
@@ -35,7 +36,7 @@ def export_folder(items: list[dict], folder: str | Path, *, source: str) -> Bund
     could not be made."""
     if not str(folder).strip():
         raise Invalid("export.no_target", "choose a folder to copy into")
-    target = Path(folder).expanduser()
+    target = current().typed(str(folder))
     if target.exists() and not target.is_dir():
         raise Invalid("export.target_is_file", "{path} is a file, not a folder", path=target)
     if not any(Path(item["file"]).is_file() for item in items):

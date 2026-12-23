@@ -118,6 +118,7 @@ dependencies = [
     { name = "workbench-export" },
     { name = "workbench-files" },
     { name = "workbench-flags" },
+    { name = "workbench-fs" },
     { name = "workbench-llm" },
     { name = "workbench-prompts" },
     { name = "workbench-sync" },
@@ -161,6 +162,7 @@ requires-dist = [
     { name = "workbench-export", editable = "../../libs/workbench-export" },
     { name = "workbench-files", editable = "../../libs/workbench-files" },
     { name = "workbench-flags", editable = "../../libs/workbench-flags" },
+    { name = "workbench-fs", editable = "../../libs/workbench-fs" },
     { name = "workbench-llm", editable = "../../libs/workbench-llm" },
     { name = "workbench-prompts", editable = "../../libs/workbench-prompts" },
     { name = "workbench-sync", editable = "../../libs/workbench-sync" },
@@ -2399,6 +2401,7 @@ dependencies = [
     { name = "sprite-cleaner" },
     { name = "sprite-packer" },
     { name = "workbench-events" },
+    { name = "workbench-fs" },
 ]
 
 [package.metadata]
@@ -2415,6 +2418,7 @@ requires-dist = [
     { name = "sprite-cleaner", editable = "../../tools/sprite-cleaner" },
     { name = "sprite-packer", editable = "../../tools/sprite-packer" },
     { name = "workbench-events", editable = "../../libs/workbench-events" },
+    { name = "workbench-fs", editable = "../../libs/workbench-fs" },
 ]
 
 [package.metadata.requires-dev]
@@ -2702,12 +2706,14 @@ source = { editable = "../../libs/workbench-core" }
 dependencies = [
     { name = "fastapi" },
     { name = "uvicorn" },
+    { name = "workbench-fs" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115.0,<0.163" },
     { name = "uvicorn", specifier = ">=0.30.0" },
+    { name = "workbench-fs", editable = "../../libs/workbench-fs" },
 ]
 
 [package.metadata.requires-dev]
@@ -2737,8 +2743,12 @@ dev = [
 name = "workbench-export"
 version = "1.0.0"
 source = { editable = "../../libs/workbench-export" }
+dependencies = [
+    { name = "workbench-fs" },
+]
 
 [package.metadata]
+requires-dist = [{ name = "workbench-fs", editable = "../../libs/workbench-fs" }]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8.3.0" }]
@@ -2769,6 +2779,16 @@ source = { editable = "../../libs/workbench-flags" }
 dev = [{ name = "pytest", specifier = ">=8.3.0" }]
 
 [[package]]
+name = "workbench-fs"
+version = "1.0.0"
+source = { editable = "../../libs/workbench-fs" }
+
+[package.metadata]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.3.0" }]
+
+[[package]]
 name = "workbench-llm"
 version = "1.2.0"
 source = { editable = "../../libs/workbench-llm" }
@@ -2792,8 +2812,12 @@ dev = [{ name = "pytest", specifier = ">=8.3.0" }]
 name = "workbench-sync"
 version = "1.0.0"
 source = { editable = "../../libs/workbench-sync" }
+dependencies = [
+    { name = "workbench-fs" },
+]
 
 [package.metadata]
+requires-dist = [{ name = "workbench-fs", editable = "../../libs/workbench-fs" }]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8.3.0" }]

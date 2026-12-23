@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, field_validator
 
 from sprite_workbench.web.errors import Missing
+from workbench_fs import current
 
 from .... import activity_days, godot_project, projects, sources
 from ....projectdir import DIRNAME
@@ -144,7 +145,7 @@ def godot_folder(path: str) -> FolderGodot:
     there already (any folder), and whether it is a Godot project, with its name and Godot
     version, where the game's work would go and the .gitignore lines it lacks. Reads, never
     writes."""
-    folder = godot_project.project_of(Path(path).expanduser())
+    folder = godot_project.project_of(current().typed(path))
     if not path.strip() or not godot_project.holds_project(folder):
         return {
             "project": False,

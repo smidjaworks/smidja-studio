@@ -24,7 +24,7 @@ from typing import TypedDict
 from sqlalchemy import Connection, text
 
 from sprite_workbench.web.errors import Exists, Invalid, Missing
-from workbench_core.jsonstore import write_atomic_bytes
+from workbench_fs import current, write_atomic_bytes
 
 from .. import godot_project, projects, settings
 from ..projectdir import DIRNAME
@@ -67,7 +67,7 @@ def _entry(registry: Registry, entry_id: str) -> dict[str, object]:
 
 def _project(folder: str) -> Path:
     """The chosen folder, which must hold project.godot."""
-    chosen = Path(folder.strip()).expanduser()
+    chosen = current().typed(folder)
     if not folder.strip() or not godot_project.holds_project(chosen):
         raise Invalid(
             "export.not_engine_project",
@@ -133,7 +133,7 @@ def move(registry: Registry, entry_id: str, folder: str) -> dict[str, object]:
         "path": planned["project"],
         "godot": True,
         "work_root": str(work),
-        "output_root": str(work / "out") if _same(output, old / "out") else str(output),
+        "output_root": str(work / "out") if current().same(output, old / "out") else str(output),
     }
 
     def carry() -> None:
@@ -152,10 +152,6 @@ def move(registry: Registry, entry_id: str, folder: str) -> dict[str, object]:
                 rewrite_catalog(db, renamed)
 
     return registry.relocate(entry_id, fields, carry)
-
-
-def _same(a: Path, b: Path) -> bool:
-    return a.expanduser().resolve() == b.expanduser().resolve()
 
 
 def _forms(path: Path) -> list[str]:

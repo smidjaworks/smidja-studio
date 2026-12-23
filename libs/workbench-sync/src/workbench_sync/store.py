@@ -19,12 +19,13 @@ import json
 import os
 import threading
 import time
-import uuid
 from collections import OrderedDict
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import cast
+
+from workbench_fs import current, write_atomic
 
 from .bus import ChangeBus
 from .ops import VERSION, Doc, Op, Shape, apply, validate
@@ -64,34 +65,6 @@ class Written:
     repeated: bool = False
 
 
-def write_text(path: Path, text: str) -> None:
-    """Written whole or not at all: a file beside it, flushed to disk, then renamed over it.
-
-    The same as workbench-core's ``write_atomic`` (see CONTRIBUTING's copies that stay): a temp
-    name per write, fsync, a short retry where Windows refuses the rename, the temp removed on
-    any failure.
-    """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f"{path.name}.{uuid.uuid4().hex[:8]}.tmp")
-    try:
-        with open(tmp, "wb") as handle:
-            handle.write(text.encode("utf-8"))
-            handle.flush()
-            os.fsync(handle.fileno())
-        # Windows refuses os.replace while another replace of the same target is in flight.
-        for attempt in range(10):
-            try:
-                os.replace(tmp, path)
-                break
-            except PermissionError:
-                if attempt == 9:
-                    raise
-                time.sleep(0.01 * (attempt + 1))
-    except BaseException:
-        tmp.unlink(missing_ok=True)
-        raise
-
-
 def _digest(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -113,7 +86,7 @@ class DocStore:
         self,
         bus: ChangeBus | None = None,
         *,
-        write: Callable[[Path, str], None] = write_text,
+        write: Callable[[Path, str], None] = write_atomic,
         remembered: int = REMEMBERED,
     ) -> None:
         self.bus = bus
@@ -251,4 +224,4 @@ class DocStore:
 
     @staticmethod
     def _name(path: Path) -> str:
-        return os.path.normcase(os.path.abspath(path))
+        return current().fold(os.path.abspath(path))

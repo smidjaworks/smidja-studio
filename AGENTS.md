@@ -26,6 +26,7 @@ libs/
   workbench-audit/        audit trail: @audited, call context, middleware, sink
   workbench-export/       writing exports: names, game folders, bundles
   workbench-files/        files handed in, checked: declared kinds, content sniffed (puremagic), limits, probes
+  workbench-fs/           files on every system: paths compared and read as typed, files written whole, names
   workbench-flags/        feature flags: registry, switches, what is enabled
   workbench-llm/          LLM providers and what their models can do
   workbench-prompts/      model prompts as files: registry, templates, overrides
@@ -51,12 +52,12 @@ Libs marked stdlib-only in their README stay that way. No lib knows the app.
   sprite-packer takes the export adapters; no tool takes any other lib.
 - `libs/sprite-workbench` consumes frame-extractor, frame-picker,
   background-remover, sprite-cleaner, frame-sizer, sprite-packer and animation-builder as libraries, and
-  records its saves as workbench-events. Pixel work a tool could do is that tool's: sprite-workbench
+  records its saves as workbench-events. Its files go through workbench-fs. Pixel work a tool could do is that tool's: sprite-workbench
   wraps it (`size`, `resize`, `anchors` are facades), a tool's coded `ValueError` said as an
   `Invalid` through `refusals.invalid_on`.
 - `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet, palette-extractor,
   sprite-workbench, workbench-core, workbench-events, workbench-agent,
-  workbench-audit, workbench-export, workbench-files, workbench-flags, workbench-llm,
+  workbench-audit, workbench-export, workbench-files, workbench-fs, workbench-flags, workbench-llm,
   workbench-prompts, workbench-sync, workbench-websearch, export-model,
   export-godot, export-unity, export-tiled and export-json, all through uv path sources. It repeats
   sprite-workbench's (frame-sizer and sprite-cleaner among them) and sprite-packer's own path sources (the export
@@ -104,7 +105,11 @@ Libs marked stdlib-only in their README stay that way. No lib knows the app.
   `SHAPES` entry and a regenerated `events.yaml` (a test fails until both are
   done). Change a shape by raising `v`
   and registering an upgrader, never by editing old rows ([README](libs/workbench-events/README.md)).
-- What differs between operating systems is asked of `asset_workbench.platforms` (the server), of a
+- What differs between operating systems about files (comparing paths, a typed path, a file written
+  whole, names) is asked of `workbench_fs`, by the app and the libs alike, never `os.path.normcase`,
+  `expanduser` or a writer of your own; the tools stand alone and do not take it
+  ([ADR 0011](docs/adr/0011-files-behind-workbench-fs.md)).
+- What else differs is asked of `asset_workbench.platforms` (the server's programs), of a
   `_windows.go`/`_other.go` pair (desktop-shell) or of `lib/window_host.ts` (the page), never with a
   `sys.platform` check in place; `tests/core/test_platforms.py` holds the server's side
   ([ADR 0010](docs/adr/0010-os-specific-code-behind-platforms.md)).
@@ -159,6 +164,7 @@ asset-workbench, the server:
   [workbench-sync](libs/workbench-sync/README.md), [board](docs/spec/sections/board.md)
 - a file handed in (an upload, an import, a new kind of file): [workbench-files](libs/workbench-files/README.md),
   `src/asset_workbench/uploads.py`, [ADR 0002](docs/adr/0002-uploads-checked-by-workbench-files.md)
+- a path compared, typed or written to, or a file name: [workbench-fs](libs/workbench-fs/README.md)
 - a feature flag or a setting: [shell](docs/spec/sections/shell.md),
   [workbench-flags](libs/workbench-flags/README.md)
 - the audit trail: [log](docs/spec/sections/log.md), [workbench-audit](libs/workbench-audit/README.md)

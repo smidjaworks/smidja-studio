@@ -59,9 +59,10 @@ from sprite_packer.engines import DEFAULT_FPS
 from sprite_packer.layout import DEFAULT_MAX_WIDTH
 from sprite_packer.mirror import packed_count
 from sprite_packer.parsing import ParseError
+from workbench_fs import write_atomic_bytes
 
 from . import anchors as anchor_marks
-from .atomic import write_bytes, write_json
+from .atomic import write_json
 from .knobs import maybe_whole, whole
 from .refusals import Exists, Invalid, Missing, invalid_on
 from .size import DEFAULT_FLAG, Measure, measure, median_height
@@ -413,7 +414,7 @@ class PackStage:
                 return {"picture": name, "width": picture.width, "height": picture.height}
             n += 1
             name = f"{stem}-{n}"
-        write_bytes(target, png)
+        write_atomic_bytes(target, png)
         return {"picture": name, "width": picture.width, "height": picture.height}
 
     def picture_file(self, name: str) -> Path:
