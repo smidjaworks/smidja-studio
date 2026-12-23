@@ -1,15 +1,18 @@
-//go:build !windows
+//go:build !windows && !linux
 
 package placement
 
-// Linux support comes later (docs/adr/0010): until then the window's place is not read or put
-// here, and it opens where the system puts it.
+// The stand-in for a system with no adapter of its own (macOS): the window opens where the system
+// puts it.
 
-// Of says nothing: where a window is is read through Windows here.
-func Of(hwnd uintptr) (Place, bool) { return Place{}, false }
+// Window is not asked anything here.
+type Window interface{}
 
-// OnScreen cannot say whether place is on a screen, so it is not.
-func OnScreen(place Place) bool { return false }
+// Of says nothing.
+func Of(Window) (Place, bool) { return Place{}, false }
 
 // Put moves nothing.
-func Put(hwnd uintptr, place Place) bool { return false }
+func Put(Window, Place) bool { return false }
+
+// Shown moves nothing.
+func Shown(Window, Place) {}

@@ -16,7 +16,14 @@ func TestAFolderIsAskedWithoutFiles(t *testing.T) {
 
 func TestAFileIsAskedByItsEndings(t *testing.T) {
 	ask, ok := Parse(`pick:{"id":"3","title":"a video","files":["mp4","mov"],"kind":"videos"}`)
-	if !ok || ask.Folder() || ask.Pattern() != "*.mp4;*.mov" || ask.Kind != "videos" {
+	if !ok || ask.Folder() || ask.Filter() != "videos (mp4, mov)" {
+		t.Errorf("got %+v, %v", ask, ok)
+	}
+}
+
+func TestAnyFileIsAskedByAStar(t *testing.T) {
+	ask, ok := Parse(`pick:{"id":"3","title":"a program","files":["*"],"kind":"programs"}`)
+	if !ok || ask.Folder() || ask.Filter() != "programs" {
 		t.Errorf("got %+v, %v", ask, ok)
 	}
 }

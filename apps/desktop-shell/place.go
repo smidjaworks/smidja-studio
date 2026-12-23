@@ -13,10 +13,10 @@ import (
 // load never be heard.
 const placeWait = 3 * time.Second
 
-// placed is the first window's first page loaded (or placeWait gone by): it is put where it last
+// firstShown is the first window's first page loaded (or placeWait gone by): it is put where it last
 // was and shown, unless it starts hidden in the tray, where its first show does it. With no tray to
 // start hidden in, it shows all the same.
-func (s *shell) placed() {
+func (s *shell) firstShown() {
 	s.putOnce(s.main)
 	if !s.options.Hidden || !desktop.HasTray() {
 		s.showWindow(s.main)
@@ -24,8 +24,8 @@ func (s *shell) placed() {
 }
 
 // putOnce moves the still hidden window to the place kept in the home for the game it shows, once:
-// only while the place is on a screen now (placement.OnScreen), else Windows centres it as on a
-// first start. A place that was maximised is maximised by the window's first show.
+// only while the place is on a screen now (placement.Put), else the system centres it as on a
+// first start. What a hidden window cannot take waits for its first show (showWindow).
 func (s *shell) putOnce(sw *shellWindow) {
 	sw.putPlace.Do(func() {
 		game, _ := s.windows.Game(sw.name)
@@ -34,8 +34,10 @@ func (s *shell) putOnce(sw *shellWindow) {
 			return
 		}
 		put := false
-		application.InvokeSync(func() { put = placement.Put(uintptr(sw.window.NativeWindow()), kept) })
-		sw.maximiseOnShow.Store(put && kept.Maximised)
+		application.InvokeSync(func() { put = placement.Put(placed(sw.window), kept) })
+		if put {
+			sw.placeOnShow.Store(&kept)
+		}
 	})
 }
 
@@ -49,7 +51,7 @@ func (s *shell) keepPlace(sw *shellWindow) {
 	}
 	var place placement.Place
 	var ok bool
-	application.InvokeSync(func() { place, ok = placement.Of(uintptr(sw.window.NativeWindow())) })
+	application.InvokeSync(func() { place, ok = placement.Of(placed(sw.window)) })
 	if ok {
 		_ = placement.Remember(s.home, game, place)
 	}

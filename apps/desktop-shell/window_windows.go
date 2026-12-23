@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strconv"
 
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/placement"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
@@ -62,6 +63,9 @@ func devtools(getenv func(string) string) []string {
 	}
 	return []string{"--remote-debugging-port=" + strconv.Itoa(port)}
 }
+
+// placed is the window as placement asks it here: itself, for its HWND.
+func placed(window *application.WebviewWindow) placement.Window { return window }
 
 // endSignals: none. A windowsgui exe has no console, and Windows ends it with the window's own
 // messages, which Wails turns into a quit; the job ends the server.

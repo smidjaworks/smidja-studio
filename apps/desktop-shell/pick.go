@@ -3,10 +3,11 @@ package main
 import (
 	"os"
 
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/desktop"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/pick"
 )
 
-// pick shows Windows' own window for a folder or a file over the page, and hands the page the path
+// pick shows the system's own window for a folder or a file over the page, and hands the page the path
 // picked, in the window that asked. One at a time: an ask while one is open is answered as nothing
 // picked.
 func (s *shell) pick(sw *shellWindow, ask pick.Ask) {
@@ -28,9 +29,9 @@ func (s *shell) pick(sw *shellWindow, ask pick.Ask) {
 		CanChooseFiles(!ask.Folder()).
 		AttachToWindow(sw.window)
 	if !ask.Folder() {
-		dialog.AddFilter(ask.Kind+" ("+ask.Pattern()+")", ask.Pattern())
+		dialog.AddFilter(ask.Filter(), desktop.FilePattern(ask.Files))
 	}
-	// An error is a cancel, or a window Windows could not show: nothing was picked either way.
+	// An error is a cancel, or a window the system could not show: nothing was picked either way.
 	path, err := dialog.PromptForSingleSelection()
 	if err != nil {
 		path = ""

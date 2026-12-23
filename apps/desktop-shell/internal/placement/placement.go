@@ -1,10 +1,10 @@
-// Package placement keeps each window's place between starts: its normal rectangle, in physical
-// pixels as Windows' GetWindowPlacement gives it, and whether it was maximised. A place is kept by
+// Package placement keeps each window's place between starts: its normal rectangle, as
+// the system gives it (Windows: physical pixels, GetWindowPlacement), and whether it was maximised. A place is kept by
 // game (ADR 0009: a window per game, and the games window, whose game is ""), in the home's
 // window-places.json, beside the theme (internal/look). The one window's place of before,
 // window-place.json, is still read for a window with no place of its own (a guide's film writes it
 // too). A place is used again only while
-// the strip a person drags the window by is still on a screen (place_windows.go), so a window last
+// the strip a person drags the window by is still on a screen (each system's own place_*.go), so a window last
 // on an unplugged monitor opens centred on the one there is.
 package placement
 
@@ -25,7 +25,7 @@ type places struct {
 	Game  map[string]Place `json:"game,omitempty"`
 }
 
-// Rect is a rectangle in physical pixels: left and top in, right and bottom out.
+// Rect is a rectangle in the system's units: left and top in, right and bottom out.
 type Rect struct {
 	Left   int32 `json:"left"`
 	Top    int32 `json:"top"`
@@ -45,6 +45,9 @@ const (
 	smallest = 320
 	largest  = 32000
 )
+
+// first is the size a window has before it is given another (main.go's windowOptions).
+var first = Rect{Right: 1440, Bottom: 900}
 
 // Usable says whether the place is a window that could be: not empty, not absurd.
 func (p Place) Usable() bool {
@@ -95,8 +98,15 @@ func read(home string) places {
 }
 
 // Remember keeps place in home for game's window ("" the games window), for the next time it
-// opens; an unusable one is not kept.
+// opens; an unusable one is not kept. A maximised one that does not know its normal rectangle
+// (Linux) keeps the one from before, or first.
 func Remember(home, game string, place Place) error {
+	if place.Maximised && place.Normal == (Rect{}) {
+		place.Normal = first
+		if before, ok := Remembered(home, game); ok {
+			place.Normal = before.Normal
+		}
+	}
 	if !place.Usable() {
 		return nil
 	}

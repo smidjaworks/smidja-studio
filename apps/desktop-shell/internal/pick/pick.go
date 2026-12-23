@@ -3,8 +3,8 @@
 //
 //	pick:{"id":"3","title":"open a game","start":"C:\\games","files":["mp4","mov"],"kind":"videos"}
 //
-// Without `files` a folder is picked, else one file with one of those endings. The answer is a
-// `smidja:picked` event on the page's window, {id, path}, with an empty path when nothing was
+// Without `files` a folder is picked, else one file with one of those endings ("*" is
+// any file). The answer is a `smidja:picked` event on the page's window, {id, path}, with an empty path when nothing was
 // picked: the page is not one Wails served, so no Wails runtime is there to answer through.
 package pick
 
@@ -30,7 +30,7 @@ type Ask struct {
 
 var (
 	idShape     = regexp.MustCompile(`^[0-9a-z-]{1,40}$`)
-	endingShape = regexp.MustCompile(`^[0-9a-z]{1,10}$`)
+	endingShape = regexp.MustCompile(`^([0-9a-z]{1,10}|\*)$`)
 )
 
 // Parse reads a `pick:` message; false for anything that is not one.
@@ -53,13 +53,14 @@ func Parse(message string) (Ask, bool) {
 // Folder says whether a folder is picked rather than a file.
 func (a Ask) Folder() bool { return len(a.Files) == 0 }
 
-// Pattern is the endings as the system's filter writes them: "*.mp4;*.mov".
-func (a Ask) Pattern() string {
-	patterns := make([]string, len(a.Files))
-	for i, ending := range a.Files {
-		patterns[i] = "*." + ending
+// Filter is what the file window calls the files offered: "videos (mp4, mov)", or their kind alone
+// when any file is.
+func (a Ask) Filter() string {
+	endings := strings.Join(a.Files, ", ")
+	if endings == "*" {
+		return a.Kind
 	}
-	return strings.Join(patterns, ";")
+	return a.Kind + " (" + endings + ")"
 }
 
 // StartFolder is where the window opens: the folder the page is at, or the nearest one above it

@@ -31,8 +31,14 @@ var (
 	monitorFromRect    = user32.NewProc("MonitorFromRect")
 )
 
-// Of is where the window hwnd is now, and whether Windows could say.
-func Of(hwnd uintptr) (Place, bool) {
+// Window is what a place is read from and put to here: its HWND (Wails' WebviewWindow is one).
+type Window interface {
+	NativeWindow() unsafe.Pointer
+}
+
+// Of is where window is now, and whether Windows could say. Call it on the window's thread.
+func Of(window Window) (Place, bool) {
+	hwnd := uintptr(window.NativeWindow())
 	if hwnd == 0 {
 		return Place{}, false
 	}
@@ -52,9 +58,11 @@ func OnScreen(place Place) bool {
 	return monitor != 0
 }
 
-// Put moves the hidden window hwnd to place's normal rectangle, leaving it hidden: maximising and
-// showing it are the window's own (Wails), so its state stays its own.
-func Put(hwnd uintptr, place Place) bool {
+// Put moves the hidden window to place's normal rectangle, leaving it hidden: maximising and
+// showing it are the window's own (Wails), so its state stays its own. Call it on the window's
+// thread.
+func Put(window Window, place Place) bool {
+	hwnd := uintptr(window.NativeWindow())
 	if hwnd == 0 || !OnScreen(place) {
 		return false
 	}
@@ -66,3 +74,6 @@ func Put(hwnd uintptr, place Place) bool {
 	ok, _, _ := setWindowPlacement.Call(hwnd, uintptr(unsafe.Pointer(&placement)))
 	return ok != 0
 }
+
+// Shown does nothing more once the window shows: a hidden one is moved already (Put).
+func Shown(Window, Place) {}

@@ -2,6 +2,9 @@
 
 package look
 
-// Paint does nothing here: the frame's colours are DWM's, on Windows. Linux support comes later
-// (docs/adr/0010).
-func (t Theme) Paint(hwnd uintptr) {}
+// Window is not asked anything here.
+type Window interface{}
+
+// Paint does nothing: the window is frameless and only Windows draws a border and a title bar of
+// its own over it (DWM).
+func (t Theme) Paint(Window) {}

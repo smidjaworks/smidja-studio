@@ -268,7 +268,7 @@ func (s *shell) frame(sw *shellWindow, ask frame.Ask) {
 // paintFrame gives a window's frame the theme's colours.
 func (s *shell) paintFrame(sw *shellWindow, theme look.Theme) {
 	s.theme.Store(&theme)
-	application.InvokeSync(func() { theme.Paint(uintptr(sw.window.NativeWindow())) })
+	application.InvokeSync(func() { theme.Paint(sw.window) })
 }
 
 // paint is every window's frame and what shows behind its page, for a theme a page said. Never in

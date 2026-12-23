@@ -22,3 +22,9 @@ func TestWindowsAlwaysHasATray(t *testing.T) {
 		t.Fatal("no tray")
 	}
 }
+
+func TestAFilterTakesTheEndingsAsTheyAre(t *testing.T) {
+	if got := FilePattern([]string{"mp4", "mov"}); got != "*.mp4;*.mov" {
+		t.Fatalf("got %q", got)
+	}
+}

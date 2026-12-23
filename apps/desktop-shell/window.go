@@ -9,6 +9,7 @@ import (
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/answer"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/desktop"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/page"
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/placement"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/sidecar"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/windows"
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -21,14 +22,14 @@ const mainName = "main"
 
 // shellWindow is one of the shell's windows: a game's (ADR 0009) or the games window.
 type shellWindow struct {
-	name           string
-	window         *application.WebviewWindow
-	page           page.Page   // what its page said: heard from the server's origin only
-	ready          atomic.Bool // a page has loaded in it: its background may be painted
-	letGo          atomic.Bool // its close goes through: it is being destroyed
-	putPlace       sync.Once   // put where its game's window last was (place.go)
-	maximiseOnShow atomic.Bool // it was maximised there: its first show maximises it
-	pageReady      sync.Once   // its page can be told something (tellPage)
+	name        string
+	window      *application.WebviewWindow
+	page        page.Page                       // what its page said: heard from the server's origin only
+	ready       atomic.Bool                     // a page has loaded in it: its background may be painted
+	letGo       atomic.Bool                     // its close goes through: it is being destroyed
+	putPlace    sync.Once                       // put where its game's window last was (place.go)
+	placeOnShow atomic.Pointer[placement.Place] // there, for its first show to finish (showWindow)
+	pageReady   sync.Once                       // its page can be told something (tellPage)
 }
 
 // listen hooks the window's close and the events every window shares.

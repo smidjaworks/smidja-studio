@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/desktop"
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/placement"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/sidecar"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/trayicon"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/traystate"
@@ -159,10 +160,14 @@ func (s *shell) showWindow(sw *shellWindow) {
 		return
 	}
 	s.putOnce(sw)
-	if sw.maximiseOnShow.Swap(false) {
+	place := sw.placeOnShow.Swap(nil)
+	if place != nil && place.Maximised {
 		sw.window.Maximise()
 	}
 	sw.window.Show()
+	if place != nil {
+		application.InvokeSync(func() { placement.Shown(placed(sw.window), *place) })
+	}
 	if sw.window.IsMinimised() {
 		sw.window.UnMinimise()
 	}

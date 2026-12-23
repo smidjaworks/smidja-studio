@@ -17,8 +17,14 @@ const (
 
 var setWindowAttribute = windows.NewLazySystemDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute")
 
-// Paint gives the window hwnd the theme's title bar.
-func (t Theme) Paint(hwnd uintptr) {
+// Window is what is painted here: its HWND (Wails' WebviewWindow is one).
+type Window interface {
+	NativeWindow() unsafe.Pointer
+}
+
+// Paint gives window the theme's title bar. Call it on the window's thread.
+func (t Theme) Paint(window Window) {
+	hwnd := uintptr(window.NativeWindow())
 	if hwnd == 0 || setWindowAttribute.Find() != nil {
 		return
 	}

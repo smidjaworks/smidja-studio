@@ -5,8 +5,8 @@
 // a window (WebView2 on Windows, WebKitGTK on Linux), and each game the page opens into a window of
 // its own. The page stays served by Python over HTTP; this only hosts it, keeps the tray, keeps one
 // copy running, and quits the server when the app quits. What it asks of the system itself is in
-// the *_windows.go files, with *_other.go beside them: Linux's (WebKitGTK), and stand-ins elsewhere
-// (docs/adr/0010). See README.md, docs/adr/0008-desktop-window-wails-shell.md and
+// the *_windows.go files, with *_linux.go beside them and stand-ins elsewhere (*_other.go,
+// docs/adr/0010). See README.md, docs/adr/0008-desktop-window-wails-shell.md and
 // docs/adr/0009-a-window-per-game.md.
 package main
 
@@ -61,7 +61,7 @@ func run(options launch.Options) int {
 	s.windows.Add(mainName, windows.Games)
 	s.listen(s.main)
 	var shown sync.Once
-	firstPage := func() { shown.Do(s.placed) }
+	firstPage := func() { shown.Do(s.firstShown) }
 	s.main.window.OnWindowEvent(pageLoaded, func(*application.WindowEvent) {
 		s.main.ready.Store(true)
 		s.loaded()

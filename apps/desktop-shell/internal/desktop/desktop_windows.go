@@ -23,6 +23,9 @@ func showSelected(file string) error {
 // MenuText keeps an & a plain & (Windows reads one as the next letter's shortcut).
 func MenuText(words string) string { return strings.ReplaceAll(words, "&", "&&") }
 
+// FilePattern is the endings as the file window's filter takes them; Windows reads them in any case.
+func FilePattern(endings []string) string { return joined(endings) }
+
 // Python is the bundled interpreter, with no console, in the install folder.
 func Python(install string) string {
 	return filepath.Join(install, "runtime", "pythonw.exe")
