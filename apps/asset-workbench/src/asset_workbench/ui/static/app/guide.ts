@@ -64,4 +64,3 @@ export function useGuide(activity: RailState, here: () => GuidePlace) {
   useEffect(() => { if (isRailDrawer) setOpen(false); }, [isRailDrawer]);
   return { place, isOpen, asked, close: () => setOpen(false) };
 }
-

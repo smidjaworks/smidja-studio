@@ -29,7 +29,7 @@ import type { FrameWork, Point } from "./model/types.js";
 type NormaliseProps = {
   character: CharacterSettings;
   standing: { name: string; height: number } | null;
- 
+
   revision: string;
   hands: () => Record<number, FrameWork>;
   busy: boolean;
