@@ -10,6 +10,7 @@ export default {
   "game name": "název hry",
   "make": "výroba",
   "kept": "ponecháno",
+  "described": "popsáno",
   "plan": "plán",
   "board": "nástěnka",
   "rename {game}": "přejmenovat {game}",

@@ -5,7 +5,7 @@
 import type { JSX } from "preact";
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { pad } from "../lib/format.js";
-import { locale, t, tn } from "../lib/i18n.js";
+import { locale, t, tn, tw, w } from "../lib/i18n.js";
 
 const LEVELS = 4;
 
@@ -89,6 +89,11 @@ const BAR_GROUPS: Record<string, string> = {
   composed: "build",
 };
 
+// The groups as the legend says them.
+const KIND_WORDS: Record<string, string> = {
+  rendered: w("rendered"), kept: w("kept"), prompts: w("prompts"), described: w("described"), build: w("build"), other: w("other"),
+};
+
 // The count by kind over `days` ({kinds: {kind: n}}), grouped as the bar shows them: largest
 // first, "other" last. A kind count object works too, for a single day.
 export function kindTotals(days: ReadonlyArray<{ kinds?: Record<string, number> }> | Record<string, number>): KindTotal[] {
@@ -112,14 +117,16 @@ type KindBarProps = { kinds: KindTotal[]; label?: string; indexed?: boolean; for
 // A bar split by how much of each kind, with its legend. `kinds` is `kindTotals`' answer.
 export function KindBar({ kinds, label = t("Events by kind"), indexed = false, format = String, legend = true }: KindBarProps): JSX.Element {
   const colour = (kind: string, index: number): string => (!indexed ? "ak-" + kind : kind === "other" ? "ak-irest" : "ak-i" + index);
+  // Indexed groups are names of their own (a provider's), but for the "other" the page added.
+  const said = (kind: string): string => (kind === "other" || !indexed ? tw(KIND_WORDS[kind] ?? kind) : kind);
   return (
     <div class="activity-kinds stack gap-8" role="img"
-      aria-label={label + ": " + kinds.map(([kind, count]) => `${format(count)} ${kind}`).join(", ")}>
+      aria-label={label + ": " + kinds.map(([kind, count]) => `${format(count)} ${said(kind)}`).join(", ")}>
       <div class="activity-bar">
         {kinds.map(([kind, count], index) => <span key={kind} class={colour(kind, index)} style={"flex-grow:" + count}></span>)}
       </div>
       {legend && <div class="activity-key">
-        {kinds.map(([kind, count], index) => <span key={kind}><i class={colour(kind, index)}></i><b>{format(count)}</b>{kind}</span>)}
+        {kinds.map(([kind, count], index) => <span key={kind}><i class={colour(kind, index)}></i><b>{format(count)}</b>{said(kind)}</span>)}
       </div>}
     </div>
   );
@@ -181,7 +188,7 @@ export function ActivityGrid({ days, weeks = 26, selected = null, onPick, label 
         </div>
       </div>
       <div class="activity-legend" aria-hidden="true">
-        Less {Array.from({ length: LEVELS + 1 }, (_, shade) => <i class={"activity-cell l" + shade} key={shade}></i>)} More
+        {t("less")} {Array.from({ length: LEVELS + 1 }, (_, shade) => <i class={"activity-cell l" + shade} key={shade}></i>)} {t("more")}
       </div>
     </div>
   );

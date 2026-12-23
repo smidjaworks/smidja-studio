@@ -90,7 +90,7 @@ function useLoopJobs(store: LoopStore) {
   const follow = (loop: RefineLoop) => {
     if (!loop.jobId || followed.current.has(loop.jobId)) return;
     const id = loop.jobId;
-    track(loop.phase || "refining", () => new Promise<void>((resolve) => { followed.current.set(id, resolve); }),
+    track(loop.phase || t("refining"), () => new Promise<void>((resolve) => { followed.current.set(id, resolve); }),
       { stage: "refine", id });
   };
   const settleJobs = () => {
