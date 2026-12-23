@@ -21,10 +21,9 @@ import { placeHref, setHashParams, useHashParam } from "../../lib/route.js";
 import { useAnswer, useInOrder } from "../../lib/hooks.js";
 import * as api from "../../lib/api.js";
 import { joined } from "../../lib/format.js";
-import { useBanner } from "../../ui/banner.js";
+import { refusedBy, useBanner } from "../../ui/banner.js";
 import { Segmented } from "../../ui/toggles.js";
 import { Chip } from "../../ui/chip.js";
-import { InlineName } from "../../ui/fields.js";
 import { Loading } from "../../ui/empty.js";
 import { IconLink, IconPencil, IconQuote } from "../../ui/icons.js";
 import { ItemMenu } from "../../shared/item_menu.js";
@@ -34,6 +33,7 @@ import { makeOwed, stagingWords } from "./model.js";
 import type { DialogLine, DialogView } from "./model.js";
 import { DialogFlow } from "./flow.js";
 import { Script } from "./script.js";
+import { StoryTitle, goneOr } from "./title.js";
 
 // Which block each row is in: the block whose starting row came last before it.
 function blocksOf(data: DialogView): Map<string, string | null> {
@@ -68,7 +68,7 @@ type DialogPageProps = {
 function useDialogPage({ dialogId, version, onChanged, onBack }: DialogPageProps) {
   const showBanner = useBanner();
   const [data, , load] = useAnswer(() => api.story.dialog(dialogId), [dialogId, version], {
-    onError: (e) => { showBanner.error(e); if (e instanceof api.ServerError && e.status === 404) onBack(); },
+    onError: goneOr(showBanner, onBack),
   });
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState<{ after: string } | null>(null);
@@ -89,7 +89,7 @@ function useDialogPage({ dialogId, version, onChanged, onBack }: DialogPageProps
       .then((made) => { setAdding(after ? { after: made.id } : null); onChanged(); }).catch(shown),
     removeLine: (line: DialogLine) => inOrder(() => api.story.lines.remove(line.id)).then(() => { if (editing === line.id) setEditing(null); onChanged(); }).catch(failed),
     rename: (name: string) => api.story.dialogs.save({ id: dialogId, name }).then(() => onChanged()).catch(failed),
-    removeDialog: () => api.story.dialogs.remove(dialogId).then(() => { showBanner.done(t("removed the dialog")); onBack(); }).catch((e) => { showBanner.error(e); return false; }),
+    removeDialog: () => api.story.dialogs.remove(dialogId).then(() => { showBanner.done(t("removed the dialog")); onBack(); }).catch(refusedBy(showBanner)),
   };
 }
 
@@ -121,8 +121,7 @@ function DialogHead({ data, view, isBeside, onBeside, onRename, onRemove }: Dial
   const { name } = data.dialog;
   return (
     <div class="story-card-head row gap-10">
-      <InlineName name={name} onRename={onRename} label={t("dialog name")} title={t("rename")} className="story-title"
-        inputClassName="story-rename" maxLength={120} editing={isRenaming} onEditing={setRenaming}><h3>{name}</h3><IconPencil size="xs" /></InlineName>
+      <StoryTitle name={name} label={t("dialog name")} onRename={onRename} isRenaming={isRenaming} onRenaming={setRenaming} />
       {data.step && <span class="chip" title={t("how the step is staged")}>{stagingWords(data.step.staging)}</span>}
       <span class="mono hint">{countWords(data.counts)}</span>
       <OwedChip count={data.owed.length} />

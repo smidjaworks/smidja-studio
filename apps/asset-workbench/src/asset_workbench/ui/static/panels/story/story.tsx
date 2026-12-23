@@ -31,7 +31,7 @@ import type { NamingAsk } from "./outline.js";
 import { QuestCard } from "./quest.js";
 import { StoryMap } from "./map.js";
 import { DialogPage } from "./dialog.js";
-import { setCharacterOpener } from "./model.js";
+import { NAME_MAX, setCharacterOpener } from "./model.js";
 import type { Overview } from "./model.js";
 
 // `onOpenCharacter` opens a character in the catalog: where *make…* goes for a portrait it owes.
@@ -61,7 +61,7 @@ function NamingDialog({ naming, onYes, onClose }: { naming: NamingAsk; onYes: (n
   const isAct = naming.kind === "act";
   return (
     <NameDialog title={isAct ? (naming.item ? t("rename the act") : t("new act")) : naming.item ? t("rename the quest") : t("new quest")}
-      label={isAct ? t("act name") : t("quest name")} max={120} value={naming.item ? naming.item.name : ""}
+      label={isAct ? t("act name") : t("quest name")} max={NAME_MAX} value={naming.item ? naming.item.name : ""}
       yes={naming.item ? t("rename") : isAct ? t("make the act") : t("make the quest")}
       onYes={onYes} onClose={onClose} />
   );

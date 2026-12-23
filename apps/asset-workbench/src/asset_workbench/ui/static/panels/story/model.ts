@@ -22,6 +22,9 @@ export type FlowNode = Schema<"FlowNode">;
 export type FlowEdge = Schema<"FlowEdge">;
 export type Owed = Schema<"Owed">;
 
+// How long the name of an act, a quest or a dialog may be.
+export const NAME_MAX = 120;
+
 const STAGING_WORDS: Record<string, () => string> = { overlay: () => t("overlay"), in_world: () => t("in the world"), bark: () => t("bark") };
 
 // A quest's kind, and a step's staging, in the page's words (the raw value when it has none).

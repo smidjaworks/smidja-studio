@@ -225,6 +225,10 @@ function ToastView({ toast, onClose }: { toast: Toast; onClose: () => void }): J
   );
 }
 
+// The catch of a step its caller waits on (a remove dialog's): the refusal is said, and false
+// keeps the caller open. `api.remove(id).then(…).catch(refusedBy(showBanner))`
+export const refusedBy = (showBanner: Toaster) => (error: Error): false => { showBanner.error(error); return false; };
+
 // The toaster: showBanner.done(text), .info, .warn, .error(text | Error), each with
 // ToastOptions, or showBanner(text | Error) as news or an error. Each answers a CloseToast.
 export function useBanner(): Toaster {

@@ -19,9 +19,9 @@ import { defineKeys, useKeymap } from "../../lib/keymap.js";
 import { useAnswer } from "../../lib/hooks.js";
 import * as api from "../../lib/api.js";
 import { placeHref } from "../../lib/route.js";
-import { useBanner } from "../../ui/banner.js";
+import { refusedBy, useBanner } from "../../ui/banner.js";
 import { SelectBox } from "../../ui/select.js";
-import { InlineName, TextArea } from "../../ui/fields.js";
+import { TextArea } from "../../ui/fields.js";
 import { Chip, ChipGroup } from "../../ui/chip.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconChevronLeft, IconChevronRight, IconPencil, IconPlus, IconStory } from "../../ui/icons.js";
@@ -33,7 +33,8 @@ import { QuestStatus, StepRow, StepsHead, WhoChip, stateWords } from "../../shar
 import { openSteps } from "./sentence.js";
 import { STATES, StepForm } from "./step_form.js";
 import type { StepPatch } from "./step_form.js";
-import { makeOwed } from "./model.js";
+import { StoryTitle, goneOr } from "./title.js";
+import { kindWords, makeOwed } from "./model.js";
 import type { Character, OverviewAct, QuestView, StepView } from "./model.js";
 
 // The unfolded step's keys (settings › keys).
@@ -43,7 +44,7 @@ defineKeys("story.step", {
   down: { keys: ["arrowdown"], label: w("the step below") },
 });
 
-const KINDS = (): [QuestView["quest"]["kind"], string][] => [["main", t("main")], ["side", t("side")], ["barks", t("barks")]];
+const KINDS: QuestView["quest"]["kind"][] = ["main", "side", "barks"];
 type QuestPatch = Omit<BodyOf<"saveQuest">, "id">;
 
 // A step's state as its round pip; a click moves it on.
@@ -68,7 +69,7 @@ type QuestCardProps = {
 function useQuest({ questId, version, onOpenDialog, onChanged, onRemoved }: QuestCardProps) {
   const showBanner = useBanner();
   const [view, , load] = useAnswer(() => api.story.quest(questId), [questId, version], {
-    onError: (e) => { showBanner.error(e); if (e instanceof api.ServerError && e.status === 404) onRemoved(); },
+    onError: goneOr(showBanner, onRemoved),
   });
   const [unfolded, setUnfolded] = useState<string | null>(null);
   const steps = view ? view.quest.steps : [];
@@ -79,7 +80,7 @@ function useQuest({ questId, version, onOpenDialog, onChanged, onRemoved }: Ques
     up: () => { if (at > 0) setUnfolded(steps[at - 1].id); },
   }, { typing: "escape", active: at >= 0 });
   const failed = (e: Error): void => { showBanner.error(e); load(); };
-  const refused = (e: Error): false => { showBanner.error(e); return false; };
+  const refused = refusedBy(showBanner);
   return {
     view, steps, unfolded, setUnfolded,
     saveQuest: (patch: QuestPatch) => api.story.quests.save({ id: questId, ...patch }).then(() => onChanged()).catch(failed),
@@ -101,9 +102,8 @@ function QuestHead({ view, acts, quest, onOpen, onRemove }: QuestHeadProps): JSX
   const actOptions = acts.map((act, index) => ({ value: act.id, label: act.name, detail: t("act {n}", { n: index + 1 }) }));
   return (
     <div class="story-card-head row gap-10">
-      <InlineName name={name} onRename={(renamed) => quest.saveQuest({ name: renamed })} label={t("quest name")} title={t("rename")} className="story-title"
-        inputClassName="story-rename" maxLength={120} editing={isRenaming} onEditing={setRenaming}><h3>{name}</h3><IconPencil size="xs" /></InlineName>
-      <ChipGroup label={t("kind")} value={kind} options={KINDS()} onChange={(next) => quest.saveQuest({ kind: next })} className="story-kind" />
+      <StoryTitle name={name} label={t("quest name")} onRename={(renamed) => quest.saveQuest({ name: renamed })} isRenaming={isRenaming} onRenaming={setRenaming} />
+      <ChipGroup label={t("kind")} value={kind} options={KINDS.map((each) => [each, kindWords(each)])} onChange={(next) => quest.saveQuest({ kind: next })} className="story-kind" />
       <QuestStatus status={view.quest.status} />
       <span class="grow"></span>
       <SelectBox label={t("act")} variant="chip" value={view.quest.act_id} options={actOptions} onChange={(e) => quest.saveQuest({ act_id: e.currentTarget.value })} />
@@ -193,7 +193,7 @@ export function QuestCard(props: QuestCardProps): JSX.Element {
       <div class="cat-row">
         <button type="button" class="btn tonal small" onClick={quest.addStep}><IconPlus size="md" /> {t("step")}</button>
         <button type="button" class="btn tonal small" onClick={() => openSteps(view.quest, { onAdded: props.onChanged })}><IconPlus size="md" /> {t("steps from writing…")}</button>
-        <span class="hint">{t("a step opens under its row; drag is not here yet, ↑ ↓ walk the steps")}</span>
+        <span class="hint">{t("a step opens under its row; ↑ ↓ walk the steps")}</span>
       </div>
       <OwedStrip items={view.owed} onMake={makeOwed} />
       {removing === "quest" && <RemoveDialog what={name} kind={t("quest")} goes={[[t("steps"), steps.length]]}

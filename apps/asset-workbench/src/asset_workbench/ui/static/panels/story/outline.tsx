@@ -7,7 +7,7 @@ import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { t, tn } from "../../lib/i18n.js";
 import * as api from "../../lib/api.js";
-import { useBanner } from "../../ui/banner.js";
+import { refusedBy, useBanner } from "../../ui/banner.js";
 import { IconArrowRight, IconChevronDown, IconChevronRight, IconGrip, IconPencil, IconPlus } from "../../ui/icons.js";
 import { ItemMenu } from "../../shared/item_menu.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
@@ -50,7 +50,7 @@ function useOutline(acts: OverviewAct[], onChanged: OutlineProps["onChanged"]) {
     const { kind, item } = removing;
     return (kind === "act" ? api.story.acts.remove(item.id) : api.story.quests.remove(item.id))
       .then(() => { showBanner.done(t("removed {name}", { name: item.name })); onChanged(kind === "quest" ? item.id : null); })
-      .catch((e) => { showBanner.error(e); return false; });
+      .catch(refusedBy(showBanner));
   };
   return { folded, flip, drag, removing, setRemoving, remove };
 }

@@ -12,7 +12,7 @@
 // The lanes, edges, nodes and card are map_parts.tsx.
 
 import type { JSX } from "preact";
-import { useEffect, useMemo, useRef, useState } from "../../vendor/hooks.module.js";
+import { useMemo, useState } from "../../vendor/hooks.module.js";
 import { t, w } from "../../lib/i18n.js";
 import { defineKeys, useKeymap } from "../../lib/keymap.js";
 import { useAnswer, useLatest } from "../../lib/hooks.js";
@@ -21,6 +21,7 @@ import { useBanner } from "../../ui/banner.js";
 import { CouldNotLoad, EmptyState, Loading } from "../../ui/empty.js";
 import { IconStory } from "../../ui/icons.js";
 import { usePlane } from "../../shared/plane.js";
+import { PlaneButtons, planeStyle, useFitOnce } from "../../shared/plane_parts.js";
 import type { Place } from "../../shared/plane.js";
 import { indexById } from "../../lib/collections.js";
 import { Edges, GAP_X, LANE_H, LANE_PAD, Lanes, MapCard, MapNode, NODE_H, NODE_W, layout, lonelyFlags } from "./map_parts.js";
@@ -48,6 +49,13 @@ function useStoryMap({ version, current, onChanged }: StoryMapProps) {
     api.story.relations.save({ from_id: fromId, to_id: toId, label: t("relates") })
       .then(() => { setRelating(false); onChanged(); }).catch((e) => showBanner.error(e));
   };
+  // A quest pressed: its card, or, while one is being related, the tie between the two.
+  const pickOrTie = (id: string): void => {
+    const { picked: was, isRelating: isTying } = latest.current;
+    if (isTying && was && was !== id) { relate(was, id); return; }
+    setRelating(false);
+    setPicked(id);
+  };
   const plane = usePlane({
     nodes: nodes.map((quest) => quest.id),
     // A node's place is the layout's, which holds every quest on the map.
@@ -56,16 +64,11 @@ function useStoryMap({ version, current, onChanged }: StoryMapProps) {
     pad: { x: GAP_X, y: LANE_PAD },
     ready: map !== null,
     onMoved: (id, x, y) => api.story.quests.save({ id, map_x: x, map_y: y }).then(() => onChanged()).catch((e) => showBanner.error(e)),
-    onPick: (id) => {
-      const { picked: was, isRelating: isTying } = latest.current;
-      if (isTying && was && was !== id) { relate(was, id); return; }
-      setRelating(false);
-      setPicked(id);
-    },
+    onPick: pickOrTie,
     onClear: () => { setPicked(null); setRelating(false); },
   });
   useKeymap("story.map", { close: () => { setRelating(false); setPicked(null); } }, { active: !!(isRelating || picked) });
-  return { map, failed: asked.error, reread: asked.reload, nodes, picked, setPicked, isRelating, setRelating, plane };
+  return { map, failed: asked.error, reread: asked.reload, nodes, picked, setPicked, pickOrTie, isRelating, setRelating, plane };
 }
 
 // The map's own bar: what the edges mean, *tidy* and *fit*.
@@ -76,8 +79,7 @@ function MapBar({ nodes, onTidy, onFit }: { nodes: QuestCardData[]; onTidy: () =
       <span class="grow"></span>
       <span class="story-legend"><i class="data"></i>{t("gives → needs")}</span>
       <span class="story-legend"><i class="hand"></i>{t("relates (by hand)")}</span>
-      <button type="button" class="btn tonal small" onClick={onTidy} disabled={!nodes.some((quest) => quest.map_x != null || quest.map_y != null)}>{t("tidy")}</button>
-      <button type="button" class="btn tonal small" onClick={onFit}>{t("fit")}</button>
+      <PlaneButtons onTidy={onTidy} canTidy={nodes.some((quest) => quest.map_x != null || quest.map_y != null)} onFit={onFit} />
     </div>
   );
 }
@@ -86,7 +88,7 @@ type MapState = ReturnType<typeof useStoryMap>;
 
 // The plane's contents: lanes, edges, the nodes, and the picked one's card.
 function MapContent({ state, map, onOpen, onUnrelate }: { state: MapState; map: StoryMapData; onOpen: (id: string) => void; onUnrelate: (id: string) => void }): JSX.Element {
-  const { nodes, picked, setPicked, isRelating, setRelating, plane } = state;
+  const { nodes, picked, setPicked, pickOrTie, isRelating, setRelating, plane } = state;
   const { at, view, moving, nodeDown } = plane;
   const byId = indexById(nodes);
   const lonely = lonelyFlags(map);
@@ -94,12 +96,12 @@ function MapContent({ state, map, onOpen, onUnrelate }: { state: MapState; map: 
   const width = Math.max(...nodes.map((quest) => at(quest.id).x + NODE_W)) + GAP_X * 2;
   const height = Math.max(map.lanes.length * LANE_H, ...nodes.map((quest) => at(quest.id).y + NODE_H + LANE_PAD));
   return (
-    <div class="story-plane-in" style={`transform:translate(${view.x}px, ${view.y}px) scale(${view.zoom});width:${width}px;height:${height}px`}>
+    <div class="story-plane-in" style={planeStyle(view, width, height)}>
       <Lanes map={map} width={width} />
       <Edges map={map} at={at} width={width} height={height} />
       {nodes.map((quest) => <MapNode key={quest.id} quest={quest} place={at(quest.id)} isPicked={quest.id === picked}
         isMoving={!!moving && moving.id === quest.id} missing={lonely.get(quest.id)} onDown={(e) => nodeDown(e, quest.id)}
-        onToggle={() => setPicked(picked === quest.id ? null : quest.id)} />)}
+        onToggle={() => { if (picked === quest.id) setPicked(null); else pickOrTie(quest.id); }} />)}
       {chosen && <MapCard map={map} chosen={chosen} place={at(chosen.id)} byId={byId} isRelating={isRelating}
         onClose={() => { setPicked(null); setRelating(false); }} onOpen={onOpen} onRelating={setRelating} onUnrelate={onUnrelate} />}
     </div>
@@ -111,8 +113,7 @@ export function StoryMap(props: StoryMapProps): JSX.Element {
   const state = useStoryMap(props);
   const { map, nodes, isRelating, plane } = state;
   // Opened, the map shows everything once; after that the view is the person's.
-  const isFitted = useRef(false);
-  useEffect(() => { if (map && !isFitted.current) { isFitted.current = true; plane.fit(); } }, [map]);
+  useFitOnce(map !== null, plane.fit);
   const tidy = () => Promise.all(nodes.filter((quest) => quest.map_x != null || quest.map_y != null)
     .map((quest) => api.story.quests.save({ id: quest.id, map_x: null, map_y: null })))
     .then(() => { props.onChanged(); showBanner.done(t("laid the lanes out again")); }).catch((e) => showBanner.error(e));

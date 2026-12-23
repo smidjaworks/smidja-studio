@@ -4,11 +4,10 @@
 import type { JSX } from "preact";
 import { t, tn } from "../../lib/i18n.js";
 import { Chip } from "../../ui/chip.js";
-import { IconX } from "../../ui/icons.js";
-import { IconButton } from "../../ui/icon_button.js";
 import { StepPips } from "../../shared/catalog_status.js";
 import { OwedChip } from "../../shared/owed.js";
 import { curve } from "../../shared/plane.js";
+import { ArrowMarker, PlanePop } from "../../shared/plane_parts.js";
 import type { Place } from "../../shared/plane.js";
 import { kindWords } from "./model.js";
 import type { QuestCardData, StoryMapData } from "./model.js";
@@ -62,7 +61,7 @@ export function Edges({ map, at, width, height }: EdgesProps): JSX.Element {
     <>
       <svg class="story-edges" width={width} height={height} aria-hidden="true">
         <defs>
-          <marker id="story-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" /></marker>
+          <ArrowMarker id="story-arrow" />
         </defs>
         {map.relations.map((relation) => { const drawn = edgeOf(relation.from_id, relation.to_id); return drawn && <path key={relation.id} class="story-edge hand" d={drawn.d} />; })}
         {map.edges.map((edge) => { const drawn = edgeOf(edge.from, edge.to); return drawn && <path key={edge.from + edge.to + edge.flag} class="story-edge" d={drawn.d} marker-end="url(#story-arrow)" />; })}
@@ -132,9 +131,7 @@ function FlagsLines({ map, chosen, byId }: Pick<MapCardProps, "map" | "chosen" |
 export function MapCard({ map, chosen, place, byId, isRelating, onClose, onOpen, onRelating, onUnrelate }: MapCardProps): JSX.Element {
   const ties = map.relations.filter((relation) => relation.from_id === chosen.id || relation.to_id === chosen.id);
   return (
-    <div class="story-pop" style={`left:${place.x + NODE_W + 12}px;top:${place.y}px`} role="dialog" aria-label={chosen.name} onPointerDown={(e) => e.stopPropagation()}>
-      <div class="story-pop-head"><b>{chosen.name}</b><span class="grow"></span>
-        <IconButton icon={IconX} size="sm" label={t("close")} onClick={onClose} /></div>
+    <PlanePop name={chosen.name} place={place} nodeWidth={NODE_W} onClose={onClose}>
       <FlagsLines map={map} chosen={chosen} byId={byId} />
       {ties.length > 0 && <div class="story-pop-line stack gap-4"><span class="micro">{t("ties")}</span>{ties.map((relation) => {
         const other = byId.get(relation.from_id === chosen.id ? relation.to_id : relation.from_id);
@@ -144,6 +141,6 @@ export function MapCard({ map, chosen, place, byId, isRelating, onClose, onOpen,
         <button type="button" class="btn filled small" onClick={() => onOpen(chosen.id)}>{t("open the quest")}</button>
         <button type="button" class={isRelating ? "btn filled small" : "btn tonal small"} aria-pressed={isRelating} onClick={() => onRelating(!isRelating)}>{isRelating ? t("click the other quest…") : t("relate to…")}</button>
       </div>
-    </div>
+    </PlanePop>
   );
 }

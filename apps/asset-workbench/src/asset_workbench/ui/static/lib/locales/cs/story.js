@@ -107,7 +107,7 @@ export default {
   "no steps yet": "zatím žádné kroky",
   "A step is one beat: where it happens, who is in it, what it needs and gives.": "Krok je jeden okamžik: kde se odehrává, kdo v něm je, co potřebuje a dává.",
   "steps from writing…": "kroky z textu…",
-  "a step opens under its row; drag is not here yet, ↑ ↓ walk the steps": "krok se otevře pod svým řádkem; přetažení tu zatím není, ↑ ↓ procházejí kroky",
+  "a step opens under its row; ↑ ↓ walk the steps": "krok se otevře pod svým řádkem; ↑ ↓ procházejí kroky",
   // ---- what is owed -----------------------------------------------------------------------
   "{name} has no background with a picture yet: make one in levels": "{name} zatím nemá pozadí s obrázkem: vytvoř ho v úrovních",
   "{name} has no portrait yet: make one in the catalog": "{name} zatím nemá portrét: vytvoř ho v katalogu",

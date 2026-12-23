@@ -15,14 +15,14 @@ import { GoTo } from "../../ui/empty.js";
 import { IconQuote } from "../../ui/icons.js";
 import { Avatar } from "../../shared/catalog_status.js";
 import { OwedChip, OwedStrip } from "../../shared/owed.js";
-import { makeOwed, portraitUrl } from "./model.js";
+import { makeOwed, portraitUrl, stagingWords } from "./model.js";
 import type { Character, StepView } from "./model.js";
 
 type StepState = StepView["state"];
 export type StepPatch = Omit<BodyOf<"saveQuestStep">, "id" | "quest_id">;
 
 export const STATES: StepState[] = ["todo", "begun", "done"];
-const STAGINGS = (): [StepView["staging"], string][] => [["overlay", t("overlay")], ["in_world", t("in the world")], ["bark", t("bark")]];
+const STAGINGS: StepView["staging"][] = ["overlay", "in_world", "bark"];
 
 type LabelledProps = { label: Children; hint?: string; children: Children };
 
@@ -115,7 +115,7 @@ function StepFirstColumn({ step, areas, characters, save, onOpenDialog, onWriteD
           {areas.length === 0 && <span class="hint">{t("no areas yet")} <GoTo href="#/levels">{t("make a level")}</GoTo></span>}
         </Labelled>
         <Labelled label={t("staging")} hint={t("how the beat is shown")}>
-          <Segmented label={t("staging")} value={step.staging} options={STAGINGS()} onChange={(staging) => save({ staging })} />
+          <Segmented label={t("staging")} value={step.staging} options={STAGINGS.map((staging) => [staging, stagingWords(staging)])} onChange={(staging) => save({ staging })} />
         </Labelled>
       </div>
       <WhoChips who={step.who} characters={characters} onChange={(ids) => save({ who: ids })} />

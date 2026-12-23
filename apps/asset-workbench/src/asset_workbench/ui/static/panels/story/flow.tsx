@@ -13,27 +13,27 @@
 // nodes sit is flow_model.ts; the nodes, edges and card are flow_parts.tsx.
 
 import type { JSX } from "preact";
-import { useEffect, useMemo, useRef, useState } from "../../vendor/hooks.module.js";
+import { useMemo, useState } from "../../vendor/hooks.module.js";
 import { t, w } from "../../lib/i18n.js";
 import { defineKeys, useKeymap } from "../../lib/keymap.js";
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconQuote } from "../../ui/icons.js";
+import { indexById } from "../../lib/collections.js";
 import { usePlane } from "../../shared/plane.js";
+import { PlaneButtons, planeStyle, useFitOnce } from "../../shared/plane_parts.js";
 import type { Place } from "../../shared/plane.js";
 import { NODE_H, NODE_W, PAD, layout } from "./flow_model.js";
 import { BlockCard, FlowEdges, FlowNodeView } from "./flow_parts.js";
 import type { DialogView, FlowNode } from "./model.js";
-
-export { GLYPH } from "./flow_model.js";
 
 // The flow's keys (settings › keys).
 defineKeys("story.flow", {
   close: { keys: ["escape"], label: w("close the card"), fixed: true },
 });
 
-export type DialogFlowProps = {
+type DialogFlowProps = {
   data: DialogView;
   picked: string | null;
   onPick: (nodeId: string) => void;
@@ -49,7 +49,7 @@ function useFlow({ data, onPick, onChanged }: DialogFlowProps) {
   const flow = data.flow;
   const places = useMemo(() => layout(flow), [flow]);
   const ids = flow.nodes.map((node) => node.id);
-  const byId = new Map(flow.nodes.map((node) => [node.id, node]));
+  const byId = indexById(flow.nodes);
   const [card, setCard] = useState<string | null>(null);
   const plane = usePlane({
     nodes: ids,
@@ -67,8 +67,7 @@ function useFlow({ data, onPick, onChanged }: DialogFlowProps) {
   });
   useKeymap("story.flow", { close: () => setCard(null) }, { active: !!card });
   // Opened, the flow shows everything once (and again when its first block appears).
-  const isFitted = useRef(false);
-  useEffect(() => { if (ids.length && !isFitted.current) { isFitted.current = true; plane.fit(); } }, [ids.length > 0]);
+  useFitOnce(ids.length > 0, plane.fit);
   const placed = flow.nodes.filter((node) => node.kind === "block" && (node.map_x != null || node.map_y != null));
   const tidy = () => Promise.all(placed.map((node) => api.story.lines.save({ id: node.line_id, map_x: null, map_y: null })))
     .then(() => { onChanged(); showBanner.done(t("laid the flow out again")); }).catch((e) => showBanner.error(e));
@@ -83,8 +82,7 @@ function FlowBar({ hasPlaced, onTidy, onFit }: { hasPlaced: boolean; onTidy: () 
       <span class="story-legend"><i class="data"></i>{t("a choice")}</span>
       <span class="story-legend"><i class="next"></i>{t("on to the next")}</span>
       <span class="story-legend"><i class="jump"></i>{t("a jump to another dialog")}</span>
-      <button type="button" class="btn tonal small" onClick={onTidy} disabled={!hasPlaced}>{t("tidy")}</button>
-      <button type="button" class="btn tonal small" onClick={onFit}>{t("fit")}</button>
+      <PlaneButtons onTidy={onTidy} canTidy={hasPlaced} onFit={onFit} />
     </div>
   );
 }
@@ -108,7 +106,7 @@ function FlowContent({ props, state }: { props: DialogFlowProps; state: FlowStat
   const chosen = card ? byId.get(card) : null;
   const chosenPlace = chosen ? at(chosen.id) : null;
   return (
-    <div class="story-plane-in" style={`transform:translate(${view.x}px, ${view.y}px) scale(${view.zoom});width:${width}px;height:${height}px`}>
+    <div class="story-plane-in" style={planeStyle(view, width, height)}>
       <FlowEdges flow={data.flow} at={at} width={width} height={height} />
       {data.flow.nodes.map((node) => {
         const isLit = node.id === picked || node.id === card;

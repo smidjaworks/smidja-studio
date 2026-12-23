@@ -3,10 +3,9 @@
 
 import type { JSX } from "preact";
 import { t, tn } from "../../lib/i18n.js";
-import { IconX } from "../../ui/icons.js";
-import { IconButton } from "../../ui/icon_button.js";
 import { OwedChip } from "../../shared/owed.js";
 import { curve } from "../../shared/plane.js";
+import { ArrowMarker, PlanePop } from "../../shared/plane_parts.js";
 import type { Place } from "../../shared/plane.js";
 import { GLYPH, NODE_H, NODE_W } from "./flow_model.js";
 import type { DialogView, FlowEdge, FlowNode } from "./model.js";
@@ -24,7 +23,7 @@ export function FlowEdges({ flow, at, width, height }: EdgesProps): JSX.Element 
     <>
       <svg class="story-edges" width={width} height={height} aria-hidden="true">
         <defs>
-          <marker id="story-flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" /></marker>
+          <ArrowMarker id="story-flow-arrow" />
         </defs>
         {flow.edges.map((edge, index) => { const drawn = edgeOf(edge); return drawn && <path key={edgeKey(edge, index)} class={"story-edge " + edge.kind} d={drawn.d} marker-end="url(#story-flow-arrow)" />; })}
       </svg>
@@ -51,7 +50,7 @@ type NodeProps = {
 // A jump to another dialog (open it), or a stub for a label or dialog that is not there.
 function StubNode({ node, className, style, onDown, onOpenDialog }: NodeProps): JSX.Element {
   return (
-    <div class={className} style={style} role="button" tabIndex={0} onPointerDown={onDown}>
+    <div class={className} style={style} onPointerDown={onDown}>
       <span class="story-node-title"><b class="mono">{node.kind === "jump" ? "→" : "?"}</b><b>{node.label}</b></span>
       {node.kind === "jump"
         ? <span class="story-node-line"><span class="hint">{t("another dialog")}</span><span class="grow"></span><button type="button" class="btn text small" onClick={(e) => { e.stopPropagation(); if (node.dialog_id) onOpenDialog(node.dialog_id); }}>{t("open")}</button></span>
@@ -97,12 +96,11 @@ type BlockCardProps = { node: FlowNode; place: Place; onClose: () => void; onOpe
 export function BlockCard({ node, place, onClose, onOpenLine }: BlockCardProps): JSX.Element {
   const name = node.start ? t("start") : node.label;
   return (
-    <div class="story-pop" style={`left:${place.x + NODE_W + 12}px;top:${place.y}px`} role="dialog" aria-label={name} onPointerDown={(e) => e.stopPropagation()}>
-      <div class="story-pop-head"><b>{name}</b><span class="mono hint">{tn(node.lines ?? 0, "{n} line", "{n} lines")} · {tn(node.owed ?? 0, "{n} owed", "{n} owed")}</span><span class="grow"></span>
-        <IconButton icon={IconX} size="sm" label={t("close")} onClick={onClose} /></div>
+    <PlanePop name={name} place={place} nodeWidth={NODE_W} onClose={onClose}
+      facts={<span class="mono hint">{tn(node.lines ?? 0, "{n} line", "{n} lines")} · {tn(node.owed ?? 0, "{n} owed", "{n} owed")}</span>}>
       <div class="cat-row">
         <button type="button" class="btn filled small" onClick={() => { onClose(); if (node.line_id) onOpenLine(node.line_id); }}>{t("open in the script")}</button>
       </div>
-    </div>
+    </PlanePop>
   );
 }
