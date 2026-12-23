@@ -3,7 +3,7 @@
 // guide →", the palette's "open the guide", and help *here* (canvas 2026-11-17, T2): a place's "?"
 // (PageHead, PlaceHelp) or F1 from anywhere, the shell keymap's `help`, which open it at the page
 // of the place shown, at its step's section in a project's steps (`guideHere`). It shares the
-// window's right edge with the history and jobs rails (app/activity.ts): opening the guide closes
+// window's right edge with the history rail (app/activity.ts): opening the guide closes
 // a rail open as a drawer, and a rail opened as a drawer closes the guide. A pinned rail is part
 // of the page and stays; the guide hangs over it.
 
@@ -65,4 +65,3 @@ export function useGuide(activity: RailState, here: () => GuidePlace) {
   return { place, isOpen, asked, close: () => setOpen(false) };
 }
 
-export type GuideState = ReturnType<typeof useGuide>;

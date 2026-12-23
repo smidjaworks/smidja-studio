@@ -9,7 +9,7 @@ import { classes } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 
 // A dot's colour: answers, behind or held, does not answer, news, not known yet.
-export type StatusBarTone = "ok" | "warn" | "danger" | "info" | "unknown";
+type StatusBarTone = "ok" | "warn" | "danger" | "info" | "unknown";
 
 export type StatusBarItem = {
   id: string;

@@ -42,8 +42,8 @@ export type Column<R> = {
 };
 // `className` is the group's own on its `tbody` (the jobs page's `.jobs-group running`).
 export type TableGroup<R> = { key: string; head?: ComponentChildren; rows: ReadonlyArray<R>; className?: string };
-export type TableSize = "s" | "m" | "l";
-export type TableCheck<R> = {
+type TableSize = "s" | "m" | "l";
+type TableCheck<R> = {
   label: (row: R) => string;
   onCheck: (row: R) => void;
   all?: { label: string; checked: boolean; onChange: (on: boolean) => void } | null;

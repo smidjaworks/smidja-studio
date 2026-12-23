@@ -18,7 +18,7 @@ import { IconFlask } from "./icons.js";
 import { MenuButton } from "./menus.js";
 
 export type Marked = { label?: string; experimental?: boolean; added_in?: string };
-export type MarkSize = "full" | "mini" | "icon";
+type MarkSize = "full" | "mini" | "icon";
 
 type ExperimentalMarkProps = { item: Marked; size?: MarkSize; explains?: boolean };
 

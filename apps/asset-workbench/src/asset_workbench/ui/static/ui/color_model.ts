@@ -37,7 +37,7 @@ export function rgbToHsv({ r, g, b }: Rgb): Hsv {
   return { h: (hue * 60 + 360) % 360, s: max ? (spread / max) * 100 : 0, v: max * 100 };
 }
 
-export function hsvToRgb({ h, s, v }: Hsv): Rgb {
+function hsvToRgb({ h, s, v }: Hsv): Rgb {
   const saturation = s / 100;
   const value = v / 100;
   const channel = (offset: number) => {

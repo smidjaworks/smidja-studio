@@ -12,8 +12,8 @@ import { IconChevronRight, IconPin } from "./icons.js";
 import { classes } from "../lib/format.js";
 import { IconButton } from "./icon_button.js";
 
-export type FoldState = { open?: boolean; pinned?: boolean };
-export type Folds = Record<string, FoldState>;
+type FoldState = { open?: boolean; pinned?: boolean };
+type Folds = Record<string, FoldState>;
 
 type FoldPinProps = { title: string; pinned: boolean; onPin: (pinned: boolean) => void };
 

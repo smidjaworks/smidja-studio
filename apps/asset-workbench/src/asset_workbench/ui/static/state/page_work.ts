@@ -62,7 +62,7 @@ export function beginWork(id: string, label: string, { total = null, canStop = f
   };
 }
 
-export const allWork = (): PageWork[] => [...works.values()];
+const allWork = (): PageWork[] => [...works.values()];
 
 // The work going on, drawn again as it moves.
 export function usePageWork(): PageWork[] {

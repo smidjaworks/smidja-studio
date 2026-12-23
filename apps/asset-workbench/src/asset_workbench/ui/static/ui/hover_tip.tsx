@@ -27,7 +27,7 @@ import type { HelpTipProps } from "./help_tip.js";
 const OPEN_MS = 400; // how long the pointer rests on the control before its card opens
 const GRACE_MS = 200; // how long the pointer has to cross from the control into the card
 
-export type HoverTipProps = HelpTipProps & { warn?: boolean; children: JSX.Element };
+type HoverTipProps = HelpTipProps & { warn?: boolean; children: JSX.Element };
 
 type Timer = ReturnType<typeof setTimeout> | null;
 

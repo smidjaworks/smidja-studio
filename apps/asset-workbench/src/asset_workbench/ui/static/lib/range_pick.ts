@@ -20,7 +20,7 @@ type RangePickOptions<T> = {
   onOnly?: (item: T) => void;
 };
 
-export type RangePick<T> = {
+type RangePick<T> = {
   // `shown` is what the range is taken from, in the order it is shown.
   click: (item: T, event: MouseEvent | undefined, shown: ReadonlyArray<T>) => void;
   // The range from where it started to `item`, as shift and an arrow take it.
@@ -55,7 +55,7 @@ export function useRangePick<T, K>(keyOf: (item: T) => K, { plain, onToggle, onR
 // picked to begin with.
 type OrderedPicksOptions<T> = { refuse?: (item: T) => boolean; initial?: () => T[] };
 
-export type OrderedPicks<T> = {
+type OrderedPicks<T> = {
   picked: T[];
   setPicked: StateSetter<T[]>;
   // Adds the one, or drops it when it is picked already.

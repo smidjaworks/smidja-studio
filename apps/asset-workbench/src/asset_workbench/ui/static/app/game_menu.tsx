@@ -19,7 +19,7 @@ import type { ShellCore } from "./core.js";
 import type { ShellActions } from "./navigation.js";
 import type { ProjectEntry } from "./projects.js";
 
-export type GameNamed = { id: string; label: string; path: string };
+type GameNamed = { id: string; label: string; path: string };
 
 // The open game as the shell names it; a folder opened from the command line is on no list.
 export function shownGameOf(core: ShellCore): GameNamed | null {

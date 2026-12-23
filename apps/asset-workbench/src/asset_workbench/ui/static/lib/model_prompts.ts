@@ -7,7 +7,7 @@
 import * as api from "./api.js";
 
 type ModelPrompt = Schema<"ModelPrompt">;
-export type PromptValues = Record<string, string | number | ReadonlyArray<string>>;
+type PromptValues = Record<string, string | number | ReadonlyArray<string>>;
 
 const byKey = new Map<string, ModelPrompt>();
 let loading: Promise<void> | null = null;

@@ -1,7 +1,7 @@
 // Which version this is and whether a newer one is out (update check canvas 2026-10-28, A + B2),
 // asked of the server once the page is up and again every few hours; the server only asks the
-// release feed when the check setting says it is time. The gear's dot and the one toast per
-// version (app/updates.ts) and settings › updates (panels/updates.js) read the same answer. While
+// release feed when the check setting says it is time. The status bar's icon (app/status_feeds.ts),
+// the one toast per version (app/update_notices.ts) and settings › updates (panels/settings/) read the same answer. While
 // the setup downloads, its progress is asked for a few times a second.
 
 import { createContext } from "../vendor/preact.module.js";

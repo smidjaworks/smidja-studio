@@ -8,7 +8,7 @@ import { inDesktopWindow, postToWindow } from "./shell.js";
 
 // `files` is the endings a file may have (none: a folder is picked), `kind` what they are called in
 // the window's filter, `start` the path to open at.
-export type PickAsk = { title: string; start?: string; files?: string[]; kind?: string };
+type PickAsk = { title: string; start?: string; files?: string[]; kind?: string };
 
 type Picked = { id: string; path: string };
 

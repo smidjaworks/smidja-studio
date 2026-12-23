@@ -17,14 +17,14 @@ import { createListeners } from "../lib/listeners.js";
 
 type Settings = Answer<"getSettings">;
 
-export type ModelWhy = "no_key" | "failed" | "untested" | "";
+type ModelWhy = "no_key" | "failed" | "untested" | "";
 export type ModelReady = { ok: boolean | null; why: ModelWhy; provider: string; model: string };
 
 const UNKNOWN: ModelReady = { ok: null, why: "", provider: "", model: "" };
 const sameUrl = (one: string, other: string): boolean => one.trim().replace(/\/+$/, "") === other.trim().replace(/\/+$/, "");
 
 // What the settings say of their model.
-export function modelReadyOf(settings: Settings | null): ModelReady {
+function modelReadyOf(settings: Settings | null): ModelReady {
   if (!settings) return UNKNOWN;
   const preset = (settings.providers ?? []).find((each) => each.id === settings.llm_provider);
   const said = { provider: preset?.label ?? settings.llm_provider, model: settings.llm_model || preset?.default_model || "" };

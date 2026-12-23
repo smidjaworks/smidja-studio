@@ -139,7 +139,7 @@ function DockTools({ isFolded, isFirst, waiting, toolsRef, onFold, onFoldPanel, 
   );
 }
 
-export type DockViewProps = {
+type DockViewProps = {
   dock: Dock;
   place: number;
   byId: Map<string, PanelTab>;

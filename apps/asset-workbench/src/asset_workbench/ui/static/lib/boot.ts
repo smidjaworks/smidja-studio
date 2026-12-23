@@ -8,7 +8,7 @@ import { useEffect } from "../vendor/hooks.module.js";
 const FADE_MS = 400; // past the .25s fade, for a window where no transitionend comes
 
 // The cover faded out, then taken out of the page.
-export function endBoot(): void {
+function endBoot(): void {
   const cover = document.getElementById("boot");
   if (!cover || cover.classList.contains("gone")) return;
   cover.classList.add("gone");

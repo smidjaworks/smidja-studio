@@ -1,5 +1,5 @@
-// A newer version (update check canvas 2026-10-28, B2): a toast once per version; the title bar's
-// status icon tells of it until settings › updates is looked at (app/status_feeds.ts). After an
+// A newer version (update check canvas 2026-10-28, B2): a toast once per version; the status
+// bar tells of it until settings › updates is looked at (app/status_feeds.ts). After an
 // install this app started, a toast says it worked (or did not), once.
 
 import { useEffect } from "../vendor/hooks.module.js";

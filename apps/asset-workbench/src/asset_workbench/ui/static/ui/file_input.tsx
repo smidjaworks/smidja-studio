@@ -5,7 +5,7 @@
 import type { JSX, TargetedEvent } from "preact";
 import { useRef } from "../vendor/hooks.module.js";
 
-export type FileInputOptions = { accept: string; label: string; multiple?: boolean };
+type FileInputOptions = { accept: string; label: string; multiple?: boolean };
 export type FileInput = { input: JSX.Element; choose: () => void };
 
 // `onFiles` hears the files chosen, in order, and only when there are any; the input is emptied

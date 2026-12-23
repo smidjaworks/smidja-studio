@@ -9,7 +9,7 @@ import { useLatest } from "./hooks.js";
 
 export type View = { x: number; y: number; zoom: number };
 export type Size = { w: number; h: number };
-export type WheelZoomOptions = {
+type WheelZoomOptions = {
   view: View;
   onView: (view: View) => void;
   min: number;

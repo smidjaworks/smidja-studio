@@ -10,7 +10,7 @@
 import type { JSX } from "preact";
 import { t } from "./i18n.js";
 
-export type LinkTarget = { title?: string; onOpen: () => void };
+type LinkTarget = { title?: string; onOpen: () => void };
 export type MarkdownOptions = {
   onToggle?: (line: number) => void;
   link?: (name: string) => LinkTarget | null;

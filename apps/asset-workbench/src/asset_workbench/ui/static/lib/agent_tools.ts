@@ -7,7 +7,7 @@
 import * as api from "./api.js";
 import { listText, tn, tw } from "./i18n.js";
 
-export type AgentTool = Schema<"AgentTool">;
+type AgentTool = Schema<"AgentTool">;
 export type AgentTools = ReadonlyMap<string, AgentTool>;
 type Line = Schema<"AgentToolLine">;
 type Fill = Schema<"AgentToolFill">;

@@ -28,7 +28,7 @@ import type { Studio } from "./projects.js";
 // `sheet`: a sheet of the set's to open on the sheet place (the assets' *by source*).
 export type Lineage = Omit<CatalogLineage, "set"> & { set?: string; sheet?: string };
 // A palette hit, with what was typed to find it.
-export type PaletteHit = Schema<"SearchHit"> & { q?: string };
+type PaletteHit = Schema<"SearchHit"> & { q?: string };
 
 // Opening and closing projects. `keepPlace` stays in the place shown (a tab chosen); otherwise the
 // project's steps come up. `name` is a step asked for by the address; it wins over the one the

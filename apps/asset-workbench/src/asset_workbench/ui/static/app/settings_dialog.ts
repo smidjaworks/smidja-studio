@@ -62,7 +62,7 @@ export function useSettingsDialog(start: Start) {
   // Whether a model is ready, for every action that asks one (state/llm.tsx): from the settings as
   // held here, read again when the dialog closes (a test there is remembered by the server only).
   useEffect(() => { takeModelSettings(settings); }, [settings]);
-  // The saved hosts and connections, for the title bar's status to switch between (state/saved_services.ts).
+  // The saved hosts and connections, for the status bar's panel to switch between (state/saved_services.ts).
   useEffect(() => { takeSavedServices(settings, setSettings); }, [settings]);
   const wasOpen = useRef(false);
   // A reread that fails keeps the settings held; the next one (opening settings) reads them again.

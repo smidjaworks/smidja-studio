@@ -51,15 +51,14 @@ function railOf(own: RailOwn) {
 }
 
 export type RailState = ReturnType<typeof railOf>;
-export type ActivityRailState = RailState;
 
 // The rail of the window's right edge: history (the code's activity rail).
-export function useEdgeRails(): { activity: RailState } {
+export function useHistoryRail(): RailState {
   const activity = useRailState(PIN_PREF, () => pref(PIN_PREF, false));
   const isDrawerOpen = activity.isOpen && !activity.isPinned;
   // Escape closes the drawer; a pinned bar is part of the page and stays.
   useKeymap("shell", { closeActivity: () => { activity.setOpen(false); } }, { active: isDrawerOpen, typing: "escape" });
-  return { activity: railOf(activity) };
+  return railOf(activity);
 }
 
 // The log dock, when settings › log turns its button on, and how many errors came since it was open.

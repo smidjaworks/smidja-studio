@@ -17,7 +17,7 @@ type CursorUpdate = CursorAt | ((at: CursorAt) => CursorAt);
 type Batches = { limit: number; held: number; more: () => void };
 type GridActionHandler = (event: KeyboardEvent, index: CursorAt) => boolean | void;
 
-export type GridCursorOptions = {
+type GridCursorOptions = {
   count: number;
   active?: boolean;
   batches?: Batches | null;
@@ -27,7 +27,7 @@ export type GridCursorOptions = {
   on?: Record<string, GridActionHandler | undefined> | null;
   onKey?: ((event: KeyboardEvent, index: CursorAt) => void) | null;
 };
-export type GridCursor = {
+type GridCursor = {
   cursor: CursorAt;
   setCursor: (next: CursorUpdate) => void;
   gridRef: RefObject<HTMLElement | null>;

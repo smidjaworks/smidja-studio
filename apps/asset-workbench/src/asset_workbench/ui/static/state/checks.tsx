@@ -47,7 +47,7 @@ export function onCheckAnswered(hear: (check: CheckState) => void): () => void {
   return () => { answeredListeners.delete(hear); };
 }
 
-export type Checks = {
+type Checks = {
   checks: CheckState[];
   intervals: number[];
   asking: Set<string>;

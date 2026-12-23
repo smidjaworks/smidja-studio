@@ -49,7 +49,7 @@ export type DialogSession = {
 // What the jobs pill says of a kind's session: the strip's title and the button that opens it.
 // `isReviewed`: what its renders make waits in assets for review (a variant, an edit), so its
 // finished strip offers that review; a dialog whose renders are chosen in it (make moves) has none.
-export type DialogWords = { title: (session: DialogSession) => string; reopen: (session: DialogSession) => string; isReviewed?: boolean };
+type DialogWords = { title: (session: DialogSession) => string; reopen: (session: DialogSession) => string; isReviewed?: boolean };
 export type OpenedDialog = { id: string; live: unknown };
 
 const INDEX = "dialogs.index";

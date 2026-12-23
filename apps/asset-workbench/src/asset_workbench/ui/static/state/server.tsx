@@ -20,7 +20,7 @@ const DOWN_AFTER = 2;
 
 const TOAST_KEY = "server-health";
 
-export const DOWN_TEXT = t("The workbench server is not answering. Start it again; the page picks up where it was.");
+const DOWN_TEXT = t("The workbench server is not answering. Start it again; the page picks up where it was.");
 
 // The health or a rejection after ASK_MS, whichever comes first.
 const askHealth = (): Promise<unknown> => Promise.race([

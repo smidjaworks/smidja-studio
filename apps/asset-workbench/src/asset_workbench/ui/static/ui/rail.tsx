@@ -14,7 +14,7 @@ import { IconX } from "./icons.js";
 import { PinButton } from "./pin_button.js";
 
 // The rail's own words: its title, what a screen reader calls it, and its close and pin buttons.
-export type RailWords = { title: string; label: string; close: string; pin: string; unpin: string };
+type RailWords = { title: string; label: string; close: string; pin: string; unpin: string };
 
 type RailProps = {
   words: RailWords;

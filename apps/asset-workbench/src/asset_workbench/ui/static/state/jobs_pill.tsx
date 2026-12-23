@@ -16,7 +16,7 @@ import { t, tn } from "../lib/i18n.js";
 export type PillCounts = { running: number; waiting: number; you: number; isBad: boolean; isHeld: boolean; percent: number | "moving" | null };
 
 // "jobs", then what runs and what waits for you; what waits its turn is said only while nothing runs.
-export function pillText({ running, waiting, you }: PillCounts): string {
+function pillText({ running, waiting, you }: PillCounts): string {
   return joined(
     t("jobs"),
     running ? t("{n} running", { n: running }) : "",

@@ -9,7 +9,7 @@
 export type OfferSource = { render_id: string; prompt: string; label?: string };
 // Where a row from the assets came from, said under it beside its "from assets" mark
 // (`seed 0 · made by flux · text to image`), and the tab it landed in, said by the toast.
-export type OfferOrigin = { line: string; where: string; seed: string };
+type OfferOrigin = { line: string; where: string; seed: string };
 // The row's label and words (a track's lyrics too), its picture when the tab's pipeline takes one,
 // and where it came from when the assets sent it.
 export type PromptOffer = { label: string; prompt: string; lyrics?: string; source?: OfferSource; origin?: OfferOrigin };

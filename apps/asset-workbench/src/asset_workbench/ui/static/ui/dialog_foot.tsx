@@ -23,7 +23,7 @@ import { t } from "../lib/i18n.js";
 import { classes } from "../lib/format.js";
 import { useDialogLock } from "./dialog.js";
 
-export type SecondWay = { label: ComponentChildren; onClick: () => void; disabled?: boolean; title?: string };
+type SecondWay = { label: ComponentChildren; onClick: () => void; disabled?: boolean; title?: string };
 
 type DialogFootProps = {
   outcome?: ComponentChildren;

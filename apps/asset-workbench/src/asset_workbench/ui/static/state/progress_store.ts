@@ -7,7 +7,7 @@ import { useCallback, useRef, useState } from "../vendor/hooks.module.js";
 import type { RenderLine, RenderResult, TrackedJob } from "./progress_model.js";
 
 // A render waiting for its entry to end: how to settle what `track` answered.
-export type PendingRender = {
+type PendingRender = {
   resolve: (result: unknown) => void;
   reject: (error: unknown) => void;
   outcome?: (result: RenderResult) => string | null | undefined;

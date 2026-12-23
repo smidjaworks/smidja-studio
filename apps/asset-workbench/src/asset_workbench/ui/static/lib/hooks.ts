@@ -32,7 +32,7 @@ export function useDebounced<Args extends unknown[]>(callback: (...args: Args) =
   };
 }
 
-export type TypedQuery = { typed: string; setTyped: (text: string) => void; q: string; searchNow: (text: string) => void };
+type TypedQuery = { typed: string; setTyped: (text: string) => void; q: string; searchNow: (text: string) => void };
 
 // A search box's words as typed, and `q`, the trimmed words asked a pause (`ms`) after the typing
 // stops; `searchNow` sets both at once (a search started from elsewhere).
@@ -71,7 +71,7 @@ export function useLatestAsk(): () => () => boolean {
 
 // ---- a server answer that follows its inputs ----
 
-export type AnswerOptions<T> = {
+type AnswerOptions<T> = {
   delay?: number | ((held: T | null) => number);
   onError?: ((error: Error) => void) | null;
   onErrorShown?: ((error: Error) => void) | null;
@@ -257,7 +257,7 @@ export const imageFilesOf = (event: CarriesFiles): File[] => filesOf(event).filt
 export const dragsFiles = (event: { dataTransfer?: DataTransfer | null }): boolean =>
   [...(event.dataTransfer?.types || [])].includes("Files");
 
-export type PasteOptions = {
+type PasteOptions = {
   active?: boolean;
   of?: (event: ClipboardEvent) => File[];
   unless?: () => boolean;
@@ -283,7 +283,7 @@ export function usePastedFiles(take: (files: File[]) => void, { active = true, o
   }, [active, of]);
 }
 
-export type FileDropHandlers = {
+type FileDropHandlers = {
   onDragOver: (event: DragEvent) => void;
   onDragLeave: (event: DragEvent) => void;
   onDrop: (event: DragEvent) => void;
@@ -384,7 +384,7 @@ export function useScrollAlong(row: ElementRef<HTMLElement>, selector: string, a
   }, [at]);
 }
 
-export type Progressive = { limit: number; more: () => void; sentinelRef: { current: HTMLElement | null }; held: number };
+type Progressive = { limit: number; more: () => void; sentinelRef: { current: HTMLElement | null }; held: number };
 
 // A long list drawn `step` at a time: `limit` is how many to draw, `more()` adds a batch,
 // and the element `sentinelRef` is put on (after the last one drawn) adds the next batch
@@ -464,7 +464,7 @@ export function useNearView(ref: ElementRef): boolean {
 // <html data-theme> carries the one painted: "dusk", "light" or "dark".
 export type Everyday = "dusk" | "light";
 export type Look = { everyday: Everyday; dark: boolean };
-export type Theme = Look & { theme: string; toggleDark: () => void; setEveryday: (everyday: Everyday) => void };
+type Theme = Look & { theme: string; toggleDark: () => void; setEveryday: (everyday: Everyday) => void };
 
 export const THEMES: [Everyday, string][] = [["dusk", w("plum dusk")], ["light", w("light")]];
 const THEME_KEY = "asset-workbench:theme";

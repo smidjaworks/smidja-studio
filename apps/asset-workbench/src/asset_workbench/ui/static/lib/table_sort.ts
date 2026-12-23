@@ -4,7 +4,7 @@
 // says, and the rows in that order. A value of none (null, undefined, "") goes last either way,
 // so the rows that say nothing never lead.
 
-export type SortDirection = "ascending" | "descending";
+type SortDirection = "ascending" | "descending";
 export type TableSort = { column: string; direction: SortDirection } | null;
 export type SortValue = string | number | boolean | null | undefined;
 
@@ -24,7 +24,7 @@ export const ariaSortOf = (sort: TableSort, column: string): SortDirection | "no
 const isNone = (value: SortValue): boolean => value === null || value === undefined || value === "";
 
 // Two values in ascending order: numbers as numbers, words as words (2 before 10, case aside).
-export function compareValues(a: SortValue, b: SortValue): number {
+function compareValues(a: SortValue, b: SortValue): number {
   if (typeof a === "number" && typeof b === "number") return a - b;
   if (typeof a === "boolean" && typeof b === "boolean") return Number(a) - Number(b);
   return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" });

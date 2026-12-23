@@ -39,7 +39,7 @@ export type HelpTipProps = {
 // `tooltip` is HoverTip's (ui/hover_tip.tsx): the popover takes no focus of its own, and the
 // control it tells of names it in aria-describedby. `warn` draws the note as a warning, with the
 // warn icon in --accent-warn: why the control is off here.
-export type HelpPopProps = HelpTipProps & {
+type HelpPopProps = HelpTipProps & {
   id: string; popRef: RefObject<HTMLDivElement | null>; style: ListStyle; onGuide: () => void;
   tooltip?: boolean; warn?: boolean;
 };

@@ -28,7 +28,7 @@ export const TILE_PARTS = [
   ["marks", w("kept and star")],
 ] as const;
 
-export const VIEWER_SECTIONS = [
+const VIEWER_SECTIONS = [
   ["make", w("make from this")],
   ["file", w("file")],
   ["metadata", w("metadata")],
@@ -70,7 +70,7 @@ export function setShowDefaults(settings: Grids | null): void {
 }
 
 // The parts on by default in a place: the settings' grid, else the built-in list.
-export function defaultsOf(kind: ShowKind, place: string): string[] {
+function defaultsOf(kind: ShowKind, place: string): string[] {
   const grid = grids[SETTING[kind]] as Record<string, unknown> | undefined;
   const fromSettings = grid ? grid[place] : undefined;
   const list = Array.isArray(fromSettings) ? (fromSettings as string[]) : BUILT_IN[kind][place];

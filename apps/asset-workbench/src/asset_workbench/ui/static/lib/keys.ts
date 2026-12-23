@@ -16,7 +16,7 @@ import { useLayoutEffect, useRef } from "../vendor/hooks.module.js";
 import { useLatest } from "./hooks.js";
 
 export type KeyHandler = (event: KeyboardEvent, key: string) => boolean | void;
-export type KeyUpHandler = (event: KeyboardEvent, key: string) => void;
+type KeyUpHandler = (event: KeyboardEvent, key: string) => void;
 export type KeysOptions = {
   modal?: boolean;
   typing?: boolean | "escape";

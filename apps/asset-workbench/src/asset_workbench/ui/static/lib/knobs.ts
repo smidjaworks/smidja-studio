@@ -13,7 +13,7 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { orderedFirst } from "./collections.js";
 
-export type KnobKind = "number" | "switch" | "choice" | "size";
+type KnobKind = "number" | "switch" | "choice" | "size";
 export type Knob = {
   default: unknown;
   label: string;

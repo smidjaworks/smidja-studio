@@ -16,7 +16,7 @@ import { IconButton } from "./icon_button.js";
 import { IconCheck, IconX } from "./icons.js";
 
 // The event a control sends as it changes: what InputHandler hears.
-export type ChangedEvent = { currentTarget: { value: string }; target: { value: string } };
+type ChangedEvent = { currentTarget: { value: string }; target: { value: string } };
 
 export const changed = (value: string): ChangedEvent => ({ currentTarget: { value }, target: { value } });
 
@@ -40,7 +40,7 @@ export type OptionRow = {
 };
 
 // A row's own remove: its words (`remove v5`) and what it does; the row is not chosen by it.
-export type RowRemove = { label: string; onRemove: () => void };
+type RowRemove = { label: string; onRemove: () => void };
 
 export type ListStyle = Record<string, string | number>;
 

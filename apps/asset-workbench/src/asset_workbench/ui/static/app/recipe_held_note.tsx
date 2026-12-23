@@ -8,8 +8,9 @@ import type { JSX } from "preact";
 import * as api from "../lib/api.js";
 import { t, tn } from "../lib/i18n.js";
 import { heldRuns, useRecipeRuns } from "../shared/recipe_runs.js";
+import { heldOf } from "../state/progress.js";
 import type { RenderLine } from "../state/progress.js";
-import { HeldLineNote, heldOf } from "./held_note.js";
+import { HeldLineNote } from "./held_note.js";
 
 type Run = Schema<"RecipeRun">;
 

@@ -30,7 +30,7 @@ export type Wire<D> = { read(): Promise<Kept<D>>; send(batch: Batch, local: D): 
 // A change made elsewhere, as it lands on the page: before and after, and the ids it touched.
 export type Outside<D> = { before: D; after: D; changed: Map<string, Set<string>> };
 
-export type SyncedOptions<D> = {
+type SyncedOptions<D> = {
   key: string;
   shape: Shape;
   wire: Wire<D>;

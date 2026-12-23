@@ -20,7 +20,7 @@ export type History<S> = {
   readonly size: { past: number; future: number };
 };
 
-export type HistoryOptions = { limit?: number; mergeMs?: number };
+type HistoryOptions = { limit?: number; mergeMs?: number };
 
 // The page keeps its own state as the present: it hands `record` the state it is about to
 // leave, and `undo`/`redo` the state it holds now, and gets back the one to show.

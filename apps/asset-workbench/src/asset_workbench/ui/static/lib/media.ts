@@ -6,9 +6,8 @@
 
 import MEDIA_JSON from "./media.json" with { type: "json" };
 
-export type MediaId = "image" | "video" | "audio" | "text";
 
-export type MediaRecord = {
+type MediaRecord = {
   id: string;
   // What the library calls one: still, clip, track; null for text.
   library_kind: string | null;

@@ -17,10 +17,10 @@ import type { StateUpdater } from "../vendor/hooks.module.js";
 import { useBanner, workingWhile } from "./banner.js";
 import { errorText } from "../lib/i18n.js";
 
-export type ActionOptions = { inline?: boolean };
+type ActionOptions = { inline?: boolean };
 
 // What a run says when it is done, and what it does with the answer.
-export type RunOptions<Answer> = {
+type RunOptions<Answer> = {
   say?: string | null | ((answer: Answer) => string | null | undefined);
   onDone?: ((answer: Answer) => void) | null;
   pending?: string | null;

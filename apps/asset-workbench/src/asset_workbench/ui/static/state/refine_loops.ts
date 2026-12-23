@@ -9,7 +9,7 @@ import { errorText } from "../lib/i18n.js";
 import { absorb, recordOf } from "./refine_model.js";
 import type { ChosenPicture, RefineForm, RefineLoop, RefineRound } from "./refine_model.js";
 
-export type RunSettings = BodyOf<"runRefine">["settings"];
+type RunSettings = BodyOf<"runRefine">["settings"];
 // What a round asks with the panel's fields: the picture is the one chosen in the panel.
 export type RoundSettings = Omit<RunSettings, "picture"> & { picture: ChosenPicture | null };
 export type ImproveAsk = { target: string; keep?: string[]; rules: string };

@@ -2,7 +2,7 @@
 // `before` that are gone, and the rest. Each part is { kind: "same" | "add" | "del", text }.
 // Spacing is not compared (a saved prompt has it collapsed), so words are joined by one space.
 
-export type DiffKind = "same" | "add" | "del";
+type DiffKind = "same" | "add" | "del";
 export type DiffPart = { kind: DiffKind; text: string };
 
 const wordsOf = (text: string): string[] => text.split(/\s+/).filter(Boolean);

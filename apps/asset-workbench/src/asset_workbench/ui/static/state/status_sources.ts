@@ -1,4 +1,4 @@
-// What the title bar's status icon and its panel tell of (canvas 2026-11-21, S3): a row per thing
+// What the status bar's icon and its panel tell of (canvas 2026-11-21, S3): a row per thing
 // the workbench watches, each from a registered feed. A feed is a hook answering its rows now;
 // the built-in ones (app/status_feeds.ts) are every connection check, ComfyUI's among them, and
 // a newer version. Another (a game's engine sync) is one more `registerStatusFeed`, never a change
@@ -10,7 +10,7 @@ export type StatusGroup = "connections" | "game" | "app";
 export const STATUS_GROUPS: ReadonlyArray<StatusGroup> = ["connections", "game", "app"];
 
 // The row's dot: up, down, behind or held, news, and not known yet.
-export type StatusTone = "ok" | "danger" | "warn" | "info" | "unknown";
+type StatusTone = "ok" | "danger" | "warn" | "info" | "unknown";
 
 // A row's one action (`btn text small`), and a second one said in its state line. One that
 // `leaves` (opens settings) closes the panel first; one that does not (check now) keeps it open,
@@ -38,7 +38,7 @@ export type StatusSource = {
   isSeen?: boolean;
 };
 
-export type StatusFeed = () => ReadonlyArray<StatusSource>;
+type StatusFeed = () => ReadonlyArray<StatusSource>;
 
 const feeds: StatusFeed[] = [];
 
@@ -53,7 +53,7 @@ export function useStatusSources(): StatusSource[] {
 }
 
 // What the icon says of them all: how many need a look (down, or behind), and its tone.
-export type StatusSum = { count: number; tone: "danger" | "warn" | "info" | "checking" | "quiet" };
+type StatusSum = { count: number; tone: "danger" | "warn" | "info" | "checking" | "quiet" };
 
 export function statusSum(sources: ReadonlyArray<StatusSource>): StatusSum {
   const count = sources.filter((source) => source.tone === "danger" || source.tone === "warn").length;

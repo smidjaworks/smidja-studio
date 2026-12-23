@@ -129,7 +129,7 @@ function takeStashed(): void {
 // Choices made in one project are sent before the server opens another.
 api.beforeProjectChange(flushPrefs);
 
-export type UsePrefOptions = { valid?: ((value: unknown) => boolean) | null; scope?: PrefScope };
+type UsePrefOptions = { valid?: ((value: unknown) => boolean) | null; scope?: PrefScope };
 
 // useState that starts from the remembered choice and remembers each new one. `valid`
 // turns away a stale value, such as a sort that no longer exists.

@@ -13,7 +13,7 @@ type Way = "this" | "others" | "left" | "right" | "all";
 const CLOSE = "close:";
 
 // The tabs that way closes, seen from the tab `id`.
-export function closingOf(tabs: ReadonlyArray<Closable>, id: string, way: Way): string[] {
+function closingOf(tabs: ReadonlyArray<Closable>, id: string, way: Way): string[] {
   const from = tabs.findIndex((tab) => tab.id === id);
   const isMeant: Record<Way, (at: number) => boolean> = {
     this: (at) => at === from, others: (at) => at !== from, left: (at) => from > at, right: (at) => at > from, all: () => true,

@@ -39,7 +39,7 @@ function placeCommands(core: ShellCore, actions: ShellActions): Command[] {
   })));
 }
 
-// The open project's steps, its two rails (history and jobs), and the jobs page: no place of the
+// The open project's steps, its history rail, and the jobs page: no place of the
 // rail, but opened from here as one.
 function projectCommands(core: ShellCore, actions: ShellActions, blocked: ReadonlySet<string>): Command[] {
   return STEPS.map((step): Command => ({

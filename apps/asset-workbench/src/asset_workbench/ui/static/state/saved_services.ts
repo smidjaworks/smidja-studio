@@ -1,5 +1,5 @@
 // The ComfyUI hosts and LLM connections kept, for whoever switches the one in use outside
-// settings (the title bar's status, app/status_feeds.ts), as state/llm.tsx is for the model: read
+// settings (the status bar's panel, app/status_feeds.ts), as state/llm.tsx is for the model: read
 // off the settings the shell holds. The shell hands them in as it reads or changes them
 // (`takeSavedServices`, app/settings_dialog.ts) with the way to hand a changed answer back, so a
 // switch made here is the shell's settings at once.

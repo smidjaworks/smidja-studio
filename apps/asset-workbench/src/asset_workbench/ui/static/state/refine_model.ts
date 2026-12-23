@@ -23,7 +23,7 @@ export type RefineRound = Schema<"RefineRound"> & { n: number; per?: number | nu
 // What a row keeps (see prompts_stage.clean_refine).
 export type RefineRecord = Schema<"Refine">;
 type ServerLoop = Schema<"RefineSession">;
-export type RefineStep = ServerLoop["step"];
+type RefineStep = ServerLoop["step"];
 
 // The panel's fields, as they were last handed over.
 export type RefineForm = {

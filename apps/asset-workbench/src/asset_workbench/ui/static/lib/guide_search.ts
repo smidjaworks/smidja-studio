@@ -11,7 +11,7 @@ import type { OnceRead } from "./read_once.js";
 import type { GuidePlace } from "./guide_link.js";
 
 // One section of the guide, as search.json lists it.
-export type GuideEntry = { page: string; anchor: string; title: string; page_title: string; text: string; seconds?: number };
+type GuideEntry = { page: string; anchor: string; title: string; page_title: string; text: string; seconds?: number };
 // A section found: where it is, and the words around the first match.
 export type GuideHit = { entry: GuideEntry; snippet: string };
 
@@ -31,7 +31,7 @@ export const useGuideEntries = (): OnceRead<GuideEntry[]> => useOnce(guideEntrie
 export const wordsOf = (query: string): string[] => query.toLowerCase().split(/\s+/).filter(Boolean);
 
 // The part of `text` around where `word` is first found, with an ellipsis on a cut side.
-export function snippetOf(text: string, word: string): string {
+function snippetOf(text: string, word: string): string {
   const at = word ? text.toLowerCase().indexOf(word) : -1;
   if (at < 0) return text.length > SNIPPET ? text.slice(0, SNIPPET).trimEnd() + "…" : text;
   const start = Math.max(0, at - Math.floor(SNIPPET / 3));

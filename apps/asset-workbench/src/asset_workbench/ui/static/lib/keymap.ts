@@ -26,9 +26,9 @@ import { orderedFirst } from "./collections.js";
 export type KeyAction = { keys: ReadonlyArray<string>; label: string; hint?: boolean; fixed?: boolean; when?: string };
 export type Binding = KeyAction & { defaults: ReadonlyArray<string>; changed: boolean };
 export type KeyOverrides = Record<string, ReadonlyArray<string>>;
-export type Conflict = { scope: string; id: string; label: string; keys: string[] };
+type Conflict = { scope: string; id: string; label: string; keys: string[] };
 export type ActionHandler = (event: KeyboardEvent, key: string) => boolean | void;
-export type KeymapOptions = Omit<KeysOptions, "onUp"> & {
+type KeymapOptions = Omit<KeysOptions, "onUp"> & {
   other?: KeyHandler | null;
   onUp?: ((event: KeyboardEvent, key: string, id: string | null) => void) | null;
 };

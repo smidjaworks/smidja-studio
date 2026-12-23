@@ -16,7 +16,7 @@ const NO_LINES: HelpLines = {};
 const helpLines = readOnce<HelpLines>("/guide/help.json", NO_LINES);
 
 // The key help.json files a section's line under.
-export const helpKey = (section: GuideSection): string => `${section.page}#${section.anchor}`;
+const helpKey = (section: GuideSection): string => `${section.page}#${section.anchor}`;
 
 // The English help line of `section`, "" until it is read (or when the guide has none).
 export function useHelpLine(section: GuideSection): string {

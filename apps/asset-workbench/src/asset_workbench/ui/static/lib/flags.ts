@@ -13,11 +13,11 @@
 // only page code that knows flags (tests/ui/test_flags_boundary.py). What is off is held here,
 // for the whole page: until the server has said, and should it not answer, every feature is on.
 
-export type Flagged = { feature?: string };
+type Flagged = { feature?: string };
 // What a feature says of itself, joined onto an entry tagged with it.
 export type FeatureMark = { experimental?: boolean; added_in?: string };
 type FeatureFacts = { id: string; enabled: boolean; experimental?: boolean; added_in?: string };
-export type IsEnabled = (feature: string) => boolean;
+type IsEnabled = (feature: string) => boolean;
 
 // The features the server says are not enabled. Kept as what is off, not what is on, so a tag the
 // server does not know (an older server, a typo) stays on rather than vanishing.

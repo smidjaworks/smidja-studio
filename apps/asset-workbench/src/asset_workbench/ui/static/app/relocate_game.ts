@@ -16,7 +16,7 @@ type Relocated = Answer<"relocateProject">;
 type Opened = { moved: Relocated; answer: Studio | null };
 
 // "hero opened from its new place: 214 paths moved under /home/me/games/hero · 1 footage folder not found".
-export function relocatedText(answer: Relocated): string {
+function relocatedText(answer: Relocated): string {
   const moved = tn(answer.moved, "{n} path moved under {path}", "{n} paths moved under {path}", { path: answer.entry.path });
   const parts = [t("{name} opened from its new place: {moved}", { name: answer.entry.label, moved })];
   if (answer.sources_missing) parts.push(tn(answer.sources_missing, "{n} footage folder not found", "{n} footage folders not found"));

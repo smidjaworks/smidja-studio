@@ -86,7 +86,7 @@ export async function sendVariant(ways: Ways, handoff: MoreLike): Promise<void> 
 }
 
 // Where "more like this" puts one asset's row (see the head of this file).
-export function landingOf({ generateTabs }: Ways, handoff: MoreLike): Landing {
+function landingOf({ generateTabs }: Ways, handoff: MoreLike): Landing {
   const { tabs, workflows } = generateTabs;
   const open = tabs?.tabs ?? [];
   const active = open.find((tab) => tab.id === tabs?.active);

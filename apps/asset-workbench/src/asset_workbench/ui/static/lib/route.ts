@@ -26,7 +26,7 @@ import { enabledOnly, withMarks, type FeatureMark } from "./flags.js";
 
 // A place as the rail, the palette and its own head are handed it: nav.json's item with its
 // feature's marks (experimental, added in) joined on.
-export type PlaceItem = NavItem & FeatureMark;
+type PlaceItem = NavItem & FeatureMark;
 
 export type Route = {
   place: string;
@@ -36,7 +36,7 @@ export type Route = {
   half: string | null;
   params: Record<string, string>;
 };
-export type RouteTarget = { place: string; projectId?: string | null; stage?: string | null; tab?: string | null; half?: string | null };
+type RouteTarget = { place: string; projectId?: string | null; stage?: string | null; tab?: string | null; half?: string | null };
 type HashParamValue = string | number | boolean | null | undefined;
 
 const PARAMS_EVENT = "routeparams";

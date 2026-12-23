@@ -10,10 +10,10 @@ export type Shape = { collections: ReadonlyArray<string> };
 export type Entity = { id: string; [field: string]: unknown };
 export type Doc = { [field: string]: unknown };
 
-export type SetOp = { op: "set"; coll?: string; id?: string; fields: Record<string, unknown>; unset: string[] };
-export type PutOp = { op: "put"; coll: string; id: string; entity: Entity; after?: string | null };
-export type DropOp = { op: "drop"; coll: string; id: string };
-export type OrderOp = { op: "order"; coll: string; ids: string[] };
+type SetOp = { op: "set"; coll?: string; id?: string; fields: Record<string, unknown>; unset: string[] };
+type PutOp = { op: "put"; coll: string; id: string; entity: Entity; after?: string | null };
+type DropOp = { op: "drop"; coll: string; id: string };
+type OrderOp = { op: "order"; coll: string; ids: string[] };
 export type Op = SetOp | PutOp | DropOp | OrderOp;
 
 // Whether two JSON values are the same; the same object is answered at once, so a drawing's

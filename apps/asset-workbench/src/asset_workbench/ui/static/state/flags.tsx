@@ -16,7 +16,7 @@ import { takeFeatures } from "../lib/flags.js";
 
 type FeaturesAnswer = Answer<"getFeatures">;
 type FeatureChanges = BodyOf<"changeFeatures">["changes"];
-export type Flags = { answer: FeaturesAnswer | null; change: (changes: FeatureChanges) => Promise<void> };
+type Flags = { answer: FeaturesAnswer | null; change: (changes: FeatureChanges) => Promise<void> };
 
 // Module state on purpose: read once for the page's life, before anything is drawn.
 let answered: FeaturesAnswer | null = null;

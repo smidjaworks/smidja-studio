@@ -13,7 +13,7 @@ import { classes } from "../lib/format.js";
 
 type ButtonAttributes = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "icon" | "size" | "label" | "title" | "class" | "className" | "ref">;
 
-export type IconButtonProps = ButtonAttributes & {
+type IconButtonProps = ButtonAttributes & {
   icon: ComponentType<IconProps>;
   label: string;
   hint?: string;

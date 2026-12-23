@@ -26,7 +26,7 @@ const KEYS: Record<keyof Sound, string> = {
   clipOpensMuted: "sound.clip_opens_muted",
   hoverSound: "sound.hover_sound",
 };
-export const SOUND_DEFAULTS: Sound = { volume: 100, muted: false, clipOpensMuted: false, hoverSound: false };
+const SOUND_DEFAULTS: Sound = { volume: 100, muted: false, clipOpensMuted: false, hoverSound: false };
 
 const isVolume = (value: unknown): boolean => typeof value === "number" && value >= 0 && value <= 100;
 const changes = createListeners();

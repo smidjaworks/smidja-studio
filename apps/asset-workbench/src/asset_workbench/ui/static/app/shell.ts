@@ -14,7 +14,7 @@ import { useJobRows } from "../panels/jobs/use_jobs.js";
 import type { HistoryNode } from "../shared/history_model.js";
 import { workflowOf } from "../shared/pipelines_model.js";
 import { useCatalog } from "../stages/catalog/state.js";
-import { useEdgeRails, useLogDock, useUnseen } from "./activity.js";
+import { useHistoryRail, useLogDock, useUnseen } from "./activity.js";
 import { guideHere, useGuide } from "./guide.js";
 import { useSettingsDialog } from "./settings_dialog.js";
 import type { SettingsDialogState } from "./settings_dialog.js";
@@ -52,11 +52,11 @@ function isBuildOnly(projects: Projects): boolean {
   return (studio?.build?.sets?.length || 0) > 0 && !((studio?.stages?.prompts?.count || 0) > 0);
 }
 
-// The parts every action reads: the games, the place, the two rails, the catalog, the address and the step.
+// The parts every action reads: the games, the place, the history rail, the catalog, the address and the step.
 function useShellCore(start: Start, place: Place) {
   const showBanner = useBanner();
   const asks = useShellAsks();
-  const { activity } = useEdgeRails();
+  const activity = useHistoryRail();
   const projects = useProjects();
   const { listedActive, activeId } = activeIds(projects);
   // With no game open the games page shows, whatever place the address names: no catalog to read.

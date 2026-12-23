@@ -19,7 +19,7 @@ import { useUpdates } from "../state/updates.js";
 
 type ItemNow = Omit<StatusBarItem, "id" | "isOpen">;
 
-export type StatusBarEntry = { id: string; use: () => ItemNow | null; opens: "status" | (() => void) };
+type StatusBarEntry = { id: string; use: () => ItemNow | null; opens: "status" | (() => void) };
 
 function useComfyItem(): ItemNow {
   const { ok, host } = useComfyHealth();

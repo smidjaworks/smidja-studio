@@ -63,7 +63,7 @@ function changeTask(id: string, ask: number | null, change: Partial<SessionTask>
 
 // Start `work` for session `id`; a second start while one runs is ignored. `onDone` hears the
 // answer whether or not the dialog is still open.
-export function startTask<Answer>(id: string, label: string, work: (report: TaskReport) => Promise<Answer>, onDone: (answer: Answer) => void): void {
+function startTask<Answer>(id: string, label: string, work: (report: TaskReport) => Promise<Answer>, onDone: (answer: Answer) => void): void {
   if (tasks.get(id)?.running) return;
   const ask = ++asks;
   tasks.set(id, { ask, label, running: true, problem: "", done: 0, total: null, startedAt: Date.now(), told: false, seen: false, hidden: false, jobId: null });
@@ -170,7 +170,7 @@ export const markTask = (id: string, change: Partial<Pick<SessionTask, "told" | 
   changeTask(id, null, change);
 };
 
-export type TaskHandle = {
+type TaskHandle = {
   task: SessionTask | undefined;
   busy: boolean;
   problem: string;

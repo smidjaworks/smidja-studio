@@ -6,7 +6,7 @@
 import { changing, heardStageRevision, readStarted, readStateWith } from "./looks.js";
 
 // A progress id the server reports a long request's steps under (useProgress); none for a quiet one.
-export type ProgressId = string | null | undefined;
+type ProgressId = string | null | undefined;
 type RequestHeaders = Record<string, string>;
 export type QueryValue = string | number | boolean | null | undefined;
 
@@ -205,7 +205,7 @@ export function beforeProjectChange(wait: BeforeChange): () => void {
 
 // A listed game as this page sees it: `is_active` when it is the game this page's address names.
 export type ShownProject = Answer<"listProjects">["entries"][number] & { is_active: boolean };
-export type ShownProjects = { entries: ShownProject[]; active: string | null };
+type ShownProjects = { entries: ShownProject[]; active: string | null };
 // The list as this page sees it: the game its address names is the one it has open; the server
 // keeps none open for every window.
 function asShown(answer: Answer<"listProjects">): ShownProjects {
@@ -621,7 +621,7 @@ export const settings = {
   testSearch: (body: BodyOf<"testWebSearch">): Promise<Answer<"testWebSearch">> => postJson("/settings/test-search", body),
 };
 
-// The ComfyUI hosts and LLM connections kept (settings › ComfyUI, › LLM, the title bar's status),
+// The ComfyUI hosts and LLM connections kept (settings › ComfyUI, › LLM, the status bar's panel),
 // one of each in use; each change answers the settings. A host's `test` asks it whether it answers.
 const hostPath = (id: string, more = ""): string => `/settings/comfy-hosts/${encodeURIComponent(id)}${more}`;
 const connectionPath = (id: string, more = ""): string => `/settings/llm-connections/${encodeURIComponent(id)}${more}`;

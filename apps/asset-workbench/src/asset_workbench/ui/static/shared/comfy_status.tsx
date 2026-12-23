@@ -1,6 +1,6 @@
 // What a step that renders says about ComfyUI: a notice (ServiceNotice), shown only while it does
 // not answer (or would not take the key), that can ask again at once. It reads the one check
-// (state/comfy.tsx) the title bar's status panel reads too (app/status_feeds.ts).
+// (state/comfy.tsx) the status bar's panel reads too (app/status_feeds.ts).
 
 import type { JSX } from "preact";
 import { IconRefresh } from "../ui/icons.js";

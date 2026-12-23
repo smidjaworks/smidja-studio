@@ -13,7 +13,6 @@ import { ServiceNotice } from "../ui/service_notice.js";
 import { heldOf } from "../state/progress.js";
 import type { RenderControls, RenderLine } from "../state/progress.js";
 
-export { heldOf };
 
 type HeldLine = { line: RenderLine | null } & Pick<RenderControls, "resume" | "clear">;
 

@@ -2,7 +2,7 @@
 // (its name, its address in mono, whether it answers, *in use* or *use this*, and ⋯ with edit…,
 // test and remove…), "+ add a host…" under them, and the dialog that adds or edits one: a name,
 // an address and, while Comfy Cloud is on, the key a hosted one asks for. One host is in use at a
-// time; the title bar's status switches it too. The hooks are saved_lists.ts.
+// time; the status bar's panel switches it too. The hooks are saved_lists.ts.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
