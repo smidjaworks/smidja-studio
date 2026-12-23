@@ -16,7 +16,10 @@ import (
 // pageLoaded is the window's event for a page that finished loading.
 var pageLoaded = events.Mac.WebViewDidFinishNavigation
 
-func withSystemOptions(options application.Options, _ string) application.Options { return options }
+func withSystemOptions(options application.Options, _ string) application.Options {
+	options.DisableDefaultSignalHandler = true // endSignals are ours
+	return options
+}
 
 func withSystemWindow(options application.WebviewWindowOptions, _ bool) application.WebviewWindowOptions {
 	return options

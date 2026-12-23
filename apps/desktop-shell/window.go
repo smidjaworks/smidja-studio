@@ -35,7 +35,10 @@ type shellWindow struct {
 // listen hooks the window's close and the events every window shares.
 func (s *shell) listen(sw *shellWindow) {
 	sw.window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) { s.closing(sw, event) })
-	sw.window.OnWindowEvent(events.Common.WindowShow, func(*application.WindowEvent) { s.paintFrame(sw, *s.theme.Load()) })
+	sw.window.OnWindowEvent(events.Common.WindowShow, func(*application.WindowEvent) {
+		s.paintFrame(sw, *s.theme.Load())
+		nameWindow(sw.window, windowTitle)
+	})
 	sw.window.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) {
 		s.windows.Front(sw.name)
 		s.seen()

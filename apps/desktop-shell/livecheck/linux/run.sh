@@ -14,6 +14,7 @@ export LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_S
 export GTK_A11Y=atspi NO_AT_BRIDGE=0
 mkdir -p "$HOME" "$XDG_RUNTIME_DIR"
 chmod 700 "$XDG_RUNTIME_DIR"
+xdg-user-dirs-update # Downloads and the rest, as a desktop's first login makes them
 
 Xvfb "$DISPLAY" -screen 0 1920x1200x24 -nolisten tcp >/dev/null 2>&1 &
 until xdpyinfo >/dev/null 2>&1; do sleep 0.1; done

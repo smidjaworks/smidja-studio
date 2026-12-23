@@ -96,6 +96,9 @@ func (s *shell) endOnSignals() {
 	}()
 }
 
+// windowTitle is what the system calls each window; the page draws its own caption.
+const windowTitle = "Smidja Studio"
+
 // windowOptions paints the window in the theme the page last said, until it says one again. It
 // is frameless: the page's title bar is its caption (and the splash's and the failed start's
 // pages draw a strip of their own), which asks for the drag, the resize at the edges and the
@@ -103,7 +106,7 @@ func (s *shell) endOnSignals() {
 func windowOptions(theme look.Theme) application.WebviewWindowOptions {
 	return withSystemWindow(application.WebviewWindowOptions{
 		Name:             mainName,
-		Title:            "Smidja Studio",
+		Title:            windowTitle,
 		Width:            1440,
 		Height:           900,
 		MinWidth:         960,

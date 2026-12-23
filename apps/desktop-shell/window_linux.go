@@ -20,6 +20,7 @@ func withSystemOptions(options application.Options, _ string) application.Option
 	options.Linux = application.LinuxOptions{
 		ApplicationID: applicationID, ProgramName: applicationID, DisableQuitOnLastWindowClosed: true,
 	}
+	options.DisableDefaultSignalHandler = true // it quits before the place is kept; endSignals are ours
 	return options
 }
 

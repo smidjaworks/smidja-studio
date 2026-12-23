@@ -9,29 +9,21 @@ case-sensitive, `/`-only system. Take an item out when it is built.
 
 ## 1. The window on Linux (desktop-shell, page)
 
-Built (W1-W8, and W9's `window.open`, which `lib/shell.ts` already sent to `open:`): what differs is
-in apps/desktop-shell's README, *Linux*, and the shell spec's *Starting and quitting*. Nothing of
-it has run on a Linux desktop yet. Left:
+Built (W1-W9), and run: `task shell:check:linux` shows the real window on X11 in Docker (GTK 4.14,
+WebKitGTK 2.52) and opens games, picks files, saves a download, drags, restores its place and quits.
+What differs is in apps/desktop-shell's README, *Linux*, and the shell spec's *Starting and
+quitting*. Left:
 
 | # | What | Where | Fix | Goes in |
 |---|---|---|---|---|
-| W3 | Check on GNOME Wayland that the caption's drag and the rim's resize start: the page posts `window:drag` after a mousemove past its threshold (`screenX`), and GTK's move needs the press still held. | `lib/window_frame.ts`, `internal/frame` | Post on the press when it is late. | hand check |
-| W9 | `<a download>` and `saveBlob` rely on the host saving downloads; Wails 3.1.0 exposes no WebKit download signal. | `lib/download.ts:5-13`, the window | Connect WebKit's `download-started` on the view's network session (purego/cgo, outside Wails), or have the page save through the server in the window. | seam (Go) or shared (page) |
+| W3 | Check by hand on GNOME and KDE Wayland that the caption's drag and the rim's resize start (X11's drag is checked): GTK's move needs the press still held. | `lib/window_frame.ts`, `internal/frame` | Post on the press when it is late. | hand check |
 | W10 | A same-origin child frame can still reach the top's `webkit.messageHandlers.external` and post a non-`wails:` message, read as the top document's. | Wails' `linux_child_frame_guard.js` | Keep the server's page free of same-origin frames that run others' code, or inject a guard of our own. | note |
 | W11 | A killed window takes Python with it (`Pdeathsig`), not what Python started. | `internal/sidecar` | The server watching its parent and ending its own children. | server |
 
 ## 2. Wrong on Linux (shared code, any case-sensitive system)
 
-| # | What | Where | Fix |
-|---|---|---|---|
-| L3 | No built-in editor is ever found: every `exe` is a Windows name; `.endswith(".exe")` tests. | `features/core/editors.py:142-210,384,427` | An `exe` per OS in `EditorSpec`; `platforms` gives the roots (Flatpak, `~/.local/bin`, `/opt`, Steam `~/.steam/steam/steamapps/common`, AppImages) and `is_program` = executable bit. |
-| L4 | `editors.yaml`'s `search_dirs` expand `%VAR%` only: `~/Applications`, `$HOME/bin` are taken literally. | `editors.py:345-346,409` | `expanduser` + `expandvars` too. |
-| L5 | The program picker shows only `*.exe`; the server refuses a non-`.exe` with "(.exe)". | `shared/folder_browser.tsx:34`, `editors.py` `editor.not_a_program` | The page asks the server which kind a program is (an `executable` kind, no extension); the words per OS. Schema change. |
-| L6 | Exports into a game folder whose `assets/` is a symlink are held as "outside the folder" (`resolve()` before the containment check). | `workbench_export/names.py:61-63` | Check containment on the lexical path (normpath), resolve only to refuse `..` escapes. |
-| L8 | The page compares folders lowercased with `\`→`/`: two games differing in case count as one. | `stages/assets/assets_model.ts:73-77`, `shared/godot_model.ts:75-81` | Compare as the server sends them (or ask the server). |
-| L9 | Pasted `file:///home/...` and typed `~/games` are not turned into paths everywhere (the reader is built, `workbench_fs` `typed`; exports, moving a game and the programs use it). | the other server routes that take a path | Read it through `current().typed`. |
-| L10 | GTK file filters are case-sensitive: `CLIP.MP4` hidden. | `internal/pick/pick.go:57` | Add upper-case forms. |
-| L12 | Clipboard image copy awaits before `clipboard.write`: WebKit refuses (no user gesture left). | `stages/build/edit/frame_menu_acts.ts:113-116` | Pass a Promise of the blob to `ClipboardItem`. |
+Built, all of it: programs per system, typed paths, symlinked folders, GTK's filters, comparing
+folders, copying a picture.
 
 ## 3. A home or game folder moved between Windows and Linux
 
@@ -66,31 +58,22 @@ Left:
   in recent WebKit. `--font-ui` falls back (widths change). `getCoalescedEvents` guarded.
 - Paste and drop from GTK apps may give no `File`; fullscreen needs the window to allow it;
   `window_frame.ts:30` maximised by `outerWidth` vs `screen.avail*` is unreliable on Wayland.
-- Window placement: on Wayland only size and maximised can be kept; on X11 all of it. Through
-  Wails' `Bounds`/`SetBounds`, not `hwnd`.
-- WebView GPU policy defaults to Never on Linux: `OnDemand` for the canvases.
+- GTK 4's WebKit has no GPU policy "on demand"; it decides by itself.
 - No DevTools port on WebKitGTK: `SMIDJA_DEVTOOLS_PORT` and demo-record `--window` stay Windows.
 
 ## 5. Words, behaviour per OS
 
-- "the Windows setup", "WebView2 ({browser})" (about, updates; cs `updates.js`), ".exe" in errors
-  (cs `errors.js:371,850`). ("show in Explorer" says "show in folder" since 2026-12-23.)
-- Linux reveal selects the file through D-Bus `org.freedesktop.FileManager1.ShowItems`; `xdg-open`
-  children are waited on (zombies); menu mnemonics are `_` on Linux (`MenuText` doubles `_`).
+- "the Windows setup" (updates).
+- Editors installed as Snaps cannot read the hidden home the copy is in; the guide says so.
 - Caption buttons are Windows-shaped (`ui/window_controls.tsx`); alt-drag erase and alt-click clash
   with KDE/XFCE window moving.
 - keyring needs a Secret Service; without one, refuse with a code and say so.
 
 ## 6. Build, packaging, release
 
-- Wails on Linux: GTK4 + WebKitGTK 6.0 by default (cgo), `-tags gtk3` for webkit2gtk-4.1, or
-  experimental `-tags purego` (no cgo). The main package vets today with
-  `GOOS=linux CGO_ENABLED=0 go vet -tags purego .`: add it to `test.sh`.
-- `apps/desktop-shell/Taskfile.yml`: a `build:linux` (`CGO_ENABLED=1`, no winres, no `-H`);
-  `GOARCH: amd64` is hard-coded there, in `test.sh` and workbench-mcp (breaks arm64).
-- Docker image: `build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev` to build;
-  `xvfb dbus-x11` (or headless weston) to run the window: the Linux `task shell:check`.
-- `scripts/run-window.py:26` names the `.exe`; `installer/build.ps1` → a `build.sh`:
+- Built and checked from any system with Docker (`docker/window/Dockerfile`); `task shell:build` on
+  Linux itself needs the headers its README names. `GOARCH` in `test.sh` and workbench-mcp is amd64.
+- `installer/build.ps1` → a `build.sh`:
   python-build-standalone in `runtime/` (`desktop.Python` says `runtime/bin/python3`), the binary,
   PNG icons, `.desktop`; AppImage first. Updates: an AppImage swap after exit 75
   (`internal/update/start_other.go`), the update feed's asset per OS (`updates.SETUP`), install
@@ -101,7 +84,6 @@ Left:
 
 ## Suggested order
 
-1. The window on a Linux desktop (W1-W9 built; try it in Docker with Xvfb, then by hand).
-2. The L items left: shared fixes, each testable in the existing Linux suite.
-3. Section 3 if moving between systems is in scope; tools' LF and POSIX manifests either way.
-4. Packaging (the `.desktop` file and icons are in `apps/desktop-shell/linux/`), updates, the guide.
+1. The window by hand on a real desktop: GNOME and KDE, Wayland, the tray, a portal's file window.
+2. Section 3 if moving between systems is in scope; tools' LF and POSIX manifests either way.
+3. Packaging (the `.desktop` file and icons are in `apps/desktop-shell/linux/`), updates, the guide.

@@ -281,7 +281,8 @@ Every approved step is on main. Not answered yet:
 
 ### Linux
 
-What is left before it is supported, the window by hand first and packaging last, is its own list:
+The window runs and is checked in Docker (`task shell:check:linux`). What is left before it is
+supported, the window by hand on GNOME and KDE first and packaging last, is its own list:
 [docs/research/linux-support-2026-12-20.md](research/linux-support-2026-12-20.md).
 
 ## 3 · Owed checks

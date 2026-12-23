@@ -378,8 +378,8 @@ another branch.
   needs, *nothing here is sent anywhere*. One `SettingGroup`, a `SettingRow` per fact, its value
   under its name in mono (`.about-value`): *version* (and how it was installed; a checkout's branch
   and commit, read from its `.git` files), *Python* (version, the setup's own or installed, its
-  path), *window* (the desktop window, `lib/shell.ts`'s `inDesktopWindow`, with WebView2's Edge
-  version, or a browser, both from the user agent), *system* (`platform.platform()`), *data folder*
+  path), *window* (the desktop window, `lib/shell.ts`'s `windowEngine`: WebView2 or WebKitGTK,
+  or a browser, its version from the user agent), *system* (`platform.platform()`), *data folder*
   (with *open the data folder*), *server* (address and uptime), *ComfyUI* (the host in use and
   whether it answers: `useComfyHealth`, the status bar's own ask), *LLM* (the connection in use:
   name, provider, model), *catalog* (the open game's file and its size, *not there yet* before its
@@ -911,7 +911,7 @@ another branch.
   window's title bar wears the theme painted (`--bg-bar`, `--text-primary`, `--border-strong`),
   told by `lib/shell.ts` at start and on each change of `<html data-theme>`, and the next start's
   splash begins in the last one.
-  On Linux (WebKitGTK through Wails; built, not yet packaged or checked on a desktop) the same
+  On Linux (WebKitGTK through Wails; checked on X11 in a container, not yet packaged) the same
   window: the page posts through `webkit.messageHandlers.external`, found by its top document only
   (`lib/window_host.ts`), and the window reads every message as the top document's (WebKitGTK names
   no frame); the shell's own pages are `wails://` there, not `about:blank`. The caption's drag and
@@ -923,7 +923,8 @@ another branch.
   of its own; a killed window takes the server with it (`Pdeathsig`), but not what the server
   started; a restart or a failed start ends
   the group (SIGTERM, then SIGKILL after 5 s), and quitting kills what is left of it. Downloads
-  (`<a download>`) are not handled there yet.
+  land in the desktop's Downloads folder, WebKit's own doing, with no bubble. On Wayland a window's size and
+  whether it was maximised come back, not its position, which the compositor decides.
 - **Toasts** (`ui/banner.tsx`, `useBanner()`): messages drop from under the title bar, top centre,
   over the page. Info and done leave after 6 s, warn after 10 s, an error stays until its × (hover
   holds them all). One may carry an action (*undo*, *show*). The same message again counts up

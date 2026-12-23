@@ -254,9 +254,13 @@ there:
   ending in lower and upper case, since GTK tells them apart; `"*"` is any file, for a program.
 - **Signals.** SIGTERM, SIGINT and SIGHUP (a logout, a kill, Ctrl+C) stop the server and quit,
   asking nothing (`endSignals`; none on Windows).
-- **Not handled yet:** WebKit's downloads (`<a download>`): Wails 3.1.0 exposes no download signal,
-  and the page's `saveBlob` relies on the host saving it. `window.open` already goes to the user's
-  browser (`lib/shell.ts`). No DevTools port, no title bar theme, no kept place.
+- **Titles.** Wails gives a frameless window none on Linux, and GTK then shows the application id;
+  `title_linux.go` sets it (the one cgo file of ours, left out of the `purego` vet).
+- **Downloads** (`<a download>`, `saveBlob`) are WebKit's own: into the desktop's Downloads folder.
+- **The splash.** A page loaded before the splash has finished loading is lost under it, which a
+  server that answers at once would do: the window waits for the splash first (`splashLoaded`).
+- **Not there:** a DevTools port; WebKit's inspector answers on
+  `WEBKIT_INSPECTOR_HTTP_SERVER=127.0.0.1:<port>` in the development build.
 
 ### Checking the window
 
@@ -272,3 +276,11 @@ the window's DevTools port (`Invoke-InPage`), since the page has no button for i
 under `build/livecheck/<time>/out`: `steps.log`, a picture per step, what was on the screen at a
 failure, the logs. `-- --keep` leaves the sandbox open at the end. Windows runs one sandbox at a
 time, so it waits for another program's, and stops when that stays open.
+
+`task shell:check:linux` (`scripts/window-check-linux.py`), from any system with Docker, does the same
+for Linux: it builds the window in a container (`docker/window/Dockerfile`: the test runner's image with
+GTK, WebKitGTK and Xvfb) and runs `livecheck/linux/checks.py` on a virtual X11 display, with the mouse
+and keyboard of `xdotool` and the page read through WebKit's inspector (`inspector.py`). The window
+starts its own server there, as an installed one does. The image takes some 5 GB and the first build
+some minutes; it waits its turn with the test runs. The results are under
+`build/livecheck/linux-<time>`. Wayland, a tray and a portal's file window stay a hand check.
