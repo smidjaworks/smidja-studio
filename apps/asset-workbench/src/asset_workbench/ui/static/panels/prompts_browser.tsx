@@ -7,7 +7,7 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { hashParams } from "../lib/route.js";
 import * as api from "../lib/api.js";
-import { joined } from "../lib/format.js";
+import { cutText, joined } from "../lib/format.js";
 import { useBanner } from "../ui/banner.js";
 import { Chip } from "../ui/chip.js";
 import { IconBookmark, IconCopy, IconPencil } from "../ui/icons.js";
@@ -32,13 +32,13 @@ import { ItemMenu } from "../shared/item_menu.js";
 import { RemoveDialog } from "../shared/remove_dialog.js";
 import { TagEditor } from "../shared/tag_editor.js";
 import { useCopy } from "../shared/use_copy.js";
-import { t } from "../lib/i18n.js";
+import { t, tn } from "../lib/i18n.js";
 
 type TagChange = Omit<BodyOf<"tagLibraryPrompt">, "id">;
 
-const nameOf = (entry: LibraryPrompt): string => entry.label || entry.prompt.slice(0, 40);
+const nameOf = (entry: LibraryPrompt): string => entry.label || cutText(entry.prompt, 40);
 const historyOf = (entry: LibraryPrompt): string =>
-  joined(entry.variations > 0 && `${entry.variations} var`, entry.versions > 0 && `v${entry.versions + 1}`);
+  joined(entry.variations > 0 && tn(entry.variations, "{n} variation", "{n} variations"), entry.versions > 0 && `v${entry.versions + 1}`);
 
 type PromptsBrowserProps = { revision: number; onChanged: () => void };
 

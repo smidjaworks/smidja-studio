@@ -12,6 +12,7 @@ import { checkReason, everyName, useChecks } from "../../state/checks.js";
 import { downWord } from "../../state/comfy.js";
 import type { CheckState } from "../../state/checks.js";
 import { t, tw } from "../../lib/i18n.js";
+import { searchAnswers } from "./services.js";
 import type { Test } from "./services.js";
 import { nameOf } from "./saved_lists.js";
 import { Status } from "./controls.js";
@@ -41,8 +42,7 @@ function llmConnection(state: SettingsState, section: Section): Connection {
 
 function searchConnection(state: SettingsState, section: Section): Connection {
   const { search } = state;
-  const answers = search.provider === "tavily" ? t("key works") : search.test.reads ? t("reads pages") : t("reads no pages");
-  return { section, what: t("the board chat's web line"), where: search.label, test: search.test, ok: answers, err: t("failed"), run: search.runTest };
+  return { section, what: t("the board chat's web line"), where: search.label, test: search.test, ok: searchAnswers(search.provider, search.test), err: t("failed"), run: search.runTest };
 }
 
 const CONNECTIONS: Record<string, (state: SettingsState, section: Section) => Connection> = {

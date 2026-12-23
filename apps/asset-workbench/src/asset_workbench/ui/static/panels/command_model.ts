@@ -13,7 +13,7 @@ import { t, tw } from "../lib/i18n.js";
 export type Hit = Schema<"SearchHit"> & { q?: string };
 // What the palette remembers of a hit or a command it opened.
 type RecentCommand = Pick<OfferedCommand, "id" | "group" | "label">;
-export type RecentEntry = { key: string; hit?: Hit; command?: RecentCommand };
+type RecentEntry = { key: string; hit?: Hit; command?: RecentCommand };
 
 // One row of the list: its section, its words, the hit Tab can open on, the key that runs it.
 export type PaletteRow = { key: string; section: string; label: string; detail?: string; hit?: Hit; chord?: string | null; experimental?: boolean; go: () => void };
@@ -56,7 +56,7 @@ function actionsOn(hit: Hit): HitAction[] {
 }
 
 // What the palette goes to and runs, for the rows' `go`.
-export type PaletteGo = { openHit: (hit: Hit, step?: string) => void; runCommand: (command: OfferedCommand) => void };
+type PaletteGo = { openHit: (hit: Hit, step?: string) => void; runCommand: (command: OfferedCommand) => void };
 
 // The rows while Tab is open on a hit: where it can be opened.
 function actionRows(on: Hit, { openHit }: PaletteGo): PaletteRow[] {
@@ -91,7 +91,7 @@ function commandRows(commands: OfferedCommand[], needle: string, recentKeys: Rea
     }));
 }
 
-export type RowsOptions = {
+type RowsOptions = {
   on: Hit | null;
   hits: Hit[];
   commands: OfferedCommand[];

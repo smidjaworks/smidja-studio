@@ -119,6 +119,8 @@ export const keySearchRows = (scopes: KeyScope[]): KeySearchRow[] => scopes.flat
 
 // The knobs settings › sound draws in its players group, not behaviour: the players' seek.
 export const SOUND_KNOBS = "players";
+// The players' knobs, which settings › sound draws and resets beside its own rows.
+export const playersOf = (scopes: ReadonlyArray<KnobScope>): KnobScope | undefined => scopes.find((scope) => scope.id === SOUND_KNOBS);
 export const knobSection = (scope: string): "behaviour" | "sound" => (scope === SOUND_KNOBS ? "sound" : "behaviour");
 
 // Each knob likewise, under "behaviour › <place>" (the players' under "sound").

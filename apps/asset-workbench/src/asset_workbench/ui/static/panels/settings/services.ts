@@ -1,6 +1,7 @@
 // The services settings (settings.tsx): ComfyUI's host in use, its test and a hosted one's key,
-// the LLM connection in use and its test (the saved lists are saved_lists.ts), and the board chat's web search: its provider, each provider's key, and its test. The connection tests are little state machines beside the form, so a result stays on
-// screen until the user edits and tests again. The key is write-only here -- the server keeps it
+// the LLM connection in use and its test (the saved lists are saved_lists.ts), and the board chat's
+// web search: its provider, each provider's key, and its test. The connection tests are little
+// state machines beside the form, so a result stays on screen until the user edits and tests again. The key is write-only here -- the server keeps it
 // in the OS keyring and never sends it back; it waits for "store key", so a secret is never
 // written because the focus happened to move.
 
@@ -19,6 +20,26 @@ import type { ConnectionList } from "./saved_lists.js";
 export type Test = { status: "idle" | "testing" | "ok" | "err"; version?: string | null; ms?: number; model?: string; error?: string; code?: string; hint?: string;
   at?: string; remembered?: boolean; reads?: boolean; detail?: string };
 
+// A test that could not even be asked.
+export const failedTest = (error: unknown): Test => ({ status: "err", error: errorText(error) });
+
+// What a ComfyUI host's test (or its health, asked again) answered, as a connection test.
+export const hostTestOf = (answer: Answer<"testComfyHost"> | Answer<"checkComfy">): Test => (answer.ok
+  ? { status: "ok", version: answer.version, ms: answer.ms }
+  : { status: "err", error: errorText(answer.error), code: answer.error?.code });
+
+// What one tiny completion from an LLM connection answered.
+export const llmTestOf = (answer: Answer<"testWriter">): Test => (answer.ok
+  ? { status: "ok", model: answer.model, ms: answer.ms }
+  : { status: "err", error: errorText(answer.error), hint: answer.hint });
+
+// The tests run here since the page opened, one for each saved thing or provider, by its id.
+export function useTests() {
+  const [tests, setTests] = useState<Record<string, Test>>({});
+  const setTest = (id: string, test: Test): void => setTests((now) => ({ ...now, [id]: test }));
+  return { tests, setTest };
+}
+
 // ComfyUI's test asks the host in use again (its health, which the title bar follows); until a
 // test here, or once another host is in use, what the page already knows of the one in use.
 export function useComfyTest(settings: SettingsAnswer | null) {
@@ -28,9 +49,8 @@ export function useComfyTest(settings: SettingsAnswer | null) {
     const host = settings?.comfy_host;
     setComfyTest({ status: "testing", host });
     api.comfy.health(true)
-      .then((answer) => setComfyTest(answer.ok ? { status: "ok", version: answer.version, ms: answer.ms, host }
-        : { status: "err", error: errorText(answer.error), code: answer.error?.code, host }))
-      .catch((e) => setComfyTest({ status: "err", error: errorText(e), host }));
+      .then((answer) => setComfyTest({ ...hostTestOf(answer), host }))
+      .catch((e) => setComfyTest({ ...failedTest(e), host }));
   };
   const comfy: Test = comfyTest.status !== "idle" && comfyTest.host === settings?.comfy_host ? comfyTest
     : health.ok == null || health.host !== settings?.comfy_host ? { status: "idle" }
@@ -48,8 +68,6 @@ export function useKeyField() {
   return { key, setKey, isReplacing, setReplacing, isForgetting, setForgetting };
 }
 
-export type KeyFieldState = ReturnType<typeof useKeyField> & { storeKey: () => void };
-
 // The LLM connection in use, for the section's head, its mark in the side list and settings ›
 // connections: its name, its provider's, and its test (the connection list's).
 export function useLlm(settings: SettingsAnswer | null, list: ConnectionList) {
@@ -57,21 +75,23 @@ export function useLlm(settings: SettingsAnswer | null, list: ConnectionList) {
   const provider = (settings?.providers ?? []).find((each) => each.id === inUse?.provider);
   const test = list.testOf(list.inUse);
   return {
-    test, isTesting: test.status === "testing", runTest: (): void => { list.test(list.inUse); },
+    test, runTest: (): void => { list.test(list.inUse); },
     label: inUse?.name ?? "", providerLabel: provider?.label ?? inUse?.provider ?? "", model: inUse?.model ?? "",
   };
 }
 
-export type LlmState = ReturnType<typeof useLlm>;
-
 // A web search key: Tavily's (`search_api_key`) or smidja-search's (`search_service_key`).
-export type SearchKeyId = "search_api_key" | "search_service_key";
+type SearchKeyId = "search_api_key" | "search_service_key";
+
+// The web search's providers, by the ids the server knows them by (workbench-websearch).
+export const TAVILY = "tavily";
+const SMIDJA_SEARCH = "smidja-search";
 
 // Which setting holds each web search provider's key (settings_registry.SEARCH_KEYS), and the
 // provider each provider-only row belongs to (the rows of the provider not chosen are not drawn,
 // and a search does not find them).
-const KEY_OF: Record<string, SearchKeyId> = { tavily: "search_api_key", "smidja-search": "search_service_key" };
-const PROVIDER_ROWS: Record<string, string> = { search_api_key: "tavily", search_address: "smidja-search", search_service_key: "smidja-search" };
+const KEY_OF: Record<string, SearchKeyId> = { [TAVILY]: "search_api_key", [SMIDJA_SEARCH]: "search_service_key" };
+const PROVIDER_ROWS: Record<string, string> = { search_api_key: TAVILY, search_address: SMIDJA_SEARCH, search_service_key: SMIDJA_SEARCH };
 
 export const shownForProvider = (rowId: string, provider: string): boolean => !(rowId in PROVIDER_ROWS) || PROVIDER_ROWS[rowId] === provider;
 
@@ -121,6 +141,10 @@ function searchTestOf(answer: Schema<"SearchTest">): Test {
     : { status: "ok", reads: answer.reads, detail: answer.detail };
 }
 
+// What a provider that answered can do: Tavily's key works; a service of your own reads pages, or not.
+export const searchAnswers = (provider: string, test: Test): string =>
+  (provider === TAVILY ? t("key works") : test.reads ? t("reads pages") : t("reads no pages"));
+
 // A provider's last test as the server remembers it (settings.search_tested), shown until a fresh
 // one; a test at another address than the one kept now says nothing of this one.
 function rememberedSearch(settings: SettingsAnswer | null, id: string): Test | undefined {
@@ -134,18 +158,17 @@ function rememberedSearch(settings: SettingsAnswer | null, id: string): Test | u
 // here: the address typed is kept first (as leaving the field would), the key is the stored one.
 export function useSearch({ settings, formState, onChanged }: UseLlmOptions) {
   const { form, pick, keepField } = formState;
-  const [tests, setTests] = useState<Record<string, Test>>({});
-  const provider = String(form.search_provider ?? settings?.search_provider ?? "tavily");
-  const setTest = (id: string, test: Test): void => setTests((now) => ({ ...now, [id]: test }));
+  const { tests, setTest } = useTests();
+  const provider = String(form.search_provider ?? settings?.search_provider ?? TAVILY);
   const runTest = (): void => {
     const chosen = provider;
     setTest(chosen, { status: "testing" });
-    (chosen === "smidja-search" ? keepField("search_address") : Promise.resolve(true))
+    (chosen === SMIDJA_SEARCH ? keepField("search_address") : Promise.resolve(true))
       .then((isKept) => (isKept ? api.settings.testSearch({ search_provider: chosen }) : null))
       .then((answer) => setTest(chosen, answer === null ? { status: "idle" } : searchTestOf(answer)))
       // The server kept what the test showed: read it, so a later look agrees with this one.
       .then(() => api.settings.read().then(onChanged).catch(() => {}))
-      .catch((e) => setTest(chosen, { status: "err", error: errorText(e) }));
+      .catch((e) => setTest(chosen, failedTest(e)));
   };
   const testOf = (id: string): Test | undefined => tests[id] ?? rememberedSearch(settings, id);
   const providers = settings?.search_providers ?? [];

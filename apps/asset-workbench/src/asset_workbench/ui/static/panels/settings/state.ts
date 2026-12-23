@@ -6,7 +6,6 @@ import { useTheme } from "../../lib/hooks.js";
 import { scopesNow, useKeymapVersion } from "../../lib/keymap.js";
 import { knobsNow, useKnobsVersion } from "../../lib/knobs.js";
 import { offered, UPDATE_SEEN_PREF, useUpdates } from "../../state/updates.js";
-import type { Updates } from "../../state/updates.js";
 import { setPref } from "../../lib/prefs.js";
 import { useFeatureSearchRows } from "../features_section.js";
 import { useSettingsForm } from "./form.js";
@@ -14,9 +13,6 @@ import { shownForProvider, useComfyKey, useComfyTest, useLlm, useSearch, useSear
 import { useConnectionList, useHostList } from "./saved_lists.js";
 import { TABS, keySearchRows, knobSearchRows, matches, rowsFrom, sectionsShown } from "./sections.js";
 import type { FoundRow, Section, SettingsAnswer } from "./sections.js";
-
-// What state/updates.tsx hands out.
-export type UpdatesState = Updates;
 
 // The section last looked at, so the page opens where it was left within a session; the first
 // time, on what the workbench talks to.
@@ -33,8 +29,11 @@ function useTab(wanted: string | null | undefined) {
   return { tab, setTab, query, setQuery };
 }
 
+// What *reset all…* puts back to its defaults.
+export type Resettable = "keys" | "knobs" | "sound";
+
 // `onSection` hears the section shown, as it opens and each time it changes (the address names it).
-export type UseSettingsOptions = {
+type UseSettingsOptions = {
   settings: SettingsAnswer | null;
   tab?: string | null;
   onChanged: (saved: SettingsAnswer) => void;
@@ -58,15 +57,15 @@ export function useSettingsState({ settings, tab: wanted, onChanged, onSection }
   const search = useSearch({ settings, formState, onChanged });
   const tabState = useTab(wanted);
   // Opening updates is looking at the newer version: the gear's dot goes (app.tsx).
-  const onOffer = (offered(updates.status) as { version: string } | null)?.version; // the release on offer
+  const onOffer = offered(updates.status)?.version; // the release on offer
   useEffect(() => { if (tabState.tab === "updates" && onOffer) setPref(UPDATE_SEEN_PREF, onOffer, { scope: "global" }); }, [tabState.tab, onOffer]);
   // The keymap and the knobs: redrawn as a key or a knob changes.
   useKeymapVersion();
   useKnobsVersion();
   const scopes = scopesNow();
   const knobScopes = knobsNow();
-  // "reset all…" asked: "keys" or "knobs", or null.
-  const [resetting, setResetting] = useState<"keys" | "knobs" | "sound" | null>(null);
+  // "reset all…" asked, of the section's keys, knobs or sound; or null.
+  const [resetting, setResetting] = useState<Resettable | null>(null);
   const featureSearchRows = useFeatureSearchRows();
   const { query } = tabState;
   // What a search reads: every row a section would draw, so of the web search's only the chosen

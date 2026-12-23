@@ -30,7 +30,7 @@ import { setLanguage } from "../../lib/language.js";
 import { downWord } from "../../state/comfy.js";
 import { ForgesControl } from "./forges.js";
 import { SOUND_ROWS, SoundControl } from "./sound_rows.js";
-import { searchKeyHeld } from "./services.js";
+import { TAVILY, searchKeyHeld } from "./services.js";
 import type { ComfyKeyState, SearchKeyState, SearchState, Test } from "./services.js";
 import type { SettingRowDef } from "./sections.js";
 import type { SettingsState } from "./state.js";
@@ -89,7 +89,7 @@ const valueOf = (state: SettingsState, id: string): unknown => state.formState.f
 const textValue = (state: SettingsState, id: string): string => String(valueOf(state, id) ?? "");
 
 // A text field, kept when left or on Enter.
-export function TextSetting({ state, row }: ControlProps): JSX.Element {
+function TextSetting({ state, row }: ControlProps): JSX.Element {
   const { setField, keepField } = state.formState;
   return <TextField bare className="" type="text" label={tw(row.label)}
     value={textValue(state, row.id)} onInput={(e) => setField(row.id, e.currentTarget.value)}
@@ -145,12 +145,15 @@ function HostPicker({ state, row }: ControlProps): JSX.Element {
   );
 }
 
-// A key kept in the keyring: "stored", and replace or remove it.
-function StoredKey({ keyState }: { keyState: SearchKeyState | ComfyKeyState }): JSX.Element {
+type StoredKeyProps = { keyState: Pick<SearchKeyState, "setReplacing" | "setForgetting">; isInDialog?: boolean };
+
+// A key kept in the keyring: "stored", and replace or remove it, at the row's end (in a dialog's
+// row, right after the word).
+export function StoredKey({ keyState, isInDialog = false }: StoredKeyProps): JSX.Element {
   return (
     <>
       <span class="set-stored">{t("stored")}</span>
-      <span class="grow"></span>
+      {!isInDialog && <span class="grow"></span>}
       <button type="button" class="btn small tonal" onClick={() => keyState.setReplacing(true)}>{t("replace…")}</button>
       <button type="button" class="btn small text danger" onClick={() => keyState.setForgetting(true)}>{t("remove…")}</button>
     </>
@@ -210,7 +213,7 @@ function SearchKey({ state, row, keyState }: ControlProps & { keyState: SearchKe
 }
 
 // The row a web search provider's failed test is said under: its address, or its key.
-const carriesTest = (search: SearchState): string => (search.provider === "tavily" ? "search_api_key" : "search_address");
+const carriesTest = (search: SearchState): string => (search.provider === TAVILY ? "search_api_key" : "search_address");
 
 // Why the web search test failed, under the row that carries it; and a provider that answers but
 // reads no page, said as a warning.
@@ -221,7 +224,7 @@ function searchError(state: SettingsState, id: string): string | null {
 
 function searchWarn(state: SettingsState, id: string): string | null {
   const { provider, test } = state.search;
-  return id === "search_address" && provider !== "tavily" && test.status === "ok" && !test.reads
+  return id === "search_address" && provider !== TAVILY && test.status === "ok" && !test.reads
     ? t("the chat can search, but not read a page: start the service with its crawler") : null;
 }
 
@@ -287,7 +290,6 @@ function TargetModel({ state, row }: ControlProps): JSX.Element {
 
 // The rows drawn their own way, by id.
 function OwnControl({ state, row }: ControlProps): JSX.Element | null {
-  const { pick } = state.formState;
   switch (row.id) {
     case "comfy_host": return <HostPicker state={state} row={row} />;
     case "comfy_api_key": return <ComfyKey state={state} row={row} />;

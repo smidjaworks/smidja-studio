@@ -9,7 +9,7 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
-import { joined } from "../../lib/format.js";
+import { joined, msText } from "../../lib/format.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { DialogFoot } from "../../ui/dialog_foot.js";
@@ -19,9 +19,9 @@ import { SelectBox } from "../../ui/select.js";
 import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
-import { errorText, t } from "../../lib/i18n.js";
-import { Status } from "./controls.js";
-import { useKeyField } from "./services.js";
+import { t } from "../../lib/i18n.js";
+import { Status, StoredKey } from "./controls.js";
+import { failedTest, llmTestOf, useKeyField } from "./services.js";
 import type { Test } from "./services.js";
 import type { LlmConnection } from "./saved_lists.js";
 import type { SettingsState } from "./state.js";
@@ -81,9 +81,7 @@ function ProviderKey({ state, provider, keyField }: KeyProps): JSX.Element | nul
   if (state.settings?.keys_set?.[provider.id] && !keyField.isReplacing) {
     return (
       <FormRow label={t("API key")}>
-        <span class="set-stored">{t("stored")}</span>
-        <button type="button" class="btn small tonal" onClick={() => keyField.setReplacing(true)}>{t("replace…")}</button>
-        <button type="button" class="btn small text danger" onClick={() => keyField.setForgetting(true)}>{t("remove…")}</button>
+        <StoredKey keyState={keyField} isInDialog />
         {keyField.isForgetting && <RemoveDialog what={t("the stored {provider} key", { provider: provider.label })} kind={t("key")}
           stays={t("It is deleted from the system keyring; to use {provider} again, paste the key in once more.", { provider: provider.label })}
           onConfirm={forget} onClose={() => keyField.setForgetting(false)} />}
@@ -107,8 +105,8 @@ function useDraftTest(connection: LlmConnection | null, draft: Draft, key: strin
     if (connection) body.llm_connection = connection.id;
     if (key) body.llm_api_key = key;
     api.settings.test(body)
-      .then((answer) => setTest(answer.ok ? { status: "ok", model: answer.model, ms: answer.ms } : { status: "err", error: errorText(answer.error), hint: answer.hint }))
-      .catch((e) => setTest({ status: "err", error: errorText(e) }));
+      .then((answer) => setTest(llmTestOf(answer)))
+      .catch((e) => setTest(failedTest(e)));
   };
   return { test, run };
 }
@@ -120,7 +118,7 @@ function TestRow({ tried }: TestRowProps): JSX.Element {
   const { test } = tried;
   return (
     <FormRow label={t("test")} hint={t("sends one tiny completion to this endpoint")}>
-      <Status test={test} ok={joined(test.model, test.ms != null ? `${test.ms} ms` : "")} testing={t("testing…")} err={t("failed")} />
+      <Status test={test} ok={joined(test.model, msText(test.ms))} testing={t("testing…")} err={t("failed")} />
       <button type="button" class="btn small tonal" aria-label={t("test connection")} title={t("sends one tiny completion to this endpoint")}
         disabled={test.status === "testing"} onClick={tried.run}>{t("test")}</button>
     </FormRow>

@@ -7,19 +7,19 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { SettingGroup, SettingRow } from "../../ui/setting_row.js";
-import { MenuButton } from "../../ui/menus.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { DialogFoot } from "../../ui/dialog_foot.js";
 import { FormRow, FormRows } from "../../ui/form_rows.js";
 import { TextField } from "../../ui/fields.js";
 import { useAction } from "../../ui/action.js";
-import { IconMore, IconPlus } from "../../ui/icons.js";
+import { IconPlus } from "../../ui/icons.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { downWord } from "../../state/comfy.js";
-import { joined } from "../../lib/format.js";
+import { joined, msText } from "../../lib/format.js";
 import { t, tw } from "../../lib/i18n.js";
 import { Status } from "./controls.js";
+import { SavedRow } from "./saved_row.js";
 import type { Test } from "./services.js";
 import type { ComfyHost } from "./saved_lists.js";
 import type { SettingsState } from "./state.js";
@@ -27,7 +27,7 @@ import type { SettingsState } from "./state.js";
 type HostProps = { state: SettingsState; host: ComfyHost };
 
 // What a host's test answered, in the words its status says: its version and how long it took.
-const answeredWords = (test: Test): string => joined(test.version, test.ms != null ? `${test.ms} ms` : "");
+const answeredWords = (test: Test): string => joined(test.version, msText(test.ms));
 
 // Where a host stands: the one in use as the page knows it (its health), another as its last
 // test here said, or *not tested*.
@@ -41,25 +41,12 @@ function HostStatus({ state, host }: HostProps): JSX.Element | null {
 function HostRow({ state, host }: HostProps): JSX.Element {
   const { hosts } = state;
   const isInUse = host.id === hosts.inUse;
-  const items = [
-    { id: "edit", label: t("edit…") },
-    { id: "test", label: t("test") },
-    { id: "remove", label: t("remove…"), danger: true, disabled: isInUse, desc: isInUse ? t("use another host first") : undefined },
-  ];
-  const pick = (id: string): void => {
-    if (id === "edit") hosts.setEditing(host.id);
-    else if (id === "test") (isInUse ? state.runComfyTest() : hosts.test(host.id));
-    else hosts.setRemoving(host.id);
-  };
   const error = isInUse ? (state.comfyTest.status === "err" ? state.comfyTest.error : null) : hosts.tests[host.id]?.error;
   return (
-    <SettingRow label={host.name} hint={<span class="mono">{host.url}</span>} error={error}>
+    <SavedRow name={host.name} where={host.url} isInUse={isInUse} useAnother={t("use another host first")} error={error} onUse={() => hosts.use(host.id)}
+      onEdit={() => hosts.setEditing(host.id)} onTest={() => (isInUse ? state.runComfyTest() : hosts.test(host.id))} onRemove={() => hosts.setRemoving(host.id)}>
       <HostStatus state={state} host={host} />
-      {isInUse ? <span class="chip info">{t("in use")}</span>
-        : <button type="button" class="btn tonal small" onClick={() => hosts.use(host.id)}>{t("use this")}</button>}
-      <MenuButton icon={<IconMore size="md" />} label={t("more for {name}", { name: host.name })} title={t("edit, test, remove")}
-        items={items} onPick={pick} />
-    </SettingRow>
+    </SavedRow>
   );
 }
 

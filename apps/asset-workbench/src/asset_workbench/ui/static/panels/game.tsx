@@ -23,7 +23,7 @@ import { AboutTab } from "./game_about.js";
 import { t, tw, w } from "../lib/i18n.js";
 
 // Each tab's id and its name, a marked word drawn with tw().
-export const GAME_TABS: [string, string][] = [
+const GAME_TABS: [string, string][] = [
   ["disk", w("disk")],
   ["pipelines", w("pipelines")],
   ["sources", w("footage sources")],

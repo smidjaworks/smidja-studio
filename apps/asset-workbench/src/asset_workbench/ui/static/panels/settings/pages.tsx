@@ -15,14 +15,14 @@ import { DetectAll, ProgramsSection } from "../editors.js";
 import { t, tw } from "../../lib/i18n.js";
 import { SettingLine } from "./controls.js";
 import { KeyRow, KnobRow } from "./key_rows.js";
-import { SOUND_KNOBS, knobSection, sectionName } from "./sections.js";
+import { SOUND_KNOBS, knobSection, playersOf, sectionName } from "./sections.js";
 import type { FoundRow } from "./sections.js";
 import { RowGroup, SectionHead, rowsOf } from "./section_parts.js";
 import type { PageProps } from "./section_parts.js";
 import { ComfyPage, LlmPage, WebSearchPage } from "./service_pages.js";
 import { ConnectionsPage } from "./connections_page.js";
 import { ModelsPage } from "./models_page.js";
-import type { SettingsState } from "./state.js";
+import type { Resettable, SettingsState } from "./state.js";
 
 // A section's own settings in rows: those of no group first, then each group under its name
 // (the registry's `group`), in the order the groups first appear.
@@ -46,11 +46,16 @@ function GalleryPage({ state, section }: PageProps): JSX.Element {
   return <><SectionHead section={section} tools={reset} /><SectionRows state={state} section={section} /></>;
 }
 
+// The head's *reset all…*, which asks first (settings.tsx).
+function ResetAll({ state, what }: { state: SettingsState; what: Resettable }): JSX.Element {
+  return <button type="button" class="btn small text" onClick={() => state.setResetting(what)}>{t("reset all…")}</button>;
+}
+
 function KeysPage({ state, section }: PageProps): JSX.Element {
   const { scopes } = state;
   return (
     <>
-      <SectionHead section={section} tools={<button type="button" class="btn small text" onClick={() => state.setResetting("keys")}>{t("reset all…")}</button>} />
+      <SectionHead section={section} tools={<ResetAll state={state} what="keys" />} />
       <p class="set-quiet">{t("esc, enter, the arrows and a held key stay as they are")}</p>
       {scopes.map((scope) => <SettingGroup key={scope.id} label={tw(scope.name)} title={tw(scope.name)}>
         {Object.entries(scope.actions).map(([id, binding]) => <KeyRow key={scope.id + "." + id} scope={scope} scopes={scopes} id={id} binding={binding} />)}
@@ -62,7 +67,7 @@ function KeysPage({ state, section }: PageProps): JSX.Element {
 function BehaviourPage({ state, section }: PageProps): JSX.Element {
   return (
     <>
-      <SectionHead section={section} tools={<button type="button" class="btn small text" onClick={() => state.setResetting("knobs")}>{t("reset all…")}</button>} />
+      <SectionHead section={section} tools={<ResetAll state={state} what="knobs" />} />
       {state.knobScopes.filter((scope) => scope.id !== SOUND_KNOBS).map((scope) => <SettingGroup key={scope.id} label={tw(scope.name)} title={tw(scope.name)}>
         {Object.entries(scope.knobs).map(([id, knob]) => <KnobRow key={scope.id + "." + id} scope={scope} id={id} knob={knob} />)}
       </SettingGroup>)}
@@ -74,10 +79,10 @@ function BehaviourPage({ state, section }: PageProps): JSX.Element {
 // and the players' seek, a knob moved here from behaviour), then the previews group.
 function SoundPage({ state, section }: PageProps): JSX.Element {
   const rows = rowsOf(state, section.id);
-  const players = state.knobScopes.find((scope) => scope.id === SOUND_KNOBS);
+  const players = playersOf(state.knobScopes);
   return (
     <>
-      <SectionHead section={section} tools={<button type="button" class="btn small text" onClick={() => state.setResetting("sound")}>{t("reset all…")}</button>} />
+      <SectionHead section={section} tools={<ResetAll state={state} what="sound" />} />
       <SettingGroup label={t("players")} title={t("players")}>
         {rows.filter((row) => row.group === "players").map((row) => <SettingLine key={row.id} state={state} id={row.id} />)}
         {players && Object.entries(players.knobs).map(([id, knob]) => <KnobRow key={id} scope={players} id={id} knob={knob} />)}

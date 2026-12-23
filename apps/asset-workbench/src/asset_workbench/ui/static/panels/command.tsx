@@ -24,8 +24,6 @@ import type { Hit, PaletteRow, PaletteSection } from "./command_model.js";
 
 // A pause in typing before the server is asked.
 const DELAY = 120;
-// What the palette searches, said under the list.
-const SCOPE = "projects, catalog, sets, assets, prompts, actions, settings";
 
 // No hits: one array, so the list's cursor is not reset by a new empty one each render.
 const NO_HITS: Hit[] = [];
@@ -164,7 +162,7 @@ export function CommandPalette({ start = "", onOpen, onClose }: CommandPalettePr
       </div>
       <PaletteList sections={sections} at={at} onPoint={(index) => index !== at && palette.setCursor(index)} empty={empty} />
       <div class="cmdk-foot">
-        <span class="cmdk-scope">{SCOPE}</span>
+        <span class="cmdk-scope">{t("projects, catalog, sets, assets, prompts, actions, settings")}</span>
       </div>
     </Dialog>
   );

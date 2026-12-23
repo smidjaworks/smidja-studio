@@ -46,7 +46,7 @@ export function useGuideTrail(frameRef: RefObject<HTMLIFrameElement | null>) {
   };
 }
 
-export type GuideTrail = ReturnType<typeof useGuideTrail>;
+type GuideTrail = ReturnType<typeof useGuideTrail>;
 
 
 export function GuideNav({ trail }: { trail: GuideTrail }): JSX.Element {

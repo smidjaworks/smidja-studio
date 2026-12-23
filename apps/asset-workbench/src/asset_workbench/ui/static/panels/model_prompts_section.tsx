@@ -6,13 +6,14 @@
 // The server checks each text (docs/spec/model-prompts.md); after a change the page builds its own
 // pieces from the new texts too (lib/model_prompts.ts takeModelPrompts).
 
-import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { useRef, useState } from "../vendor/hooks.module.js";
 import type { JSX } from "preact";
 import * as api from "../lib/api.js";
+import { useAnswer } from "../lib/hooks.js";
 import { fillPrompt, takeModelPrompts } from "../lib/model_prompts.js";
 import { ConfirmDialog } from "../shared/confirm.js";
 import { Chip } from "../ui/chip.js";
-import { Loading } from "../ui/empty.js";
+import { CouldNotLoad, Loading } from "../ui/empty.js";
 import { TextArea } from "../ui/fields.js";
 import { IconLock } from "../ui/icons.js";
 import { errorText, t, tn } from "../lib/i18n.js";
@@ -21,7 +22,7 @@ type ModelPrompt = Schema<"ModelPrompt">;
 type Changes = Record<string, string | null>;
 
 // The prompts by their group, the part of the id before its first dot, in the server's order.
-export function groupsOf(prompts: ReadonlyArray<ModelPrompt>): [string, ModelPrompt[]][] {
+function groupsOf(prompts: ReadonlyArray<ModelPrompt>): [string, ModelPrompt[]][] {
   const groups = new Map<string, ModelPrompt[]>();
   for (const prompt of prompts) {
     const group = prompt.id.split(".")[0] ?? prompt.id;
@@ -33,6 +34,7 @@ export function groupsOf(prompts: ReadonlyArray<ModelPrompt>): [string, ModelPro
 type PromptEdits = {
   prompts: ModelPrompt[] | null;
   problem: unknown;
+  reload: () => void;
   picked: ModelPrompt | null;
   pick: (key: string) => void;
   change: (changes: Changes) => Promise<void>;
@@ -40,26 +42,22 @@ type PromptEdits = {
 
 // The prompts as the server has them, the one picked, and changing some.
 function usePromptEdits(): PromptEdits {
-  const [prompts, setPrompts] = useState<ModelPrompt[] | null>(null);
-  const [problem, setProblem] = useState<unknown>(null);
+  const { answer: prompts, setAnswer: setPrompts, error: problem, reload } = useAnswer<ModelPrompt[]>(() => api.modelPrompts().then((answer) => answer.prompts), []);
   const [pickedKey, setPickedKey] = useState<string | null>(null);
-  useEffect(() => {
-    api.modelPrompts().then((answer) => setPrompts(answer.prompts), setProblem);
-  }, []);
   const change = async (changes: Changes): Promise<void> => {
     const answer = await api.changeModelPrompts(changes);
     setPrompts(answer.prompts);
     takeModelPrompts(answer.prompts);
   };
   const picked = prompts?.find((prompt) => prompt.key === pickedKey) ?? prompts?.find((prompt) => prompt.editable) ?? null;
-  return { prompts, problem, picked, pick: setPickedKey, change };
+  return { prompts, problem, reload, picked, pick: setPickedKey, change };
 }
 
 // The section's body under its head.
 export function ModelPromptsSection(): JSX.Element {
   const edits = usePromptEdits();
   const [isResetting, setResetting] = useState(false);
-  if (edits.problem) return <div class="note-error" role="alert">{errorText(edits.problem)}</div>;
+  if (edits.problem && !edits.prompts) return <CouldNotLoad inline title={t("the model prompts could not be read")} error={edits.problem} onRetry={edits.reload} />;
   if (!edits.prompts) return <Loading inline>{t("reading the model prompts…")}</Loading>;
   const edited = edits.prompts.filter((prompt) => prompt.edited);
   return (

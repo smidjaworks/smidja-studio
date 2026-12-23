@@ -30,7 +30,7 @@ import { resetSound } from "../../lib/sound.js";
 import { downWord } from "../../state/comfy.js";
 import { offered } from "../../state/updates.js";
 import { t, tw, w } from "../../lib/i18n.js";
-import { SOUND_KNOBS } from "./sections.js";
+import { SOUND_KNOBS, playersOf } from "./sections.js";
 import type { SettingsAnswer } from "./sections.js";
 import type { SettingsFormState } from "./form.js";
 import { useSettingsState } from "./state.js";
@@ -52,7 +52,7 @@ function NavMark({ state, id }: { state: SettingsState; id: string }): JSX.Eleme
   if (id === "llm" && test.status !== "idle") return <span class={"set-nav-dot " + test.status}></span>;
   const searchTest = state.search.test;
   if (id === "web_search" && searchTest.status !== "idle") return <span class={"set-nav-dot " + searchTest.status}></span>;
-  const out = id === "updates" ? (offered(state.updates.status) as { version: string } | null) : null; // the release on offer
+  const out = id === "updates" ? offered(state.updates.status) : null; // the release on offer
   if (out) return <span class="set-nav-new" title={t("{version} is out", { version: out.version })}>{out.version}</span>;
   return null;
 }
@@ -89,8 +89,7 @@ function SettingsSearch({ state }: { state: SettingsState }): JSX.Element {
 // settings › sound's reset all: the volume, mute and switches, and the players' knobs.
 function resetAllSound(state: SettingsState): void {
   resetSound();
-  const players = state.knobScopes.find((scope) => scope.id === SOUND_KNOBS);
-  Object.keys(players?.knobs ?? {}).forEach((id) => setKnob(SOUND_KNOBS, id, null));
+  Object.keys(playersOf(state.knobScopes)?.knobs ?? {}).forEach((id) => setKnob(SOUND_KNOBS, id, null));
 }
 
 // What the dialog asks before it acts, over it: removing a stored key, resetting every key, knob

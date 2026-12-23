@@ -7,7 +7,8 @@ import { useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
 import { useComfyHealth } from "../../state/comfy.js";
-import { errorText, t } from "../../lib/i18n.js";
+import { t } from "../../lib/i18n.js";
+import { failedTest, hostTestOf, llmTestOf, useTests } from "./services.js";
 import type { Test } from "./services.js";
 import type { SettingsAnswer } from "./sections.js";
 
@@ -20,15 +21,8 @@ export type LlmConnection = Schema<"LlmConnection">;
 function useListState() {
   const [editing, setEditing] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  const [tests, setTests] = useState<Record<string, Test>>({});
-  const setTest = (id: string, test: Test): void => setTests((now) => ({ ...now, [id]: test }));
-  return { editing, setEditing, removing, setRemoving, tests, setTest };
+  return { editing, setEditing, removing, setRemoving, ...useTests() };
 }
-
-// What a host's test answered, as a connection test.
-const hostTestOf = (answer: Answer<"testComfyHost">): Test => (answer.ok
-  ? { status: "ok", version: answer.version, ms: answer.ms }
-  : { status: "err", error: errorText(answer.error), code: answer.error?.code });
 
 export function useHostList({ settings, onChanged }: ListOptions) {
   const showBanner = useBanner();
@@ -40,7 +34,7 @@ export function useHostList({ settings, onChanged }: ListOptions) {
   const test = (id: string): void => {
     list.setTest(id, { status: "testing" });
     api.comfyHosts.test(id).then((answer) => list.setTest(id, hostTestOf(answer)))
-      .catch((e) => list.setTest(id, { status: "err", error: errorText(e) }));
+      .catch((e) => list.setTest(id, failedTest(e)));
   };
   const use = (id: string): void => {
     api.comfyHosts.use(id).then((answer) => { changed(answer); showBanner.done(t("renders go to {name} now", { name: nameOf(hosts, id) })); })
@@ -52,8 +46,6 @@ export function useHostList({ settings, onChanged }: ListOptions) {
     ? api.comfyHosts.add(body) : api.comfyHosts.edit(list.editing ?? "", body)).then(changed);
   return { ...list, hosts, inUse, test, use, remove, save };
 }
-
-export type HostList = ReturnType<typeof useHostList>;
 
 // What a connection's last test showed, as the server keeps it (settings.llm_tested, by id).
 function rememberedTest(settings: SettingsAnswer | null, id: string): Test | undefined {
@@ -70,9 +62,9 @@ export function useConnectionList({ settings, onChanged }: ListOptions) {
   const test = (id: string): Promise<void> => {
     list.setTest(id, { status: "testing" });
     return api.settings.test({ llm_connection: id })
-      .then((answer) => list.setTest(id, answer.ok ? { status: "ok", model: answer.model, ms: answer.ms } : { status: "err", error: errorText(answer.error), hint: answer.hint }))
+      .then((answer) => list.setTest(id, llmTestOf(answer)))
       .then(() => api.settings.read().then(onChanged).catch(() => {}))
-      .catch((e) => list.setTest(id, { status: "err", error: errorText(e) }));
+      .catch((e) => list.setTest(id, failedTest(e)));
   };
   const use = (id: string): void => {
     api.llmConnections.use(id).then((answer) => { onChanged(answer); showBanner.done(t("prompts are written with {name} now", { name: nameOf(connections, id) })); })

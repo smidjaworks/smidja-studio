@@ -5,8 +5,8 @@
 
 import type { JSX } from "preact";
 import { t, tx } from "../../lib/i18n.js";
-import { dayText, joined } from "../../lib/format.js";
-import { shownForProvider } from "./services.js";
+import { dayText, joined, msText } from "../../lib/format.js";
+import { TAVILY, searchAnswers, shownForProvider } from "./services.js";
 import type { Test } from "./services.js";
 import { Status } from "./controls.js";
 import { RowGroup, SectionHead, rowsOf } from "./section_parts.js";
@@ -19,20 +19,28 @@ import type { SettingsState } from "./state.js";
 const testedWords = (test: Test, also: string | undefined): string =>
   joined(test.at ? t("tested {day}", { day: dayText(test.at) }) : "", also);
 
-// The LLM's test, in the head: where the connection in use stands (a fresh result, or the
-// server's record of its last test) and the button.
-function LlmTest({ state }: { state: SettingsState }): JSX.Element {
-  const { test, isTesting, runTest } = state.llm;
-  const model = state.llm.model || t("the model");
-  const okWords = test.remembered ? testedWords(test, test.model) : test.ms != null ? t("replied in {ms} ms", { ms: test.ms }) + (test.model ? ` · ${test.model}` : "") : "";
+// `ok` is what a fresh answer said, `known` what is known besides of one the server remembers.
+type TestHeadProps = { test: Test; ok: string; known?: string; testing: string; title: string; onTest: () => void };
+
+// A section's test, in its head: where what is in use stands (a fresh result, or the server's
+// record of its last test) and the button.
+function TestHead({ test, ok, known, testing, title, onTest }: TestHeadProps): JSX.Element {
+  const isTesting = test.status === "testing";
   return (
     <>
-      <Status pill test={test} ok={okWords} testing={t("testing {model}…", { model })}
-        err={test.remembered ? t("failed · {when}", { when: testedWords(test, test.model) }) : t("failed")} />
-      <button type="button" class="btn small tonal" aria-label={t("test connection")} title={t("sends one tiny completion to this endpoint")}
-        disabled={isTesting} onClick={runTest}>{isTesting ? t("testing…") : t("test")}</button>
+      <Status pill test={test} ok={test.remembered ? testedWords(test, known) : ok} testing={testing}
+        err={test.remembered ? t("failed · {when}", { when: testedWords(test, known) }) : t("failed")} />
+      <button type="button" class="btn small tonal" aria-label={t("test connection")} title={title}
+        disabled={isTesting} onClick={onTest}>{isTesting ? t("testing…") : t("test")}</button>
     </>
   );
+}
+
+function LlmTest({ state }: { state: SettingsState }): JSX.Element {
+  const { test, runTest } = state.llm;
+  const ok = test.ms != null ? joined(t("replied in {time}", { time: msText(test.ms) }), test.model) : "";
+  return <TestHead test={test} ok={ok} known={test.model} testing={t("testing {model}…", { model: state.llm.model || t("the model") })}
+    title={t("sends one tiny completion to this endpoint")} onTest={runTest} />;
 }
 
 // Settings › LLM (canvas Fn4GGNfo, H1-llm): the connection in use's test in the head, every
@@ -65,21 +73,12 @@ export function ComfyPage({ state, section }: PageProps): JSX.Element {
   );
 }
 
-// The web search's test, in the head as the LLM's is: where the chosen provider stands, and the
-// button (it searches nothing).
+// The chosen web search provider's test, which searches nothing.
 function SearchTest({ state }: { state: SettingsState }): JSX.Element {
   const { provider, test, runTest } = state.search;
-  const answers = provider === "tavily" ? t("key works") : test.reads ? t("reads pages") : t("reads no pages");
-  const isTesting = test.status === "testing";
-  return (
-    <>
-      <Status pill test={test} ok={test.remembered ? testedWords(test, answers) : answers} testing={t("asking…")}
-        err={test.remembered ? t("failed · {when}", { when: testedWords(test, "") }) : t("failed")} />
-      <button type="button" class="btn small tonal" aria-label={t("test connection")}
-        title={provider === "tavily" ? t("asks Tavily for the key's usage; spends no search") : t("asks smidja-search for its health; searches nothing")}
-        disabled={isTesting} onClick={runTest}>{isTesting ? t("testing…") : t("test")}</button>
-    </>
-  );
+  const answers = searchAnswers(provider, test);
+  return <TestHead test={test} ok={answers} known={test.status === "ok" ? answers : ""} testing={t("asking…")} onTest={runTest}
+    title={provider === TAVILY ? t("asks Tavily for the key's usage; spends no search") : t("asks smidja-search for its health; searches nothing")} />;
 }
 
 export function WebSearchPage({ state, section }: PageProps): JSX.Element {

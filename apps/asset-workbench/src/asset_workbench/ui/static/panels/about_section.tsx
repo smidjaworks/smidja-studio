@@ -35,7 +35,7 @@ const BROWSERS: [name: string, mark: RegExp][] = [
   ["Edge", /Edg\/([\d.]+)/], ["Firefox", /Firefox\/([\d.]+)/], ["Chrome", /Chrome\/([\d.]+)/], ["Safari", /Version\/([\d.]+).*Safari/],
 ];
 
-export function browserOf(agent: string): string {
+function browserOf(agent: string): string {
   for (const [name, mark] of BROWSERS) {
     const found = mark.exec(agent);
     if (found) return `${name} ${found[1]}`;
@@ -75,7 +75,7 @@ function factsOf(about: About, health: ComfyHealth): Fact[] {
 }
 
 // The section as plain text, a line per fact, for a bug report.
-export const detailsText = (facts: Fact[]): string => facts.map((fact) => `${fact.label}: ${fact.value}`).join("\n");
+const detailsText = (facts: Fact[]): string => facts.map((fact) => `${fact.label}: ${fact.value}`).join("\n");
 
 function OpenFolder({ folder }: { folder: Folder }): JSX.Element {
   const showBanner = useBanner();

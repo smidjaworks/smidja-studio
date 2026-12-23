@@ -43,8 +43,9 @@ export function useSettingsForm({ settings, rows, onChanged }: UseSettingsFormOp
   // The fields typed into: kept when left, or when the page is left from one.
   const textFields = rows.filter((row) => row.kind === "text" || row.kind === "folder").map((row) => row.id);
   // The text fields typed into and not yet kept (against `was`), so a settings read does not wipe them.
-  const pendingOf = (values: SettingsForm, was: SettingsAnswer | null): SettingsForm => Object.fromEntries(textFields
-    .filter((key) => textOf(values, key) !== textOf(was, key)).map((key) => [key, values[key]]));
+  const typedInto = (values: SettingsForm, was: SettingsAnswer | null): string[] => textFields.filter((key) => textOf(values, key) !== textOf(was, key));
+  const pendingOf = (values: SettingsForm, was: SettingsAnswer | null): SettingsForm =>
+    Object.fromEntries(typedInto(values, was).map((key) => [key, values[key]]));
   // The settings the form was last filled from: a field typed into differs from these, not from
   // the new ones (a save that answers after the page reopened changes a field nobody typed in).
   const filledFrom = useRef(settings);
@@ -67,8 +68,7 @@ export function useSettingsForm({ settings, rows, onChanged }: UseSettingsFormOp
   // A choice or a switch: set and kept at once.
   const pick = (key: string, value: unknown): void => { setForm((now) => ({ ...now, [key]: value })); keep({ [key]: value } as Patch); }; // a row's key and its value
   // What was typed and not kept, for leaving the page straight from a field.
-  const unkept = (): Patch => Object.fromEntries(textFields
-    .filter((key) => textOf(form, key) !== textOf(settings, key)).map((key) => [key, textOf(form, key)])) as Patch; // text rows only
+  const unkept = (): Patch => Object.fromEntries(typedInto(form, settings).map((key) => [key, textOf(form, key)])) as Patch; // text rows only
   return { form, setForm, marks, mark, isSaved, refused, keep, setField, keepField, pick, unkept };
 }
 

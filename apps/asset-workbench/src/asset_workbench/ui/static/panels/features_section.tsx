@@ -27,20 +27,18 @@ type Place = (typeof NAV_ITEMS)[number];
 // A feature as settings' search reads it: its words, under the features section.
 export type FeatureSearchRow = { id: string; section: "features"; label: string; hint: string; feature: Feature };
 
-// The rail's own entry for a place (a part's: its parent's), which names its icon and its words.
-function placeOf(feature: Feature): Place | undefined {
-  return NAV_ITEMS.find((item) => (item.feature ?? item.id) === feature.id);
-}
+const isItemOf = (id: string | null | undefined) => (item: Place): boolean => (item.feature ?? item.id) === id;
 
-const iconPlaceOf = (feature: Feature): Place | undefined =>
-  feature.kind === "part" ? NAV_ITEMS.find((item) => (item.feature ?? item.id) === feature.parent) : placeOf(feature);
+// The rail's own entry for a place, which names its words; a part has none, and shows its place's icon.
+const placeOf = (feature: Feature): Place | undefined => NAV_ITEMS.find(isItemOf(feature.id));
+const iconPlaceOf = (feature: Feature): Place | undefined => NAV_ITEMS.find(isItemOf(feature.kind === "part" ? feature.parent : feature.id));
 
 // The parts of a place the server describes, in its order.
 const partsOf = (features: ReadonlyArray<Feature>): Feature[] => features.filter((feature) => feature.kind === "part");
 
 // The places the server describes, in the rail's order.
 function placesInRailOrder(features: ReadonlyArray<Feature>): Feature[] {
-  const railIndex = (feature: Feature): number => NAV_ITEMS.findIndex((item) => (item.feature ?? item.id) === feature.id);
+  const railIndex = (feature: Feature): number => NAV_ITEMS.findIndex(isItemOf(feature.id));
   return features.filter((feature) => feature.kind === "place").sort((a, b) => railIndex(a) - railIndex(b));
 }
 
