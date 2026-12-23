@@ -1,4 +1,5 @@
 import { t, tw, w } from "../../lib/i18n.js";
+import { timeText } from "../../lib/format.js";
 import { isLive } from "../../shared/recipe_runs.js";
 
 // The recipes place's model (docs/spec/sections/recipes.md): a recipe is a named plan of steps, a
@@ -10,7 +11,7 @@ export type Recipe = Schema<"Recipe">;
 export type StepDesc = Schema<"StepDescription">;
 export type Run = Schema<"RecipeRun">;
 export type PlanStep = Schema<"PlanStep">;
-export type Progress = Schema<"RunProgress">;
+type Progress = Schema<"RunProgress">;
 
 // What a run (or a plan) is made on: a board, a group of it, or a render (a kept clip, for "then…").
 export type RunTarget = { board: string | null; group: string | null; render?: string | null };
@@ -22,7 +23,7 @@ export type Knobs = Record<string, StepKnobs>;
 // A step as the strip shows it: its place in the plan, and the loop it is in, if one.
 export type StripStep = { id: string; step: string; args: Record<string, unknown>; stop: boolean; loop: string | null };
 
-export type StepState = "done" | "running" | "interrupted" | "parked" | "todo" | "stopped" | "failed";
+type StepState = "done" | "running" | "interrupted" | "parked" | "todo" | "stopped" | "failed";
 
 type Link = { from: string | string[] };
 
@@ -111,6 +112,12 @@ const ARG_WORDS: Record<string, string> = {
 
 export const argLabel = (name: string): string => (ARG_WORDS[name] ? tw(ARG_WORDS[name]) : name.replace(/_/g, " "));
 
+// The steps of the plan a run walks.
+export const stepsOf = (run: Run): PlanStep[] => (run.body as { steps?: PlanStep[] }).steps || [];
+
+// The step a run is parked at, by its id: one that stops *after* it answered is said as "s1:after".
+export const stepAt = (at: string | null | undefined): string => (at || "").replace(/:after$/, "");
+
 // Whether a step of a run has answered: in the plan's done list, or its loop's (a round's), or
 // the loop it is in is done.
 function isDone(progress: Progress | null, step: StripStep): boolean {
@@ -131,8 +138,8 @@ export function stepState(run: Run | null, step: StripStep, order: ReadonlyArray
   if (!run) return "todo";
   const progress = (run.plan || null) as Progress | null;
   if (isDone(progress, step)) return "done";
-  const parkedAt = (progress?.parked_at || "").replace(/:after$/, "");
-  if (run.state === "parked" && (parkedAt === step.id || parkedAt === step.loop)) return "parked";
+  const parkedAt = stepAt(progress?.parked_at);
+  if (isWaiting(run) && (parkedAt === step.id || parkedAt === step.loop)) return "parked";
   if (AT_STEP.includes(run.state) && order.find((s) => !isDone(progress, s))?.id === step.id) return run.state as StepState;
   return "todo";
 }
@@ -196,6 +203,15 @@ export const stateText = (state: string): string => (RUN_STATE[state] ? RUN_STAT
 // A run that waits for you (parked at a step).
 export const isWaiting = (run: Run): boolean => run.state === "parked";
 
+// A run that is over, however it went: neither on its way nor waiting for you.
+export const isEnded = (run: Run): boolean => !isLive(run) && !isWaiting(run);
+
+// When a run started (or was asked for, while it waits its turn), as the clock shows it.
+export const startedText = (run: Run): string => timeText(run.started_at ?? run.asked_at);
+
+// A run something else owns (a refine loop's): that place shows it, and stops it.
+export const isOwned = (run: Run): boolean => !!(run.body as { owner?: string | null }).owner;
+
 // The step a run is on, among its steps' states: running, cut off there, or waiting for you.
 export const isAt = (state: StepState): boolean => state === "running" || state === "interrupted" || state === "parked";
 
@@ -203,19 +219,19 @@ export const isAt = (state: StepState): boolean => state === "running" || state 
 // once the line is resumed.
 export const isCutOff = (run: Run): boolean => run.state === "interrupted";
 
-// A run that ended without finishing and can be run again: a new run of its plan. Not a run
-// something else owns (a refine loop's), which is run again where it was started.
+// A run that ended without finishing and can be run again: a new run of its plan. An owned one is
+// run again where it was started.
 export const canRunAgain = (run: Run): boolean =>
-  (run.state === "failed" || run.state === "stopped") && !(run.body as { owner?: string | null }).owner;
+  (run.state === "failed" || run.state === "stopped") && !isOwned(run);
 
 // What a run again is asked with: the run's own name, plan and recipe.
 export function planOf(run: Run): { name: string; steps: PlanStep[]; recipe: string | null } {
-  return { name: run.label, steps: (run.body as { steps?: PlanStep[] }).steps || [], recipe: recipeOf(run) };
+  return { name: run.label, steps: stepsOf(run), recipe: recipeOf(run) };
 }
 
 // How far a run is: its steps answered of all, and the step it is on (running, cut off, or waiting for you).
 export function progressOf(run: Run): { done: number; total: number; at: StripStep | null } {
-  const steps = stripSteps((run.body as { steps?: PlanStep[] }).steps || []);
+  const steps = stripSteps(stepsOf(run));
   const states = steps.map((step) => stepState(run, step, steps));
   const at = steps[states.findIndex(isAt)] ?? null;
   return { done: states.filter((state) => state === "done").length, total: steps.length, at };

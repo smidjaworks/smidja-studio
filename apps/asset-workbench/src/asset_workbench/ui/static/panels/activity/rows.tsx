@@ -65,7 +65,7 @@ export function EventRow({ event, isLast, isExpanded, onToggle, onActivate }: Ev
       <div class={"rl-card" + (isExpanded ? " open" : "")}>
         <div class="rl-top">
           <button type="button" class="rl-main" disabled={!shape.stage}
-            title={shape.stage ? t("jump to {stage}", { stage: shape.stage }) : ""} onClick={() => onActivate(event, shape)}>
+            title={shape.open || undefined} onClick={() => onActivate(event, shape)}>
             <span class="rl-label">{shape.label}</span>
           </button>
           <span class="rl-time mono" title={at}>{ago(at)}</span>

@@ -37,7 +37,9 @@ export const KIND_WORD: Record<RowKind, () => string> = {
 
 // The line entry a row stands for: its own (an ended render's), or its tracked job's.
 export const entryOf = ({ row, entry }: PageRow): RenderEntry | null => entry ?? row.job?.entry ?? null;
-const stampOf = (iso: string | null | undefined): number | null => (iso ? Date.parse(iso) : null);
+
+// A time the server wrote, in ms.
+export const stampOf = (iso: string | null | undefined): number | null => (iso ? Date.parse(iso) : null);
 
 export const picturesOf = (page: PageRow): string[] => entryOf(page)?.pictures ?? [];
 

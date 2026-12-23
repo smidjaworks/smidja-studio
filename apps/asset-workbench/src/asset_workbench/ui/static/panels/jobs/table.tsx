@@ -17,8 +17,6 @@ import type { LineId, PageRow } from "./facts.js";
 import { LineHead } from "./line_head.js";
 import { stateOf } from "./states.js";
 
-export type { PageRow } from "./facts.js";
-
 // Its columns, worded when drawn (the language is chosen after this module loads).
 const columnsOf = (): Column<PageRow>[] => [
   { id: "state", label: t("state"), width: "104px", cell: ({ row }) => <StateCell row={row} /> },

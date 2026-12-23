@@ -1,7 +1,7 @@
-// A row of the jobs bar (jobs.tsx), whatever it stands for: a tracked job or a render on the
+// A row of the jobs page (page.tsx), whatever it stands for: a tracked job or a render on the
 // line, a dialog's renders, a dialog's task, work the page does itself, a recipe run, a held
-// line. Each source builds its rows here (and in dialog_rows.ts, line_rows.ts); the bar draws
-// them all as one strip (strip.tsx). Nothing is drawn here.
+// line. Each source builds its rows here (and in dialog_rows.ts, line_rows.ts); the page lists
+// them all in one table (table.tsx). Nothing is drawn here.
 
 import { joined, percentOf } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
@@ -13,16 +13,7 @@ import type { PillCounts } from "../../state/jobs_pill.js";
 
 // Where a row is listed: running on a line or in another place, this page's own, waiting its
 // turn on a line, or waiting for the person.
-export type RowGroup = "running" | "here" | "waiting" | "you";
-export const GROUPS: RowGroup[] = ["running", "here", "waiting", "you"];
-
-// Each group's heading, in the bar and on the jobs page.
-export const GROUP_WORDS: Record<RowGroup, () => string> = {
-  running: () => t("running"),
-  here: () => t("here, on this page"),
-  waiting: () => t("waiting on the line"),
-  you: () => t("waits for you"),
-};
+type RowGroup = "running" | "here" | "waiting" | "you";
 
 // What a row's dot and bar say, one colour each (docs/design/foundations/colour.md): running,
 // waiting its turn, done, held or waiting for the person, failed.
@@ -60,7 +51,7 @@ export type JobRow = {
   // The tracked job it stands for, whose count and time left the strip words (progress_model.ts).
   job: TrackedJob | null;
   buttons: RowButton[];
-  // A row hidden while it runs stays in the bar and is left out of the pill's count.
+  // A row hidden while it runs stays on the jobs page and is left out of the pill's count.
   isCounted: boolean;
 };
 
@@ -72,7 +63,7 @@ export const rowOf = (row: RowStart): JobRow => ({ kind: "task", line: "", clock
 // from, so the dialog opens over that place.
 export type Leave = () => void;
 
-// What the bar hands a finished render's row (TODO canvas 2026-11-16, R): how many of its jobs'
+// What the page hands a finished render's row (TODO canvas 2026-11-16, R): how many of its jobs'
 // renders still wait for review, and the review of just those (shared/run_review.ts).
 export type RunReview = { waiting: (jobs: string[]) => number; open: (jobs: string[]) => void };
 
@@ -82,8 +73,6 @@ export function reviewButton(jobs: string[], review: RunReview): RowButton[] {
   if (!count) return [];
   return [{ label: tn(count, "review {n} →", "review {n} →"), look: "tonal", title: t("review what this run made"), onClick: () => review.open(jobs) }];
 }
-
-export { placeText };
 
 // A render's pause or resume and its stop now, as the stage's own panel has them.
 export function renderButtons(job: TrackedJob, renders: JobState["renders"]): RowButton[] {
@@ -98,6 +87,14 @@ export function renderButtons(job: TrackedJob, renders: JobState["renders"]): Ro
 // The line's resume, on a render a restart cut off: it is held until the line goes on.
 export const resumeLine = (renders: JobState["renders"]): RowButton => ({
   label: t("resume"), look: "tonal", title: t("carry on, in the order they were asked for"), aria: t("resume rendering"), onClick: () => { renders.resume(); },
+});
+
+type TakeOff = { isHeld: boolean; isDisabled?: boolean; onClick: () => void };
+
+// Taking work off its line, and what becomes of it: one that was cut off (`isHeld`) had made
+// some of it, which stays.
+export const takeOffButton = ({ isHeld, isDisabled, onClick }: TakeOff): RowButton => ({
+  label: t("take it off"), title: isHeld ? t("off the line; what it had made stays") : t("off the line; nothing of it is made"), isDisabled, onClick,
 });
 
 // A job that has ended and still has something to say: looked at or dismissed, it goes. A render's
@@ -121,12 +118,9 @@ function trackedRow(job: TrackedJob, state: JobState, review: RunReview): JobRow
   const where = job.render || job.queued ? t("render line") : job.phase || "";
   if (job.queued) {
     const isHeld = isCutOff(job);
-    const takeOff: RowButton = isHeld
-      ? { label: t("take it off"), title: t("off the line; what it had made stays"), isDisabled: job.cancelling, onClick: () => cancel(job.id) }
-      : { label: t("take it off"), title: t("off the line; nothing of it is made"), isDisabled: job.cancelling, onClick: () => cancel(job.id) };
     return rowOf({
       key: job.id, group: "waiting", tone: isHeld ? "held" : "waiting", kind: job.render || job.queued ? "render" : "task", title: job.label, line: joined(where, placeText(job.place, isHeld)),
-      buttons: [...(isHeld ? [resumeLine(renders)] : []), takeOff],
+      buttons: [...(isHeld ? [resumeLine(renders)] : []), takeOffButton({ isHeld, isDisabled: job.cancelling, onClick: () => cancel(job.id) })],
     });
   }
   // A describe or a split on the line stops at once; it has no image to pause after.

@@ -3,7 +3,7 @@
 
 import type { JSX } from "preact";
 import { IconChevronDown, IconCopy } from "../../ui/icons.js";
-import { folderName, msText } from "../../lib/format.js";
+import { countText, folderName, msText } from "../../lib/format.js";
 import { Facts } from "../../ui/facts.js";
 import type { Fact } from "../../ui/facts.js";
 import { detailOf, logTime } from "./log_model.js";
@@ -19,7 +19,7 @@ function factsOf(entry: AuditEntry): (Fact | null | false | "" | undefined)[] {
     entry.request_id && [t("request"), entry.request_id],
     entry.job_id && [t("job"), entry.job_id],
     detail.model && [t("model"), detail.model],
-    detail.tokens_in != null && [t("tokens"), t("{in} in · {out} out", { in: detail.tokens_in, out: detail.tokens_out })],
+    detail.tokens_in != null && [t("tokens"), t("{in} in · {out} out", { in: countText(detail.tokens_in), out: countText(detail.tokens_out ?? 0) })],
     detail.logger && [t("logger"), detail.logger],
     [t("when"), entry.at],
     detail.path && [t("path"), detail.path, { wide: true }],

@@ -15,7 +15,7 @@ import { CatalogTabs } from "../stages/catalog/row.js";
 import { useShell } from "./shell.js";
 import type { Shell } from "./shell.js";
 import type { Start } from "./start.js";
-import { halfOf, placeOfHalf } from "./steps.js";
+import { STEP_NAMES, halfOf, placeOfHalf } from "./steps.js";
 import { railBadges } from "./stepper_model.js";
 import { TitleBar } from "./title_bar.js";
 import { ShellStatusBar } from "./shell_status_bar.js";
@@ -110,11 +110,12 @@ function ProjectHead({ shell }: ShellPartProps): JSX.Element {
 function ShellActivityRail({ shell }: ShellPartProps): JSX.Element {
   const { core } = shell;
   const { activity } = core;
-  // A jump from an event: to the assets, or to the step it was saved in.
+  // A jump from an event: to the assets, to the step it was saved in, or to its place (recipes).
   const handleJump = (stageName: string) => {
     if (!activity.isPinned) activity.hide();
     if (["assets", "library", "gallery"].includes(stageName)) core.place.setLibraryOpen(true);
-    else { core.place.setPlace("projects"); core.steps.setStage(core.activeId, stageName); }
+    else if (STEP_NAMES.includes(stageName)) { core.place.setPlace("projects"); core.steps.setStage(core.activeId, stageName); }
+    else shell.actions.goPlace(stageName);
   };
   return (
     <ActivityRail events={core.projects.events} onReread={core.projects.rereadEvents} pinned={activity.isPinned} open={activity.isPinned ? undefined : activity.isOpen}

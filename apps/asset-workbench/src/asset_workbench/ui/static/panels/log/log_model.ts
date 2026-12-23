@@ -9,7 +9,7 @@ export type AuditEntry = Schema<"AuditEntry">;
 export type Level = AuditEntry["level"];
 export type Source = AuditEntry["source"];
 // What the server writes into an entry's detail, by source; any of it may be missing.
-export type EntryDetail = {
+type EntryDetail = {
   model?: string;
   tokens_in?: number | null;
   tokens_out?: number;

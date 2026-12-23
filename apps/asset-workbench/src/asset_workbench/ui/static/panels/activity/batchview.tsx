@@ -4,15 +4,16 @@
 // dialog says so rather than showing an empty grid.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogFoot } from "../../ui/dialog_foot.js";
 import * as api from "../../lib/api.js";
+import { useAnswer } from "../../lib/hooks.js";
 import { useBanner } from "../../ui/banner.js";
 import { ImageTile } from "../../shared/imagetile.js";
 import { Lightbox } from "../../shared/lightbox.js";
 import { renderSubject } from "../../shared/make_list.js";
-import { EmptyState, Loading } from "../../ui/empty.js";
+import { CouldNotLoad, EmptyState, Loading } from "../../ui/empty.js";
 import { IconImage } from "../../ui/icons.js";
 import { tagsOf } from "../../shared/filter_bar.js";
 import { useMarked } from "../../shared/marks.js";
@@ -22,23 +23,22 @@ type Image = Answer<"listRenders">["images"][number];
 // The rendered event's fields the viewer reads.
 export type BatchEvent = { image_ids?: string[]; workflow?: string | null };
 
-// The batch's images still in the server's memory (null while asking), and their marks.
+// The batch's images still in the server's memory (null while asking), why they could not be
+// read, and their marks.
 function useBatchImages(event: BatchEvent) {
-  const [images, setImages] = useState<Image[] | null>(null);
-  const marked = useMarked(images || [], setImages, api.generate.mark, useBanner());
-  useEffect(() => {
+  const { answer: images, setAnswer: setImages, error, reload } = useAnswer<Image[]>(() => {
     const wanted = new Set(event.image_ids || []);
-    api.generate
-      .images()
-      .then((answer) => setImages(answer.images.filter((image) => wanted.has(image.id))))
-      .catch(() => setImages([]));
+    return api.generate.images().then((answer) => answer.images.filter((image) => wanted.has(image.id)));
   }, [event]);
-  return { images, marked };
+  const marked = useMarked(images || [], setImages, api.generate.mark, useBanner());
+  return { images, error, reload, marked };
 }
 
-type BatchGridProps = { images: Image[] | null; onOpen: (index: number) => void; onStar: (image: Image) => void };
+type BatchGridProps = { batch: ReturnType<typeof useBatchImages>; onOpen: (index: number) => void; onStar: (image: Image) => void };
 
-function BatchGrid({ images, onOpen, onStar }: BatchGridProps): JSX.Element {
+function BatchGrid({ batch, onOpen, onStar }: BatchGridProps): JSX.Element {
+  const { images, error, reload } = batch;
+  if (error && images === null) return <CouldNotLoad inline title={t("the renders could not be read")} error={error} onRetry={reload} />;
   if (images === null) return <Loading inline>{t("reading the renders…")}</Loading>;
   if (images.length === 0) {
     return (
@@ -59,14 +59,15 @@ type BatchViewProps = { event: BatchEvent; onClose: () => void };
 
 // A grid of the batch to look at, one height (a chooser's), so it scrolls and the foot stays; closing is all it commits.
 export function BatchView({ event, onClose }: BatchViewProps): JSX.Element {
-  const { images, marked } = useBatchImages(event);
+  const batch = useBatchImages(event);
+  const { images, marked } = batch;
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const total = (event.image_ids || []).length;
   return (
     <Dialog size="chooser" label={t("rendered {n}", { n: total })} onClose={onClose}>
       <DialogHeader title={t("rendered {n}", { n: total })} onClose={onClose} />
       <div class="dialog-body">
-        <BatchGrid images={images} onOpen={setOpenIndex}
+        <BatchGrid batch={batch} onOpen={setOpenIndex}
           onStar={(image) => marked.apply([image.id], { starred: !image.starred })} />
       </div>
       <DialogFoot outcome={event.workflow || ""} onCancel={onClose} cancelLabel={t("close")} />

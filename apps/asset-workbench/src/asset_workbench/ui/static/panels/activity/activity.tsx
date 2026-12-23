@@ -1,7 +1,7 @@
 // The history rail (the page says *history*; the code, the preference and the server's events
 // keep the name activity): a timeline of what this project has done -- prompts
 // saved, batches rendered, images kept -- read from the server's
-// /events.json, grouped by day. It holds only what has ended: what runs now is the jobs bar's
+// /events.json, grouped by day. It holds only what has ended: what runs now is the jobs page's
 // (panels/jobs/). The counters double as the filter, a render row shows thumbnails
 // and expands to its parameters, and a click jumps back to the stage that
 // produced it. It is closed until asked for: the title bar's history button opens
@@ -114,7 +114,7 @@ function RailBody({ activity, onJump }: RailBodyProps): JSX.Element {
         </div>}
       <div class="rail-foot">
         <IconClock size="sm" />
-        <span>{t("this session · kept items live in assets")}</span>
+        <span>{t("this game's history · kept items live in assets")}</span>
       </div>
       {batch && <BatchView event={batch as BatchEvent} onClose={() => activity.setBatch(null)} />}
     </>

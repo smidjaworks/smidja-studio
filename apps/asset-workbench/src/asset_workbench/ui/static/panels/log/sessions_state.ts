@@ -8,7 +8,7 @@ import { errorText } from "../../lib/i18n.js";
 export type AgentSession = Schema<"AgentSession">;
 export type AgentTurn = Schema<"AgentTurn">;
 export type SessionKind = "all" | "chat" | "mcp";
-export type SessionQuery = { kind: SessionKind; project: string | null; q: string };
+type SessionQuery = { kind: SessionKind; project: string | null; q: string };
 
 // The sessions for these filters, newest first, or why they could not be read; `reload()` reads
 // them again (after one was removed).

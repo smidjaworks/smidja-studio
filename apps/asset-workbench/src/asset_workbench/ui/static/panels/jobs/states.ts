@@ -9,7 +9,7 @@ import type { StatTile } from "../../ui/stat_tiles.js";
 import type { JobRow } from "./rows.js";
 
 export type JobsState = "running" | "waiting" | "you" | "failed" | "done";
-export const STATES: JobsState[] = ["running", "waiting", "you", "failed", "done"];
+const STATES: JobsState[] = ["running", "waiting", "you", "failed", "done"];
 
 // Each state's word on a row; the tiles of the ended ones say *today*.
 export const STATE_WORDS: Record<JobsState, () => string> = {
@@ -27,7 +27,7 @@ const TILE_WORDS: Record<JobsState, () => string> = {
 };
 
 // An ended render's row (ended_rows.ts) stands for a line entry, never for a tracked job.
-export const isEndedRow = (row: JobRow): boolean => row.key.startsWith("ended:");
+const isEndedRow = (row: JobRow): boolean => row.key.startsWith("ended:");
 
 export function stateOf(row: JobRow): JobsState {
   if (row.group === "running" || row.group === "here") return "running";

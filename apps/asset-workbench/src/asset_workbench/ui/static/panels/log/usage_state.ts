@@ -10,7 +10,7 @@ import { isoDay } from "../../ui/activity.js";
 import type { ActivityDay, KindTotal } from "../../ui/activity.js";
 
 export type TokenGroups = Answer<"auditUsage">;
-export type TokenRow = TokenGroups["rows"][number];
+type TokenRow = TokenGroups["rows"][number];
 export type UsageBy = TokenGroups["by"];
 
 // A provider or use counted before they were kept (an empty key) says so.
@@ -35,18 +35,17 @@ export function useUsage(by: UsageBy, days: number, project: string | null, day:
   return groups;
 }
 
-type Sums = { tokens_in: number; tokens_out: number; cost: number; calls: number };
+type Sums = { tokens_in: number; tokens_out: number; cost: number };
 
 // What the last `days` days add up to, from the rows by day.
 export function periodSums(rows: ReadonlyArray<TokenRow>, days: number, today: Date = new Date()): Sums {
   const since = isoDay(new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1)));
-  const sums: Sums = { tokens_in: 0, tokens_out: 0, cost: 0, calls: 0 };
+  const sums: Sums = { tokens_in: 0, tokens_out: 0, cost: 0 };
   for (const row of rows) {
     if (row.key < since) continue;
     sums.tokens_in += row.tokens_in;
     sums.tokens_out += row.tokens_out;
     sums.cost += row.cost;
-    sums.calls += row.calls;
   }
   return sums;
 }

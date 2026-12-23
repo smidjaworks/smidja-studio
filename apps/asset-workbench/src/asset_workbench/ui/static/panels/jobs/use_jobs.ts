@@ -1,8 +1,8 @@
-// The jobs bar's rows, read from where each kind of work is held: the tracked jobs and the render
+// The jobs page's rows, read from where each kind of work is held: the tracked jobs and the render
 // line (state/progress.tsx), the dialogs' renders and tasks (state/dialog_sessions.ts,
 // dialog_tasks.ts), the work the page does itself (state/page_work.ts), and the recipes line
 // (recipe_line.ts: read every few seconds while a game is open).
-// The shell holds them (app/shell.ts): the title bar's pill counts them and the bar lists them.
+// The shell holds them (app/shell.ts): the title bar's pill counts them and the jobs page lists them.
 
 import { useContext } from "../../vendor/hooks.module.js";
 import { useBanner } from "../../ui/banner.js";
@@ -31,7 +31,7 @@ type JobRowsOptions = {
   onReview: (jobs: string[]) => void; reviewTick: number;
 };
 
-export type Jobs = { rows: JobRow[]; counts: PillCounts };
+type Jobs = { rows: JobRow[]; counts: PillCounts };
 
 // The finished render jobs, each a run whose renders can be reviewed: the tracked ones and the
 // dialogs' sessions whose renders have all ended. Each is counted as it ends, and again when

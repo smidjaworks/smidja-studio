@@ -10,7 +10,8 @@
 import type { JSX } from "preact";
 import { useContext, useState } from "../../vendor/hooks.module.js";
 import { t, tn, w } from "../../lib/i18n.js";
-import { defineKeys, firstKeyOf } from "../../lib/keymap.js";
+import { joined } from "../../lib/format.js";
+import { defineKeys, firstKeyOf, withKey } from "../../lib/keymap.js";
 import { setHashParams, useHashParam } from "../../lib/route.js";
 import { JobContext } from "../../state/progress_context.js";
 import type { PillCounts } from "../../state/jobs_pill.js";
@@ -38,16 +39,15 @@ defineKeys("jobs", {
 
 // "1 running · 2 waiting · 1 waits for you", or that nothing runs.
 function countOf({ running, waiting, you }: PillCounts): string {
-  const said = [running ? t("{n} running", { n: running }) : "", waiting ? t("{n} waiting", { n: waiting }) : "",
-    you ? tn(you, "{n} waits for you", "{n} wait for you") : ""].filter(Boolean);
-  return said.length ? said.join(" · ") : t("nothing is running");
+  return joined(running && t("{n} running", { n: running }), waiting && t("{n} waiting", { n: waiting }),
+    you && tn(you, "{n} waits for you", "{n} wait for you")) || t("nothing is running");
 }
 
 type HeadProps = { counts: PillCounts; shown: JobsShown; backLabel: string | null; onShown: (shown: JobsShown) => void; onBack: () => void };
 
 function JobsPageHead({ counts, shown, backLabel, onShown, onBack }: HeadProps): JSX.Element {
   const key = firstKeyOf("jobs", "back");
-  const back = <button type="button" class="btn text small" title={t("back where you were ({key})", { key })} onClick={onBack}>
+  const back = <button type="button" class="btn text small" title={withKey(t("back where you were"), key)} onClick={onBack}>
     {t("← {place}", { place: backLabel ?? t("back") })}</button>;
   return (
     <PageHead title={t("jobs")} count={countOf(counts)} hint={t("what runs on this game's lines")} back={back}>
@@ -59,7 +59,7 @@ function JobsPageHead({ counts, shown, backLabel, onShown, onBack }: HeadProps):
 
 // Where a row's buttons lead: a render's tab in generate, the asset a render asked again is one
 // more of; and a pipeline's title, for what one asked again renders.
-export type RowWays = { onOpenGenerate: (tab: string) => void; onOpenAsset: (library: string) => void; pipelineOf: (workflow: string) => string };
+type RowWays = { onOpenGenerate: (tab: string) => void; onOpenAsset: (library: string) => void; pipelineOf: (workflow: string) => string };
 
 // What a render asked again renders, its pipeline by its title; null for any other row.
 function againLineOf(page: PageRow, ways: RowWays): AgainLine | null {

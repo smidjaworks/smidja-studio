@@ -42,7 +42,7 @@ export function StateCell({ row }: { row: JobRow }): JSX.Element {
 
 // What a render asked again renders (TODO canvas 2026-12-19, 4): the asset it is one more of, its
 // pipeline and its words, on one line cut at its end.
-export function AgainWhat({ again }: { again: AgainLine }): JSX.Element {
+function AgainWhat({ again }: { again: AgainLine }): JSX.Element {
   const said = [again.pipeline, again.words].filter(Boolean);
   return (
     <span class="jobs-again" title={said.join(" · ")}>

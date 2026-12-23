@@ -1,4 +1,4 @@
-// The jobs bar's rows for the dialogs that outlive their window (state/dialog_sessions.ts): a
+// The jobs page's rows for the dialogs that outlive their window (state/dialog_sessions.ts): a
 // session's renders as one row, and a session's task (dialog_tasks.ts) as one. Each has the one
 // button that opens its dialog again where it had got.
 
@@ -11,8 +11,8 @@ import { dropTask, markTask } from "../../state/dialog_tasks.js";
 import { outcomeOf, outcomeText } from "../../state/dialog_watch.js";
 import type { DialogStrip, TaskStrip } from "../../state/dialog_watch.js";
 import type { JobState } from "../../state/progress_context.js";
-import { isCutOff } from "../../state/progress_model.js";
-import { placeText, renderButtons, resumeLine, reviewButton, rowOf } from "./rows.js";
+import { isCutOff, placeText } from "../../state/progress_model.js";
+import { renderButtons, resumeLine, reviewButton, rowOf, takeOffButton } from "./rows.js";
 import type { JobRow, Leave, RowButton, RunReview } from "./rows.js";
 
 // What a session's dialog says waits in it ("pick the clips…").
@@ -48,7 +48,7 @@ function dialogRow(strip: DialogStrip, state: JobState, leave: Leave, review: Ru
     return rowOf({
       key, group: "waiting", tone: held ? "held" : "waiting", kind: "render", title: job.label, line: [t("render line"), count, placeText(0, held)].join(" · "),
       buttons: [open, ...(held ? [resumeLine(state.renders)] : []),
-        { label: t("take it off"), title: held ? t("off the line; what it had made stays") : t("off the line; nothing of it is made"), onClick: takeOff }],
+        takeOffButton({ isHeld: held, onClick: takeOff })],
     });
   }
   return rowOf({
@@ -70,10 +70,11 @@ export const jobsOf = (session: DialogSession): string[] =>
 // taking it off, which ends the task as its stop does.
 function waitingTask(strip: TaskStrip, stop: () => void, leave: Leave): JobRow {
   const { session, job } = strip;
+  const isHeld = isCutOff(job);
   return rowOf({
-    key: job.id, group: "waiting", tone: isCutOff(job) ? "held" : "waiting", kind: "render", title: job.label,
-    line: [t("render line"), placeText(job.place, isCutOff(job))].join(" · "),
-    buttons: [opener(session, t("open"), false, leave), { label: t("take it off"), title: t("off the line; nothing of it is made"), onClick: stop }],
+    key: job.id, group: "waiting", tone: isHeld ? "held" : "waiting", kind: "render", title: job.label,
+    line: [t("render line"), placeText(job.place, isHeld)].join(" · "),
+    buttons: [opener(session, t("open"), false, leave), takeOffButton({ isHeld, onClick: stop })],
   });
 }
 
