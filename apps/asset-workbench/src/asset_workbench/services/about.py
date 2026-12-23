@@ -206,4 +206,4 @@ def open_folder(folder: Path) -> None:
     """Show ``folder`` in the system's file browser (made first, so a log folder not written yet
     still opens)."""
     folder.mkdir(parents=True, exist_ok=True)
-    platforms.current().open_folder(folder)
+    platforms.current().processes.open_folder(folder)

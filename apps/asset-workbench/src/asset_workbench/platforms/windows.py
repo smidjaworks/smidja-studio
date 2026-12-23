@@ -19,9 +19,36 @@ from . import Command
 APP_PATHS = r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths"
 
 
-class Windows:
-    name = "win32"
+class WindowsPrograms:
+    def roots(self, env: Mapping[str, str]) -> list[Path]:
+        roots = [
+            Path(env[name])
+            for name in ("PROGRAMFILES", "PROGRAMW6432", "PROGRAMFILES(X86)")
+            if env.get(name)
+        ]
+        if env.get("LOCALAPPDATA"):
+            roots.append(Path(env["LOCALAPPDATA"]) / "Programs")
+        return roots
 
+    def recorded(self, exe: str) -> Path | None:
+        import winreg
+
+        for hive in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
+            try:
+                with winreg.OpenKey(hive, rf"{APP_PATHS}\{exe}") as opened:
+                    value, _ = winreg.QueryValueEx(opened, "")
+            except OSError:
+                continue
+            path = Path(str(value).strip('"'))
+            if path.is_file():
+                return path
+        return None
+
+    def is_program(self, path: Path) -> bool:
+        return path.suffix.lower() == ".exe"
+
+
+class WindowsProcesses:
     def open_folder(self, folder: Path) -> None:
         os.startfile(folder)  # pyright: ignore[reportAttributeAccessIssue] -- Windows has it
 
@@ -56,34 +83,9 @@ class Windows:
             creationflags=subprocess.CREATE_NO_WINDOW,
         )
 
-    def program_roots(self, env: Mapping[str, str]) -> list[Path]:
-        roots = [
-            Path(env[name])
-            for name in ("PROGRAMFILES", "PROGRAMW6432", "PROGRAMFILES(X86)")
-            if env.get(name)
-        ]
-        if env.get("LOCALAPPDATA"):
-            roots.append(Path(env["LOCALAPPDATA"]) / "Programs")
-        return roots
 
-    def recorded_program(self, exe: str) -> Path | None:
-        import winreg
-
-        for hive in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
-            try:
-                with winreg.OpenKey(hive, rf"{APP_PATHS}\{exe}") as opened:
-                    value, _ = winreg.QueryValueEx(opened, "")
-            except OSError:
-                continue
-            path = Path(str(value).strip('"'))
-            if path.is_file():
-                return path
-        return None
-
-    def is_program(self, path: Path) -> bool:
-        return path.suffix.lower() == ".exe"
-
-    def is_setup_install(self, python: Path) -> bool:
+class WindowsInstall:
+    def is_setup(self, python: Path) -> bool:
         """The embeddable Python the setup bundles reads its whole path from a ``._pth``."""
         return any(python.parent.glob("python*._pth"))
 

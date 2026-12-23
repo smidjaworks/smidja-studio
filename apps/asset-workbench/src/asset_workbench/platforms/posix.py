@@ -1,4 +1,4 @@
-"""Linux and macOS: the file manager through ``xdg-open`` or ``open``, programs on ``PATH``.
+"""What Linux and macOS answer alike: programs on ``PATH`` only, started in the ordinary way.
 
 What the server did off Windows before this package, kept as it was: no install roots, no
 record of installed programs, any file can be a program, and no installed copy of the app. The
@@ -15,25 +15,22 @@ from pathlib import Path
 from . import Command
 
 
-class Posix:
-    def __init__(self, name: str) -> None:
-        self.name = name
+class PosixPrograms:
+    def roots(self, env: Mapping[str, str]) -> list[Path]:
+        return []
 
-    @property
-    def _mac(self) -> bool:
-        return self.name == "darwin"
+    def recorded(self, exe: str) -> Path | None:
+        return None
 
-    def open_folder(self, folder: Path) -> None:
-        # The file manager itself, not webbrowser: a console browser there would hold the request.
-        _start(["open" if self._mac else "xdg-open", str(folder)], own_session=True)
+    def is_program(self, path: Path) -> bool:
+        return True
 
-    def reveal_command(self, path: Path) -> Command:
-        if self._mac:
-            return ["open", "-R", str(path)]
-        return ["xdg-open", str(path.parent)]
+
+class PosixProcesses:
+    """All but the file manager, which each system has its own way to."""
 
     def launch_detached(self, command: Command) -> None:
-        _start(command, own_session=False)
+        start(command, own_session=False)
 
     def run_unseen(
         self, command: list[str], *, cwd: Path, env: Mapping[str, str], timeout: float
@@ -50,23 +47,17 @@ class Posix:
             check=False,
         )
 
-    def program_roots(self, env: Mapping[str, str]) -> list[Path]:
-        return []
 
-    def recorded_program(self, exe: str) -> Path | None:
-        return None
-
-    def is_program(self, path: Path) -> bool:
-        return True
-
-    def is_setup_install(self, python: Path) -> bool:
+class PosixInstall:
+    def is_setup(self, python: Path) -> bool:
         return False
 
     def copies_running_from(self, folder: Path, besides: set[int]) -> list[int]:
         return []
 
 
-def _start(command: Command, *, own_session: bool) -> None:
+def start(command: Command, *, own_session: bool) -> None:
+    """Start ``command`` with nothing of the workbench's open in it."""
     subprocess.Popen(
         command,
         stdin=subprocess.DEVNULL,

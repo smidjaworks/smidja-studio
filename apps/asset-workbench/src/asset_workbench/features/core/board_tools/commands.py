@@ -77,7 +77,7 @@ def _run(name: str, args: JsonObject, extra: Sequence[str] = ()) -> tuple[str, s
         folder = Path(made)
         words = [str(args["input"]), *flags_of(args, folder), *extra]
         try:
-            done = platforms.current().run_unseen(
+            done = platforms.current().processes.run_unseen(
                 [sys.executable, "-m", module, *words],
                 cwd=folder,
                 env={**os.environ, "PYTHONIOENCODING": "utf-8"},

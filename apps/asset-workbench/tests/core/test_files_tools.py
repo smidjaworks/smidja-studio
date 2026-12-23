@@ -6,6 +6,7 @@ from __future__ import annotations
 import importlib
 import json
 import subprocess
+from dataclasses import replace
 
 import pytest
 from conftest import get_json, post_json, until
@@ -184,11 +185,12 @@ def test_a_call_for_no_game_is_kept_in_its_agents_session(workbench, frames):
 
 
 def test_a_command_past_its_time_is_said_so(monkeypatch, frames):
-    class Slow:
+    class Slow(platforms.Processes):
         def run_unseen(self, command, **_):
             raise subprocess.TimeoutExpired(command, 1)
 
-    monkeypatch.setattr(platforms, "current", Slow)
+    slow = replace(platforms.current(), processes=Slow())
+    monkeypatch.setattr(platforms, "current", lambda: slow)
     with pytest.raises(Exception, match="did not finish in 10 minutes"):
         TOOLS.call("files_colour_groups", {"input": str(frames)}, Caller("mcp-1", {AGENT: None}))
 

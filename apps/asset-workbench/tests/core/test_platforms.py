@@ -12,11 +12,10 @@ from pathlib import Path
 import pytest
 
 from asset_workbench import platforms
-from asset_workbench.platforms.posix import Posix
-from asset_workbench.platforms.windows import Windows
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "asset_workbench"
 OWN = SRC / "platforms"
+WINDOWS, LINUX, MAC = (platforms.for_name(name) for name in ("win32", "linux", "darwin"))
 
 # What says which system this is, or calls one system's own API.
 ASKS_THE_SYSTEM = {"sys.platform", "os.name", "os.startfile", "ctypes.windll", "ctypes.WinDLL"}
@@ -50,6 +49,18 @@ def test_only_the_platforms_package_asks_which_system_this_is():
     assert not wrong, "ask asset_workbench.platforms instead (ADR 0010):\n" + "\n".join(wrong)
 
 
+def test_only_workbench_fs_compares_paths_and_reads_typed_ones():
+    # A migration stays as it was when it ran.
+    files = (p for p in sorted(SRC.rglob("*.py")) if "migrations" not in p.parts)
+    wrong = [
+        f"{path.relative_to(SRC).as_posix()}: {word}"
+        for path in files
+        for word in ("os.path.normcase", ".expanduser(", "os.path.expandvars")
+        if word in path.read_text(encoding="utf-8")
+    ]
+    assert not wrong, "ask workbench_fs.current() instead (ADR 0011):\n" + "\n".join(wrong)
+
+
 def test_the_current_platform_is_the_one_this_runs_on():
     assert platforms.current().name == sys.platform
 
@@ -60,7 +71,7 @@ def test_every_platform_loads_on_any_system(name):
 
 
 def test_a_command_run_unseen_answers_what_it_printed_and_is_killed_past_its_time(tmp_path):
-    here = platforms.current()
+    here = platforms.current().processes
     printed = [sys.executable, "-c", "import os; print(os.getcwd()); raise SystemExit(3)"]
     done = here.run_unseen(printed, cwd=tmp_path, env=os.environ, timeout=60)
     assert done.returncode == 3
@@ -73,32 +84,32 @@ def test_a_command_run_unseen_answers_what_it_printed_and_is_killed_past_its_tim
 def test_explorer_shows_a_file_selected_its_path_always_quoted():
     # One command line, the path always quoted: Explorer splits on a comma as on a space.
     for path in (Path("C:/a b/c.png"), Path("C:/g/hero,idle.png")):
-        assert Windows().reveal_command(path) == f'explorer /select,"{path}"'
+        assert WINDOWS.processes.reveal_command(path) == f'explorer /select,"{path}"'
 
 
 def test_the_finder_shows_a_file_selected_and_linux_its_folder(tmp_path):
     path = tmp_path / "frame.png"
-    assert Posix("darwin").reveal_command(path) == ["open", "-R", str(path)]
-    assert Posix("linux").reveal_command(path) == ["xdg-open", str(tmp_path)]
+    assert MAC.processes.reveal_command(path) == ["open", "-R", str(path)]
+    assert LINUX.processes.reveal_command(path) == ["xdg-open", str(tmp_path)]
 
 
 def test_windows_programs_live_under_program_files_and_the_local_programs_folder(tmp_path):
     env = {"PROGRAMFILES": "C:/pf", "PROGRAMFILES(X86)": "C:/pf86", "LOCALAPPDATA": "C:/me"}
-    roots = Windows().program_roots(env)
+    roots = WINDOWS.programs.roots(env)
     assert roots == [Path("C:/pf"), Path("C:/pf86"), Path("C:/me") / "Programs"]
-    assert Posix("linux").program_roots(env) == []
+    assert LINUX.programs.roots(env) == []
 
 
 def test_a_program_picked_on_windows_is_an_exe(tmp_path):
-    assert Windows().is_program(tmp_path / "Aseprite.EXE")
-    assert not Windows().is_program(tmp_path / "aseprite.sh")
-    assert Posix("linux").is_program(tmp_path / "aseprite")
+    assert WINDOWS.programs.is_program(tmp_path / "Aseprite.EXE")
+    assert not WINDOWS.programs.is_program(tmp_path / "aseprite.sh")
+    assert LINUX.programs.is_program(tmp_path / "aseprite")
 
 
 def test_the_setup_install_is_the_embeddable_python_with_its_pth(tmp_path):
     python = tmp_path / "runtime" / "pythonw.exe"
     python.parent.mkdir()
-    assert not Windows().is_setup_install(python)
+    assert not WINDOWS.install.is_setup(python)
     (python.parent / "python311._pth").write_text("python311.zip\n.\n", encoding="utf-8")
-    assert Windows().is_setup_install(python)
-    assert not Posix("linux").is_setup_install(python)
+    assert WINDOWS.install.is_setup(python)
+    assert not LINUX.install.is_setup(python)

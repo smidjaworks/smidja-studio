@@ -1,12 +1,20 @@
-"""What the server asks of the operating system, behind one interface (ADR 0010).
+"""What the server asks of the operating system about programs, behind three small interfaces
+(ADR 0010, ADR 0011).
 
-Showing a folder or a file in the system's file manager, starting a program that outlives the
-workbench, where programs are installed and what counts as one, and how the installed app is laid
-out (the setup's bundled Python, the other copies running from its folder). Each operating system
-answers them in its own module, ``windows`` or ``posix``; ``current()`` is the one this runs on.
+``current()`` is the platform this runs on, with one adapter per question it is asked:
+
+- ``programs``: where programs are installed and what counts as one;
+- ``processes``: showing a folder or a file in the system's file manager, starting a program that
+  outlives the workbench, running one unseen;
+- ``install``: how the installed app is laid out (the setup's bundled Python, the other copies
+  running from its folder).
+
+Each system answers them in its own module: ``windows``, ``linux`` and ``mac``, the last two over
+what they share in ``posix``. What systems differ in about files and paths is not here but in
+workbench-fs, which the libs ask too.
 
 Nothing outside this package asks which system it runs on (``sys.platform``, ``os.name``) or
-calls a system's own API: ``tests/core/test_platforms_boundary.py`` holds that. A module that
+calls a system's own API: ``tests/core/test_platforms.py`` holds that. A module that
 needs one of these asks ``current()``; a test hands in the platform it means, so the Windows
 answers are checked on Linux too, and the other way round.
 """
@@ -16,6 +24,7 @@ from __future__ import annotations
 import subprocess
 import sys
 from collections.abc import Mapping
+from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 from typing import Protocol
@@ -24,10 +33,24 @@ from typing import Protocol
 Command = list[str] | str
 
 
-class Platform(Protocol):
-    """One operating system's answers. ``name`` is its ``sys.platform``."""
+class Programs(Protocol):
+    """The programs installed on this system."""
 
-    name: str
+    def roots(self, env: Mapping[str, str]) -> list[Path]:
+        """The folders programs are installed under, read from ``env`` (names upper-cased)."""
+        ...
+
+    def recorded(self, exe: str) -> Path | None:
+        """Where the system recorded ``exe`` when it was installed, if it keeps such a record."""
+        ...
+
+    def is_program(self, path: Path) -> bool:
+        """Whether an existing file ``path`` can be a program the user picked."""
+        ...
+
+
+class Processes(Protocol):
+    """Programs started, the file manager among them."""
 
     def open_folder(self, folder: Path) -> None:
         """Show ``folder`` in the system's file manager, leaving the request free at once."""
@@ -48,19 +71,11 @@ class Platform(Protocol):
         Past ``timeout`` seconds it is killed: ``subprocess.TimeoutExpired``."""
         ...
 
-    def program_roots(self, env: Mapping[str, str]) -> list[Path]:
-        """The folders programs are installed under, read from ``env`` (names upper-cased)."""
-        ...
 
-    def recorded_program(self, exe: str) -> Path | None:
-        """Where the system recorded ``exe`` when it was installed, if it keeps such a record."""
-        ...
+class Install(Protocol):
+    """How the installed app is laid out."""
 
-    def is_program(self, path: Path) -> bool:
-        """Whether an existing file ``path`` can be a program the user picked."""
-        ...
-
-    def is_setup_install(self, python: Path) -> bool:
+    def is_setup(self, python: Path) -> bool:
         """Whether ``python`` is the interpreter the app's setup bundled."""
         ...
 
@@ -69,15 +84,32 @@ class Platform(Protocol):
         ...
 
 
+@dataclass(frozen=True)
+class Platform:
+    """One operating system's adapters. ``name`` is its ``sys.platform``."""
+
+    name: str
+    programs: Programs
+    processes: Processes
+    install: Install
+
+
 def for_name(name: str) -> Platform:
-    """The platform of a ``sys.platform`` name: ``win32`` is Windows, anything else POSIX."""
+    """The platform of a ``sys.platform`` name: ``win32`` is Windows, ``darwin`` macOS, anything
+    else is answered as Linux."""
     if name == "win32":
-        from .windows import Windows
+        from .windows import WindowsInstall, WindowsProcesses, WindowsPrograms
 
-        return Windows()
-    from .posix import Posix
+        return Platform(name, WindowsPrograms(), WindowsProcesses(), WindowsInstall())
+    from .posix import PosixInstall, PosixPrograms
 
-    return Posix(name)
+    if name == "darwin":
+        from .mac import MacProcesses
+
+        return Platform(name, PosixPrograms(), MacProcesses(), PosixInstall())
+    from .linux import LinuxProcesses
+
+    return Platform(name, PosixPrograms(), LinuxProcesses(), PosixInstall())
 
 
 @cache

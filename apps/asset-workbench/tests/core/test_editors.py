@@ -14,10 +14,10 @@ from asset_workbench.features.core.editors import (
     find,
     reveal_command,
 )
-from asset_workbench.platforms.windows import Windows
+from asset_workbench.platforms import for_name
 
 # Where Windows installs programs: these finds read Program Files, on any system.
-WINDOWS = Windows()
+WINDOWS = for_name("win32")
 
 
 def _exe(path: Path) -> Path:

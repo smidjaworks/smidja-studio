@@ -51,6 +51,7 @@ import yaml
 
 from sprite_workbench.web.errors import Invalid
 from workbench_core import JsonFile
+from workbench_fs import current
 
 from ... import platforms
 from ...platforms import Command, Platform
@@ -224,7 +225,7 @@ Launcher = Callable[[Command], None]
 
 def reveal_command(path: Path) -> Command:
     """What shows ``path`` in the file manager of the system this runs on."""
-    return platforms.current().reveal_command(path)
+    return platforms.current().processes.reveal_command(path)
 
 
 def _slug(name: str) -> str:
@@ -369,7 +370,7 @@ def _wild(text: str) -> bool:
 
 def _app_path(exe: str) -> Path | None:
     """Where the system recorded ``exe`` when it was installed, if it did."""
-    return None if _wild(exe) else platforms.current().recorded_program(exe)
+    return None if _wild(exe) else platforms.current().programs.recorded(exe)
 
 
 def _newest(pattern: str) -> Path | None:
@@ -405,7 +406,7 @@ def find(
     recorded = app_path(spec.exe)
     if recorded is not None:
         return recorded
-    roots = (platform or platforms.current()).program_roots(env)
+    roots = (platform or platforms.current()).programs.roots(env)
     extra = [Path(_expand(d, env)) for d in extra_dirs]
     for pattern in _patterns(spec, env, roots, extra):
         hit = _newest(pattern)
@@ -445,7 +446,7 @@ def find_all(specs=BUILTIN, extra_dirs=()) -> dict[str, Path]:
 
 def launch(command: Command) -> None:
     """Start a program and leave it running on its own, whatever happens to the workbench."""
-    platforms.current().launch_detached(command)
+    platforms.current().processes.launch_detached(command)
 
 
 class EditorService:
@@ -578,10 +579,10 @@ class EditorService:
             if path is None or not path.strip():
                 state["paths"].pop(editor_id, None)
             else:
-                chosen = Path(path.strip().strip('"'))
+                chosen = current().typed(path)
                 if not chosen.is_file():
                     raise Invalid("editor.not_a_file", "{path} is not a file", path=chosen)
-                if not platforms.current().is_program(chosen):
+                if not platforms.current().programs.is_program(chosen):
                     raise Invalid(
                         "editor.not_a_program", "{name} is not a program (.exe)", name=chosen.name
                     )

@@ -72,7 +72,7 @@ def version_key(version: str) -> tuple:
 
 def install_kind() -> str:
     """``setup`` (the Windows setup's bundled Python), ``source`` (a git checkout) or ``package``."""
-    if platforms.current().is_setup_install(Path(sys.executable)):
+    if platforms.current().install.is_setup(Path(sys.executable)):
         return "setup"
     if checkout() is not None:
         return "source"
@@ -87,7 +87,7 @@ def install_folder() -> Path:
 def other_copies(folder: Path) -> list[int]:
     """The processes running an exe from ``folder`` but this one and its launcher: another
     copy's server or launcher. The setup cannot close them (they have no window) and gives up."""
-    return platforms.current().copies_running_from(folder, {os.getpid(), os.getppid()})
+    return platforms.current().install.copies_running_from(folder, {os.getpid(), os.getppid()})
 
 
 def checkout() -> Path | None:
