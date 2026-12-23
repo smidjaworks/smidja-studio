@@ -1,6 +1,6 @@
 // Whether the window is too low for two docks of a panel to be read one over the other: under it a
 // PanelTabs opens one at a time (`oneOpen`), so the open one has the height. A window this low is
-// every laptop's; a tall one shows both.
+// every laptop's; a tall one shows both. The places rail packs itself at a lower limit of its own (style.css, 940px).
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 

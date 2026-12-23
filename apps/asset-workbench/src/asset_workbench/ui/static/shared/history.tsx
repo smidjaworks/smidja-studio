@@ -49,8 +49,8 @@ function Step({ node, onOpen }: { node: HistoryNode; onOpen: OpenNode }): JSX.El
       onClick={() => onOpen(node)}>
       <Thumb node={node} size={40} />
       <span class="hist-card-text">
-        <span class="hist-card-title"><b>{tw(kindWord(node))}</b> <span class="mono">{nameOf(node)}</span></span>
-        <span class="hist-card-meta">{tw(STATE_WORDS[node.state]) || metaLine(node)}</span>
+        <span class="hist-card-title one-line"><b>{tw(kindWord(node))}</b> <span class="mono">{nameOf(node)}</span></span>
+        <span class="hist-card-meta one-line">{tw(STATE_WORDS[node.state]) || metaLine(node)}</span>
       </span>
       <span class="hist-card-when mono">{when(node.at)}</span>
     </button>
@@ -152,7 +152,7 @@ export function History({ kind, id, project = null, onOpen = openHistoryItem, em
   const name = part === "back" ? t("made from") : t("history");
   const { history, isUnfolded, unfold } = useHistory(kind, id, project);
   if (history.loading)
-    return <HistoryBlock name={name} isBusy={true}><div class="hist-skeleton"><span></span><span></span></div></HistoryBlock>;
+    return <HistoryBlock name={name} isBusy={true}><div class="hist-skeleton stack gap-6"><span></span><span></span></div></HistoryBlock>;
   if (history.error || !history.answer)
     return <HistoryBlock name={name}><p class="hint">{history.error ? errorText(history.error) : ""}</p></HistoryBlock>;
   const item = history.answer.recorded ? history.answer.item : null;

@@ -127,7 +127,7 @@ function Filmstrip({ prompts, images, imageOf, disabled, onChoose, onMany, many,
         onSelect={() => field.setSelected(index)} onFiles={(files) => field.takeRows(index, files)} />)}
     </ul>
     <div class={"filmstrip-side source-drop stack gap-10" + (isOver ? " over" : "")} {...drop}>
-      <div class="source-choose">
+      <div class="source-choose row gap-10">
         <button type="button" class="btn tonal" disabled={disabled || !prompts[at]} onClick={() => onChoose(at, field.assign)}>
           {many[at] ? t("change prompt {n}'s picture…", { n: padded(at) }) : t("choose prompt {n}'s picture…", { n: padded(at) })}</button>
         <span class="source-hint">{t("or drop or paste pictures from disk")}</span>
@@ -158,8 +158,8 @@ export function SourceField(props: SourceFieldProps): JSX.Element {
   const { many } = slot;
   const isAsWritten = (index: number) => !!fromPrompts && field.isEach && !!many[index] && fromPrompts[index] === many[index];
   const filled = fromPrompts ? prompts.filter((_, i) => isAsWritten(i)).length : 0;
-  return <div class={"source-field" + (warn ? " warn" : "")} data-node={source.node}>
-    <div class="source-head row">
+  return <div class={"source-field stack gap-8" + (warn ? " warn" : "")} data-node={source.node}>
+    <div class="row">
       <span class="source-label">{label}{warn && <span class="source-needed"> {t("· needed to render")}</span>}</span>
       {filled > 0 && <span class="source-from" title={t("the pictures the clip prompts were written from")}>{t("filled from prompts · {n} of {count}", { n: filled, count: prompts.length })}</span>}
       <ChipGroup className="handoff-choices" label={t("{name}: which images", { name: label })} value={field.isEach ? "each" : "all"}

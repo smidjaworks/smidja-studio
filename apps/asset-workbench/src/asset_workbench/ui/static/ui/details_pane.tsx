@@ -63,11 +63,11 @@ function PaneBody(props: DetailsPaneProps): JSX.Element {
     <PanePictures pictures={pictures} />
     {title && <div class="dpane-title">{title}</div>}
     {hint && <div class="dpane-hint">{hint}</div>}
-    {marks && <div class="dpane-marks">{marks}</div>}
+    {marks && <div class="dpane-marks row gap-8">{marks}</div>}
     {more}
     {facts.some(Boolean) && <Facts items={facts} columns={2} className="dpane-facts" />}
     {tags && <div class="dpane-tags">{tags}</div>}
-    {actions && <div class="dpane-actions">{actions}</div>}
+    {actions && <div class="dpane-actions row gap-8">{actions}</div>}
     {note && <div class="dpane-note hint">{note}</div>}
   </>;
 }

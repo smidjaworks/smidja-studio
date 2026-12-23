@@ -192,7 +192,7 @@
 .shade-chip.on { border-color: var(--text-primary); }
 .shade-chip.under { outline: 2px solid var(--accent-brand); outline-offset: 1px; }
 .shade-chip:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
-.shade-more { padding: 2px 8px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--bg-app); color: var(--text-secondary); font: inherit; cursor: pointer; }
+.shade-more { padding: 2px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-app); color: var(--text-secondary); font: inherit; cursor: pointer; }
 .shade-more.open { border-color: var(--accent-brand); color: var(--text-primary); }
 .shade-tray { width: 640px; box-sizing: border-box; padding: 14px; display: flex; flex-direction: column; gap: 12px; white-space: normal; }
 .shade-head { display: flex; justify-content: space-between; align-items: baseline; color: var(--text-secondary); }
@@ -259,13 +259,8 @@
 .hud-chip.layer-note.warn { border-color: var(--accent-warn); color: var(--accent-warn); }
 .hud-link { all: unset; cursor: pointer; text-decoration: underline; color: var(--text-primary); }
 
-.edit-viewport {
-  flex: 1;
-  position: relative;
-  min-width: 0;
-  overflow: hidden;
-  cursor: crosshair;
-  touch-action: none;
+/* The squares behind the view and the compare's; then the frame's own, which the preview of a cut shows too. */
+.edit-viewport, .compare-view {
   background-color: var(--checker-base);
   background-image:
     linear-gradient(45deg, var(--checker-dark) 25%, transparent 25%),
@@ -275,11 +270,7 @@
   background-size: 16px 16px;
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
-.edit-viewport.hand { cursor: grab; }
-.edit-viewport.sampling { cursor: crosshair; } /* a colour picker's pipette is armed */
-.edit-viewport.hand:active { cursor: grabbing; }
-.frame-wrap {
-  position: absolute;
+.frame-wrap, .bg-preview-after {
   background-color: var(--bg-panel-raised);
   background-image:
     linear-gradient(45deg, var(--border-strong) 25%, transparent 25%),
@@ -288,6 +279,20 @@
     linear-gradient(-45deg, transparent 75%, var(--border-strong) 75%);
   background-size: 20px 20px;
   background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+}
+.edit-viewport {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+}
+.edit-viewport.hand { cursor: grab; }
+.edit-viewport.sampling { cursor: crosshair; } /* a colour picker's pipette is armed */
+.edit-viewport.hand:active { cursor: grabbing; }
+.frame-wrap {
+  position: absolute;
   box-shadow: 0 0 0 1px var(--border-strong), 0 12px 40px rgba(0, 0, 0, .6);
 }
 canvas.pixels {
@@ -301,14 +306,6 @@ canvas.pixels {
 .bg-preview { position: absolute; inset: 0; pointer-events: none; }
 .bg-preview-after {
   position: absolute; inset: 0;
-  background-color: var(--bg-panel-raised);
-  background-image:
-    linear-gradient(45deg, var(--border-strong) 25%, transparent 25%),
-    linear-gradient(-45deg, var(--border-strong) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, var(--border-strong) 75%),
-    linear-gradient(-45deg, transparent 75%, var(--border-strong) 75%);
-  background-size: 20px 20px;
-  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
 }
 .bg-preview-tint { position: absolute; inset: 0; background: var(--accent-danger); opacity: .4;
   mask-size: 100% 100%; -webkit-mask-size: 100% 100%; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; }
@@ -479,7 +476,7 @@ canvas.pixels {
   padding: 4px;
   min-height: 0;
   border: 2px solid var(--border-subtle);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--bg-bar);
 }
 .compare-tile.on { border-color: var(--accent-brand); }
@@ -491,14 +488,6 @@ canvas.pixels {
   border-radius: 3px;
   cursor: grab;
   touch-action: none;
-  background-color: var(--checker-base);
-  background-image:
-    linear-gradient(45deg, var(--checker-dark) 25%, transparent 25%),
-    linear-gradient(-45deg, var(--checker-dark) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, var(--checker-dark) 75%),
-    linear-gradient(-45deg, transparent 75%, var(--checker-dark) 75%);
-  background-size: 16px 16px;
-  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
 .compare-view:active { cursor: grabbing; }
 .compare-view img {
@@ -557,9 +546,8 @@ canvas.pixels {
 .fold-more:hover { color: var(--text-primary); }
 .btn.square { width: 34px; flex: none; padding: 0; justify-content: center; }
 .panel-body { padding: 2px 16px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 11px; color: var(--text-secondary);
-  animation: panel-open .18s ease-out; }
-/* An opening section eases in rather than snapping, with motion left out for those who ask. */
-@keyframes panel-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  animation: fold-open .18s ease-out; }
+/* An opening section eases in (fold-open, style.css) rather than snapping, with motion left out for those who ask. */
 @media (prefers-reduced-motion: reduce) { .panel-body { animation: none; } .fold-chev { transition: none; } }
 .size-readout { font-family: var(--font-mono); color: var(--text-body); }
 .size-note { color: var(--text-body); }
@@ -974,9 +962,7 @@ canvas.pixels {
   min-height: 220px;
   padding: 14px;
   border-radius: var(--radius-sm);
-  background: repeating-conic-gradient(
-      var(--bg-panel-raised) 0% 25%, var(--bg-app) 0% 50%)
-    0 0 / 24px 24px;
+  background: var(--checker-ground) 0 0 / 24px 24px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1038,9 +1024,7 @@ canvas.pixels {
   width: 100%;
   height: 60px;
   object-fit: contain;
-  background: repeating-conic-gradient(
-      var(--bg-panel-raised) 0% 25%, var(--bg-app) 0% 50%)
-    0 0 / 16px 16px;
+  background: var(--checker-ground) 0 0 / 16px 16px;
   user-select: none;
 }
 .tile .times, .strip-run .times {
@@ -1132,7 +1116,7 @@ canvas.pixels {
 .card-head .fseg button { padding: 2px 12px; border: 0; border-radius: 5px; background: none; color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
 .card-head .fseg button.on { background: var(--bg-input); color: var(--text-body); }
 .card-head .fseg button:disabled { opacity: .5; cursor: default; }
-.sheet-check { font-size: 12px; padding: 8px 10px; border-radius: 6px; line-height: 1.5; margin-bottom: 10px; }
+.sheet-check { font-size: 12px; padding: 8px 10px; border-radius: var(--radius-sm); line-height: 1.5; margin-bottom: 10px; }
 .sheet-check.ok { color: var(--accent-ok); background: var(--accent-ok-bg); }
 .sheet-check.bad { color: var(--accent-danger); background: var(--accent-danger-bg); }
 
@@ -1209,7 +1193,7 @@ button.size-chip:hover { color: var(--text-primary); }
 .anchor-chips .mark-chip.below { transform: translate(8px, 8px); }
 .anchor-chips .mark-chip.side { transform: translate(10px, -50%); }
 /* The marks of a frame as a list, the selected one lit (panel.js AnchorsSection). */
-.mark-row { display: flex; align-items: center; border: 1px solid transparent; border-radius: 6px; }
+.mark-row { display: flex; align-items: center; border: 1px solid transparent; border-radius: var(--radius-sm); }
 .mark-row.on { background: color-mix(in srgb, var(--accent-brand) 12%, transparent); border-color: color-mix(in srgb, var(--accent-brand) 45%, transparent); }
 .mark-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 4px 0 8px; border: 0; background: none; color: var(--text-body); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
 .mark-row.on .mark-pick { color: var(--text-primary); }

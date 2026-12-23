@@ -30,11 +30,12 @@ The shell's bands have fixed heights so their rules meet across columns.
 
 | element                      | size                         | note                                                     |
 | ---------------------------- | ---------------------------- | -------------------------------------------------------- |
-| title bar (`.title-bar`)     | 44px tall                    | `--bg-bar`, hairline under                               |
+| title bar (`.title-bar`)     | `--title-bar-h`, 44px tall   | `--bg-bar`, hairline under                               |
 | places rail (`.places`)      | 64px wide, a place 56px tall | icon over a 10.5px label                                 |
 | stepper (`.stepper`)         | 58px tall                    | the catalog's tab row is the same height                 |
 | set bar (`.setbar`)          | 46px tall                    | the rail header's height, so the rules meet              |
 | history rail (`.rail`)       | min(340px, 92%) wide         | slides in from under the title bar                       |
+| status bar (`.status-bar`)   | `--status-bar-h`, 26px tall  | the rails and the guide end above it                     |
 | drawer (`.cat-drawer`)       | min(440px, 100%) wide        | from the right edge of the page                          |
 | item drawer (library, sets)  | min(380px, 100%) wide        | over the grid's right edge                               |
 | bottom sheet (`.bottom`)     | min(68%, 760px) tall         | full width, top corners `--radius-md`                    |
@@ -79,9 +80,9 @@ Corners stay small. No large rounded cards and no pill-shaped buttons.
 
 A pill is a *status* shape, never an action: if it can be clicked to do
 something, it is a `.btn`. (`.keep` is a toggle of a status and stays a pill.)
-Radii of 10, 12, 13 and 14px are drift outside the empty state's glyph square
-(14px) and the board's things, and so is a pill drawn with a fixed radius (11px,
-17px) instead of 999px; see [`../drift.md`](../drift.md).
+Radii of 10, 12 and 14px are drift outside the empty state's glyph square
+(14px) and the board's things, and so is a pill drawn with a fixed radius
+(`.fchip`'s 12px) instead of 999px; see [`../drift.md`](../drift.md).
 
 ## Elevation and stacking
 
@@ -101,11 +102,14 @@ The `z-index` values are a short ladder; take a rung, do not invent one.
 | 1–6       | inside a component (a badge on a tile, a sticky head); a drawer without a scrim (4) |
 | 19–20     | a drawer and its scrim                                                              |
 | 24–25     | the history rail's layer and the dialog scrim                                       |
+| 26        | the guide's drawer, over settings and the dialogs                                   |
 | 30        | the viewer (lightbox) and compare                                                   |
 | 32        | the ctrl+K palette                                                                  |
 | 35        | a confirm asked over the viewer                                                     |
+| 36        | the desktop window's own buttons, over a confirm                                    |
 | 40        | toasts, above every dialog so an error from one is seen                             |
 | 1100–1300 | popover lists and pickers, positioned fixed to the page                             |
+| 2000      | the boot screen, over everything until the page is up                               |
 
 ## Motion
 

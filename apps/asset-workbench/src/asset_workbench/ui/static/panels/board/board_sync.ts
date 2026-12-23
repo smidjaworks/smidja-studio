@@ -22,7 +22,8 @@ import type { OnList } from "./board_others.js";
 
 // Changes from elsewhere this close together are one burst: one undo step, one toast.
 const BURST_MS = 2000;
-// How long the things a change from elsewhere touched stay ringed (the ring fades in CSS).
+// How long the things a change from elsewhere touched stay ringed (the ring fades in
+// style.css: bd-changed, 2.2s).
 const RING_MS = 2200;
 // How long the server may not answer before the warn toast joins the head's word.
 const OFFLINE_TOAST_MS = 3000;

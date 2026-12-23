@@ -81,10 +81,10 @@ type KnobsProps = { group: Group; move: Move; onMove: (patch: Partial<Move>) => 
 function MoveKnobs({ group, move, onMove, palette, sample }: KnobsProps): JSX.Element {
   const hasTarget = move.target != null;
   return (
-    <div class="colour-knobs">
+    <div class="colour-knobs stack gap-8">
       <TabCap>{nameOf(group)}</TabCap>
       {group.locked && <p class="panel-hint">{t("locked: unlock it to change it")}</p>}
-      <div class="knob-row pill-row colour-target">
+      <div class="knob-row pill-row">
         <span class="row-label">{t("becomes")}</span>
         <span class="colour-target-pick">
           <ColorBox label={t("the colour the group becomes")} value={move.target ?? group.colour} palette={palette} onSample={sample}
@@ -120,7 +120,7 @@ function Looks({ colours, busy, words }: LooksProps): JSX.Element {
   const hasMoves = Object.keys(colours.moved).length > 0;
   const keep = () => colours.keepLook(name.trim()).then((kept) => { if (kept) setName(""); });
   return (
-    <div class="colour-looks">
+    <div class="colour-looks stack gap-8">
       <TabCap>{t("looks")}</TabCap>
       {looks.length
         ? <div class="look-chips" role="group" aria-label={t("looks")}>

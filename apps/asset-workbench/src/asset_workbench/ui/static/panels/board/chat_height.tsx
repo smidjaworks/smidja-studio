@@ -10,6 +10,7 @@ import { t } from "../../lib/i18n.js";
 
 // 0: no height chosen, the sheet takes the room there is.
 const FULL = 0;
+// style.css clamps the sheet to the same 260px, so the grip and the sheet stop together.
 const SMALLEST = 260;
 
 export type ChatHeight = { style: string | undefined; handleGrip: (down: PointerEvent) => void; reset: () => void };
