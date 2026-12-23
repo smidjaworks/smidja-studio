@@ -15,9 +15,9 @@ import type { Survey } from "./sizes.js";
 import { NumberField } from "../../ui/fields.js";
 import { Select } from "../../ui/select.js";
 import { Slider } from "../../ui/slider.js";
-import { Switch } from "../../ui/toggles.js";
+import { Switch, checkedOf } from "../../ui/toggles.js";
 import { HelpTip } from "../../ui/help_tip.js";
-import { cellClass, fmt, groupingSummary, sameSet, suggestedOf } from "./pick_model.js";
+import { cellClass, fmt, groupingSummary, sameSet, suggestedOf, frameWord } from "./pick_model.js";
 import type { PickFrame, Standing } from "./pick_model.js";
 import { CountKnobs, PickBy, StretchBand } from "./pick_count.js";
 import type { CellActionProps, Mark, PickPage, ToolbarProps } from "./pick.js";
@@ -166,12 +166,14 @@ function SkipBlur({ pick }: { pick: PickPage }): JSX.Element {
     <>
       <Switch label={t("skip blurred")} disabled={!knobs.unique} checked={knobs.skip_blur}
         title={knobs.unique ? t("never suggest a frame blurrier than the frames near it") : t("every frame is suggested while near-duplicates is off")}
-        // the Switch's change comes from its checkbox
-        onChange={(e) => setKnob("skip_blur", (e.currentTarget as HTMLInputElement).checked)} />
+        onChange={(e) => setKnob("skip_blur", checkedOf(e))} />
       <HelpTip title={t("skip blurred")} guide={{ page: "app-pick", anchor: "skipping-blurred-frames" }} />
     </>
   );
 }
+
+// The knobs' values that name a frame, as a select's choices.
+const frameWords = (ids: string[]): [string, string][] => ids.map((id) => [id, frameWord(id)]);
 
 // Picking what differs: whether frames group into runs, which frame a run gives, and the grouping
 // knobs' summary, which unfolds them.
@@ -180,10 +182,9 @@ function DifferenceKnobs({ pick, isOpen }: { pick: PickPage; isOpen: boolean }):
   return (
     <>
       <Switch label={t("near-duplicates")} title={t("end a run when the picture stops looking the same")} checked={knobs.unique}
-        // the Switch's change comes from its checkbox
-        onChange={(e) => setKnob("unique", (e.currentTarget as HTMLInputElement).checked)} />
+        onChange={(e) => setKnob("unique", checkedOf(e))} />
       <HelpTip title={t("near-duplicates")} guide={{ page: "app-pick", anchor: "how-runs-are-made" }} />
-      <Select label={t("keep")} title={t("which frame of a run to keep")} value={knobs.pick} options={["first", "middle", "sharpest"]}
+      <Select label={t("keep")} title={t("which frame of a run to keep")} value={knobs.pick} options={frameWords(["first", "middle", "sharpest"])}
         onChange={(e) => setKnob("pick", e.currentTarget.value as typeof knobs.pick)} /* the options are the knob's values */ />
       <SkipBlur pick={pick} />
       <button type="button" class="btn text grouping-toggle" aria-label={t("run grouping")}
@@ -224,12 +225,11 @@ function GroupingKnobs({ pick }: { pick: PickPage }): JSX.Element {
         value={knobs.threshold}
         onInput={(e) => setKnob("threshold", Number(e.currentTarget.value))} />
       <Select label={t("compare")} title={t("what each frame is measured against")}
-        value={knobs.compare} options={["last", "first", "all"]}
+        value={knobs.compare} options={frameWords(["last", "first", "all"])}
         onChange={(e) => setKnob("compare", e.currentTarget.value as typeof knobs.compare)} /* the options are the knob's values */ />
       <Switch label={t("scenes")} title={t("end a run on a scene cut")}
         checked={knobs.scenes}
-        // the Switch's change comes from its checkbox
-        onChange={(e) => setKnob("scenes", (e.currentTarget as HTMLInputElement).checked)} />
+        onChange={(e) => setKnob("scenes", checkedOf(e))} />
       <NumberField label={t("cut")} title={t("histogram distance that counts as a cut")}
         min="0" max="1" step="0.01" value={knobs.scene_threshold}
         onInput={(e) => setKnob("scene_threshold", Number(e.currentTarget.value))} />
@@ -270,8 +270,7 @@ export function SizeNote({ pick, standing }: { pick: PickPage; standing: Standin
       </button>
       <Switch label={t("normalise on save")}
         title={t("after the picks are saved, edit opens on the normalise dialog for them")}
-        // the Switch's change comes from its checkbox
-        checked={settings.isNormalising} onChange={(e) => settings.setNormalising((e.currentTarget as HTMLInputElement).checked)} />
+        checked={settings.isNormalising} onChange={(e) => settings.setNormalising(checkedOf(e))} />
     </div>
   );
 }

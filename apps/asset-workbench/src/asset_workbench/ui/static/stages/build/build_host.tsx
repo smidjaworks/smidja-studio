@@ -70,7 +70,7 @@ export function usePage(name: string): LoadedPage {
 }
 
 // The "replace without asking" switch rides on every write the build pages make,
-// as a header their api.js sends (and the server turns into an overwrite). Off
+// as a header their api.ts sends (and the server turns into an overwrite). Off
 // whenever no build page is on screen.
 export function sendOverwrite(on: boolean): void {
   setExtraHeaders(on ? { "X-Overwrite": "1" } : {});

@@ -59,5 +59,3 @@ export function useH3Writer(moves: Moves, row: RowOf, setRow: SetRow) {
     plain: (id: string) => setRow(id, { h3: null, h3Own: false }),
   };
 }
-
-export type H3Writer = ReturnType<typeof useH3Writer>;

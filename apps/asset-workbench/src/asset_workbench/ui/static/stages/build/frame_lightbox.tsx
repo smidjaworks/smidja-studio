@@ -1,5 +1,5 @@
 // One frame of a set looked at large, from the pick page's grid: arrows step through the frames,
-// space picks the one shown, Escape closes. A render is looked at in shared/lightbox.js, which
+// space picks the one shown, Escape closes. A render is looked at in shared/lightbox.tsx, which
 // has the prompt, the marks and the history a render carries; a frame has none of those. Under
 // the frame, whether it is picked and a button that picks or unpicks it, as space does (TODO
 // 2026-12-22, 2).
@@ -34,7 +34,7 @@ function LightboxPick({ isPicked, onToggle }: LightboxPickProps): JSX.Element {
   );
 }
 
-// A modal key layer (keys.js) while it shows a frame: the page under it hears nothing.
+// A modal key layer (keys.ts) while it shows a frame: the page under it hears nothing.
 export function FrameLightbox({ src, caption, step, onToggle, isPicked = false, onClose }: FrameLightboxProps): JSX.Element | null {
   useKeys((event, key) => {
     if (key === "arrowleft") step(-1);
@@ -51,7 +51,7 @@ export function FrameLightbox({ src, caption, step, onToggle, isPicked = false, 
 
   if (src == null) return null;
   return (
-    <div class="lightbox" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div class="lightbox" role="dialog" aria-modal="true" aria-label={t("the frame, enlarged")} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <img src={src} alt="" />
       {onToggle && <LightboxPick isPicked={isPicked} onToggle={onToggle} />}
       <div class="cap">{caption}</div>

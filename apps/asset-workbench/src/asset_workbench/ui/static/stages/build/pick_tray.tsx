@@ -59,7 +59,7 @@ export function PicksTray(props: PicksTrayProps): JSX.Element {
 // The tray itself: the head, the picks as chips, the loop and the save.
 function PicksBar(props: PicksTrayProps): JSX.Element {
   const { picks, frames, revision, onView, onFind, onUnpick, onSave, saveLabel, saveTitle, next, drifts = {}, standsFor = {}, isSaving = false } = props;
-  const nameOf = (i: number) => (frames[i] ? frames[i].name : `frame ${i + 1}`);
+  const nameOf = (i: number) => (frames[i] ? frames[i].name : t("frame {n}", { n: i + 1 }));
   const view = (i: number) => onView(Math.max(0, picks.indexOf(i)));
   return (
     <div class="picks-tray" role="region" aria-label={t("your picks")}>

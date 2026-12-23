@@ -5,23 +5,23 @@
 
 import type { JSX } from "preact";
 import { useRef, useState } from "../../vendor/hooks.module.js";
-import { Segmented, Switch } from "../../ui/toggles.js";
+import { Segmented, Switch, checkedOf } from "../../ui/toggles.js";
 import { MenuButton } from "../../ui/menus.js";
 import { Thumb, renderRef } from "../../shared/thumb.js";
 import { useAction } from "../../ui/action.js";
 import { useKeys } from "../../lib/keys.js";
 import { folderName } from "../../lib/format.js";
 import { IconChevronDown } from "../../ui/icons.js";
-import { useClickAway } from "../../lib/hooks.js";
+import { useClickAway, useAnswer } from "../../lib/hooks.js";
 import { assignRows, duplicateRow, renameRow } from "../../shared/set_make.js";
 import { VersionSelect } from "../../shared/frameset_versions.js";
 import { versionSpaceOf } from "../../shared/version_remove.js";
-import { useAnswer } from "../../lib/hooks.js";
 import { belongsLabel } from "../../shared/belongs_to.js";
 import { characterLabel, familyOrder } from "../../shared/set_characters.js";
 import type { SetCharacter } from "../../shared/set_characters.js";
 import * as api from "../../lib/api.js";
 import { t, tn } from "../../lib/i18n.js";
+import { openSetOf } from "./build_state.js";
 
 // A set in the list; a footage set also says which footage folder it is from, and a folder of
 // frames opened as it is is `external` (fields the server adds to the schema's summary).
@@ -124,7 +124,7 @@ function useOpenSpace(active: string | null, held: BuildState["versions"]) {
 
 export function SetBar(props: SetBarProps): JSX.Element {
   const { step, state, replace, onReplace, onOpen, onNewSet, onAddNewer, newer, onImport, onThisSet, characters = [] } = props;
-  const active = state.sets.find((set) => set.name === state.active);
+  const active = openSetOf(state);
   const belongs = active && active.id ? belongsLabel(active.character_id, characters) : null;
   return (
     <div class="setbar">
@@ -137,8 +137,7 @@ export function SetBar(props: SetBarProps): JSX.Element {
       <span class="grow"></span>
       <Switch label={t("replace without asking")}
         title={t("let every save overwrite what an earlier save wrote, without asking first")}
-        // the Switch's change comes from its checkbox
-        checked={replace} onChange={(e) => onReplace((e.currentTarget as HTMLInputElement).checked)} />
+        checked={replace} onChange={(e) => onReplace(checkedOf(e))} />
       <MenuButton label={t("+ import…")} title={t("frames from a folder, a video or your renders")} items={imports()}
         onPick={onImport} />
       <MenuButton label={t("this set")} caret title={t("copy, flip or remove the open set")} items={thisSetRows(state.active, !!(active && active.external), step, belongs)}
@@ -168,6 +167,9 @@ export function ReplaceAsk({ path, onAnswer }: { path: unknown; onAnswer: (yes: 
 }
 
 type NewerRendersProps = { ids: string[]; set: string | null; onAdd: () => Promise<unknown>; onChoose: () => void };
+
+// The kept renders shown as pictures; the rest are counted.
+const NEWER_SHOWN = 8;
 
 // The popover's open state; closed by a press anywhere outside, or Escape, as every popover is
 // (ui-components.md), which hands the focus back to the chip.
@@ -199,8 +201,8 @@ function NewerRenders({ ids, set, onAdd, onChoose }: NewerRendersProps): JSX.Ele
       {isShown && <div class="newer-pop" role="dialog" aria-label={t("kept renders not in the frame set")}>
         <span class="newer-label">{t("kept, and not in {set}", { set })}</span>
         <div class="newer-thumbs row gap-6">
-          {ids.slice(0, 8).map((id) => <Thumb key={id} item={renderRef(id)} w={96} alt={t("a kept render")} lazy={false} />)}
-          {ids.length > 8 && <span class="hint">{t("+{n} more", { n: ids.length - 8 })}</span>}
+          {ids.slice(0, NEWER_SHOWN).map((id) => <Thumb key={id} item={renderRef(id)} w={96} alt={t("a kept render")} lazy={false} />)}
+          {ids.length > NEWER_SHOWN && <span class="hint">{t("+{n} more", { n: ids.length - NEWER_SHOWN })}</span>}
         </div>
         <div class="newer-actions">
           <button type="button" class="btn tonal small" onClick={onChoose}>{t("choose in assets")}</button>

@@ -8,12 +8,16 @@ import { useState } from "../../../vendor/hooks.module.js";
 import { clamp } from "../../../lib/format.js";
 import { useAnswer } from "../../../lib/hooks.js";
 import { useBanner } from "../../../ui/banner.js";
+import { number } from "../../../ui/fields.js";
 import * as buildApi from "../api.js";
 import type { CropBox } from "../../../shared/turn_model.js";
+import { ASK_WAIT_MS } from "../stage_hooks.js";
 
 export type CropFind = "character" | "everything" | "own";
 export type CropScope = "one" | "checked" | "every";
 export type CropAfter = "keep" | "fit" | "centre";
+// The most room around the box: frame-sizer's crop.py MAX_ROOM.
+export const MAX_ROOM = 512;
 export type PxBox = [number, number, number, number];
 type Found = Schema<"CropFound">;
 
@@ -78,17 +82,18 @@ function useCropKnobs(first: number, checked: ReadonlyArray<number>) {
 export function useCrop({ first, checked, count, revision, hands }: CropOpen) {
   const showBanner = useBanner();
   const knobs = useCropKnobs(first, checked);
-  const room = clamp(Number(knobs.room) || 0, 0, 512);
+  // The room the server can take: the field may still hold more, or part of a pixel.
+  const roomPx = clamp(Math.round(number(knobs.room) ?? 0), 0, MAX_ROOM);
   // "your own box" keeps the character's boxes to draw the other frames' dashed.
   const asked = knobs.find === "everything" ? "everything" : "character";
-  const [found] = useAnswer<Found>(() => buildApi.edit.cropFind({ frames: hands() as BodyOf<"findCropBox">["frames"], find: asked, room, revision }),
-    [asked, room], { delay: 200, onError: (error) => showBanner.error(error) });
+  const [found] = useAnswer<Found>(() => buildApi.edit.cropFind({ frames: hands() as BodyOf<"findCropBox">["frames"], find: asked, room: roomPx, revision }),
+    [asked, roomPx], { delay: ASK_WAIT_MS, onError: (error) => showBanner.error(error) });
   const frames = scopeFrames(knobs.scope, knobs.shown, checked, count);
   const box = knobs.find === "own" ? knobs.own : found ? unionOf(frames.map((at) => found.boxes[at])) : null;
   // Keep and the set's one size: only when every frame is cropped.
   const keepsSize = frames.length === count;
   const after = knobs.after === "keep" && !keepsSize ? "fit" : knobs.after;
-  return { ...knobs, found, frames, box, after, keepsSize };
+  return { ...knobs, roomPx, found, frames, box, after, keepsSize };
 }
 
 export type Cropping = ReturnType<typeof useCrop>;
@@ -99,6 +104,6 @@ type Resample = Schema<"CropKnobs">["resample"];
 // character resample), and the frames when not every one.
 export function cropBody(crop: Cropping, count: number, resample: Resample): { op: "crop"; crop: Schema<"CropKnobs">; indices?: number[] } {
   const find = crop.find === "own" ? "character" : crop.find;
-  const body = { op: "crop" as const, crop: { box: crop.box, after: crop.after, resample, find, room: Number(crop.room) || 0 } };
+  const body = { op: "crop" as const, crop: { box: crop.box, after: crop.after, resample, find, room: crop.roomPx } };
   return crop.frames.length === count ? body : { ...body, indices: crop.frames };
 }

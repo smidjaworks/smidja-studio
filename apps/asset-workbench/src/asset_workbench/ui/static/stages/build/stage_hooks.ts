@@ -6,6 +6,9 @@ import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { useDebounced } from "../../lib/hooks.js";
 import { prefStore } from "../../lib/prefs.js";
 
+// How long a dialog's knobs rest before the server is asked what they would do.
+export const ASK_WAIT_MS = 200;
+
 type Remembered = { global?: boolean };
 
 // `defaults` with what the host remembers under `key` laid over it: only the

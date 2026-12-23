@@ -27,6 +27,7 @@ import { CountNote } from "./pick_count.js";
 import { FrameGrid, PickHead, PickKnobsRow, SizeNote, nextDrawn, useFrameGrid } from "./pick_parts.js";
 import { t, tn } from "../../lib/i18n.js";
 import { writeStored } from "../../lib/stored.js";
+import { useAnswer } from "../../lib/hooks.js";
 
 export { EMPTY_KNOBS } from "./pick_model.js";
 
@@ -109,13 +110,8 @@ function usePickView() {
 
 // How tall the character is in each frame (size.py); the long part, so the grid does not wait for it.
 function usePickSizes(revision: string) {
-  const [sizes, setSizes] = useState<Schema<"PickSizes"> | null>(null);
-  useEffect(() => {
-    let isCurrent = true;
-    // Unmeasured, the grid draws without the heights; the next revision measures again.
-    api.pick.sizes(DEFAULT_FLAG).then((data) => isCurrent && setSizes(data)).catch(() => {});
-    return () => { isCurrent = false; };
-  }, [revision]);
+  // Unmeasured, the grid draws without the heights; the next revision measures again.
+  const [sizes] = useAnswer(() => api.pick.sizes(DEFAULT_FLAG), [revision]);
   return sizes;
 }
 
@@ -183,12 +179,13 @@ function usePick({ stage, only = null, standing = null, setName = null }: PickSt
   const stretch = stretchAt(counting.within);
   const sizes = usePickSizes(stage.revision);
   const settings = useSizeSettings();
+  const picks = [...selection.selected].sort((a, b) => a - b); // in play order
   const size = sizeLineOf(sizes, selection.selected, frames.length, standing);
   const filterOnly = settings.isOffOnly && size.offIndices.length ? size.offIndices : null;
   const shown = shownBy([only, filterOnly, framesIn(stretch, frames.length, selection.selected)]);
   const toggle = (i: number) => selection.choose((set) => toggled(set, i));
   const grid = useFrameGrid({ frames, shown, choose: selection.choose, toggle });
-  return { frames, isReading, knobs, counting, answered, stretch, ...selection, size, settings, shown, toggle, grid, ...usePickView() };
+  return { frames, isReading, knobs, counting, answered, stretch, ...selection, picks, size, settings, shown, toggle, grid, ...usePickView() };
 }
 
 export type PickPage = ReturnType<typeof usePick>;
@@ -200,7 +197,7 @@ export function PickStage(props: PickStageProps): JSX.Element {
   const frameMenu = useFrameMenu(props.setName);
   const showBanner = useBanner();
   const saving = useAction();
-  const save = () => saving.run(() => api.pick.save([...selected].sort((a, b) => a - b), stage.revision), {
+  const save = () => saving.run(() => api.pick.save(pick.picks, stage.revision), {
     onDone: (data) => {
       showBanner.done(tn(data.written, "written to {output} ({n} frame)", "written to {output} ({n} frames)", { output: data.output }));
       // Edit opens on its normalise dialog once, for the picks just saved.
@@ -219,7 +216,7 @@ export function PickStage(props: PickStageProps): JSX.Element {
       <CountNote pick={pick} />
       <FrameGrid pick={pick} revision={stage.revision} marks={props.marks || null} CellAction={props.CellAction || null} onMenu={frameMenu.open} />
       {props.setName && <FrameMenu set={props.setName} menu={frameMenu} />}
-      {frames.length > 0 && <PicksTray picks={[...selected].sort((a, b) => a - b)} frames={frames} revision={stage.revision}
+      {frames.length > 0 && <PicksTray picks={pick.picks} frames={frames} revision={stage.revision}
         setName={props.setName || setOfFolder(stage.input).name} heights={size.heights}
         standsFor={Object.fromEntries(frames.filter((frame) => frame.stands_for).map((frame) => [frame.index, frame.stands_for!]))} // filtered just before
         viewAt={grid.viewing} onView={grid.setViewing} onFind={grid.find} onUnpick={(i) => pick.choose((set) => toggled(set, i, false))}

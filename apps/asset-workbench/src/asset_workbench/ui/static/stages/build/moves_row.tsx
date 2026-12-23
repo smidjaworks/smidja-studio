@@ -4,7 +4,7 @@
 // MiniMax H3 (TODO canvas 2026-11-16, MA; moves_h3.ts), shown mono and sent as it is.
 
 import type { JSX } from "preact";
-import { Check, Segmented } from "../../ui/toggles.js";
+import { Check, Segmented, checkedOf } from "../../ui/toggles.js";
 import { TextArea } from "../../ui/fields.js";
 import { SentText } from "../../ui/sent_text.js";
 import { IconChevronDown, IconChevronRight } from "../../ui/icons.js";
@@ -81,8 +81,7 @@ export function MoveRowLine({ type, ask }: RowProps): JSX.Element {
     <div role="listitem" class={"move-item" + (row.on ? "" : " off") + (row.open ? " open" : "")}>
       <div class="move-row">
         <Check ariaLabel={type.name} checked={row.on}
-          // Check's change comes from its checkbox
-          onChange={(e) => ask.setRow(type.id, { on: (e.currentTarget as HTMLInputElement).checked })} />
+          onChange={(e) => ask.setRow(type.id, { on: checkedOf(e) })} />
         <span class="move-name"><b>{type.name}</b><span>{type.loops ? t("loops") : t("once")}</span></span>
         {ask.isLengthy
           ? <Segmented className="move-length" label={t("{move} length", { move: type.name })} value={row.length}

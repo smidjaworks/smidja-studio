@@ -6,7 +6,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
-import { Check, Segmented } from "../../ui/toggles.js";
+import { Check, Segmented, checkedOf } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { Captioned, TextArea } from "../../ui/fields.js";
 import { t, tw } from "../../lib/i18n.js";
@@ -37,7 +37,6 @@ export function useSaid(moves: Moves) {
   };
 }
 
-export type SaidWords = ReturnType<typeof useSaid>;
 type StepProps = { moves: Moves; ask: Ask };
 
 // The character, said in every move: read from the picture's prompt or the catalog, or
@@ -71,8 +70,7 @@ function Keeps({ moves }: { moves: Moves }): JSX.Element {
     <div class="moves-keeps" role="group" aria-label={t("for sprites, added to every move")}>
       <span class="field-cap">{t("for sprites, added to every move")}</span>
       {KEEPS.map((keep) => <Check key={keep.id} label={tw(keep.label)} checked={session.keeps[keep.id] !== false}
-        // Check's change comes from its checkbox
-        onChange={(e) => { const isOn = (e.currentTarget as HTMLInputElement).checked; update((now) => ({ keeps: { ...now.keeps, [keep.id]: isOn } })); }} />)}
+        onChange={(e) => { const isOn = checkedOf(e); update((now) => ({ keeps: { ...now.keeps, [keep.id]: isOn } })); }} />)}
     </div>
   );
 }

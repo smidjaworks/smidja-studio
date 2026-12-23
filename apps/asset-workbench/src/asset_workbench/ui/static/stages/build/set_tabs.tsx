@@ -15,6 +15,7 @@ import { setGrouping } from "./build_setbar.js";
 import type { BuildState, SetRow } from "./build_setbar.js";
 import type { BuildBase } from "./build.js";
 import type { OpenSetTabs } from "./use_open_sets.js";
+import { currentVersionOf } from "./build_state.js";
 
 const ALL_SETS = "+all-sets";
 const ADD_FOOTAGE = "+add-footage";
@@ -26,8 +27,7 @@ export function SetThumb({ name }: { name: string }): JSX.Element {
 
 // The open set counts its current version's frames, as its bar's version says them.
 export function framesOf(state: BuildState, set: SetRow): number {
-  const held = state.versions;
-  const now = held && set.name === state.active ? held.versions.find((each) => each.n === held.current) : undefined;
+  const now = set.name === state.active ? currentVersionOf(state.versions) : undefined;
   return now ? now.count : set.count;
 }
 

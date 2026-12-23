@@ -39,6 +39,7 @@ import { SheetTabs } from "./sheet_tabs.js";
 import { NothingOpen } from "./recent_sets.js";
 import { useOpenSets } from "./use_open_sets.js";
 import { readOpenSets, readOpenSheets, reopening } from "./open_tabs.js";
+import { openSetOf } from "./build_state.js";
 
 export type BuildStageProps = {
   name: string; version: number; animationsAsk?: number; game?: string | null;
@@ -106,7 +107,7 @@ function useBuildState({ name, version, onSaved }: BuildStageProps) {
 type Asking = { path: unknown; resolve: (yes: boolean) => void };
 type Confirming = Question & { resolve: (yes: boolean) => void };
 
-// The pages' api.js asks this before giving up on a refused overwrite; the save it holds is
+// The pages' api.ts asks this before giving up on a refused overwrite; the save it holds is
 // sent again, allowed to replace, if the answer is yes. And this before a step it cannot undo,
 // such as removing an animation from the sheet. The overwrite header follows the switch.
 function useOverwriteAsks(replace: boolean) {
@@ -232,7 +233,7 @@ export function BuildStage(props: BuildStageProps): JSX.Element {
 
 // The offer to fold the open set, made the old way, into the set it came from (A1).
 function FoldBandFor({ build, state }: { build: Build; state: BuildState }): JSX.Element | null {
-  const open = state.sets.find((set) => set.name === state.active);
+  const open = openSetOf(state);
   return open && open.fold ? <FoldBand key={open.name} set={open} onDone={build.reread} /> : null;
 }
 
@@ -272,7 +273,7 @@ function nextVersion(state: BuildState): { set: string; current: number; next: n
 // Whether "this set" offers "assign to catalog…" on this step: a page that offers it after a save
 // goes through that row, so whatever takes the row out of the menu takes the offer out too.
 function offersAssign(state: BuildState, step: string): boolean {
-  const active = state.sets.find((set) => set.name === state.active);
+  const active = openSetOf(state);
   return thisSetRows(state.active, !!(active && active.external), step).some((row) => row !== "divider" && row.id === "assign" && !row.disabled);
 }
 

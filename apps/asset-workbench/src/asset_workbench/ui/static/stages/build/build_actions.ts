@@ -12,6 +12,7 @@ import { belongsLabel } from "../../shared/belongs_to.js";
 import { t, tn } from "../../lib/i18n.js";
 import { workingWhile } from "../../ui/banner.js";
 import { replacedText, trimVersions, trimmedText } from "./version_keep.js";
+import { openSetOf } from "./build_state.js";
 
 // What a derive made, said in the banner: its new size, or its height and how many were rescaled.
 // (The answer's resize and normalise are open objects in the schema; these are their fields.)
@@ -98,7 +99,7 @@ export function setActions(build: BuildBase) {
 // "edit with a pipeline…": the open set's dialog (frame_edit.tsx); the set it makes is listed.
 function editSet({ state, reread }: BuildBase): void {
   const open = state!; // "this set" acts only on an open set
-  const active = open.sets.find((set) => set.name === open.active);
+  const active = openSetOf(open);
   if (!active) return;
   openFrameEdit({ set: active.name, count: active.count, taken: open.sets.map((set) => set.name) }, { onMade: reread });
 }
@@ -119,7 +120,7 @@ function assignSaved({ props, state, showBanner, sheets }: BuildBase, failed: (e
 // The set bar's two menus, offered to the ctrl+K palette while a set is open.
 export function useBuildCommands({ props, state, characters }: BuildBase, { thisSet, importFrom }: Pick<ReturnType<typeof setActions>, "thisSet" | "importFrom">) {
   const active = state && state.active;
-  const activeSet = state && state.sets.find((set) => set.name === state.active);
+  const activeSet = state && openSetOf(state);
   const belongs = activeSet && activeSet.id ? belongsLabel(activeSet.character_id, characters) : null;
   useCommands(active ? t("on {set}", { set: active }) : t("frames"), active
     ? [

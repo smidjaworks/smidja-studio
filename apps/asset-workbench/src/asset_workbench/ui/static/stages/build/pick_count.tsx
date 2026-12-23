@@ -11,7 +11,7 @@ import type { PickPage } from "./pick.js";
 import { IconWarn } from "../../ui/icons.js";
 import { NumberField } from "../../ui/fields.js";
 import { Select } from "../../ui/select.js";
-import { Segmented, Switch } from "../../ui/toggles.js";
+import { Segmented, Switch, checkedOf } from "../../ui/toggles.js";
 import { HelpTip } from "../../ui/help_tip.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 
@@ -39,8 +39,7 @@ export function CountKnobs({ pick }: { pick: PickPage }): JSX.Element {
       <NumberField label={t("frames")} title={t("how many frames to pick")} min={1} max={MOST_PICKS} value={knobs.count}
         onInput={(e) => counting.turn({ count: Number(e.currentTarget.value) })} />
       <Switch label={t("loops")} title={t("the movement repeats: pick from one round of it")} checked={knobs.loop}
-        // the Switch's change comes from its checkbox
-        onChange={(e) => counting.turn({ loop: (e.currentTarget as HTMLInputElement).checked })} />
+        onChange={(e) => counting.turn({ loop: checkedOf(e) })} />
     </>
   );
 }
@@ -54,13 +53,13 @@ function stretchLine({ first, last, source }: Stretch, count: number): string {
 
 // The clip along the knobs' foot, and which of its frames are picked from.
 export function StretchBand({ pick, revision }: { pick: PickPage; revision: string }): JSX.Element | null {
-  const { frames, selected, stretch, knobs: { knobs }, counting } = pick;
+  const { frames, picks, stretch, knobs: { knobs }, counting } = pick;
   if (!stretch) return null;
   const isWhole = stretch.first === 0 && stretch.last === frames.length - 1;
   return (
     <div class="pick-stretch">
       <FilmBand label={t("the frames picked from")} count={frames.length} first={stretch.first} last={stretch.last}
-        marks={[...selected].sort((a, b) => a - b)} srcOf={(i) => api.pick.thumbUrl(i, 96, revision)}
+        marks={picks} srcOf={(i) => api.pick.thumbUrl(i, 96, revision)}
         onRange={(first, last) => counting.setWithin([first, last])} />
       <div class="row gap-8">
         <span class="hint">{stretchLine(stretch, frames.length)}</span>

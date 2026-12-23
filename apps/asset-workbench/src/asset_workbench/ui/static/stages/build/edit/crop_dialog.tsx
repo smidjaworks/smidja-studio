@@ -25,7 +25,7 @@ import { boxStyle } from "../../../shared/crop_drag.js";
 import * as buildApi from "../api.js";
 import { t, tn } from "../../../lib/i18n.js";
 import { sizeText } from "../../../lib/format.js";
-import { boxText, cropBody, readBox, toFraction, toPixels, useCrop } from "./crop_model.js";
+import { boxText, cropBody, readBox, toFraction, toPixels, useCrop, MAX_ROOM } from "./crop_model.js";
 import type { CropAsk, CropAfter, CropFind, CropScope, Cropping } from "./crop_model.js";
 import { SaveSplitButton } from "./new_set_menu.js";
 import { replacesNow, useSaveChoiceHere } from "./save_choice.js";
@@ -127,7 +127,7 @@ function CropForm({ crop, count, checked }: FormProps): JSX.Element {
         <span class="hint">{t("one frame: its own box · several: one box that holds each")}</span>
       </Captioned>
       <div class="fields render-knobs">
-        <NumberField label={t("room around it")} unit="px" min="0" max="512" value={crop.room} disabled={crop.find === "own"}
+        <NumberField label={t("room around it")} unit="px" min="0" max={MAX_ROOM} value={crop.room} disabled={crop.find === "own"}
           onInput={(e) => crop.setRoom(e.currentTarget.value)} />
         <BoxField crop={crop} />
       </div>

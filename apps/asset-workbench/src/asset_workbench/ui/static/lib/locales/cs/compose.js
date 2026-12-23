@@ -55,6 +55,7 @@ export default {
   "ease": "pozvolna",
   "frame|first": "první",
   "frame|last": "poslední",
+  "frame|middle": "prostřední",
   "order|front": "vpředu",
   "{n} · still": "{n} · bez pohybu",
   // ---- after the save: add to the catalog as a scene (stages/build/compose_scene.tsx) ----

@@ -20,7 +20,7 @@ import { PaneBar, PaneScroll, TwoPane } from "../../ui/two_pane.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
-import { Check, Segmented, counted } from "../../ui/toggles.js";
+import { Check, Segmented, counted, checkedOf } from "../../ui/toggles.js";
 import { Select } from "../../ui/select.js";
 import { Captioned, NumberField } from "../../ui/fields.js";
 import * as buildApi from "./api.js";
@@ -28,6 +28,8 @@ import { pad } from "../../lib/format.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { toggled } from "../../lib/collections.js";
 import { DEFAULT_FLAG, percent } from "./sizes.js";
+import type { Standing } from "./pick_model.js";
+import { ASK_WAIT_MS } from "./stage_hooks.js";
 import { SaveSplitButton } from "./edit/new_set_menu.js";
 import { replacesNow } from "./edit/save_choice.js";
 import type { SaveChoice } from "./edit/save_choice.js";
@@ -55,7 +57,6 @@ export type CharacterKnobs = {
   reference?: number;
 };
 type Knobs = Omit<CharacterKnobs, "target" | "grow" | "reference"> & { which: Which; grow: boolean; reference: number };
-type Standing = { name: string; height: number };
 
 const anchors = (): [Anchor, string][] => [["feet", t("feet")], ["centre", t("centre")], ["top", t("top")]];
 
@@ -151,7 +152,7 @@ function useTicks() {
 }
 
 type NormaliseDialogProps = {
-  character: CharacterKnobs; standing: Standing | null; frames: unknown[]; revision: string;
+  character: CharacterKnobs; standing: Standing | null; revision: string;
   hands: () => BodyOf<"surveySize">["frames"]; busy: boolean; onClose: () => void;
   onNormalise: (knobs: Schema<"NormaliseKnobs">) => Promise<unknown>; onKnobs?: (knobs: CharacterKnobs) => void;
   // The number the set's next version takes (the button's words), and "save as a new set…": the knobs
@@ -182,7 +183,7 @@ function useNormalise({ character, standing, revision, hands, onKnobs }: Normali
     force: [...ticks.forced], keep: [...ticks.kept], reference: knobs.which === "frame" ? knobs.reference : null,
   };
   const [survey] = useAnswer(() => buildApi.edit.size(hands(), sent, revision), [JSON.stringify(sent)],
-    { delay: 200, onError: (error) => showBanner.error(error) });
+    { delay: ASK_WAIT_MS, onError: (error) => showBanner.error(error) });
   const isApplied = (i: number) => !!survey && ticks.isApplied(survey, i);
   const changing = survey ? survey.frames.filter((_, i) => isApplied(i)).length : 0;
   return { knobs, set, view, setView, rows, setRows, sent, survey, isApplied, toggle: (i: number) => survey && ticks.toggle(survey, i), changing };
@@ -256,7 +257,7 @@ function NormaliseSide({ state, standing, goal }: NormaliseSideProps): JSX.Eleme
           onChange={(e) => set({ resample: e.currentTarget.value as Resample })} /* the options are the Resample values */ />
       </div>
       <Check label={cell ? t("grow the cell to fit the largest (now {width}×{height})", { width: cell[0], height: cell[1] }) : t("grow the cell to fit the largest")}
-        checked={knobs.grow} onChange={(e) => set({ grow: (e.currentTarget as HTMLInputElement).checked })} /* its change comes from its checkbox */ />
+        checked={knobs.grow} onChange={(e) => set({ grow: checkedOf(e) })} />
       <p class="hint">{t("Frames inside the band keep their pixels. Ticking a row forces it either way, which is how a crouch stays short.")}</p>
     </>
   );

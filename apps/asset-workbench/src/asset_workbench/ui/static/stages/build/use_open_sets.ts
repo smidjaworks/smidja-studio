@@ -12,6 +12,7 @@ import { closed, isMode, isSame, nearestLeft, readOpenSets, reconciled, writeOpe
 import type { Mode, OpenSets, Recent } from "./open_tabs.js";
 import type { BuildState } from "./build_setbar.js";
 import { afterUnmount, useTabMoves } from "./use_tab_moves.js";
+import { currentVersionOf } from "./build_state.js";
 
 type OpenSetsFrom = {
   state: BuildState | null; step: string; reread: () => void; leave: () => void; showBanner: Toaster;
@@ -20,8 +21,7 @@ type OpenSetsFrom = {
 
 // The open set's version and its mark, for its row among the sets closed lately.
 function aboutOpen(state: BuildState): Omit<Recent, "name" | "at"> {
-  const held = state.versions;
-  const now = held ? held.versions.find((each) => each.n === held.current) : undefined;
+  const now = currentVersionOf(state.versions);
   return now ? { version: now.n, mark: now.mark } : {};
 }
 

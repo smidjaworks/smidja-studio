@@ -1,11 +1,11 @@
-// The build stages' keys and knobs, declared in one light module (keymap.js, knobs.js) so that
+// The build stages' keys and knobs, declared in one light module (keymap.ts, knobs.ts) so that
 // settings lists them before a stage was ever opened: the app loads this at start, while a
 // stage's own module loads the first time it is shown (stages/build/build_host.tsx). Each stage
 // imports it too, so a stage served on its own still has its keys.
 //
 // Edit's tools' shortcuts are the `edit.tools` scope, in the rail's order; a tool's own keys
 // while it is in hand (the pencil's [ ] sizes, the arrows nudging a selection or a mark, the
-// anchors' Enter, Backspace, Delete and ctrl+D, in tools/*.js onKey) are listed there as fixed.
+// anchors' Enter, Backspace, Delete and ctrl+D, in tools/*.ts onKey) are listed there as fixed.
 
 import { defineKeys } from "../../lib/keymap.js";
 import { defineKnobs } from "../../lib/knobs.js";
@@ -49,7 +49,7 @@ defineKeys("edit", {
   bgPreview: { keys: ["shift+p"], label: w("preview what the background removal takes") },
   // Space pans: the frames play on K, as in a video editor.
   playFrames: { keys: ["k"], label: w("play or pause the frames") },
-  // With any tool in hand (transforming.js byKey): Aseprite's shift+H and shift+V, since H is the hand.
+  // With any tool in hand (transforming.ts byKey): Aseprite's shift+H and shift+V, since H is the hand.
   flipAcross: { keys: ["shift+h"], label: w("flip across") },
   flipDown: { keys: ["shift+v"], label: w("flip down") },
   turnLeft: { keys: ["ctrl+["], label: w("turn left 90°") },

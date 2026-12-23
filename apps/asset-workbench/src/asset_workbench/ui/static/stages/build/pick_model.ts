@@ -3,7 +3,7 @@
 
 import { surveyOf } from "./sizes.js";
 import type { Survey } from "./sizes.js";
-import { t, w } from "../../lib/i18n.js";
+import { t, w, tc } from "../../lib/i18n.js";
 import { readStored } from "../../lib/stored.js";
 
 // The knobs as the page keeps them: `within` belongs to the open set, so it is held apart
@@ -72,10 +72,17 @@ export function fmt(sharp: number): string {
   return sharp >= 1000 ? (sharp / 1000).toFixed(1) + "k" : String(Math.round(sharp));
 }
 
+// Which frame of a run a grouping knob names: the one kept, or the one the others are measured against.
+const FRAME_WORDS: Record<string, () => string> = {
+  first: () => tc("frame", "first"), middle: () => tc("frame", "middle"), last: () => tc("frame", "last"),
+  sharpest: () => t("sharpest"), all: () => t("all"),
+};
+export const frameWord = (id: string): string => FRAME_WORDS[id]?.() ?? id;
+
 // "runs: t 5 · vs last · no cuts": the folded grouping knobs, said in one line.
 export function groupingSummary(knobs: PickKnobs): string {
   const cuts = knobs.scenes ? t("cuts at {n}", { n: knobs.scene_threshold }) : t("no cuts");
-  return t("runs: t {threshold} · vs {compare} · {cuts}", { threshold: knobs.threshold, compare: knobs.compare, cuts });
+  return t("runs: t {threshold} · vs {compare} · {cuts}", { threshold: knobs.threshold, compare: frameWord(knobs.compare), cuts });
 }
 
 export function suggestedOf(frames: PickFrame[]): Set<number> {

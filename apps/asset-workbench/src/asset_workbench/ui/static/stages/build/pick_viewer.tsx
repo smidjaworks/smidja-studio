@@ -1,12 +1,12 @@
 // The picks looked at large on their own (TODO canvas 2026-11-24, 1B): the frame set viewer's
-// shell (shared/viewer_shell.js) over the picks instead of a set's frames, in play order. Nothing
+// shell (shared/viewer_shell.tsx) over the picks instead of a set's frames, in play order. Nothing
 // is picked here, but the pick shown can be unpicked (TODO 2026-12-22, 2): it leaves the picks and
 // the viewer goes on to the next. Its one way on finds the frame shown in the grid.
 
 import type { JSX } from "preact";
 import { useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { usePlayer } from "../../lib/player.js";
-import { clamp } from "../../lib/format.js";
+import { clamp, sizeText } from "../../lib/format.js";
 import { Facts } from "../../ui/facts.js";
 import { Thumb } from "../../shared/thumb.js";
 import { closeOnSelf, FramesBar, FrameStrip, StageNav, usePreloaded, useViewerKeys, ViewerShell, rateOf } from "../../shared/viewer_shell.js";
@@ -93,7 +93,7 @@ function PickFacts({ picks, at, frames, heights, size }: PickFactsProps): JSX.El
       frame && [t("run"), t("{group} ×{size}", { group: frame.group, size: frame.group_size }), { mono: true }],
       frame && [t("sharpness"), fmt(frame.sharpness), { mono: true }],
       heights.length > 0 && [t("height"), height ? `${height} px` : null, { mono: true }],
-      size && [t("size"), `${size.width}×${size.height}`, { mono: true }],
+      size && [t("size"), sizeText(size.width, size.height), { mono: true }],
       frame && [t("file"), frame.name, { mono: true, wide: true }],
     ]} />
   );
