@@ -257,14 +257,14 @@ def test_a_scene_is_added_by_name_given_a_layer_and_saved(workbench, page):
     goblin, kinds = built(workbench)
     open_view(workbench, page, "scenes")
 
-    page.get_by_placeholder("a new scene's name, like sword swing").fill("sword swing")
+    page.get_by_role("textbox", name="a new scene's name").fill("sword swing")
     page.get_by_role("button", name="scene", exact=True).click()
     drawer = page.get_by_role("dialog", name="Moss Imp sword swing")
     expect(drawer).to_contain_text("no sounds yet")
 
     drawer.get_by_role("combobox", name="add a slot as a layer").click()
     page.get_by_role("option", name=re.compile(r"^Moss Imp · idle")).click()
-    drawer.get_by_placeholder("or a name, for a sprite with no slot").fill("sword")
+    drawer.get_by_role("textbox", name="a layer's name").fill("sword")
     drawer.get_by_role("button", name="add", exact=True).click()
     expect(drawer.locator(".cat-scene-layer")).to_have_count(2)
     drawer.get_by_role("button", name="save", exact=True).click()

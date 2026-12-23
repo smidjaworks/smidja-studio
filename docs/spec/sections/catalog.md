@@ -786,7 +786,7 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
 - 2026-10-24, canvas 1A: that question is the shared `RemoveDialog` (`ConfirmButton` builds it; the
   button says *remove character*, *remove reference*, ...). An area removed here is a level gone too.
 - 2026-11-15: a character and an area are asked about with one table wherever they are removed
-  (`shared/catalog_removal.tsx` `CatalogRemoveDialog`; `ConfirmButton` takes `removal`, the levels
+  (`shared/catalog_removal.tsx` `CatalogRemoveDialog`; `RemoveInMore` opens it, the levels
   place draws the same dialog). The server counts it (`GET /catalog/removal?kind=character|area&id=`,
   `catalog/removal.py`): `goes` is what the foreign keys cascade (a character's animation slots,
   scenes, the items it holds and sounds; an area's level, backgrounds and the sprites, props, markers and tile layers

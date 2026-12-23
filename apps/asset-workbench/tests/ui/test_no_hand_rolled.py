@@ -341,6 +341,18 @@ PATTERNS = {
             "app:ui/toggles.tsx",  # checkedOf itself
         },
     ),
+    "where a menu key's menu opens, by hand (pointOf, lib/pointer.ts)": (
+        r"clientX === 0 && ",
+        set(),
+    ),
+    "a sprite's clear rows under its feet, by hand (clearUnder, shared/anim_decode.ts)": (
+        r"\.height - 1 - [\w.]+\.box\.bottom",
+        {"app:shared/anim_decode.ts"},
+    ),
+    "the assign a sheet… button of an empty slot (AssignButton, shared/assign_menu.tsx)": (
+        r"onAssign\((?:[\w.]+, )?underButton\(",
+        {"app:shared/assign_menu.tsx"},
+    ),
 }
 
 # What went wrong in a dialog is a DialogError (D1): a file that draws a dialog holds no error line of
