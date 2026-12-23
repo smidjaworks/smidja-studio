@@ -119,7 +119,7 @@
 <h3 id="tiles">Tiles</h3>
 <p>A tile is its picture, one line under it (what it says and <strong>keep</strong>) and its tags. Pointing at a tile shows the star, and at the picture's lower right corner the button to enlarge it. Tiles come in three sizes, <strong>S</strong>, <strong>M</strong> and <strong>L</strong>; at <strong>S</strong> a tile is its picture alone.</p>
 <p><strong>show…</strong> picks what the tiles say here: title, seed, kind, date, size (px), file size, pipeline, tab, kept and star. Your choice is remembered. <strong>reset to defaults</strong> goes back to what settings › tiles and viewer says for every place.</p>
-<p>A tile may carry a <em>busy bg</em> warning. It means the picture's border is not one flat colour, so removing the background later will leave some of it behind.</p>
+<p>A tile may carry a <em>busy bg</em> warning. It means the picture's border is not one flat colour, so removing the background later will leave some of it behind. <em>other bg</em> means the background is flat, but not in the colour you asked for; it can still be removed, though parts of the character in a similar colour may go with it.</p>
 <p>A clip's tile plays the clip in place while you point at it, looping and muted (unless you let previews play sound in settings › <strong>sound</strong>), with how far it is at the tile's foot. If your system asks for reduced motion, it plays from the play mark on the tile instead. An animation's tile shows its first frame and plays the same way while you point at it.</p>
 <h3 id="selecting">Selecting</h3>
 <p>Selecting works as it does in a file explorer:</p>
@@ -311,6 +311,10 @@
 <p>A big picture is sent to the pipeline smaller, its longest side this long. A Qwen edit keeps the character best with 1024 px or less going in; your picture stays as it is.</p>
 <p>Edit…, change view and a frame set's edit can send a big picture smaller. Each choice says the size it gives your picture, such as <em>1024 px · 796×1024</em> for a 1792×2304 one, and <strong>as it is</strong> sends it unchanged; a picture already small enough is never made larger. The choice is remembered for each pipeline, and a Qwen-Image pipeline starts at 1024 px. Folded, the line says <em>sent at 1024 px</em>, and the picture under <strong>what goes in</strong> carries a small label, such as <em>1792×2304 → sent at 796×1024</em>.</p>
 <p>What comes back is the size sent, unless you type a size in <strong>size back</strong>. A Qwen-Image 2.1 edit always answers at the size it was sent, so for it the longest side is the size of the results.</p>
+<h4 id="background">Background</h4>
+<p>The colour asked for behind the character, so it is easy to remove afterwards, or the background the picture has now.</p>
+<p>It starts at the colour set in settings › <strong>ComfyUI</strong>, magenta unless you changed it, and a choice here is for these renders only. <strong>Keep its background</strong> asks for nothing, and is what <strong>change a colour…</strong>, <strong>remove…</strong> and <strong>fix hands</strong> start from, since they change only a part of the picture. If your words name a background, they win. A picture that is already cut out is laid on the colour before it is sent.</p>
+<p>Make moves shows <strong>the picture's own</strong> instead: a clip begins with your picture, so it keeps that background. To get clips on magenta, make the picture on magenta first. <a href="app-generate.html#background-colour">Background colour</a> says more about which colour to choose.</p>
 <h4 id="start-from-its-seed">Start from its seed</h4>
 <p>The first result starts from the seed the picture was made with, and the others follow it, so the results stay closest to the picture.</p>
 <p>The tick is offered only when the picture has a seed. It is off, and says why, for a picture whose seed is too high to count on from.</p>
@@ -323,7 +327,7 @@
 <h3 id="the-clip-s-canvas">The clip's canvas</h3>
 <p>Each clip is rendered at the canvas's size. Give the character room to reach or jump; the picture is never scaled or cut.</p>
 <p>In make moves, <strong>as the picture</strong> keeps the picture's own size, and is what you get if you change nothing. <strong>square</strong>, <strong>16:9</strong> or your <strong>own</strong> width and height give the character room to reach, walk or jump. The canvas is never smaller than the picture.</p>
-<p>With a larger canvas, two more settings appear. <strong>where the character sits</strong> places the picture on the canvas, with the feet on the bottom edge unless you move it. <strong>fill</strong> says what is round the picture: white, its corner colour, or transparent. Most clip pipelines see transparent as black.</p>
+<p>With a larger canvas, two more settings appear. <strong>where the character sits</strong> places the picture on the canvas, with the feet on the bottom edge unless you move it. <strong>fill</strong> says what is round the picture: its corner colour, so the room and the picture are one background, white, or transparent. Most clip pipelines see transparent as black.</p>
 <h2 id="history">History</h2>
 <p>Every render, kept picture and frame set remembers what it was made from. Open one, and its <strong>history</strong> shows the chain back to the first prompt, and what was made from it since. Every step in it opens.</p>
 <h2 id="removing">Removing</h2>

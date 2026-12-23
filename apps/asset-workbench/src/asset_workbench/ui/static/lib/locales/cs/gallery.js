@@ -369,4 +369,7 @@ export default {
   "copy the negative prompt": "kopírovat negativní prompt",
   "open at first": "otevřené na začátku",
   "the viewer's sections open when it opens; one you fold or open there stays so until it closes": "sekce prohlížeče otevřené, když se otevře; co v něm sbalíš nebo rozbalíš, tak zůstane, dokud ho nezavřeš",
+  // A render whose flat background is not the colour asked for.
+  "other bg": "jiné pozadí",
+  "the background is {colour}, not the colour asked for; edit's key still samples it": "pozadí je {colour}, ne barva, o kterou se žádalo; klíč v úpravách si ji i tak navzorkuje",
 };

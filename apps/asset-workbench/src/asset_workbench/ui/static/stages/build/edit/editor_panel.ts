@@ -6,7 +6,7 @@ import { bgKnobs } from "./settings.js";
 import { countOf, marked } from "./anchors.js";
 import { setSteps } from "./set_steps.js";
 import { recolourHere } from "./colour_acts.js";
-import { batchOf, compareKeyOf, frameScope, jumpAt, opaqueSource, thumbOf } from "./editor_derived.js";
+import { batchOf, compareKeyOf, frameScope, jumpAt, keyBackdrop, opaqueSource, thumbOf } from "./editor_derived.js";
 import type { Editor } from "./editor.js";
 import type { PanelDots, PanelFoot, PanelParts } from "./panel.js";
 import type { BackgroundTabProps } from "./panel_background.js";
@@ -44,6 +44,7 @@ function backgroundPart(e: Editor): BackgroundTabProps {
     onTogglePreview: () => e.setBgPreview((p) => !p),
     comparing: e.comparing, onToggleCompare: () => e.setComparing((c) => !c),
     onRemove: () => actions.removeBackground(),
+    backdrop: frame ? keyBackdrop(frame) : null,
     more: settings.moreKnobs, onToggleMore: () => setSettings({ moreKnobs: !settings.moreKnobs }),
     keyed: frame && !busy && opaqueSource(frame) ? (method) => routes.keyed(active, bgKnobs({ ...settings.bg, method, grid: "off" }), e.stage.revision) : null,
     thumbKey: `${active}:${!!frame}:${compareKeyOf(settings)}`,

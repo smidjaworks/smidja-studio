@@ -13,6 +13,7 @@ import type { Editor } from "./editor.js";
 import type { Scope } from "./panel_parts.js";
 import type { StepTarget } from "./set_steps.js";
 import type { Frame } from "./model/types.js";
+import { isKeyColour, toHex } from "../../../ui/color_model.js";
 import { t } from "../../../lib/i18n.js";
 
 // The frames a stroke lands on beyond this one, and what the buttons call them.
@@ -62,6 +63,14 @@ export function opaqueSource(f: Frame): boolean {
     }
   }
   return f.opaqueSource;
+}
+
+// The frame's own background as a hex, when it is a colour to key by (its top-left pixel, before
+// any edit); null for any other, and for a frame already cut.
+export function keyBackdrop(f: Frame): string | null {
+  const [r, g, b, alpha] = f.orig;
+  const rgb = { r, g, b };
+  return alpha === 255 && isKeyColour(rgb) ? toHex(rgb) : null;
 }
 
 // Cleaned: a frame held with a key or hand work.

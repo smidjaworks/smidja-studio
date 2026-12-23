@@ -237,7 +237,9 @@ def test_a_move_unfolds_to_what_is_sent_and_a_changed_text_is_the_one_rendered(
     dialog.get_by_role("button", name="show what is sent for walk").click()
     sent = dialog.get_by_role("textbox", name="what is sent · walk")
     expect(sent).to_have_value(
-        re.compile(r"^the character walks to the right .*, fixed camera .*plain white background$")
+        re.compile(
+            r"^the character walks to the right .*, fixed camera .*plain background in the colour of the first frame$"
+        )
     )
     # MiniMax H3 has no negative prompt: nothing is offered that it could not take.
     expect(dialog.get_by_role("textbox", name=re.compile("^not wanted"))).to_have_count(0)
@@ -245,7 +247,7 @@ def test_a_move_unfolds_to_what_is_sent_and_a_changed_text_is_the_one_rendered(
     # What every move shares is on the picture: the ticks, and the character's words, here from
     # the picture's own prompt; back on the moves, they lead what is sent.
     _back_to_picture(dialog)
-    dialog.get_by_role("checkbox", name="plain white background").uncheck()
+    dialog.get_by_role("checkbox", name="plain background").uncheck()
     dialog.get_by_role("group", name="where the character's words come from").get_by_role(
         "button", name="from its prompt"
     ).click()
@@ -253,7 +255,7 @@ def test_a_move_unfolds_to_what_is_sent_and_a_changed_text_is_the_one_rendered(
     expect(said).to_have_value(re.compile(r"^a sprite variation \d$"))
     _to_moves(dialog)
     expect(dialog.locator(".moves-summary")).to_contain_text("the character said · 3 sprite rules")
-    expect(sent).not_to_have_value(re.compile("plain white background"))
+    expect(sent).not_to_have_value(re.compile("plain background"))
     expect(sent).to_have_value(re.compile(r"^a sprite variation \d\. the character walks to the "))
 
     # Changed, the text is the person's: the parts no longer rewrite it, until asked back.
@@ -288,7 +290,7 @@ def test_a_move_unfolds_to_what_is_sent_and_a_changed_text_is_the_one_rendered(
     prompts = sorted(graph["105:104"]["inputs"]["prompt"] for graph in _graphs(clients))
     assert prompts[1] == "my own walk", prompts
     assert re.match(r"^a sprite variation \d\. the character stands still", prompts[0]), prompts
-    assert "plain white background" not in prompts[0]
+    assert "plain background" not in prompts[0]
 
     # Back on the moves, the changed text is still the person's.
     dialog.get_by_role("button", name="← moves").click()
@@ -446,7 +448,7 @@ def test_write_all_for_h3_sends_the_writers_document_as_it_is(workbench, page, t
     told = next(said for said in _WritesH3.told if "the character walks" in said)
     assert re.search(r"a sprite variation \d, seen from the side, facing right", told), told
     assert "- fixed camera that does not move" in told
-    assert "- plain white background" in told
+    assert "- plain background in the colour of the first frame" in told
     assert "moves in place" not in told
 
     # Back to the plain words drops the H3 text; writing it again brings it back.
@@ -475,7 +477,7 @@ def test_the_games_moves_setup_is_kept_and_the_next_picture_starts_from_it(
     _gallery(workbench, page)
     _h3(workbench, tmp_path)
     dialog = _open_moves(page, on_moves=False)
-    dialog.get_by_role("checkbox", name="plain white background").uncheck()
+    dialog.get_by_role("checkbox", name="plain background").uncheck()
     dialog.get_by_role("group", name="where the character's words come from").get_by_role(
         "button", name="from its prompt"
     ).click()
@@ -508,7 +510,7 @@ def test_the_games_moves_setup_is_kept_and_the_next_picture_starts_from_it(
     expect(
         other.get_by_role("group", name="the clip's size").get_by_role("button", name="square")
     ).to_have_attribute("aria-pressed", "true")
-    expect(other.get_by_role("checkbox", name="plain white background")).not_to_be_checked()
+    expect(other.get_by_role("checkbox", name="plain background")).not_to_be_checked()
     its_words = other.get_by_role("textbox", name="the character, said in every move")
     expect(its_words).to_have_value(re.compile(r"^a sprite variation \d$"))
     assert its_words.input_value() != first

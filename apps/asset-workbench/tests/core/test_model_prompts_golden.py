@@ -236,7 +236,11 @@ def _cases(tmp_path: Path) -> dict[str, object]:
         "motion.keeps": motion_service.build_messages(
             still_prompt="a fox girl, seen from the side, facing right",
             note="the character walks to the right",
-            keeps=[" fixed camera that does not move ", "", "plain white background"],
+            keeps=[
+                " fixed camera that does not move ",
+                "",
+                "plain background in the colour of the first frame",
+            ],
             prompts=render,
         ),
         "variant.plain": variant_service.build_messages(

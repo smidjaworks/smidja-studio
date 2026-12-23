@@ -67,7 +67,7 @@ function AskKnobs({ rotate, ask }: AskPartProps): JSX.Element {
   return (
     <RenderOptions seeds={knobs.seeds} onSeeds={knobs.setSeeds} each
       fromSeed={hasSeed ? { seed: source.seed, checked: fromSeed, fits: isSeedFree, onChange: knobs.setSameSeed } : null}
-      snap={{ checked: knobs.snap, onChange: knobs.setSnap }}
+      snap={{ checked: knobs.snap, onChange: knobs.setSnap }} backdrop={{ choice: knobs.backdrop, prompts: ask.asked.map((side) => side.instruction) }}
       enhancer={ask.isEnhanced ? { checked: knobs.skipEnhancer, onChange: knobs.setSkipEnhancer } : null}
       knobs={knobsOption(knobs.editKnobs)} />
   );
@@ -97,7 +97,7 @@ function begin(rotate: Rotate, ask: Ask) {
     const image = await heldId(source);
     const viewKnobs = {
       workflow: knobs.workflow, seeds: knobs.seeds, fromSeed: ask.fromSeed, isEnhanced: ask.isEnhanced, skipEnhancer: knobs.skipEnhancer, snap: knobs.snap,
-      edit: knobsBody(knobs.editKnobs),
+      backdrop: knobs.backdrop.value, edit: knobsBody(knobs.editKnobs),
     };
     for (const side of ask.asked) {
       startEdit(track, runKey(side.id), viewBody(source, image, side, viewKnobs, character),

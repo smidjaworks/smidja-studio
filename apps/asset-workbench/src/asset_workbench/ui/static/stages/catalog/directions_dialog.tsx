@@ -10,7 +10,8 @@ import { EmptyState, Loading } from "../../ui/empty.js";
 import { ClipPipelineField, EditPipelineField } from "../../shared/pipeline_needs.js";
 import { IconFilm } from "../../ui/icons.js";
 import { Check, checkedOf, Segmented } from "../../ui/toggles.js";
-import { NumberField, TextField } from "../../ui/fields.js";
+import { Knob, NumberField, TextField } from "../../ui/fields.js";
+import { BackdropField } from "../../shared/backdrop_field.js";
 import { directionText, statusMeta } from "../../shared/catalog_status.js";
 import { MIRROR } from "../../shared/assign_model.js";
 import { folderName, joined } from "../../lib/format.js";
@@ -109,6 +110,8 @@ function AskBody({ dirs, props, base }: AskBodyProps): JSX.Element {
       </div>
       <div class="dirs-opts">
         <NumberField label={t("start frame")} value={dirs.start} min={1} onInput={(e) => dirs.setStart(e.currentTarget.value)} />
+        {dirs.edits.length > 0 && <Knob label={t("background")}><BackdropField backdrop={dirs.backdrop} none={t("keep its background")}
+          prompts={dirs.edits.map((d) => dirs.session.rows[d].instruction)} /></Knob>}
         <Check label={t("snap the views to {ref}'s colours", { ref: base.ref })} checked={dirs.snap} onChange={(e) => dirs.setSnap(checkedOf(e))} />
         <Check label={t("tag the clips {owner} · {type} · their direction", { owner: owner.name, type: type.name })} checked={dirs.tag} onChange={(e) => dirs.setTag(checkedOf(e))} />
       </div>

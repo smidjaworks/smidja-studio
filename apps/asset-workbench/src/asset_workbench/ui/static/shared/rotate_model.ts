@@ -123,12 +123,13 @@ export const tagsOf = (id: string, character: RotateCharacter | null): string[] 
 
 // `edit` is generate's knobs as the body takes them (edit_knobs.tsx `knobsBody`): the size, the
 // seed strategy and the changed parameters, the same a variant sends.
-type ViewKnobs = { workflow: string; seeds: number; fromSeed: boolean; isEnhanced: boolean; skipEnhancer: boolean; snap: boolean; edit: KnobsBody };
+type ViewKnobs = { workflow: string; seeds: number; fromSeed: boolean; isEnhanced: boolean; skipEnhancer: boolean; snap: boolean; backdrop: string; edit: KnobsBody };
 
 // The edit render of one side.
 export function viewBody(source: RotateSource, image: string, side: AskedSide, knobs: ViewKnobs, character: RotateCharacter | null) {
   return {
     maker: "view", workflow: knobs.workflow, images: [image], instruction: side.instruction, seeds: knobs.seeds, ...knobs.edit,
+    backdrop: knobs.backdrop,
     ...(knobs.fromSeed ? { seed: source.seed } : {}),
     ...(knobs.isEnhanced && knobs.skipEnhancer ? { skip_enhancer: true } : {}),
     ...(knobs.snap ? { snap: SNAP_COLOURS } : {}),

@@ -29,6 +29,7 @@ import { t } from "../lib/i18n.js";
 import { ComfyNotice } from "./comfy_status.js";
 import { useWorkflowPref, useWorkflows } from "./edit_workflows.js";
 import { useEditKnobs } from "./edit_knobs.js";
+import { useBackdrop } from "./backdrop.js";
 import { fullPictureUrl } from "./send_side.js";
 import { ROTATE, newSession } from "./rotate_model.js";
 import type { RotateCharacter, RotateSession, RotateSource } from "./rotate_model.js";
@@ -51,10 +52,11 @@ function useRotateKnobs(source: RotateSource) {
   // Generate's knobs, as a variant has them: the size, the seed strategy (`rotate.strategy`) and
   // the pipeline's optional parameters.
   const editKnobs = useEditKnobs(workflow, "rotate", { pipelines: workflows, src: fullPictureUrl(source) });
+  const backdrop = useBackdrop();
   const [clipWorkflow, setClipWorkflow] = useWorkflowPref("rotate.clip_workflow", workflows, canClip);
   return {
     workflows, workflow, setWorkflow, seeds, setSeeds, snap, setSnap, sameSeed, setSameSeed, skipEnhancer, setSkipEnhancer,
-    editKnobs, clipWorkflow, setClipWorkflow,
+    editKnobs, backdrop, clipWorkflow, setClipWorkflow,
   };
 }
 

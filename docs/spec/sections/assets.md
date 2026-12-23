@@ -265,7 +265,8 @@ step and the library place of before are this one place.
   know what uses them, never that nothing does. One asset and a selection ask the same way, and
   removing stays allowed). Kept and star state,
   tags, a busy-background warning (the border is not one flat colour, so removing the background
-  will leave fringes; measured once per render by `features/make/backgrounds.py`).
+  will leave fringes; measured once per render by `features/make/backgrounds.py`), or *other bg*, for
+  a flat border that is not the colour the render was asked for (`missed`).
 - **Tracks** (`shared/track_player.tsx`, players canvas 2026-10-23, A2 + A3). The waveform is
   drawn by the page from the track's peaks (`GET /generate/peaks/{id}`, `GET /library/peaks/{id}`;
   any other file is decoded in the browser): the part heard in the accent, the rest grey, never
@@ -554,7 +555,12 @@ step and the library place of before are this one place.
   way its words are), change view, make moves and a frame set's edit ask for the same knobs the same
   way, in one fold under their own fields: seeds as buttons (1, 2, 4, 8; *seeds each* where a
   maker renders several things), *start from its seed*, *snap to its colours (16)* and *skip the
-  prompt enhancer (faster)*. A knob a maker lacks is left out (clips are not snapped; a source
+  prompt enhancer (faster)*, and *background* (`BackdropField`, see [generate](generate.md); canvas
+  2026-12-23): the setting's colour until another is chosen for these renders, or *keep its
+  background*, which *change a colour…*, *remove…* and *fix hands* start from, as a redraw in the
+  frame editor does. A see-through picture is sent laid on the colour. In make moves it shows *the
+  picture's own* and cannot be changed: a clip starts from its picture. The same control stands in the
+  ask bar's panel (`AskHow`) and the missing directions. A knob a maker lacks is left out (clips are not snapped; a source
   without a seed has no seed tick; only a pipeline with an enhancer has its tick), and make moves
   adds *not wanted, in every move* when its pipeline takes one. Folded (the default; one choice
   for every maker, `render_options.open`), its bar says what is set: *4 seeds · from its seed ·
@@ -731,7 +737,7 @@ step and the library place of before are this one place.
     leaves it out. Each side chosen is an `edit` render of the picture (`images: [id]`) through an
     image pipeline that takes one (pref `rotate.workflow`); its instruction is its row's words as
     written, or, left empty, the side's own ("the same character seen from behind, same pose, same
-    outfit, colours and proportions, plain white background"; with the game's view set, its camera
+    outfit, colours and proportions"; with the game's view set, its camera
     follows the side, "seen from behind, in an isometric view, the camera above at a 30 degree
     angle", `shared/game_view.ts` `cameraOf`). *+ another direction…* adds one more row whose
     name is typed (*e.g. seen from above, looking down*), sent as the view in the same words unless
@@ -794,8 +800,8 @@ step and the library place of before are this one place.
     (`NumberField`, px), filled from the preset and typed under *own* (which starts from the size
     shown), never under the picture's side nor over 4096 (the field says so and fits it when
     left); *where the character sits*, an `AnchorGrid` of all nine cells (bottom middle by
-    default: feet on the bottom edge), and *fill*: white, *its corner colour* (the picture's
-    top-left pixel), or transparent (kept as alpha; its title says most clip pipelines see it as
+    default: feet on the bottom edge), and *fill*: *its corner colour* (the picture's
+    top-left pixel; the default), white, or transparent (kept as alpha; its title says most clip pipelines see it as
     black). Anchor and fill show only when a canvas is chosen. Under them what every move shares
     (below). The foot: *next: what each move does*, *cancel*, *next: the moves…*.
     **2 / 2 · the moves** (`moves_ask.tsx`): the moves form full width, led by the first step in
@@ -809,7 +815,7 @@ step and the library place of before are this one place.
     body's `overrides`) and *how it moves*, prefilled from the way the picture faces (*this picture
     faces* right, left, front, back) and the anim type's name; it stays the short plain move.
     Four ticks add to every move (the camera does not move, in place, whole body in frame, plain
-    white background).
+    background, said as the first frame's colour).
     **What is sent** (make from canvas 2026-11-15, 3A; `moves_row.tsx`, `SentText`): a row's
     chevron unfolds it to *what is sent · <move>*, the whole text its clip is asked with in one
     field, put together from the parts: the character's words as a sentence of their own (when any
@@ -1039,7 +1045,7 @@ end is scrolled near, or when the viewer or a deep `item=` link goes past what i
 from `GET /assets/facets`, each collection's from `/library-collections.json`. Selection and the
 bulk bar work on what is loaded.
 A tile is `AssetTile`; a kept item wears its kind top left when it is a sheet or an animation,
-a clip or a track the media badge, a busy background its warning, and while more than one pipeline
+a clip or a track the media badge, a busy background (*busy bg*) or another than was asked (*other bg*) its warning, and while more than one pipeline
 made what is listed each render the pipeline that made it. The viewer's parameters show *size*
 (width × height) and *file size*, read from the file (`services/file_facts.py`); the ones recorded
 before that are filled in by a background backfill as the game is opened (see

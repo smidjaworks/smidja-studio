@@ -82,7 +82,7 @@ def test_one_frame_is_rendered_with_its_seeds_and_the_one_picked_becomes_a_linke
         "button", name="seen from behind"
     ).click()
     expect(sheet.get_by_role("textbox", name="instruction")).to_have_value(
-        "the same character seen from behind, same pose, same outfit, colours and pixel size, plain white background"
+        "the same character seen from behind, same pose, same outfit, colours and pixel size"
     )
     render_options(sheet).get_by_role("group", name="seeds").get_by_role("button", name="2").click()
     sheet.get_by_role("button", name="render 2 edits").click()

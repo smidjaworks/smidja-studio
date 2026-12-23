@@ -71,7 +71,7 @@ export default {
   "the camera does not move": "kamera se nehýbe",
   "in place, does not travel": "na místě, nikam nejde",
   "whole body in frame": "celé tělo v záběru",
-  "plain white background": "čistě bílé pozadí",
+  "plain background": "čisté pozadí",
   "front": "zepředu",
   "left": "doleva",
   "right": "doprava",

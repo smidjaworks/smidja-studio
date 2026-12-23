@@ -30,15 +30,14 @@ PAGE = [
         "view.instruction",
         {"view": "seen from behind", "keep": "colours and proportions"},
         None,
-        "the same character seen from behind, same pose, same outfit, colours and proportions, "
-        "plain white background",
+        "the same character seen from behind, same pose, same outfit, colours and proportions",
     ),
     (
         "view.instruction",
         {"view": "seen from behind", "keep": "colours and pixel size", "camera": CAMERA},
         None,
         "the same character seen from behind, in a flat side view, the camera level with the "
-        "character, same pose, same outfit, colours and pixel size, plain white background",
+        "character, same pose, same outfit, colours and pixel size",
     ),
     ("view.keep", {}, None, "colours and proportions"),
     ("view.keep_pixels", {}, None, "colours and pixel size"),
@@ -54,28 +53,26 @@ PAGE = [
         "edit.back",
         {},
         None,
-        "the same character seen from behind, same pose, same outfit, colours and pixel size, "
-        "plain white background",
+        "the same character seen from behind, same pose, same outfit, colours and pixel size",
     ),
     (
         "edit.front",
         {},
         None,
-        "the same character seen from the front, same pose, same outfit, colours and pixel size, "
-        "plain white background",
+        "the same character seen from the front, same pose, same outfit, colours and pixel size",
     ),
     (
         "edit.three_quarter",
         {},
         None,
         "the same character in a three-quarter view, same pose, same outfit, colours and pixel "
-        "size, plain white background",
+        "size",
     ),
     (
         "edit.holds",
         {},
         None,
-        "the same character holding a , same pose, same outfit and colours, plain white background",
+        "the same character holding a , same pose, same outfit and colours",
     ),
     ("edit.recolour", {}, None, "recolour the "),
     ("edit.remove", {}, None, "remove the "),
@@ -119,19 +116,21 @@ PAGE = [
         "the character moves in place and stays where it is in the frame",
     ),
     ("move.keep.whole", {}, None, "the whole body stays in the frame"),
-    ("move.keep.plain", {}, None, "plain white background"),
+    ("move.keep.plain", {}, None, "plain background in the colour of the first frame"),
     ("move.character", {"motion": "runs"}, None, "the character runs"),
     (
         "move.note",
         {"name": "walk", "way": "to the left"},
         None,
-        "walk, to the left, in place; static camera, plain white background",
+        "walk, to the left, in place; static camera, "
+        "plain background in the colour of the first frame",
     ),
     (
         "move.note",
         {"name": "walk", "way": "to the left"},
         "loop",
-        "walk, to the left, in place, a steady loop; static camera, plain white background",
+        "walk, to the left, in place, a steady loop; static camera, "
+        "plain background in the colour of the first frame",
     ),
     ("rotate.still", {"name": "fox", "view": "seen from behind"}, None, "fox, seen from behind"),
     (
@@ -170,9 +169,7 @@ def test_the_page_reads_every_prompt_with_its_variables(workbench):
     answer = get_json(workbench.base, "/model-prompts")["prompts"]
     by_key = {(p["id"], p["variant"]): p for p in answer}
     instruction = by_key[("view.instruction", None)]
-    assert instruction["text"] == (
-        "the same character $view$camera, same pose, same outfit, $keep, plain white background"
-    )
+    assert instruction["text"] == ("the same character $view$camera, same pose, same outfit, $keep")
     assert {v["name"]: v["required"] for v in instruction["vars"]} == {
         "view": True,
         "keep": True,

@@ -9,6 +9,7 @@ import { Captioned, NumberField } from "../../ui/fields.js";
 import { Segmented } from "../../ui/toggles.js";
 import { AnchorGrid } from "../../ui/anchor_grid.js";
 import { HelpTip } from "../../ui/help_tip.js";
+import { toHex } from "../../ui/color_model.js";
 import { sizeText } from "../../lib/format.js";
 import { t, tw } from "../../lib/i18n.js";
 import { ANCHOR_CELLS, FILLS, MOST_SIDE, PRESETS, anchorWords, canvasSize, placeOf } from "./moves_canvas.js";
@@ -18,7 +19,7 @@ import type { Moves } from "./use_moves.js";
 import { fullPictureUrl } from "../../shared/send_side.js";
 
 // The picture every move starts from, whole: its address, its size once read, and its top-left
-// colour (what the corner fill is).
+// colour (what the corner fill is), null where it is see-through (a clip is sent it on white).
 type ClipPicture = { src: string; size: Size | null; corner: string | null };
 
 // The top-left pixel of a loaded picture, as a CSS colour.
@@ -29,8 +30,8 @@ function cornerOf(image: HTMLImageElement): string | null {
   const context = canvas.getContext("2d");
   if (!context) return null;
   context.drawImage(image, 0, 0, 1, 1, 0, 0, 1, 1);
-  const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
-  return `rgb(${red}, ${green}, ${blue})`;
+  const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
+  return alpha < 255 ? null : toHex({ r: red, g: green, b: blue });
 }
 
 /** The picture read at its own size. */

@@ -16,6 +16,7 @@ import { IconButton } from "../ui/icon_button.js";
 import { IconPlay } from "../ui/icons.js";
 import { STATE_TEXT, rowStates } from "./row_render_model.js";
 import type { PromptRow, RenderState, RowState } from "./row_render_model.js";
+import { useBackdropDefault } from "../state/backdrop_default.js";
 import { SEED_CHOICES } from "./render_options.js";
 import { t, tn, tw } from "../lib/i18n.js";
 
@@ -23,7 +24,7 @@ import { t, tn, tw } from "../lib/i18n.js";
 
 // useProgress()'s track, as a row render puts its prompts on the render line.
 type TrackRender = (label: string, run: null,
-  options: { stage: string; render: { kind: "prompts"; body: { indices: number[]; count: number } } }) => Promise<{ run_image_ids?: string[] | null }>;
+  options: { stage: string; render: { kind: "prompts"; body: { indices: number[]; count: number; backdrop: string } } }) => Promise<{ run_image_ids?: string[] | null }>;
 
 type RowRenderOptions = { rows: ReadonlyArray<PromptRow>; apply: () => Promise<unknown>; onChanged?: (() => void) | null };
 
@@ -47,6 +48,8 @@ export function useRowRender({ rows, apply, onChanged }: RowRenderOptions) {
   const track: TrackRender = useProgress();
   const [coverage, , load] = useAnswer(() => api.generate.coverage(), []);
   const [per, setPer] = useState(2);
+  // For a last render from before backgrounds were asked for; the last render's own wins.
+  const backdrop = useBackdropDefault();
   const { inLine, hold } = useInLine();
 
   const states = rowStates(rows, coverage);
@@ -63,7 +66,7 @@ export function useRowRender({ rows, apply, onChanged }: RowRenderOptions) {
       // A render belongs to the generate stage, which draws its progress in full. Filed under
       // "prompts" it would be taken for the prompt writer's job and hide the list while it ran.
       // Into the project's render line, behind whatever is already in it.
-      .then(() => track(t("rendering"), null, { stage: "generate", render: { kind: "prompts", body: { indices: slots as number[], count: per } } }))
+      .then(() => track(t("rendering"), null, { stage: "generate", render: { kind: "prompts", body: { indices: slots as number[], count: per, backdrop } } }))
       .then((result) => {
         const made = (result.run_image_ids || []).length;
         const wanted = slots.length * per;

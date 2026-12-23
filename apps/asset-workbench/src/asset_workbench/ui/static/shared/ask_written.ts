@@ -21,8 +21,8 @@ const kept = new Map<string, Written>();
 
 // What the pipeline writes from, of the edit the bar would ask for.
 function askOf(form: EditForm, image: string): BodyOf<"writePromptFromChange"> {
-  const { workflow, instruction, slots, max_side } = bodyOf(form, [image]);
-  return { workflow, image, instruction, slots, max_side } as BodyOf<"writePromptFromChange">;
+  const { workflow, instruction, slots, max_side, backdrop } = bodyOf(form, [image]);
+  return { workflow, image, instruction, slots, max_side, backdrop } as BodyOf<"writePromptFromChange">;
 }
 
 const isGivenUp = (error: unknown, signal: AbortSignal): boolean => signal.aborted || (error as { code?: string }).code === "line.taken_off";

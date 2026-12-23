@@ -7,6 +7,7 @@
 import type { JSX } from "preact";
 import { startEdit, canClip } from "../../shared/edit_render.js";
 import { RenderOptions } from "../../shared/render_options.js";
+import { PictureBackdrop } from "../../shared/backdrop_field.js";
 import { heldId } from "../../shared/held_picture.js";
 import { ModelNotice } from "../../shared/model_status.js";
 import { PROMPT_MAX } from "../../shared/edit_modes.js";
@@ -129,6 +130,7 @@ export function AskBody({ moves, ask }: StepProps): JSX.Element {
         </div>
         <RenderOptions seeds={moves.knobs.seeds} onSeeds={moves.knobs.setSeeds} each
           fromSeed={ask.hasSeed ? { seed: moves.source.seed, checked: ask.fromSeed, fits: ask.canSeed, onChange: moves.knobs.setSameSeed } : null}>
+          <div class="ropt-seeds"><span class="ropt-cap">{t("background")}</span><PictureBackdrop colour={ask.picture.corner} /></div>
           <UnwantedField moves={moves} ask={ask} />
         </RenderOptions>
       </div>

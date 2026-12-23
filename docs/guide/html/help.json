@@ -1,4 +1,5 @@
 {
+  "app-assets#background": "The colour asked for behind the character, so it is easy to remove afterwards, or the background the picture has now.",
   "app-assets#longest-side-sent": "A big picture is sent to the pipeline smaller, its longest side this long. A Qwen edit keeps the character best with 1024 px or less going in; your picture stays as it is.",
   "app-assets#skip-the-prompt-enhancer": "A pipeline such as a Qwen-Image 2.1 edit has a model rewrite the instruction before every picture. Skipped, your words go as they are, and it is faster.",
   "app-assets#snap-to-its-colours": "Every result is moved to the source picture's colours, so it keeps them exactly, at the cost of smooth shading.",
@@ -10,6 +11,7 @@
   "app-edit#outside": "Outside takes the see-through pixels around the sprite, up to width steps away. Fill them with a colour to draw a new outline.",
   "app-edit#selection": "Selects pixels by a rule instead of by hand: band takes the sprite's edge, mismatch the fringe a background removal left on it, outside the empty ring around it.",
   "app-edit#strays": "Finds the stray pixels a background removal leaves: background still on the sprite's edge, loose specks, pinholes and single odd colours. You see each one marked before anything is taken out.",
+  "app-generate#background-colour": "The colour asked for behind the subject, so it is easy to remove afterwards. A prompt that names its own background keeps it.",
   "app-generate#seed-scope": "How often the seed changes: for every image, once for each prompt, or once for the whole run.",
   "app-generate#seed-strategy": "How the seed changes from one image to the next: increment adds one, fixed keeps it, random draws a new one.",
   "app-generate#send-it-as-a-picture": "Sends a strip of the colours as the picture the pipeline reads. Only a pipeline with a source picture titled “palette” takes it.",

@@ -1517,6 +1517,16 @@ faint behind the chosen one and the difference in words. The fit zoom is taken f
 of the direction, not from the chosen one, so choosing another never changes the scale. A zoom too
 big for the stage scrolls inside it.
 
+## The background colour is an argument, not words (2026-12-23)
+
+The presets used to say *plain white background*, so white was baked into the prompts, was hard to key
+from pale sprites, and changing it meant editing words. It is now a control beside the seeds (canvas
+*Background colour control*), a swatch and a list and nothing newly drawn, the same in settings, generate, the
+bar and the dialogs. The words are added as the prompt is sent, so the prompt a person reads stays theirs;
+one that names a background wins, and the control says so instead of arguing with it. Magenta is the
+default: of the key colours, the fewest sprites wear it. Clips show the picture's own and cannot change it,
+since a first frame on white and words asking for magenta would make the clip drift between the two.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

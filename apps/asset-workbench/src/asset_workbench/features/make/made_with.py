@@ -16,6 +16,8 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Literal, Required, TypedDict, cast, get_args
 
+from .backdrop import still_asked
+
 # The place or dialog that asked: generate, edit with a pipeline (a render, or frames of a set), a
 # variant, change view, make moves, the catalog's missing directions, a character's variation.
 Maker = Literal["generate", "edit", "frames", "variant", "view", "moves", "directions", "variation"]
@@ -143,6 +145,13 @@ def written_of(entry: Mapping[str, object]) -> str:
     the words went as typed, or were rewritten while it rendered."""
     made = _recorded(entry)
     return str(made.get("written") or "") if made else ""
+
+
+def backdrop_of(entry: Mapping[str, object]) -> str | None:
+    """The background ``entry`` was asked for; None when none was, or when its own words name one
+    (then nothing was added to them)."""
+    made = _recorded(entry)
+    return still_asked([str(entry.get("prompt") or "")], made.get("backdrop")) if made else None
 
 
 def _params(entry: Mapping[str, object]) -> Mapping[str, object]:

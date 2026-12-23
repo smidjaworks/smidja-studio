@@ -58,6 +58,7 @@ import { EditWords, PROMPT, useWords } from "./edit_words.js";
 import type { WordsState } from "./edit_words.js";
 import { usePref } from "../lib/prefs.js";
 import { RenderOptions, isSeedChoice } from "./render_options.js";
+import { useBackdrop } from "./backdrop.js";
 import { knobsBody, knobsOption, useEditKnobs } from "./edit_knobs.js";
 import { SentChip, fullPictureUrl } from "./send_side.js";
 import type { SendSide } from "./send_side.js";
@@ -126,7 +127,8 @@ function useBoxText(pictures: EditPicture[], mode: EditMode, text: string, isSwi
 }
 
 // The edit being set up: the pipeline and what it takes, the instruction, the seeds and the knobs.
-export function useEditForm(pictures: EditPicture[], mode: EditMode, text: string, isSwitched = false) {
+// `keeps`: the background stays as it is unless a colour is chosen (frames redrawn in their set).
+export function useEditForm(pictures: EditPicture[], mode: EditMode, text: string, isSwitched = false, keeps = false) {
   // The pipeline a frame set's edit uses too: one choice for "edit with a pipeline" everywhere.
   const { workflows: edits, workflow, setWorkflow, slots: shown } = useEditPipeline("frame_edit.workflow", canEdit);
   const pictureSlots = usePictureSlots(shown, workflow);
@@ -136,6 +138,7 @@ export function useEditForm(pictures: EditPicture[], mode: EditMode, text: strin
   const [seeds, setSeeds] = usePref<number>("picture_edit.seeds", 4, { valid: isSeedChoice });
   const [sameSeed, setSameSeed] = usePref("picture_edit.same_seed", true);
   const [snap, setSnap] = usePref("picture_edit.snap", false);
+  const backdrop = useBackdrop(keeps);
   const [skipEnhancer, setSkipEnhancer] = usePref("frame_edit.skip_enhancer", true);
   const one = pictures.length === 1 ? pictures[0] : null;
   // One picture's own seed is the likeliest to keep it as it is; the seeds after it follow on.
@@ -143,7 +146,7 @@ export function useEditForm(pictures: EditPicture[], mode: EditMode, text: strin
   const isSeedFree = seedFits(one?.seed, seeds);
   const chosen = (edits || []).find((one) => one.ref === workflow);
   return {
-    mode, own, fillPrompt, edits, workflow, setWorkflow, slots: shown, pictureSlots, knobs, instruction, setInstruction, seeds, setSeeds, setSameSeed, snap, setSnap,
+    mode, own, fillPrompt, edits, workflow, setWorkflow, slots: shown, pictureSlots, knobs, instruction, setInstruction, seeds, setSeeds, setSameSeed, snap, setSnap, backdrop,
     skipEnhancer, setSkipEnhancer, one, hasSeed, isSeedFree, fromSeed: sameSeed && isSeedFree,
     // A look's pictures are one set (her and the items she holds); an edit's are each edited.
     total: (mode.kind === LOOK ? 1 : pictures.length) * seeds,
@@ -210,6 +213,7 @@ export function EditText({ form, presets = null, onPreset = null }: EditTextProp
   const addPreset = (preset: EditPreset) => {
     const text = presetText(preset);
     form.own.touch();
+    form.backdrop.follow(preset.prompt);
     setInstruction(isAdded && instruction.trim() ? `${instruction.trimEnd()}\n${text}` : text);
     onPreset?.(preset);
   };
@@ -232,7 +236,7 @@ export function EditFields({ form }: { form: EditForm }): JSX.Element {
   return (
     <RenderOptions seeds={form.seeds} onSeeds={form.setSeeds} each={form.total > form.seeds}
       fromSeed={form.hasSeed ? { seed: form.one?.seed, checked: form.fromSeed, fits: form.isSeedFree, onChange: form.setSameSeed } : null}
-      snap={{ checked: form.snap, onChange: form.setSnap }}
+      snap={{ checked: form.snap, onChange: form.setSnap }} backdrop={{ choice: form.backdrop, prompts: [form.instruction] }}
       enhancer={form.isEnhanced ? { checked: form.skipEnhancer, onChange: form.setSkipEnhancer } : null}
       knobs={knobsOption(form.knobs)} />
   );
@@ -243,7 +247,7 @@ export function EditFields({ form }: { form: EditForm }): JSX.Element {
 export function bodyOf(form: EditForm, images: string[]): Record<string, unknown> {
   return {
     workflow: form.workflow, images, instruction: form.instruction.trim(), seeds: form.seeds,
-    tags: [form.mode.tag], ...knobsBody(form.knobs),
+    tags: [form.mode.tag], ...knobsBody(form.knobs), backdrop: form.backdrop.value,
     ...(form.slots.length ? { slots: slotsBody(form.slots, form.pictureSlots.chosen) } : {}),
     ...(form.mode.isVariant ? { variant: true } : {}),
     ...(form.fromSeed ? { seed: form.one?.seed } : {}),

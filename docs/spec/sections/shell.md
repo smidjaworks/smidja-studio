@@ -255,8 +255,10 @@ another branch.
   host only, so a host moved or mistyped is never sent it; removing a host forgets its key) and
   never answered (`comfy_key_set` says whether the host in use has one). A host that will not
   take the key is not *not reachable*: the status reads *key refused* (`comfy.key_refused`) or
-  *needs a key* (`comfy.key_needed`), here and on connections. Then the group *pipelines*, the
-  workflow folder. A search still finds *ComfyUI host* (a `SelectBox` of the saved hosts, which
+  *needs a key* (`comfy.key_needed`), here and on connections. Then the group *renders*, *background
+  colour for sprites* (`render_backdrop`, magenta to start with; a swatch and a list, `BackdropPicker`; a colour being
+  dragged is kept once it stands still), what every maker of pictures starts from ([generate](generate.md));
+  and *pipelines*, the workflow folder. A search still finds *ComfyUI host* (a `SelectBox` of the saved hosts, which
   puts the one picked in use) and the key (`useComfyKey`, for the host in use).
   **LLM** (`LlmPage`): the head holds the connection in use's `Status` pill and *test*; a group
   *LLM connections*, a row per saved connection (`llm_connections: [{id, name, provider, base_url,

@@ -17,6 +17,9 @@ import { joined } from "../lib/format.js";
 import { usePref } from "../lib/prefs.js";
 import { t, tn } from "../lib/i18n.js";
 import { SNAP_COLOURS } from "./edit_render.js";
+import { backdropSummary } from "./backdrop.js";
+import type { BackdropChoice } from "./backdrop.js";
+import { BackdropField } from "./backdrop_field.js";
 
 // The seeds a maker offers, the same everywhere.
 export const SEED_CHOICES = [1, 2, 4, 8];
@@ -28,6 +31,9 @@ type SeedTick = Tick & { seed: number | null | undefined; fits: boolean };
 // Snapping: `label` when the colours are not "its" (a set's, a reference's).
 type SnapChoice = Tick & { label?: string };
 
+// The background asked for, and the words these renders send (they may name their own).
+type BackdropAsked = { choice: BackdropChoice; prompts: ReadonlyArray<string> };
+
 type RenderOptionsProps = {
   seeds: number;
   onSeeds: (count: number) => void;
@@ -37,6 +43,8 @@ type RenderOptionsProps = {
   oneSeed?: boolean;
   fromSeed?: SeedTick | null;
   snap?: SnapChoice | null;
+  // Only a maker of pictures has it: a clip keeps its picture's.
+  backdrop?: BackdropAsked | null;
   // Only a pipeline with a prompt enhancer has it.
   enhancer?: Tick | null;
   // More knobs: their fields under the seeds, and what the bar says of them.
@@ -46,11 +54,12 @@ type RenderOptionsProps = {
 
 
 // What the folded bar says: every knob the maker has, in the order they are drawn.
-function optionsSummary({ seeds, oneSeed, fromSeed, snap, enhancer, knobs }: RenderOptionsProps): string {
+function optionsSummary({ seeds, oneSeed, fromSeed, snap, enhancer, knobs, backdrop }: RenderOptionsProps): string {
   return joined(
     tn(oneSeed ? 1 : seeds, "{n} seed", "{n} seeds"),
     fromSeed ? (fromSeed.checked && fromSeed.fits ? t("from its seed") : t("new seeds")) : "",
     ...(knobs ? knobs.summary : []),
+    backdrop ? backdropSummary(backdrop.choice.value) : "",
     snap ? (snap.checked ? t("snapped to its colours") : t("snap off")) : "",
     enhancer ? (enhancer.checked ? t("enhancer skipped") : t("enhancer on")) : "",
   );
@@ -85,7 +94,7 @@ export const EnhancerTick = ({ checked, onChange }: Tick): JSX.Element => (
     onChange={(event) => onChange(checkedOf(event))} />);
 
 export function RenderOptions(props: RenderOptionsProps): JSX.Element {
-  const { seeds, onSeeds, each = false, oneSeed = false, fromSeed, snap, enhancer, knobs, children } = props;
+  const { seeds, onSeeds, each = false, oneSeed = false, fromSeed, snap, enhancer, knobs, backdrop, children } = props;
   const [isOpen, setOpen] = usePref("render_options.open", false, { scope: "global" });
   const seedsLabel = each ? t("seeds each") : t("seeds");
   return (
@@ -95,6 +104,8 @@ export function RenderOptions(props: RenderOptionsProps): JSX.Element {
           options={SEED_CHOICES.map((count) => [count, String(count)] as [number, string])} />
         {oneSeed && <span class="hint">{t("one seed for all, so they stay alike")}</span>}</div>
       {knobs?.fields}
+      {backdrop && <div class="ropt-seeds"><span class="ropt-cap">{t("background")}<HelpTip title={t("background")} guide={{ page: "app-assets", anchor: "background" }} /></span>
+        <BackdropField backdrop={backdrop.choice} prompts={backdrop.prompts} none={t("keep its background")} /></div>}
       {fromSeed && fromSeed.seed != null && <SeedRow fromSeed={fromSeed} seeds={seeds} />}
       {snap && <SnapTick {...snap} />}
       {enhancer && <div class="ropt-tick row gap-10"><EnhancerTick {...enhancer} /></div>}

@@ -866,4 +866,18 @@ export default {
   "{name}, starred": "{name}, s hvězdičkou",
   "{name}, chosen": "{name}, vybráno",
   "{name}, chosen {n}": "{name}, vybráno jako {n}.",
+  // ---- the background a render is asked for (shared/backdrop_field.tsx) --------------------
+  "magenta": "purpurová",
+  "background colour": "barva pozadí",
+  "your default": "tvoje výchozí",
+  "another colour…": "jiná barva…",
+  "keep its background": "nechat jeho pozadí",
+  "leave it to the prompt": "nechat na promptu",
+  "background kept": "pozadí beze změny",
+  "on {colour}": "na pozadí: {colour}",
+  "the prompt names its own background, so this one is not added": "prompt si říká o vlastní pozadí, takže se tohle nepřidá",
+  "the prompts name their own background, so this one is not added": "prompty si říkají o vlastní pozadí, takže se tohle nepřidá",
+  "{n} of {count} prompts name their own background": "vlastní pozadí má v textu {n} z {count} promptů",
+  "the picture's own": "pozadí obrázku",
+  "a clip keeps the background of the picture it starts from": "klip si nechá pozadí obrázku, ze kterého vychází",
 };

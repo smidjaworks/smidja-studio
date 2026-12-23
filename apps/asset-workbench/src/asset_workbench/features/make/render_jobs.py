@@ -36,7 +36,7 @@ from ...services.comfy_service import SEED_LIMIT, prompt_enhancer
 from ...services.media_knobs import media_knobs
 from ...services.progress import Job
 from ...services.references import is_ref, ref_id, store_reference
-from .backdrop import Backdrop, filled_png, snap_colours, with_backdrop
+from .backdrop import Backdrop, filled_png, snap_colours, still_asked, with_backdrop
 from .clip_canvas import ClipCanvas, canvas_png, check_fits, nearest_aspect
 from .edit_slots import check_held, check_slots, slot_sources
 from .generate_stage import source_ids
@@ -734,7 +734,7 @@ class RenderJobs:
                 should_stop=job.should_stop,
                 gate=job.gate,
             )
-            self._snap(body.snap, result["run_image_ids"], body.backdrop)
+            self._snap(body.snap, result["run_image_ids"], still_asked(prompts, body.backdrop))
             result = {**result, "last_run": studio.generate.note_job(entry_id)}
             if result.get("stopped") or result.get("aborted") or result.get("not_rendered"):
                 studio.generate.note_unfinished(job.items())
@@ -982,7 +982,7 @@ class RenderJobs:
                 merge=False,
             )
             made = result["run_image_ids"]
-            self._snap(prepared["colors"], made, body.backdrop)
+            self._snap(prepared["colors"], made, still_asked([body.instruction], body.backdrop))
             if body.set is not None:
                 # Pictures are linked as they are held (`source_renders`); frames of a set here.
                 self._link_edits(body.set, made)

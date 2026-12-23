@@ -14,6 +14,7 @@ import { Segmented } from "../../ui/toggles.js";
 import { AskDown, AskFrame } from "../../shared/ask_bar.js";
 import { pipelineLabel } from "../../shared/edit_render.js";
 import { editPicture } from "../../shared/make_list.js";
+import { PictureBackdrop } from "../../shared/backdrop_field.js";
 import { SEED_CHOICES } from "../../shared/render_options.js";
 import { AskKnobs } from "../build/moves_ask.js";
 import { SheetStatus, isBuilding } from "../build/moves_sheet.js";
@@ -44,6 +45,7 @@ function MovesHow({ works }: { works: PictureMoves }): JSX.Element {
           options={SEED_CHOICES.map((count) => [count, String(count)] as [number, string])} /></Captioned>
         <Captioned label={t("seed")}><SelectBox label={t("seed")} value={ask.fromSeed ? "own" : "new"} options={seeds}
           onChange={(event) => knobs.setSameSeed(event.currentTarget.value === "own")} /></Captioned>
+        <Captioned label={t("background")}><PictureBackdrop colour={ask.picture.corner} /></Captioned>
       </div>
       <UnwantedField moves={moves} ask={ask} />
     </div>

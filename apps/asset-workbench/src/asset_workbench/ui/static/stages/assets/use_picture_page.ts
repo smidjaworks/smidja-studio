@@ -67,7 +67,8 @@ export function useAskSides(host: PictureHost, item: Entry, form: EditForm, draf
   const ask = (ids: ReadonlyArray<SideId>) => action.run(async () => {
     const source = pictureSource(item, host.isHere(item));
     const image = await heldId(source);
-    const knobs = { workflow: form.workflow, seeds: form.seeds, fromSeed: form.fromSeed, isEnhanced: form.isEnhanced, skipEnhancer: form.skipEnhancer, snap: form.snap, edit: knobsBody(form.knobs) };
+    const knobs = { workflow: form.workflow, seeds: form.seeds, fromSeed: form.fromSeed, isEnhanced: form.isEnhanced, skipEnhancer: form.skipEnhancer, snap: form.snap,
+      backdrop: form.backdrop.value, edit: knobsBody(form.knobs) };
     for (const side of asked(ids)) {
       askBeside(track, t("{name} · {side} view", { name: source.name, side: sideText(side.id) }), viewBody(source, image, side, knobs, null),
         { sources: [item.id], total: form.seeds, side: side.id }, host.fail);

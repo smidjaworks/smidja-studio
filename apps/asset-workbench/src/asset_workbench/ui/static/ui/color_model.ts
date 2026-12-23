@@ -49,6 +49,18 @@ function hsvToRgb({ h, s, v }: Hsv): Rgb {
 
 export const hsvHex = (hsv: Hsv): string => toHex(hsvToRgb(hsv));
 
+// Magenta's and green's hues, how far a render may stray from them, and how full it stays.
+const KEY_HUES = [300, 120];
+const KEY_HUE_SPAN = 15;
+const KEY_LEAST = { s: 80, v: 70 };
+
+/** Whether a colour is one no sprite is likely to hold: a full magenta or green, the colours a
+ * background is asked for to be keyed. */
+export function isKeyColour(rgb: Rgb): boolean {
+  const { h, s, v } = rgbToHsv(rgb);
+  return s >= KEY_LEAST.s && v >= KEY_LEAST.v && KEY_HUES.some((hue) => Math.abs(h - hue) <= KEY_HUE_SPAN);
+}
+
 // A grey has no hue and black no saturation either, so those are kept from where the picker was.
 export function hsvToward(rgb: Rgb, was: Hsv): Hsv {
   const next = rgbToHsv(rgb);

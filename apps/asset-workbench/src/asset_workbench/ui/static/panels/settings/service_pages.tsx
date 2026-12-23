@@ -60,15 +60,19 @@ export function LlmPage({ state, section }: PageProps): JSX.Element {
 // The rows settings › ComfyUI draws as a list of its own: the host in use is a saved host, and a
 // hosted one's key goes in its host's dialog (both rows are still found by a search).
 const HOST_ROWS = ["comfy_host", "comfy_api_key"];
+// What renders ask for, apart from where pipelines are kept.
+const RENDER_ROWS = ["render_backdrop"];
 
-// Settings › ComfyUI (canvas Fn4GGNfo, H1-hosts): every host kept (host_list.tsx), then the
-// pipelines' folder.
+// Settings › ComfyUI (canvas Fn4GGNfo, H1-hosts): every host kept (host_list.tsx), what renders
+// ask for, then the pipelines' folder.
 export function ComfyPage({ state, section }: PageProps): JSX.Element {
+  const rows = rowsOf(state, section.id).filter((row) => !HOST_ROWS.includes(row.id));
   return (
     <>
       <SectionHead section={section} />
       <HostList state={state} />
-      <RowGroup state={state} label={t("pipelines")} rows={rowsOf(state, section.id).filter((row) => !HOST_ROWS.includes(row.id))} />
+      <RowGroup titled state={state} label={t("renders")} rows={rows.filter((row) => RENDER_ROWS.includes(row.id))} />
+      <RowGroup state={state} label={t("pipelines")} rows={rows.filter((row) => !RENDER_ROWS.includes(row.id))} />
     </>
   );
 }

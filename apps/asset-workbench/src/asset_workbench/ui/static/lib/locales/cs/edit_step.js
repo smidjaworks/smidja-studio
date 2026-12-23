@@ -452,4 +452,7 @@ export default {
   "{n} frames checked: what you do goes to them and this one": { one: "{n} označený snímek: vše, co uděláš, platí pro něj i pro tento", few: "{n} označené snímky: vše, co uděláš, platí pro ně i pro tento", other: "{n} označených snímků: vše, co uděláš, platí pro ně i pro tento" },
   "{n} of {count} checked": "označeno {n} z {count}",
   "{size}, as it came.": "{size}, jak přišla.",
+  // A frame on a colour made to be keyed (panel_background.tsx).
+  "the background is {colour}, a colour made to be removed: the gaps inside the character can go too": "pozadí je {colour}, barva určená k odebrání: můžou zmizet i mezery uvnitř postavy",
+  "remove it everywhere": "odebrat ji všude",
 };

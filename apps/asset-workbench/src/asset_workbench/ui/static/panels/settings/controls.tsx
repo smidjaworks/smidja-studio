@@ -8,6 +8,7 @@
 
 import { joined, timeText } from "../../lib/format.js";
 import type { JSX } from "preact";
+import { useEffect, useRef } from "../../vendor/hooks.module.js";
 import { useBanner } from "../../ui/banner.js";
 import { Segmented, Switch, checkedOf } from "../../ui/toggles.js";
 import { HelpTip } from "../../ui/help_tip.js";
@@ -28,6 +29,7 @@ import { language, LANGUAGES, t, tw } from "../../lib/i18n.js";
 import type { Language } from "../../lib/i18n.js";
 import { setLanguage } from "../../lib/language.js";
 import { downWord } from "../../state/comfy.js";
+import { BackdropPicker } from "../../shared/backdrop_field.js";
 import { ForgesControl } from "./forges.js";
 import { SOUND_ROWS, SoundControl } from "./sound_rows.js";
 import { TAVILY, searchKeyHeld } from "./services.js";
@@ -109,6 +111,26 @@ function ChipsSetting({ state, row }: ControlProps): JSX.Element {
     onChange={(next: string[]) => { if (next.length || row.none_ok) state.formState.pick(row.id, next); }} />;
 }
 
+// How long a colour being dragged in the picker stands still before it is kept.
+const COLOUR_KEPT_MS = 400;
+
+// The background colour renders ask for: a name is kept at once, a colour of one's own once it
+// stops moving (or the page is left).
+function BackdropSetting({ state, row }: ControlProps): JSX.Element {
+  const { setField, pick } = state.formState;
+  const waiting = useRef<{ timer: ReturnType<typeof setTimeout>; keep: () => void } | null>(null);
+  const settle = (): void => { const now = waiting.current; waiting.current = null; if (now) { clearTimeout(now.timer); now.keep(); } };
+  useEffect(() => settle, []);
+  const change = (value: string): void => {
+    if (waiting.current) clearTimeout(waiting.current.timer);
+    waiting.current = null;
+    if (!value.startsWith("#")) { pick(row.id, value); return; }
+    setField(row.id, value);
+    waiting.current = { timer: setTimeout(settle, COLOUR_KEPT_MS), keep: () => pick(row.id, value) };
+  };
+  return <BackdropPicker label={tw(row.label)} value={textValue(state, row.id)} onChange={change} none={t("none")} />;
+}
+
 // The control a described row's kind implies.
 function KindControl({ state, row }: ControlProps): JSX.Element | null {
   const { setField, keepField, pick } = state.formState;
@@ -123,6 +145,7 @@ function KindControl({ state, row }: ControlProps): JSX.Element | null {
     return <SelectBox label={tw(row.label)} value={(valueOf(state, row.id) as string | undefined) ?? row.options?.[0]?.value}
       options={(row.options ?? []).map((option) => [option.value, tw(option.label)])} onChange={(e) => pick(row.id, e.currentTarget.value)} />;
   }
+  if (row.kind === "backdrop") return <BackdropSetting state={state} row={row} />;
   if (row.kind === "chips") return <ChipsSetting state={state} row={row} />;
   if (row.kind === "switch") return <Switch ariaLabel={tw(row.label)} checked={!!valueOf(state, row.id)} onChange={(e) => pick(row.id, checkedOf(e))} />; // a switch is a check box
   if (row.kind === "check grid") {

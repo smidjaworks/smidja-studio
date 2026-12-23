@@ -46,7 +46,8 @@ export type TileContext = {
 type TileMarksProps = { item: Entry; list: AssetsList; isBadged: boolean; workflows: ReadonlyArray<Workflow>; at: number };
 
 // What lies over a tile: its number in a set being built, the review dot, the badge of the pipeline
-// that made it (while what is shown came from more than one), a busy background's warning.
+// that made it (while what is shown came from more than one), and a warning of a busy background, or of one
+// that is not the colour asked for.
 function TileMarks({ item, list, isBadged, workflows, at }: TileMarksProps): JSX.Element {
   const pipeline = pipelineOf(item);
   const busy = list.busyOf(item);
@@ -58,6 +59,8 @@ function TileMarks({ item, list, isBadged, workflows, at }: TileMarksProps): JSX
       {busy && busy.busy && <span class="busy-badge"
         title={t("busy background: {n}% of the border is off its main colour, so edit's sampled key will leave some of it",
           { n: Math.round(busy.off * 100) })}>{t("busy bg")}</span>}
+      {busy?.missed && <span class="busy-badge"
+        title={t("the background is {colour}, not the colour asked for; edit's key still samples it", { colour: busy.colour })}>{t("other bg")}</span>}
     </>
   );
 }

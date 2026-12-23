@@ -51,7 +51,7 @@ A tile is its picture, one line under it (what it says and **keep**) and its tag
 
 **show…** picks what the tiles say here: title, seed, kind, date, size (px), file size, pipeline, tab, kept and star. Your choice is remembered. **reset to defaults** goes back to what settings › tiles and viewer says for every place.
 
-A tile may carry a *busy bg* warning. It means the picture's border is not one flat colour, so removing the background later will leave some of it behind.
+A tile may carry a *busy bg* warning. It means the picture's border is not one flat colour, so removing the background later will leave some of it behind. *other bg* means the background is flat, but not in the colour you asked for; it can still be removed, though parts of the character in a similar colour may go with it.
 
 A clip's tile plays the clip in place while you point at it, looping and muted (unless you let previews play sound in settings › **sound**), with how far it is at the tile's foot. If your system asks for reduced motion, it plays from the play mark on the tile instead. An animation's tile shows its first frame and plays the same way while you point at it.
 
@@ -356,6 +356,14 @@ Edit…, change view and a frame set's edit can send a big picture smaller. Each
 
 What comes back is the size sent, unless you type a size in **size back**. A Qwen-Image 2.1 edit always answers at the size it was sent, so for it the longest side is the size of the results.
 
+#### Background
+
+> help: The colour asked for behind the character, so it is easy to remove afterwards, or the background the picture has now.
+
+It starts at the colour set in settings › **ComfyUI**, magenta unless you changed it, and a choice here is for these renders only. **Keep its background** asks for nothing, and is what **change a colour…**, **remove…** and **fix hands** start from, since they change only a part of the picture. If your words name a background, they win. A picture that is already cut out is laid on the colour before it is sent.
+
+Make moves shows **the picture's own** instead: a clip begins with your picture, so it keeps that background. To get clips on magenta, make the picture on magenta first. [Background colour](app-generate.md#background-colour) says more about which colour to choose.
+
 #### Start from its seed
 
 > help: The first result starts from the seed the picture was made with, and the others follow it, so the results stay closest to the picture.
@@ -380,7 +388,7 @@ The tick shows only for a pipeline that has such a model. Leave the tick off, so
 
 In make moves, **as the picture** keeps the picture's own size, and is what you get if you change nothing. **square**, **16:9** or your **own** width and height give the character room to reach, walk or jump. The canvas is never smaller than the picture.
 
-With a larger canvas, two more settings appear. **where the character sits** places the picture on the canvas, with the feet on the bottom edge unless you move it. **fill** says what is round the picture: white, its corner colour, or transparent. Most clip pipelines see transparent as black.
+With a larger canvas, two more settings appear. **where the character sits** places the picture on the canvas, with the feet on the bottom edge unless you move it. **fill** says what is round the picture: its corner colour, so the room and the picture are one background, white, or transparent. Most clip pipelines see transparent as black.
 
 ## History
 

@@ -53,7 +53,8 @@ function useScope(e: Editor) {
 function useFramesForm(e: Editor, frames: number[]): EditForm {
   const set = e.version?.set ?? "";
   const pictures: EditPicture[] = frames.map((index) => ({ key: String(index), thumb: routes.sourceUrl(index, 128, e.stage.revision) }));
-  const form = useEditForm(pictures, EDIT_MODE, drafts.get(set) ?? lastWords(e));
+  // The new frames go back among the set's others, so they keep the set's background.
+  const form = useEditForm(pictures, EDIT_MODE, drafts.get(set) ?? lastWords(e), false, true);
   const each = frames.length > 1 ? 1 : form.seeds;
   return { ...form, seeds: each, total: frames.length * each, setInstruction: (words) => { drafts.set(set, words); form.setInstruction(words); } };
 }

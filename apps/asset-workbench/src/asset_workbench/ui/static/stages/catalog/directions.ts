@@ -21,6 +21,7 @@ import { startEdit, SNAP_COLOURS, canClip, canEdit } from "../../shared/edit_ren
 import { useWorkflowList, useWorkflowPref } from "../../shared/edit_workflows.js";
 import { directionLabel, directionText } from "../../shared/catalog_status.js";
 import { stillText, viewOf, viewText } from "../../shared/views.js";
+import { useBackdrop } from "../../shared/backdrop.js";
 import { cameraOf } from "../../shared/game_view.js";
 import type { View } from "../../shared/game_view.js";
 import { MIRROR } from "../../shared/assign_model.js";
@@ -119,7 +120,7 @@ function useKnobs() {
   const [start, setStart] = useState("1");
   const [snap, setSnap] = usePref("frame_edit.snap", true);
   const [tag, setTag] = usePref("directions.tag", true);
-  return { start, setStart, snap, setSnap, tag, setTag };
+  return { start, setStart, snap, setSnap, tag, setTag, backdrop: useBackdrop() };
 }
 
 // Everything the dialog shows and does: the set it makes from, the session, the place and its
@@ -169,7 +170,7 @@ function useRuns({ owner, type, act, reload, onClose }: DirectionsDialogProps, s
   };
   const renderView = (d: string) => startEdit(track, viewKey(d), {
     maker: "directions", workflow: state.editWf, set: base?.ref, frames: [Math.max(0, (Number(state.start) || 1) - 1)],
-    instruction: session.rows[d].instruction.trim(), seeds: SEEDS, ...(state.snap ? { snap: SNAP_COLOURS } : {}),
+    instruction: session.rows[d].instruction.trim(), seeds: SEEDS, backdrop: state.backdrop.value, ...(state.snap ? { snap: SNAP_COLOURS } : {}),
     label: `${label(d)} · view`,
   }, t("{name} · {side} view", { name: `${owner.name} ${type.name}`, side: directionText(d) }), SEEDS);
   // Step 1: the mirrors at once, and the views on the render line.

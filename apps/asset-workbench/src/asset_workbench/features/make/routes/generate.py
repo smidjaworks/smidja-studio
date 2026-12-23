@@ -58,7 +58,7 @@ from ...catalog.catalog_service import CatalogService
 from ..backgrounds import BackgroundCheck
 from ..character_use import CharacterUse, resolved_body
 from ..flows import render_and_wait
-from ..made_with import MadeAnswer, written_of
+from ..made_with import MadeAnswer, backdrop_of, written_of
 from ..more_like import FROM_ASSET
 from ..palette_use import PaletteUse, extract
 from ..render_asks import (
@@ -370,7 +370,7 @@ class PaletteExtractBody(BaseModel):
 def palette_extract(body: PaletteExtractBody, studio: Studio = Depends(get_studio)) -> dict:
     """The colours that stand for a held picture, for the palette's "from an image"."""
     picture = studio.generate.picture(body.image_id, "choose a picture to take colours from")
-    asked = hex_of((picture.get("made_with") or {}).get("backdrop"))
+    asked = hex_of(backdrop_of(picture))
     return {
         "colors": extract(Path(picture["file"]), body.colors, accents=body.accents, without=asked)
     }

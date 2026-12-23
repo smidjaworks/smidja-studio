@@ -135,7 +135,7 @@ Settings:
       type: string
       enum: [day, start, never]
       description: How often the latest release is asked for by itself (settings › updates).
-    backdrop:
+    render_backdrop:
       type: string
       pattern: '^(none|magenta|green|white|#[0-9a-f]{6})$'
       description: >-

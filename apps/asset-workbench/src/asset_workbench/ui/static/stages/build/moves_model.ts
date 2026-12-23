@@ -38,7 +38,7 @@ export const KEEPS = [
   { id: "camera", label: w("the camera does not move"), prompt: "move.keep.camera" },
   { id: "place", label: w("in place, does not travel"), prompt: "move.keep.place" },
   { id: "whole", label: w("whole body in frame"), prompt: "move.keep.whole" },
-  { id: "plain", label: w("plain white background"), prompt: "move.keep.plain" },
+  { id: "plain", label: w("plain background"), prompt: "move.keep.plain" },
 ];
 
 export type AnimType = Schema<"AnimType">;

@@ -151,7 +151,8 @@ chosen step's form below, the planner a band at the foot).
   a sheet and an animation (`loop`), each through the build flow as the build pages save, never
   changing the set the person has open (`extract` names its set after the run, `-2` when that is
   taken, and `remove_bg`, `clean` and `size` each save the next version of the set they are handed,
-  answering the set, its frames and the version); `assign` (catalog) puts what
+  answering the set, its frames and the version; `remove_bg` takes `everywhere`, for a background far
+  from the sprite's colours); a step that renders asks for the background in settings; `assign` (catalog) puts what
   was made into a catalog slot; the refine loop's `refine.*` (refine), which run only in a run
   their owner asks for (`steps.is_owned`): they are not listed nor offered to the planner, and
   check in no other plan. A step's `schema` is its

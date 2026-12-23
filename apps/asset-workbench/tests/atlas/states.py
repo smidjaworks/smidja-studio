@@ -97,6 +97,8 @@ def _settings() -> list[State]:
           "#/settings/comfyui", button(re.compile("^more for"))),
         s("settings-comfyui-add-host", "settings", "settings › comfyui › add a host",
           "#/settings/comfyui", button("add a host…")),
+        s("settings-comfyui-backdrop", "settings", "settings › comfyui › the background colours",
+          "#/settings/comfyui", click('.set-row [role="combobox"][aria-label="background colour for sprites"]')),
         s("settings-llm-add-connection", "settings", "settings › llm › add a connection",
           "#/settings/llm", button("add a connection…")),
     ]  # fmt: skip
@@ -251,6 +253,8 @@ GENERATE = [
     s("generate-refine", "generate", "refine a prompt", f"{GEN}/prompts", button("refine this prompt")),
     s("generate-rewrite", "generate", "rewrite a prompt", f"{GEN}/prompts",
       lambda page: page.locator(".prow").nth(1).get_by_title("rewrite this prompt").click()),
+    s("generate-backdrop", "generate", "step › render, the background colours", f"{GEN}/render",
+      click('.render-knobs [role="combobox"][aria-label="background"]')),
     s("generate-palette", "generate", "the palette fold", f"{GEN}/render", button(re.compile(r"^palette\s"))),
 ]  # fmt: skip
 

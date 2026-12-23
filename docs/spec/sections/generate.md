@@ -85,6 +85,18 @@ per setup, shown on every generate step.
   not its default wears `--accent-info`. Each has a pin; a pinned fold stays open (its head does
   not fold it). Which are open and pinned is the person's, for every project (the global pref
   `generate.folds`, as edit keeps `edit.docks`).
+- **Background** (canvas 2026-12-23): the last knob of the row, for an image pipeline only
+  (`BackdropField`, `shared/backdrop_field.tsx`; `features/make/backdrop.py`): *magenta*, *green*, *white*, a
+  colour of one's own, or *leave it to the prompt*. It starts at the setting `render_backdrop` ([shell](shell.md),
+  *your default* in the list) and a choice is the tab's (pref `backdrop`; choosing the default follows it again).
+  It is an argument, `backdrop`: `none`, `magenta`, `green`, `white` or `#rrggbb`, in every body that asks for
+  pictures (`/generate/queue`, a line's `prompts`, `items` and `edit`, `/generate/written-prompt`); left out, nothing
+  is asked, so a render from before it is made again as it was. The words (`backdrop.clause`) are added as the
+  prompt is sent, never to the prompt that is kept. A prompt that says *background* or *backdrop* itself wins and
+  gets nothing added: the control is off when every prompt does, and says how many when some do. What holds, first
+  to last: the prompt's own, the choice, what the kind of work starts from, the setting. The render keeps it in
+  `made_with.backdrop`, so again, retry, more like this and a resumed render ask the same. A palette's snap keeps the
+  colour among those it moves pixels to, and *from an image* leaves it out of the colours it finds.
 - **Knobs**: size (`W×H`, typed with × or x), seed and seed strategy (`increment`, ...), seed scope, images per
   prompt (max 64), and the workflow's optional parameters (`/generate/params`, read once their
   fold is first opened and kept while it is folded again; only those changed from the workflow's

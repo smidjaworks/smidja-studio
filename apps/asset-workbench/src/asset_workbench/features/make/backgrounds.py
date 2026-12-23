@@ -19,6 +19,7 @@ from background_remover import border_flatness
 from background_remover.color import BUSY_SHARE
 
 from ...backdrops import hex_of
+from .made_with import backdrop_of
 from .palette_use import to_rgb
 
 # The copy the border is read from: plenty to tell a flat border from a busy one.
@@ -81,6 +82,5 @@ class BackgroundCheck:
                     continue
                 with self._lock:
                     self._seen[key] = found
-            asked = (image.get("made_with") or {}).get("backdrop")
-            out[image["id"]] = {**found, "missed": missed(found, asked)}
+            out[image["id"]] = {**found, "missed": missed(found, backdrop_of(image))}
         return out

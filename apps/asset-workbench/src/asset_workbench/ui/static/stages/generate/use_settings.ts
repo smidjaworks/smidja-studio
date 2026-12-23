@@ -15,6 +15,9 @@ import type { KnobValues } from "../generate_knobs.js";
 import type { Workflow } from "../generate_tabs.js";
 import { STRATEGIES, useRenderParams } from "../../shared/render_params.js";
 import type { RenderParams } from "../../shared/render_params.js";
+import { useBackdropDefault } from "../../state/backdrop_default.js";
+import { NO_BACKDROP } from "../../shared/backdrop.js";
+import type { BackdropChoice } from "../../shared/backdrop.js";
 import { SCOPES, sizeName } from "./generate_model.js";
 
 const NONE_HIDDEN: ReadonlySet<string> = new Set<string>();
@@ -24,6 +27,8 @@ type Recipe = NonNullable<Answer<"getCoverage">["recipe"]>;
 // The recipe when the tab took it from an asset ("more like this") and is still on its pipeline.
 export const assetRecipe = (recipe: Recipe | null, pipeline: string | null | undefined): Recipe | null =>
   (recipe?.from_asset && recipe.workflow === pipeline ? recipe : null);
+
+const isBackdrop = (value: unknown): boolean => value === null || typeof value === "string";
 
 const isCharacter = (value: unknown): boolean =>
   value === null || (typeof value === "object" && typeof (value as { id?: unknown }).id === "string");
@@ -39,7 +44,9 @@ function useTabPrefs(tab: string) {
   const [asked, setAsked] = usePref<CharacterUse | null>(tk("character"), mainPref("character", null, isCharacter), { valid: isCharacter });
   // Off until switched on; the colours and where they go are the project's, kept between visits.
   const [palette, setPalette] = usePref<Palette>(tk("palette"), mainPref("palette", PALETTE_OFF, validPalette), { valid: validPalette });
-  return { tk, strategy, setStrategy, scope, setScope, asked, setAsked, palette, setPalette };
+  // A background chosen for this tab's renders; null follows the setting.
+  const [chosenBackdrop, setBackdrop] = usePref<string | null>(tk("backdrop"), null, { valid: isBackdrop });
+  return { tk, chosenBackdrop, setBackdrop, strategy, setStrategy, scope, setScope, asked, setAsked, palette, setPalette };
 }
 
 // Come back to what this project last chose, else what its last render used, else the last
@@ -90,7 +97,13 @@ export function useSettings(tab: string, pipeline: string | null | undefined, pr
   const media = useMediaKnobs(pipeline, preset, remembered.recipe);
   const [seed, setSeed] = useState<number | string>(0);
   const { asked } = prefs;
-  return { ...prefs, ...remembered, ...media, characters, seed, setSeed,
+  const setting = useBackdropDefault();
+  // A choice that is the setting's own follows it from then on.
+  const backdrop: BackdropChoice = { value: prefs.chosenBackdrop ?? setting, setting, follow: () => {},
+    choose: (value) => prefs.setBackdrop(value === setting ? null : value) };
+  return { ...prefs, ...remembered, ...media, characters, seed, setSeed, backdrop,
+    // What is sent: a clip or a track is asked nothing of its background.
+    sentBackdrop: kind === "image" ? backdrop.value : NO_BACKDROP,
     character: asked && characters.find((each) => each.id === asked.id) ? asked : null };
 }
 

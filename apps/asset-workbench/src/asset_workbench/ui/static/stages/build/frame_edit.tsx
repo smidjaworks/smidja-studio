@@ -44,6 +44,7 @@ import * as api from "../../lib/api.js";
 import { useEditPipeline } from "../../shared/edit_workflows.js";
 import { EditPipelineField } from "../../shared/pipeline_needs.js";
 import { RenderOptions } from "../../shared/render_options.js";
+import { useBackdrop } from "../../shared/backdrop.js";
 import { sendBody, sendOption, useSendSide } from "../../shared/send_side.js";
 import type { SendSide } from "../../shared/send_side.js";
 import { t, tn, tw } from "../../lib/i18n.js";
@@ -91,9 +92,10 @@ function useEditAsk(first: number) {
   const [snap, setSnap] = usePref("frame_edit.snap", true);
   // The instruction straight to the model, past a prompt enhancer: the slow part of a Qwen edit.
   const [skipEnhancer, setSkipEnhancer] = usePref("frame_edit.skip_enhancer", true);
+  const backdrop = useBackdrop();
   // A preset's name suggests the new set's.
-  const choose = (preset: EditPreset) => { setInstruction(presetText(preset)); setSuffix(preset.name); };
-  return { instruction, setInstruction, suffix, mode, setMode, frame, setFrame, seeds, setSeeds, snap, setSnap, skipEnhancer, setSkipEnhancer, choose };
+  const choose = (preset: EditPreset) => { setInstruction(presetText(preset)); setSuffix(preset.name); backdrop.follow(preset.prompt); };
+  return { instruction, setInstruction, suffix, mode, setMode, frame, setFrame, seeds, setSeeds, snap, setSnap, skipEnhancer, setSkipEnhancer, backdrop, choose };
 }
 
 type Ask = ReturnType<typeof useEditAsk>;
@@ -116,7 +118,7 @@ function EditAsk({ set, count, first, onClose, onAsk }: EditAskProps): JSX.Eleme
   const isComfyDown = useComfyDown(); // the edit renders: off while ComfyUI is down, the notice says why
   const isEnhanced = !!(workflows || []).find((pipeline) => pipeline.ref === workflow)?.enhancer;
   const send = () => onAsk({
-    body: { workflow, set, frames, instruction: instruction.trim(), seeds: perFrame,
+    body: { workflow, set, frames, instruction: instruction.trim(), seeds: perFrame, backdrop: ask.backdrop.value,
       ...(pictureSlots.slots.length ? { slots: slotsBody(pictureSlots.slots, pictureSlots.chosen) } : {}),
       ...(ask.snap ? { snap: SNAP_COLOURS } : {}), ...(isEnhanced && ask.skipEnhancer ? { skip_enhancer: true } : {}), ...sendBody(sendSide) },
     one: mode === "one", name: `${set}-${ask.suffix}`, total,
@@ -178,6 +180,7 @@ function AskFields({ ask, count, isEnhanced, sendSide }: { ask: Ask; count: numb
         : t("several: one seed for all, and the results in order")}</span>
       <RenderOptions seeds={seeds} onSeeds={setSeeds} oneSeed={mode === "all"}
         snap={{ checked: snap, onChange: setSnap, label: t("snap to the set's colours ({n}, from the frame sent first)", { n: SNAP_COLOURS }) }}
+        backdrop={{ choice: ask.backdrop, prompts: [instruction] }}
         enhancer={isEnhanced ? { checked: skipEnhancer, onChange: setSkipEnhancer } : null} knobs={sendOption(sendSide)} />
     </>
   );

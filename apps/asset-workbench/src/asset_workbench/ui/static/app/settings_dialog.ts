@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { SETTINGS_PLACE } from "../lib/route.js";
 import { setShowDefaults } from "../lib/show_parts.js";
+import { takeBackdropDefault } from "../state/backdrop_default.js";
 import { takeModelSettings } from "../state/llm.js";
 import { takeSavedServices } from "../state/saved_services.js";
 import { useBanner } from "../ui/banner.js";
@@ -62,6 +63,8 @@ export function useSettingsDialog(start: Start) {
   // Whether a model is ready, for every action that asks one (state/llm.tsx): from the settings as
   // held here, read again when the dialog closes (a test there is remembered by the server only).
   useEffect(() => { takeModelSettings(settings); }, [settings]);
+  // The background colour renders ask for by default (state/backdrop_default.ts).
+  useEffect(() => { takeBackdropDefault(settings); }, [settings]);
   // The saved hosts and connections, for the status bar's panel to switch between (state/saved_services.ts).
   useEffect(() => { takeSavedServices(settings, setSettings); }, [settings]);
   const wasOpen = useRef(false);

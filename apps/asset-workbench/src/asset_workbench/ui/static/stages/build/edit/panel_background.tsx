@@ -188,6 +188,18 @@ function MethodKnobs({ bg, setBg }: BgKnobsProps): JSX.Element {
 
 type MoreKnobsProps = BgKnobsProps & { more: boolean; onToggleMore: () => void };
 
+// A frame on a full magenta or green: nothing in the character is that colour, so the gaps between
+// its limbs may go too. Offered, never set: it is one press, and gone once *everywhere* is on.
+function EverywhereOffer({ bg, setBg, backdrop }: BgKnobsProps & { backdrop: string | null }): JSX.Element | null {
+  if (!backdrop || bg.everywhere || bg.method === "outline") return null;
+  return (
+    <div>
+      <p class="panel-hint">{t("the background is {colour}, a colour made to be removed: the gaps inside the character can go too", { colour: backdrop })}</p>
+      <button type="button" class="btn text small" onClick={() => setBg({ everywhere: true })}>{t("remove it everywhere")}</button>
+    </div>
+  );
+}
+
 // The knobs seldom touched, behind "more".
 function MoreKnobs({ bg, setBg, more, onToggleMore }: MoreKnobsProps): JSX.Element {
   const { method } = bg;
@@ -242,6 +254,8 @@ function BgFoot({ busy, hasFrame, target, bgPreview, onTogglePreview, comparing,
 export type BackgroundTabProps = {
   bg: BgSettings; setBg: SetBg; busy: boolean; hasFrame: boolean; target: string;
   bgPreview: boolean; onTogglePreview: () => void; comparing: boolean; onToggleCompare: () => void; onRemove: () => void;
+  // The frame's background when it is a colour made to be keyed; null for any other.
+  backdrop: string | null;
   more: boolean; onToggleMore: () => void; derives: boolean; palette: () => string[]; sample: OnSample | null;
   keyed: KeyedBy; thumbKey: string; askRefused: AskRefused; refusedKey: string;
   // The set's next version, which the removal is saved as (null with no host, or a set without
@@ -260,6 +274,7 @@ export function BackgroundTab(props: BackgroundTabProps): JSX.Element {
       <GuideLine section={METHODS[bg.method] || METHODS.smooth} />
       {isKeyed(bg.method) && <KeyRow bg={bg} setBg={setBg} palette={palette} sample={sample} />}
       <MethodKnobs bg={bg} setBg={setBg} />
+      <EverywhereOffer bg={bg} setBg={setBg} backdrop={props.backdrop} />
       <MoreKnobs bg={bg} setBg={setBg} more={props.more} onToggleMore={props.onToggleMore} />
       <BgFoot {...props} />
     </Body>

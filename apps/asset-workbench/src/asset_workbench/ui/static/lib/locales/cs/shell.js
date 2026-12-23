@@ -676,4 +676,7 @@ export default {
   "remove {name} from the list?": "odebrat {name} ze seznamu?",
   "Its folder and everything in it stay on disk: {path}": "Její složka a vše v ní zůstane na disku: {path}",
   "open its folder again to bring it back": "otevřete její složku znovu a hra se vrátí",
+  // The background colour renders ask for (settings › ComfyUI).
+  "background colour for sprites": "barva pozadí pro sprity",
+  "asked for behind a new sprite, view, look or variation, so the background is easy to remove; a prompt that names its own background keeps it": "žádá se za nový sprite, pohled, vzhled nebo variaci, aby šlo pozadí snadno odebrat; prompt, který si říká o vlastní pozadí, si ho nechá",
 };

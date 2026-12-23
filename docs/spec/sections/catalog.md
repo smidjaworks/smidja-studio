@@ -535,7 +535,7 @@ with the game's camera when its view is set) and a clip prompt (prefilled from t
 description, the anim type and which way it moves; *draft with the writer* asks `POST
 /prompts/motion`), an edit pipeline (image, takes a picture; shared with edit with a pipeline's pref) and a
 clip pipeline (video, takes a picture; pref `directions.clip_workflow`), a start frame (frame 1 by
-default), snap the views to the set's colours, and tag the clips. The steps:
+default), the views' background ([generate](generate.md)), snap the views to the set's colours, and tag the clips. The steps:
 1. *make right, render the views*: each mirror is made at once and linked into its slot as
    `needs_review`; each edit + clip direction puts an `edit` render on the line (the start frame, 4
    seeds, labelled `<owner> · <type> · <direction> · view`).

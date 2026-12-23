@@ -76,6 +76,7 @@ One row holds what most renders need:
 - **size** is the picture's width and height.
 - **seed** is the number a render's random starting point is made from. The same seed with the same prompt and settings gives the same picture, which is what lets you repeat a run or change one thing at a time. The dice picks a random seed.
 - **seed strategy** and **seed scope** say how the seed changes during the run. They are described under *Seeds* below.
+- **background** is the colour asked for behind the subject. It is described under *Background colour* below.
 
 A video pipeline adds the clip's own settings: its size as an aspect ratio and megapixels, its length and its steps. The frame rate is shown but not set here; it is the workflow's.
 
@@ -114,6 +115,18 @@ Each strategy starts from the seed you set on the row. With **increment** the se
 Choose **image** and every picture gets a seed of its own, so no two start alike. Choose **prompt** and each prompt gets one seed; its pictures then differ only where the pipeline makes several at once. With **batch** the whole run shares a single seed, so every prompt starts from the same noise, which is handy when you want to see what the words alone change.
 
 A music pipeline has no seed scope: each track gets its own seed.
+
+### Background colour
+
+> help: The colour asked for behind the subject, so it is easy to remove afterwards. A prompt that names its own background keeps it.
+
+A sprite needs its background removed, and that works best when the background is a colour the character does not wear. So the app asks for **magenta** unless you say otherwise. You can choose **green** or **white**, or **another colour…** of your own: a purple wizard is better off on green. **Leave it to the prompt** asks for nothing, which is what you want for a landscape, a tile or anything else that is not a cut-out.
+
+You never have to write the background into the prompt, and the prompt you see stays as you wrote it. If you do write one, such as *in a dark forest background*, your words win and the colour is not added; the setting then says so.
+
+The choice belongs to the tab. To change what every new render starts from, set **background colour for sprites** in settings › **ComfyUI**. The same choice is in the bar and the dialogs that edit a picture, where it can also be **keep its background**.
+
+An image model does its best but does not always obey. A picture whose background came out in another colour says *other bg* on its tile in the assets. A strong colour can also tint soft edges; try another colour if you see it.
 
 ### Palette
 

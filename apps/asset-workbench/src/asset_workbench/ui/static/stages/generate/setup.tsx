@@ -8,6 +8,7 @@ import { Combo, Select } from "../../ui/select.js";
 import { Knob, NumberField } from "../../ui/fields.js";
 import { IconDice } from "../../ui/icons.js";
 import { HelpTip } from "../../ui/help_tip.js";
+import { BackdropField } from "../../shared/backdrop_field.js";
 import { KindTag, PipelineIcon, isPicture } from "../../shared/pipeline_kind.js";
 import type { Unit } from "../../shared/pipeline_kind.js";
 import { SourceField } from "../generate_sources.js";
@@ -61,15 +62,18 @@ function SourceSlots({ sources, prompts, images, blocking, missing }: SourcesPro
   </div>;
 }
 
-type KnobFieldsProps = { settings: Settings; unit: Unit };
+type KnobFieldsProps = { settings: Settings; unit: Unit; prompts: Prompt[] };
 
 // The seed's two choices are not obvious from their names: each has a "?" (canvas 2026-11-16, TA).
 const StrategyHelp = (): JSX.Element => <HelpTip title={t("seed strategy")} guide={{ page: "app-generate", anchor: "seed-strategy" }} />;
 
+const BackdropHelp = (): JSX.Element => <HelpTip title={t("background")} guide={{ page: "app-generate", anchor: "background-colour" }} />;
+
 const ScopeHelp = (): JSX.Element => <HelpTip title={t("seed scope")} guide={{ page: "app-generate", anchor: "seed-scope" }} />;
 
-// How many per prompt, the size (unless the aspect ratio sets it, or a track has none), the seed and its use.
-function KnobFields({ settings, unit }: KnobFieldsProps): JSX.Element {
+// How many per prompt, the size (unless the aspect ratio sets it, or a track has none), the seed and its use,
+// and the background a picture is asked for.
+function KnobFields({ settings, unit, prompts }: KnobFieldsProps): JSX.Element {
   const { knobs, kind, isAudio } = settings;
   return <div class="fields render-knobs">
     <NumberField label={unit.perPrompt} min="1" max={PER_PROMPT_MOST} unit={unit.many} value={settings.perPrompt}
@@ -88,6 +92,8 @@ function KnobFields({ settings, unit }: KnobFieldsProps): JSX.Element {
       onChange={(event) => settings.setStrategy(event.currentTarget.value)} />
     {!isAudio && <Select label={t("seed scope")} value={settings.scope} options={SCOPES} help={<ScopeHelp />}
       onChange={(event) => settings.setScope(event.currentTarget.value)} />}
+    {kind === "image" && <Knob label={<>{t("background")}<BackdropHelp /></>}>
+      <BackdropField backdrop={settings.backdrop} none={t("leave it to the prompt")} prompts={prompts.map((prompt) => prompt.prompt)} /></Knob>}
   </div>;
 }
 
@@ -113,6 +119,6 @@ export function RenderSetup({ pipeline, preset, settings, sources, prompts, imag
     {knobs && !isAudio && <ClipKnobs knobs={knobs} values={knobValues} onChange={setKnobValues} />}
     {knobs && isAudio && <TrackKnobs track={knobs.track} values={knobValues.track || {}}
       onChange={(track) => setKnobValues((now) => ({ ...now, track }))} />}
-    <KnobFields settings={settings} unit={unit} />
+    <KnobFields settings={settings} unit={unit} prompts={prompts} />
   </section>;
 }

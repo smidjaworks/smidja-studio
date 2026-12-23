@@ -17,6 +17,7 @@ import type { EditForm } from "./edit_pictures.js";
 import { changedWords } from "./edit_knobs.js";
 import { ParamInputs, SIZES, paramKey } from "./render_params.js";
 import { SendSideField } from "./send_side.js";
+import { BackdropField } from "./backdrop_field.js";
 import { EnhancerTick, SEED_CHOICES, SnapTick } from "./render_options.js";
 
 // The pipeline the form renders with, by its title; its file's name when the list has none.
@@ -82,6 +83,8 @@ export function AskHow({ form, isOneEach = false }: { form: EditForm; isOneEach?
     <div class="ask-how" role="group" aria-label={t("how it renders")}>
       <MainSettings form={form} isOneEach={isOneEach} />
       <div class="ask-how-row row">
+        <span class="ropt-seeds"><span class="ropt-cap">{t("background")}</span>
+          <BackdropField backdrop={form.backdrop} prompts={[form.instruction]} none={t("keep its background")} /></span>
         <SnapTick checked={form.snap} onChange={form.setSnap} />
         {form.isEnhanced && !form.mode.isVariant && <EnhancerTick checked={form.skipEnhancer} onChange={form.setSkipEnhancer} />}
         <span class="grow"></span>

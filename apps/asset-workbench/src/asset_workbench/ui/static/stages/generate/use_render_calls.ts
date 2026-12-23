@@ -41,6 +41,7 @@ function queueBody(parts: BodyParts): QueueBody {
   const body: QueueBody = {
     workflow: pipeline, size: settings.isAspectSized || isAudio ? null : sizeBody(settings.size) || null, seed: Number(settings.seed),
     seed_strategy: settings.strategy, seed_scope: isAudio ? "image" : settings.scope, images_per_prompt: perPromptOf(settings.perPrompt),
+    backdrop: settings.sentBackdrop,
   };
   const overrides = overridesBody(parts);
   if (Object.keys(overrides).length) body.overrides = overrides;
@@ -54,7 +55,7 @@ function queueBody(parts: BodyParts): QueueBody {
 function retryBody(parts: BodyParts, picked: ReadonlyArray<RetryItem>): Schema<"RetryBody"> {
   const { settings } = parts;
   const body: Schema<"RetryBody"> = {
-    workflow: parts.pipeline, size: settings.isAspectSized || settings.isAudio ? null : sizeBody(settings.size) || null,
+    workflow: parts.pipeline, size: settings.isAspectSized || settings.isAudio ? null : sizeBody(settings.size) || null, backdrop: settings.sentBackdrop,
     items: picked.map((item) => ({ prompt_index: item.prompt_index, image_index: item.image_index, seed: item.seed as number })), // a failed or unmade image carries its seed
   };
   if (parts.sources.sources.length) body.sources = sourcesBody(parts);

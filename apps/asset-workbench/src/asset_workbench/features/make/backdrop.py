@@ -9,6 +9,7 @@ an edit), and never to one that names a background itself: those words win.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Annotated
 
@@ -45,6 +46,11 @@ Backdrop = Annotated[str | None, AfterValidator(_known)]
 def names_backdrop(prompt: str) -> bool:
     """Whether a prompt says what is behind its subject."""
     return bool(_NAMES_ONE.search(prompt))
+
+
+def still_asked(prompts: Iterable[str], backdrop: str | None) -> str | None:
+    """The background these prompts were asked for: None when every one names its own."""
+    return None if all(names_backdrop(prompt) for prompt in prompts) else backdrop
 
 
 def with_backdrop(prompt: str, backdrop: str | None, *, prompts: Render) -> str:

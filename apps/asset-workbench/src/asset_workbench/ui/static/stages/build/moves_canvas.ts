@@ -17,7 +17,8 @@ export type ClipCanvas = { preset: CanvasPreset; own: { w: string; h: string }; 
 // The largest side a canvas may have (the server's clip_canvas.MOST).
 export const MOST_SIDE = 4096;
 
-export const newCanvas = (): ClipCanvas => ({ preset: "picture", own: { w: "", h: "" }, anchor: "bottom-center", fill: "white" });
+// Its corner's colour round it, so the picture and the room beside it are one background.
+export const newCanvas = (): ClipCanvas => ({ preset: "picture", own: { w: "", h: "" }, anchor: "bottom-center", fill: "corner" });
 
 export const PRESETS: ReadonlyArray<{ value: CanvasPreset; label: string; title: string }> = [
   { value: "picture", label: w("as the picture"), title: w("the clip is the picture's size, nothing round it") },
