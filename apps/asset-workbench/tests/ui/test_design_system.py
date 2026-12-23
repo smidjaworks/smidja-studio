@@ -21,6 +21,18 @@ def _css(name: str) -> str:
     return SHEETS[name].read_text(encoding="utf-8")
 
 
+def test_every_rule_opens_and_closes():
+    """A stray `}` or half a deleted rule makes the browser drop the rule after it, and nothing says so."""
+    for name in SHEETS:
+        css = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group().count("\n"), _css(name), flags=re.S)
+        depth = 0
+        for number, line in enumerate(css.split("\n"), 1):
+            for char in line:
+                depth += (char == "{") - (char == "}")
+                assert depth >= 0, f"{SHEETS[name].name}:{number} closes a rule nothing opened"
+        assert depth == 0, f"{SHEETS[name].name} ends inside a rule"
+
+
 def test_tokens_json_is_up_to_date():
     done = subprocess.run(
         [sys.executable, "-I", str(REPO / "scripts" / "design-tokens.py"), "--check"],

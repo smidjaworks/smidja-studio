@@ -4459,8 +4459,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .cat-preview { margin: 0; flex: 1 1 0; min-height: 0; overflow: auto; padding: 12px 14px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.65;
   color: var(--text-body); background: var(--bg-app); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); white-space: pre; }
 
-/* The asset-type tree. */
-  color: var(--text-body); background: none; border: none; cursor: pointer; text-align: left; }
+/* The stages a catalog entry's frame set has been through (shared/catalog_status.tsx): a square each. */
 .stage-pips { display: inline-flex; gap: 2px; margin-left: auto; }
 .stage-pips i { width: 7px; height: 7px; border-radius: 2px; border: 1px solid var(--border-input); background: none; }
 .stage-pips i.done { background: var(--accent-ok); border-color: var(--accent-ok); }
