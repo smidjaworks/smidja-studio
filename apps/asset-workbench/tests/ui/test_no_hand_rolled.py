@@ -330,6 +330,12 @@ PATTERNS = {
             "app:stages/pipeline.tsx",  # a refusal says the path, to copy by hand
         },
     ),
+    "a pipeline asked by hand whether it takes a picture (canEdit, canClip, shared/edit_render.tsx)": (
+        r"type === \"(?:image|video)\" && \([\w.]+\.needs",
+        {
+            "app:shared/edit_render.tsx",
+        },
+    ),
 }
 
 # What went wrong in a dialog is a DialogError (D1): a file that draws a dialog holds no error line of

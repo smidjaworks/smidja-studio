@@ -619,8 +619,8 @@ The rest of `shared/` is TypeScript the same way, its pure logic in a `*_model.t
 `jobpanel.tsx` re-exports `RenderJob` (`job_render.tsx`) and `RenderResult` (`job_result.tsx`),
 and with them draws from `job_parts.tsx` (`Segments`, `Spinner`, `WrittenFrom`, the
 prompt a clip prompt was written from) what `job_model.ts` says; `imagetile.tsx` draws its `pick`
-and `pick mini` shapes with `pick_tile.tsx` (`PickTile`, `MiniTile`, and `PickGrid`, the grid they stand in); `marks.tsx` re-exports
-`BulkBar` from `bulk_bar.tsx`; `layers_strip.tsx` draws its rows with `layers_row.tsx` (`LayerRow`,
+and `pick mini` shapes with `pick_tile.tsx` (`PickTile`, `MiniTile`, and `PickGrid`, the grid they stand in); `marks.tsx` draws
+the selection's `BulkBar` (`bulk_bar.tsx`); `layers_strip.tsx` draws its rows with `layers_row.tsx` (`LayerRow`,
 `FixedRow`, `FoldButton`); `prompt_panes.tsx` opens `prompt_item_dialogs.tsx` (`VersionsDialog`, a
 saved prompt's versions, and `ParentPicker`, the prompt to file it under). Use the first file of
 each; the parts are theirs.
