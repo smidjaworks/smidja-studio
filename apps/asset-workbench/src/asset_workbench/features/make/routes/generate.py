@@ -59,6 +59,7 @@ from ...catalog.catalog_service import CatalogService
 from ..backgrounds import BackgroundCheck
 from ..character_use import CharacterUse, resolved_body
 from ..flows import render_and_wait
+from ..generate_stage import RenderPage
 from ..made_with import MadeAnswer, backdrop_of, written_of
 from ..more_like import FROM_ASSET
 from ..palette_use import PaletteUse, extract
@@ -379,17 +380,30 @@ def palette_extract(body: PaletteExtractBody, studio: Studio = Depends(get_studi
 
 @router.get("/generate/images.json")
 def images(
-    studio: Studio = Depends(get_studio), library: GalleryService = Depends(get_gallery)
+    ids: str | None = Query(None, max_length=20000),
+    limit: int = Query(500, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
+    studio: Studio = Depends(get_studio),
+    library: GalleryService = Depends(get_gallery),
 ) -> dict:
+    """The game's renders, a page of them oldest first: ``limit``, past the newest ``offset``.
+    ``ids`` (with commas) asks for those alone, however old, in that order."""
     # `rendering` lets a page that was reloaded mid-render see it is still going.
     # Read the flag first: a render that ends in between then shows up as one more
     # poll, never as "not rendering" beside an image list from before it finished.
     rendering = studio.generate.running
-    payload = studio.generate.payload()
+    payload = studio.generate.payload(limit, offset) if ids is None else _asked(studio, ids)
     held = {image["id"] for image in payload["images"]}
     # The renders the library holds (kept in the assets) ride along.
     kept = sorted(library.kept_renders(studio.folder) & held)
     return {**payload, "rendering": rendering, "kept": kept}
+
+
+def _asked(studio: Studio, ids: str) -> RenderPage:
+    """The renders ``ids`` names, as a page is answered; one the game has not is left out."""
+    stage = studio.generate
+    images = stage.with_tags(stage.found([i for i in ids.split(",") if i]))
+    return {**stage.payload(limit=0), "count": len(images), "next": None, "images": images}
 
 
 @router.get("/generate/backgrounds.json")
@@ -411,7 +425,7 @@ def delete(
     studio: Studio = Depends(get_studio),
     library: GalleryService = Depends(get_gallery),
 ) -> dict:
-    """Renders gone for good: out of the assets (their rows go at the next read) and off the disk.
+    """Renders gone for good: out of the assets and off the disk.
     Copies already saved to the library are files of their own and stay; so does a
     render's own file when a library entry is that file (saved with no library folder),
     and ``in_library`` counts those."""

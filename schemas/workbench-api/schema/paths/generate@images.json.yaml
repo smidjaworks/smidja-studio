@@ -1,8 +1,39 @@
 get:
   tags:
   - Renders
-  summary: The held renders
+  summary: The game's renders
+  description: >
+    The renders of the game, however many, a page at a time: the newest `limit` past `offset`,
+    each page oldest first. `next` is the following page's `offset`. `ids` asks for some renders
+    alone, by id.
   operationId: listRenders
+  parameters:
+  - name: ids
+    in: query
+    required: false
+    description: >-
+      Only these renders, their ids with commas between, answered in that order; one the game has
+      not is left out. `limit` and `offset` do not apply.
+    schema:
+      type: string
+      maxLength: 20000
+  - name: limit
+    in: query
+    required: false
+    description: At most this many.
+    schema:
+      type: integer
+      minimum: 1
+      maximum: 1000
+      default: 500
+  - name: offset
+    in: query
+    required: false
+    description: Skip this many of the newest, for the next page.
+    schema:
+      type: integer
+      minimum: 0
+      default: 0
   responses:
     '200':
       description: OK.

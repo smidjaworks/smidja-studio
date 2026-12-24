@@ -1071,7 +1071,11 @@ picture dropped from disk links to nothing.
 - Whether a render is to review, kept or dropped is the `state` of its row in `library_entries`
   ([review state](../catalog.md#review-state)); the rows of
   renders not kept follow `images.json` (`features/gallery/assets.py`) for the star and the
-  fields: a row whose render is no longer held goes with it. An asset kept once and then sent back to review or dropped is the
+  fields: a row whose render was deleted goes with it. One that only left `images.json`, which
+  holds the newest 500, stays, and is the render from then on: its star is the row's, *keep*
+  copies its file and *remove…* deletes it, as for a newer one. A kept asset whose render is
+  deleted is marked `render_deleted`: the render is not listed again, and the asset is shown from
+  its own file. An asset kept once and then sent back to review or dropped is the
   exception: its row's file is the library's copy, and its catalog links stay, so when its render
   is removed in generate the row stays an asset (dropped or to review, its file there) rather
   than leaving a library file nothing lists and a catalog link to nothing; *remove…* then asks

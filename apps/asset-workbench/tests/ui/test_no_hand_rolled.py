@@ -160,7 +160,7 @@ PATTERNS = {
         r'class="lbx-scrim',
         {
             "app:shared/viewer_shell.tsx",
-            "app:shared/lightbox.tsx",  # "these images are no longer in memory", no viewer to frame
+            "app:shared/lightbox.tsx",  # "these images are gone", no viewer to frame
         },
     ),
     # board 3 of the UI consistency canvas (2026-10-26): every empty and loading look is ui/empty.tsx's

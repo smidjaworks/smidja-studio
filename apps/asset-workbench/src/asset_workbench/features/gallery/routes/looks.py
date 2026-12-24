@@ -81,7 +81,7 @@ class EditBody(BaseModel):
 
 
 def _held(studio: Studio) -> set[str]:
-    return {image["id"] for image in studio.generate.snapshot()}
+    return studio.generate.held_ids()
 
 
 def _answer(saved: dict, changed: list[dict], untagged: list[str]) -> dict:

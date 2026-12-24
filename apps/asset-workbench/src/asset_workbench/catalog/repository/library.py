@@ -20,7 +20,7 @@ either form, and is named by the id by ``game_keys.upgrade``.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
@@ -71,6 +71,8 @@ FILE_SIZE = _extra("$.file_size")
 # The game a render was made in, and the game a sheet or animation was packed in: its id
 # (``game_keys``), or its folder in a row kept before ids.
 PROJECT_PATH = _extra("$.project_path")
+# An asset whose render was deleted: the asset stands, its render is not listed again.
+RENDER_DELETED = _extra("$.render_deleted")
 MADE_IN = _extra("$.provenance.project_path")
 # A file brought in from the person's disk (import into the assets, or a source picture held in
 # the gallery): JSON true reads as 1.
@@ -370,6 +372,42 @@ class LibraryRepository:
             if render_id:
                 found.setdefault(str(render_id), str(row_id))
         return found
+
+    def _renders_in(self, project_path: str) -> ColumnElement[bool]:
+        """The rows of the renders of the game in ``project_path``, one a render (the first in
+        order, as ``row_of``), in any state; not of a deleted one."""
+        first = (
+            select(func.min(LibraryEntry.position))
+            .where(
+                col(LibraryEntry.render_id).is_not(None),
+                RENDER_DELETED.is_(None),
+                or_(PROJECT_PATH.in_(self.games.forms(project_path)), PROJECT_PATH.is_(None)),
+            )
+            .group_by(col(LibraryEntry.render_id))
+        )
+        return col(LibraryEntry.position).in_(first)
+
+    def renders(
+        self,
+        project_path: str,
+        *,
+        skip: Collection[str] = (),
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> list[dict[str, object]]:
+        """The rows of that game's renders but those of the render ids in ``skip``, the last
+        filed first, ``limit`` of them from ``offset``."""
+        stmt = select(LibraryEntry.id).where(self._renders_in(project_path))
+        if skip:
+            stmt = stmt.where(col(LibraryEntry.render_id).not_in(sorted(skip)))
+        stmt = stmt.order_by(col(LibraryEntry.position).desc())
+        stmt = stmt.limit(-1 if limit is None else limit).offset(offset)
+        return self.rows(list(self.session.exec(stmt)))
+
+    def render_ids(self, project_path: str) -> set[str]:
+        """The render ids of that game that have a row, in any state."""
+        stmt = select(LibraryEntry.render_id).where(self._renders_in(project_path))
+        return {str(i) for i in self.session.exec(stmt)}
 
     def folders(self) -> list[str]:
         """The folders entries still name a game by (kept before games had ids), any state."""
@@ -710,6 +748,13 @@ class LibraryRepository:
         row.extra = {**row.extra, **facts}
         self.session.add(row)
         self.session.flush()
+
+    def render_deleted(self, entry_id: str) -> None:
+        """Say of an entry that the render it was kept from is deleted: only its file is left."""
+        row = self.session.get(LibraryEntry, entry_id)
+        if row is not None:
+            row.extra = {**row.extra, "render_deleted": True}
+            self.session.add(row)
 
     def set_star(self, entry_id: str, starred: bool) -> None:
         """Star an entry or take its star off; its tags are ``TagService``'s."""

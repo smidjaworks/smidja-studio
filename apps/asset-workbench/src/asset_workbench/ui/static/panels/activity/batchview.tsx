@@ -23,13 +23,11 @@ type Image = Answer<"listRenders">["images"][number];
 // The rendered event's fields the viewer reads.
 export type BatchEvent = { image_ids?: string[]; workflow?: string | null };
 
-// The batch's images still in the server's memory (null while asking), why they could not be
+// The batch's images the project still has (null while asking), why they could not be
 // read, and their marks.
 function useBatchImages(event: BatchEvent) {
-  const { answer: images, setAnswer: setImages, error, reload } = useAnswer<Image[]>(() => {
-    const wanted = new Set(event.image_ids || []);
-    return api.generate.images().then((answer) => answer.images.filter((image) => wanted.has(image.id)));
-  }, [event]);
+  const { answer: images, setAnswer: setImages, error, reload } = useAnswer<Image[]>(
+    () => api.generate.imagesOf(event.image_ids || []).then((answer) => answer.images), [event]);
   const marked = useMarked(images || [], setImages, api.generate.mark, useBanner());
   return { images, error, reload, marked };
 }
@@ -42,7 +40,7 @@ function BatchGrid({ batch, onOpen, onStar }: BatchGridProps): JSX.Element {
   if (images === null) return <Loading inline>{t("reading the renders…")}</Loading>;
   if (images.length === 0) {
     return (
-      <EmptyState inline icon={IconImage} title={t("these renders are no longer in memory")}>{t("The images are held only while the workbench is running. Anything you kept is in assets.")}</EmptyState>
+      <EmptyState inline icon={IconImage} title={t("these renders are gone")}>{t("They were deleted from this game, or their files are no longer on the disk.")}</EmptyState>
     );
   }
   return (

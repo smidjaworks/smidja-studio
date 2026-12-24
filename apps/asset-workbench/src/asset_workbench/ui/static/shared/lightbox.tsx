@@ -32,7 +32,7 @@ import { DetailsTab, MoreCard } from "./lightbox_details.js";
 import { useViewerFolds } from "./viewer_folds.js";
 import type { ViewerFolds } from "./viewer_folds.js";
 import type { MoreTo } from "./lightbox_details.js";
-import { useRenders } from "./renders.js";
+import { useRendersOf } from "./renders.js";
 import type { HeldRender } from "./renders.js";
 import { LightboxFoot, LightboxTools, ShowSectionsMenu } from "./lightbox_tools.js";
 import type { LightboxItem, MarkChange, SuggestTarget } from "./lightbox_details.js";
@@ -277,14 +277,14 @@ type RenderLightboxProps = { ids: string[]; id: string; onClose: () => void };
 // since the job panel only carries ids; when they cannot be read, the banner says why and the
 // viewer says they are gone.
 export function RenderLightbox({ ids, id, onClose }: RenderLightboxProps): JSX.Element | null {
-  const renders = useRenders();
+  const renders = useRendersOf(ids);
   const all = renders.error ? [] : renders.answer;
   const [index, setIndex] = useState(Math.max(0, ids.indexOf(id)));
   const marked = useMarked(all || [], renders.setAnswer, api.generate.mark, useBanner());
   if (all == null) return null;
   const byId = indexById(all);
   const items = ids.filter((each) => byId.has(each)).map((each) => ({ ...(byId.get(each) as HeldRender), src: api.generate.imageUrl(each) }));
-  // After a restart the images are gone; say so rather than showing nothing.
+  // Deleted since, or their files are; say so rather than showing nothing.
   if (items.length === 0) return <Gone onClose={onClose} />;
   return (
     <Lightbox items={items} index={Math.min(index, items.length - 1)}
@@ -299,6 +299,6 @@ function Gone({ onClose }: { onClose: () => void }): JSX.Element {
   useKeys((_event, key) => key === "escape" && (onClose(), true), { modal: true, typing: "escape" });
   return (
     <div class="lbx-scrim" role="dialog" aria-modal="true" aria-label={t("image details")} onClick={onClose}>
-      <div class="lbx-gone" role="status">{t("these images are no longer in memory.")}</div></div>
+      <div class="lbx-gone" role="status">{t("these images are gone: deleted, or no longer on the disk.")}</div></div>
   );
 }

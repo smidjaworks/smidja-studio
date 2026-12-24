@@ -539,8 +539,9 @@ with: prompt, negative prompt, seed, size, workflow, steps, cfg, sampler,
 scheduler, denoise and render time. Left and right step through the set, Escape
 closes. The values are the workflow's own with the batch's overrides laid over
 them, and anything the render did not record reads "not recorded". Library
-images keep only a prompt and seed, so the rest shows that way. The index
-keeps the newest 500 images, and one whose file has been deleted is skipped.
+images keep only a prompt and seed, so the rest shows that way. Every render of a game
+opens, however many there are: `images.json` holds the newest 500, and an older one is read
+from its assets row. One whose file has been deleted is skipped.
 
 A render can be **deleted** from the gallery: **Delete** (or Backspace) takes the
 selected renders, or the tile under the keyboard cursor when none are selected; each
@@ -776,7 +777,7 @@ packing or animating one (the pick and edit steps between are named). Links live
 game's catalog (`<game>/.asset-workbench/catalog.sqlite3`), child to parent, and each made item
 carries its own as `origin` too. Every item in a link keeps a snapshot (a small thumbnail in
 `lineage-thumbs/`, its prompt, seed and workflow), so a parent that was removed from the
-library, or fell out of its project's newest 500 renders, still shows: as **gone**, or as
+library, or a render that was deleted, still shows: as **gone**, or as
 **no longer held** with **open the file** while the file is on disk. Items made before history
 was kept have none. `GET /lineage.json?kind=render|library|frameset&id=&project=` answers with
 the chain back and two steps forward; `GET /lineage/thumb/{name}` and `GET /lineage/file`

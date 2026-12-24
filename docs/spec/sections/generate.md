@@ -270,7 +270,14 @@ per setup, shown on every generate step.
   prompt again while ComfyUI still has it (queued, running, or done with what it made:
   `ComfyClient.has_prompt`) instead of rendering the image a second time; one ComfyUI no
   longer has is queued anew. An `edit` resumed renders its images again.
-- Renders are held in `images.json`; the last recipe in `recipe.json`; the files under
+- The newest 500 renders are held in `images.json`, which is written whole at each render; an
+  older one is read from its assets row (`features/make/filed_renders.py`), so there is no limit
+  on a game's renders: any of them is shown, edited, starred, exported and deleted by its id.
+  `generate/images.json` answers a page (`limit`, `offset` past the newest, each page oldest
+  first; `total`, and `next` for the following page) or the renders of `ids`. What offers the
+  renders reads every page (`shared/renders.ts`, `heldRenders`); what shows some it knows asks by
+  id (`useRendersOf`).
+- The last recipe is in `recipe.json`; the files under
   `<project>/renders/`. Each image has an id, seed, params and a star. Its tags are its assets
   row's (`library_tags`, [catalog](../catalog.md#the-games-tags)): the
   row is made when the render is held, the listing reads the rows' tags in one query, and

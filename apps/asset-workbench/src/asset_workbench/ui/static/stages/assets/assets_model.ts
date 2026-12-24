@@ -69,9 +69,10 @@ const NO_FACETS: Facets = {
 };
 export const fullFacets = (facets: Facets | null): Facets => facets ?? NO_FACETS;
 
-// Whether a picture is a render of the open project's (`folder`): only those build, compare and edit.
+// Whether a picture is a render of the open project's (`folder`): only those build, compare and
+// edit. An asset kept from a render deleted since is the library's file alone.
 export const hereIn = (folder: string | null | undefined) => (item: Entry): boolean =>
-  !!item.render_id && !!folder && sameFolder(item.project_path, folder);
+  !!item.render_id && !item.render_deleted && !!folder && sameFolder(item.project_path, folder);
 
 // What a group's renders were made from, when they are one edit's or one variant's results
 // (gaps canvas 6B): the pictures (render ids), and the words asked.

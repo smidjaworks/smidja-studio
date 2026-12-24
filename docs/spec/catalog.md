@@ -601,7 +601,9 @@ table it is kept in: `library_entries.state` (`VARCHAR(12)`, `kept` by default, 
 - A `to_review` or `dropped` row mirrors a render in a project's `images.json`
   (`features/gallery/assets.py`, `AssetsService.sync`): rows are added for renders not yet held (with the
   render's id when it is free; a picture imported from disk is `kept` at once, pointing at the
-  render's file), their star and fields follow the render, and a row whose render is gone goes.
+  render's file), their star and fields follow the render, and a row whose render was deleted goes.
+  One past the newest 500 that `images.json` holds stays, and the render is read from it
+  (`features/make/filed_renders.py`).
   Tags are never mirrored: a render's tags are its row's alone, so one added
   while the asset was kept stays when it goes back to review.
   It runs when `images.json` has changed since the last read (by its time, size and count), on

@@ -17,7 +17,7 @@ import uuid
 from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
-from typing import cast
+from typing import TypedDict, cast
 
 from comfy_batch import (
     ComfyClient,
@@ -45,6 +45,7 @@ from ...services.library_keeper import write_whole
 from ...services.references import is_ref, origin_of, ref_name, resolve_reference
 from ...sources import norm_file
 from ...stored_paths import from_stored, to_stored
+from .filed_renders import FiledRenders
 from .made_with import MadeWith
 from .sent_size import shrunk_png
 from .sweep import SweepCell
@@ -52,7 +53,8 @@ from .tabs import MAIN
 
 _log = logging.getLogger(__name__)
 
-# The index keeps the newest this many images; older run folders stay on disk.
+# The index keeps the newest this many renders, since it is written whole at each one. It is no
+# limit on a game's renders: an older one is read from its assets row (``filed_renders``).
 MAX_IMAGES = 500
 
 
@@ -179,6 +181,16 @@ def _next_to_run(todo: list, gate) -> tuple[int, str]:
         time.sleep(HOLD_POLL_S)
 
 
+class RenderPage(TypedDict):
+    """A page of a game's renders, oldest first: ``next`` is the older page's offset."""
+
+    count: int
+    total: int
+    next: int | None
+    images: list[dict[str, object]]
+    last_run: dict[str, object] | None
+
+
 class GenerateStage:
     """One project's rendered images, and where they came from."""
 
@@ -195,6 +207,8 @@ class GenerateStage:
         self._unseeded: dict[str, list[str]] = {}
         self.images: list[dict] = self._restore()
         self._skipped: list[str] = []
+        # Every render with an assets row, those out of the index among them.
+        self._filed = FiledRenders(self.folder, self._catalog)
         # Each generate tab's newest render outcome, so the page can show it after the person
         # has been elsewhere while it ran. Kept in memory: a restart forgets it.
         self._last_runs: dict[str, dict | None] = {}
@@ -257,7 +271,8 @@ class GenerateStage:
         return len((self._last_run or {}).get("failed", []))
 
     def snapshot(self) -> list[dict]:
-        """The images held so far, as a list safe to iterate while a render runs."""
+        """The newest renders (``MAX_IMAGES``), oldest first, as a list safe to iterate while a
+        render runs. All of them, a page at a time: ``page``."""
         with self._lock:
             return list(self.images)
 
@@ -797,7 +812,7 @@ class GenerateStage:
         with self._lock:
             self.images.append(entry)
             self._index.append({**entry, "file": self._relative(entry["file"])})
-            # Older entries drop out of the index; their files stay on disk.
+            # Older entries drop out of the index; their files and assets rows stay.
             del self._index[:-MAX_IMAGES]
             del self.images[:-MAX_IMAGES]
             self.index_file.write(self._index)
@@ -816,6 +831,9 @@ class GenerateStage:
         for image in self.snapshot():
             if Path(image["file"]) == target:
                 return image
+        older = self._filed.at(target)
+        if older is not None:
+            return older
         write_whole(Path(file), target)
         facts = file_facts(target)
         entry = {
@@ -890,7 +908,7 @@ class GenerateStage:
         try:
             return self.history_node(self.image(render_id))
         except KeyError:
-            return None  # dropped from the index since it was chosen; the new render still stands
+            return None  # deleted since it was chosen; the new render still stands
 
     def _parent(self, source_id: str) -> dict[str, object] | None:
         """What a source a render was made from is in the history: a held render; for a kept
@@ -958,10 +976,46 @@ class GenerateStage:
         return restored[-MAX_IMAGES:]
 
     def image(self, image_id: str) -> dict:
-        for image in self.snapshot():
-            if image["id"] == image_id:
-                return image
-        raise Missing("render.missing", "no render {id} in this project", id=image_id)
+        """The render ``image_id``, however old; ``render.missing`` for one the game has not."""
+        return self._held([image_id])[0]
+
+    def found(self, image_ids: Sequence[str]) -> list[dict[str, object]]:
+        """Those of ``image_ids`` the game has, each once, in the order asked."""
+        held = {image["id"]: image for image in self.snapshot()}
+        held.update(self._filed.get([i for i in dict.fromkeys(image_ids) if i not in held]))
+        return [held[i] for i in dict.fromkeys(image_ids) if i in held]
+
+    def held_ids(self) -> set[str]:
+        """The id of every render of the game."""
+        return {image["id"] for image in self.snapshot()} | self._filed.ids()
+
+    def every(self) -> list[dict[str, object]]:
+        """Every render of the game, oldest first."""
+        newest = self.snapshot()
+        older = self._filed.page({image["id"] for image in newest})
+        return [*reversed(older), *newest]
+
+    def page(self, limit: int, offset: int = 0) -> tuple[list[dict[str, object]], int, int | None]:
+        """``limit`` renders, skipping the newest ``offset``: ``(the renders, oldest first; how
+        many the game has; the next page's offset, None when this is the last)``."""
+        newest = self.snapshot()
+        end = max(0, len(newest) - offset)
+        images: list[dict[str, object]] = newest[max(0, end - limit) : end]
+        skip = {image["id"] for image in newest}
+        total = len(skip | self._filed.ids())
+        room = limit - len(images)
+        if room > 0:
+            older = self._filed.page(skip, limit=room, offset=max(0, offset - len(newest)))
+            images = [*reversed(older), *images]
+        after = offset + limit
+        return images, total, after if after < total else None
+
+    def is_own_file(self, image: Mapping[str, object]) -> bool:
+        """Whether the render's file is its own, not the library's copy of it: any in the index,
+        an older one while its row points into ``renders/``."""
+        if any(held["id"] == image["id"] for held in self.snapshot()):
+            return True
+        return Path(str(image["file"])).resolve().is_relative_to(self.renders_dir.resolve())
 
     def source_file(self, image_id: str) -> Path:
         """The file behind a source id: a held picture, or ``ref:<name>`` for a character's
@@ -1004,13 +1058,13 @@ class GenerateStage:
         return for_project(self.folder)
 
     def _held(self, image_ids: list[str]) -> list[dict[str, object]]:
-        """The held renders ``image_ids``, each once; an unknown one is refused before anything."""
-        with self._lock:
-            held = {image["id"]: image for image in self.images}
-        missing = [i for i in image_ids if i not in held]
+        """The renders ``image_ids``, each once; an unknown one is refused before anything."""
+        found = self.found(image_ids)
+        have = {image["id"] for image in found}
+        missing = [i for i in image_ids if i not in have]
         if missing:
             raise Missing("render.missing", "no render {id} in this project", id=missing[0])
-        return [held[i] for i in dict.fromkeys(image_ids)]
+        return found
 
     def unseeded(self) -> dict[str, list[str]]:
         """``{render id: tags}`` a hold could not write that no row has taken yet."""
@@ -1115,14 +1169,18 @@ class GenerateStage:
         return {str(image["id"]): written[rows[str(image["id"])]] for image in images}
 
     def star(self, image_ids: list[str], starred: bool) -> None:
-        """Star renders or take their star off, kept in images.json."""
+        """Star renders or take their star off, kept in images.json; an older one's on its row."""
         self._held(image_ids)
         wanted = set(image_ids)
         with self._lock:
+            older = wanted - {row["id"] for row in self.images}
             for row in [*self.images, *self._index]:
                 if row["id"] in wanted:
                     row["starred"] = starred
-            self.index_file.write(self._index)
+            if older != wanted:
+                self.index_file.write(self._index)
+        if older:
+            self._filed.star(older, starred)
 
     def mark(
         self,
@@ -1141,9 +1199,7 @@ class GenerateStage:
             self.retag(image_ids, tags=tags, add=add_tags, remove=remove_tags)
         if starred is not None:
             self.star(image_ids, bool(starred))
-        with self._lock:
-            held = {image["id"]: dict(image) for image in self.images}
-        return self.with_tags([held[i] for i in image_ids])
+        return self.with_tags(self._held(image_ids))
 
     def tags_of(self, render_ids: list[str]) -> dict[str, list[str]]:
         """``{render id: tags}`` of held renders, read from their rows in one query (a hold's
@@ -1164,38 +1220,56 @@ class GenerateStage:
     def delete(
         self, image_ids: list[str], *, keep_files: frozenset[str] = frozenset()
     ) -> list[str]:
-        """Drop images from the index and delete their files from disk.
+        """Drop renders from the index, their rows from the assets (a kept one's stays, marked)
+        and their files from disk.
 
         Every id is checked first, so a bad one deletes nothing. Returns the files
         that could not be deleted: their entries are gone all the same, since a
         file held open elsewhere must not leave a render that cannot be removed.
         ``keep_files`` are resolved paths that stay on disk because something else
-        (a library entry saved with no library folder) is that very file.
+        (a library entry saved with no library folder) is that very file; so does the library's
+        copy an older render's row points at.
         """
+        renders = self._held(image_ids)
+        own = [str(image["file"]) for image in renders if self.is_own_file(image)]
+        gone = set(image_ids)
         with self._lock:
-            held = {image["id"]: image for image in self.images}
-            missing = [i for i in image_ids if i not in held]
-            if missing:
-                raise Missing("render.missing", "no render {id} in this project", id=missing[0])
-            gone = set(image_ids)
             self.images = [image for image in self.images if image["id"] not in gone]
             self._index = [row for row in self._index if row["id"] not in gone]
             self.index_file.write(self._index)
         # Gone for good: no longer something a saved prompt made.
         prompt_outputs.forget(self.folder, gone)
+        self._forget_rows(gone, own)
         left = []
-        for image_id in dict.fromkeys(image_ids):
-            if norm_file(held[image_id]["file"]) in keep_files:
+        for file in own:
+            if norm_file(file) in keep_files:
                 continue
             try:
-                Path(held[image_id]["file"]).unlink(missing_ok=True)
+                Path(file).unlink(missing_ok=True)
             except OSError:
-                left.append(held[image_id]["file"])
+                left.append(file)
         return left
 
-    def payload(self) -> dict:
-        images = self.with_tags(self.snapshot())
-        return {"count": len(images), "images": images, "last_run": self._last_run}
+    def _forget_rows(self, gone: set[str], files: list[str]) -> None:
+        """The assets rows of the deleted renders ``gone`` (their own ``files``) go now, or a render whose file could not be
+        deleted would still be found by its row. A catalog that cannot be written to leaves them
+        to the assets' next sync, which drops the rows of files that are gone."""
+        try:
+            self._filed.forget(gone, files)
+        except Exception:  # noqa: BLE001 -- the renders are deleted; the assets' sync drops the rows
+            _log.warning("the rows of deleted renders %s wait for the sync", gone, exc_info=True)
+
+    def payload(self, limit: int = MAX_IMAGES, offset: int = 0) -> RenderPage:
+        """A page of the renders (``page``) with their tags, and the last run."""
+        found, total, after = self.page(limit, offset)
+        images = self.with_tags(found)
+        return {
+            "count": len(images),
+            "total": total,
+            "next": after,
+            "images": images,
+            "last_run": self._last_run,
+        }
 
     def coverage(self, prompts: list[str]) -> dict:
         """Where each prompt stands against the renders held: made, edited since, or never.

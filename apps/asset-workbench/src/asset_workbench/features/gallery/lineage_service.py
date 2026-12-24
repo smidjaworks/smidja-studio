@@ -2,8 +2,7 @@
 
 The links are rows of the open game's catalog (see ``asset_workbench.lineage``); this
 walks them from one item, both ways, and says of every item on the way whether it can
-still be opened. A render past its project's newest 500, or one whose project is
-not open, is "on disk" when its file is still there; anything else that went is
+still be opened. A render its game no longer lists is "on disk" when its file is still there; anything else that went is
 "gone", and is shown from the snapshot taken when the link was made.
 """
 
@@ -16,7 +15,9 @@ from pathlib import Path
 from sprite_workbench.web.errors import Invalid, Missing
 
 from ... import frameset, game_ids, lineage, sources
+from ...catalog.repository import LibraryRepository
 from ...projectdir import project_file
+from ...services.catalog_database import for_project
 from ...services.gallery_service import GalleryService
 from ...services.registry import Registry
 from ...set_rows import SetRows
@@ -188,6 +189,19 @@ class LineageService:
         """The name of the set whose item is keyed ``key`` (its id, or its name from before ids)."""
         return SetRows(folder).name_of(key) if folder is not None else key
 
+    @staticmethod
+    def _holds(folder: Path, render_id: str) -> bool:
+        """Whether the game in ``folder`` has the render: among its newest, or by its assets row."""
+        newest = project_file(folder, "images").read()
+        if any(isinstance(e, dict) and e.get("id") == render_id for e in newest):
+            return True
+        with for_project(folder).reading() as session:
+            if session is None:
+                return False
+            repo = LibraryRepository(session)
+            rows = repo.rows_of_renders([render_id], str(folder.resolve()))
+            return any(not row.get("render_deleted") for row in repo.rows(list(rows.values())))
+
     def _state(self, node: dict, folder: Path | None) -> str:
         """``held`` (the app can open it), ``on disk`` (only its file is left) or ``gone``;
         ``folder`` is its game's."""
@@ -198,10 +212,7 @@ class LineageService:
             if entry is not None and Path(entry["file"]).is_file():
                 return "held"
         elif node["kind"] == "render" and folder is not None:
-            held = {
-                e.get("id") for e in project_file(folder, "images").read() if isinstance(e, dict)
-            }
-            if node["id"] in held and on_disk:
+            if on_disk and self._holds(folder, str(node["id"])):
                 return "held"
         elif node["kind"] == "frameset" and folder is not None:
             # Keyed by the set's id (by its name from before ids); a removed set's row stays.

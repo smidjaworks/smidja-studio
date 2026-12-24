@@ -10,7 +10,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { useAnswer } from "../lib/hooks.js";
 import { ImageTile } from "./imagetile.js";
 import { RenderLightbox } from "./lightbox.js";
-import { useRenders } from "./renders.js";
+import { useRendersOf } from "./renders.js";
 import { CompareView } from "./compare_view.js";
 import type { EditItem, EditRun } from "./edit_render.js";
 import { COMPARE_MAX, COMPARE_MIN } from "./compare_limits.js";
@@ -85,8 +85,8 @@ const isDone = (item: EditItem): boolean => item.status === "done" && !!item.ima
 // guessed), are read from the project once.
 function useRunItems(run: EditTilesProps["run"]): EditItem[] {
   const items = itemsOf(run);
-  const unsaid = items.filter((item) => isDone(item) && (item.seed == null || !item.media)).map((item) => item.image_id).join(" ");
-  const [held] = useRenders(!!unsaid, [unsaid]);
+  const unsaid = items.flatMap((item) => (isDone(item) && item.image_id && (item.seed == null || !item.media) ? [item.image_id] : []));
+  const [held] = useRendersOf(unsaid);
   if (!held) return items;
   const byId = indexById(held);
   return items.map((item) => {

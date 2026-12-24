@@ -502,7 +502,7 @@ export default {
   "then open": "pak otevřít",
   "there and back": "tam a zpět",
   "there must be at least {n} images to compare": "k porovnání musí být aspoň {n} obrázky",
-  "these images are no longer in memory.": "tyto obrázky už nejsou v paměti.",
+  "these images are gone: deleted, or no longer on the disk.": "tyto obrázky už tu nejsou: byly smazány, nebo nejsou na disku.",
   "this ComfyUI lacks {what}": "tomuto ComfyUI chybí {what}",
   "this game: its pipelines/ folder · everywhere: the workflow folder in settings › comfyui · starters: come with the workbench, read-only. Generate's pipeline step chooses among them.": "tato hra: její složka pipelines/ · všude: složka workflow v nastavení › comfyui · startovní: přichází s workbenchem, jen ke čtení. Krok pipeline v generování mezi nimi vybírá.",
   "this image": "tento obrázek",

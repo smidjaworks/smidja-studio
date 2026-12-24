@@ -325,12 +325,25 @@ LastRun:
 
 HeldRenders:
   type: object
+  description: A page of the game's renders, and what its last run did.
   properties:
     count:
       type: integer
       minimum: 0
+      description: How many are in `images`.
+    total:
+      type: integer
+      minimum: 0
+      description: How many renders the game has.
+    next:
+      type: [integer, 'null']
+      minimum: 0
+      description: The `offset` of the next, older page; null when there is none.
     images:
       type: array
+      description: >-
+        Oldest first. One whose file is gone from the disk is left out, so a page can hold fewer
+        than were asked for: go by `next`.
       items:
         $ref: '#/Render'
     last_run:
@@ -339,6 +352,8 @@ HeldRenders:
         - $ref: '#/LastRun'
   required:
     - count
+    - total
+    - next
     - images
     - last_run
 

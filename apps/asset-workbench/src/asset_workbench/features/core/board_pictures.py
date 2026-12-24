@@ -209,12 +209,12 @@ def _all_listed(studio: Studio, gallery: GalleryService) -> list[Listed]:
     kept_as = _kept_as(studio, entries)
     rows: list[Listed] = []
     shown: set[str | None] = set()
-    images = studio.generate.snapshot()
-    tags = studio.generate.tags_of([image["id"] for image in images])
+    images = studio.generate.every()
+    tags = studio.generate.tags_of([str(image["id"]) for image in images])
     for image in reversed(images):
-        image = {**image, "tags": tags.get(image["id"], [])}
+        image = {**image, "tags": tags.get(str(image["id"]), [])}
         kind = media_kinds.library_kind(image.get("media") or media_of(image["file"]))
-        library_id = kept_as.get(image["id"])
+        library_id = kept_as.get(str(image["id"]))
         shown.add(library_id)
         rows.append(_row(image, kind, image["id"], library_id))
     others = [e for e in reversed(entries) if e["id"] not in shown]

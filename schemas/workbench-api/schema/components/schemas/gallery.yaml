@@ -152,6 +152,11 @@ LibraryEntry:
     render_id:
       type: string
       description: A kept render's id in its project, from when it was kept.
+    render_deleted:
+      type: boolean
+      description: >-
+        The render it was kept from was deleted since, so only the asset's own file is left;
+        absent otherwise.
     project_path:
       type: string
       description: A kept render's project folder.

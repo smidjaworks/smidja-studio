@@ -11,7 +11,9 @@ not write one) gets one (``to_review``; a picture imported from disk is kept at 
 tags its hold kept waiting, once (``TagService.renders``); a row whose render is no longer held
 goes unless it is kept or its file is still there (an asset kept once and sent back or dropped holds the library's copy, which outlives the
 render: it stays an asset, so no file is orphaned and no catalog link is left pointing at
-nothing), and a row that mirrors a render takes its star and words again, never its tags.
+nothing), as does the row of one that only left ``images.json``, which holds the newest renders
+alone: that row is the render from then on (``features/make/filed_renders.py``), and a row that
+mirrors a render takes its star and words again, never its tags.
 
 Keeping is saving: a render's row is copied into the library folder and becomes the library
 entry (``SaveFlow.keep_rows``), keeping its id. Dropping keeps the file; *remove for good*
@@ -320,7 +322,7 @@ class AssetsService:
         rows = repo.rows([asset_id])
         if not rows or studio is None or not rows[0].get("render_id"):
             return set()
-        held = {image["id"] for image in studio.generate.snapshot()}
+        held = studio.generate.held_ids()
         render_id = rows[0]["render_id"]
         group = next((ids for ids in looks.members(studio.folder, held) if render_id in ids), [])
         here = str(studio.folder.resolve())
@@ -425,15 +427,20 @@ class AssetsService:
         notes: list[str] = []
         changed: list[str] = []
         if state == KEPT:
-            held = {image["id"]: image for image in studio.generate.snapshot()}
-            here = str(studio.folder.resolve())
+            asked = [row["render_id"] for row in rows if row.get("render_id")]
             # A render's own file waiting here is copied out; anything else is only marked kept.
+            held = {
+                str(image["id"]): image
+                for image in studio.generate.found(asked)
+                if studio.generate.is_own_file(image)
+            }
+            here = str(studio.folder.resolve())
             copy = [
                 (row["id"], held[row["render_id"]])
                 for row in rows
                 if row.get("render_id") in held
                 and row.get("project_path") == here
-                and _norm(row["file"]) == _norm(held[row["render_id"]]["file"])
+                and _norm(row["file"]) == _norm(str(held[row["render_id"]]["file"]))
             ]
             saved = self._flow.keep_rows(studio, copy, report)
             notes = saved["notes"]
@@ -521,13 +528,17 @@ class AssetsService:
         left: list[str] = []
         gone = {row["id"] for row in rows}
         if studio is not None:
-            held = {image["id"] for image in studio.generate.snapshot()}
+            newest = {image["id"] for image in studio.generate.snapshot()}
             here = str(studio.folder.resolve())
-            renders = [
+            # A kept one that left images.json is a kept file alone: that stays on the disk.
+            asked = [
                 row["render_id"]
                 for row in rows
-                if row.get("render_id") in held and row.get("project_path") == here
+                if row.get("render_id")
+                and row.get("project_path") == here
+                and (row["render_id"] in newest or row["state"] != KEPT)
             ]
+            renders = [str(image["id"]) for image in studio.generate.found(asked)]
             if renders:
                 kept = {
                     _norm(f)

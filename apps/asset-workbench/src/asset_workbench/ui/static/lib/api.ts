@@ -383,7 +383,10 @@ export const generate = {
     postJson("/generate/palette/extract", { image_id: imageId, colors, accents }),
   // A video pipeline's own knobs (size, length, frame rate, steps), where its graph holds them.
   knobs: (workflow: string): Promise<Answer<"getMediaKnobs">> => getJson(`/generate/knobs${query({ workflow })}`),
-  images: (): Promise<Answer<"listRenders">> => getJson("/generate/images.json"),
+  // A page of the renders (`offset` past the newest; the answer's `next` is the following page's),
+  // or those of `ids` alone, however old.
+  images: (page: { limit?: number; offset?: number } = {}): Promise<Answer<"listRenders">> => getJson("/generate/images.json" + query(page)),
+  imagesOf: (ids: ReadonlyArray<string>): Promise<Answer<"listRenders">> => getJson("/generate/images.json" + query({ ids: ids.join(",") })),
   // Each picture's border: how much is off its main colour, and whether that is busy.
   backgrounds: (): Promise<Answer<"checkBackgrounds">> => getJson("/generate/backgrounds.json"),
   // Which prompts have renders, which were edited since, and how they were last rendered.
