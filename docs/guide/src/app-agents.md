@@ -14,7 +14,7 @@ claude mcp add smidja -- workbench-mcp
 
 Start the workbench, then ask the agent something about your game. It finds the running desktop app by itself and looks again on every call, so you can close and reopen the app while the agent waits.
 
-A workbench started from the project's source, with `task run` or on the command line, is not found by itself. Give the program its address instead: `workbench-mcp --url http://127.0.0.1:31288`, with the address settings › **about the app** shows.
+A workbench started from the project's source with `task run` is found too. One served to your browser (`task run:dev`, or `uv run asset-workbench`) is not. Give the program its address and your game instead: `workbench-mcp --url http://127.0.0.1:31288 --game <id>`. Settings › **about the app** shows the address, and the id is the part after `/games/` in the address of the game's page.
 
 ## What you can ask for
 
@@ -44,26 +44,28 @@ The [log](app-log.md#sessions) keeps each agent's work as a session of its own, 
 
 The agent is offered every tool unless you name the groups you want. Fewer tools means less for it to read before it starts.
 
-| Group     | What it lets the agent do                                                             |
-| --------- | ------------------------------------------------------------------------------------- |
-| `board`   | Read your boards and add pictures, notes, swatches, drawings, groups and relations    |
-| `catalog` | Make characters and variations, tie them, give them items                             |
-| `tags`    | Tag characters and pictures, find what carries a tag, tidy the tag list               |
-| `recipes` | List your recipes, run one, follow its runs                                           |
-| `renders` | Make a render again with a new prompt or seed, edit a picture, follow the render line |
-| `sprites` | Turn a clip into a clean, steady sprite sheet and give it to a character              |
-| `library` | Find, keep, edit and bring in pictures, and save prompts and palettes                 |
-| `files`   | Cut out, size, pack and animate images in any folder, with no game open               |
+| Group     | What it lets the agent do                                                               |
+| --------- | --------------------------------------------------------------------------------------- |
+| `board`   | Read your boards and add pictures, notes, swatches, drawings, groups and relations      |
+| `catalog` | Make characters and variations, tie them, give them items, and export the game's sheets |
+| `tags`    | Tag characters and pictures, find what carries a tag, tidy the tag list                 |
+| `recipes` | List your recipes, run one, follow its runs                                             |
+| `renders` | Make a render again with a new prompt or seed, edit a picture, follow the render line   |
+| `sprites` | Turn a clip into a clean, steady sprite sheet and give it to a character                |
+| `library` | Find, keep, edit and bring in pictures, and save prompts and palettes                   |
+| `files`   | Cut out, size, pack and animate images in any folder, with no game open                 |
 
 Name them with `--tools`, separated by commas: `workbench-mcp --tools board,tags` lets the agent arrange boards and tag, and nothing else. Each group brings the lists its tools need, so a group works on its own. [Its tools](app-agent-tools.md) lists every tool by group, in plain words.
 
 ## What it leaves to you
 
-Some things only the app does, because they cannot be taken back or they need you to look: removing boards, characters or assets, exporting to your game's folder, your settings and keys, and the frame editor's hand work: painting, erasing, moving one frame. The agent can tell you what to do there, but it will not do it. It can take a frame set through the steps that need no hand: pick, cut out, clean, one size, a sheet.
+Some things only the app does, because they cannot be taken back or they need you to look: removing boards, characters or assets, your settings and keys, and the frame editor's hand work: painting, erasing, moving one frame. The agent can tell you what to do there, but it will not do it.
+
+It can export into your game's folder: it first says what would be written, and writes when you tell it to. It can also take a frame set through the steps that need no hand: pick, cut out, clean, one size, a sheet.
 
 ## When it cannot reach the app
 
-If the agent says it cannot find the workbench, check that the app is open. A workbench started from the project's source needs `--url`, as [Setting it up](#setting-it-up) says.
+If the agent says it cannot find the workbench, check that the app is open. A workbench served to your browser needs `--url` and `--game`, as [Setting it up](#setting-it-up) says.
 
 The agent works in the one game that has a window open. With no game open, it says *no game is open in a Smidja Studio window*: open one. With two or more games open, it cannot tell which you mean, so it refuses and names each open game with its id. Close the windows you do not need, or start the program with `--game` and the id it named, such as `workbench-mcp --game <id>`, to keep it on that game.
 

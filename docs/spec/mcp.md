@@ -34,9 +34,11 @@ The architecture is drawn in `docs/spec/agent-tools.md`.
   (`notifications/tools/list_changed`). While the workbench does not answer the list stays as it
   is.
 - **Groups.** Each tool is in one or more groups (`groups` in `tools.yaml` and the list): `board`
-  (the boards and what goes on them, 18 tools), `catalog` (characters written), `tags`, `recipes`,
-  `renders` (the render line: `queue_render` and `list_renders`, 2026-12-20), `sprites` (a frame
-  set made into a sheet in the catalog, 2026-12-22) and `web` for the chat's own. A tool is in
+  (the boards and what goes on them), `catalog` (characters written, the game exported), `tags`,
+  `recipes`, `renders` (the render line: generate, queue, follow, stop, retry, keep), `sprites` (a
+  frame set made into a sheet in the catalog, 2026-12-22), `library` (pictures found, kept, edited
+  and brought in; prompts and palettes), `files` (the command-line tools on files) and `web` for
+  the chat's own. A tool is in
   every group it is needed in: the lists a group's tools name their ids from are in it too
   (`list_characters` in `board`, `catalog`, `tags` and `sprites`; `list_boards`, `read_board` and
   `list_pictures` in `recipes`; `list_pictures` in `tags`, since `tag` takes a library entry by the
@@ -294,7 +296,6 @@ All of these are the tool's error text, which a model can act on.
   - generating pictures from a generate tab's prompts (an agent has its own ways; it makes one
     again or edits one with `queue_render`);
   - make…;
-  - export;
   - removing a board, which the page asks about first.
 - **Open:** the outside-change toast could name the writer ("Claude added 3 things") from the
   batch's `client`, but that is a visible change and needs a canvas first. The binary is not in
