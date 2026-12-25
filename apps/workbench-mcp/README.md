@@ -55,6 +55,7 @@ The spec is `docs/spec/mcp.md`.
 | `clean_frames`    | the stray pixels a cut leaves taken out                                    |
 | `place_frames`    | every frame cut to one box, each at its own place, for a jump              |
 | `size_frames`     | every frame at one height with the feet on one line, so the sheet plays steady |
+| `warp_frames`     | a flat drawing laid on the floor or a wall of an isometric room, or its four corners pulled |
 | `make_sheet`      | the frames packed into a sheet with their animation, kept in the library   |
 | `assign_animation` | a sheet's animation into a catalog character's animation slot             |
 | `unassign_animation` | a character's animation slots of one type taken out of the catalog     |

@@ -817,6 +817,7 @@ export default {
   "cropped from": "oříznuto z",
   "redrawn from": "překresleno z",
   "placed from": "umístěno z",
+  "warped from": "dáno do perspektivy z",
   "sequenced from": "seřazeno z",
   "recoloured from": "přebarveno z",
   "more like": "podobné jako",

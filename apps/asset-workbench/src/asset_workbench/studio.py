@@ -667,6 +667,7 @@ class Studio:
         recolour: dict | None = None,
         redraw: Mapping[int, str] | None = None,
         place: dict[str, object] | None = None,
+        warp: dict[str, object] | None = None,
         sequence: dict[str, object] | None = None,
         revision: str | None = None,
         source: str | None = None,
@@ -689,7 +690,8 @@ class Studio:
         takes the strays out of the frames in ``indices`` (see ``sprite_workbench.strays``), ``recolour`` moves its colour groups by a look (see
         ``sprite_workbench.colours``), ``redraw`` puts held renders in the places of frames,
         by frame (see ``sprite_workbench.redraw``), ``place`` cuts every frame to a box of one size
-        at its own place (see ``sprite_workbench.place``), ``sequence`` keeps the frames it names in
+        at its own place (see ``sprite_workbench.place``), ``warp`` lays every frame on a floor or a
+        wall or pulls its corners (see ``sprite_workbench.warp``), ``sequence`` keeps the frames it names in
         the order it names them (see ``sprite_workbench.sequence``). A take of the same set is a version of it (sets and
         characters canvas 2026-11-22, A1): ``into`` is ``version`` unless said, except for a
         recolour, a variation, which is always a new set. A new set is called ``name``, else
@@ -723,6 +725,7 @@ class Studio:
             "recolour": recolour,
             "redraw": self._redrawn(redraw),
             "place": place,
+            "warp": warp,
             "sequence": sequence,
         }[operation.field]
         images, info = operations.run(stage, op, frames, knobs, indices)

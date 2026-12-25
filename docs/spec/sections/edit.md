@@ -740,8 +740,9 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   `ui/panel_tabs_layout.ts`); the size anchor is `ui/anchor_grid.tsx`
 - `libs/sprite-workbench/src/sprite_workbench/`: `edit.py` (EditStage), `layers.py` (layer kinds and
   the fold), `operations.py` (what a set can be made by), `work.py` (kept work), `resize.py`, `size.py`,
-  `place.py` (each frame cut at its own place, frame-placer) and `sequence.py` (the frames named, in
-  order, frame-sequencer), two set operations the page has no button for, `anchors.py`, `compose.py` reads the same anchors
+  `place.py` (each frame cut at its own place, frame-placer), `warp.py` (laid on a floor or a wall, or
+  pulled to four corners, frame-warper) and `sequence.py` (the frames named, in
+  order, frame-sequencer), three set operations the page has no button for, `anchors.py`, `compose.py` reads the same anchors
 - `tools/background-remover` is the key; `tools/frame-sizer` is the measure, the normalise and the
   resize (`size.py`, `resize.py` here are facades; `size-frames` runs the same); `tools/sprite-packer`'s
   `anchors.py` is the anchors file and its checks (`pack-sprites` carries it too)

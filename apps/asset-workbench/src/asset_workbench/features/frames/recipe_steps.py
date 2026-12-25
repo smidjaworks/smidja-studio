@@ -1,9 +1,9 @@
 """The recipe steps of the build side (``recipes/steps.py``): a kept clip or a picture into a frame
 set, the frames that stand out picked or named in the order they play, the background removed, the
 strays cleaned, each frame cut at its own place, one size with the feet on one line (or one box and
-one exact size), the sheet packed and an animation made of it. Each is what the build pages do,
-through ``sprite_work.py``, which the agent tools go through too, with the knobs a page would
-send. Registered when this module is imported, which the build routes do."""
+one exact size), laid on a room's floor or wall, the sheet packed and an animation made of it. Each
+is what the build pages do, through ``sprite_work.py``, which the agent tools go through too, with
+the knobs a page would send. Registered when this module is imported, which the build routes do."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from typing import cast
 from sprite_workbench.web.errors import Invalid
 
 from ...recipes.steps import StepContext, Stopped, step
-from ...sprite_args import clean_knobs, crop_knobs, place_of, resize_knobs, size_of
+from ...sprite_args import clean_knobs, crop_knobs, place_of, resize_knobs, size_of, warp_knobs
 from . import sprite_work
 from .sprite_work import ANCHORS, KEY_METHODS, MAX_FRAMES, MAX_KEEP, PACK_MODES, WAYS
 
@@ -25,6 +25,8 @@ _RESAMPLE = {"type": "string", "enum": ["nearest", "smooth"], "default": "neares
 # How far from a shadow's colour a pixel may be, and the largest patch of it that goes.
 SHADOW_TOLERANCE = 40
 SHADOW_SIZE = 6000
+# What of a warp a run may ask; with none of it the step passes the set on.
+WARP_ASKS = ("floor", "wall", "wide", "corners", "tile")
 
 
 def _set_of(args: Mapping[str, object]) -> str | None:
@@ -479,6 +481,63 @@ def cell(ctx: StepContext, args: dict[str, object]) -> dict[str, object]:
         knobs = resize_knobs({"to": args["to"], "no_trim": True, "resample": resample})
         done = sprite_work.resized(ctx.studio, name, knobs)
     return dict(done)
+
+
+@step(
+    "warp",
+    gives="frameset",
+    takes={"frameset": ("frameset",)},
+    label="put it in perspective",
+    schema={
+        "type": "object",
+        "properties": {
+            "floor": {
+                "type": ["string", "null"],
+                "description": (
+                    "Lay it on the floor over this many tiles, along the right wall and along "
+                    "the left one, like 3x2."
+                ),
+            },
+            "wall": {
+                "type": ["string", "null"],
+                "enum": ["left", "right", None],
+                "description": "Hang it on this wall instead.",
+            },
+            "wide": {
+                "type": ["number", "null"],
+                "minimum": 0.1,
+                "maximum": 256,
+                "description": "On a wall: how many tiles wide; the height follows.",
+            },
+            "corners": {
+                "type": ["string", "null"],
+                "description": (
+                    "Or where its four corners go, clockwise from the top left, with a space "
+                    "between them: 0,20 90,0 90,60 0,88."
+                ),
+            },
+            "tile": {
+                "type": ["string", "null"],
+                "description": "One tile of the floor on the screen, like 120x60.",
+            },
+            "resample": _RESAMPLE,
+        },
+    },
+)
+def warp(ctx: StepContext, args: dict[str, object]) -> dict[str, object]:
+    """Every frame laid on the floor or a wall of an isometric room or pulled to four corners, as
+    the set's next version; with none of it asked the set goes on as it is."""
+    name = _set_of(args)
+    if not name:
+        raise Invalid("recipe.no_frameset", "there is no frame set to lay")
+    ctx.check()
+    asked = {knob: args[knob] for knob in WARP_ASKS if args.get(knob)}
+    if not asked:
+        return dict(sprite_work.as_it_stands(ctx.studio, name))
+    if asked.get("corners"):
+        asked["corners"] = str(asked["corners"]).split()
+    asked["resample"] = str(args.get("resample") or "nearest")
+    return dict(sprite_work.warped(ctx.studio, name, warp_knobs(asked)))
 
 
 @step(

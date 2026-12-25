@@ -203,7 +203,8 @@ PIXEL_CLIP_TO_SHEET = {
 }
 
 # A kept picture on one background colour to a piece for the game: cut out, cleaned, cropped to
-# itself and brought to a width, as a sheet of one frame with nothing round it.
+# itself and brought to a width, as a sheet of one frame with nothing round it. A flat drawing (a
+# rug, a sign) is laid on a floor or a wall instead: from its full size, so leave the width out.
 PICTURE_TO_GAME_PIECE = {
     "id": "picture-to-game-piece",
     "name": "picture to game piece",
@@ -229,9 +230,20 @@ PICTURE_TO_GAME_PIECE = {
             },
         },
         {
+            "id": "lay",
+            "step": "warp",
+            "args": {
+                "frameset": {"from": "size"},
+                "floor": None,
+                "wall": None,
+                "wide": None,
+                "tile": None,
+            },
+        },
+        {
             "id": "pack",
             "step": "pack",
-            "args": {"frameset": {"from": "size"}, "mode": "grid", "columns": 1, "padding": 0},
+            "args": {"frameset": {"from": "lay"}, "mode": "grid", "columns": 1, "padding": 0},
         },
     ],
 }

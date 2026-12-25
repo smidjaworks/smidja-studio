@@ -37,6 +37,7 @@ const BACKWARD: Record<string, string> = {
   "cropped from": w("cropped from"),
   "redrawn from": w("redrawn from"),
   "placed from": w("placed from"),
+  "warped from": w("warped from"),
   "sequenced from": w("sequenced from"),
   "recoloured from": w("recoloured from"),
   "more like": w("more like"),

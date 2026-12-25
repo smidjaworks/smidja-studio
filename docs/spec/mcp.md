@@ -108,6 +108,7 @@ Groups: **b** board, **c** catalog, **t** tags, **r** recipes, **n** renders, **
 | `clean_frames`    | the strays a cut leaves (edge leftovers, specks, pinholes) taken out as the next version; none leaves it as it was | (a version)            | s       |
 | `place_frames`    | every frame cut to a box of one `size`, `at` a place per frame (or one), as the next version | (a version)            | s       |
 | `size_frames`     | every frame's character at one `height` (the median), its `anchor` (feet) on one line, one frame size, or the set brought `to` one size or cut to a `crop`, as the next version | (a version)            | s       |
+| `warp_frames`     | every frame laid on a `floor` or a `wall` of an isometric room (`tile`, `wide`), its four `corners` pulled, or a part made flat (`from`, `to`), as the next version             | (a version)            | s       |
 | `make_sheet`      | the set packed into a sheet (`mode`, `columns`, `padding`, `trim`) with an animation of every frame (`animation`, `fps`, `loop`); answers the sheet's `library_id` | (a sheet in the library) | s       |
 | `assign_animation` | a sheet's animation as a catalog character's `anim_type` slot (made first when `create` says how), as the catalog's assign does | (catalog write, no batch) | s c     |
 | `unassign_animation` | a character's slots of an animation type taken out of the catalog | (catalog write, no batch; destructive) | s c     |
@@ -123,7 +124,7 @@ of the list, and nothing a call needs.
 The group `files` (2026-12-22) is the repo's command-line tools, on files and folders of this
 computer by their whole paths, called at `POST /files/{name}` under no game: `files_extract_frames`,
 `files_pick_frames`, `files_sequence_frames`, `files_remove_background`, `files_clean_sprites`,
-`files_place_frames`, `files_size_frames`,
+`files_place_frames`, `files_size_frames`, `files_warp_frames`,
 `files_pack_sprites`, `files_build_animation`, `files_colour_groups`, `files_recolour_sprites`,
 `files_contact_sheet`, `files_extract_palette`. The app has to run; no game has to be open. A
 command may take ten minutes and a long set's tool a few, so the relay waits eleven for any call;
@@ -299,6 +300,10 @@ All of these are the tool's error text, which a model can act on.
   `clean_frames` and `size_frames` lacked; `queue_render`'s `slots`, `canvas` and `seconds`; and the
   recipes *pixel clip to sheet* and *picture to game piece*, which run the whole chain. That game's
   71 sheets and pictures come out of them pixel for pixel.
+- 2026-12-25. `warp_frames` and `files_warp_frames` (the user: a tool for perspective, as a picture
+  editor has one, for a game seen from a high corner). A command-line tool first (frame-warper). What
+  a person says is where a thing goes (a floor, a wall, how many tiles), not a matrix; four corners
+  serve the rest. No page of the app pulls corners by hand yet: that needs a canvas first.
 - **Left out:**
   - generating pictures from a generate tab's prompts (an agent has its own ways; it makes one
     again or edits one with `queue_render`);

@@ -31,7 +31,7 @@ from frame_sizer.crop import (
     union_of,
 )
 from frame_sizer.errors import SizeError
-from sprite_packer.anchors import AnchorError
+from sprite_packer.anchors import AnchorError, Move
 from sprite_packer.anchors import moved as moved_marks
 
 from .refusals import Invalid, invalid_on
@@ -84,13 +84,11 @@ def moved_anchors(
     moves: Sequence[Sequence[float] | None],
     sizes: Sequence[tuple[int, int]],
 ) -> dict[str, object]:
-    """The set's anchors (keyed by stem) moved as ``moves`` (a crop's or a place's info) moved each
-    frame's pixels, checked against the frames' sizes after it: a mark cut off by the box goes,
+    """The set's anchors (keyed by stem) moved as ``moves`` (a crop's, a place's or a warp's info)
+    moved each frame's pixels, checked against the frames' sizes after it: a mark cut off by the box goes,
     the pivot stays inside."""
     by_stem = {
-        stem: (move[0], move[1], move[2], move[3])
-        for stem, move in zip(stems, moves)
-        if move is not None
+        stem: cast("Move", tuple(move)) for stem, move in zip(stems, moves) if move is not None
     }
     return moved_marks(dict(document), by_stem, dict(zip(stems, sizes)))
 

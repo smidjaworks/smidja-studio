@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>frame-warper · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&amp;family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <span class="booklet-tag">instruction booklet</span>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/smidjaworks/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">the guide ▶</span><small>10 runs · 9 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html"><span class="label">Overview</span><span class="pno" aria-hidden="true">p.1</span></a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html"><span class="label">Board</span><span class="pno" aria-hidden="true">p.3</span></a></li>
+<li><a href="app-recipes.html"><span class="label">Recipes</span><span class="pno" aria-hidden="true">p.4</span></a></li>
+<li><a href="app-generate.html"><span class="label">Generate</span><span class="pno" aria-hidden="true">p.5</span></a></li>
+<li><a href="app-build.html"><span class="label">Build</span><span class="pno" aria-hidden="true">p.6</span></a><ul class="side-sub"><li><a href="app-pick.html"><span class="label">Pick</span><span class="pno" aria-hidden="true">p.7</span></a></li><li><a href="app-edit.html"><span class="label">Edit</span><span class="pno" aria-hidden="true">p.8</span></a></li><li><a href="app-pack.html"><span class="label">Sheet</span><span class="pno" aria-hidden="true">p.9</span></a></li><li><a href="app-animate.html"><span class="label">Animate</span><span class="pno" aria-hidden="true">p.10</span></a></li><li><a href="app-compose.html"><span class="label">Layers</span><span class="pno" aria-hidden="true">p.11</span></a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html"><span class="label">Assets</span><span class="pno" aria-hidden="true">p.12</span></a></li>
+<li><a href="app-framesets.html"><span class="label">Frame sets</span><span class="pno" aria-hidden="true">p.13</span></a></li>
+<li><a href="app-prompts.html"><span class="label">Prompts</span><span class="pno" aria-hidden="true">p.14</span></a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html"><span class="label">Catalog</span><span class="pno" aria-hidden="true">p.15</span></a></li>
+<li><a href="app-level.html"><span class="label">Levels</span><span class="pno" aria-hidden="true">p.16</span></a></li>
+<li><a href="app-story.html"><span class="label">Story</span><span class="pno" aria-hidden="true">p.17</span></a></li>
+<li><a href="app-game.html"><span class="label">Game</span><span class="pno" aria-hidden="true">p.18</span></a><ul class="side-sub"><li><a href="app-disk.html"><span class="label">Disk</span><span class="pno" aria-hidden="true">p.19</span></a></li><li><a href="app-godot.html"><span class="label">Working in a Godot project</span><span class="pno" aria-hidden="true">p.20</span></a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html"><span class="label">Shell and settings</span><span class="pno" aria-hidden="true">p.21</span></a></li>
+<li><a href="app-pickers.html"><span class="label">Pickers</span><span class="pno" aria-hidden="true">p.22</span></a></li>
+<li><a href="app-log.html"><span class="label">Log</span><span class="pno" aria-hidden="true">p.23</span></a></li>
+<li><a href="app-licences.html"><span class="label">Models and licences</span><span class="pno" aria-hidden="true">p.24</span></a></li>
+<li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li></ul></li>
+</ul>
+<details class="side-fold" open><summary>14 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.27</span></a></li>
+<li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.28</span></a></li>
+<li><a href="tool-contact-sheet.html"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.29</span></a></li>
+<li><a href="tool-frame-extractor.html"><span class="label">frame-extractor</span><span class="pno" aria-hidden="true">p.30</span></a></li>
+<li><a href="tool-frame-picker.html"><span class="label">frame-picker</span><span class="pno" aria-hidden="true">p.31</span></a></li>
+<li><a href="tool-frame-sequencer.html"><span class="label">frame-sequencer</span><span class="pno" aria-hidden="true">p.32</span></a></li>
+<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.33</span></a></li>
+<li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.34</span></a></li>
+<li><a href="tool-frame-placer.html"><span class="label">frame-placer</span><span class="pno" aria-hidden="true">p.35</span></a></li>
+<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.36</span></a></li>
+<li><a href="tool-frame-warper.html" aria-current="page"><span class="label">frame-warper</span><span class="pno" aria-hidden="true">p.37</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#on-the-floor">On the floor</a></li><li class="lvl2"><a href="#on-a-wall">On a wall</a></li><li class="lvl2"><a href="#four-corners">Four corners</a></li><li class="lvl2"><a href="#made-flat-again">Made flat again</a></li><li class="lvl2"><a href="#pixels">Pixels</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
+<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.38</span></a></li>
+<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.39</span></a></li>
+<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.40</span></a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.41</span></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc" style="--pn: '37'">
+<p class="folio"><span>page 37 · command-line tools</span></p>
+<h1 id="frame-warper">frame-warper</h1>
+<p class="note">Command: <code>warp-frames</code></p>
+<p>frame-warper puts a flat drawing in perspective. A rug is easy to draw from straight above and a sign from straight in front, but in a game that looks into a room from a high corner both have to lie at an angle. You say where the thing goes, on the floor or on a wall and over how many tiles, and the tool works out the angle. The same sign can hang on the left wall and on the right one, and you can read it on both.</p>
+<p>It can also put the four corners of a picture anywhere you like, as the distort tool of a picture editor does, and it can go the other way: take a carpet out of a drawn room and make it flat.</p>
+<p>It shows nothing that is not in the drawing. A rug stays as flat as paper, and a table seen from another side has to be drawn again.</p>
+<p>Run it last, on a picture that is cut out already (<a href="tool-background-remover.html"><code>background-remover</code></a>), and at its full size. It shrinks and tilts in one go, and a drawing shrunk before that loses twice.</p>
+<h2 id="setting-it-up">Setting it up</h2>
+<p>The tools run from the project's repository. You need it cloned to your disk (the <a href="index.html#install">overview</a> shows how) and <a href="https://docs.astral.sh/uv/">uv</a>, which runs them. Each tool is a project of its own, so install it once from its folder:</p>
+<pre><code>cd tools/frame-warper
+uv sync</code></pre>
+<p>Then run the commands below from that folder.</p>
+<h2 id="on-the-floor">On the floor</h2>
+<pre><code>uv run warp-frames art/rug --floor 3x2 --tile 120x60</code></pre>
+<p><code>--floor</code> says how many tiles the drawing covers, along the right wall and along the left one. Parts of a tile are fine: <code>1.5x1</code>. The drawing's top left corner lies in the room's far corner.</p>
+<p><code>--tile</code> is one tile of your game's floor as it looks on the screen, width by height. You always have to say it, because a wrong one would only look a little off.</p>
+<h2 id="on-a-wall">On a wall</h2>
+<pre><code>uv run warp-frames art/sign --wall left --wide 1.5 --tile 120x60</code></pre>
+<p><code>--wide</code> is how many tiles of the wall it takes. Its height follows from the drawing's shape, so a square drawing still looks square. <code>--high 80</code> sets the height in pixels instead. Upright edges stay upright.</p>
+<p>In both cases the middle of the picture you get is the middle of the tiles it covers, which is the point to place it by in the game.</p>
+<h2 id="four-corners">Four corners</h2>
+<pre><code>uv run warp-frames art/sign --corners 0,20 90,0 90,60 0,88</code></pre>
+<p>The corners go round clockwise: top left, top right, bottom right, bottom left. Corners that cross or make a dent are refused. When one starts with a minus, join it with <code>=</code> and say the option again for the ones after it: <code>--corners=-5,10 --corners 80,0 90,60 0,70</code>.</p>
+<h2 id="made-flat-again">Made flat again</h2>
+<pre><code>uv run warp-frames art/inn --from 480,196 750,330 480,466 210,330 --to 512x512</code></pre>
+<p><code>--from</code> names four corners in the picture itself, and only what lies between them is taken. <code>--to</code> is the size it comes out at. Details that were drawn small stay coarse.</p>
+<p><code>--from</code> works with the floor, a wall and four corners too, to use only a part of a drawing.</p>
+<h2 id="pixels">Pixels</h2>
+<p>Pixels are copied as they are, so pixel art keeps its colours and hard edges, and floor tiles laid side by side leave no gap. For painted art add <code>--resample smooth</code>, which blends them.</p>
+<h2 id="options">Options</h2>
+<div class="table-box"><table>
+<thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>input</code></td><td></td><td>the folder of pictures</td></tr>
+<tr><td><code>--floor</code></td><td></td><td>lie on the floor: tiles along the right wall and the left, like <code>3x2</code></td></tr>
+<tr><td><code>--wall</code></td><td></td><td>hang on the <code>left</code> or the <code>right</code> wall</td></tr>
+<tr><td><code>--corners</code></td><td></td><td>where the four corners go, clockwise from the top left</td></tr>
+<tr><td><code>--to</code></td><td></td><td>with <code>--from</code>: made flat, at this size</td></tr>
+<tr><td><code>--tile</code></td><td></td><td>one tile of the floor on the screen, like <code>120x60</code></td></tr>
+<tr><td><code>--wide</code></td><td></td><td>with <code>--wall</code>: how many tiles wide</td></tr>
+<tr><td><code>--high</code></td><td>from the drawing</td><td>with <code>--wall</code>: the height in pixels</td></tr>
+<tr><td><code>--from</code></td><td>the whole picture</td><td>take only what lies between these four corners</td></tr>
+<tr><td><code>--resample</code></td><td><code>nearest</code></td><td><code>nearest</code> copies pixels as they are, <code>smooth</code> blends them</td></tr>
+<tr><td><code>-o, --output</code></td><td><code>warped/&lt;folder&gt;</code></td><td>the output folder</td></tr>
+<tr><td><code>--sort</code></td><td><code>natural</code></td><td>picture order: <code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
+<tr><td><code>--dry-run</code></td><td>off</td><td>say what would change, write nothing</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>write into a folder that already has files</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
+</tbody>
+</table></div>
+<p>You have to say one of <code>--floor</code>, <code>--wall</code>, <code>--corners</code> and <code>--to</code>.</p>
+<h2 id="what-it-writes">What it writes</h2>
+<pre><code>warped/
+  rug/
+    rug.png
+    manifest.json</code></pre>
+<p>Every picture is written as a PNG under its own name. <code>manifest.json</code> records the folder, what was asked, and for each picture where its corners went.</p>
+<p>If the folder holds anchors placed in Smidja Studio's <a href="app-edit.html">edit</a> (an <code>anchors.json</code>), they are not copied, because the marks would no longer fit. In the app itself <code>warp_frames</code> moves them along (see <a href="app-agent-tools.html#sprites">What an agent can do</a>), and the recipe <strong>picture to game piece</strong> has a step for it.</p>
+<p>The examples page shows each of these commands run on a drawn rug and a drawn sign.</p>
+<p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/tool-frame-warper.md"><code>docs/guide/src/tool-frame-warper.md</code></a>.</p><nav class="pager" aria-label="Pages either side">
+<a class="back" href="tool-frame-sizer.html">◀ frame-sizer</a>
+<span class="count">p.37 of 41</span>
+<a class="on" href="tool-sprite-packer.html">sprite-packer ▶</a>
+</nav>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span class="pixel">smidja studio · instruction booklet</span>
+    <span>MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/smidjaworks/smidja-studio">GitHub</a>
+    <a href="https://github.com/smidjaworks/smidja-studio/releases">Releases</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

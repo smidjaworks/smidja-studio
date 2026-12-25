@@ -13,6 +13,7 @@ import animation_builder
 import frame_placer
 import frame_sequencer
 import frame_sizer
+import frame_warper
 import prompt_forge
 import sprite_cleaner
 import sprite_packer
@@ -28,9 +29,11 @@ SOURCES = (
     # resize.*), animation-builder's ParseError (animate.resize_*).
     Path(sprite_packer.__file__).resolve().parent,
     Path(frame_sizer.__file__).resolve().parent,
-    # frame-placer's PlaceError (place.*) and frame-sequencer's SequenceError (sequence.*).
+    # frame-placer's PlaceError (place.*), frame-sequencer's SequenceError (sequence.*) and
+    # frame-warper's WarpError (warp.*).
     Path(frame_placer.__file__).resolve().parent,
     Path(frame_sequencer.__file__).resolve().parent,
+    Path(frame_warper.__file__).resolve().parent,
     # sprite-cleaner's CleanError (clean.*): edit's strays tab.
     Path(sprite_cleaner.__file__).resolve().parent,
     Path(animation_builder.__file__).resolve().parent,
@@ -58,6 +61,7 @@ KINDS = {
     "SizeError",
     "CleanError",
     "PlaceError",
+    "WarpError",
     "SequenceError",
     "ForgeError",
     "ParseError",

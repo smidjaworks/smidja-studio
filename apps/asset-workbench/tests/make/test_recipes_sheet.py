@@ -220,6 +220,39 @@ def test_picture_to_game_piece_cuts_a_picture_out_and_brings_it_to_its_width(wor
     assert whole["size"]["cell"] == [80, 44]  # its own size, the shadow still on it
 
 
+def test_picture_to_game_piece_lays_a_flat_drawing_in_the_room(workbench):
+    first = render(workbench, count=1)[0]
+    picture = Image.new("RGBA", (120, 120), GREEN)
+    draw = ImageDraw.Draw(picture)
+    draw.rectangle((10, 10, 109, 109), fill=RED)
+    draw.rectangle((10, 10, 59, 59), fill=(40, 60, 200, 255))
+    picture.save(first["file"])
+    asked = {"on": {"render": first["id"]}, "name": "rug"}
+
+    lay = {"lay": {"floor": "2x2", "tile": "64x32"}}
+    answers = _run(workbench, "picture-to-game-piece", **asked, knobs=lay)
+    assert answers["size"]["cell"] == [100, 100] and answers["lay"]["cell"] == [128, 64]
+    with Image.open(answers["pack"]["sheet"]) as made:
+        piece = made.convert("RGBA")
+    # The green round it is gone before it is laid, and its top left quarter lies at the back.
+    assert piece.size == (128, 64) and piece.getpixel((64, 8)) == (40, 60, 200, 255)
+    assert piece.getpixel((64, 56)) == RED and piece.getpixel((2, 2))[3] == 0
+    assert all(pixel[1] <= 60 for _, pixel in piece.getcolors() if pixel[3])
+
+    # Nothing said of a floor or a wall: it goes on as it is.
+    plain = _run(workbench, "picture-to-game-piece", **asked)
+    assert plain["lay"]["version"] == plain["size"]["version"]
+
+    status, started = post_json(
+        workbench.base,
+        "/recipes/picture-to-game-piece/run",
+        {**asked, "knobs": {"lay": {"floor": "2x2"}}},
+    )
+    assert status == 200, started
+    done = wait_run(workbench.base, started["run"]["id"], "done", "failed")
+    assert done["state"] == "failed" and "how large one tile" in done["error"], done
+
+
 def test_picture_to_game_piece_refuses_a_clip(workbench):
     workbench.fakes.comfy = MediaComfyClient
     clip = render(workbench, count=1)[0]["id"]

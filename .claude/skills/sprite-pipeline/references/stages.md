@@ -111,6 +111,21 @@ no mode writes nothing and prints each frame's height and drift from the median.
   first.
 - Output: `sized/<folder>/`, which `pack-sprites` and `build-animation` read like cutouts.
 
+## warp-frames
+
+For a flat drawing (a rug, a floor pattern, a sign, a wall hanging) that has to lie in an isometric
+room. Last before the pack, on the cutout at full size: it shrinks and tilts in one go, so no
+`size-frames --to` before it. Cut it to itself first (`size-frames --crop character --room 0`).
+
+- Floor: `--floor WxD --tile WxH`, tiles along the right wall and along the left one.
+- Wall: `--wall left|right --wide TILES --tile WxH`. The height follows from the drawing.
+- `--tile` is the game's own (`120x60`, `64x32`): read it in the game or ask, never guess.
+- Anywhere else: `--corners X,Y X,Y X,Y X,Y`, clockwise from the top left.
+- Painted art needs `--resample smooth`; pixel art keeps the default.
+- It cannot show a side that was not drawn. A table or a character from another angle is a new
+  render, not a warp.
+- Output: `warped/<folder>/`, which `pack-sprites` reads like cutouts.
+
 ## pack-sprites
 
 - For cutouts, always `--trim`. The atlas keeps the offsets, so animation stays registered.

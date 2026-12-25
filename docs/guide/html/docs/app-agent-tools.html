@@ -61,7 +61,7 @@
 <li><a href="app-licences.html"><span class="label">Models and licences</span><span class="pno" aria-hidden="true">p.24</span></a></li>
 <li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html" aria-current="page"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a><ul class="toc"><li class="lvl2"><a href="#board">Board</a></li><li class="lvl2"><a href="#catalog">Catalog</a></li><li class="lvl2"><a href="#tags">Tags</a></li><li class="lvl2"><a href="#recipes">Recipes</a></li><li class="lvl2"><a href="#renders">Renders</a></li><li class="lvl2"><a href="#sprites">Sprites</a></li><li class="lvl2"><a href="#the-rest-of-the-app">The rest of the app</a></li><li class="lvl2"><a href="#files">Files</a></li><li class="lvl2"><a href="#in-the-chat-only">In the chat only</a></li></ul></li></ul></li>
 </ul>
-<details class="side-fold"><summary>13 command-line tools</summary><ul class="side-list">
+<details class="side-fold"><summary>14 command-line tools</summary><ul class="side-list">
 <li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.27</span></a></li>
 <li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.28</span></a></li>
 <li><a href="tool-contact-sheet.html"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.29</span></a></li>
@@ -72,12 +72,13 @@
 <li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.34</span></a></li>
 <li><a href="tool-frame-placer.html"><span class="label">frame-placer</span><span class="pno" aria-hidden="true">p.35</span></a></li>
 <li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.36</span></a></li>
-<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.37</span></a></li>
-<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.38</span></a></li>
-<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.39</span></a></li>
+<li><a href="tool-frame-warper.html"><span class="label">frame-warper</span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.38</span></a></li>
+<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.39</span></a></li>
+<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.40</span></a></li>
 </ul></details>
 <ul class="side-list side-last">
-<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.40</span></a></li>
+<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.41</span></a></li>
 </ul>
     </nav>
   </details>
@@ -174,6 +175,7 @@
 <tr><td><code>clean_frames</code></td><td>Takes out the stray pixels a cut leaves behind</td><td>changes</td></tr>
 <tr><td><code>place_frames</code></td><td>Cuts every frame to one box, each at its own place, for a jump</td><td>changes</td></tr>
 <tr><td><code>size_frames</code></td><td>Every frame at one height with the feet on one line, so the sprite stays still</td><td>changes</td></tr>
+<tr><td><code>warp_frames</code></td><td>Lays a flat drawing on the floor or a wall of a room seen from a high corner</td><td>changes</td></tr>
 <tr><td><code>make_sheet</code></td><td>Packs the frames into a sheet with their animation, kept in your assets</td><td>changes</td></tr>
 <tr><td><code>assign_animation</code></td><td>Puts a sheet's animation into a character's walk, idle or any other slot</td><td>changes</td></tr>
 <tr><td><code>unassign_animation</code></td><td>Takes a character's animation of one kind out of the catalog</td><td>removes</td></tr>
@@ -221,6 +223,7 @@
 <tr><td><code>files_clean_sprites</code></td><td>Takes out the stray pixels a cut leaves behind</td><td>changes</td></tr>
 <tr><td><code>files_place_frames</code></td><td>Cuts every frame to one box, each at its own place</td><td>changes</td></tr>
 <tr><td><code>files_size_frames</code></td><td>Measures how tall the frames are, or brings them all to one size</td><td>changes</td></tr>
+<tr><td><code>files_warp_frames</code></td><td>Lays flat pictures on an isometric floor or wall, or pulls their corners</td><td>changes</td></tr>
 <tr><td><code>files_pack_sprites</code></td><td>Packs a folder into a sprite sheet, with files for Godot, Unity or Aseprite</td><td>changes</td></tr>
 <tr><td><code>files_build_animation</code></td><td>Makes an animated GIF, APNG or WebP</td><td>changes</td></tr>
 <tr><td><code>files_colour_groups</code></td><td>Finds which colours belong together, before a recolour</td><td>reads</td></tr>
@@ -233,7 +236,7 @@
 <p><code>web_search</code>, <code>web_read</code> and <code>add_web_picture</code> find references on the web for the board's chat. An agent from outside has web tools of its own, so it is not offered these.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/app-agent-tools.md"><code>docs/guide/src/app-agent-tools.md</code></a>.</p><nav class="pager" aria-label="Pages either side">
 <a class="back" href="app-agents.html">◀ working with an agent</a>
-<span class="count">p.26 of 40</span>
+<span class="count">p.26 of 41</span>
 <a class="on" href="tool-prompt-forge.html">prompt-forge ▶</a>
 </nav>
   </main>

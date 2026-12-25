@@ -10,7 +10,7 @@ a ``register`` call.
     frame scope   the operation lands on frames one by one (``indices``, every one when None)
     set scope     the whole set at once (a resize, a normalise, a crop: which may name its frames)
 
-An operation that moves the frames' pixels (a crop) answers the set's anchors moved with them
+An operation that moves the frames' pixels (a crop, a warp) answers the set's anchors moved with them
 in its info's ``anchors`` (``anchors_of``), so the version made carries them. One that changes which frames
 there are (a sequence) answers their names (``names_of``) and which frame each was (``order_of``).
 """
@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, cast
 
 from PIL import Image
 
-from . import colours, crop, place, redraw, sequence, strays
+from . import colours, crop, place, redraw, sequence, strays, warp
 from .refusals import Invalid
 
 if TYPE_CHECKING:  # the stage imports this module
@@ -283,6 +283,20 @@ register(
         needs="placing the frames needs the box's size and where it is in each frame",
         field="place",
         done="placed",
+    )
+)
+
+register(
+    Operation(
+        name="warp",
+        scope="set",
+        run=warp.run,
+        suffix=warp.suffix,
+        detail=warp.detail,
+        role="warped from",
+        needs="warping the frames needs where they go: a floor, a wall or four corners",
+        field="warp",
+        done="warped",
     )
 )
 

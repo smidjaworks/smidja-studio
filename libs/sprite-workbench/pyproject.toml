@@ -20,6 +20,8 @@ dependencies = [
     # the place-frames and sequence-frames tools' work.
     "frame-placer>=1.0.0",
     "frame-sequencer>=1.0.0",
+    # Frames laid on a floor or a wall, or pulled to four corners: the warp-frames tool's work.
+    "frame-warper>=1.0.0",
     # Measure, normalise and resize: edit's size work is the size-frames tool's.
     "frame-sizer>=1.0.0",
     # Compose lays a layer on the frame by blend (add, multiply) as a browser does.
@@ -62,6 +64,7 @@ frame-extractor = { path = "../../tools/frame-extractor", editable = true }
 frame-picker = { path = "../../tools/frame-picker", editable = true }
 frame-placer = { path = "../../tools/frame-placer", editable = true }
 frame-sequencer = { path = "../../tools/frame-sequencer", editable = true }
+frame-warper = { path = "../../tools/frame-warper", editable = true }
 frame-sizer = { path = "../../tools/frame-sizer", editable = true }
 sprite-cleaner = { path = "../../tools/sprite-cleaner", editable = true }
 sprite-packer = { path = "../../tools/sprite-packer", editable = true }

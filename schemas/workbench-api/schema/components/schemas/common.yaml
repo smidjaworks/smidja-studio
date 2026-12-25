@@ -260,6 +260,23 @@ ErrorCode:
     - place.count
     - place.no_frames
     - place.misses
+    - warp.choose_one
+    - warp.only_with
+    - warp.malformed
+    - warp.not_number
+    - warp.not_above
+    - warp.not_whole
+    - warp.too_far
+    - warp.no_tile
+    - warp.tile_shape
+    - warp.wall_unknown
+    - warp.no_width
+    - warp.no_from
+    - warp.resample_unknown
+    - warp.corners_order
+    - warp.size_range
+    - warp.no_frames
+    - warp.misses
     - sequence.empty
     - sequence.malformed
     - sequence.step

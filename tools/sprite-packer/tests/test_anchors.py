@@ -333,3 +333,32 @@ def test_moved_marks_scale_with_the_frame():
     document = {"points": [], "frames": {"walk_0": {"pivot": [16, 44], "hurtbox": [8, 10, 16, 34]}}}
     moved = anchors.moved(document, {"walk_0": (2.0, 2.0, -16.0, -20.0)}, {"walk_0": (64, 96)})
     assert moved["frames"]["walk_0"] == {"pivot": [16, 68], "hurtbox": [0, 0, 32, 68]}
+
+
+def test_marks_on_a_tilted_frame_go_where_the_tilt_takes_them():
+    document = {
+        "points": ["hand", "far"],
+        "frames": {
+            "rug_0": {
+                "pivot": [80, 80],
+                "hurtbox": [0, 0, 80, 80],
+                "hitbox": {"shape": "polygon", "points": [[0, 0], [80, 0], [80, 80]]},
+                "points": {"hand": [40, 40], "far": [-80, 80]},
+            }
+        },
+    }
+    # 80x80 laid over 2 by 2 tiles of 64x32: the top left corner at the back, 64 across.
+    floor = (0.8, -0.8, 64.0, 0.4, 0.4, 0.0, 0.0, 0.0, 1.0)
+    moved = anchors.moved(document, {"rug_0": floor}, {"rug_0": (128, 64)})
+    assert moved["frames"]["rug_0"] == {
+        "pivot": [64, 64],
+        "hurtbox": [0, 0, 128, 64],
+        "hitbox": {"shape": "polygon", "points": [[64, 0], [128, 32], [64, 64]]},
+        "points": {"hand": [64, 32]},
+    }
+    # With a vanishing line a point on it is nowhere, and one behind it is not brought back.
+    away = (1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0125, 0.0)
+    marks = {"points": ["a"], "frames": {"rug_0": {"pivot": [40, 40], "points": {"a": [40, 0]}}}}
+    assert anchors.moved(marks, {"rug_0": away}, {"rug_0": (128, 128)})["frames"]["rug_0"] == {
+        "pivot": [80, 80]
+    }

@@ -2,11 +2,11 @@
 name: sprite-pipeline
 description: >
   Run this repo's sprite tools (extract-frames, pick-frames, sequence-frames, remove-background, clean-sprites,
-  place-frames, size-frames, pack-sprites, build-animation) from nothing more than a path and a goal. Works out which stage
+  place-frames, size-frames, warp-frames, pack-sprites, build-animation) from nothing more than a path and a goal. Works out which stage
   the input is at, chooses the flags from what the footage actually looks like, and runs one
   stage or the whole chain. Use when the user hands over a video, a folder of frames, or a folder
   of cutouts and says extract, pick, thin out, cut out, remove background, stray pixels, clean up, resize, same height,
-  sprite sheet, pack, gif, animate, or "run the pipeline", or just pastes a path from frames/,
+  perspective, isometric, on the floor, on the wall, sprite sheet, pack, gif, animate, or "run the pipeline", or just pastes a path from frames/,
   picked/, cutouts/, cleaned/, sized/.
 ---
 
@@ -70,6 +70,8 @@ The goal word sets the last stage (`references/recipes.md`):
   a pack or an animation, survey with it and normalise only when frames are flagged
 - a jump or a fall that has to stay in its cell, or a place given per frame → `place-frames`, before
   `size-frames` (`stages.md`)
+- "perspective", "isometric", "lay it on the floor", "hang it on the wall" → `warp-frames` on the
+  full-size cutout, instead of `size-frames` (`stages.md`)
 - "sheet", "atlas", "spritesheet", "pack", "godot", "unity" → `pack-sprites`
 - "gif", "webp", "apng", "animation", "preview", "loop" → `build-animation`
 - "everything", "both" → both endings from the same cutouts

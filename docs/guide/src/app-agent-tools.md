@@ -91,6 +91,7 @@ Everything it takes to turn a kept clip into a sprite sheet a character uses, on
 | `clean_frames`       | Takes out the stray pixels a cut leaves behind                                 | changes |
 | `place_frames`       | Cuts every frame to one box, each at its own place, for a jump                 | changes |
 | `size_frames`        | Every frame at one height with the feet on one line, so the sprite stays still | changes |
+| `warp_frames`        | Lays a flat drawing on the floor or a wall of a room seen from a high corner   | changes |
 | `make_sheet`         | Packs the frames into a sheet with their animation, kept in your assets        | changes |
 | `assign_animation`   | Puts a sheet's animation into a character's walk, idle or any other slot       | changes |
 | `unassign_animation` | Takes a character's animation of one kind out of the catalog                   | removes |
@@ -138,6 +139,7 @@ These work on files and folders on your computer rather than on a game, so an ag
 | `files_clean_sprites`     | Takes out the stray pixels a cut leaves behind                         | changes |
 | `files_place_frames`      | Cuts every frame to one box, each at its own place                     | changes |
 | `files_size_frames`       | Measures how tall the frames are, or brings them all to one size       | changes |
+| `files_warp_frames`       | Lays flat pictures on an isometric floor or wall, or pulls their corners | changes |
 | `files_pack_sprites`      | Packs a folder into a sprite sheet, with files for Godot, Unity or Aseprite | changes |
 | `files_build_animation`   | Makes an animated GIF, APNG or WebP                                    | changes |
 | `files_colour_groups`     | Finds which colours belong together, before a recolour                 | reads   |

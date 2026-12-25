@@ -61,7 +61,7 @@
 <li><a href="app-licences.html"><span class="label">Models and licences</span><span class="pno" aria-hidden="true">p.24</span></a></li>
 <li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li></ul></li>
 </ul>
-<details class="side-fold"><summary>13 command-line tools</summary><ul class="side-list">
+<details class="side-fold"><summary>14 command-line tools</summary><ul class="side-list">
 <li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.27</span></a></li>
 <li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.28</span></a></li>
 <li><a href="tool-contact-sheet.html"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.29</span></a></li>
@@ -72,17 +72,18 @@
 <li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.34</span></a></li>
 <li><a href="tool-frame-placer.html"><span class="label">frame-placer</span><span class="pno" aria-hidden="true">p.35</span></a></li>
 <li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.36</span></a></li>
-<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.37</span></a></li>
-<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.38</span></a></li>
-<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.39</span></a></li>
+<li><a href="tool-frame-warper.html"><span class="label">frame-warper</span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.38</span></a></li>
+<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.39</span></a></li>
+<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.40</span></a></li>
 </ul></details>
 <ul class="side-list side-last">
-<li><a href="examples.html" aria-current="page"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.40</span></a><ul class="toc"><li class="lvl2"><a href="#ex-prompt-forge">prompt-forge</a></li><li class="lvl2"><a href="#ex-comfy-batch">comfy-batch</a></li><li class="lvl2"><a href="#ex-contact-sheet">contact-sheet</a></li><li class="lvl2"><a href="#ex-frame-extractor">frame-extractor</a></li><li class="lvl2"><a href="#ex-frame-picker">frame-picker</a></li><li class="lvl2"><a href="#ex-frame-sequencer">frame-sequencer</a></li><li class="lvl2"><a href="#ex-background-remover">background-remover</a></li><li class="lvl2"><a href="#ex-sprite-cleaner">sprite-cleaner</a></li><li class="lvl2"><a href="#ex-frame-placer">frame-placer</a></li><li class="lvl2"><a href="#ex-frame-sizer">frame-sizer</a></li><li class="lvl2"><a href="#ex-sprite-packer">sprite-packer</a></li><li class="lvl2"><a href="#ex-animation-builder">animation-builder</a></li><li class="lvl2"><a href="#ex-palette-extractor">palette-extractor</a></li></ul></li>
+<li><a href="examples.html" aria-current="page"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.41</span></a><ul class="toc"><li class="lvl2"><a href="#ex-prompt-forge">prompt-forge</a></li><li class="lvl2"><a href="#ex-comfy-batch">comfy-batch</a></li><li class="lvl2"><a href="#ex-contact-sheet">contact-sheet</a></li><li class="lvl2"><a href="#ex-frame-extractor">frame-extractor</a></li><li class="lvl2"><a href="#ex-frame-picker">frame-picker</a></li><li class="lvl2"><a href="#ex-frame-sequencer">frame-sequencer</a></li><li class="lvl2"><a href="#ex-background-remover">background-remover</a></li><li class="lvl2"><a href="#ex-sprite-cleaner">sprite-cleaner</a></li><li class="lvl2"><a href="#ex-frame-placer">frame-placer</a></li><li class="lvl2"><a href="#ex-frame-sizer">frame-sizer</a></li><li class="lvl2"><a href="#ex-frame-warper">frame-warper</a></li><li class="lvl2"><a href="#ex-sprite-packer">sprite-packer</a></li><li class="lvl2"><a href="#ex-animation-builder">animation-builder</a></li><li class="lvl2"><a href="#ex-palette-extractor">palette-extractor</a></li></ul></li>
 </ul>
     </nav>
   </details>
-  <main class="doc" style="--pn: '40'">
-<p class="folio"><span>page 40 · real runs</span></p>
+  <main class="doc" style="--pn: '41'">
+<p class="folio"><span>page 41 · real runs</span></p>
 <h1 id="examples">Examples</h1>
 <p class="lede">Each tool run for real, with what it printed: the frame tools on frames of a short clip, prompt-forge and comfy-batch as dry runs on a prompt of their own. To run them, use <code>pwsh examples/run.ps1</code> or <code>bash examples/run.sh</code> in a tool's folder.</p>
 <section class="example">
@@ -636,6 +637,44 @@ written to examples\out\framed</code></pre>
 <p>A box given as <code>X,Y,W,H</code> is cut as it is. <code>--after centre</code> puts the cut back in the middle of a frame of the set's size, so a sheet's cells stay 128x128; <code>--after fit</code> would scale it up to fill the frame instead.</p>
 </section>
 <section class="example">
+<h2 id="ex-frame-warper">frame-warper</h2>
+<p class="note"><code>warp-frames</code> · <a href="tool-frame-warper.html">the tool's page</a> · <a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/frame-warper/examples">the folder on GitHub</a></p>
+<p><code>input/</code> holds two drawings made for these examples, each in a folder of its own: a rug seen from straight above (256x256) and a sign seen from straight in front (256x128), both drawn in large square pixels.</p>
+<p>Run every example:</p>
+<pre><code class="language-powershell">powershell -File examples/run.ps1</code></pre>
+<p>or, from bash:</p>
+<pre><code class="language-bash">bash examples/run.sh</code></pre>
+<p>Output goes to <code>examples/out/</code>, which is not tracked.</p>
+<h3 id="1-a-rug-on-the-floor">1. A rug on the floor</h3>
+<pre><code class="language-powershell">uv run warp-frames examples/input/rug --floor 3x3 --tile 120x60 -o examples/out/floor</code></pre>
+<pre><code>1 picture laid on the floor over 3x3 tiles: 360x180
+written to examples\out\floor</code></pre>
+<p>The square became a diamond twice as wide as it is high, three tiles along each wall. It holds the rug's own five colours and no others.</p>
+<h3 id="2-a-sign-on-the-left-wall">2. A sign on the left wall</h3>
+<pre><code class="language-powershell">uv run warp-frames examples/input/sign --wall left --wide 1.5 --tile 120x60 -o examples/out/left</code></pre>
+<pre><code>1 picture hung on the left wall, 1.5 tiles wide: 90x100
+written to examples\out\left</code></pre>
+<p>Its upright edges are still upright; its top and bottom edge rise with the wall, 45 pixels over its</p>
+<ol start="90">
+<li>The height, 55 pixels, follows from the drawing's shape.</li>
+</ol>
+<h3 id="3-the-same-sign-on-the-right-wall">3. The same sign on the right wall</h3>
+<pre><code class="language-powershell">uv run warp-frames examples/input/sign --wall right --wide 1.5 --tile 120x60 -o examples/out/right</code></pre>
+<pre><code>1 picture hung on the right wall, 1.5 tiles wide: 90x100
+written to examples\out\right</code></pre>
+<p>The word on it reads the right way here too. A mirrored copy of the left one would not.</p>
+<h3 id="4-four-corners-of-your-own">4. Four corners of your own</h3>
+<pre><code class="language-powershell">uv run warp-frames examples/input/sign --corners 0,20 90,0 90,60 0,88 -o examples/out/corners</code></pre>
+<pre><code>1 picture pulled to four corners, from 0,0 on: 90x88
+written to examples\out\corners</code></pre>
+<p>The left edge is 68 pixels high and the right one 60, so the sign goes off into the distance and its letters get smaller to the right.</p>
+<h3 id="5-the-rug-made-straight-again">5. The rug made straight again</h3>
+<pre><code class="language-powershell">uv run warp-frames examples/out/floor --from 180,0 360,90 180,180 0,90 --to 256x256 -o examples/out/flat</code></pre>
+<pre><code>1 picture made flat: 256x256
+written to examples\out\flat</code></pre>
+<p>The four corners are the ones the first example wrote into its <code>manifest.json</code>. The rug is square again, with steps in its lines: what the tilt left out does not come back.</p>
+</section>
+<section class="example">
 <h2 id="ex-sprite-packer">sprite-packer</h2>
 <p class="note"><code>pack-sprites</code> · <a href="tool-sprite-packer.html">the tool's page</a> · <a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/sprite-packer/examples">the folder on GitHub</a></p>
 <div class="figures"><figure><div class="checker"><img src="../assets/docs/sprite-packer-examples-result-fox.png" alt="result/fox.png"></div><figcaption>result/fox.png</figcaption></figure></div>
@@ -973,7 +1012,7 @@ dry run: nothing written</code></pre>
 </section>
 <nav class="pager" aria-label="Pages either side">
 <a class="back" href="tool-palette-extractor.html">◀ palette-extractor</a>
-<span class="count">p.40 of 40</span>
+<span class="count">p.41 of 41</span>
 </nav>
   </main>
 </div>

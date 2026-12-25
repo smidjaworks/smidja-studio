@@ -348,21 +348,37 @@ def frame_data(document: dict, frames: list[tuple[str, tuple[int, int]]]) -> dic
     return data
 
 
-# A frame's pixels moved: a point at (x, y) lands at (x * sx + dx, y * sy + dy).
-Move = tuple[float, float, float, float]
+# A frame's pixels moved: by four numbers, a point at (x, y) lands at (x * sx + dx, y * sy + dy);
+# by nine, the rows of a matrix, where a tilt takes it (frame-warper's moves).
+Move = (
+    tuple[float, float, float, float]
+    | tuple[float, float, float, float, float, float, float, float, float]
+)
+# A point on a tilt's vanishing line goes nowhere; it is sent too far off to stay.
+_VANISHED = 1e-9
 
 
 def _moved_point(at: list[int], move: Move) -> tuple[int, int]:
-    sx, sy, dx, dy = move
-    return round(at[0] * sx + dx), round(at[1] * sy + dy)
+    x, y = at[0], at[1]
+    if len(move) == 4:
+        sx, sy, dx, dy = move
+        return round(x * sx + dx), round(y * sy + dy)
+    a, b, c, d, e, f, g, h, i = move
+    w = g * x + h * y + i
+    if abs(w) < _VANISHED:
+        w = _VANISHED
+    return round((a * x + b * y + c) / w), round((d * x + e * y + f) / w)
 
 
 def _moved_box(box: list[int], move: Move, size: tuple[int, int]) -> list[int] | None:
-    """A rectangle moved and cut to the frame; None when nothing of it is left."""
-    left, top = _moved_point([box[0], box[1]], move)
-    right, bottom = _moved_point([box[0] + box[2], box[1] + box[3]], move)
-    left, top = max(0, left), max(0, top)
-    right, bottom = min(size[0], right), min(size[1], bottom)
+    """A rectangle moved and cut to the frame, one that was tilted as the rectangle round it; None
+    when nothing of it is left."""
+    x, y, width, height = box
+    corners = [
+        _moved_point([across, down], move) for across in (x, x + width) for down in (y, y + height)
+    ]
+    left, top = (max(0, min(each)) for each in zip(*corners))
+    right, bottom = (min(most, max(each)) for most, each in zip(size, zip(*corners)))
     if right - left < 1 or bottom - top < 1:
         return None
     return [left, top, right - left, bottom - top]

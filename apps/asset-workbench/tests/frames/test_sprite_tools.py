@@ -25,6 +25,7 @@ SPRITE_TOOLS = {
     "clean_frames",
     "place_frames",
     "size_frames",
+    "warp_frames",
     "make_sheet",
 }
 
@@ -117,6 +118,7 @@ def test_a_proposed_turn_makes_no_sprite():
         ("remove_background", {"set": "walk"}),
         ("clean_frames", {"set": "walk"}),
         ("place_frames", {"set": "walk", "size": "8x8", "at": ["0,0"]}),
+        ("warp_frames", {"set": "walk", "floor": "1x1", "tile": "64x32"}),
         ("size_frames", {"set": "walk"}),
         ("make_sheet", {"set": "walk"}),
         ("assign_animation", {"library_id": "7", "character": "Fox", "anim_type": "walk"}),
@@ -253,6 +255,48 @@ def test_each_frame_is_cut_at_its_own_place(walking):
 
     status, answer = _tool(wb, "place_frames", {"set": "walk", "size": "20x40", "at": at[:2]})
     assert (status, answer["code"]) == (400, "place.count")
+
+
+def test_a_flat_drawing_lies_on_the_floor_hangs_on_a_wall_or_goes_to_four_corners(
+    workbench, tmp_path
+):
+    folder = tmp_path / "rug"
+    folder.mkdir()
+    rug = Image.new("RGB", (64, 64), (120, 40, 160))
+    ImageDraw.Draw(rug).rectangle((0, 0, 31, 31), fill=(240, 200, 60))
+    rug.save(folder / "rug_0.png")
+    _ok(workbench, "make_frame_set", {"folder": str(folder), "name": "rug"})
+
+    laid = _ok(workbench, "warp_frames", {"set": "rug", "floor": "1.5x1", "tile": "64x32"})
+    assert laid["result"] == {"set": "rug", "frames": 1, "version": 2, "cell": [80, 40]}
+    assert "laid on the floor over 1.5x1 tiles, 80x40" in laid["text"]
+    # The drawing's top left quarter lies at the back, no pixel has a new colour or is half clear.
+    piece = _frames(workbench, "rug")[0]
+    assert piece.getpixel((32, 4)) == (240, 200, 60, 255)
+    assert piece.getpixel((48, 36)) == (120, 40, 160, 255)
+    assert {pixel for _, pixel in piece.getcolors()} == {
+        (240, 200, 60, 255),
+        (120, 40, 160, 255),
+        (0, 0, 0, 0),
+    }
+
+    corners = ["-8,4", "40.5,0", "40.5,30", "-8,44"]
+    pulled = _ok(workbench, "warp_frames", {"set": "rug", "corners": corners})["result"]
+    assert pulled["cell"] == [49, 44] and pulled["version"] == 3
+    back = {"set": "rug", "from": ["0,4", "48,0", "48,30", "0,44"], "to": "64x64"}
+    assert _ok(workbench, "warp_frames", back)["result"]["cell"] == [64, 64]
+    hung = _ok(workbench, "warp_frames", {"set": "rug", "wall": "left", "wide": 2, "tile": "64x32"})
+    assert hung["result"]["cell"][0] == 64 and "on the left wall, 2 tiles wide" in hung["text"]
+
+    for args, code in (
+        ({"floor": "3x3"}, "warp.no_tile"),
+        ({"wall": "left", "tile": "64x32"}, "warp.no_width"),
+        ({}, "warp.choose_one"),
+        ({"corners": ["0,0", "9,9", "9,0", "0,9"]}, "warp.corners_order"),
+        ({"floor": "3 by 3", "tile": "64x32"}, "agent.bad_args"),
+    ):
+        status, answer = _tool(workbench, "warp_frames", {"set": "rug", **args})
+        assert (status, answer["code"]) == (400, code), answer
 
 
 def test_a_set_is_brought_to_an_exact_size_or_cut_to_one_box(walking):
