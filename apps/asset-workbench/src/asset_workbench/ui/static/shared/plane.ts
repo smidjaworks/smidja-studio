@@ -40,7 +40,6 @@ type PlaneOptions = {
   onSelect?: PlaneLive["onSelect"];
   // A plane that relates: `relateDown` on a node's dot draws a line to the node it is let go over.
   onRelate?: PlaneLive["onRelate"];
-  ready?: boolean;
   zoomMin?: number;
   zoomMax?: number;
 };
@@ -63,7 +62,7 @@ const placeWhile = (moving: Moving | null, placeOf: (id: string) => Place, id: s
 };
 
 export function usePlane(options: PlaneOptions) {
-  const { nodes, placeOf, node, pad, ready = true, zoomMin = 0.25, zoomMax = 2.5 } = options;
+  const { nodes, placeOf, node, pad, zoomMin = 0.25, zoomMax = 2.5 } = options;
   const [view, setView] = useState<PlaneView>({ x: 0, y: 0, zoom: 1 });
   const [moving, setMoving] = useState<Moving | null>(null);
   const [box, setBox] = useState<Frame | null>(null);
@@ -76,8 +75,11 @@ export function usePlane(options: PlaneOptions) {
     const rect = (planeRef.current as HTMLDivElement).getBoundingClientRect(); // a press reaches only a drawn plane
     return pointIn(view, rect, e.clientX, e.clientY);
   };
-  useWheelZoom(planeRef, { view, onView: setView, min: zoomMin, max: zoomMax }, [ready]);
-  const size = useElementSize(planeRef, [ready]);
+  // A plane may be drawn only once there is a node (an empty state stands there before): it is
+  // listened to and measured again when the first one comes.
+  const hasNodes = nodes.length > 0;
+  useWheelZoom(planeRef, { view, onView: setView, min: zoomMin, max: zoomMax }, [hasNodes]);
+  const size = useElementSize(planeRef, [hasNodes]);
   const drag = usePlaneDrag(live, at, toPlane, { setView, setMoving, setBox, setGhost });
   const fit = () => {
     const plane = planeRef.current;

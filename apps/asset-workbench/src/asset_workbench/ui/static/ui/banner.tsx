@@ -23,6 +23,7 @@ import { IconButton } from "./icon_button.js";
 import { IconAlert, IconCheck, IconInfo, IconRing, IconWarn, IconX } from "./icons.js";
 import type { IconProps } from "./icons.js";
 import { ProgressBar } from "./progress_bar.js";
+import { ServerError } from "../lib/api.js";
 import { errorText, t } from "../lib/i18n.js";
 import { classes } from "../lib/format.js";
 
@@ -228,6 +229,15 @@ function ToastView({ toast, onClose }: { toast: Toast; onClose: () => void }): J
 // The catch of a step its caller waits on (a remove dialog's): the refusal is said, and false
 // keeps the caller open. `api.remove(id).then(…).catch(refusedBy(showBanner))`
 export const refusedBy = (showBanner: Toaster) => (error: Error): false => { showBanner.error(error); return false; };
+
+// How a read of the one thing a place shows says that it failed (useAnswer's options): a thing that is
+// gone is said and gone back from; a first read's failure is the place's own to draw (`CouldNotLoad`),
+// a later one's a toast. `useAnswer(() => api.x(id), [id], goneOr(showBanner, onBack))`
+export const goneOr = (showBanner: Toaster, onBack: () => void) => ({
+  onError: (error: Error): void => { if (isGone(error)) { showBanner.error(error); onBack(); } },
+  onErrorShown: (error: Error): void => { if (!isGone(error)) showBanner.error(error); },
+});
+const isGone = (error: Error): boolean => error instanceof ServerError && error.status === 404;
 
 // The toaster: showBanner.done(text), .info, .warn, .error(text | Error), each with
 // ToastOptions, or showBanner(text | Error) as news or an error. Each answers a CloseToast.

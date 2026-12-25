@@ -99,10 +99,9 @@ G) still find, after the sweep of 2026-12-04. Each needs more than a layout chan
 - **Reads that fail as a toast.** Desktop look canvas 2026-12-04 (A4) moved the places' first
   reads to `CouldNotLoad`: the board, recipes, assets, frame sets, edit/sheet/layers, the catalog,
   levels, the story and its map, game › disk, licences and Godot, the log's sessions, settings ›
-  models and › features. Still a toast, with `Loading` left standing or the card closed: one
-  level's editor (`panels/level/editor_doc.ts`) and its seam, budget and split
-  (`inspectors.tsx`, `budget.tsx`, `split.tsx`), a quest's and a dialog's card in the story
-  (`quest.tsx`, `dialog.tsx`: a toast, and back to the outline on a 404), and the log's usage
+  models and › features; one level's editor and a quest's and a dialog's card followed on
+  2026-12-25. Still a toast, with `Loading` left standing or the card closed: a level's seam, budget
+  and split (`panels/level/inspectors.tsx`, `budget.tsx`, `split.tsx`), and the log's usage
   tab (`usage_state.ts`). Parts inside a dialog keep their toast (copy from another game, the
   make dialog's catalog, the engines, the workflow lists, a set's versions, the prompt browser's
   versions, recolour's plan (`shared/recolour_picture.tsx`), the game export's and the gaps

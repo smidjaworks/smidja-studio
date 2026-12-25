@@ -9,7 +9,8 @@
 // speaker the catalog has no character for, no portrait, a background with no picture, an area or
 // a dialog the catalog lacks). A click on a row turns it into its text (`Name (expression) [cue]:
 // words` and the rest of the grammar; features/catalog/dialog_script.py reads it): Enter keeps it and
-// opens a new row under it, Escape leaves it, leaving the field keeps a change. The row at the foot
+// opens a new row under it, Escape leaves it, leaving the field keeps a change, and a line that is
+// refused stays in its field. The row at the foot
 // adds lines at the end; × on a row takes it out. The flow view is the Segmented *script · flow*
 // (kept in the address, `?view=flow`); *flow beside* keeps the flow at the script's side, the block
 // under the row being edited lit in both, a click on a block landing in the script.
@@ -18,13 +19,13 @@ import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { t, tn } from "../../lib/i18n.js";
 import { placeHref, setHashParams, useHashParam } from "../../lib/route.js";
-import { useAnswer, useInOrder } from "../../lib/hooks.js";
+import { useAnswer, useInOrder, useLatest } from "../../lib/hooks.js";
 import * as api from "../../lib/api.js";
 import { joined } from "../../lib/format.js";
-import { refusedBy, useBanner } from "../../ui/banner.js";
+import { goneOr, refusedBy, useBanner } from "../../ui/banner.js";
 import { Segmented } from "../../ui/toggles.js";
 import { Chip } from "../../ui/chip.js";
-import { Loading } from "../../ui/empty.js";
+import { CouldNotLoad, Loading } from "../../ui/empty.js";
 import { IconLink, IconPencil, IconQuote } from "../../ui/icons.js";
 import { ItemMenu } from "../../shared/item_menu.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
@@ -33,7 +34,7 @@ import { makeOwed, stagingWords } from "./model.js";
 import type { DialogLine, DialogView } from "./model.js";
 import { DialogFlow } from "./flow.js";
 import { Script } from "./script.js";
-import { StoryTitle, goneOr } from "./title.js";
+import { StoryTitle } from "./title.js";
 
 // Which block each row is in: the block whose starting row came last before it.
 function blocksOf(data: DialogView): Map<string, string | null> {
@@ -67,29 +68,40 @@ type DialogPageProps = {
 // block, and every change to the lines and the dialog.
 function useDialogPage({ dialogId, version, onChanged, onBack }: DialogPageProps) {
   const showBanner = useBanner();
-  const [data, , load] = useAnswer(() => api.story.dialog(dialogId), [dialogId, version], {
-    onError: goneOr(showBanner, onBack),
-  });
+  const asked = useAnswer(() => api.story.dialog(dialogId), [dialogId, version], goneOr(showBanner, onBack));
+  const { answer: data, reload: load } = asked;
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState<{ after: string } | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   // Lines typed quickly are saved one after another, so they keep the order they were typed in.
   const inOrder = useInOrder();
   const failed = (e: Error): void => { showBanner.error(e); load(); };
-  const shown = (e: Error) => showBanner.error(e);
+  const refused = refusedBy(showBanner);
+  const latest = useLatest(editing);
+  // A row's change kept: its editor closes, unless another row was opened meanwhile; Enter goes on
+  // to a new row under it.
+  const keepLine = (id: string, text: string, goesOn: boolean): Promise<boolean> => inOrder(() => api.story.lines.save({ id, text })).then(() => {
+    if (latest.current === id) { setEditing(null); if (goesOn) setAdding({ after: id }); }
+    onChanged();
+    return true;
+  }).catch(refused);
+  // A new row kept: the one under a line closes, or with Enter goes on under the line it made.
+  const addLine = (text: string, after: string | null, goesOn: boolean): Promise<boolean> =>
+    inOrder(() => api.story.lines.save({ dialog_id: dialogId, text, ...(after ? { after } : {}) })).then((made) => {
+      setAdding((now) => (now && now.after === after ? (goesOn ? { after: made.id } : null) : now));
+      onChanged();
+      return true;
+    }).catch(refused);
   const landAt = (lineId: string, blockId: string | null): void => {
     setPicked(blockId);
     setEditing(null);
     requestAnimationFrame(() => document.getElementById("line-" + lineId)?.scrollIntoView({ block: "center", behavior: "smooth" }));
   };
   return {
-    data, editing, setEditing, adding, setAdding, picked, setPicked, landAt,
-    keepLine: (id: string, text: string) => inOrder(() => api.story.lines.save({ id, text })).then(() => { setEditing(null); setAdding({ after: id }); onChanged(); }).catch(shown),
-    addLine: (text: string, after: string | null) => inOrder(() => api.story.lines.save({ dialog_id: dialogId, text, ...(after ? { after } : {}) }))
-      .then((made) => { setAdding(after ? { after: made.id } : null); onChanged(); }).catch(shown),
+    data, problem: asked.error, reread: load, editing, setEditing, adding, setAdding, picked, setPicked, landAt, keepLine, addLine,
     removeLine: (line: DialogLine) => inOrder(() => api.story.lines.remove(line.id)).then(() => { if (editing === line.id) setEditing(null); onChanged(); }).catch(failed),
     rename: (name: string) => api.story.dialogs.save({ id: dialogId, name }).then(() => onChanged()).catch(failed),
-    removeDialog: () => api.story.dialogs.remove(dialogId).then(() => { showBanner.done(t("removed the dialog")); onBack(); }).catch(refusedBy(showBanner)),
+    removeDialog: () => api.story.dialogs.remove(dialogId).then(() => { showBanner.done(t("removed the dialog")); onBack(); }).catch(refused),
   };
 }
 
@@ -156,7 +168,7 @@ function DialogBody({ data, page, view, isBeside, onChanged, onOpenDialog, onRem
     <div class={"story-dialog-body" + (isBeside ? " beside" : "")}>
       <Script data={data} blocks={blocks} picked={page.picked} editing={page.editing} adding={page.adding}
         onEdit={(line) => { page.setEditing(line.id); page.setAdding(null); page.setPicked(blocks.get(line.id) ?? null); }}
-        onKeep={(line, text) => page.keepLine(line.id, text)} onLeave={() => page.setEditing(null)} onRemove={onRemoveLine}
+        onKeep={(line, text, goesOn) => page.keepLine(line.id, text, goesOn)} onLeave={() => page.setEditing(null)} onRemove={onRemoveLine}
         onAdd={page.addLine} onStopAdding={() => page.setAdding(null)} onOpenDialog={onOpenDialog} />
       {isBeside && <div class="story-flow-side"><DialogFlow {...flowProps} beside={true} /></div>}
     </div>
@@ -170,6 +182,9 @@ export function DialogPage(props: DialogPageProps): JSX.Element {
   const [isRemoving, setRemoving] = useState(false);
   const [removingLine, setRemovingLine] = useState<DialogLine | null>(null);
   const { data } = page;
+  if (data === null && page.problem) {
+    return <div class="story-card"><CouldNotLoad title={t("the dialog could not be read")} error={page.problem} onRetry={page.reread} /></div>;
+  }
   if (data === null) return <div class="story-card"><Loading>{t("reading the dialog…")}</Loading></div>;
   return (
     <div class="story-card story-dialog" aria-label={data.dialog.name}>

@@ -173,6 +173,7 @@ export default {
   "prop…": "rekvizita…",
   "reading the levels…": "čtu úrovně…",
   "the levels could not be read": "úrovně nejde přečíst",
+  "the level could not be read": "úroveň nejde přečíst",
   "remove from the level": "odebrat z úrovně",
   "remove the marker": "odebrat značku",
   "remove the tile layer": "odebrat vrstvu dlaždic",

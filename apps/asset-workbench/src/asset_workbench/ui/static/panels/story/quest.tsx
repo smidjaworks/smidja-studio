@@ -19,11 +19,11 @@ import { defineKeys, useKeymap } from "../../lib/keymap.js";
 import { useAnswer } from "../../lib/hooks.js";
 import * as api from "../../lib/api.js";
 import { placeHref } from "../../lib/route.js";
-import { refusedBy, useBanner } from "../../ui/banner.js";
+import { goneOr, refusedBy, useBanner } from "../../ui/banner.js";
 import { SelectBox } from "../../ui/select.js";
 import { TextArea } from "../../ui/fields.js";
 import { Chip, ChipGroup } from "../../ui/chip.js";
-import { EmptyState, Loading } from "../../ui/empty.js";
+import { CouldNotLoad, EmptyState, Loading } from "../../ui/empty.js";
 import { IconChevronLeft, IconChevronRight, IconPencil, IconPlus, IconStory } from "../../ui/icons.js";
 import { IconButton } from "../../ui/icon_button.js";
 import { ItemMenu } from "../../shared/item_menu.js";
@@ -33,7 +33,7 @@ import { QuestStatus, StepRow, StepsHead, WhoChip, stateWords } from "../../shar
 import { openSteps } from "./sentence.js";
 import { STATES, StepForm } from "./step_form.js";
 import type { StepPatch } from "./step_form.js";
-import { StoryTitle, goneOr } from "./title.js";
+import { StoryTitle } from "./title.js";
 import { kindWords, makeOwed } from "./model.js";
 import type { Character, OverviewAct, QuestView, StepView } from "./model.js";
 
@@ -68,9 +68,8 @@ type QuestCardProps = {
 // The quest read from the server, the step unfolded (walked by the keys), and every change.
 function useQuest({ questId, version, onOpenDialog, onChanged, onRemoved }: QuestCardProps) {
   const showBanner = useBanner();
-  const [view, , load] = useAnswer(() => api.story.quest(questId), [questId, version], {
-    onError: goneOr(showBanner, onRemoved),
-  });
+  const asked = useAnswer(() => api.story.quest(questId), [questId, version], goneOr(showBanner, onRemoved));
+  const { answer: view, reload: load } = asked;
   const [unfolded, setUnfolded] = useState<string | null>(null);
   const steps = view ? view.quest.steps : [];
   const at = steps.findIndex((step) => step.id === unfolded);
@@ -82,7 +81,7 @@ function useQuest({ questId, version, onOpenDialog, onChanged, onRemoved }: Ques
   const failed = (e: Error): void => { showBanner.error(e); load(); };
   const refused = refusedBy(showBanner);
   return {
-    view, steps, unfolded, setUnfolded,
+    view, problem: asked.error, reread: load, steps, unfolded, setUnfolded,
     saveQuest: (patch: QuestPatch) => api.story.quests.save({ id: questId, ...patch }).then(() => onChanged()).catch(failed),
     saveStep: (id: string, patch: StepPatch) => api.story.steps.save({ id, ...patch }).then(() => onChanged()).catch(failed),
     addStep: () => api.story.steps.save({ quest_id: questId }).then((made) => { setUnfolded(made.id); onChanged(); }).catch(failed),
@@ -179,6 +178,9 @@ export function QuestCard(props: QuestCardProps): JSX.Element {
   const quest = useQuest(props);
   const [removing, setRemoving] = useState<"quest" | StepView | null>(null);
   const { view, steps } = quest;
+  if (view === null && quest.problem) {
+    return <div class="story-card"><CouldNotLoad title={t("the quest could not be read")} error={quest.problem} onRetry={quest.reread} /></div>;
+  }
   if (view === null) return <div class="story-card"><Loading>{t("reading the quest…")}</Loading></div>;
   const { name } = view.quest;
   return (
