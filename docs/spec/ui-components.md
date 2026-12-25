@@ -11,7 +11,8 @@ the most shared widgets. The build steps' pages, which came from sprite-workbenc
 too and import the same controls (see [The build pages](#the-build-pages)).
 
 [`component-catalog.md`](component-catalog.md) lists every reusable component with its
-props, what it replaces and the known hand-rolled copies still to retire. Look there first.
+props, what it replaces and the known hand-rolled copies still to retire. Which one to use is said
+there and nowhere else: look there first.
 
 ## Two kinds of shared component
 
@@ -31,59 +32,10 @@ built from general components, never beside them: the gallery's run picker is a
 
 ## Use what exists
 
-Before writing markup for a control, take it from this table. A hand-rolled
-version of something listed here is a bug, however small: it misses the keyboard,
-the theme, the clipping fix and the tests the shared one already has.
-
-| the page needs                                               | use                                                                            | not                                                   |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------ | ----------------------------------------------------- |
-| one value from a list                                        | `Select` (with its label) / `SelectBox`                                        | `<select>`, a button with a popover                   |
-| a button that is only an icon                                | `IconButton` (`label` is its tooltip too; `look` for another part's look)      | a `<button>` holding only an `<Icon…/>`, any class    |
-| one value from a long list (runs, sets, files)               | `SelectBox` (searches by itself past 8)                                        | a scrolling `<div>` of buttons                        |
-| a list choice dressed as a filter chip                       | `SelectBox variant="chip"`                                                     | a `.fchip` that opens a popover                       |
-| several values from a list (a filter's pipelines)            | `SelectBox multiple` (with `variant="chip"` in a filter bar)                   | a `Chip` per value, which runs off the bar            |
-| a value a picture says best (a set's version)                | `SelectBox` with a `thumb` on each option (`VersionSelect`)                    | cards or a `Segmented` per value                      |
-| free text with suggestions                                   | `Combo` / `ComboBox`                                                           | `<input list>` with a `<datalist>`                    |
-| a number                                                     | `NumberField` (`stepper={false}` for ids)                                      | `<input type="number">`                               |
-| a short line of text                                         | `TextField`                                                                    | a bare `<input>` styled in place                      |
-| a name renamed where it stands (a title, a tag)              | `InlineName` (`ui/inline_name.tsx`)                                            | a button swapped for a `TextField` by hand            |
-| lines of text (a prompt, an instruction, a note)             | `TextArea` (`ui/fields.tsx`)                                                   | a bare `<textarea>`, a `label.field` per form         |
-| on / off                                                     | `Switch`                                                                       | `<input type="checkbox">`                             |
-| tick rows in a list                                          | `Check`                                                                        | a bare checkbox                                       |
-| files chosen from disk (*choose files…*)                     | `useFileInput` (`ui/file_input.tsx`)                                           | a hidden `<input type="file">` and its ref            |
-| a folder or a file on disk, by its path                      | `FolderField` (`shared/folder_browser.tsx`): typed, or the system's own window | a folder list drawn in the page                       |
-| a modal                                                      | `Dialog` (`ui/dialog.tsx`); `ConfirmDialog` for a question                     | a `.dialog-scrim` and an Escape listener              |
-| a dialog's foot: the outcome, cancel, the commit             | `DialogFoot` (`ui/dialog_foot.tsx`)                                            | a `.dialog-footer` by hand, key hints in it           |
-| a form in a dialog, one decision a row                       | `FormRows` of `FormRow` (`ui/form_rows.tsx`)                                   | knobs stacked in a `.form-col`                        |
-| a tool's or a picker's body: looked at left, decisions right | `TwoPane` (`ui/two_pane.tsx`)                                                  | a flex row with inline widths in a body               |
-| a side panel beside the page                                 | `Drawer` (`ui/drawer.tsx`)                                                     | an `aside` with its own Escape listener               |
-| keys a view answers                                          | `useKeys` (`lib/keys.ts`)                                                      | a `window`/`document` `keydown` listener              |
-| a picture, clip or track at size                             | `Media` (`shared/media.tsx`)                                                   | a local `<img>` / `<video>` switch                    |
-| play / pause, a seek bar, a speed in a player                | `PlayButton`, `SeekSlider`, `SpeedChoice` (`shared/play_controls.tsx`)         | a `.track-btn` by hand, a `role=slider` of its own    |
-| how loud a player plays                                      | `VolumeControl` (`ui/volume.tsx`)                                              | a mute button alone, a range beside a mute of its own |
-| a render or library picture as a card                        | `ImageTile` (`shared/imagetile.tsx`)                                           | `.gallery-tile` / `.rtile` markup per view            |
-| two to four views of the same thing                          | `Segmented`                                                                    | a hand-written `.fseg`, tabs, radio inputs            |
-| the parts of a dialog, each its own panel                    | `Tabs` (`ui/tabs.tsx`)                                                         | a `.fseg`, a row of `.btn`s                           |
-| the keyboard shortcuts of a grid or view (never in a dialog) | `KeyHints` (`ui/key_hints.tsx`), with `useGridCursor` for the cursor           | a hand-written `.key-hints` div                       |
-| a way into the ctrl+K palette from a bar                     | `CommandSearch` (`ui/command_search.tsx`)                                      | a field that searches on its own                      |
-| a place's count and selection at the window's foot           | `usePlaceStatus` (`lib/place_status.ts`)                                       | a footer of the place's own                           |
-| what is watched, at the window's foot                        | an entry in `app/status_bar_items.ts` (`StatusBar`)                            | a title-bar mark per service                          |
-| the desktop window's minimise, maximise, close               | `WindowControls` (`ui/window_controls.tsx`)                                    | a post to `chrome.webview` by hand                    |
-| a filter that is on or off                                   | `Chip` with `on` (`ui/chip.tsx`), a row of them `ChipGroup`                    | a checkbox, a hand-written `.fchip`                   |
-| an icon                                                      | an export of `ui/icons.tsx`, sized `xs`–`xl`                                   | an inline `<svg>`, a glyph (▾ ⋯ ✕), a font            |
-| telling the user anything                                    | `useBanner()`                                                                  | `alert()`, a stage-local message line                 |
-| removing a thing                                             | `ItemMenu`'s last line; `RemoveSelected` in a bar                              | a trash icon on a tile, "delete"                      |
-| a request that takes a while                                 | `useProgress()` / `useJob(stage)`                                              | a stage-local spinner and poll loop                   |
-| what kind a pipeline is (image, video, audio, text)          | `KindTag` / `PipelineIcon` / `makesLine` (`shared/pipeline_kind.tsx`)          | a grey badge with the word, a local icon map          |
-| an image looked at large                                     | `Lightbox` / `RenderLightbox`                                                  | a second viewer                                       |
-| two to four renders weighed against each other               | `CompareView` (`shared/compare_view.tsx`)                                      | a lightbox per render, a page's own columns           |
-| a prompt's images rendered from its row                      | `useRowRender` with `RowRender`                                                | a render button wired to `api.generate`               |
-| star, tags, a filter bar and bulk marks                      | `Marks` with `useMarked`                                                       | a page's own selection and tag code                   |
-
-Patterns without a component yet are written the same way everywhere. Copy an
-existing one rather than inventing a variant:
-
-- (none at the moment; the filter chip became `Chip` / `ChipGroup`.)
+Before writing markup for a control, find it in
+[*I need to…*](component-catalog.md#1-i-need-to), the one table that says which component a need
+takes. A hand-rolled version of something listed there is a bug, however small: it misses the
+keyboard, the theme, the clipping fix and the tests the shared one already has.
 
 ## The contract a general component keeps
 
@@ -318,7 +270,9 @@ keeps its own until then; when the second arrives, the change that adds the comp
 4. **Convert every hand-rolled copy in the same change.** Search for the native
    element or the class pattern it replaces (`grep -rn "<select"`), and leave none
    behind unless the reason is written next to it.
-5. **Catalogue it** in `docs/design/components.md`: class, props, states, where it is used.
+5. **Catalogue it** in [`component-catalog.md`](component-catalog.md) (a test fails without it):
+   its section's table, and *I need to…* when it answers a new need. Its classes and states go in
+   [`../design/components.md`](../design/components.md).
 6. **Test it** (below).
 
 ## Changing a general component
@@ -330,7 +284,8 @@ It is used everywhere, so a change ripples further than it looks.
 - Never change the change-event shape, a role or `label`'s meaning. Those are what
   stages and tests depend on.
 - Run the **whole** e2e suite, not the stage you had in mind.
-- Update the row in `docs/design/components.md` in the same commit.
+- Update its row in `component-catalog.md` in the same commit, and the one in
+  `docs/design/components.md` when a class or a state changed.
 
 ## Tests
 

@@ -5,12 +5,17 @@ that holds it has hand-rolled a copy. The few that may are listed with why."""
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from pathlib import Path
+
+import pytest
 
 from asset_workbench.features.core.routes.static import STATIC
 from asset_workbench.ui.pagebuild import page_modules
 
-CATALOGUE = Path(__file__).resolve().parents[4] / "docs" / "spec" / "component-catalog.md"
+DOCS = Path(__file__).resolve().parents[4] / "docs"
+CATALOGUE = DOCS / "spec" / "component-catalog.md"
+COMPONENTS = DOCS / "design" / "components.md"
 # the rest of a tag after its name: anything but its closing >, a ${…} (html) or {…} (TSX, where an
 # arrow's => sits inside the braces) whole, with one level of braces inside
 _TAG = r"(?:[^>${}]|\$?\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})*"
@@ -441,3 +446,72 @@ def test_every_shared_component_is_in_the_catalogue():
         if name not in named
     )
     assert not missing, "not in docs/spec/component-catalog.md:\n" + "\n".join(missing)
+
+
+# The columns of the two catalogues that hold names of the page's code, by their heading (the first
+# column always does), and what they name that is the server's: a field of an answer.
+NAME_COLUMNS = {"props", "exports", "use"}
+SERVER_FIELDS = {"into_id"}
+MODULE_NAMED = re.compile(r"[\w./-]+\.(?:tsx?|js)")
+
+
+def table_rows(text: str) -> Iterator[tuple[int, list[tuple[str, str]]]]:
+    """Each row of a page's markdown tables: its line number and its cells by column heading."""
+    heads: list[str] = []
+    for number, line in enumerate(text.splitlines(), 1):
+        if not line.startswith("|"):
+            heads = []
+            continue
+        cells = [cell.strip() for cell in re.split(r"(?<!\\)\|", line)[1:-1]]
+        if not heads:
+            heads = [cell.lower() for cell in cells]
+        elif set("".join(cells)) - set("-: "):
+            yield number, list(zip(heads, cells))
+
+
+def stale_names(text: str, modules: set[str], words: set[str]) -> list[str]:
+    """What a catalogue's tables name that the page does not hold: a module, a component, a prop."""
+    found = []
+    for number, cells in table_rows(text):
+        for at, (head, cell) in enumerate(cells):
+            for span in re.findall(r"`([^`]+)`", cell):
+                if MODULE_NAMED.fullmatch(span):
+                    stem = span.rsplit(".", 1)[0]
+                    if not any(f"/{module}".endswith(f"/{stem}") for module in modules):
+                        found.append(f"{number}: no module {span}")
+                elif at == 0 or head in NAME_COLUMNS:
+                    name = re.match(r"[A-Za-z_]\w*", span)
+                    if name and name[0] not in words | SERVER_FIELDS:
+                        found.append(f"{number}: {name[0]} is nowhere in the page's code")
+    return found
+
+
+@pytest.mark.parametrize("page", [CATALOGUE, COMPONENTS], ids=lambda page: page.name)
+def test_what_a_catalogue_names_is_still_there(page: Path):
+    """The other way round: a module, component or prop a row names exists. A name is looked for
+    anywhere in the page's code, since a prop may be passed through from another file."""
+    paths = [
+        path
+        for path in STATIC.rglob("*")
+        if path.suffix in (".ts", ".tsx", ".js") and "vendor" not in path.parts
+    ]
+    modules = {path.relative_to(STATIC).with_suffix("").as_posix() for path in paths}
+    words = {
+        word for path in paths for word in re.findall(r"\w+", path.read_text(encoding="utf-8"))
+    }
+    stale = stale_names(page.read_text(encoding="utf-8"), modules, words)
+    assert not stale, f"{page.name} names what is gone:\n" + "\n".join(stale)
+
+
+def test_a_stale_name_is_found():
+    page = (
+        "| component | file | props |\n"
+        "| --------- | ---- | ----- |\n"
+        "| `Tile` | `ui/tile.tsx` | `src`, `showSeed` |\n"
+        "| `Gone(props)` | `ui/gone.tsx` | `into_id`, `.tile` |\n"
+    )
+    assert stale_names(page, {"ui/tile"}, {"Tile", "src"}) == [
+        "3: showSeed is nowhere in the page's code",
+        "4: Gone is nowhere in the page's code",
+        "4: no module ui/gone.tsx",
+    ]

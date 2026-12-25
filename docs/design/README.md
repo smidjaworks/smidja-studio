@@ -68,7 +68,7 @@ folder is fixed (`drift.md` lists what is known to disagree today).
   a hex value.
 - **One of each.** One focus ring, one way to choose from a list, one toast, one
   dialog shell. A second look for the same job is a bug (see
-  [`../spec/ui-components.md`](../spec/ui-components.md)).
+  [`../spec/component-catalog.md`](../spec/component-catalog.md)).
 
 ## Themes
 

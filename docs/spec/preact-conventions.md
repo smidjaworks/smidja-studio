@@ -8,8 +8,8 @@ extend this file rather than diverging from it.
 The design language the pages wear — tokens, components, classes — lives in
 [`../design/`](../design/README.md). This file is about the JavaScript: how a
 page is wired, where state lives, and how it talks to the server. Which shared
-component to use for a control, and the contract a reusable one keeps, is
-[`ui-components.md`](ui-components.md).
+component to use for a control is [`component-catalog.md`](component-catalog.md), the contract a
+reusable one keeps [`ui-components.md`](ui-components.md).
 
 ## The stack: vendored Preact, TypeScript compiled one file at a time
 
@@ -140,26 +140,9 @@ compile serves. When a module is changed much it is also brought to the Shape ab
 
 Each module is one concern, and carries a prose comment block saying what the module is for and why — not what
 each line does.
-The shared modules and their jobs (kept in folders; see
-[`preact-structure.md`](preact-structure.md)):
-
-| module            | owns                                                                                                 |
-| ----------------- | ---------------------------------------------------------------------------------------------------- |
-| `app.tsx`         | mounts everything else; its `app/` holds what is open and which step is current (the host's)         |
-| `api.ts`          | the wire: every route the server answers, named by surface, each typed by its operation              |
-| `hooks.ts`        | shared hooks (`useDebounced`, `useAnswer`, `useFileDrop`; the host's `useTheme`)                     |
-| `banner.tsx`      | the one snackbar, via a context provider and `useBanner()`                                           |
-| `progress.tsx`    | the one progress bar, via a context provider and `useProgress()` (the host's)                        |
-| `chrome.tsx`      | `StageHead`, the heading row every stage opens with; the title bar, tabs and stepper are the host's  |
-| `zoom_box.tsx`, … | the build pages' own pieces, one file each (`zoom_box.tsx`, `frame_lightbox.tsx`) |
-| `format.ts`       | small pure formatters (path tail; the host's byte count and date)                                    |
-| `icons.tsx`       | inline Lucide SVGs, each drawn in `currentColor`                                                     |
-| `stages/*`        | one module per step; a step that grows past one file becomes a folder                                |
-
-Once a front-end has more than a dozen modules it stops being flat: see
-[`preact-structure.md`](preact-structure.md) for the folders (`lib/`, `ui/`, `state/`,
-`shared/`, `stages/`, `panels/`) and the one-way import rule. The module names above
-are unchanged; only where they live differs.
+Where a module lives (`lib/`, `ui/`, `state/`, `shared/`, `stages/`, `panels/`, `app/`) and the
+one-way import rule are [`preact-structure.md`](preact-structure.md)'s; what each shared module
+exports is [`component-catalog.md`](component-catalog.md)'s (its section 6 for `lib/`).
 
 Import order in every module: the vendor runtime/hooks first, then `api.js` /
 `format.js`, then local modules. Keep it consistent so a diff
@@ -216,8 +199,9 @@ as the `children` prop.
 Hooks come from `vendor/hooks.module.js`: `useState`, `useEffect`, `useRef`,
 plus `useContext` / `useCallback` where a provider needs them.
 
-- **Fetch in `useEffect` on mount** (`[]` deps, or `[version]` to re-fetch after
-  a save), store into `useState`, and `.catch` into the banner.
+- **Fetch with `useAnswer`** (`lib/hooks.ts`), never an effect and a `useState` of your own: it asks
+  again as its `deps` change, drops an answer a newer ask has overtaken, and carries `loading` and
+  `error`. A first read that fails is the place's `CouldNotLoad`, not a toast.
 - **`useRef`** for values that must not trigger a render: the last-clicked index,
   a DOM node for focus management, a debounce timer.
 - **Module-level state is deliberate, and commented as such.** The edit stage
@@ -279,23 +263,10 @@ through a hook.
 
 ## Shared hooks
 
-`lib/hooks.ts` holds the patterns more than one stage needs (the build steps' own sit in
-`stages/build/stage_hooks.ts`):
-
-- **`useDebounced(callback, ms)`** — the latest callback fires after the delay,
-  so a closure over fresh state is safe to pass on every render.
-- **`useTypedQuery(ms)`** — a search box's words as typed (`typed`, `setTyped`) and `q`, the
-  trimmed words asked a pause after the typing stops; `searchNow` sets both at once.
-- **`useKnobs(defaults, onChange, { ms, initial, key })`** (`stages/build/stage_hooks.ts`) —
-  the store-then-refetch pattern pick, pack and animate share: knob values live locally (strings for
-  number fields, so an empty one can mean "auto"), `set(name, value)` stores one
-  and tells `onChange` the whole set a debounced moment later, and `setKnobs`
-  takes the server's own values back. The knobs arrive with the data and re-run
-  the server as they turn — previews never happen on the client.
-- **`useTheme()`** — the look, shared by the title bar and settings: the everyday
-  theme (`everyday`, `setEveryday`), dark mode (`dark`, `toggleDark`) and the
-  one painted (`theme`); it starts from what `index.html` set on `<html>` and
-  persists to the server's preferences and `localStorage`.
+`lib/hooks.ts` holds the patterns more than one place needs, and the other `lib/` modules the rest;
+each is listed with its rule in [`component-catalog.md`](component-catalog.md) section 6. The build
+steps' own sit in `stages/build/stage_hooks.ts`: `useKnobs` keeps a page's knobs, which arrive with
+the data, and asks the server again as they turn. Previews never happen on the client.
 
 ## Theme
 
@@ -308,10 +279,12 @@ of their own — they draw in `currentColor` and inherit their container's colou
 
 ## Storage is best-effort
 
-`localStorage` and `sessionStorage` can be blocked or full. **Every read and
-write is wrapped in `try`/`catch`**, and the page works without it — a lost theme
-or a lost selection is a disappointment, not a stop. The catch block says so in
-a comment rather than swallowing silently.
+A setting remembered between visits is a preference, `usePref` (`lib/prefs.ts`), kept by the
+server. What belongs to one tab or browser goes through **`readStored` and `writeStored`**
+(`lib/stored.ts`), not `localStorage` or `sessionStorage` directly: storage can be blocked or
+full, and both then answer nothing rather than throw. Only the theme and the language, read before
+the page is drawn, are kept by hand, each in its own `try`/`catch`. The page works without it: a lost
+selection is a disappointment, not a stop.
 
 ## Icons
 

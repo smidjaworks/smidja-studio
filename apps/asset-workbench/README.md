@@ -1127,8 +1127,9 @@ tabs) and `panels/` (activity, settings, the log, ctrl+K, and the other places t
 board, recipes, prompts, levels, story, game, the guide), under `app.tsx` and its `app/`.
 [`spec/preact-structure.md`](../../docs/spec/preact-structure.md) explains the layout and where a
 new file goes; `tests/ui/test_ui_layers.py` fails on an import that points the wrong way.
-[`spec/ui-components.md`](../../docs/spec/ui-components.md) says which shared component a control
-should be, and the contract a reusable one keeps (props, keyboard, roles, placement).
+[`spec/component-catalog.md`](../../docs/spec/component-catalog.md) says which shared component a
+control should be, [`spec/ui-components.md`](../../docs/spec/ui-components.md) the contract a
+reusable one keeps (props, keyboard, roles, placement).
 
 ## Tests
 
