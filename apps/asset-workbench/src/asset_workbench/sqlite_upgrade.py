@@ -18,9 +18,14 @@ import sqlite3
 import threading
 from contextlib import closing
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Connection, Engine, create_engine, event
 from sqlalchemy.pool import NullPool
+
+if TYPE_CHECKING:
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
 
 BACKUPS = "backups"
 # Alembic keeps the migration under way in module globals (`context`, `op`), so two files
@@ -88,7 +93,7 @@ def _copy_of(path: Path, revision: str) -> Path:
     return path.parent / BACKUPS / f"{path.stem}-{revision}{path.suffix}"
 
 
-def _script(migrations: Path):
+def _script(migrations: Path) -> tuple[Config, ScriptDirectory]:
     from alembic.config import Config
     from alembic.script import ScriptDirectory
 
@@ -97,7 +102,7 @@ def _script(migrations: Path):
     return config, ScriptDirectory.from_config(config)
 
 
-def _known(script) -> list[str]:
+def _known(script: ScriptDirectory) -> list[str]:
     """Every revision there is, the newest first."""
     return [r.revision for r in script.walk_revisions()]
 
@@ -122,13 +127,13 @@ def _upgrading(path: Path, foreign_keys: bool) -> Engine:
     engine = create_engine(f"sqlite:///{path}", poolclass=NullPool)
 
     @event.listens_for(engine, "connect")
-    def _by_hand(connection, _record):  # noqa: ANN001
+    def _by_hand(connection: sqlite3.Connection, _record: object) -> None:
         connection.isolation_level = None  # sqlite3 begins and commits nothing by itself
         if foreign_keys:
             connection.execute("PRAGMA foreign_keys = ON")
 
     @event.listens_for(engine, "begin")
-    def _begin(connection):  # noqa: ANN001
+    def _begin(connection: Connection) -> None:
         connection.exec_driver_sql("BEGIN IMMEDIATE")
 
     return engine

@@ -111,6 +111,8 @@ BASE = [
     "server",
     "services/__init__",
     "services/about",
+    # Files moved all or none: a game into a Godot project, a set's outputs to its new name.
+    "services/carried",
     "services/catalog_database",
     "services/comfy_service",
     "services/describe_service",

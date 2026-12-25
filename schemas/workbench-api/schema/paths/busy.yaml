@@ -4,6 +4,7 @@ get:
   summary: What is still running
   description: >-
     What runs in any open project (a render, renders waiting their turn, a job, a refine loop),
+    or that a game is being moved,
     in a few words, or null when nothing does. The desktop window's Quit asks first, since
     quitting stops the server (closing the window only hides it). Needs no open project.
   operationId: whatIsRunning

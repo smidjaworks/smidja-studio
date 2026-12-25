@@ -176,6 +176,10 @@ programs, the look, the log) stays in the title bar's settings.
     (`POST /projects/godot/move/plan`), then *move* (`POST /projects/godot/move`).
     The folders go under `<project>/smidja/`, the entry becomes a Godot game, and the paths the
     catalogs and the game's JSON files hold are rewritten. The shell then opens the game again.
+    A move that fails (a file open in another program, a full disk) puts every folder and path
+    back, and can be asked again: on one drive the folders are renamed, to another they are copied
+    and the originals deleted last (`services/carried.py`). Meanwhile the other games are served
+    and this one is refused (`project.moving`).
     The move is refused while a job runs (`Busy`), outside a Godot project
     (`export.not_engine_project`), when `smidja/` already holds a game (`godot.work_taken`), or
     for a game already in one (`godot.already_in_project`).

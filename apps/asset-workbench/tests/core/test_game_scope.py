@@ -8,8 +8,10 @@ import re
 import urllib.request
 from pathlib import Path
 
+import pytest
 from conftest import board_change, get_answer, get_json, note, post_json, put_op, raw_status
 
+from asset_workbench.services.catalog_database import FILENAME, for_project
 from asset_workbench.services.registry import Registry
 from asset_workbench.web.game_scope import address, belongs_to_no_game, split
 
@@ -270,3 +272,52 @@ def test_a_game_with_work_running_stays_open_when_closed(tmp_path, monkeypatch):
     monkeypatch.setattr(studio, "busy", lambda: None)
     assert registry.close(deer) is None
     assert registry.studio_at(str(tmp_path / "deer")) is None
+
+
+def _game_with_a_catalog(registry: Registry, folder: Path) -> str:
+    """A listed game, open, its catalog written and held open (its ``-wal`` is beside it)."""
+    folder.mkdir()
+    game = registry.add(folder)["id"]
+    registry.open(game)
+    with for_project(folder.resolve()).writing():
+        pass
+    assert _wal(folder).exists()
+    return game
+
+
+def _wal(folder: Path) -> Path:
+    return folder / ".asset-workbench" / f"{FILENAME}-wal"
+
+
+@pytest.mark.parametrize("let_go", ["close", "remove"])
+def test_a_game_let_go_lets_its_catalog_go(tmp_path, let_go):
+    # SQLite removes the -wal when the file's last connection closes.
+    registry = Registry(tmp_path / "projects.json")
+    deer = _game_with_a_catalog(registry, tmp_path / "deer")
+
+    getattr(registry, let_go)(deer)
+
+    assert not _wal(tmp_path / "deer").exists()
+
+
+def test_a_game_removed_with_only_its_catalog_open_lets_it_go(tmp_path):
+    # Another game copied from it: its catalog was read, no studio was opened.
+    registry = Registry(tmp_path / "projects.json")
+    deer = _game_with_a_catalog(registry, tmp_path / "deer")
+    registry.close(deer)
+    with for_project((tmp_path / "deer").resolve()).writing():
+        pass
+
+    registry.remove(deer)
+
+    assert not _wal(tmp_path / "deer").exists()
+
+
+@pytest.mark.windows
+def test_a_closed_games_folder_can_be_renamed(tmp_path):
+    registry = Registry(tmp_path / "projects.json")
+    deer = _game_with_a_catalog(registry, tmp_path / "deer")
+
+    registry.close(deer)
+
+    (tmp_path / "deer").rename(tmp_path / "stag")

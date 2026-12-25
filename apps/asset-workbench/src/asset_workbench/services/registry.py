@@ -3,19 +3,21 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable, Iterator, Mapping
-from contextlib import contextmanager
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from contextlib import AbstractContextManager, contextmanager
 from contextvars import ContextVar
 from pathlib import Path
 from typing import TypedDict, cast
 
-from sprite_workbench.web.errors import Gone, Invalid, Missing
+from sprite_workbench.web.errors import Conflict, Gone, Invalid, Missing
 from workbench_core.jsonstore import JsonFile
 
 from .. import clock, godot_project, projects, sources
 from ..busy import Busy
 from ..lineage import KnownGame
+from ..projectdir import state_dir
 from ..studio import Studio
+from . import catalog_database
 
 
 class KnownFolder(TypedDict):
@@ -62,6 +64,10 @@ class Registry:
 
     A request is served on the game its address names (``serving``, ``current``); there is no
     open game for every window (ADR 0009): a request that names none is served on none.
+
+    The order of locks: a write to a catalog, which holds that file's write lock, may ask for the
+    games (``games``, for a row's game id), so this registry's lock is taken inside a catalog's and
+    never the other way round. Nothing here waits for a catalog, or moves files, with it held.
     """
 
     # How many closed projects the tabs' open menu offers to bring back.
@@ -74,6 +80,8 @@ class Registry:
         self._closed_file = JsonFile(self.closed_path, list)
         self._open: dict[str, Studio] = {}
         self._lock = threading.RLock()  # add/remove/open edit projects.json in place
+        # The games being moved (``relocate``), each with the folders it moves from and to.
+        self._moving: dict[str, list[Path]] = {}
         # Told each studio as it is opened (``when_opened``): the server starts background work.
         self._on_open: list = []
 
@@ -143,9 +151,11 @@ class Registry:
         return matched["id"], matched["label"]
 
     def busy(self) -> str | None:
-        """What is running in any open project, in a few words, or None when nothing is."""
-        with self._lock:
-            studios = list(self._open.values())
+        """What is running in any open project, in a few words, or None when nothing is. Asked
+        without the lock, which opening a game holds: the window asks this before it quits."""
+        if self._moving:
+            return "a game is being moved"
+        studios = list(self._open.values())
         return next((what for s in studios if (what := s.busy())), None)
 
     def entries(self) -> list[dict]:
@@ -270,6 +280,7 @@ class Registry:
         with self._lock:
             entries = projects.load(self.projects_path)
             resolved = str(folder.resolve())
+            self._refuse_moving(folders=[folder])
             for existing in entries:
                 # Reopening a folder reuses its tab instead of piling up copies.
                 if str(Path(existing["path"]).resolve()) == resolved:
@@ -310,8 +321,35 @@ class Registry:
         if len(kept) != len(closed):
             self._closed_file.write(kept)
 
+    def _refuse_moving(self, ids: Iterable[str] = (), folders: Iterable[Path] = ()) -> None:
+        """Refuse a game being moved, by its id or by a folder it moves from or to. Asked with the
+        lock held."""
+        held = [folder for moving in self._moving.values() for folder in moving]
+        if any(i in self._moving for i in ids) or any(
+            sources.same_path(folder, one) for folder in folders for one in held
+        ):
+            raise Conflict("project.moving", "the game is being moved; try again once that is done")
+
+    def _take_out(self, entry_id: str) -> Studio | None:
+        """The studio of ``entry_id``, open no more. Two ids can share one studio (the same
+        folder listed twice); it is closed unless the other still needs it."""
+        studio = self._open.pop(entry_id, None)
+        if studio is not None and not any(s is studio for s in self._open.values()):
+            studio.close()
+        return studio
+
+    def _let_files_go(self, work: Path) -> None:
+        """Let go of the catalog of the game whose work root is ``work``, open with or without a
+        studio: Windows neither moves nor deletes a folder that holds an open file. Left alone
+        while a studio is open there. Never with the lock held: it waits for a write under way."""
+        with self._lock:
+            if any(sources.same_path(s.folder, work) for s in self._open.values()):
+                return
+        catalog_database.release(state_dir(work) / catalog_database.FILENAME)
+
     def remove(self, entry_id: str) -> None:
         with self._lock:
+            self._refuse_moving([entry_id])
             studio = self._open.get(entry_id)
             # A render or refine loop still running would go on writing into the
             # folder after the project left the list, and a project added back would
@@ -324,11 +362,11 @@ class Registry:
             projects.save([e for e in listed if e["id"] != entry_id], self.projects_path)
             if gone is not None:
                 self._remember_closed(gone)
-            closed = self._open.pop(entry_id, None)
-            # Two ids can share one studio (the same folder listed twice); the other
-            # tab still needs it.
-            if closed is not None and not any(s is closed for s in self._open.values()):
-                closed.close()
+            closed = self._take_out(entry_id)
+        if gone is not None:
+            self._let_files_go(projects.work_root(gone))
+        elif closed is not None:  # one opened from the command line, never listed
+            self._let_files_go(closed.folder)
 
     def close(self, entry_id: str) -> str | None:
         """Let the listed game ``entry_id`` go (its last window closed): its studio lets go of its
@@ -344,46 +382,65 @@ class Registry:
             running = studio.busy()
             if running:
                 return running
-            del self._open[entry_id]
-            # Two ids can share one studio (the same folder listed twice); the other still needs it.
-            if not any(s is studio for s in self._open.values()):
-                studio.close()
-            return None
+            self._take_out(entry_id)
+        self._let_files_go(studio.folder)
+        return None
 
     def forget(self, entry_ids: list[str]) -> None:
         """Take projects off the list for good (they became footage of a game): not offered
         among the closed ones, and their studios let go."""
         with self._lock:
+            self._refuse_moving(entry_ids)
             listed = projects.load(self.projects_path)
             projects.save([e for e in listed if e["id"] not in entry_ids], self.projects_path)
             for entry_id in entry_ids:
-                closed = self._open.pop(entry_id, None)
-                if closed is not None and not any(s is closed for s in self._open.values()):
-                    closed.close()
+                self._take_out(entry_id)
+        for entry in listed:
+            if entry["id"] in entry_ids:
+                self._let_files_go(projects.work_root(entry))
 
     def relocate(
-        self, entry_id: str, fields: Mapping[str, object], move: Callable[[], None]
+        self,
+        entry_id: str,
+        fields: Mapping[str, object],
+        move: Callable[[], AbstractContextManager[None]],
     ) -> dict[str, object]:
         """Move a listed game's files and point its entry elsewhere (``fields`` replace its own),
         its studio closed first so nothing writes meanwhile: refused (``Busy``) while a render or
-        a job runs in it. ``move()`` does the moving, with the studio closed and the list locked.
-        The game is opened again by the page; the answer is the entry."""
+        a job runs in it. ``move()`` does the moving as it is entered, and undoes it when it is
+        left by an error: the entry is written inside it, so a list that cannot be written leaves
+        the game where it was. The other games are served meanwhile; this one is refused
+        (``project.moving``). It is opened again by the page; the answer is the entry."""
         with self._lock:
+            self._refuse_moving([entry_id])
             studio = self._open.get(entry_id)
             reason = studio.busy() if studio is not None else None
             if reason:
                 raise Busy(f"{reason}; wait for it or stop it before moving the game")
-            entries = projects.load(self.projects_path)
-            entry = next((e for e in entries if e["id"] == entry_id), None)
-            if entry is None:
-                raise Missing("project.missing", "no project {id}", id=entry_id)
-            closed = self._open.pop(entry_id, None)
-            if closed is not None and not any(s is closed for s in self._open.values()):
-                closed.close()
-            move()
-            entry.update(fields)
-            projects.save(entries, self.projects_path)
+            entry = self._listed(projects.load(self.projects_path), entry_id)
+            work = projects.work_root(entry)
+            to = [Path(str(fields[k])) for k in ("path", "work_root") if fields.get(k)]
+            self._moving[entry_id] = [work, *to]
+        try:
+            with self._lock:
+                self._take_out(entry_id)
+            self._let_files_go(work)
+            with move(), self._lock:
+                entries = projects.load(self.projects_path)  # another game may have changed it
+                self._listed(entries, entry_id).update(fields)
+                projects.save(entries, self.projects_path)
+        finally:
+            with self._lock:
+                del self._moving[entry_id]
         return next(e for e in self.entries() if e["id"] == entry_id)
+
+    @staticmethod
+    def _listed(entries: list[dict[str, object]], entry_id: str) -> dict[str, object]:
+        """The entry ``entry_id`` of the list ``entries``; ``project.missing`` when it has none."""
+        entry = next((e for e in entries if e["id"] == entry_id), None)
+        if entry is None:
+            raise Missing("project.missing", "no project {id}", id=entry_id)
+        return entry
 
     def _remember_closed(self, entry: dict) -> None:
         resolved = str(Path(entry["path"]).resolve())
@@ -420,6 +477,7 @@ class Registry:
             if entry is None:
                 raise Missing("project.missing", "no project {id}", id=entry_id)
             if entry_id not in self._open:
+                self._refuse_moving([entry_id], [projects.work_root(entry)])
                 # A moved or deleted folder would be made again, empty, by the first write.
                 if not Path(entry["path"]).is_dir():
                     raise Gone(

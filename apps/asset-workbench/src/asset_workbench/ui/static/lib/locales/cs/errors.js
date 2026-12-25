@@ -728,6 +728,7 @@ export default {
   "preferences.too_large": "{key} je na zapamatování příliš velké",
   "preferences.too_many": "drží se nejvýš {max} předvoleb",
   "project.folder_gone": "složka zmizela: {path}",
+  "project.moving": "hra se právě přesouvá; zkuste to znovu, až to skončí",
   "project.bad_label": "název hry má 1–{max} znaků",
   "project.missing": "projekt {id} není",
   "project.no_folder": "taková složka není: {path}",
