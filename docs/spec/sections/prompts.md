@@ -169,7 +169,8 @@ written for from pictures; a video pipeline without one takes words written for 
   they survive reload and project switch; a round a stopped server cut off reopens as `interrupted`,
   to resume (without rendering again) or discard. A failed round keeps `failure`: the step, and
   why as an Error object (a refusal's own code and params, else `refine.step_failed`), which
-  the page says through `errorText`. State is `refine.json`. The page polls
+  the page says through `errorText`. A picture dropped to match is kept in `references/` as the
+  round is asked (`/refine/run`) and named by its copy from then on. State is `refine.json`. The page polls
   `GET /refine` (`state/refine.tsx`) and every step's job shows on the jobs page.
 - **Library** is in the game's own `catalog.sqlite3` (`saved_prompts`, `prompt_tags`, `prompt_styles`,
   `saved_searches`, `parent_id`, versions), outside the catalog dump. A prompt is unique by its text

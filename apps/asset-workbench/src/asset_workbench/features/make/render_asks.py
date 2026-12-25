@@ -19,6 +19,7 @@ from typing import NotRequired, TypedDict, TypeVar, cast
 
 from comfy_batch import media_of
 from sprite_workbench.web.errors import Conflict, Gone, Invalid, Missing, Refusal
+from workbench_files import Reason, Refused
 
 from ... import uploads
 from ...backdrops import NONE
@@ -28,6 +29,7 @@ from ...services.comfy_service import SEED_LIMIT, ComfyService
 from ...services.gallery_service import GalleryService
 from ...services.references import library_origin, ref_id, remember_origin, store_reference
 from ...studio import Studio
+from ...web.wire import Upload
 from .again import asked_again, filed_again
 from .made_with import MadeAnswer, made_with_of
 from .render_jobs import MORE_IMAGE_INDEX
@@ -178,6 +180,27 @@ def library_picture(studio: Studio, gallery: GalleryService, library_id: str) ->
     stored = store_reference(studio.folder, data, file.suffix)
     remember_origin(studio.folder, stored, library_origin(entry))
     return stored, label
+
+
+def _no_source(refused: Refused) -> Refusal:
+    """Why a dropped file is no source picture, in the API's codes."""
+    if refused.reason is Reason.UNREADABLE:
+        return Invalid("source.unreadable", "the dropped file could not be read")
+    if refused.reason is Reason.TOO_LARGE:
+        return Invalid(
+            "source.too_large",
+            "{name} is too large; a source image is at most {max_mb} MB",
+            name=refused.name,
+            max_mb=uploads.megabytes(refused),
+        )
+    return not_a_picture(Path(refused.name).name)
+
+
+def dropped_picture(project: Path, upload: Upload) -> str:
+    """A picture dropped from disk, checked and copied into the project's ``references/``: the
+    stored name."""
+    data = uploads.read(uploads.SOURCE_PICTURES, upload.name, upload.data, _no_source).data
+    return store_reference(project, data, Path(upload.name).suffix)
 
 
 class RenderAsks:

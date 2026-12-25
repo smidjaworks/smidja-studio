@@ -85,7 +85,7 @@ RefineSession:
       minimum: 0
     pending:
       type: [object, 'null']
-      description: The round in flight; an uploaded picture's bytes are never sent back.
+      description: The round in flight.
     version:
       type: integer
     tab:
@@ -188,7 +188,8 @@ RefineSettings:
       type: [object, 'null']
       description: >
         The picture to match: `kind` (render, library, reference or upload), `id`, `name`, and
-        an upload's base64 `data`.
+        an upload's base64 `data`. An upload is kept in the project's `references/` as the
+        round is asked, and is a `reference` from then on: its bytes are never sent back.
   required:
     - prompt
 
