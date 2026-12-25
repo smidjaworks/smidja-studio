@@ -9,13 +9,15 @@ colours do not flicker between them.
 * :func:`detect_pixel_size` reads where colour changes in an image: edges in
   pixel art fall on the block boundaries, so their spacing repeats every N.
 * :func:`snap` samples each block's median colour (its rim left out, where the
-  soft edges are), giving the image at its true size.
+  soft edges are), giving the image at its true size, and :func:`snap_set` does it to a set
+  of frames on one grid.
 * :func:`shared_palette` / :func:`apply_palette` reduce a set of frames to one
   palette, without dithering, which pixel art does not want.
 """
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -109,32 +111,76 @@ def detect_pixel_size(images: list[Image.Image], *, max_size: int = MAX_PIXEL_SI
     return max(set(found), key=lambda s: (found.count(s), -s))
 
 
-def _phase(image: Image.Image, size: int) -> tuple[int, int]:
-    """Where blocks of a known size start in this one image."""
-    across, down = _edge_profiles(image)
-    return _phase_of(across, size), _phase_of(down, size)
+def _phases(profiles: Sequence[np.ndarray], size: int) -> tuple[int, list[int]]:
+    """Where blocks of a known size start along one axis, from each frame's edges on it: for the
+    set, the start most frames show, and for each frame its own, the one nearest to the set's.
+    That can be before the image's edge: a frame drifted a pixel to the left has its blocks
+    from -1."""
+    # A frame with no edges at all shows no start: it neither votes nor moves.
+    shown = [_phase_of(p, size) if p.size and p.any() else None for p in profiles]
+    votes = Counter(phase for phase in shown if phase is not None)
+    common = votes.most_common(1)[0][0] if votes else 0
+    half = size // 2
+    return common, [
+        common if phase is None else common + (phase - common + half) % size - half
+        for phase in shown
+    ]
 
 
-def snap(image: Image.Image, size: int, *, phase: tuple[int, int] | None = None) -> Image.Image:
+def snap_set(images: list[Image.Image], size: int) -> list[Image.Image]:
+    """A set's frames at their true size (:func:`snap`), on one grid.
+
+    Each frame's blocks are read where that frame has them, but counted from the set's own
+    start, so a frame that drifted by less than half a block lands on the same pixels as the
+    others, and frames of one size come out as one size.
+    """
+    if size <= 1:
+        return [snap(image, size) for image in images]
+    across, down = zip(*(_edge_profiles(image) for image in images)) if images else ((), ())
+    set_x, starts_x = _phases(across, size)
+    set_y, starts_y = _phases(down, size)
+    return [
+        snap(
+            image,
+            size,
+            phase=(x, y),
+            cells=((image.width - set_x) // size, (image.height - set_y) // size),
+        )
+        for image, x, y in zip(images, starts_x, starts_y)
+    ]
+
+
+def snap(
+    image: Image.Image,
+    size: int,
+    *,
+    phase: tuple[int, int] | None = None,
+    cells: tuple[int, int] | None = None,
+) -> Image.Image:
     """``image`` at its true size: one pixel per ``size`` x ``size`` block.
 
     Each block's colour is the median of its inside, leaving a one-pixel rim
     out when the block is big enough to have one; its alpha is made fully on
-    or off at half coverage. A partial block at an edge is dropped.
+    or off at half coverage. ``phase`` is where the blocks start, found when left
+    out, and ``cells`` how many to take across and down: left out, the whole ones,
+    a partial block at an edge dropped. What they take past an edge is transparent.
     """
     image = image.convert("RGBA")
     if size <= 1:
         return image.copy()
-    px, py = phase if phase is not None else _phase(image, size)
+    px, py = phase or (_phases([profile], size)[0] for profile in _edge_profiles(image))
     pixels = np.asarray(image)
-    cols = (pixels.shape[1] - px) // size
-    rows = (pixels.shape[0] - py) // size
+    height, width = pixels.shape[:2]
+    cols, rows = cells if cells is not None else ((width - px) // size, (height - py) // size)
     if cols < 1 or rows < 1:
         return image.copy()
-    cells = pixels[py : py + rows * size, px : px + cols * size]
-    cells = cells.reshape(rows, size, cols, size, 4)
+    below, right = py + rows * size - height, px + cols * size - width
+    pixels = np.pad(pixels, ((max(0, -py), max(0, below)), (max(0, -px), max(0, right)), (0, 0)))
+    px, py = max(0, px), max(0, py)
+    blocks = pixels[py : py + rows * size, px : px + cols * size]
+    blocks = blocks.reshape(rows, size, cols, size, 4)
     rim = 1 if size >= 4 else 0
-    inner = cells[:, rim : size - rim, :, rim : size - rim, :]
+    inner = blocks[:, rim : size - rim, :, rim : size - rim, :]
     colour = np.median(inner, axis=(1, 3))
     colour[..., 3] = np.where(colour[..., 3] >= 128, 255, 0)
     colour[colour[..., 3] == 0] = 0
@@ -204,11 +250,7 @@ def snap_frames(
     detected = size is None
     block = detect_pixel_size(images) if detected else size
     before = images[0].size if images else (0, 0)
-    frames = (
-        [snap(image, block) for image in images]
-        if block > 1
-        else [i.convert("RGBA") for i in images]
-    )
+    frames = snap_set(images, block)
     palette: list[tuple[int, int, int]] = []
     if colors:
         palette = shared_palette(frames, colors)

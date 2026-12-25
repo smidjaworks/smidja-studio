@@ -79,7 +79,8 @@ for art that is not pixel art.
 **Resize** treats the set as one: one snap, one crop, one scale, so a walk cycle stays registered.
 
 1. **Snap** (the default resample): the block size the art was painted at is found once for the
-   whole set, and each block becomes one pixel. Without a grid it says so and scales with nearest.
+   whole set, and each block becomes one pixel. Where the blocks start is agreed for the set too:
+   a frame that drifted by less than half a block lands on the others' pixels. Without a grid it says so and scales with nearest.
 2. **Trim**: the set is cropped to the box that holds every frame's sprite (`--no-trim` keeps the
    canvas). Alpha of 8 or under, a soft edge's last specks, is not the sprite.
 3. **Fit**: `pad` scales to fit inside the size and pads with transparency, `crop` scales to cover

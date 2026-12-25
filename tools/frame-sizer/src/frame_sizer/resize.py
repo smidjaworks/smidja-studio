@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from PIL import Image
 
 from .errors import SizeError
-from .pixelsnap import detect_pixel_size, snap
+from .pixelsnap import detect_pixel_size, snap_set
 from .size import ALPHA_FLOOR
 
 FITS = ("pad", "crop", "stretch")
@@ -234,7 +234,7 @@ def resize_set(
     if resample == "snap":
         block = detect_pixel_size(frames)
         if block > 1:
-            frames = [snap(frame, block) for frame in frames]
+            frames = snap_set(frames, block)
             info["art_pixel"] = block
         elif settings.art:
             info["note"] = "note: no pixel grid found, so the frames keep their own size"

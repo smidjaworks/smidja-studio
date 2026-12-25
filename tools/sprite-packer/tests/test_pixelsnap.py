@@ -130,3 +130,36 @@ def test_a_palette_is_applied_to_big_frames_without_running_out_of_memory():
     assert reduced.size == (1024, 1024)
     with pytest.raises(ValueError, match="empty"):
         apply_palette(big, [])
+
+
+def _left_edge(frame: Image.Image) -> int:
+    bounds = frame.getchannel("A").getbbox()
+    assert bounds is not None
+    return bounds[0]
+
+
+def test_a_sprite_drifting_by_less_than_half_a_block_stays_on_its_art_pixel():
+    big = art().resize((256, 256), Image.Resampling.NEAREST)
+    frames = []
+    for x in (32, 31, 32, 33):
+        frame = Image.new("RGBA", (320, 320), (0, 0, 0, 0))
+        frame.alpha_composite(big, (x, 32))
+        frames.append(frame)
+
+    snapped, _ = snap_frames(frames, size=8)
+
+    assert {frame.size for frame in snapped} == {(40, 40)}
+    assert [_left_edge(frame) for frame in snapped] == [7, 7, 7, 7]  # 4 blocks in, art's own 3
+    first = np.asarray(snapped[0])
+    assert all(np.array_equal(np.asarray(frame), first) for frame in snapped[1:])
+
+
+def test_a_frame_with_nothing_on_it_neither_votes_nor_changes_size():
+    empty = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
+    drawn = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
+    drawn.paste((200, 40, 40, 255), (16, 16, 48, 48))
+
+    snapped, _ = snap_frames([empty, empty, drawn], size=8)
+
+    assert [frame.size for frame in snapped] == [(12, 12)] * 3
+    assert snapped[2].getchannel("A").getbbox() == (2, 2, 6, 6)
