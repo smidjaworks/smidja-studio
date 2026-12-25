@@ -250,12 +250,13 @@ class LlmService:
         return current
 
     @contextmanager
-    def explaining(self):
+    def explaining(self, provider: str | None = None, model: str | None = None):
         """Run a call to the model so that an SDK failure reaches the page as a sentence.
 
         Without it a dead host is "internal error: APIConnectionError: Connection error." with
         a 500; with it, the same words the settings test gives ("Couldn't reach ...", and what
-        to check). Anything that is not the SDK's (a bad request of ours) passes through as it was.
+        to check). ``provider`` and ``model`` are the ones the call was made on, picked as
+        :meth:`model` picks them (none: the settings'). Anything that is not the SDK's (a bad request of ours) passes through as it was.
         """
         try:
             yield
@@ -265,11 +266,11 @@ class LlmService:
                     "llm.no_tools",
                     "{model} cannot call tools; choose a model that can (Qwen 3, Llama 3.1 or "
                     "newer, GPT-4.1) in settings",
-                    model=self._settings.get()["llm_model"],
+                    model=self._resolved(provider, model)["llm_model"],
                 ) from None
             if not _from_the_sdk(exc):
                 raise
-            current = self._settings.get()
+            current = self._resolved(provider, model)
             error, hint = describe_failure(
                 exc,
                 provider=current["llm_provider"],

@@ -132,6 +132,27 @@ def test_explaining_says_pydantic_ais_errors_as_sentences(tmp_path):
     assert str(other.value) == "HTTP 422: max_tokens is too large"
 
 
+def test_a_failure_names_the_model_that_was_asked_not_the_settings_one(tmp_path):
+    settings = SettingsService(tmp_path / "settings.json", InMemoryKeyStore())
+    settings.update(
+        {
+            "llm_provider": "openai",
+            "llm_base_url": "https://api.openai.com/v1",
+            "llm_model": "gpt-4.1",
+        }
+    )
+    llm = LlmService(settings)
+    httpx = httpx_lib()
+    with pytest.raises(LlmError) as unreachable, llm.explaining("local", "qwen3:14b"):
+        raise openai.APIConnectionError(request=httpx.Request("POST", "http://127.0.0.1:1/v1"))
+    said = str(unreachable.value)
+    assert "11434" in said and "api.openai.com" not in said
+
+    with pytest.raises(Invalid) as refusing, llm.explaining("local", "gemma3"):
+        raise no_tools()
+    assert refusing.value.params == {"model": "gemma3"}
+
+
 def test_what_is_not_the_models_passes_through(tmp_path):
     with pytest.raises(KeyError), service(tmp_path).explaining():
         raise KeyError("ours")

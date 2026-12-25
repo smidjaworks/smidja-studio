@@ -16,6 +16,9 @@ a board zip brought back as a new board.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from contextlib import AbstractContextManager
+from functools import partial
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -70,6 +73,9 @@ from ..board_tools import Live, RenderAsker, Searcher, SpriteMaker, addresses_in
 MAX_BOARD_ZIP_BYTES = uploads.MAX_BOARD_ZIP_BYTES
 
 router = APIRouter(prefix="/board")
+
+# What a turn runs in, so the model's failure is said in words (``LlmService.explaining``).
+Explaining = Callable[[], AbstractContextManager[None]]
 
 
 class BoardBody(BaseModel):
@@ -360,21 +366,21 @@ async def chat_turn(
     Async: the turn waits on the model on the server's loop, not in a pool thread; what reads
     settings, keys and files runs in the pool. A page that leaves cancels the turn: what it did
     is kept, marked stopped."""
-    chat, model, speaker, talk = await run_in_threadpool(
+    chat, model, speaker, talk, explaining = await run_in_threadpool(
         _turn_makings, studio, board_id, body, llm, models, settings, features
     )
     talk.renders = renders
     talk.sprites = sprites
     game = await run_in_threadpool(game_of, registry, studio)  # reads the games list
     live = Live(studio, gallery, f"chat-{board_id}", board=board_id, game=game)
-    with llm.explaining(), board.job(watch, "talking to the board") as job:
+    with explaining(), board.job(watch, "talking to the board") as job:
         turn = chat.turn(
             model,
             live,
             talk,
             job,
             prompts=model_prompts.render,
-            explaining=llm.explaining,
+            explaining=explaining,
             refuses=refuses_tools,
             speaker=speaker,
             recorder=lambda session, line: sessions.chat(
@@ -392,9 +398,9 @@ def _turn_makings(
     models: ModelService,
     settings: SettingsService,
     features: FeatureService,
-) -> tuple[BoardChat, AuditedModel, Speaker, Talk]:
-    """The board's chat, the model it asks, who that is, and the person's line. What the
-    features switch off is refused here, whatever the page sent: a line with the web while web
+) -> tuple[BoardChat, AuditedModel, Speaker, Talk, Explaining]:
+    """The board's chat, the model it asks, who that is, the person's line, and what words that
+    model's failures. What the features switch off is refused here, whatever the page sent: a line with the web while web
     search is off, and the recipe tools while recipes are."""
     enabled = features.state().enabled()
     if body.web and WEB_SEARCH not in enabled:
@@ -414,7 +420,7 @@ def _turn_makings(
         RECIPES_FEATURE in enabled,
         WEB_SEARCH in enabled,
     )
-    return chat, model, _speaker(models, chosen), talk
+    return chat, model, _speaker(models, chosen), talk, partial(llm.explaining, *picked)
 
 
 def _searcher(settings: SettingsService, text: str) -> Searcher:
