@@ -19,6 +19,7 @@ from workbench_core.jsonstore import read_json
 from . import clock
 from . import media as media_kinds
 from .catalog.repository import LibraryRepository
+from .catalog.repository.library import RenderRow
 from .marks import MAX_TAGS, marks_of
 from .services.file_facts import file_facts
 from .sources import norm_file
@@ -220,7 +221,7 @@ def _fresh(taken: set[str]) -> str:
 
 def match_renders(
     images: Sequence[Mapping[str, object]],
-    rows: list[tuple[str, str | None, str | None, str, str]],
+    rows: list[RenderRow],
     here: str,
 ) -> RenderMatch:
     """Each render matched to its row, by render id here or else by file.
@@ -228,17 +229,22 @@ def match_renders(
     ``seen``: the row ids matched; ``mirrored``: ``{row id: render}`` for the matched rows not
     kept; ``new``: ``[(row id, render)]`` for the renders with no row yet, each given its own
     id unless a row has it already; ``rows``: ``{render id: row id}`` of the matched ones.
+    The rows' files are resolved only when a render's id matched none: each asks the disk.
     """
     by_render: dict[str, tuple[str, str]] = {}
     for row_id, render_id, path, state, _ in rows:
         if render_id and path in (here, None):
             by_render.setdefault(render_id, (row_id, state))
-    by_file = {norm_file(file): (row_id, state) for row_id, _, _, state, file in rows}
+    by_file: dict[str, tuple[str, str]] | None = None
     taken = {row_id for row_id, *_ in rows}
     matched: RenderMatch = {"seen": set(), "mirrored": {}, "new": [], "rows": {}}
     for image in images:
         render_id = str(image["id"])
-        found = by_render.get(render_id) or by_file.get(norm_file(str(image["file"])))
+        found = by_render.get(render_id)
+        if found is None:
+            if by_file is None:
+                by_file = {norm_file(file): (row_id, state) for row_id, _, _, state, file in rows}
+            found = by_file.get(norm_file(str(image["file"])))
         if found is not None:
             matched["seen"].add(found[0])
             matched["rows"][render_id] = found[0]
@@ -249,6 +255,17 @@ def match_renders(
         taken.add(row_id)
         matched["new"].append((row_id, image))
     return matched
+
+
+def _rows_for(
+    repo: LibraryRepository, images: Sequence[Mapping[str, object]], here: str
+) -> list[RenderRow]:
+    """The rows ``images`` can match: by render id, and by file for those whose id has none.
+    Asked of the database, so one new render costs the same in a library of any size."""
+    rows = repo.render_rows_among([str(image["id"]) for image in images])
+    known = {render_id for _, render_id, path, _, _ in rows if path in (here, None)}
+    rest = [str(Path(str(i["file"])).resolve()) for i in images if str(i["id"]) not in known]
+    return rows + repo.render_rows_at(rest)
 
 
 def render_rows_of(
@@ -265,7 +282,7 @@ def render_rows_of(
     ``images.json`` before they lived on its row: a row made now is made with them. One there
     already takes them through ``TagService.renders``, the way in for everything else."""
     here = str(Path(folder).resolve())
-    matched = match_renders(images, repo.render_rows(), here)
+    matched = match_renders(images, _rows_for(repo, images, here), here)
     seed = seed or {}
     added = [
         {

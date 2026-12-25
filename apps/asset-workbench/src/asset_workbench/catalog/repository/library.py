@@ -23,6 +23,7 @@ from __future__ import annotations
 from collections.abc import Callable, Collection, Mapping
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
+from typing import TypeAlias
 
 from sqlalchemy import ColumnElement, func, literal_column, not_, or_
 from sqlmodel import Session, col, select
@@ -99,6 +100,16 @@ SORTS = {
     ),
     "kept": (col(LibraryEntry.position).asc(),),
 }
+
+
+# A row as a render is matched to it: ``(id, render_id, project_path, state, file)``.
+RenderRow: TypeAlias = tuple[str, str | None, str | None, str, str]
+
+
+def _batches(values: Collection[str], size: int = 500) -> list[list[str]]:
+    """``values``, each once, in lists short enough for one query."""
+    once = list(dict.fromkeys(values))
+    return [once[at : at + size] for at in range(0, len(once), size)]
 
 
 def _read(file: str, root: Path | None) -> str:
@@ -322,16 +333,38 @@ class LibraryRepository:
         held = self.session.exec(select(LibraryEntry.file).where(LibraryEntry.state == KEPT))
         return [_read(file, self.root) for file in held]
 
-    def render_rows(self) -> list[tuple[str, str | None, str | None, str, str]]:
-        """``(id, render_id, project_path, state, file)`` of every row, in any state: what
-        ``features/gallery/assets`` matches a game's renders against (by render and folder, or by file)."""
+    def render_rows(self) -> list[RenderRow]:
+        """Every row, in any state, as ``features/gallery/assets`` matches a game's renders
+        against it (by render and folder, or by file)."""
+        return self._render_rows()
+
+    def render_rows_among(self, render_ids: Collection[str]) -> list[RenderRow]:
+        """The ``render_rows`` of the renders ``render_ids``, and those whose own id is one of
+        them (a row made for such a render is given another)."""
+        found: dict[str, RenderRow] = {}
+        for ids in _batches(render_ids):
+            named = or_(col(LibraryEntry.render_id).in_(ids), col(LibraryEntry.id).in_(ids))
+            found.update({row[0]: row for row in self._render_rows(named)})
+        return list(found.values())
+
+    def render_rows_at(self, files: Collection[str]) -> list[RenderRow]:
+        """The ``render_rows`` holding one of ``files`` (resolved paths)."""
+        return [
+            row
+            for some in _batches(files)
+            for row in self._render_rows(
+                col(LibraryEntry.file).in_([form for f in some for form in _forms(f, self.root)])
+            )
+        ]
+
+    def _render_rows(self, *conds: ColumnElement[bool]) -> list[RenderRow]:
         stmt = select(
             LibraryEntry.id,
             LibraryEntry.render_id,
             PROJECT_PATH,
             LibraryEntry.state,
             LibraryEntry.file,
-        )
+        ).where(*conds)
         return [
             (i, render, self._folder(project), state, _read(file, self.root))
             for i, render, project, state, file in self.session.exec(stmt).all()

@@ -10,6 +10,7 @@ import json
 from conftest import png, refused
 from sqlalchemy import text
 
+from asset_workbench import gallery
 from asset_workbench.catalog.repository import (
     CatalogRepository,
     LibraryRepository,
@@ -276,6 +277,38 @@ def test_held_renders_get_a_row_each_and_their_old_tags_once(tmp_path):
         )
         assert again == rows
         assert tags.render_tags(["r1", "r2"], tmp_path) == {"r1": ["fox"], "r2": ["dusk"]}
+
+
+def test_a_render_filed_in_a_large_library_resolves_no_other_rows_file(tmp_path, monkeypatch):
+    held = [
+        {"id": f"e{n}", "file": str(tmp_path / "library" / f"{n}.png"), "render_id": f"old{n}"}
+        for n in range(50)
+    ]
+    kept = _render(tmp_path, "by-file")
+    with tag_service.writing(tmp_path) as tags:
+        library = LibraryRepository(tags.session)
+        # The last one is kept with no render id: only its file says which render it is.
+        library.add([*held, {"id": "k1", "file": str(tmp_path / "by-file.png")}])
+        resolved = []
+        real = gallery.norm_file
+        monkeypatch.setattr(gallery, "norm_file", lambda f: resolved.append(f) or real(f))
+
+        rows = tags.renders([_render(tmp_path, "new"), kept], folder=tmp_path, label="g")
+
+        assert rows["by-file"].id == "k1" and library.entry("k1")["state"] == "kept"
+        assert library.entry(rows["new"].id)["state"] == "to_review"
+        assert len(resolved) <= 3  # the two pictures, and the one row at either's file
+
+        # A render whose own id another row has already is given a new one.
+        taken = tags.renders([_render(tmp_path, "e1")], folder=tmp_path, label="g")["e1"]
+        assert taken.id != "e1" and library.entry("e1")["render_id"] == "old1"
+
+        # Asked again by their render ids, nothing is resolved.
+        resolved.clear()
+        assert tags.renders([_render(tmp_path, "new")], folder=tmp_path, label="g") == {
+            "new": rows["new"]
+        }
+        assert resolved == []
 
 
 def test_a_forgotten_look_takes_its_tags_with_it(tmp_path):
