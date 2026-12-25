@@ -432,6 +432,13 @@ Rules:
   so a test reads the query plans instead.
 - A file that is not a database, or whose Alembic head is newer than the app's, is refused
   with `409` naming the path and is **never replaced**.
+- An upgrade is one transaction, on an engine only it uses (`sqlite_upgrade.py`, the audit file
+  too): cut off or failed, the file is as it was and the next open tries again. Before it, the
+  file is copied to `backups/<name>-<revision>.sqlite3` beside it, one copy per revision; a file
+  from a newer app is refused naming the newest copy this one can open, which lacks what changed
+  since. This holds for a branch run once on a real game too.
+- A new revision is written by `task workbench:revision MSG="what changed"` (`AUDIT=1` for the
+  audit file's).
 - `render_as_batch` is on, because SQLite cannot `ALTER` most things; every constraint is
   named (`catalog/db/base.py`).
 - The model and the migrations must describe the same schema; a test compares them with
@@ -464,7 +471,7 @@ src/asset_workbench/catalog/
   library_query.py     the library's search, sort and counts, run in the database
   tag_rules.py         auto-tag rules: which tags a new library entry gets
   migrations/          env.py, script.py.mako, versions/ (0001_schema.py the schema and the seeded lists, then 0002 on)
-  alembic.ini          for the command line (autogenerate)
+  alembic.ini          for `task workbench:revision` (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
 features/catalog/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
 exports/handoff.py            the hand-off as Markdown or CSV

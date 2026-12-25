@@ -25,7 +25,7 @@ from sqlalchemy import Engine
 from sqlmodel import Session
 
 from .. import sqlite_upkeep
-from ..catalog.db import CatalogUnreadable, open_engine, upgrade
+from ..catalog.db import open_engine, upgrade
 
 FILENAME = "catalog.sqlite3"
 
@@ -52,7 +52,7 @@ class CatalogDatabase:
                 engine = open_engine(self.path)
                 try:
                     upgrade(engine, self.path)
-                except CatalogUnreadable:
+                except BaseException:
                     engine.dispose()
                     raise
                 sqlite_upkeep.on_open(engine)

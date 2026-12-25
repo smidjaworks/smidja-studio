@@ -852,12 +852,15 @@ edited a cell at a time. It is built the way `novel-codex-service` is: SQLModel 
 over a session, and Alembic migrations (`src/asset_workbench/catalog/migrations/`). Nobody runs
 Alembic: the migrations ship in the package and run when the file is first opened, so an older
 file is brought forward, and a file from a newer app, or one that is not a database, is refused (409,
-naming it) and left untouched. To write a revision after changing an entity:
+naming it) and left untouched. An upgrade lands whole or not at all, after a copy of the file to
+`backups/catalog-<revision>.sqlite3` beside it (one per revision, the last one made; the audit file's
+likewise, `audit-<revision>.sqlite3`). A refused file's message names the newest copy this version can
+open, when there is one: it lacks what changed since. A game's catalog is in the game's own folder, so
+a branch with a new revision upgrades it whatever `ASSET_WORKBENCH_HOME` says. To write a revision after
+changing an entity (`AUDIT=1` for the audit file's):
 
 ```powershell
-$env:DATABASE_URL = "sqlite:///scratch.db"
-uv run alembic -c src/asset_workbench/catalog/alembic.ini upgrade head
-uv run alembic -c src/asset_workbench/catalog/alembic.ini revision --autogenerate -m "what changed"
+task workbench:revision MSG="what changed"
 ```
 
 and check the new file in `migrations/versions/`; a test fails if the entities and the migrations

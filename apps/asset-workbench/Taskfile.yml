@@ -35,6 +35,13 @@ tasks:
     cmds:
       - python ../../scripts/docker_tests.py apps/asset-workbench -n 2 {{.CLI_ARGS}}
 
+  revision:
+    desc: "Write the next schema revision from the entities: task workbench:revision MSG=\"what changed\" (AUDIT=1 for the audit file's)"
+    requires:
+      vars: [MSG]
+    cmds:
+      - uv run python ../../scripts/new-revision.py {{if .AUDIT}}--audit {{end}}"{{.MSG}}"
+
   installer:
     desc: Build the Windows setup exe (installer/build.ps1; STAGE_ONLY=1 stops after the smoke test)
     platforms: [windows]

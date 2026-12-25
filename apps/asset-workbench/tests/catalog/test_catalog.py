@@ -10,14 +10,23 @@ import sqlite3
 from contextlib import closing
 
 import pytest
+from alembic import command
 from alembic.autogenerate import compare_metadata
+from alembic.config import Config
 from alembic.migration import MigrationContext
 from conftest import PerCall
-from sqlalchemy import func, inspect, text
+from sqlalchemy import event, func, inspect, text
 from sqlmodel import SQLModel, select
 
+from asset_workbench import sqlite_upgrade
 from asset_workbench.catalog import coverage, seed
-from asset_workbench.catalog.db import CatalogUnreadable, LibraryEntry, open_engine, upgrade
+from asset_workbench.catalog.db import (
+    MIGRATIONS,
+    CatalogUnreadable,
+    LibraryEntry,
+    open_engine,
+    upgrade,
+)
 from asset_workbench.catalog.repository import CatalogRepository, library
 from asset_workbench.exports import handoff
 from asset_workbench.features.catalog.catalog_service import CatalogService
@@ -163,6 +172,89 @@ def test_a_file_that_is_not_a_database_is_refused_and_left_as_it_is(tmp_path):
         service.snapshot()
 
     assert service.path.read_bytes().startswith(b"this is not a database")
+
+
+def _dump(path) -> list[str]:
+    with closing(sqlite3.connect(path)) as raw:
+        return list(raw.iterdump())
+
+
+def _file_at(path, revision: str) -> None:
+    """A catalog file of an older app: the schema at ``revision``."""
+    engine = open_engine(path)
+    config = Config()
+    config.set_main_option("script_location", str(MIGRATIONS))
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, revision)
+    engine.dispose()
+
+
+def _revision(path) -> str:
+    with closing(sqlite3.connect(path)) as raw:
+        return raw.execute("select version_num from alembic_version").fetchone()[0]
+
+
+@pytest.mark.parametrize("statements", [3, 12, 40])
+def test_an_upgrade_cut_off_leaves_the_file_as_it_was_and_the_next_open_finishes_it(
+    tmp_path, monkeypatch, statements
+):
+    path = tmp_path / "c.sqlite3"
+    _file_at(path, "0001")
+    before = _dump(path)
+    whole = sqlite_upgrade._upgrading
+
+    def cut_off(*args):
+        engine, run = whole(*args), []
+
+        @event.listens_for(engine, "before_cursor_execute")
+        def _stop(*_):
+            run.append(1)
+            if len(run) > statements:
+                raise OSError("the disk is full")
+
+        return engine
+
+    monkeypatch.setattr(sqlite_upgrade, "_upgrading", cut_off)
+    engine = open_engine(path)
+    with pytest.raises(CatalogUnreadable, match="the disk is full"):
+        upgrade(engine, path)
+    assert _dump(path) == before
+
+    monkeypatch.setattr(sqlite_upgrade, "_upgrading", whole)
+    upgrade(engine, path)
+    engine.dispose()
+    assert _revision(path) == "0005"
+
+
+def test_an_older_file_is_copied_before_it_is_upgraded_and_a_current_one_is_not(tmp_path):
+    path = tmp_path / "c.sqlite3"
+    _file_at(path, "0004")
+
+    engine = open_engine(path)
+    upgrade(engine, path)
+    upgrade(engine, path)
+    engine.dispose()
+
+    copies = list((tmp_path / "backups").iterdir())
+    assert [c.name for c in copies] == ["c-0004.sqlite3"]
+    assert (_revision(copies[0]), _revision(path)) == ("0004", "0005")
+
+
+def test_a_newer_file_is_refused_naming_the_copy_this_app_can_open(tmp_path):
+    path = tmp_path / "c.sqlite3"
+    _file_at(path, "0004")
+    engine = open_engine(path)
+    upgrade(engine, path)
+    with closing(sqlite3.connect(path)) as raw, raw:
+        raw.execute("update alembic_version set version_num = '9999'")
+
+    with pytest.raises(CatalogUnreadable) as refused:
+        upgrade(engine, path)
+    engine.dispose()
+
+    assert str(tmp_path / "backups" / "c-0004.sqlite3") in str(refused.value)
+    assert "lacks everything changed since" in str(refused.value)
 
 
 def test_a_file_from_a_newer_app_is_refused_and_left_alone(tmp_path):

@@ -100,6 +100,7 @@ BASE = [
     # Paths as the files and the catalog keep them: relative to a root, else with forward slashes.
     "stored_paths",
     # Housekeeping for the SQLite files: compacted and analysed on open, optimised on close.
+    "sqlite_upgrade",
     "sqlite_upkeep",
     "studio",
     "thumbs",

@@ -21,7 +21,6 @@ import importlib.metadata
 import json
 import os
 import re
-import sqlite3
 import sys
 import threading
 import time
@@ -33,7 +32,7 @@ from pathlib import Path
 from sprite_workbench.web.errors import Conflict, Invalid
 from workbench_core.jsonstore import JsonFile
 
-from .. import platforms, projects
+from .. import platforms, projects, sqlite_upgrade
 from ..projectdir import DIRNAME
 from ..settings_registry import UPDATE_CHECKS
 from .settings_service import SettingsService
@@ -419,17 +418,8 @@ def _listed_games(home: Path) -> list[dict]:
 
 def _copy_databases(source_folder: Path, folder: Path) -> None:
     """Every ``*.sqlite3`` in ``source_folder`` into ``folder``; a game gone from disk is skipped."""
-    databases = sorted(source_folder.glob("*.sqlite3")) if source_folder.is_dir() else []
-    if databases:
-        folder.mkdir(parents=True, exist_ok=True)
-    for db in databases:
-        source = sqlite3.connect(db)
-        target = sqlite3.connect(folder / db.name)
-        try:
-            source.backup(target)
-        finally:
-            target.close()
-            source.close()
+    for db in sorted(source_folder.glob("*.sqlite3")) if source_folder.is_dir() else []:
+        sqlite_upgrade.copy_database(db, folder / db.name)
 
 
 def _release(release: dict) -> dict:

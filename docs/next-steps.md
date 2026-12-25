@@ -28,8 +28,6 @@ the H3 card note); `THIRD_PARTY_NOTICES.md` and the vendored Preact's licence.
    (PG14). Ship one text-to-image workflow on a model a mid-range card runs, under a licence that
    allows selling (pick it first), with its row in `model_licences.json`.
 4. **Upgrades of a checkout (`git pull`)**:
-   - Back up `catalog.sqlite3` and `audit.sqlite3` before a migration whenever the revision
-     changes. Today only the setup install backs up (`services/updates.py` `back_up`).
    - Keep unknown keys in `settings.json` on save. Today an older commit erases newer settings.
    - The update check: from a checkout it compares the pyproject version, so a checkout many
      commits behind reads "up to date". Make it off by default for a checkout, or compare
