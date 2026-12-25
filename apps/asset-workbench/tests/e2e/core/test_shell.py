@@ -347,6 +347,37 @@ def test_old_workflow_links_and_the_old_step_names_still_open_their_step(workben
     expect(page.locator(".place-layers")).to_have_attribute("aria-current", "page")
 
 
+def test_an_address_that_moves_again_at_once_opens_the_last_one(workbench, page):
+    page.goto(f"{workbench.base}/#/projects/workflow/prompts")
+    expect(page.locator(".step.on .step-name")).to_have_text("prompts")
+    # Moved on after the page has taken the first in, and before it has shown it.
+    page.evaluate(
+        """() => {
+          addEventListener("hashchange", () => { location.hash = "#/projects/compose/compose"; }, { once: true });
+          location.hash = "#/projects/compose";
+        }"""
+    )
+    expect(page.locator(".place-layers")).to_have_attribute("aria-current", "page")
+
+
+def test_settings_closed_while_the_browser_is_slow_to_step_back_stays_closed(workbench, page):
+    page.goto(f"{workbench.base}/#/board")
+    dialog = open_settings(page, "sound")
+    page.wait_for_function("location.hash.startsWith('#/settings/sound')")
+    # Slower than the page waits for it (BACK_MS, app/settings_dialog.ts).
+    page.evaluate(
+        """() => {
+          const back = history.back.bind(history);
+          history.back = () => setTimeout(() => { back(); setTimeout(() => { window.wentBack = true; }, 300); }, 900);
+        }"""
+    )
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    page.wait_for_function("window.wentBack")
+    expect(dialog).to_have_count(0)
+    assert page.evaluate("location.hash").startswith("#/board")
+
+
 def test_the_prompts_place_lists_saved_prompts_without_insert_and_removes_one(workbench, page):
     post_json(
         workbench.base,

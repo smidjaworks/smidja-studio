@@ -6,7 +6,8 @@
 // by the page's old place, query and all: a write for a change still being drawn (a catalog
 // tab read late) once put #/catalog back over #/assets?state=kept. `routeSeen` is the path the
 // page last wrote or took in; a different one waits for its hashchange. `adopting` is the place
-// that hashchange asked for, until the page shows it: a write for any other place is stale.
+// that hashchange asked for, until the page shows it: a write for any other place is stale. One
+// that moves again before the page has shown the first is waited for like any other.
 //
 // The settings dialog (app/settings_dialog.ts) is over whichever place is shown and has its own
 // address, #/settings/<section>. Opened from a place it is one history entry, marked
@@ -93,8 +94,8 @@ function hashToWrite(core: ShellCore): string | null {
   if (address.adopting.current !== null) {
     if (place !== address.adopting.current) return null;
     address.adopting.current = null;
-  } else if (isWaited(core, hash)) return null;
-  return hash;
+  }
+  return isWaited(core, hash) ? null : hash;
 }
 
 // Put `hash` in the address. Settings pushes one entry of its own (marked, so leaving steps back
@@ -108,7 +109,8 @@ function writeHash(core: ShellCore, settingsDialog: SettingsDialogState, hash: s
     return;
   }
   const query = location.hash.includes("?") ? location.hash.slice(location.hash.indexOf("?")) : "";
-  if (isRespelling(core, now)) history.replaceState(history.state, "", hash + query);
+  if (history.state?.leavingSettings) history.replaceState(null, "", hash);
+  else if (isRespelling(core, now)) history.replaceState(history.state, "", hash + query);
   else history[core.address.isWritten.current ? "pushState" : "replaceState"](null, "", hash);
 }
 
@@ -169,6 +171,7 @@ function followHash(core: ShellCore, actions: ShellActions, settingsDialog: Sett
     ? route.projectId : activeId;
   if (isShown(core, route, target)) { address.routeSeen.current = hashPath(location.hash); return; }
   address.adopting.current = route.place;
+  address.routeSeen.current = hashPath(location.hash);
   core.place.setPlace(route.place);
   if (route.place === "catalog" && route.tab) core.catalog.setTab(route.tab);
   if (route.place !== "projects" || !target) return;

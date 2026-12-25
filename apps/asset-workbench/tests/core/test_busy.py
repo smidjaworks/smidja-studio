@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from typing import Any
 
@@ -57,4 +58,7 @@ def test_health_and_busy_answer_with_every_thread_of_the_pool_taken():
         with anyio.fail_after(5):
             return [json.loads(await _get(app, route)) for route in ("/health", "/busy")]
 
-    assert anyio.run(ask) == [{"ok": True}, {"busy": "a render is running"}]
+    # In a thread of its own: a browser test on this worker leaves its loop running in this one.
+    with ThreadPoolExecutor(1) as aside:
+        answers = aside.submit(anyio.run, ask).result()
+    assert answers == [{"ok": True}, {"busy": "a render is running"}]

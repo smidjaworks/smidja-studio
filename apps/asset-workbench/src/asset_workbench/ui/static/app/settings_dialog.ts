@@ -24,6 +24,10 @@ const BACK_MS = 500;
 // Shown on a section (null: the one last shown), or not shown.
 type Shown = { section: string | null } | null;
 
+// The step back is still to come, and steps back one entry whenever it does: route_sync writes the
+// place over settings' entry rather than after it, or the step would land on settings and open it.
+const giveUpWaiting = (): void => history.replaceState({ leavingSettings: true }, "");
+
 // Whether the dialog is shown, and closing it. `close` goes back to the address settings was
 // opened from, when the dialog wrote its own history entry (route_sync marks it); a link straight
 // to settings has none, so only the dialog goes. `closeNow` is the dialog gone at once, for whoever
@@ -37,7 +41,7 @@ function useShown(start: Start) {
     if (!history.state?.settings) { closeNow(); return; }
     leaving.current = true;
     history.back();
-    setTimeout(() => { if (leaving.current) closeNow(); }, BACK_MS);
+    setTimeout(() => { if (leaving.current) { giveUpWaiting(); closeNow(); } }, BACK_MS);
   };
   // Asked for no section while it is open, it stays where it is.
   const open = (section: string | null = null): void => setShown((now) => (now && section === null ? now : { section }));
