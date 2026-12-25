@@ -11,7 +11,7 @@ tools do not depend on it.
 | --------------- | ------------------------------------------------------------------------- |
 | `server.py`     | `LocalServer` (uvicorn bound to 127.0.0.1 on construction) and `serve()`  |
 | `middleware.py` | `install_middleware(app)`: the loopback-only guard and `//` collapsing    |
-| `jsonstore.py`  | `JsonFile` (a JSON document read and changed under a lock), `read_json` (a lenient read for a file only looked at: empty when missing, broken or of the other shape), both through [workbench-fs](../workbench-fs/README.md), so polling a file never fails a save of it; `write_atomic` and `write_atomic_bytes` are workbench-fs's |
+| `jsonstore.py`  | [workbench-fs](../workbench-fs/README.md)'s `JsonFile`, `read_json`, `write_atomic` and `write_atomic_bytes`, said again for the callers here |
 
 The loopback-only guard refuses any request whose `Host` is not loopback (DNS
 rebinding), any state change whose `Origin` is not the page the server

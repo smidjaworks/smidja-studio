@@ -20,13 +20,13 @@ schemas/
   workbench-api/          OpenAPI schema of asset-workbench's HTTP API, and its agent tools
 libs/
   sprite-workbench/       pick, edit, sheet (pack + animate) and layers stages, a set's versions
-  workbench-core/         localhost server scaffolding, atomic JSON writes
+  workbench-core/         localhost server scaffolding
   workbench-events/       activity log events: typed, versioned, upgraded on read
   workbench-agent/        tools a model may call: registry, a turn (PydanticAI), the chat
   workbench-audit/        audit trail: @audited, call context, middleware, sink
   workbench-export/       writing exports: names, game folders, bundles
   workbench-files/        files handed in, checked: declared kinds, content sniffed (puremagic), limits, probes
-  workbench-fs/           files on every system: paths compared and read as typed, files written whole, names
+  workbench-fs/           files on every system: paths compared and read as typed, files written whole, the JSON store, names
   workbench-flags/        feature flags: registry, switches, what is enabled
   workbench-llm/          LLM providers and what their models can do
   workbench-prompts/      model prompts as files: registry, templates, overrides
@@ -165,7 +165,7 @@ asset-workbench, the server:
   [workbench-sync](libs/workbench-sync/README.md), [board](docs/spec/sections/board.md)
 - a file handed in (an upload, an import, a new kind of file): [workbench-files](libs/workbench-files/README.md),
   `src/asset_workbench/uploads.py`, [ADR 0002](docs/adr/0002-uploads-checked-by-workbench-files.md)
-- a path compared, typed or written to, or a file name: [workbench-fs](libs/workbench-fs/README.md)
+- a path compared, typed or written to, a JSON file read and written back, or a file name: [workbench-fs](libs/workbench-fs/README.md)
 - a feature flag or a setting: [shell](docs/spec/sections/shell.md),
   [workbench-flags](libs/workbench-flags/README.md)
 - the audit trail: [log](docs/spec/sections/log.md), [workbench-audit](libs/workbench-audit/README.md)

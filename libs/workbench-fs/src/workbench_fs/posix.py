@@ -38,5 +38,8 @@ class Posix(FileSystem):
     def replace(self, temp: Path, path: Path) -> None:
         os.replace(temp, path)
 
+    def move_folder(self, folder: Path, target: Path) -> None:
+        os.rename(folder, target)
+
     def read_bytes(self, path: Path) -> bytes:
         return path.read_bytes()

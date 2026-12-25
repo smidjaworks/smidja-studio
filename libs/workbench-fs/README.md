@@ -16,6 +16,8 @@ not: they stand alone.
 | `system.py`  | `FileSystem`: the interface, and everything that is the same on every system                       |
 | `windows.py` | `Windows`: any case, `%NAME%`, files read sharing delete and replaced by a POSIX rename, with retry |
 | `posix.py`   | `Posix`: Linux and macOS; names as they are, `$NAME`, a plain rename                               |
+| `calls.py`   | `current()`, `for_name()`, and the current system's file calls as plain functions                  |
+| `jsonfile.py` | `JsonFile` and `read_json`: a JSON document read, changed and written back without losing it      |
 | `names.py`   | what a name must be to be a file on every system: `name_problem`, `same_name`, `portable_name`, `portable_part` |
 
 `current()` is the one this runs on, `for_name("win32")` any other. Both adapters load on every
@@ -43,10 +45,17 @@ write_atomic(path, text)  # whole or not at all, even while the file is being re
 | `typed`                                    | yes, on the three below |                        |                          |
 | `home`, `expand`, `from_url`               |                 | `USERPROFILE`, `%NAME%`, `C:/` and `//server/` | `HOME`, `$NAME`, `/` |
 | `write_bytes`, `write_text`, `copy`        | yes, on `replace` |                              |                          |
+| `move_folder`                              |                 | a rename, asked again while a file in it is read | a rename |
 | `replace`, `read_bytes`                    |                 | POSIX rename, shared read, retry | `os.replace`, a plain read |
 
 `write_atomic`, `write_atomic_bytes`, `copy_atomic` and `read_text_shared` are the current system's
 as plain functions.
+
+A JSON document that is read, changed and written back goes through `JsonFile`: a missing file reads
+as empty, a broken one is set aside as `<name>.corrupt-<time>` first, and one that cannot be read
+now raises, since an empty answer would be written over it. `update(change)` holds the file's lock
+for all three steps, `lock` is that lock, one for every `JsonFile` of a path in the process.
+`read_json` is for a reader that only looks: empty whatever the reason, and nothing set aside.
 
 What is not here: reading, listing, copying and deleting, which `pathlib` and `shutil` do alike on
 every system; and programs, the file manager and how the app is installed, which are

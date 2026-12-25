@@ -99,6 +99,11 @@ class FileSystem(ABC):
     def read_bytes(self, path: Path) -> bytes:
         """What ``path`` holds, read so that a ``replace`` of it is not refused meanwhile."""
 
+    @abstractmethod
+    def move_folder(self, folder: Path, target: Path) -> None:
+        """Rename ``folder`` to ``target``, which is not there, also while a file of it is read for
+        a moment."""
+
     def read_text(self, path: Path) -> str:
         """``read_bytes`` as UTF-8. A file saved by an editor that writes a BOM reads the same."""
         return self.read_bytes(path).decode("utf-8-sig")

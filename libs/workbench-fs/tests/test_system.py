@@ -100,6 +100,32 @@ def test_a_file_address_is_the_path_it_names():
     assert Windows().typed("file://server/share/fox", {}) == Path("//server/share/fox")
 
 
+# ---- a folder moved ----------------------------------------------------------------------
+
+
+def test_a_folder_is_moved_with_what_it_holds(tmp_path):
+    (tmp_path / "walk").mkdir()
+    (tmp_path / "walk" / "a.txt").write_text("a", encoding="utf-8")
+    current().move_folder(tmp_path / "walk", tmp_path / "run")
+    assert [p.name for p in tmp_path.iterdir()] == ["run"]
+    assert (tmp_path / "run" / "a.txt").read_text(encoding="utf-8") == "a"
+
+
+def test_a_folder_moves_once_a_reader_lets_go_of_its_file(tmp_path):
+    # On Windows the rename is refused while the file is open; it is asked again.
+    (tmp_path / "walk").mkdir()
+    file = tmp_path / "walk" / "a.txt"
+    file.write_text("a", encoding="utf-8")
+    handle = open(file, encoding="utf-8")  # noqa: SIM115 -- closed by the timer
+    timer = threading.Timer(0.05, handle.close)
+    timer.start()
+    try:
+        current().move_folder(tmp_path / "walk", tmp_path / "run")
+    finally:
+        timer.join()
+    assert (tmp_path / "run" / "a.txt").is_file()
+
+
 # ---- written whole -----------------------------------------------------------------------
 
 
@@ -109,6 +135,17 @@ def test_a_file_is_written_whole_its_folder_made_and_no_temp_left(tmp_path):
     write_atomic_bytes(path, b"second")
     assert path.read_bytes() == b"second"
     assert [p.name for p in path.parent.iterdir()] == ["blob.bin"]
+
+
+@pytest.mark.parametrize("folder", ["one_\U0001f98a", "two_\U0001f98a\U0001f98a"])
+def test_a_file_under_an_emoji_is_written_over_whatever_its_names_length(tmp_path, folder):
+    # Windows counts UTF-16 units: a rename that counted characters went to another name.
+    names = ["a" * n + ".json" for n in range(1, 9)]
+    for text in ("old", "new"):
+        for name in names:
+            write_atomic(tmp_path / folder / name, text)
+    assert sorted(p.name for p in (tmp_path / folder).iterdir()) == sorted(names)
+    assert {(tmp_path / folder / name).read_text(encoding="utf-8") for name in names} == {"new"}
 
 
 def test_a_failed_write_leaves_the_file_and_no_temp(tmp_path, monkeypatch):

@@ -70,6 +70,10 @@ class Windows(FileSystem):
 
         _asked_again(once, wait=0.01)
 
+    def move_folder(self, folder: Path, target: Path) -> None:
+        # Refused while any file in it is open, however it is shared.
+        _asked_again(lambda: os.rename(folder, target), wait=0.01)
+
     def read_bytes(self, path: Path) -> bytes:
         return _asked_again(lambda: _read_shared(path), wait=0.005)
 
@@ -133,16 +137,18 @@ def _posix_replace(temp: Path, path: Path) -> bool:
     delete), where ``os.replace`` is refused until it closes. False where the file system or
     Windows has no such rename (FAT, before Windows 10 1709): use ``os.replace``."""
     target = str(path.resolve())
+    # In UTF-16 units, as Windows counts: a character outside the BMP (an emoji) takes two.
+    units = len(target.encode("utf-16-le", "surrogatepass")) // 2
 
     class RenameInfo(ctypes.Structure):
         _fields_ = (
             ("Flags", wintypes.DWORD),
             ("RootDirectory", wintypes.HANDLE),
             ("FileNameLength", wintypes.DWORD),
-            ("FileName", wintypes.WCHAR * (len(target) + 1)),
+            ("FileName", wintypes.WCHAR * (units + 1)),
         )
 
-    info = RenameInfo(_REPLACE_POSIX, None, len(target) * 2, target)
+    info = RenameInfo(_REPLACE_POSIX, None, units * 2, target)
     kernel32 = _kernel32()
     handle = _open(temp, _DELETE)
     try:

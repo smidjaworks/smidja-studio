@@ -2,7 +2,7 @@ import threading
 
 import pytest
 
-from workbench_core import JsonFile, read_json, write_atomic, write_atomic_bytes
+from workbench_fs import JsonFile, read_json, write_atomic
 
 
 def test_a_list_written_comes_back_as_it_was(tmp_path):
@@ -111,6 +111,22 @@ def test_updates_from_many_threads_are_not_lost(tmp_path):
     assert file.read() == {"n": 100}
 
 
+def test_two_files_of_one_path_share_its_lock_so_no_update_is_lost(tmp_path):
+    path = tmp_path / "counts.json"
+
+    def add(who):
+        for n in range(40):
+            JsonFile(path, dict).update(lambda held, key=f"{who}{n}": {**held, key: True})
+
+    threads = [threading.Thread(target=add, args=(who,)) for who in "ab"]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(JsonFile(path, dict).read()) == 80
+    assert JsonFile(path).lock is JsonFile(tmp_path / "x" / ".." / "counts.json").lock
+
+
 def test_reads_while_the_file_is_replaced_neither_fail_nor_make_a_write_fail(tmp_path):
     # On Windows a reader held the file open the usual way, so a replace of it was refused
     # (and retried, and failed), and a reader that came during a replace was refused.
@@ -141,11 +157,3 @@ def test_reads_while_the_file_is_replaced_neither_fail_nor_make_a_write_fail(tmp
     assert failures == []
     assert file.read()["n"] == 100
     assert [p.name for p in tmp_path.iterdir()] == ["recipe.json"]
-
-
-def test_bytes_are_written_whole_and_leave_no_temp_file(tmp_path):
-    path = tmp_path / "nested" / "blob.bin"
-    write_atomic_bytes(path, b"first")
-    write_atomic_bytes(path, b"second")
-    assert path.read_bytes() == b"second"
-    assert [p.name for p in path.parent.iterdir()] == ["blob.bin"]

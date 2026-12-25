@@ -32,6 +32,9 @@ The libraries cannot ask `platforms`, which is the app's.
    `relative`, and `folds_case`, which the page asks through `/system.json`), reading a typed one (`typed`), writing and reading a file while others do
    (`write_bytes`, `copy`, `read_text`), and the names every system takes. `pathlib` already reads,
    lists and deletes alike everywhere, so that is not wrapped.
+   Since 2026-12-25 it also holds the JSON store (`JsonFile`, `read_json`), which was
+   workbench-core's: only the app takes that one, so the libraries read their documents by hand and
+   took a refused read for an empty file, then wrote it back. workbench-core still exports it.
 3. **A library may take it.** workbench-core, workbench-sync, workbench-export and sprite-workbench
    do, and their own writers are gone. The command-line tools do not: they stand alone, and
    sprite-packer and palette-extractor keep their copies.
