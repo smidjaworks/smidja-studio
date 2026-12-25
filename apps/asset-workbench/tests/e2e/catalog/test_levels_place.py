@@ -437,7 +437,7 @@ def test_the_level_reads_saved_only_once_its_last_change_is(workbench, page):
         workbench.base, "/levels/new", {"name": "Moss Cave", "w": 640, "h": 320, "tile": 32}
     )
     held = []
-    page.route("**/levels/save", held.append)
+    page.route("**/levels/save", lambda route: held.append(route))
     page.goto(workbench.base + f"/#/levels?level={made['area_id']}")
     word = page.locator(".lv-saved")
     add(page, "marker")

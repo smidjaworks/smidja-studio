@@ -1099,7 +1099,17 @@ def page(page, request):
     """The Playwright page, plus `page.problems`: console errors, uncaught exceptions
     and any request the server answered with an error (except the missing favicon).
     When the test ends `page.problems` must be empty, unless the test is marked
-    `allow_problems` because it provokes errors on purpose (and then checks which)."""
+    `allow_problems` because it provokes errors on purpose (and then checks which).
+
+    A look asked for a set's frames by their revision (`v=`) and answered once the page had moved
+    to another set is refused (409, build.md): the page drops it, so it is no problem."""
+    left_behind = re.compile(r"/build/[^?]*\?(?:.*&)?v=")
+
+    def is_problem(response) -> bool:
+        if response.status == 409 and response.request.method == "GET":
+            return not left_behind.search(response.url)
+        return response.status >= 400 and not response.url.endswith("/favicon.ico")
+
     page.problems = []
     page.on("pageerror", lambda error: page.problems.append(str(error)))
     # The browser's own "Failed to load resource" line has no URL; the response below names it.
@@ -1114,9 +1124,7 @@ def page(page, request):
     page.on(
         "response",
         lambda response: (
-            response.status >= 400
-            and not response.url.endswith("/favicon.ico")
-            and page.problems.append(f"{response.status} {response.url}")
+            is_problem(response) and page.problems.append(f"{response.status} {response.url}")
         ),
     )
     yield page

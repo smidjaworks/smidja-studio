@@ -9,7 +9,7 @@ import json
 import re
 import threading
 
-from conftest import capture_comfy, game_base, get_json, post_json, render
+from conftest import capture_comfy, game_base, get_json, open_game, post_json, render
 from PIL import Image
 from playwright.sync_api import expect
 
@@ -106,6 +106,8 @@ def test_another_game_opened_stops_a_running_task_and_says_so(workbench, page, t
 
 def test_a_frame_set_of_the_open_game_leaves_the_task_running(workbench, page, tmp_path):
     """The page is loaded at the game's address: opening one of its own sets changes no game."""
+    _, own = post_json(workbench.base, "/projects/add", {"path": str(workbench.project)})
+    open_game(workbench, own["id"])
     import_set(workbench, tmp_path, lambda n: Image.new("RGBA", (8, 8), (n, 0, 0, 255)))
     clients, release, _ = _held_split(workbench, page)
 

@@ -47,8 +47,10 @@ export const fullPictureUrl = (picture: { render?: string | null; library?: stri
 const KEY = "send_side";
 type Sides = Record<string, number>;
 const sidesIn = (value: unknown): Sides => (isFolds(value) ? value as Sides : {}); // written by keepSide alone
-const sideFor = (ref: string, fallback: number): number =>
-  pref<Sides>(KEY, { [ref]: fallback }, (value) => isSide(sidesIn(value)[ref]))[ref];
+const sideFor = (ref: string, fallback: number): number => {
+  const sides: Sides = pref(KEY, { [ref]: fallback }, (value) => isSide(sidesIn(value)[ref]));
+  return sides[ref];
+};
 // Every pipeline's side stays beside the one chosen, this game's and those of the others.
 const keepSide = (ref: string, side: number): void =>
   setPref(KEY, { ...sidesIn(globalPref<unknown>(KEY, {})), ...sidesIn(ownPref(KEY)), [ref]: side });

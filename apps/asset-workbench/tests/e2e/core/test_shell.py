@@ -269,6 +269,9 @@ def test_another_game_in_this_window_keeps_the_place_shown(workbench, page, tmp_
 
 
 def test_another_game_in_this_window_shows_its_own_catalog_and_levels(workbench, page, tmp_path):
+    # As one of the games listed: a folder from the command line is not in the menu to come back to.
+    _, own = post_json(workbench.base, "/projects/add", {"path": str(workbench.project)})
+    open_game(workbench, own["id"])
     add_project(workbench, tmp_path / "meadow")
     _, area = post_json(
         workbench.base, "/catalog/areas/save", {"name": "Whispering Woods", "kind": "biome"}

@@ -21,6 +21,7 @@ class PosixPrograms:
         "krita": Installed(("krita",)),
     }
     endings: tuple[str, ...] = ()
+    look_up: str = "command -v"
     example: Example = Example(
         "~/Apps",
         "LibreSprite",

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 
+import pytest
 from conftest import get_json, post_json
 from PIL import Image
 from playwright.sync_api import expect
@@ -100,6 +101,7 @@ def test_a_clip_runs_on_to_a_sheet_with_the_knobs_pick_was_left_on(workbench, pa
     expect(page).to_have_url(re.compile("/sheet/pack$"))
 
 
+@pytest.mark.allow_problems
 def test_a_set_opened_while_the_lane_runs_is_left_alone(workbench, page, tmp_path, fox_clip):
     """The steps work on whichever set is open: with another one opened midway the lane stops
     there and says so, where it once removed that set's background and packed it."""
@@ -121,3 +123,5 @@ def test_a_set_opened_while_the_lane_runs_is_left_alone(workbench, page, tmp_pat
     assert state["active"] == "deer"
     assert [v["n"] for v in state["versions"]["versions"]] == [1]
     assert not (workbench.project / "out" / "sheets" / "deer.png").exists()
+    # The step's write named the set it was made for, and was refused: the only thing that was.
+    assert page.problems == [f"409 {workbench.base}/build/frames/derive"]

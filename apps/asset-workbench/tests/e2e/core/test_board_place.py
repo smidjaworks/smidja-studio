@@ -1348,7 +1348,7 @@ def test_what_was_described_lands_though_the_board_was_left_and_the_next_one_fai
     post_json(workbench.base, "/board/boards", {"name": "the world"})
     put_json(workbench.base, "/board/boards/active", {"id": "1"})
     held = []
-    page.route("**/prompts/describe", held.append)
+    page.route("**/prompts/describe", lambda route: held.append(route))
     page.goto(workbench.base + "/#/board")
     expect(page.locator(".bd-picture")).to_have_count(2)
     page.locator(".bd-handoff").click()

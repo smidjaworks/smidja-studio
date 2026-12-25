@@ -66,6 +66,8 @@ class Programs(Protocol):
     known: Mapping[str, Installed]
     # What a program's file name ends in here, without the dot; none where it may be anything.
     endings: tuple[str, ...]
+    # The command a shell here answers a program's path to, given its name.
+    look_up: str
     example: Example
 
     def roots(self, env: Mapping[str, str]) -> list[Path]:

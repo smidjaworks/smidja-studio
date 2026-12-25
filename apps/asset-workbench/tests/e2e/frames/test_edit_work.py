@@ -6,11 +6,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
 from conftest import post_json
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import import_set, shown_game, switch_game
+from e2e.conftest import import_set, page_until, shown_game, switch_game
 from e2e.frames.test_edit_tools import open_edit, pick
 from e2e.frames.test_pixel_pencil import BLUE, RED, SIDE, centre, painted, pixel
 
@@ -115,6 +116,7 @@ def test_a_keyed_frame_on_its_way_goes_before_another_game_opens(workbench, page
     expect(shown_game(page)).to_have_text("meadow")
 
 
+@pytest.mark.allow_problems
 def test_a_frame_still_loading_as_another_set_opens_never_shows_that_sets_pixels(
     workbench, page, tmp_path
 ):
@@ -135,6 +137,7 @@ def test_a_frame_still_loading_as_another_set_opens_never_shows_that_sets_pixels
     with page.expect_request(full):
         page.keyboard.press("ArrowRight")
 
+    page_until(page, lambda: held)
     # Opened from another window, so nothing on this page waits or follows.
     assert post_json(workbench.base, "/build/frames/open", {"name": "red"})[0] == 200
     with page.expect_response(full) as answered:
@@ -151,6 +154,8 @@ def test_a_frame_still_loading_as_another_set_opens_never_shows_that_sets_pixels
     assert again.value.status == 200
     page.wait_for_function("document.querySelector('canvas.pixels')?.width === 16")
     assert painted(page) == {}
+    # Refused as another set's, and nothing else went wrong.
+    assert [p for p in page.problems if not p.startswith("409 ")] == []
 
 
 def test_work_kept_on_a_frame_and_undone_is_not_measured_any_more(workbench, page, tmp_path):

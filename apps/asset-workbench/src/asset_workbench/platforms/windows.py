@@ -37,6 +37,7 @@ class WindowsPrograms:
         "paint-net": Installed(("paintdotnet.exe",), ("paint.net", "Paint.NET*")),
     }
     endings: tuple[str, ...] = ("exe",)
+    look_up: str = "where"
     example: Example = Example(
         "D:\\Tools",
         "Affinity Photo",

@@ -40,6 +40,7 @@ from collections.abc import Callable, Iterator
 from functools import cache
 from pathlib import Path
 
+from asset_workbench.platforms import current as current_platform
 from workbench_core.jsonstore import read_json
 
 HERE = Path(__file__).resolve().parent
@@ -156,7 +157,7 @@ def _npx_esbuild(npx: str) -> list[str]:
     """The pinned esbuild npx fetches, by its own path when that is found: asked for once a
     process, since each start of npx asks the registry and takes seconds. Else through npx."""
     package = f"esbuild@{ESBUILD_VERSION}"
-    look = "where esbuild" if os.name == "nt" else "command -v esbuild"
+    look = f"{current_platform().programs.look_up} esbuild"
     try:
         done = subprocess.run(
             [npx, "--yes", f"--package={package}", "-c", look],

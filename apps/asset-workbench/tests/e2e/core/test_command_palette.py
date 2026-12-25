@@ -132,6 +132,7 @@ def test_a_godot_games_actions_stand_under_its_own_name(bare_workbench, page, tm
     open_game(bare_workbench, entry["id"])
     choose_pipeline(bare_workbench)
     open_assets(page, bare_workbench)
+    expect(page.locator(".place-assets.on")).to_be_visible()
 
     page.keyboard.press("Control+k")
     box = palette(page)
