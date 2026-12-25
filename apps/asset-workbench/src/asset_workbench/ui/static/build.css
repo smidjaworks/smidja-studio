@@ -645,7 +645,7 @@ canvas.pixels {
 .tab-big { font-family: var(--font-mono); font-size: 16px; font-weight: 400; color: var(--text-primary); }
 .sel-act { flex-direction: column; gap: 2px; padding: 4px 0; }
 .sel-act.removes { color: var(--accent-danger); }
-.mark-row.k-pivot .mark-glyph { color: var(--accent-brand); }
+.mark-row.k-pivot .mark-glyph { color: var(--accent-brand-ink); }
 .mark-row.k-hurtbox .mark-glyph { color: var(--accent-ok); }
 .mark-row.k-hitbox .mark-glyph { color: var(--accent-warn); }
 .mark-row.k-point .mark-glyph { color: var(--accent-warn); }
@@ -693,7 +693,7 @@ canvas.pixels {
 .film-tile.on .film-pic::after { border-color: var(--accent-brand); }
 .film-cap { display: flex; align-items: center; gap: 4px; height: 16px; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-secondary); }
 .tile-num { flex: 1; }
-.film-tile.on .tile-num { color: var(--accent-brand); font-weight: 700; }
+.film-tile.on .tile-num { color: var(--accent-brand-ink); font-weight: 700; }
 .film-height { color: var(--text-tertiary); }
 .film-tile.off .film-height { color: var(--accent-warn); font-weight: 700; }
 /* The tick: the shared 14px box (style.css, .sel-box) in a 20px button, off the picture here, so it
@@ -1176,7 +1176,7 @@ button.size-chip:hover { color: var(--text-primary); }
 .mark-row.on .mark-pick { color: var(--text-primary); }
 .mark-row.ghost .mark-pick { color: var(--text-tertiary); }
 .mark-glyph { width: 16px; flex: none; display: inline-flex; justify-content: center; color: var(--text-secondary); }
-.mark-row.on .mark-glyph { color: var(--accent-brand); }
+.mark-row.on .mark-glyph { color: var(--accent-brand-ink); }
 .mark-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mark-x { width: 22px; height: 22px; margin-right: 4px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 4px; background: none; color: var(--text-tertiary); cursor: pointer; }
 .mark-x:hover { color: var(--accent-danger); background: color-mix(in srgb, var(--accent-danger) 12%, transparent); }
@@ -1264,7 +1264,7 @@ button.size-chip:hover { color: var(--text-primary); }
 .compose-layers.layers-strip { width: auto; height: 420px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
 .compose-layers.layers-strip.folded { height: 160px; }
 .compose-strip-hint { margin: 0; font-size: 11.5px; }
-.compose-solo { color: var(--accent-brand); }
+.compose-solo { color: var(--accent-brand-ink); }
 .compose-main { flex: 1; min-width: 380px; align-items: center; }
 .compose-main .card-label, .compose-main .note, .compose-main .notes { align-self: stretch; }
 .compose-inspector { flex: 0 0 300px; min-width: 260px; }
@@ -1310,9 +1310,9 @@ button.size-chip:hover { color: var(--text-primary); }
 .tl-order.front { background: var(--bg-panel-raised); }
 .tl-order.none { border-style: dashed; opacity: .5; cursor: default; }
 .tl-hold { padding: 2px 0; border: 0; background: none; cursor: pointer; font: 10.5px var(--font-mono); color: var(--text-tertiary); }
-.tl-hold.on { color: var(--accent-brand); font-weight: 600; }
+.tl-hold.on { color: var(--accent-brand-ink); font-weight: 600; }
 .tl-hold.now { background: var(--bg-panel-raised); border-radius: 4px; color: var(--text-primary); }
-.compose-held { color: var(--accent-brand); }
+.compose-held { color: var(--accent-brand-ink); }
 
 /* Compose sources: the drawer that adds or replaces a layer's pictures, a shadow's thumbnail,
    the strip of a set's frames that picks the ones it uses, and the drop onto the preview. */
@@ -1378,7 +1378,7 @@ button.size-chip:hover { color: var(--text-primary); }
 .anim-name { font-weight: 600; font-size: 13px; }
 .anim-meta { font-size: 11px; color: var(--text-tertiary); font-family: var(--font-mono); }
 .anim-hint { margin: 6px 0 0; font-size: 11.5px; color: var(--text-tertiary); }
-.unsaved { color: var(--accent-brand); font-weight: 500; }
+.unsaved { color: var(--accent-brand-ink); font-weight: 500; }
 /* An animation with edits not saved yet: a brand dot after its name, as a dialog's tab marks unsaved edits. */
 .unsaved-dot { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--accent-brand); vertical-align: middle; }
 .anim-edit { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
