@@ -16,31 +16,33 @@ export function kindWord(node: HistoryNode): string {
 
 export const nameOf = (node: HistoryNode): string => sourceOf(node).name(node);
 
-// A link's role as the server records it (the lineage's own words: build_flow.py, studio.py,
-// sprite-workbench's operations.py). A role it does not know, as a workflow's own "start frame",
-// is said as it is.
-const BACKWARD: Record<string, string> = {
-  "made from": w("made from"),
-  "kept from": w("kept from"),
-  "frames of": w("frames of"),
-  "packed from": w("packed from"),
-  "animated from": w("animated from"),
-  "composed from": w("composed from"),
-  "mirrored from": w("mirrored from"),
-  "layered from": w("layered from"),
-  "copied from": w("copied from"),
-  "edited from": w("edited from"),
-  "before the edit": w("before the edit"),
-  "background removed from": w("background removed from"),
-  "resized from": w("resized from"),
-  "normalised from": w("normalised from"),
-  "cropped from": w("cropped from"),
-  "redrawn from": w("redrawn from"),
-  "recoloured from": w("recoloured from"),
-  "more like": w("more like"),
+// A link's role as the server records it, read back from the item ("packed from") and forward from
+// what it was made of ("packed into"). Written by studio.py, services/saves.py, the areas under
+// features/ and sprite-workbench's operations.py; tests/ui/test_history_roles.py holds that each has
+// its row. A role with none is a workflow's own ("start frame"), said as it is.
+const ROLES: Record<string, { back: string; forward: string }> = {
+  "made from": { back: w("made from"), forward: w("made into") },
+  "kept from": { back: w("kept from"), forward: w("kept as") },
+  "frames of": { back: w("frames of"), forward: w("frames in") },
+  "packed from": { back: w("packed from"), forward: w("packed into") },
+  "animated from": { back: w("animated from"), forward: w("animated into") },
+  "composed from": { back: w("composed from"), forward: w("composed into") },
+  "mirrored from": { back: w("mirrored from"), forward: w("mirrored into") },
+  "layered from": { back: w("layered from"), forward: w("layered into") },
+  "copied from": { back: w("copied from"), forward: w("copied as") },
+  "edited from": { back: w("edited from"), forward: w("edited into") },
+  "before the edit": { back: w("before the edit"), forward: w("after the edit") },
+  "background removed from": { back: w("background removed from"), forward: w("background removed into") },
+  "resized from": { back: w("resized from"), forward: w("resized into") },
+  "normalised from": { back: w("normalised from"), forward: w("normalised into") },
+  "cropped from": { back: w("cropped from"), forward: w("cropped into") },
+  "redrawn from": { back: w("redrawn from"), forward: w("redrawn into") },
+  "cleaned from": { back: w("cleaned from"), forward: w("cleaned into") },
+  "recoloured from": { back: w("recoloured from"), forward: w("recoloured into") },
+  "more like": { back: w("more like"), forward: w("rendered again as") },
 };
 
-const backward = (role: string): string => (BACKWARD[role] ? tw(BACKWARD[role]) : role);
+const backward = (role: string): string => (ROLES[role] ? tw(ROLES[role].back) : role);
 
 // How a step was used, as the rail says it: "start frame", "8 frames of", "packed from · picked, cut out".
 export function roleWords(link: HistoryLink): string {
@@ -97,23 +99,8 @@ export function groupsOf(links: ReadonlyArray<HistoryLink>): MadeGroup[] {
 
 // A link's role read from the parent's side: the still was the "start frame of" a clip,
 // the render was "kept as" a library still, the set was "packed into" a sheet.
-const FORWARD: Record<string, string> = {
-  "kept from": w("kept as"),
-  "frames of": w("frames in"),
-  "packed from": w("packed into"),
-  "animated from": w("animated into"),
-  "composed from": w("composed into"),
-  "mirrored from": w("mirrored into"),
-  "background removed from": w("background removed into"),
-  "resized from": w("resized into"),
-  "normalised from": w("normalised into"),
-  "redrawn from": w("redrawn into"),
-  "recoloured from": w("recoloured into"),
-  "more like": w("rendered again as"),
-};
-
 export function forward(role: string): string {
-  return FORWARD[role] ? tw(FORWARD[role]) : t("{role} of", { role: role || t("used") });
+  return ROLES[role] ? tw(ROLES[role].forward) : t("{role} of", { role: role || t("used") });
 }
 
 const COUNTED: Record<string, (count: number) => string> = {
