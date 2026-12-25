@@ -22,7 +22,7 @@ vars:
   RUFF: uvx ruff@0.17.5
   # What runs the repo's scripts: uv brings it, so no `python` on the PATH is asked for. The
   # included Taskfiles read it too.
-  PY: uv run --native-tls --no-project --python 3.11 python
+  PY: uv run --system-certs --no-project --python 3.11 python
 
 tasks:
   fmt:
@@ -152,7 +152,7 @@ tasks:
     cmds:
       # The pin is tests/test_types.py's (CONTRIBUTING.md#types-basedpyright).
       - uv sync -q
-      - uvx --native-tls basedpyright@1.40.2 --pythonpath {{.VENV_PYTHON}}
+      - uvx --system-certs basedpyright@1.40.2 --pythonpath {{.VENV_PYTHON}}
 
   tool:test:
     desc: "Run one tool's tests in Docker: task tool:test TOOL=frame-picker"

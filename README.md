@@ -50,9 +50,9 @@ rights and brings its own Python. It asks two programs you run: a
 in settings, then open or start a game.
 
 On macOS and Linux, or to change the code, run it from the repository. You need
-[git](https://git-scm.com/), [uv](https://docs.astral.sh/uv/) (it brings the right Python) and
-[Node.js](https://nodejs.org/) 18 or newer (its `npx` builds the page on first start, which needs
-the internet):
+[git](https://git-scm.com/), [uv](https://docs.astral.sh/uv/) 0.11 or newer (it brings the right
+Python; `uv --version` says yours) and [Node.js](https://nodejs.org/) 18 or newer (its `npx` builds
+the page on first start, which needs the internet):
 
 ```powershell
 git clone https://github.com/smidjaworks/smidja-studio

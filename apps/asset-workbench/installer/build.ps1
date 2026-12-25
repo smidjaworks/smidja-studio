@@ -88,8 +88,8 @@ Push-Location $app
 try {
     # Path sources come out as relative paths, so both run from the app's folder. --no-sources:
     # the projects' own `editable = true` sources would otherwise link back into this checkout.
-    Native uv export --frozen --no-dev --no-editable --no-hashes --native-tls --quiet -o $requirements
-    Native uv pip install --native-tls --quiet --no-sources --python $python --target $packages --requirement $requirements
+    Native uv export --frozen --no-dev --no-editable --no-hashes --system-certs --quiet -o $requirements
+    Native uv pip install --system-certs --quiet --no-sources --python $python --target $packages --requirement $requirements
 } finally { Pop-Location }
 $links = @(Get-ChildItem $packages -Filter "*.pth" | Where-Object { $_.Name -match "editable" })
 if ($links) { throw "editable installs point back into the checkout: $($links.Name -join ', ')" }

@@ -25,7 +25,7 @@ build-backend = "hatchling.build"
 [tool.uv]
 # uv trusts the system certificate store rather than its own bundled roots,
 # so installs also work behind a TLS-inspecting proxy.
-native-tls = true
+system-certs = true
 
 [tool.uv.sources]
 export-model = { path = "../export-model", editable = true }

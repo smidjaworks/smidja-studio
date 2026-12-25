@@ -237,9 +237,12 @@ Copy the shape above. The details that are easy to miss:
 - `[project.scripts]` in `pyproject.toml` declares the command, pointing at
   `<package>.cli:main`.
 - The build backend is hatchling.
-- `native-tls = true` under `[tool.uv]`. This machine sits behind a
+- `system-certs = true` under `[tool.uv]`. This machine sits behind a
   TLS-inspecting proxy, so uv has to trust the system certificate store rather
   than its own bundled roots. Every project carries it with a comment saying so.
+  On a command line it is `--system-certs`, in the environment `UV_SYSTEM_CERTS`.
+  All three came with uv 0.11.0, which renamed `native-tls`: an older uv warns of
+  an unknown field and ignores the project's `[tool.uv]` settings, and refuses the flag.
 - The tool's `.gitignore` lists its own output folder. The root `.gitignore`
   also catches `frames/`, `picked/`, `cutouts/`, `cleaned/`, `anims/`, `sheets/`,
   `prompts/`, `renders/` and `palettes/` at the repo root and at each project's top level
