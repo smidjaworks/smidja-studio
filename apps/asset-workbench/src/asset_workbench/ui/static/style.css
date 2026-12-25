@@ -5212,7 +5212,7 @@ button.cat-sheet-pic:focus-visible { outline: 2px solid var(--accent-info); outl
 .lv-slot-pic { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--bg-panel-raised); }
 .lv-slot-pic > span { display: block; background-repeat: no-repeat; image-rendering: pixelated; }
 .lv-slot-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.lv-main > .key-hints { position: static; margin: 0; flex: none; }
+.lv-main > .key-hints { position: static; z-index: auto; margin: 0; flex: none; }
 .lv-tiles { position: absolute; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
 .lv-stage.painting { cursor: crosshair; }
 .lv-stage.painting .lv-sprite, .lv-stage.painting .lv-marker { pointer-events: none; opacity: .55; }
@@ -5375,7 +5375,8 @@ body:has(.panel-grip.dragging) { cursor: col-resize; user-select: none; }
 /* ---- board place (panels/board.js, board_canvas.js) ------------------------------------- */
 .bd-place { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 16px 24px 0; }
 .bd-place > .page-head { padding-bottom: 12px; }
-.bd-place > .key-hints { position: static; margin: 0 -24px; }
+/* No level of its own: it is a flex item, so one would put it over a menu opened from the board. */
+.bd-place > .key-hints { position: static; z-index: auto; margin: 0 -24px; }
 /* The game's boards as tabs (multiple boards canvas 2026-10-26, A), generate's strip (ui/tab_strip.js)
    flush under the project tabs, underlined in the board's colour. */
 .bd-place > .bd-tabs { margin: -16px -24px 12px; }
