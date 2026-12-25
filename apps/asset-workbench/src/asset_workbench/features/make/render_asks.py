@@ -439,9 +439,9 @@ class RenderAsks:
     def _pref(self, key: str, fallback: T, valid: tuple[T, ...]) -> T:
         """The project's choice, then the one every project shares, then ``fallback``; a value
         that is not one of ``valid`` (or not of the fallback's type) is passed over."""
-        return self._chosen(lambda held: held.get(key), fallback, valid)
+        return self._remembered(lambda held: held.get(key), fallback, valid)
 
-    def _chosen(
+    def _remembered(
         self, read: Callable[[dict[str, object]], object], fallback: T, valid: tuple[T, ...]
     ) -> T:
         """What ``read`` finds in the project's choices, then in the shared ones, as ``_pref``."""
@@ -458,7 +458,7 @@ class RenderAsks:
             sides = held.get("send_side")
             return cast("dict[str, object]", sides).get(ref) if isinstance(sides, dict) else None
 
-        return self._chosen(read, fallback, SIDES)
+        return self._remembered(read, fallback, SIDES)
 
     def _pipeline(self, asked: str | None) -> Workflow:
         """The pipeline an edit renders with: the one asked (by its ref or its name), else the one
