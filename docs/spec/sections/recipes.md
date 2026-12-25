@@ -104,7 +104,7 @@ chosen step's form below, the planner a band at the foot).
   (`recipes/planner.py`: a call is written down as a step and answered with its id and what it
   gives, nothing runs), writes the plan. Its calls show as rows, its words under them, the
   plan's problems as a warning. The plan becomes the place's **draft**: the strip shows it (head
-  hint *planned*), its knobs are edited like a recipe's, *run the plan* runs it as it is
+  hint *planned*), its knobs are edited like a recipe's, *run the plan* runs it as it is shown
   (`POST /recipe-runs`) and *save as a recipe…* names it among the game's (`POST /recipes`; a `question` dialog, its foot
   saying how many steps). The
   exchange lives on the page; the plan is what is kept. Prompts `recipes.plan.system`,

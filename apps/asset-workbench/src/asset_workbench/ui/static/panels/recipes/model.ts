@@ -45,6 +45,28 @@ export function stripSteps(steps: ReadonlyArray<PlanStep>): StripStep[] {
   return out;
 }
 
+// A step's changed args but the ones left empty: those are none, and the step's own value runs.
+const filledKnobs = (knobs: StepKnobs | undefined): StepKnobs =>
+  Object.fromEntries(Object.entries(knobs || {}).filter(([, value]) => value !== ""));
+
+// The plan as the place shows it: the changed args and the stops asked for folded into its steps, a
+// loop's own among them. What a draft is run, saved and planned on from.
+export function planAsShown(steps: ReadonlyArray<PlanStep>, knobs: Knobs, stops: Record<string, boolean>): PlanStep[] {
+  return steps.map((spec) => {
+    const loop = spec.loop as { steps?: PlanStep[] } | undefined;
+    if (loop) return { ...spec, loop: { ...loop, steps: planAsShown(loop.steps || [], knobs, stops) } };
+    const shown = { ...spec, args: { ...(spec.args || {}), ...filledKnobs(knobs[spec.id]) } };
+    return spec.id in stops ? { ...shown, stop: stops[spec.id] } : shown;
+  });
+}
+
+// The knobs for a run of a recipe: each step's changed args, with a stop asked for folded in as `stop`.
+export function runKnobs(knobs: Knobs, stops: Record<string, boolean>): Knobs {
+  const out: Knobs = Object.fromEntries(Object.entries(knobs).map(([id, args]) => [id, filledKnobs(args)]));
+  for (const [id, stop] of Object.entries(stops)) out[id] = { ...(out[id] || {}), stop };
+  return out;
+}
+
 const row = (spec: PlanStep, loop: string | null): StripStep =>
   ({ id: spec.id, step: spec.step || "", args: (spec.args || {}) as Record<string, unknown>, stop: !!spec.stop, loop });
 

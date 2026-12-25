@@ -21,7 +21,7 @@ import { Made, ParkedBand } from "./made.js";
 import { PlannerBand, usePlanner } from "./planner.js";
 import { SaveRecipeDialog } from "./save_dialog.js";
 import { StepForm } from "./step_form.js";
-import { answerOf, argLabel, isAt, isEndedAt, isLive, isWaiting, planOf, recipeOf, stateText, stepLabel, stepState, stepsOf, stripSteps } from "./model.js";
+import { answerOf, argLabel, isAt, isEndedAt, isLive, isWaiting, planAsShown, planOf, recipeOf, runKnobs, stateText, stepLabel, stepState, stepsOf, stripSteps } from "./model.js";
 import type { Knobs, PlanStep, Recipe, Run, RunTarget, StepDesc, StripStep } from "./model.js";
 import { useRecipes, useRunActions } from "./use_recipes.js";
 import { RUN_ASK_EVENT, runAsked, takeRunAsk } from "../../shared/recipe_run_ask.js";
@@ -146,9 +146,10 @@ function PlanView({ data, actions, chosen, board, target, onTarget, draft, setDr
   const { recipe, run, steps, states, step } = chosen;
   const planSteps: StripStep[] = steps.map((s) => ({ ...s, stop: stops[s.id] ?? s.stop }));
   const ran = (made: Run | null) => { if (made) { setDraft(null); chosen.setRecipe(null); } opened(made); };
-  const start = () => { if (recipe) actions.run(recipe, target, withStops(knobs, stops)).then(ran); };
+  const start = () => { if (recipe) actions.run(recipe, target, runKnobs(knobs, stops)).then(ran); };
+  const planned = run ? null : draft ?? recipe?.steps ?? null;
   const planName = () => (recipe ? `${recipe.name} · ${t("planned")}` : t("a plan"));
-  const runPlan = () => { if (draft) actions.runPlan(planName(), withStopsOn(draft, stops), recipe?.id ?? null).then(ran); };
+  const runPlan = () => { if (draft) actions.runPlan(planName(), planAsShown(draft, knobs, stops), recipe?.id ?? null).then(ran); };
   const again = () => { if (run) { const plan = planOf(run); actions.runPlan(plan.name, plan.steps, plan.recipe).then(opened); } };
   const keptClip = keptClipOf(run, steps);
   const then = keptClip ? data.recipes.filter((r) => r.takes === "clip") : [];
@@ -169,8 +170,8 @@ function PlanView({ data, actions, chosen, board, target, onTarget, draft, setDr
           reads={run ? null : board.failed ? null : countsOn(board.items, target.group)} unread={!run && board.failed} />}
         <Made run={run} steps={planSteps} descs={data.steps} onOpenTab={onOpenTab} onAssets={onAssets} />
       </div>
-      <PlannerBand planner={planner} steps={run ? null : draft ?? recipe?.steps ?? null} descs={data.steps} />
-      {saving && draft && <SaveRecipeDialog steps={withStopsOn(draft, stops)} suggested={planName()} onClose={() => setSaving(false)}
+      <PlannerBand planner={planner} steps={planned && planAsShown(planned, knobs, stops)} descs={data.steps} />
+      {saving && draft && <SaveRecipeDialog steps={planAsShown(draft, knobs, stops)} suggested={planName()} onClose={() => setSaving(false)}
         onSaved={(saved) => { setSaving(false); setDraft(null); data.reloadRecipes(); chosen.setRecipe(saved.id); }} />}
     </>
   );
@@ -187,11 +188,6 @@ function stepNote(state: string, step: StripStep, desc: StepDesc | undefined): s
   return desc?.gives ? t("gives {what}", { what: argLabel(desc.gives) }) : step.step;
 }
 
-// A plan with the stops asked for on the place folded into its steps.
-function withStopsOn(steps: PlanStep[], stops: Record<string, boolean>): PlanStep[] {
-  return steps.map((spec) => (spec.id in stops && !spec.loop ? { ...spec, stop: stops[spec.id] } : spec));
-}
-
 // The first clip a done run kept, for "then…": a kept answer of a run whose prompts were for a clip.
 function keptClipOf(run: Run | null, steps: StripStep[]): string | null {
   if (!run || run.state !== "done") return null;
@@ -200,12 +196,4 @@ function keptClipOf(run: Run | null, steps: StripStep[]): string | null {
   const kept = steps.find((s) => s.step === "keep");
   const ids = kept ? ((answerOf(run, kept.id) as { kept?: string[] } | null)?.kept || []) : [];
   return ids[0] ?? null;
-}
-
-// The knobs for a run: each step's changed args (a field left empty is none: the step's own value
-// runs), with a stop asked for folded in as `stop`.
-function withStops(knobs: Knobs, stops: Record<string, boolean>): Knobs {
-  const out: Knobs = Object.fromEntries(Object.entries(knobs).map(([id, args]) => [id, Object.fromEntries(Object.entries(args).filter(([, value]) => value !== ""))]));
-  for (const [id, stop] of Object.entries(stops)) out[id] = { ...(out[id] || {}), stop };
-  return out;
 }
