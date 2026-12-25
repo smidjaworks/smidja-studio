@@ -205,8 +205,7 @@ Around the code:
 
 ## Rules
 
-- Work inside a project's folder, never at the root: `cd tools/sprite-packer`,
-  then `uv run pytest`. `task --list` names the common commands.
+- Work inside a project's folder, never at the root. `task --list` names the common commands.
 - Test what a change touches: `python scripts/affected-tests.py --run` from the
   root (runs in Docker, and refuses when Docker is down: start it). It runs the areas' regular tests, the
   smoke set and the browser tests you edited; name the browser files your change is about yourself, `--full`
@@ -214,6 +213,7 @@ Around the code:
   on this machine: never start one around the queue. Run `--all` once before fast-forwarding `main`. See [tests/README.md](apps/asset-workbench/tests/README.md).
 - Tests run in Docker, not on this machine (antivirus). One file:
   `python scripts/docker_tests.py apps/asset-workbench tests/e2e/frames/test_edit_resize.py -x`.
+  Where a README says a bare `uv run pytest`, run `python scripts/docker_tests.py <project>` instead.
   A Windows-only test carries `@pytest.mark.windows`.
 - The desktop window, and anything that opens a window, a system dialog or takes the mouse or the
   keyboard, is checked in Windows Sandbox, never on this desktop, where someone is working:
