@@ -197,7 +197,8 @@ step and the library place of before are this one place.
     (`show.viewer.assets`, defaults `viewer_sections`); one with nothing to say is left out. *Make
     from this* is not one of the page's: the views, the bar and ⋯ are.
   - **recolour** (`picture_colours.tsx`, `?view=colours`): recolour's work (below) on the page, the picture changing as a
-    group is dragged. The bar: how many changed, *undo* (a drag is one step, `shared/colour_undo.ts`),
+    group is dragged. The bar: how many changed, *undo* (a drag is one step,
+    and so is a look worn, a join, a split; the groups come back with their moves, `shared/colour_undo.ts`),
     *hold to see before*, *save a copy*, which stays on the picture.
   - `GET /assets/picture/{id}/page.json` answers the picture, its `source`, `edits`, `sides`
     (`{side: {chosen, takes}}`), `others` and `moves` (`{move: clips}`, oldest first): what the history
