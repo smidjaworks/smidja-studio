@@ -60,7 +60,7 @@ function GameView({ shell, gameLabel }: PlaceViewProps): JSX.Element {
   const { core } = shell;
   const { studio, version, bump } = core.projects;
   return (
-    <GamePlace key={"game:" + core.asks.visit} game={gameLabel} gameId={core.activeId} folder={studio && studio.game_folder} isGodot={!!studio && studio.godot}
+    <GamePlace key={"game:" + core.asks.visit + ":" + core.activeId} game={gameLabel} gameId={core.activeId} folder={studio && studio.game_folder} isGodot={!!studio && studio.godot}
       version={version} onChanged={bump} onOpenHit={shell.actions.openHit} onMoved={(id) => shell.actions.openEntry(id, undefined, true)} pipeline={core.pipelines.activePipeline}
       onPipelineCleared={() => core.pipelines.setPipelineOf(core.activeId, null)} />
   );
@@ -70,7 +70,7 @@ function CatalogPlaceView({ shell }: PlaceViewProps): JSX.Element {
   const { core, actions, generateTabs: tabs } = shell;
   return (
     <div class="project">
-      <CatalogView key={"catalog:" + core.asks.visit} catalog={core.catalog} onOpenSet={actions.openFrameSet}
+      <CatalogView key={"catalog:" + core.asks.visit + ":" + core.activeId} catalog={core.catalog} onOpenSet={actions.openFrameSet}
         onUseProject={actions.openProjectAt}
         onOpenBoard={(boardId: string, ids: string[]) => { showOnBoard(boardId, ids); actions.goPlace("board"); }}
         onSoundTab={(answer: GenerateTabsAnswer) => tabs.showTabs(answer, "pipeline")} />
@@ -99,8 +99,8 @@ const PLACE_VIEWS: Record<string, PlaceViewDraw> = {
       onAssets={() => shell.actions.goPlace("assets")} />
   ),
   game: GameView,
-  levels: ({ shell }) => <LevelsPlace version={shell.core.projects.version} onChanged={shell.core.projects.bump} />,
-  story: ({ shell }) => <StoryPlace version={shell.core.projects.version} onChanged={shell.core.projects.bump}
+  levels: ({ shell }) => <LevelsPlace key={"levels:" + shell.core.activeId} version={shell.core.projects.version} onChanged={shell.core.projects.bump} />,
+  story: ({ shell }) => <StoryPlace key={"story:" + shell.core.activeId} version={shell.core.projects.version} onChanged={shell.core.projects.bump}
     onOpenCharacter={(id) => shell.actions.openInCatalog("character", id)} />,
   catalog: CatalogPlaceView,
   guide: ({ shell }) => <GuideView key={"guide:" + shell.core.asks.visit} />,
