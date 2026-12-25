@@ -333,8 +333,8 @@ another branch.
   Layers; unread, an inline `CouldNotLoad` with *try again*): a line saying how many are edited with *reset all N…* (a `ConfirmDialog`), then every
   prompt in a list by group (the id before its first dot; an edited one dotted, a reply contract
   greyed with a lock) beside the one picked: its title, key and *reset to default*, its text in a
-  mono `TextArea` kept when the box is left or on ctrl+Enter (the server's refusal under it), its
-  variables as `Chip`s (a click puts `$name` at the cursor; the title holds the sample) and a
+  mono `TextArea` kept when the box is left or on ctrl+Enter (the server's refusal under it; the text and its
+  refusal stay while other prompts are picked, and the row is marked *not saved*), its variables as `Chip`s (a click puts `$name` at the cursor; the title holds the sample) and a
   preview with every sample put in. A contract is shown read-only. Keys (keys canvas 2026-10-27, K1): every
   place's keys, a `SettingGroup` per place in the rail's order (`lib/keymaps.ts` `SCOPES`), each
   action one row: its name, when it applies, its keys as `KeyCapture` buttons (click, press the

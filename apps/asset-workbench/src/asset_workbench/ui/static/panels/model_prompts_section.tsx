@@ -2,20 +2,21 @@
 // model, in its own words. A list of every prompt by group, an edited one dotted, beside the one
 // picked: its text to edit, its variables (a click puts one at the cursor) and a preview with each
 // variable's sample. An edit is kept when the box is left (or on ctrl+Enter), as every setting is;
-// "reset to default" takes it back. A reply contract the app reads word for word is shown, locked.
+// "reset to default" takes it back; a refused one stays with its reason, marked in the list, until
+// it is put right. A reply contract the app reads word for word is shown, locked.
 // The server checks each text (docs/spec/model-prompts.md); after a change the page builds its own
 // pieces from the new texts too (lib/model_prompts.ts takeModelPrompts).
 
 import { useRef, useState } from "../vendor/hooks.module.js";
 import type { JSX } from "preact";
 import * as api from "../lib/api.js";
-import { useAnswer } from "../lib/hooks.js";
+import { useAnswer, useInOrder } from "../lib/hooks.js";
 import { fillPrompt, takeModelPrompts } from "../lib/model_prompts.js";
 import { ConfirmDialog } from "../shared/confirm.js";
 import { Chip } from "../ui/chip.js";
 import { CouldNotLoad, Loading } from "../ui/empty.js";
 import { TextArea } from "../ui/fields.js";
-import { IconLock } from "../ui/icons.js";
+import { IconAlert, IconLock } from "../ui/icons.js";
 import { errorText, t, tn } from "../lib/i18n.js";
 
 type ModelPrompt = Schema<"ModelPrompt">;
@@ -31,14 +32,62 @@ function groupsOf(prompts: ReadonlyArray<ModelPrompt>): [string, ModelPrompt[]][
   return [...groups];
 }
 
+// What is written of a prompt and not kept yet, and why the server refused it.
+type Draft = { text: string; problem: unknown };
+type Drafts = Record<string, Draft>;
+
 type PromptEdits = {
   prompts: ModelPrompt[] | null;
   problem: unknown;
   reload: () => void;
   picked: ModelPrompt | null;
   pick: (key: string) => void;
-  change: (changes: Changes) => Promise<void>;
+  drafts: Drafts;
+  write: (prompt: ModelPrompt, text: string) => void;
+  keep: (prompt: ModelPrompt) => void;
+  reset: (prompt: ModelPrompt) => void;
+  resetAll: (prompts: ModelPrompt[]) => Promise<void>;
 };
+
+const without = (drafts: Drafts, keys: string[]): Drafts =>
+  Object.fromEntries(Object.entries(drafts).filter(([key]) => !keys.includes(key)));
+
+// The drafts by prompt, held over every pick, so a refusal that comes back once another prompt is
+// shown still has its text. Asks go in the order made; only a prompt's newest says how it ended.
+function useDrafts(change: (changes: Changes) => Promise<void>) {
+  const [drafts, setDrafts] = useState<Drafts>({});
+  const asked = useRef<Record<string, number>>({});
+  const inOrder = useInOrder();
+  const begin = (key: string): (() => boolean) => {
+    const mine = (asked.current[key] ?? 0) + 1;
+    asked.current[key] = mine;
+    return () => asked.current[key] === mine;
+  };
+  const send = (key: string, text: string, sent: string | null): void => {
+    const isNewest = begin(key);
+    setDrafts((now) => ({ ...now, [key]: { text, problem: null } }));
+    inOrder(() => change({ [key]: sent }))
+      // Kept, unless more was written meanwhile.
+      .then(() => { if (isNewest()) setDrafts((now) => (now[key]?.text === text ? without(now, [key]) : now)); })
+      .catch((problem: unknown) => { if (isNewest()) setDrafts((now) => ({ ...now, [key]: { text: now[key]?.text ?? text, problem } })); });
+  };
+  const write = (prompt: ModelPrompt, text: string): void =>
+    setDrafts((now) => ({ ...now, [prompt.key]: { text, problem: now[prompt.key]?.problem ?? null } }));
+  const keep = (prompt: ModelPrompt): void => {
+    const text = drafts[prompt.key]?.text;
+    if (text === undefined) return;
+    if (text !== prompt.text) send(prompt.key, text, text);
+    else setDrafts((now) => without(now, [prompt.key]));
+  };
+  const reset = (prompt: ModelPrompt): void => send(prompt.key, prompt.default, null);
+  const resetAll = async (prompts: ModelPrompt[]): Promise<void> => {
+    const keys = prompts.map((prompt) => prompt.key);
+    keys.forEach(begin);
+    await inOrder(() => change(Object.fromEntries(keys.map((key) => [key, null]))));
+    setDrafts((now) => without(now, keys));
+  };
+  return { drafts, write, keep, reset, resetAll };
+}
 
 // The prompts as the server has them, the one picked, and changing some.
 function usePromptEdits(): PromptEdits {
@@ -50,7 +99,7 @@ function usePromptEdits(): PromptEdits {
     takeModelPrompts(answer.prompts);
   };
   const picked = prompts?.find((prompt) => prompt.key === pickedKey) ?? prompts?.find((prompt) => prompt.editable) ?? null;
-  return { prompts, problem, reload, picked, pick: setPickedKey, change };
+  return { prompts, problem, reload, picked, pick: setPickedKey, ...useDrafts(change) };
 }
 
 // The section's body under its head.
@@ -70,20 +119,20 @@ export function ModelPromptsSection(): JSX.Element {
           {tn(edited.length, "reset {n}…", "reset all {n}…")}</button>}
       </div>
       <div class="mp-split">
-        <PromptList prompts={edits.prompts} picked={edits.picked} onPick={edits.pick} />
-        {edits.picked && <PromptEditor key={edits.picked.key} prompt={edits.picked} onChange={edits.change} />}
+        <PromptList prompts={edits.prompts} picked={edits.picked} drafts={edits.drafts} onPick={edits.pick} />
+        {edits.picked && <PromptEditor key={edits.picked.key} prompt={edits.picked} edits={edits} />}
       </div>
       {isResetting && <ConfirmDialog title={tn(edited.length, "reset {n} prompt?", "reset {n} prompts?")}
         body={t("Each goes back to the text the workbench ships with.")} action={t("reset")}
-        onConfirm={() => edits.change(Object.fromEntries(edited.map((prompt) => [prompt.key, null])))}
+        onConfirm={() => edits.resetAll(edited)}
         onClose={() => setResetting(false)} />}
     </>
   );
 }
 
-type PromptListProps = { prompts: ModelPrompt[]; picked: ModelPrompt | null; onPick: (key: string) => void };
+type PromptListProps = { prompts: ModelPrompt[]; picked: ModelPrompt | null; drafts: Drafts; onPick: (key: string) => void };
 
-function PromptList({ prompts, picked, onPick }: PromptListProps): JSX.Element {
+function PromptList({ prompts, picked, drafts, onPick }: PromptListProps): JSX.Element {
   return (
     <div class="mp-list" role="listbox" aria-label={t("model prompts")}>
       {groupsOf(prompts).map(([group, members]) => (
@@ -94,6 +143,7 @@ function PromptList({ prompts, picked, onPick }: PromptListProps): JSX.Element {
               class={"mp-row" + (prompt.key === picked?.key ? " on" : "") + (prompt.editable ? "" : " locked")}
               title={prompt.title} onClick={() => onPick(prompt.key)}>
               <span class="mp-row-name">{nameOf(prompt)}</span>
+              {!!drafts[prompt.key]?.problem && <span class="mp-refused" role="img" aria-label={t("not saved")}><IconAlert size="sm" /></span>}
               {prompt.edited && <span class="mp-dot" aria-label={t("edited")}></span>}
               {!prompt.editable && <IconLock size="sm" />}
             </button>
@@ -108,45 +158,33 @@ function PromptList({ prompts, picked, onPick }: PromptListProps): JSX.Element {
 const nameOf = (prompt: ModelPrompt): string =>
   prompt.id.split(".").slice(1).join(".") + (prompt.variant ? ` @${prompt.variant}` : "");
 
-type PromptEditorProps = { prompt: ModelPrompt; onChange: (changes: Changes) => Promise<void> };
+type PromptEditorProps = { prompt: ModelPrompt; edits: PromptEdits };
 
-function PromptEditor({ prompt, onChange }: PromptEditorProps): JSX.Element {
+function PromptEditor({ prompt, edits }: PromptEditorProps): JSX.Element {
   const box = useRef<HTMLTextAreaElement | null>(null);
-  const draft = useDraft(prompt, onChange);
+  const { text, problem } = edits.drafts[prompt.key] ?? { text: prompt.text, problem: null };
+  const write = (next: string): void => edits.write(prompt, next);
+  const keep = (): void => edits.keep(prompt);
   return (
     <div class="mp-editor">
       <div class="mp-editor-head">
         <span class="mp-title grow" title={prompt.title}>{prompt.title}</span>
         <span class="mp-key">{prompt.key}</span>
-        {prompt.editable && <button type="button" class="btn small text" disabled={!prompt.edited && draft.text === prompt.default}
-          onClick={draft.reset}>{t("reset to default")}</button>}
+        {prompt.editable && <button type="button" class="btn small text" disabled={!prompt.edited && text === prompt.default}
+          onClick={() => edits.reset(prompt)}>{t("reset to default")}</button>}
       </div>
       {prompt.hint && <span class="hint">{prompt.hint}</span>}
       {prompt.editable
-        ? <TextArea bare className="mp-text" rows="9" label={t("prompt text")} value={draft.text} spellcheck={false} inputRef={box}
-            onInput={(event) => draft.setText(event.currentTarget.value)} onBlur={draft.keep} onSubmit={draft.keep} />
+        ? <TextArea bare className="mp-text" rows="9" label={t("prompt text")} value={text} spellcheck={false} inputRef={box}
+            onInput={(event) => write(event.currentTarget.value)} onBlur={keep} onSubmit={keep} />
         : <p class="mp-locked"><IconLock size="sm" /> {t("the app reads this reply word for word, so it cannot be edited")}</p>}
-      {draft.problem && <p class="set-row-error" role="alert">{errorText(draft.problem)}</p>}
-      {prompt.vars.length > 0 && <PromptVars prompt={prompt} onPut={(name) => putAtCursor(box.current, "$" + name, draft.setText)} />}
-      <PromptPreview prompt={prompt} text={prompt.editable ? draft.text : prompt.text} />
+      {!!problem && <p class="set-row-error" role="alert">{errorText(problem)}</p>}
+      {prompt.vars.length > 0 && <PromptVars prompt={prompt} onPut={(name) => putAtCursor(box.current, "$" + name, write)} />}
+      <PromptPreview prompt={prompt} text={text} />
     </div>
   );
 }
 
-type Draft = { text: string; problem: unknown; setText: (text: string) => void; keep: () => void; reset: () => void };
-
-// The text being written, kept when it differs from what the server has.
-function useDraft(prompt: ModelPrompt, onChange: (changes: Changes) => Promise<void>): Draft {
-  const [text, setText] = useState(prompt.text);
-  const [problem, setProblem] = useState<unknown>(null);
-  const send = (changes: Changes): void => {
-    setProblem(null);
-    onChange(changes).catch(setProblem);
-  };
-  const keep = (): void => { if (text !== prompt.text) send({ [prompt.key]: text }); };
-  const reset = (): void => { setText(prompt.default); send({ [prompt.key]: null }); };
-  return { text, problem, setText, keep, reset };
-}
 
 // Put `words` where the box's cursor is, and leave the cursor after them; at once, so what is
 // typed next goes in there.

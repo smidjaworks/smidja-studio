@@ -100,7 +100,7 @@ function useView(rows: JobRow[], shown: JobsShown, state: JobsState | null, ways
 }
 
 // The pill's ring, empty, as the page's empty state has it.
-const EmptyRing = ({ size }: { size?: IconSize }) => <IconRing className="jobs-ring" size={size} />;
+const EmptyRing = ({ size }: { size?: IconSize }) => <IconRing size={size} />;
 
 const emptyTitle = (shown: JobsShown, state: JobsState | null): string =>
   (state ? t("no job is in this state") : shown === "today" ? t("nothing has ended today") : t("nothing is running"));

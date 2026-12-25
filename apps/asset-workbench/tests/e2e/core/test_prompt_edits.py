@@ -70,3 +70,31 @@ def test_a_reply_contract_is_shown_locked(workbench, page):
     expect(dialog.locator(".mp-locked")).to_be_visible()
     expect(dialog.get_by_label("prompt text")).to_have_count(0)
     expect(dialog.get_by_role("button", name="reset to default")).to_have_count(0)
+
+
+@pytest.mark.allow_problems  # the refused text is a 400 on purpose
+def test_a_refused_edit_waits_with_its_reason_while_another_prompt_is_picked(workbench, page):
+    dialog = open_section(page, workbench)
+    ask = dialog.get_by_role("option", name="ask", exact=True)
+    ask.click()
+    box = dialog.get_by_label("prompt text")
+    box.fill("nothing asked")
+    dialog.get_by_role("option", name="shorter", exact=True).click()
+
+    expect(dialog.locator(".mp-key")).to_have_text("nudge.shorter")
+    expect(dialog.locator(".set-row-error")).to_have_count(0)
+    refused = dialog.locator(".mp-row", has=page.get_by_role("img", name="not saved"))
+    expect(refused).to_have_count(1)
+
+    refused.click()
+    expect(dialog.locator(".mp-key")).to_have_text("chat.ask")
+    expect(box).to_have_value("nothing asked")
+    expect(dialog.locator(".set-row-error")).to_contain_text("needs $ask")
+
+    # Leaving the box for the button sends the text once more: its refusal is not the default's.
+    box.fill("still nothing")
+    dialog.get_by_role("button", name="reset to default").click()
+    expect(refused).to_have_count(0)
+    expect(dialog.locator(".set-row-error")).to_have_count(0)
+    expect(box).not_to_have_value("still nothing")
+    assert edited(workbench) == {}

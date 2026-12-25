@@ -36,7 +36,7 @@ export function JobsPill({ counts, isOpen, onToggle }: JobsPillProps): JSX.Eleme
     <button type="button" class={"jobs-pill" + tone + (isOpen ? " on" : "")} aria-pressed={isOpen}
       aria-label={text + (counts.isBad ? ", " + t("needs a look") : "")}
       title={isOpen ? t("back where you were") : t("what is running and what waits for you")} onClick={onToggle}>
-      <IconRing className="jobs-ring" percent={ring} spin={counts.percent === "moving"} />
+      <IconRing percent={ring} spin={counts.percent === "moving"} />
       <span class="jobs-text">{text}</span>
     </button>
   );

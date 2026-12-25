@@ -334,3 +334,42 @@ def test_the_foot_rule_reads_feet_as_meant():
         "a Check in the foot",
         "a SelectBox in the foot",
     ]
+
+
+STILL = re.compile(r"@media \(prefers-reduced-motion: reduce\) \{((?:[^{}]*\{[^{}]*\})*)\s*\}")
+RULE = re.compile(r"([^{};]+)\{([^{}]*)\}")
+
+
+def _animated(css: str) -> dict[str, int]:
+    """Each selector set in motion outside reduced motion, and where the last such rule stands."""
+    moving: dict[str, int] = {}
+    for rule in RULE.finditer(STILL.sub(lambda m: " " * len(m.group()), css)):
+        if re.search(r"\banimation:(?!\s*none)", rule.group(2)):
+            for selector in rule.group(1).split(","):
+                moving[" ".join(selector.split())] = rule.start()
+    return moving
+
+
+def _stilled(css: str) -> dict[str, int]:
+    """Each selector reduced motion stops, and where the last such rule stands."""
+    stopped: dict[str, int] = {}
+    for block in STILL.finditer(css):
+        for rule in RULE.finditer(block.group(1)):
+            if re.search(r"\banimation:\s*none", rule.group(2)):
+                for selector in rule.group(1).split(","):
+                    stopped[" ".join(selector.split())] = block.start()
+    return stopped
+
+
+def test_reduced_motion_stops_what_it_names_and_every_bar_that_rises():
+    """A rule of the same selector later in the sheet sets the motion going again."""
+    for name in SHEETS:
+        css = re.sub(r"/\*.*?\*/", lambda m: " " * len(m.group()), _css(name), flags=re.S)
+        moving, stopped = _animated(css), _stilled(css)
+        assert stopped, name
+        undone = [s for s, at in stopped.items() if moving.get(s, -1) > at]
+        assert undone == [], f"{SHEETS[name].name}: put the stop after the rule that moves it"
+    css = _css("app")
+    rising = [r.group(1) for r in RULE.finditer(css) if "animation: bulk-rise" in r.group(2)]
+    names = {" ".join(s.split()) for group in rising for s in group.split(",")}
+    assert names and names <= set(_stilled(css))

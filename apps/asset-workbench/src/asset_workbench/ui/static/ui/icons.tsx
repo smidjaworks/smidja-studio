@@ -266,8 +266,8 @@ export function IconAlert(props: IconProps): JSX.Element {
   );
 }
 
-// How far something has come, as a ring: a track and the part done (classes -track and -fill on
-// `className`, coloured by CSS); `spin` turns a third of it round while there is no count.
+// How far something has come, as a ring: a track and the part done, drawn in `--ring` (the brand's
+// colour where a place sets none); `spin` turns a third of it round while there is no count.
 type IconRingProps = {
   percent?: number;
   spin?: boolean;
@@ -275,14 +275,14 @@ type IconRingProps = {
   className?: string;
 };
 
-export function IconRing({ percent = 0, spin = false, size = "lg", className = "ring" }: IconRingProps): JSX.Element {
+export function IconRing({ percent = 0, spin = false, size = "lg", className = "" }: IconRingProps): JSX.Element {
   const radius = 6;
   const round = 2 * Math.PI * radius;
   const done = spin ? round * 0.3 : (round * percent) / 100;
   return (
-    <svg class={className + (spin ? " spin" : "")} width={pixels(size)} height={pixels(size)} viewBox="0 0 16 16" aria-hidden="true">
-      <circle cx="8" cy="8" r={radius} class={className + "-track"} />
-      <circle cx="8" cy="8" r={radius} class={className + "-fill"} transform="rotate(-90 8 8)"
+    <svg class={"icon-ring" + (spin ? " spin" : "") + (className && " " + className)} width={pixels(size)} height={pixels(size)} viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="8" r={radius} class="icon-ring-track" />
+      <circle cx="8" cy="8" r={radius} class="icon-ring-fill" transform="rotate(-90 8 8)"
         stroke-dasharray={`${done} ${round}`} />
     </svg>
   );
