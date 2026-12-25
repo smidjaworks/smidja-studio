@@ -112,6 +112,13 @@ def test_an_again_hands_its_words_on_and_answers_the_job_and_what_is_ahead():
     )
 
 
+def test_a_prompt_of_only_spaces_is_refused_not_dropped():
+    asker = _Asker()
+    args = {"way": "again", "render_id": "r1", "prompt": " \n\t"}
+    refused("render.prompt_blank", TOOLS.call, "queue_render", args, _caller(asker))
+    assert asker.asked == []
+
+
 def test_progress_counts_what_a_resumed_job_made_before_the_restart():
     entry = {
         "state": "running",

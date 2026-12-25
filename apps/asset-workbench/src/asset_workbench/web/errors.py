@@ -325,6 +325,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "render.instruction_needed": (),
     "render.arg_not_for_way": ("arg", "way"),
     "render.file_gone": (),
+    "render.prompt_blank": (),
     "source.choose_one": (),
     "source.unreadable": (),
     "source.too_large": ("name", "max_mb"),

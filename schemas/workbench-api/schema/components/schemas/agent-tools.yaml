@@ -1543,7 +1543,7 @@ QueueRenderInput:
       type: string
       description: >-
         For `again` only: the whole prompt to make it with instead of its own; its own when left
-        out.
+        out. One of only spaces is refused.
     seed:
       $ref: 'renders.yaml#/AgainBody/properties/seed'
       description: >-

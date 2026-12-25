@@ -311,7 +311,8 @@ flowchart TB
   never waiting: `job_id`, `way`, `label`, `state`, how many jobs are `ahead`, how many `images`
   and the `pipeline`. `way: again` is the assets place's *again* (`POST /generate/again`): the
   asset (`render_id` or `library_id`, exactly one: `variant.choose_one`) made as it was made, with
-  `seed` (a random one when left out) and, given, `prompt`, the whole prompt instead of its own;
+  `seed` (a random one when left out) and, given, `prompt`, the whole prompt instead of its own
+  (one of only spaces is `render.prompt_blank`, never dropped for its own words);
   its refusals are the route's (`again.not_made`, `again.picture_gone`, `again.no_words`).
   `way: edit` is *edit…* as it opens: the picture (a library picture copied into the project as
   `POST /generate/sources/keep` does, unless the game still holds its render) changed as

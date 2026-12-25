@@ -829,6 +829,7 @@ export default {
   "animation.not_assigned": "postava nemá žádnou animaci {anim_type}, kterou by šlo vyjmout",
   "render.instruction_needed": "úprava potřebuje pokyn: co se má změnit",
   "render.arg_not_for_way": "{arg} patří jen k {way}; vynech ho, nebo požádej tímhle způsobem",
+  "render.prompt_blank": "prompt z pouhých mezer nic neříká; vynech ho a zůstanou původní slova",
   "render.file_gone": "soubor toho renderu už na disku není",
   "render.not_a_picture": "ten render je {media}, ne obrázek; {why}",
   "render.not_held": "{id} není obrázek držený v tomto projektu",

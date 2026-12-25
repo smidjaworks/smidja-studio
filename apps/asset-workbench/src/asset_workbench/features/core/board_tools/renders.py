@@ -145,6 +145,11 @@ def _checked(args: JsonObject) -> str:
         raise Invalid(
             "render.instruction_needed", "an edit needs an instruction: what should change"
         )
+    if "prompt" in args and not _text(args["prompt"]):
+        raise Invalid(
+            "render.prompt_blank",
+            "a prompt of only spaces says nothing; leave prompt out to keep its own words",
+        )
     return way
 
 
