@@ -43,7 +43,9 @@ The architecture is drawn in `docs/spec/agent-tools.md`.
   (`list_characters` in `board`, `catalog`, `tags` and `sprites`; `list_boards`, `read_board` and
   `list_pictures` in `recipes`; `list_pictures` in `tags`, since `tag` takes a library entry by the
   `library_id` it gives, in `renders`, since `queue_render` takes a render or a library entry by
-  its ids, and in `sprites`, since `make_frame_set` takes a clip's or a picture's render id);
+  its ids, and in `sprites`, since `make_frame_set` takes a clip's or a picture's render id), and so
+  are the looks at what those ids name (`view_picture` and `read_palette` in `board`, `library`,
+  `tags` and `renders`);
   `assign_animation` and `unassign_animation` are in `catalog` too. The groups `--tools` takes are the list's, so a new group
   needs no change in Go. `--tools board,tags` (or
   `WORKBENCH_MCP_TOOLS`) offers only the tools of the groups named; left out, every tool. A group
@@ -89,8 +91,8 @@ Groups: **b** board, **c** catalog, **t** tags, **r** recipes, **n** renders, **
 | `relate`          | a relation from → to with a label (one each way)                    | `put` on edges         | b       |
 | `move_into_group` | things into a group, or out of their groups                         | `set`s                 | b       |
 | `remove`          | things or relations; a thing's relations go too, a group's things stay | `drop`s                | b       |
-| `view_picture`    | a picture (on a board by `id`, or by `library_id` or `render_id`, put on no board) as an image the model sees, shrunk to `size` (1024) on its long side | (read)                 | b       |
-| `read_palette`    | a picture's colours (on a board by `id`, or by `library_id` or `render_id`), the most important first, with role and share; accents kept unless `fold` | (read)                 | b       |
+| `view_picture`    | a picture (on a board by `id`, or by `library_id` or `render_id`, put on no board) as an image the model sees, shrunk to `size` (1024) on its long side | (read)                 | b t n l |
+| `read_palette`    | a picture's colours (on a board by `id`, or by `library_id` or `render_id`), the most important first, with role and share; accents kept unless `fold` | (read)                 | b t n l |
 | `list_recipes`    | the game's recipes `run_recipe` starts (none made on a prompt), each with its id, what a run of it is made on, and its steps with the names of their knobs | (read)                 | r       |
 | `run_recipe`      | a run of a recipe on a board or one group of it, or on a render (`render_id`), on the recipes line; answers the run's id at once | (a run, not a batch)   | r       |
 | `list_runs`       | the recipe runs, the newest first (or one, `run`): state, where and why one is parked, its error, and each step done or not with what it made (render ids with their library ids, a frame set, a library entry) | (read)                 | r       |

@@ -22,7 +22,8 @@
 # `web` (the chat's own). A tool is in every
 # group it is needed in: the lists a group's tools name their ids from are in it too
 # (`list_characters` in `board`, `catalog`, `tags` and `sprites`; `list_pictures` in `board`,
-# `recipes`, `tags`, `renders` and `sprites`). `sprites` is a kept clip, pictures or a folder taken
+# `recipes`, `tags`, `renders` and `sprites`), and so are the looks at a picture those ids name
+# (`view_picture` and `read_palette` in `board`, `library`, `tags` and `renders`). `sprites` is a kept clip, pictures or a folder taken
 # to a clean, steady sprite sheet assigned in the catalog.
 
 - name: list_boards
@@ -216,7 +217,7 @@
   fills:
     things: {arg: ids, as: names}
 - name: view_picture
-  groups: [board, library]
+  groups: [board, library, tags, renders]
   input: ViewPictureInput
   output: PictureSeen
   reads: true
@@ -229,7 +230,7 @@
   fills:
     thing: {arg: id, as: name}
 - name: read_palette
-  groups: [board, library]
+  groups: [board, library, tags, renders]
   input: ReadPaletteInput
   output: PaletteRead
   reads: true

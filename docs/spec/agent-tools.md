@@ -304,7 +304,8 @@ flowchart TB
   turn lists too.
 - **The render line** (2026-12-20; the user asked an outside agent to make a render again with
   a changed prompt and to edit a still with an instruction, and it had no tool for either). Both
-  tools are in the group `renders` (with `list_pictures`, whose ids they take).
+  tools are in the group `renders` (with `list_pictures`, whose ids they take, and `view_picture`
+  and `read_palette`, which look at what those ids name; both are in `tags` too).
   `queue_render` (`board_tools/renders.py`) puts one job on the render line and answers at once,
   never waiting: `job_id`, `way`, `label`, `state`, how many jobs are `ahead`, how many `images`
   and the `pipeline`. `way: again` is the assets place's *again* (`POST /generate/again`): the

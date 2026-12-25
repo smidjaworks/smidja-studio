@@ -167,7 +167,7 @@ def test_every_tool_is_in_the_groups_an_mcp_client_picks_from():
     # `tag` takes a library entry by list_pictures' `library_id`, a character by list_characters'.
     assert {"list_pictures", "list_characters"} <= {n for n, g in groups.items() if "tags" in g}
     # queue_render takes a render or a library entry by list_pictures' ids; list_runs reads what
-    # run_recipe started.
+    # run_recipe started. What those ids name is looked at in the group that lists them.
     assert {n for n, g in groups.items() if "renders" in g} == {
         "list_pictures",
         "list_renders",
@@ -177,7 +177,10 @@ def test_every_tool_is_in_the_groups_an_mcp_client_picks_from():
         "stop_render",
         "keep_pictures",
         "retry_render",
+        "view_picture",
+        "read_palette",
     }
+    assert {"view_picture", "read_palette"} <= {n for n, g in groups.items() if "tags" in g}
     assert "list_runs" in {n for n, g in groups.items() if "recipes" in g}
     # make_frame_set takes a clip's or a picture's render id, assign_animation a character.
     sprites = {n for n, g in groups.items() if "sprites" in g}
