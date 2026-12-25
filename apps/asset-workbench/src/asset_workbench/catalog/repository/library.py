@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import TypeAlias
 
 from sqlalchemy import ColumnElement, func, literal_column, not_, or_
+from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, select
 
 from sprite_workbench.web.errors import Invalid, Missing
@@ -36,6 +37,7 @@ from .. import library_query
 from ..db import LibraryEntry
 from ..db.base import now
 from .framesets import catalog_root
+from .part import folded
 from .prompt_outputs import PromptOutputRepository
 from .tags import Owner, Source, TagRepository, has_tag
 
@@ -64,7 +66,7 @@ def _extra(path: str):
 TAB = _extra("$.tab")
 RUN = _extra("$.run")
 WORKFLOW = _extra("$.params.workflow")
-PIPELINE = func.lower(func.coalesce(WORKFLOW, ""))
+PIPELINE = folded(func.coalesce(WORKFLOW, ""))
 SEED = _extra("$.seed")
 WIDTH = func.coalesce(_extra("$.width"), _extra("$.params.width"))
 HEIGHT = func.coalesce(_extra("$.height"), _extra("$.params.height"))
@@ -188,6 +190,14 @@ def _local_day_stamps(first: str, last: str) -> tuple[str, str]:
     )
 
 
+def _of_project(name: str) -> ColumnElement[bool]:
+    """The rows of the project ``name`` (folded): found among the projects there are, then by the
+    index, whose ``lower`` alone would miss a capital outside ASCII."""
+    other = aliased(LibraryEntry)
+    key = func.lower(func.coalesce(other.project, literal_column("''")))
+    return PROJECT.in_(select(key).where(folded(key) == name).distinct())
+
+
 def state_conds(
     q: library_query.LibraryQuery, default: tuple[str, ...] | None = (KEPT,)
 ) -> list[ColumnElement[bool]]:
@@ -206,9 +216,9 @@ def _text_conds(q: library_query.LibraryQuery) -> list[ColumnElement[bool]]:
     for word in q.words:
         conds.append(
             or_(
-                func.lower(E.prompt).contains(word, autoescape=True),
-                func.lower(E.label).contains(word, autoescape=True),
-                PROJECT.contains(word, autoescape=True),
+                folded(E.prompt).contains(word, autoescape=True),
+                folded(E.label).contains(word, autoescape=True),
+                folded(E.project).contains(word, autoescape=True),
                 has_tag("library", col(E.id), containing=word),
             )
         )
@@ -217,11 +227,11 @@ def _text_conds(q: library_query.LibraryQuery) -> list[ColumnElement[bool]]:
     for tag in q.not_tags:
         conds.append(not_(has_tag("library", col(E.id), tag)))
     if q.projects:
-        conds.append(or_(*(PROJECT == p for p in q.projects)))  # noqa: SIM300 -- the column first, so it types as SQL
+        conds.append(or_(*(_of_project(p) for p in q.projects)))
     for project in q.not_projects:
-        conds.append(PROJECT != project)  # noqa: SIM300 -- the column first, so it types as SQL
+        conds.append(not_(_of_project(project)))
     for label in q.labels:
-        conds.append(func.lower(E.label).contains(label, autoescape=True))
+        conds.append(folded(E.label).contains(label, autoescape=True))
     return conds
 
 
@@ -240,9 +250,9 @@ def _file_conds(q: library_query.LibraryQuery) -> list[ColumnElement[bool]]:
     for pipeline in q.not_pipelines:
         conds.append(not_(PIPELINE.contains(pipeline, autoescape=True)))
     if q.tabs:
-        conds.append(func.lower(func.coalesce(TAB, "")).in_(q.tabs))
+        conds.append(folded(func.coalesce(TAB, "")).in_(q.tabs))
     if q.runs:
-        conds.append(func.lower(func.coalesce(RUN, "")).in_(q.runs))
+        conds.append(folded(func.coalesce(RUN, "")).in_(q.runs))
     return conds
 
 

@@ -25,12 +25,20 @@ class CatalogUnreadable(Exception):
     """The catalog file cannot be read or is newer than this app; it is left as it is."""
 
 
+def _fold(text: str | None) -> str | None:
+    """``fold(text)`` in SQL: Python's casefold, as the searches fold what is typed. SQLite's own
+    ``lower`` knows ASCII alone, so it leaves the capital of ``Šedý vlk`` as it is."""
+    return None if text is None else str(text).casefold()
+
+
 def open_engine(path: Path) -> Engine:
     # One engine is shared by the server's threads; SQLite itself serialises the writes.
     engine = create_engine(f"sqlite:///{path}", connect_args={"check_same_thread": False})
 
     @event.listens_for(engine, "connect")
     def _pragmas(connection, _record):  # noqa: ANN001
+        # For queries only: a file whose schema used it could not be opened without it.
+        connection.create_function("fold", 1, _fold, deterministic=True)
         cursor = connection.cursor()
         # Foreign keys are off by default in SQLite, and the cascades depend on them.
         cursor.execute("PRAGMA foreign_keys = ON")

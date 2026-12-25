@@ -122,6 +122,29 @@ def test_a_search_keeps_what_fits(library, text, expected):
     assert ids(library, text) == expected
 
 
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("Šedý", ["wolf"]),
+        ("šedý vlk", ["wolf"]),
+        ("ŘÍŠE", ["wolf"]),  # the project, as a word
+        ("label:Šedý", ["wolf"]),
+        ("project:Říše", ["wolf"]),
+        ("project:říše", ["wolf"]),
+        ("-project:říše", ["old", "fox1", "fox2", "sheet", "gone"]),
+        ("tab:Úkol", ["wolf"]),
+        ("pipeline:Žár", ["wolf"]),
+    ],
+)
+def test_a_search_finds_capitals_outside_ascii(library, tmp_path, text, expected):
+    file = tmp_path / "wolf.png"
+    file.write_bytes(b"\x89PNG")
+    entry = {"id": "wolf", "file": str(file), "label": "Šedý vlk", "project": "Říše"}
+    library.append([{**entry, "tab": "Úkol", "params": {"workflow": "Žár.json"}}])
+
+    assert ids(library, text) == expected
+
+
 def test_the_sorts(library):
     assert ids(library, sort="newest") == [
         "gone",

@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Collection
 from typing import TYPE_CHECKING, TypeVar, cast
 
+from sqlalchemy import ColumnElement, Text, func
 from sqlmodel import Session, SQLModel
 
 from sprite_workbench.web.errors import Invalid, Missing
@@ -17,6 +18,12 @@ from .framesets import SetLinks
 
 T = TypeVar("T", bound=SQLModel)
 V = TypeVar("V")
+
+
+def folded(value: object) -> ColumnElement[str]:
+    """A column in one case, whatever its letters: what a search's word, folded in Python, is
+    compared with (``fold``, ``catalog/db/database.py``)."""
+    return func.fold(value, type_=Text)
 
 
 def one_of(value: object, allowed: Collection[V], what: str) -> V:
