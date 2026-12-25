@@ -1,5 +1,5 @@
-"""The meta is byte for byte what sprite-packer wrote before the writer moved here (a game
-folder's ledger hashes it), and Unity's own rules hold."""
+"""The meta is byte for byte its golden file (a game folder's ledger hashes it), and Unity's own
+rules hold."""
 
 import json
 import re
@@ -27,6 +27,27 @@ def _frame(name, x, y, w, h, sw, sh, ox, oy):
 
 def test_the_meta_is_as_it_was():
     assert texture_meta(_atlas()).encode("utf-8") == (GOLDEN / "fox.png.meta").read_bytes()
+
+
+def test_point_filtering_sits_where_unity_keeps_it():
+    # Straight under TextureImporter Unity ignores these keys and filters bilinearly.
+    lines = texture_meta(_atlas()).splitlines()
+    at = lines.index("  textureSettings:")
+    assert lines[at + 1 : at + 5] == [
+        "    serializedVersion: 2",
+        "    filterMode: 0",
+        "    wrapU: 1",
+        "    wrapV: 1",
+    ]
+
+
+def test_same_named_sheets_in_two_folders_share_no_guid():
+    ids = []
+    for file in ("knight/walk.png", "bat/walk.png"):
+        atlas = _atlas()
+        atlas["sheet"]["file"] = file
+        ids += re.findall(r"(?:guid|spriteID): (\w+)", texture_meta(atlas))
+    assert len(ids) == len(set(ids))
 
 
 def test_rects_are_measured_from_the_bottom_and_the_guid_stays():

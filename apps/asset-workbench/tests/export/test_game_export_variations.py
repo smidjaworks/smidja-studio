@@ -5,6 +5,7 @@ need is left out, and the manifest groups the family while a lone character keep
 from __future__ import annotations
 
 import json
+import re
 
 from catalog.test_catalog_routes import _walker_set, types
 from conftest import post_json
@@ -97,6 +98,18 @@ def test_a_variation_is_exported_under_its_base_and_the_manifest_groups_the_fami
     # A lone character keeps the shape it always had.
     assert manifest["moth"] == {"idle": {"default": manifest["moth"]["idle"]["default"]}}
     assert manifest["moth"]["idle"]["default"]["sheet"] == "moth/idle.png"
+
+
+def test_unity_sheets_of_the_same_name_get_guids_of_their_own(workbench, tmp_path):
+    _family(workbench, tmp_path)
+
+    done, _ = _export(workbench, tmp_path / "game", engine="unity")
+
+    metas = [f for row in done["written"] for f in row["files"] if f.endswith(".png.meta")]
+    assert "moth/idle.png.meta" in metas and "snow_fox/base/idle.png.meta" in metas
+    texts = [(tmp_path / "game" / f).read_text(encoding="utf-8") for f in metas]
+    guids = [re.search(r"^guid: (\w+)$", text, re.M).group(1) for text in texts]
+    assert len(metas) == 4 and len(set(guids)) == 4
 
 
 def test_base_only_leaves_a_variation_s_own_sheets_out(workbench, tmp_path):

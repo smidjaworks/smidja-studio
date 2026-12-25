@@ -932,8 +932,9 @@ def pack(
 ) -> Packed:
     """Pack the sheets an export with these options writes into ``staged``, nothing written into
     the game. ``sheet_path(png)`` is how the engine's file names a sheet's png (its path under the
-    game's folder): a Godot project's ``res://`` path (``godot_sync.py``); left out, the bare file
-    name beside it, as the pack stage writes it. ``game`` is the game's id: each file then says
+    game's folder): a Godot project's ``res://`` path, or that path itself for Unity
+    (``godot_sync.sheet_path_for``); left out, the bare file name beside it, as the pack stage
+    writes it. ``game`` is the game's id: each file then says
     whose sheet it is (``marks.py``)."""
     opts = _options(body)
     rows = plan(snapshot, registry, body, atlas_of=atlas_of)["rows"]

@@ -695,7 +695,9 @@ underlined breadcrumb; ♪ ▣ and 🔊 as icons.
   was imported and loaded in Godot 4.5.1, headless, on 2026-11-22: all loaded, nothing under
   `smidja/` imported. Not yet looked at in the editor or played. A tile picture smaller than the
   tile size makes Godot refuse the tile ("outside the texture"); the level export could refuse it
-  first. Unity and Aseprite level adapters would be new features.
+  first. No sheet has been imported into a real Unity project: check there that its `.meta` gives
+  point filtering, whether `nPOTScale: 0` and `textureCompression: 0` have to be written too, and
+  note the version here. Unity and Aseprite level adapters would be new features.
 - **Board chat:** *undo this turn* (row 2 of the canvas) is not built (board.md).
 - **Tools for an agent only** (`mcp_only`, agent-tools.md), what is left: layers composed onto a set
   (the layers place works on the open set only, so it needs a way to name one first), a job queued on
