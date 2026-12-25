@@ -586,7 +586,7 @@ export default {
   "look.not_found": "katalog nemá {what} {name}",
   "item.ask_first": "předání předmětu mění katalog doopravdy a tenhle tah jen navrhuje; požádej o něj řádkem bez webu, s vypnutým „nejdřív se zeptej“",
   "item.not_found": "katalog nemá {what} {name}",
-  "item.missing": "katalog nemá {what} {name}",
+  "item.missing": "katalog nemá {what} {name}; má: {listed}",
   "item.variation_missing": "{character} nemá variaci {name}; vytvoří ji add_variation",
   "character.ask_first": "postava se do katalogu uloží hned a tenhle tah jen navrhuje; požádej o ni řádkem bez webu, s vypnutým „nejdřív se zeptej“",
   "variation.ask_first": "variace se do katalogu uloží hned a tenhle tah jen navrhuje; požádej o ni řádkem bez webu, s vypnutým „nejdřív se zeptej“",

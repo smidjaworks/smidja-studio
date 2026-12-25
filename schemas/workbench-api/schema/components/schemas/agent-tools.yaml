@@ -3197,7 +3197,7 @@ ReadCatalogInput:
         - ties
         - gaps
       description: '`gaps` is what is not approved yet, `slots` where a character holds or wears an
-        item, `ties` how characters relate.'
+        item, `assets` the items, each with its usual slot, `ties` how characters relate.'
     character:
       type: string
       minLength: 1

@@ -125,7 +125,7 @@ flowchart TB
   Left out: `batch-comfy` (the render line does it: `generate`) and `forge-prompts` (it calls a model
   with a key; an agent writes its own prompts).
 - **The app's own calls** (2026-12-22, `board_tools/routed.py`, `mcp_only`): `read_catalog` (areas,
-  backgrounds, assets, types, slots, ties, gaps), `edit_character`, `save_catalog_entry`, `take_back`
+  backgrounds, assets with the slot each usually goes in and how it sits, types, slots, ties, gaps), `edit_character`, `save_catalog_entry`, `take_back`
   (an item or a tie), `export_game` (the plan; `write` writes), `list_saved`, `save_prompt`,
   `save_palette`, `rename_board`, `read_colour_groups`, `edit_picture` (turned, cropped, recoloured),
   `import_files`; and in `outside.py` `retry_render` (what an ended job did not make, with its seeds)
@@ -210,6 +210,10 @@ flowchart TB
   `agent.character.missing` (param `id`: what was said), naming `list_characters`. A variation
   in `list_characters` says whose it is (`variation_of`). Every field that names a character takes
   200 characters, since a full name is two names of up to 64.
+- **An item, named.** `give_item` takes a slot and an item by id or name. One the catalog has not
+  is `item.missing` (params `what`, `name`, `listed`), naming at most 20 there are, those sharing a
+  word with what was said first: the board's chat has no tool that lists them (an agent reads them
+  with `read_catalog`).
 - **A character made.** `create_character` (2026-11-20) makes a new character in the game's
   catalog (`board_tools/catalog_writes.py` over `board_catalog.made_character`, which calls
   `CatalogService.save_character`): its `name`, `role`, `description` and `tags`; a variation

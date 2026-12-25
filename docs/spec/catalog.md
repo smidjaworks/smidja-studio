@@ -329,7 +329,7 @@ layer are the item's usual, else the slot's. An outfit (a slot that is always dr
 holds in it drawn in. How an item sits is information: what a variation owes is said by its rows,
 never by its items. `POST /catalog/characters/items/save` fills or empties a slot; the board's
 `give_item` tool does too, on a variation it names. It refuses as `item.ask_first` in a turn that
-only proposes, `item.missing` for a slot or item the catalog has not, and
+only proposes, `item.missing` for a slot or item the catalog has not, naming those it has, and
 `item.variation_missing` (params `character`, `name`) for a variation the character has not,
 naming `add_variation`: only that tool makes one, with its name check and its own animations
 (until 2026-12-20 `give_item` made it, and said `item.not_found`; `look.ask_first`,

@@ -378,7 +378,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "look.not_found": ("what", "name"),  # retired: item.missing
     "item.ask_first": (),
     "item.not_found": ("what", "name"),  # retired: item.missing
-    "item.missing": ("what", "name"),
+    "item.missing": ("what", "name", "listed"),
     "item.variation_missing": ("character", "name"),
     "character.ask_first": (),
     "variation.ask_first": (),

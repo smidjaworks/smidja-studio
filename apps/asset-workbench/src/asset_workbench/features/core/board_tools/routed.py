@@ -27,6 +27,8 @@ from .workbench import KEEPS, ROUTES, SPRITES, Live, boards_of
 
 Row = Mapping[str, object]
 
+# What is said of a picture's place in the plan, and its size.
+ROOM = ("status", "priority", "w", "h", "tags")
 # What read_catalog lists: the catalog's table, and what of each row an agent is told.
 LISTS: dict[str, tuple[str, tuple[str, ...]]] = {
     "areas": ("areas", ("id", "name", "kind", "notes")),
@@ -34,7 +36,10 @@ LISTS: dict[str, tuple[str, tuple[str, ...]]] = {
         "backgrounds",
         ("id", "name", "area_id", "type", "status", "priority", "w", "h", "tileable", "tags"),
     ),
-    "assets": ("assets", ("id", "name", "type_id", "status", "priority", "w", "h", "tags")),
+    "assets": (
+        "assets",
+        ("id", "name", "type_id", "slot_id", "usually", "layer", *ROOM),
+    ),
     "asset_types": ("asset_types", ("id", "name", "parent_id")),
     "slots": ("item_slots", ("id", "name", "layer", "drawn_only")),
     "anim_types": ("anim_types", ("id", "name", "category", "frames", "fps", "loops")),
@@ -44,6 +49,7 @@ LISTS: dict[str, tuple[str, tuple[str, ...]]] = {
 NAMED = {
     "area_id": "areas",
     "type_id": "asset_types",
+    "slot_id": "item_slots",
     "parent_id": "asset_types",
     "from_id": "characters",
     "to_id": "characters",

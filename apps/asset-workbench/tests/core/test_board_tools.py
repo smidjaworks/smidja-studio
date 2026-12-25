@@ -44,6 +44,7 @@ from asset_workbench.features.core.board_tools import (
     place,
 )
 from asset_workbench.features.core.board_tools import tools as board_tools_module
+from asset_workbench.features.core.board_tools.items import _names_like
 from asset_workbench.features.core.board_tools.media import drawn, fit, fitted
 from asset_workbench.features.core.board_tools.workbench import Kept
 from asset_workbench.features.core.routes.agent import client_of
@@ -466,6 +467,16 @@ def test_give_item_names_what_the_catalog_lacks(workbench):
     for wrong in ({"slot": "tentacle"}, {"item": "Lantern"}):
         status, missing = post_json(base, "/agent/tools/give_item", {**body, **wrong})
         assert (status, missing["code"]) == (404, "item.missing"), missing
+        # What there is is named, so the next call can say one of them.
+        there = "shoulders" if "slot" in wrong else "Cloak"
+        assert there in missing["params"]["listed"] and there in missing["message"]
+
+
+def test_the_names_said_for_a_missing_item_start_with_those_like_it():
+    names = [f"Axe {i:02}" for i in range(30)] + ["Lantern blade"]
+    said = _names_like(names, "lantern staff")
+    assert said.startswith("Lantern blade, Axe 00, ") and said.endswith("Axe 18, …")
+    assert _names_like([], "lantern") == "none"
 
 
 def test_removing_a_group_leaves_its_things_out_of_it_and_takes_relations_by_id():
