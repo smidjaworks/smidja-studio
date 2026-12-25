@@ -22,7 +22,8 @@ _SPELLINGS = """
 α=a β=v γ=g δ=d ε=e ζ=z η=i θ=th ι=i κ=k λ=l μ=m ν=n ξ=x ο=o π=p ρ=r σ=s ς=s τ=t υ=y φ=f χ=ch
 ψ=ps ω=o
 """
-_SPELLED = str.maketrans(dict(pair.split("=") for pair in _SPELLINGS.split()))
+_PAIRS = (pair.partition("=") for pair in _SPELLINGS.split())
+_SPELLED = str.maketrans({letter: spelled for letter, _, spelled in _PAIRS})
 
 
 def _folded(text: str) -> str:
