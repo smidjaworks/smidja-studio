@@ -60,7 +60,7 @@ export function pref<T>(key: string, fallback: T, valid?: ((value: unknown) => b
 
 // Only what every project shares, for a choice of how things are looked at (a zoom), which
 // belongs to no project even where a project once kept one of its own.
-function globalPref<T>(key: string, fallback: T): T {
+export function globalPref<T>(key: string, fallback: T): T {
   const value = held.global[key];
   return value === undefined || value === null ? fallback : (value as T);
 }

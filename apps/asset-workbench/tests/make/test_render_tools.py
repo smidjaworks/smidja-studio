@@ -13,6 +13,7 @@ from conftest import get_json, post_json, refused, render
 from asset_workbench.agent_tools import Caller
 from asset_workbench.features.core.board_tools import PART, RENDERS, TOOLS, Scratch, caller_on
 from asset_workbench.features.make.render_asks import RenderAsks
+from asset_workbench.preferences import check
 from make.test_comfy_health import Down
 from make.test_source_images import _img2img
 
@@ -333,6 +334,7 @@ def test_what_cannot_be_queued_says_why_and_nothing_is_put_in_line(workbench):
 
 class _Prefs:
     def __init__(self, **held):
+        check(held)  # only what the real file would take: a refused name is never there to read
         self.held = held
 
     def get(self):
@@ -387,10 +389,17 @@ def test_an_edit_keeps_the_page_s_knobs_the_project_s_choice_first():
     assert asks._knobs(qwen) == {"max_side": 1024}
     chosen = _asks(
         qwen,
-        project={"send_side.starter:q.json": 0, "picture_edit.snap": True},
-        shared={"send_side.starter:q.json": 768, "picture_edit.strategy": "random"},
+        project={"send_side": {"starter:q.json": 0}, "picture_edit.snap": True},
+        shared={"send_side": {"starter:q.json": 768}, "picture_edit.strategy": "random"},
     )
     assert chosen._knobs(qwen) == {"seed_strategy": "random", "snap": 16}
+    # The project chose for another pipeline only: this one's is the shared choice.
+    other = _asks(
+        qwen,
+        project={"send_side": {"global:flux.json": 0}},
+        shared={"send_side": {"starter:q.json": 768}},
+    )
+    assert other._knobs(qwen) == {"max_side": 768}
     assert asks._pref("picture_edit.seeds", 4, (1, 2, 4, 8)) == 4
     assert _asks(shared={"picture_edit.seeds": 3})._pref("picture_edit.seeds", 4, (1, 2, 4, 8)) == 4
     assert (

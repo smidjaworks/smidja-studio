@@ -14,6 +14,7 @@ page remembers them; the picture's own size; references left empty.
 from __future__ import annotations
 
 import secrets
+from collections.abc import Callable
 from pathlib import Path
 from typing import NotRequired, TypedDict, TypeVar, cast
 
@@ -438,11 +439,26 @@ class RenderAsks:
     def _pref(self, key: str, fallback: T, valid: tuple[T, ...]) -> T:
         """The project's choice, then the one every project shares, then ``fallback``; a value
         that is not one of ``valid`` (or not of the fallback's type) is passed over."""
+        return self._chosen(lambda held: held.get(key), fallback, valid)
+
+    def _chosen(
+        self, read: Callable[[dict[str, object]], object], fallback: T, valid: tuple[T, ...]
+    ) -> T:
+        """What ``read`` finds in the project's choices, then in the shared ones, as ``_pref``."""
         for held in (self.studio.preferences.get(), self.shared.get()):
-            value = held.get(key)
+            value = read(held)
             if type(value) is type(fallback) and value in valid:
                 return cast("T", value)
         return fallback
+
+    def _side(self, ref: str, fallback: int) -> int:
+        """The longest side sent the page keeps for a pipeline (``send_side``, by its ref)."""
+
+        def read(held: dict[str, object]) -> object:
+            sides = held.get("send_side")
+            return cast("dict[str, object]", sides).get(ref) if isinstance(sides, dict) else None
+
+        return self._chosen(read, fallback, SIDES)
 
     def _pipeline(self, asked: str | None) -> Workflow:
         """The pipeline an edit renders with: the one asked (by its ref or its name), else the one
@@ -506,7 +522,7 @@ class RenderAsks:
         if self._pref("picture_edit.snap", False, (True, False)):
             knobs["snap"] = SNAP_COLOURS
         qwen = str(workflow.get("model") or "").startswith("qwen image")
-        side = self._pref(f"send_side.{workflow['ref']}", QWEN_SIDE if qwen else 0, SIDES)
+        side = self._side(str(workflow["ref"]), QWEN_SIDE if qwen else 0)
         if side:
             knobs["max_side"] = side
         return knobs

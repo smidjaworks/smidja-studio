@@ -574,7 +574,7 @@ step and the library place of before are this one place.
   **longest side sent** (canvas R2, `shared/send_side.tsx`: a `Select` of *as it is*, *768 px*,
   *1024 px*, *1536 px*, each row saying the size it gives the first picture, *1024 px ·
   796×1024* for a 1792×2304 one, read from the picture at its own size; kept per pipeline,
-  `send_side.<ref>`, 1024 to start with for a pipeline whose loader names a Qwen-Image model and
+  the preference `send_side`, a side by pipeline ref; 1024 to start with for a pipeline whose loader names a Qwen-Image model and
   *as it is* for any other; sent as `max_side`), **size back** (a `Combo` of generate's
   sizes, empty is *as the source*, or *as sent* with a side: the first picture's own size as it
   is sent, sent as `size: "source"`),

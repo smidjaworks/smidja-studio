@@ -1,7 +1,7 @@
 // "longest side sent" (feature canvas 2026-11-30, R2): an edit's pictures made smaller before
 // ComfyUI gets them, since a Qwen-Image edit keeps the character best with about 1024 px going
 // in. A Select of the sides, each row saying the size it gives the picture that goes in; kept
-// per pipeline (`send_side.<ref>`), 1024 to start with for a Qwen-Image pipeline (its loader names
+// per pipeline (`send_side`, a side by pipeline ref), 1024 to start with for a Qwen-Image pipeline (its loader names
 // the model) and as it is for any other. Sent as the edit's `max_side`: the server makes the
 // smaller copy (features/make/sent_size.py), rounding as `fitSide` does, so the row is what is
 // sent. Folded, the render options say "sent at 1024 px"; on the picture, `SentChip` says what it
@@ -12,7 +12,7 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { Select } from "../ui/select.js";
 import { HelpTip } from "../ui/help_tip.js";
-import { pref, setPref } from "../lib/prefs.js";
+import { globalPref, isFolds, ownPref, pref, setPref } from "../lib/prefs.js";
 import { sizeText } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { t } from "../lib/i18n.js";
@@ -43,16 +43,26 @@ export const fullPictureUrl = (picture: { render?: string | null; library?: stri
   picture.render && !isKeptId(picture.render) ? api.generate.imageUrl(picture.render)
     : picture.library ? api.library.imageUrl(picture.library) : null;
 
+// The sides chosen, by pipeline: one preference, since a ref (`starter:qwen.json`) is no preference's name.
+const KEY = "send_side";
+type Sides = Record<string, number>;
+const sidesIn = (value: unknown): Sides => (isFolds(value) ? value as Sides : {}); // written by keepSide alone
+const sideFor = (ref: string, fallback: number): number =>
+  pref<Sides>(KEY, { [ref]: fallback }, (value) => isSide(sidesIn(value)[ref]))[ref];
+// Every pipeline's side stays beside the one chosen, this game's and those of the others.
+const keepSide = (ref: string, side: number): void =>
+  setPref(KEY, { ...sidesIn(globalPref<unknown>(KEY, {})), ...sidesIn(ownPref(KEY)), [ref]: side });
+
 // The side chosen (0: as it is), the picture's own size and the one it is sent at when smaller.
 export type SendSide = { side: number; setSide: (side: number) => void; source: PictureSize | null; sent: PictureSize | null };
 
 // `src`: the picture that goes in, at its own size (fullPictureUrl), to say what each side gives.
 export function useSendSide(workflow: string | null | undefined, pipelines: ReadonlyArray<Workflow> | null | undefined, src: string | null): SendSide {
-  const key = `send_side.${workflow || ""}`;
+  const ref = workflow || "";
   const fallback = isQwen((pipelines || []).find((one) => one.ref === workflow)) ? QWEN_SIDE : AS_IT_IS;
   const [, redraw] = useState(0);
-  const side = pref(key, fallback, isSide);
-  const setSide = (next: number): void => { setPref(key, next); redraw((count) => count + 1); };
+  const side = sideFor(ref, fallback);
+  const setSide = (next: number): void => { keepSide(ref, next); redraw((count) => count + 1); };
   const image = useLoadedImage(src);
   const source = image ? { w: image.naturalWidth, h: image.naturalHeight } : null;
   const fitted = source && side ? fitSide(source, side) : null;
