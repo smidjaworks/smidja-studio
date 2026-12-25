@@ -44,6 +44,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import RequestUsage
 
 from asset_workbench import forges, model_prompts, platforms, settings
+from asset_workbench import server as app_server
 from asset_workbench.features.core.editors import EditorService
 from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.server import studio_server
@@ -906,6 +907,9 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
         # Windows' programs on every system: its list is the longest.
         platform=platforms.for_name("win32"),
     )
+    # The page was compiled before any worker started (pytest_configure); asking again reads and
+    # hashes every page source, a quarter of a second of CPU a test for the same answer.
+    monkeypatch.setattr(app_server, "ensure_built", lambda: None)
     server = studio_server(
         Studio(project) if open_project else None,
         port=0,
