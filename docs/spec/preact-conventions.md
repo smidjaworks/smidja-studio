@@ -37,8 +37,8 @@ others by the `.js` URL it always did (`import { Switch } from "../ui/toggles.js
 `toggles.tsx`'s output), and a `.js` module (the locales) is served as it is. The
 static route serves a source `.js` first and the compiled one where there is none; a module is
 one kind or the other (`tests/ui/test_pagebuild.py`). `compiled/manifest.json` keeps each
-source's SHA-256: the server compiles on start when one changed (through node's `npx`, or an
-`esbuild` of that version on the PATH) and stops with the command to run when it cannot.
+source's SHA-256: the server compiles on start those that changed (with the esbuild node's `npx`
+fetches, or an `esbuild` of that version on the PATH) and stops with the command to run when it cannot.
 
 | command                     | what                                                     |
 | --------------------------- | -------------------------------------------------------- |

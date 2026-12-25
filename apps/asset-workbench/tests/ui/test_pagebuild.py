@@ -6,6 +6,8 @@ words rather than a blank page. tests/conftest.py compiles once before the run."
 from __future__ import annotations
 
 import json
+import subprocess
+from pathlib import Path
 
 import pytest
 from conftest import get_bytes, raw_status
@@ -75,6 +77,52 @@ def test_stale_says_what_moved(tmp_path):
         "lib/b.js is missing",
         "ui/a.tsx changed",
     ]
+
+
+def _esbuild(monkeypatch, asked: list[str], meanwhile=lambda: None):
+    """A stand-in for esbuild that writes each module it is given, and notes which."""
+
+    def run(command, **_):
+        out = next(Path(a.partition("=")[2]) for a in command if a.startswith("--outdir="))
+        for name in [a for a in command[1:] if a.endswith((".ts", ".tsx"))]:
+            asked.append(name)
+            made = out / output_name(name)
+            made.parent.mkdir(parents=True, exist_ok=True)
+            made.write_text(f"// {name}", encoding="utf-8")
+            made.with_name(made.name + ".map").write_text("{}", encoding="utf-8")
+        meanwhile()
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(pagebuild.subprocess, "run", run)
+
+
+def test_only_the_modules_that_changed_are_compiled(tmp_path, monkeypatch):
+    static, compiled = _tree(tmp_path, {"ui/a.tsx": "x", "lib/b.ts": "y", "c.ts": "z"}, None)
+    asked: list[str] = []
+    _esbuild(monkeypatch, asked)
+    assert pagebuild.build(["esbuild"], static, compiled) == 3
+    assert stale(static, compiled) == []
+
+    asked.clear()
+    (static / "lib/b.ts").write_text("changed", encoding="utf-8")
+    (static / "c.ts").unlink()
+    assert pagebuild.build(["esbuild"], static, compiled) == 1
+    assert asked == ["lib/b.ts"] and stale(static, compiled) == []
+    assert (compiled / "ui/a.js").is_file() and not (compiled / "c.js").exists()
+
+    asked.clear()
+    (compiled / "ui/a.js").unlink()
+    assert pagebuild.build(["esbuild"], static, compiled) == 1 and asked == ["ui/a.tsx"]
+    assert pagebuild.build(["esbuild"], static, compiled, whole=True) == 2
+    monkeypatch.setattr(pagebuild, "RECIPE", "another")
+    assert pagebuild.build(["esbuild"], static, compiled) == 2
+
+
+def test_a_module_saved_while_it_compiles_is_compiled_again(tmp_path, monkeypatch):
+    static, compiled = _tree(tmp_path, {"a.ts": "x"}, None)
+    _esbuild(monkeypatch, [], lambda: (static / "a.ts").write_text("later", encoding="utf-8"))
+    pagebuild.build(["esbuild"], static, compiled)
+    assert stale(static, compiled) == ["a.ts changed"]
 
 
 def test_a_declaration_and_vendor_are_not_page_modules(tmp_path):
