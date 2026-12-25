@@ -8,6 +8,7 @@ get:
   operationId: getComposeBaseFrame
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/FrameIndex
+  - $ref: ../components/parameters/parameters.yaml#/ComposeRevision
   responses:
     '200':
       $ref: ../components/responses/files.yaml#/FrameFile

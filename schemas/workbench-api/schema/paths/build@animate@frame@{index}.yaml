@@ -5,6 +5,7 @@ get:
   operationId: getAnimateFrame
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/FrameIndex
+  - $ref: ../components/parameters/parameters.yaml#/AnimateRevision
   responses:
     '200':
       $ref: ../components/responses/files.yaml#/FrameFile

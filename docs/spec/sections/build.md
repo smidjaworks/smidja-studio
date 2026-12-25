@@ -342,8 +342,9 @@ sets opened lately as tabs), removes them, and mounts the step pages on whicheve
   made on stale frames is refused with 409 (`Workbench.require_revision`): picks, edit's work and
   saves, a sheet, the sheet's animations (`animate`'s revision, which each of their answers names
   anew, since a flip writes the picture again), the scene's layers and *make a set of it…*. So is
-  a read of the frames by position that the page builds on: `edit/source`, `edit/frame`,
-  `edit/work.json` and `pick/sizes.json` take it as `v`. A 409 for frames the page is itself
+  a read of the frames by position: `edit/source`, `edit/frame`, `edit/work.json`,
+  `pick/sizes.json`, and the pictures the browser keeps (`thumb` and `frame` of pick and animate,
+  `compose/base` and `compose/base-thumb`) take it as `v`. A 409 for frames the page is itself
   leaving is not said (`movedPast`, `lib/looks.ts`).
 - What still waits to be sent goes before another set opens (`beforeProjectChange`, `lib/api.ts`):
   edit's hand work and the scene's layers. So every call that can move the open set (open, close,

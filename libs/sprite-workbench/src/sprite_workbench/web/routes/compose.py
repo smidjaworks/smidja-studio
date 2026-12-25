@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from PIL import Image
 from pydantic import BaseModel
 
@@ -65,6 +65,17 @@ def get_composing(
     return stage
 
 
+def get_shown_base(
+    v: str | None = Query(default=None),
+    workbench: Workbench = Depends(get_workbench),
+    stage: ComposeStage = Depends(get_composing),
+) -> ComposeStage:
+    """The compose stage for a read of its base by position: ``v`` is the revision the page shows,
+    and another set's base is refused rather than kept by the browser as this one's."""
+    workbench.require_revision("compose", v)
+    return stage
+
+
 @router.get("/compose/state.json")
 def state(stage: ComposeStage = Depends(get_compose)) -> dict:
     return stage.state()
@@ -99,13 +110,13 @@ def _frame(paths: list[Path], index: int) -> Response:
 
 
 @router.get("/compose/base/{index}")
-def base_frame(index: int, stage: ComposeStage = Depends(get_composing)) -> Response:
+def base_frame(index: int, stage: ComposeStage = Depends(get_shown_base)) -> Response:
     """The base's frame at played position ``index`` of its animation."""
     return _frame(stage.base_paths(), index)
 
 
 @router.get("/compose/base-thumb/{index}")
-def base_thumb(index: int, w: int = 96, stage: ComposeStage = Depends(get_composing)) -> Response:
+def base_thumb(index: int, w: int = 96, stage: ComposeStage = Depends(get_shown_base)) -> Response:
     try:
         with Image.open(at(stage.base_paths(), index)) as opened:
             body = thumbnail(opened, w)

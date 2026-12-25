@@ -60,6 +60,28 @@ EditRevision:
   schema:
     type: string
 
+AnimateRevision:
+  name: v
+  in: query
+  required: false
+  description: >
+    The `revision` of the animate stage in `/build/state.json` that the page opened with: other
+    frames open by now are a 409 `conflict.stale`, not another set's answer. Left out, it is not
+    checked.
+  schema:
+    type: string
+
+ComposeRevision:
+  name: v
+  in: query
+  required: false
+  description: >
+    The `revision` of the compose stage in `/build/state.json` that the page opened with: other
+    frames open by now are a 409 `conflict.stale`, not another set's answer. Left out, it is not
+    checked.
+  schema:
+    type: string
+
 FrameSetProject:
   name: project
   in: query

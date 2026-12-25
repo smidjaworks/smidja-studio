@@ -58,14 +58,23 @@ def state(workbench: Workbench = Depends(get_workbench)) -> dict:
 def thumb(
     index: int,
     w: int = Query(default=320),
+    v: str | None = Query(default=None),
     workbench: Workbench = Depends(get_workbench),
 ) -> Response:
+    # ``v`` is the animate stage's revision the page shows, as in edit's ``source``: another set's
+    # frame ``index`` is refused rather than kept by the browser as this one's.
+    workbench.require_revision("animate", v)
     body = workbench.sheet_stage().thumbnail(index, w)
     return Response(body, media_type="image/jpeg", headers={"Cache-Control": FRAME_CACHE})
 
 
 @router.get("/animate/frame/{index}")
-def frame(index: int, workbench: Workbench = Depends(get_workbench)) -> Response:
+def frame(
+    index: int,
+    v: str | None = Query(default=None),
+    workbench: Workbench = Depends(get_workbench),
+) -> Response:
+    workbench.require_revision("animate", v)
     try:
         body, suffix = workbench.sheet_stage().frame_bytes(index)
     except OSError:

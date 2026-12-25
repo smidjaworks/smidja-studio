@@ -90,6 +90,28 @@ def test_the_pick_endpoints_serve_the_folder(site):
     assert exc.value.code == 404
 
 
+@pytest.mark.parametrize(
+    ("stage", "paths"),
+    [
+        ("pick", ["/pick/thumb/", "/pick/frame/"]),
+        ("animate", ["/animate/thumb/", "/animate/frame/"]),
+        ("compose", ["/compose/base/", "/compose/base-thumb/"]),
+    ],
+)
+def test_a_picture_asked_for_another_sets_frames_is_refused(site, stage, paths):
+    """The browser keeps these: another set's frame answered here would be shown as this one's."""
+    base, workbench, _ = site
+    post(base, "/pack/save", {})
+    shown = workbench.stage_revision(stage)
+    for path in paths:
+        assert get(base, f"{path}0?v={shown}")[0] == 200
+        # Past the end too: it is the set that has moved, not the frame that is missing.
+        for index in (0, 999):
+            with pytest.raises(Refused) as exc:
+                get(base, f"{path}{index}?v=another")
+            assert exc.value.code == 409
+
+
 def test_regrouping_over_http_changes_the_runs(site):
     base, _, _ = site
 

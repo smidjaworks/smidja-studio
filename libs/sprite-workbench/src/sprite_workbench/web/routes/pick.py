@@ -85,14 +85,23 @@ def sizes(
 def thumb(
     index: int,
     w: int = Query(default=320),
+    v: str | None = Query(default=None),
     workbench: Workbench = Depends(get_workbench),
 ) -> Response:
+    # ``v`` is the pick stage's revision the page shows, as in edit's ``source``: another set's
+    # frame ``index`` is refused rather than kept by the browser as this one's.
+    workbench.require_revision("pick", v)
     body = workbench.pick.thumbnail(index, w)
     return Response(body, media_type="image/jpeg", headers={"Cache-Control": FRAME_CACHE})
 
 
 @router.get("/pick/frame/{index}")
-def frame(index: int, workbench: Workbench = Depends(get_workbench)) -> Response:
+def frame(
+    index: int,
+    v: str | None = Query(default=None),
+    workbench: Workbench = Depends(get_workbench),
+) -> Response:
+    workbench.require_revision("pick", v)
     try:
         body, suffix = workbench.pick.frame_bytes(index)
     except OSError:

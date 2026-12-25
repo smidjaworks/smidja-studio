@@ -12,6 +12,7 @@ get:
     schema:
       type: integer
       default: 96
+  - $ref: ../components/parameters/parameters.yaml#/ComposeRevision
   responses:
     '200':
       $ref: ../components/responses/files.yaml#/JpegThumb

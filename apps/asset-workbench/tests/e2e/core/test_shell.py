@@ -765,6 +765,33 @@ def test_settings_are_sections_in_a_side_list_and_arrow_keys_move_between_them(w
     expect(dialog.get_by_role("group", name="ComfyUI hosts")).to_have_count(0)
 
 
+def test_two_arrow_keys_close_together_leave_settings_on_the_second_section(workbench, page):
+    """The shell says each section back to the dialog; one said back late is not gone back to."""
+    open_stage(page, workbench, "prompts")
+    dialog = open_settings(page)
+    dialog.get_by_role("tab", name="connections").focus()
+    # Every gap from none to a few frames, so a press lands between the dialog and the shell.
+    astray = page.evaluate(
+        """async () => {
+          const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+          const down = () => document.activeElement.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+          const astray = [];
+          for (let gap = 0; gap < 60; gap++) {
+            down();
+            await wait(gap % 30);
+            down();
+            const wanted = document.activeElement.dataset.tab;
+            await wait(100);
+            const shown = document.querySelector(".settings-nav [aria-selected=true]").dataset.tab;
+            if (shown !== wanted) astray.push([gap, wanted, shown]);
+          }
+          return astray;
+        }"""
+    )
+    assert astray == []
+
+
 def test_a_search_gathers_the_settings_it_matches_from_every_section(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)

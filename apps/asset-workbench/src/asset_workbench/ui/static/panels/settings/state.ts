@@ -20,13 +20,18 @@ let lastTab = "connections";
 
 // The tab shown and the search typed; choosing a tab clears the search. `wanted` is the section
 // the shell asks for (a link, a notice, the address): taken when the page opens and whenever it
-// changes while the page is shown.
+// changes while the page is shown. The shell also says back each section `told` to it, a moment
+// later: that is no wish, and taken for one it put back a section already left by a quick second
+// key, the two then correcting each other without end.
 function useTab(wanted: string | null | undefined) {
   const [tab, setTabNow] = useState(() => (wanted && TABS.includes(wanted) ? wanted : lastTab));
   const [query, setQuery] = useState("");
   const setTab = (id: string): void => { lastTab = id; setQuery(""); setTabNow(id); };
-  useEffect(() => { if (wanted && TABS.includes(wanted) && wanted !== tab) setTab(wanted); }, [wanted]);
-  return { tab, setTab, query, setQuery };
+  const told = useRef<string | null>(null);
+  useEffect(() => {
+    if (wanted && wanted !== told.current && TABS.includes(wanted) && wanted !== tab) setTab(wanted);
+  }, [wanted]);
+  return { tab, setTab, query, setQuery, told };
 }
 
 // What *reset all…* puts back to its defaults.
@@ -55,7 +60,7 @@ export function useSettingsState({ settings, tab: wanted, onChanged, onSection }
   const tavilyKey = useSearchKey({ settings, formState, onChanged }, "search_api_key");
   const serviceKey = useSearchKey({ settings, formState, onChanged }, "search_service_key");
   const search = useSearch({ settings, formState, onChanged });
-  const tabState = useTab(wanted);
+  const { told, ...tabState } = useTab(wanted);
   // Opening updates is looking at the newer version: the gear's dot goes (app.tsx).
   const onOffer = offered(updates.status)?.version; // the release on offer
   useEffect(() => { if (tabState.tab === "updates" && onOffer) setPref(UPDATE_SEEN_PREF, onOffer, { scope: "global" }); }, [tabState.tab, onOffer]);
@@ -79,7 +84,7 @@ export function useSettingsState({ settings, tab: wanted, onChanged, onSection }
   const pages = sections.filter((section): section is Section => typeof section !== "string");
   // A section asked for that is not in the list now (its feature is off) is the first one.
   const tab = pages.some((section) => section.id === tabState.tab) ? tabState.tab : pages[0].id;
-  useEffect(() => { onSection?.(tab); }, [tab]);
+  useEffect(() => { told.current = tab; onSection?.(tab); }, [tab]);
   return {
     settings, rows, rowById, formState, comfy, comfyTest, runComfyTest, comfyKey, hosts, connections, llm, search, tavilyKey, serviceKey, look, updates, isAsking, setAsking,
     ...tabState, tab, scopes, knobScopes, resetting, setResetting, found, searchRef, sections, pages,

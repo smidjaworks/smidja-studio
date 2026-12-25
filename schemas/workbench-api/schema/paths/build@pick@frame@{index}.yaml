@@ -5,6 +5,7 @@ get:
   operationId: getPickFrame
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/FrameIndex
+  - $ref: ../components/parameters/parameters.yaml#/PickRevision
   responses:
     '200':
       $ref: ../components/responses/files.yaml#/FrameFile

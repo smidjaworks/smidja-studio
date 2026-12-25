@@ -592,7 +592,7 @@ class MediaComfyClient(FakeComfyClient):
                 made = (
                     write_clip(Path(folder) / "c.mp4")
                     if self.media == "video"
-                    else write_track(Path(folder) / "t.wav")
+                    else write_track(Path(folder) / "t.wav", seconds=6)
                 )
                 MediaComfyClient._bytes[self.media] = made.read_bytes()
         return MediaComfyClient._bytes[self.media]
