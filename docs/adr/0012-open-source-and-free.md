@@ -22,6 +22,8 @@ product, so it had to be settled which kind this is.
    included; there is no build of our own without them.
 3. **The setup meets their terms:** it carries the licence texts, names each part and says where its
    source is, in [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md), which it installs too.
+4. **The source goes out beside the setup**, on the same release, not as links: `scripts/release.py`
+   packs it (`scripts/release-sources.py`) and makes no release without it.
 
 ## What it costs
 
@@ -29,5 +31,6 @@ product, so it had to be settled which kind this is.
   while the setup carries GPL parts.
 - The notices are part of a release. Raising PyAV changes which FFmpeg, x264 and x265 the setup
   carries, so the notices and the source they point to are checked with it.
-- The sources have to stay available for as long as a setup is offered, wherever upstream moves them
-  ([next steps](../next-steps.md), section 0).
+- The sources have to stay available for as long as a setup is offered, wherever upstream moves them, so
+  a release keeps its sources archive (about 240 MB) for as long as it keeps its setup.
+- An upstream that takes a source down stops the next release until the pinned address is changed.

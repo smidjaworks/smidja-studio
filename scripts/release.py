@@ -6,6 +6,7 @@
 
 From the repo root, on a clean, pushed main. Standard library only; needs git, uv, PowerShell and
 what `apps/asset-workbench/installer/build.ps1` needs, and for publishing an authenticated `gh`.
+The sources of the GPL parts of the setup go out with it: `scripts/release-sources.py` packs them.
 The notes are a Markdown file written for the release (what changed, for a user), which the
 app's update check shows too. The steps and why: CONTRIBUTING.md, Releasing.
 """
@@ -182,7 +183,9 @@ def notes_text(changes: str, version: str) -> str:
         "An installed copy updates itself from settings › updates.\n\n"
         "The setup is not code-signed yet, so Windows SmartScreen says *Windows protected your PC*: "
         "choose *More info*, then *Run anyway*. "
-        f"`{setup}.sha256` holds its SHA-256 (`Get-FileHash {setup}`) to check the download."
+        f"`{setup}.sha256` holds its SHA-256 (`Get-FileHash {setup}`) to check the download.\n\n"
+        "The setup also contains parts under the GPL (x264 and x265, inside PyAV's FFmpeg); "
+        f"their source is in `{sources_name(version)}`, which you do not need to use the app."
     )
     notes = changes + footer
     if len(notes) > NOTES_LIMIT:
@@ -219,6 +222,21 @@ def setup_name(version: str) -> str:
     return f"SmidjaStudio-Setup-{version}.exe"
 
 
+def sources_name(version: str) -> str:
+    return f"SmidjaStudio-Setup-{version}-sources.zip"
+
+
+def pack_sources(version: str) -> Path:
+    """The sources of the setup's GPL parts in one archive; no release goes out without it."""
+    archive = BUILD / sources_name(version)
+    say("packing the sources of the setup's GPL parts (scripts/release-sources.py)")
+    script = str(ROOT / "scripts" / "release-sources.py")
+    done = subprocess.run([sys.executable, script, "--output", str(archive)], cwd=ROOT)
+    if done.returncode != 0 or not archive.exists():
+        raise Refused("scripts/release-sources.py failed: the setup may not go out without them")
+    return archive
+
+
 def build(version: str, reuse: bool) -> tuple[Path, Path]:
     setup = BUILD / setup_name(version)
     digest = setup.with_name(setup.name + ".sha256")
@@ -252,12 +270,12 @@ def confirm(version: str) -> None:
         )
 
 
-def publish(version: str, setup: Path, digest: Path, notes: Path) -> None:
+def publish(version: str, files: list[Path], notes: Path) -> None:
     tag = TAG_PREFIX + version
     run(["git", "tag", "--annotate", tag, "--message", f"Smidja Studio {version}"])
     say(f"pushing main and {tag}")
     run([*PUSH, "origin", "main", tag])
-    args = ["gh", "release", "create", tag, str(setup), str(digest), "--verify-tag"]
+    args = ["gh", "release", "create", tag, *(str(path) for path in files), "--verify-tag"]
     args += ["--title", f"Smidja Studio {version}", "--notes-file", str(notes)]
     if is_prerelease(version):
         args.append("--prerelease")
@@ -266,11 +284,12 @@ def publish(version: str, setup: Path, digest: Path, notes: Path) -> None:
 
 
 def verify(version: str) -> None:
-    """What the app's update check needs: the setup and its .sha256 on the release, and latest."""
+    """What the app's update check needs, the setup and its .sha256 on the release, and latest;
+    and what the GPL asks for, the sources beside them."""
     tag = TAG_PREFIX + version
     release = json.loads(run(["gh", "release", "view", tag, "--json", "assets"]))
     names = {asset["name"] for asset in release["assets"]}
-    wanted = {setup_name(version), setup_name(version) + ".sha256"}
+    wanted = {setup_name(version), setup_name(version) + ".sha256", sources_name(version)}
     if not wanted <= names:
         raise Refused(f"the release lacks {', '.join(sorted(wanted - names))}")
     if not is_prerelease(version):
@@ -312,18 +331,19 @@ def release(version: str, notes_from: Path, dry_run: bool, reuse: bool) -> None:
         notes_file = BUILD / f"release-notes-{version}.md"
         write(notes_file, notes)
         say(f"notes: {notes_file}")
+        sources = pack_sources(version)
         setup, digest = build(version, reuse)
     except BaseException:
         restore(touched)
         raise
     if dry_run:
         restore(touched)
-        say(f"dry run: {setup.name} ready, notes written; every file is put back")
+        say(f"dry run: {setup.name} and {sources.name} ready, notes written; files put back")
         return
     run(["git", "add", "--", *(str(path.relative_to(ROOT)) for path in touched)])
     run(["git", "commit", "--quiet", "--message", f"Release {version}"])
     confirm(version)
-    publish(version, setup, digest, notes_file)
+    publish(version, [setup, digest, sources], notes_file)
     verify(version)
     say(f"released {TAG_PREFIX}{version}")
 
