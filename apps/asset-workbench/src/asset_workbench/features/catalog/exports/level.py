@@ -34,7 +34,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import cast
 
-from export_model import LEVEL_VERSION, Level, LevelWriter
+from export_model import LEVEL_VERSION, Level, LevelWriter, sheet_of
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_export import FileSet, GameFolder, Held, slug, unique
 
@@ -250,7 +250,8 @@ def _why_held(info: dict | None) -> str | None:
 
 
 def _sheet(slot: dict, info: dict, entry_of, gathering: _Gathering) -> dict | None:
-    """The slot's sheet under the level's folder with its atlas; None when it is gone."""
+    """The slot's sheet under the level's folder with its atlas, less what only the library's
+    copy says (where its frames are on this computer); None when it is gone."""
     entry = entry_of(slot["sheet_ref"])
     atlas = manifest_of(entry) if entry else {}
     if not isinstance(atlas.get("sheet"), dict):  # gone since the slot was read
@@ -261,7 +262,7 @@ def _sheet(slot: dict, info: dict, entry_of, gathering: _Gathering) -> dict | No
         Path(entry["file"]),
         marks.of_animation(gathering.game, slot),
     )
-    return {"picture": picture, "atlas": atlas, "fps": slot.get("fps") or 12}
+    return {"picture": picture, "atlas": sheet_of(atlas, picture), "fps": slot.get("fps") or 12}
 
 
 def _sprites(snapshot, level, entry_of, gathering: _Gathering) -> tuple[list[dict], list[dict]]:

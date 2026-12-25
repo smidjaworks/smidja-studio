@@ -238,6 +238,11 @@ def test_tiled_and_json_take_any_folder_and_the_level_keeps_its_engine(workbench
         assert kept["engine"] == engine
     level = json.loads((plain / "levels/moss_cave/moss_cave.level.json").read_text("utf-8"))
     assert level["folder"] == "levels/moss_cave" and level["tile"] == 32
+    # The sheet says its picture beside it, and nothing of where its frames are on this computer.
+    (sheet,) = level["sheets"]
+    assert sheet["atlas"]["sheet"]["file"] == sheet["picture"].rsplit("/", 1)[-1]
+    assert set(sheet["atlas"]) <= {"sheet", "frames", "animations"}
+    assert tmp_path.as_posix() not in json.dumps(level)
 
     # The live link writes with the engine last exported with.
     _, saved = post_json(

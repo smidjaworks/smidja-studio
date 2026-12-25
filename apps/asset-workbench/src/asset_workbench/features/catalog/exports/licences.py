@@ -31,7 +31,7 @@ from ....services.registry import Registry
 from ....set_rows import SetRows
 from ..catalog_links import known_project
 from . import game_root
-from .game import ExportRow, ExportSent, plan
+from .game import ExportRow, ExportSent, plan, slot_id
 
 # A history node as the lineage answers it: kind, workflow, media and the rest of its summary.
 Node = dict[str, object]
@@ -104,7 +104,7 @@ def _in_folder(root: Path, row: ExportRow) -> str | None:
 
 def _source(snapshot: Snapshot, row: ExportRow) -> tuple[str, str] | None:
     """The project folder and name of the frame set the sheet is packed from."""
-    animation_id = row["animation_id"].split(":", 1)[0]
+    animation_id = slot_id(row)
     animation = next((a for a in snapshot["animations"] if a["id"] == animation_id), None)
     source = animation.get("source") if animation else None
     if not source or source.get("kind") != "frameset":

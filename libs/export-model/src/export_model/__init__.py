@@ -32,6 +32,7 @@ from .sheet import (
     SheetImage,
     SourceFrame,
     played,
+    sheet_of,
     whole_sheet,
 )
 
@@ -70,5 +71,6 @@ __all__ = [
     "level_path",
     "played",
     "schema_text",
+    "sheet_of",
     "whole_sheet",
 ]

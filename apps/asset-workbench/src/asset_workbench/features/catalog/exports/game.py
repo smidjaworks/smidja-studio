@@ -546,6 +546,12 @@ def plan(
     }
 
 
+def slot_id(row: ExportRow) -> str:
+    """The catalog's animation a row's sheet is of: a follower's row (``write_followed``) is keyed
+    ``<slot>:<variation>``, the base's slot it follows and who it is written for."""
+    return row["animation_id"].split(":", 1)[0]
+
+
 def _sheets(
     snapshot: Snapshot, opts: Options, kin: dict[str, Place]
 ) -> Iterator[tuple[AnimationRow, Place | None, list[str]]]:
@@ -944,7 +950,7 @@ def pack(
         _name_sheets(files, packed, staged, opts["engine"], sheet_path)
     slots = {a["id"]: a for a in snapshot["animations"]}
     for path, row in owner.items():
-        said = marks.of_animation(game, slots.get(row["animation_id"]))
+        said = marks.of_animation(game, slots.get(slot_id(row)))
         files[path] = marks.marked(path, files[path], said, opts["engine"])
     return {"files": files, "owner": owner, "packed": packed, "skipped": skipped, "opts": opts}
 
@@ -1060,10 +1066,19 @@ def _pack_rows(
         stage.save(knobs, output, force=True, animations=_animations(row, stage.paths))
         for path in sorted(output.parent.glob(output.stem + ".*")):
             rel = path.relative_to(staged).as_posix()
-            files[rel] = path.read_bytes()
+            data = path.read_bytes()
+            files[rel] = _without_source(data) if path.suffix == ".json" else data
             owner[rel] = row
         packed.append(row)
     return files, owner, packed
+
+
+def _without_source(atlas: bytes) -> bytes:
+    """An atlas as the game gets it: without the folder its frames were packed from, a path on
+    this computer that means nothing in the game and differs from one computer to the next."""
+    held = cast("dict[str, object]", json.loads(atlas))
+    kept = {key: value for key, value in held.items() if key != "source"}
+    return json.dumps(kept, indent=2).encode("utf-8")
 
 
 def _written_by_sheet(

@@ -9,6 +9,8 @@ import json
 from catalog.test_catalog_routes import _walker_set, types
 from conftest import post_json
 
+from asset_workbench.features.catalog.exports import marks
+
 
 def _animate(wb, character, anim_type, frameset):
     status, saved = post_json(
@@ -97,6 +99,18 @@ def test_a_variation_is_exported_under_its_base_and_the_manifest_groups_the_fami
     # A lone character keeps the shape it always had.
     assert manifest["moth"] == {"idle": {"default": manifest["moth"]["idle"]["default"]}}
     assert manifest["moth"]["idle"]["default"]["sheet"] == "moth/idle.png"
+
+
+def test_a_copy_of_what_a_variation_follows_says_whose_sheet_it_is(workbench, tmp_path):
+    _family(workbench, tmp_path)
+
+    done, _ = _export(workbench, tmp_path / "game", write_followed=True)
+
+    assert "snow_fox/ice/idle.png" in _sheets(done) and "snow_fox/ash/walk.png" in _sheets(done)
+    for ending in ("png", "json"):
+        base = marks.read(tmp_path / "game" / "snow_fox" / "base" / f"idle.{ending}")
+        assert base["animation"]
+        assert marks.read(tmp_path / "game" / "snow_fox" / "ice" / f"idle.{ending}") == base
 
 
 def test_base_only_leaves_a_variation_s_own_sheets_out(workbench, tmp_path):
