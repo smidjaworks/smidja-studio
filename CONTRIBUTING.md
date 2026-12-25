@@ -190,10 +190,11 @@ A release is Smidja Studio's Windows setup on a GitHub release, tagged
 4. `task release -- 1.1.0 --notes notes.md` on a clean `main` even with `origin`. It raises the version in every
    project at the app's version and in workbench-mcp (a lib that keeps its own version, such as
    workbench-agent, is left alone). It writes the same into each `uv.lock` and checks it with
-   `uv lock --check`. It builds the setup (`installer/build.ps1`: the secret scan, the smoke test, the `.sha256`) and
+   `uv lock --check`. It packs the source of the setup's GPL parts (`scripts/release-sources.py`, about
+   240 MB, downloaded once), without which it stops, builds the setup (`installer/build.ps1`: the secret scan, the smoke test, the `.sha256`) and
    commits `Release 1.1.0`. After a typed `yes` it tags, pushes `main` and the tag, and makes
-   the GitHub release with the setup, its `.sha256` and the notes. Last, it checks that
-   `releases/latest` carries both files.
+   the GitHub release with the setup, its `.sha256`, the sources and the notes. Last, it checks that
+   `releases/latest` carries all three files.
 
 It needs what `installer/build.ps1` needs, and [gh](https://cli.github.com/) signed in
 (`winget install GitHub.cli`, `gh auth login`). The setup is not code-signed yet, so the notes

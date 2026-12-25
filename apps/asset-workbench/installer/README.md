@@ -12,7 +12,7 @@ To `%LOCALAPPDATA%\Programs\Smidja Studio\` (the user can pick another folder):
 Smidja Studio.exe        the window (apps/desktop-shell, Go + Wails v3), what the shortcuts start
 icon.ico                 the icon, branding/smidja-studio/smidja-studio.ico
 LICENSE.txt, THIRD_PARTY_NOTICES.md   ours, and what the setup carries of others
-licenses\                the texts the notices name: GPL, LGPL, Go, Wails
+licenses\                the texts the notices name: GPL, LGPL, the other libraries in PyAV's FFmpeg, Go, Wails
 runtime\                 python.org's embeddable Python 3.11, signed by the PSF
 runtime\python311._pth   its whole sys.path: the stdlib zip, itself, Lib\site-packages
 runtime\Lib\site-packages\   asset-workbench, the tools and libs it uses, their locked dependencies
@@ -74,8 +74,8 @@ It runs, into `build\` (gitignored):
 4. Builds the window, `apps/desktop-shell`: `go run ./cmd/winres` writes its icon, version (from
    `pyproject.toml`) and manifest into a `.syso`, then `go build -tags production` makes
    `Smidja Studio.exe` (64-bit, no console, DevTools off). Copies the icon beside it, then the
-   licences: the repo's `LICENSE` and `THIRD_PARTY_NOTICES.md`, `licenses/` here (GPL and LGPL, for
-   PyAV's FFmpeg) and those of the Go modules in the window, from the module cache.
+   licences: the repo's `LICENSE` and `THIRD_PARTY_NOTICES.md`, `licenses/` here (PyAV's FFmpeg and the
+   libraries it uses) and those of the Go modules in the window, from the module cache.
 5. Smoke test, from outside the checkout with a throwaway home: imports every local package,
    checks keyring's backend is `keyring.backends.Windows` and that the compiled page matches its
    sources, then serves with a game open and asks for the page, `/settings.json`,
@@ -106,6 +106,25 @@ The setup carries GPL libraries, x264 and x265 inside PyAV
 window is raised, bring *What the Windows setup carries* in
 [THIRD_PARTY_NOTICES.md](../../../THIRD_PARTY_NOTICES.md) up to date: the versions, and where the source is.
 
+The source goes out beside the setup. `scripts/release-sources.py` downloads the source of PyAV and of
+every library in its `av.libs`, checks each against a pinned SHA-256 and packs them into
+`build\SmidjaStudio-Setup-<version>-sources.zip` (about 240 MB); downloads are kept in
+`build\cache\sources\`. `task release` runs it first and stops when it fails. By itself:
+
+```powershell
+python scripts/release-sources.py --output sources.zip   # from the root; publishes nothing
+```
+
+When PyAV is raised it refuses until it is brought up to date:
+
+1. `scripts/ffmpeg-latest.json` in PyAV's tag names the pyav-ffmpeg release. That release must still be on GitHub:
+   its `scripts/pkg.py` has the address and SHA-256 of each source, for `SOURCES`.
+2. libiconv, zlib, winpthreads and the GCC runtimes come from whatever MSYS2 shipped on the day of that
+   release. Take the package from <https://repo.msys2.org/mingw/mingw64/> whose DLL has the same code (the
+   `.text` and `.rdata` sections) as the one in the pyav-ffmpeg release, and its source from
+   <https://repo.msys2.org/mingw/sources/>.
+3. Take the texts in `licenses/` again from those sources, and the versions into the notices.
+
 ### Signing
 
 Unsigned, Windows SmartScreen warns "Windows protected your PC" on the setup exe. Set
@@ -124,7 +143,8 @@ line) is the cheapest certificate with immediate SmartScreen reputation; an OV c
 From this machine, there is no CI: `task release -- <version> --notes <file>`
 (`scripts/release.py`) raises the version, takes the notes from the file, runs `./build.ps1` (with `AW_SIGN_COMMAND` set it
 signs), tags the commit `asset-workbench-v<version>`, and attaches
-`build\SmidjaStudio-Setup-<version>.exe` and its `.sha256` to that tag's GitHub release
+`build\SmidjaStudio-Setup-<version>.exe`, its `.sha256` and the sources of its GPL parts (*Licences*
+above) to that tag's GitHub release
 (CONTRIBUTING.md, *Releasing*). The app's update check reads the latest release (`ASSET_WORKBENCH_RELEASES` points it at another
 feed): the tag's version after its last `v`, the notes, and the setup, which it refuses to start
 without a `.sha256` that matches.

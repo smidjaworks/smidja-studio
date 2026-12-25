@@ -182,4 +182,6 @@ How a tool is built, tested and documented is in [CONTRIBUTING.md](CONTRIBUTING.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The Windows setup also contains parts under the GPL (x264 and x265, inside PyAV's
+FFmpeg); their source goes out with every release, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+lists what it carries.
