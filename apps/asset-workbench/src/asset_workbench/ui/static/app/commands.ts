@@ -68,7 +68,7 @@ type ShellCommandsOptions = {
 export function useShellCommands({ core, actions, isDark, toggleDark, logDock, settingsDialog, blocked }: ShellCommandsOptions): void {
   const { studio, hasFolder } = core.projects;
   useCommands("places", placeCommands(core, actions));
-  useCommands(studio ? t("in {folder}", { folder: folderName(studio.folder) }) : t("game"),
+  useCommands(studio ? t("in {folder}", { folder: folderName(studio.game_folder) }) : t("game"),
     hasFolder === true ? projectCommands(core, actions, blocked) : []);
   useCommands(t("app"), [
     { id: "open", label: t("open a folder…"), detail: t("a folder becomes a game"), run: () => actions.addProject("idea") },

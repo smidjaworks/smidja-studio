@@ -235,5 +235,4 @@ one. The tables are the catalog's
 - Canvas 2026-11-21 (https://claude.ai/artifact/4EPkR2t7A5vDZTf3HcdaHB), 1A + 2A + 2B + 5A built:
   a game opened on a Godot project keeps its work in `smidja/` and syncs its art into the art
   folder ([ADR 0006](../../adr/0006-a-game-inside-its-godot-project.md)). The exports keep their
-  folder fields. Open: the title bar names `smidja` for a Godot game (it shows `studio.folder`,
-  not `game_folder`).
+  folder fields. The title bar and the palette name the game's folder (`game_folder`), not `smidja`.
