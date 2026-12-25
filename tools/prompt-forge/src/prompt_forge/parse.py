@@ -17,6 +17,15 @@ from dataclasses import dataclass, field
 _FENCE = re.compile(r"```[^\n]*\n(?P<body>.*?)```", re.DOTALL)
 
 
+# What a reasoning model thinks aloud before its reply. It can hold drafts and brackets of its
+# own, so it is never read; one with no end yet is all there is so far.
+_THOUGHTS = re.compile(r"\A\s*<think>.*?(?:</think>|\Z)", re.DOTALL)
+
+# A model writes a raw newline inside a string now and then (a song's lyrics), which strict
+# JSON refuses.
+_DECODER = json.JSONDecoder(strict=False)
+
+
 @dataclass(frozen=True)
 class Variation:
     """One finished variation prompt, with its label and the axes it used."""
@@ -29,17 +38,20 @@ class Variation:
     lyrics: str | None = None
 
 
-def parse_variations(text: str, *, expected: int | None = None) -> list[Variation]:
+def parse_variations(text: str) -> list[Variation]:
     """Parse a model reply into variations, JSON first, fenced blocks second.
 
-    ``expected`` is advisory: it is not enforced here so a short or long reply is
-    still returned rather than discarded, and the caller decides whether to warn.
+    JSON that does not decode as a whole (a stray bracket before it, a trailing comma, a reply
+    cut at the token limit) is read object by object, as :func:`parse_partial` does, so what a
+    caller was shown while it arrived is what it is given at the end. How many were asked for is
+    not asked here: a short or long reply is returned rather than discarded.
     """
     text = text.strip()
     if not text:
         raise ValueError("the model returned an empty reply")
 
-    variations = _from_json(text) or _from_blocks(text)
+    text = _THOUGHTS.sub("", text)
+    variations = _from_json(text) or parse_partial(text)[0] or _from_blocks(text)
     if not variations:
         raise ValueError("could not find any variation prompts in the model reply")
     return variations
@@ -58,27 +70,41 @@ def parse_partial(text: str) -> tuple[list[Variation], dict | None]:
     walks the array and parses each object as soon as its brace closes. Replies
     that aren't JSON (the fenced-block fallback) yield nothing until the end.
     """
+    variations, writing, _ = _walk(text)
+    return variations, writing
+
+
+def was_cut(text: str) -> bool:
+    """Whether a JSON reply that is over ended before its list of variations did: a model that
+    reached its token limit stops like that, with no error."""
+    return not _walk(text)[2]
+
+
+def _walk(text: str) -> tuple[list[Variation], dict | None, bool]:
+    """The list read object by object: those finished, the one being written, and whether the
+    list closed (a reply with no list has none to leave open)."""
+    text = _THOUGHTS.sub("", text)
     match = _ITEMS_KEY.search(text)
     if match:
         pos = match.end()
     elif text.lstrip().startswith("["):
         pos = text.index("[") + 1
     else:
-        return [], None
+        return [], None, True
 
     variations: list[Variation] = []
     while pos < len(text):
         char = text[pos]
         if char == "]":
-            break
+            return variations, None, True
         if char != "{":
             pos += 1
             continue
         end = _object_end(text, pos)
         if end is None:
-            return variations, _partial_fields(text[pos:])
+            return variations, _partial_fields(text[pos:]), False
         try:
-            item = json.loads(text[pos : end + 1])
+            item = _DECODER.decode(text[pos : end + 1])
         except ValueError:
             item = None
         if isinstance(item, dict):
@@ -86,7 +112,7 @@ def parse_partial(text: str) -> tuple[list[Variation], dict | None]:
             if variation is not None:
                 variations.append(variation)
         pos = end + 1
-    return variations, None
+    return variations, None, False
 
 
 def _object_end(text: str, start: int) -> int | None:
@@ -118,8 +144,8 @@ def _partial_fields(fragment: str) -> dict:
     found = {}
     for key, value in _PARTIAL_FIELD.findall(fragment):
         try:
-            # json.loads would reject the unterminated string, so close it first.
-            found[key] = json.loads(f'"{value}"')
+            # The decoder would reject the unterminated string, so close it first.
+            found[key] = _DECODER.decode(f'"{value}"')
         except ValueError:
             found[key] = value  # cut inside an escape; show it raw until it completes
     partial = {
@@ -132,18 +158,19 @@ def _partial_fields(fragment: str) -> dict:
 
 
 def _variation(index: int, item: dict) -> Variation | None:
-    prompt = (item.get("prompt") or item.get("text") or item.get("caption") or "").strip()
-    if not prompt:
+    """``item`` as a variation, or None when its prompt is missing or no string."""
+    prompt = item.get("prompt") or item.get("text") or item.get("caption")
+    if not isinstance(prompt, str) or not prompt.strip():
         return None
-    label = (item.get("label") or item.get("name") or f"Variation {index + 1}").strip()
+    label = str(item.get("label") or item.get("name") or f"Variation {index + 1}").strip()
     axes = item.get("axes") or []
-    if isinstance(axes, str):
+    if not isinstance(axes, list):
         axes = [axes]
     lyrics = item.get("lyrics")
     return Variation(
         index=index,
         label=label,
-        prompt=prompt,
+        prompt=prompt.strip(),
         axes=tuple(str(a).strip() for a in axes if str(a).strip()),
         lyrics=lyrics.strip() if isinstance(lyrics, str) else None,
     )
@@ -183,10 +210,9 @@ def _first_json_value(text: str) -> object:
     """
     # Try whichever bracket opens first, so a bare array isn't mistaken for its
     # first object (nor an object for a stray bracket inside a string).
-    decoder = json.JSONDecoder()
     for start in sorted(pos for pos in (text.find("{"), text.find("[")) if pos != -1):
         try:
-            return decoder.raw_decode(text, start)[0]
+            return _DECODER.raw_decode(text, start)[0]
         except ValueError:
             continue
     return None

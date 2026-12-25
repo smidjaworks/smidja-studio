@@ -198,3 +198,19 @@ def test_a_dropped_connection_before_any_prompt_is_an_error():
             client=StreamingClient(REPLY, fail_after=1),
             on_phase=lambda p: None,
         )
+
+
+@pytest.mark.parametrize("client", [FakeClient, StreamingClient])
+def test_a_reply_cut_at_the_token_limit_keeps_the_prompts_shown(client):
+    shown: list[int] = []
+    manifest = generate_variations(
+        anchor="a deer",
+        count=2,
+        client=client(REPLY[: REPLY.index("elder stag")]),
+        on_partial=lambda done, writing: shown.append(len(done)),
+    )
+
+    assert [p["label"] for p in manifest["prompts"]] == ["Fawn"]
+    assert manifest["incomplete"] == {"reason": "error", "error": None}
+    if client is StreamingClient:
+        assert shown[-1] == 1

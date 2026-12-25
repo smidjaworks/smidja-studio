@@ -19,7 +19,8 @@ _UNITY_NAMESPACE = uuid.UUID("6f1c2a52-4f0e-4d1e-9a51-2b6d1b0c7e10")
 
 
 def texture_meta(atlas: Sheet) -> str:
-    """The sheet's Unity importer ``.meta``: a multiple-sprite texture."""
+    """The sheet's Unity importer ``.meta``: a multiple-sprite texture. The GUIDs come from
+    ``sheet.file``, so two sheets of one project need two names there (a path tells them apart)."""
     sheet = atlas["sheet"]
     guid = uuid.uuid5(_UNITY_NAMESPACE, sheet["file"]).hex
     names = _unique([frame["name"] for frame in atlas["frames"]])
@@ -30,13 +31,15 @@ def texture_meta(atlas: Sheet) -> str:
         "  serializedVersion: 12",
         "  mipmaps:",
         "    enableMipMap: 0",
+        "  textureSettings:",
+        "    serializedVersion: 2",
+        "    filterMode: 0",
+        "    wrapU: 1",
+        "    wrapV: 1",
         "  textureType: 8",
         "  spriteMode: 2",
         "  spritePixelsToUnits: 100",
         "  alphaIsTransparency: 1",
-        "  filterMode: 0",
-        "  wrapU: 1",
-        "  wrapV: 1",
         "  spriteSheet:",
         "    serializedVersion: 2",
         "    sprites:",

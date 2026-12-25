@@ -115,7 +115,7 @@ Trimmed frames keep their place in every export. The Godot file refers to the sh
 
 In Smidja Studio's [edit](app-edit.md) you can mark, on each frame, where the character stands (its *pivot*, usually between the feet), where it can be hit, where it hits, and named points such as a hand. Those marks are saved beside the frames as `anchors.json`. When the folder you pack holds that file, sprite-packer carries the marks into the atlas, so a game can read them from the same place as the frames. Every frame gets a pivot: a frame you did not mark takes the marks of the first frame you did.
 
-The marks are in each frame's own pixels, before any trimming, and the atlas records how each frame was trimmed, so a game can place them either way. `--no-anchors` leaves the file out. Pixel snap leaves it out too, with a note, because it changes the size of the frames the marks sit on.
+The marks are in each frame's own pixels, before any trimming, and the atlas records how each frame was trimmed, so a game can place them either way. `--no-anchors` leaves the file out. Pixel snap leaves it out too, with a note, because it changes the size of the frames the marks sit on. `--colors` without pixel snap changes no sizes, so the marks stay.
 
 ## Options
 
@@ -148,7 +148,7 @@ The marks are in each frame's own pixels, before any trimming, and the atlas rec
 | `--no-loop`     | off                   | the exported animation plays once                             |
 | `--animations`  | none                  | a JSON file of the sheet's named animations                   |
 | `--dry-run`     | off                   | report the sheet, write nothing                               |
-| `--force`       | off                   | overwrite an existing sheet                                   |
+| `--force`       | off                   | overwrite an existing sheet, atlas or engine file             |
 | `-q, --quiet`   | off                   | no progress or summary; errors still print                    |
 
 Frames are laid out in `natural` order by default, which reads numbers in names as numbers: `frame_2` comes before `frame_10`. `--sort name` is plain alphabetical order, `mtime` is by the time the file was last changed, and `none` takes the folder as it comes.

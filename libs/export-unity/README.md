@@ -7,7 +7,7 @@ only; it depends on nothing but export-model and the standard library.
 | Name           | What it is                                                                      |
 | -------------- | ------------------------------------------------------------------------------- |
 | `ADAPTER`      | `unity`; recognises a folder holding `Assets/` and `ProjectSettings/`            |
-| `texture_meta` | the `.meta` text; rects measured from the bottom, GUIDs fixed per sheet name    |
+| `texture_meta` | the `.meta` text; rects measured from the bottom, GUIDs fixed per `sheet.file`  |
 | `sheet_file`   | `fox.png` -> `fox.png.meta`                                                      |
 
 A trimmed frame pivots where its untrimmed centre was. Unity plays no animation from a meta,

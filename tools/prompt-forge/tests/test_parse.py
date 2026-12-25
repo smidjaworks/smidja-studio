@@ -142,3 +142,49 @@ def test_a_song_still_arriving_shows_its_caption_and_lyrics_so_far():
         "prompt": "A harp theme",
         "lyrics": "[intro]\nla",
     }
+
+
+TWO = '{"variations": [{"label": "A", "prompt": "a fawn"}, {"label": "B", "prompt": "a stag"}]}'
+
+
+@pytest.mark.parametrize(
+    "text, prompts",
+    [
+        pytest.param(f"Here are the [2] variations:\n{TWO}", ["a fawn", "a stag"], id="a bracket"),
+        pytest.param(
+            f'<think>Maybe {{"label": "x"}} or {{"variations": [{{"prompt": "no"}}]}}</think>\n{TWO}',
+            ["a fawn", "a stag"],
+            id="thoughts",
+        ),
+        pytest.param(TWO.replace("}]}", "},]}"), ["a fawn", "a stag"], id="a trailing comma"),
+        pytest.param(TWO[: TWO.index("stag")], ["a fawn"], id="cut at the token limit"),
+        pytest.param(
+            TWO.replace("a stag", "a stag\nat dawn"), ["a fawn", "a stag\nat dawn"], id="a newline"
+        ),
+        pytest.param(
+            TWO.replace('"a fawn"', '{"text": "a fawn"}'),
+            ["a stag"],
+            id="a prompt that is an object",
+        ),
+    ],
+)
+def test_the_whole_reply_reads_as_it_did_while_it_arrived(text, prompts):
+    from prompt_forge.parse import parse_partial
+
+    assert [v.prompt for v in parse_variations(text)] == prompts
+    assert [v.prompt for v in parse_partial(text)[0]] == prompts
+
+
+def test_a_reply_that_never_left_its_thoughts_has_no_prompts():
+    with pytest.raises(ValueError, match="could not find"):
+        parse_variations(f"<think>Perhaps {TWO}")
+
+
+def test_only_a_list_left_open_was_cut():
+    from prompt_forge.parse import was_cut
+
+    assert was_cut(TWO[: TWO.index("stag")])
+    assert was_cut(TWO[: TWO.index(', {"label": "B"')])
+    assert not was_cut(TWO)
+    assert not was_cut(TWO.replace("}]}", "},]}"))
+    assert not was_cut("Fawn\n```\na small fawn\n```")

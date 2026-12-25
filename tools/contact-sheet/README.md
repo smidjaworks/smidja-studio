@@ -58,7 +58,11 @@ Under each tile goes the caption `--caption` names:
 Prompts and seeds come from a manifest beside the images: the `manifest.json`
 asset-workbench's export or `comfy-batch` writes, or a frame set's
 `frameset.json`. An image the manifest does not mention gets no prompt.
-`--manifest` points at one kept elsewhere. With `auto` and no manifest at all, a note says so and how to give
+`--manifest` points at one kept elsewhere. With `--recursive` each subfolder's
+own manifest captions its images, then the one in the folder given. An entry is
+matched by its path seen from its manifest first, then by its bare file name,
+which counts only where it can mean one image: a name two folders share is left
+without a prompt rather than given another picture's. With `auto` and no manifest at all, a note says so and how to give
 one.
 
 A file that does not open as an image is left out, and a note names it.
@@ -76,7 +80,7 @@ A file that does not open as an image is left out, and a note names it.
 | `--sort`        | `natural`                     | `natural`, `name`, `mtime`, `none`       |
 | `--recursive`   | off                           | include subfolders                       |
 | `--dry-run`     | off                           | report the sheet, write nothing          |
-| `--force`       | off                           | overwrite an existing sheet              |
+| `--force`       | off                           | overwrite an existing sheet or its json  |
 | `-q, --quiet`   | off                           | no progress or summary output            |
 
 ## Output
@@ -102,7 +106,10 @@ sheets/
 ```
 
 `tile` is the image's place on the sheet, counted along each row; `skipped`
-names the files that would not open. `source` and `captions_from` are `/`-separated and seen
+names the files that would not open. A `file` is its path in the folder laid
+out, so a `--recursive` sheet says `walk/prompt-000_0.png`; `captions_from` is
+then a list when more than one folder had a manifest. A json that would replace
+a manifest the captions are read from is refused, `--force` or not. `source` and `captions_from` are `/`-separated and seen
 from the sheet's own folder (absolute only on another drive), so the json reads the same on any
 system and after the whole tree moves. The file is written with LF line ends everywhere.
 

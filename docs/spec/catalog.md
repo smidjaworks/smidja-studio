@@ -907,7 +907,8 @@ through workbench-export's `GameFolder` (a `.workbench.json` ledger at the folde
 with the same bytes is not written again, and one changed in the folder since (or never written by
 the workbench) stops the export (`conflicts: ask`), is left (`keep`) or is written over (`replace`).
 Into the open Godot game's art folder (made when it is missing), each `.tres` names its png by
-`res://` path, as the Godot tab's sync writes it (`godot_sync.sheet_path_for`, ADR 0006).
+`res://` path, as the Godot tab's sync writes it (`godot_sync.sheet_path_for`, ADR 0006). A Unity
+`.meta`'s GUIDs come from the sheet's path under the game folder, so same-named sheets differ.
 `assets.json` is merged after (owner → animation → direction → entry; direction is `default` when
 the cell has none). A base with variations keeps its animations under its name as before, plus
 `base` (its label's slug) and `variations`: by label, each with its `portrait` (a library entry id),

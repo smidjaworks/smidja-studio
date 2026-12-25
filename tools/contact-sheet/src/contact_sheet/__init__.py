@@ -1,6 +1,6 @@
 """Lay a folder of images out on one page, each with its prompt and seed underneath."""
 
-from .captions import find_manifest, read_captions
+from .captions import captions_of, find_manifest, read_captions
 from .images import find_images, natural_key, sort_paths
 from .sheet import (
     CAPTIONS,
@@ -19,6 +19,7 @@ __all__ = [
     "CAPTIONS",
     "Tile",
     "build_manifest",
+    "captions_of",
     "check_settings",
     "compose",
     "find_images",

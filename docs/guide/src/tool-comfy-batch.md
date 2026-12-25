@@ -59,7 +59,7 @@ The `mapped` line of every run says what it found. When a workflow is unusual an
 uv run batch-comfy prompts/deer.json --workflow custom.json --node-map positive=6,seed=3,latent=5
 ```
 
-Some workflows have no size to set: one that starts from a picture, or one whose width and height are wired in from another node. The manifest says so, and `--size` does nothing there.
+Some workflows have no size to set: one that starts from a picture, or one whose width and height are wired in from another node. `--size` does nothing there: a note says it was left out, and the manifest does not record a size for those pictures.
 
 ## More pictures, another size
 
@@ -139,7 +139,9 @@ Three things to know:
 | `--force`             | write into a folder that already holds a `manifest.json`       |
 | `-q, --quiet`         | no progress or summary; errors still print                     |
 
-The command ends with exit code 0 on success, 1 when ComfyUI failed, and 2 for a bad argument, a missing or wrongly saved file, a workflow it cannot read, or an output folder that was not forced.
+To stop a long run, press Ctrl+C. ComfyUI is told to drop the picture it is on, and the pictures finished so far keep their manifest.
+
+The command ends with exit code 0 on success, 1 when ComfyUI failed, and 2 for a bad argument, a missing or wrongly saved file, a workflow it cannot read, or an output folder that was not forced. A run stopped with Ctrl+C ends with 130.
 
 ## What it writes
 

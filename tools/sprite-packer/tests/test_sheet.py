@@ -282,6 +282,18 @@ def test_cli_refuses_to_overwrite_without_force(frames, tmp_path):
     assert run_cli(frames, "-o", out, "--force").returncode == 0
 
 
+def test_cli_refuses_to_overwrite_an_atlas_without_force(frames, tmp_path):
+    for flags, atlas in (((), "cli.json"), (("--atlas", tmp_path / "other.json"), "other.json")):
+        (tmp_path / atlas).write_text("mine", encoding="utf-8")
+        result = run_cli(frames, "-o", tmp_path / "cli.png", *flags)
+        assert result.returncode == 2
+        assert f"{atlas} already exists" in result.stderr
+        assert (tmp_path / atlas).read_text(encoding="utf-8") == "mine"
+        assert not (tmp_path / "cli.png").exists()
+
+    assert run_cli(frames, "-o", tmp_path / "cli.png", "--no-atlas").returncode == 0
+
+
 def test_cli_dry_run_writes_nothing(frames, tmp_path):
     out = tmp_path / "cli.png"
     result = run_cli(frames, "-o", out, "--dry-run")

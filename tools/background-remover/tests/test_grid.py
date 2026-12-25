@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageFilter
 
-from background_remover.grid import Grid, detect_grid, from_cells, to_cells
+from background_remover.grid import Grid, detect_grid, from_cells, grid_of_size, to_cells
 
 PALETTE = [(30, 30, 30, 255), (190, 120, 60, 255), (240, 220, 190, 255)]
 
@@ -50,6 +50,12 @@ def test_a_smooth_gradient_has_no_grid():
 
 def test_a_flat_picture_has_no_grid():
     assert detect_grid(np.full((64, 64, 4), 200, dtype=np.uint8)) is None
+
+
+def test_a_named_size_finds_its_start_and_a_flat_picture_starts_at_the_corner():
+    assert grid_of_size(as_render(pixel_art(), shift=(3, 5)), 8) == Grid(8, 5, 3)
+    assert grid_of_size(np.full((64, 64, 4), 200, dtype=np.uint8), 8) == Grid(8, 0, 0)
+    assert grid_of_size(np.full((1, 1, 4), 200, dtype=np.uint8), 8) == Grid(8, 0, 0)
 
 
 def test_snapping_a_render_recovers_the_art_it_was_painted_from():

@@ -52,6 +52,9 @@ class NodeMap:
     positive_widget: str = "text"
     # The widget on ``positive`` that holds the words to sing, when its node takes them.
     lyrics_widget: str | None = None
+    # The widget on ``negative`` that holds its prompt, as ``positive_widget`` is: ``prompt``
+    # on Qwen-Image's edit encoders.
+    negative_widget: str = "text"
 
     def as_dict(self) -> dict:
         return {
@@ -60,6 +63,7 @@ class NodeMap:
             "positive_widget": self.positive_widget,
             "lyrics_widget": self.lyrics_widget,
             "negative": self.negative,
+            "negative_widget": self.negative_widget,
             "seed_node": self.seed_node,
             "seed_widget": self.seed_widget,
             "latent": self.latent,
@@ -161,12 +165,6 @@ def _trace_prompt(graph: dict, link, depth: int = 0) -> tuple[str, str] | None:
             if found:
                 return found
     return None
-
-
-def _trace_text(graph: dict, link, depth: int = 0) -> str | None:
-    """Follow a conditioning link back to the node that owns the prompt."""
-    found = _trace_prompt(graph, link, depth)
-    return found[0] if found else None
 
 
 def _conditioning(graph: dict, inputs: dict, which: str):
@@ -376,9 +374,7 @@ def auto_map(graph: dict, overrides: dict[str, str] | None = None) -> NodeMap:
                 "pass --node-map positive=<id>"
             )
         positive, positive_widget = found
-    negative = overrides.get("negative") or _trace_text(
-        graph, _conditioning(graph, inputs, "negative")
-    )
+    negative, negative_widget = _negative(graph, inputs, overrides.get("negative"))
     if negative == positive:
         # A negative made by zeroing the positive (ConditioningZeroOut) has no text of its own.
         negative = None
@@ -398,10 +394,19 @@ def auto_map(graph: dict, overrides: dict[str, str] | None = None) -> NodeMap:
         positive_widget=positive_widget,
         lyrics_widget=_lyrics_widget(graph.get(positive, {})),
         negative=negative,
+        negative_widget=negative_widget,
         seed_node=seed_node,
         seed_widget=seed_widget,
         latent=latent,
     )
+
+
+def _negative(graph: dict, inputs: dict, pinned: str | None) -> tuple[str | None, str]:
+    """The node that holds the negative prompt (``pinned``, or traced) and its widget."""
+    if pinned:
+        return pinned, _prompt_widget(graph.get(pinned, {})) or "text"
+    found = _trace_prompt(graph, _conditioning(graph, inputs, "negative"))
+    return found or (None, "text")
 
 
 def _scalar_kind(value) -> str:
@@ -485,12 +490,13 @@ def param_fields(graph: dict, node_map: NodeMap, object_info: dict | None = None
             fields.append(field)
 
     if node_map.negative is not None:
-        text = graph.get(node_map.negative, {}).get("inputs", {}).get("text")
+        inputs = graph.get(node_map.negative, {}).get("inputs", {})
+        text = inputs.get(node_map.negative_widget)
         if isinstance(text, str):
             fields.append(
                 {
                     "node": node_map.negative,
-                    "widget": "text",
+                    "widget": node_map.negative_widget,
                     "label": "negative",
                     "kind": "text",
                     "options": None,

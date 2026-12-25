@@ -18,7 +18,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, UnidentifiedImageError
 
-from .captions import find_manifest, read_captions
+from .captions import captions_of
 from .images import find_images
 
 CAPTIONS = ("auto", "prompt", "seed", "name", "none")
@@ -42,10 +42,11 @@ class Tile:
     file: Path
     prompt: str | None = None
     seed: int | None = None
+    label: str | None = None  # what to call it, when the file name alone does not tell it apart
 
     @property
     def name(self) -> str:
-        return self.file.name
+        return self.label or self.file.name
 
 
 def check_settings(columns: int, tile: int, caption: str) -> None:
@@ -235,13 +236,16 @@ def tiles_from_folder(
     manifest: str | Path | None = None,
     recursive: bool = False,
     sort: str = "natural",
-) -> tuple[list[Tile], Path | None]:
-    """Every image in ``folder`` with its caption, and the manifest the captions came from."""
+) -> tuple[list[Tile], list[Path]]:
+    """Every image in ``folder`` with its caption, called by its path in ``folder``, and the
+    manifests the captions came from."""
     paths = find_images(folder, recursive=recursive, sort=sort)
-    source = Path(manifest) if manifest else find_manifest(folder)
-    captions = read_captions(source) if source else {}
-    tiles = [Tile(path, **captions.get(path.name, {})) for path in paths]
-    return tiles, source
+    captions, sources = captions_of(paths, folder, manifest=manifest)
+    tiles = [
+        Tile(path, **captions.get(path, {}), label=path.relative_to(folder).as_posix())
+        for path in paths
+    ]
+    return tiles, sources
 
 
 def write_contact_sheet(
@@ -260,17 +264,24 @@ def write_contact_sheet(
     """Lay ``folder`` out on one sheet at ``output``, with a ``.json`` sidecar.
 
     A dry run reads the folder and the manifest and works out the sheet's size,
-    and draws and writes nothing.
+    and draws and writes nothing. An ``output`` whose sidecar would replace a manifest
+    the captions are read from is a ``ValueError``.
     """
     check_settings(columns, tile, caption)
-    tiles, source = tiles_from_folder(folder, manifest=manifest, recursive=recursive, sort=sort)
+    output = Path(output)
+    tiles, sources = tiles_from_folder(folder, manifest=manifest, recursive=recursive, sort=sort)
     if not tiles:
         raise ValueError(f"no images found in {folder}")
+    sidecar = output.with_suffix(".json")
+    if sidecar.resolve() in [source.resolve() for source in sources]:
+        raise ValueError(
+            f"{sidecar} is where the captions are read from, and the sheet's own json would "
+            "replace it; pick another output"
+        )
     tiles, skipped = readable(tiles)
     if not tiles:
         raise ValueError(f"none of the images in {folder} could be read")
     shown = resolve_caption(caption, tiles)
-    output = Path(output)
     size = sheet_size(len(tiles), columns=columns, tile=tile, caption=shown)
     result = build_manifest(
         tiles,
@@ -282,7 +293,7 @@ def write_contact_sheet(
             "columns": columns,
             "tile": tile,
             "caption": shown,
-            "captions_from": _seen_from(source, output.parent) if source else None,
+            "captions_from": _captions_from(sources, output.parent),
             "sort": sort,
             "recursive": recursive,
             "dry_run": dry_run,
@@ -293,10 +304,14 @@ def write_contact_sheet(
     sheet = compose(tiles, columns=columns, tile=tile, caption=shown, on_progress=on_progress)
     output.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(output)
-    output.with_suffix(".json").write_text(
-        json.dumps(result, indent=2), encoding="utf-8", newline="\n"
-    )
+    sidecar.write_text(json.dumps(result, indent=2), encoding="utf-8", newline="\n")
     return result
+
+
+def _captions_from(sources: list[Path], here: Path) -> str | list[str] | None:
+    """The manifest the captions came from, or a list when several folders have one each."""
+    seen = [_seen_from(source, here) for source in sources]
+    return seen if len(seen) > 1 else seen[0] if seen else None
 
 
 def _seen_from(path: Path, here: Path) -> str:

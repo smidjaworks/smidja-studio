@@ -397,8 +397,12 @@ def make_art(studio: Studio | None, folder: str) -> None:
 
 
 def sheet_path_for(studio: Studio | None, folder: str, engine: str) -> Callable[[str], str] | None:
-    """How a game export into ``folder`` names its sheets in their SpriteFrames: as sync does when
-    ``folder`` is the open Godot game's art folder; else None (the bare file name beside it)."""
+    """How a game export into ``folder`` names its sheets in the engine's file. Godot: as sync does
+    when ``folder`` is the open game's art folder; else None (the bare file name beside it). Unity:
+    by the path under ``folder``, which the ids of its ``.meta`` are made from, so two characters'
+    ``walk.png`` never share one."""
+    if engine == "unity":
+        return lambda png: png
     if engine != "godot" or studio is None or not _is_art_folder(studio, folder):
         return None
     return sheet_reference(art_of(studio))

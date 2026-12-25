@@ -23,6 +23,7 @@ from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from .earlier import drop_earlier, files_of_earlier_run
 from .images import SORTS, find_images
 from .metrics import FrameStats, stats_for
 from .poses import PosePicks, pick_poses
@@ -424,12 +425,13 @@ def write_picks(
     skip_blur: bool = False,
     blur_margin: float = DEFAULT_BLUR_MARGIN,
     max_frames: int | None = None,
+    replace: bool = False,
     on_progress: Callable[[int, int], None] | None = None,
 ) -> dict:
     """Copy the picked frames into ``output`` and write ``manifest.json``.
 
     A dry run does the whole scan and returns the same manifest, having
-    written nothing.
+    written nothing. ``replace`` is :func:`write_selected`'s.
     """
     folder = Path(folder)
     output = Path(output)
@@ -491,6 +493,7 @@ def write_picks(
         recursive=recursive,
         sort=sort,
         dry_run=dry_run,
+        replace=replace,
     )
 
 
@@ -506,9 +509,11 @@ def write_count(
     sort: str = "natural",
     every: int | None = None,
     min_sharpness: float | None = None,
+    replace: bool = False,
     on_progress: Callable[[int, int], None] | None = None,
 ) -> dict:
-    """:func:`pick_count`, copied into ``output`` with its ``manifest.json``."""
+    """:func:`pick_count`, copied into ``output`` with its ``manifest.json``. ``replace`` is
+    :func:`write_selected`'s."""
     counted = pick_count(
         folder,
         count,
@@ -538,6 +543,7 @@ def write_count(
         recursive=recursive,
         sort=sort,
         dry_run=dry_run,
+        replace=replace,
     )
 
 
@@ -552,12 +558,17 @@ def write_selected(
     recursive: bool = False,
     sort: str = "natural",
     dry_run: bool = False,
+    replace: bool = False,
 ) -> dict:
     """Copy an explicit selection into ``output`` and write ``manifest.json``.
 
     ``write_picks`` decides the selection and lands here; the workbench's
     pick page hands in one a person clicked. ``settings`` is recorded as
     given, so a hand-picked manifest can say how it was made.
+
+    With ``replace`` the frames an earlier pick wrote there (as its manifest lists
+    them) are removed once the new ones are written, and no other file. Nothing goes
+    from a folder the frames are read from.
     """
     folder = Path(folder)
     output = Path(output)
@@ -568,8 +579,11 @@ def write_selected(
 
     if not dry_run:
         output.mkdir(parents=True, exist_ok=True)
+        read_from_output = _reads(folder, output, recursive=recursive)
+        earlier = files_of_earlier_run(output) if replace and not read_from_output else []
         for item in picks:
             shutil.copy2(item.path, output / names[item.path])
+        drop_earlier(earlier, [output / name for name in names.values()])
 
     manifest = {
         "source": {
@@ -600,6 +614,12 @@ def write_selected(
             json.dumps(manifest, indent=2), encoding="utf-8", newline="\n"
         )
     return manifest
+
+
+def _reads(folder: Path, output: Path, *, recursive: bool) -> bool:
+    """Whether a scan of ``folder`` takes in the files in ``output``."""
+    folder, output = folder.resolve(), output.resolve()
+    return output == folder or (recursive and folder in output.parents)
 
 
 def _seen_from(path: Path, here: Path) -> str:

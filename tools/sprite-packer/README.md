@@ -112,7 +112,9 @@ pixel art fall on block boundaries, so their spacing repeats every N), then
 takes each block's median colour, leaving its soft rim out, so a 1024x1024
 frame painted in 8 px blocks comes out 128x128. `--pixel-snap 8` gives the
 size instead of finding it; when none shows, the frames are left as they are
-and a note says so. Alpha is made fully on or off.
+and a note says so. Alpha is made fully on or off. The set shares one grid: a
+sprite painted a screen pixel off from one frame to the next, less than half a
+block, lands on the same art pixels in both.
 
 `--colors N` reduces every frame to one shared palette of at most N colours,
 without dithering, so the colours do not flicker from frame to frame; it works
@@ -253,7 +255,8 @@ pivot: an unmarked frame takes the first marked frame's anchors when the two are
 otherwise (or in a set with no marks at all) pivots at its bottom centre. The file is checked as the
 edit stage checks it: a mark that does not fit its frame, or a file that is not JSON, stops the pack
 (exit 1); marks for a frame not in the folder are left out. `--no-anchors` leaves the file out.
-Pixel snap leaves it out too, with a note, because it resizes the frames the numbers sit on.
+Pixel snap leaves it out too, with a note, because it resizes the frames the numbers sit on;
+`--colors` on its own resizes nothing and keeps it.
 `--recursive` is refused while the file is carried, since subfolders can repeat a frame's name.
 
 ## Options
@@ -287,7 +290,7 @@ Pixel snap leaves it out too, with a note, because it resizes the frames the num
 | `--no-loop`     | off                   | the exported animation plays once                    |
 | `--animations`  | none                  | a JSON file of the sheet's named animations          |
 | `--dry-run`     | off                   | report the sheet, write nothing                      |
-| `--force`       | off                   | overwrite an existing sheet                          |
+| `--force`       | off                   | overwrite an existing sheet, atlas or engine file    |
 | `-q, --quiet`   | off                   | no progress or summary output                        |
 
 ## Output

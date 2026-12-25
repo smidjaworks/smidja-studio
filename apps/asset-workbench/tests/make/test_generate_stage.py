@@ -1,3 +1,4 @@
+import copy
 import json
 from pathlib import Path
 
@@ -76,6 +77,35 @@ def test_held_images_carry_the_overrides_the_batch_was_rendered_with(tmp_path):
     assert params["sampler"] == "dpmpp_2m"
     assert params["negative"] == "blurry"
     assert params["cfg"] == 7.0  # untouched knobs keep the workflow's value
+
+
+def test_a_size_the_workflow_cannot_set_is_not_said_of_the_images(tmp_path, monkeypatch):
+    graph = copy.deepcopy(WORKFLOW)
+    graph["10"] = {"class_type": "LoadImage", "inputs": {"image": "fox.png"}}
+    graph["11"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["10", 0], "vae": ["4", 2]}}
+    graph["3"]["inputs"]["latent_image"] = ["11", 0]
+    graph["7"] = {
+        "class_type": "TextEncodeQwenImageEditPlus",
+        "inputs": {"prompt": "blurry", "clip": ["4", 1]},
+    }
+    monkeypatch.setitem(globals(), "WORKFLOW", graph)
+    stage = GenerateStage(tmp_path / "project")
+    answer = stage.queue(
+        FakeComfyClient(),
+        workflow_path=_workflow_file(tmp_path),
+        prompts=["a red fox"],
+        size=(768, 512),
+        seed=0,
+        seed_strategy="increment",
+        seed_scope="image",
+        images_per_prompt=1,
+        node_map_overrides=None,
+    )
+
+    params = stage.images[0]["params"]
+    assert (params["width"], params["height"]) == (1, 1)  # the file's own size
+    assert params["negative"] == "blurry"  # read from the encoder's ``prompt`` widget
+    assert answer["skipped"] == ["size"]
 
 
 def test_held_images_are_written_to_an_index_with_project_relative_paths(tmp_path):

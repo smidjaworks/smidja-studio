@@ -99,7 +99,7 @@ A repaired pixel takes a colour one of its neighbours has, never a blend, so the
 palette stays the sprite's own.
 
 **`--grid`** finds the block of screen pixels one art pixel is painted as
-(`auto`) or takes its size, and snaps the picture to it before the checks: each
+(`auto`) or takes its size (where the blocks start is found either way), and snaps the picture to it before the checks: each
 block becomes the one colour most of its middle is. Sizes then count art pixels.
 The snap flattens the blur between blocks across the whole picture, as
 background-remover's `--grid` does. The detection is sprite-packer's

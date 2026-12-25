@@ -4,13 +4,15 @@ TextureImporter:
   serializedVersion: 12
   mipmaps:
     enableMipMap: 0
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    wrapU: 1
+    wrapV: 1
   textureType: 8
   spriteMode: 2
   spritePixelsToUnits: 100
   alphaIsTransparency: 1
-  filterMode: 0
-  wrapU: 1
-  wrapV: 1
   spriteSheet:
     serializedVersion: 2
     sprites:

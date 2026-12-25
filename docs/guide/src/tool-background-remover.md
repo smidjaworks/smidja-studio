@@ -150,7 +150,7 @@ dry run: nothing written
 | ------------------ | -------------------- | -------------------------------------------------- |
 | `input`            |                      | a picture, or a folder of pictures                 |
 | `color`            | read from the edge   | the colour to remove: `#rrggbb`, a name or `r,g,b` |
-| `-o, --output`     | `cutouts/<name>.png` | the output file or folder                          |
+| `-o, --output`     | `cutouts/<name>.png` | the output file, or a folder (no file ending)      |
 | `-t, --tolerance`  | 12                   | how far a colour may be from the key and be erased |
 | `-s, --soft`       | 0                    | a further band where pixels fade                   |
 | `--despill`        | off                  | remove the key's tint from faded pixels            |

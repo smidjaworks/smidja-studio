@@ -178,3 +178,18 @@ def test_a_sprite_nothing_divides_is_pointed_at_art_rather_than_an_even_size():
     frame = painted(critter(width=20, height=24, at=(2, 2), size=(13, 17)), 4)
     _, info = resize_set([frame], resize_settings({"width": 8, "height": 8}))
     assert info["note"].endswith("art keeps every pixel even")
+
+
+def test_a_sprite_that_drifts_by_a_screen_pixel_does_not_jump_by_an_art_pixel():
+    sprite = critter(10, 12, at=(0, 0)).resize((80, 96), Image.Resampling.NEAREST)
+    frames = []
+    for x in (32, 31, 32, 33):
+        frame = Image.new("RGBA", (160, 160), (0, 0, 0, 0))
+        frame.alpha_composite(sprite, (x, 32))
+        frames.append(frame)
+
+    out, info = resize_set(frames, resize_settings({"art": True}))
+
+    assert info["art_pixel"] == 8
+    assert info["to"] == [10, 12]
+    assert all(frame.tobytes() == out[0].tobytes() for frame in out)

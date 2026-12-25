@@ -232,6 +232,14 @@ def test_a_box_on_a_grid_that_starts_inside_the_picture():
     assert [find.box for find in done.finds] == [(5, 5, 8, 8)]
 
 
+def test_a_named_grid_size_starts_where_the_blocks_do_though_no_grid_is_detected():
+    big = dotted((1, 1)).resize((160, 160), Image.Resampling.NEAREST).crop((3, 3, 160, 160))
+    assert clean(big, CleanSettings(grid="auto")).grid is None
+    done = clean(big, CleanSettings(grid=8))
+    assert done.grid is not None and (done.grid.cell, done.grid.x0, done.grid.y0) == (8, 5, 5)
+    assert [find.box for find in done.finds] == [(5, 5, 8, 8)]
+
+
 def test_an_empty_picture_and_an_uncut_one():
     empty = Image.new("RGBA", (8, 8), CLEAR)
     assert clean(empty, CleanSettings(background=(0, 0, 0), odd=True)).finds == []

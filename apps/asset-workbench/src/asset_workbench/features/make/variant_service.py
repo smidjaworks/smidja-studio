@@ -78,7 +78,7 @@ def write_variant(completer, *, original: str, prompts: Render) -> Drafted:
         raise Invalid("variant.no_prompt", "there is no prompt to draft a variant from")
     reply = completer.complete(build_messages(original=original, prompts=prompts))
     try:
-        written = parse_variations(reply, expected=1)
+        written = parse_variations(reply)
     except ValueError:
         raise Invalid(
             "variant.no_answer", "the writer's model answered with no prompt; try again"

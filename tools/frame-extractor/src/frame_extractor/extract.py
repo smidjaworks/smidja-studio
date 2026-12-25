@@ -11,6 +11,8 @@ from pathlib import Path
 
 import av
 
+from .earlier import drop_earlier, files_of_earlier_run
+
 # How far back to seek before `--start`, so the decoder has a keyframe to
 # resume from and the first frames in range are fully reconstructed.
 SEEK_BACKOFF_S = 2.0
@@ -30,9 +32,13 @@ class ExtractedFrame:
 
 
 def _frame_time(frame, stream, index: int) -> float:
-    """Presentation time in seconds, falling back to the frame rate."""
+    """Seconds from the video's first frame, falling back to the frame rate.
+
+    A stream need not start at 0 (a transport stream, a clip cut with its timestamps kept), but
+    a player shows its first frame as 0, and ``--start`` and ``--end`` are read off a player.
+    """
     if frame.pts is not None and stream.time_base is not None:
-        return float(frame.pts * stream.time_base)
+        return float((frame.pts - (stream.start_time or 0)) * stream.time_base)
     rate = stream.average_rate or stream.guessed_rate
     return index / float(rate) if rate else 0.0
 
@@ -46,7 +52,7 @@ def _seek_before(container, stream, start: float) -> None:
     """Seek is keyframe-granular, so land early; the caller drops the excess."""
     target = max(0.0, start - SEEK_BACKOFF_S)
     offset = int(target / float(stream.time_base or Fraction(1, 1000)))
-    container.seek(offset, stream=stream)
+    container.seek(offset + (stream.start_time or 0), stream=stream)
 
 
 def _first_index(frame, stream) -> int:
@@ -120,17 +126,21 @@ def write_frames(
     output_dir: str | Path,
     *,
     dry_run: bool = False,
+    replace: bool = False,
     **kwargs,
 ) -> dict:
     """Extract frames to ``output_dir`` and return the manifest.
 
     With ``dry_run`` the frames are still decoded and counted, but nothing is
-    written -- useful for sizing up a range before committing to disk.
+    written -- useful for sizing up a range before committing to disk. A range that
+    holds no frame is a ``ValueError`` otherwise, and leaves no folder behind.
+
+    With ``replace`` the frames an earlier run wrote there (as its manifest lists them)
+    are removed once the new ones are written, and no other file.
     """
     path = Path(path)
     output_dir = Path(output_dir)
-    if not dry_run:
-        output_dir.mkdir(parents=True, exist_ok=True)
+    earlier = files_of_earlier_run(output_dir) if replace else []
 
     # Wrap the caller's progress hook to learn the decode count, which is the
     # denominator the summary and manifest need.
@@ -148,6 +158,7 @@ def write_frames(
         if not dry_run:
             if extracted.frame is None:
                 raise ValueError(f"{extracted.filename} has no decoded frame to write")
+            output_dir.mkdir(parents=True, exist_ok=True)
             extracted.frame.to_image().save(output_dir / extracted.filename)
         records.append(
             {
@@ -157,10 +168,14 @@ def write_frames(
             }
         )
 
+    if not records and not dry_run:
+        raise ValueError(f"no frame of {path} is in the range asked for; nothing written")
+
     manifest = _build_manifest(
         path, output_dir, records, decoded=decoded, dry_run=dry_run, **kwargs
     )
     if not dry_run:
+        drop_earlier(earlier, [output_dir / record["file"] for record in records])
         (output_dir / "manifest.json").write_text(
             json.dumps(manifest, indent=2), encoding="utf-8", newline="\n"
         )

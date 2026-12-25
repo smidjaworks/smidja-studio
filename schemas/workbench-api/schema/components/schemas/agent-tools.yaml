@@ -2482,7 +2482,9 @@ FilesExtractFramesInput:
       description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output`; only when the person agrees.
+      description: >-
+        Write into `output` though it holds files: the frames this tool wrote there last are
+        replaced, other files stay. Only when the person agrees.
   required:
     - input
     - output
@@ -2546,7 +2548,9 @@ FilesPickFramesInput:
       description: Say what it would do and write nothing.
     force:
       type: boolean
-      description: Write over what is at `output`; only when the person agrees.
+      description: >-
+        Write into `output` though it holds files: the frames this tool wrote there last are
+        replaced, other files stay. Only when the person agrees.
   required:
     - input
     - output
@@ -2701,24 +2705,30 @@ FilesSizeFramesInput:
       description: 'With `normalise`: the height to bring the frames to, in pixels.'
     reference:
       type: integer
-      minimum: 0
-      description: 'With `normalise`: this frame''s own height is the target.'
+      minimum: 1
+      description: >-
+        With `normalise`: this frame's own height is the target. Counted from 1, as the frames
+        listed as off are.
     keep:
       type: array
       minItems: 1
       maxItems: 500
       items:
         type: integer
-        minimum: 0
-      description: 'With `normalise`: frames left alone.'
+        minimum: 1
+      description: >-
+        With `normalise`: frames left alone, by number. Counted from 1, as the frames listed as
+        off are.
     rescale:
       type: array
       minItems: 1
       maxItems: 500
       items:
         type: integer
-        minimum: 0
-      description: 'With `normalise`: frames rescaled though they are near enough.'
+        minimum: 1
+      description: >-
+        With `normalise`: frames rescaled though they are near enough, by number. Counted from 1,
+        as the frames listed as off are.
     grow:
       type: boolean
       description: 'With `normalise`: let the canvas grow to hold the largest frame.'

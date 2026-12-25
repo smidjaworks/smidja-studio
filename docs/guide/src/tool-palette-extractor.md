@@ -116,7 +116,7 @@ uv run extract-palette fox-girl.png -n 5 --accents keep --order importance
 | `--sort`            | `natural`              | picture order: `natural`, `name`, `mtime`, `none` |
 | `--recursive`       | off                    | include subfolders                                |
 | `--dry-run`         | off                    | print the palette, write nothing                  |
-| `--force`           | off                    | overwrite an existing palette                     |
+| `--force`           | off                    | overwrite an existing palette or swatch           |
 | `-q, --quiet`       | off                    | no progress or summary; errors still print        |
 
 ## What it writes
@@ -127,7 +127,7 @@ palettes/
   fox-girl.png
 ```
 
-The `.png` is written only with `--swatch`: the palette as a row of squares, in the palette's order.
+The `.png` is written only with `--swatch`: the palette as a row of squares, in the palette's order. It has the same name as the `.json`, so a palette saved right beside its picture under the picture's name is refused: the squares would replace the picture.
 
 The JSON file records the settings, the depth, how many pixels were counted and how many different colours they held, and then the colours. Each colour has:
 

@@ -124,6 +124,32 @@ def test_frames_become_a_sheet_with_no_game_named(workbench, frames, tmp_path):
     assert Image.open(gif).n_frames == 3
 
 
+def test_the_frames_kept_are_counted_from_one(workbench, tmp_path):
+    cut, sized = tmp_path / "cut", tmp_path / "sized"
+    cut.mkdir()
+    for i in range(6):
+        frame = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+        top = 16 if i == 4 else 8  # f4, the fifth, is short
+        ImageDraw.Draw(frame).rectangle((10, top, 20, 30), fill=(120, 40, 160, 255))
+        frame.save(cut / f"f{i}.png")
+
+    args = {"input": str(cut), "output": str(sized), "normalise": True}
+    _run(workbench.base, "files_size_frames", {**args, "keep": [5]})
+    kept = json.loads((sized / "manifest.json").read_text(encoding="utf-8"))
+    assert [entry["scale"] for entry in kept["files"]] == [None] * 6
+
+    _run(workbench.base, "files_size_frames", {**args, "keep": [4], "force": True})
+    other = json.loads((sized / "manifest.json").read_text(encoding="utf-8"))
+    assert [i for i, entry in enumerate(other["files"]) if entry["scale"] is not None] == [4]
+
+    for numbers in ({"keep": [0]}, {"rescale": [0]}, {"reference": 0}):
+        status, refused = post_json(
+            workbench.base, "/files/files_size_frames", {**args, **numbers, "force": True}
+        )
+        assert status == 400
+        assert refused["code"] == "agent.bad_args"
+
+
 def test_a_dry_run_writes_nothing(workbench, frames, tmp_path):
     out = tmp_path / "palette.json"
     done = _run(

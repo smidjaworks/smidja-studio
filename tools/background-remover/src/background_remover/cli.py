@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from .color import BUSY_SHARE, parse_color
-from .cutout import DEFAULT_DEFRINGE, DEFAULT_METHOD, METHODS, Cutout, cut_out, plan
+from .cutout import DEFAULT_DEFRINGE, DEFAULT_DIR, DEFAULT_METHOD, METHODS, Cutout, cut_out, plan
 from .mask import (
     DEFAULT_HALO_TOLERANCE,
     DEFAULT_HALO_WIDTH,
@@ -369,8 +369,7 @@ def _summarize(
     if dry_run:
         print("dry run: nothing written", file=sys.stderr)
     elif batch:
-        folder = cutouts[0].output.parent if cutouts[0].output else None
-        print(f"written to {folder}", file=sys.stderr)
+        print(f"written to {args.output or DEFAULT_DIR}", file=sys.stderr)
     else:
         print(f"written to {cutouts[0].output}", file=sys.stderr)
 

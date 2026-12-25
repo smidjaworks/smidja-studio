@@ -163,7 +163,7 @@ middle is, so the blur between blocks is gone before anything is keyed. The cut
 then follows the blocks, and the output is still the input's size. The
 detection is sprite-packer's `--pixel-snap auto`, copied, so a render keyed here
 and packed there is read as the same grid. When it finds none a note says so;
-`--grid 8` names the size instead.
+`--grid 8` names the size instead, and where the blocks start is still found.
 
 **`halo`** is for the ring a hard key leaves: blurred outline pixels too far from
 the background to key, too pale to be the sprite. For `--halo-width` rows of kept
@@ -214,7 +214,7 @@ order, `frame_9` before `frame_10`, as the other tools read it.
 | ------------------ | -------------------- | ------------------------------------------------- |
 | `input`            | —                    | image, or folder of images                        |
 | `color`            | sampled              | colour to remove: `#rrggbb`, a name, or `r,g,b`   |
-| `-o, --output`     | `cutouts/<name>.png` | output file or folder                             |
+| `-o, --output`     | `cutouts/<name>.png` | output file, or a folder (a name with no suffix)  |
 | `-t, --tolerance`  | `12`                 | how far a channel may stray and still be erased   |
 | `-s, --soft`       | `0`                  | fade, rather than erase, over this much further   |
 | `--despill`        | off                  | take the key colour out of faded edge pixels      |

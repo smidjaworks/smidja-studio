@@ -183,6 +183,29 @@ def test_param_fields_offers_the_sampler_knobs_and_the_negative_prompt():
     }
 
 
+def edit_encoders() -> dict:
+    """Both prompts on Qwen-Image's edit encoder, which keeps its text in ``prompt``."""
+    graph = txt2img()
+    for node, words in (("6", "a placeholder"), ("7", "worst quality")):
+        graph[node] = {
+            "class_type": "TextEncodeQwenImageEditPlus",
+            "inputs": {"prompt": words, "clip": ["4", 1], "vae": ["4", 2]},
+        }
+    return graph
+
+
+@pytest.mark.parametrize("pinned", [None, {"negative": "7"}])
+def test_a_negative_in_a_prompt_widget_is_mapped_and_offered(pinned):
+    graph = edit_encoders()
+    node_map = auto_map(graph, pinned)
+
+    assert (node_map.negative, node_map.negative_widget) == ("7", "prompt")
+    assert node_map.as_dict()["negative_widget"] == "prompt"
+    negative = param_fields(graph, node_map)[-1]
+    assert (negative["label"], negative["widget"]) == ("negative", "prompt")
+    assert negative["value"] == "worst quality"
+
+
 def test_param_fields_leaves_out_the_seed_and_the_wired_inputs():
     graph = txt2img()
     widgets = {f["widget"] for f in param_fields(graph, auto_map(graph))}
