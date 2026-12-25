@@ -418,6 +418,28 @@ def test_every_module_the_page_imports_is_served(workbench):
     assert all(module_source(static, name) for name in seen)
 
 
+def test_the_pages_scripts_are_answered_before_any_route_and_hide_none():
+    """static.scripts is mounted ahead of the other routers, so a route of theirs ending in .js
+    would never be asked."""
+    from asset_workbench.features.core.routes import guide, static
+    from asset_workbench.web.app import ROUTERS
+    from sprite_workbench import STAGE_ROUTERS
+
+    assert ROUTERS[:2] == (guide.router, static.scripts)
+    others = [r for r in (*ROUTERS[2:], *STAGE_ROUTERS) if r is not static.router]
+    paths = [route.path for router in others for route in router.routes]
+    assert [path for path in paths if path.endswith((".js", ".js.map"))] == []
+
+
+@pytest.mark.parametrize("path", ["/nope.js", "/lib/nope.js.map", "/nope.css"])
+def test_a_page_file_that_is_not_there_is_no_route(workbench, path):
+    with pytest.raises(urllib.error.HTTPError) as caught:
+        open_url(workbench.root + path)
+    assert caught.value.code == 404
+    answer = json.loads(caught.value.read())
+    assert answer["code"] == "no_route" and answer["params"] == {"path": path}
+
+
 def test_marking_renders_stars_and_tags_them_and_the_marks_reach_the_library(workbench):
     held = render(workbench, 3)
     first, second = held[0]["id"], held[1]["id"]

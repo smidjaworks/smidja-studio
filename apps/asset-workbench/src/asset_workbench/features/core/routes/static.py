@@ -22,6 +22,8 @@ from ....ui.pagebuild import COMPILED
 from ....web.wire import file_inside, serve_file
 
 router = APIRouter()
+# The page's modules, answered before any other router is asked (web/app.py's ROUTERS).
+scripts = APIRouter()
 
 STATIC = Path(ui.__file__).resolve().parent / "static"
 
@@ -43,9 +45,24 @@ async def index(request: Request) -> Response:
     )
 
 
+@scripts.get("/{url_path:path}.js", include_in_schema=False)
+async def script(url_path: str, request: Request) -> Response:
+    return _served(f"/{url_path}.js", request)
+
+
+@scripts.get("/{url_path:path}.js.map", include_in_schema=False)
+async def script_map(url_path: str, request: Request) -> Response:
+    return _served(f"/{url_path}.js.map", request)
+
+
 @router.get("/{url_path:path}", include_in_schema=False)
 async def asset(url_path: str, request: Request) -> Response:
-    page = _static_file("/" + url_path)
+    return _served("/" + url_path, request)
+
+
+def _served(path: str, request: Request) -> Response:
+    """The page's file at ``path``, or the 404 of an address nothing answers."""
+    page = _static_file(path)
     if page is None:
-        return answer(404, "no_route", f"no /{url_path}", {"path": f"/{url_path}"})
+        return answer(404, "no_route", f"no {path}", {"path": path})
     return serve_file(page, request.headers.get("if-none-match"))

@@ -95,8 +95,12 @@ from . import errors
 from .deps import get_bench, get_build_flow, get_layers
 from .game_scope import GameScope
 
-# Static's catch-all answers for everything unmatched, so it mounts last.
+# Static's catch-all answers for everything unmatched, so it mounts last. The page's modules go
+# first: a page load asks for some 850 of them, and each was matched against every route on the
+# way to the catch-all (some 3 ms of CPU a file). The guide goes before them, its files its own.
 ROUTERS = (
+    guide.router,
+    static.scripts,
     projects.router,
     sources.router,
     state.router,
@@ -151,7 +155,6 @@ ROUTERS = (
     story.router,
     build_ui.router,
     updates.router,
-    guide.router,
     quit.router,
     static.router,
 )
