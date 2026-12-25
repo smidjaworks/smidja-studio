@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>comfy-batch · Smidja Studio docs</title>
+  <meta name="description" content="comfy-batch renders a list of prompts through ComfyUI and collects what comes out: images, and video clips and audio tracks too. You hand it a workflow you…">
+  <meta property="og:title" content="comfy-batch · Smidja Studio docs">
+  <meta property="og:description" content="comfy-batch renders a list of prompts through ComfyUI and collects what comes out: images, and video clips and audio tracks too. You hand it a workflow you…">
   <meta name="theme-color" content="#2A2226">
   <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -108,7 +111,7 @@ dry run: nothing written</code></pre>
 <p>A workflow is a graph of connected nodes, and comfy-batch has to know which node holds the prompt text, which holds the seed, and which sets the picture's size. It works this out from the wiring, so you do not edit the workflow file by hand. It finds the sampler (the node that makes the picture), follows the sampler's positive input back to the text node that feeds it, and so tells the prompt from the negative prompt even though both are the same kind of node. It finds the seed and the size in the same way, and for a music model it also finds the field for the lyrics.</p>
 <p>The <code>mapped</code> line of every run says what it found. When a workflow is unusual and it picks the wrong node, name the nodes yourself by their ids, and your choice wins:</p>
 <pre><code>uv run batch-comfy prompts/deer.json --workflow custom.json --node-map positive=6,seed=3,latent=5</code></pre>
-<p>Some workflows have no size to set: one that starts from a picture, or one whose width and height are wired in from another node. The manifest says so, and <code>--size</code> does nothing there.</p>
+<p>Some workflows have no size to set: one that starts from a picture, or one whose width and height are wired in from another node. <code>--size</code> does nothing there: a note says it was left out, and the manifest does not record a size for those pictures.</p>
 <h2 id="more-pictures-another-size">More pictures, another size</h2>
 <p><code>--images-per-prompt</code> renders several pictures for each prompt, and <code>--size</code> sets the size of the picture as <code>WxH</code>:</p>
 <pre><code>uv run batch-comfy prompts/deer.json --workflow sdxl.json --size 768x768 --images-per-prompt 4</code></pre>
@@ -166,7 +169,8 @@ uv run batch-comfy prompts/deer.json --workflow flux.json --host https://cloud.c
 <tr><td><code>-q, --quiet</code></td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
-<p>The command ends with exit code 0 on success, 1 when ComfyUI failed, and 2 for a bad argument, a missing or wrongly saved file, a workflow it cannot read, or an output folder that was not forced.</p>
+<p>To stop a long run, press Ctrl+C. ComfyUI is told to drop the picture it is on, and the pictures finished so far keep their manifest.</p>
+<p>The command ends with exit code 0 on success, 1 when ComfyUI failed, and 2 for a bad argument, a missing or wrongly saved file, a workflow it cannot read, or an output folder that was not forced. A run stopped with Ctrl+C ends with 130.</p>
 <h2 id="what-it-writes">What it writes</h2>
 <p>The rendered files and a <code>manifest.json</code>, straight into the output folder. No folder per run is made, so give each batch its own <code>-o</code>. A folder that already holds a <code>manifest.json</code> is refused unless you pass <code>--force</code>.</p>
 <p>The manifest records the workflow and the settings, the nodes that were found, and one entry per file: its prompt, its seed, its size, whether it is an image, a video or audio, and where it was saved. An animated GIF or WebP counts as an image. The summary counts the files by kind, for example:</p>

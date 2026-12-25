@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>palette-extractor · Smidja Studio docs</title>
+  <meta name="description" content="palette-extractor reads the colours out of a picture and writes them down as a palette: a short list of the colours the picture is made of. Give it one…">
+  <meta property="og:title" content="palette-extractor · Smidja Studio docs">
+  <meta property="og:description" content="palette-extractor reads the colours out of a picture and writes them down as a palette: a short list of the colours the picture is made of. Give it one…">
   <meta name="theme-color" content="#2A2226">
   <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -164,7 +167,7 @@ dry run: nothing written</code></pre>
 <tr><td><code>--sort</code></td><td><code>natural</code></td><td>picture order: <code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
 <tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>
 <tr><td><code>--dry-run</code></td><td>off</td><td>print the palette, write nothing</td></tr>
-<tr><td><code>--force</code></td><td>off</td><td>overwrite an existing palette</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>overwrite an existing palette or swatch</td></tr>
 <tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
@@ -172,7 +175,7 @@ dry run: nothing written</code></pre>
 <pre><code>palettes/
   fox-girl.json
   fox-girl.png</code></pre>
-<p>The <code>.png</code> is written only with <code>--swatch</code>: the palette as a row of squares, in the palette's order.</p>
+<p>The <code>.png</code> is written only with <code>--swatch</code>: the palette as a row of squares, in the palette's order. It has the same name as the <code>.json</code>, so a palette saved right beside its picture under the picture's name is refused: the squares would replace the picture.</p>
 <p>The JSON file records the settings, the depth, how many pixels were counted and how many different colours they held, and then the colours. Each colour has:</p>
 <div class="table-box"><table>
 <thead><tr><th>Key</th><th>Meaning</th></tr></thead>

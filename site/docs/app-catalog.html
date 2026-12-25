@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Catalog · Smidja Studio docs</title>
+  <meta name="description" content="The catalog is the list of what your game needs and how far along each part is: the characters and their animations, the backgrounds of each area, and the…">
+  <meta property="og:title" content="Catalog · Smidja Studio docs">
+  <meta property="og:description" content="The catalog is the list of what your game needs and how far along each part is: the characters and their animations, the backgrounds of each area, and the…">
   <meta name="theme-color" content="#2A2226">
   <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -99,7 +102,7 @@
 <h2 id="coverage">Coverage</h2>
 <p><strong>coverage</strong> is the overview: characters down the side, animations across the top. Each cell is one animation of one character. It shows a small square for each direction, and its colour is the lowest status among them, so a walk with three directions approved and one missing still reads as missing. When a cell is linked to a frame set (the frames a sheet is built from), five marks show how far that set has got through the frame places: frames, picked, cutout, sheet and animation. Each row ends in a ring that says how much of the character is approved.</p>
 <p>Above the table you can show one role only, show <strong>must only</strong>, and <strong>hide complete</strong> rows.</p>
-<p>Click a cell to open it. The drawer that slides in edits that animation for the directions you pick on its compass: its status and priority, the frame set it is made from, its sheet and animation files, the number of frames, the speed and notes. What you type applies to the directions picked, and nothing is written until <strong>save</strong>. The drawer shows the stages of the linked frame set and a button to open the set in the next place it needs (pick, edit or the sheet). Once every stage is reached, it offers <strong>mark approved</strong>. It also keeps the history of the status.</p>
+<p>Click a cell to open it. The drawer that slides in edits that animation for the directions you pick on its compass: its status and priority, the frame set it is made from, its sheet and animation files, the number of frames, the speed and notes. What you type applies to the directions picked, and nothing is written until <strong>save</strong>. Where the picked directions differ, the drawer says <strong>mixed</strong>, and each keeps its own unless you change that field. The drawer shows the stages of the linked frame set and a button to open the set in the next place it needs (pick, edit or the sheet). Once every stage is reached, it offers <strong>mark approved</strong>. It also keeps the history of the status.</p>
 <p>When you save a sheet or an animation from a frame set, the animations linked to that set get the new file by themselves, where they had none. A link you set by hand stays, and the status is not moved.</p>
 <p>The <strong>export</strong> menu on this tab holds the two ways to hand the catalog on: <strong>hand-off…</strong> (see <a href="#gaps">Gaps</a>) and <strong>game assets…</strong> (see <a href="#game-export">Game export</a>).</p>
 <h2 id="characters">Characters</h2>
@@ -283,7 +286,7 @@
 <p>On the right you choose:</p>
 <ul>
 <li>the <strong>engine</strong>: Godot, Unity or plain files. The line under it says what the one chosen writes. Every engine gets each sheet's picture and its atlas. Godot gets a SpriteFrames resource for each sheet as well, Unity the <code>.png.meta</code> file it cuts the sheet into sprites by, and plain files nothing more, for any other engine.</li>
-<li>the <strong>game folder</strong>. Nothing outside it is written.</li>
+<li>the <strong>game folder</strong>. Nothing outside it is written. For Unity, choose a folder under the project's <em>Assets</em> folder, not the project itself: Unity shows only what is inside <em>Assets</em>.</li>
 <li>what to do with files you changed in the game since they were exported, when there are any: keep the game's, or <strong>replace</strong> them.</li>
 <li>whether to write frame data (pivots, boxes and points) and an <code>assets.json</code> manifest, a file that lists everything exported.</li>
 </ul>

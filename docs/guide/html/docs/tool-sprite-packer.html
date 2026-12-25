@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>sprite-packer · Smidja Studio docs</title>
+  <meta name="description" content="sprite-packer lays a folder of pictures onto one picture, a sprite sheet, which is how game engines like to load the frames of an animation or a set of icons…">
+  <meta property="og:title" content="sprite-packer · Smidja Studio docs">
+  <meta property="og:description" content="sprite-packer lays a folder of pictures onto one picture, a sprite sheet, which is how game engines like to load the frames of an animation or a set of icons…">
   <meta name="theme-color" content="#2A2226">
   <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -140,7 +143,7 @@ written to examples\out\packed.png and examples\out\packed.json</code></pre>
 <p>Trimmed frames keep their place in every export. The Godot file refers to the sheet by a path relative to itself, so keep the two files together.</p>
 <h2 id="anchors">Anchors</h2>
 <p>In Smidja Studio's <a href="app-edit.html">edit</a> you can mark, on each frame, where the character stands (its <em>pivot</em>, usually between the feet), where it can be hit, where it hits, and named points such as a hand. Those marks are saved beside the frames as <code>anchors.json</code>. When the folder you pack holds that file, sprite-packer carries the marks into the atlas, so a game can read them from the same place as the frames. Every frame gets a pivot: a frame you did not mark takes the marks of the first frame you did.</p>
-<p>The marks are in each frame's own pixels, before any trimming, and the atlas records how each frame was trimmed, so a game can place them either way. <code>--no-anchors</code> leaves the file out. Pixel snap leaves it out too, with a note, because it changes the size of the frames the marks sit on.</p>
+<p>The marks are in each frame's own pixels, before any trimming, and the atlas records how each frame was trimmed, so a game can place them either way. <code>--no-anchors</code> leaves the file out. Pixel snap leaves it out too, with a note, because it changes the size of the frames the marks sit on. <code>--colors</code> without pixel snap changes no sizes, so the marks stay.</p>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
 <thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -172,7 +175,7 @@ written to examples\out\packed.png and examples\out\packed.json</code></pre>
 <tr><td><code>--no-loop</code></td><td>off</td><td>the exported animation plays once</td></tr>
 <tr><td><code>--animations</code></td><td>none</td><td>a JSON file of the sheet's named animations</td></tr>
 <tr><td><code>--dry-run</code></td><td>off</td><td>report the sheet, write nothing</td></tr>
-<tr><td><code>--force</code></td><td>off</td><td>overwrite an existing sheet</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>overwrite an existing sheet, atlas or engine file</td></tr>
 <tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>

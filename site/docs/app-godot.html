@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Working in a Godot project · Smidja Studio docs</title>
+  <meta name="description" content="If your game is made in Godot, you can open its Godot project as the game. The app then keeps its work inside the project, where Godot ignores it, and writes…">
+  <meta property="og:title" content="Working in a Godot project · Smidja Studio docs">
+  <meta property="og:description" content="If your game is made in Godot, you can open its Godot project as the game. The app then keeps its work inside the project, where Godot ignores it, and writes…">
   <meta name="theme-color" content="#2A2226">
   <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -115,7 +118,7 @@
 <p>The status bar at the bottom of the window keeps count. While files wait for a sync, an amber item says how many more need a look, and the list it opens has a <strong>Godot</strong> row under <em>this game</em>, for example <em>5 files to sync · last synced 2 hours ago</em>. <strong>sync…</strong> on that row opens the Godot tab. Once you sync, the row says <em>in sync</em>.</p>
 <h2 id="move-a-game-into-a-godot-project">Move a game into a Godot project</h2>
 <p>A game you started before it had a Godot project can be moved into one. In its <strong>about</strong> tab, press <strong>move into a Godot project…</strong> and choose the folder that holds <code>project.godot</code>. The dialog lists what moves (renders, frames, out, pipelines and the app's notes) and how much room each takes. Press <strong>move</strong> to move it all into <code>smidja/</code> in the project. The game opens again from there, and its catalog, frame sets and history follow it.</p>
-<p>The move waits while a render or another job runs in the game: stop it or let it finish first. It is refused when the project's <code>smidja/</code> already holds a game.</p>
+<p>The move waits while a render or another job runs in the game: stop it or let it finish first. It is refused when the project's <code>smidja/</code> already holds a game. If something stops it half way, such as a file still open in another program, everything goes back where it was: close the file and press <strong>move</strong> again.</p>
 <h2 id="the-exports-still-work">The exports still work</h2>
 <p>The catalog's <strong>export game assets</strong> and a level's <strong>export</strong> still let you choose any folder. In a Godot game they start on the art folder and on the project. A level exported into the project goes under <code>levels/</code> in the art folder, as a sync writes it, so both ways write the same files.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/app-godot.md"><code>docs/guide/src/app-godot.md</code></a>.</p><nav class="pager" aria-label="Pages either side">

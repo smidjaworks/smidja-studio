@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>contact-sheet · Smidja Studio docs</title>
+  <meta name="description" content="contact-sheet lays a folder of images out on one page, with a line under each image saying what made it: its prompt and seed when they are known, or its file…">
+  <meta property="og:title" content="contact-sheet · Smidja Studio docs">
+  <meta property="og:description" content="contact-sheet lays a folder of images out on one page, with a line under each image saying what made it: its prompt and seed when they are known, or its file…">
   <meta name="theme-color" content="#2A2226">
   <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -120,6 +123,7 @@ note: there is no manifest beside the images, so each is captioned with its file
 </tbody>
 </table></div>
 <p>The prompts and seeds are read from a manifest beside the images. A <em>manifest</em> is the JSON file a tool writes to record what it made: the <code>manifest.json</code> that comfy-batch or Smidja Studio's export writes, or a frame set's <code>frameset.json</code>. It is found without your help when it sits in the folder. When it is kept somewhere else, point at it with <code>--manifest</code>. An image the manifest does not mention gets no prompt.</p>
+<p>With <code>--recursive</code>, each subfolder's own manifest is read, so several comfy-batch runs can go on one sheet even though their files have the same names. Images are then called by their path, such as <code>walk/prompt-000_0.png</code>. When one manifest covers several folders and a name could mean more than one picture, that picture is left without a prompt.</p>
 <p>A strip of seeds is handy for choosing a seed by eye: small tiles, more of them in a row, and only the seed under each.</p>
 <pre><code>uv run contact-sheet exported -c 6 --tile 192 --caption seed</code></pre>
 <h2 id="options">Options</h2>
@@ -135,13 +139,13 @@ note: there is no manifest beside the images, so each is captioned with its file
 <tr><td><code>--sort</code></td><td><code>natural</code></td><td><code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
 <tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>
 <tr><td><code>--dry-run</code></td><td>off</td><td>report the sheet's size, write nothing</td></tr>
-<tr><td><code>--force</code></td><td>off</td><td>overwrite an existing sheet</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>overwrite an existing sheet or its JSON</td></tr>
 <tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
 <p><code>--sort</code> sets the order of the images on the page. <code>natural</code> reads numbers in names as numbers, so <code>frame_2</code> comes before <code>frame_10</code>; <code>name</code> is plain alphabetical order; <code>mtime</code> is oldest file first; <code>none</code> takes them as the folder lists them.</p>
 <h2 id="what-it-writes">What it writes</h2>
-<p>The sheet, a PNG, and a <code>.json</code> file of the same name beside it. The JSON records the sheet's size, the folder it came from, the settings, the files that were skipped, and for each image its place on the sheet (counted along each row), its file name, and its prompt and seed where known.</p>
+<p>The sheet, a PNG, and a <code>.json</code> file of the same name beside it. The JSON records the sheet's size, the folder it came from, the settings, the files that were skipped, and for each image its place on the sheet (counted along each row), its file name, and its prompt and seed where known. Neither file is written over an existing one unless you add <code>--force</code>, and a manifest the prompts are read from is never written over at all.</p>
 <p>The examples page shows four runs with their sheets, one of them a folder exported from Smidja Studio, captioned by prompt and seed.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/tool-contact-sheet.md"><code>docs/guide/src/tool-contact-sheet.md</code></a>.</p><nav class="pager" aria-label="Pages either side">
 <a class="back" href="tool-comfy-batch.html">◀ comfy-batch</a>

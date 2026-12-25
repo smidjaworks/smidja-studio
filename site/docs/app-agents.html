@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Working with an agent · Smidja Studio docs</title>
+  <meta name="description" content="An AI agent on your computer, such as Claude Code, can work in the workbench while you watch: gather references on a board, set up the catalog&#x27;s characters…">
+  <meta property="og:title" content="Working with an agent · Smidja Studio docs">
+  <meta property="og:description" content="An AI agent on your computer, such as Claude Code, can work in the workbench while you watch: gather references on a board, set up the catalog&#x27;s characters…">
   <meta name="theme-color" content="#2A2226">
   <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -88,7 +91,7 @@
 <p>The agent talks to the workbench through a small program named <code>workbench-mcp</code>. The desktop app does not include it yet: build it from the project's source, where <code>task mcp:install</code> builds it and puts it on your path. Then tell your agent about it once; for Claude Code that is one command:</p>
 <pre><code>claude mcp add smidja -- workbench-mcp</code></pre>
 <p>Start the workbench, then ask the agent something about your game. It finds the running desktop app by itself and looks again on every call, so you can close and reopen the app while the agent waits.</p>
-<p>A workbench started from the project's source, with <code>task run</code> or on the command line, is not found by itself. Give the program its address instead: <code>workbench-mcp --url http://127.0.0.1:31288</code>, with the address settings › <strong>about the app</strong> shows.</p>
+<p>A workbench started from the project's source with <code>task run</code> is found too. One served to your browser (<code>task run:dev</code>, or <code>uv run asset-workbench</code>) is not. Give the program its address and your game instead: <code>workbench-mcp --url http://127.0.0.1:31288 --game &lt;id&gt;</code>. Settings › <strong>about the app</strong> shows the address, and the id is the part after <code>/games/</code> in the address of the game's page.</p>
 <h2 id="what-you-can-ask-for">What you can ask for</h2>
 <p>Ask in your own words; the agent picks the tools. A few things it does well:</p>
 <p><strong>Gather a board.</strong> "Put the fox pictures from last week on a new board, grouped by outfit, with a note on each." It adds pictures, notes, swatches and drawings, groups them and draws relations between them.</p>
@@ -107,7 +110,7 @@
 <thead><tr><th>Group</th><th>What it lets the agent do</th></tr></thead>
 <tbody>
 <tr><td><code>board</code></td><td>Read your boards and add pictures, notes, swatches, drawings, groups and relations</td></tr>
-<tr><td><code>catalog</code></td><td>Make characters and variations, tie them, give them items</td></tr>
+<tr><td><code>catalog</code></td><td>Make characters and variations, tie them, give them items, and export the game's sheets</td></tr>
 <tr><td><code>tags</code></td><td>Tag characters and pictures, find what carries a tag, tidy the tag list</td></tr>
 <tr><td><code>recipes</code></td><td>List your recipes, run one, follow its runs</td></tr>
 <tr><td><code>renders</code></td><td>Make a render again with a new prompt or seed, edit a picture, follow the render line</td></tr>
@@ -118,9 +121,10 @@
 </table></div>
 <p>Name them with <code>--tools</code>, separated by commas: <code>workbench-mcp --tools board,tags</code> lets the agent arrange boards and tag, and nothing else. Each group brings the lists its tools need, so a group works on its own. <a href="app-agent-tools.html">Its tools</a> lists every tool by group, in plain words.</p>
 <h2 id="what-it-leaves-to-you">What it leaves to you</h2>
-<p>Some things only the app does, because they cannot be taken back or they need you to look: removing boards, characters or assets, exporting to your game's folder, your settings and keys, and the frame editor's hand work: painting, erasing, moving one frame. The agent can tell you what to do there, but it will not do it. It can take a frame set through the steps that need no hand: pick, cut out, clean, one size, a sheet.</p>
+<p>Some things only the app does, because they cannot be taken back or they need you to look: removing boards, characters or assets, your settings and keys, and the frame editor's hand work: painting, erasing, moving one frame. The agent can tell you what to do there, but it will not do it.</p>
+<p>It can export into your game's folder: it first says what would be written, and writes when you tell it to. It can also take a frame set through the steps that need no hand: pick, cut out, clean, one size, a sheet.</p>
 <h2 id="when-it-cannot-reach-the-app">When it cannot reach the app</h2>
-<p>If the agent says it cannot find the workbench, check that the app is open. A workbench started from the project's source needs <code>--url</code>, as <a href="#setting-it-up">Setting it up</a> says.</p>
+<p>If the agent says it cannot find the workbench, check that the app is open. A workbench served to your browser needs <code>--url</code> and <code>--game</code>, as <a href="#setting-it-up">Setting it up</a> says.</p>
 <p>The agent works in the one game that has a window open. With no game open, it says <em>no game is open in a Smidja Studio window</em>: open one. With two or more games open, it cannot tell which you mean, so it refuses and names each open game with its id. Close the windows you do not need, or start the program with <code>--game</code> and the id it named, such as <code>workbench-mcp --game &lt;id&gt;</code>, to keep it on that game.</p>
 <p>The game is looked up again on every call, so if you close one game and open another while the agent works, what it does next goes to the new one. Ask it which game is open before a long job.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/app-agents.md"><code>docs/guide/src/app-agents.md</code></a>.</p><nav class="pager" aria-label="Pages either side">
