@@ -122,6 +122,8 @@ step and the library place of before are this one place.
   selection at once, and the page's total with them (`usePages`' `forget`, so the next page's
   offset still lines up); nothing is read again, so the scroll stays. The counts are asked again.
   An open viewer moves on to the row that took the first one's place, and closes when none is left.
+  A render whose copy into the library folder failed stays to review and is said in an error toast,
+  so keeping it again copies it.
   A group some of whose rows were kept away (`keptGroups`, by `groupKeyOf`) still offers an
   edit's band its *drop the rest* for what waits beside them.
   A remove goes the same way, then reads the page again.

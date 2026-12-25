@@ -68,8 +68,9 @@ function useSetState(list: AssetsList, viewer: Viewer) {
         leave([...moved]);
       }
       const notes = (r.notes || []).join("; ");
-      if (quiet) { if (notes) showBanner(notes); }
-      else if (next === "kept") showBanner.done(tn(moved.size, "kept {n}", "kept {n}") + (notes ? ` · ${notes}` : ""));
+      const failed = r.failed.length > 0;
+      if (quiet) { if (notes) (failed ? showBanner.error : showBanner)(notes); }
+      else if (next === "kept") (failed ? showBanner.error : showBanner.done)(tn(moved.size, "kept {n}", "kept {n}") + (notes ? ` · ${notes}` : ""));
       else if (next === "dropped") showBanner(tn(moved.size, "dropped {n}", "dropped {n}"));
       else showBanner(tn(moved.size, "{n} back to review", "{n} back to review"));
       if (!quiet) changed();

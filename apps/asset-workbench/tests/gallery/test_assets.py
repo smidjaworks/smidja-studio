@@ -15,6 +15,7 @@ from asset_workbench.catalog import library_query
 from asset_workbench.catalog.repository import LibraryRepository
 from asset_workbench.features.make.render_queue import RenderQueue
 from asset_workbench.projectdir import project_file
+from asset_workbench.services import saves
 from asset_workbench.services.catalog_database import CatalogDatabase
 from asset_workbench.services.gallery_service import GalleryService
 
@@ -152,6 +153,33 @@ def test_keep_is_saved_drop_keeps_the_file_and_to_review_undoes_it(workbench):
     assert sorted(ids_of(assets(workbench, "state:review"))) == sorted([b, *rest])
     events = get_json(workbench.base, "/events.json")["events"]
     assert events[0]["kind"] == "kept" and events[0]["count"] == 1
+
+
+def test_a_render_that_could_not_be_copied_stays_to_review_and_is_kept_when_asked_again(
+    workbench, monkeypatch
+):
+    first, lost, last = [image["id"] for image in render(workbench, count=3)][:3]
+    land = saves._land
+    left = [first, lost, last]
+
+    def full_once(source, destination):
+        if left.pop(0) == lost:
+            raise OSError("no space left on device")
+        return land(source, destination)
+
+    monkeypatch.setattr(saves, "_land", full_once)
+    answer = state(workbench, [first, lost, last], "kept")
+
+    assert sorted(answer["changed"]) == sorted([first, last]) and answer["failed"] == [lost]
+    assert "no space left" in answer["notes"][0]
+    assert lost in ids_of(assets(workbench, "state:review"))
+
+    monkeypatch.setattr(saves, "_land", land)
+    again = state(workbench, [lost], "kept")
+
+    assert again["changed"] == [lost] and again["failed"] == []
+    row = next(e for e in assets(workbench, "state:kept")["entries"] if e["id"] == lost)
+    assert Path(row["file"]).parent == workbench.library
 
 
 def test_keeping_twice_changes_nothing_and_an_unknown_id_changes_nothing(workbench):

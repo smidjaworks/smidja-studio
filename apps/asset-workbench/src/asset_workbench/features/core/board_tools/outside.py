@@ -142,6 +142,8 @@ def keep_pictures(args: JsonObject, caller: Caller) -> Answer:
     text = f"kept {new} of {len(ids)} now: " + ", ".join(
         f"{row['render_id']} as library {row.get('library_id', '?')}" for row in kept
     )
+    if answer.get("failed"):
+        text += "; not kept: " + "; ".join(cast("list[str]", answer["notes"]))
     return Answer({"kept": kept, "new": new}, text=text)
 
 
