@@ -11,7 +11,7 @@ import pytest
 from PIL import Image
 
 from sprite_workbench.edit import EditStage, edit_settings
-from sprite_workbench.refusals import Invalid
+from sprite_workbench.refusals import CODES, Invalid
 
 SIZE = 64
 FRAMES = 4
@@ -88,21 +88,22 @@ def test_the_folder_arrives_as_frames_in_order(stage):
 
 
 @pytest.mark.parametrize(
-    "knobs, error, complaint",
+    "knobs, complaint",
     [
-        ({"tolerance": -1}, ValueError, "tolerance must be >= 0"),
-        ({"border": 0}, ValueError, "border must be >= 1"),
-        ({"color": "sparkly"}, ValueError, "not a colour"),
-        ({"soft": "x"}, ValueError, "soft must be a whole number"),
-        ({"defringe": -1}, ValueError, "defringe must be >= 0"),
-        ({"method": "magic"}, ValueError, "method must be one of"),
-        ({"method": "pixel", "grid": "huge"}, ValueError, "grid must be off, auto or a cell size"),
-        ({"method": "pixel", "grid": 0}, ValueError, "grid must be >= 1"),
+        ({"tolerance": -1}, "tolerance must be >= 0"),
+        ({"border": 0}, "border must be >= 1"),
+        ({"color": "sparkly"}, "not a colour"),
+        ({"soft": "x"}, "soft must be a whole number"),
+        ({"defringe": -1}, "defringe must be >= 0"),
+        ({"method": "magic"}, "method must be one of"),
+        ({"method": "pixel", "grid": "huge"}, "grid must be off, auto or a cell size"),
+        ({"method": "pixel", "grid": 0}, "grid must be >= 1"),
     ],
 )
-def test_a_bad_knob_is_refused_rather_than_guessed_at(knobs, error, complaint):
-    with pytest.raises(error, match=complaint):
+def test_a_bad_knob_is_refused_rather_than_guessed_at(knobs, complaint):
+    with pytest.raises(Invalid, match=complaint) as refused:
         edit_settings(knobs)
+    assert refused.value.code in CODES
 
 
 def test_the_defaults_sample_the_border_and_key_from_the_edge():
