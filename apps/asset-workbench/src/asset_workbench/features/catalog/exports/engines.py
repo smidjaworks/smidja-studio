@@ -20,14 +20,13 @@ PLAIN = "plain"
 
 
 def engine_list() -> list[dict]:
-    """Each engine as the page offers it: its name, what a person reads, what it writes, and
-    whether its game folder must be its project (Godot's holds project.godot)."""
+    """Each engine as the page offers it: its name, what a person reads, and what it
+    writes."""
     return [
         {
             "name": adapter.name,
             "label": adapter.label,
             "writes": [kind for kind in KINDS if adapter.writes(kind)],
-            "project": adapter.recognises is not None,
         }
         for adapter in ENGINES
     ]

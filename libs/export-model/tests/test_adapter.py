@@ -13,7 +13,7 @@ def _writer(suffix: str) -> SheetWriter:
 def _registry() -> Registry:
     return Registry(
         [
-            Adapter("godot", "Godot 4", sheet=_writer(".tres"), recognises=lambda root: True),
+            Adapter("godot", "Godot 4", sheet=_writer(".tres")),
             Adapter("plain", "No engine file"),
             Adapter("unity", "Unity", sheet=_writer(".meta")),
         ]
@@ -40,7 +40,3 @@ def test_a_writer_is_found_by_name_or_refused_with_the_choices():
 def test_two_adapters_of_one_name_are_refused():
     with pytest.raises(ValueError, match="godot"):
         Registry([Adapter("godot", "a"), Adapter("godot", "b")])
-
-
-def test_a_folder_is_recognised_by_the_adapters_that_know_it(tmp_path):
-    assert [a.name for a in _registry().recognising(tmp_path)] == ["godot"]

@@ -21,7 +21,7 @@ import { ConfirmDialog } from "../../shared/confirm.js";
 import { openDirections } from "./directions.js";
 import type { DirectionsOpen } from "./directions.js";
 import type { DirectionsOwner } from "./directions.js";
-import { Compass, FileLinks, FormFields, MakeOffer, QuickPicks, StagesNote } from "./cell_drawer_parts.js";
+import { Compass, FileLinks, FormFields, MakeOffer, QuickPicks, StagesNote, differText } from "./cell_drawer_parts.js";
 import type { CellForm, FileChanges } from "./cell_drawer_parts.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 
@@ -81,24 +81,66 @@ export function missingCells(data: CatalogData, character: { id: string; name: s
   });
 }
 
-const formOf = (first: Partial<CatalogAnimation>, type: AnimType | undefined): CellForm => ({
-  status: first.status || "planned", priority: first.priority || "must", frames: text(first.frames ?? type?.frames),
-  fps: text(first.fps ?? type?.fps), frame_w: text(first.frame_w), frame_h: text(first.frame_h),
-  source: first.source || null, notes: first.notes || "",
+// One direction's form as saved; one with nothing saved yet starts on the type's suggestion.
+const formOf = (row: CatalogAnimation | undefined, type: AnimType | undefined): CellForm => ({
+  status: row?.status || "planned", priority: row?.priority || "must", frames: text(row ? row.frames : type?.frames),
+  fps: text(row ? row.fps : type?.fps), frame_w: text(row?.frame_w), frame_h: text(row?.frame_h),
+  source: row?.source || null, notes: row?.notes || "",
 });
 
-// The directions picked, the form, the files changed, and the dialogs open over the drawer.
+const FORM_KEYS = Object.keys(formOf(undefined, undefined)) as Array<keyof CellForm>;
+const linkKey = (link: CellForm["source"]): string => (link ? [link.kind, link.ref, link.project].join("|") : "");
+
+// The picked directions' form: what was typed, else the value they share; a field they differ in is
+// empty and named in `mixed`.
+function sharedForm(forms: CellForm[], typed: Partial<CellForm>): { form: CellForm; mixed: ReadonlySet<keyof CellForm> } {
+  const said = (form: CellForm, key: keyof CellForm): string => (key === "source" ? linkKey(form.source) : form[key]);
+  const mixed = new Set(FORM_KEYS.filter((key) => !(key in typed) && forms.some((form) => said(form, key) !== said(forms[0], key))));
+  const blank = Object.fromEntries([...mixed].map((key) => [key, key === "source" ? null : ""]));
+  return { form: { ...forms[0], ...blank, ...typed }, mixed };
+}
+
+type SavedFields = Omit<BodyOf<"saveCatalogAnimation">, "directions" | "anim_type_id">;
+
+// What of the form is sent; its choices are the schema's.
+function fieldsOf({ status, priority, frames, fps, frame_w, frame_h, ...rest }: Partial<CellForm>): SavedFields {
+  const numbers = Object.entries({ frames, fps, frame_w, frame_h }).filter(([, value]) => value !== undefined);
+  return {
+    ...rest, ...(status ? { status: status as Status } : {}), ...(priority ? { priority: priority as Priority } : {}),
+    ...Object.fromEntries(numbers.map(([key, value]) => [key, wholeField(value)])),
+  };
+}
+
+// The directions picked, the form as they share it, what was typed over it, the files changed, and
+// the dialogs open over the drawer.
 function useCellDrawer(directions: string[], rows: SlotRows, type: AnimType | undefined) {
   const [picked, setPicked] = useState(directions);
-  const [form, setForm] = useState(() => formOf(rows[picked[0]] || {}, type));
+  const [typed, setTyped] = useState<Partial<CellForm>>({});
+  const { form, mixed } = sharedForm((picked.length ? picked : directions).map((d) => formOf(rows[d], type)), typed);
   const [files, setFiles] = useState<FileChanges>({});
   const [isResetting, setResetting] = useState(false);
-  const set = (change: Partial<CellForm>) => setForm((now) => ({ ...now, ...change }));
+  const set = (change: Partial<CellForm>) => setTyped((now) => ({ ...now, ...change }));
   const lead = rows[picked[0]];
   const [history] = useAnswer(() => (lead ? api.catalog.history("animation", lead.id).then((answer) => answer.history) : null),
     [lead && lead.id, lead && lead.status], { initial: [], empty: [] });
   const toggle = (name: string) => setPicked((now) => toggledIn(now, name));
-  return { picked, setPicked, toggle, form, set, files, setFiles, isResetting, setResetting, history: history || [] };
+  return { picked, setPicked, toggle, form, mixed, typed, set, files, setFiles, isResetting, setResetting, history: history || [] };
+}
+
+// The cell (its owner and type), its saved slots, and what is saved for the directions picked.
+type CellSave = {
+  slot: SavedFields & { anim_type_id: string }; type: AnimType; rows: SlotRows; picked: string[]; typed: Partial<CellForm>; files: FileChanges;
+};
+
+// Save what was typed for the picked directions, and nothing else, so each keeps its own of the
+// rest; the ones with nothing saved yet are made, with the type's suggestion under what was typed.
+async function saveCell({ slot, type, rows, picked, typed, files }: CellSave): Promise<true> {
+  const saved = picked.filter((d) => rows[d]);
+  const made = picked.filter((d) => !rows[d]);
+  const changed = { ...fieldsOf(typed), ...files };
+  if (saved.length && Object.keys(changed).length) await api.catalog.animations.save({ ...slot, directions: saved, ...changed });
+  if (made.length) await api.catalog.animations.save({ ...slot, directions: made, ...fieldsOf({ ...formOf(undefined, type), ...typed }), ...files });
+  return true;
 }
 
 export function CellDrawer({ data, drawer, act, still, onClose, onOpenSet, onUseProject, onSoundTab }: CellDrawerProps): JSX.Element | null {
@@ -106,20 +148,16 @@ export function CellDrawer({ data, drawer, act, still, onClose, onOpenSet, onUse
   const cell = useCellDrawer(directions, rows, type);
   const character = drawer.kind === "cell" ? data.characters.find((c) => c.id === drawer.ownerId) : undefined;
   const sounds = useCellSounds(character, act);
-  const { picked, form, set } = cell;
+  const { picked, form, mixed, set } = cell;
   const saving = useAction();
   if (!owner || !type) return null;
   // The stages of the frame set the picked directions are linked to, as saved (not as being edited).
   const savedRows = picked.map((d) => rows[d]).filter((row): row is CatalogAnimation => !!row);
   const stages = stagesOf(savedRows);
-  const save = (status = form.status) => saving.run(() => sounds.save().then((isKept) => isKept === undefined ? undefined : act(api.catalog.animations.save({
-      [OWNED_BY[drawer.kind]]: owner.id,
-      anim_type_id: type.id, directions: picked,
-      status: status as Status, priority: form.priority as Priority, // the form's choices are the schema's
-      frames: wholeField(form.frames), fps: wholeField(form.fps),
-      frame_w: wholeField(form.frame_w), frame_h: wholeField(form.frame_h), source: form.source || null, notes: form.notes,
-      ...cell.files,
-    }), t("{owner} · {type} saved", { owner: owner.name, type: type.name }))).then((saved) => { if (saved) onClose(); }));
+  const slot = { [OWNED_BY[drawer.kind]]: owner.id, anim_type_id: type.id };
+  const save = (approved: Partial<CellForm> = {}) => saving.run(() => sounds.save().then((isKept) => isKept === undefined ? undefined
+    : act(saveCell({ slot, type, rows, picked, typed: { ...cell.typed, ...approved }, files: cell.files }),
+      t("{owner} · {type} saved", { owner: owner.name, type: type.name }))).then((saved) => { if (saved) onClose(); }));
   const reset = () =>
     act(Promise.all(picked.flatMap((d) => { const row = rows[d]; return row ? [api.catalog.animations.remove(row.id)] : []; })),
       t("set back to missing")).then((done) => { if (done) onClose(); });
@@ -136,13 +174,13 @@ export function CellDrawer({ data, drawer, act, still, onClose, onOpenSet, onUse
       {toMake.length > 0 && onUseProject && <MakeOffer toMake={toMake} from={from}
         onMake={() => openDirections({ ...drawer, name: `${owner.name} ${type.name}` })} />}
       {directions.length > 1 && <DirectionsPick name={owner.name} layout={layout} directions={directions} rows={rows} cell={cell} />}
-      <FormFields form={form} set={set} />
-      <LinkField label={t("source")} value={form.source} onChange={(source) => set({ source })} />
+      <FormFields form={form} mixed={mixed} set={set} />
+      <LinkField label={t("source")} value={form.source} hint={mixed.has("source") ? differText() : ""} onChange={(source) => set({ source })} />
       <FileLinks rows={picked.map((d) => rows[d])} files={cell.files} onChange={cell.setFiles} />
-      {character && <CellSounds character={character} type={type} frames={whole(form.frames)} sounds={sounds} act={act} onSoundTab={onSoundTab} />}
+      {character && <CellSounds character={character} type={type} frames={whole(form.frames) ?? type.frames} sounds={sounds} act={act} onSoundTab={onSoundTab} />}
       {stages && <StagesNote stages={stages} savedRows={savedRows} canApprove={picked.length > 0} isApproved={form.status === "approved"}
-        onApprove={() => { set({ status: "approved" }); save("approved"); }} onOpenSet={onOpenSet} />}
-      <NotesField value={form.notes} onChange={(notes) => set({ notes })} />
+        onApprove={() => { set({ status: "approved" }); save({ status: "approved" }); }} onOpenSet={onOpenSet} />}
+      <NotesField value={form.notes} placeholder={mixed.has("notes") ? t("mixed") : ""} onChange={(notes) => set({ notes })} />
       {cell.history.length > 0 && <div class="hint">{t("history · {line}", { line: historyLine(cell.history) })}</div>}
       {cell.isResetting && <ConfirmDialog title={t("reset {owner} · {type} to missing?", { owner: owner.name, type: type.name })}
         body={tn(picked.filter((d) => rows[d]).length, "The saved animation for {n} direction is removed: its status, notes and linked files. It cannot be undone.",

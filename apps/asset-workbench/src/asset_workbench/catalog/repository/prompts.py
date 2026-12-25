@@ -8,6 +8,7 @@ owns the transaction, a bad input is a ``ValueError`` (a 400) and an unknown id 
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from string import ascii_lowercase, ascii_uppercase
 
 from sqlalchemy import ColumnElement, delete, exists, func, not_, or_
 from sqlalchemy.orm import aliased
@@ -25,7 +26,11 @@ from ..db import (
     SavedPrompt,
     SavedSearch,
 )
+from .part import folded
 from .tags import Owner, TagRepository, has_tag
+
+# What SQLite's ``lower`` does (and the index over it keeps): ASCII letters alone.
+_LOWER = str.maketrans(ascii_uppercase, ascii_lowercase)
 
 MAX_PROMPT_LENGTH = 4000
 MAX_LYRICS_LENGTH = 8000
@@ -67,8 +72,8 @@ def _text_conds(q: prompt_query.Query) -> list[ColumnElement[bool]]:
         conds.append(
             or_(
                 col(P.key).contains(word, autoescape=True),
-                func.lower(P.label).contains(word, autoescape=True),
-                func.lower(P.project).contains(word, autoescape=True),
+                folded(P.label).contains(word, autoescape=True),
+                folded(P.project).contains(word, autoescape=True),
                 has_tag("prompt", col(P.id), containing=word),
             )
         )
@@ -77,11 +82,11 @@ def _text_conds(q: prompt_query.Query) -> list[ColumnElement[bool]]:
     for tag in q.not_tags:
         conds.append(not_(has_tag("prompt", col(P.id), tag)))
     if q.projects:
-        conds.append(or_(*(func.lower(P.project) == p for p in q.projects)))
+        conds.append(or_(*(folded(P.project) == p for p in q.projects)))
     for project in q.not_projects:
-        conds.append(func.lower(P.project) != project)
+        conds.append(folded(P.project) != project)
     for label in q.labels:
-        conds.append(func.lower(P.label).contains(label, autoescape=True))
+        conds.append(folded(P.label).contains(label, autoescape=True))
     return conds
 
 
@@ -211,7 +216,7 @@ class PromptRepository:
             return {}
         rows = self.session.exec(
             select(LibraryEntry.id, LibraryEntry.prompt)
-            .where(func.lower(LibraryEntry.prompt).in_({t.lower() for t in texts}))
+            .where(func.lower(LibraryEntry.prompt).in_({t.translate(_LOWER) for t in texts}))
             .order_by(LibraryEntry.created)
         ).all()
         return {same(prompt): entry_id for entry_id, prompt in rows}

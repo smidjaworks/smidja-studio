@@ -304,7 +304,7 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   and props as tile objects showing their first frame, markers as points; the cell is the level's
   `tile`); `export_json` writes `<level>.level.json`, the neutral model itself naming its schema.
   Neither needs a project, so any folder that is there takes them (else `export.folder_missing`).
-  `GET /levels/engines.json` lists the engines (name, label, `project`) for the dialog's picker.
+  `GET /levels/engines.json` lists the engines (name, label) for the dialog's picker.
 - Play (L6, step 4): the game runs in the page (`requestAnimationFrame`), not in Godot, on the
   level as it is; the try-it room of 6A is this mode, not a page of its own. Not built from L6: the
   feet-slide measure (it needs the stride read from the run's frames), *taller than planned* (drawn

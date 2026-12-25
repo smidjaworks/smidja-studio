@@ -13,6 +13,7 @@ import { LAYER_OPTIONS, StatusTag } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import { ItemFields, itemDraft } from "./item_fields.js";
 import type { ItemDraft } from "./item_fields.js";
+import { typesUnder } from "./items_model.js";
 import type { FieldLink } from "./link_field.js";
 import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
@@ -111,10 +112,11 @@ function assetDraft(drawer: DrawerOf<"asset">, found: Asset | undefined): AssetD
     : { name: "", type_id: drawer.typeId || "", status: "", priority: "must", w: "", h: "", source: null, artist: "", license: "", notes: "", tags: [], ...itemDraft(undefined) };
 }
 
-// An item: filed under Item (the seeded parent of weapons, accessories and outfits), or given a slot.
-const ITEM_PARENT = "Item";
+// An item: given a slot, or filed under Item (the seeded parent of weapons, accessories and outfits)
+// or under the type a slot takes; by id, so a type may be renamed or filed elsewhere.
 const isItem = (data: CatalogData, draft: AssetDraft): boolean =>
-  !!draft.slot_id || typePath(data.asset_types, draft.type_id || null).split(" › ")[0] === ITEM_PARENT;
+  !!draft.slot_id || [data.item_type_id, ...data.item_slots.map((slot) => slot.type_id)]
+    .some((id) => typesUnder(data.asset_types, id).has(draft.type_id));
 
 function AssetDrawer({ data, drawer, act, open, still, onClose }: ItemDrawerProps & { drawer: DrawerOf<"asset"> }): JSX.Element {
   const found = data.assets.find((a) => a.id === drawer.id);

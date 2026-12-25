@@ -24,33 +24,34 @@ export function Field({ label, hint = "", as = "div", children }: FieldProps): J
     : <div class="knob cat-field">{head}{children}</div>;
 }
 
-type StatusFieldProps = { value: string; onChange: (status: string) => void; none?: string | null };
+type StatusFieldProps = { value: string; onChange: (status: string) => void; none?: string | null; mixed?: boolean };
 
-// `none` adds a first option for no status of its own (an asset falls back to its type's).
-export function StatusField({ value, onChange, none = null }: StatusFieldProps): JSX.Element {
+// `none` adds a first option for no status of its own (an asset falls back to its type's);
+// `mixed` when what it is for has several (the value is then "").
+export function StatusField({ value, onChange, none = null, mixed = false }: StatusFieldProps): JSX.Element {
   return (
     <Field label={t("status")}>
-      <SelectBox label={t("status")} value={value} placeholder={none || undefined}
+      <SelectBox label={t("status")} value={value} placeholder={none || (mixed ? t("mixed") : undefined)}
         options={none ? [{ value: "", label: none }, ...STATUS_OPTIONS] : STATUS_OPTIONS}
         onChange={(e) => onChange(e.currentTarget.value)} /></Field>
   );
 }
 
-type PriorityFieldProps = { value: string; onChange: (priority: string) => void; wide?: boolean };
+type PriorityFieldProps = { value: string; onChange: (priority: string) => void; wide?: boolean; mixed?: boolean };
 
-export function PriorityField({ value, onChange, wide = false }: PriorityFieldProps): JSX.Element {
+export function PriorityField({ value, onChange, wide = false, mixed = false }: PriorityFieldProps): JSX.Element {
   return (
-    <Field label={t("priority")}>
+    <Field label={t("priority")} hint={mixed ? t("mixed") : ""}>
       <Segmented wide={wide} label={t("priority")} value={value} onChange={onChange} options={PRIORITIES.map((p) => [p.id, p.label])} /></Field>
   );
 }
 
-type NotesFieldProps = { value: string; onChange: (notes: string) => void; label?: string; rows?: number };
+type NotesFieldProps = { value: string; onChange: (notes: string) => void; label?: string; rows?: number; placeholder?: string };
 
-export function NotesField({ value, onChange, label = t("notes"), rows = 3 }: NotesFieldProps): JSX.Element {
+export function NotesField({ value, onChange, label = t("notes"), rows = 3, placeholder }: NotesFieldProps): JSX.Element {
   return (
     <Field as="label" label={label}>
-      <TextArea bare className="notes-box" rows={rows} label={label} value={value} onInput={(e) => onChange(e.currentTarget.value)} /></Field>
+      <TextArea bare className="notes-box" rows={rows} label={label} value={value} placeholder={placeholder} onInput={(e) => onChange(e.currentTarget.value)} /></Field>
   );
 }
 

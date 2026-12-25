@@ -468,7 +468,8 @@ Tabs:
   so and offer *a picture I have*.
 - **Assets** (`assets.tsx`): everything that is not a character or a background. Asset types are an
   editable tree (Sprite > Prop > Furniture), each with the status a new asset of that type starts as.
-  An item (filed under Item, or given a slot; looks canvas L2) shows in its drawer its picture with
+  An item (filed under Item, whatever that type is called now (`item_type_id`), or under a type a
+  slot takes, or given a slot; looks canvas L2) shows in its drawer its picture with
   a grip to drag (where a hand holds it), *held in / worn on*, *usually* attached or drawn in, its
   layer, *who holds it* (a chip each, a variation by its full name) and *give it to…* any
   character or variation (`item_fields.tsx`, `POST /catalog/characters/items/save`).
@@ -498,16 +499,17 @@ Tabs:
   (`RemoveAsk`, `fields.tsx`); remove is never in the form.
 
 Drawers (each a `ui/drawer.tsx` `Drawer`): `cell_drawer.tsx` edits one animation of one owner for the directions picked on a compass
-(what is typed applies to the picked directions; nothing is written until save), with a stage strip,
+(what is typed applies to the picked directions; nothing is written until save). The form shows what the picked directions share, a
+field they differ in being empty and saying *mixed*, and only what was changed is sent, so each direction keeps its own of the rest
+(one with nothing saved yet starts on the type's suggested frames and fps). It has a stage strip,
 *open in pick / edit / sheet* (the next stage's step by its name: the sheet and
-animation stages are both the sheet step), and once every stage is reached *mark approved*.
+animation stages are both the sheet step), and once every stage is reached *mark approved*, which changes the status alone.
 `item_drawer.tsx` does the same for a background or an asset. `link_field.tsx` attaches a file the
 workbench already holds, by pointer only: a library entry or a frame set of a known project; choosing
 is the shared picker (`pickers.md`) with library and frame sets, starred first, and nothing is linked until *use*; a target that is gone
-shows as broken, never dropped. `portrait.ts` reads the library once so a star shows everywhere.
+shows as broken, never dropped. `portrait.ts` holds the library once so a star shows everywhere; views that mount together share one read.
 The cell drawer also has a *sheet* and an *animation* link (`kinds` narrows the picker to that library
-kind); with directions that differ it says so, and a link is sent only once changed, so saving
-several directions keeps each one's own.
+kind); with directions that differ it says so.
 
 **Change view** (`shared/rotate_dialog.tsx`, *rotate* in the code, as in the [assets](assets.md)): a character with a
 portrait has a *make ▾* menu beside the portrait's *change* (moves canvas 2026-11-02,
@@ -603,7 +605,8 @@ held back with how to export it anyway. *in the game* is the plan's `write` for 
 list would, under the filter it names. The second tab is the manifest the export keeps. The right
 column (320), in the order it is decided: engine (those that write sheets, from
 `GET /levels/engines.json?writes=sheet`: Godot, Unity; then plain), as chips captioned *engine*, the
-chosen one's hint saying what it writes (*each sheet as a SpriteFrames resource*), game folder,
+chosen one's hint saying what it writes (*each sheet as a SpriteFrames resource*), game folder (for Unity with the hint that it is one under
+the project's `Assets/`),
 *files changed since the workbench wrote them* (only while some are, `ConflictChoice`, with how
 many), *also*: frame data (pivots, boxes, points) and an `assets.json` manifest; under *more*
 (`MoreFold`, its line the pattern): the id pattern

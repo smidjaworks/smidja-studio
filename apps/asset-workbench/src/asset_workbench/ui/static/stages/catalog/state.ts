@@ -3,6 +3,7 @@
 // again, so the matrix, the gap list and the counts on the tabs always show the same numbers.
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useLatest } from "../../lib/hooks.js";
 import { useBanner } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
 import { pref, setPref } from "../../lib/prefs.js";
@@ -92,30 +93,37 @@ export type CatalogState = {
   act: Act;
 };
 
+// One read of the catalog, and the game (its folder) it is of.
+type CatalogRead = Pick<CatalogState, "data" | "matrix" | "failed"> & { game: string | null };
+const NOT_READ: CatalogRead = { game: null, data: null, matrix: null, failed: null };
+
 // `enabled` is whether the catalog is the place on show; nothing is fetched while it is not. Each game
-// has its own catalog, so opening another game reads it again.
-export function useCatalog(enabled: boolean): CatalogState {
+// (`game`, its folder) has its own catalog: opening another one shows nothing of the last, on the
+// page or in a dialog that reads it, and reads it again.
+export function useCatalog(enabled: boolean, game: string | null): CatalogState {
   const showBanner = useBanner();
-  const [data, setData] = useState<CatalogData | null>(null);
-  const [matrix, setMatrix] = useState<CoverageMatrix | null>(null);
+  const [read, setRead] = useState<CatalogRead>(NOT_READ);
   const [tab, setTabState] = useState(stored);
-  const [failed, setFailed] = useState<unknown>(null);
+  const latestGame = useLatest(game);
+  const { data, matrix, failed } = read.game === game ? read : NOT_READ;
+  // What was read (or why not) of `asked`, dropped when another game was opened meanwhile.
+  const take = (asked: string | null, next: Partial<CatalogRead>): void => {
+    if (asked === latestGame.current) setRead({ ...NOT_READ, ...next, game: asked });
+  };
 
   // A read that fails with the catalog shown is a toast; with nothing shown yet, the place says it.
   const reload = (): Promise<void> =>
     api.catalog.withCoverage()
-      .then((read) => { setFailed(null); setData(read.data); setMatrix(read.matrix); })
-      .catch((error) => { if (data === null) setFailed(error); else showBanner.error(error); });
+      .then((answer) => take(game, answer))
+      .catch((error) => { if (data === null) take(game, { failed: error }); else showBanner.error(error); });
 
   useEffect(() => {
     if (!enabled) return;
-    setData(null);
-    setMatrix(null);
-    setFailed(null);
+    setRead(NOT_READ);
     api.catalog.withCoverage()
-      .then((read) => { setData(read.data); setMatrix(read.matrix); })
-      .catch(setFailed);
-  }, [enabled]);
+      .then((answer) => take(game, answer))
+      .catch((error) => take(game, { failed: error }));
+  }, [enabled, game]);
 
   const act: Act = (promise, message) =>
     promise

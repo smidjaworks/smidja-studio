@@ -754,17 +754,22 @@ class Boards:
             state["active"] = board_id
             return self._save(state)
 
+    def check_room(self) -> None:
+        """Refused (``board.limit_reached``) when the game holds all the boards it may: asked by
+        whatever keeps a board's files before the board is made."""
+        if len(self.state()["boards"]) >= MAX_BOARDS:
+            raise Invalid(
+                "board.limit_reached",
+                "a game holds at most {max} boards; remove one first",
+                max=MAX_BOARDS,
+            )
+
     def create(self, name: str = "", copy_of: str | None = None, doc: dict | None = None) -> dict:
         """A new board, made the active one: empty, a copy of ``copy_of``'s things, or ``doc``
         (a board brought back from its zip)."""
         with self._lock:
+            self.check_room()
             state = self.state()
-            if len(state["boards"]) >= MAX_BOARDS:
-                raise Invalid(
-                    "board.limit_reached",
-                    "a game holds at most {max} boards; remove one first",
-                    max=MAX_BOARDS,
-                )
             if doc is not None:
                 source = doc
             else:
@@ -834,12 +839,7 @@ class Boards:
             row = next((r for r in state["removed"] if r["id"] == board_id), None)
             if row is None:
                 raise Missing("board.not_removed", "no removed board {id}", id=board_id)
-            if len(state["boards"]) >= MAX_BOARDS:
-                raise Invalid(
-                    "board.limit_reached",
-                    "a game holds at most {max} boards; remove one first",
-                    max=MAX_BOARDS,
-                )
+            self.check_room()
             state["removed"].remove(row)
             names = {b["name"] for b in state["boards"]}
             state["boards"].append(

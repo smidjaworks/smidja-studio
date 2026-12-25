@@ -53,7 +53,8 @@ class GalleryService:
         self._rules = None
         self._db = db
 
-    def _entries(self) -> list[dict]:
+    def entries(self) -> list[Entry]:
+        """The kept entries as they were recorded: nothing here asks the disk."""
         with self._db.reading() as session:
             return [] if session is None else LibraryRepository(session).entries()
 
@@ -64,7 +65,7 @@ class GalleryService:
         stills. `kind` keeps only entries of that kind.
         """
         entries = []
-        for entry in self._entries():
+        for entry in self.entries():
             resolved = {**entry, **marks_of(entry)}
             resolved["kind"] = entry.get("kind", "still")
             if kind is not None and resolved["kind"] != kind:

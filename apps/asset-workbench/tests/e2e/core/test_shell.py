@@ -268,6 +268,34 @@ def test_another_game_in_this_window_keeps_the_place_shown(workbench, page, tmp_
     expect(page).to_have_url(re.compile(rf"/games/{other}/"))
 
 
+def test_another_game_in_this_window_shows_its_own_catalog_and_levels(workbench, page, tmp_path):
+    add_project(workbench, tmp_path / "meadow")
+    _, area = post_json(
+        workbench.base, "/catalog/areas/save", {"name": "Whispering Woods", "kind": "biome"}
+    )
+    open_stage(page, workbench, "prompts")
+    first = shown_game(page).inner_text()
+    page.locator(".place-catalog").click()
+    page.get_by_role("tab", name=re.compile("^backgrounds")).click()
+    expect(page.locator(".cat-detail h2")).to_have_text("Whispering Woods")
+
+    switch_game(page, "meadow")
+    expect(shown_game(page)).to_have_text("meadow")
+    expect(page.locator(".cat-item").filter(has_text="Whispering Woods")).to_have_count(0)
+    expect(page.locator(".cat-detail")).to_be_visible()
+
+    switch_game(page, first)
+    expect(page.locator(".cat-detail h2")).to_have_text("Whispering Woods")
+    page.locator(".place-levels").click()
+    page.evaluate(f"location.hash = '#/levels?level={area['id']}'")
+    expect(page.locator(".lv-title")).to_have_text("Whispering Woods")
+
+    # The level open is the first game's: the other shows its list, which is empty.
+    switch_game(page, "meadow")
+    expect(page.get_by_text("no levels yet")).to_be_visible()
+    expect(page).not_to_have_url(re.compile("level="))
+
+
 def test_generate_shows_its_steps_edit_and_sheet_are_places_and_generate_comes_back_to_its_step(
     workbench, page
 ):

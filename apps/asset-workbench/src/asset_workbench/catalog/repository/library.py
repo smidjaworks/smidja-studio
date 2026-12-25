@@ -23,8 +23,10 @@ from __future__ import annotations
 from collections.abc import Callable, Collection, Mapping
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
+from typing import TypeAlias
 
 from sqlalchemy import ColumnElement, func, literal_column, not_, or_
+from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, select
 
 from sprite_workbench.web.errors import Invalid, Missing
@@ -35,6 +37,7 @@ from .. import library_query
 from ..db import LibraryEntry
 from ..db.base import now
 from .framesets import catalog_root
+from .part import folded
 from .prompt_outputs import PromptOutputRepository
 from .tags import Owner, Source, TagRepository, has_tag
 
@@ -63,7 +66,7 @@ def _extra(path: str):
 TAB = _extra("$.tab")
 RUN = _extra("$.run")
 WORKFLOW = _extra("$.params.workflow")
-PIPELINE = func.lower(func.coalesce(WORKFLOW, ""))
+PIPELINE = folded(func.coalesce(WORKFLOW, ""))
 SEED = _extra("$.seed")
 WIDTH = func.coalesce(_extra("$.width"), _extra("$.params.width"))
 HEIGHT = func.coalesce(_extra("$.height"), _extra("$.params.height"))
@@ -99,6 +102,16 @@ SORTS = {
     ),
     "kept": (col(LibraryEntry.position).asc(),),
 }
+
+
+# A row as a render is matched to it: ``(id, render_id, project_path, state, file)``.
+RenderRow: TypeAlias = tuple[str, str | None, str | None, str, str]
+
+
+def _batches(values: Collection[str], size: int = 500) -> list[list[str]]:
+    """``values``, each once, in lists short enough for one query."""
+    once = list(dict.fromkeys(values))
+    return [once[at : at + size] for at in range(0, len(once), size)]
 
 
 def _read(file: str, root: Path | None) -> str:
@@ -177,6 +190,14 @@ def _local_day_stamps(first: str, last: str) -> tuple[str, str]:
     )
 
 
+def _of_project(name: str) -> ColumnElement[bool]:
+    """The rows of the project ``name`` (folded): found among the projects there are, then by the
+    index, whose ``lower`` alone would miss a capital outside ASCII."""
+    other = aliased(LibraryEntry)
+    key = func.lower(func.coalesce(other.project, literal_column("''")))
+    return PROJECT.in_(select(key).where(folded(key) == name).distinct())
+
+
 def state_conds(
     q: library_query.LibraryQuery, default: tuple[str, ...] | None = (KEPT,)
 ) -> list[ColumnElement[bool]]:
@@ -195,9 +216,9 @@ def _text_conds(q: library_query.LibraryQuery) -> list[ColumnElement[bool]]:
     for word in q.words:
         conds.append(
             or_(
-                func.lower(E.prompt).contains(word, autoescape=True),
-                func.lower(E.label).contains(word, autoescape=True),
-                PROJECT.contains(word, autoescape=True),
+                folded(E.prompt).contains(word, autoescape=True),
+                folded(E.label).contains(word, autoescape=True),
+                folded(E.project).contains(word, autoescape=True),
                 has_tag("library", col(E.id), containing=word),
             )
         )
@@ -206,11 +227,11 @@ def _text_conds(q: library_query.LibraryQuery) -> list[ColumnElement[bool]]:
     for tag in q.not_tags:
         conds.append(not_(has_tag("library", col(E.id), tag)))
     if q.projects:
-        conds.append(or_(*(PROJECT == p for p in q.projects)))  # noqa: SIM300 -- the column first, so it types as SQL
+        conds.append(or_(*(_of_project(p) for p in q.projects)))
     for project in q.not_projects:
-        conds.append(PROJECT != project)  # noqa: SIM300 -- the column first, so it types as SQL
+        conds.append(not_(_of_project(project)))
     for label in q.labels:
-        conds.append(func.lower(E.label).contains(label, autoescape=True))
+        conds.append(folded(E.label).contains(label, autoescape=True))
     return conds
 
 
@@ -229,9 +250,9 @@ def _file_conds(q: library_query.LibraryQuery) -> list[ColumnElement[bool]]:
     for pipeline in q.not_pipelines:
         conds.append(not_(PIPELINE.contains(pipeline, autoescape=True)))
     if q.tabs:
-        conds.append(func.lower(func.coalesce(TAB, "")).in_(q.tabs))
+        conds.append(folded(func.coalesce(TAB, "")).in_(q.tabs))
     if q.runs:
-        conds.append(func.lower(func.coalesce(RUN, "")).in_(q.runs))
+        conds.append(folded(func.coalesce(RUN, "")).in_(q.runs))
     return conds
 
 
@@ -322,16 +343,38 @@ class LibraryRepository:
         held = self.session.exec(select(LibraryEntry.file).where(LibraryEntry.state == KEPT))
         return [_read(file, self.root) for file in held]
 
-    def render_rows(self) -> list[tuple[str, str | None, str | None, str, str]]:
-        """``(id, render_id, project_path, state, file)`` of every row, in any state: what
-        ``features/gallery/assets`` matches a game's renders against (by render and folder, or by file)."""
+    def render_rows(self) -> list[RenderRow]:
+        """Every row, in any state, as ``features/gallery/assets`` matches a game's renders
+        against it (by render and folder, or by file)."""
+        return self._render_rows()
+
+    def render_rows_among(self, render_ids: Collection[str]) -> list[RenderRow]:
+        """The ``render_rows`` of the renders ``render_ids``, and those whose own id is one of
+        them (a row made for such a render is given another)."""
+        found: dict[str, RenderRow] = {}
+        for ids in _batches(render_ids):
+            named = or_(col(LibraryEntry.render_id).in_(ids), col(LibraryEntry.id).in_(ids))
+            found.update({row[0]: row for row in self._render_rows(named)})
+        return list(found.values())
+
+    def render_rows_at(self, files: Collection[str]) -> list[RenderRow]:
+        """The ``render_rows`` holding one of ``files`` (resolved paths)."""
+        return [
+            row
+            for some in _batches(files)
+            for row in self._render_rows(
+                col(LibraryEntry.file).in_([form for f in some for form in _forms(f, self.root)])
+            )
+        ]
+
+    def _render_rows(self, *conds: ColumnElement[bool]) -> list[RenderRow]:
         stmt = select(
             LibraryEntry.id,
             LibraryEntry.render_id,
             PROJECT_PATH,
             LibraryEntry.state,
             LibraryEntry.file,
-        )
+        ).where(*conds)
         return [
             (i, render, self._folder(project), state, _read(file, self.root))
             for i, render, project, state, file in self.session.exec(stmt).all()

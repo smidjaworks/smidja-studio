@@ -460,6 +460,7 @@ ErrorCode:
     - catalog.type_under_itself
     - catalog.dump.not_a_dump
     - catalog.dump.no_tables
+    - catalog.dump.newer
     - catalog.dump.bad_row
     - prompts.too_long
     - prompts.lyrics_too_long

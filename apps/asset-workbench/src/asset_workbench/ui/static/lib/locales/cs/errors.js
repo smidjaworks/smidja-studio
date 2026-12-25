@@ -200,6 +200,7 @@ export default {
   "catalog.directions_unknown": "directions musí být jedno z: {allowed}",
   "catalog.view_unknown": "pohled musí být jeden z: {allowed}",
   "catalog.dump.bad_row": "řádek {table} ve výpisu je chybný: {reason}",
+  "catalog.dump.newer": "ten výpis pochází z novější verze aplikace",
   "catalog.dump.no_tables": "ten výpis nemá žádné tabulky",
   "catalog.dump.not_a_dump": "to není výpis katalogu",
   "catalog.duplicate": "{what} už existuje",

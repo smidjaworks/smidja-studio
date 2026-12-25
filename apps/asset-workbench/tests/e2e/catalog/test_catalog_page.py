@@ -178,6 +178,66 @@ def test_one_direction_of_a_cell_can_be_set_by_itself_and_the_cell_shows_the_low
     assert [(a["direction"], a["status"]) for a in saved] == [("left", "approved")]
 
 
+def test_directions_changed_together_keep_what_each_has_of_its_own(workbench, page):
+    from PIL import Image
+
+    from e2e.catalog.test_catalog_sheets import built
+
+    goblin, kinds = built(workbench, directions=2)
+    # Every stage of the left one's frame set is reached; the right one has no frame set.
+    for folder in ("picked", "cutouts"):
+        made = workbench.project / "out" / folder / "deer-walk"
+        made.mkdir(parents=True, exist_ok=True)
+        Image.new("RGBA", (8, 8), (200, 80, 40, 255)).save(made / "frame_001.png")
+    slot = {"character_id": goblin, "anim_type_id": kinds["idle"]}
+    for own in (
+        {"directions": ["left"], "status": "in_progress", "frames": 6},
+        {"directions": ["right"], "status": "planned", "frames": 4, "source": None},
+    ):
+        assert post_json(workbench.base, "/catalog/animations/save", {**slot, **own})[0] == 200
+
+    def saved():
+        rows = get_json(workbench.base, "/catalog.json")["animations"]
+        return {
+            a["direction"]: (
+                a["status"],
+                a["frames"],
+                a["source"] and a["source"]["ref"],
+                a["notes"],
+            )
+            for a in rows
+            if a["character_id"] == goblin and a["anim_type_id"] == kinds["idle"]
+        }
+
+    open_catalog(workbench, page)
+    page.get_by_role("button", name=re.compile("Moss Imp idle")).click()
+    drawer = page.get_by_role("dialog", name="Moss Imp idle")
+    status = drawer.get_by_role("combobox", name="status", exact=True)
+    expect(status).to_contain_text("mixed")
+    expect(drawer.get_by_role("textbox", name="frames", exact=True)).to_have_value("")
+    # The form follows the directions picked.
+    drawer.get_by_role("button", name=re.compile("^right")).click()
+    expect(status).to_contain_text("in progress")
+    expect(drawer.get_by_role("textbox", name="frames", exact=True)).to_have_value("6")
+    drawer.get_by_role("button", name=re.compile("^right")).click()
+
+    drawer.get_by_role("textbox", name="notes").fill("tail up")
+    drawer.get_by_role("button", name="save 2 directions").click()
+    expect(drawer).to_have_count(0)
+    assert saved() == {
+        "left": ("in_progress", 6, "deer-walk", "tail up"),
+        "right": ("planned", 4, None, "tail up"),
+    }
+
+    page.get_by_role("button", name=re.compile("Moss Imp idle")).click()
+    drawer.get_by_role("button", name="mark approved").click()
+    expect(drawer).to_have_count(0)
+    assert saved() == {
+        "left": ("approved", 6, "deer-walk", "tail up"),
+        "right": ("approved", 4, None, "tail up"),
+    }
+
+
 def test_removing_a_requirement_in_the_page_keeps_it_visible_as_extra_when_work_exists(
     workbench, page
 ):
@@ -250,7 +310,8 @@ def test_a_layer_preset_applied_to_an_area_fills_its_layers_and_one_can_be_appro
     """backgrounds is the catalog's frame (TODO canvas 2026-12-19, ok-k4): the areas in the list,
     the chosen one's layers in the table, its form under them; coverage's backgrounds switch is the
     matrix of every area against every layer (ok-k7)."""
-    post_json(workbench.base, "/catalog/areas/save", {"name": "Whispering Woods", "kind": "biome"})
+    for name in ("Whispering Woods", "Amber Caves"):
+        post_json(workbench.base, "/catalog/areas/save", {"name": name, "kind": "biome"})
     open_catalog(workbench, page, "backgrounds")
 
     expect(page.locator(".cat-detail h2")).to_have_text("Whispering Woods")
@@ -272,6 +333,10 @@ def test_a_layer_preset_applied_to_an_area_fills_its_layers_and_one_can_be_appro
     row = page.locator(".cat-r[role=row]").filter(has_text="Whispering Woods")
     expect(row.locator(".cat-pct")).to_contain_text("1 / 5")
     expect(row.get_by_role("button", name="Whispering Woods sky: approved")).to_be_visible()
+
+    # An area's name opens that area, not the first of the list.
+    page.get_by_role("button", name="Amber Caves", exact=True).click()
+    expect(page.locator(".cat-detail h2")).to_have_text("Amber Caves")
 
 
 def test_an_asset_is_added_under_a_type_and_given_an_animation(workbench, page):
@@ -297,6 +362,32 @@ def test_an_asset_is_added_under_a_type_and_given_an_animation(workbench, page):
     assets = get_json(workbench.base, "/catalog.json")
     assert [a["name"] for a in assets["assets"]] == ["Lantern"]
     assert [(a["status"], a["direction"]) for a in assets["animations"]] == [("in_progress", "")]
+
+
+def test_an_asset_filed_under_weapon_is_an_item_a_character_can_be_given(workbench, page):
+    goblin, _kinds = enemy(workbench, directions=1)
+    open_catalog(workbench, page, "assets")
+
+    page.locator(".cat-item").filter(has_text="Weapon").click()
+    page.get_by_role("button", name=re.compile(r"^\+?\s*asset$")).first.click()
+    drawer = page.get_by_role("dialog", name="New asset")
+    drawer.get_by_label("name", exact=True).fill("Oak staff")
+    pick(drawer, "asset type", "no type")
+    expect(drawer.get_by_role("combobox", name="held in / worn on")).to_have_count(0)
+    pick(drawer, "asset type", "Sprite › Item › Weapon")
+    pick(drawer, "held in / worn on", "main hand")
+    drawer.get_by_role("button", name="add", exact=True).click()
+
+    drawer = page.get_by_role("dialog", name="Oak staff")
+    drawer.get_by_role("button", name="give it to…").click()
+    page.get_by_role("menuitem", name="Moss Imp").click()
+    expect(page.locator(".toast", has_text="gave Oak staff")).to_be_visible()
+    expect(drawer.locator(".cat-chips").get_by_text("Moss Imp")).to_be_visible()
+
+    catalog = get_json(workbench.base, "/catalog.json")
+    [staff] = catalog["assets"]
+    [holder] = [c for c in catalog["characters"] if c["id"] == goblin]
+    assert [held["asset_id"] for held in holder["items"]] == [staff["id"]]
 
 
 def setup_rows(page, table):

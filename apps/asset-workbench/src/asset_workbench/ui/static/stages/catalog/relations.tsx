@@ -66,7 +66,7 @@ function RelationsSide({ data, act, map }: SideProps): JSX.Element {
     const { from = "", to = "" } = map.relating;
     return <RelateForm key={`${from}-${to}`} data={data} act={act} initial={map.relating} onDone={() => map.setRelating(null)} onSaved={map.pick} />;
   }
-  if (chosen) return <TieEditor key={chosen.id + chosen.updated} data={data} act={act} relation={chosen} onGone={() => map.pick(null)} />;
+  if (chosen) return <TieEditor key={chosen.id} data={data} act={act} relation={chosen} onGone={() => map.pick(null)} />;
   return <CastList map={map} />;
 }
 

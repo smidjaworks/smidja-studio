@@ -6,6 +6,7 @@ what a test sees is what the service did.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from contextlib import closing
 
@@ -14,7 +15,7 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
-from conftest import PerCall
+from conftest import PerCall, refused
 from sqlalchemy import event, func, inspect, text
 from sqlmodel import SQLModel, select
 
@@ -797,6 +798,37 @@ def test_a_dump_that_is_wrong_changes_nothing(catalog):
         )
 
     assert catalog.snapshot() == before
+
+
+@pytest.mark.parametrize(
+    "change, code",
+    [
+        (lambda d: d["tables"]["areas"][0].update(position="tall"), "catalog.dump.bad_row"),
+        (lambda d: d["tables"].update(characters=None), "catalog.dump.bad_row"),
+        (lambda d: d["tables"].update(areas={"id": "x"}), "catalog.dump.bad_row"),
+        (lambda d: d["tables"].update(areas=["x"]), "catalog.dump.bad_row"),
+        (lambda d: d.update(version=2), "catalog.dump.newer"),
+    ],
+)
+def test_a_damaged_dump_is_refused_and_leaves_the_catalog(catalog, change, code):
+    make_enemy(catalog)
+    catalog.save_area({"name": "Woods"})
+    before, dump = catalog.snapshot(), json.loads(json.dumps(catalog.dump(), default=str))
+    change(dump)
+
+    refused(code, catalog.restore, dump, overwrite=True)
+
+    assert catalog.snapshot() == before
+
+
+def test_a_dump_from_before_a_table_was_made_restores(catalog):
+    make_enemy(catalog)
+    dump = json.loads(json.dumps(catalog.dump(), default=str))
+    del dump["tables"]["quests"], dump["version"]
+
+    catalog.restore(dump, overwrite=True)
+
+    assert [c["name"] for c in catalog.snapshot()["characters"]] == ["Moss Imp"]
 
 
 def test_the_summary_counts_what_is_there_and_what_is_open(catalog):

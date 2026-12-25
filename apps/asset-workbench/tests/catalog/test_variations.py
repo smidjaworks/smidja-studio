@@ -5,12 +5,13 @@ shares, its routes, its export names and ``give_item``."""
 from __future__ import annotations
 
 import pytest
-from conftest import PerCall, get_json, post_json
+from conftest import PerCall, get_json, make_set, post_json
 
 from asset_workbench.catalog import coverage, family, seed
 from asset_workbench.catalog.repository import CatalogRepository
 from asset_workbench.features.catalog.catalog_service import CatalogService
 from asset_workbench.services.catalog_database import CatalogDatabase
+from asset_workbench.set_rows import SetRows
 
 
 @pytest.fixture
@@ -69,6 +70,8 @@ def test_a_new_catalog_offers_the_slots_and_the_kinds_of_item(catalog):
     assert {kinds[n]["parent_id"] for n in ("Weapon", "Accessory", "Outfit")} == {
         kinds["Item"]["id"]
     }
+    # The page knows an item by this id, whatever the type is called.
+    assert data["item_type_id"] == kinds["Item"]["id"]
     assert "looks" not in data
 
 
@@ -304,6 +307,26 @@ def test_the_matrix_of_an_empty_catalog_has_no_rows():
 
 
 # ---- over HTTP --------------------------------------------------------------------------------
+
+
+def test_a_set_that_is_a_new_variations_portrait_is_the_variations(workbench):
+    make_set(workbench.project, "fire")
+    rows = SetRows(workbench.project)
+    assert rows.made("fire", {"made_how": "render"}) is not None
+    _, fox = post_json(workbench.base, "/catalog/characters/save", {"name": "Snow Fox"})
+
+    status, made = post_json(
+        workbench.base,
+        "/catalog/characters/variation",
+        {
+            "base_id": fox["id"],
+            "name": "Fire form",
+            "portrait": {"kind": "frameset", "ref": "fire", "project": str(workbench.project)},
+        },
+    )
+
+    assert status == 200, made
+    assert rows.by_name()["fire"]["character_id"] == made["id"]
 
 
 def test_variations_and_items_over_http(workbench):

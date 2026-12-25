@@ -15,7 +15,7 @@ file changed in the game) stays the host's; writing into a game's folder is work
 
 | Module                       | What it gives                                                               |
 | ---------------------------- | --------------------------------------------------------------------------- |
-| `sheet.py`                   | `Sheet`, `Frame`, `Animation` (TypedDicts), `played`, `whole_sheet`, `DEFAULT_FPS` |
+| `sheet.py`                   | `Sheet`, `Frame`, `Animation` (TypedDicts), `played`, `whole_sheet`, `sheet_of` (an atlas cut to what the model describes), `DEFAULT_FPS` |
 | `level.py`                   | `Level`, `Layer`, `TileLayer`, `LevelSheet`, `Sprite`, `Prop`, `Marker` (TypedDicts), `LEVEL_VERSION` |
 | `adapter.py`                 | `Adapter(name, label, sheet, level, recognises, marks)`, `SheetWriter(file_of, render)`, `LevelWriter(pictures, render, reference=by_path)`, `LevelFiles`, `MarkWriter(write, read)` (what the host says of a file, kept in it), `Registry`, `level_path(folder, ending)` (a level's own file, named after its folder) |
 | `schema/sheet.schema.json`   | the sheet's JSON Schema (draft 2020-12), version `SCHEMA_VERSION`           |
@@ -26,7 +26,8 @@ file changed in the game) stays the host's; writing into a game's folder is work
 The atlas sprite-packer writes beside its png: pixels, y down, origin at the sheet's top left.
 A frame is its rectangle on the sheet and the frame it was cut from (`source`: full size and
 where the trimmed rectangle sat); an animation plays frames by index, each for its
-milliseconds, `loop` times (`0` for forever). Other keys are kept and ignored.
+milliseconds, `loop` times (`0` for forever). Other keys are kept and ignored; a host putting an
+atlas in a file that leaves this computer cuts it with `sheet_of`, since they may name local folders.
 
 ## A level
 

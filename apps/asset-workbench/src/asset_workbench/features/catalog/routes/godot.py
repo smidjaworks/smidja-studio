@@ -8,9 +8,12 @@ project (``export.not_engine_project``).
 
 from __future__ import annotations
 
+from typing import cast
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
+from ....catalog.rows import Snapshot
 from ....services.gallery_service import GalleryService
 from ....services.registry import Registry
 from ....studio import Studio
@@ -27,9 +30,10 @@ BASE = "/catalog/export/godot"
 def _catalog(
     service: CatalogService, registry: Registry, gallery: GalleryService
 ) -> godot_sync.Catalog:
+    snapshot = service.snapshot()
     return godot_sync.Catalog(
-        rows=service.rows(),
-        snapshot=service.snapshot(),
+        rows=cast(Snapshot, snapshot),
+        snapshot=snapshot,
         level_of=service.level,
         registry=registry,
         picture_of=level_export.picture_files(registry, gallery),

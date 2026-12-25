@@ -218,6 +218,7 @@ def export_board(
 def import_board(body: BoardZipBody, studio: Studio = Depends(get_studio)) -> dict:
     """A board file (``.smidjaboard``) or board zip brought back as a new board, made the active one; its pictures become the game's."""
     checked = uploads.read(uploads.BOARD_FILES, body.name, body.data, _no_board_file)
+    studio.boards.check_room()  # before its pictures are kept
     name, doc = read_board_zip(checked.data, studio.boards.keep_picture)
     return studio.boards.create(name or Path(body.name).stem[:60], doc=doc)
 

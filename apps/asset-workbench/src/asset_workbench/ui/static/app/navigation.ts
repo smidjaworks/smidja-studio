@@ -30,6 +30,9 @@ export type Lineage = Omit<CatalogLineage, "set"> & { set?: string; sheet?: stri
 // A palette hit, with what was typed to find it.
 type PaletteHit = Schema<"SearchHit"> & { q?: string };
 
+// What the address had open of the game left: another game has no such level, quest or dialog.
+const LAST_GAMES = { level: null, quest: null, dialog: null };
+
 // Opening and closing projects. `keepPlace` stays in the place shown (a tab chosen); otherwise the
 // project's steps come up. `name` is a step asked for by the address; it wins over the one the
 // project was last on.
@@ -45,15 +48,15 @@ function projectOpeners(core: ShellCore) {
     if (name) core.steps.setStage(id, name);
     projects.refresh();
   };
-  const openEntry = (id: string, name?: string | null, keepPlace = false) => {
+  const openEntry = (id: string, name?: string | null, keepPlace = false, isAnother = false) => {
     workingWhile(showBanner, t("opening the game…"), api.projects.open(id))
-      .then((answer) => landOn(answer, id, name ?? core.steps.stageById[keyOf(id)], keepPlace))
+      .then((answer) => { if (isAnother) setHashParams(LAST_GAMES); return landOn(answer, id, name ?? core.steps.stageById[keyOf(id)], keepPlace); })
       .catch((error) => showBanner.error(error));
   };
   return {
     landOn, openEntry,
     // Another game in this window, as a game tab did: the place shown stays unless a step is asked for.
-    openHere: (id: string, step?: string | null) => openEntry(id, step, !step),
+    openHere: (id: string, step?: string | null) => openEntry(id, step, !step, true),
     // A game taken off the list, opened again with the label and output folder it had.
     reopen: (entry: { path: string; label: string; output_root?: string | null }) => {
       workingWhile(showBanner, t("opening {name}…", { name: entry.label }),

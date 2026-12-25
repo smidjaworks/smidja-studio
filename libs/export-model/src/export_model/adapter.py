@@ -135,7 +135,3 @@ class Registry:
         if adapter is None or not adapter.writes(kind):
             raise ValueError(f"engine must be one of {', '.join(self.names(kind))}")
         return getattr(adapter, kind)
-
-    def recognising(self, root: Path) -> list[Adapter]:
-        """The adapters whose game folder ``root`` is."""
-        return [a for a in self if a.recognises is not None and a.recognises(Path(root))]

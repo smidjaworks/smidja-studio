@@ -115,6 +115,7 @@ def test_an_export_writes_each_ticked_sheet_with_its_atlas_and_engine_file_and_k
         64,
     ]  # no anchors set: the bottom centre of the frame
     assert atlas["sheet"]["file"] == "idle.png"
+    assert "source" not in atlas  # the frames' folder on this computer stays here
     tres = (game / "moss_imp" / "idle.tres").read_text(encoding="utf-8")
     assert '"name": &"idle"' in tres and 'path="idle.png"' in tres
     manifest = json.loads((game / "assets.json").read_text(encoding="utf-8"))

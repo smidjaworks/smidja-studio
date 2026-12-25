@@ -55,10 +55,16 @@ def asset_types() -> list[dict]:
     return kinds
 
 
+def item_type_id() -> str:
+    """The id of the seeded "Item" type, whatever it is called now: what is filed under it is an
+    item (held or worn)."""
+    return stable_id("asset_type:" + vocab.ITEM_PARENT)
+
+
 def item_types() -> list[dict]:
     """The kinds of item under "Item" (Weapon, Accessory, Outfit), apart from
     ``asset_types()`` because they hang under one of them."""
-    parent = stable_id("asset_type:" + vocab.ITEM_PARENT)
+    parent = item_type_id()
     return [
         {
             "id": stable_id("asset_type:" + name),
@@ -134,5 +140,6 @@ def empty_catalog() -> dict:
         "asset_types": asset_types() + item_types(),
         "assets": [],
         "item_slots": item_slots(),
+        "item_type_id": item_type_id(),
         "game": {"view": None},
     }

@@ -5,7 +5,7 @@ import jsonschema
 import pytest
 from referencing import Registry, Resource
 
-from export_model import KINDS, played, schema_text, whole_sheet
+from export_model import KINDS, played, schema_text, sheet_of, whole_sheet
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -94,3 +94,17 @@ def test_a_level_that_is_not_one_is_refused(spoil):
     spoil(level)
     with pytest.raises(jsonschema.ValidationError):
         _validator("level").validate(level)
+
+
+def test_an_atlas_cut_to_the_model_names_its_picture_and_no_folder(validator):
+    atlas = _atlas()
+    atlas["source"] = {"dir": "D:/frames/walk", "count": 3}
+    atlas["sets"] = [{"set": "walk", "folder": "D:/frames/walk"}]
+
+    cut = sheet_of(atlas, "levels/cave/sprites/fox.png")
+
+    validator.validate(cut)
+    assert set(cut) == {"sheet", "frames", "animations"}
+    assert cut["sheet"] == {**atlas["sheet"], "file": "fox.png"}
+    assert cut["frames"] == atlas["frames"] and cut["animations"] == atlas["animations"]
+    assert "someone" not in json.dumps(cut)

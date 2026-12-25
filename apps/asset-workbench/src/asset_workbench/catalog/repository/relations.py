@@ -130,7 +130,9 @@ class RelationRepository(RepositoryPart):
             item.note = _words(data, "note", MAX_NOTE, "the note")
         if "mutual" in data:
             item.mutual = bool(data["mutual"])
-        self._check_pair(item)
+        # Not flushed first: a second tie the same way would fail the table's own check, unsaid.
+        with self._s.no_autoflush:
+            self._check_pair(item)
         item.updated = now()
         self._s.add(item)
         self._s.flush()

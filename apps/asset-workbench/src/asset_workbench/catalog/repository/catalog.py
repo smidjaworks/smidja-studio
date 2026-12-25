@@ -14,13 +14,14 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any, TypedDict, cast
 
+from pydantic import ValidationError
 from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, SQLModel, col, select
 
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 
-from .. import family, tag_rules, vocab
+from .. import family, seed, tag_rules, vocab
 from ..db import (
     Animation,
     AnimType,
@@ -61,6 +62,9 @@ from .relations import RelationRepository
 from .story import StoryRepository
 from .tags import CATALOG_KINDS, Owner, OwnerKind, TagRepository
 from .variations import VariationRepository, refused_of_variation
+
+# The catalog document's version, raised when an older app could not read what is written.
+DUMP_VERSION = 1
 
 # Every table in dependency order (a parent before its children): the order a restore inserts in.
 TABLES: tuple[type[SQLModel], ...] = (
@@ -573,6 +577,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
                 for a in s.exec(select(Asset).order_by(col(Asset.name))).all()
             ],
             "item_slots": self.item_slot_rows(),
+            "item_type_id": seed.item_type_id(),
             "game": self.game(),
             "character_relations": self.relation_rows(),
         }
@@ -730,8 +735,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         was_named = held.name
         self._apply(item, data, CHARACTER_FIELDS)
         if "portrait" in data:
-            for key, value in link_fields(data["portrait"], "portrait", self._sets).items():
-                setattr(item, key, value)
+            self._set_link(item, "portrait", data["portrait"])
         self._s.add(item)
         self._flush("character", item.name)
         self._sets.repo.claim(cast(Character, item).portrait_set, item.id)
@@ -1242,8 +1246,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
 
     def _link_source(self, item: SQLModel, data: Sent) -> None:
         if "source" in data:
-            for key, value in link_fields(data["source"], "source", self._sets).items():
-                setattr(item, key, value)
+            self._set_link(item, "source", data["source"])
 
     def save_scene(self, data: dict) -> dict:
         """Create or update a scene; sending ``layers`` or ``cues`` replaces that list, leaving it out keeps it."""
@@ -1721,9 +1724,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         before = item.status if not creating else "missing"
         self._apply(item, data, ASSET_FIELDS)
         self.item_fields(item, cast("ItemFieldsSent", data))
-        if "source" in data:
-            for key, value in link_fields(data["source"], "source", self._sets).items():
-                setattr(item, key, value)
+        self._link_source(item, data)
         self._s.add(item)
         self._flush("asset", item.name)
         self._tags("asset", item.id, data.get("tags"))
@@ -1809,28 +1810,28 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
             for name in names
         ]
         tables["tag_rules"] = self.tag_rules()
-        return {"format": "asset-workbench-catalog", "version": 1, "tables": tables}
+        return {"format": "asset-workbench-catalog", "version": DUMP_VERSION, "tables": tables}
 
     def restore(self, document: dict) -> None:
         """Replace everything with a dump's contents; nothing changes if any of it is wrong."""
         if not isinstance(document, dict) or document.get("format") != "asset-workbench-catalog":
             raise Invalid("catalog.dump.not_a_dump", "that is not a catalog dump")
+        version = document.get("version")
+        if isinstance(version, int) and version > DUMP_VERSION:
+            raise Invalid("catalog.dump.newer", "that dump was made by a newer version of the app")
         tables = document.get("tables")
         if not isinstance(tables, dict):
             raise Invalid("catalog.dump.no_tables", "that dump has no tables")
         built: list[tuple[type[SQLModel], list[SQLModel]]] = []
         for model in TABLES:
-            rows = []
-            for entry in tables.get(str(model.__tablename__), []):
+            table = str(model.__tablename__)
+            rows: list[SQLModel] = []
+            for entry in _entries_of(tables, table):
                 try:
-                    rows.append(model(**entry))
-                except Exception as error:  # noqa: BLE001 -- a refusal of one row
-                    raise Invalid(
-                        "catalog.dump.bad_row",
-                        "a {table} row in the dump is wrong: {reason}",
-                        table=model.__tablename__,
-                        reason=str(error),
-                    ) from None
+                    # Validated: a table model made by its constructor takes any type.
+                    rows.append(model.model_validate(entry))
+                except ValidationError as error:
+                    raise _bad_row(table, _why(error)) from None
             built.append((model, rows))
         rules, tags = _dumped_rules(tables), _dumped_tags(tables)
         # The frame sets are not in a dump; deleting the characters sets theirs to null.
@@ -1883,6 +1884,12 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         repo.prune()
 
 
+def _why(error: ValidationError) -> str:
+    """The first thing wrong with a row, as "field: what"."""
+    first = error.errors()[0]
+    return f"{'.'.join(map(str, first['loc']))}: {first['msg']}"
+
+
 def _bad_row(table: str, reason: str) -> Invalid:
     return Invalid(
         "catalog.dump.bad_row",
@@ -1904,10 +1911,11 @@ class DumpedRule(TypedDict):
 
 
 def _entries_of(tables: Mapping[str, object], table: str) -> list[Mapping[str, object]]:
-    """The rows of ``table`` in a dump; a row that is not an object is refused."""
-    entries = tables.get(table)
-    if entries is None:
+    """The rows of ``table`` in a dump, none when it has no such table (an older one's); a table
+    that is there and is no list, or a row that is not an object, is refused."""
+    if table not in tables:
         return []
+    entries = tables[table]
     if not isinstance(entries, list):
         raise _bad_row(table, "the table is not a list")
     found: list[Mapping[str, object]] = []

@@ -29,6 +29,10 @@ FORMAT_VERSION = 1
 PICTURE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".gif")
 # A board zip's pictures are kept as board files; more than a board can hold is refused.
 MAX_ZIP_ENTRIES = boards.MAX_ITEMS + 1
+# What it may unpack to, whatever its packed size says: a picture hardly packs, so a zip within the
+# upload's limit (``uploads.MAX_BOARD_ZIP_BYTES``) that holds a board stays far below.
+MAX_BOARD_JSON_BYTES = 32 * 1024 * 1024
+MAX_UNPACKED_BYTES = 400 * 1024 * 1024
 
 
 @board_format("board")
@@ -64,10 +68,13 @@ def _kept_items(
     raw: dict[str, object],
     keep_picture: Callable[[bytes], dict[str, object]],
 ) -> list[object]:
-    """The board's items, each picture kept; an item whose picture is missing or bad is left out."""
+    """The board's items, as many as a board holds, each picture file kept once; an item whose
+    picture is missing or bad is left out."""
     names = set(archive.namelist())
-    items = []
-    for item in cast("list[object]", raw.get("items") or []):
+    kept: dict[str, object] = {}  # a picture's path in the zip: its source here, None for a bad one
+    items: list[object] = []
+    sent = raw.get("items")
+    for item in cast("list[object]", sent)[: boards.MAX_ITEMS] if isinstance(sent, list) else []:
         if isinstance(item, dict) and boards.is_pictured(item):
             ref = (item.get("source") or {}).get("ref")
             path = PurePosixPath(ref) if isinstance(ref, str) else None
@@ -78,12 +85,28 @@ def _kept_items(
                 or str(path) not in names
             ):
                 continue
-            try:
-                item = {**item, "source": keep_picture(archive.read(str(path)))["source"]}
-            except ValueError:  # no picture after all: left out, as a missing one is
+            name = str(path)
+            if name not in kept:
+                try:
+                    kept[name] = keep_picture(archive.read(name))["source"]
+                except (ValueError, zipfile.BadZipFile):  # no picture after all: left out
+                    kept[name] = None
+            if kept[name] is None:
                 continue
+            item = {**item, "source": kept[name]}
         items.append(item)
     return items
+
+
+def _check_sizes(archive: zipfile.ZipFile) -> None:
+    """Refuse a zip of more files, or of more bytes unpacked, than a board has, by what it says of
+    itself; nothing is unpacked past the size it says."""
+    entries = archive.infolist()
+    if len(entries) > MAX_ZIP_ENTRIES:
+        raise Invalid("board.import.too_many", "that zip holds more than a board can")
+    board = sum(e.file_size for e in entries if e.filename == "board.json")
+    if board > MAX_BOARD_JSON_BYTES or sum(e.file_size for e in entries) > MAX_UNPACKED_BYTES:
+        raise Invalid("board.import.too_large", "that zip is too large to bring back")
 
 
 def read_board_zip(data: bytes, keep_picture: Callable[[bytes], dict]) -> tuple[str, dict]:
@@ -100,8 +123,7 @@ def read_board_zip(data: bytes, keep_picture: Callable[[bytes], dict]) -> tuple[
             "that is no board file; a board is brought back from its .smidjaboard or board zip",
         ) from None
     with archive:
-        if len(archive.infolist()) > MAX_ZIP_ENTRIES:
-            raise Invalid("board.import.too_many", "that zip holds more than a board can")
+        _check_sizes(archive)
         try:
             raw = json.loads(archive.read("board.json"))
         except KeyError:
@@ -109,7 +131,7 @@ def read_board_zip(data: bytes, keep_picture: Callable[[bytes], dict]) -> tuple[
                 "board.import.no_board",
                 "that zip holds no board.json; export a board as a board zip first",
             ) from None
-        except ValueError:
+        except (ValueError, zipfile.BadZipFile):
             raise Invalid(
                 "board.import.unreadable", "the zip's board.json could not be read"
             ) from None
