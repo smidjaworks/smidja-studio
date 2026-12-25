@@ -504,7 +504,14 @@ PROMPT_FILES = re.compile(
 PROJECT = re.compile(r"^((?:apps|tools|libs|schemas)/[^/]+)/(.*)$")
 
 # The scripts asset-workbench's core tests load (test_affected.py, test_release.py, ...).
-TESTED_SCRIPTS = re.compile(r"^scripts/(affected-tests|docker_tests|release|site-publish)\.py$")
+TESTED_SCRIPTS = re.compile(
+    r"^scripts/(affected-tests|docker_tests|release|release-sources|site-publish)\.py$"
+)
+
+# What the setup carries of others, which test_release_sources.py holds against each other.
+SETUP_CARRIES = re.compile(
+    r"^THIRD_PARTY_NOTICES\.md$|^apps/asset-workbench/installer/(licenses/|runtime\.lock$)"
+)
 
 # And those its ui tests load (test_design_system.py).
 DESIGN_SCRIPTS = re.compile(r"^scripts/design-(tokens|system-artifact)\.py$")
@@ -638,7 +645,7 @@ def _plan_wb(runs, rest, full):
     elif rest.startswith("branding/"):
         _areas(runs, WB, {"core"})  # the anvil's sheet, tests/core/test_anvil_sheet.py
     elif rest.startswith("installer/") or rest == "Taskfile.yml":
-        return  # no test reads them
+        return  # no test reads them (SETUP_CARRIES went before)
     else:
         _whole(runs, WB)
 
@@ -665,7 +672,7 @@ def _plan_path(runs, notes, path, full):
         # The app serves the built guide: its help lines and the headings a "?" opens at.
         _areas(runs, WB, PAGE | {"core"} if full else PAGE)
         return
-    if TESTED_SCRIPTS.match(path):
+    if TESTED_SCRIPTS.match(path) or SETUP_CARRIES.match(path):
         _areas(runs, WB, {"core"})
         return
     if DESIGN_SCRIPTS.match(path):

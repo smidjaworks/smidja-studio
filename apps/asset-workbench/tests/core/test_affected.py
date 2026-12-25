@@ -167,6 +167,9 @@ def test_any_change_of_python_runs_the_tests_that_read_the_whole_source(full: bo
 
 def test_what_one_area_holds_runs_that_area_alone():
     assert areas(f"{WB}/installer/build.ps1", f"{WB}/Taskfile.yml") == set()
+    assert areas(f"{WB}/installer/licenses/opus.txt") == {"core"}
+    assert areas("THIRD_PARTY_NOTICES.md") == {"core"}
+    assert areas("scripts/release-sources.py") == {"core"}
     assert areas(f"{WB}/branding/smidja-studio/anvil_sheet.py") == {"core"}
     assert areas(f"{SRC}/platforms/linux.py") == {"core", "guard"}
     assert areas(f"{SRC}/agent_words.py") >= {"core", "make"}

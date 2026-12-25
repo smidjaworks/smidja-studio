@@ -48,6 +48,10 @@ regexes = [
     '''^git@github\.com$''',
 ]
 
+[[rules.allowlists]]
+description = "Licence texts name their authors as they wrote them"
+paths = ['''(^|/)installer/licenses/[^/]+\.txt$''']
+
 [[allowlists]]
 description = "Lockfiles hold hashes, not secrets; media are binary"
 paths = [
