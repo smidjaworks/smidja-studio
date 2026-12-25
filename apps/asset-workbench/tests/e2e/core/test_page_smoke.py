@@ -575,45 +575,6 @@ def test_writing_prompts_while_a_render_runs_leaves_the_render_and_its_result_al
     expect(page.locator(".rbox img")).to_have_count(8)
 
 
-def test_the_strip_reports_percent_time_left_and_a_slow_count_only_for_counted_jobs(
-    workbench, page
-):
-    page.goto(f"{workbench.base}/")
-    detail = lambda job, idle: page.evaluate(
-        "([job, idle]) => import('/state/progress.js').then((m) => m.stripDetail(job, idle))",
-        [job, idle],
-    )
-    measuring = {
-        "running": True,
-        "stalled": False,
-        "items": [],
-        "total": 1280,
-        "done": 412,
-        "elapsed_ms": 40000,
-    }
-
-    moving = detail(measuring, 1000)
-    assert moving["detail"] == "412 / 1,280 · 32% · about 01:24 left"
-    assert moving["slow"] is False
-
-    stuck = detail(measuring, 21000)
-    assert stuck["slow"] is True and stuck["detail"].endswith("nothing new for 21 s")
-
-    # Too early to trust a rate: the count alone, and nothing is promised.
-    assert detail({**measuring, "elapsed_ms": 1500}, 0)["detail"] == "412 / 1,280"
-    assert detail({**measuring, "done": 0}, 0)["detail"] == "0 / 1,280"
-
-    # A render legitimately spends longer than 20 s on one image, so it is never "slow".
-    rendering = {
-        **measuring,
-        "total": 8,
-        "done": 2,
-        "items": [{"image_index": 0, "status": "running", "step": 7, "steps": 20}],
-    }
-    shown = detail(rendering, 60000)
-    assert shown["slow"] is False and shown["detail"] == "image 3 / 8 · step 7 / 20"
-
-
 def test_a_long_error_still_leaves_the_retry_button_inside_its_tile(workbench, page):
     from conftest import FakeComfyClient
 
@@ -768,19 +729,6 @@ def test_the_render_bar_states_the_cost_and_why_it_cannot_be_pressed(workbench, 
     pick_on_filmstrip(page, 3)  # the selection came back round to the empty row
     expect(bar).to_contain_text("ready")
     expect(bar.get_by_role("button", name="render 16 images")).to_be_enabled()
-
-
-def test_the_cost_line_reads_plainly_and_only_guesses_a_time_from_earlier_images(workbench, page):
-    page.goto(f"{workbench.base}/")
-    cost = lambda *args: page.evaluate(
-        "(args) => import('/stages/generate_bar.js').then((m) => m.costLine(...args))", list(args)
-    )
-
-    assert cost(8, 2, 14)["line"] == "8 prompts × 2 images = 16 renders"
-    assert cost(8, 2, 14)["note"] == "about 4 min, from 14 s each so far"
-    assert cost(1, 1, 20)["line"] == "1 prompt × 1 image = 1 render"
-    assert cost(1, 1, 20)["note"] == "about 20 s, from 20 s each so far"
-    assert cost(8, 2, None)["note"] == ""
 
 
 def test_the_filmstrip_helpers_fill_the_rest_cycle_the_gallery_and_clear(workbench, page, tmp_path):

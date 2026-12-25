@@ -133,27 +133,3 @@ def test_a_drawing_is_drawn_into_and_erased_one_stroke_at_a_time(workbench, page
     _stroke(page, at, [(260, 180), (260, 280)])
     _stroke(page, at, [(730, 490), (730, 530)])
     _saved(workbench.base, lambda b: _ink(b) == [])
-
-
-def test_alt_erases_only_what_is_in_reach_of_a_straight_line(workbench, page):
-    page.goto(workbench.base + "/#/board")
-    answer = page.evaluate(
-        """async () => {
-          const { erase } = await import('/panels/board/ink_model.js');
-          const stroke = { pen: 'pen', colour: '#fff', size: 2, points: [0, 50, 200, 50], pressure: [0, 1] };
-          const items = [{ id: 'i', kind: 'ink', x: 0, y: 0, w: 200, h: 100, vw: 200, vh: 100, strokes: [stroke] }];
-          const at = (x, y) => erase(items, { x, y }, 8, true);
-          const lines = (left) => left.flatMap((item) => item.strokes.map((s) => s.points));
-          const middle = at(100, 50);
-          return {
-            middle: lines(middle), pressure: middle[0].strokes.map((s) => s.pressure), end: lines(at(198, 50)),
-            isUntouched: at(100, 80) === items,
-          };
-        }"""
-    )
-    # The eraser's 8 and half the stroke's 2 reach 9 to each side.
-    assert answer["middle"] == [[0, 50, 91, 50], [109, 50, 200, 50]]
-    assert [len(pressure) for pressure in answer["pressure"]] == [2, 2]
-    assert answer["end"] == [[0, 50, 189, 50]]
-    # Nothing in reach is no change, so no step to undo.
-    assert answer["isUntouched"]

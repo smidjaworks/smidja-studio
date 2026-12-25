@@ -33,7 +33,7 @@ asset-workbench's `docsync.py` (one store and one bus for the process), `feature
   while another rewrites it keeps both changes.
 - **Parity:** `libs/workbench-sync/tests/fixtures/ops.json` holds the cases both copies of the
   rules must answer alike. pytest runs them against the Python copy, and
-  `tests/e2e/core/test_board_sync.py` runs them against the page's copy.
+  `tests/ui/unit/sync_ops.test.ts` runs them against the page's copy, in Node.
 
 ## The store and the bus
 

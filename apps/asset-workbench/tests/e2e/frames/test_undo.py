@@ -1,5 +1,5 @@
 """Undo on pick and animate: Ctrl+Z steps back through the picks and the knobs, Ctrl+Shift+Z and
-Ctrl+Y step forward again, and the history keeps no more states than its limit."""
+Ctrl+Y step forward again. The history itself is checked in tests/ui/unit/history.test.ts."""
 
 from __future__ import annotations
 
@@ -13,72 +13,6 @@ from e2e.frames.test_animate_seam import dot_sheet
 from e2e.frames.test_pick_tray import open_pick, picked
 
 SELECTED = re.compile(r"\bselected\b")
-
-
-def history_run(page, script: str):
-    """Run `script` with `createHistory` from lib/history in scope; its value comes back."""
-    return page.evaluate(
-        "async (script) => { const { createHistory } = await import('/lib/history.js');"
-        " return new Function('createHistory', script)(createHistory); }",
-        script,
-    )
-
-
-def test_the_history_keeps_no_more_states_than_its_limit_and_drops_the_oldest(
-    workbench, page, tmp_path
-):
-    open_pick(workbench, page, tmp_path)
-    result = history_run(
-        page,
-        """
-        const h = createHistory({ limit: 3 });
-        for (let i = 0; i < 6; i++) h.record(i);
-        const full = h.size;
-        const back = [];
-        let state = 6, prev;
-        while ((prev = h.undo(state)) !== undefined) { back.push(prev); state = prev; }
-        return { full, back, after: h.size };
-        """,
-    )
-    assert result["full"] == {"past": 3, "future": 0}
-    assert result["back"] == [5, 4, 3]
-    assert result["after"] == {"past": 0, "future": 3}
-
-
-def test_a_change_after_an_undo_drops_what_could_be_redone(workbench, page, tmp_path):
-    open_pick(workbench, page, tmp_path)
-    result = history_run(
-        page,
-        """
-        const h = createHistory({ limit: 10 });
-        h.record("a"); h.record("b");
-        h.undo("c");
-        const before = h.canRedo;
-        h.record("b2");
-        return { before, after: h.canRedo, size: h.size };
-        """,
-    )
-    assert result == {"before": True, "after": False, "size": {"past": 2, "future": 0}}
-
-
-def test_changes_in_one_group_close_together_are_one_step_and_an_undo_ends_the_group(
-    workbench, page, tmp_path
-):
-    open_pick(workbench, page, tmp_path)
-    result = history_run(
-        page,
-        """
-        const h = createHistory({ limit: 10, mergeMs: 60000 });
-        h.record(1, "fps"); h.record(12, "fps"); h.record(120, "fps");
-        const merged = h.size.past;
-        h.record("x", "loop");
-        const other = h.size.past;
-        const back = h.undo("y");
-        h.record("y", "loop");
-        return { merged, other, back, last: h.size.past };
-        """,
-    )
-    assert result == {"merged": 1, "other": 2, "back": "x", "last": 2}
 
 
 def test_ctrl_z_on_pick_steps_back_through_the_picks_to_the_suggestions_and_ctrl_shift_z_forward(

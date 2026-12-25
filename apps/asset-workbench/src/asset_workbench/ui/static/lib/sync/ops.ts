@@ -4,7 +4,7 @@
 // field the last writer wins; a `set` on an entity not there is ignored, so a removal wins over an
 // edit; a `put` brings one back; a `drop` of one not there does nothing; an `order` puts the ids it
 // names first and the rest after, in the order they had. Both copies answer the cases in
-// libs/workbench-sync/tests/fixtures/ops.json alike (tests/e2e/core/test_board_sync.py).
+// libs/workbench-sync/tests/fixtures/ops.json alike (tests/ui/unit/sync_ops.test.ts).
 
 export type Shape = { collections: ReadonlyArray<string> };
 export type Entity = { id: string; [field: string]: unknown };

@@ -451,25 +451,3 @@ def test_the_level_reads_saved_only_once_its_last_change_is(workbench, page):
     held[1].continue_()
     expect(word).to_have_text("saved")
     assert len(saved_level(workbench, made["area_id"])["markers"]) == 2
-
-
-def test_a_fall_lands_on_the_first_floor_however_fast(workbench, page):
-    page.goto(workbench.base + "/#/levels")
-    missed = page.evaluate(
-        """async () => {
-          const { worldOf, startBody, stepBody } = await import('/panels/level/play_model.js');
-          const floor = 640, missed = [];
-          for (const collision of ['solid', 'one_way']) for (const thick of [1, 4])
-            for (const dt of [1 / 60, 1 / 30, 0.05]) for (let drop = 16; drop <= 600; drop += 1) {
-              const cells = [];
-              for (let y = 0; y < thick; y += 1) for (let x = 0; x < 20; x += 1) cells.push([x, 40 + y, 0, 0]);
-              const level = { w: 320, h: 900, tile: 16, view_w: 320, actor_h: 32, props: [],
-                markers: [{ name: 'spawn', x: 160, y: floor - drop }], tiles: [{ collision, solid: [[0, 0]], cells }] };
-              const world = worldOf(level), body = startBody(level);
-              for (let step = 0; step < 150; step += 1) stepBody(world, body, new Set(), dt, { run: 140, jump: 3 });
-              if (body.y !== floor || !body.isGrounded) missed.push([collision, thick, dt, drop, body.y]);
-            }
-          return missed;
-        }"""
-    )
-    assert missed == []

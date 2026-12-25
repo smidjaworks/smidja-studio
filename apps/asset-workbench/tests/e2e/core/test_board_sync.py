@@ -3,24 +3,13 @@
 
 from __future__ import annotations
 
-import json
 import re
-from pathlib import Path
 
 import pytest
 from conftest import board_change, get_json, note, post_json, put_json, put_op
 from playwright.sync_api import expect
 
 from e2e.conftest import board_until
-
-FIXTURES = (
-    Path(__file__).resolve().parents[5]
-    / "libs"
-    / "workbench-sync"
-    / "tests"
-    / "fixtures"
-    / "ops.json"
-)
 
 
 def _board(base, board="1"):
@@ -35,29 +24,6 @@ def _open(page, base):
 
 def _note_called(page, title):
     return page.locator(".bd-note", has=page.locator("h3", has_text=title))
-
-
-def test_the_page_rules_answer_the_servers_cases(workbench, page):
-    fixtures = json.loads(FIXTURES.read_text(encoding="utf-8"))
-    page.goto(workbench.base + "/#/board")
-    answers = page.evaluate(
-        """async (fixtures) => {
-          const ops = await import('/lib/sync/ops.js');
-          const shape = { collections: fixtures.collections };
-          const cases = fixtures.cases.map((c) => {
-            const done = ops.applyOps(c.before, c.ops, shape);
-            return { name: c.name, ok: ops.same(done.doc, c.after) && done.ignored.length === c.ignored };
-          });
-          const diffs = fixtures.diffs.map((c) => ({
-            name: c.name,
-            ok: ops.same(ops.applyOps(c.before, ops.diffOps(c.before, c.after, shape), shape).doc, c.after),
-          }));
-          return [...cases, ...diffs];
-        }""",
-        fixtures,
-    )
-    assert [a["name"] for a in answers if not a["ok"]] == []
-    assert len(answers) == len(fixtures["cases"]) + len(fixtures["diffs"])
 
 
 def test_a_change_made_elsewhere_lands_ringed_with_a_toast_and_undo_takes_it_off(workbench, page):

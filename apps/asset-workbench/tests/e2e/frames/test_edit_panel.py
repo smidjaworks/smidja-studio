@@ -327,63 +327,6 @@ def test_the_seldom_touched_knobs_wait_behind_more_and_the_size_chip_shows_with_
     expect(panel.locator(".history-item")).to_have_count(1)
 
 
-def test_the_dock_arithmetic_puts_a_saved_layout_right_and_moves_tabs(workbench, page, tmp_path):
-    """ui/panel_tabs.tsx's pure functions, in the page: a stale layout is mended, a move lands where asked."""
-    sprite_set(workbench, tmp_path, count=1)
-    open_stage(page, workbench, "edit")
-    page.locator(".edit-panel .ptabs-strip").first.wait_for()
-    out = page.evaluate(
-        """async () => {
-          const p = await import('/ui/panel_tabs.js');
-          const ids = ['a', 'b', 'c', 'd'];
-          const fallback = { docks: [{ tabs: ['a', 'b'], active: 'a' }, { tabs: ['c', 'd'], active: 'c' }] };
-          const one = (l) => l.docks.map((d) => d.tabs.join('') + ':' + d.active);
-          const start = () => p.conformDocks(null, ids, fallback);
-          const l = await import('/ui/panel_tabs_layout.js');
-          const solo = l.showTab(start(), 'b', true);
-          const low = (layout) => l.laidOut(layout, true).docks.map((d) => (d.folded ? '-' : '+') + d.active);
-          return {
-            low: [low(start()), low(p.showTab(start(), 'd')), low(l.foldedDock(start(), 1, true)), low(l.foldedDock(start(), 0, true)), low(solo)],
-            solo: [l.soloDock(solo), p.shownTabs(solo), one(solo)],
-            soloKept: p.conformDocks(solo, ids, fallback).solo,
-            soloBack: [l.soloDock(l.backToDocks(solo)), p.shownTabs(l.backToDocks(solo))],
-            soloOther: l.pickedTab(solo, 0, 'a').solo && p.conformDocks(l.pickedTab(solo, 0, 'a'), ids, fallback).solo || null,
-            soloElsewhere: p.showTab(solo, 'd').solo || null,
-            soloOneDock: l.soloDock(l.showTab({ docks: [{ tabs: ids, active: 'a' }] }, 'b', true)),
-            soloMenu: l.dockMenuItems(solo, 'b', true)[0].label + ' / ' + l.dockMenuItems(start(), 'b', true)[0].label,
-            soloPicked: l.soloDock(l.pickedFromDockMenu(start(), 'b', 'solo')),
-            empty: one(start()),
-            mended: one(p.conformDocks({ docks: [{ tabs: ['x', 'b', 'b'], active: 'x' }, { tabs: [] }] }, ids, fallback)),
-            within: one(p.moveTab(start(), 'b', { dock: 0, at: 0 })),
-            across: one(p.moveTab(start(), 'a', { dock: 1, at: 1 })),
-            emptied: one(p.moveTab(p.moveTab(start(), 'a', { dock: 1 }), 'b', { dock: 1 })),
-            fresh: one(p.moveTab(start(), 'd', { newDock: 0 })),
-            shown: p.shownTabs(p.showTab({ ...start(), folded: true }, 'd')),
-          };
-        }"""
-    )
-    assert out == {
-        # One dock open at a time: the front tab's, else the first; folding the open one opens the other.
-        "low": [["+a", "-c"], ["-a", "+d"], ["-a", "+c"], ["-a", "+c"], ["+b", "+c"]],
-        "empty": ["ab:a", "cd:c"],
-        "mended": ["bacd:b"],
-        "within": ["ba:b", "cd:c"],
-        "across": ["b:b", "cad:a"],
-        "emptied": ["cdab:b"],
-        "fresh": ["d:d", "ab:a", "c:c"],
-        "shown": ["a", "d"],
-        # A solo tab has the column; the docks themselves are as they were, so going back restores them.
-        "solo": [0, ["b"], ["ab:b", "cd:c"]],
-        "soloKept": "b",
-        "soloBack": [-1, ["b", "c"]],
-        "soloOther": None,
-        "soloElsewhere": None,
-        "soloOneDock": -1,
-        "soloMenu": "back among the docks / take the whole column",
-        "soloPicked": 0,
-    }
-
-
 def test_the_colours_tab_takes_the_whole_column_and_gives_it_back(workbench, page, tmp_path):
     """Make from canvas 2026-11-15, 5B: the colour work is long, so its tab has the panel's height."""
     page.set_viewport_size(TALL)
