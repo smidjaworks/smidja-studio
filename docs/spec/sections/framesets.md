@@ -70,6 +70,8 @@ on one open set ([build](build.md)); this is the overview beside them.
 - **Keys** (the `framesets` scope of the keymap, as the library's `library` scope; rebound in
   settings › keys, the hints read it): arrows move, `x` selects, `del` removes (the selection, else the
   cursor's set, else the opened one), `enter` opens it in place, `esc` closes it, then clears the selection, `- =` size.
+  By source the cursor and the viewer's `[ ]` follow the sets as the groups draw them (`orderedSets`);
+  the tree by character draws no cursor, so there only `esc` answers.
   The key hints sit at the bottom of the view however few cards there are (shared with the library
   and gallery: a body holding `.key-hints` is a column and the bar takes the space left).
 - **Viewer** (`shared/frameviewer.tsx`), the enlarge view's shape: every frame of the set at full

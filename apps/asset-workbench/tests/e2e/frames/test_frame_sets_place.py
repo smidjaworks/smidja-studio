@@ -127,6 +127,34 @@ def test_the_keys_select_open_and_remove_as_in_the_library(workbench, page, tmp_
     assert len([p for p in root.iterdir() if p.is_dir()]) == 1
 
 
+def test_the_cursor_walks_the_sets_as_by_source_draws_them(workbench, page, tmp_path):
+    root = two_sets(workbench, tmp_path)
+    # Made last from the first: by source it stands beside deer, in the list it does not.
+    mirrored = {"name": "zebra", "source": "deer"}
+    assert post_json(workbench.base, "/build/frames/mirror", mirrored)[0] == 200
+    open_sets(page, workbench)
+    layout = page.get_by_role("group", name="layout")
+    layout.get_by_role("button", name="by source").click()
+    tiles = page.locator(".source-group .gallery-tile")
+    expect(tiles).to_have_count(3)
+    page.evaluate("document.activeElement.blur()")
+
+    for at in range(3):
+        page.keyboard.press("ArrowRight")
+        expect(tiles.nth(at)).to_have_class(re.compile(r"\bcursor\b"))
+
+    # The tree draws no cursor, so no key there acts on a set nobody sees.
+    layout.get_by_role("button", name="by character").click()
+    expect(page.get_by_role("list", name="frame sets by character")).to_be_visible()
+    expect(page.locator(".key-hints")).to_have_count(0)
+    page.evaluate("document.activeElement.blur()")
+    page.keyboard.press("Delete")
+    page.keyboard.press("x")
+    expect(page.get_by_role("group", name="selected frame sets")).to_have_count(0)
+    expect(page.get_by_role("alertdialog")).to_have_count(0)
+    assert len([p for p in root.iterdir() if p.is_dir()]) == 3
+
+
 def test_sort_by_size_puts_the_largest_first(workbench, page, tmp_path):
     two_sets(workbench, tmp_path)
     open_sets(page, workbench)
