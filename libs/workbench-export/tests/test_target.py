@@ -133,6 +133,20 @@ def test_a_ledger_from_before_is_read_and_an_unreadable_one_is_empty(tmp_path):
     assert GameFolder(tmp_path).recorded() == {}
 
 
+def test_a_ledger_refused_for_now_stops_the_write_and_stays_as_it_was(tmp_path, monkeypatch):
+    target = GameFolder(tmp_path)
+    target.write(FileSet(files={"a.txt": b"a", "b.txt": b"b"}))
+    before = target.ledger.read_bytes()
+
+    def refuse(path):
+        raise PermissionError(13, "held", str(path))
+
+    monkeypatch.setattr("workbench_export.target.read_text_shared", refuse)
+    with pytest.raises(PermissionError):
+        target.write(FileSet(files={"c.txt": b"c"}))
+    assert target.ledger.read_bytes() == before and not (tmp_path / "c.txt").exists()
+
+
 def test_a_missing_folder_a_ledger_outside_and_an_unknown_choice_are_refused(tmp_path):
     with pytest.raises(ValueError, match="is not a folder"):
         GameFolder(tmp_path / "nowhere")

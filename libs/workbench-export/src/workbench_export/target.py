@@ -22,7 +22,7 @@ import json
 from pathlib import Path
 from typing import Literal, TypedDict, cast
 
-from workbench_fs import write_atomic_bytes
+from workbench_fs import read_text_shared, write_atomic_bytes
 
 from .files import FileSet, data_of, size_of
 from .names import inside
@@ -78,10 +78,12 @@ class GameFolder:
         self.ledger: Path = inside_root
 
     def recorded(self) -> dict[str, str]:
-        """The ledger: each path written, and the hash of what was written there."""
+        """The ledger: each path written, and the hash of what was written there. Empty when there
+        is none or it is no ledger; one that cannot be read now raises, since what is answered here
+        is written back."""
         try:
-            found = json.loads(self.ledger.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+            found = json.loads(read_text_shared(self.ledger))
+        except (FileNotFoundError, NotADirectoryError, ValueError):
             return {}
         files = cast("dict[str, object]", found).get("files") if isinstance(found, dict) else None
         if not isinstance(files, dict):
