@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import type { StateUpdater } from "../../vendor/hooks.module.js";
 import * as api from "./api.js";
 import { useBanner } from "../../ui/banner.js";
+import { beforeProjectChange } from "../../lib/api.js";
 import { useDebounced, useLatestAsk } from "../../lib/hooks.js";
 import { useKnobs } from "./stage_hooks.js";
 import { useHistory, useUndoKeys } from "../../lib/history.js";
@@ -51,6 +52,32 @@ function usePlan(showBanner: ReturnType<typeof useBanner>) {
   return { plan, replan };
 }
 
+// The layers sent a moment after the last change, one send after another. What still waits goes at
+// once before the server opens another set (or makes one of this), and on the way out of the page:
+// sent after, it would be refused as another set's. What waits is `put` as it was at the change, so
+// it names the revision the layers were changed on, whatever the page shows by the time it goes.
+function useLayersSend(put: (next: ComposeDoc) => Promise<void>): (next: ComposeDoc) => void {
+  const waiting = useRef<(() => Promise<void>) | null>(null);
+  const sending = useRef<Promise<void>>(Promise.resolve());
+  const flush = (): Promise<void> => {
+    const next = waiting.current;
+    waiting.current = null;
+    if (next) sending.current = sending.current.then(next);
+    return sending.current;
+  };
+  const sendSoon = useDebounced(flush, 200);
+  useEffect(() => {
+    window.addEventListener("pagehide", flush);
+    const stopWaiting = beforeProjectChange(flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      stopWaiting();
+      flush();
+    };
+  }, []);
+  return (next) => { waiting.current = () => put(next); sendSoon(); };
+}
+
 // The layers document as last read, changed with undo; the layers go to the server a moment after
 // the last change, and what comes back is where everything stands now, timed again.
 export function useComposeDoc(stage: ComposeStageInfo) {
@@ -75,19 +102,15 @@ export function useComposeDoc(stage: ComposeStageInfo) {
     }
   };
   useEffect(() => { load(); }, [stage.revision]);
-  const latestSend = useLatestAsk(); // layers sent again before the last answered: the newest wins
-  const send = useDebounced(async (next: ComposeDoc) => {
-    const isLatest = latestSend();
+  const send = useLayersSend(async (next: ComposeDoc) => {
     try {
-      const answer = composeData(await api.compose.setLayers(next.layers, next.base, next.holds));
-      if (!isLatest()) return;
-      setData(answer);
+      setData(composeData(await api.compose.setLayers(next.layers, next.base, next.holds, stage.revision)));
       await replan(live.current!.knobs);
     } catch (error) {
       showBanner.error(error as Error);
       load();
     }
-  }, 200);
+  });
   const commit: Commit = (next, group) => {
     history.record({ doc: live.current!.doc }, group);
     setDoc(next);

@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from sprite_workbench import SaveFlow, Workbench, create_app
+from sprite_workbench.refusals import CODES
 
 RUNS = 3
 PER_RUN = 4
@@ -696,3 +697,101 @@ def test_versions_space_and_forgetting_some_over_http(site):
     assert not (root / "versions" / workbench.folder.name / "2").exists()
     response = base.delete("/versions/3")
     assert response.status_code == 409
+
+
+PICK_KNOBS = {
+    "unique": True,
+    "threshold": 5,
+    "compare": "last",
+    "scenes": False,
+    "scene_threshold": 0.25,
+    "pick": "first",
+}
+
+
+@pytest.mark.parametrize(
+    "path, knobs, code",
+    [
+        ("/pick/group", {**PICK_KNOBS, "threshold": 65}, "pick.threshold_range"),
+        ("/pick/group", {**PICK_KNOBS, "compare": "next"}, "pick.compare_unknown"),
+        ("/pick/group", {**PICK_KNOBS, "scene_threshold": 2}, "pick.scene_threshold_range"),
+        ("/pack/layout", {"columns": 2, "rows": 2}, "pack.grid_too_small"),
+        ("/pack/layout", {"cell": "8x8"}, "pack.sprite_over_cell"),
+        ("/pack/layout", {"mode": "packed", "max_width": 10}, "pack.sprite_too_wide"),
+        ("/pack/layout", {"mode": "packed", "margin": 9, "max_width": 10}, "pack.margin_too_wide"),
+        ("/pack/snap-preview", {"pixel_snap": True, "index": "x"}, "pack.not_whole"),
+        ("/animate/plan", {"fps": "fast"}, "animate.fps_invalid"),
+        ("/animate/plan", {"fps": 0}, "animate.fps_invalid"),
+        ("/animate/plan", {"duration": "long"}, "pack.not_whole"),
+        ("/animate/plan", {"duration": 0}, "pack.below_minimum"),
+        ("/animate/plan", {"durations": "abc"}, "animate.durations_malformed"),
+        ("/animate/plan", {"durations": "0"}, "animate.duration_too_short"),
+        ("/animate/plan", {"durations": "80,90,100,110,120"}, "animate.durations_misfit"),
+        ("/animate/plan", {"holds": ["x"]}, "animate.hold_malformed"),
+        ("/animate/plan", {"holds": 5}, "animate.hold_malformed"),
+        ("/animate/plan", {"holds": ["4-2=100"]}, "animate.hold_backwards"),
+        ("/animate/plan", {"holds": ["99=100"]}, "animate.hold_outside"),
+        ("/animate/plan", {"repeats": ["x"]}, "animate.repeat_malformed"),
+        ("/animate/plan", {"repeats": ["4-2=2"]}, "animate.repeat_backwards"),
+        ("/animate/plan", {"repeats": ["99=2"]}, "animate.repeat_outside"),
+        ("/animate/plan", {"repeats": ["1=0"]}, "animate.repeat_too_few"),
+        ("/animate/plan", {"scale": [2]}, "animate.scale_not_number"),
+    ],
+)
+def test_a_bad_knob_is_a_coded_refusal_not_an_error_of_the_server(site, path, knobs, code):
+    base, workbench, _ = site
+    if path.startswith("/animate"):
+        workbench.pack.save({}, workbench.sheet_output())
+        workbench.note_saved_sheet()
+
+    status, refused = post(base, path, knobs)
+
+    assert (status, refused["code"]) == (400, code), refused
+    assert code in CODES
+
+
+def test_a_key_colour_that_is_none_is_a_coded_refusal(site):
+    base, _, _ = site
+    status, refused = get_json(base, "/edit/frame/0?color=sparkly")
+    assert (status, refused["code"]) == (400, "pack.not_a_colour")
+
+
+@pytest.mark.parametrize(
+    "path", ["/edit/source/0?v=", "/edit/frame/0?v=", "/edit/work.json?v=", "/pick/sizes.json?v="]
+)
+def test_a_frame_asked_of_another_set_is_refused_and_not_kept_by_the_browser(site, path):
+    base, workbench, _ = site
+    stage = "pick" if path.startswith("/pick") else "edit"
+    assert base.get(path + workbench.stage_revision(stage)).status_code == 200
+
+    stale = base.get(path + "another")
+
+    assert stale.status_code == 409 and stale.json()["code"] == "conflict.stale"
+    assert "max-age" not in stale.headers.get("Cache-Control", "")
+
+
+def test_the_sheets_animations_are_written_only_from_a_page_that_shows_the_sheet(site):
+    base, workbench, _ = site
+    workbench.pack.save({}, workbench.sheet_output())
+    workbench.note_saved_sheet()
+    shown = json.loads(get(base, "/animate/state.json")[2])["revision"]
+
+    for path, body in [
+        ("/animate/save", {"name": "walk", "knobs": {"fps": 8}}),
+        ("/animate/order", {"names": []}),
+        ("/animate/remove", {"name": "walk"}),
+        ("/animate/export", {"name": "walk", "knobs": {}}),
+    ]:
+        status, refused = post(base, path, {**body, "revision": "another"})
+        assert (status, refused["code"]) == (409, "conflict.stale"), path
+
+    # A flip writes the picture again, so each answer says the revision the next write names.
+    walk = {"name": "walk", "knobs": {"fps": 8}, "revision": shown}
+    status, stored = post(base, "/animate/save", walk)
+    assert status == 200, stored
+    flip = {"name": "walk_left", "flip_of": "walk", "revision": stored["revision"]}
+    status, flipped = post(base, "/animate/save", flip)
+    assert status == 200, flipped
+    assert flipped["revision"] == json.loads(get(base, "/animate/state.json")[2])["revision"]
+    gone = {"name": "walk_left", "revision": flipped["revision"]}
+    assert post(base, "/animate/remove", gone)[0] == 200

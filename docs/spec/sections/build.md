@@ -337,7 +337,17 @@ sets opened lately as tabs), removes them, and mounts the step pages on whicheve
   switch.
 - The page is made again (a React-style `key`) when the folder, the stage revision, or the
   count of frames added changes. Stage `revision` is a stamp of the frames a stage reads; a write
-  made on stale frames is refused with 409 (`Workbench.require_revision`).
+  made on stale frames is refused with 409 (`Workbench.require_revision`): picks, edit's work and
+  saves, a sheet, the sheet's animations (`animate`'s revision, which each of their answers names
+  anew, since a flip writes the picture again), the scene's layers and *make a set of it…*. So is
+  a read of the frames by position that the page builds on: `edit/source`, `edit/frame`,
+  `edit/work.json` and `pick/sizes.json` take it as `v`. A 409 for frames the page is itself
+  leaving is not said (`movedPast`, `lib/looks.ts`).
+- What still waits to be sent goes before another set opens (`beforeProjectChange`, `lib/api.ts`):
+  edit's hand work and the scene's layers. So every call that can move the open set (open, close,
+  build, import, mirror, duplicate, rename, remove, recolour, a layered set, the picture editor, …)
+  goes through `changingSet`; an import, which may take minutes, sends what waits first and counts
+  as the change once it answers. `tests/ui/test_open_set_changes.py` lists them.
 - Edit's looks (the size survey, the resize preview, a keyed frame, the methods a frame refuses)
   read the open set's frames too, so they go through `lib/looks.ts`: a change of what is open
   (another game, set, sheet or version, a derive) waits for the looks on their way, and a look

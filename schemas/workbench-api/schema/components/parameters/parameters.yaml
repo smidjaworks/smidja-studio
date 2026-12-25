@@ -38,6 +38,28 @@ SmallThumbWidth:
     type: integer
     default: 160
 
+PickRevision:
+  name: v
+  in: query
+  required: false
+  description: >
+    The `revision` of the pick stage in `/build/state.json` that the page opened with: other
+    frames open by now are a 409 `conflict.stale`, not another set's answer. Left out, it is not
+    checked.
+  schema:
+    type: string
+
+EditRevision:
+  name: v
+  in: query
+  required: false
+  description: >
+    The `revision` of the edit stage in `/build/state.json` that the page opened with: other
+    frames open by now are a 409 `conflict.stale`, not another set's answer. Left out, it is not
+    checked.
+  schema:
+    type: string
+
 FrameSetProject:
   name: project
   in: query

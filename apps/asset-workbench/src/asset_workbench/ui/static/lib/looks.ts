@@ -41,11 +41,15 @@ export function heardStageRevision(revision: string | null, startedAt: number): 
 
 export const readStarted = (): number => changeMoves;
 
+// Whether the page is leaving, or has left, the frames of `revision`: a change it made is under
+// way or not read yet, or the state names other frames. What is refused for them is no news.
+export const movedPast = (revision: Revision): boolean =>
+  held() || (revision != null && readRevision !== undefined && revision !== readRevision);
+
 // `ask` sent now, or once no change holds looks back; never if `revision` is no longer the stage's.
 export async function look<T>(revision: Revision, ask: () => Promise<T>): Promise<T> {
   while (held()) await new Promise<void>((wake) => waiting.push(wake));
-  const stale = revision != null && readRevision !== undefined && revision !== readRevision;
-  if (stale) return new Promise<T>(() => {});
+  if (movedPast(revision)) return new Promise<T>(() => {});
   const asked = ask();
   onTheirWay.add(asked);
   const gone = () => { onTheirWay.delete(asked); };

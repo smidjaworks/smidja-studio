@@ -253,3 +253,20 @@ def test_a_bad_layout_is_refused_before_anything_is_kept(stage):
     with pytest.raises(ValueError, match="active layer"):
         stage.keep_work({}, layout(("paint", "pixels", "paint", True, 1), active="nope"))
     assert stage.work()["layout"] is None
+
+
+def test_kept_work_is_measured_as_it_is_drawn(frames, stage):
+    # Measured before the work was kept, a normalise once scaled the frame by its old height.
+    def heights(asked: EditStage) -> list[int]:
+        return [frame["height"] for frame in asked.size_survey({}, None)["frames"]]
+
+    before = heights(stage)
+    stage.keep_work({0: {"key": {}}})
+
+    images, _ = stage.composed_set(None, normalise={"target": 30})
+
+    fresh = EditStage(frames, output=stage.output)
+    expected, _ = fresh.composed_set(None, normalise={"target": 30})
+    assert [image.tobytes() for image in images] == [image.tobytes() for image in expected]
+    assert heights(stage) == heights(fresh)
+    assert heights(stage)[0] < before[0]

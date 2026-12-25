@@ -9,7 +9,7 @@ import * as marks from "./anchors.js";
 import { fullRect, unionRect } from "./pixels.js";
 import { composite } from "./model/layers.js";
 import { slotOf } from "./model/layout.js";
-import { ensureLoaded, exportStore } from "./store.js";
+import { ensureLoaded, exportStore, isLeftBehind } from "./store.js";
 import { normaliseKnobs } from "./settings.js";
 import type { ResizeKnobs } from "./settings.js";
 import type { EditorState } from "./editor_state.js";
@@ -38,6 +38,7 @@ export function useSetLoad(s: EditorState): void {
 // targets, so they have to be in memory.
 export function useFramesLoad(s: EditorState, fit: (frame: Size) => void): void {
   const { folder, active, checked, frames } = s;
+  const tellUnlessLeft = (error: Error) => { if (!isLeftBehind(error, s.store.revision)) s.showBanner.error(error); };
   useEffect(() => {
     let cancelled = false;
     ensureLoaded(folder, active)
@@ -50,7 +51,7 @@ export function useFramesLoad(s: EditorState, fit: (frame: Size) => void): void 
         }
         s.bump();
       })
-      .catch((error: Error) => s.showBanner.error(error));
+      .catch(tellUnlessLeft);
     return () => {
       cancelled = true;
     };
@@ -60,7 +61,7 @@ export function useFramesLoad(s: EditorState, fit: (frame: Size) => void): void 
   }, [checked, frames.length]);
   useEffect(() => {
     checked.forEach((index) => {
-      ensureLoaded(folder, index).then(s.bump).catch((error: Error) => s.showBanner.error(error));
+      ensureLoaded(folder, index).then(s.bump).catch(tellUnlessLeft);
     });
   }, [checked]);
 }

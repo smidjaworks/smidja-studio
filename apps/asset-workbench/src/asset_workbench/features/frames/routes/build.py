@@ -270,6 +270,8 @@ def mirror(body: MirrorBody, studio: Studio = Depends(get_studio)) -> dict:
 
 class LayeredSetBody(BaseModel):
     name: str
+    # The compose stage's revision the page shows; another set's layers are refused (409).
+    revision: str | None = None
 
 
 @router.post("/layers/make-set")
@@ -279,7 +281,8 @@ def layered_set(
     stage: ComposeStage = Depends(get_composing),
 ) -> dict:
     """The open set with its layers drawn on, as a new set, made and opened."""
-    source = studio.active_set or ""
+    source = stage.name
+    studio.bench(source).require_revision("compose", body.revision)
     return studio.layered_set(body.name, stage.drawn_frames(), source)
 
 
@@ -415,9 +418,12 @@ def likeness(
     Each frame is described by the describe pipeline, then the writer's model compares the
     descriptions. Watchable and stoppable between frames; a stop answers ``{"cancelled": true}``.
     """
-    if studio.active_set is None:
+    # The check takes minutes, and another set may be opened meanwhile: this one is checked and
+    # named in the log to the end.
+    name = studio.active_set
+    if name is None:
         raise Conflict("frameset.none_open", "no frame set is open")
-    pick = studio.bench().pick
+    pick = studio.bench(name).pick
     listed = pick.payload()["frames"]
     indices = frames_to_check(body.indices, len(listed))
     chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
@@ -442,7 +448,7 @@ def likeness(
             verdict = compare(completer, described, prompts=model_prompts.render)
     odd = odd_frames(verdict, indices, listed)
     studio.events.record(
-        Likeness(set=studio.active_set, checked=len(indices), odd=len(odd), workflow=chosen["ref"])
+        Likeness(set=name, checked=len(indices), odd=len(odd), workflow=chosen["ref"])
     )
     return {"checked": indices, "odd": odd, "agree": verdict["agree"], "workflow": chosen["ref"]}
 

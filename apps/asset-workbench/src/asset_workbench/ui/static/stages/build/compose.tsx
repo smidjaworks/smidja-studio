@@ -127,7 +127,7 @@ function ComposeEditor({ stage, composed, data, onSaved, Gallery, onStep }: Comp
   const [isNaming, setNaming] = useState(false);
   const sheet = folderName(data.sheet).replace(/\.png$/i, "");
   // The new set opens, and edit is where it goes on.
-  const makeSet = (name: string) => api.compose.makeSet(name).then((made) => {
+  const makeSet = (name: string) => api.compose.makeSet(name, stage.revision).then((made) => {
     showBanner.done(t("{name} made, with its layers drawn on", { name: made.name }));
     if (onSaved) onSaved();
     if (onStep) onStep("edit");

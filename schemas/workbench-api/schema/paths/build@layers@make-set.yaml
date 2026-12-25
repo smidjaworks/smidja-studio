@@ -15,6 +15,8 @@ post:
           properties:
             name:
               type: string
+            revision:
+              $ref: ../components/schemas/stages.yaml#/ComposeRevisionAsked
           required: [name]
   responses:
     '200':

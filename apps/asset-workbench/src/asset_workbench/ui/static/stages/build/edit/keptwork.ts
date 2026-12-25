@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "../../../vendor/hooks.module.js";
 import { routes } from "./routes.js";
 import { thumbOf } from "./pixels.js";
-import { dirtyWork, ensureLoaded, restoreFrame, storeFor } from "./store.js";
+import { dirtyWork, ensureLoaded, isLeftBehind, restoreFrame, storeFor } from "./store.js";
 import type { EditStore } from "./store.js";
 import { conform, takeLayout } from "./model/layout.js";
 import type { Toaster } from "../../../ui/banner.js";
@@ -40,7 +40,7 @@ async function layOver(store: EditStore, folder: string, found: Answer<"getEditW
   for (const [index, entry] of Object.entries(found.frames)) {
     const f = await ensureLoaded(folder, Number(index));
     if (storeFor(folder) !== store) return false;
-    await restoreFrame(f, entry);
+    await restoreFrame(f, entry, store.revision);
     f.thumb = thumbOf(f);
   }
   return true;
@@ -74,7 +74,7 @@ function useRestore(env: KeptWorkEnv, setKeep: StateSetter<KeepState>): void {
     store.restored = true;
     setBusy(true);
     routes
-      .work()
+      .work(store.revision)
       .then(async (found: Answer<"getEditWork">) => {
         if (!(await layOver(store, folder, found))) return;
         tellKept(env, found, setKeep);
@@ -82,7 +82,7 @@ function useRestore(env: KeptWorkEnv, setKeep: StateSetter<KeepState>): void {
       })
       .catch((error: Error) => {
         store.restored = false;
-        showBanner.error(error);
+        if (!isLeftBehind(error, store.revision)) showBanner.error(error);
       })
       .finally(() => setBusy(false));
   }, []);

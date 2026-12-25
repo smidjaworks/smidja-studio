@@ -10,9 +10,9 @@ from conftest import post_json
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import shown_game, switch_game
+from e2e.conftest import import_set, shown_game, switch_game
 from e2e.frames.test_edit_tools import open_edit, pick
-from e2e.frames.test_pixel_pencil import BLUE, centre, painted, pixel
+from e2e.frames.test_pixel_pencil import BLUE, RED, SIDE, centre, painted, pixel
 
 CLEAR = (0, 0, 0, 0)
 
@@ -113,3 +113,58 @@ def test_a_keyed_frame_on_its_way_goes_before_another_game_opens(workbench, page
         route.continue_()
     page.unroute("**/build/edit/frame/**")
     expect(shown_game(page)).to_have_text("meadow")
+
+
+def test_a_frame_still_loading_as_another_set_opens_never_shows_that_sets_pixels(
+    workbench, page, tmp_path
+):
+    """A frame of the open set asked for by position, answered once another set was open, was that
+    set's frame, held as this one's and saved into it."""
+    import_set(
+        workbench,
+        tmp_path,
+        lambda n: Image.new("RGBA", (SIDE, SIDE), RED),
+        count=2,
+        name="red",
+        prefix="px",
+    )
+    open_edit(workbench, page, tmp_path)
+    held = []
+    full = re.compile(r"/build/edit/source/1\?(?!.*\bw=)")
+    page.route(full, lambda route: held.append(route))
+    with page.expect_request(full):
+        page.keyboard.press("ArrowRight")
+
+    # Opened from another window, so nothing on this page waits or follows.
+    assert post_json(workbench.base, "/build/frames/open", {"name": "red"})[0] == 200
+    with page.expect_response(full) as answered:
+        for route in held:
+            route.continue_()
+    assert answered.value.status == 409
+    page.unroute(full)
+
+    assert post_json(workbench.base, "/build/frames/open", {"name": "imp"})[0] == 200
+    page.keyboard.press("ArrowLeft")
+    expect(page.locator(".edit-viewport canvas.pixels")).to_be_visible()
+    with page.expect_response(full) as again:
+        page.keyboard.press("ArrowRight")
+    assert again.value.status == 200
+    page.wait_for_function("document.querySelector('canvas.pixels')?.width === 16")
+    assert painted(page) == {}
+
+
+def test_work_kept_on_a_frame_and_undone_is_not_measured_any_more(workbench, page, tmp_path):
+    """The server lays what the page sends over what it keeps, so a frame whose work was undone is
+    sent as blank until that is kept."""
+    open_edit(workbench, page, tmp_path)
+    pick(page, "e", "eraser")
+    page.mouse.click(*centre(page, 8, 8))
+    kept(page)
+
+    # The keep of the undo is held back; the size survey asked meanwhile does not wait for it.
+    page.route("**/build/edit/work", lambda route: None)
+    blank = {"0": {"source": None, "layers": []}}
+    with page.expect_request(
+        lambda one: one.url.endswith("/build/edit/size") and one.post_data_json["frames"] == blank
+    ):
+        page.keyboard.press("Control+z")

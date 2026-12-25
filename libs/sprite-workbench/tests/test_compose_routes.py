@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
+from threading import Barrier
 
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 from test_compose import Sets, anchored, sheet_of
 
-from sprite_workbench import Workbench, create_app
+from sprite_workbench import Workbench, compose, create_app
 
 
 @pytest.fixture()
@@ -177,3 +179,76 @@ def test_another_sets_sheet_animation_is_a_layer_that_keeps_its_timing(tmp_path)
         plan = client.put("/compose/layers", json={"layers": [layer]}).json()["plan"]
         # Base frames start at 0, 100, 200, 300ms; the swing is on frame 0 for 50ms, then 1 for 150.
         assert [row["child"] for row in plan["layers"]["blade"]] == [0, 1, 0, 1]
+
+
+LAYER = {"id": "sword", "set": "sword", "to": "hand"}
+
+
+@pytest.fixture()
+def renders(monkeypatch):
+    """How often the composition was drawn."""
+    drawn = []
+    real = compose.render
+
+    def counted(*args, **knobs):
+        drawn.append(1)
+        return real(*args, **knobs)
+
+    monkeypatch.setattr(compose, "render", counted)
+    return drawn
+
+
+def test_the_same_plan_is_drawn_once_and_a_changed_one_again(site, renders):
+    client, out = site
+    client.put("/compose/layers", json={"layers": [LAYER]})
+
+    first = client.post("/compose/plan", json={"fps": 10})
+    again = client.post("/compose/plan", json={"fps": 20})
+    assert first.status_code == again.status_code == 200
+    assert len(renders) == 1
+
+    for dx in (3, 6, 9):
+        client.put("/compose/layers", json={"layers": [{**LAYER, "dx": dx}]})
+        assert client.post("/compose/plan", json={"fps": 10}).status_code == 200
+    assert len(renders) == 4
+    # The one shown and the one before it are kept, and nothing half drawn.
+    kept = list((out / "compose" / "walk-drawn").iterdir())
+    assert len(kept) == compose.DRAWN_KEPT and all(folder.is_dir() for folder in kept)
+    assert all(len(list(folder.glob("*.png"))) == 4 for folder in kept)
+
+
+def test_an_anchor_moved_is_drawn_again(site, renders, tmp_path):
+    client, _ = site
+    client.put("/compose/layers", json={"layers": [LAYER]})
+    client.post("/compose/plan", json={"fps": 10})
+
+    anchored(tmp_path / "walk", {n: [10, 12] for n in range(4)})
+    client.post("/compose/plan", json={"fps": 10})
+
+    assert len(renders) == 2
+
+
+def test_two_plans_at_once_both_answer(site, monkeypatch):
+    client, out = site
+    client.put("/compose/layers", json={"layers": [LAYER]})
+    together = Barrier(2, timeout=10)
+    real = compose.render
+
+    def side_by_side(*args, **knobs):
+        together.wait()  # both found nothing drawn, and draw at the same time
+        return real(*args, **knobs)
+
+    monkeypatch.setattr(compose, "render", side_by_side)
+    with ThreadPoolExecutor(2) as pool:
+        asked = [pool.submit(client.post, "/compose/plan", json={"fps": 10}) for _ in range(2)]
+        answers = [one.result() for one in asked]
+
+    assert [answer.status_code for answer in answers] == [200, 200]
+    assert len(list((out / "compose" / "walk-drawn").iterdir())) == 1
+
+
+def test_layers_of_another_set_are_refused(site):
+    client, out = site
+    stale = client.put("/compose/layers", json={"layers": [LAYER], "revision": "another"})
+    assert stale.status_code == 409 and stale.json()["code"] == "conflict.stale"
+    assert not (out / "compose" / "walk.json").exists()

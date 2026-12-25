@@ -4,7 +4,7 @@
 // is the build pages' own is how a write is sent: the host's headers on every one, and the
 // "replace?" question a save refused for an earlier file is answered with.
 
-import { ServerError, addressOf, failure, getBlob, getJson, query, send as sendChange } from "../../lib/api.js";
+import { ServerError, addressOf, changingSet, failure, getBlob, getJson, query, send as sendChange } from "../../lib/api.js";
 import type { QueryValue } from "../../lib/api.js";
 import type { Plan } from "./animate/animate_model.js";
 import type { Layout } from "./pack/pack_model.js";
@@ -122,7 +122,7 @@ export const pick = {
   frames: () => getJson<Answer<"getPickFrames">>(BUILD + "/pick/frames.json"),
   group: (knobs: BodyOf<"regroupFrames">) => postJson<Answer<"regroupFrames">>(BUILD + "/pick/group", knobs),
   // How tall the character is in every frame of the folder (see size.py).
-  sizes: (flag: number) => getJson<Answer<"getPickSizes">>(BUILD + "/pick/sizes.json" + query({ flag })),
+  sizes: (flag: number, v?: Version) => getJson<Answer<"getPickSizes">>(BUILD + "/pick/sizes.json" + query({ flag, v })),
   // `revision` is the stage's: with another set open by now, the picks are refused, not saved on it.
   save: (indices: number[], revision: string | null = null) => postJson<Answer<"savePicks">>(BUILD + "/pick/save", { indices, revision }),
   // `v` as edit's: the set under the same folder can change, and these are cached.
@@ -133,15 +133,21 @@ export const pick = {
 type EditFrames = BodyOf<"saveCutouts">["frames"];
 type Revision = string | null;
 
+// A keyed frame as part of picking the kept work up: never dropped unanswered, which would leave
+// the editor waiting for good, but refused (409) once its frames went.
+const keyedAt = (index: number, knobs: Record<string, QueryValue>, revision: Version): Promise<Blob> =>
+  getBlob(`${BUILD}/edit/frame/${index}${query({ ...knobs, v: revision })}`);
+
 export const edit = {
   frames: () => getJson<Answer<"getEditFrames">>(BUILD + "/edit/frames.json"),
   // `v` is the stage's revision: the same path holds other frames after a new
-  // save upstream, and the originals are cached by the browser.
+  // save upstream (a 409 then), and the originals are cached by the browser.
   source: (index: number, v?: Version) => getBlob(`${BUILD}/edit/source/${index}${query({ v })}`),
-  // The looks below (lib/looks.ts) name the stage's revision they are for, which a GET does not send:
-  // one asked as the set or game changes waits for the change, and is dropped if its frames went.
+  // The looks below (lib/looks.ts) name the stage's revision they are for: one asked as the set or
+  // game changes waits for the change, and is dropped if its frames went.
   keyed: (index: number, knobs: Record<string, QueryValue>, revision: Revision = null) =>
-    look(revision, () => getBlob(`${BUILD}/edit/frame/${index}${query(knobs)}`)),
+    look(revision, () => keyedAt(index, knobs, revision)),
+  keyedAt,
   // The background methods that cannot key the frame (its edge already clear, no checkerboard), and why.
   methodsRefused: (index: number, color: string, border: number, revision: Revision = null) =>
     look(revision, () => getJson<Answer<"getEditMethodsRefused">>(`${BUILD}/edit/methods/${index}${query({ color, border })}`)),
@@ -159,7 +165,7 @@ export const edit = {
     changing(() => postJson<Answer<"removeFrames">>(BUILD + "/edit/remove", { indices, anchors, revision, replace })),
   // The hand work kept for the set (work.py), and keeping it: frames that changed since, null for
   // one that has none any more.
-  work: () => getJson<Answer<"getEditWork">>(BUILD + "/edit/work.json"),
+  work: (v?: Version) => getJson<Answer<"getEditWork">>(BUILD + "/edit/work.json" + query({ v })),
   // `layout` is the set's layer layout, sent when it changed (null leaves the kept one).
   keep: (frames: BodyOf<"keepEditWork">["frames"], revision: Revision = null, layout: BodyOf<"keepEditWork">["layout"] | null = null) =>
     postJson<Answer<"keepEditWork">>(BUILD + "/edit/work", layout ? { frames, revision, layout } : { frames, revision }),
@@ -199,16 +205,18 @@ export const pack = {
 // Compose: layers attached to the open set. `put` is the layers document as the page holds it.
 export const compose = {
   state: () => getJson<Answer<"getComposeState">>(BUILD + "/compose/state.json"),
-  // `base` is the sheet animation the layers ride (null: the sheet's first).
-  setLayers: (layers: SentBody[], base?: string | null, holds?: SentBody | null) =>
-    putJson<Answer<"putComposeLayers">>(BUILD + "/compose/layers", { layers, base: base ?? null, holds: holds || {} }),
+  // `base` is the sheet animation the layers ride (null: the sheet's first); `revision` the
+  // stage's, so layers sent late are refused rather than laid on another set.
+  setLayers: (layers: SentBody[], base?: string | null, holds?: SentBody | null, revision: Revision = null) =>
+    putJson<Answer<"putComposeLayers">>(BUILD + "/compose/layers", { layers, base: base ?? null, holds: holds || {}, revision }),
   // One picture (a Blob) as the next frame of the pictures set `image:<name>`.
   addImage: (name: string, blob: Blob) =>
     postBlob<Answer<"addComposeImage">>(`${BUILD}/compose/images/${encodeURIComponent(name)}`, blob),
   plan: (body: SentBody) => postJson<Answer<"planCompose">>(BUILD + "/compose/plan", body),
   // The layers place's way out (build places rethink canvas 2026-11-17): the base with its
-  // layers drawn on, as a new set, made and opened.
-  makeSet: (name: string) => postJson<Answer<"makeLayeredSet">>(BUILD + "/layers/make-set", { name }),
+  // layers drawn on, as a new set, made and opened. The layers still to be sent go first.
+  makeSet: (name: string, revision: Revision = null) =>
+    changingSet(() => postJson<Answer<"makeLayeredSet">>(BUILD + "/layers/make-set", { name, revision })),
   layerUrl: (set: string, index: number, v?: Version): string =>
     addressOf(`${BUILD}/compose/layer/${encodeURIComponent(set)}/${index}${query({ v })}`),
   // The base animation's frames, by played position: the frames the sheet is packed from.
@@ -217,7 +225,8 @@ export const compose = {
 };
 
 // A saved sheet's named animations. `save` is {name, previous, knobs}: the timing stored in
-// the atlas, renaming `previous`; `export` is {name, knobs}: a preview file of one.
+// the atlas, renaming `previous`; `export` is {name, knobs}: a preview file of one. Each write
+// names the sheet's `revision` the page shows, so it is refused on another set's sheet.
 export const animate = {
   state: () => getJson<Answer<"getAnimateState">>(BUILD + "/animate/state.json"),
   // The page's Plan (animate_model.ts), as pack's layout: the schema leaves the parts' fields optional.
@@ -225,7 +234,8 @@ export const animate = {
   save: (body: SentBody) => postJson<Answer<"saveAnimation">>(BUILD + "/animate/save", body),
   remove: (body: SentBody) => postJson<Answer<"removeAnimation">>(BUILD + "/animate/remove", body),
   // `names`: every row of the list, in the order to keep them.
-  order: (names: string[]) => postJson<Answer<"orderAnimations">>(BUILD + "/animate/order", { names }),
+  order: (names: string[], revision: Revision = null) =>
+    postJson<Answer<"orderAnimations">>(BUILD + "/animate/order", { names, revision }),
   export: (body: SentBody) => postJson<Answer<"exportAnimation">>(BUILD + "/animate/export", body),
   // `v` is the sheet's revision: it is written over in place when packed again.
   thumbUrl: (index: number, w: number, v?: Version): string => addressOf(`${BUILD}/animate/thumb/${index}${query({ w, v })}`),

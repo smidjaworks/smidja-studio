@@ -19,6 +19,7 @@ import * as api from "../../lib/api.js";
 import * as buildApi from "./api.js";
 import { Thumb } from "../../shared/thumb.js";
 import { toggled } from "../../lib/collections.js";
+import { useLatestAsk } from "../../lib/hooks.js";
 import { t, tn } from "../../lib/i18n.js";
 import { ComfyNotice } from "../../shared/comfy_status.js";
 import { useComfyDown } from "../../state/comfy.js";
@@ -41,7 +42,7 @@ const LikenessContext = createContext<Likeness | null>(null);
 export const LikenessProvider = LikenessContext.Provider;
 
 // The check for the open set: run it, and what it found. `set` is the open set's name;
-// another set starts with no result.
+// another set starts with no result, and an answer for the one left is dropped.
 export function useLikeness(set: string | null) {
   const track = useProgress();
   const showBanner = useBanner();
@@ -49,19 +50,21 @@ export function useLikeness(set: string | null) {
   const [filter, setFilter] = useState("all");
   const [fine, setFine] = useState<number[]>([]); // odd frames said to be fine
   const [isRunning, setRunning] = useState(false);
-  useEffect(() => { setResult(null); setFilter("all"); setFine([]); }, [set]);
+  const begin = useLatestAsk();
+  useEffect(() => { begin(); setResult(null); setFilter("all"); setFine([]); setRunning(false); }, [set]);
 
   const run = (indices: number[], workflow: string) => {
+    const isLatest = begin();
     setRunning(true);
     return track(t("checking likeness"), (id: string) => api.build.likeness({ indices, workflow: workflow || null }, id), { stage: "likeness" })
       .then((data: Answer<"checkFrameLikeness">) => {
-        if ("cancelled" in data) return;
+        if ("cancelled" in data || !isLatest()) return;
         setResult(data);
         setFine([]);
         setFilter(data.odd.length ? "odd" : "all");
       })
-      .catch((error: Error & { cancelled?: boolean }) => { if (!error.cancelled) showBanner.error(error); })
-      .finally(() => setRunning(false));
+      .catch((error: Error & { cancelled?: boolean }) => { if (!error.cancelled && isLatest()) showBanner.error(error); })
+      .finally(() => { if (isLatest()) setRunning(false); });
   };
 
   const odd = result ? result.odd.filter((frame) => !fine.includes(frame.index)) : [];

@@ -29,6 +29,7 @@ from e2e.conftest import (
     open_assets,
     open_jobs,
     open_refine,
+    open_set_tab,
     open_stage,
     open_tab,
     page_until,
@@ -116,6 +117,30 @@ def test_the_likeness_check_on_pick_tags_the_odd_frame_and_offers_to_unpick_it(w
     expect(shown).to_have_count(4)
     expect(page.locator(".grid .flag")).to_have_count(0)
     expect(likeness.get_by_role("button", name="odd ones out 0")).to_be_disabled()
+
+
+def test_a_likeness_answer_for_the_set_left_is_dropped(workbench, page):
+    ids = rendered(workbench)
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids[:4], "name": "fox"})
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids[:4], "name": "deer-walk"})
+    workbench.fakes.llm = _SecondLooksOdd
+    held = []
+    page.route("**/build/likeness", lambda route: held.append(route))
+    open_stage(page, workbench, "pick")
+    likeness = page.get_by_role("region", name="likeness")
+    with page.expect_request("**/build/likeness"):
+        likeness.get_by_role("button", name="check likeness of 4 frames").click()
+
+    open_set_tab(page, "fox")
+    answered = held[0].fetch()
+    assert answered.ok, answered.text()
+    with page.expect_response("**/build/likeness"):
+        held[0].fulfill(response=answered)
+
+    # Fox was never checked: nothing of it is tagged, and it can be.
+    expect(likeness.get_by_role("button", name="check likeness of 4 frames")).to_be_enabled()
+    expect(page.locator(".grid .cell:not(.hidden)")).to_have_count(4)
+    expect(page.locator(".grid .flag")).to_have_count(0)
 
 
 def test_with_three_or_more_picked_the_likeness_check_compares_only_those(workbench, page):

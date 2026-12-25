@@ -8,7 +8,7 @@ import re
 from conftest import post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage
+from e2e.conftest import open_set_tab, open_stage
 from e2e.frames.test_animate_seam import dot_set, dot_sheet
 
 
@@ -83,3 +83,27 @@ def test_a_held_position_plays_longer_in_the_scene_only(workbench, page, tmp_pat
     expect(page.locator(".tl-hold.on")).to_have_count(1)
     page.keyboard.press("Control+z")
     expect(page.locator(".tl-hold.on")).to_have_count(2)
+
+
+def test_a_layer_still_to_be_sent_goes_before_another_set_opens(workbench, page, tmp_path):
+    """The layers are sent a moment after a change: with another set opened in that moment, they
+    were once written into that set's scene."""
+    dot_sheet(workbench, tmp_path, [20, 40, 60], "sword")
+    store(workbench, "swing", fps=10)
+    dot_sheet(workbench, tmp_path, [20, 30, 40, 50], "hero")
+    store(workbench, "walk", fps=8)
+
+    open_stage(page, workbench, "compose")
+    page.get_by_role("button", name="+ layer", exact=True).click()
+    page.get_by_role("group", name="sword").get_by_role(
+        "option", name=re.compile(r"^swing")
+    ).click()
+    sent = []
+    page.on("request", lambda one: sent.append((one.method, one.url)))
+    page.locator(".cs-foot").get_by_role("button", name="add layer").click()
+    open_set_tab(page, "sword")
+
+    changes = [url.rsplit("/build/", 1)[-1] for method, url in sent if method in ("PUT", "POST")]
+    assert changes.index("compose/layers") < changes.index("frames/open"), changes
+    scenes = workbench.project / "out" / "compose"
+    assert (scenes / "hero.json").is_file() and not (scenes / "sword.json").exists()

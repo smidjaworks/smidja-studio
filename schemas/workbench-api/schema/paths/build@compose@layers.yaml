@@ -28,6 +28,8 @@ put:
                 chosen before stays.
             holds:
               $ref: ../components/schemas/stages.yaml#/ComposeHolds
+            revision:
+              $ref: ../components/schemas/stages.yaml#/ComposeRevisionAsked
           required: [layers]
   responses:
     '200':
