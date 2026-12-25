@@ -71,6 +71,21 @@ def test_one_tie_per_ordered_pair_and_a_tie_both_ways_holds_its_reverse_too(work
     assert len(_ties(workbench)) == 2
 
 
+def test_a_tie_turned_round_onto_the_one_back_is_refused_and_changes_neither(workbench):
+    mage, noble = (
+        make_character(workbench.base, "Fire Mage")["id"],
+        make_character(workbench.base, "Snow Fox Noble")["id"],
+    )
+    _, there = _relate(workbench, from_id=mage, to_id=noble, kind="friend")
+    _relate(workbench, from_id=noble, to_id=mage, kind="enemy")
+    before = _ties(workbench)
+
+    status, refused = _relate(workbench, id=there["id"], from_id=noble, to_id=mage)
+
+    assert (status, refused["code"]) == (409, "relation.exists"), refused
+    assert _ties(workbench) == before
+
+
 def test_a_tie_refuses_one_end_twice_an_unknown_kind_a_long_label_and_half_a_body(workbench):
     mage = make_character(workbench.base, "Fire Mage")["id"]
     noble = make_character(workbench.base, "Snow Fox Noble")["id"]
