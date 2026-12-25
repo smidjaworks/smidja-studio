@@ -12,7 +12,7 @@ import type { GuidePlace } from "../lib/guide_link.js";
 import { placeOfEntry, searchGuide, useGuideEntries } from "../lib/guide_search.js";
 import type { GuideHit } from "../lib/guide_search.js";
 import { hasLeft } from "../lib/pointer.js";
-import { Options, activeOption, nextId, useAnchoredList, useScrollToHighlight } from "../ui/anchored_list.js";
+import { Options, activeOption, nextId, steppedRow, useAnchoredList, useScrollToHighlight } from "../ui/anchored_list.js";
 import type { OptionRow } from "../ui/anchored_list.js";
 import { queryWords } from "../lib/format.js";
 import { IconSearch } from "../ui/icons.js";
@@ -43,7 +43,7 @@ function searchKeys(list: HitList, count: number, open: (at: number) => void) {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       list.setOpen(true);
-      if (count) list.setHi((list.hi + (event.key === "ArrowDown" ? 1 : -1) + count) % count);
+      if (count) list.setHi(steppedRow(event.key, list.hi, count));
     } else if (event.key === "Enter" && count) {
       event.preventDefault();
       open(list.hi);

@@ -18,6 +18,7 @@ import type { OfferedCommand } from "../lib/commands.js";
 import { Dialog } from "../ui/dialog.js";
 import { TextField } from "../ui/fields.js";
 import { ExperimentalMark } from "../ui/experimental_mark.js";
+import { steppedRow } from "../ui/anchored_list.js";
 import { t } from "../lib/i18n.js";
 import { commandKey, hitKey, paletteRows, recentNow, remember, sectionsOf } from "./command_model.js";
 import type { Hit, PaletteRow, PaletteSection } from "./command_model.js";
@@ -86,7 +87,7 @@ function keyHandlerOf({ flat, at, on, text, setCursor, setOn }: KeyHandlerOption
   return (event: KeyboardEvent): void => {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      if (flat.length) setCursor((at + (event.key === "ArrowDown" ? 1 : -1) + flat.length) % flat.length);
+      if (flat.length) setCursor(steppedRow(event.key, at, flat.length));
     } else if (event.key === "Enter") {
       event.preventDefault();
       if (flat[at]) flat[at].go();

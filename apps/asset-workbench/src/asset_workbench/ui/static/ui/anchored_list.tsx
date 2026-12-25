@@ -145,6 +145,11 @@ export const optionId = (list: string, at: number): string => `${list}-${at}`;
 export const activeOption = (list: string, isOpen: boolean, at: number, count: number): string | undefined =>
   isOpen && at >= 0 && at < count ? optionId(list, at) : undefined;
 
+// The row an arrow key (ArrowDown, else up) lights from `at` in a list of `count`, round its ends;
+// with none lit yet (-1), down starts at the first and up at the last.
+export const steppedRow = (key: string, at: number, count: number): number =>
+  (key === "ArrowDown" ? at + 1 : (at < 0 ? 0 : at) - 1 + count) % count;
+
 // A row's words, lower-cased, for typing ahead and narrowing; "" for a label that is not text.
 export const labelText = (row: OptionRow): string => (typeof row.label === "string" ? row.label.toLowerCase() : "");
 

@@ -22,6 +22,7 @@ import { Segmented } from "../../ui/toggles.js";
 import { TextArea, TextField } from "../../ui/fields.js";
 import { Drawer } from "../../ui/drawer.js";
 import { EmptySlot } from "../../ui/empty.js";
+import { steppedRow } from "../../ui/anchored_list.js";
 import { IconColumns, IconEye, IconPage, IconPencil } from "../../ui/icons.js";
 import { t, tn, w } from "../../lib/i18n.js";
 import type { NoteItem } from "./model.js";
@@ -108,8 +109,7 @@ function useHashList(areaRef: AreaRef, colours: ReadonlyArray<BoardColour>) {
   const keys = (e: KeyboardEvent): boolean => {
     if (!hash || !found.length) return false;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      const by = e.key === "ArrowDown" ? 1 : -1;
-      setHash({ ...hash, hi: (hi + by + found.length) % found.length });
+      setHash({ ...hash, hi: steppedRow(e.key, hi, found.length) });
     } else if (e.key === "Enter" || e.key === "Tab") pick(found[hi].hex);
     else if (e.key === "Escape") { e.stopPropagation(); setHash(null); }
     else return false;
