@@ -28,7 +28,10 @@ The goal is one frame per distinct pose.
   - It kept nearly all of them, or a `note:` says almost nothing grouped: raise `-t` to
     `8`–`10`.
   - For a walk or run cycle, 6–16 frames is the useful range. For an idle, 4–8.
-- If the user gives a count ("8 frames"), add `--max N` on top of the grouping.
+- If the user gives a count ("8 frames"), use `--count N` in place of the grouping: it picks the N
+  frames that say the movement best. Add `--loop` for what repeats (a walk, a run, an idle). It
+  replaces `--unique`, `--scenes`, `--pick`, `--skip-blur` and `--max`, which the tool refuses
+  beside it, and may answer fewer than N when the movement holds fewer poses.
 - If the footage cuts between shots, add `--scenes`. Use `--compare all` only when a pan
   goes away and comes back to a pose already kept.
 - For a camera that drifts slowly, use `--compare first` so the drift eventually breaks a run.

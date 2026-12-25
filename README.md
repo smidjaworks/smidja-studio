@@ -111,6 +111,13 @@ sheets/  anims/
 Each tool's README covers every flag, and each tool has an `examples/` folder you can run
 (`pwsh examples/run.ps1` or `bash examples/run.sh`).
 
+Run them from any folder: the app's environment holds all of them, and what they write lands where
+you stand. With `$smidja` set to where you cloned the repository:
+
+```powershell
+uv run --project $smidja/apps/asset-workbench extract-frames clip.mp4
+```
+
 ### Example: a video to a sprite sheet
 
 Run on `clip.mp4`, a 5-second clip of a character against white; put one of your own in its place:

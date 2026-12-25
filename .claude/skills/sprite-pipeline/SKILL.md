@@ -49,7 +49,7 @@ The folder name is a hint, not proof. When it doesn't settle the question, check
 open one image with Read, and test alpha with
 
 ```powershell
-uv run --project background-remover python -c "from PIL import Image; im=Image.open(r'<file>'); print(im.mode, im.getextrema()[-1] if im.mode in ('RGBA','LA') else 'no alpha')"
+uv run --project tools/background-remover python -c "from PIL import Image; im=Image.open(r'<file>'); print(im.mode, im.getextrema()[-1] if im.mode in ('RGBA','LA') else 'no alpha')"
 ```
 
 A `manifest.json` in the folder, or a `.json` sidecar beside a file, also tells you which tool
@@ -91,10 +91,13 @@ stage you are about to run.
 
 ## 4. Run it
 
-- Work from the folder of the **first** tool you run and reach the later ones with
-  `uv run --project ../<tool> <command>`, so every output lands side by side: `frames/`,
-  `picked/`, `cutouts/`, `sized/`, `sheets/`, `anims/`. Git already ignores all of these.
-- Turn the user's path into one relative to that folder.
+- The app's environment holds every tool's command. Set `$smidja` to this repository's full path
+  and run each as `uv run --project $smidja/apps/asset-workbench <command>`, from any folder.
+- Stand in the folder that holds the user's file, or the one they name for the results: every
+  output lands there side by side (`frames/`, `picked/`, `cutouts/`, `sized/`, `sheets/`,
+  `anims/`). When that is inside this repository, stand in the tool's own folder instead
+  (`tools/frame-extractor`), where git ignores all of these.
+- Give the user's path relative to where you stand, or whole.
 - Feed each stage the exact folder the previous one printed after `written to`. Don't
   reconstruct it.
 - **Never pass `--force` silently.** If the target output already exists, say so and ask
