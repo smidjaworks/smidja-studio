@@ -195,7 +195,8 @@ To watch a run, pass `on_partial`, `on_phase` or `should_stop` to `generate_vari
 hears each prompt the moment it completes, and `should_stop` is asked after every chunk.
 A run that is stopped, or whose connection drops after some prompts arrived, returns
 those prompts with an `incomplete` block (`reason` and `error`) in the manifest rather
-than failing. A client with only `complete` still works; it just reports in one step.
+than failing. So does one whose reply ends inside the list, a model at its token limit
+(`reason` is `error` and `error` is null). A client with only `complete` still works; it just reports in one step.
 
 Any object with a `complete(messages) -> str` method can stand in for `Client`,
 which is how the tests run without a model. `generate_variations(..., dry_run=True)`

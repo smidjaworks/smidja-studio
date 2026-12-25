@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Protocol
 
 from .forges import Forge
-from .parse import Variation, parse_partial, parse_variations
+from .parse import Variation, parse_partial, parse_variations, was_cut
 from .system import build_messages
 
 # Preview of the user message stored in a dry-run's planned_request, so the file
@@ -110,8 +110,7 @@ def generate_variations(
         raise ValueError("a client is required unless dry_run is set")
 
     if on_partial is None and on_phase is None and should_stop is None:
-        reply = client.complete(messages)
-        return _manifest(source, settings, parse_variations(reply, expected=count))
+        return _answered(source, settings, client.complete(messages))
 
     if not hasattr(client, "stream"):
         # A completer that can't stream still honours the callbacks, just in one step.
@@ -120,12 +119,21 @@ def generate_variations(
         reply = client.complete(messages)
         if on_phase:
             on_phase("parsing")
-        return _manifest(source, settings, parse_variations(reply, expected=count))
+        return _answered(source, settings, reply)
 
-    return _stream(client, messages, source, settings, count, on_partial, on_phase, should_stop)
+    return _stream(client, messages, source, settings, on_partial, on_phase, should_stop)
 
 
-def _stream(client, messages, source, settings, count, on_partial, on_phase, should_stop):
+def _answered(source: dict, settings: dict, reply: str) -> dict:
+    """The manifest of a reply the model ended. One it ended inside the list (its token limit)
+    keeps the prompts finished by then, under ``incomplete`` with no error to tell."""
+    manifest = _manifest(source, settings, parse_variations(reply))
+    if was_cut(reply):
+        manifest["incomplete"] = {"reason": "error", "error": None}
+    return manifest
+
+
+def _stream(client, messages, source, settings, on_partial, on_phase, should_stop):
     """Read the reply as it arrives, reporting each prompt the moment it completes.
 
     A reply cut short -- the user stopped, or the connection dropped -- keeps
@@ -156,15 +164,11 @@ def _stream(client, messages, source, settings, count, on_partial, on_phase, sho
 
     phase("parsing")
     if incomplete is None:
-        variations = parse_variations(text, expected=count)
-    else:
-        variations = parse_partial(text)[0]
-        if not variations:
-            raise ValueError("stopped before the model wrote any prompt")
-    manifest = _manifest(source, settings, variations)
-    if incomplete is not None:
-        manifest["incomplete"] = incomplete
-    return manifest
+        return _answered(source, settings, text)
+    variations = parse_partial(text)[0]
+    if not variations:
+        raise ValueError("stopped before the model wrote any prompt")
+    return {**_manifest(source, settings, variations), "incomplete": incomplete}
 
 
 def _manifest(
