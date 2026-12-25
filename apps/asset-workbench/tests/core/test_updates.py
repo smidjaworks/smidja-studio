@@ -378,3 +378,20 @@ def test_another_process_running_an_exe_from_the_folder_is_found(tmp_path):
     finally:
         child.kill()
         child.wait()
+
+
+def test_an_updates_file_held_for_now_is_not_written_back_empty(tmp_path, monkeypatch):
+    from asset_workbench.services.settings_service import SettingsService
+
+    file = tmp_path / "updates.json"
+    file.write_text(json.dumps({"skipped": "9.0.0", "checked_at": 5}), encoding="utf-8")
+    told = updates.Updates(tmp_path, SettingsService(tmp_path / "settings.json"))
+    before = file.read_bytes()
+
+    def refuse(path):
+        raise PermissionError(13, "held", str(path))
+
+    monkeypatch.setattr("workbench_fs.jsonfile.read_text_shared", refuse)
+    with pytest.raises(PermissionError):
+        told.unskip()
+    assert file.read_bytes() == before

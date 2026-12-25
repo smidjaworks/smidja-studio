@@ -879,8 +879,8 @@ describe different schemas. [`spec/catalog.md`](../../docs/spec/catalog.md) is t
 | `search_tested`     | each web search provider's last test (`{ok, at, reads, address, detail}`), written by settings › web search's *test*                                           |
 | `check_every`       | how often each connection is asked whether it answers (`{check id: minutes}`, 0 only at the start), only where it differs from the default; settings › connections (docs/spec/checks.md) |
 | `target_model`      | default formatting rules: `qwen` or `h3`                                                                       |
-| `workflow_dir`      | folder of API-format workflow templates                                                                        |
-| `library_path`      | folder kept images are copied into                                                                             |
+| `workflow_dir`      | folder of API-format workflow templates; read as typed (`~`, quotes round it, `%NAME%` or `$NAME`)             |
+| `library_path`      | folder kept images are copied into; read as typed, like `workflow_dir`                                         |
 | `describe_workflow` | the text pipeline describe and refine start on (a preset ref; unset = first)                                   |
 | `open_browser`      | whether a launched workbench opens a tab                                                                       |
 | `show_log`          | whether the title bar shows the log dock's button (settings › log); the trail is kept either way               |

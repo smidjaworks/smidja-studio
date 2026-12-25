@@ -23,12 +23,12 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 from urllib.parse import urlsplit
 
 import workbench_websearch as websearch
 from sprite_workbench.web.errors import Invalid
+from workbench_fs import current
 
 from . import backdrops, forges, model_licences, providers
 
@@ -197,9 +197,12 @@ def url(setting: Setting, value) -> str:
 
 
 def folder(setting: Setting, value) -> str | None:
-    if value is None or value == "":
+    if value is None:
         return None
-    path = Path(value)
+    typed = text(setting, value)
+    if not typed.strip():
+        return None
+    path = current().typed(typed)
     if path.exists() and not path.is_dir():
         raise Invalid(
             "settings.not_a_folder",

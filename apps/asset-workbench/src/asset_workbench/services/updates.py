@@ -153,7 +153,8 @@ class Updates:
 
     def _change(self, **fields) -> dict:
         with self._lock:
-            data = self._read()
+            # Not _read: a file held for the moment would be written back empty.
+            data = self.file.read()
             data.update(fields)
             self.file.write(data)
             return data

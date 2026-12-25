@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 from conftest import get_json, post_json, refused
 
@@ -32,6 +34,41 @@ def test_a_library_path_that_is_a_file_is_refused(tmp_path):
     a_file = tmp_path / "file.txt"
     a_file.write_text("x", encoding="utf-8")
     refused("settings.not_a_folder", service.update, {"library_path": str(a_file)})
+
+
+@pytest.mark.parametrize("key", ["library_path", "workflow_dir"])
+def test_a_folder_is_read_as_it_was_typed(tmp_path, monkeypatch, key):
+    home = "USERPROFILE" if sys.platform == "win32" else "HOME"
+    monkeypatch.setenv(home, str(tmp_path))
+    variable = f"%{home}%" if sys.platform == "win32" else f"${home}"
+    service = SettingsService(tmp_path / "settings.json")
+    kept = str((tmp_path / "kept").resolve())
+
+    for said in ("~/kept", f'"{tmp_path / "kept"}"', f"{variable}/kept"):
+        assert service.update({key: said})[key] == kept
+    # Nothing but spaces is no folder, never the one the server runs in.
+    assert service.update({key: "   "})[key] is None
+    refused("settings.not_text", service.update, {key: 5})
+
+
+def test_a_settings_file_held_by_another_program_is_never_written_over(tmp_path, monkeypatch):
+    service = SettingsService(tmp_path / "settings.json")
+    service.update({"llm_model": "mine"})
+    before = service.path.read_bytes()
+
+    def refuse(path):
+        raise PermissionError(13, "held", str(path))
+
+    monkeypatch.setattr("workbench_fs.jsonfile.read_text_shared", refuse)
+    for change in (
+        lambda: service.update({"target_model": "h3"}),
+        lambda: service.put("llm_model", lambda kept: "other"),
+        lambda: service.rewrite(lambda kept: kept.update(llm_model="other")),
+    ):
+        with pytest.raises(PermissionError):
+            change()
+    assert service.path.read_bytes() == before
+    assert service.get() == settings.DEFAULTS  # a reader that only looks still gets an answer
 
 
 def test_a_hand_edited_value_of_the_wrong_type_falls_back_to_its_default(tmp_path):

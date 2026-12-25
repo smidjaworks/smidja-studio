@@ -3,7 +3,9 @@
 What each setting is, how it is checked and where it is kept is
 ``settings_registry.py``; this service keeps them. File settings are one
 settings.json on disk, answered fresh on every call -- the disk, not memory, is
-the truth, so a file edited by hand is honoured without a restart. Secrets (the
+the truth, so a file edited by hand is honoured without a restart. A change starts from a strict
+read (``settings.read``): with the file held by another program it fails and leaves the file as it
+is, where ``get`` would answer the defaults. Secrets (the
 LLM key) are in the OS keyring (``keystore.py``) and are never answered back.
 """
 
@@ -73,7 +75,7 @@ class SettingsService:
         If the keyring refuses, the file is put back, so a failed save changes nothing.
         """
         with self._lock:
-            previous = self.get()
+            previous = settings.read(self.path)
             updated = dict(previous)
             secrets = {}
             for key, value in patch.items():
@@ -107,7 +109,7 @@ class SettingsService:
         if BY_KEY[key].store != "file":
             raise ValueError(f"{key} is not kept in the settings file")
         with self._lock:
-            updated = self.get()
+            updated = settings.read(self.path)
             updated[key] = change(updated[key])
             settings.save(updated, self.path)
             return updated
@@ -118,7 +120,7 @@ class SettingsService:
         as ``update``; what it raises leaves the file as it was. Answers the settings as written.
         Not checked here: ``change`` checks what it writes (saved_connections.py)."""
         with self._lock:
-            updated = self.get()
+            updated = settings.read(self.path)
             change(updated)
             settings.save(updated, self.path)
             return self.get()

@@ -44,17 +44,24 @@ def default_path() -> Path:
 
 
 def load(path: Path) -> dict:
-    """The settings, known keys over defaults; defaults if there isn't a file.
+    """``read``, and the defaults when the file cannot be read now: for a reader that only looks,
+    never for one that writes the settings back."""
+    try:
+        return read(path)
+    except OSError:
+        return copy.deepcopy(DEFAULTS)
+
+
+def read(path: Path) -> dict:
+    """The settings, known keys over defaults; defaults if there isn't a file. A file that is there
+    and cannot be read now (held by another program) raises ``OSError``.
 
     Unknown keys are dropped rather than carried, so a setting renamed away
     cannot linger invisibly and confuse a later default. The saved ComfyUI hosts and LLM
     connections are settled against the flat settings in use (``saved_connections.settle``): a
     file written before the lists is given one of each.
     """
-    try:
-        data = JsonFile(path).read()
-    except OSError:
-        return copy.deepcopy(DEFAULTS)
+    data = JsonFile(path).read()
     settings = copy.deepcopy(DEFAULTS)
     for key, default in DEFAULTS.items():
         if key in data and _fits(data[key], default):
