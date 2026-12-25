@@ -43,7 +43,7 @@ function SettingsDialog({ shell }: { shell: Shell }): JSX.Element | null {
   const { recheck: recheckComfy } = useComfyHealth();
   if (!settingsDialog.settings) return null;
   return (
-    <Settings settings={settingsDialog.settings} section={settingsDialog.section}
+    <Settings settings={settingsDialog.settings} section={settingsDialog.section} asked={settingsDialog.asked}
       onChanged={(saved) => { settingsDialog.setSettings(saved); recheckComfy(); }}
       onSection={settingsDialog.showSection} onClose={settingsDialog.close}
       onPalette={() => core.asks.setPaletteOpen(true)} />

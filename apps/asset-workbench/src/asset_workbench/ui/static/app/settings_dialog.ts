@@ -21,8 +21,9 @@ export type Settings = Answer<"getSettings">;
 // How long a step back in the history may take before the dialog is closed without it.
 const BACK_MS = 500;
 
-// Shown on a section (null: the one last shown), or not shown.
-type Shown = { section: string | null } | null;
+// Shown on a section (null: the one last shown), or not shown. `asked` counts the times a section
+// was asked for from outside the dialog, which then goes to it.
+type Shown = { section: string | null; asked: number } | null;
 
 // The step back is still to come, and steps back one entry whenever it does: route_sync writes the
 // place over settings' entry rather than after it, or the step would land on settings and open it.
@@ -33,7 +34,7 @@ const giveUpWaiting = (): void => history.replaceState({ leavingSettings: true }
 // to settings has none, so only the dialog goes. `closeNow` is the dialog gone at once, for whoever
 // already moved the address (the browser's Back, a place opened from the palette).
 function useShown(start: Start) {
-  const [shown, setShown] = useState<Shown>(() => (start.route?.place === SETTINGS_PLACE ? { section: start.route.tab } : null));
+  const [shown, setShown] = useState<Shown>(() => (start.route?.place === SETTINGS_PLACE ? { section: start.route.tab, asked: 0 } : null));
   const leaving = useRef(false);
   const closeNow = (): void => { leaving.current = false; setShown(null); };
   const close = (): void => {
@@ -44,10 +45,10 @@ function useShown(start: Start) {
     setTimeout(() => { if (leaving.current) { giveUpWaiting(); closeNow(); } }, BACK_MS);
   };
   // Asked for no section while it is open, it stays where it is.
-  const open = (section: string | null = null): void => setShown((now) => (now && section === null ? now : { section }));
+  const open = (section: string | null = null): void => setShown((now) => (now && section === null ? now : { section, asked: (now?.asked ?? 0) + 1 }));
   // The section the dialog shows now, as the dialog says it: the address follows.
-  const showSection = (section: string): void => setShown((now) => (now && now.section !== section ? { section } : now));
-  return { isOpen: shown !== null, section: shown?.section ?? null, open, close, closeNow, showSection };
+  const showSection = (section: string): void => setShown((now) => (now && now.section !== section ? { ...now, section } : now));
+  return { isOpen: shown !== null, section: shown?.section ?? null, asked: shown?.asked ?? 0, open, close, closeNow, showSection };
 }
 
 export function useSettingsDialog(start: Start) {

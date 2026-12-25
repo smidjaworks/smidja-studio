@@ -146,19 +146,20 @@ function SettingsSide({ state, panel }: { state: SettingsState; panel: string })
   );
 }
 
-// `section` is the one to show (null: the one last shown); `onSection` hears the section shown,
-// `onPalette` opens the ctrl+K palette.
+// `section` is the one to show (null: the one last shown), `asked` how often one was asked for;
+// `onSection` hears the section shown, `onPalette` opens the ctrl+K palette.
 type SettingsProps = {
   settings: SettingsAnswer | null;
   section?: string | null;
+  asked: number;
   onChanged: (saved: SettingsAnswer) => void;
   onSection: (id: string) => void;
   onClose: () => void;
   onPalette: () => void;
 };
 
-export function Settings({ settings, section = null, onChanged, onSection, onClose, onPalette }: SettingsProps): JSX.Element {
-  const state = useSettingsState({ settings, tab: section, onChanged, onSection });
+export function Settings({ settings, section = null, asked, onChanged, onSection, onClose, onPalette }: SettingsProps): JSX.Element {
+  const state = useSettingsState({ settings, tab: section, asked, onChanged, onSection });
   const { found } = state;
   const page = state.pages.find((each) => each.id === state.tab) || state.pages[0];
   useKeepOnLeave(state.formState);
