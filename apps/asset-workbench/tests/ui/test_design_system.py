@@ -449,3 +449,11 @@ def test_orange_text_takes_its_own_token():
             if re.search(r"(?<![\w-])color:\s*var\(--accent-brand\)", line)
         ]
         assert [line for line in found if ".ptile-star" not in line] == []
+
+
+def test_the_catalogues_tables_are_not_padded():
+    """One long cell would realign its whole table, and a diff of one row would show hundreds."""
+    for path in (REPO / "docs" / "spec" / "component-catalog.md", DESIGN / "components.md"):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            words = re.sub(r"`[^`]*`", "``", line)
+            assert not (line.startswith("|") and "  " in words), f"{path.name}:{number} is padded"

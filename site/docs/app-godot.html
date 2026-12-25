@@ -104,7 +104,7 @@
 <li><strong>changed in Godot · kept</strong>: someone changed the file in Godot, or it was there before the app wrote it. A sync leaves it alone.</li>
 </ul>
 <p><strong>what changes</strong> shows only the files a sync would touch, and <strong>every file</strong> shows them all. Press <strong>sync N files to Godot</strong> to write them. A message says how many went, for example <em>synced 5 files to Knight Quest</em>, and the tab says when you last synced.</p>
-<p>A sync writes the same files as the catalog's game export with the options you last chose there: every approved sheet with its atlas and its SpriteFrames, and the game's <code>assets.json</code>. Each SpriteFrames finds its picture by its path in the project, so it opens in Godot as it is. Every saved level goes too, under <code>levels/</code> in the art folder.</p>
+<p>A sync writes the same files as the catalog's game export with the options you last chose there: every approved sheet with its atlas and its SpriteFrames, and the game's <code>assets.json</code>. Each SpriteFrames finds its picture by its path in the project, so it opens in Godot as it is. Every saved level goes too, under <code>levels/</code> in the art folder. If two levels' names would give the same folder, the sync stops and names them, so rename one and sync again.</p>
 <h3 id="find-where-a-file-came-from">Find where a file came from</h3>
 <p>You are in Godot, looking at a sprite, and want to change it. Which animation was it? There are two ways to ask:</p>
 <ul>
