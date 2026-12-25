@@ -74,10 +74,13 @@ class GalleryService:
             entries.append(resolved)
         return entries
 
-    def _missing(self, q: library_query.LibraryQuery) -> list[str]:
-        """The ids of the entries fitting ``q`` whose file is gone: the one question only the disk answers."""
+    def _missing(
+        self, q: library_query.LibraryQuery, states: tuple[str, ...] | None = ("kept",)
+    ) -> list[str]:
+        """The ids of the entries fitting ``q`` (among ``states``, as the search asks) whose file
+        is gone: the one question only the disk answers."""
         with self._db.reading() as session:
-            pairs = [] if session is None else LibraryRepository(session).files_for(q)
+            pairs = [] if session is None else LibraryRepository(session).files_for(q, states)
         return [entry_id for entry_id, file in pairs if not Path(file).is_file()]
 
     def search(
@@ -93,7 +96,7 @@ class GalleryService:
         and how many fit in all. Each is told whether its file is still on disk. ``states`` are
         the review states kept when ``text`` names none (None: every one; the library is the kept)."""
         q = library_query.parse(text)
-        ids = self._missing(q) if q.missing else None
+        ids = self._missing(q, states) if q.missing else None
         with self._db.reading() as session:
             if session is None:
                 return {"entries": [], "total": 0}
