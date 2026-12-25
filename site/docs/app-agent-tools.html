@@ -87,7 +87,7 @@
 <h1 id="the-agent-s-tools">The agent's tools</h1>
 <p>These are the tools an agent connected over MCP can use, by the groups you choose with <code>--tools</code>. You never need the names: ask in your own words, as <a href="app-agents.html">Working with an agent</a> shows.</p>
 <p>The last column says what a call does. <strong>reads</strong> changes nothing. <strong>changes</strong> adds or changes something at once; on a board, <strong>undo</strong> takes it back. <strong>removes</strong> takes things away. <strong>starts a job</strong> puts work on a line that runs for minutes, and answers before it is done.</p>
-<p>A group also brings the lists its tools need, so it works on its own: <strong>tags</strong> brings the characters and the pictures, <strong>recipes</strong> the boards and the pictures, <strong>renders</strong> the pictures, <strong>sprites</strong> the pictures and the characters, <strong>catalog</strong> the tags, and <strong>board</strong> the characters.</p>
+<p>A group also brings the lists its tools need, so it works on its own: <strong>tags</strong> brings the characters and the pictures, and a look at a picture, <strong>recipes</strong> the boards and the pictures, <strong>renders</strong> the pictures and a look at them, <strong>sprites</strong> the pictures and the characters, <strong>catalog</strong> the tags, and <strong>board</strong> the characters.</p>
 <h2 id="board">Board</h2>
 <div class="table-box"><table>
 <thead><tr><th>Tool</th><th>What it does</th><th>Kind</th></tr></thead>
@@ -151,6 +151,7 @@
 <tr><td><code>list_renders</code></td><td>The render line: what waits, runs and is done</td><td>reads</td></tr>
 </tbody>
 </table></div>
+<p>While the render line is paused (you paused it, the app restarted, or ComfyUI stopped answering), a render the agent asks for waits with the rest until you resume the line in jobs, and the agent is told so.</p>
 <p>These four are for an agent only; the board's chat does not have them.</p>
 <div class="table-box"><table>
 <thead><tr><th>Tool</th><th>What it does</th><th>Kind</th></tr></thead>

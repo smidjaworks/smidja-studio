@@ -536,7 +536,7 @@
           "character": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 64,
+            "maxLength": 200,
             "description": "One character's id or name (any case; a variation by its own name or its full name, `Fox · Ice`): only it is answered, with its whole description. Left out, every character, each description cut to its start."
           }
         }
@@ -1001,7 +1001,7 @@
           "character": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 64,
+            "maxLength": 200,
             "description": "A catalog character's id or name (any case; a variation by its own name or its full name, `Fox · Ice`), as list_characters names it."
           },
           "group": {
@@ -1072,13 +1072,13 @@
           "from": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 64,
+            "maxLength": 200,
             "description": "The character the tie reads from, by its id or name (any case), as list_characters names them."
           },
           "to": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 64,
+            "maxLength": 200,
             "description": "The other character, by its id or name."
           },
           "kind": {
@@ -1176,7 +1176,7 @@
     },
     {
       "name": "give_item",
-      "description": "Give a catalog character an item to hold or wear: a staff in the main hand, a cloak on the shoulders, a circlet on the head. Name the character (its id or name, as list_characters names it), the slot (main hand, off hand, head, shoulders, back, waist, outfit, or one the game added) and the item (a catalog asset's id or name). To give it to one of the character's variations (a fire form, a winter coat: the same character in another form, sharing its name, ties and story), name the variation too; one it does not have is refused, and add_variation makes it. Attached rides the slot's point in every animation; drawn in means it is drawn into the character's own pictures. Left out, `how` and `layer` are the item's usual; an outfit is always drawn in. This writes the game's catalog for real, so a turn that only proposes cannot call it. Answers who holds it and how the item sits; list_characters shows what each character holds.",
+      "description": "Give a catalog character an item to hold or wear: a staff in the main hand, a cloak on the shoulders, a circlet on the head. Name the character (its id or name, as list_characters names it), the slot (main hand, off hand, head, shoulders, back, waist, outfit, or one the game added) and the item (a catalog asset's id or name); one the catalog has not is refused, naming those it has. To give it to one of the character's variations (a fire form, a winter coat: the same character in another form, sharing its name, ties and story), name the variation too; one it does not have is refused, and add_variation makes it. Attached rides the slot's point in every animation; drawn in means it is drawn into the character's own pictures. Left out, `how` and `layer` are the item's usual; an outfit is always drawn in. This writes the game's catalog for real, so a turn that only proposes cannot call it. Answers who holds it and how the item sits; list_characters shows what each character holds.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -1184,7 +1184,7 @@
           "character": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 64,
+            "maxLength": 200,
             "description": "A catalog character's id or name (any case; a variation by its own name or its full name, `Fox · Ice`), as list_characters names it."
           },
           "variation": {
@@ -1393,7 +1393,7 @@
           "character": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 64,
+            "maxLength": 200,
             "description": "The base character's id or name (any case), as list_characters names it. A variation has no variations of its own: name the base."
           },
           "name": {
@@ -2509,7 +2509,9 @@
       },
       "groups": [
         "board",
-        "library"
+        "library",
+        "tags",
+        "renders"
       ],
       "says": {
         "lines": [
@@ -2644,7 +2646,9 @@
       },
       "groups": [
         "board",
-        "library"
+        "library",
+        "tags",
+        "renders"
       ],
       "says": {
         "lines": [
@@ -2855,7 +2859,7 @@
     },
     {
       "name": "queue_render",
-      "description": "Put one render on the open game's render line, as the assets place does, and answer at once with its `job_id`, how many jobs are ahead of it and what it renders with; nothing is waited for. `way: again` makes one more of a picture, clip or track as it was made (its pipeline, size and settings), with a new seed, the `seed` given, or other words (`prompt`, the whole prompt). `way: edit` changes a picture as `instruction` says through a pipeline that edits pictures (the one the edit dialogs last used unless `pipeline` names another), making `seeds` pictures. Name the picture by exactly one of `render_id` and `library_id` (list_pictures names them; never guess one). What it makes waits in assets for the person to keep; follow it with list_renders. It is refused while ComfyUI is not answering, and a render is real work, so a turn that only proposes (ask first, or a line with the web) cannot queue one.",
+      "description": "Put one render on the open game's render line, as the assets place does, and answer at once with its `job_id`, how many jobs are ahead of it, whether the line is `paused` (then nothing starts until the person resumes it: tell them rather than wait) and what it renders with; nothing is waited for. `way: again` makes one more of a picture, clip or track as it was made (its pipeline, size and settings), with a new seed, the `seed` given, or other words (`prompt`, the whole prompt). `way: edit` changes a picture as `instruction` says through a pipeline that edits pictures (the one the edit dialogs last used unless `pipeline` names another), making `seeds` pictures. Name the picture by exactly one of `render_id` and `library_id` (list_pictures names them; never guess one). What it makes waits in assets for the person to keep; follow it with list_renders. It is refused while ComfyUI is not answering, and a render is real work, so a turn that only proposes (ask first, or a line with the web) cannot queue one.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -2883,13 +2887,13 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 4000,
-            "description": "For `again` only: the whole prompt to make it with instead of its own; its own when left out."
+            "description": "For `again` only: the whole prompt to make it with instead of its own; its own when left out. One of only spaces is refused."
           },
           "seed": {
             "type": "integer",
             "minimum": 0,
             "maximum": 4294967295,
-            "description": "The seed (an edit's first; each further picture takes the next). Left out, `again` draws a new one and `edit` keeps the picture's own, as the edit dialog starts."
+            "description": "The seed (an edit's first; each further picture takes the next). Left out, `again` draws a new one; `edit` takes the picture's own only while the edit dialog keeps the same seed, the picture has one and it fits, else a random one is drawn."
           },
           "instruction": {
             "type": "string",
@@ -2953,6 +2957,14 @@
             "type": "integer",
             "description": "How many jobs the line does before this one."
           },
+          "paused": {
+            "type": "boolean",
+            "description": "Whether the line is paused: then nothing starts, this job included, until the person resumes it in jobs."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why it is paused, when it is: `asked` (the person paused it), `restarted` (the app restarted with work left), `comfy` (ComfyUI stopped answering)."
+          },
           "images": {
             "type": "integer",
             "description": "How many pictures (or clips, or tracks) it makes."
@@ -2968,6 +2980,7 @@
           "label",
           "state",
           "ahead",
+          "paused",
           "images"
         ]
       },
@@ -3101,7 +3114,7 @@
     },
     {
       "name": "generate",
-      "description": "Render something new from a prompt, on the open game's render line: a picture, or a clip or a track when the pipeline makes one. It answers at once with its `job_id`, how many jobs are ahead of it, its pipeline and its first seed; nothing is waited for. `prompt` is the whole prompt; `backdrop` asks for the background colour, the person's setting when left out. `pipeline` is one list_pipelines names that needs no picture; the one the person's open generate tab uses when left out. `count` renders are made, each with the next seed. The person's own prompts and settings stay as they are. Follow it with list_renders, look at what it made with view_picture, and keep what is good with keep_pictures. To change a picture there already, or make one again, use queue_render. It is refused while ComfyUI is not answering.",
+      "description": "Render something new from a prompt, on the open game's render line: a picture, or a clip or a track when the pipeline makes one. It answers at once with its `job_id`, how many jobs are ahead of it, whether the line is `paused` (then tell the person, who resumes it), its pipeline and its first seed; nothing is waited for. `prompt` is the whole prompt; `backdrop` asks for the background colour, the person's setting when left out. `pipeline` is one list_pipelines names that needs no picture; the one the person's open generate tab uses when left out. `count` renders are made, each with the next seed. The person's own prompts and settings stay as they are. Follow it with list_renders, look at what it made with view_picture, and keep what is good with keep_pictures. To change a picture there already, or make one again, use queue_render. It is refused while ComfyUI is not answering.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -3177,6 +3190,14 @@
             "type": "integer",
             "description": "How many jobs the line does before this one."
           },
+          "paused": {
+            "type": "boolean",
+            "description": "Whether the line is paused: then nothing starts, this job included, until the person resumes it in jobs."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why it is paused, when it is: `asked` (the person paused it), `restarted` (the app restarted with work left), `comfy` (ComfyUI stopped answering)."
+          },
           "images": {
             "type": "integer",
             "description": "How many pictures (or clips, or tracks) it makes."
@@ -3195,6 +3216,7 @@
           "label",
           "state",
           "ahead",
+          "paused",
           "images",
           "pipeline",
           "seed"
@@ -4319,7 +4341,7 @@
           "character": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 64,
+            "maxLength": 200,
             "description": "A catalog character's id or name (any case; a variation by its own name or its full name, `Fox · Ice`), as list_characters names it."
           },
           "anim_type": {
@@ -4461,7 +4483,7 @@
           "character": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 64,
+            "maxLength": 200,
             "description": "A catalog character's id or name (any case; a variation by its own name or its full name, `Fox · Ice`), as list_characters names it."
           },
           "anim_type": {
@@ -4566,7 +4588,7 @@
               "ties",
               "gaps"
             ],
-            "description": "`gaps` is what is not approved yet, `slots` where a character holds or wears an item, `ties` how characters relate."
+            "description": "`gaps` is what is not approved yet, `slots` where a character holds or wears an item, `assets` the items, each with its usual slot, `ties` how characters relate."
           },
           "character": {
             "type": "string",
@@ -5435,13 +5457,22 @@
           },
           "ahead": {
             "type": "integer"
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "Whether the line is paused: then nothing starts, this job included, until the person resumes it in jobs."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why it is paused, when it is: `asked` (the person paused it), `restarted` (the app restarted with work left), `comfy` (ComfyUI stopped answering)."
           }
         },
         "required": [
           "job_id",
           "label",
           "state",
-          "ahead"
+          "ahead",
+          "paused"
         ]
       },
       "annotations": {
@@ -7674,7 +7705,7 @@
     },
     {
       "name": "run_recipe",
-      "description": "Run a recipe on a board, or on one group of it: the run goes on the game's recipes line and the person follows it in the recipes place, where it stops for them when a step needs them (keeping what fits). Answers at once with the run's id; nothing is waited for, and list_runs follows it. With no `board`, the run is on this board (the chat's own; for an agent, the one open in the workbench). A recipe made on a clip or a still runs on a render (`render_id`, from list_pictures). A board, group or render that is not there is refused now, not when the run starts. A run is real work, so a turn that only proposes (ask first, or a line with the web) cannot start one.",
+      "description": "Run a recipe on a board, or on one group of it: the run goes on the game's recipes line and the person follows it in the recipes place, where it stops for them when a step needs them (keeping what fits). Answers at once with the run's id and whether the line is `paused` (then tell the person, who resumes it); nothing is waited for, and list_runs follows it. With no `board`, the run is on this board (the chat's own; for an agent, the one open in the workbench). A recipe made on a clip or a still runs on a render (`render_id`, from list_pictures). A board, group or render that is not there is refused now, not when the run starts. A run is real work, so a turn that only proposes (ask first, or a line with the web) cannot start one.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -7740,12 +7771,21 @@
               "stopped"
             ],
             "description": "Where the run is on the line now; `waiting` until the line takes it."
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "Whether the line is paused: then nothing starts, this job included, until the person resumes it in jobs."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why it is paused, when it is: `asked` (the person paused it), `restarted` (the app restarted with work left), `comfy` (ComfyUI stopped answering)."
           }
         },
         "required": [
           "run_id",
           "name",
-          "state"
+          "state",
+          "paused"
         ]
       },
       "annotations": {
