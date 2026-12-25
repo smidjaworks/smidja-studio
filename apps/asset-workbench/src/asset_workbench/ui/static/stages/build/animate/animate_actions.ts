@@ -7,14 +7,14 @@ import { useAction } from "../../../ui/action.js";
 import { folderName } from "../../../lib/format.js";
 import * as api from "../api.js";
 import { TIMING, byPosition, payload, pickFile, runsAt } from "./animate_model.js";
-import type { SheetAnimation } from "./animate_model.js";
+import type { Stored } from "./animate_model.js";
 import type { AnimDraft } from "./animate_draft.js";
 import { askRemove } from "./animate_remove.js";
 import { t } from "../../../lib/i18n.js";
 
 type Handlers = {
-  onStored: (animations: SheetAnimation[], name: string) => void;
-  onRemoved: (animations: SheetAnimation[]) => void;
+  onStored: (stored: Stored, name: string) => void;
+  onRemoved: (stored: Stored) => void;
 };
 
 export function useEditorActions(d: AnimDraft, { onStored, onRemoved }: Handlers) {
@@ -26,24 +26,24 @@ export function useEditorActions(d: AnimDraft, { onStored, onRemoved }: Handlers
     const body: Record<string, unknown> = payload(knobs, byPosition(d.repeats, d.base), runsAt(d.runs.runs, d.base));
     return Object.fromEntries([...Object.keys(TIMING), "runs"].filter((k) => k in body).map((k) => [k, body[k]]));
   };
-  const store = () => run(() => api.animate.save({ name: d.name.trim(), previous: item ? item.name : null, knobs: timing() }), {
+  const store = () => run(() => api.animate.save({ name: d.name.trim(), previous: item ? item.name : null, knobs: timing(), revision: d.sheet.revision }), {
     onDone: (data) => {
       d.setDirty(false);
       d.live.current!.dirty = false;
       showBanner(t("\"{name}\" saved on {sheet}", { name: data.name, sheet: folderName(data.sheet) }));
-      onStored(data.animations, data.name!); // a save always answers the name (the schema's AnimationsStored is remove's too)
+      onStored(data, data.name!); // a save always answers the name (the schema's AnimationsStored is remove's too)
     },
   });
   // The timing comes from the atlas; the defaults only fill the fields the server reads.
-  const writeFile = () => item && run(() => api.animate.export({ name: item.name, knobs: payload({ ...TIMING, ...pickFile(knobs) }) }), {
+  const writeFile = () => item && run(() => api.animate.export({ name: item.name, knobs: payload({ ...TIMING, ...pickFile(knobs) }), revision: d.sheet.revision }), {
     onDone: (data) => showBanner.done(t("written to {file}", { file: data.output }) + (data.note ? ` (${data.note})` : "")),
   });
   const remove = async () => {
     if (!item || !await askRemove(item.name, d.sheet.animations)) return;
-    run(() => api.animate.remove({ name: item.name }), {
+    run(() => api.animate.remove({ name: item.name, revision: d.sheet.revision }), {
       onDone: (data) => {
         d.live.current!.dirty = false;
-        onRemoved(data.animations);
+        onRemoved(data);
       },
     });
   };

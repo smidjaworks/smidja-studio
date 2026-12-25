@@ -16,8 +16,9 @@
 // The set's layer layout (model/layout.ts) is the entry's `layout`: every frame
 // held is laid out by it, and it is kept on the server with the work.
 
-import { getBlob } from "../api.js";
+import { ServerError, getBlob } from "../api.js";
 import { queryValues } from "../../../lib/api.js";
+import { movedPast } from "../../../lib/looks.js";
 import { routes } from "./routes.js";
 import { imageDataOf } from "./pixels.js";
 import { KINDS, layerData, layerOf, setSource, workOf } from "./model/layers.js";
@@ -109,6 +110,11 @@ export async function ensureLoaded(folder: string, index: number): Promise<Frame
   return pending;
 }
 
+// A load refused because the page is moving to another set or version: its frames are gone from
+// here with it, so nobody is told. Another tab's change is said, as this page does not follow it.
+export const isLeftBehind = (error: unknown, revision: string | undefined): boolean =>
+  error instanceof ServerError && error.code === "conflict.stale" && movedPast(revision);
+
 // ---- history ---------------------------------------------------------------
 
 export { canRedo, canUndo, jumpTo };
@@ -145,11 +151,11 @@ type KeptLayer = Schema<"LayerWork"> & { data: Pixels };
 const decode = async (url: string): Promise<ImageData> => imageDataOf(await getBlob(url));
 
 // The source the kept work names: a turned frame's picture (at its own size), or the key again.
-async function keptSource(frame: Frame, entry: KeptEntry): Promise<{ turned: ImageData | null; source: Pixels | null }> {
+async function keptSource(frame: Frame, entry: KeptEntry, revision: string | undefined): Promise<{ turned: ImageData | null; source: Pixels | null }> {
   const turned = entry.source && entry.source.op === "transform" ? await decode(entry.source.png!) : null; // a turn is kept with its picture
   if (turned) return { turned, source: new Uint8ClampedArray(turned.data) };
   if (!entry.source) return { turned: null, source: null };
-  return { turned: null, source: new Uint8ClampedArray((await imageDataOf(await routes.keyed(frame.index, queryValues(entry.source.knobs)))).data) };
+  return { turned: null, source: new Uint8ClampedArray((await imageDataOf(await routes.keyedAt(frame.index, queryValues(entry.source.knobs), revision))).data) };
 }
 
 // The kept work laid on `f` (inside its one recorded swap).
@@ -167,10 +173,11 @@ function layKept(f: Frame, entry: KeptEntry, turned: ImageData | null, source: P
 
 // The work kept on the server for this frame, laid over it as one op, so undoing it is the frame
 // as it opened. `entry` is the server's {source, layers}, as workOf sends them; a layer the set's
-// layout no longer has is left out, as the server leaves it out of a save.
-export async function restoreFrame(frame: Frame, entry: KeptEntry): Promise<void> {
+// layout no longer has is left out, as the server leaves it out of a save. `revision` is the
+// store's: a key asked of another set by now is refused, and nothing is laid.
+export async function restoreFrame(frame: Frame, entry: KeptEntry, revision: string | undefined): Promise<void> {
   // A turned frame's source is the picture the page sent (model/transform.ts), at its own size.
-  const { turned, source } = await keptSource(frame, entry);
+  const { turned, source } = await keptSource(frame, entry, revision);
   const layers = await Promise.all((entry.layers || []).map(async (l) => ({ ...l, data: layerData(l.kind, await decode(l.png)) })));
   recordSwap(frame, t("kept work"), (f) => layKept(f, entry, turned, source, layers));
   frame.version++;
@@ -214,12 +221,14 @@ export function dirtyWork(store: EditStore): DirtyWork {
   return { frames, versions, layout: moved ? layoutWire(layout) : null, layoutVersion: layout.version };
 }
 
-// Every touched frame in the store, by index, as the save route wants it.
+// Every touched frame in the store, by index, as the save route wants it. The server lays these
+// over the work it keeps, so a frame whose work is all undone goes blank until that is kept too.
 export function exportStore(store: EditStore): Record<number, FrameWork> {
   const payload: Record<number, FrameWork> = {};
   store.frames.forEach((frame, index) => {
     const entry = exportFrame(frame);
     if (entry) payload[index] = entry;
+    else if (frame.version !== frame.kept) payload[index] = { source: null, layers: [] };
   });
   return payload;
 }

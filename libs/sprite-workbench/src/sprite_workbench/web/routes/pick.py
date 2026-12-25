@@ -72,9 +72,12 @@ def frames(workbench: Workbench = Depends(get_workbench)) -> dict:
 
 @router.get("/pick/sizes.json")
 def sizes(
-    flag: int = Query(default=10, ge=1, le=100), workbench: Workbench = Depends(get_workbench)
+    flag: int = Query(default=10, ge=1, le=100),
+    v: str | None = Query(default=None),
+    workbench: Workbench = Depends(get_workbench),
 ) -> dict:
     """How tall the character is in each frame, for the page's off-size flags."""
+    workbench.require_revision("pick", v)
     return workbench.pick.sizes(flag)
 
 

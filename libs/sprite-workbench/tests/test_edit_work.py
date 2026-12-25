@@ -269,3 +269,20 @@ def test_a_state_refused_for_now_is_not_written_back_without_its_stamps(stage, m
             work.keep_layout(stage.output, {"layers": []})
 
     assert before["frames"] is not None and work.state(stage.output) == before
+
+
+def test_kept_work_is_measured_as_it_is_drawn(frames, stage):
+    # Measured before the work was kept, a normalise once scaled the frame by its old height.
+    def heights(asked: EditStage) -> list[int]:
+        return [frame["height"] for frame in asked.size_survey({}, None)["frames"]]
+
+    before = heights(stage)
+    stage.keep_work({0: {"key": {}}})
+
+    images, _ = stage.composed_set(None, normalise={"target": 30})
+
+    fresh = EditStage(frames, output=stage.output)
+    expected, _ = fresh.composed_set(None, normalise={"target": 30})
+    assert [image.tobytes() for image in images] == [image.tobytes() for image in expected]
+    assert heights(stage) == heights(fresh)
+    assert heights(stage)[0] < before[0]

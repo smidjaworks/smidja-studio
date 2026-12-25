@@ -156,8 +156,12 @@ survive a re-sorted folder), each `{dx, dy, rot, opacity, z}`. `set` `shadow:` i
 - Every edit function in `compose_model.ts` returns a new document, never touching the old one,
   so undo holds the previous (`useHistory`). Each change is `PUT /compose/layers`, which checks it
   (`compose.clean`) and answers the state plus a plan.
-- Composed frames are drawn into a cache folder (`<output>/compose/<set>-drawn/`) only when the
-  document, resample or any source file changed; animate's stage times them for the player.
+- The layers go to the server 200 ms after the last change, one send after another, naming the
+  compose stage's revision; what waits is sent at once before another set opens and on leaving.
+- Composed frames are drawn into a cache folder (`<output>/compose/<set>-drawn/<stamp>/`), one
+  folder per state of the document, its placing, resample and the source files, so they are drawn
+  only when one of those changed; the newest two are kept. A folder is drawn aside and renamed when
+  whole, so two plans at once never clear each other's. Animate's stage times them for the player.
 - Each position plays as long as its base frame does in the base animation, or its hold, and the
   file loops as it does (`ComposeStage._timed`, which hands the holds to animate as its `holds`).
   A stretched position only plays longer: a `time` layer is still sampled where it begins.
@@ -169,10 +173,10 @@ survive a re-sorted folder), each `{dx, dy, rot, opacity, z}`. `set` `shadow:` i
 
 ## Routes
 `libs/sprite-workbench/.../web/routes/compose.py` (under `/build`): `compose/state.json`,
-`PUT compose/layers` (`{layers, base}`), `compose/base/{i}`, `compose/base-thumb/{i}`,
+`PUT compose/layers` (`{layers, base, holds, revision}`), `compose/base/{i}`, `compose/base-thumb/{i}`,
 `compose/layer/{name}/{i}` (a sheet animation's frames in its played order), `POST
 compose/images/{name}` (one picture, the request body, as the next frame of `image:<name>`),
-`compose/plan`; the app's `POST /build/layers/make-set` (`{name}`).
+`compose/plan`; the app's `POST /build/layers/make-set` (`{name, revision}`).
 
 ## Code map
 - `static/stages/build/compose.tsx` (page, keys: the `compose` scope of the keymap, rebound in

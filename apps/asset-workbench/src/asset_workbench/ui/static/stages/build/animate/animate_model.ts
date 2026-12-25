@@ -90,6 +90,8 @@ export type SheetState = {
   behind: boolean;
   revision: string;
 };
+// What every write to the sheet's animations answers: them, and the revision the sheet is at now.
+export type Stored = Pick<SheetState, "animations" | "revision">;
 // What plays, as /animate/plan answers it.
 export type Seam = { from: number; to: number; difference: number; typical: number; jumps: boolean };
 export type Plan = {

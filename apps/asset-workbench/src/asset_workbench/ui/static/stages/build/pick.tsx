@@ -111,7 +111,7 @@ function usePickView() {
 // How tall the character is in each frame (size.py); the long part, so the grid does not wait for it.
 function usePickSizes(revision: string) {
   // Unmeasured, the grid draws without the heights; the next revision measures again.
-  const [sizes] = useAnswer(() => api.pick.sizes(DEFAULT_FLAG), [revision]);
+  const [sizes] = useAnswer(() => api.pick.sizes(DEFAULT_FLAG, revision), [revision]);
   return sizes;
 }
 

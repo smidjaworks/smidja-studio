@@ -16,7 +16,7 @@ import { folderName } from "../../../lib/format.js";
 import * as api from "../api.js";
 import { usePlayer } from "../../../lib/player.js";
 import { FLIPS, flipName, isNameTaken } from "./animate_model.js";
-import type { AnimRow, SheetAnimation, SheetState } from "./animate_model.js";
+import type { AnimRow, SheetAnimation, SheetState, Stored } from "./animate_model.js";
 import { askRemove } from "./animate_remove.js";
 import { t, tx, tw } from "../../../lib/i18n.js";
 
@@ -25,8 +25,8 @@ type FlipEditorProps = {
   item: AnimRow | null;
   of: string | null;
   names: string[];
-  onStored: (animations: SheetAnimation[], name: string) => void;
-  onRemoved: (animations: SheetAnimation[]) => void;
+  onStored: (stored: Stored, name: string) => void;
+  onRemoved: (stored: Stored) => void;
 };
 
 // The flip's name and way, its source, and saving or removing it.
@@ -41,17 +41,17 @@ function useFlipEdit({ sheet, item, of, names, onStored, onRemoved }: FlipEditor
     if (!item && name === flipName(of || "", names, flip)) setName(flipName(of || "", names, way));
     setFlip(way as "h" | "v");
   };
-  const store = () => source && run(() => api.animate.save({ name: name.trim(), previous: item ? item.name : null, flip_of: source.name, flip }), {
+  const store = () => source && run(() => api.animate.save({ name: name.trim(), previous: item ? item.name : null, flip_of: source.name, flip, revision: sheet.revision }), {
     onDone: (data) => {
       showBanner(t("\"{name}\" saved on {sheet}, mirrored from \"{source}\"", { name: data.name, sheet: folderName(data.sheet), source: source.name }));
-      onStored(data.animations, data.name!); // a save always answers the name (the schema's AnimationsStored is remove's too)
+      onStored(data, data.name!); // a save always answers the name (the schema's AnimationsStored is remove's too)
     },
   });
   const remove = async () => {
     if (!item) return;
     const stays = t("Its mirrored frames are taken off the sheet; \"{source}\" stays.", { source: source ? source.name : item.flip_of });
     if (!await askRemove(item.name, sheet.animations, stays)) return;
-    run(() => api.animate.remove({ name: item.name }), { onDone: (data) => onRemoved(data.animations) });
+    run(() => api.animate.remove({ name: item.name, revision: sheet.revision }), { onDone: onRemoved });
   };
   return { source, name, setName, flip, turn, store, remove, busy };
 }

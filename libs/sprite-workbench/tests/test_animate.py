@@ -9,6 +9,7 @@ import pytest
 from conftest import scene
 
 from sprite_workbench.animate import AnimateStage, animation_args
+from sprite_workbench.refusals import Invalid
 
 
 @pytest.fixture()
@@ -74,8 +75,9 @@ def test_repeats_compose_with_reverse_and_boomerang(frames):
 
 
 def test_a_repeat_past_the_last_frame_is_refused(frames):
-    with pytest.raises(ValueError, match="past the last frame"):
+    with pytest.raises(Invalid, match="past the last frame") as refused:
         AnimateStage(frames).plan({"duration": 100, "repeats": ["9=2"]})
+    assert refused.value.code == "animate.repeat_outside"
 
 
 def test_thumbnails_are_jpegs_and_come_back_cached(frames):

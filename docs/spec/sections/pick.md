@@ -104,7 +104,8 @@ The describe pipeline describes each checked frame, each in its turn on the rend
 check's job waits when a frame's describe does, `generate.md`), the writer's model compares the
 descriptions, and frames that do not look like the same character are tagged `odd` with what
 differs. 3 to 32 frames at a time. Each has "it is fine" and "unpick it". Watchable and stoppable
-(`POST /build/likeness`); the state lives in the build host so a re-mount keeps it.
+(`POST /build/likeness`); the state lives in the build host so a re-mount keeps it, and an answer
+for a set no longer shown is dropped.
 
 ## Routes
 `libs/sprite-workbench/.../web/routes/pick.py` (mounted under `/build`): `pick/frames.json`,

@@ -119,10 +119,13 @@ def frames(workbench: Workbench = Depends(get_workbench)) -> dict:
 def source(
     index: int,
     w: int | None = Query(default=None),
+    v: str | None = Query(default=None),
     workbench: Workbench = Depends(get_workbench),
 ) -> Response:
-    # The originals never change under a running session, so the browser
-    # may as well keep them; the keyed frame below depends on the knobs.
+    # ``v`` is the edit stage's revision the page shows: its frame ``index`` is not this one
+    # once another set is open. A refusal is not kept by the browser; the originals may as well
+    # be, as they never change under one revision; the keyed frame below depends on the knobs.
+    workbench.require_revision("edit", v)
     return Response(
         workbench.edit.source_png(index, w),
         media_type="image/png",
@@ -134,8 +137,10 @@ def source(
 def frame(
     index: int,
     knobs: dict = Depends(_knobs),
+    v: str | None = Query(default=None),
     workbench: Workbench = Depends(get_workbench),
 ) -> Response:
+    workbench.require_revision("edit", v)
     return Response(workbench.edit.frame_png(index, knobs), media_type="image/png")
 
 
@@ -232,8 +237,11 @@ class KeepWorkBody(BaseModel):
 
 
 @router.get("/edit/work.json")
-def work(workbench: Workbench = Depends(get_workbench)) -> dict:
+def work(
+    v: str | None = Query(default=None), workbench: Workbench = Depends(get_workbench)
+) -> dict:
     """The hand work kept for the set, for the page to pick up where it left off."""
+    workbench.require_revision("edit", v)
     return workbench.edit.work()
 
 

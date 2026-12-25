@@ -19,10 +19,9 @@ from typing import TYPE_CHECKING, TypedDict
 
 from PIL import Image
 
-from background_remover import parse_color
 from sprite_cleaner import Cleaned, CleanError, CleanSettings, Find, clean, is_cut
 
-from .knobs import whole
+from .knobs import key_colour, whole
 from .refusals import Invalid, invalid_on
 
 if TYPE_CHECKING:  # the stage imports the operations, which import this module
@@ -84,13 +83,12 @@ def _grid(raw: object) -> str | int | None:
 def asked(knobs: Mapping[str, object]) -> Asked:
     """The page's knobs, a missing one the tool's own default; an ``Invalid`` for a bad one."""
     known = CleanSettings()
-    colour = knobs.get("background")
     return Asked(
         leftover=bool(knobs.get("leftover", True)),
         speck=bool(knobs.get("speck", True)),
         pinhole=bool(knobs.get("pinhole", True)),
         odd=bool(knobs.get("odd", False)),
-        background=parse_color(str(colour)) if colour not in (None, "") else None,
+        background=key_colour(knobs.get("background")),
         tolerance=whole(knobs.get("tolerance", known.tolerance), "tolerance", minimum=0),
         speck_size=whole(knobs.get("speck_size", known.speck_size), "speck_size", minimum=1),
         leftover_size=whole(

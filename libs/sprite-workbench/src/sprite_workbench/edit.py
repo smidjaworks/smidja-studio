@@ -42,7 +42,6 @@ from PIL import Image
 from background_remover import (
     METHODS,
     Cutout,
-    parse_color,
     remove_background,
     sample_background,
     sample_key,
@@ -60,7 +59,7 @@ from frame_picker.images import find_images
 from . import anchors as anchor_marks
 from . import layers as layer_kinds
 from . import work as kept_work
-from .knobs import is_number, whole
+from .knobs import is_number, key_colour, whole
 from .layers import Layer, Slot
 from .outputs import drop_stale, images_in
 from .positions import at
@@ -182,8 +181,7 @@ def edit_settings(knobs: dict) -> EditSettings:
             allowed=", ".join(METHODS),
             value=method,
         )
-    color = knobs.get("color")
-    named = parse_color(str(color)) if color not in (None, "") else None
+    named = key_colour(knobs.get("color"))
     settings = dict(
         color=named,
         tolerance=whole(knobs.get("tolerance", DEFAULT_TOLERANCE), "tolerance", minimum=0),
@@ -603,7 +601,8 @@ class EditStage:
         brings the character in every frame to one height instead (see ``size``);
         a set is resized or normalised, not both in one go.
         """
-        edits = self.decode_edits(self._with_work(frames))
+        frames = self._with_work(frames)
+        edits = self.decode_edits(frames)
         if key is not None:
             settings = edit_settings(key)
             chosen = range(len(self.paths)) if indices is None else indices
@@ -648,7 +647,8 @@ class EditStage:
         edits: dict[int, FrameEdits],
         images: list[Image.Image] | None = None,
     ) -> list[Measure]:
-        """The character box of each frame as a save would write it, kept per frame and its hand work.
+        """The character box of each frame as a save would write it, kept per frame and its hand work
+        (``frames``: the kept work too, ``_with_work``, or a frame would keep its box from before).
 
         A frame already composed is passed in ``images``; any other is composed
         only when it has not been measured in its present state.
@@ -675,13 +675,14 @@ class EditStage:
         """Each frame's character box as a save would write the frame, with the page's hand work:
         what edit's size chip and the crop's "find the character" measure. ``images`` are the
         frames already composed, if they are. Never writes."""
+        frames = self._with_work(frames)
         return self._measured(frames, self.decode_edits(frames), images)
 
     def cell(self, frames: dict[int | str, object] | None) -> list[int] | None:
         """The frames' size as the page left them (the first frame's: a set keeps one size)."""
         if not self.paths:
             return None
-        first = (frames or {}).get(0, (frames or {}).get("0"))
+        first = self._with_work(frames).get("0")
         return list(self._size_of(0, self.decode_edits({0: first}).get(0) if first else None))
 
     def size_survey(self, frames: dict | None, knobs: dict | None = None) -> dict:
@@ -692,6 +693,7 @@ class EditStage:
         work. ``knobs`` are normalise's (target, flag, ...); the answer is the
         survey and the scale each frame would get (None where it is kept).
         """
+        frames = self._with_work(frames)
         edits = self.decode_edits(frames)
         measures = self._measured(frames, edits)
         settings = normalise_settings(knobs)

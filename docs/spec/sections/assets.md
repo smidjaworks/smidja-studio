@@ -354,7 +354,9 @@ step and the library place of before are this one place.
     its status and what it did, run with the knobs each build page last remembered
     (`stages/build/lane.ts`: what the pick page would open the set on, edit's background key, the sheet's knobs). It
     stops at the first that needs a person: fewer than two picks, a refusal, or heights that
-    stray past the flag (10 %) from their median; the button then opens that step (*open pick →*,
+    stray past the flag (10 %) from their median. The steps work on the open set, so each reads
+    which one is open first and names its revision: with another set opened meanwhile the lane
+    stops there and touches nothing. The button then opens that step (*open pick →*,
     *open edit →*, *open the sheet →*). The lane is a `rows` dialog (680), the set's name over its steps. Closed while it runs, it stops after the step under way; *save this frame to assets* keeps the frame shown as a new picture (through
     keep-source + to-gallery). Compare and the assign dialog still use the browser's own player.
 - **Tile size** (`shared/tilesize.tsx`): S / M / L beside sort, remembered for the whole workbench
@@ -889,7 +891,8 @@ step and the library place of before are this one place.
     sheet…* runs each picked clip through the clip lane's steps (`lane.ts` knobs: extract at most 48
     frames of its range as a new frame set `<name>-<move>`, pick, remove the background, check the
     heights) and packs the moves that went through onto one sheet, the first set's, the others
-    joined (`own_animation` and `sets`). A move that needs a person stops (*needs you*, with *open
+    joined (`own_animation` and `sets`). A move that needs a person, or whose set is not the one
+    open any more, stops (*needs you*, with *open
     <set> →*) and the others go on. The build is the page's own work, so it is a row of the jobs
     page while it goes (*build the sheet · <name>*, counted in moves, under *here, on this page*;
     [shell](shell.md)): *open* opens the dialog again and *stop* is heard between two moves (the

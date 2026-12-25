@@ -34,6 +34,8 @@ class LayersBody(BaseModel):
     base: str | None = None
     # Composed positions stretched to their own milliseconds; left out, the ones kept stay.
     holds: dict[str, int] | None = None
+    # The compose stage's revision the page opened with: layers sent for another set are refused.
+    revision: str | None = None
 
 
 def get_compose(
@@ -69,7 +71,12 @@ def state(stage: ComposeStage = Depends(get_compose)) -> dict:
 
 
 @router.put("/compose/layers")
-def set_layers(body: LayersBody, stage: ComposeStage = Depends(get_composing)) -> dict:
+def set_layers(
+    body: LayersBody,
+    workbench: Workbench = Depends(get_workbench),
+    stage: ComposeStage = Depends(get_composing),
+) -> dict:
+    workbench.require_revision("compose", body.revision)
     kept = stage.document()
     base = body.base if "base" in body.model_fields_set else kept.get("base")
     holds = body.holds if "holds" in body.model_fields_set else kept.get("holds")

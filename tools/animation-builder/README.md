@@ -295,7 +295,8 @@ frame count, so working out a schedule needs none of the file handling. `encode`
 takes a list of RGBA images and writes any of the three formats.
 
 `animation_builder.parsing` reads `--resize` for a caller of its own: `parse_size("128x128")`,
-refusing with a `ParseError`, a `ValueError` with a `code`, `template` and `params`.
+refusing with a `ParseError`, a `ValueError` with a `code`, `template` and `params`, as holds,
+repeats and durations that do not read or do not fit the frames are.
 
 ## Tests
 

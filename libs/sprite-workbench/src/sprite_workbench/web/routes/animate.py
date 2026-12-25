@@ -30,10 +30,13 @@ class AnimationBody(BaseModel):
     knobs: dict = Field(default_factory=dict)
     flip_of: str | None = None
     flip: str = "h"
+    # The animate stage's revision the page shows; another set's sheet is refused (409).
+    revision: str | None = None
 
 
 class AnimationName(BaseModel):
     name: str
+    revision: str | None = None
 
 
 @router.get("/animate/state.json")
@@ -82,6 +85,7 @@ def save(
     workbench: Workbench = Depends(get_workbench),
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
+    workbench.require_revision("animate", body.revision)
     return flow.animate(
         workbench,
         body.name,
@@ -98,6 +102,7 @@ def remove(
     workbench: Workbench = Depends(get_workbench),
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
+    workbench.require_revision("animate", body.revision)
     return flow.remove_animation(workbench, body.name)
 
 
@@ -105,6 +110,7 @@ class AnimationOrder(BaseModel):
     """Every animation of the sheet by name, in the order it is to keep them."""
 
     names: list[str]
+    revision: str | None = None
 
 
 @router.post("/animate/order")
@@ -113,6 +119,7 @@ def order(
     workbench: Workbench = Depends(get_workbench),
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
+    workbench.require_revision("animate", body.revision)
     return flow.order_animations(workbench, body.names)
 
 
@@ -122,4 +129,5 @@ def export(
     workbench: Workbench = Depends(get_workbench),
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
+    workbench.require_revision("animate", body.revision)
     return flow.export_animation(workbench, body.name, body.knobs)

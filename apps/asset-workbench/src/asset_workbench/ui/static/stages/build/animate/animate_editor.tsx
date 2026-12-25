@@ -23,7 +23,7 @@ import { heldAt, runsText, withHold, isNameTaken } from "./animate_model.js";
 import { holdKeys, HoldRow } from "../holds.js";
 import { placeOf, StepTimes } from "./animate_steps.js";
 import type { Holding } from "../holds.js";
-import type { AnimRow, Draft, Plan, SheetAnimation, SheetState } from "./animate_model.js";
+import type { AnimRow, Draft, Plan, SheetState, Stored } from "./animate_model.js";
 import { t } from "../../../lib/i18n.js";
 
 type AnimationEditorProps = {
@@ -31,9 +31,9 @@ type AnimationEditorProps = {
   item: AnimRow | null;
   start: Draft | null;
   names: string[];
-  onStored: (animations: SheetAnimation[], name: string) => void;
+  onStored: (stored: Stored, name: string) => void;
   onDraft: (draft: Draft) => void;
-  onRemoved: (animations: SheetAnimation[]) => void;
+  onRemoved: (stored: Stored) => void;
 };
 
 // What plays, said in the head: the parts of one kept in parts, else its time and its loop.

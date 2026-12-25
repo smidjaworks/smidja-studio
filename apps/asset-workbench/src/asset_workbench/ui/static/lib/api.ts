@@ -262,7 +262,8 @@ let promptsEdit: Promise<unknown> = Promise.resolve();
 export const sources = {
   list: (): Promise<Answer<"listSources">> => getJson("/sources.json"),
   add: (path: string, extra: Partial<BodyOf<"addSource">> = {}): Promise<Answer<"addSource">> => postJson("/sources/add", { path, ...extra }),
-  remove: (id: string): Promise<Answer<"removeSource">> => postJson("/sources/remove", { id }),
+  remove: (id: string): Promise<Answer<"removeSource">> =>
+    changingSet(() => postJson("/sources/remove", { id })),
   // A footage folder not found here, read from where it is now: its kept paths follow.
   relocate: (id: string, path: string): Promise<Answer<"relocateSource">> => postJson("/sources/relocate", { id, path }),
 };
@@ -429,9 +430,11 @@ export const assets = {
   chooseSide: (body: BodyOf<"choosePictureSide">): Promise<Answer<"choosePictureSide">> => postJson("/assets/picture/side", body),
   // The edit page of one picture: the picture opened as a working set of one frame, what the
   // editor saved there kept, and the working set dropped (the set open before opened again).
-  openEditor: (libraryId: string): Promise<Answer<"openPictureEditor">> => postJson("/assets/picture/edit", { library_id: libraryId }),
+  openEditor: (libraryId: string): Promise<Answer<"openPictureEditor">> =>
+    changingSet(() => postJson("/assets/picture/edit", { library_id: libraryId })),
   keepEdit: (body: BodyOf<"keepPictureEdit">): Promise<Answer<"keepPictureEdit">> => postJson("/assets/picture/edit/keep", body),
-  closeEditor: (set: string, back: string | null): Promise<Answer<"closePictureEditor">> => postJson("/assets/picture/edit/close", { set, back }),
+  closeEditor: (set: string, back: string | null): Promise<Answer<"closePictureEditor">> =>
+    changingSet(() => postJson("/assets/picture/edit/close", { set, back })),
   // Match size: how tall the character stands in each picture (and the catalog character the
   // first is of), and pictures scaled so it is a height on their own canvas, kept.
   measure: (libraryIds: string[]): Promise<Answer<"measurePictures">> => postJson("/assets/picture/measure", { library_ids: libraryIds }),
@@ -654,7 +657,7 @@ export const features = {
 };
 
 // A change of what is open in the game (another set, sheet or version): what waits on it goes first.
-const changingSet = <T>(run: () => Promise<T>): Promise<T> => changing(run, () => beforeChange(openedProject));
+export const changingSet = <T>(run: () => Promise<T>): Promise<T> => changing(run, () => beforeChange(openedProject));
 
 // The build half: frame sets made from renders, and what sprite-workbench's
 // pages are mounted with (the pages themselves reach /build/pick, /build/edit
@@ -687,24 +690,36 @@ export const build = {
   sheets: (): Promise<Answer<"listSheets">> => getJson("/build/sheets"),
   openSheet: (name: string): Promise<Answer<"openSheet">> =>
     changingSet(() => postJson("/build/sheets/open", { name })),
-  newSheet: (name: string, set: string): Promise<Answer<"newSheet">> => postJson("/build/sheets/new", { name, set }),
-  make: (body: BodyOf<"buildFrameSet">): Promise<Answer<"buildFrameSet">> => postJson("/build/frames/build", body),
-  mirror: (body: BodyOf<"mirrorFrameSet">): Promise<Answer<"mirrorFrameSet">> => postJson("/build/frames/mirror", body),
+  newSheet: (name: string, set: string): Promise<Answer<"newSheet">> =>
+    changingSet(() => postJson("/build/sheets/new", { name, set })),
+  make: (body: BodyOf<"buildFrameSet">): Promise<Answer<"buildFrameSet">> =>
+    changingSet(() => postJson("/build/frames/build", body)),
+  mirror: (body: BodyOf<"mirrorFrameSet">): Promise<Answer<"mirrorFrameSet">> =>
+    changingSet(() => postJson("/build/frames/mirror", body)),
   derive: (body: BodyOf<"deriveFrameSet">): Promise<Answer<"deriveFrameSet">> => changing(() => postJson("/build/frames/derive", body)),
   // The frames as edit shows them, kept as source pictures for a redraw to send.
   shown: (body: BodyOf<"keepShownFrames">): Promise<Answer<"keepShownFrames">> => changing(() => postJson("/build/frames/shown", body)),
-  duplicate: (body: BodyOf<"duplicateFrameSet">): Promise<Answer<"duplicateFrameSet">> => postJson("/build/frames/duplicate", body),
+  duplicate: (body: BodyOf<"duplicateFrameSet">): Promise<Answer<"duplicateFrameSet">> =>
+    changingSet(() => postJson("/build/frames/duplicate", body)),
   // What removing a set would delete, and the removal itself.
   footprint: (name: string): Promise<Answer<"frameSetFootprint">> => getJson(`/build/frames/footprint${query({ name })}`),
-  remove: (name: string): Promise<Answer<"removeFrameSet">> => sendJson("DELETE", `/build/frames/sets/${encodeURIComponent(name)}`),
-  rename: (name: string, to: string): Promise<Answer<"renameFrameSet">> => postJson(`/build/frames/sets/${encodeURIComponent(name)}/rename`, { to }),
+  remove: (name: string): Promise<Answer<"removeFrameSet">> =>
+    changingSet(() => sendJson("DELETE", `/build/frames/sets/${encodeURIComponent(name)}`)),
+  rename: (name: string, to: string): Promise<Answer<"renameFrameSet">> =>
+    changingSet(() => postJson(`/build/frames/sets/${encodeURIComponent(name)}/rename`, { to })),
   // A set made the old way (a derive as a new set) folded into its source as the next version, or kept.
   // Folding opens the source set on its new version, so it is a change of what is open as well.
   fold: (name: string, answer: "fold" | "keep"): Promise<Answer<"foldFrameSet">> =>
     changingSet(() => postJson(`/build/frames/sets/${encodeURIComponent(name)}/fold`, { answer })),
   // The kept renders the open set was not built from.
   newer: (): Promise<Answer<"listNewerRenders">> => getJson("/build/frames/newer"),
-  importFrames: (body: BodyOf<"importFrameSet">, progressId?: ProgressId): Promise<Answer<"importFrameSet">> => postJson("/build/frames/import", body, watching(progressId)),
+  // A video takes minutes, and looks wait for a change: what is unsent goes first, and only the
+  // answer (the new set open) is the change.
+  importFrames: async (body: BodyOf<"importFrameSet">, progressId?: ProgressId): Promise<Answer<"importFrameSet">> => {
+    await beforeChange(openedProject);
+    const answer = await postJson<Answer<"importFrameSet">>("/build/frames/import", body, watching(progressId));
+    return "cancelled" in answer ? answer : changingSet(async () => answer);
+  },
   // Which frames of the open set do not look like the same character as the rest.
   likeness: (body: BodyOf<"checkFrameLikeness">, progressId?: ProgressId): Promise<Answer<"checkFrameLikeness">> => postJson("/build/likeness", body, watching(progressId)),
   // The open set's scene (compose): its state, and its layers with the sheet animation they ride.
@@ -726,7 +741,8 @@ export const recolour = {
   keepLook: (body: BodyOf<"keepRecolourLook">): Promise<Answer<"keepRecolourLook">> => postJson("/build/recolour/looks", body),
   forgetLook: (name: string): Promise<Answer<"removeRecolourLook">> => sendJson("DELETE", `/build/recolour/looks/${encodeURIComponent(name)}`),
   plan: (): Promise<Answer<"recolourPlan">> => getJson("/build/recolour/plan.json"),
-  sets: (body: BodyOf<"recolourSets">, progressId?: ProgressId): Promise<Answer<"recolourSets">> => postJson("/build/recolour/sets", body, watching(progressId)),
+  sets: (body: BodyOf<"recolourSets">, progressId?: ProgressId): Promise<Answer<"recolourSets">> =>
+    changingSet(() => postJson("/build/recolour/sets", body, watching(progressId))),
 };
 
 // A picture named to the recolour routes: a library entry, or a render the open project holds.
@@ -759,8 +775,10 @@ const entity = <Save extends keyof WireOperations, Remove extends keyof WireOper
 export const framesets = {
   overview: (): Promise<Answer<"getFrameSetsOverview">> => getJson("/framesets/overview.json"),
   footprint: (project: string | null, name: string): Promise<Answer<"getFrameSetFootprint">> => getJson("/framesets/footprint" + query({ project, name })),
-  remove: (project: string | null, name: string): Promise<Answer<"removeFrameSetIn">> => sendJson("DELETE", "/framesets" + query({ project, name })),
-  rename: (project: string, name: string, to: string): Promise<Answer<"renameFrameSetIn">> => postJson("/framesets/rename" + query({ project, name }), { to }),
+  remove: (project: string | null, name: string): Promise<Answer<"removeFrameSetIn">> =>
+    changingSet(() => sendJson("DELETE", "/framesets" + query({ project, name }))),
+  rename: (project: string, name: string, to: string): Promise<Answer<"renameFrameSetIn">> =>
+    changingSet(() => postJson("/framesets/rename" + query({ project, name }), { to })),
   // Whose a set is (*belongs to…*): the set by its id, a character of the game or null for nobody.
   setCharacter: (project: string | null, body: BodyOf<"setFrameSetCharacter">): Promise<Answer<"setFrameSetCharacter">> =>
     postJson("/framesets/character" + query({ project }), body),

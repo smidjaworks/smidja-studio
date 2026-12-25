@@ -29,7 +29,7 @@ import { AnimationEditor } from "./animate_editor.js";
 import { FlipEditor } from "./animate_flip.js";
 import { useHeldDrafts } from "./animate_held.js";
 import { grouped, opened, NEW, NEW_FLIP } from "./animate_model.js";
-import type { SheetAnimation, SheetState } from "./animate_model.js";
+import type { SheetState, Stored } from "./animate_model.js";
 import "../stage_keys.js";
 import { t } from "../../../lib/i18n.js";
 
@@ -76,7 +76,8 @@ function sheetActions(view: SheetView, sheet: SheetState, onSaved?: () => void) 
   const item = rows.find((a) => a.name === chosen) || null;
   const open = (key: string) => { setChosen(key); setFresh((n) => n + 1); };
   const draftKey = item ? item.name : NEW;
-  const withAnimations = (animations: SheetAnimation[]) => setSheet({ ...sheet, animations });
+  // A flip stored or taken out writes the sheet's picture again: the next write names the new one.
+  const withStored = ({ animations, revision }: Stored) => setSheet({ ...sheet, animations, revision });
   const forget = (...keys: string[]) => setDrafts((now) => {
     const next = { ...now };
     for (const key of keys) delete next[key];
@@ -91,21 +92,21 @@ function sheetActions(view: SheetView, sheet: SheetState, onSaved?: () => void) 
     open(NEW);
   };
   // A flip keeps no draft: it has nothing to lose but its name and which way it mirrors.
-  const storedFlip = (animations: SheetAnimation[], name: string) => {
-    withAnimations(animations);
+  const storedFlip = (saved: Stored, name: string) => {
+    withStored(saved);
     setChosen(name);
     if (onSaved) onSaved();
   };
   return {
     rows, names, item, open, draftKey, copy,
-    stored: (animations: SheetAnimation[], name: string) => {
+    stored: (saved: Stored, name: string) => {
       forget(draftKey, name);
-      storedFlip(animations, name);
+      storedFlip(saved, name);
     },
-    removed: (animations: SheetAnimation[]) => {
-      withAnimations(animations);
+    removed: (left: Stored) => {
+      withStored(left);
       forget(draftKey);
-      open(animations.length ? grouped(animations)[0].name : NEW);
+      open(left.animations.length ? grouped(left.animations)[0].name : NEW);
     },
     storedFlip,
     reorderRows: (from: number, to: number) => reorderRows(view, sheet, rows.map((a) => a.name), [from, to], onSaved),
@@ -122,8 +123,8 @@ async function reorderRows(view: SheetView, sheet: SheetState, listed: string[],
   // every animation of the sheet is in the list, by its own name or the one it is part of
   setSheet({ ...sheet, animations: [...before].sort((a, b) => place.get(a.part_of || a.name)! - place.get(b.part_of || b.name)!) });
   try {
-    const data = await api.animate.order(order);
-    setSheet((now) => now && { ...now, animations: data.animations });
+    const data = await api.animate.order(order, sheet.revision);
+    setSheet((now) => now && { ...now, animations: data.animations, revision: data.revision });
     if (onSaved) onSaved();
   } catch (error) {
     setSheet((now) => now && { ...now, animations: before });

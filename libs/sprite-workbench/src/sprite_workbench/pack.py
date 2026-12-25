@@ -48,13 +48,13 @@ from sprite_packer import (
     export_path,
     find_images,
     load,
-    pack,
     parsing,
     set_animations,
     snap_sources,
     whole_sheet,
-    write_sheet,
 )
+from sprite_packer import pack as pack_sources
+from sprite_packer import write_sheet as write_packed
 from sprite_packer.engines import DEFAULT_FPS
 from sprite_packer.layout import DEFAULT_MAX_WIDTH
 from sprite_packer.mirror import packed_count
@@ -137,6 +137,9 @@ def decoded_picture(data: bytes, area: Literal["pack", "compose"]) -> Image.Imag
 # sprite-packer's own grammar for ``--cell`` and ``--background``, its complaint an ``Invalid``.
 parse_cell = invalid_on(ParseError)(parsing.parse_cell)
 parse_color = invalid_on(ParseError)(parsing.parse_color)
+# A grid, a cell or a width the frames do not fit, said the same way.
+pack = invalid_on(ParseError)(pack_sources)
+write_sheet = invalid_on(ParseError)(write_packed)
 
 
 @dataclass(frozen=True)
@@ -744,6 +747,17 @@ def sheet_sets(atlas_file: Path) -> list[dict]:
     except (OSError, ValueError):
         return []
     return [_public(span) for span in marked(atlas.get("sets") or [])]
+
+
+def packed_from(sheet: Path) -> Path | None:
+    """The folder of frames a saved sheet was packed from, as its atlas names it (``source.dir``,
+    from where the atlas is); None when there is no atlas, or it names none."""
+    try:
+        atlas = json.loads(sheet.with_suffix(".json").read_text(encoding="utf-8"))
+        named = atlas["source"]["dir"]
+        return (sheet.parent / named).resolve() if isinstance(named, str) and named else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def set_animations_for(spans: list[dict], kept: list[dict]) -> list[dict]:

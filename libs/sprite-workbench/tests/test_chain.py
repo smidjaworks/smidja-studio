@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import os
 import shutil
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier
 
 import pytest
 from conftest import scene
+from PIL import Image
 
+from sprite_workbench import SaveFlow
 from sprite_workbench.chain import Workbench
 from sprite_workbench.refusals import Missing
 from sprite_workbench.versions import Versions
@@ -222,8 +227,6 @@ def _files(folder: Path) -> dict[str, bytes]:
 
 
 def _pixels(folder: Path) -> dict[str, bytes]:
-    from PIL import Image
-
     return {path.name: Image.open(path).tobytes() for path in sorted(folder.glob("*.png"))}
 
 
@@ -317,7 +320,7 @@ def test_a_derive_is_the_next_version_edit_works_on_with_its_mark(frames, tmp_pa
     assert workbench.edit.folder == workbench.versions.folder_of(3)
     assert workbench.edit.work()["frames"] == {}
     assert list((workbench.cutouts_folder() / ".unsaved").iterdir())
-    assert not (workbench.versions.root / ".derive").exists()
+    assert not list(workbench.versions.root.glob(".derive*"))
     rows = workbench.versions.as_dict()["versions"]
     assert [(v["n"], v["mark"]) for v in rows] == [(3, "16"), (2, "pick"), (1, "import")]
 
@@ -746,3 +749,92 @@ def test_a_broken_versions_file_is_set_aside_and_no_versions_frames_are_written_
     assert made.n == 5
     assert (versions.root / "2" / "mine.txt").read_text(encoding="utf-8") == "v2"
     assert len(list(versions.root.glob("versions.json.corrupt-*"))) == 1
+
+
+def test_two_takes_made_at_once_are_a_version_each(frames, tmp_path):
+    # The page and the chat share one workbench; both once wrote their frames into one scratch.
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    together = Barrier(2, timeout=10)
+
+    def take(seed: int):
+        def images():
+            for at in range(3):
+                if at == 1:
+                    together.wait()  # both are half written
+                yield f"frame_{at:06d}.png", scene(seed, size=16)
+
+        return workbench.note_derived(images(), what=f"take {seed}", mark="16")
+
+    with ThreadPoolExecutor(2) as pool:
+        made = list(pool.map(take, [7, 8]))
+
+    assert sorted(version.n for version in made) == [2, 3]
+    for seed, version in zip([7, 8], made, strict=True):
+        written = sorted(workbench.versions.folder_of(version.n).glob("*.png"))
+        assert len(written) == 3
+        for path in written:
+            with Image.open(path) as opened:
+                assert opened.convert("RGB").tobytes() == scene(seed, size=16).tobytes()
+    assert not list(workbench.versions.root.glob(".derive*"))
+
+
+def test_a_take_that_fails_leaves_no_scratch(frames, tmp_path):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+
+    def images():
+        yield "frame_000000.png", scene(1, size=16)
+        raise OSError("the disk is full")
+
+    with pytest.raises(OSError, match="full"):
+        workbench.note_derived(images(), what="a take", mark="16")
+
+    assert not list(workbench.versions.root.glob(".derive*"))
+    assert workbench.versions.current == 1
+
+
+def test_two_picks_saved_at_once_are_a_version_each(frames, tmp_path):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    flow = SaveFlow(library_root=lambda: None)
+
+    with ThreadPoolExecutor(2) as pool:
+        made = list(pool.map(lambda picks: flow.pick(workbench, picks), [[0, 3], [1, 4, 6]]))
+
+    assert sorted(answer["version"]["n"] for answer in made) == [2, 3]
+    counts = [workbench.versions.get(answer["version"]["n"]).count for answer in made]
+    assert counts == [2, 3]
+
+
+def test_a_sheet_is_behind_only_when_packed_from_another_version(frames, tmp_path):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    for picks in ([0, 3, 6], [0, 3]):
+        workbench.pick.save(picks)
+        workbench.note_saved_picks()
+    sheet = workbench.sheet_output()
+    workbench.pack.save({}, sheet)
+    workbench.note_saved_sheet()
+    # Written well after the versions, so only what the sheet was packed from can say otherwise.
+    later = sheet.stat().st_mtime + 60
+    os.utime(sheet, (later, later))
+    assert workbench.versions.current == 3 and not workbench.sheet_behind()
+
+    workbench.versions.make_current(2)
+    assert workbench.sheet_behind()
+    workbench.versions.make_current(3)
+    assert not workbench.sheet_behind()
+
+
+def test_forgetting_an_older_version_leaves_the_sheet_up_to_date(frames, tmp_path):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    for picks in ([0, 3, 6], [0, 3]):
+        workbench.pick.save(picks)
+        workbench.note_saved_picks()
+    workbench.pack.save({}, workbench.sheet_output())
+    workbench.note_saved_sheet()
+    earlier = workbench.sheet_output().stat().st_mtime
+    assert not workbench.sheet_behind()
+
+    workbench.forget_version(2)
+    listing = workbench.versions.root / "versions.json"
+    os.utime(listing, (earlier + 60, earlier + 60))  # written after the sheet, whatever the clock
+
+    assert not workbench.sheet_behind()

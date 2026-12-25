@@ -1788,6 +1788,18 @@ AnimateRevision:
     packing again or a flip (its mirrored copies put on the sheet) changes it. Image URLs carry
     it.
 
+ComposeRevisionAsked:
+  type: [string, 'null']
+  description: >-
+    The `revision` of the compose stage in `/build/state.json` that the page opened with; 409
+    `conflict.stale` when another set or version is open now. Left out, it is not checked.
+
+SheetRevisionAsked:
+  type: [string, 'null']
+  description: >-
+    The `revision` of the animate stage in `/build/state.json` that the page opened with; 409
+    `conflict.stale` when another set's sheet is open now. Left out, it is not checked.
+
 AnimationBody:
   type: object
   description: >-
@@ -1816,6 +1828,8 @@ AnimationBody:
       enum: [h, v]
       default: h
       description: '`h` mirrors left-right, `v` up-down.'
+    revision:
+      $ref: '#/SheetRevisionAsked'
   required: [name]
 
 AnimationName:
@@ -1823,6 +1837,8 @@ AnimationName:
   properties:
     name:
       type: string
+    revision:
+      $ref: '#/SheetRevisionAsked'
   required: [name]
 
 AnimationOrder:
@@ -1836,6 +1852,8 @@ AnimationOrder:
       description: >
         One kept in parts (a run until the game says) is named by the animation the parts are
         of; a flip by its own name.
+    revision:
+      $ref: '#/SheetRevisionAsked'
   required: [names]
 
 AnimationsStored:
@@ -1850,7 +1868,10 @@ AnimationsStored:
       type: array
       items:
         $ref: '#/SheetAnimation'
-  required: [sheet, animations]
+    revision:
+      type: string
+      description: The animate stage's `revision` now; a flip stored or taken out moves it.
+  required: [sheet, animations, revision]
 
 AnimateKnobs:
   type: object

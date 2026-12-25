@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
-from conftest import get_json, post_json, render, save_animation
+from conftest import get_json, post_json, put_json, render, save_animation
 
 
 def test_the_whole_flow_from_renders_to_an_animation(workbench):
@@ -598,16 +598,33 @@ def test_picks_and_a_sheet_of_a_page_on_another_set_are_refused(workbench):
     ids = [image["id"] for image in render(workbench)[:3]]
     base = workbench.base
     post_json(base, "/build/frames/build", {"render_ids": ids, "name": "deer"})
+    assert post_json(base, "/build/pack/save", {"mode": "grid"})[0] == 200
     page = get_json(base, "/build/state.json")["stages"]
     post_json(base, "/build/frames/build", {"render_ids": ids[:2], "name": "fox"})
+    # Fox has a sheet of its own while the late writes of deer's page arrive, else they are
+    # refused for want of one; it goes again below.
+    assert post_json(base, "/build/pack/save", {"mode": "grid"})[0] == 200
+    sheet = workbench.project / "out" / "sheets" / "fox.png"
+    atlas = sheet.with_suffix(".json").read_bytes()
 
+    sheets = page["animate"]["revision"]
+    scene = page["compose"]["revision"]
     for path, body in [
         ("/build/pick/save", {"indices": [0], "revision": page["pick"]["revision"]}),
         ("/build/pack/save", {"mode": "grid", "revision": page["pack"]["revision"]}),
+        ("/build/animate/save", {"name": "walk", "knobs": {"fps": 8}, "revision": sheets}),
+        ("/build/animate/order", {"names": [], "revision": sheets}),
+        ("/build/animate/remove", {"name": "walk", "revision": sheets}),
+        ("/build/animate/export", {"name": "walk", "revision": sheets}),
+        ("/build/layers/make-set", {"name": "deer-layered", "revision": scene}),
     ]:
         status, refused = post_json(base, path, body)
         assert status == 409 and refused["code"] == "conflict.stale", (path, refused)
-    assert not (workbench.project / "out" / "sheets" / "fox.png").exists()
+    status, refused = put_json(base, "/build/compose/layers", {"layers": [], "revision": scene})
+    assert status == 409 and refused["code"] == "conflict.stale", refused
+    assert sheet.with_suffix(".json").read_bytes() == atlas
+    sheet.unlink()
+    sheet.with_suffix(".json").unlink()
 
     now = get_json(base, "/build/state.json")["stages"]
     saved = {"mode": "grid", "revision": now["pack"]["revision"], "sheet": "fox"}

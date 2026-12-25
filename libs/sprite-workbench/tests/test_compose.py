@@ -169,7 +169,7 @@ def test_the_composed_frames_are_drawn_behind_and_in_front(world):
     world.set_document({"layers": [layer(dx=-6, frames={"f_3": {"z": "behind"}})]})
     stage = world.plan({})
     assert stage["animate"]["count"] == 6 and stage["layout"]["length"] == 6
-    drawn = sorted(world.cache.glob("*.png"))
+    drawn = world.drawn_frames()
     assert len(drawn) == 6
     front = Image.open(drawn[0]).convert("RGBA")
     behind = Image.open(drawn[3]).convert("RGBA")
@@ -303,9 +303,7 @@ def test_a_layer_laid_on_by_add_lightens_and_by_multiply_darkens(world):
     for blend in ("normal", "add", "multiply"):
         world.set_document({"layers": [layer(blend=blend)]})
         world.plan({})
-        seen[blend] = (
-            Image.open(sorted(world.cache.glob("*.png"))[0]).convert("RGBA").getpixel(spot)
-        )
+        seen[blend] = Image.open(world.drawn_frames()[0]).convert("RGBA").getpixel(spot)
     assert seen["normal"] == (180, 190, 210, 255)
     assert seen["add"] == (255, 255, 250, 255)
     assert seen["multiply"] == (141, 60, 33, 255)
@@ -316,7 +314,7 @@ def test_opacity_is_keyed_like_a_place_and_worked_out_between_keys(world):
     rows = world.set_document({"layers": [layer(opacity=40, frames=keys)]})["plan"]["layers"]
     assert [row["opacity"] for row in rows["sword"]] == [40, 100, 50, 0, 40, 40]
     world.plan({})
-    drawn = sorted(world.cache.glob("*.png"))
+    drawn = world.drawn_frames()
     # Unseen on the fourth position, the base shows through where the blade was.
     assert Image.open(drawn[3]).convert("RGBA").getpixel((18, 10)) == (200, 80, 40, 255)
     with pytest.raises(ValueError):
@@ -343,7 +341,7 @@ def test_a_shadow_stands_under_the_feet_and_shrinks_as_they_rise(tmp_path):
     still = stage.set_document({"layers": [{**shadow, "shrink": False}]})["plan"]
     assert still["layers"]["shadow"][1]["shadow"]["width"] == 7
     stage.plan({})
-    drawn = Image.open(sorted(stage.cache.glob("*.png"))[0]).convert("RGBA")
+    drawn = Image.open(stage.drawn_frames()[0]).convert("RGBA")
     ox, oy = still["canvas"]["origin"]
     # Dark and see-through under the feet, clear beside them.
     assert drawn.getpixel((20 + ox, 40 + oy))[3] == compose.SHADOW_ALPHA

@@ -18,7 +18,8 @@ from __future__ import annotations
 import hashlib
 import shutil
 import threading
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from contextlib import contextmanager
 from pathlib import Path
 
 from PIL import Image
@@ -31,7 +32,7 @@ from . import work as kept_work
 from .animate import SUFFIX, SheetStage
 from .edit import EditStage
 from .outputs import images_in
-from .pack import PackStage
+from .pack import PackStage, packed_from
 from .pick import PickStage
 from .versions import Holds, MadeCurrent, Replaced, Version, Versions, VersionSpace, space
 
@@ -152,6 +153,8 @@ class Workbench:
         _ = self.pick
         self._animate: SheetStage | None = None
         self._sheet_lock = threading.Lock()
+        # Held while picks are written and made a version: the pick scratch is one per set.
+        self.picking = threading.Lock()
         self.note_saved_sheet()
 
     def _aim(self, *, edit: bool) -> None:
@@ -246,6 +249,16 @@ class Workbench:
         self._aim(edit=False)
         return version
 
+    @contextmanager
+    def _scratch(self) -> Iterator[Path]:
+        """The folder a version's frames are written in first, gone after whatever happens (it is
+        moved into the versions when one is made of it)."""
+        scratch = self.versions.derive_scratch()
+        try:
+            yield scratch
+        finally:
+            shutil.rmtree(scratch, ignore_errors=True)
+
     def note_derived(
         self,
         images: Iterable[tuple[str, Image.Image]],
@@ -258,14 +271,12 @@ class Workbench:
         resize, a normalise, a crop, the hand work baked in) as the next version, each under the
         name of the frame it was made from, as a PNG. Every stage reads it; edit works on it.
         ``anchors`` are the set's marks moved with the frames (a crop's), written beside them."""
-        scratch = self.versions.derive_scratch()
-        shutil.rmtree(scratch, ignore_errors=True)
-        scratch.mkdir(parents=True)
-        for name, image in images:
-            image.save(scratch / Path(name).with_suffix(".png").name)
-        if anchors is not None:
-            anchor_marks.write(scratch, dict(anchors))
-        version = self.versions.derived(scratch, what=what, mark=mark)
+        with self._scratch() as scratch:
+            for name, image in images:
+                image.save(scratch / Path(name).with_suffix(".png").name)
+            if anchors is not None:
+                anchor_marks.write(scratch, dict(anchors))
+            version = self.versions.derived(scratch, what=what, mark=mark)
         self._aim(edit=True)
         return version
 
@@ -275,13 +286,11 @@ class Workbench:
         """Edit's frames but the ones taken out (``frames``, the ones kept, copied as they are,
         with the anchors ``marks`` beside them) as the next version, edit working on it with its
         hand work (``Versions.removed``)."""
-        scratch = self.versions.derive_scratch()
-        shutil.rmtree(scratch, ignore_errors=True)
-        scratch.mkdir(parents=True)
-        for path in frames:
-            shutil.copy2(path, scratch / path.name)
-        anchor_marks.write(scratch, marks)
-        version = self.versions.removed(scratch, what=what, detail=detail)
+        with self._scratch() as scratch:
+            for path in frames:
+                shutil.copy2(path, scratch / path.name)
+            anchor_marks.write(scratch, marks)
+            version = self.versions.removed(scratch, what=what, detail=detail)
         self._aim(edit=True)
         return version
 
@@ -372,19 +381,23 @@ class Workbench:
         return _revision(held.folder, held.paths)
 
     def sheet_behind(self) -> bool:
-        """Whether the current version is newer than the saved sheet: the animations play the
-        sheet as saved, and the sheet step's preview already shows the new frames."""
+        """Whether the saved sheet is of other frames than the current version's: packed from
+        another version of the set (its atlas says which folder), or from frames written since.
+        The animations play the sheet as saved, and the sheet step's preview already shows the
+        new frames."""
         try:
             saved = self.sheet_output().stat().st_mtime_ns
         except OSError:
             return False
         folder = self.pack.folder
-        for path in [
-            folder,
-            *self.pack.paths,
-            folder / "manifest.json",
-            self.versions.root / "versions.json",
-        ]:
+        packed = packed_from(self.sheet_output())
+        own = packed is not None and (
+            packed == self.folder.resolve() or packed.parent == self.versions.root.resolve()
+        )
+        # Another folder (picks or cutouts from before versions) says nothing: the times do.
+        if own and packed != folder.resolve():
+            return True
+        for path in [folder, *self.pack.paths, folder / "manifest.json"]:
             try:
                 if path.stat().st_mtime_ns > saved:
                     return True

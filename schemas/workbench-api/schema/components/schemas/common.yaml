@@ -136,6 +136,7 @@ ErrorCode:
     - compose.layer_no_point
     - compose.pin_not_object
     - compose.pin_bad_position
+    - compose.frames_not_object
     - compose.key_no_frame
     - compose.key_not_object
     - compose.too_many_layers
@@ -146,6 +147,17 @@ ErrorCode:
     - animate.resize_malformed
     - animate.resize_too_small
     - animate.rate_twice
+    - animate.fps_invalid
+    - animate.duration_too_short
+    - animate.durations_malformed
+    - animate.durations_misfit
+    - animate.hold_malformed
+    - animate.hold_backwards
+    - animate.hold_outside
+    - animate.repeat_malformed
+    - animate.repeat_backwards
+    - animate.repeat_outside
+    - animate.repeat_too_few
     - animate.scale_and_resize
     - animate.scale_not_number
     - animate.scale_not_positive
@@ -192,6 +204,10 @@ ErrorCode:
     - anchors.point_unlisted
     - pack.cell_malformed
     - pack.cell_too_small
+    - pack.grid_too_small
+    - pack.margin_too_wide
+    - pack.sprite_too_wide
+    - pack.sprite_over_cell
     - pack.not_a_colour
     - pack.not_whole
     - pack.below_minimum
@@ -255,6 +271,9 @@ ErrorCode:
     - redraw.no_frame
     - redraw.nothing_chosen
     - pick.method_unknown
+    - pick.threshold_range
+    - pick.compare_unknown
+    - pick.scene_threshold_range
     - pick.no_frame
     - pick.range_outside
     - compose.frame_unshowable

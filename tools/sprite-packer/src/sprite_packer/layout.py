@@ -18,6 +18,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, replace
 
+from .parsing import ParseError
+
 DEFAULT_MAX_WIDTH = 2048
 
 
@@ -104,8 +106,13 @@ def grid_shape(count: int, columns: int | None, rows: int | None) -> tuple[int, 
         rows = math.ceil(count / columns)
 
     if columns * rows < count:
-        raise ValueError(
-            f"a {columns}x{rows} grid holds {columns * rows} sprites, but there are {count}"
+        raise ParseError(
+            "pack.grid_too_small",
+            "a {columns}x{rows} grid holds {holds} sprites, but there are {count}",
+            columns=columns,
+            rows=rows,
+            holds=columns * rows,
+            count=count,
         )
     return columns, rows
 
@@ -179,12 +186,21 @@ def shelf_layout(
 
     usable = max_width - 2 * margin
     if usable < 1:
-        raise ValueError(f"a {margin}px margin leaves no room inside {max_width}px")
+        raise ParseError(
+            "pack.margin_too_wide",
+            "a {margin}px margin leaves no room inside {max_width}px",
+            margin=margin,
+            max_width=max_width,
+        )
     for sprite in sprites:
         if sprite.width > usable:
-            raise ValueError(
-                f"{sprite.label} is {sprite.width}px wide, wider than the "
-                f"{usable}px of usable width; raise --max-width"
+            raise ParseError(
+                "pack.sprite_too_wide",
+                "{name} is {width}px wide, wider than the {usable}px of usable width; "
+                "raise the max width",
+                name=sprite.label,
+                width=sprite.width,
+                usable=usable,
             )
 
     tallest_first = sorted(
@@ -242,7 +258,12 @@ def _check_spacing(padding: int, margin: int) -> None:
 def _check_fits(sprites: list[Sprite], cell_w: int, cell_h: int) -> None:
     for sprite in sprites:
         if sprite.cell_width > cell_w or sprite.cell_height > cell_h:
-            raise ValueError(
-                f"{sprite.label} is {sprite.cell_width}x{sprite.cell_height}, "
-                f"larger than the {cell_w}x{cell_h} cell"
+            raise ParseError(
+                "pack.sprite_over_cell",
+                "{name} is {width}x{height}, larger than the {cell_width}x{cell_height} cell",
+                name=sprite.label,
+                width=sprite.cell_width,
+                height=sprite.cell_height,
+                cell_width=cell_w,
+                cell_height=cell_h,
             )

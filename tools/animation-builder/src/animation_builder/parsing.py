@@ -1,8 +1,9 @@
-"""Reading a resize out of words.
+"""Reading a resize out of words, and the complaint about words that do not read.
 
 The command line's ``--resize`` and a library caller's knob read the same grammar, so it lives
 here once. A complaint is a ``ParseError``: a ``ValueError`` whose message is the command line's,
-carrying a code a caller can say in its own voice.
+carrying a code a caller can say in its own voice. ``timing`` raises it for holds, repeats and
+durations.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ _SIZE = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
 
 
 class ParseError(ValueError):
-    """Words that are not a size: ``ParseError("animate.resize_malformed", "...", value=...)``."""
+    """Words that are not a size, or a timing the frames cannot take: ``ParseError("animate.resize_malformed", "...", value=...)``."""
 
     def __init__(self, code: str, template: str, **params: object) -> None:
         self.code = code

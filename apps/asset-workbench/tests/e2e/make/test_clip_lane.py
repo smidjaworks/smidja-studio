@@ -7,8 +7,10 @@ from __future__ import annotations
 import re
 
 from conftest import get_json, post_json
+from PIL import Image
 from playwright.sync_api import expect
 
+from e2e.conftest import import_set
 from e2e.make.test_clip_player import _open, fox_clip  # noqa: F401 -- the fixture is used by name
 
 
@@ -96,3 +98,26 @@ def test_a_clip_runs_on_to_a_sheet_with_the_knobs_pick_was_left_on(workbench, pa
     finish.click()
     expect(lane).to_have_count(0)
     expect(page).to_have_url(re.compile("/sheet/pack$"))
+
+
+def test_a_set_opened_while_the_lane_runs_is_left_alone(workbench, page, tmp_path, fox_clip):
+    """The steps work on whichever set is open: with another one opened midway the lane stops
+    there and says so, where it once removed that set's background and packed it."""
+    _left_on(workbench, unique=False)
+    import_set(workbench, tmp_path, lambda n: Image.new("RGBA", (16, 16), (n, 0, 90, 255)))
+
+    def opens_another(route):
+        # Between the step's look at what is open and its write.
+        post_json(workbench.base, "/build/frames/open", {"name": "deer"})
+        route.continue_()
+
+    page.route("**/build/frames/derive", opens_another)
+    lane, steps, finish = _run_on(page, workbench)
+
+    expect(steps.nth(2)).to_contain_text("stopped")
+    expect(steps.nth(3)).to_contain_text("waiting")
+    expect(finish).to_have_text("open edit →")
+    state = get_json(workbench.base, "/build/state.json")
+    assert state["active"] == "deer"
+    assert [v["n"] for v in state["versions"]["versions"]] == [1]
+    assert not (workbench.project / "out" / "sheets" / "deer.png").exists()

@@ -22,6 +22,7 @@ export default {
   "only {n} frames stand out: pick them by hand": { one: "vyčnívá jen {n} snímek: vyber je ručně", few: "vyčnívají jen {n} snímky: vyber je ručně", other: "vyčnívá jen {n} snímků: vyber je ručně" },
   "{picked} of {count}": "{picked} z {count}",
   "{method} · the method used last · {name}": "{method} · naposledy použitá metoda · {name}",
+  "another set was opened meanwhile; open {set} and go on from there": "mezitím byla otevřena jiná sada; otevři {set} a pokračuj odtud",
   "heights differ by {spread}%: look before packing": "výšky se liší o {spread} %: před zabalením se podívej",
   "written to {sheet}": "zapsáno do {sheet}",
   "it stops at the first step that needs you": "zastaví se u prvního kroku, který tě potřebuje",

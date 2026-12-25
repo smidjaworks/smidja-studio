@@ -118,6 +118,28 @@ def test_every_frame_is_described_and_the_odd_one_is_named_with_its_file(workben
     )
 
 
+def test_a_set_opened_while_it_runs_is_not_the_one_the_log_names(workbench):
+    _set_of(workbench)
+    other = get_json(workbench.base, "/generate/images.json")["images"][:3]
+    ids = [image["id"] for image in other]
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "fox"})
+    post_json(workbench.base, "/build/frames/open", {"name": "deer-walk"})
+
+    class OpensAnother(_SaysTheSecondIsOdd):
+        def complete(self, messages):
+            post_json(workbench.base, "/build/frames/open", {"name": "fox"})
+            return super().complete(messages)
+
+    workbench.fakes.llm = OpensAnother
+    capture_comfy(workbench)
+
+    status, body = post_json(workbench.base, "/build/likeness", {})
+
+    assert status == 200 and body["checked"] == [0, 1, 2, 3], body
+    events = get_json(workbench.base, "/events.json")["events"]
+    assert next(e for e in events if e["kind"] == "likeness")["set"] == "deer-walk"
+
+
 def test_only_the_frames_asked_for_are_described_and_the_answer_names_them_by_their_own_number(
     workbench,
 ):

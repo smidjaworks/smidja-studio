@@ -15,7 +15,7 @@ sheet and name.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from sprite_packer import export_path, write_exports
@@ -24,6 +24,7 @@ from workbench_fs import copy_atomic, portable_part, write_atomic
 
 from .. import operations
 from ..chain import Workbench
+from ..pack import packed_from
 from ..remove import FramesRemoved, remove_frames
 
 
@@ -55,9 +56,10 @@ class SaveFlow:
         self._events = events
 
     def pick(self, workbench: Workbench, indices: list[int]) -> dict[str, object]:
-        manifest = workbench.pick.save(indices, force=True)
-        # The picks are the set's next version: everything downstream reads them.
-        version = workbench.note_saved_picks(manifest["frames_picked"])
+        with workbench.picking:
+            manifest = workbench.pick.save(indices, force=True)
+            # The picks are the set's next version: everything downstream reads them.
+            version = workbench.note_saved_picks(manifest["frames_picked"])
         self._log(workbench, Picked(count=manifest["frames_picked"]))
         return {
             "written": manifest["frames_picked"],
@@ -177,20 +179,31 @@ class SaveFlow:
         self._refresh_library_sheet(workbench)
         self._record_animation(workbench, stored_name, previous)
         self._log(workbench, Animated(name=f"{stage.sheet.stem} › {stored_name}"))
-        return {"sheet": str(stage.sheet), "name": stored_name, "animations": animations}
+        return {**self._stored(workbench, stage.sheet, animations), "name": stored_name}
 
     def remove_animation(self, workbench: Workbench, name: str) -> dict:
         stage = workbench.sheet_stage()
         animations = stage.remove(name)
         self._refresh_library_sheet(workbench)
-        return {"sheet": str(stage.sheet), "animations": animations}
+        return self._stored(workbench, stage.sheet, animations)
+
+    def _stored(
+        self, workbench: Workbench, sheet: Path, animations: Sequence[Mapping[str, object]]
+    ) -> dict[str, object]:
+        """The sheet's animations as they are now, with its revision: a flip stored or taken out
+        writes the picture again, and the page's next save names the revision it saw."""
+        return {
+            "sheet": str(sheet),
+            "animations": animations,
+            "revision": workbench.stage_revision("animate"),
+        }
 
     def order_animations(self, workbench: Workbench, names: list[str]) -> dict:
         """Keep the sheet's animations in the order ``names`` gives; the engine files follow."""
         stage = workbench.sheet_stage()
         animations = stage.order(names)
         self._refresh_library_sheet(workbench)
-        return {"sheet": str(stage.sheet), "animations": animations}
+        return self._stored(workbench, stage.sheet, animations)
 
     def export_animation(
         self, workbench: Workbench, name: str, knobs: dict, *, overwrite: bool = False
@@ -345,12 +358,8 @@ def packed_here(workbench: Workbench, copy: Path) -> bool:
     it was packed from a folder of this workbench's set (its frames, a version, its cutouts, or
     its picks from before versions, ``picked/<name>``). Another project's sheet of the same name
     was packed from that project's frames."""
-    try:
-        atlas = json.loads(copy.with_suffix(".json").read_text(encoding="utf-8"))
-        packed_from = atlas["source"]["dir"]
-    except (OSError, ValueError, KeyError, TypeError):
-        return False
-    if not isinstance(packed_from, str) or not packed_from:
+    source = packed_from(copy)
+    if source is None:
         return False
     mine = (
         workbench.folder,
@@ -358,7 +367,6 @@ def packed_here(workbench: Workbench, copy: Path) -> bool:
         workbench.output_root / "picked" / workbench.name,
     )
     try:
-        source = (copy.parent / packed_from).resolve()
         if source in {folder.resolve() for folder in mine}:
             return True
         return source.parent == workbench.versions.root.resolve()
