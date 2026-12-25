@@ -134,12 +134,13 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   *spawn* marker (else the first marker, else the left), runs with ← → or A / D, jumps with space, ↑
   or W, attacks with X (the `level.play` scope of the keymap, held by action until let go);
   Esc goes back to edit (fixed; a switch just clicked keeps the keys; a number field
-  being typed in does not). Solid tiles and solid props (their picture's box) stop it, one-way tiles
+  being typed in does not). Solid tiles and solid props (their picture's box) stop it, however fast it falls, one-way tiles
   only from above, the level's floor and sides hold it; its box is half a character's height wide and `actor_h` tall, feet on its point.
   Each state plays the character's slot for it, found by the slot's animation name (idle / stand,
   run / walk, jump / fall, attack / slash / swing / hit) and direction (left, else right or none,
   mirrored); a state with no slot plays idle. The right column: *as* (`SelectBox` of every owner with
-  a slot that has a sheet), run (px/s), jump (tiles), *boxes*, *slow ×0.25*, the state and position,
+  a slot that has a sheet), run (px/s), jump (tiles), *boxes*, *slow ×0.25* (each changed while playing
+  leaves the character where it is), the state and position,
   and **what playing found**: a state with no slot, a slot not approved, left played mirrored, no
   standing height, how high the jump lifts. Nothing is saved; edit's tools, strip and grid are hidden.
 - **Split a picture into layers** (`panels/level/split.tsx`, a `tool` `Dialog`, 1120 wide and one height): 1 of 2, a picture from the
@@ -172,7 +173,8 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   depth, type and picture are its background's, saved at once, and not undone here.
 - **Could not read**: when the levels' overview cannot be read, the place's body is a
   `CouldNotLoad` (*the levels could not be read*, the reason, *try again*), not a toast (desktop look canvas 2026-12-04, A4).
-  The editor of one level still toasts (listed in `docs/design/drift.md`).
+  One level's editor does the same (*the level could not be read*); a level that is gone is said in
+  a toast and gone back from.
 
 ## State
 - The level is a catalog row (`levels`, `catalog/db/level.py`): one per area
