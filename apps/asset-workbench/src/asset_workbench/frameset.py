@@ -28,7 +28,7 @@ from PIL import Image
 
 from sprite_workbench import operations
 from sprite_workbench.web.errors import Exists, Invalid, Missing
-from workbench_fs import name_problem, same_name, write_atomic
+from workbench_fs import current, name_problem, read_json, read_text_shared, same_name, write_atomic
 
 FRAMES_DIR = "frames"
 MANIFEST = "frameset.json"
@@ -149,11 +149,10 @@ def refuse_case_twin(project: Path, name: str, own: str | None = None) -> None:
 
 def read_set(project: Path, name: str) -> dict:
     """One set's manifest. ``frameset.missing`` when there is no such set."""
-    path = set_path(project, name) / MANIFEST
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        raise Missing("frameset.missing", "no frame set {name}", name=name) from None
+    held = read_json(set_path(project, name) / MANIFEST)
+    if not held:
+        raise Missing("frameset.missing", "no frame set {name}", name=name)
+    return held
 
 
 def as_built(project: Path, name: str, folder: Path) -> dict[str, object]:
@@ -210,7 +209,13 @@ ListedSet = TypedDict(
 
 def list_sets(project: Path) -> list[ListedSet]:
     """Every set in the project, newest first, with what the page needs."""
-    recover_sets(project)
+    lock = _lock_for(project)
+    # Held, a ``.replaced`` folder is a set being swapped now, not what a crash left.
+    if lock.acquire(blocking=False):
+        try:
+            recover_sets(project)
+        finally:
+            lock.release()
     root = frames_root(project)
     if not root.is_dir():
         return []
@@ -223,8 +228,10 @@ def list_sets(project: Path) -> list[ListedSet]:
         if not folder.is_dir() or not manifest.is_file():
             continue
         try:
-            data = json.loads(manifest.read_text(encoding="utf-8"))
+            data = json.loads(read_text_shared(manifest))
         except (OSError, ValueError):
+            continue
+        if not isinstance(data, dict):
             continue
         found.append(
             {
@@ -448,7 +455,7 @@ def remove_set(project: Path, name: str) -> None:
         gone = folder.with_name(folder.name + ".removing")
         if gone.exists():
             shutil.rmtree(gone)
-        folder.rename(gone)
+        current().move_folder(folder, gone)
         shutil.rmtree(gone, ignore_errors=True)
         for leftover in (".building", ".replaced"):
             shutil.rmtree(folder.with_name(folder.name + leftover), ignore_errors=True)
@@ -477,7 +484,7 @@ def rename_set(project: Path, name: str, to: str) -> str:
                 "frameset.exists", "a set called {name} already exists in this project", name=to
             )
         refuse_case_twin(project, to, own=name)
-        folder.rename(target)
+        current().move_folder(folder, target)
         update_manifest(project, to, lambda manifest: {**manifest, "name": to})
     return to
 
@@ -791,17 +798,19 @@ def _commonest(sizes: list[tuple[int, ...]]) -> tuple[int, ...]:
 
 
 def _swap(staging: Path, destination: Path) -> None:
-    """Move the finished set into place, keeping the old one until then."""
+    """Move the finished set into place, keeping the old one until then. A reader of one of its
+    files holds a move up for a moment on Windows (``move_folder`` asks again)."""
+    files = current()
     if not destination.exists():
-        staging.rename(destination)
+        files.move_folder(staging, destination)
         return
     retired = destination.with_name(destination.name + ".replaced")
     if retired.exists():
         shutil.rmtree(retired)
-    destination.rename(retired)
+    files.move_folder(destination, retired)
     try:
-        staging.rename(destination)
+        files.move_folder(staging, destination)
     except BaseException:
-        retired.rename(destination)
+        files.move_folder(retired, destination)
         raise
     shutil.rmtree(retired, ignore_errors=True)

@@ -17,7 +17,7 @@ from sprite_workbench import versions
 from sprite_workbench import work as kept_work
 from sprite_workbench.web.errors import Exists, Missing
 from workbench_events import Removed
-from workbench_fs import write_atomic
+from workbench_fs import read_text_shared, write_atomic
 
 from .. import frameset
 from ..events import EventLog
@@ -320,7 +320,7 @@ def moved_output(output_root: Path, name: str, to: str) -> Callable[[str], str]:
 
 def _rewrite_json(file: Path, names: dict[str, str], moves: list[tuple[Path, Path]]) -> None:
     try:
-        held = json.loads(file.read_text(encoding="utf-8"))
+        held = json.loads(read_text_shared(file))
     except (OSError, ValueError):
         return
     changed = renamed_sets(held, names, repointer(file.parent, moves))
@@ -331,7 +331,7 @@ def _rewrite_json(file: Path, names: dict[str, str], moves: list[tuple[Path, Pat
 def _rewrite_text(file: Path, moves: list[tuple[Path, Path]]) -> None:
     """An engine's file beside a moved sheet names the sheet's picture by its file name."""
     try:
-        text = file.read_text(encoding="utf-8")
+        text = read_text_shared(file)
     except (OSError, ValueError):
         return  # a picture, or not text
     swapped = text

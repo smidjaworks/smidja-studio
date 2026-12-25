@@ -330,6 +330,51 @@ def test_builds_of_one_name_at_once_leave_one_whole_set_and_one_refusal(tmp_path
     assert not any(p.suffix in (".building", ".replaced") for p in (tmp_path / "frames").iterdir())
 
 
+def test_a_listing_beside_a_replace_never_breaks_it(tmp_path):
+    import threading
+
+    renders = _left_marked(tmp_path, "r")
+    frameset.build_set(tmp_path, renders, "deer")
+    done = threading.Event()
+
+    def list_all():
+        while not done.wait(0.002):
+            frameset.list_sets(tmp_path)
+
+    lister = threading.Thread(target=list_all)
+    lister.start()
+    try:
+        for _ in range(25):
+            frameset.build_set(tmp_path, renders, "deer", mode="replace")
+    finally:
+        done.set()
+        lister.join()
+    assert len(frameset.read_set(tmp_path, "deer")["frames"]) == 3
+
+
+def test_a_listing_leaves_a_swap_at_work_alone(tmp_path):
+    import threading
+
+    frameset.build_set(tmp_path, _left_marked(tmp_path, "r"), "deer")
+    live = tmp_path / "frames" / "deer"
+    retired = live.with_name("deer.replaced")
+    with frameset._lock_for(tmp_path):  # as the swap holds it, between its two moves
+        live.rename(retired)
+        listing = threading.Thread(target=frameset.list_sets, args=(tmp_path,))
+        listing.start()
+        listing.join()
+        assert retired.is_dir() and not live.exists()
+    assert [s["name"] for s in frameset.list_sets(tmp_path)] == ["deer"]
+
+
+def test_a_manifest_that_is_no_object_does_not_stop_the_listing(tmp_path):
+    frameset.build_set(tmp_path, _left_marked(tmp_path, "r"), "deer")
+    broken = tmp_path / "frames" / "odd"
+    broken.mkdir()
+    (broken / "frameset.json").write_text("[]", encoding="utf-8")
+    assert [s["name"] for s in frameset.list_sets(tmp_path)] == ["deer"]
+
+
 def test_a_folder_opened_as_a_set_can_be_mirrored_and_its_name_becomes_a_stem(tmp_path):
     folder = tmp_path / "My Walk (final)!"
     folder.mkdir()
