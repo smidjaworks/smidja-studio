@@ -138,6 +138,25 @@ def test_stop_render_takes_a_waiting_job_off_the_line_and_leaves_an_ended_one(wo
     assert (status, answer["code"]) == (404, "job.missing")
 
 
+def test_a_render_asked_or_retried_on_a_paused_line_says_so(workbench):
+    asked = {"prompt": "a deer", "pipeline": "flux"}
+    post_json(workbench.base, "/renders/pause", {})
+    queued = _ok(workbench, "generate", asked)
+    assert (queued["result"]["paused"], queued["result"]["reason"]) == (True, "asked")
+    assert "the line is paused (the person paused it)" in queued["text"]
+    _ok(workbench, "stop_render", {"job_id": queued["result"]["job_id"]})
+
+    retried = _ok(workbench, "retry_render", {"job_id": queued["result"]["job_id"]})
+    assert (retried["result"]["paused"], retried["result"]["reason"]) == (True, "asked")
+    assert "the line is paused (the person paused it)" in retried["text"]
+    _ok(workbench, "stop_render", {"job_id": retried["result"]["job_id"]})
+
+    # A line that goes on says it is not paused, with no reason.
+    post_json(workbench.base, "/renders/resume", {})
+    going = _ok(workbench, "generate", asked)["result"]
+    assert going["paused"] is False and "reason" not in going
+
+
 def test_keep_pictures_keeps_renders_once_and_names_their_library_ids(workbench):
     first = render(workbench, count=1)[0]["id"]
 

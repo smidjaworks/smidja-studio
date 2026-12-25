@@ -108,6 +108,19 @@ def test_the_catalog_is_filled_read_and_changed(workbench, picture):
     assert _rows(workbench, "gaps", q="hills") == []
 
 
+def test_an_asset_says_the_slot_it_usually_goes_in(workbench):
+    slots = {row["name"]: row["id"] for row in _rows(workbench, "slots")}
+    blade = {"name": "Lantern blade", "slot_id": slots["main hand"], "usually": "attached"}
+    assert post_json(workbench.base, "/catalog/assets/save", blade)[0] == 200
+    assert post_json(workbench.base, "/catalog/assets/save", {"name": "Cloak"})[0] == 200
+
+    rows = {row["name"]: row for row in _rows(workbench, "assets")}
+
+    assert rows["Lantern blade"]["slot"] == "main hand"
+    assert rows["Lantern blade"]["usually"] == "attached"
+    assert not {"slot", "slot_id", "usually"} & set(rows["Cloak"])
+
+
 def test_an_entry_says_what_it_lacks_and_what_its_kind_has_not(workbench):
     save = "save_catalog_entry"
     assert "needs a name" in _no(workbench, "agent.bad_args", save, {"kind": "asset"})

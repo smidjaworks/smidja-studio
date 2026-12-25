@@ -4,7 +4,7 @@ These are the tools an agent connected over MCP can use, by the groups you choos
 
 The last column says what a call does. **reads** changes nothing. **changes** adds or changes something at once; on a board, **undo** takes it back. **removes** takes things away. **starts a job** puts work on a line that runs for minutes, and answers before it is done.
 
-A group also brings the lists its tools need, so it works on its own: **tags** brings the characters and the pictures, **recipes** the boards and the pictures, **renders** the pictures, **sprites** the pictures and the characters, **catalog** the tags, and **board** the characters.
+A group also brings the lists its tools need, so it works on its own: **tags** brings the characters and the pictures, and a look at a picture, **recipes** the boards and the pictures, **renders** the pictures and a look at them, **sprites** the pictures and the characters, **catalog** the tags, and **board** the characters.
 
 ## Board
 
@@ -65,6 +65,8 @@ What these write goes into the catalog at once, and the board's undo does not ta
 | -------------- | ----------------------------------------------------------------- | ------------ |
 | `queue_render` | A render again with a new prompt or seed, or an edit of a picture | starts a job |
 | `list_renders` | The render line: what waits, runs and is done                     | reads        |
+
+While the render line is paused (you paused it, the app restarted, or ComfyUI stopped answering), a render the agent asks for waits with the rest until you resume the line in jobs, and the agent is told so.
 
 These four are for an agent only; the board's chat does not have them.
 

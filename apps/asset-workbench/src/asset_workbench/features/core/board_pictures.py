@@ -43,10 +43,13 @@ def rendered(studio: Studio, render_id: str) -> dict:
 
 def render_file(studio: Studio, render_id: str) -> tuple[Path, str]:
     """The picture file of a render of the open game, and its name as shown. One not held is
-    ``render.missing``; one that is no picture (a clip) is refused."""
+    ``render.missing``, one whose file is gone ``render.file_gone``; one that is no picture (a
+    clip) is refused."""
     image = studio.generate.image(render_id)
     file = Path(image["file"])
-    if media_of(file.name) != "image" or not file.is_file():
+    if not file.is_file():
+        raise Gone("render.file_gone", "that render's file is gone from the disk")
+    if media_of(file.name) != "image":
         raise Invalid("board.picture.render_not_image", "that render is no picture")
     return file, shown_name(image)
 
@@ -101,12 +104,15 @@ def _sound(entry: dict, file: Path) -> dict:
 def from_library(gallery: GalleryService, library_id: str) -> dict:
     """{source, w, h, name, file} for a library entry, pointed at. An animation file or a sheet
     says what it is in its ``source`` (``media``), so the board plays it, and its size is one
-    frame's, not the whole sheet's. A track is answered as a sound (:func:`_sound`)."""
+    frame's, not the whole sheet's. A track is answered as a sound (:func:`_sound`). One whose
+    file is gone is ``library.file_gone``."""
     entry = gallery.require(library_id)
     file = Path(entry["file"])
-    if media_of(file.name) == "audio" and file.is_file():
+    if not file.is_file():
+        raise Gone("library.file_gone", "that picture's file is gone from the disk")
+    if media_of(file.name) == "audio":
         return _sound(entry, file)
-    if media_of(file.name) != "image" or not file.is_file():
+    if media_of(file.name) != "image":
         raise Invalid("board.picture.library_not_image", "that library entry is no picture")
     w, h = _size(file)
     source: Source = {"kind": "library", "ref": entry["id"]}

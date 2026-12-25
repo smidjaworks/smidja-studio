@@ -122,6 +122,15 @@ def test_a_search_keeps_what_fits(library, text, expected):
     assert ids(library, text) == expected
 
 
+def test_missing_asks_the_disk_among_the_states_the_search_asks(library, tmp_path):
+    # A render never kept whose file is gone: found by a search of every state, as the
+    # board's list_pictures asks, not only by the library's kept-only default.
+    library.append([{"id": "lost", "file": str(tmp_path / "lost.png"), "state": "to_review"}])
+
+    assert ids(library, "missing:yes") == ["gone"]
+    assert sorted(ids(library, "missing:yes", states=None)) == ["gone", "lost"]
+
+
 @pytest.mark.parametrize(
     "text, expected",
     [

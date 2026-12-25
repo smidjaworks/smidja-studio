@@ -111,6 +111,16 @@ def test_a_ref_keeps_the_words_and_limits_laid_over_it():
     assert colours["items"]["pattern"]  # from board.yaml's BoardItem
 
 
+def test_a_character_is_named_by_its_full_name_too():
+    # A variation's full name is two names of up to 64 and a ` · `.
+    tools = {t["name"]: t["inputSchema"]["properties"] for t in agent_tools.tools()}
+    naming = [(name, "character") for name in tools if "character" in tools[name]]
+    naming += [("relate_characters", "from"), ("relate_characters", "to")]
+    assert len(naming) >= 8
+    for tool, arg in naming:
+        assert tools[tool][arg]["maxLength"] == 200, (tool, arg)
+
+
 @pytest.mark.skipif(not agent_tools.OUT.parent.is_dir(), reason="asset-workbench not in ../../apps")
 def test_asset_workbench_has_the_tools_as_the_schema_says():
     kept = agent_tools.OUT.read_text(encoding="utf-8") if agent_tools.OUT.is_file() else ""
@@ -167,7 +177,7 @@ def test_every_tool_is_in_the_groups_an_mcp_client_picks_from():
     # `tag` takes a library entry by list_pictures' `library_id`, a character by list_characters'.
     assert {"list_pictures", "list_characters"} <= {n for n, g in groups.items() if "tags" in g}
     # queue_render takes a render or a library entry by list_pictures' ids; list_runs reads what
-    # run_recipe started.
+    # run_recipe started. What those ids name is looked at in the group that lists them.
     assert {n for n, g in groups.items() if "renders" in g} == {
         "list_pictures",
         "list_renders",
@@ -177,7 +187,10 @@ def test_every_tool_is_in_the_groups_an_mcp_client_picks_from():
         "stop_render",
         "keep_pictures",
         "retry_render",
+        "view_picture",
+        "read_palette",
     }
+    assert {"view_picture", "read_palette"} <= {n for n, g in groups.items() if "tags" in g}
     assert "list_runs" in {n for n, g in groups.items() if "recipes" in g}
     # make_frame_set takes a clip's or a picture's render id, assign_animation a character.
     sprites = {n for n, g in groups.items() if "sprites" in g}

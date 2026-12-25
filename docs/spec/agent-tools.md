@@ -125,7 +125,7 @@ flowchart TB
   Left out: `batch-comfy` (the render line does it: `generate`) and `forge-prompts` (it calls a model
   with a key; an agent writes its own prompts).
 - **The app's own calls** (2026-12-22, `board_tools/routed.py`, `mcp_only`): `read_catalog` (areas,
-  backgrounds, assets, types, slots, ties, gaps), `edit_character`, `save_catalog_entry`, `take_back`
+  backgrounds, assets with the slot each usually goes in and how it sits, types, slots, ties, gaps), `edit_character`, `save_catalog_entry`, `take_back`
   (an item or a tie), `export_game` (the plan; `write` writes), `list_saved`, `save_prompt`,
   `save_palette`, `rename_board`, `read_colour_groups`, `edit_picture` (turned, cropped, recoloured),
   `import_files`; and in `outside.py` `retry_render` (what an ended job did not make, with its seeds)
@@ -208,7 +208,12 @@ flowchart TB
   `characters.character_named`): its id, else a base character's name, else a variation's own
   name or its full name (`Fox · Ice`), in any case, spaces folded. One the catalog has not is
   `agent.character.missing` (param `id`: what was said), naming `list_characters`. A variation
-  in `list_characters` says whose it is (`variation_of`).
+  in `list_characters` says whose it is (`variation_of`). Every field that names a character takes
+  200 characters, since a full name is two names of up to 64.
+- **An item, named.** `give_item` takes a slot and an item by id or name. One the catalog has not
+  is `item.missing` (params `what`, `name`, `listed`), naming at most 20 there are, those sharing a
+  word with what was said first: the board's chat has no tool that lists them (an agent reads them
+  with `read_catalog`).
 - **A character made.** `create_character` (2026-11-20) makes a new character in the game's
   catalog (`board_tools/catalog_writes.py` over `board_catalog.made_character`, which calls
   `CatalogService.save_character`): its `name`, `role`, `description` and `tags`; a variation
@@ -271,7 +276,8 @@ flowchart TB
   (`board_pictures.library_file`, `render_file`) and never put on a board, so looking leaves no
   change and no undo. A library entry not there is `library.missing`, one whose file is gone
   `library.file_gone`, a render not held `render.missing`; a clip or a track is no picture
-  (`board.picture.library_not_image`, `board.picture.render_not_image`). The answer names the
+  (`board.picture.library_not_image`, `board.picture.render_not_image`); a render still held whose
+  file is gone is `render.file_gone`. `add_picture` refuses in the same words. The answer names the
   picture as it was asked for (`board` and `id`, `library_id` or `render_id`) and its name; a
   library sheet is answered whole, not one frame.
 - **The recipes.** `list_recipes` names the game's recipes `run_recipe` starts (built in and
@@ -303,12 +309,18 @@ flowchart TB
   turn lists too.
 - **The render line** (2026-12-20; the user asked an outside agent to make a render again with
   a changed prompt and to edit a still with an instruction, and it had no tool for either). Both
-  tools are in the group `renders` (with `list_pictures`, whose ids they take).
+  tools are in the group `renders` (with `list_pictures`, whose ids they take, and `view_picture`
+  and `read_palette`, which look at what those ids name; both are in `tags` too).
   `queue_render` (`board_tools/renders.py`) puts one job on the render line and answers at once,
-  never waiting: `job_id`, `way`, `label`, `state`, how many jobs are `ahead`, how many `images`
-  and the `pipeline`. `way: again` is the assets place's *again* (`POST /generate/again`): the
+  never waiting: `job_id`, `way`, `label`, `state`, how many jobs are `ahead`, whether the line is
+  `paused` and its `reason` (`asked`, `restarted`, `comfy`), how many `images`
+  and the `pipeline`. A paused line takes the job but starts nothing until the person resumes it,
+  and the answer's words say so, with why, so a model tells the person instead of waiting;
+  `generate`, `retry_render` and `run_recipe` (of the recipes line) answer it too
+  (`board_tools/pauses.py`). `way: again` is the assets place's *again* (`POST /generate/again`): the
   asset (`render_id` or `library_id`, exactly one: `variant.choose_one`) made as it was made, with
-  `seed` (a random one when left out) and, given, `prompt`, the whole prompt instead of its own;
+  `seed` (a random one when left out) and, given, `prompt`, the whole prompt instead of its own
+  (one of only spaces is `render.prompt_blank`, never dropped for its own words);
   its refusals are the route's (`again.not_made`, `again.picture_gone`, `again.no_words`).
   `way: edit` is *edit…* as it opens: the picture (a library picture copied into the project as
   `POST /generate/sources/keep` does, unless the game still holds its render) changed as
@@ -317,11 +329,12 @@ flowchart TB
   `render.pipeline_cannot_edit` one that takes no picture), else the one the edit dialogs remember
   (`frame_edit.workflow`), else the first image pipeline that takes a picture
   (`render.no_edit_pipeline` when none does); `seeds` (else `picture_edit.seeds`, 4), `seed` (else
-  the picture's own while *same seed* is on and fits), the seed strategy, colour snap, enhancer
+  the picture's own only while *same seed* is on, the picture has one and its seeds fit; else none
+  is sent and the line draws a random one), the seed strategy, colour snap, enhancer
   skip and longest side sent as the page remembers them (1024 for a Qwen-Image pipeline), the
   picture's own size, references left empty, tagged `edited`. An argument of the other way is
-  `render.arg_not_for_way`; a clip, track or sheet to edit is `render.not_a_picture` or
-  `source.not_a_picture`. ComfyUI not answering refuses it before anything is put in line
+  `render.arg_not_for_way`; a clip, a track or an animation to edit is `render.not_a_picture` or
+  `source.not_a_picture` (a sheet is a picture, edited whole, as the page edits one). ComfyUI not answering refuses it before anything is put in line
   (`render.comfy_down`, ComfyUI's own reason as `why`). The bodies are built by the make area
   (`features/make/render_asks.py`, the again route's code moved there with it), which the core
   area may not import: `web/deps.get_render_asks` hands it to `/agent/tools/{name}` and the chat's
@@ -330,7 +343,8 @@ flowchart TB
   is refused (`render.ask_first`): a render is ComfyUI's time, not a proposal.
   `list_renders` reads the line (`studio.renders.state()`, `GET /renders`), the newest job first:
   id, kind, label, state, `asked_at`, `ended_at`, the pipeline and the start of its words when the
-  job says them, `progress` (`done` of `total`, from its items) while it runs, `error`, and what
+  job says them, `progress` (`done` of `total`, from its items, with what a resumed job made before the
+  restart, its body's `made`) while it runs, `error`, and what
   it `made` (its answer's `run_image_ids`, else the pictures so far), each render id with the
   `library_id` it was kept as; the line's `paused` and `reason` first. `state`, `limit` (20, at
   most 100) and `offset` narrow and page it. It only reads, under ask first too.

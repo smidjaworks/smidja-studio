@@ -324,6 +324,8 @@ CODES: dict[str, tuple[str, ...]] = {
     "animation.not_assigned": ("anim_type",),
     "render.instruction_needed": (),
     "render.arg_not_for_way": ("arg", "way"),
+    "render.file_gone": (),
+    "render.prompt_blank": (),
     "source.choose_one": (),
     "source.unreadable": (),
     "source.too_large": ("name", "max_mb"),
@@ -376,7 +378,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "look.not_found": ("what", "name"),  # retired: item.missing
     "item.ask_first": (),
     "item.not_found": ("what", "name"),  # retired: item.missing
-    "item.missing": ("what", "name"),
+    "item.missing": ("what", "name", "listed"),
     "item.variation_missing": ("character", "name"),
     "character.ask_first": (),
     "variation.ask_first": (),

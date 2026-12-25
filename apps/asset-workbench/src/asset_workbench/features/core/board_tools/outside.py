@@ -27,7 +27,8 @@ from workbench_agent import JsonObject
 from ....agent_tools import Answer, Caller
 from ....studio import Studio
 from .. import board_pictures
-from .renders import RenderAsker, jobs_ahead, made_of
+from .pauses import paused_said
+from .renders import RenderAsker, made_of, place_in_line
 from .sprites import SpriteMaker
 from .workbench import KEEPS, RENDERS, SPRITES, Live, boards_of
 
@@ -85,18 +86,19 @@ def generate(args: JsonObject, caller: Caller) -> Answer:
     body = cast("Mapping[str, object]", entry["body"])
     items = cast("list[Mapping[str, object]]", body["items"])
     job_id = str(entry["id"])
+    place = place_in_line(_live(caller).studio, job_id)
     queued: JsonObject = {
         "job_id": job_id,
         "label": str(entry.get("label") or ""),
         "state": str(entry.get("state") or "waiting"),
-        "ahead": jobs_ahead(_live(caller).studio, job_id),
+        **place,
         "images": len(items),
         "pipeline": str(body["workflow"]),
         "seed": items[0]["seed"],
     }
     text = (
         f"queued job {job_id}: {len(items)} with {queued['pipeline']} from seed {queued['seed']}, "
-        f"{queued['ahead']} ahead of it; list_renders follows it"
+        f"{place['ahead']} ahead of it{paused_said(place)}; list_renders follows it"
     )
     return Answer(queued, text=text)
 
@@ -120,10 +122,11 @@ def retry_render(args: JsonObject, caller: Caller) -> Answer:
     """Only what an ended job did not make is put in line again."""
     entry = cast("RenderAsker", caller.part(RENDERS)).retry(str(args["job_id"]))
     job_id, state = str(entry["id"]), str(entry.get("state") or "waiting")
-    ahead = jobs_ahead(_live(caller).studio, job_id)
+    place = place_in_line(_live(caller).studio, job_id)
     label = str(entry.get("label") or "")
-    text = f"queued job {job_id} for what {args['job_id']} did not make, {ahead} ahead of it"
-    return Answer({"job_id": job_id, "label": label, "state": state, "ahead": ahead}, text=text)
+    text = f"queued job {job_id} for what {args['job_id']} did not make, "
+    text += f"{place['ahead']} ahead of it{paused_said(place)}"
+    return Answer({"job_id": job_id, "label": label, "state": state, **place}, text=text)
 
 
 def keep_pictures(args: JsonObject, caller: Caller) -> Answer:

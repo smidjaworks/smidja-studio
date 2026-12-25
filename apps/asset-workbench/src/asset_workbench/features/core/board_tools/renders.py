@@ -24,6 +24,7 @@ from workbench_agent import JsonObject
 from ....agent_tools import Answer, Caller
 from ....studio import Studio
 from .. import board_pictures
+from .pauses import Pause, pause_of, paused_said
 from .workbench import RENDERS, Scratch, boards_of
 
 # The tool a proposed turn is not offered.
@@ -107,12 +108,15 @@ class Job(TypedDict):
     made: list[Made]
 
 
-class Queued(TypedDict):
+class Place(Pause):
+    ahead: int
+
+
+class Queued(Place):
     job_id: str
     way: str
     label: str
     state: str
-    ahead: int
     images: int
     pipeline: NotRequired[str]
 
@@ -145,6 +149,11 @@ def _checked(args: JsonObject) -> str:
         raise Invalid(
             "render.instruction_needed", "an edit needs an instruction: what should change"
         )
+    if "prompt" in args and not _text(args["prompt"]):
+        raise Invalid(
+            "render.prompt_blank",
+            "a prompt of only spaces says nothing; leave prompt out to keep its own words",
+        )
     return way
 
 
@@ -165,12 +174,14 @@ def _asked(asker: RenderAsker, way: str, args: JsonObject) -> dict[str, object]:
     )
 
 
-def jobs_ahead(studio: Studio, job_id: str) -> int:
-    """How many jobs the line does before ``job_id``: the one running, then one a restart cut off,
-    then those waiting, each in the line's order."""
-    entries = cast("list[dict[str, object]]", studio.renders.state()["entries"])
+def place_in_line(studio: Studio, job_id: str) -> Place:
+    """Where ``job_id`` is on the line: how many jobs go before it (the one running, then one a
+    restart cut off, then those waiting, each in the line's order), and whether the line is
+    paused, read at the same moment."""
+    line = studio.renders.state()
+    entries = cast("list[dict[str, object]]", line["entries"])
     order = [str(e["id"]) for state in AHEAD for e in entries if e.get("state") == state]
-    return order.index(job_id) if job_id in order else 0
+    return {"ahead": order.index(job_id) if job_id in order else 0, **pause_of(line)}
 
 
 def _queued(entry: Mapping[str, object], way: str, studio: Studio) -> Queued:
@@ -181,8 +192,8 @@ def _queued(entry: Mapping[str, object], way: str, studio: Studio) -> Queued:
         "way": way,
         "label": str(entry.get("label") or ""),
         "state": str(entry.get("state") or "waiting"),
-        "ahead": jobs_ahead(studio, job_id),
         "images": _number(body.get("seeds")) or 1,
+        **place_in_line(studio, job_id),
     }
     if _text(body.get("workflow")):
         queued["pipeline"] = str(body["workflow"])
@@ -205,7 +216,7 @@ def queue_render(args: JsonObject, caller: Caller) -> Answer:
         f"queued {way} job {queued['job_id']} ({queued['label']}): "
         f"{images} {'image' if images == 1 else 'images'}"
         + (f" with {queued['pipeline']}" if "pipeline" in queued else "")
-        + f", {queued['ahead']} ahead of it; list_renders follows it, "
+        + f", {queued['ahead']} ahead of it{paused_said(queued)}; list_renders follows it, "
         "and what it makes waits in assets for the person to keep"
     )
     return Answer(dict(queued), text=text)
@@ -215,13 +226,17 @@ def queue_render(args: JsonObject, caller: Caller) -> Answer:
 
 
 def _progress(entry: Mapping[str, object]) -> Progress | None:
-    """How many of its images a running job has made, as its items say; None before it knows."""
+    """How many of its images a running job has made, as its items say, with those it made before
+    a restart (a resumed job's ``made``: its items are only what was left); None before it
+    knows."""
     items = entry.get("items")
     if entry.get("state") != "running" or not isinstance(items, list) or not items:
         return None
     rows = cast("list[object]", items)
+    earlier = _body(entry).get("made")
+    before = len(cast("list[object]", earlier)) if isinstance(earlier, list) else 0
     done = sum(1 for i in rows if isinstance(i, dict) and i.get("status") == "done")
-    return {"done": done, "total": len(rows)}
+    return {"done": before + done, "total": before + len(rows)}
 
 
 def _made_ids(entry: Mapping[str, object]) -> list[str]:

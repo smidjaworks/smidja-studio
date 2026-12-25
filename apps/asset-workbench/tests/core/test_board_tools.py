@@ -44,6 +44,7 @@ from asset_workbench.features.core.board_tools import (
     place,
 )
 from asset_workbench.features.core.board_tools import tools as board_tools_module
+from asset_workbench.features.core.board_tools.items import _names_like
 from asset_workbench.features.core.board_tools.media import drawn, fit, fitted
 from asset_workbench.features.core.board_tools.workbench import Kept
 from asset_workbench.features.core.routes.agent import client_of
@@ -466,6 +467,16 @@ def test_give_item_names_what_the_catalog_lacks(workbench):
     for wrong in ({"slot": "tentacle"}, {"item": "Lantern"}):
         status, missing = post_json(base, "/agent/tools/give_item", {**body, **wrong})
         assert (status, missing["code"]) == (404, "item.missing"), missing
+        # What there is is named, so the next call can say one of them.
+        there = "shoulders" if "slot" in wrong else "Cloak"
+        assert there in missing["params"]["listed"] and there in missing["message"]
+
+
+def test_the_names_said_for_a_missing_item_start_with_those_like_it():
+    names = [f"Axe {i:02}" for i in range(30)] + ["Lantern blade"]
+    said = _names_like(names, "lantern staff")
+    assert said.startswith("Lantern blade, Axe 00, ") and said.endswith("Axe 18, …")
+    assert _names_like([], "lantern") == "none"
 
 
 def test_removing_a_group_leaves_its_things_out_of_it_and_takes_relations_by_id():
@@ -1265,6 +1276,16 @@ def test_renders_are_found_by_the_assets_search_and_looked_at_where_they_are(wor
     assert get_json(workbench.base, "/board/board.json")["items"] == []
     status, gone = post_json(workbench.base, "/agent/tools/view_picture", {"render_id": "nope"})
     assert status == 404 and gone["code"] == "render.missing"
+    # One still held whose file is gone says so, not that it is no picture.
+    Path(old["file"]).unlink()
+    for tool in ("view_picture", "read_palette", "add_picture"):
+        status, gone = post_json(workbench.base, f"/agent/tools/{tool}", {"render_id": old["id"]})
+        assert (status, gone["code"]) == (404, "render.file_gone"), gone
+    Path(entry["file"]).unlink(missing_ok=True)
+    for tool in ("view_picture", "add_picture"):
+        asked = {"library_id": entry["id"]}
+        status, gone = post_json(workbench.base, f"/agent/tools/{tool}", asked)
+        assert (status, gone["code"]) == (404, "library.file_gone"), gone
 
     game = _call(workbench.base, "list_boards", {})["result"]["game"]
     assert isinstance(game["name"], str) and game["name"]
@@ -1293,6 +1314,33 @@ def test_a_characters_reference_is_found_in_the_catalog_and_put_on_the_board(wor
     board = get_json(workbench.base, "/board/board.json")
     [item] = [i for i in board["items"] if i["id"] == added["result"]["id"]]
     assert item["source"] == {"kind": "library", "ref": refs[0]}
+
+
+def test_listing_characters_asks_the_disk_only_for_the_pictures_they_name(workbench, monkeypatch):
+    ids = [image["id"] for image in render(workbench, count=3)][:3]
+    assert post_json(workbench.base, "/assets/state", {"ids": ids, "state": "kept"})[0] == 200
+    status, made = post_json(
+        workbench.base,
+        "/catalog/characters/from-images",
+        {"name": "Mira", "render_ids": ids[:2], "portrait": 0},
+    )
+    assert status == 200, made
+    files = {e["render_id"]: e for e in get_json(workbench.base, "/library.json")["entries"]}
+    Path(files[ids[1]]["file"]).unlink()
+
+    asked = []
+    real = Path.is_file
+
+    def is_file(path, *args, **kwargs):
+        asked.append(str(path))
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "is_file", is_file)
+    [mira] = _call(workbench.base, "list_characters", {})["result"]["characters"]
+
+    # The one whose file is gone is left out, and the third kept picture was never asked for.
+    assert [ref["library_id"] for ref in mira["references"]] == [files[ids[0]]["id"]]
+    assert files[ids[1]]["file"] in asked and files[ids[2]]["file"] not in asked
 
 
 def test_two_characters_are_tied_in_the_catalog_and_tied_again_changes_the_tie(workbench):

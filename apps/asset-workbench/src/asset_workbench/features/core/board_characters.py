@@ -7,6 +7,7 @@ the animation types it owns, each named by the ids the catalog tools take
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import NotRequired, TypedDict
 
 from sqlmodel import Session
@@ -17,7 +18,7 @@ from ...catalog.repository.items import HeldRow
 from ...catalog.repository.refs import is_drawn_from
 from ...catalog.repository.relations import RelationRow
 from ...services.catalog_database import for_project
-from ...services.gallery_service import GalleryService, shown_name
+from ...services.gallery_service import Entry, GalleryService, shown_name
 from ...studio import Studio
 from ..catalog.catalog_service import CatalogService
 
@@ -206,8 +207,23 @@ def listed(studio: Studio, gallery: GalleryService, whole: bool = False) -> list
         if session is None:
             return []
         catalog = CatalogRepository(session).load()
-    entries = {e["id"]: e for e in gallery.annotated_entries() if e["exists"]}
+    named_there = _library_refs(catalog)
+    entries = {
+        e["id"]: e
+        for e in gallery.entries()
+        if e["id"] in named_there and Path(e["file"]).is_file()
+    }
     return characters_of(catalog, entries, whole)
+
+
+def _library_refs(catalog: Entry) -> set[str]:
+    """The library entries the characters' pictures and sheets name: the only ones the disk is
+    asked for, since every tool that names a character reads them all."""
+    links = [
+        link for row in catalog["characters"] for link in (row["portrait"], *row["references"])
+    ]
+    refs = {link["ref"] for link in links if link and link["kind"] == "library"}
+    return refs | {row["sheet_ref"] for row in catalog["animations"] if row.get("sheet_ref")}
 
 
 def characters_of(catalog: dict, entries: dict[str, dict], whole: bool = False) -> list[Character]:

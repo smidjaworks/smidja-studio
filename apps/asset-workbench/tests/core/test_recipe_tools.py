@@ -68,6 +68,18 @@ def test_run_recipe_puts_a_run_on_the_line_and_answers_at_once(workbench):
     assert entry["state"] == "parked" and entry["body"]["steps"][2]["args"]["count"] == 2
 
 
+def test_a_run_started_on_a_paused_line_says_so(workbench):
+    features_on(workbench.base, "recipes")
+    assert post_json(workbench.base, "/recipe-runs/pause", {})[0] == 200
+
+    status, answer = _tool(workbench, "run_recipe", {"recipe": "asset-from-board"})
+
+    assert status == 200, answer
+    assert (answer["result"]["paused"], answer["result"]["reason"]) == (True, "asked")
+    assert "the line is paused (the person paused it)" in answer["text"]
+    post_json(workbench.base, "/recipe-runs/stop", {"id": answer["result"]["run_id"]})
+
+
 def test_a_recipe_made_on_a_prompt_or_a_clip_with_none_and_an_unknown_one_are_refused(
     workbench,
 ):
