@@ -213,7 +213,7 @@ AddCharacterInput:
     character:
       type: string
       minLength: 1
-      maxLength: 64
+      maxLength: 200
       description: >-
         A catalog character's id or name (any case; a variation by its own name or its full
         name, `Fox · Ice`), as list_characters names it.
@@ -230,14 +230,14 @@ RelateCharactersInput:
     from:
       type: string
       minLength: 1
-      maxLength: 64
+      maxLength: 200
       description: >-
         The character the tie reads from, by its id or name (any case), as list_characters
         names them.
     to:
       type: string
       minLength: 1
-      maxLength: 64
+      maxLength: 200
       description: The other character, by its id or name.
     kind:
       $ref: 'catalog.yaml#/RelationKind'
@@ -287,7 +287,7 @@ GiveItemInput:
     character:
       type: string
       minLength: 1
-      maxLength: 64
+      maxLength: 200
       description: >-
         A catalog character's id or name (any case; a variation by its own name or its full
         name, `Fox · Ice`), as list_characters names it.
@@ -373,7 +373,7 @@ AddVariationInput:
     character:
       type: string
       minLength: 1
-      maxLength: 64
+      maxLength: 200
       description: >-
         The base character's id or name (any case), as list_characters names it. A variation has
         no variations of its own: name the base.
@@ -1150,7 +1150,7 @@ ListCharactersInput:
     character:
       type: string
       minLength: 1
-      maxLength: 64
+      maxLength: 200
       description: >-
         One character's id or name (any case; a variation by its own name or its full name,
         `Fox · Ice`): only it is answered, with its whole description. Left out, every character,
@@ -2331,7 +2331,7 @@ AssignAnimationInput:
     character:
       type: string
       minLength: 1
-      maxLength: 64
+      maxLength: 200
       description: >-
         A catalog character's id or name (any case; a variation by its own name or its full
         name, `Fox · Ice`), as list_characters names it.
@@ -2406,7 +2406,7 @@ UnassignAnimationInput:
     character:
       type: string
       minLength: 1
-      maxLength: 64
+      maxLength: 200
       description: >-
         A catalog character's id or name (any case; a variation by its own name or its full
         name, `Fox · Ice`), as list_characters names it.

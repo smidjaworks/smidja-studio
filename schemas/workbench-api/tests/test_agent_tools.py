@@ -111,6 +111,16 @@ def test_a_ref_keeps_the_words_and_limits_laid_over_it():
     assert colours["items"]["pattern"]  # from board.yaml's BoardItem
 
 
+def test_a_character_is_named_by_its_full_name_too():
+    # A variation's full name is two names of up to 64 and a ` · `.
+    tools = {t["name"]: t["inputSchema"]["properties"] for t in agent_tools.tools()}
+    naming = [(name, "character") for name in tools if "character" in tools[name]]
+    naming += [("relate_characters", "from"), ("relate_characters", "to")]
+    assert len(naming) >= 8
+    for tool, arg in naming:
+        assert tools[tool][arg]["maxLength"] == 200, (tool, arg)
+
+
 @pytest.mark.skipif(not agent_tools.OUT.parent.is_dir(), reason="asset-workbench not in ../../apps")
 def test_asset_workbench_has_the_tools_as_the_schema_says():
     kept = agent_tools.OUT.read_text(encoding="utf-8") if agent_tools.OUT.is_file() else ""

@@ -208,7 +208,8 @@ flowchart TB
   `characters.character_named`): its id, else a base character's name, else a variation's own
   name or its full name (`Fox · Ice`), in any case, spaces folded. One the catalog has not is
   `agent.character.missing` (param `id`: what was said), naming `list_characters`. A variation
-  in `list_characters` says whose it is (`variation_of`).
+  in `list_characters` says whose it is (`variation_of`). Every field that names a character takes
+  200 characters, since a full name is two names of up to 64.
 - **A character made.** `create_character` (2026-11-20) makes a new character in the game's
   catalog (`board_tools/catalog_writes.py` over `board_catalog.made_character`, which calls
   `CatalogService.save_character`): its `name`, `role`, `description` and `tags`; a variation
