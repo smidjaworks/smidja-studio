@@ -315,6 +315,64 @@ def test_what_a_run_compiles_outlives_its_container():
     assert f"{docker_tests.VOLUMES[0].split(':')[0]}:/venvs" in ran
 
 
+def test_with_no_engine_the_runner_runs_nothing_unless_told_to_run_here(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    ran: list[object] = []
+
+    def record(cmd: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        ran.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(docker_tests, "docker_ready", lambda: False)
+    monkeypatch.setattr(docker_tests.subprocess, "run", record)
+    assert docker_tests.main(["tools/frame-sizer", "-x"]) == 2
+    assert ran == [] and "nothing was run" in capsys.readouterr().out
+    assert docker_tests.main(["--host", "tools/frame-sizer", "-x"]) == 0
+    assert ran == [["uv", "run", "pytest", "-x"]]
+
+
+def test_only_the_volume_of_a_checkout_that_is_gone_may_go(tmp_path: Path):
+    here, gone = tmp_path / "here", tmp_path / "gone"
+    here.mkdir()
+    clone = tmp_path / "another-clone"
+    clone.mkdir()
+    of = docker_tests.venvs_volume
+    volumes = {
+        of(here): "",  # made before volumes had a label, a checkout of this clone
+        of(clone): str(clone),  # not of this clone, but its folder is there
+        of(gone): str(gone),
+        f"{docker_tests.VENVS}0123456789": "",
+        "smidja-tests-cache": "",
+        "postgres-data": str(gone),
+    }
+    assert docker_tests.gone_volumes(volumes, [here]) == {
+        of(gone): str(gone),
+        f"{docker_tests.VENVS}0123456789": "",
+    }
+
+
+def test_pruning_lists_and_removes_only_when_told(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    left = docker_tests.venvs_volume("gone")
+    ran: list[list[str]] = []
+
+    def record(cmd: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        ran.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(docker_tests, "docker_ready", lambda: True)
+    monkeypatch.setattr(docker_tests, "_checkouts", lambda: [])
+    monkeypatch.setattr(docker_tests, "_venvs_volumes", lambda: {left: "", "other": ""})
+    monkeypatch.setattr(docker_tests.subprocess, "run", record)
+    assert docker_tests.main(["--prune"]) == 0
+    assert left in capsys.readouterr().out and ran == []
+    assert docker_tests.main(["--prune", "--all"]) == 2 and ran == []
+    assert docker_tests.main(["--prune", "--remove"]) == 0
+    assert ran == [["docker", "volume", "rm", left]]
+
+
 def test_only_the_runners_containers_count_as_a_run(monkeypatch: pytest.MonkeyPatch):
     rows = "postgres:16\tdb (Up 9 days)\nsmidja-tests:0372a6\tcool_tesla (Up 5 minutes)\n"
     monkeypatch.setattr(

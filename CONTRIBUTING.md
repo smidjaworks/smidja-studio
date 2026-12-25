@@ -28,6 +28,8 @@ task workbench:dev                   # serve the workbench
 task run:dev                         # the same from its .venv; uv sync only when a pyproject.toml/uv.lock changed
 task schema:types                    # types/api.d.ts, skipped while schema/ is unchanged
 task types DIR=libs/workbench-flags  # one project's type check (basedpyright)
+task gen                             # every generated file rewritten, after a merge or a rebase
+task docker:prune                    # the test volumes of checkouts that are gone
 ```
 
 A task only calls the command written here, in the project's folder, so everything
@@ -109,6 +111,7 @@ pinned version runs through uvx, against the project's own environment:
 ```powershell
 cd libs/workbench-flags
 uvx basedpyright@1.40.2 --pythonpath .venv/Scripts/python.exe   # or: task types DIR=libs/workbench-flags
+# .venv/bin/python on Linux and macOS
 ```
 
 Each project's `tests/test_types.py` (the same file everywhere; asset-workbench's sits in

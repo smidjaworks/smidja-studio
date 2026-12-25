@@ -52,9 +52,9 @@ tasks:
   check:
     desc: Check the window itself off this desktop, in Windows Sandbox or, on Linux, in Docker (-- --keep leaves the sandbox open)
     cmds:
-      - python ../../scripts/{{if eq OS "windows"}}window-check.py{{else}}window-check-linux.py{{end}} {{.CLI_ARGS}}
+      - '{{.PY}} ../../scripts/{{if eq OS "windows"}}window-check.py{{else}}window-check-linux.py{{end}} {{.CLI_ARGS}}'
 
   check:linux:
     desc: Check the Linux window in Docker, on a virtual display, from any system
     cmds:
-      - python ../../scripts/window-check-linux.py {{.CLI_ARGS}}
+      - '{{.PY}} ../../scripts/window-check-linux.py {{.CLI_ARGS}}'
