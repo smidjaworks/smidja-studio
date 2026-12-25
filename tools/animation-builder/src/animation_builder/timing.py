@@ -11,6 +11,8 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from .parsing import ParseError
+
 DEFAULT_FPS = 12.0
 
 # Below this a delay stops being a duration and starts being a hint. Browsers
@@ -45,7 +47,12 @@ class Hold:
         end = self.end if self.end >= 0 else count + self.end
         for edge in (start, end):
             if not 0 <= edge < count:
-                raise ValueError(f"hold index {edge} is past the last frame ({count} frames)")
+                raise ParseError(
+                    "animate.hold_outside",
+                    "hold index {index} is past the last frame ({count} frames)",
+                    index=edge,
+                    count=count,
+                )
         return range(start, end + 1)
 
 
@@ -68,7 +75,12 @@ class Repeat:
         end = self.end if self.end >= 0 else count + self.end
         for edge in (start, end):
             if not 0 <= edge < count:
-                raise ValueError(f"repeat index {edge} is past the last frame ({count} frames)")
+                raise ParseError(
+                    "animate.repeat_outside",
+                    "repeat index {index} is past the last frame ({count} frames)",
+                    index=edge,
+                    count=count,
+                )
         return range(start, end + 1)
 
 
@@ -79,15 +91,19 @@ def parse_durations(spec: str) -> list[int]:
         item = raw.strip()
         match = _ITEM.match(item)
         if not match:
-            raise ValueError(f"durations must be whole milliseconds, not {item!r}")
+            raise ParseError(
+                "animate.durations_malformed",
+                "durations must be whole milliseconds, not {value!r}",
+                value=item,
+            )
 
         milliseconds = int(match.group(1))
         if milliseconds < 1:
-            raise ValueError("duration must be at least 1ms")
+            raise ParseError("animate.duration_too_short", "duration must be at least 1ms")
 
         repeat = int(match.group(2)) if match.group(2) else 1
         if repeat < 1:
-            raise ValueError(f"repeat count must be at least 1, not {repeat}")
+            raise ParseError("animate.repeat_too_few", "repeat count must be at least 1")
         expanded.extend([milliseconds] * repeat)
 
     if not expanded:
@@ -99,12 +115,16 @@ def parse_hold(text: str) -> Hold:
     """Read one ``3=200``, ``4-7=200``, ``first=200`` or ``last=200``."""
     match = _HOLD.match(text.strip())
     if not match:
-        raise ValueError(f"hold must look like 3=200, 4-7=200 or last=200, not {text!r}")
+        raise ParseError(
+            "animate.hold_malformed",
+            "hold must look like 3=200, 4-7=200 or last=200, not {value!r}",
+            value=text,
+        )
 
     target = match.group(1).lower()
     milliseconds = int(match.group(2))
     if milliseconds < 1:
-        raise ValueError("duration must be at least 1ms")
+        raise ParseError("animate.duration_too_short", "duration must be at least 1ms")
 
     if target == "first":
         return Hold(0, 0, milliseconds)
@@ -113,7 +133,9 @@ def parse_hold(text: str) -> Hold:
     if "-" in target:
         start, end = (int(part) for part in target.split("-"))
         if end < start:
-            raise ValueError(f"hold range {target} runs backwards")
+            raise ParseError(
+                "animate.hold_backwards", "hold range {range} runs backwards", range=target
+            )
         return Hold(start, end, milliseconds)
 
     index = int(target)
@@ -124,12 +146,16 @@ def parse_repeat(text: str) -> Repeat:
     """Read one ``3=2``, ``4-7=2``, ``first=2`` or ``last=3``."""
     match = _REPEAT.match(text.strip())
     if not match:
-        raise ValueError(f"repeat must look like 3=2, 4-7=2 or last=3, not {text!r}")
+        raise ParseError(
+            "animate.repeat_malformed",
+            "repeat must look like 3=2, 4-7=2 or last=3, not {value!r}",
+            value=text,
+        )
 
     target = match.group(1).lower()
     times = int(match.group(2))
     if times < 1:
-        raise ValueError("repeat count must be at least 1")
+        raise ParseError("animate.repeat_too_few", "repeat count must be at least 1")
 
     if target == "first":
         return Repeat(0, 0, times)
@@ -138,7 +164,9 @@ def parse_repeat(text: str) -> Repeat:
     if "-" in target:
         start, end = (int(part) for part in target.split("-"))
         if end < start:
-            raise ValueError(f"repeat range {target} runs backwards")
+            raise ParseError(
+                "animate.repeat_backwards", "repeat range {range} runs backwards", range=target
+            )
         return Repeat(start, end, times)
 
     index = int(target)
@@ -208,8 +236,11 @@ def _tile(durations: list[int], count: int) -> list[int]:
     if not durations:
         raise ValueError("durations is empty")
     if count % len(durations):
-        raise ValueError(
-            f"--durations gives {len(durations)} durations, which does not fit {count} frames"
+        raise ParseError(
+            "animate.durations_misfit",
+            "a list of {given} durations does not fit {count} frames",
+            given=len(durations),
+            count=count,
         )
     return durations * (count // len(durations))
 

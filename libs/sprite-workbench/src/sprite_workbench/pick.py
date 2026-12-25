@@ -34,8 +34,10 @@ from frame_picker.pick import (
 )
 from frame_picker.poses import pick_poses
 from frame_picker.unique import (
+    COMPARES,
     DEFAULT_SCENE_THRESHOLD,
     DEFAULT_THRESHOLD,
+    HASH_BITS,
     Uniqueness,
 )
 
@@ -135,7 +137,7 @@ class PickStage:
         self.stretch: Stretch | None = None
         self.knobs: dict = {}
 
-        self._check_pick(pick)
+        self._check(threshold, compare, scene_threshold, pick)
         test = uniqueness_from_flags(
             given=None,
             unique=unique,
@@ -171,7 +173,22 @@ class PickStage:
         return len(self.stats)
 
     @staticmethod
-    def _check_pick(pick: str) -> None:
+    def _check(threshold: float, compare: str, scene_threshold: float, pick: str) -> None:
+        """Refuse a knob the picker's own tests of a run would (``uniqueness_from_flags``)."""
+        if not 0 <= threshold <= HASH_BITS:
+            raise Invalid(
+                "pick.threshold_range", "threshold must be between 0 and {max}", max=HASH_BITS
+            )
+        if compare not in COMPARES:
+            raise Invalid(
+                "pick.compare_unknown",
+                "compare must be one of {allowed}",
+                allowed=", ".join(COMPARES),
+            )
+        if not 0 <= scene_threshold <= 1:
+            raise Invalid(
+                "pick.scene_threshold_range", "the scene threshold must be between 0 and 1"
+            )
         if pick not in PICKS:
             raise Invalid(
                 "pick.method_unknown", "pick must be one of {allowed}", allowed=", ".join(PICKS)
@@ -286,7 +303,7 @@ class PickStage:
         page shows rather than serving a folder it cannot explain.
         """
         with self._lock:
-            self._check_pick(pick)
+            self._check(threshold, compare, scene_threshold, pick)
             test = uniqueness_from_flags(
                 given=None,
                 unique=unique,

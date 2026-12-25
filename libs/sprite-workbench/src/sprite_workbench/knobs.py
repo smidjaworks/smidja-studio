@@ -11,6 +11,8 @@ import math
 from collections.abc import Mapping
 from typing import TypeGuard
 
+from background_remover import parse_color
+
 from .refusals import Invalid
 
 
@@ -27,6 +29,17 @@ def whole(value: object, name: str, *, minimum: int) -> int:
     if number < minimum:
         raise Invalid("pack.below_minimum", "{field} must be >= {min}", field=name, min=minimum)
     return number
+
+
+def key_colour(value: object) -> tuple[int, int, int] | None:
+    """The background's colour a knob names (a hex code, a name or r,g,b), or None when it names
+    none; an ``Invalid`` for words that are no colour."""
+    if value in (None, ""):
+        return None
+    try:
+        return parse_color(str(value))
+    except ValueError:
+        raise Invalid("pack.not_a_colour", "not a colour: {value!r}", value=value) from None
 
 
 def maybe_whole(knobs: Mapping[str, object], name: str, *, minimum: int) -> int | None:

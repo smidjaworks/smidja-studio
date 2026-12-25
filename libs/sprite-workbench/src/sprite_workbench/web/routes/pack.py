@@ -9,6 +9,7 @@ from sprite_packer import find_images
 
 from ...chain import Workbench
 from ...compose import Layers
+from ...knobs import whole
 from ...pack import sheet_sets
 from ...services.saves import SaveFlow
 from ..deps import get_layers, get_save_flow, get_workbench
@@ -47,7 +48,7 @@ def preview(
 @router.post("/pack/snap-preview")
 def snap_preview(body: KnobBody, workbench: Workbench = Depends(get_workbench)) -> Response:
     knobs = body.knobs()
-    png = workbench.pack.snap_preview(knobs, int(knobs.get("index") or 0))
+    png = workbench.pack.snap_preview(knobs, whole(knobs.get("index") or 0, "index", minimum=0))
     return Response(png, media_type="image/png")
 
 

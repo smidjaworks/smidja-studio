@@ -2,7 +2,8 @@
 
 The command line's ``--cell`` and ``--background`` and a library caller's knobs read the same
 grammar, so it lives here once. A complaint is a ``ParseError``: a ``ValueError`` whose message
-is the command line's, carrying a code a caller can say in its own voice.
+is the command line's, carrying a code a caller can say in its own voice. ``layout`` raises it for
+a grid, a cell or a width the sprites do not fit.
 """
 
 from __future__ import annotations
@@ -15,7 +16,8 @@ _CELL = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
 
 
 class ParseError(ValueError):
-    """Words that are not a cell or a colour: ``ParseError("pack.not_a_colour", "...", value=...)``."""
+    """Words that are not a cell or a colour, or a size the sprites do not fit:
+    ``ParseError("pack.not_a_colour", "...", value=...)``."""
 
     def __init__(self, code: str, template: str, **params: object) -> None:
         self.code = code

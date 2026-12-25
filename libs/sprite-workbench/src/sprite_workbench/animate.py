@@ -28,24 +28,22 @@ one animation, so it is stored as three, ``<name>_start``, ``<name>_loop`` (loop
 from __future__ import annotations
 
 import itertools
+import math
 import re
 import threading
 from collections.abc import Iterable
 from io import BytesIO
 from pathlib import Path
+from typing import cast
 
 from PIL import Image
 
 from animation_builder import (
     find_images,
-    frame_durations,
-    parse_durations,
-    parse_hold,
-    parse_repeat,
     parsing,
     quantize_gif,
-    repeat_counts,
     target_size,
+    timing,
     write_animation,
 )
 from animation_builder.animate import (
@@ -116,8 +114,43 @@ def _taken(name: str, names: Iterable[str], previous: str | None = None) -> str 
     return next((held for held in names if held != previous and same_name(held, name)), None)
 
 
-# animation-builder's own grammar for ``--resize``, its complaint an ``Invalid``.
-parse_size = invalid_on(ParseError)(parsing.parse_size)
+# animation-builder's own grammar for ``--resize``, holds, repeats and durations, and its timing,
+# its complaint an ``Invalid``.
+_said = invalid_on(ParseError)
+parse_size = _said(parsing.parse_size)
+parse_durations = _said(timing.parse_durations)
+parse_hold = _said(timing.parse_hold)
+parse_repeat = _said(timing.parse_repeat)
+repeat_counts = _said(timing.repeat_counts)
+frame_durations = _said(timing.frame_durations)
+
+
+def _number(value: object) -> float | None:
+    """A knob as a finite number, typed as one or as its words; None when it is not one."""
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return None
+    try:
+        number = float(value)
+    except (ValueError, OverflowError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _fps(value: object) -> float:
+    fps = _number(value)
+    if fps is None or fps <= 0 or not math.isfinite(1000 / fps):
+        raise Invalid(
+            "animate.fps_invalid", "fps must be a number above 0, not {value!r}", value=value
+        )
+    return fps
+
+
+def _texts(value: object) -> list[str]:
+    """``holds`` or ``repeats`` as their texts; one on its own (no list) is read as one of them."""
+    if value in (None, "", []):
+        return []
+    listed = cast("list[object]", value) if isinstance(value, list) else [value]
+    return [str(text) for text in listed]
 
 
 def _rate(knobs: dict) -> tuple[float | None, int | None, list[int] | None]:
@@ -129,8 +162,8 @@ def _rate(knobs: dict) -> tuple[float | None, int | None, list[int] | None]:
     if len(given) > 1:
         raise Invalid("animate.rate_twice", "set only one of fps, duration or durations")
     return (
-        float(fps) if fps not in (None, "") else None,
-        int(duration) if duration not in (None, "") else None,
+        _fps(fps) if fps not in (None, "") else None,
+        whole(_number(duration), "duration", minimum=1) if duration not in (None, "") else None,
         parse_durations(str(durations)) if durations else None,
     )
 
@@ -143,12 +176,11 @@ def _scale(knobs: dict) -> tuple[float | None, tuple[int, int] | None]:
     if resize not in (None, ""):
         return None, parse_size(str(resize))
     if scale not in (None, ""):
-        try:
-            factor = float(scale)
-        except ValueError:
+        factor = _number(scale)
+        if factor is None:
             raise Invalid(
                 "animate.scale_not_number", "scale must be a number, not {value!r}", value=scale
-            ) from None
+            )
         if factor <= 0:
             raise Invalid("animate.scale_not_positive", "scale must be greater than 0")
         return factor, None
@@ -192,8 +224,8 @@ def animation_args(knobs: dict) -> dict:
         "fps": fps,
         "duration": duration,
         "durations": durations,
-        "holds": [parse_hold(str(text)) for text in knobs.get("holds") or []],
-        "repeats": [parse_repeat(str(text)) for text in knobs.get("repeats") or []],
+        "holds": [parse_hold(text) for text in _texts(knobs.get("holds"))],
+        "repeats": [parse_repeat(text) for text in _texts(knobs.get("repeats"))],
         "loop": whole(knobs.get("loop", 0), "loop", minimum=0),
         "reverse": bool(knobs.get("reverse")),
         "boomerang": bool(knobs.get("boomerang")),
@@ -431,14 +463,17 @@ class AnimateStage:
                 )
         return list(frames)
 
-    def plan(self, knobs: dict) -> dict:
-        """What Save would write: the played order, the timings, the caveats."""
-        args = animation_args(knobs)
-        fmt = args["fmt"]
-        base = self.base(knobs)
-
+    def _size_out(
+        self,
+        base: list[int],
+        fmt: str,
+        *,
+        scale: float | None,
+        resize: tuple[int, int] | None,
+    ) -> tuple[int, int]:
+        """The size an animation of the frames ``base`` is written at, or why it cannot be."""
         sizes = {self.sizes[i] for i in base}
-        if len(sizes) > 1 and args["resize"] is None:
+        if len(sizes) > 1 and resize is None:
             shapes = ", ".join(f"{w}x{h}" for w, h in sorted(sizes))
             raise Invalid(
                 "animate.sizes_differ",
@@ -446,7 +481,7 @@ class AnimateStage:
                 "set a resize on the page to settle it",
                 sizes=shapes,
             )
-        size = target_size(self.sizes[base[0]], scale=args["scale"], resize=args["resize"])
+        size = target_size(self.sizes[base[0]], scale=scale, resize=resize)
         if fmt == "webp" and max(size) > WEBP_MAX_SIDE:
             raise Invalid(
                 "animate.webp_too_large",
@@ -455,6 +490,15 @@ class AnimateStage:
                 width=size[0],
                 height=size[1],
             )
+        return size
+
+    def plan(self, knobs: dict) -> dict:
+        """What Save would write: the played order, the timings, the caveats."""
+        args = animation_args(knobs)
+        fmt = args["fmt"]
+        base = self.base(knobs)
+
+        size = self._size_out(base, fmt, scale=args["scale"], resize=args["resize"])
 
         # The same sequence write_animation puts the frames through: time the
         # originals, expand each frame to its repeat count, then reverse, then
@@ -530,7 +574,7 @@ class AnimateStage:
                 "{path} already exists; save with overwrite on to replace it",
                 path=output,
             )
-        return write_animation(
+        return _said(write_animation)(
             self.folder,
             output,
             recursive=self.recursive,
@@ -752,6 +796,12 @@ class SheetStage(AnimateStage):
                 "{path} already exists; save with overwrite on to replace it",
                 path=output,
             )
+        self._size_out(
+            list(range(len(self.paths))),
+            args["fmt"],
+            scale=args["scale"],
+            resize=args["resize"],
+        )
         return write_animation(
             self.sheet,
             output,
