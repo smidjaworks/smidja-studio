@@ -348,16 +348,16 @@ def test_old_workflow_links_and_the_old_step_names_still_open_their_step(workben
 
 
 def test_an_address_that_moves_again_at_once_opens_the_last_one(workbench, page):
+    # On a slow machine the browser says the second move late, after the page has shown the first:
+    # the page once wrote the first one's address over it.
+    page.context.new_cdp_session(page).send("Emulation.setCPUThrottlingRate", {"rate": 6})
     page.goto(f"{workbench.base}/#/projects/workflow/prompts")
     expect(page.locator(".step.on .step-name")).to_have_text("prompts")
-    # Moved on after the page has taken the first in, and before it has shown it.
-    page.evaluate(
-        """() => {
-          addEventListener("hashchange", () => { location.hash = "#/projects/compose/compose"; }, { once: true });
-          location.hash = "#/projects/compose";
-        }"""
-    )
-    expect(page.locator(".place-layers")).to_have_attribute("aria-current", "page")
+    for _ in range(3):
+        page.goto(f"{workbench.base}/#/projects/compose")
+        expect(page.locator(".place-edit")).to_have_attribute("aria-current", "page")
+        page.goto(f"{workbench.base}/#/projects/compose/compose")
+        expect(page.locator(".place-layers")).to_have_attribute("aria-current", "page")
 
 
 def test_settings_closed_while_the_browser_is_slow_to_step_back_stays_closed(workbench, page):
@@ -376,6 +376,23 @@ def test_settings_closed_while_the_browser_is_slow_to_step_back_stays_closed(wor
     page.wait_for_function("window.wentBack")
     expect(dialog).to_have_count(0)
     assert page.evaluate("location.hash").startswith("#/board")
+
+
+def test_a_place_drawn_after_settings_opened_leaves_escape_to_settings(workbench, page):
+    # The part drawn last hears a key first, so the assets' grid once took the Escape.
+    held = []
+    studio = re.compile(r"/state\.json$")
+    page.route(studio, lambda route: held.append(route))
+    page.goto(f"{workbench.base}/#/assets")
+    page_until(page, lambda: held)
+    page.evaluate("dispatchEvent(new CustomEvent('open-settings', { detail: 'sound' }))")
+    dialog = page.locator(".dialog.settings.page")
+    expect(dialog).to_be_visible()
+    expect(page.locator(".stage.assets")).to_have_count(0)
+    page.unroute(studio)  # lets the held ones go on
+    expect(page.locator(".stage.assets")).to_have_count(1)
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
 
 
 def test_the_prompts_place_lists_saved_prompts_without_insert_and_removes_one(workbench, page):

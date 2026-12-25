@@ -563,11 +563,7 @@ class RefineLoops:
         stop = self._signal(session, ctx)
 
         def work() -> dict:
-            history = list(session["rounds"])
-            pending = session["pending"]
-            round_ = self._improve_round(self._steps, session, stop, pending)
-            settings = {**pending["settings"], "prompt": round_["proposal"]}
-            return {"settings": settings, "matches": not worth_another_round(round_, history)}
+            return self._improve_round(self._steps, session, stop, session["pending"])
 
         return self._guarded(session, "improve", work)
 
@@ -633,7 +629,10 @@ class RefineLoops:
         )
 
     def _improve_round(self, steps, session, event, pending: dict) -> dict:
-        """The writer's proposal for what was seen, and the round it finishes."""
+        """The writer's proposal for what was seen, and the round it finishes: the next round's
+        ``settings``, and whether the loop ``matches`` (they are not worth a round). With rounds left
+        for it the loop goes from one round into the next in one write: a page that read it as
+        awaiting in between would stop watching it, and a server stopped there would forget them."""
         settings = pending["settings"]
         pending = {**pending, "at": "improve"}
         self._update(session, step="improve", pending=pending)
@@ -656,16 +655,22 @@ class RefineLoops:
                 "workflow": settings.get("workflow") or None,
                 **proposal_of(improved),
             }
+            following = {**settings, "prompt": round_["proposal"]}
+            goes_on = worth_another_round(round_, session["rounds"])
+            left = session["auto_left"] - 1
+            state = {"step": "awaiting", "pending": None}
+            if goes_on and left:
+                pending = {"settings": following, "ids": None, "seen": [], "at": "render"}
+                state = {"step": "render", "pending": pending, "auto_left": left}
             self._update(
                 session,
                 rounds=[*session["rounds"], round_],
                 made=session["made"] + 1,
-                step="awaiting",
-                pending=None,
                 job_id=None,
                 phase=None,
+                **state,
             )
-        return round_
+        return {"settings": following, "matches": not goes_on}
 
     def _render(self, steps, studio, session, event, settings) -> list[str]:
         """Render with the project's render lock, waiting for a render already running."""

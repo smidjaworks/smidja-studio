@@ -145,6 +145,26 @@ def test_auto_run_goes_round_again_with_the_proposal_while_it_is_worth_it(tmp_pa
     assert loops.get(sid)["auto"] is None
 
 
+def test_auto_run_is_never_read_as_awaiting_between_two_rounds(tmp_path):
+    # The page stops watching a loop it reads as awaiting, so the round after never showed.
+    loops, steps = RefineLoops(tmp_path), Steps(proposals=("fox two", "fox three"))
+    kept, save = [], loops._save
+
+    def spied():
+        save()
+        kept.append(json.loads(loops.path.read_text(encoding="utf-8"))[0])
+
+    loops._save = spied
+    _run(loops, steps, rounds=3)
+    loops.join()
+
+    between = [s for s in kept if 0 < len(s["rounds"]) < 3]
+    assert between and all(s["step"] in ("render", "describe", "improve") for s in between)
+    # A server stopped right there still knows the round it was going into, and the rounds left.
+    cut = next(s for s in between if len(s["rounds"]) == 1)
+    assert cut["pending"]["settings"]["prompt"] == "fox two" and cut["auto_left"] == 2
+
+
 def test_a_stop_while_describing_ends_the_round_without_adding_one(tmp_path):
     release = threading.Event()
     loops, steps = RefineLoops(tmp_path), Steps(hold={"describe": release})

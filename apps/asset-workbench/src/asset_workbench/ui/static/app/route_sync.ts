@@ -17,6 +17,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
+import { useLatest } from "../lib/hooks.js";
 import { formatRoute, hashPath, respellOld, setHashParams, SETTINGS_PLACE } from "../lib/route.js";
 import type { Route } from "../lib/route.js";
 import { halfOf, placeOfHalf } from "./steps.js";
@@ -182,9 +183,12 @@ function followHash(core: ShellCore, actions: ShellActions, settingsDialog: Sett
 }
 
 export function useHashChange(core: ShellCore, actions: ShellActions, settingsDialog: SettingsDialogState): void {
+  // What the page shows now, not at its last effects: an address that moves in between is asked
+  // against the place just drawn, or it is taken for shown when it no longer is.
+  const latest = useLatest({ core, actions, settingsDialog });
   useEffect(() => {
-    const handleHash = () => followHash(core, actions, settingsDialog);
+    const handleHash = () => followHash(latest.current.core, latest.current.actions, latest.current.settingsDialog);
     window.addEventListener("hashchange", handleHash);
     return () => window.removeEventListener("hashchange", handleHash);
-  });
+  }, []);
 }

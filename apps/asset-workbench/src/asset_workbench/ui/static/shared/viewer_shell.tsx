@@ -7,7 +7,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useRef } from "../vendor/hooks.module.js";
-import { useKeys, isOnControl } from "../lib/keys.js";
+import { InsideModal, useKeys, isOnControl } from "../lib/keys.js";
 import { defineKeys } from "../lib/keymap.js";
 import { IconButton } from "../ui/icon_button.js";
 import { IconChevronLeft, IconChevronRight, IconX } from "../ui/icons.js";
@@ -44,21 +44,23 @@ type ViewerShellProps = {
 export function ViewerShell({ label, className = "", main, panelLabel, title, titleTip, tools = null, tabs = null, foot = null, footClass = "", onClose, children }: ViewerShellProps): JSX.Element {
   const scrimRef = useFocusInside();
   return (
-    <div ref={scrimRef} tabindex={-1} class={classes("lbx-scrim", className)} role="dialog" aria-modal="true" aria-label={label}
-      onClick={closeOnSelf(onClose)}>
-      {main}
-      <aside class="lbx-panel" aria-label={panelLabel || label}>
-        <div class="lbx-head">
-          <span class="lbx-title" title={titleTip}>{title}</span>
-          <span class="grow"></span>
-          {tools}
-          <IconButton icon={IconX} label={t("close")} onClick={onClose} />
-        </div>
-        {tabs}
-        <div class="lbx-body">{children}</div>
-        {foot && <div class={classes("lbx-foot", footClass)}>{foot}</div>}
-      </aside>
-    </div>
+    <InsideModal.Provider value={true}>
+      <div ref={scrimRef} tabindex={-1} class={classes("lbx-scrim", className)} role="dialog" aria-modal="true" aria-label={label}
+        onClick={closeOnSelf(onClose)}>
+        {main}
+        <aside class="lbx-panel" aria-label={panelLabel || label}>
+          <div class="lbx-head">
+            <span class="lbx-title" title={titleTip}>{title}</span>
+            <span class="grow"></span>
+            {tools}
+            <IconButton icon={IconX} label={t("close")} onClick={onClose} />
+          </div>
+          {tabs}
+          <div class="lbx-body">{children}</div>
+          {foot && <div class={classes("lbx-foot", footClass)}>{foot}</div>}
+        </aside>
+      </div>
+    </InsideModal.Provider>
   );
 }
 

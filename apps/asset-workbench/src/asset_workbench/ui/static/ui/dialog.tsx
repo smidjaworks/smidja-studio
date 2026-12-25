@@ -17,7 +17,7 @@
 import type { ComponentChildren, JSX } from "preact";
 import { createContext } from "../vendor/preact.module.js";
 import { useContext, useEffect, useRef, useState } from "../vendor/hooks.module.js";
-import { isTyping, useKeys } from "../lib/keys.js";
+import { InsideModal, isTyping, useKeys } from "../lib/keys.js";
 import { classes } from "../lib/format.js";
 import { useFocusInAndBack } from "./focus_back.js";
 import { IconButton } from "./icon_button.js";
@@ -118,7 +118,9 @@ export function Dialog({ label, onClose, size = "", wide = false, className = ""
     <div class={classes("dialog-scrim", scrimClass)}
       onClick={(event) => event.target === event.currentTarget && !isLocked && onClose()}>
       <div ref={boxRef} tabindex={-1} class={classes("dialog", size, wide && "wide", className)} role={role} aria-label={label}>
-        <LockedContext.Provider value={{ locked: isLocked, holdWhile: setFootBusy }}>{children}</LockedContext.Provider>
+        <InsideModal.Provider value={true}>
+          <LockedContext.Provider value={{ locked: isLocked, holdWhile: setFootBusy }}>{children}</LockedContext.Provider>
+        </InsideModal.Provider>
       </div>
     </div>
   );

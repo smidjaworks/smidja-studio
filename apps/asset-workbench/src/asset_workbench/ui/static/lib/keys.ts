@@ -3,7 +3,9 @@
 // they were first drawn: a part drawn later (a dialog opened over the page, a picker inside the
 // dialog) is above what was there, and hears a key first. A layer's handler returns true when it
 // took the key, and the key goes no further; a modal layer (a dialog, the viewer) ends the search
-// whether it took the key or not, so nothing under it answers while it is open.
+// whether it took the key or not, so nothing under it answers while it is open. A part of the page
+// first drawn while a modal is open (a place still loading as settings was opened) goes under it:
+// only what the modal holds (`InsideModal`, which `Dialog` and `ViewerShell` say) goes on top.
 //
 // While the user is typing in a field a layer hears nothing, unless it asks: `typing: "escape"`
 // hears Escape (a dialog closes from inside its own search box), `typing: true` hears every key.
@@ -14,7 +16,8 @@
 // The stack is kept on `window`, so a build page served on its own (sprite-workbench's stages)
 // shares it with the app, and a dialog of this app covers a build page's keys too.
 
-import { useLayoutEffect, useRef } from "../vendor/hooks.module.js";
+import { createContext } from "../vendor/preact.module.js";
+import { useContext, useLayoutEffect, useRef } from "../vendor/hooks.module.js";
 import { useLatest } from "./hooks.js";
 
 export type KeyHandler = (event: KeyboardEvent, key: string) => boolean | void;
@@ -39,6 +42,9 @@ const KEYS: KeysRegistry = (() => {
   if (!window.__workbenchKeys) window.__workbenchKeys = fresh;
   return window.__workbenchKeys;
 })();
+
+// Whether the part being drawn is held by a modal: what draws one wraps what it holds in it.
+export const InsideModal = createContext(false);
 
 const ARROWS = ["arrowleft", "arrowright", "arrowup", "arrowdown"];
 
@@ -120,6 +126,16 @@ function remove(layer: Layer): void {
   if (at >= 0) KEYS.layers.splice(at, 1);
 }
 
+const UNDER_STEP = 1e-6; // numbers between a modal and the layer before it, in the order given
+
+// The number of a layer drawn now: the newest, or for one that is `isUnder` what is open, just
+// before the first open modal.
+function nextSeq(isUnder: boolean): number {
+  const newest = ++KEYS.seq;
+  const modal = isUnder ? KEYS.layers.find(({ latest }) => latest.current.modal && latest.current.active !== false) : undefined;
+  return modal ? modal.seq - 1 + newest * UNDER_STEP : newest;
+}
+
 // `handler(event, key)`, key lowercased ("escape", "arrowleft", "z"); return true when taken.
 // The newest handler and options are always the ones used, so fresh closures are fine.
 // Options: `modal`, `typing` (false, "escape" or true), `active` (false sets the layer aside),
@@ -128,7 +144,8 @@ export function useKeys(handler: KeyHandler, { modal = false, typing = false, ac
   const latest = useLatest<LayerState>({ handler, modal, typing, active, onUp });
   // Numbered while drawing, which goes parent first, so a dialog sits under the keys of what it holds.
   const layer = useRef<Layer | null>(null);
-  if (!layer.current) layer.current = { latest, seq: ++KEYS.seq };
+  const isUnder = !useContext(InsideModal) && !modal;
+  if (!layer.current) layer.current = { latest, seq: nextSeq(isUnder) };
   const ownLayer = layer.current;
   // From the first paint, so a key pressed the moment a dialog opens is the dialog's.
   useLayoutEffect(() => {
@@ -136,16 +153,16 @@ export function useKeys(handler: KeyHandler, { modal = false, typing = false, ac
     place(ownLayer);
     return () => remove(ownLayer);
   }, []);
-  useNewestWhenActive(ownLayer, active);
+  useNewestWhenActive(ownLayer, active, isUnder);
 }
 
 // A layer set aside and back (a drawer opened, a viewer shown) is the newest again.
-function useNewestWhenActive(layer: Layer, active: boolean): void {
+function useNewestWhenActive(layer: Layer, active: boolean, isUnder: boolean): void {
   const wasActive = useRef(active);
   useLayoutEffect(() => {
     if (active && !wasActive.current) {
       remove(layer);
-      layer.seq = ++KEYS.seq;
+      layer.seq = nextSeq(isUnder);
       place(layer);
     }
     wasActive.current = active;
