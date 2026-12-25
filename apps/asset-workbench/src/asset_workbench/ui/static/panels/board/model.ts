@@ -58,8 +58,9 @@ type Fields<I> = Partial<Omit<I, "kind" | "id">>;
 export type ItemPatch = Fields<NoteItem> & Fields<PictureItem> & Fields<SwatchItem> & Fields<InkItem> & Fields<GroupItem> & Fields<SoundItem> & Fields<CharacterItem>;
 // `loose: false` makes it firm again (patchedEdge drops it).
 export type EdgePatch = Partial<Omit<BoardEdge, "id" | "loose">> & { loose?: boolean };
-// `history: false`: the change is not a step of undo of its own (a keystroke, a picker's drag).
-export type ChangeOptions = { history?: boolean };
+// `history: false`: the change is not a step of undo (a note's text while it is written). `key`:
+// changes of the same key in quick succession (a name typed, a picker's drag) are one step.
+export type ChangeOptions = { history?: boolean; key?: string };
 
 export const newId = (): string => Math.random().toString(36).slice(2, 10);
 

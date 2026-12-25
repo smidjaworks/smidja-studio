@@ -1,6 +1,7 @@
 // What each kind of thing on a board is: one entry per kind, holding all that the place (board.tsx),
-// the canvas (canvas.tsx) and make… (make.tsx) need to know of it, so that nothing else
-// asks what kind a thing is. A new kind is an entry here and a `@kind` cleaner in board.py.
+// the canvas (canvas.tsx) and make… (make.tsx) need to know of it. A new kind is an
+// entry here and a `@kind` cleaner in board.py; only code about one kind alone (a drawing's strokes,
+// a character's card, a swatch's colours) still tests `kind`.
 //
 // An entry has:
 //   label       what the bar calls it

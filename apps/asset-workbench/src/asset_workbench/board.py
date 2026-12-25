@@ -175,8 +175,8 @@ def _made(value: object) -> list[Made]:
 # has (``clean``), what it is called (``name_of``, as the page's kinds.tsx nameOf says it), its line
 # for a model (``line``), its block in the markdown export (``markdown``) and whether it shows a
 # picture file (``pictured``: the zip and the exports carry the file). Adding a kind is one
-# ``@kind`` here and its entry in the page's ui/static/panels/board/kinds.tsx; nothing else asks
-# what kind an item is.
+# ``@kind`` here and its entry in the page's ui/static/panels/board/kinds.tsx; only code about one
+# kind alone (a drawing's strokes, a character's card, a swatch's colours) still tests ``kind``.
 Raw = dict[str, object]
 Cleaner = Callable[[Raw, Placed], Item | None]
 Namer = Callable[[Item], str]

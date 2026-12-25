@@ -9,11 +9,21 @@ keeps what was typed, and clear asks first."""
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 import threading
 
-from conftest import ScriptedModel, get_json, note, post_json, put_json
+import pytest
+from conftest import (
+    ScriptedModel,
+    get_json,
+    make_character,
+    note,
+    post_json,
+    put_json,
+    write_track,
+)
 from playwright.sync_api import expect
 
 from e2e.conftest import settle
@@ -305,3 +315,99 @@ def test_clear_asks_first_and_keeps_the_chat_when_declined(workbench, page):
     ask.get_by_role("button", name="clear the chat").click()
     expect(drawer.locator(".agent-msg")).to_have_count(0)
     assert get_json(workbench.base, "/board/boards/1/chat")["messages"] == []
+
+
+def test_a_turn_is_taken_up_again_after_another_board_was_shown(workbench, page):
+    asked = threading.Event()
+    answer = threading.Event()
+
+    def hold(count):
+        if count == 1:
+            asked.set()
+            answer.wait(20)
+
+    workbench.fakes.chat = lambda: ScriptedModel(Reply("She likes moths."), on_ask=hold)
+    post_json(workbench.base, "/board/boards", {"name": "the world"})
+    put_json(workbench.base, "/board/boards/active", {"id": "1"})
+    try:
+        drawer = _open_chat(page, workbench.base)
+        _say(drawer, "what does she like?")
+        assert asked.wait(15)
+        page.locator(".rt-open", has_text="the world").click()
+        expect(page.locator(".bd-note")).to_have_count(0)
+        # The other board's chat has no turn of its own.
+        _head_button(page).click()
+        drawer = page.get_by_role("dialog", name="talk to the board")
+        expect(drawer.get_by_role("textbox", name="ask the board")).to_be_enabled()
+        expect(drawer.get_by_text("working…")).to_have_count(0)
+
+        page.locator(".rt-open", has_text="ideas").click()
+        expect(page.locator(".bd-note")).to_have_count(1)
+        _head_button(page).click()
+        drawer = page.get_by_role("dialog", name="talk to the board")
+        expect(drawer.get_by_text("working…")).to_be_visible()
+        expect(drawer.get_by_text("what does she like?")).to_have_count(1)
+        expect(drawer.get_by_role("button", name="stop after this change")).to_be_visible()
+    finally:
+        answer.set()
+    expect(drawer.locator(".agent-msg").last).to_have_text("She likes moths.")
+    expect(drawer.get_by_text("what does she like?")).to_have_count(1)
+
+
+# The refusal is provoked on purpose: the web asked for with no search key.
+@pytest.mark.allow_problems
+def test_a_line_refused_before_its_turn_goes_back_into_the_field(workbench, page):
+    post_json(workbench.base, "/features", {"changes": {"web-search": True}})
+    drawer = _open_chat(page, workbench.base)
+    drawer.get_by_role("button", name="web").click()
+    with page.expect_response(
+        lambda r: r.request.method == "POST" and "/board/boards/1/chat" in r.url
+    ) as answered:
+        _say(drawer, "a note on the luna moth")
+    assert answered.value.status == 400
+    expect(drawer.get_by_role("textbox", name="ask the board")).to_have_value(
+        "a note on the luna moth"
+    )
+
+
+def test_a_change_unticked_stays_so_when_ask_first_is_flipped(workbench, page):
+    _moths_turn(workbench)
+    drawer = _open_chat(page, workbench.base)
+    ask_first = drawer.get_by_role("checkbox", name="ask first")
+    drawer.get_by_text("ask first", exact=True).click()
+    expect(ask_first).to_be_checked()
+    _say(drawer, "add a note about her moths")
+    tick = drawer.locator(".agent-call", has_text="add note “Moths”").get_by_role("checkbox")
+    expect(tick).to_be_checked()
+    tick.click()
+    expect(tick).not_to_be_checked()
+    drawer.get_by_text("ask first", exact=True).click()
+    expect(ask_first).not_to_be_checked()
+    expect(tick).not_to_be_checked()
+
+
+def test_a_chip_carries_the_icon_of_its_kind(workbench, page, tmp_path):
+    data = base64.b64encode(write_track(tmp_path / "growl.wav", seconds=0.5).read_bytes()).decode()
+    _, kept = post_json(
+        workbench.base, "/library/sounds", {"files": [{"name": "growl.wav", "data": data}]}
+    )
+    make_character(workbench.base, "Fox Girl")
+    fox = get_json(workbench.base, "/catalog.json")["characters"][0]["id"]
+    sound = {"kind": "library", "ref": kept["ids"][0]}
+    things = [
+        note("a", "# Lantern"),
+        note("s", x=300, kind="sound", source=sound, name="growl"),
+        note("c", x=600, kind="character", ref=fox, name="Fox Girl"),
+    ]
+    put_json(workbench.base, "/board/board.json", {"items": things})
+    page.goto(workbench.base + "/#/board")
+    expect(page.locator(".bd-item.bd-sound")).to_be_visible()
+    page.locator(".bd-stage").click(position={"x": 5, "y": 5})
+    page.keyboard.press("Control+a")
+    _head_button(page).click()
+    chips = page.get_by_role("list", name="what the model reads")
+    expect(chips.locator(".bd-reads-name")).to_have_count(3)
+    icons = chips.locator(".bd-reads-name").evaluate_all(
+        "(names) => names.map((name) => name.previousElementSibling.innerHTML)"
+    )
+    assert all(icons) and len(set(icons)) == 3, icons

@@ -25,7 +25,7 @@ export type BarAction = "note" | "reverse" | "remove" | "group" | "relate" | "ed
 
 type FieldRef = { current: HTMLSpanElement | null };
 
-type EdgeBarProps = { doc: BoardDoc; edge: BoardEdge; fieldRef: FieldRef; onEdge: (id: string, patch: EdgePatch) => void; onAction: (what: BarAction) => void };
+type EdgeBarProps = { doc: BoardDoc; edge: BoardEdge; fieldRef: FieldRef; onEdge: SelectionBarProps["onEdge"]; onAction: (what: BarAction) => void };
 
 // A relation's bar: its two ends, its name, loose, its note, between two character cards *save to
 // the catalog as ▾*, reverse and remove.
@@ -37,7 +37,7 @@ function EdgeBar({ doc, edge, fieldRef, onEdge, onAction }: EdgeBarProps): JSX.E
       <span class="hint">{nameOf(from)} →</span>
       <span class="bd-bar-field" ref={fieldRef}>
         <ComboBox label={t("what it is to it")} value={edge.label} placeholder={t("name it: favourite weapon, lives in…")}
-          options={RELATIONS} onInput={(e) => onEdge(edge.id, { label: e.currentTarget.value.slice(0, RELATION_MAX) })} />
+          options={RELATIONS} onInput={(e) => onEdge(edge.id, { label: e.currentTarget.value.slice(0, RELATION_MAX) }, { key: `label:${edge.id}` })} />
       </span>
       <span class="hint">→ {nameOf(to)}</span>
       <Switch label={t("loose")} title={t("dashed: reminds me of, left out when making")} checked={!!edge.loose}
@@ -69,7 +69,7 @@ type SelectionBarProps = {
   selEdge: string | null;
   focusTick: number;
   onItem: (id: string, patch: ItemPatch, opts?: ChangeOptions) => void;
-  onEdge: (id: string, patch: EdgePatch) => void;
+  onEdge: (id: string, patch: EdgePatch, opts?: ChangeOptions) => void;
   onAction: (what: BarAction) => void;
   boardColours?: (() => string[]) | null;
   // Several things put on at once (one step of undo), a make… entry picked for a thing, and the
@@ -86,7 +86,7 @@ function contextOf(props: SelectionBarProps, it: BoardItem, fieldRef: FieldRef, 
   const nameField = (
     <span class="bd-bar-field" ref={fieldRef}>
       <TextField bare ariaLabel={t("name")} value={ownName(it)} placeholder={tw(kindFor(it).namePlaceholder) || t("name it")}
-        maxLength={NAME_MAX} onInput={(e) => onItem(it.id, { name: e.currentTarget.value })} onEnter={leave} />
+        maxLength={NAME_MAX} onInput={(e) => onItem(it.id, { name: e.currentTarget.value }, { key: `name:${it.id}` })} onEnter={leave} />
     </span>
   );
   return {

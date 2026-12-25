@@ -9,7 +9,7 @@ import * as api from "../../lib/api.js";
 import { saveBlob } from "../../lib/download.js";
 import { useBanner, workingWhile } from "../../ui/banner.js";
 import { readImageFile } from "../../shared/picker.js";
-import { t, tn } from "../../lib/i18n.js";
+import { errorText, t, tn } from "../../lib/i18n.js";
 import { changeBoard, readBoard } from "./ink_model.js";
 import type { Op } from "../../lib/sync/ops.js";
 import type { BoardDoc } from "./model.js";
@@ -58,18 +58,13 @@ const dropsOf = (ids: Iterable<string>): Op[] => [...ids].map((id) => ({ op: "dr
 
 // The send's undo: what arrived there taken off, and, moved, put back here (or into this board's
 // file when the place has been left).
-function useUndoSend({ boardId, onList, docs }: OthersOptions) {
+function useUndoSend({ onList, docs }: OthersOptions) {
   const showBanner = useBanner();
   return ({ to, here, taking, fresh, copy }: Sent) => () => {
     const gone = here.items.filter((it) => taking.has(it.id));
     const left = here.edges.filter((e) => taking.has(e.from) || taking.has(e.to));
     changeBoard(to, dropsOf(fresh), { items: [], edges: [] })
-      .then((): Promise<unknown> | null => {
-        if (copy) return null;
-        if (docs.isAliveRef.current) { docs.change((doc) => putBack(doc, gone, left)); return null; }
-        const back = { items: gone, edges: left };
-        return changeBoard(boardId, putsOf(back), back);
-      })
+      .then(() => (copy ? undefined : docs.changeKept((doc) => putBack(doc, gone, left))))
       .then(() => api.board.boards()).then((again) => onList(Promise.resolve(again)))
       .catch((e) => showBanner.error(e));
   };
@@ -114,7 +109,9 @@ function useBoardFiles({ boardId, list, onList, docs }: OthersOptions) {
   const showBanner = useBanner();
   const exportBoard = (id: string, format: string) => {
     const row = list.boards.find((b) => b.id === id);
-    const kept = id === boardId ? docs.flush() : Promise.resolve();
+    const kept = id !== boardId ? Promise.resolve() : docs.flush().catch((e) => {
+      throw new Error(t("not exported, the board's last changes were not saved: {why}", { why: errorText(e) }));
+    });
     workingWhile(showBanner, t("exporting {name}…", { name: row?.name || t("the board") }), kept.then(() => api.board.exportZip(id, format)))
       .then((blob) => {
         const file = exportFile(row?.name, format);

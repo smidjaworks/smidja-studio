@@ -7,7 +7,7 @@ import { useBanner } from "../../ui/banner.js";
 import { useProgress } from "../../state/progress.js";
 import { t, tn } from "../../lib/i18n.js";
 import { pictureColours } from "./model.js";
-import type { MadeLink } from "./model.js";
+import type { BoardDoc, MadeLink } from "./model.js";
 import { MAX_COLOURS } from "./swatch_model.js";
 import { reading } from "./kinds.js";
 import { describePictures, handPalette } from "./make.js";
@@ -49,7 +49,9 @@ export function useBoardMaking({ boardId, workflows, docs, cast, tabs, onTabs, o
   const showBanner = useBanner();
   const track = useProgress();
   const [making, setMaking] = useState<Making | null>(null);
-  const keepMade = (scope: Scope, link: MadeLink) => docs.change((doc) => withMade(doc, scope.owners, link));
+  // Kept though the board was left meanwhile (a writer, a describe goes on without it).
+  const keepLate = (next: (doc: BoardDoc) => BoardDoc) => docs.changeKept(next).catch((e) => showBanner.error(e));
+  const keepMade = (scope: Scope, link: MadeLink) => keepLate((doc) => withMade(doc, scope.owners, link));
   // What the catalog's dialog made.
   const made = (scope: Scope) => (link: MadeLink) => {
     setMaking(null);
@@ -75,13 +77,15 @@ export function useBoardMaking({ boardId, workflows, docs, cast, tabs, onTabs, o
     keepMade(scope, link);
     showBanner(tn(list.length, "{n} colour is the palette of generate's tab {tab} now, switched on", "{n} colours are the palette of generate's tab {tab} now, switched on", { tab: link.tab ?? "" }));
   }).catch((e) => showBanner.error(e));
-  // "describe the pictures": what the describe pipeline sees, as a note under each picture.
+  // "describe the pictures": what the describe pipeline sees, as a note under each picture; those
+  // described before one failed are kept, the failure said.
   const describeAll = (scope: Scope) => {
     const pictures = reading(scope.things, "pictures", cast);
-    describePictures(track, pictures).then((said) => {
+    const said: Record<string, string> = {};
+    describePictures(track, pictures, undefined, said).catch((e: Error & { cancelled?: boolean }) => { if (!e.cancelled) showBanner.error(e); }).then(() => {
       const notes = describedNotes(pictures, said);
-      if (notes.length) docs.change((doc) => withItems(doc, notes));
-    }).catch((e: Error & { cancelled?: boolean }) => { if (!e.cancelled) showBanner.error(e); });
+      if (notes.length) keepLate((doc) => withItems(doc, notes));
+    });
   };
   return { making, setMaking, made, openPrompts, giveColours, describeAll };
 }

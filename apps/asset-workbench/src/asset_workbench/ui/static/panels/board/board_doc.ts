@@ -3,19 +3,25 @@
 // and redo go back through the changes since it was opened, a change from elsewhere one step.
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import * as api from "../../lib/api.js";
 import { createHistory } from "../../lib/history.js";
+import { t } from "../../lib/i18n.js";
+import { diffOps } from "../../lib/sync/ops.js";
 import type { BoardDoc, ChangeOptions, EdgePatch, ItemPatch } from "./model.js";
 import { patched, patchedEdge } from "./board_model.js";
 import { useBoardSync } from "./board_sync.js";
+import { BOARD_SHAPE, changeBoard, readBoard } from "./ink_model.js";
 
 const HISTORY = 100;
+// Changes of one key closer together than this are one step back: a name typed, a slow picker's drag.
+const MERGE_MS = 1500;
 
 export type { Saving } from "./board_sync.js";
 
 // The steps back and forward, each the board as it was (lib/history.ts).
 function useBoardHistory(docRef: { current: BoardDoc | null }, setDoc: (doc: BoardDoc) => void, onStep: () => void) {
-  const [history] = useState(() => createHistory<BoardDoc>({ limit: HISTORY }));
-  const remember = () => { if (docRef.current) history.record(docRef.current); };
+  const [history] = useState(() => createHistory<BoardDoc>({ limit: HISTORY, mergeMs: MERGE_MS }));
+  const remember = (key: string | null = null) => { if (docRef.current) history.record(docRef.current, key); };
   const step = (move: (present: BoardDoc) => BoardDoc | undefined) => {
     const present = docRef.current;
     const back = present && move(present);
@@ -36,6 +42,7 @@ export function useBoardDoc(boardId: string, onStep: () => void) {
   const docRef = useRef<BoardDoc | null>(null);
   docRef.current = doc;
   const isAliveRef = useRef(true);
+  const [game] = useState(api.addressGame);
   // The ref follows at once, not at the next render: the sync reads it straight after an outside
   // change lands, and a copy from before it would send that change taken back.
   const setDoc = (next: BoardDoc | ((was: BoardDoc | null) => BoardDoc | null)) => {
@@ -47,9 +54,20 @@ export function useBoardDoc(boardId: string, onStep: () => void) {
   const sync = useBoardSync(boardId, { docRef, setDoc, ...history }, doc);
   // The board now; the place's handlers only run once it is read.
   const current = (): BoardDoc => docRef.current as BoardDoc;
-  const change = (next: (doc: BoardDoc) => BoardDoc, { history: isStep = true }: ChangeOptions = {}) => {
-    if (isStep) history.remember();
+  const change = (next: (doc: BoardDoc) => BoardDoc, { history: isStep = true, key }: ChangeOptions = {}) => {
+    if (isStep) history.remember(key);
     setDocState((was) => (was ? next(was) : was));
+  };
+  // A change whose answer comes late (a picture described, a writer's link): made on the board shown,
+  // or, once it is left, on the board as the server keeps it. That is sent as another writer's, so
+  // the board opened again meanwhile hears it.
+  const changeKept = async (next: (doc: BoardDoc) => BoardDoc): Promise<void> => {
+    if (isAliveRef.current) { change(next); return; }
+    if (api.addressGame() !== game) throw new Error(t("another game is open now, so nothing was put on the board"));
+    const kept = await readBoard(boardId);
+    const after = next(kept);
+    const ops = diffOps(kept, after, BOARD_SHAPE);
+    if (ops.length) await changeBoard(boardId, ops, after);
   };
   const patchItem = (id: string, patch: ItemPatch, opts?: ChangeOptions) =>
     change((was) => ({ ...was, items: was.items.map((it) => (it.id === id ? patched(it, patch) : it)) }), opts);
@@ -58,11 +76,11 @@ export function useBoardDoc(boardId: string, onStep: () => void) {
   useAlive(isAliveRef);
   return {
     doc, setDoc, current, failed: sync.failed, retry: sync.retry, saving: sync.saving, changed: sync.changed, flush: sync.flush,
-    isAliveRef, remember: history.remember, change, patchItem, patchEdge, undo: history.undo, redo: history.redo,
+    remember: () => history.remember(), change, changeKept, patchItem, patchEdge, undo: history.undo, redo: history.redo,
   };
 }
 
-// Whether the place still shows this board (a send's undo puts things back here only then).
+// Whether the place still shows this board (`changeKept` changes it here only then).
 function useAlive(isAliveRef: { current: boolean }) {
   useEffect(() => () => { isAliveRef.current = false; }, []);
 }

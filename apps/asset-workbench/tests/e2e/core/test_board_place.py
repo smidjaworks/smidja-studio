@@ -3,6 +3,7 @@ pictures, groups and relations between things, kept as the board changes."""
 
 from __future__ import annotations
 
+import json
 import os
 import re
 from pathlib import Path
@@ -12,7 +13,7 @@ from conftest import get_json, png, post_json, put_json, render, upload
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import board_until, open_shelf
+from e2e.conftest import board_until, open_shelf, page_until
 
 SHOTS = os.environ.get("BOARD_SHOTS")
 
@@ -1307,3 +1308,64 @@ def test_a_picture_whose_asset_was_removed_keeps_its_place_and_says_it_is_gone(w
     gone = pictures.nth(0).locator(".bd-picture-gone")
     expect(gone).to_have_text("its picture is gone")
     expect(pictures.nth(0).locator("img")).to_have_count(0)
+
+
+def test_a_name_typed_is_one_step_to_undo(workbench, page):
+    _hero(workbench.base)
+    page.goto(workbench.base + "/#/board")
+    title = page.locator(".bd-group-title")
+    title.click()
+    name = page.locator(".bd-bar").get_by_label("name")
+    expect(name).to_have_value("Ember")
+    name.fill("")
+    name.press_sequentially("Vixen", delay=40)
+    expect(title).to_contain_text("Vixen")
+    name.blur()
+    page.keyboard.press("Control+z")
+    expect(title).to_contain_text("Ember")
+    board_until(workbench.base, lambda b: any(i.get("name") == "Ember" for i in b["items"]))
+
+
+def _described(text):
+    return json.dumps({"raw": text, "items": [{"text": text}]})
+
+
+# The second picture's describe is refused on purpose.
+@pytest.mark.allow_problems
+def test_what_was_described_lands_though_the_board_was_left_and_the_next_one_failed(
+    workbench, page
+):
+    fox = _picture(workbench.base)
+    sword = _picture(workbench.base, (180, 190, 210))
+    pictures = [
+        {"kind": "picture", "y": 40, "w": 160, "h": 120, **each}
+        for each in (
+            {"id": "fox", "x": 40, "source": fox["source"], "name": "fox"},
+            {"id": "sword", "x": 400, "source": sword["source"], "name": "sword"},
+        )
+    ]
+    put_json(workbench.base, "/board/board.json", {"items": pictures, "edges": []})
+    post_json(workbench.base, "/board/boards", {"name": "the world"})
+    put_json(workbench.base, "/board/boards/active", {"id": "1"})
+    held = []
+    page.route("**/prompts/describe", held.append)
+    page.goto(workbench.base + "/#/board")
+    expect(page.locator(".bd-picture")).to_have_count(2)
+    page.locator(".bd-handoff").click()
+    page.get_by_role("menuitem", name=re.compile("^describe the pictures")).click()
+    page_until(page, lambda: len(held) == 1)
+    _tab(page, "the world").locator(".rt-open").click()
+    expect(page.locator(".bd-picture")).to_have_count(0)
+    held[0].fulfill(content_type="application/json", body=_described("a fox with a lantern"))
+    page_until(page, lambda: len(held) == 2)
+    held[1].fulfill(
+        status=500,
+        content_type="application/json",
+        body=json.dumps({"code": "internal", "message": "the run failed", "params": {}}),
+    )
+    board = board_until(workbench.base, lambda b: len(b["items"]) == 3)
+    notes = [item["text"] for item in board["items"] if item["kind"] == "note"]
+    assert notes == ["a fox with a lantern"]
+    expect(page.locator(".toast.error")).to_be_visible()
+    # The board shown meanwhile got nothing.
+    assert get_json(workbench.base, "/board/boards/2.json")["items"] == []

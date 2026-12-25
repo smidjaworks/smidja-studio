@@ -34,10 +34,11 @@ export const isCancelled = (answer: object): boolean => "cancelled" in answer &&
 const describeBody = (p: PictureItem): BodyOf<"describePicture"> =>
   ({ ...(p.source.kind === "library" ? { library_id: p.source.ref } : { board: p.source.ref }), question: modelPrompt("board.describe"), shape: "free" }) as BodyOf<"describePicture">;
 
-// One describe per picture, in turn; {item id: text}. Stops at the first failure.
+// One describe per picture, in turn; {item id: text}. Stops at the first failure; what was said
+// before it is in `said`, for a caller that keeps it.
 // `signal` gives the describes up (a task stopped, state/dialog_tasks.ts).
-export async function describePictures(track: Track, pictures: ReadonlyArray<PictureItem>, signal?: AbortSignal): Promise<Record<string, string>> {
-  const said: Record<string, string> = {};
+export async function describePictures(track: Track, pictures: ReadonlyArray<PictureItem>, signal?: AbortSignal,
+  said: Record<string, string> = {}): Promise<Record<string, string>> {
   for (const [i, p] of pictures.entries()) {
     const label = t("describing {name} ({at} of {all})", { name: nameOf(p) || t("a picture"), at: i + 1, all: pictures.length });
     const answer = await track(label, (id) => api.describe.run(describeBody(p), id, signal), { stage: "board" });
