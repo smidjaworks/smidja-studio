@@ -1,6 +1,7 @@
 import json
 
-from test_workflow import img2img, txt2img
+import pytest
+from test_workflow import custom_sampler_video, img2img, txt2img
 
 from comfy_batch.batch import run_batch
 from comfy_batch.workflow import auto_map
@@ -194,8 +195,6 @@ def test_a_failed_generation_is_recorded_and_the_batch_carries_on(tmp_path):
 
 
 def test_a_failure_before_anything_succeeded_is_raised_even_when_continuing(tmp_path):
-    import pytest
-
     with pytest.raises(RuntimeError, match="out of memory"):
         run_batch(
             graph=txt2img(),
@@ -207,8 +206,6 @@ def test_a_failure_before_anything_succeeded_is_raised_even_when_continuing(tmp_
 
 
 def test_a_failure_is_raised_by_default(tmp_path):
-    import pytest
-
     with pytest.raises(RuntimeError):
         run_batch(
             graph=txt2img(),
@@ -219,8 +216,6 @@ def test_a_failure_is_raised_by_default(tmp_path):
 
 
 def test_a_failure_keeps_a_manifest_for_the_images_saved_before_it(tmp_path):
-    import pytest
-
     with pytest.raises(RuntimeError):
         run_batch(
             graph=txt2img(),
@@ -231,6 +226,57 @@ def test_a_failure_keeps_a_manifest_for_the_images_saved_before_it(tmp_path):
 
     manifest = json.loads((tmp_path / "renders" / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["count"] == 1 and "out of memory" in manifest["failed"]
+
+
+class CtrlCClient(FakeComfyClient):
+    """Ctrl+C is pressed while the third generation renders."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.interrupted: list[str] = []
+
+    def await_prompt(self, prompt_id, on_progress=None):
+        if len(self.queued) == 3:
+            raise KeyboardInterrupt
+        return super().await_prompt(prompt_id)
+
+    def interrupt(self, prompt_id):
+        self.interrupted.append(prompt_id)
+        return "running"
+
+
+def test_ctrl_c_interrupts_the_generation_and_keeps_a_manifest(tmp_path):
+    client = CtrlCClient()
+
+    with pytest.raises(KeyboardInterrupt):
+        run_batch(
+            graph=txt2img(),
+            prompts=["a", "b", "c", "d"],
+            client=client,
+            output_dir=tmp_path / "renders",
+            continue_on_error=True,
+        )
+
+    assert client.interrupted == ["job-3"]
+    manifest = json.loads((tmp_path / "renders" / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["count"] == 2 and manifest["stopped"] is True
+    assert "failed" not in manifest
+
+
+@pytest.mark.parametrize("graph", [img2img(), custom_sampler_video()])
+def test_a_size_with_nowhere_to_go_is_reported_and_not_recorded(tmp_path, graph):
+    manifest = run_batch(
+        graph=graph,
+        prompts=["a fox"],
+        client=FakeComfyClient(),
+        size=(768, 512),
+        output_dir=tmp_path / "renders",
+    )
+
+    entry = manifest["images"][0]
+    assert (entry["width"], entry["height"]) == (None, None)
+    assert manifest["settings"]["size"] == [768, 512]
+    assert manifest["settings"]["overrides_skipped"] == ["size"]
 
 
 def test_stopping_ends_the_batch_between_generations_and_keeps_what_was_made(tmp_path):
@@ -270,8 +316,6 @@ def test_each_prompt_can_carry_its_own_override_on_top_of_the_batch_ones(tmp_pat
 
 
 def test_a_per_prompt_override_list_must_match_the_prompts(tmp_path):
-    import pytest
-
     with pytest.raises(ValueError, match="prompt_overrides has 1 entries for 2 prompts"):
         run_batch(
             graph=img2img(),
@@ -462,8 +506,6 @@ def test_each_prompt_s_lyrics_reach_its_graph_and_its_entries(tmp_path):
 
 
 def test_a_lyrics_list_must_match_the_prompts(tmp_path):
-    import pytest
-
     with pytest.raises(ValueError, match="lyrics has 1 entries for 2 prompts"):
         run_batch(
             graph=txt2img(),
@@ -487,8 +529,6 @@ def test_lyrics_a_picture_workflow_cannot_take_are_not_recorded(tmp_path):
 
 
 def test_a_comfyui_that_stopped_answering_ends_the_batch_even_when_continuing(tmp_path):
-    import pytest
-
     from comfy_batch import Unreachable
 
     class DiesOnTheSecond(ScriptedClient):

@@ -14,12 +14,13 @@ import os
 import random
 import time
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
-from .client import ComfyClient, Interrupted, Unreachable, collect_outputs
+from .client import ComfyClient, ComfyError, Interrupted, Unreachable, collect_outputs
 from .images import output_name, save_image
 from .seeds import seed_sequence
 from .workflow import NodeMap, auto_map, inject, resolve_overrides
@@ -90,12 +91,22 @@ def run_batch(
     waits if only held ones remain), ``"skip"`` (drop this generation, reported as
     ``skipped``) or ``"stop"`` (end the batch, as ``should_stop`` does). A generation that
     ComfyUI was told to interrupt is reported as ``aborted`` rather than as a failure.
+
+    ``size`` on a workflow with no size to set is reported under
+    ``settings.overrides_skipped`` as ``size``, and the entries' ``width`` and ``height``
+    stay ``None``: they never say a size the file may not have.
+
+    A ``KeyboardInterrupt`` while a generation runs interrupts it in ComfyUI, writes the
+    manifest of what was saved (``stopped`` set) and is raised again.
     """
     emit = on_event or (lambda event: None)
     sung_lines = _sung_lines(prompts, lyrics)
     node_map = node_map or auto_map(graph, node_map_overrides)
     extra, overrides_skipped = resolve_overrides(graph, overrides or {})
     per_prompt = _per_prompt_patches(graph, prompts, prompt_overrides, extra, overrides_skipped)
+    sized = size if node_map.latent else None
+    if size and not sized:
+        overrides_skipped.append("size")
     seeds = seed_sequence(
         base=base_seed,
         strategy=seed_strategy,
@@ -112,7 +123,7 @@ def run_batch(
         node_map=node_map,
         per_prompt=per_prompt,
         seeds=seeds,
-        size=size or (None, None),
+        size=sized or (None, None),
         images_per_prompt=images_per_prompt,
         output_dir=output_dir,
         client=client,
@@ -163,11 +174,7 @@ def run_batch(
     )
     run.annotate(manifest)
     if run.crash is not None:
-        # The images saved before it are kept with a manifest, so the next run into this
-        # folder is refused without --force instead of writing over them unseen.
-        manifest["failed"] = str(run.crash)
-        if run.images:
-            write_manifest(manifest, output_dir)
+        run.keep_crashed(manifest)
         raise run.crash
     if not dry_run:
         write_manifest(manifest, output_dir)
@@ -242,7 +249,7 @@ class _Run:
     images: list[dict] = field(default_factory=list)
     failures: list[dict] = field(default_factory=list)
     stopped: bool = False
-    crash: Exception | None = None  # what ended the run early; raised once its manifest is kept
+    crash: BaseException | None = None  # what ended the run early; raised once its manifest is kept
     aborted: int = 0
     skipped: int = 0
     # Counts every saved image per prompt, across its queues, so names stay unique when
@@ -341,12 +348,28 @@ class _Run:
             # whether the whole run or only this prompt goes on.
             self.aborted += 1
             self.emit({"event": "aborted", "seed": job.seed, **job.where})
+        except KeyboardInterrupt as exc:
+            self.crash = exc
+            self.stopped = True
+            if prompt_id is not None:
+                # Best effort: a ComfyUI that is gone has nothing left to stop.
+                with suppress(ComfyError, OSError):
+                    self.client.interrupt(prompt_id)
+            return False
         except Exception as exc:  # noqa: BLE001 -- recorded, or raised once the manifest is kept
             return self._failed(exc, job, prompt_id)
         else:
             self.images.extend(made)
             self.emit({"event": "done", "seed": job.seed, "images": made, **job.where})
         return True
+
+    def keep_crashed(self, manifest: dict) -> None:
+        """Write the manifest of the images saved before the run ended early, so the next run
+        into this folder is refused without --force instead of writing over them unseen."""
+        if not isinstance(self.crash, KeyboardInterrupt):
+            manifest["failed"] = str(self.crash)
+        if self.images:
+            write_manifest(manifest, self.output_dir)
 
     def _waiting(self, job: _Job) -> dict:
         """The callbacks to hand ``await_prompt``; none unless someone is listening."""

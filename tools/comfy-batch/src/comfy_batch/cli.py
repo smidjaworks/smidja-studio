@@ -254,6 +254,7 @@ def main(argv: list[str] | None = None) -> int:
 
     api_key = args.api_key or os.environ.get(API_KEY_ENV)
     client = None if args.dry_run else ComfyClient(args.host, api_key=api_key)
+    counted, on_progress = _counted(_make_progress(args.quiet))
 
     try:
         manifest = run_batch(
@@ -273,8 +274,14 @@ def main(argv: list[str] | None = None) -> int:
             workflow_name=args.workflow.name,
             prompts_file=str(args.prompts_file) if args.prompts_file else None,
             dry_run=args.dry_run,
-            on_progress=_make_progress(args.quiet),
+            on_progress=on_progress,
         )
+    except KeyboardInterrupt:
+        # The library kept a manifest of what was saved and told ComfyUI to stop.
+        done, total = counted["done"], len(prompts) * args.images_per_prompt
+        where = f"written to {args.output}" if done else "nothing written"
+        print(f"\rstopped: {done} of {total} rendered, {where}", file=sys.stderr)
+        return 130
     except Exception as exc:  # noqa: BLE001 - surface any ComfyUI failure plainly
         print(f"\rerror: {exc}", file=sys.stderr)
         return 1
@@ -282,6 +289,19 @@ def main(argv: list[str] | None = None) -> int:
     if not args.quiet:
         _summarize(manifest, args.output, prompts=prompts, dry_run=args.dry_run, unmapped=unmapped)
     return 0
+
+
+def _counted(report):
+    """``report`` with a count kept beside it: how many generations finished so far, for a run
+    stopped with Ctrl+C to say."""
+    counted = {"done": 0}
+
+    def count(done: int, total: int) -> None:
+        counted["done"] = done
+        if report is not None:
+            report(done, total)
+
+    return counted, count
 
 
 # Each render-knob flag maps to a widget on the sampler node, except --negative,
@@ -318,7 +338,7 @@ def _value_overrides(
         if node_map.negative is None:
             unmapped.append("negative")
         else:
-            overrides.setdefault(node_map.negative, {})["text"] = args.negative
+            overrides.setdefault(node_map.negative, {})[node_map.negative_widget] = args.negative
     return overrides, unmapped
 
 
@@ -383,7 +403,7 @@ def _summarize(
         f"{node_map['seed_widget']}"
     )
     if node_map["latent"] is None:
-        mapped += ", no latent size (img2img)"
+        mapped += ", no size to set in this workflow"
     print(f"\r{mapped}", file=sys.stderr)
 
     applied = sorted(

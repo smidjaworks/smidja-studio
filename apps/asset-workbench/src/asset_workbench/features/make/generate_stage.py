@@ -85,7 +85,8 @@ def _batch_params(
     """What every image in a batch was rendered with.
 
     The workflow's own values, with the batch's overrides laid over them. Anything
-    the workflow does not expose stays ``None`` rather than being guessed.
+    the workflow does not expose stays ``None`` rather than being guessed, the size
+    asked of a workflow that has none to set included.
     """
     params: dict = {
         "workflow": workflow_name,
@@ -95,12 +96,15 @@ def _batch_params(
         **dict.fromkeys(_SHOWN_WIDGETS.values()),
     }
     try:
-        fields = param_fields(graph, auto_map(graph, node_map_overrides))
+        node_map = auto_map(graph, node_map_overrides)
+        fields = param_fields(graph, node_map)
     except Exception:  # noqa: BLE001 -- a workflow we can't read just shows less
         return params
+    if node_map.latent is None:
+        params["width"] = params["height"] = None
     for field in fields:
         value = (overrides or {}).get(field["node"], {}).get(field["widget"], field["value"])
-        if field["widget"] == "text":
+        if field["label"] == "negative":
             params["negative"] = value
         elif field["widget"] in _SHOWN_WIDGETS:
             params[_SHOWN_WIDGETS[field["widget"]]] = value

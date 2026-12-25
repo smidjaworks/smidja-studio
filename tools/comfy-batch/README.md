@@ -74,8 +74,9 @@ input is a literal or a link `[source_id, index]`. comfy-batch:
   (`RandomNoise`), and when that is wired from a seed node (`SeedNode`), it is set there.
 - **finds the latent size** by tracing `latent_image` back to an `EmptyLatentImage`.
   An img2img graph (the latent comes from a `VAEEncode`) has no size to set, and nor
-  does one whose width and height are wired from another node (a resolution selector);
-  the manifest says so.
+  does one whose width and height are wired from another node (a resolution selector).
+  `--size` is then left out with a `note:`: the manifest lists `size` under
+  `overrides_skipped` and each entry's `width` and `height` are null.
 - **finds the render knobs** on the sampler; for a custom sampler, on the nodes wired into
   it, `KSamplerSelect` (`sampler_name`) and `BasicScheduler` (`steps`, `scheduler`,
   `denoise`).
@@ -101,7 +102,8 @@ whole batch without editing the JSON:
 
 - `--steps`, `--cfg`, `--sampler`, `--scheduler`, `--denoise` patch the matching
   widgets on the mapped sampler node.
-- `--negative` patches the negative prompt node's text.
+- `--negative` patches the negative prompt node's text, in the widget its node keeps it in
+  (`auto_map.negative_widget`: `prompt` on Qwen-Image's edit encoders).
 
 A music workflow also takes the words to sing. A prompts file item carries them as
 `{"prompt": "...", "lyrics": "[verse]\n..."}`; `--lyrics` gives them to every prompt
@@ -209,7 +211,7 @@ by kind:
                 "size": null, "node_map_overrides": {},
                 "overrides": { "3": { "steps": 30 } }, "overrides_skipped": [] },
   "auto_map": { "sampler": "3", "positive": "6", "positive_widget": "text", "negative": "7",
-                "seed_node": "3", "seed_widget": "seed", "latent": "5" },
+                "negative_widget": "text", "seed_node": "3", "seed_widget": "seed", "latent": "5" },
   "count": 8,
   "images": [
     { "index": 0, "prompt_index": 0, "prompt": "A 2D pixel art sprite of a fawn ...",
@@ -219,6 +221,10 @@ by kind:
   ]
 }
 ```
+
+Ctrl+C stops the run: ComfyUI is told to drop the generation it is on, the manifest of what was
+saved is written (`stopped` set, so the next run into the folder still needs `--force`), and the
+command ends with exit code 130.
 
 `prompts_file` is `/`-separated and seen from the manifest's own folder (absolute only on
 another drive); `saved_as` is the file's path as written, `/`-separated. The manifest is

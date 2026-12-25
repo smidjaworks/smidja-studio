@@ -4,7 +4,9 @@ import sys
 
 import pytest
 from conftest import write_inputs, write_json
-from test_workflow import custom_sampler_video, txt2img
+from test_workflow import custom_sampler_video, edit_encoders, img2img, txt2img
+
+from comfy_batch import cli
 
 TWO_FOXES = {"prompts": [{"prompt": "a red fox"}, {"prompt": "a blue fox"}]}
 
@@ -91,6 +93,39 @@ def test_cli_overrides_render_knobs_and_reports_them(tmp_path):
     assert result.returncode == 0, result.stderr
     assert "overrode" in result.stderr
     assert "3.steps" in result.stderr and "7.text" in result.stderr
+
+
+def test_cli_sets_a_negative_kept_in_a_prompt_widget(tmp_path):
+    workflow, prompts = write_inputs(tmp_path, edit_encoders(), TWO_FOXES)
+
+    result = run_cli(prompts, "--workflow", workflow, "--dry-run", "--negative", "blurry")
+
+    assert result.returncode == 0, result.stderr
+    assert "7.prompt" in result.stderr and "note: left" not in result.stderr
+
+
+def test_cli_notes_a_size_the_workflow_has_nowhere_to_set(tmp_path):
+    workflow, prompts = write_inputs(tmp_path, img2img(), TWO_FOXES)
+
+    result = run_cli(prompts, "--workflow", workflow, "--dry-run", "--size", "768x768")
+
+    assert result.returncode == 0, result.stderr
+    assert "no size to set in this workflow" in result.stderr
+    assert "note: left size" in result.stderr
+
+
+def test_ctrl_c_ends_the_command_with_130_and_says_what_was_kept(tmp_path, monkeypatch, capsys):
+    workflow, prompts = write_inputs(tmp_path, txt2img(), TWO_FOXES)
+
+    def stopped_after_one(*, on_progress, **_):
+        on_progress(1, 2)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli, "run_batch", stopped_after_one)
+    code = cli.main([str(prompts), "--workflow", str(workflow), "-o", str(tmp_path / "out")])
+
+    assert code == 130
+    assert "stopped: 1 of 2 rendered, written to" in capsys.readouterr().err
 
 
 def test_cli_notes_a_knob_the_workflow_cannot_take(tmp_path):
