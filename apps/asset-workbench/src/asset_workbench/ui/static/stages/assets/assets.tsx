@@ -223,6 +223,8 @@ function AssetsBody(props: AssetsBodyProps): JSX.Element {
       <AssetsFacets list={list} tabNames={tabNames} />
       {pages.entries === null
         ? <Loading>{t("reading the assets…")}</Loading>
+        : pages.failed
+        ? <>{bulkBar}<CouldNotLoad title={t("the assets could not be read")} error={pages.failed} onRetry={pages.reload} /></>
         : marked.shown.length === 0
         ? <>{bulkBar}<NoMatch onClear={clearAll}>{address.state === "to_review"
             ? t("Nothing waits for review here.") : t("Nothing here fits.")}</NoMatch></>

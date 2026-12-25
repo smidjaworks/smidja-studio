@@ -7,13 +7,15 @@ import { PAGE } from "./assets_model.js";
 import type { Entry } from "./assets_model.js";
 import { SEARCH_DELAY } from "../../lib/hooks.js";
 
-type Page = { key: string | null; entries: Entry[] | null; total: number };
+type Page = { key: string | null; entries: Entry[] | null; total: number; failed?: Error };
 type EntriesChange = Entry[] | null | ((now: Entry[]) => Entry[] | null);
 
 export type Pages = {
   entries: Entry[] | null;
   total: number;
   hasMore: boolean;
+  // Why the search shown could not be read, when nothing of it was.
+  failed: Error | null;
   more: () => void;
   setEntries: (change: EntriesChange) => void;
   forget: (ids: Iterable<string>) => void;
@@ -21,7 +23,8 @@ export type Pages = {
 };
 
 // The first page, asked again (after a pause while typing) as the search or the sort change, and
-// as long as the page that was read when only the list moved.
+// as long as the page that was read when only the list moved. A search read already stays as it is
+// when reading it again fails, and a toast says so.
 function useFirstPage(q: string | null, sort: string, showBanner: Toaster, tick: number) {
   const key = `${sort}\n${q}`;
   const [page, setPage] = useState<Page>({ key: null, entries: null, total: 0 });
@@ -29,10 +32,15 @@ function useFirstPage(q: string | null, sort: string, showBanner: Toaster, tick:
     if (q === null) return undefined;
     let isCurrent = true;
     const isSame = page.key === key;
+    const handleFailure = (error: Error) => {
+      if (!isCurrent) return;
+      if (isSame && !page.failed) showBanner.error(error);
+      else setPage({ key, entries: [], total: 0, failed: error });
+    };
     const run = () =>
       api.assets.search(q, { sort, limit: isSame ? Math.max(PAGE, (page.entries || []).length) : PAGE })
         .then((d) => isCurrent && setPage({ key, entries: d.entries, total: d.total }))
-        .catch((e) => { if (isCurrent) { setPage({ key, entries: [], total: 0 }); showBanner.error(e); } });
+        .catch(handleFailure);
     const timer = setTimeout(run, isSame || page.key === null ? 0 : SEARCH_DELAY);
     return () => { isCurrent = false; clearTimeout(timer); };
   }, [key, tick]);
@@ -68,6 +76,7 @@ export function usePages(q: string | null, sort: string, showBanner: Toaster): P
     entries: page.key === null || page.key !== key && page.entries === null ? null : page.entries,
     total: page.total,
     hasMore: !!page.entries && page.entries.length < page.total,
+    failed: page.failed ?? null,
     more, setEntries, forget,
     reload: () => setTick((n) => n + 1),
   };

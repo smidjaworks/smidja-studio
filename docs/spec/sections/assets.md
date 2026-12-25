@@ -910,7 +910,8 @@ step and the library place of before are this one place.
   *save kept* any more.
 - **Could not read**: when the counts cannot be read as the place opens, it is a `CouldNotLoad`
   (*the assets could not be read*, the reason, *try again*); a failed read once they are shown
-  is a toast (desktop look canvas 2026-12-04, A4).
+  is a toast (desktop look canvas 2026-12-04, A4), and the pictures shown stay. A search that
+  could not be read at all says the same in place of the tiles, never *Nothing here fits.*
 
 ## Match size
 
