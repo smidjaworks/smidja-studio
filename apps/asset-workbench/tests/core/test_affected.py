@@ -138,6 +138,13 @@ def test_a_container_that_never_starts_is_given_up(monkeypatch: pytest.MonkeyPat
     assert docker_tests.run_boxed(["docker", "run"], b"") == docker_tests.NOT_STARTED
 
 
+def test_what_a_run_compiles_outlives_its_container():
+    """Under /venvs, this checkout's volume: every other folder goes with the container."""
+    ran = docker_tests.in_docker("smidja-tests:0372a6", WB, ["uv", "run", "pytest"])
+    assert "PYTHONPYCACHEPREFIX=/venvs/.pycache" in ran
+    assert f"{docker_tests.VOLUMES[0].split(':')[0]}:/venvs" in ran
+
+
 def test_only_the_runners_containers_count_as_a_run(monkeypatch: pytest.MonkeyPatch):
     rows = "postgres:16\tdb (Up 9 days)\nsmidja-tests:0372a6\tcool_tesla (Up 5 minutes)\n"
     monkeypatch.setattr(

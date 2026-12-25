@@ -136,6 +136,9 @@ def in_docker(image, project, cmd, workers="2", out=None):
         "-e", "AW_TEST_BUNDLE",  # as it is here, when it is set (tests/e2e/page_bundle.py)
         # Outlives the container, in this checkout's volume: what --lf reads.
         "-e", f"PYTEST_ADDOPTS=-o cache_dir=/venvs/.pytest_cache/{project}",
+        # So do the compiled modules and pytest's rewritten test files: the tree is unpacked in the
+        # same place with its files' own times, so each stays good until its file changes.
+        "-e", "PYTHONPYCACHEPREFIX=/venvs/.pycache",
         image, "sh", "-c", script,
     ]  # fmt: skip
 

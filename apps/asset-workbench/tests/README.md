@@ -93,7 +93,8 @@ Playwright's, at the release `uv.lock` pins, plus uv, node and the host's root c
 (the TLS-inspecting scanner's root only the host knows), built the first time and again when
 the Dockerfile or the roots change. Each run starts a fresh container and streams the working
 tree into it (tracked and untracked files, not ignored ones), so nothing on the host is
-written; uv's cache stays in the volume `smidja-tests-cache`, and the venvs in one volume per
+written; uv's and Go's caches stay in the volume `smidja-tests-cache`, and the venvs, pytest's
+cache and the compiled Python in one volume per
 checkout, `smidja-tests-venvs-<hash of its path>`, so worktrees on different lockfiles never
 re-sync each other's venvs mid-run (`docker volume rm` them to start clean; a removed worktree's
 volume is left behind until then). The browser there is Playwright's
