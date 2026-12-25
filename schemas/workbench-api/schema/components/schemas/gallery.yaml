@@ -31,6 +31,13 @@ AssetStateChange:
       type: array
       items:
         type: string
+    failed:
+      type: array
+      description: >-
+        Those that could not be copied into the library folder: they stay in the state they had, so
+        keeping them again copies them.
+      items:
+        type: string
     state:
       $ref: '#/AssetState'
     notes:
@@ -39,6 +46,7 @@ AssetStateChange:
         type: string
   required:
     - changed
+    - failed
     - state
     - notes
 

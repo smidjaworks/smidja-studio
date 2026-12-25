@@ -61,7 +61,7 @@ def extract(ctx: StepContext, args: dict) -> dict:
         render_id=render,
         start=args.get("start"),
         end=args.get("end"),
-        max_frames=int(args.get("max_frames") or 48),
+        max_frames=int(args["max_frames"]),
         should_stop=ctx.stopped,
     )
     if ctx.stopped():
@@ -95,9 +95,9 @@ def pick(ctx: StepContext, args: dict) -> dict:
             ctx.studio,
             ctx.app.build_flow,
             name,
-            keep=int(args.get("keep") or 12),
-            way=str(args.get("way") or "spread"),
-            loop=bool(args.get("loop")),
+            keep=int(args["keep"]),
+            way=str(args["way"]),
+            loop=bool(args["loop"]),
             check=ctx.check,
         )
     )
@@ -129,7 +129,7 @@ def remove_bg(ctx: StepContext, args: dict) -> dict:
     if not name:
         raise Invalid("recipe.no_frameset", "there is no frame set to key")
     ctx.check()
-    key = {"method": args.get("method") or "smooth", "everywhere": bool(args.get("everywhere"))}
+    key = {"method": args["method"], "everywhere": bool(args["everywhere"])}
     return dict(sprite_work.keyed(ctx.studio, name, key))
 
 
@@ -157,7 +157,7 @@ def clean(ctx: StepContext, args: dict[str, object]) -> dict[str, object]:
     name = _set_of(args)
     if not name:
         raise Invalid("recipe.no_frameset", "there is no frame set to clean")
-    knobs: dict[str, object] = {"leftover": args.get("leftover", True) is not False}
+    knobs: dict[str, object] = {"leftover": bool(args["leftover"])}
     speck = _whole(args.get("speck_size"))
     if speck:
         knobs["speck_size"] = speck
@@ -195,7 +195,7 @@ def size(ctx: StepContext, args: dict[str, object]) -> dict[str, object]:
             ctx.studio,
             name,
             height=_whole(args.get("height")),
-            anchor=str(args.get("anchor") or "feet"),
+            anchor=str(args["anchor"]),
         )
     )
 
@@ -220,9 +220,9 @@ def pack(ctx: StepContext, args: dict) -> dict:
     if not name:
         raise Invalid("recipe.no_frameset", "there is no frame set to pack")
     knobs = {
-        "mode": args.get("mode") or "grid",
-        "padding": int(args.get("padding") or 0),
-        "trim": bool(args.get("trim")),
+        "mode": args["mode"],
+        "padding": int(args["padding"]),
+        "trim": bool(args["trim"]),
     }
     ctx.check()
     gallery = ctx.app.gallery.pinned(ctx.studio.folder)
@@ -262,9 +262,9 @@ def animate(ctx: StepContext, args: dict) -> dict:
             ctx.app.build_flow,
             gallery,
             name,
-            (args.get("name") or "walk").strip() or "walk",
-            fps=int(args.get("fps") or 8),
-            loop=args.get("loop", True) is not False,
-            fmt=args.get("format") or "gif",
+            args["name"].strip(),
+            fps=int(args["fps"]),
+            loop=bool(args["loop"]),
+            fmt=args["format"],
         )
     )

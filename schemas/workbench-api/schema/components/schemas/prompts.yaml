@@ -548,6 +548,11 @@ EditBody:
         - type: 'null'
         - type: object
           additionalProperties: true
+    tab:
+      type: [string, 'null']
+      description: >
+        The generate tab the list was edited in. Left out, the active one. A page that leaves a
+        tab names it, so its last edits never land in the tab it goes to.
   required:
     - prompts
 

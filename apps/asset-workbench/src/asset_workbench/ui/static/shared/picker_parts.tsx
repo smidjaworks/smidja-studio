@@ -23,6 +23,7 @@ import { DropVeil } from "../ui/drop_veil.js";
 import { useFileInput } from "../ui/file_input.js";
 import { joined } from "../lib/format.js";
 import { useProgressive, PROGRESSIVE_STEP } from "../lib/hooks.js";
+import type { Unread } from "../lib/hooks.js";
 import { t, tw } from "../lib/i18n.js";
 
 export const NO_KEPT = new Set<string>();
@@ -40,9 +41,6 @@ type Pointed = {
 };
 
 // What the body worked out, for its parts to draw.
-// A place whose read failed: why, and asking it again.
-export type Unread = { error: Error; retry: () => void };
-
 export type PickerView = {
   tab: string;
   choose: (id: string) => void;

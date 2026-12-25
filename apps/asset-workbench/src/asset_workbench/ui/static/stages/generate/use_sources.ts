@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { useBanner } from "../../ui/banner.js";
-import { useAnswer } from "../../lib/hooks.js";
+import { unreadOf, useAnswer } from "../../lib/hooks.js";
 import { keptPicture, useKeptSources } from "../../shared/kept_sources.js";
 import type { KeptPicture } from "../../shared/kept_sources.js";
 import { isKeptId } from "../../shared/sources.js";
@@ -21,14 +21,14 @@ const isReference = (source: Source): boolean => source.role === "reference";
 // The pipeline's slots, and which of them show: a reference beside the picture to edit is
 // optional, hidden until "+ add a reference picture", and a render without it leaves its node out.
 function useSlots(pipeline: string | null | undefined) {
-  const [slots] = useAnswer<Source[]>(() => (pipeline ? api.generate.sources(pipeline).then((answer) => answer.sources) : null), [pipeline],
+  const read = useAnswer<Source[]>(() => (pipeline ? api.generate.sources(pipeline).then((answer) => answer.sources) : null), [pipeline],
     { initial: [], empty: [] });
-  const all = slots || [];
+  const all = read.answer || [];
   const sources = all.filter((source) => !isPaletteSlot(source));
   const [added, setAdded] = useState<string[]>([]);
   useEffect(() => setAdded([]), [pipeline]);
   return {
-    sources, added, setAdded, hasPaletteSlot: all.some(isPaletteSlot),
+    sources, unread: unreadOf(read), added, setAdded, hasPaletteSlot: all.some(isPaletteSlot),
     shownSources: sources.filter((source) => !isReference(source) || added.includes(source.node)),
     hiddenRefs: sources.filter((source) => isReference(source) && !added.includes(source.node)),
     // The pictures a render cannot do without; a prompt's own picture and a paste go to the first.

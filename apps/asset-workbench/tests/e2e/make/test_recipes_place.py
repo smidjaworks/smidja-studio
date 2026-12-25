@@ -134,6 +134,7 @@ def test_the_planner_writes_a_plan_that_shows_as_the_draft_and_can_be_saved(work
     expect(page.locator(".page-head .hint", has_text="planned")).to_be_visible()
     page.locator(".stepper .step", has_text="write prompts").click()
     expect(page.locator(".rc-form").get_by_label("count")).to_have_value("2")
+    page.locator(".rc-form").get_by_label("count").fill("3")
 
     page.get_by_role("button", name="save as a recipe…").click()
     dialog = page.get_by_role("dialog", name="save as a recipe")
@@ -143,6 +144,10 @@ def test_the_planner_writes_a_plan_that_shows_as_the_draft_and_can_be_saved(work
     expect(dialog).to_be_hidden()
     expect(page.locator(".page-head .hint", has_text="yours")).to_be_visible()
     expect(page.locator(".page-head .dd-value").first).to_have_text("two of the fox")
+    # Saved as the place showed it: with the count changed by hand.
+    saved = get_json(workbench.base, "/recipes")["recipes"][-1]
+    write = next(s for s in saved["steps"] if s["step"] == "write_prompts")
+    assert write["args"]["count"] == 3
 
 
 def test_assets_shows_a_band_while_a_run_waits_to_have_its_renders_kept(workbench, page):

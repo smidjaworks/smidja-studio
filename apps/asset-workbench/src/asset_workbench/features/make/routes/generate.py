@@ -10,12 +10,11 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from comfy_batch import load_workflow
-from sprite_workbench.web.errors import Invalid, Missing, Refusal
+from sprite_workbench.web.errors import Invalid, Missing
 from workbench_events import Deleted
-from workbench_files import Reason, Refused
 from workbench_fs import current
 
-from .... import model_prompts, uploads
+from .... import model_prompts
 from ....backdrops import hex_of
 from ....exports.bundle import contact_sheet, export_folder, export_zip
 from ....services.comfy_service import SEED_LIMIT, ComfyService
@@ -25,7 +24,6 @@ from ....services.references import (
     is_ref,
     ref_id,
     ref_name,
-    store_reference,
     stored_or_gone,
 )
 from ....services.registry import Registry
@@ -68,11 +66,11 @@ from ..palette_use import PaletteUse, extract
 from ..render_asks import (
     again_asked,
     asset_named,
+    dropped_picture,
     held_render,
     is_here,
     library_picture,
     made_with_answer,
-    not_a_picture,
 )
 from ..render_jobs import MoreBody, PromptsBody, QueueBody, RetryBody, prompt_texts
 from ..variant_service import OwnPrompt, own_prompt
@@ -227,20 +225,6 @@ class KeepSourceBody(BaseModel):
     library_id: str | None = None
 
 
-def _no_source(refused: Refused) -> Refusal:
-    """Why a dropped file is no source picture, in the API's codes."""
-    if refused.reason is Reason.UNREADABLE:
-        return Invalid("source.unreadable", "the dropped file could not be read")
-    if refused.reason is Reason.TOO_LARGE:
-        return Invalid(
-            "source.too_large",
-            "{name} is too large; a source image is at most {max_mb} MB",
-            name=refused.name,
-            max_mb=uploads.megabytes(refused),
-        )
-    return not_a_picture(Path(refused.name).name)
-
-
 @router.post("/generate/sources/keep")
 def keep_source(
     body: KeepSourceBody,
@@ -260,8 +244,7 @@ def keep_source(
         stored, label = library_picture(studio, gallery, body.library_id or "")
         return {"id": ref_id(stored), "file": stored, "label": label, "from": "library"}
     upload = body.upload
-    data = uploads.read(uploads.SOURCE_PICTURES, upload.name, upload.data, _no_source).data
-    stored = store_reference(studio.folder, data, Path(upload.name).suffix)
+    stored = dropped_picture(studio.folder, upload)
     return {"id": ref_id(stored), "file": stored, "label": Path(upload.name).name, "from": "disk"}
 
 

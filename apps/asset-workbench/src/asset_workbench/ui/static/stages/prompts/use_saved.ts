@@ -6,6 +6,7 @@ import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { SEARCH_MOST } from "../../shared/assets_search_model.js";
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
+import { onStyleSaved, useSaveStyle } from "../../shared/save_style.js";
 import { folded, tagsOf } from "./prompts_model.js";
 import type { BatchRow, Undo } from "./prompts_model.js";
 import { withSaved, withStyleOnAll } from "./rows_model.js";
@@ -34,7 +35,7 @@ function useLibraryCounts() {
   const loadKept = () => api.assets.search("state:kept", { limit: SEARCH_MOST })
     .then((answer) => setKeptTexts(new Set((answer.entries || []).map((entry) => folded(entry.prompt)).filter(Boolean))))
     .catch(() => {}); // unread, no row is marked as kept; nothing else depends on it
-  useEffect(() => { loadSaved(); loadStyles(); loadKept(); }, []);
+  useEffect(() => { loadSaved(); loadStyles(); loadKept(); return onStyleSaved(loadStyles); }, []);
   return { saved, revision, styles, keptTexts, loadSaved, loadStyles, loadKept };
 }
 
@@ -54,12 +55,8 @@ export function useSaved({ batch, rules, setRules, setUndo }: UseSavedOptions) {
       return library.loadSaved();
     })
     .catch(fail);
-  const saveStyle = (name: string) => api.promptLibrary.saveStyle(name, rules)
-    .then((answer) => {
-      showBanner(answer.replaced ? t("replaced the style “{name}”", { name: answer.style.name }) : t("saved the style “{name}”", { name: answer.style.name }));
-      return library.loadStyles().then(() => true);
-    })
-    .catch((error) => { showBanner.error(error); return false; });
+  const saveStyleAs = useSaveStyle();
+  const saveStyle = (name: string) => saveStyleAs(name, rules);
   const addToRules = (style: Style) => {
     setRules((now) => (now.includes(style.line) ? now : now.trim() ? `${now.trimEnd()}\n${style.line}` : style.line));
     showBanner.done(t("added “{name}” to the rules; the next prompts written follow it", { name: style.name }));

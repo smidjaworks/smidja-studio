@@ -113,7 +113,10 @@ def _library_id(caller: Caller, picture: Mapping[str, object]) -> str:
         return str(picture["library_id"])
     live, render_id = cast("Live", boards_of(caller)), str(picture["render_id"])
     live.studio.generate.image(render_id)
-    cast("Keeper", caller.part(KEEPS)).set_state(live.studio, [render_id], "kept")
+    answer = cast("Keeper", caller.part(KEEPS)).set_state(live.studio, [render_id], "kept")
+    if answer.get("failed"):
+        notes = cast("list[str]", answer["notes"])
+        raise Invalid("library.save_failed", "; ".join(notes))
     return board_pictures.kept_as(live.studio, live.gallery)[render_id]
 
 

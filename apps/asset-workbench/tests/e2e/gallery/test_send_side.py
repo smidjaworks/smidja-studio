@@ -73,3 +73,23 @@ def test_the_longest_side_sent_shows_starts_at_1024_for_qwen_and_sends_the_small
     assert name.endswith("-1024.png")
     graph = clients[-1].graphs[-1]
     assert (graph["5"]["inputs"]["width"], graph["5"]["inputs"]["height"]) == (796, 1024)
+
+
+def test_the_side_chosen_for_a_pipeline_is_there_after_a_reload(workbench, page, tmp_path):
+    _big_renders(workbench)
+    ref = _qwen_pipeline(workbench, tmp_path)
+    page.goto(f"{workbench.base}/?stage=generate")
+    _edit(page)
+    dialog = page.get_by_role("dialog", name="edit 1 render with a pipeline")
+    options = render_options(dialog)
+    choose(options, "longest side sent", "768 px")
+
+    def kept() -> object:
+        return get_json(workbench.base, "/preferences.json")["project"].get("send_side")
+
+    eventually(lambda: kept() == {ref: 768})
+    page.goto("about:blank")
+    page.goto(f"{workbench.base}/?stage=generate")
+    _edit(page)
+    options = render_options(dialog)
+    expect(chosen(options, "longest side sent")).to_have_attribute("data-value", "768")

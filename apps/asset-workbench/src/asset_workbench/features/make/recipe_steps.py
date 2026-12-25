@@ -127,18 +127,19 @@ def write_prompts(ctx: StepContext, args: dict) -> dict:
     tab is closed again when the writing fails or the run is stopped."""
     reading = args.get("reading") or {}
     notes = (args.get("notes") or {}).get("notes") or []
-    kind = args.get("kind") or "image"
+    kind = args["kind"]
     if kind not in KINDS:
         raise Invalid(
             "recipe.kind_unknown", "kind must be one of {allowed}", allowed=", ".join(KINDS)
         )
-    count = int(args.get("count") or 4)
+    count = int(args["count"])
     if not 1 <= count <= MAX_PROMPTS:
         raise Invalid("recipe.count_range", "count must be between 1 and {max}", max=MAX_PROMPTS)
     app, studio = ctx.app, ctx.studio
     defaults = app.llm.defaults()
     target = media_kinds.of(kind).target_model or defaults["target_model"]
-    tab = studio.tabs.create(name=ctx.name)["active"]
+    # Beside the tab the person is on, which stays the active one: their edits are saved there.
+    tab = studio.tabs.add(name=ctx.name)
     try:
         with studio.tabs.using(tab), app.llm.explaining():
             result = studio.prompts.generate(
@@ -216,7 +217,7 @@ def render(ctx: StepContext, args: dict) -> dict:
     tab = prompts.get("tab")
     if not tab:
         raise Invalid("recipe.no_prompts", "there are no prompts to render")
-    per = int(args.get("per") or 1)
+    per = int(args["per"])
     if not 1 <= per <= MAX_PER:
         raise Invalid("recipe.per_range", "per must be between 1 and {max}", max=MAX_PER)
     studio, app = ctx.studio, ctx.app

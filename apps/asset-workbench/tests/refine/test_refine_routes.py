@@ -4,7 +4,11 @@ is still there, finished, after another project has been opened."""
 
 from __future__ import annotations
 
-from conftest import get_json, open_game, post_json, until, wait_run
+import json
+
+from conftest import get_json, open_game, png, post_json, until, upload, wait_run
+
+from asset_workbench.projectdir import state_dir
 
 
 def _ready(workbench):
@@ -111,3 +115,63 @@ def test_a_round_s_proposal_is_asked_for_again_and_a_round_not_there_is_refused(
     done = _settled(workbench)
     assert done["step"] == "awaiting", done["failure"]
     assert len(done["rounds"]) == 1 and done["rounds"][0]["proposal"]
+
+
+def _matching(colour, **change):
+    """A round matched to a picture dropped from disk, as the page's picker hands it over."""
+    dropped = upload("wanted.png", png(colour=colour))
+    picture = {"kind": "upload", **dropped, "preview": f"data:image/png;base64,{dropped['data']}"}
+    body = _body(**change)
+    for part in ("form", "settings"):
+        body[part] = {**body[part], "picture": picture}
+    return body, dropped["data"]
+
+
+def test_a_dropped_picture_to_match_is_kept_once_and_its_bytes_go_nowhere_else(workbench):
+    _ready(workbench)
+    body, data = _matching((200, 80, 40))
+
+    status, started = post_json(workbench.base, "/refine/run", body)
+
+    assert status == 200, started
+    done = _settled(workbench)
+    assert done["step"] == "awaiting", done["failure"]
+    assert wait_run(workbench.base, done["run"], "done")["state"] == "done"
+    stored = done["form"]["picture"]
+    assert stored["name"] == "wanted.png" and (workbench.project / stored["file"]).is_file()
+    assert done["stored"] == stored and done["reference"]["items"]
+    kept = state_dir(workbench.project)
+    for said in (
+        json.dumps(started),
+        json.dumps(get_json(workbench.base, "/refine")),
+        json.dumps(get_json(workbench.base, "/recipe-runs")),
+        (kept / "refine.json").read_text("utf-8"),
+        (kept / "recipe_runs.json").read_text("utf-8"),
+    ):
+        assert data not in said
+
+
+def test_a_second_dropped_picture_is_described_in_place_of_the_first(workbench):
+    _ready(workbench)
+    keys = []
+    for colour in ((200, 80, 40), (40, 80, 200)):
+        body, _ = _matching(colour)
+        status, answer = post_json(workbench.base, "/refine/run", body)
+        assert status == 200, answer
+        done = _settled(workbench)
+        assert done["step"] == "awaiting", done["failure"]
+        assert wait_run(workbench.base, done["run"], "done")["state"] == "done"
+        keys.append(done["reference"]["key"])
+
+    assert keys[0] != keys[1]
+
+
+def test_a_dropped_file_that_is_no_picture_is_refused_before_the_round(workbench):
+    _ready(workbench)
+    body = _body()
+    body["settings"]["picture"] = {"kind": "upload", **upload("wanted.png", b"just words")}
+
+    status, refused = post_json(workbench.base, "/refine/run", body)
+
+    assert (status, refused["code"]) == (400, "source.label_not_a_picture")
+    assert get_json(workbench.base, "/refine")["sessions"] == []

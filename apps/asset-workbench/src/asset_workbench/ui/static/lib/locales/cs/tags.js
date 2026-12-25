@@ -10,6 +10,7 @@
 export default {
   // ---- the tags tab ----------------------------------------------------------------
   "reading the tags…": "čtu štítky…",
+  "the tags could not be read": "štítky nejde přečíst",
   "search tags": "hledat štítky",
   "look alike": "podobné",
   "used once": "použité jednou",

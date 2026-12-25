@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
-from conftest import WORKFLOW, capture_comfy, get_json, post_json
+from conftest import WORKFLOW, capture_comfy, get_json, post_json, until
 from palette_extractor import extract_palette
 from PIL import Image
 
@@ -16,6 +16,7 @@ from asset_workbench.features.make.palette_use import (
     swatch_strip,
 )
 from asset_workbench.model_prompts import render
+from make.test_render_queue import _ended, _entry, cut_off_at
 from sprite_workbench.web.errors import Invalid
 
 COLOURS = ["#b3262e", "#f0c27a", "#2e2a3b"]
@@ -303,3 +304,24 @@ def test_a_retry_sends_the_strip_and_snaps_as_its_run_did(workbench, tmp_path):
     made = next(i for i in data["images"] if i["id"] == data["retried"][0]["image_id"])
     file = Path(made["file"])
     assert file.with_name(f"{file.stem}.unsnapped{file.suffix}").is_file()
+
+
+def test_a_render_cut_off_and_resumed_snaps_the_pictures_made_before_it_too(workbench):
+    _prompts(workbench)
+    cut_off_at(workbench, 2)
+    body = {
+        "workflow": "flux.json",
+        "use_palette": {"colors": COLOURS, "prompt": False, "snap": True},
+    }
+    _, asked = post_json(workbench.base, "/renders", {"kind": "queue", "body": body})
+    id = asked["render"]["id"]
+    until(lambda: _entry(workbench, id)["state"] == "interrupted")
+
+    post_json(workbench.base, "/renders/resume", {})
+
+    made = _ended(workbench, id)["result"]["run_image_ids"]
+    images = {i["id"]: i for i in get_json(workbench.base, "/generate/images.json")["images"]}
+    assert len(made) > 1
+    for image_id in made:
+        file = Path(images[image_id]["file"])
+        assert file.with_name(f"{file.stem}.unsnapped{file.suffix}").is_file(), image_id

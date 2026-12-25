@@ -131,19 +131,14 @@ def _session_from(record: dict | None, label: str, slot: int) -> dict:
     }
 
 
-def _pending_picture(session: dict) -> dict | None:
-    """The picture to match of the round in flight, if it has one."""
-    picture = ((session.get("pending") or {}).get("settings") or {}).get("picture")
-    return picture if isinstance(picture, dict) else None
-
-
 def _without_upload(session: dict) -> dict:
-    """A copy of the loop without the bytes of a dropped picture to match."""
-    copied = copy.deepcopy(session)
-    picture = _pending_picture(copied)
-    if picture is not None:
-        picture.pop("data", None)
-    return copied
+    """A loop kept before a dropped picture was stored as the round is asked: its form held the
+    file's bytes. The copy the describe step stored stands in for them."""
+    form = session.get("form")
+    picture = form.get("picture") if isinstance(form, dict) else None
+    if not isinstance(picture, dict) or picture.get("kind") != "upload":
+        return session
+    return {**session, "form": {**form, "picture": session.get("stored")}}
 
 
 class _StopSignal:
@@ -221,7 +216,7 @@ class RefineLoops:
             # A round that was running when the server stopped did not finish; say so.
             if kept.get("step") in BUSY:
                 kept = {**kept, "step": "interrupted", "job_id": None, "phase": None, "auto": None}
-            self.sessions.append(kept)
+            self.sessions.append(_without_upload(kept))
         if line is None:
             board = board or ProgressBoard()
             line = RecipeLine(Path(folder))
@@ -246,8 +241,7 @@ class RefineLoops:
 
     @staticmethod
     def _public(session: dict) -> dict:
-        # The picture to match may come as a dropped file the first round; never echoed back.
-        return _without_upload(session)
+        return copy.deepcopy(session)
 
     def _find(self, session_id: str) -> dict:
         for session in self.sessions:
@@ -268,10 +262,7 @@ class RefineLoops:
     # ---- writing ---------------------------------------------------------------
 
     def _save(self) -> None:
-        # An uploaded picture's bytes are not worth keeping once it has been described (its
-        # stored copy is under references/); a round resumed before that cannot describe it,
-        # and says so.
-        self.file.write([_without_upload(session) for session in self.sessions[-MAX_SESSIONS:]])
+        self.file.write(self.sessions[-MAX_SESSIONS:])
 
     def _update(self, session: dict, **change) -> None:
         with self._lock:

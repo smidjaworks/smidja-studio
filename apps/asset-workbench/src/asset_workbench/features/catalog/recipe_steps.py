@@ -53,7 +53,7 @@ def assign(ctx: StepContext, args: dict) -> dict:
         "anim_type_id": args["anim_type_id"],
         "directions": args.get("directions") or None,
         "animation": made.get("name") if "file" in made else None,
-        "replace": bool(args.get("replace")),
+        "replace": bool(args["replace"]),
     }
     ctx.check()
     with for_project(ctx.studio.folder).writing() as session:

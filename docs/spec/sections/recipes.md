@@ -104,7 +104,7 @@ chosen step's form below, the planner a band at the foot).
   (`recipes/planner.py`: a call is written down as a step and answered with its id and what it
   gives, nothing runs), writes the plan. Its calls show as rows, its words under them, the
   plan's problems as a warning. The plan becomes the place's **draft**: the strip shows it (head
-  hint *planned*), its knobs are edited like a recipe's, *run the plan* runs it as it is
+  hint *planned*), its knobs are edited like a recipe's, *run the plan* runs it as it is shown
   (`POST /recipe-runs`) and *save as a recipe…* names it among the game's (`POST /recipes`; a `question` dialog, its foot
   saying how many steps). The
   exchange lives on the page; the plan is what is kept. Prompts `recipes.plan.system`,
@@ -125,7 +125,8 @@ chosen step's form below, the planner a band at the foot).
   go to this place and open that run's tab (`shared/recipe_run_ask.ts`, taken by `useRunAsk` once
   the line has the run).
 - A run is a line in the history rail too (`recipe` events: started, waits for you, ran,
-  stopped, failed), and the tab it wrote prompts into appears in generate, named after the run.
+  stopped, failed), and the tab it wrote prompts into appears in generate, named after the run, beside
+  the tab the person is on, which stays the active one (`GenerateTabs.add`).
 
 ## State
 - **Recipes** are the built-in ones (`recipes/builtin.py`, read-only) and the game's own in
@@ -134,7 +135,8 @@ chosen step's form below, the planner a band at the foot).
 - **A plan** (`recipes/plan.py`) is a list of steps `{id, step, args, stop}` or loops
   `{id, loop: {steps, until, max, stop_each}}`. An arg `{"from": "s1"}` is that step's answer
   (`{"from": ["s5", "s1"]}` the first that has one: how a loop feeds a round to the next);
-  `stop: true` parks the run after the step. `check_plan` refuses with every problem named
+  `stop: true` parks the run after the step (among a run's `knobs`, `stop` sets that, no arg). An
+  arg left out or emptied stands at its schema's default (`Step.called`). `check_plan` refuses with every problem named
   (`recipe.plan_invalid`, each in `errors`: unknown step, bad `from`, wrong kind, loop limits);
   an entry naming `loop` is a loop whatever it holds (`plan.is_loop`, which the walk asks too), and
   a `step` that is not a name is an unknown step.

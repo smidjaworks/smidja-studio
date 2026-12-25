@@ -14,11 +14,13 @@ page remembers them; the picture's own size; references left empty.
 from __future__ import annotations
 
 import secrets
+from collections.abc import Callable
 from pathlib import Path
 from typing import NotRequired, TypedDict, TypeVar, cast
 
 from comfy_batch import media_of
 from sprite_workbench.web.errors import Conflict, Gone, Invalid, Missing, Refusal
+from workbench_files import Reason, Refused
 
 from ... import uploads
 from ...backdrops import NONE
@@ -28,10 +30,11 @@ from ...services.comfy_service import SEED_LIMIT, ComfyService
 from ...services.gallery_service import GalleryService
 from ...services.references import library_origin, ref_id, remember_origin, store_reference
 from ...studio import Studio
+from ...web.wire import Upload
 from .again import asked_again, filed_again
 from .made_with import MadeAnswer, made_with_of
 from .render_jobs import MORE_IMAGE_INDEX
-from .render_queue import ITEM_KEYS
+from .render_queue import ITEM_KEYS, rest_of_edit
 
 # What an edit's results are tagged with, as the page's edit mode tags them (edit_modes.ts).
 EDITED = "edited"
@@ -180,6 +183,27 @@ def library_picture(studio: Studio, gallery: GalleryService, library_id: str) ->
     return stored, label
 
 
+def _no_source(refused: Refused) -> Refusal:
+    """Why a dropped file is no source picture, in the API's codes."""
+    if refused.reason is Reason.UNREADABLE:
+        return Invalid("source.unreadable", "the dropped file could not be read")
+    if refused.reason is Reason.TOO_LARGE:
+        return Invalid(
+            "source.too_large",
+            "{name} is too large; a source image is at most {max_mb} MB",
+            name=refused.name,
+            max_mb=uploads.megabytes(refused),
+        )
+    return not_a_picture(Path(refused.name).name)
+
+
+def dropped_picture(project: Path, upload: Upload) -> str:
+    """A picture dropped from disk, checked and copied into the project's ``references/``: the
+    stored name."""
+    data = uploads.read(uploads.SOURCE_PICTURES, upload.name, upload.data, _no_source).data
+    return store_reference(project, data, Path(upload.name).suffix)
+
+
 class RenderAsks:
     """What ``queue_render`` puts on the open project's render line: an again or an edit, each
     answered at once with the line's entry."""
@@ -307,26 +331,19 @@ class RenderAsks:
             raise Invalid("render.nothing_failed", "job {id} made everything asked", id=job_id)
         filed: Filed = {"tab": cast("str | None", entry.get("tab"))}
         label = f"again: {entry.get('label') or kind}"[:MAX_LABEL]
-        if kind == "edit" and items and all(item.get("seed") is not None for item in items):
-            # Its seeds count on from the body's own; a retry's items start later than that.
-            drawn = min(cast("int", item["seed"]) for item in items)
-            first = body["seed"] if body.get("seed") is not None else drawn
+        if kind == "edit":
             made = [item["image_index"] for item in items if item.get("status") == "done"]
-            body = {
-                **{key: value for key, value in body.items() if key != "made"},
-                "seed": first,
-                "skip": sorted(
-                    {*cast("list[int]", body.get("skip") or []), *cast("list[int]", made)}
-                ),
-            }
-        elif kind != "edit" and left and entry.get("plan"):
+            asked = {key: value for key, value in body.items() if key != "made"}
+            # With no seed written down yet, nothing was made: it is asked again whole.
+            body = rest_of_edit(asked, items, made) or asked
+        elif left and entry.get("plan"):
             keys = [key for key in ITEM_KEYS if key != "prompt_id"]
             kind = "items"
             body = {
                 **cast("dict[str, object]", entry["plan"]),
                 "items": [{k: item[k] for k in keys if item.get(k) is not None} for item in left],
             }
-        elif kind not in ("items", "edit"):
+        elif kind != "items":
             raise Invalid(
                 "render.retry_on_page", "job {id} was asked on the page; retry it there", id=job_id
             )
@@ -415,11 +432,26 @@ class RenderAsks:
     def _pref(self, key: str, fallback: T, valid: tuple[T, ...]) -> T:
         """The project's choice, then the one every project shares, then ``fallback``; a value
         that is not one of ``valid`` (or not of the fallback's type) is passed over."""
+        return self._remembered(lambda held: held.get(key), fallback, valid)
+
+    def _remembered(
+        self, read: Callable[[dict[str, object]], object], fallback: T, valid: tuple[T, ...]
+    ) -> T:
+        """What ``read`` finds in the project's choices, then in the shared ones, as ``_pref``."""
         for held in (self.studio.preferences.get(), self.shared.get()):
-            value = held.get(key)
+            value = read(held)
             if type(value) is type(fallback) and value in valid:
                 return cast("T", value)
         return fallback
+
+    def _side(self, ref: str, fallback: int) -> int:
+        """The longest side sent the page keeps for a pipeline (``send_side``, by its ref)."""
+
+        def read(held: dict[str, object]) -> object:
+            sides = held.get("send_side")
+            return cast("dict[str, object]", sides).get(ref) if isinstance(sides, dict) else None
+
+        return self._remembered(read, fallback, SIDES)
 
     def _pipeline(self, asked: str | None) -> Workflow:
         """The pipeline an edit renders with: the one asked (by its ref or its name), else the one
@@ -483,7 +515,7 @@ class RenderAsks:
         if self._pref("picture_edit.snap", False, (True, False)):
             knobs["snap"] = SNAP_COLOURS
         qwen = str(workflow.get("model") or "").startswith("qwen image")
-        side = self._pref(f"send_side.{workflow['ref']}", QWEN_SIDE if qwen else 0, SIDES)
+        side = self._side(str(workflow["ref"]), QWEN_SIDE if qwen else 0)
         if side:
             knobs["max_side"] = side
         return knobs

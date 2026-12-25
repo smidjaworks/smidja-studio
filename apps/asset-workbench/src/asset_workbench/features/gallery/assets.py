@@ -426,6 +426,7 @@ class AssetsService:
         rows = [row for row in self._rows(studio, ids) if row["state"] != state]
         notes: list[str] = []
         changed: list[str] = []
+        failed: list[str] = []
         if state == KEPT:
             asked = [row["render_id"] for row in rows if row.get("render_id")]
             # A render's own file waiting here is copied out; anything else is only marked kept.
@@ -445,7 +446,9 @@ class AssetsService:
             saved = self._flow.keep_rows(studio, copy, report)
             notes = saved["notes"]
             changed += saved["kept"]
-            rest = [row["id"] for row in rows if row["id"] not in set(changed)]
+            # One that could not be copied stays as it was, so keeping it again copies it.
+            failed = saved["failed"]
+            rest = [row["id"] for row in rows if row["id"] not in {*changed, *failed}]
             changed += self._flip(studio, rest, KEPT)
             if changed:
                 studio.events.record(Kept(count=len(changed)))
@@ -453,7 +456,7 @@ class AssetsService:
             changed = self._flip(studio, [row["id"] for row in rows], state)
         if studio is not None:
             self._seen.pop(str(studio.folder.resolve()), None)
-        return {"changed": changed, "notes": notes, "state": state}
+        return {"changed": changed, "failed": failed, "notes": notes, "state": state}
 
     def _rows(self, studio: Studio | None, ids: list[str]) -> list[dict]:
         """The rows of ``ids`` in ``studio``'s game; an unknown one is refused before anything

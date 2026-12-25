@@ -89,7 +89,7 @@ def _ctx() -> StepContext:
 def test_a_step_given_what_it_cannot_use_says_so_with_its_code(step, args, code):
     found = step_of(step)
     assert found is not None, step
-    refused(code, found.run, _ctx(), args)
+    refused(code, found.called, _ctx(), args)
 
 
 # ---- a run taken off the line ----------------------------------------------------------------

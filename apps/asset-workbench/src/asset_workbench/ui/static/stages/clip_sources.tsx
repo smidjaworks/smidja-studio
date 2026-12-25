@@ -13,7 +13,8 @@ import { IconImage, IconPlus, IconX } from "../ui/icons.js";
 import { KINDS, PipelineIcon, isPicture, kindOf } from "../shared/pipeline_kind.js";
 import type { PipelineKind } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
-import { useAnswer, useFileDrop, usePastedFiles } from "../lib/hooks.js";
+import { unreadOf, useAnswer, useFileDrop, usePastedFiles } from "../lib/hooks.js";
+import type { Unread } from "../lib/hooks.js";
 import { SourcePicture, keptPicture, keptWord } from "../shared/kept_sources.js";
 import type { KeptPicture } from "../shared/kept_sources.js";
 import { workflowOf } from "../shared/pipelines_model.js";
@@ -33,17 +34,19 @@ type StripPicture = Render | KeptPicture;
 // What the step's rows need to be read here: a prompt, its label, and whether it is culled or a clip.
 type PromptRowLike = { prompt: string; label?: string; culled?: boolean; source?: ClipSource | null };
 
-export type PipelineShape = { preset: Workflow | null; kind: PipelineKind | null; fromPictures: boolean; needsPicture: boolean };
+export type PipelineShape = { preset: Workflow | null; kind: PipelineKind | null; fromPictures: boolean; needsPicture: boolean; unread: Unread | undefined };
 
 // The chosen pipeline's preset (kind, and the source pictures it `needs`), looked up again when
-// the choice changes. `fromPictures` is a video pipeline that starts from a picture.
+// the choice changes. `fromPictures` is a video pipeline that starts from a picture; `unread` when
+// it could not be looked up, so what the pipeline makes is not known.
 export function usePipelineShape(pipeline: string | null | undefined): PipelineShape {
-  const [preset] = useAnswer(() => (pipeline
+  const read = useAnswer(() => (pipeline
     ? api.generate.workflows().then((answer) => workflowOf(answer.workflows, pipeline) ?? null)
     : null), [pipeline], { empty: null });
+  const preset = read.answer;
   const kind = preset ? kindOf(preset.type) : null;
   const needsPicture = !!(preset && preset.needs && preset.needs.length);
-  return { preset, kind, fromPictures: kind === "video" && needsPicture, needsPicture };
+  return { preset, kind, fromPictures: kind === "video" && needsPicture, needsPicture, unread: unreadOf(read) };
 }
 
 // What the pipeline makes, beside the step's title.

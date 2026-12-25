@@ -15,7 +15,9 @@ import { t } from "../lib/i18n.js";
 const MAX_BYTES = 12 * 1024 * 1024;
 
 // A source picture copied into the project's references/.
-export type KeptPicture = { id: string; label: string; from: string; file: string; kept: true };
+// `libraryId` is the library entry it was chosen as on this page, so a picker opened again shows that
+// tile as chosen.
+export type KeptPicture = { id: string; label: string; from: string; file: string; kept: true; libraryId?: string };
 
 // A kept picture from its id alone, for one read back from prompts.json: the copy is named by the
 // id, and `label` (the row's source label) is what it is shown by.
@@ -35,8 +37,8 @@ export type KeptSources = {
 // they last as long as the page, as the choices they are in do.
 export function useKeptSources(): KeptSources {
   const [kept, setKept] = useState<Record<string, KeptPicture>>({});
-  const add = (answer: Answer<"keepSource">): KeptPicture => {
-    const picture: KeptPicture = { id: answer.id, label: answer.label, from: answer.from, file: answer.file, kept: true };
+  const add = (answer: Answer<"keepSource">, libraryId?: string): KeptPicture => {
+    const picture: KeptPicture = { id: answer.id, label: answer.label, from: answer.from, file: answer.file, kept: true, libraryId };
     setKept((now) => ({ ...now, [picture.id]: picture }));
     return picture;
   };
@@ -46,9 +48,9 @@ export function useKeptSources(): KeptSources {
     }
     return readImageFile(file)
       .then((read: { name: string; data: string }) => api.generate.keepSource({ upload: { name: read.name, data: read.data } }))
-      .then(add);
+      .then((answer) => add(answer));
   };
-  const keepLibrary = (item: { id: string }) => api.generate.keepSource({ library_id: item.id }).then(add);
+  const keepLibrary = (item: { id: string }) => api.generate.keepSource({ library_id: item.id }).then((answer) => add(answer, item.id));
   // Several files keep their order; one that is refused refuses the drop.
   const keepFiles = (files: File[]) => Promise.all(files.map(keepFile));
   return { kept, keepFile, keepFiles, keepLibrary };

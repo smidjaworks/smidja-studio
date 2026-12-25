@@ -77,14 +77,14 @@ function useRemembered(tk: (name: string) => string, preset: Workflow | null, ki
 // read from where its graph holds them, starting where the last render here left them.
 function useMediaKnobs(pipeline: string | null | undefined, preset: Workflow | null, recipe: Recipe | null) {
   const kind = kindOf(preset?.type);
-  const knobs = useKnobs(pipeline, preset ? kind : null);
+  const { knobs, unread } = useKnobs(pipeline, preset ? kind : null);
   const [knobValues, setKnobValues] = useState<KnobValues>({ aspect: "", megapixels: "", duration: "", frames: "", steps: "", track: {} });
   useEffect(() => {
     if (!knobs) return;
     const isSame = recipe && recipe.workflow === pipeline;
     setKnobValues(initialValues(knobs, isSame ? recipe.overrides : null));
   }, [knobs, recipe && recipe.workflow]);
-  return { kind, isAudio: kind === "audio", knobs, knobValues, setKnobValues,
+  return { kind, isAudio: kind === "audio", knobs, unread, knobValues, setKnobValues,
     isAspectSized: !!(knobs && knobs.size && knobs.size.mode === "aspect"), length: clipLength(knobs, knobValues),
     knobOverrides: () => knobOverrides(knobs, knobValues) };
 }

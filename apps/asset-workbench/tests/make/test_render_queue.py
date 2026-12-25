@@ -146,6 +146,21 @@ class _StillMaking(FakeComfyClient):
         return True
 
 
+def cut_off_at(workbench, number: int) -> None:
+    """ComfyUI stops answering, once, while it makes the ``number``-th image it is asked for: the
+    render is held with the images before it made."""
+    from comfy_batch import Unreachable
+
+    died = []
+
+    def die_once(n):
+        if n == number and not died:
+            died.append(n)
+            raise Unreachable("ComfyUI at http://fake:8188 stopped answering")
+
+    capture_comfy(workbench, on_wait=die_once)
+
+
 def test_comfyui_stopping_answering_holds_the_render_and_resume_picks_up_the_image_it_was_on(
     workbench,
 ):
@@ -480,6 +495,29 @@ def test_an_abort_interrupts_the_prompt_comfyui_is_on_and_a_prompt_stop_only_its
     assert interrupted == ["job-7"]
     board.abort("a")
     assert interrupted == ["job-7", "job-7"] and board.get("a")["aborted"] is True
+
+
+@pytest.mark.parametrize(
+    ("stop", "interrupted"),
+    [
+        (lambda board: board.abort("a"), ["job-8"]),
+        (lambda board: board.stop_prompt("a", 2), ["job-8"]),
+        (lambda board: board.stop_prompt("a", 1), []),
+        (lambda board: board.cancel("a"), []),  # after this image: the image goes on
+    ],
+)
+def test_a_stop_asked_while_comfyui_takes_a_prompt_interrupts_it_once_it_has_an_id(
+    stop, interrupted
+):
+    board = ProgressBoard()
+    job = board.job("a", "rendering")
+    asked = []
+    job.attach(asked.append)
+
+    stop(board)
+    job.submitted("job-8", 2)
+
+    assert asked == interrupted
 
 
 def test_a_pause_asked_before_the_job_opens_holds_it_from_the_start():

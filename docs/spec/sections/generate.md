@@ -25,7 +25,7 @@ per setup, shown on every generate step.
   kind's colour, with its prompt count, or a ring and `done/total` while its render runs, or *waiting*.
 - **+ new tab ▾**: *duplicate* this one (pipeline, how, prompts), *blank* (opens on the pipeline
   step, whose dialog asks at once), the pipelines the open tabs use and then a few others (opens on
-  prompts), *every pipeline…* (the pipeline dialog), and *reopen* a closed tab. × (or the right-click
+  prompts), *every pipeline…* (the pipeline dialog), and *reopen* one of the 8 closed last. × (or the right-click
   menu's *close*) closes a tab (not the last, not one with renders in the line); its files and
   renders stay. The strip's end says how many renders are in the line.
 - Every tab's renders share the project's one line: ComfyUI renders them in turn. The render step
@@ -130,6 +130,9 @@ per setup, shown on every generate step.
   picture takes its place in the choice. Kept pictures are remembered for the page's life, as the
   choice is. A `ref:` picture a clip prompt was written from on the prompts step fills its row
   ("from prompt") by its id, named by the prompt's `source.label`.
+- **What the pipeline takes could not be read** (its kind, its picture slots or its knobs): said in the
+  setup card with *try again*, and the render waits on it. The optional parameters say their own in
+  their fold.
   The filmstrip had the gallery inline under the button as well; it was dropped (TODO 2026-10-23)
   since the dialog does the same and the inline grid only made the step longer.
 - **The picture to edit and its references** (canvas 2026-10-31 *Pictures*, 4B): an encoder that
@@ -187,7 +190,8 @@ per setup, shown on every generate step.
   snap's old tooltip became its ?.
   The palette is the project's (`generate.palette`) and is sent as `use_palette`, resolved with
   `use_character` into plain values (`prompt_suffix`, a `ref:` source, `snap`) that the recipe keeps,
-  so retry, more like this and a resumed render snap the same way. Not yet shown to a real ComfyUI:
+  so retry, more like this and a resumed render snap the same way. Each picture is snapped (and an
+  edited frame linked to its set) as it is made, so a render cut off leaves none undone. Not yet shown to a real ComfyUI:
   how far Qwen obeys hex codes or the strip is untested (see Decisions).
   Beside "from an image", a **saved palettes ▾** `MenuButton` (canvas 2026-11-16, LA): the
   palettes kept for every game (`GET /palettes.json`, the home's `palettes.json`), each by name

@@ -53,7 +53,8 @@ written for from pictures; a video pipeline without one takes words written for 
 - **Keys** (`prompts` scope, settings › keys): ↑ ↓ move the row, x selects it, Enter edits it, r
   renders it, d deletes it and moves on to the next, Esc clears the selection, then the row.
 - **Saved as you edit**: a moment after a change the kept rows go to `POST /prompts/edit`, which
-  writes the tab's prompts.json; *apply edits* and *save prompts* went. Rows write `label`, `prompt`,
+  writes the prompts.json of the tab it was edited in (the edit names it, so leaving for another tab
+  at once loses nothing); *apply edits* and *save prompts* went. Rows write `label`, `prompt`,
   `axes`, `yours`, `refine`, `source`, `from_library`; tags belong to the library, not the batch.
   Rows added before the step's first read answers (the list opens empty) go after what it reads,
   numbered on, and are saved as any change is; the read never replaces them.
@@ -168,7 +169,8 @@ written for from pictures; a video pipeline without one takes words written for 
   they survive reload and project switch; a round a stopped server cut off reopens as `interrupted`,
   to resume (without rendering again) or discard. A failed round keeps `failure`: the step, and
   why as an Error object (a refusal's own code and params, else `refine.step_failed`), which
-  the page says through `errorText`. State is `refine.json`. The page polls
+  the page says through `errorText`. A picture dropped to match is kept in `references/` as the
+  round is asked (`/refine/run`) and named by its copy from then on. State is `refine.json`. The page polls
   `GET /refine` (`state/refine.tsx`) and every step's job shows on the jobs page.
 - **Library** is in the game's own `catalog.sqlite3` (`saved_prompts`, `prompt_tags`, `prompt_styles`,
   `saved_searches`, `parent_id`, versions), outside the catalog dump. A prompt is unique by its text

@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import re
 
-from conftest import get_json, png, upload
+from conftest import get_json, png, post_json, upload
 from playwright.sync_api import expect
 
-from e2e.conftest import eventually, open_stage
+from e2e.conftest import eventually, open_stage, page_until
 from e2e.make.test_prompts_follow_pipeline import _choose, _renders
 
 
@@ -190,3 +190,57 @@ def test_the_picker_keeps_one_size_on_every_tab(workbench, page, tmp_path):
         box = dialog.bounding_box()
         sizes.append((round(box["width"]), round(box["height"])))
     assert len(sizes) >= 2 and len(set(sizes)) == 1, sizes  # renders, assets; from disk is a button
+
+
+def test_a_file_still_being_kept_leaves_the_picture_dropped_on_another_row_meanwhile(
+    workbench, page, tmp_path
+):
+    _renders(workbench)
+    _choose(workbench, tmp_path, "wan-i2v.json")
+    open_stage(page, workbench, "generate")
+    page.get_by_role("radio", name="one per prompt").click()
+    rows = page.get_by_role("list", name="prompts").locator("li")
+    expect(rows).to_have_count(8)
+    states = page.get_by_role("list", name="prompts").locator(".source-state")
+    held = []
+
+    def hold_the_first(route):
+        held.append(route) if not held else route.continue_()
+
+    page.route("**/generate/sources/keep", hold_the_first)
+    _drop(page, rows.nth(1), ["slow.png"])
+    page_until(page, lambda: held)
+    _drop(page, rows.nth(4), ["quick.png"])
+    expect(states.nth(4)).to_have_text("from disk")
+
+    held[0].continue_()
+
+    expect(states.nth(1)).to_have_text("from disk")
+    expect(states.nth(4)).to_have_text("from disk")
+
+
+def test_a_library_picture_chosen_before_is_chosen_when_the_sources_picker_opens_again(
+    workbench, page, tmp_path
+):
+    _renders(workbench)
+    image = get_json(workbench.base, "/generate/images.json")["images"][0]
+    post_json(workbench.base, "/library/keep", {"render_ids": [image["id"]]})
+    _choose(workbench, tmp_path, "wan-i2v.json")
+    open_stage(page, workbench, "prompts")
+    panel = page.get_by_role("region", name="source pictures")
+    panel.get_by_role("button", name="choose pictures").click()
+    dialog = page.get_by_role("dialog", name="choose source pictures")
+    dialog.get_by_role("tab", name="assets").click()
+    tile = dialog.locator(".ptile-pick").first
+    tile.click()
+    expect(tile).to_have_attribute("aria-pressed", "true")
+    dialog.get_by_role("button", name="use 1 picture").click()
+    expect(panel.locator(".clip-cap")).to_have_count(1)
+
+    panel.get_by_role("button", name="change pictures").click()
+    dialog.get_by_role("tab", name="assets").click()
+
+    expect(dialog.locator(".dialog-outcome")).to_have_text("1 picture chosen")
+    expect(tile).to_have_attribute("aria-pressed", "true")
+    tile.click()
+    expect(dialog.locator(".dialog-outcome")).to_have_text("0 pictures chosen")

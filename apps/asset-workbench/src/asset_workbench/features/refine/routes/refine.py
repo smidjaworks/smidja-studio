@@ -7,6 +7,8 @@ page reloads or another project is opened; it is the active project's loops that
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
@@ -14,6 +16,8 @@ from ....services.comfy_service import SEED_LIMIT
 from ....services.progress import ProgressBoard
 from ....studio import Studio
 from ....web.deps import get_progress_board, get_refine_steps, get_studio
+from ....web.wire import Upload
+from ...make.render_asks import dropped_picture
 from ..refine_steps import RefineSteps
 
 router = APIRouter()
@@ -42,6 +46,7 @@ class Settings(BaseModel):
     workflow: str | None = None
     rules: str = Field("", max_length=2000)
     # The picture to match: {kind: render|library|reference|upload, id, name, data (an upload's)}.
+    # An upload is kept in the project as the round is asked (``_kept_picture``).
     picture: dict | None = None
 
 
@@ -68,6 +73,24 @@ class ImproveBody(BaseModel):
     rules: str = Field("", max_length=2000)
 
 
+def _kept_picture(
+    project: Path, picture: dict[str, object] | None
+) -> tuple[dict[str, object] | None, dict[str, object] | None]:
+    """The picture to match as a round's settings and as the panel's form carry it. A dropped
+    file is checked and copied into ``references/`` here, and named by its copy from then on: its
+    bytes go into no loop, run or answer, and another file is another picture."""
+    if picture is None or picture.get("kind") != "upload":
+        return picture, picture
+    upload = Upload(
+        name=str(picture.get("name") or "picture.png")[:200], data=str(picture.get("data") or "")
+    )
+    file = dropped_picture(project, upload)
+    return (
+        {"kind": "reference", "id": Path(file).name, "name": upload.name},
+        {"file": file, "name": upload.name},
+    )
+
+
 @router.get("/refine")
 def loops(studio: Studio = Depends(get_studio)) -> dict:
     return {"sessions": studio.refine.list()}
@@ -79,14 +102,16 @@ def run(
     studio: Studio = Depends(get_studio),
     steps: RefineSteps = Depends(get_refine_steps),
 ) -> dict:
+    matched, _ = _kept_picture(studio.folder, body.settings.picture)
+    _, shown = _kept_picture(studio.folder, body.form.picture)
     return studio.refine.run(
         steps,
         studio,
         label=body.label,
         slot=body.slot,
         record=body.record,
-        form=body.form.model_dump(),
-        settings=body.settings.model_dump(),
+        form={**body.form.model_dump(), "picture": shown},
+        settings={**body.settings.model_dump(), "picture": matched},
         rounds=body.rounds,
     )
 

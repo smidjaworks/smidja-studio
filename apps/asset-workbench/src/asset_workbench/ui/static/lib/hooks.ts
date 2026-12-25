@@ -150,6 +150,11 @@ export function useAnswer<T>(ask: Ask<T>, deps: ReadonlyArray<unknown>,
     { answer, setAnswer, reload, loading: status.loading, error: status.error });
 }
 
+// A read that failed, for the place to say (`CouldNotLoad` in ui/empty.tsx) and to ask again.
+export type Unread = { error: Error; retry: () => void };
+export const unreadOf = ({ error, reload }: { error: Error | null; reload: () => void }): Unread | undefined =>
+  (error ? { error, retry: reload } : undefined);
+
 // ---- what is open of the dialogs a place opens ----
 
 // `is.x` is what the dialog `x` is open on (its rows, its set), absent while it is shut.

@@ -23,7 +23,7 @@ import { paletteBlocker } from "../generate_palette.js";
 import { NO_SWEEP } from "../generate_sweep.js";
 import { trackEach } from "../generate_track.js";
 import type { Workflow } from "../generate_tabs.js";
-import { averageSeconds, blockerOf, missingNumbers, perPromptOf } from "./generate_model.js";
+import { allUnread, averageSeconds, blockerOf, missingNumbers, perPromptOf } from "./generate_model.js";
 import { RenderFolds } from "./folds.js";
 import { LineView, RunLightbox, RunView, SourcePickerDialog } from "./run_view.js";
 import { RenderSetup } from "./setup.js";
@@ -58,7 +58,7 @@ type UseGenerateOptions = { pipeline: string | null | undefined; tab: string; on
 function useGenerateStage({ pipeline, tab, onChanged }: UseGenerateOptions) {
   const line = useRenderLine(tab);
   const run = useRun(line, onChanged);
-  const { preset } = usePipelineShape(pipeline);
+  const { preset, unread: shapeUnread } = usePipelineShape(pipeline);
   const settings = useSettings(tab, pipeline, preset);
   // The folds under the essentials, open and pinned as this person left them (every project).
   const folds = useFolds("generate.folds");
@@ -69,13 +69,14 @@ function useGenerateStage({ pipeline, tab, onChanged }: UseGenerateOptions) {
   const [sweepAxes, setSweepAxes] = useState(NO_SWEEP);
   const [openAt, setOpenAt] = useState<number | null>(null);
   const missing = isRefsOn(settings, sources) ? [] : sources.shownSources.filter((source) => sources.gaps(source) > 0);
+  const unread = allUnread([shapeUnread, settings.unread, sources.unread]);
   const paletteBlock = settings.isAudio ? null : paletteBlocker(settings.palette, sources.hasPaletteSlot);
   const numbers = missingNumbers(missing, sources.chosen, run.prompts, sources.imageOf);
   // A slot is drawn as what the render waits on only while it is the one thing in the way.
-  const isSlotsBlock = !!pipeline && run.prompts.length > 0 && !paletteBlock && missing.length > 0;
-  return { line, run, preset, settings, folds, params, sources, calls, sweepAxes, setSweepAxes, openAt, setOpenAt, missing,
+  const isSlotsBlock = !!pipeline && !unread && run.prompts.length > 0 && !paletteBlock && missing.length > 0;
+  return { line, run, preset, settings, folds, params, sources, calls, sweepAxes, setSweepAxes, openAt, setOpenAt, missing, unread,
     paletteBlock, isSlotsBlock, blocking: new Set(isSlotsBlock ? missing.map((source) => source.node) : []),
-    blocker: blockerOf({ pipeline, prompts: run.prompts.length, paletteBlock, missing: missing.length, numbers }) };
+    blocker: blockerOf({ pipeline, isUnread: !!unread, prompts: run.prompts.length, paletteBlock, missing: missing.length, numbers }) };
 }
 
 type Stage = ReturnType<typeof useGenerateStage>;
@@ -86,7 +87,7 @@ function Bar({ stage }: { stage: Stage }): JSX.Element {
   const { knobs, length } = settings;
   const each = knobs && settings.isAudio ? trackEach(knobs.track, settings.knobValues.track || {})
     : length && length.seconds ? t("≈ {n} s each", { n: Number(length.seconds.toFixed(1)) }) : "";
-  const isBlockerShown = stage.isSlotsBlock || !!stage.paletteBlock;
+  const isBlockerShown = !stage.unread && (stage.isSlotsBlock || !!stage.paletteBlock);
   return <RenderBar prompts={run.prompts.length} per={perPromptOf(settings.perPrompt)}
     seconds={averageSeconds(run.images)} blocker={stage.blocker} unit={UNITS[settings.kind]} each={each}
     rendering={calls.busy > 0 || run.isRendering} waiting={line.queued.length} onRender={calls.queue}
@@ -99,7 +100,7 @@ function Form({ stage, pipeline, goPipeline }: { stage: Stage; pipeline: string;
   const unit = UNITS[settings.kind];
   return <>
     <RenderSetup pipeline={pipeline} preset={stage.preset} settings={settings} sources={sources} prompts={run.prompts}
-      images={run.images} blocking={stage.blocking} missing={stage.missing} unit={unit} goPipeline={goPipeline} />
+      images={run.images} blocking={stage.blocking} missing={stage.missing} unread={stage.unread} unit={unit} goPipeline={goPipeline} />
     <RenderFolds pipeline={pipeline} settings={settings} params={stage.params} hasPaletteSlot={sources.hasPaletteSlot} images={run.images}
       fold={stage.folds.fold} sweepAxes={stage.sweepAxes} onSweepAxes={stage.setSweepAxes}
       renders={run.prompts.length * perPromptOf(settings.perPrompt)} unit={unit} isBlocked={!!stage.blocker}

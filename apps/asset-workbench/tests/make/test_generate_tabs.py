@@ -178,3 +178,22 @@ def test_a_tab_that_does_not_exist_is_not_found(workbench):
     status, _ = put_json(workbench.base, "/generate/tabs/active", {"id": "9"})
 
     assert status == 404
+
+
+def test_an_edit_that_names_its_tab_lands_there_whatever_tab_is_active(workbench):
+    _write(workbench, "a deer")
+    _new(workbench, start="blank", prompts=[{"prompt": "a hare"}])
+    assert _tabs(workbench)["active"] == "2"
+
+    status, _ = post_json(
+        workbench.base, "/prompts/edit", {"prompts": [{"prompt": "a red deer"}], "tab": "1"}
+    )
+
+    assert status == 200
+    assert _prompts(workbench) == ["a hare"]
+    named = get_json(workbench.base, "/prompts.json?tab=1")
+    assert [p["prompt"] for p in named["prompts"]] == ["a red deer"]
+    kept = json.loads((state_dir(workbench.project) / "prompts.json").read_text("utf-8"))
+    assert [p["prompt"] for p in kept["prompts"]] == ["a red deer"]
+    status, answer = post_json(workbench.base, "/prompts/edit", {"prompts": [], "tab": "9"})
+    assert (status, answer["code"]) == (404, "tab.missing")

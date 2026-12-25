@@ -103,14 +103,19 @@ class SaveFlow:
     ) -> dict:
         """Keep renders that wait in the assets: each ``(row id, render)`` is copied to the
         library folder (when one is set) and its row becomes the library entry, keeping the id.
-        ``report`` hears each one done. Which row ids were kept, and the notes."""
+        ``report`` hears each one done. Which row ids were kept, which could not be copied
+        (``failed``), and the notes."""
         if not rows:
-            return {"saved": 0, "kept": [], "notes": []}
-        entries, notes = self._copy_in(
+            return {"saved": 0, "kept": [], "failed": [], "notes": []}
+        entries, notes, failed = self._copy_in(
             studio, [image for _, image in rows], report, ids=[row_id for row_id, _ in rows]
         )
         result = self._record(studio, entries, notes)
-        return {**result, "kept": [entry["id"] for entry in entries]}
+        return {
+            **result,
+            "kept": [entry["id"] for entry in entries],
+            "failed": [rows[at][0] for at in failed],
+        }
 
     def library_entries(self, studio: Studio, render_ids: list[str]) -> list[dict]:
         """The library entry of each render, in order; one not there yet is saved first.
@@ -138,7 +143,7 @@ class SaveFlow:
                     continue
             found[render_id] = entry
         if missing:
-            entries, notes = self._copy_in(studio, missing)
+            entries, notes, _ = self._copy_in(studio, missing)
             if len(entries) != len(missing):
                 raise Invalid(
                     "library.save_failed",
@@ -294,7 +299,7 @@ class SaveFlow:
         where = {p: landed(p) for p in dict.fromkeys(pictures)}
         missing = [p for p, file in where.items() if file not in library]
         if missing:
-            entries, notes = self._copy_in(
+            entries, notes, _ = self._copy_in(
                 studio,
                 [
                     {"file": str(p), "label": labels[p], "media": media, **(marks or {})}
@@ -320,12 +325,13 @@ class SaveFlow:
         report: Report | None = None,
         ids: list[str] | None = None,
         made: Made | None = None,
-    ) -> tuple[list[dict], list[str]]:
+    ) -> tuple[list[dict], list[str], list[int]]:
         """Copy ``images`` into the library folder and make their entries (not yet recorded),
         each with its id in ``ids`` when given (the assets row it becomes). Each is linked to
         the render it was kept from, or as ``made`` says.
 
-        One already in the library is left out, and counted in the first note.
+        One already in the library is left out, and counted in the first note. The places in
+        ``images`` of those that could not be copied come last.
         """
         root = self._settings.library_root()
         _, label = self._registry.project_identity(studio.folder.name)
@@ -335,6 +341,7 @@ class SaveFlow:
 
         entries: list[dict] = []
         notes: list[str] = []
+        failed: list[int] = []
         already = 0
         for done, image in enumerate(images):
             _progress(report, done, len(images))
@@ -356,6 +363,7 @@ class SaveFlow:
                     recorded = _land(source, destination)
                 except OSError as exc:
                     notes.append(f"could not copy {source.name}: {exc}")
+                    failed.append(done)
                     continue
             entry = gallery.make_entry(
                 image, recorded, project_label=label, project_path=studio.folder
@@ -368,7 +376,7 @@ class SaveFlow:
         _progress(report, len(images), len(images))
         if already:
             notes.insert(0, f"{already} already in the library")
-        return entries, notes
+        return entries, notes, failed
 
     def _linked(self, studio: Studio, entry: dict, image: dict, made: Made | None) -> dict:
         """``entry`` linked to the render it was kept from, or to what ``made`` it."""

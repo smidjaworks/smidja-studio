@@ -7,9 +7,10 @@
 // on the tag. What it shows of the vocabulary is tags_tab_model.ts's.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { t, tn, tw } from "../lib/i18n.js";
+import { unreadOf, useAnswer } from "../lib/hooks.js";
 import { useBanner } from "../ui/banner.js";
 import { useAction } from "../ui/action.js";
 import type { Action } from "../ui/action.js";
@@ -21,7 +22,7 @@ import { DialogError } from "../ui/dialog_error.js";
 import { DialogFoot } from "../ui/dialog_foot.js";
 import { FormRow, FormRows } from "../ui/form_rows.js";
 import { IconPlus, IconSearch } from "../ui/icons.js";
-import { EmptyState, Loading, NoMatch } from "../ui/empty.js";
+import { CouldNotLoad, EmptyState, Loading, NoMatch } from "../ui/empty.js";
 import { NameDialog } from "./name_dialog.js";
 import { RemoveDialog } from "./remove_dialog.js";
 import { readVocabulary, setVocabulary, useVocabulary } from "./tag_vocab.js";
@@ -39,10 +40,11 @@ function useTags() {
   const showBanner = useBanner();
   const vocabulary = useVocabulary();
   const took = <T extends Vocabulary>(answer: T): T => { setVocabulary(answer); return answer; };
-  useEffect(() => { readVocabulary().catch((error) => showBanner.error(error)); }, []);
+  // The tab says a failed first read itself; one over tags already shown is a toast.
+  const read = useAnswer(readVocabulary, [], { onError: (error) => { if (vocabulary !== null) showBanner.error(error); } });
   const said = (answer: TagChange, sentence: string) => { took(answer); showBanner.done(sentence); };
   return {
-    vocabulary, took,
+    vocabulary, unread: unreadOf(read), took,
     rename: (row: TagRow, to: string) => api.tags.rename(row.tag, to).then((answer) =>
       said(answer, t("renamed {tag} to {to} on {items}", { tag: row.tag, to: answer.done.tag, items: itemsOf(answer) }))),
     merge: (tags: string[], into: string) => api.tags.merge(tags, into).then((answer) =>
@@ -142,6 +144,9 @@ export function TagsTab(): JSX.Element {
   const [show, setShow] = useState<TagShow>("all");
   const [asking, setAsking] = useState<Asking | null>(null);
   const vocabulary = tags.vocabulary;
+  if (vocabulary === null && tags.unread) {
+    return <CouldNotLoad title={t("the tags could not be read")} error={tags.unread.error} onRetry={tags.unread.retry} />;
+  }
   if (vocabulary === null) return <Loading>{t("reading the tags…")}</Loading>;
   const groups = lookAlikes(vocabulary);
   const rows = shownRows(vocabulary, groups, show, query);

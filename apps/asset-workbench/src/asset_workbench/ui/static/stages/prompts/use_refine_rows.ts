@@ -3,6 +3,7 @@
 // not, and when this page is built again after a round ended elsewhere.
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useBanner } from "../../ui/banner.js";
 import { recordOf } from "../../state/refine.js";
 import type { RowRenderState } from "../../shared/row_render.js";
 import { useLoops } from "./refine_model.js";
@@ -47,6 +48,7 @@ type UseRefineRowsOptions = {
 };
 
 export function useRefineRows({ batch, rr, apply, saveNow }: UseRefineRowsOptions) {
+  const showBanner = useBanner();
   const loops = useLoops();
   const { rows, setRows } = batch;
   // The row being refined, by its `rid`: its place in the list moves when a culled row is dropped
@@ -59,10 +61,10 @@ export function useRefineRows({ batch, rr, apply, saveNow }: UseRefineRowsOption
   useLoopsOnRows(rows, refineRid, setRefineRid, saveRefines);
   const applyRefined = (at: number, text: string, refine: Refine) => setRows((now) => withRefined(now, at, text, refine));
   // The list is committed before the panel opens, so the slot it renders under is the one the page
-  // shows; nothing moves while a round runs.
+  // shows; nothing moves while a round runs. One that could not be saved opens nothing.
   const openRefine = (at: number) => {
     const rid = rows[at].rid || null;
-    apply().then(() => setRefineRid(rid));
+    apply().then(() => setRefineRid(rid)).catch((error) => showBanner.error(error));
   };
   // Each row's loop, if one was started since the page loaded.
   const refining: Array<RefineSession | null> = rows.map((row, i) => (row.culled ? null : loops.find(row.label, rr.states[i].slot)));

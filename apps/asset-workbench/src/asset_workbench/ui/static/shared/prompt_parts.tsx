@@ -5,7 +5,7 @@
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
-import { useAnswer, SEARCH_DELAY } from "../lib/hooks.js";
+import { unreadOf, useAnswer, SEARCH_DELAY } from "../lib/hooks.js";
 import { usePref } from "../lib/prefs.js";
 import { useBanner } from "../ui/banner.js";
 import { useAction } from "../ui/action.js";
@@ -14,7 +14,7 @@ import { PromptChat } from "./prompt_chat.js";
 import { dayText } from "../lib/format.js";
 import { SavedQueries, suggestionsOf } from "./saved_queries.js";
 import type { KeptQuery } from "./saved_queries.js";
-import { EmptyState, NoMatch } from "../ui/empty.js";
+import { CouldNotLoad, EmptyState, NoMatch } from "../ui/empty.js";
 import { IconBookmark } from "../ui/icons.js";
 import { TextArea } from "../ui/fields.js";
 import { t, tn, tx } from "../lib/i18n.js";
@@ -45,12 +45,14 @@ export function usePromptSearch({ revision, prefKey, options = () => ({}) }: Use
   const [kept] = useAnswer(() => api.promptLibrary.searches(), [revision, tick], { onError: fail });
   const searches = kept ? kept.searches : [];
   // The answer ({ entries, total }), after a pause in typing.
-  const [found] = useAnswer(() => api.promptLibrary.search(query, { limit, ...options(query) }), [query, limit, revision, tick],
-    { delay: SEARCH_DELAY, onError: fail });
+  const read = useAnswer(() => api.promptLibrary.search(query, { limit, ...options(query) }), [query, limit, revision, tick],
+    { delay: SEARCH_DELAY, onErrorShown: fail });
+  const found = read.answer;
 
   return {
     query,
     found,
+    unread: found ? undefined : unreadOf(read),
     facets,
     searches,
     tick,
@@ -83,9 +85,10 @@ export function PromptSearch({ search }: SearchProps): JSX.Element {
     {search.found && asked && <div class="hint" role="status">{tn(search.found.total, "{n} match", "{n} matches")}</div>}</>;
 }
 
-// What the list says when the answer is empty, and its "show more".
+// What the list says when the answer is empty or could not be read, and its "show more".
 export function SearchEmpty({ search }: SearchProps): JSX.Element | null {
-  const { found, asked, query } = search;
+  const { found, unread, asked, query } = search;
+  if (unread) return <CouldNotLoad inline title={t("the saved prompts could not be read")} error={unread.error} onRetry={unread.retry} />;
   if (!found || found.total > 0) return null;
   return asked
     ? <NoMatch inline title={t("no saved prompt matches “{query}”", { query: query.trim() })} onClear={() => search.change("")}
