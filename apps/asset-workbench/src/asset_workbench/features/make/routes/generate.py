@@ -28,6 +28,7 @@ from ....services.references import (
     store_reference,
     stored_or_gone,
 )
+from ....services.registry import Registry
 from ....services.thumbs_cache import ThumbCache
 from ....sources import norm_file
 from ....studio import Studio
@@ -36,6 +37,7 @@ from ....web.deps import (
     get_catalog,
     get_comfy,
     get_gallery,
+    get_registry,
     get_studio,
     get_thumb_cache,
     progress_id,
@@ -444,9 +446,13 @@ def delete(
 
 
 @router.post("/generate/export")
-def export(body: IdsBody, studio: Studio = Depends(get_studio)) -> Response:
+def export(
+    body: IdsBody,
+    studio: Studio = Depends(get_studio),
+    registry: Registry = Depends(get_registry),
+) -> Response:
     chosen = studio.generate.with_tags([studio.generate.image(i) for i in body.ids])
-    return zip_response(export_zip(chosen, source=studio.folder.name), "renders.zip")
+    return zip_response(export_zip(chosen, source=registry.name_of(studio)), "renders.zip")
 
 
 class ContactBody(BaseModel):
@@ -457,12 +463,16 @@ class ContactBody(BaseModel):
 
 
 @router.post("/generate/export-contact")
-def export_contact(body: ContactBody, studio: Studio = Depends(get_studio)) -> Response:
+def export_contact(
+    body: ContactBody,
+    studio: Studio = Depends(get_studio),
+    registry: Registry = Depends(get_registry),
+) -> Response:
     """The chosen pictures on one PNG, each with its prompt and seed under it."""
     chosen = studio.generate.with_tags([studio.generate.image(i) for i in body.ids])
     png, _ = contact_sheet(
         chosen,
-        source=studio.folder.name,
+        source=registry.name_of(studio),
         columns=body.columns,
         tile=body.tile,
         caption=body.caption,
@@ -472,10 +482,12 @@ def export_contact(body: ContactBody, studio: Studio = Depends(get_studio)) -> R
 
 @router.post("/generate/export-folder")
 def export_to_folder(
-    body: FolderExportBody, studio: Studio = Depends(get_studio)
+    body: FolderExportBody,
+    studio: Studio = Depends(get_studio),
+    registry: Registry = Depends(get_registry),
 ) -> dict[str, object]:
     chosen = studio.generate.with_tags([studio.generate.image(i) for i in body.ids])
-    return dict(export_folder(chosen, body.folder, source=studio.folder.name))
+    return dict(export_folder(chosen, body.folder, source=registry.name_of(studio)))
 
 
 class CharacterQueueBody(QueueBody):

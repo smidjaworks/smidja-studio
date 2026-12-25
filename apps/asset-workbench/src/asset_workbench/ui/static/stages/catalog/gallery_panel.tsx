@@ -4,7 +4,8 @@
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
-import { folderName, sizeText } from "../../lib/format.js";
+import { sizeText } from "../../lib/format.js";
+import { gameNameAt } from "../../shared/game_names.js";
 import { Facts } from "../../ui/facts.js";
 import type { Fact } from "../../ui/facts.js";
 import { TextField } from "../../ui/fields.js";
@@ -35,7 +36,7 @@ type GalleryWays = {
 // Its size, what it is a link to, and where it came from.
 function factsOf(link: GalleryRef, entry: LibraryEntry | undefined): Fact[] {
   const size = entry ? sizeText(entry.width, entry.height) : "";
-  const from = link.kind === "frameset" ? folderName(link.project) : entry?.project || (entry?.render_id ? t("a render") : t("kept in assets"));
+  const from = link.kind === "frameset" ? gameNameAt(link.project) : entry?.project || (entry?.render_id ? t("a render") : t("kept in assets"));
   return [[t("size"), size || null, { mono: true }], [t("kind"), link.kind === "frameset" ? t("frame set") : t("picture in assets")],
     [t("where it came from"), from, { wide: true }]];
 }

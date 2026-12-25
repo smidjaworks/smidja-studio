@@ -5,7 +5,8 @@ from __future__ import annotations
 import re
 
 import pytest
-from conftest import post_json, problems_beyond_no_project
+from conftest import open_game, post_json, problems_beyond_no_project
+from export.test_godot_sync import _godot
 from playwright.sync_api import expect
 
 from e2e.conftest import choose_pipeline, open_assets, open_stage, open_tab, step
@@ -123,3 +124,18 @@ def test_a_prompt_hit_opens_the_prompts_place_on_that_prompt(workbench, page):
     expect(page.locator(".pitem[aria-selected='true'], .pitem.selected")).to_contain_text(
         "night wolf"
     )
+
+
+def test_a_godot_games_actions_stand_under_its_own_name(bare_workbench, page, tmp_path):
+    folder = _godot(tmp_path, "knight-quest")
+    entry = post_json(bare_workbench.base, "/projects/add", {"path": str(folder)})[1]
+    open_game(bare_workbench, entry["id"])
+    choose_pipeline(bare_workbench)
+    open_assets(page, bare_workbench)
+
+    page.keyboard.press("Control+k")
+    box = palette(page)
+    box.get_by_label("search everything").fill(">")
+    heads = box.locator(".cmdk-head")
+    expect(heads.filter(has_text="in knight-quest")).to_have_count(1)
+    expect(heads.filter(has_text="smidja")).to_have_count(0)

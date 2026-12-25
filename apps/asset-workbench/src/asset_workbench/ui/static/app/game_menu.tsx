@@ -26,7 +26,7 @@ export function shownGameOf(core: ShellCore): GameNamed | null {
   const { entries, studio } = core.projects;
   const entry = entries.find((one) => one.id === core.activeId);
   if (entry) return { id: entry.id, label: gameName(entry), path: entry.path };
-  return studio ? { id: CLI_ID, label: folderName(studio.folder), path: studio.folder } : null;
+  return studio ? { id: CLI_ID, label: folderName(studio.game_folder), path: studio.folder } : null;
 }
 
 // What an other game's row says: shown in a window already, or when it was last opened.

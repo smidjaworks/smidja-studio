@@ -33,10 +33,12 @@ _THUMB_NAME = re.compile(r"^[0-9a-f]{20}\.(jpg|png)$")
 
 @dataclass
 class _Seen:
-    """What one walk has looked up: the known games' folders by id, and each item's state."""
+    """What one walk has looked up: the known games' folders by id, what those games are called,
+    and each item's state."""
 
     folders: dict[str, Path]
     states: dict[str, str] = field(default_factory=dict)
+    names: dict[Path, str] = field(default_factory=dict)
 
 
 class LineageService:
@@ -151,6 +153,17 @@ class LineageService:
             )
         return links
 
+    def _game_name(self, folder: Path, known: _Seen) -> str:
+        """The game at the work folder ``folder`` as the games list names it."""
+        if folder not in known.names:
+            studio = self._registry.studio_at(str(folder))
+            known.names[folder] = (
+                self._registry.name_of(studio)
+                if studio is not None
+                else self._registry.identity_of(folder, folder.name)[1]
+            )
+        return known.names[folder]
+
     def _shown(self, data: lineage.Walked, key: str, known: _Seen) -> dict[str, object]:
         node = data["nodes"][key]
         # The game's folder as it is now: the page names and opens the item by it. None for a
@@ -168,7 +181,7 @@ class LineageService:
             if node["kind"] == "frameset"
             else node["id"],
             "project": str(folder) if folder is not None else None,
-            "project_name": folder.name if folder is not None else None,
+            "project_name": self._game_name(folder, known) if folder is not None else None,
             # Whether the item is in the project open now, so the page can go to it in place.
             "here": bool(
                 folder is not None

@@ -5,6 +5,7 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { NO_EVENTS, useEvents } from "../shared/use_events.js";
+import { rememberGames } from "../shared/game_names.js";
 import { rememberGame } from "../shared/godot_model.js";
 
 export type ProjectEntry = api.ShownProject;
@@ -23,7 +24,7 @@ export function useProjects() {
   // Bumped when the history rail opens, so it shows what happened meanwhile (a tool's save, a job).
   const [eventsAsked, setEventsAsked] = useState(0);
   const refresh = () =>
-    api.projects.list().then((answer) => { setEntries(answer.entries); setHasEntries(true); }).catch(() => setHasEntries(true));
+    api.projects.list().then((answer) => { rememberGames(answer.entries); setEntries(answer.entries); setHasEntries(true); }).catch(() => setHasEntries(true));
   useProjectReads({ version, entryCount: entries.length, refresh, setClosed, setStudio, setHasFolder });
   // The activity log tells which build steps have been saved for the open frame set.
   const events = useEvents(!!studio, [version, eventsAsked, studio && studio.folder]);
