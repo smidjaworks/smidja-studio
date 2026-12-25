@@ -8,7 +8,9 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 )
 
 func TestTheAddressGivenWins(t *testing.T) {
@@ -60,5 +62,25 @@ func TestALockNobodyAnswersIsNotRunning(t *testing.T) {
 	os.WriteFile(filepath.Join(home, LockFile), []byte("not a port"), 0o644)
 	if _, err := Base(context.Background(), ""); !errors.Is(err, ErrNotRunning) {
 		t.Fatalf("bad lock: %v", err)
+	}
+}
+
+func TestAWorkbenchSlowToAnswerIsBusyNotStopped(t *testing.T) {
+	probeWait = 100 * time.Millisecond
+	t.Cleanup(func() { probeWait = 5 * time.Second })
+	let := make(chan struct{})
+	workbench := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-let }))
+	defer workbench.Close()
+	defer close(let) // first, so the server's close does not wait on the request
+	home := t.TempDir()
+	t.Setenv("WORKBENCH_URL", "")
+	t.Setenv("ASSET_WORKBENCH_HOME", home)
+	address, _ := url.Parse(workbench.URL)
+	if err := os.WriteFile(filepath.Join(home, LockFile), []byte(address.Port()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err := Base(context.Background(), "")
+	if !errors.Is(err, ErrBusy) || errors.Is(err, ErrNotRunning) || !strings.Contains(err.Error(), address.Port()) {
+		t.Fatalf("%v", err)
 	}
 }

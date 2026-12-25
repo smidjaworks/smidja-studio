@@ -157,7 +157,9 @@ A model never names coordinates.
 The address is looked up again on every call, so a workbench started again on a new port is found:
 1. `--url`, or `WORKBENCH_URL`, when given;
 2. else `desktop.lock` in the workbench home (`ASSET_WORKBENCH_HOME`, else `~/.asset-workbench`),
-   if a workbench answers `settings.json` there. This is the desktop app's lock, written by
+   if a workbench answers `settings.json` there within 5 s. One that is there and takes longer is
+   refused as busy (*did not answer in time; it may be busy: try again in a moment*), not as not
+   running. This is the desktop app's lock, written by
    `desktop.py` (`desktop.lock_path`).
 
 `task run` keeps the lock too while its window is open (`scripts/run-window.py`), unless an installed
