@@ -3,6 +3,7 @@
 // of a render. Pure.
 
 import { clamp, pad } from "../../lib/format.js";
+import type { Unread } from "../../lib/hooks.js";
 import { paramOverrides } from "../../shared/render_params.js";
 import type { Prompt, Slot, SlotPicture, Source } from "../generate_sources.js";
 import type { Overrides } from "../generate_track.js";
