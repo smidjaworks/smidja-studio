@@ -506,6 +506,9 @@ PROJECT = re.compile(r"^((?:apps|tools|libs|schemas)/[^/]+)/(.*)$")
 # The scripts asset-workbench's core tests load (test_affected.py, test_release.py, ...).
 TESTED_SCRIPTS = re.compile(r"^scripts/(affected-tests|docker_tests|release|site-publish)\.py$")
 
+# And those its ui tests load (test_design_system.py).
+DESIGN_SCRIPTS = re.compile(r"^scripts/design-(tokens|system-artifact)\.py$")
+
 # The guide asset-workbench serves (docs/guide/README.md): what it is built from or built into.
 GUIDE_BUILT = re.compile(r"^docs/guide/(src|html)/")
 
@@ -664,6 +667,9 @@ def _plan_path(runs, notes, path, full):
         return
     if TESTED_SCRIPTS.match(path):
         _areas(runs, WB, {"core"})
+        return
+    if DESIGN_SCRIPTS.match(path):
+        _areas(runs, WB, {"ui"})
         return
     if IGNORED.search(path) and not PROMPT_FILES.search(path):
         return

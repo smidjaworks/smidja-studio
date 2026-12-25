@@ -363,7 +363,7 @@ def test_pruning_lists_and_removes_only_when_told(
         return subprocess.CompletedProcess(cmd, 0)
 
     monkeypatch.setattr(docker_tests, "docker_ready", lambda: True)
-    monkeypatch.setattr(docker_tests, "_checkouts", lambda: [])
+    monkeypatch.setattr(docker_tests, "_checkouts", list)
     monkeypatch.setattr(docker_tests, "_venvs_volumes", lambda: {left: "", "other": ""})
     monkeypatch.setattr(docker_tests.subprocess, "run", record)
     assert docker_tests.main(["--prune"]) == 0
