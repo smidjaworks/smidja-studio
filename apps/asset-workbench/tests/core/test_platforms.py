@@ -43,6 +43,7 @@ def _asks(tree: ast.AST) -> list[str]:
     return found
 
 
+@pytest.mark.guard
 def test_only_the_platforms_package_asks_which_system_this_is():
     wrong = []
     for path in sorted(SRC.rglob("*.py")):
@@ -53,6 +54,7 @@ def test_only_the_platforms_package_asks_which_system_this_is():
     assert not wrong, "ask asset_workbench.platforms instead (ADR 0010):\n" + "\n".join(wrong)
 
 
+@pytest.mark.guard
 def test_only_workbench_fs_compares_paths_and_reads_typed_ones():
     # A migration stays as it was when it ran.
     files = (p for p in sorted(SRC.rglob("*.py")) if "migrations" not in p.parts)

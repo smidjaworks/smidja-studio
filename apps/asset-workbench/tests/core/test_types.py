@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.guard
+
 PIN = "1.40.2"
 HERE = Path(__file__).resolve()
 PROJECT = next(p for p in HERE.parents if (p / "pyproject.toml").is_file())

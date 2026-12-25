@@ -3,7 +3,9 @@ at a time takes the container, and what --failed keeps."""
 
 from __future__ import annotations
 
+import ast
 import importlib.util
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -11,9 +13,12 @@ from types import ModuleType
 
 import pytest
 
+pytestmark = pytest.mark.page
+
 SCRIPTS = Path(__file__).resolve().parents[4] / "scripts"
 WB = "apps/asset-workbench"
-PAGE = f"{WB}/src/asset_workbench/ui/static"
+SRC = f"{WB}/src/asset_workbench"
+PAGE = f"{SRC}/ui/static"
 
 
 def _load(name: str, file: str) -> ModuleType:
@@ -29,8 +34,8 @@ docker_tests = _load("docker_tests", "docker_tests.py")  # affected-tests import
 affected = _load("affected_tests", "affected-tests.py")
 
 
-def areas(*paths: str) -> set[str] | None:
-    return affected.plan(paths)[0].get(WB, set())
+def areas(*paths: str, full: bool = True) -> set[str] | None:
+    return affected.plan(paths, full)[0].get(WB, set())
 
 
 def test_every_module_of_the_page_is_known_to_some_area():
@@ -40,13 +45,178 @@ def test_every_module_of_the_page_is_known_to_some_area():
 
 
 def test_a_shared_module_picks_the_areas_of_the_places_that_import_it():
-    assert areas(f"{PAGE}/shared/replace_set.tsx") >= {"frames", "ui"}
-    assert areas(f"{PAGE}/panels/level/split.tsx") == {"catalog", "export", "ui"}
-    assert areas(f"{PAGE}/stages/assets/assets.tsx") == {"gallery", "ui"}
+    assert areas(f"{PAGE}/shared/replace_set.tsx") >= {"frames", "page", "ui"}
+    assert areas(f"{PAGE}/panels/level/split.tsx") == {"catalog", "export", "page", "ui"}
+    assert areas(f"{PAGE}/stages/assets/assets.tsx") == {"gallery", "page", "ui"}
 
 
 def test_a_module_that_is_gone_picks_only_the_static_checks():
-    assert areas(f"{PAGE}/shared/no_such_module.tsx") == {"ui"}
+    assert areas(f"{PAGE}/shared/no_such_module.tsx") == {"page", "ui"}
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        f"{PAGE}/stages/assets/import_model.ts",
+        f"{PAGE}/stages/build/pack/pack_model.ts",
+        f"{PAGE}/style.css",
+        "docs/guide/html/help.json",
+    ],
+)
+def test_the_page_runs_only_the_regular_tests_that_read_it(path: str):
+    """Its places' regular tests are the server's; their browser tests come with --full."""
+    assert areas(path, full=False) == {"page", "ui"}
+    assert areas(path, f"{SRC}/features/frames/build_flow.py", full=False) == {
+        "frames",
+        "guard",
+        "page",
+        "ui",
+    }
+
+
+# How a test reads the page's files, or asks the server for one or for the built guide.
+READS_THE_PAGE = re.compile(
+    r"/ 'static'|ui/static|\bSTATIC\b|\bJSON_FILE\b|module_source\(|'/guide/|'/build-ui/"
+    r"|base \+ '/'|'/(?:app/)?[a-z_]+\.(?:js|css|svg)'"
+)
+
+
+def _names_mark(node: ast.AST, name: str) -> bool:
+    return f"pytest.mark.{name}" in ast.unparse(node)
+
+
+def _unmarked_readers(source: str) -> list[str]:
+    """The tests in ``source`` that read the page and lack the `page` mark; "the module" when what
+    reads it is shared (a constant, a helper) and nothing in the file has the mark."""
+    tree = ast.parse(source)
+    if any(isinstance(node, ast.Assign) and _names_mark(node, "page") for node in tree.body):
+        return []  # pytestmark: the whole file
+    marked = any(_names_mark(node, "page") for node in tree.body)
+    wrong: list[str] = []
+    for node in tree.body:
+        if isinstance(node, ast.Import | ast.ImportFrom) or not READS_THE_PAGE.search(
+            ast.unparse(node)
+        ):
+            continue
+        if isinstance(node, ast.FunctionDef) and node.name.startswith("test_"):
+            if not any(_names_mark(deco, "page") for deco in node.decorator_list):
+                wrong.append(node.name)
+        elif not marked:
+            wrong.append("the module")
+    return wrong
+
+
+def test_a_regular_test_that_reads_the_page_has_the_page_mark():
+    """Without it a change of the page alone skips the test."""
+    tests = SCRIPTS.parent / WB / "tests"
+    wrong = {
+        path.relative_to(tests).as_posix(): found
+        for path in tests.glob("*/test_*.py")
+        if path.parent.name not in ("ui", "atlas", "e2e")
+        and (found := _unmarked_readers(path.read_text(encoding="utf-8")))
+    }
+    assert wrong == {}
+
+
+def test_every_rule_of_the_table_is_the_first_to_know_some_file():
+    """One that matches nothing, or that a rule above always beats, is a rule nobody has."""
+    base = SCRIPTS.parent / SRC
+    files = [
+        path.relative_to(base).as_posix()
+        for path in base.rglob("*")
+        if path.is_file() and not {"compiled", "__pycache__"} & set(path.parts)
+    ]
+    rules = [pattern for patterns, _ in affected.SOURCE_AREAS for pattern in patterns]
+    first = {next((r for r in rules if re.match(r, file)), None) for file in files}
+    assert [rule for rule in rules if rule not in first] == []
+
+
+def test_a_server_module_picks_the_areas_that_import_it():
+    assert areas(f"{SRC}/studio.py") >= {"catalog", "core", "frames", "gallery", "make", "refine"}
+    assert areas(f"{SRC}/services/registry.py") >= {"core", "frames", "gallery", "make"}
+    # Reached through the package that passes its names on, and by a feature's own tests elsewhere.
+    assert "gallery" in affected.server_importers()["catalog/repository/library.py"]
+    assert affected.server_importers()["features/make/backgrounds.py"] >= {"frames", "make"}
+
+
+def test_the_narrow_rules_come_before_the_folders_they_sit_in():
+    assert areas(f"{SRC}/catalog/library_query.py") >= {"catalog", "gallery"}
+    assert areas(f"{SRC}/catalog/repository/tags.py") >= {"catalog", "frames", "gallery", "make"}
+    assert areas(f"{SRC}/features/make/backgrounds.py") >= {"frames", "gallery", "make"}
+
+
+@pytest.mark.parametrize("full", [False, True])
+def test_any_change_of_python_runs_the_tests_that_read_the_whole_source(full: bool):
+    for path in (
+        f"{SRC}/features/frames/build_flow.py",
+        "libs/sprite-workbench/src/sprite_workbench/crop.py",
+        "tools/frame-sizer/src/frame_sizer/cli.py",
+    ):
+        wanted = areas(path, full=full)
+        assert wanted is not None and "guard" in wanted, path
+        assert "guard" in affected.command(WB, wanted, True, full)[-1]
+    for path in (f"{PAGE}/lib/api.ts", f"{WB}/tests/frames/test_build.py"):
+        assert "guard" not in (areas(path, full=full) or set()), path
+
+
+def test_what_one_area_holds_runs_that_area_alone():
+    assert areas(f"{WB}/installer/build.ps1", f"{WB}/Taskfile.yml") == set()
+    assert areas(f"{WB}/branding/smidja-studio/anvil_sheet.py") == {"core"}
+    assert areas(f"{SRC}/platforms/linux.py") == {"core", "guard"}
+    assert areas(f"{SRC}/agent_words.py") >= {"core", "make"}
+    assert areas(f"{SRC}/audit/store.py") >= {"core", "gallery", "llm", "make", "refine"}
+
+
+def test_a_new_error_code_runs_what_reads_the_table_and_a_handler_every_area():
+    assert areas(affected.ERRORS) is None
+    assert affected.plan([affected.ERRORS], codes_only=True)[0][WB] == {"core", "ui", "guard"}
+    before = (SCRIPTS.parent / affected.ERRORS).read_bytes()
+    table = before.index(b"**STAGE_CODES,")
+    added = before[:table] + b'"new.code": ("name",),\n    ' + before[table:]
+    handler = before.replace(b"status_code=502", b"status_code=503")
+    assert added != before != handler
+    assert affected._without_codes(before) == affected._without_codes(added)
+    assert affected._without_codes(before) != affected._without_codes(handler)
+
+
+@pytest.mark.parametrize(
+    ("project", "file"),
+    [
+        ("libs/export-model", "src/export_model/schema/sheet.schema.json"),
+        ("libs/sprite-workbench", ".basedpyright/baseline.json"),
+        ("libs/workbench-agent", "uv.lock"),
+    ],
+)
+def test_whatever_changes_in_a_lib_runs_its_own_tests(project: str, file: str):
+    assert affected.plan([f"{project}/{file}"])[0].get(project, "not run") is None
+
+
+def test_the_licences_the_guide_prints_check_the_built_guide():
+    assert affected.docs_check([f"{SRC}/model_licences.json"])
+    assert affected.docs_check([f"{SRC}/model_catalog.json"]) == []
+
+
+def _steps(monkeypatch: pytest.MonkeyPatch, *paths: str, platform: str = "win32") -> list[str]:
+    monkeypatch.setattr(affected.sys, "platform", platform)
+    runs, _ = affected.plan(paths, full=False)
+    return [label for label, *_ in affected._test_steps(runs, False, paths, docker=True)]
+
+
+def test_the_windows_tests_run_only_for_a_change_they_can_notice(monkeypatch: pytest.MonkeyPatch):
+    label = f"{WB} windows"
+    assert label not in _steps(monkeypatch, f"{PAGE}/lib/api.ts")
+    assert label not in _steps(monkeypatch, f"{SRC}/features/frames/build_flow.py")
+    assert label in _steps(monkeypatch, f"{SRC}/services/updates.py")
+    assert label in _steps(monkeypatch, f"{WB}/{affected.windows_tests()[0]}")
+    assert label in _steps(monkeypatch, f"{WB}/uv.lock")
+
+
+def test_workbench_fs_is_tested_on_windows_too(monkeypatch: pytest.MonkeyPatch):
+    label, path = "libs/workbench-fs windows", "libs/workbench-fs/src/workbench_fs/windows.py"
+    assert label in _steps(monkeypatch, path)
+    assert label not in _steps(monkeypatch, path, platform="linux")
+    assert label not in _steps(monkeypatch, "libs/workbench-flags/uv.lock")
+    assert (SCRIPTS.parent / affected.FS / affected.FS_WINDOWS[-1]).is_file()
 
 
 def test_what_reaches_everything_still_runs_every_area():

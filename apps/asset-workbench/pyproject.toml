@@ -106,6 +106,8 @@ markers = [
     "windows: holds only on Windows; when the suite runs in Docker these run on the host (scripts/affected-tests.py)",
     "atlas: captures every place as frozen DOM for the design atlas, only with AW_ATLAS_OUT set (tests/atlas/)",
     "smoke: the browser tests every change runs, whatever its area (tests/e2e/core/test_smoke.py)",
+    "page: a regular test outside tests/ui/ that reads the page's files or the built guide; a change of either runs these and tests/ui/ (scripts/affected-tests.py)",
+    "guard: reads the whole source to hold a rule (the types, the import rules, the codes); any change of Python runs it, whatever its area (scripts/affected-tests.py)",
     "allow_problems: the page fixture does not require page.problems to be empty at the end (the test provokes errors on purpose)",
 ]
 

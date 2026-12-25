@@ -14,6 +14,7 @@ import ast
 import base64
 from pathlib import Path
 
+import pytest
 from conftest import ScriptedModel, get_json, post_json
 
 from prompt_forge import Reply
@@ -78,6 +79,7 @@ def _builds_from_forges(names: set[str]) -> set[str]:
     return hits | (names & FROM_THE_APP) | (names & {"prompt:forge.*"})
 
 
+@pytest.mark.guard
 def test_no_tool_turn_is_built_from_a_forge():
     modules = _modules()
     turns = {name for name, names in modules.items() if names & TOOL_TURNS}
@@ -89,6 +91,7 @@ def test_no_tool_turn_is_built_from_a_forge():
     )
 
 
+@pytest.mark.guard
 def test_only_the_known_modules_build_from_a_forge_and_none_of_them_runs_a_tool_turn():
     modules = _modules()
     builders = {name for name, names in modules.items() if _builds_from_forges(names)}

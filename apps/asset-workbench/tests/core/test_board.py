@@ -271,6 +271,7 @@ def test_a_board_holds_so_much_ink_and_leaves_the_rest_out(monkeypatch):
     assert [i["id"] for i in kept] == ["k0", "n"]
 
 
+@pytest.mark.page
 def test_every_kind_is_known_to_the_page_and_the_schema():
     # board.py's @kind cleaners, the page's KINDS (board/kinds.tsx) and the schema's enum name the same kinds.
     page = (STATIC / "panels" / "board" / "kinds.tsx").read_text(encoding="utf-8")

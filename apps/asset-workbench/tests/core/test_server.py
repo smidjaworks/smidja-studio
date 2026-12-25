@@ -398,6 +398,7 @@ def test_a_thumbnail_the_browser_holds_is_answered_without_a_body(workbench):
         assert again.status == 200
 
 
+@pytest.mark.page
 def test_every_module_the_page_imports_is_served(workbench):
     import posixpath
     import re
@@ -431,6 +432,7 @@ def test_the_pages_scripts_are_answered_before_any_route_and_hide_none():
     assert [path for path in paths if path.endswith((".js", ".js.map"))] == []
 
 
+@pytest.mark.page
 @pytest.mark.parametrize("path", ["/nope.js", "/lib/nope.js.map", "/nope.css"])
 def test_a_page_file_that_is_not_there_is_no_route(workbench, path):
     with pytest.raises(urllib.error.HTTPError) as caught:
@@ -631,6 +633,7 @@ def test_a_ui_format_export_is_refused_with_its_code(workbench, tmp_path):
     assert "Save (API Format)" in data["message"]
 
 
+@pytest.mark.page
 def test_the_logo_is_served_as_an_svg_and_the_page_uses_it_as_its_icon_and_title_mark(workbench):
     body, kind = get_bytes(workbench.base, "/logo.svg")
     assert kind == "image/svg+xml" and body.startswith(b"<svg")

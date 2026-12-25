@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import pytest
+
 from asset_workbench import gallery, media
 from asset_workbench.catalog import library_query, tag_rules
 from asset_workbench.services import comfy_service
 
 
+@pytest.mark.page
 def test_the_page_s_media_json_is_written_from_the_records():
     assert media.JSON_FILE.read_text(encoding="utf-8") == media.json_text(), (
         "lib/media.json is stale: "

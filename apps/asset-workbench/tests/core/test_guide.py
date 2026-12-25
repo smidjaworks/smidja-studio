@@ -8,6 +8,8 @@ import json
 import pytest
 from conftest import get_bytes, raw_status
 
+pytestmark = pytest.mark.page
+
 
 def test_a_docs_page_is_served_with_what_it_links_to(workbench):
     page, content_type = get_bytes(workbench.base, "/guide/docs/app-generate.html")

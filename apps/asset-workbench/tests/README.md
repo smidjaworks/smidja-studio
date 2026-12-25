@@ -75,11 +75,21 @@ the areas' browser tests too. A change that breaks a browser test it did not edi
 caught only by `--all`, which runs everything before `main` moves: while working on the page, run
 the browser files of what you change by name (below).
 
+Two marks cut across the areas. `page` is on a regular test outside `tests/ui/` that reads the
+page's files or the built guide: a changed page file runs those and `tests/ui/`, since no other
+regular test can notice it (`--full` runs its places' areas too). A test that reads the page
+without the mark fails `core/test_affected.py`. `guard` is on the tests that read the whole source
+to hold a rule (the types, the import rules, the error codes, the inline prompts): any change of
+Python, a lib's or a tool's too, runs them, whatever its area. Give a new such test the mark.
+
 After a run that failed, `--run --failed` reruns only the tests that did (pytest's `--lf`; its
 cache is kept in the checkout's Docker volume), so a flake or a fix does not cost the whole run
 again. It says the failures are gone, not that the change is whole.
 
-The table in that script maps source paths to areas, from the code maps in `docs/spec/sections/`.
+The table in that script maps source paths to areas, from the code maps in `docs/spec/sections/`,
+and a Python module adds the areas whose features or regular tests import it (`server_importers`),
+so a rule says only what the imports do not show. `core/test_affected.py` fails on a rule that
+matches no file, or none that a rule above it does not take first.
 A page module it does not name is followed through the page's imports to the places that use it,
 whose areas run; `core/test_affected.py` fails when a module reaches none. Any other path it does
 not know runs every area. Run the whole suite once, before fast-forwarding `main`.
@@ -96,8 +106,9 @@ tree into it (tracked and untracked files, not ignored ones), so nothing on the 
 written; uv's, Go's and npm's caches stay in the volume `smidja-tests-cache`, and the venvs, pytest's
 cache and the compiled Python in one volume per
 checkout, `smidja-tests-venvs-<hash of its path>`, so worktrees on different lockfiles never
-re-sync each other's venvs mid-run (`docker volume rm` them to start clean; a removed worktree's
-volume is left behind until then). The browser there is Playwright's
+re-sync each other's venvs mid-run (`docker volume rm` one to start clean). A removed worktree's
+volume is left behind: `task docker:prune` (`python scripts/docker_tests.py --prune`) lists those
+whose checkout is gone, and `-- --remove` removes them. The browser there is Playwright's
 own Chromium, linked as `chromium` on the PATH, where `find_browser` looks. Its fonts are not
 Windows', and its timing differs: a test that reads the page right after the server answers
 (before the page has drawn the answer) fails there first, so wait for what the page shows.
@@ -110,8 +121,12 @@ helpers in `scripts/docker_tests.py`.
 
 A test that holds only on Windows (a `.exe`, the setup's processes) is marked
 `@pytest.mark.windows`. In the container the run is `-m "... and not windows"`, and the
-`windows` group runs on the host after it. `--host` runs everything on the host, as before.
-Without a Docker engine `affected-tests.py --run` runs nothing and says so (start Docker, or
+`windows` group runs on the host after it when the change is one it can notice: the app runs
+whole, or `services/updates.py`, `platforms/` or a file with such a test changed
+(`WINDOWS_SOURCES`). workbench-fs has a Windows half as well, which the container never runs: on
+Windows, a change that runs its tests runs `tests/test_system.py` on the host after them.
+`--host` runs everything on the host, as before.
+Without a Docker engine both scripts run nothing and say so (start Docker, or
 pass `--host`): a host run nobody asked for opens hundreds of loopback connections a minute,
 enough for Windows to run out of sockets (WinError 10055) under whatever else is running.
 
@@ -163,7 +178,7 @@ never imports an area, except the few `ROOTS` that wire them together (`web/app`
 `server`, `studio`, `__init__`); an area imports another only along an `ALLOWED` edge, which says
 why and may not close a cycle; a route never imports another route; a `_name` stays in its module.
 `uv run python tests/core/test_boundaries.py` prints how many modules each side has and the
-imports between them. `affected-tests.py` runs it for any change to the source.
+imports between them. `affected-tests.py` runs it for any change of Python (the `guard` mark).
 
 ### A new area
 

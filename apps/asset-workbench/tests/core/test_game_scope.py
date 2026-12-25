@@ -8,6 +8,7 @@ import re
 import urllib.request
 from pathlib import Path
 
+import pytest
 from conftest import board_change, get_answer, get_json, note, post_json, put_op, raw_status
 
 from asset_workbench.services.registry import Registry
@@ -134,6 +135,7 @@ def test_a_game_route_without_the_prefix_is_refused_and_a_route_of_no_game_is_no
     assert get_answer(bare_workbench.base, "/projects.json")[0] == 200
 
 
+@pytest.mark.guard
 def test_nothing_asks_for_an_open_game():
     """Every reader takes the request's game (``Registry.current``); the registry keeps no
     open game for every window (ADR 0009, step 4)."""
@@ -182,6 +184,7 @@ GAME_ADDRESS = re.compile(
 )
 
 
+@pytest.mark.guard
 def test_every_address_written_into_an_answer_goes_through_the_helper():
     """Routes keep their paths (decorators and route lists are no answer); an address the server
     writes for the page is built by ``game_scope.address``, so it names the request's game."""

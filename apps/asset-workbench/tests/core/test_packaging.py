@@ -23,6 +23,8 @@ def _git(*args: str) -> list[str]:
     return found.stdout.split("\n")
 
 
+@pytest.mark.guard
+@pytest.mark.page
 def test_every_tracked_source_file_the_gitignore_names_is_shipped_as_an_artifact():
     tracked = [name for name in _git("ls-files", "src") if name]
     if not tracked:

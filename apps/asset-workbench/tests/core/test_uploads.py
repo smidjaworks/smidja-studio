@@ -37,6 +37,7 @@ def _reason(registry, name: str, data: bytes) -> Reason:
     return caught.value.reason
 
 
+@pytest.mark.page
 def test_the_registries_take_what_the_storage_keeps_and_the_page_offers():
     pictures = uploads.MEDIA.only(media="image")
     sounds = uploads.MEDIA.only(media="audio")

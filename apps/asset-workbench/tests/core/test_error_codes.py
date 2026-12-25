@@ -7,6 +7,7 @@ import ast
 import string
 from pathlib import Path
 
+import pytest
 import yaml
 
 import animation_builder
@@ -16,6 +17,8 @@ import sprite_cleaner
 import sprite_packer
 import sprite_workbench
 from asset_workbench.web.errors import CODES
+
+pytestmark = pytest.mark.guard
 
 APP = Path(__file__).resolve().parents[2]
 SOURCES = (

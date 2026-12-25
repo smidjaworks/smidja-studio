@@ -21,6 +21,10 @@ from collections import defaultdict
 from fnmatch import fnmatch
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.guard
+
 SRC = Path(__file__).resolve().parents[2] / "src" / "asset_workbench"
 PACKAGE = "asset_workbench"
 

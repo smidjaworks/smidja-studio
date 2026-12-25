@@ -6,6 +6,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from asset_workbench import board
 
 KINDS_TSX = Path(board.__file__).parent / "ui" / "static" / "panels" / "board" / "kinds.tsx"
@@ -17,6 +19,7 @@ def _page_kinds() -> list[str]:
     return re.findall(r"^  ([a-z]+): \{", body, re.M)
 
 
+@pytest.mark.page
 def test_the_server_and_the_page_know_the_same_kinds():
     assert sorted(board.KINDS) == sorted(_page_kinds())
 

@@ -103,6 +103,7 @@ def test_rows_from_before_the_schema_are_read_in_their_current_shape(tmp_path):
     ]
 
 
+@pytest.mark.page
 def test_every_kind_has_a_shape_on_the_activity_rail():
     source = RAIL.read_text(encoding="utf-8")
     start = source.index("= {", source.index("const SHAPES"))

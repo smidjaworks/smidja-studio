@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 from conftest import get_json
 
@@ -62,6 +63,7 @@ def test_the_game_export_is_offered_the_sheet_engines_and_adds_plain(workbench):
     assert [e["label"] for e in listed] == ["Godot", "Unity"]
 
 
+@pytest.mark.page
 def test_the_pack_dialog_offers_what_sprite_packer_writes():
     # pack_model.ts keeps its own list (the dialog draws before any answer); it may not drift.
     pack_model = (
