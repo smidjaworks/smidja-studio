@@ -64,11 +64,13 @@ export class SyncedDoc<D extends Doc> {
   private tries = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private status: SyncStatus = "saved";
-  private settled: Array<() => void> = [];
+  private refusal: unknown = null;
+  private settled: Array<{ resolve: () => void; reject: (refusal: unknown) => void }> = [];
   private readonly stopListening: () => void;
 
   constructor(private readonly options: SyncedOptions<D>) {
     this.stopListening = listen((event) => this.hear(event));
+    addEventListener("pagehide", this.keepUnsent);
   }
 
   // The document as it is kept, with what this page had not sent yet put back on.
@@ -85,12 +87,12 @@ export class SyncedDoc<D extends Doc> {
     if (this.status === "saved" && local && local !== this.base) this.setStatus("saving");
   }
 
-  // What differs from the base, sent; nothing while a batch is out or after a refusal.
+  // What differs from the base, sent; nothing while a batch is out (it is kept for a reload all the
+  // same) or after a refusal.
   push(): void {
     const local = this.options.local();
-    if (!this.base || !local || this.sending || this.status === "failed") return;
-    const ops = diffOps(this.base, local, this.options.shape);
-    savePending(this.storeKey(), ops);
+    const ops = this.keepUnsent();
+    if (!this.base || !local || !ops || this.sending) return;
     if (!ops.length) { this.settle(); return; }
     const batch: Batch = { v: 1, client: CLIENT, seq: nextSeq(), ops };
     this.sending = { batch, expected: applyOps(this.base, ops, this.options.shape).doc, revBefore: this.rev };
@@ -98,11 +100,13 @@ export class SyncedDoc<D extends Doc> {
     this.transmit();
   }
 
-  // Everything sent and kept (an export waits for it).
+  // Everything sent and kept (an export waits for it); rejected with the refusal when the server
+  // refused a change, until `reload()`.
   flush(): Promise<void> {
     this.push();
+    if (this.status === "failed") return Promise.reject(this.refusal);
     if (!this.sending && this.status !== "saving") return Promise.resolve();
-    return new Promise((resolve) => this.settled.push(resolve));
+    return new Promise((resolve, reject) => this.settled.push({ resolve, reject }));
   }
 
   // While offline: send the batch now rather than after the pause.
@@ -127,6 +131,7 @@ export class SyncedDoc<D extends Doc> {
   // The page lets go: what is not sent yet goes now, and nothing more is heard.
   close(): void {
     this.stopListening();
+    removeEventListener("pagehide", this.keepUnsent);
     this.push();
   }
 
@@ -135,6 +140,16 @@ export class SyncedDoc<D extends Doc> {
   private storeKey(): string {
     return `sync.pending.${this.scope}.${this.options.key}`;
   }
+
+  // What the server has not kept yet, a batch on its way included, put by for a reload; null before
+  // the first read and after a refusal. Heard as the page goes too, for a change not yet sent.
+  private readonly keepUnsent = (): Op[] | null => {
+    const local = this.options.local();
+    if (!this.base || !local || this.status === "failed") return null;
+    const ops = diffOps(this.base, local, this.options.shape);
+    savePending(this.storeKey(), ops);
+    return ops;
+  };
 
   private setStatus(status: SyncStatus): void {
     this.status = status;
@@ -151,7 +166,7 @@ export class SyncedDoc<D extends Doc> {
     if (this.status !== "failed") this.setStatus("saved");
     const waiting = this.settled;
     this.settled = [];
-    for (const resolve of waiting) resolve();
+    for (const each of waiting) { if (this.status === "failed") each.reject(this.refusal); else each.resolve(); }
   }
 
   private transmit(): void {
@@ -182,6 +197,7 @@ export class SyncedDoc<D extends Doc> {
       return;
     }
     this.sending = null;
+    this.refusal = error;
     this.setStatus("failed");
     this.options.onError(error);
     this.settle();

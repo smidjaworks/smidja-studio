@@ -162,10 +162,57 @@ def test_a_change_not_sent_is_put_back_after_a_reload(workbench, page):
     )
     page.keyboard.press("n")
     expect(page.locator(".bd-saved")).to_have_text("offline · kept, retrying")
+    # One made while the first is being retried is kept with it.
+    page.keyboard.press("Escape")
+    page.keyboard.press("n")
+    expect(page.locator(".bd-note")).to_have_count(3)
     page.unroute(re.compile(r".*/board/boards/1\.json$"))
     page.reload()
-    expect(page.locator(".bd-note")).to_have_count(2)
-    board_until(workbench.base, lambda b: len(b["items"]) == 2)
+    expect(page.locator(".bd-note")).to_have_count(3)
+    board_until(workbench.base, lambda b: len(b["items"]) == 3)
+
+
+def test_what_is_not_sent_is_put_by_and_a_flush_says_a_refusal(workbench, page):
+    page.goto(workbench.base + "/#/board")
+    answer = page.evaluate(
+        """async () => {
+          const { SyncedDoc } = await import('/lib/sync/synced_doc.js');
+          const { ServerError } = await import('/lib/api.js');
+          const key = 'test.pending';
+          const ids = () => Object.entries(localStorage).filter(([name]) => name.includes(key))
+            .flatMap(([, kept]) => JSON.parse(kept).map((op) => op.id));
+          const open = async (send) => {
+            let local = null;
+            const wire = { read: async () => ({ doc: { items: [] }, rev: 0, scope: 'g' }), send };
+            const doc = new SyncedDoc({ key, shape: { collections: ['items'] }, wire, local: () => local,
+              onLocal: (next) => { local = next; }, onStatus: () => {}, onError: () => {} });
+            local = await doc.start();
+            return { doc, set: (...names) => { local = { items: names.map((id) => ({ id })) }; } };
+          };
+          // While a batch is out, and as the page goes.
+          const slow = await open(() => new Promise(() => {}));
+          slow.set('a'); slow.doc.push();
+          slow.set('a', 'b'); slow.doc.push();
+          const whileSending = ids();
+          slow.set('a', 'b', 'c'); dispatchEvent(new Event('pagehide'));
+          const goingAway = ids();
+          slow.doc.close();
+          for (const name of Object.keys(localStorage)) if (name.includes(key)) localStorage.removeItem(name);
+          // Refused: the flush waiting for it, and one asked after.
+          const no = () => Promise.reject(new ServerError(400, { code: 'x', message: 'no', params: {} }));
+          const refused = await open(no);
+          refused.set('a');
+          const flushes = [];
+          for (let n = 0; n < 2; n += 1) flushes.push(await refused.doc.flush().then(() => 'kept', () => 'refused'));
+          refused.doc.close();
+          return { whileSending, goingAway, flushes };
+        }"""
+    )
+    assert answer == {
+        "whileSending": ["a", "b"],
+        "goingAway": ["a", "b", "c"],
+        "flushes": ["refused", "refused"],
+    }
 
 
 def test_the_board_shown_removed_in_another_window_gives_way_with_a_toast(workbench, page):
