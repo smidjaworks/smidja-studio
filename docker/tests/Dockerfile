@@ -46,6 +46,10 @@ RUN ln -s /ms-playwright/chromium-*/chrome-linux*/chrome /usr/local/bin/chromium
 COPY --from=golang:1.27.3-bookworm /usr/local/go /usr/local/go
 ENV PATH=/usr/local/go/bin:$PATH     GOPATH=/cache/go     GOMODCACHE=/cache/go/mod     GOCACHE=/cache/go/build     GOFLAGS=-modcacherw     GOTOOLCHAIN=local     WORKBENCH_MCP_E2E=1
 
+# What a run fetches through npx (Redocly and openapi-typescript, for the API's types) is kept
+# beside them. npx still asks the registry which version that is.
+ENV npm_config_cache=/cache/npm
+
 # The projects' Python (.python-version), so a run does not download it.
 RUN uv python install 3.11
 
