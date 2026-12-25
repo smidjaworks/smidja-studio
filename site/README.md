@@ -103,14 +103,15 @@ task site:publish -- --dry-run      # build the commit, push nothing
 ```
 
 Run by hand, when the owner wants it; no GitHub Actions workflow builds or publishes anything.
-It publishes a commit, so it refuses while the checkout has uncommitted changes, and while the
-guide's copy here is not what `docs/guide/build.py` writes (`--check`). The site has no build
-step: what goes out is this folder less this README and caches, plus `.nojekyll` so GitHub serves
-the files as they are. `gh-pages` holds only that, one commit per publish named after the commit
+It publishes a commit, so it refuses while this folder or `docs/guide/` has uncommitted changes,
+and while the guide's copy here is not what `docs/guide/build.py` writes (`--check`). The site has
+no build step: what goes out is this folder as the last commit holds it, less this README, plus
+`.nojekyll` so GitHub serves the files as they are. What git ignores here never goes out. `gh-pages` holds only that, one commit per publish named after the commit
 it came from; the checkout and `main` are not touched, and the same site again pushes nothing.
 
 Once, after the first publish: the repository's Settings › Pages › Build and deployment ›
 Source: Deploy from a branch, `gh-pages`, `/ (root)`. The address is
 `https://smidjaworks.github.io/smidja-studio/`; every link on the page is relative, so it works
-there. A domain later is the same setting's Custom domain, whose `CNAME` file on the branch each
+there. Only `og:image` and `og:url` in `index.html` spell it out, since what draws a link's preview
+takes no relative address: a domain changes both. A domain later is the same setting's Custom domain, whose `CNAME` file on the branch each
 publish keeps.

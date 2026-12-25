@@ -7,12 +7,15 @@ Two suites, kept apart on purpose.
 | regular | `tests/`     | the library and the server over HTTP, with a fake LLM and a fake ComfyUI | no              | seconds         |
 | e2e     | `tests/e2e/` | the real page in Chrome or Edge, the way a person uses it                | yes             | tens of seconds |
 
+They run in Docker, one run at a time, from the root of the repository
+([below](#in-docker-and-the-windows-group)); what follows the project is pytest's:
+
 ```powershell
-uv run pytest -n 2                 # both, on two workers
-uv run pytest --ignore=tests/e2e   # regular only (or: -m "not e2e")
-uv run pytest tests/e2e            # e2e only (or: -m e2e)
-uv run pytest -n 2 -m frames       # one area, regular and e2e
-uv run pytest -n 2 -m "make or refine"
+python scripts/docker_tests.py apps/asset-workbench -n 2                 # both, on two workers
+python scripts/docker_tests.py apps/asset-workbench --ignore=tests/e2e   # regular only (or: -m "not e2e")
+python scripts/docker_tests.py apps/asset-workbench tests/e2e            # e2e only (or: -m e2e)
+python scripts/docker_tests.py apps/asset-workbench -n 2 -m frames       # one area, regular and e2e
+python scripts/docker_tests.py apps/asset-workbench -n 2 -m "make or refine"
 ```
 
 Anything under `tests/e2e/` is marked `e2e` automatically, and every test is marked with its
@@ -26,7 +29,7 @@ another and a few long browser tests do not hold the run's end. In Docker on fou
 whole suite took 26.6 minutes before the page-load fixes below (2026-11-06) and 13.4 after. Each test has its own server on a free port
 and its own home, so the workers do not share anything.
 A browser test that fails under xdist and passes alone is timing under load, not a
-regression: rerun it alone (`uv run pytest path::test`) before chasing it, and fix the wait.
+regression: rerun it alone (`python scripts/docker_tests.py apps/asset-workbench path::test`) before chasing it, and fix the wait.
 A `ConnectionResetError` (or a read that hangs) on an answer over 64 KB is this machine's
 antivirus filtering HTTP on loopback when the server closes right after writing; `conftest.py`
 installs a urllib opener that leaves the closing to the client, as a browser does
@@ -107,7 +110,8 @@ helpers in `scripts/docker_tests.py`.
 
 A test that holds only on Windows (a `.exe`, the setup's processes) is marked
 `@pytest.mark.windows`. In the container the run is `-m "... and not windows"`, and the
-`windows` group runs on the host after it. `--host` runs everything on the host, as before.
+`windows` group runs on the host after it. `--host` runs everything on the host
+(`uv run pytest` in the project's folder).
 Without a Docker engine `affected-tests.py --run` runs nothing and says so (start Docker, or
 pass `--host`): a host run nobody asked for opens hundreds of loopback connections a minute,
 enough for Windows to run out of sockets (WinError 10055) under whatever else is running.

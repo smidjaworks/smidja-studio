@@ -1102,8 +1102,8 @@ picture dropped from disk links to nothing.
 frameset}` out: how many of them each still uses, what `used:` finds; it changes nothing and is
 not in the audit trail), `assets/import` and `assets/import/check`: `{files: [{name,
 data}], tags?}` in, `{files: [{name, outcome: new|held|refused, kind?, id?, error?}]}` out, in the
-order sent; the check keeps nothing and is not in the audit trail), `gallery.py` (`library.json?q=&sort=&limit=&offset=`,
-`library/{facets,mark,remove,export,export-folder,thumb,image}`), `picture.py`
+order sent; the check keeps nothing and is not in the audit trail), `gallery.py` (`library.json` and
+`library/…`, the `Library` tag of the API schema), `picture.py`
 (`POST assets/picture/turn`, the quick turn; `assets/picture/edit`, `edit/keep`, `edit/close`,
 the edit page of one picture, see [edit](edit.md); `assets/picture/{id}/page.json` and
 `assets/picture/side`, its page; `assets/picture/measure`, `match`, match size), `looks.py` (`generate/likeness`,
@@ -1113,7 +1113,7 @@ file shown in the file manager: the pane's *show in folder*). `features/make/rou
 `backgrounds.json`, `prompts`).
 
 ## Code map
-- `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `use_import.ts` (with `import_model.ts`, `import_ask.ts`, `import_parts.tsx`, `import_dialog.tsx`), `assets_facets.tsx`, `assets_groups.tsx`, `assets_table.tsx` and `assets_columns.tsx` (the details view), `assets_pane.tsx` (the details pane), `assets_dialogs.tsx`, `remove_assets.tsx`, `assets_viewer.tsx` with `picture_sides.tsx`, `picture_colours.tsx`, `picture_sides_model.ts` and `use_picture_page.ts` (an asset opened)), `assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_looks.tsx` (with `gallery_look_tags.tsx`, a look's tags in its head), `gallery_sweeps.tsx`
+- `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `use_import.ts` (with `import_model.ts`, `import_ask.ts`, `import_parts.tsx`, `import_dialog.tsx`), `assets_facets.tsx`, `assets_groups.tsx`, `assets_table.tsx` and `assets_columns.tsx` (the details view), `assets_pane.tsx` (the details pane), `assets_dialogs.tsx`, `remove_assets.tsx`, `assets_viewer.tsx` with `picture_sides.tsx`, `picture_colours.tsx`, `picture_sides_model.ts` and `use_picture_page.ts` (an asset opened)), `static/stages/assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `static/stages/gallery_looks.tsx` (with `static/stages/gallery_look_tags.tsx`, a look's tags in its head), `static/stages/gallery_sweeps.tsx`
 - `static/shared/`: `assets_search.tsx` (the search box, filters, saved; its grammar `assets_search_model.ts`), `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
   `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx` (with `edit_tiles.tsx`, the result tiles, `pick_column.tsx`, a column of them to pick from, and `clip_hover.tsx`), `compare_view.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.tsx` (with `moves_picture.tsx`, `moves_canvas.ts`, `moves_canvas_view.tsx`, `moves_ask.tsx`, `moves_pick.tsx`, `moves_sheet.tsx`, `moves_assign.tsx`, `moves_model.ts`, `moves_row.tsx`, `moves_shared.tsx`, `moves_said.ts`) and `moves_seam.ts` (make moves)
 - Match size: `static/shared/match_size.tsx` (the dialog, `useMatch`), `match_size_side.tsx` (the
@@ -1122,7 +1122,8 @@ file shown in the file manager: the pane's *show in folder*). `features/make/rou
 - `features/gallery/`: `picture_turn.py` (the quick turn's steps and keep; the replace is
   `services/saves.py` `SaveFlow.replaced_picture`), `assets.py` (`AssetsService`), `importing.py` (`AssetsImport`: the kinds, the
   refusals, what each file became; the keeping is `services/saves.py` `SaveFlow.imported_files`), `looks.py`, `likeness_service.py`,
-  `lineage_service.py`, `tags.py`, `tag_suggest.py`, and the routes above under `routes/`; what
+  `lineage_service.py`, `tag_suggest.py`, and the routes above under `routes/`; tags are
+  `services/tag_service.py` (`TagService`), `routes/tags.py` and `catalog/repository/tags.py`; what
   likeness, looks and the tag suggestions ask the models is the model prompts
   `model_prompts/likeness/` and `model_prompts/tags/` (`docs/spec/model-prompts.md`)
 - `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,

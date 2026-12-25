@@ -248,7 +248,7 @@ names.
   changes the tie they already have rather than refusing ([agent tools](agent-tools.md)).
 - **A model** makes a character with `create_character`, a variation with `add_variation`, and
   tags characters, backgrounds, assets, saved prompts and library entries with `tag` (adds and
-  removes, never replaces; `list_tags` first). A name the catalog has among the bases, or among a
+  removes, or with `set` replaces; `list_tags` first). A name the catalog has among the bases, or among a
   base's variations, is refused (`catalog.name_taken`), as it is for the page: the check is the
   repository's (`refuse_name_taken`: spaces folded, any case, cut to `VARIATION_NAME_MAX`)
   ([agent tools](agent-tools.md)).
@@ -398,8 +398,8 @@ spelling is saved as the kept one.
 
 File: `catalog.sqlite3` in the open game's `.asset-workbench/` folder (`GameDatabase` in
 `services/catalog_database.py` picks it per call: the request's game, the one its address names,
-else the open one ([ADR 0009](../adr/0009-a-window-per-game.md)); work that outlasts a request pins
-its own game's file). With no game open it is the one in the workbench home
+else the home's ([ADR 0009](../adr/0009-a-window-per-game.md)); work that outlasts a request pins
+its own game's file). Outside any game it is the one in the workbench home
 (`~/.asset-workbench`, or beside the library a test points the server at), which also keeps every
 game's activity log for the landing calendar. Every file runs the same migrations. It is the one
 state file that is not JSON, because the data is
@@ -484,7 +484,7 @@ features/catalog/routes/catalog.py          the routes below: parse the request,
 Tables: `anim_types`, `templates`, `template_anims`, `characters`, `character_req`,
 `animations` (a character's or an asset's, a check that exactly one owner is set),
 `areas`, `layer_presets`, `layer_preset_layers`, `backgrounds`, `asset_types`, `assets`,
-`tags` (owner kind, owner id, tag; a tag is a row, below), `status_log`. Parents cascade to children that mean
+`tags` (a tag is a row, with a join table per kind of owner: *The game's tags*, below), `status_log`. Parents cascade to children that mean
 nothing alone (a character's animations, an area's backgrounds, a template's links);
 `template_id`, `variant_of` and an asset's `type_id` become null when what they point at is
 deleted. `status_log.owner_id` is deliberately not a foreign key: history outlives what it
@@ -504,8 +504,8 @@ the same request session as the catalog.
 
 - A prompt is unique by its text with case and spacing folded (`key`), enforced by the
   database. `position` orders newest first; `created` keeps the JSON library's microsecond stamp.
-- Tags have their own table (`prompt_tags`, cascade on delete) and not the shared `tags`,
-  because a catalog restore empties that one.
+- A prompt's tags are rows of the game's `tags`, linked through `prompt_tags` (cascade on delete;
+  *The game's tags*).
 - Search is `catalog/prompt_query.py` turned into SQL, no full-text index: words must all
   appear in the prompt, label, project or a tag; `tag:`, `project:` and `label:` terms match
   those fields, `-tag:` and `-project:` leave matches out, double quotes keep a phrase. Thousands
@@ -884,35 +884,9 @@ Verb-noun, bodies are pydantic models, failures are `KeyError` (404), `ValueErro
 `{"code", "message", "params", "errors"}` (`docs/spec/errors.md`). A save
 with an `id` updates and keeps every field the body leaves out; without one it creates.
 
-| Method | Path                                                                                                                                 | Does                                                                     |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| GET    | `/catalog.json`                                                                                                                      | everything, links told whether they resolve, and a summary               |
-| GET    | `/catalog/coverage.json`                                                                                                             | the matrix                                                               |
-| GET    | `/catalog/gaps.json`                                                                                                                 | the ordered gap list; `scope`, `priority`, `status` (repeatable)         |
-| GET    | `/catalog/history.json`                                                                                                              | one slot's, scene's, background's or asset's status changes              |
-| GET    | `/catalog/framesets.json`                                                                                                            | every known project with its frame sets, for the link picker             |
-| GET    | `/catalog/frameset/thumb`                                                                                                            | a frame set's first frame as a thumbnail; `project`, `name`, `w`         |
-| GET    | `/catalog/export`                                                                                                                    | `format` md\                                                             |
-| GET    | `/catalog/dump`                                                                                                                      | the whole catalog as JSON                                                |
-| POST   | `/catalog/restore`                                                                                                                   | replace it from a dump; refused over content without `X-Overwrite: 1`    |
-| POST   | `/catalog/{anim-types,templates,characters,areas,layer-presets,backgrounds,asset-types,assets,animations,scenes}/save` and `/remove` | create or update, and delete                                             |
-| POST   | `/catalog/characters/refs/update`                                                                                                    | the role or caption of pictures of a character's gallery                 |
-| POST   | `/catalog/animations/assign`                                                                                                         | a library sheet or animation as an anim type's, for the directions named |
-| POST   | `/catalog/relations/save`, `/catalog/relations/remove`                                                                               | a tie between two characters, made, changed (by `id`) or removed         |
-| POST   | `/catalog/anim-types/reorder`                                                                                                        | set the order                                                            |
-| POST   | `/catalog/apply-template`                                                                                                            | set a character's template, optionally clearing overrides                |
-| POST   | `/catalog/requirements/set`                                                                                                          | add, remove or default one requirement                                   |
-| POST   | `/catalog/layer-presets/apply`                                                                                                       | make an area's backgrounds from a preset                                 |
-| POST   | `/catalog/item-slots/save`, `/catalog/item-slots/remove`                                                                             | the game's slots                                                         |
-| POST   | `/catalog/characters/items/save`                                                                                                     | an item in one of a character's slots (none empties it)                  |
-| POST   | `/catalog/characters/variation`                                                                                                      | a new variation of a base, owning the types named, following the rest    |
-| GET    | `/story/overview.json`, `/story/quest.json`, `/story/map.json`, `/story/dialog.json`                                                 | the outline, one quest's card, the map, one dialog (the `Story` tag)     |
-| POST   | `/story/{acts,quests,steps,lines}/save`, `/remove`, `/reorder`; `/story/{relations,dialogs}/save`, `/remove`                         | the story's writes; a line is saved from its row of text                 |
-| POST   | `/story/steps/from-sentence`                                                                                                         | steps written by the writer's model; nothing saved                       |
-
-`/catalog/animations/save` takes `directions` to set a whole cell at once. The API schema
-(`schemas/workbench-api`) describes all of them (the `Catalog` tag), and its tests run the real
-app through them.
+The routes, their bodies and answers are the API schema's `Catalog` and `Story` tags
+([`schemas/workbench-api`](../../schemas/workbench-api/README.md)), and its tests run the real app
+through them. `/catalog/animations/save` takes `directions` to set a whole cell at once.
 
 ### Export
 
@@ -968,77 +942,14 @@ Every row in the matrix is 68px and every cell 48px with its direction squares a
 control is on the control scale (`--control-md`, 34px) with its label above, or on its left in a
 `FormRows` form (a character's, an area's); directions read in compass order (clockwise from up) everywhere.
 
-`stages/catalog/` (the modules do not import `panels/`; the layer test enforces it):
-
-| Module                   | Holds                                                                                                                  |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `state.ts`               | `useCatalog`: the data and the tab, held in the app because the row shows the tabs; every change reads it all again    |
-| `row.tsx`                | `CatalogTabs`, what the catalog's row holds                                                                            |
-| `catalog.tsx`            | the page under the row: the tab on show and the drawer being edited                                                    |
-| `coverage.tsx`           | the matrix, with role, must-only and hide-complete filters                                                             |
-| `cell_drawer.tsx`        | one cell: pick directions, set status, priority, frames, source, notes                                                 |
-| `cell_drawer_parts.tsx`  | the cell's compass, quick picks, numbers, files, make offer and stages                                                 |
-| `characters.tsx`         | the characters tab: the list and the form for the one chosen, its views                                                |
-| `character_list.tsx`     | the list: each base, its variations under it with their own ring, "+ a variation…"                                     |
-| `character_head.tsx`     | the form's head: portrait, name and facts, make ▾, the family strip, the views on a line of their own                  |
-| `family_strip.tsx`       | the family strip: a `VariationChip` for the base and each variation, "+ a variation…"                                  |
-| `variation_parts.tsx`    | `VariationChip` and `FollowsMark`                                                                                      |
-| `variation_model.ts`     | a family as the page reads it: the base and its variations, a row of the matrix, own / follows / not needed            |
-| `variation_details.tsx`  | a variation's details: its own (portrait, name, what is different, gallery, items) and what follows the base           |
-| `items_section.tsx`      | a character's items: a `SlotRow` per slot, written at once                                                             |
-| `sheets_variation.tsx`   | a variation's followed card, its not-needed row, and make its own / not needed / needed again                          |
-| `family_grid.tsx`        | sheets › the family: every one of a family against every slot                                                          |
-| `portrait_make.tsx`      | make ▾ under a saved portrait                                                                                          |
-| `item_parts.tsx`         | `SlotRow` and `ItemChip`: one of a character's slots and the item in it                                                |
-| `items_model.ts`         | what characters hold as the page reads it: the items a slot offers, who holds an item                                  |
-| `item_fields.tsx`        | an item's part of the asset drawer: the grip on its picture, slot, usually, layer, who holds it, give it to…           |
-| `setup_slots.tsx`        | Setup's item slots                                                                                                     |
-| `character_model.ts`     | the character form's draft, the body a save sends, the list's order, what it owes                                      |
-| `character_details.tsx`  | the details view: portrait and its *make* menu, identity, size, variant, tags                                          |
-| `character_requires.tsx` | the sprite size and what the character requires                                                                        |
-| `character_links.tsx`    | its references and the boards it came from                                                                             |
-| `gallery.tsx`            | the gallery view: filter chips, add or drop pictures, the grid of `GalleryTile`s                                       |
-| `gallery_panel.tsx`      | the gallery's `GalleryPanel` for the one picked, and its selection bar for several                                     |
-| `gallery_model.ts`       | the gallery's filters, counts, picking and writes                                                                      |
-| `backgrounds.tsx`        | the backgrounds tab (`background_areas.tsx`: an area's layers and form) and the areas-by-layers matrix coverage shows  |
-| `assets.tsx`             | the type tree and the asset table                                                                                      |
-| `item_drawer.tsx`        | a background's or an asset's editor                                                                                    |
-| `gaps.tsx`               | the gap list; the export dialog is in gaps_export.tsx                                                                  |
-| `gaps_export.tsx`        | the hand-off dialog: what it holds, how it is grouped, its preview                                                     |
-| `setup.tsx`              | animation types, templates, layer presets, backup and restore                                                          |
-| `link_field.tsx`         | the linked-file field (a portrait tile or one line) and the picker, frame sets grouped by project                      |
-| `portrait.ts`            | the library read once and shared, so a star shows everywhere at once                                                   |
-| `fields.tsx`             | what every form is made of: captioned field, status, priority, notes, tags, the asked remove, form actions             |
-| `directions.ts`          | make the directions a slot lacks, mirrored or edited from one it has: the plan, the runs and the writer                |
-| `directions_dialog.tsx`  | the dialog that draws it: its ask, views and clips steps                                                               |
-| `directions_runs.tsx`    | one direction's run in it: the view's seeds to pick, where the clip lands                                              |
-| `reel.tsx`               | a character's reel: its animations as tiles, the chosen one on a stage, on one clock                                   |
-| `reel_model.ts`          | what each direction shows, what is on the stage, the zooms, the readout and what stands off                            |
-| `sides.tsx`              | a character's sides: one animation, every direction laid out as the game is seen                                       |
-| `sides_model.ts`         | what each side shows, where it stands on the grid, its readout                                                         |
-| `sheets.tsx`             | a character's sheets: a card per anim type, a line per direction, the sheet and animation it points at                 |
-| `slot_player.tsx`        | the player on a slot: its file, status, sources and the ways on                                                        |
-| `lineup.tsx`             | the line-up: one animation, every character side by side, at true scale                                                |
-| `lineup_check.tsx`       | the line-up's height check: the floor and the table beside it                                                          |
-| `lineup_every.tsx`       | the line-up's every animation: a floor per anim type, a column per character                                           |
-| `lineup_head.tsx`        | the head either line-up view shows                                                                                     |
-| `lineup_model.ts`        | the line-up's rules: which slot shows, the middle pace, what is off, the order                                         |
-| `scenes.tsx`             | a character's scenes: slots animated together, with sound cues                                                         |
-| `sounds_view.tsx`        | a character's sounds: one row per action, its sounds and where they start, add…                                        |
-| `cell_sounds.tsx`        | an animation's sounds in its drawer: the frames with a tick where one starts                                           |
-| `sound_parts.tsx`        | + sound (files, library, generate…), the library's tracks to tick, a sound's row                                   |
-| `sounds_model.ts`        | a character's sounds as the page holds them: the draft list, adding files                                              |
-| `tag_rules.tsx`          | the auto-tag rules and *run on kept assets*                                                                            |
-| `game_export.tsx`        | export game assets: where and how, and exactly what would be written                                                   |
-| `relations.tsx`          | the relations tab: every character on one map, filter chips by kind, *tidy*, *relate two…*, the picked tie at the side |
-| `relations_view.tsx`     | a character's relations: ties grouped by kind, *relate to…* in place, the small map of hers                            |
-| `relation_graph.tsx`     | `RelationGraph`: character cards and the ties between them by kind, on the shared plane                                |
-| `relation_forms.tsx`     | *relate two…* and *relate to…* (`RelateForm`), the picked tie's editor (`TieEditor`)                                   |
-| `relation_model.ts`      | the kinds and their groups, how a tie is drawn and said, where a node stands                                           |
+The page's modules are `stages/catalog/`, and each says its own job in the comment it opens with:
+`state.ts` holds the data and the tab, `catalog.tsx` the page under the row, and the rest are a tab,
+a drawer or a view each, its rules in a `*_model.ts` beside it. They do not import `panels/`; the
+layer test enforces it.
 
 `shared/catalog_status.tsx` holds the statuses, `StatusTag` and `DirectionSquares`. Controls are
 the shared ones (`SelectBox`, `NumberField`, `TextField`, `Switch`, `TagEditor`, `.fseg`,
-`.fchip`, the dialog); see [`ui-components.md`](ui-components.md).
+`.fchip`, the dialog); see [`component-catalog.md`](component-catalog.md).
 
 ## Tests
 

@@ -12,8 +12,8 @@ description: >
 
 You turn "what's new" into `docs/demos/<slug>/scenario.yaml`, a file that
 `demo-record` can play without a person at the keyboard. The format is in
-`references/scenario-format.md`. Read it before you write. Selectors that are known to work
-are in `references/locators.md`.
+`references/scenario-format.md`. Read it before you write. Where to find selectors that work
+is in `references/locators.md`.
 
 Paths are relative to the repository root. `AGENTS.md` explains how the repo is laid out.
 asset-workbench (`apps/asset-workbench/`) is the only app with pages, so that is what a demo
@@ -36,8 +36,9 @@ shows. The command-line tools appear only through it.
 
 The user may give a range (`v5.0..HEAD`), a tag, or feature names. Without any of those:
 
-1. Run `git describe --tags --abbrev=0 --match "v*"` to find the last release tag, then
-   `git log --oneline <tag>..HEAD` and `git diff --stat <tag>..HEAD`. Run `git status` too,
+1. Run `git describe --tags --abbrev=0 --match "asset-workbench-v*"` to find the last release tag,
+   then `git log --oneline <tag>..HEAD` and `git diff --stat <tag>..HEAD`. When no tag matches,
+   take the commits of the last two weeks instead (`git log --oneline --since="2 weeks ago"`). Run `git status` too,
    because uncommitted work can be what the user wants to show. Ask about uncommitted work
    only if it would be the only thing in the demo.
 2. For each candidate, read the part of `apps/asset-workbench/README.md` that explains it,
@@ -92,7 +93,7 @@ Then decide what state the demo needs. The recorder starts from an **empty isola
 
 ## 4. Check before you hand over
 
-- Every target is in `references/locators.md`, in an e2e test, or in the page source you read.
+- Every target is in a guide run, in an e2e test, or in the page source you read.
 - Every scene has a caption or a card, and every wait has a timeout.
 - The YAML parses:
   `uv run --project apps/asset-workbench --with pyyaml python -c "import yaml,sys; yaml.safe_load(open(sys.argv[1], encoding='utf-8'))" <file>`.

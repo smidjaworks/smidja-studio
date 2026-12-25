@@ -1,6 +1,8 @@
 # ADR 0010: what is particular to an operating system sits behind one seam per project
 
-- **Status:** accepted (2026-12-20)
+- **Status:** accepted (2026-12-20), amended (2026-12-23: what systems differ in about files moved to
+  `workbench-fs`, and `platforms/` answers behind three interfaces, `programs`, `processes` and
+  `install`, [ADR 0011](0011-files-behind-workbench-fs.md))
 - **Deciders:** ppincak
 - **Touches:** `apps/asset-workbench` (a new base package `platforms/`; `features/core/editors.py`,
   `services/about.py`, `services/updates.py`; the page's `lib/shell.ts` and a new

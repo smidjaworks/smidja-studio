@@ -45,6 +45,12 @@ def test_a_shared_module_picks_the_areas_of_the_places_that_import_it():
     assert areas(f"{PAGE}/stages/assets/assets.tsx") == {"gallery", "ui"}
 
 
+def test_a_tools_command_line_checks_the_guide_that_names_its_options():
+    assert affected.docs_check(["tools/frame-picker/src/frame_picker/cli.py"])
+    assert affected.docs_check(["tools/frame-picker/examples/README.md"])
+    assert not affected.docs_check(["tools/frame-picker/tests/test_cli.py"])
+
+
 def test_a_module_that_is_gone_picks_only_the_static_checks():
     assert areas(f"{PAGE}/shared/no_such_module.tsx") == {"ui"}
 

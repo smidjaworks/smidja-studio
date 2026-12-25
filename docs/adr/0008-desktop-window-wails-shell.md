@@ -1,6 +1,8 @@
 # ADR 0008: the installed app is a window, a Wails shell over the Python server
 
-- **Status:** accepted (2026-12-03)
+- **Status:** accepted (2026-12-03), amended (2026-12-19: a window per game,
+  [ADR 0009](0009-a-window-per-game.md); 2026-12-20: the window builds on Linux too, its per-system parts in
+  files of their own, [ADR 0010](0010-os-specific-code-behind-platforms.md))
 - **Deciders:** ppincak
 - **Touches:** `apps/desktop-shell` (new: Go, Wails v3), `apps/asset-workbench` (`desktop.py`
   `--shell --port`, `features/core/routes/busy.py` new, the page's `lib/shell.ts` new and

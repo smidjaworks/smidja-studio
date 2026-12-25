@@ -525,7 +525,7 @@ def boundary_check(paths, runs):
 
 # What the guide is built from, what it is built into (html/ and the site's copy), and its build.
 DOCS_SOURCES = re.compile(
-    r"^(docs/guide/|site/docs/|site/assets/(docs|guide)/|site/style\.css$|tools/[^/]+/examples/"
+    r"^(docs/guide/|site/docs/|site/assets/(docs|guide)/|site/style\.css$|tools/[^/]+/(examples|src)/"
     r"|apps/asset-workbench/branding/smidja-studio/smidja-studio-logo\.svg$)"
 )
 

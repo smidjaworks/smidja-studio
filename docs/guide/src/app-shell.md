@@ -12,7 +12,7 @@ To take a game off the list, right-click its card and choose **remove from the l
 
 There is no rail of places yet, because every place belongs to a game.
 
-In the desktop app, clicking a card opens its game in this same window. Two games can still be open side by side, each in a window of its own: open the second one from [your game's menu](#your-games-menu). A card whose game already has a window says **window open**, and clicking it, or **show its window** in its right-click menu, brings that window to the front.
+In the desktop app, clicking a card opens its game in this same window. Two games can still be open side by side, each in a window of its own: open the second one from [your game's menu](#your-game-s-menu). A card whose game already has a window says **window open**, and clicking it, or **show its window** in its right-click menu, brings that window to the front.
 
 ### A game that moved
 

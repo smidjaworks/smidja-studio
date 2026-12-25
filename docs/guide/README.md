@@ -79,7 +79,7 @@ has never seen the code, and they read differently on purpose:
 
 A change a user would notice updates its `src/` page in the same commit. A new section in
 `GROUPS` or tool in `TOOLS` needs its page; the generator stops without
-one. `GROUPS` follows the app's rail (make, kept, plan, then what is around every place); a
+one, and on an option of a tool's command line its page never names. `GROUPS` follows the app's rail (make, kept, plan, then what is around every place); a
 section that lives inside another in the app (the frame places under build, disk and godot under
 game) is listed in `NESTED`, so the side list nests it and the map leaves it out.
 
@@ -93,7 +93,8 @@ an old link.
 A link names another page's source (`app-pick.md`, `guide.md#make-her-walk`, and `index.md` for
 the overview, which has no source of its own). The tools' examples, which the examples page is
 built from, may link into the repository: such a link goes to GitHub, `blob/main` for a file and
-`tree/main` for a folder, and must name something git holds (the build stops otherwise). A picture is copied only when git tracks it, so the docs never point into an
+`tree/main` for a folder, and must name something git holds (the build stops otherwise, as it does on a link to a page or a
+heading that is not there). A picture is copied only when git tracks it, so the docs never point into an
 untracked `out/`.
 
 ### Clips

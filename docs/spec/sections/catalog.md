@@ -32,7 +32,7 @@ Backgrounds (`background_areas.tsx`): the areas in the list (kind, approved/tota
 area's head (*+ background*, ⋯), its layers in the one table (`DataTable`, a click opens the
 background's drawer) and its form as FormRows (name, kind, a layer preset, notes; *save* shows when
 the form holds a change). An area's kind is said in the board's words wherever it shows (`areaKindLabel`,
-`state.ts`; ok-a1, ok-k4): the schema's `level` / `biome` / `screen` read *level* / *area* / *menu*. The
+`shared/catalog_status.tsx`; ok-a1, ok-k4): the schema's `level` / `biome` / `screen` read *level* / *area* / *menu*. The
 matrix of every area against every layer is coverage's *backgrounds*; an area's name there opens it.
 A new character or area is a row of its own at the top of the list (*+*, *new …*, *not added yet*),
 chosen, its form in the detail with *cancel* and *add*; once added the head says *save*.
@@ -145,7 +145,7 @@ Tabs:
   2026-11-14) links the character to that board by the card's id for as long as the card is
   there: the board's page writes the link and takes it away with the card.
   *Frame sets* (sets and characters canvas 2026-11-23, C1, `CharacterSets`, `character_sets.tsx`)
-  lists the sets whose row names the character (`character_id`, `GET /catalog/framesets`), and on
+  lists the sets whose row names the character (`character_id`, `GET /catalog/framesets.json`), and on
   a base each variation's under *variation · <name>*: a button a set, opening it where it would
   resume (`onOpenSet`), and *in assets →*, the assets' frame sets, whose *by character* layout
   draws the same tree ([framesets](framesets.md)). Open until folded.
