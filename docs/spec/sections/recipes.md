@@ -125,7 +125,8 @@ chosen step's form below, the planner a band at the foot).
   go to this place and open that run's tab (`shared/recipe_run_ask.ts`, taken by `useRunAsk` once
   the line has the run).
 - A run is a line in the history rail too (`recipe` events: started, waits for you, ran,
-  stopped, failed), and the tab it wrote prompts into appears in generate, named after the run.
+  stopped, failed), and the tab it wrote prompts into appears in generate, named after the run, beside
+  the tab the person is on, which stays the active one (`GenerateTabs.add`).
 
 ## State
 - **Recipes** are the built-in ones (`recipes/builtin.py`, read-only) and the game's own in

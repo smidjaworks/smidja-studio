@@ -3,6 +3,13 @@ get:
   - Prompts
   summary: The project's prompts
   operationId: getPrompts
+  parameters:
+  - name: tab
+    in: query
+    required: false
+    description: The generate tab whose prompts are read; the active one when left out.
+    schema:
+      type: string
   responses:
     '200':
       description: OK.
@@ -10,5 +17,7 @@ get:
         application/json:
           schema:
             $ref: ../components/schemas/prompts.yaml#/PromptsState
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
     '409':
       $ref: ../components/responses/errors.yaml#/NoProject

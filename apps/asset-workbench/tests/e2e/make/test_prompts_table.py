@@ -7,11 +7,12 @@ from __future__ import annotations
 import json
 import re
 
+import pytest
 from conftest import FakeCompleter, get_json, seed_prompts
 from playwright.sync_api import expect
 
 from asset_workbench.projectdir import state_file
-from e2e.conftest import eventually, open_stage
+from e2e.conftest import eventually, open_stage, rendered
 
 
 def batch(workbench, page):
@@ -207,3 +208,33 @@ def test_a_writer_batch_is_kept_on_disk_as_it_is_edited(workbench, page):
     expect(page.locator(".prow")).to_have_count(8)
     page.locator(".prow").first.get_by_role("button", name="remove this prompt").click()
     eventually(lambda: len(on_disk(workbench) or []) == 7)
+
+
+@pytest.mark.allow_problems
+def test_a_list_that_could_not_be_saved_is_not_rendered(workbench, page):
+    rendered(workbench)
+    open_stage(page, workbench, "prompts")
+    asked = []
+    page.on("request", lambda r: asked.append(r.url) if r.method == "POST" else None)
+    page.route("**/prompts/edit", lambda route: route.fulfill(status=500, body="no"))
+    render = page.get_by_role("button", name=re.compile("^render prompt 1,"))
+
+    render.click()
+
+    expect(page.locator(".toast.error")).to_be_visible()
+    expect(render).to_be_enabled()
+    assert any(url.endswith("/prompts/edit") for url in asked)
+    assert not any(url.endswith("/renders") for url in asked)
+
+
+def test_rendering_one_row_leaves_another_rows_editor_open(workbench, page):
+    rendered(workbench)
+    open_stage(page, workbench, "prompts")
+    page.locator(".prow").nth(1).locator(".ptext").click()
+    editor = page.get_by_role("group", name="edit prompt 2")
+    expect(editor).to_be_visible()
+
+    page.get_by_role("button", name=re.compile("^render prompt 1,")).click()
+
+    expect(page.locator(".toast", has_text=re.compile("rendered"))).to_be_visible()
+    expect(editor).to_be_visible()

@@ -186,12 +186,11 @@ export const syncStream = (): EventSource => new EventSource(addressOf("/sync/st
 export const progress = (id: string): Promise<Answer<"getProgress">> => getJson("/progress/" + encodeURIComponent(id));
 export const cancelJob = (id: string): Promise<Answer<"cancelJob">> => postJson("/progress/" + encodeURIComponent(id) + "/cancel", {});
 
-let openedProject: string | null = null;
 // Waited on before the server opens another project: what was chosen in this one goes first
 // (lib/prefs.ts), and what a dialog still waited for is given up (state/dialog_watch.ts). Each is
 // waited for, the last one added first, and told the project about to open (which may be the one
-// that is: `projects.opened()`, as when only another of its frame sets is opened); the answer takes
-// it out again.
+// this page is on: `addressGame()`, as when only another of its frame sets is opened); the answer
+// takes it out again.
 type BeforeChange = (id: string | null) => Promise<unknown>;
 const beforeChanges: BeforeChange[] = [];
 const beforeChange = async (id: string | null): Promise<void> => {
@@ -225,10 +224,7 @@ export const projects = {
   // server opens it for this page alone; no other window moves.
   open: (id: string): Promise<Answer<"openProject">> =>
     changing(() => postJson<Answer<"openProject">>("/projects/open", { id }), () => beforeChange(id))
-      .then((answer) => { openedProject = id; showGame(id); return answer; }),
-  // The project the page last opened, so something applied on leaving a step can tell the
-  // project is still the one it was made in (the server writes to whichever is open).
-  opened: (): string | null => openedProject,
+      .then((answer) => { showGame(id); return answer; }),
   // `extra` carries a closed project's label and output folder when it is brought back.
   add: (path: string, extra: Partial<BodyOf<"addProject">> = {}): Promise<Answer<"addProject">> => postJson("/projects/add", { path, ...extra }),
   closed: (): Promise<Answer<"listClosedProjects">> => getJson("/projects/closed.json"),
@@ -278,7 +274,8 @@ export const games = {
 
 export const prompts = {
   // After the edit on its way has landed, failed or not (its failure is said where it was made).
-  read: (): Promise<Answer<"getPrompts">> => promptsEdit.catch(() => {}).then(() => getJson("/prompts.json")),
+  // `tab` is the generate tab they are read from; left out, the active one.
+  read: (tab?: string): Promise<Answer<"getPrompts">> => promptsEdit.catch(() => {}).then(() => getJson("/prompts.json" + query({ tab }))),
   generate: (body: BodyOf<"writePrompts">, progressId?: ProgressId, signal?: AbortSignal): Promise<Answer<"writePrompts">> => postJson("/prompts/generate", body, watching(progressId), signal),
   // Clip prompts for a picture-to-video pipeline: one per render, each keeping its render as `source`.
   fromSources: (body: BodyOf<"writeClipPrompts">, progressId?: ProgressId): Promise<Answer<"writeClipPrompts">> => postJson("/prompts/from-sources", body, watching(progressId)),
@@ -287,8 +284,9 @@ export const prompts = {
   // One variant's prompt drafted from the prompt that made a picture, not added to the batch.
   variant: (body: BodyOf<"draftVariantPrompt">): Promise<Answer<"draftVariantPrompt">> => postJson("/prompts/variant", body),
   // `image` is the picture the batch was made from; left undefined it is not sent, so the server keeps it.
-  edit: (rows: BodyOf<"editPrompts">["prompts"], image?: BodyOf<"editPrompts">["image"]): Promise<Answer<"editPrompts">> => {
-    const sent = postJson<Answer<"editPrompts">>("/prompts/edit", { prompts: rows, image });
+  // `tab` is the generate tab the rows are of; left out, the active one.
+  edit: (rows: BodyOf<"editPrompts">["prompts"], image?: BodyOf<"editPrompts">["image"], tab?: string): Promise<Answer<"editPrompts">> => {
+    const sent = postJson<Answer<"editPrompts">>("/prompts/edit", { prompts: rows, image, tab });
     promptsEdit = sent;
     return sent;
   },
@@ -654,7 +652,7 @@ export const features = {
 };
 
 // A change of what is open in the game (another set, sheet or version): what waits on it goes first.
-const changingSet = <T>(run: () => Promise<T>): Promise<T> => changing(run, () => beforeChange(openedProject));
+const changingSet = <T>(run: () => Promise<T>): Promise<T> => changing(run, () => beforeChange(addressGame()));
 
 // The build half: frame sets made from renders, and what sprite-workbench's
 // pages are mounted with (the pages themselves reach /build/pick, /build/edit

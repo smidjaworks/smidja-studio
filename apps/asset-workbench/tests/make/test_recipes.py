@@ -3,7 +3,16 @@
 
 from __future__ import annotations
 
-from conftest import FakeComfyClient, get_json, post_json, put_note, recipe_run, wait_run
+from conftest import (
+    FakeComfyClient,
+    FakeCompleter,
+    get_json,
+    post_json,
+    put_json,
+    put_note,
+    recipe_run,
+    wait_run,
+)
 
 from asset_workbench.events import EventLog
 
@@ -238,3 +247,56 @@ def test_the_refine_loop_s_steps_are_not_offered_and_its_recipe_runs_only_from_p
     assert status == 400 and refused["errors"][0]["code"] == "recipe.step_unknown"
     status, refused = post_json(workbench.base, "/recipes/clip-to-sheet/run", {})
     assert status == 400 and refused["code"] == "recipe.needs_render"
+
+
+def _write_steps() -> list[dict]:
+    reading = {"reading": {"from": "s1"}, "kind": "image", "count": 2}
+    return [
+        {"id": "s1", "step": "read_board", "args": {}},
+        {"id": "s2", "step": "write_prompts", "args": reading},
+    ]
+
+
+def test_a_run_leaves_the_person_on_their_tab_and_their_edits_land_there(workbench):
+    put_note(workbench.base, "a deer")
+    edited = []
+
+    class EditsMeanwhile(FakeCompleter):
+        """The person edits their list while the recipe's writer is at work."""
+
+        def complete(self, messages):
+            body = {"prompts": [{"prompt": "my own hare"}]}
+            edited.append(post_json(workbench.base, "/prompts/edit", body)[0])
+            return super().complete(messages)
+
+    workbench.fakes.llm = EditsMeanwhile
+    _, started = post_json(
+        workbench.base, "/recipe-runs", {"name": "beside", "steps": _write_steps()}
+    )
+    done = wait_run(workbench.base, started["run"]["id"], "done", "failed")
+
+    assert done["state"] == "done", done["error"]
+    assert edited and set(edited) == {200}
+    tabs = get_json(workbench.base, "/generate/tabs")
+    assert tabs["active"] == "1" and [t["id"] for t in tabs["tabs"]] == ["1", "2"]
+    mine = get_json(workbench.base, "/prompts.json")["prompts"]
+    assert [p["prompt"] for p in mine] == ["my own hare"]
+
+
+def test_a_run_whose_writing_fails_leaves_the_active_tab_as_it_was(workbench):
+    put_note(workbench.base, "a deer")
+    post_json(workbench.base, "/generate/tabs", {"start": "blank"})
+    put_json(workbench.base, "/generate/tabs/active", {"id": "1"})
+
+    class Fails(FakeCompleter):
+        def complete(self, messages):
+            return "nothing that can be read as prompts"
+
+    workbench.fakes.llm = Fails
+    _, started = post_json(
+        workbench.base, "/recipe-runs", {"name": "fails", "steps": _write_steps()}
+    )
+
+    assert wait_run(workbench.base, started["run"]["id"], "done", "failed")["state"] == "failed"
+    tabs = get_json(workbench.base, "/generate/tabs")
+    assert tabs["active"] == "1" and [t["id"] for t in tabs["tabs"]] == ["1", "2"]

@@ -1,7 +1,7 @@
 // How the prompts step's rows change (prompts.tsx): each edit as a function from the rows before
 // to the rows after, so the step's handlers are one `setRows` each and a test can read them. Pure.
 
-import { nextIndex, oldOf, plain, tagsOf, withStyle } from "./prompts_model.js";
+import { nextIndex, oldOf, plain, withStyle } from "./prompts_model.js";
 import type { BatchRow, Refine } from "./prompts_model.js";
 import type { PromptOffer } from "../../state/prompt_offer.js";
 import { t } from "../../lib/i18n.js";
@@ -87,6 +87,15 @@ export function placeClipRewrite(rows: Rows, uid: string, written: ReadonlyArray
 export const withStyleOnAll = (rows: Rows, line: string): BatchRow[] =>
   rows.map((row) => (row.culled ? row : { ...row, prompt: withStyle(row.prompt, line) }));
 
-// The rows the server answered after a save, each given back the tags and the identity it had.
-export const resynced = (prompts: Rows, sent: Rows): BatchRow[] =>
-  prompts.map((row, i) => ({ ...row, tags: tagsOf(sent[i] || {}), rid: (sent[i] || {}).rid }));
+// The rows as they are now, after a save of `sent` was answered with `saved` (the kept ones, in
+// order). Those sent as culled go; each saved one takes the server's fields, unless it was edited
+// while the save was on its way. The page's marks (an open editor, a rewrite) stay.
+export function resynced(now: Rows, sent: Rows, saved: Rows): BatchRow[] {
+  const gone = new Set(sent.filter((row) => row.culled).map((row) => row.rid));
+  const answers = new Map(sent.filter((row) => !row.culled).map((row, i) => [row.rid, { sent: row, saved: saved[i] }]));
+  return now.filter((row) => !(row.culled && gone.has(row.rid))).map((row) => {
+    const answer = row.rid ? answers.get(row.rid) : undefined;
+    if (!answer?.saved || JSON.stringify(plain(row)) !== JSON.stringify(plain(answer.sent))) return row;
+    return { ...row, ...plain(answer.saved) };
+  });
+}

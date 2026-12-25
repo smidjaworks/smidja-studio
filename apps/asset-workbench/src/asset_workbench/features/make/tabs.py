@@ -196,7 +196,23 @@ class GenerateTabs:
         prompts: list[dict] | None = None,
         name: str | None = None,
     ) -> dict:
-        """Open a new tab and make it the active one.
+        """Open a new tab (:meth:`add`) and make it the active one."""
+        with self._lock:
+            self._state["active"] = self.add(
+                copy_of=copy_of, pipeline=pipeline, prompts=prompts, name=name
+            )
+            self._save()
+            return self.payload()
+
+    def add(
+        self,
+        *,
+        copy_of: str | None = None,
+        pipeline: str | None = None,
+        prompts: list[dict] | None = None,
+        name: str | None = None,
+    ) -> str:
+        """Open a new tab beside the active one, which stays active; the new tab's id.
 
         ``copy_of`` duplicates that tab: its pipeline, prompts, last recipe and remembered knobs,
         named ``<its name> copy``. Otherwise the tab starts blank, on ``pipeline`` and ``prompts``
@@ -222,7 +238,6 @@ class GenerateTabs:
             elif copy_of is not None:
                 row["name"] = f"{_name(self._row(copy_of))} copy"[:NAME_MAX]
             self._state["tabs"].append(row)
-            self._state["active"] = new_id
             self._save()
             tab = self.tab(new_id)
             if copy_of is None:
@@ -231,7 +246,7 @@ class GenerateTabs:
                 if prompts:
                     tab.prompts.set_prompts(prompts)
                     tab.prompts.save()
-            return self.payload()
+            return new_id
 
     def _next_id(self) -> str:
         """The id of the next tab; ids are never handed out twice, so a closed tab's folder is

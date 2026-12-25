@@ -257,7 +257,7 @@ function useProjectSessions(shell: Shell): boolean {
     stopTasks();
     loadSessions();
     // What a task cut off by a reload had made for nothing (a tab for prompts never written) goes.
-    undoCut(api.projects.opened()).then((undone) => { if (undone) shell.core.projects.bump(); });
+    undoCut(api.addressGame()).then((undone) => { if (undone) shell.core.projects.bump(); });
   }, [shell.prefsKey, isReady]);
   return isReady;
 }

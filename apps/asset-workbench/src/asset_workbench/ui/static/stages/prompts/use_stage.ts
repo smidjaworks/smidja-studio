@@ -87,10 +87,11 @@ function useAnchorFrom(line: WriterLine, batch: BatchRows, openRules: () => void
     takeRow, insertDescribed, undoDescribe };
 }
 
-type StageOptions = { pipeline: string | null | undefined; tab: string; onChanged?: (() => void) | null };
+// `knownTab` is `tab` once the tabs are read, and undefined before: only then may a save name it.
+type StageOptions = { pipeline: string | null | undefined; tab: string; knownTab: string | undefined; onChanged?: (() => void) | null };
 
 // The batch, the writer and what it writes from, and how the batch reaches the server.
-function useStageCore({ pipeline, tab, onChanged }: StageOptions) {
+function useStageCore({ pipeline, tab, knownTab, onChanged }: StageOptions) {
   // A write belongs to the tab it was started in: another tab's prompts are neither hidden nor held by it.
   const { job, cancel } = useJob("prompts", { tab });
   const folds = useFolds("prompts.folds");
@@ -103,7 +104,7 @@ function useStageCore({ pipeline, tab, onChanged }: StageOptions) {
   const isWriting = writing.isBusy || !!job;
   // What a row handed to the step says once it is one (use_offer.ts), set by usePromptsStage.
   const offered = useRef<Offered | null>(null);
-  const sync = useBatchSync(batch, { isWriting, onChanged, offered, onRead: (state) => {
+  const sync = useBatchSync(batch, { tab: knownTab, isWriting, onChanged, offered, onRead: (state) => {
     line.takeRequest(state);
     if (state.request?.image) batch.setReference(state.request.image);
   } });
@@ -189,7 +190,7 @@ type UsePromptsStageOptions = { pipeline: string | null | undefined; tabs?: Tabs
 export function usePromptsStage({ pipeline, tabs, onChanged }: UsePromptsStageOptions) {
   const showBanner = useBanner();
   const tab = tabs?.active ?? "1";
-  const core = useStageCore({ pipeline, tab, onChanged });
+  const core = useStageCore({ pipeline, tab, knownTab: tabs?.active, onChanged });
   const { batch, line, sync } = core;
   const [mode, setMode] = useState<WriteMode>("add");
   const run = useGenerate(core, mode, tab, onChanged);

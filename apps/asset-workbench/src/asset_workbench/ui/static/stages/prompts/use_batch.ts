@@ -34,25 +34,46 @@ export type BatchRows = ReturnType<typeof useBatchRows>;
 // the server's rows are typed by the schema; the page's carry more, all optional
 const asRows = (prompts: ReadonlyArray<Schema<"Prompt">>): BatchRow[] => prompts as BatchRow[];
 // what is sent: the plain rows and the picture, as the edit route takes them
-const sendEdit = (rows: ReadonlyArray<BatchRow>, picture: SourcePicture | null) =>
-  api.prompts.edit(keptPlain(rows) as Array<Record<string, unknown>>, picture);
+// of `tab`, the generate tab the step was drawn for (left out while the tabs are not read yet)
+const sendEdit = (rows: ReadonlyArray<BatchRow>, picture: SourcePicture | null, tab: string | undefined) =>
+  api.prompts.edit(keptPlain(rows) as Array<Record<string, unknown>>, picture, tab);
+
+// What the server holds, as the page last sent or read it (null before the first read), and the
+// one way the step sends its list. Counted as sent while it is on its way (no second send of the
+// same); a failure takes that back, so leaving the page or the next change sends it again.
+function useSender(tab: string | undefined) {
+  const synced = useRef<string | null>(null);
+  const send = (rows: ReadonlyArray<BatchRow>, picture: SourcePicture | null) => {
+    const before = synced.current;
+    const sent = snapshot(rows, picture);
+    synced.current = sent;
+    return sendEdit(rows, picture, tab).catch((error) => {
+      if (synced.current === sent) synced.current = before;
+      throw error;
+    });
+  };
+  return { synced, send };
+}
 
 // What leaving sends: what is still unsent, unless the page left for another project or writes now.
-function useSaveOnLeave(batch: BatchRows, synced: { current: string | null }, isWriting: boolean): void {
+// It goes to the step's own `tab`: the server may already be on the next one.
+function useSaveOnLeave(batch: BatchRows, synced: { current: string | null }, isWriting: boolean, tab: string | undefined): void {
   const showBanner = useBanner();
   const latest = useRef({ rows: batch.rows, reference: batch.reference, isWriting });
-  const project = useRef(api.projects.opened());
+  const project = useRef(api.addressGame());
   latest.current = { rows: batch.rows, reference: batch.reference, isWriting };
   useEffect(() => () => {
     const { rows, reference, isWriting: isWritingNow } = latest.current;
-    // Left for another project: the server already writes to that one, so this list stays unsent.
-    if (api.projects.opened() !== project.current) return;
+    // Left for another project: the page's address already names that one, so this list stays unsent.
+    if (api.addressGame() !== project.current) return;
     if (isWritingNow || synced.current === null || snapshot(rows, reference) === synced.current) return;
-    sendEdit(rows, reference).catch((error) => showBanner.error(error)); // the page is gone; the toast is not
+    sendEdit(rows, reference, tab).catch((error) => showBanner.error(error)); // the page is gone; the toast is not
   }, []);
 }
 
 type UseBatchSyncOptions = {
+  // The generate tab the step is drawn for; undefined until the tabs are read.
+  tab: string | undefined;
   isWriting: boolean;
   onChanged?: (() => void) | null;
   onRead: (state: PromptsState) => void;
@@ -77,16 +98,15 @@ function useLiveOffer(batch: BatchRows, isRead: () => boolean, offered: UseBatch
 
 // Reads the batch once, saves it a rest after each change, and sends it at once when asked
 // (`apply`, before a render or the refine panel, and `saveNow`).
-export function useBatchSync(batch: BatchRows, { isWriting, onChanged, onRead, offered }: UseBatchSyncOptions) {
+export function useBatchSync(batch: BatchRows, { tab, isWriting, onChanged, onRead, offered }: UseBatchSyncOptions) {
   const showBanner = useBanner();
-  // What the server holds, as the page last sent or read it.
-  const synced = useRef<string | null>(null);
+  const { synced, send } = useSender(tab);
   const { rows, setRows, reference } = batch;
-  useSaveOnLeave(batch, synced, isWriting);
+  useSaveOnLeave(batch, synced, isWriting, tab);
   useLiveOffer(batch, () => synced.current !== null, offered);
 
   useEffect(() => {
-    api.prompts.read().then((state) => {
+    api.prompts.read(tab).then((state) => {
       synced.current = snapshot(asRows(state.prompts), state.request?.image);
       // Prompts sent from the assets join the list as the person's own.
       const offers = takeOfferedPrompts();
@@ -103,33 +123,26 @@ export function useBatchSync(batch: BatchRows, { isWriting, onChanged, onRead, o
     const now = snapshot(rows, reference);
     if (now === synced.current) return undefined;
     const timer = setTimeout(() => {
-      // Counted as sent while it is on its way (no second send of the same); a failure takes that
-      // back, so leaving the page or the next change sends it again.
-      const before = synced.current;
-      synced.current = now;
-      sendEdit(rows, reference).then(() => onChanged && onChanged()).catch((error) => {
-        if (synced.current === now) synced.current = before;
-        showBanner.error(error);
-      });
+      if (now === synced.current) return; // sent at once meanwhile (`apply`)
+      send(rows, reference).then(() => onChanged && onChanged()).catch((error) => showBanner.error(error));
     }, SAVE_MS);
     return () => clearTimeout(timer);
   }, [rows, reference, isWriting]);
 
   // Only the kept prompts are committed; a culled one stays in the list until the page drops it
-  // (a render, refine or download), so a review is reversible until then.
-  const apply = () => sendEdit(rows, reference)
-    // The server keeps the order, so each row gets back the tags and the identity it had.
-    .then((answer) => {
-      synced.current = snapshot(asRows(answer.prompts), reference);
-      setRows(resynced(asRows(answer.prompts), rows.filter((row) => !row.culled)));
-      onChanged && onChanged();
-    })
-    .catch((error) => showBanner.error(error));
+  // (a render, refine or download), so a review is reversible until then. A failed save rejects:
+  // the caller goes no further on the old list, and says why.
+  const apply = () => send(rows, reference).then((answer) => {
+    // The rows take the server's fields, so what it answered is what is held; unless a newer list
+    // was sent meanwhile.
+    if (synced.current === snapshot(rows, reference)) synced.current = snapshot(asRows(answer.prompts), reference);
+    setRows((now) => resynced(now, rows, asRows(answer.prompts)));
+    onChanged && onChanged();
+  });
   // These rows, on the page and to the server at once.
   const saveNow = (next: BatchRow[]) => {
     setRows(next);
-    synced.current = snapshot(next, reference);
-    sendEdit(next, reference).catch((error) => showBanner.error(error));
+    send(next, reference).catch((error) => showBanner.error(error));
   };
   return { apply, saveNow };
 }

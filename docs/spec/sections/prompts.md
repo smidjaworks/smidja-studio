@@ -53,7 +53,8 @@ written for from pictures; a video pipeline without one takes words written for 
 - **Keys** (`prompts` scope, settings › keys): ↑ ↓ move the row, x selects it, Enter edits it, r
   renders it, d deletes it and moves on to the next, Esc clears the selection, then the row.
 - **Saved as you edit**: a moment after a change the kept rows go to `POST /prompts/edit`, which
-  writes the tab's prompts.json; *apply edits* and *save prompts* went. Rows write `label`, `prompt`,
+  writes the prompts.json of the tab it was edited in (the edit names it, so leaving for another tab
+  at once loses nothing); *apply edits* and *save prompts* went. Rows write `label`, `prompt`,
   `axes`, `yours`, `refine`, `source`, `from_library`; tags belong to the library, not the batch.
   Rows added before the step's first read answers (the list opens empty) go after what it reads,
   numbered on, and are saved as any change is; the read never replaces them.

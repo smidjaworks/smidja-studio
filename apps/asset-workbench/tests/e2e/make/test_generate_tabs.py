@@ -200,3 +200,24 @@ def test_a_right_click_closes_the_others_and_all_leaves_a_blank_tab(workbench, p
     page.get_by_role("menuitem", name="close all").click()
     expect(page.locator(".run-tab")).to_have_count(1)
     expect(_tab(page, 0)).to_contain_text("no pipeline yet")
+
+
+def test_an_edit_made_just_before_switching_tabs_stays_in_its_own_tab(workbench, page):
+    rendered(workbench)
+    choose_pipeline(workbench)
+    _second_tab(workbench, "a hare")
+    open_stage(page, workbench, "prompts")
+    expect(page.locator(".run-tab")).to_have_count(2)
+
+    page.locator(".prow").first.locator(".ptext").click()
+    editor = page.get_by_role("group", name="edit prompt 1")
+    editor.get_by_label("the prompt's text").fill("a red deer")
+    # At once: the list is saved a rest after the last change, which has not passed yet.
+    _tab(page, 1).locator(".rt-open").click()
+    expect(page.locator(".prow .ptext")).to_have_text(["a hare"])
+
+    def first_of(tab: str) -> str:
+        return get_json(workbench.base, f"/prompts.json?tab={tab}")["prompts"][0]["prompt"]
+
+    eventually(lambda: first_of("1") == "a red deer")
+    assert first_of("2") == "a hare"

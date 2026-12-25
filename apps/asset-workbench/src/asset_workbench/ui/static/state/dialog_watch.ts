@@ -163,7 +163,7 @@ export function useTaskEndings(): () => void {
   useEffect(() => {
     for (const what of cutByReload()) banner.current.warn(t("{what}: cut off by a reload; ask again", { what }));
     // Opening the game that is open changes nothing: its tasks go on.
-    return api.beforeProjectChange(async (id) => { if (id !== api.projects.opened()) await stopForGame(banner.current); });
+    return api.beforeProjectChange(async (id) => { if (id !== api.addressGame()) await stopForGame(banner.current); });
   }, []);
   return () => { stopForGame(banner.current); };
 }

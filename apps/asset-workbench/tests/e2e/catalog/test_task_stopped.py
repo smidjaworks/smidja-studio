@@ -10,9 +10,10 @@ import re
 import threading
 
 from conftest import capture_comfy, game_base, get_json, post_json, render
+from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import close_jobs, eventually, open_jobs, switch_game
+from e2e.conftest import close_jobs, eventually, import_set, open_jobs, switch_game
 
 # Named for the picture it splits (the first in the picker), as its job on the render line is.
 WHAT = "split · "
@@ -101,6 +102,25 @@ def test_another_game_opened_stops_a_running_task_and_says_so(workbench, page, t
     opened = game_base(workbench, entry["id"])
     assert page.url.startswith(f"{opened}/")
     assert get_json(opened, "/library.json")["entries"] == []
+
+
+def test_a_frame_set_of_the_open_game_leaves_the_task_running(workbench, page, tmp_path):
+    """The page is loaded at the game's address: opening one of its own sets changes no game."""
+    import_set(workbench, tmp_path, lambda n: Image.new("RGBA", (8, 8), (n, 0, 0, 255)))
+    clients, release, _ = _held_split(workbench, page)
+
+    page.goto(f"{workbench.base}/#/assets?state=all&kind=frameset")
+    page.get_by_role(
+        "button", name="deer: make from it, show frames, open, copy, rename or remove"
+    ).click()
+    page.get_by_role("menuitem", name="open the set").click()
+    expect(page.locator(".places .place-edit")).to_have_attribute("aria-current", "page")
+
+    expect(page.locator(".jobs-pill")).to_have_text("jobs · 1 running")
+    expect(page.locator(".toast", has_text="another game was opened")).to_have_count(0)
+    release.set()
+    expect(page.locator(".toast", has_text=re.compile(f"{WHAT}.*: ready"))).to_be_visible()
+    assert not any(client.interrupted for client in clients)
 
 
 def test_a_reload_cuts_a_task_off_and_the_next_page_says_so(workbench, page):

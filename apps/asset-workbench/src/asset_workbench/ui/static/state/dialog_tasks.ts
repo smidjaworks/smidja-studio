@@ -151,7 +151,7 @@ export function registerUndo(kind: string, undo: (value: string) => Promise<unkn
 
 // `value` is noted for `kind`'s undo; answers how it is forgotten once the task has ended.
 export function noteUndo(kind: string, value: string): () => void {
-  const game = api.projects.opened();
+  const game = api.addressGame();
   noteUndos([...notedUndos(), { kind, game, value }]);
   return () => noteUndos(notedUndos().filter((one) => !(one.kind === kind && one.game === game && one.value === value)));
 }

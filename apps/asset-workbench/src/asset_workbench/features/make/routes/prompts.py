@@ -46,11 +46,20 @@ class EditBody(BaseModel):
     prompts: list[dict]
     # The picture the batch was made from. Absent leaves it as it is; null clears it.
     image: dict | None = None
+    # The generate tab the list was edited in; the active one when left out. A page that leaves a
+    # tab sends its last edits after the server has moved to the next one.
+    tab: str | None = None
 
 
 @router.get("/prompts.json")
-def prompts(studio: Studio = Depends(get_studio), llm: LlmService = Depends(get_llm)) -> dict:
-    return {**studio.prompts.payload(), "defaults": llm.defaults()}
+def prompts(
+    tab: str | None = None,
+    studio: Studio = Depends(get_studio),
+    llm: LlmService = Depends(get_llm),
+) -> dict:
+    """The prompts of ``tab``, or of the active one when none is named."""
+    with studio.tabs.using(tab):
+        return {**studio.prompts.payload(), "defaults": llm.defaults()}
 
 
 @router.post("/prompts/generate")
@@ -220,11 +229,13 @@ def variant(body: VariantBody, llm: LlmService = Depends(get_llm)) -> dict:
 @router.post("/prompts/edit")
 def edit(body: EditBody, studio: Studio = Depends(get_studio)) -> dict:
     """The page's list as edited, kept at once in the tab's prompts.json (saved as you edit)."""
+    with studio.tabs.using(body.tab):
+        stage = studio.prompts
     if "image" in body.model_fields_set:
-        answer = studio.prompts.set_prompts(body.prompts, image=body.image)
+        answer = stage.set_prompts(body.prompts, image=body.image)
     else:
-        answer = studio.prompts.set_prompts(body.prompts)
-    studio.prompts.keep()
+        answer = stage.set_prompts(body.prompts)
+    stage.keep()
     return answer
 
 

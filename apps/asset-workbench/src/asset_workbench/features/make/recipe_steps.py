@@ -138,7 +138,8 @@ def write_prompts(ctx: StepContext, args: dict) -> dict:
     app, studio = ctx.app, ctx.studio
     defaults = app.llm.defaults()
     target = media_kinds.of(kind).target_model or defaults["target_model"]
-    tab = studio.tabs.create(name=ctx.name)["active"]
+    # Beside the tab the person is on, which stays the active one: their edits are saved there.
+    tab = studio.tabs.add(name=ctx.name)
     try:
         with studio.tabs.using(tab), app.llm.explaining():
             result = studio.prompts.generate(
