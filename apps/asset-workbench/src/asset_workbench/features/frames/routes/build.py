@@ -10,7 +10,7 @@ frame set (see ``app.create_app`` for how its dependencies are pointed here).
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, TypedDict
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -470,9 +470,18 @@ def frames_to_check(asked: list[int] | None, count: int) -> list[int]:
     return indices
 
 
+class OddFrame(TypedDict):
+    """One frame the model's verdict names as odd: its place among those checked, and why."""
+
+    frame: int
+    reason: str
+
+
 def odd_frames(
-    verdict: dict, indices: list[int], listed: Sequence[Mapping[str, object]]
-) -> list[dict]:
+    verdict: Mapping[str, list[OddFrame]],
+    indices: list[int],
+    listed: Sequence[Mapping[str, object]],
+) -> list[dict[str, object]]:
     """The verdict's odd ones out, named by their frame on the pick page rather than their
     place among the frames checked."""
     return [
