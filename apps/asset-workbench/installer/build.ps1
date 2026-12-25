@@ -121,6 +121,30 @@ try {
 }
 Copy-Item $icon (Join-Path $stage "icon.ico")
 
+Step "licences (THIRD_PARTY_NOTICES.md, What the Windows setup carries)"
+# Python's and the packages' own come with them (runtime\LICENSE.txt, each *.dist-info). These are
+# the rest: ours, the notices, the GPL and LGPL for PyAV's FFmpeg, and what is linked into the window.
+$licenses = Join-Path $stage "licenses"
+New-Item -ItemType Directory -Force $licenses | Out-Null
+$root = Split-Path (Split-Path $app -Parent) -Parent
+Copy-Item (Join-Path $root "LICENSE") (Join-Path $stage "LICENSE.txt")
+Copy-Item (Join-Path $root "THIRD_PARTY_NOTICES.md") $stage
+Copy-Item (Join-Path $here "licenses\*.txt") $licenses
+Push-Location $shell
+try {
+    $wails = Native go list -m -f "{{.Dir}}" github.com/wailsapp/wails/v3
+    $texts = @{
+        "go.txt"                   = Join-Path (Native go env GOROOT) "LICENSE"
+        "golang.org-x-sys.txt"     = Join-Path (Native go list -m -f "{{.Dir}}" golang.org/x/sys) "LICENSE"
+        "go-ole.txt"               = Join-Path (Native go list -m -f "{{.Dir}}" github.com/go-ole/go-ole) "LICENSE"
+        "wails.txt"                = Join-Path $wails "LICENSE"
+        "wails-webview2loader.txt" = Join-Path $wails "internal\webview2\webviewloader\LICENSE"
+        "wails-file-dialog.txt"    = Join-Path $wails "internal\go-common-file-dialog\LICENSE"
+    }
+} finally { Pop-Location }
+# A text that moved stops the build ($ErrorActionPreference): a setup never goes out without one.
+foreach ($name in $texts.Keys) { Copy-Item $texts[$name] (Join-Path $licenses $name) }
+
 Step "smoke test"
 $smoke = Join-Path $build "smoke"
 if (Test-Path $smoke) { Remove-Item -Recurse -Force $smoke }

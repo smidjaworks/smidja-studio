@@ -1,5 +1,5 @@
 // Icons, hand-copied and inlined from Lucide (https://lucide.dev, ISC
-// license) rather than vendored as a package -- the same "copy just
+// license, its notice in LICENSE-lucide here) rather than vendored as a package -- the same "copy just
 // what's used" approach as vendor/. Every icon draws in currentColor, so it
 // picks up whatever text color its container already has and needs no
 // theme-specific markup of its own.
