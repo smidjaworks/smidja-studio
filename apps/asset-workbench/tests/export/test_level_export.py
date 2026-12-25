@@ -178,6 +178,41 @@ def test_a_file_changed_in_godot_is_left_unless_replacing_is_asked_for(workbench
     assert "Vector2(64.0, 288.0)" in scene.read_text(encoding="utf-8")
 
 
+def _new_level(wb, name):
+    status, made = post_json(wb.base, "/levels/new", {"name": name, "w": 640, "h": 320, "tile": 32})
+    assert status == 200, made
+    return made["area_id"]
+
+
+def _export(wb, area, game):
+    return post_json(wb.base, "/levels/export", {"area_id": area, "folder": str(game)})
+
+
+def test_two_levels_of_one_folder_are_both_refused_until_one_is_renamed(workbench, tmp_path):
+    """`Cave 1` and `Cave-1` give one folder: the second was written over the first as an update."""
+    game = _game(tmp_path)
+    first = _new_level(workbench, "Cave 1")
+    assert _export(workbench, first, game)[0] == 200
+    scene = game / "levels/cave_1/cave_1.tscn"
+    before = scene.read_bytes()
+
+    second = _new_level(workbench, "Cave-1")
+    for area, name, other in ((first, "Cave 1", "Cave-1"), (second, "Cave-1", "Cave 1")):
+        for route in ("/levels/export/plan", "/levels/export"):
+            status, refused = post_json(
+                workbench.base, route, {"area_id": area, "folder": str(game)}
+            )
+            assert status == 400 and refused["code"] == "level.folder_shared"
+            assert refused["params"] == {"name": name, "other": other, "folder": "cave_1"}
+    assert scene.read_bytes() == before
+
+    post_json(workbench.base, "/catalog/areas/save", {"id": second, "name": "Čertova jeskyně"})
+    status, done = _export(workbench, second, game)
+    assert status == 200 and "levels/certova_jeskyne/certova_jeskyne.tscn" in done["written"]
+    assert _export(workbench, first, game)[1]["counts"]["changed"] == 0
+    assert scene.is_file()
+
+
 def test_the_live_link_writes_the_level_on_every_save(workbench, tmp_path):
     game = _game(tmp_path)
     area = _level(workbench)

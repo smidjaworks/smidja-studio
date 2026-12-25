@@ -31,7 +31,7 @@ Under the folders, a table lists what a sync writes. Each row is one thing in yo
 
 **what changes** shows only the files a sync would touch, and **every file** shows them all. Press **sync N files to Godot** to write them. A message says how many went, for example *synced 5 files to Knight Quest*, and the tab says when you last synced.
 
-A sync writes the same files as the catalog's game export with the options you last chose there: every approved sheet with its atlas and its SpriteFrames, and the game's `assets.json`. Each SpriteFrames finds its picture by its path in the project, so it opens in Godot as it is. Every saved level goes too, under `levels/` in the art folder.
+A sync writes the same files as the catalog's game export with the options you last chose there: every approved sheet with its atlas and its SpriteFrames, and the game's `assets.json`. Each SpriteFrames finds its picture by its path in the project, so it opens in Godot as it is. Every saved level goes too, under `levels/` in the art folder. If two levels' names would give the same folder, the sync stops and names them, so rename one and sync again.
 
 ### Find where a file came from
 

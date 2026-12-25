@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import re
+import unicodedata
+
 import pytest
 
 from workbench_export import inside, make_id, slug, unique
@@ -59,6 +62,41 @@ def test_a_pattern_that_comes_out_empty_is_refused():
 def test_a_slug_is_lowercase_words_joined_by_underscores_or_the_fallback():
     assert slug("Moss Cave 1-1") == "moss_cave_1_1"
     assert slug("!!!") == "level" and slug("!!!", "prop") == "prop"
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("Liška", "liska"),
+        ("Čert", "cert"),
+        ("Šíp", "sip"),
+        ("Žluťoučký kůň 2", "zlutoucky_kun_2"),
+        ("Łódź", "lodz"),
+        ("Smørrebrød & Straße", "smorrebrod_strasse"),
+        ("Пещера 1", "peshchera_1"),
+        ("Σπηλιά", "spilia"),
+    ],
+)
+def test_a_slug_spells_accents_and_other_alphabets_in_ascii(name, expected):
+    assert slug(name) == expected
+    # The same name typed with its accents as characters of their own.
+    assert slug(unicodedata.normalize("NFD", name)) == expected
+
+
+def test_names_with_no_ascii_spelling_stay_apart_and_the_same_every_time():
+    cave, forest = slug("洞窟"), slug("森林")
+    assert cave != forest and cave == slug("洞窟")
+    assert re.fullmatch(r"level_[0-9a-f]{8}", cave)
+    # What is left of a mixed name is not all of it.
+    assert slug("洞窟 1") != slug("森林 1") and slug("洞窟 1").startswith("1_")
+    # A mark that differs only by its accent (ka, ga).
+    assert slug("か") != slug("が")
+
+
+def test_an_id_keeps_a_folder_for_a_name_with_no_ascii_spelling():
+    ids = {make_id(PATTERN, tokens(owner, "walk", "")) for owner in ("狐", "狼")}
+    assert len(ids) == 2 and all(re.fullmatch(r"[0-9a-f]{8}/walk", i) for i in ids)
+    assert make_id(PATTERN, tokens("Liška", "chůze", "dolů")) == "liska/chuze_dolu"
 
 
 def test_a_taken_name_gets_a_number():

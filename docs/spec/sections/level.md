@@ -129,6 +129,8 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   the folder starts on the project unless the level's own is inside it. A Godot export into the
   project itself writes the level under the art folder (`<art>/levels/<slug>/`, as the Godot
   tab's sync writes it; `godot_sync.level_under`), so the two never write the same level twice.
+  Two saved levels whose names give one slug (`Cave 1`, `Cave-1`) are both refused, by the plan, the
+  export, the live link and the sync (`level.folder_shared`, naming both), until one is renamed.
 - **Play** (`panels/level/play.tsx`, *▶ play* in the head): the stage shows only the camera's view and
   follows a character run through the level; the parallax moves as in the game. It starts on the
   *spawn* marker (else the first marker, else the left), runs with ← → or A / D, jumps with space, ↑
@@ -340,3 +342,7 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   character, play), *needs a picture* (a layer), *needs Qwen-Image-Layered* (split) and *needs a
   Godot game folder* (export) are needs notes; the budget's empty list is *nothing to weigh yet*;
   the seam check says *measuring the edges…*.
+- 2026-12-25: levels of one folder name are refused rather than told apart by a number or an id. A
+  number depends on which level comes first, so removing or renaming one would move the other's
+  scene under the game; both are refused for the same reason. Accents and other alphabets are
+  spelled in ASCII ([catalog](../catalog.md#export)); a level exported under its old spelling stays there.

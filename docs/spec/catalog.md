@@ -897,7 +897,12 @@ source is a frame set, at the chosen statuses, becomes a sheet in the game's fol
 sheet is `pattern` (default `{character}/{variation}/{animation}_{direction}`) with each token
 slugged, and is also its path. `{character}` is the base's name, for a variation too; `{variation}`
 is a variation's name, or for the base its `variation_label` or `base`, and is empty for a
-character with no variations, so a lone character's id is `moss_imp/idle` as before.
+character with no variations, so a lone character's id is `moss_imp/idle` as before. A slug is
+ASCII (`workbench_export.slug`): accents come off (`Liška` is `liska`), Cyrillic and Greek are spelled
+out, and a name in another script ends in a mark made from the whole of it, so two never share an id.
+Until 2026-12-25 such letters were dropped (`li_ka`). A name that had any is exported under its new id
+once, as new files; the old files and their entries in `assets.json` stay, since an export deletes
+nothing in a game, and are the person's to remove once the game loads the new ones.
 `variations` is `each` (default: every base and every variation) or `base_only`. A type a
 variation follows is written only when `write_followed` is on (a copy of the base's sheet under
 the variation's folder, its row `follows`, its `animation_id` `<base slot>:<variation id>`); else

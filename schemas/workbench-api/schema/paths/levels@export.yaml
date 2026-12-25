@@ -7,7 +7,8 @@ post:
     its backgrounds, tilesets and the approved sprites' sheets, under levels/<level>/ in the game,
     keeps a ledger of what it wrote, and remembers the folder and the engine on the level. A file
     changed since the workbench wrote it stops the write (conflicts ask), is left (keep) or is
-    written over (replace).
+    written over (replace). Refused when another level's name gives the same folder
+    (`level.folder_shared`).
   operationId: exportLevel
   requestBody:
     required: true

@@ -118,6 +118,8 @@ You can close the dialog while the split runs. It goes on on the jobs page, a me
 
 Before anything is written, **what will be written** counts the files, and opened lists each with what will happen to it: new, update or unchanged. A file you changed in the game since the app wrote it is kept, unless you choose **replace**. **not going** lists what stays behind and why. Only approved animations go to the game, for example, and a prop whose picture is gone is held back.
 
+The level goes in a folder of its own, named after it in plain letters: *Liščí nora* goes to `levels/lisci_nora/`. If two levels would get the same folder, such as *Cave 1* and *Cave-1*, neither is written and the message names both. Rename one of them in the catalog and export again. A level you rename is written to a new folder; the old one stays in your game until you delete it.
+
 The level remembers its engine and folder. With the **live link** on, every save of the level is written into the game again, never over a file changed there. The export button then reads **live** with the engine's name.
 
 ## Keys

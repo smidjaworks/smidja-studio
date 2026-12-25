@@ -486,6 +486,7 @@ export default {
   "level.area_missing": "oblast {id} není",
   "level.background_missing": "pozadí {id} není",
   "level.background_no_picture": "{name} nemá obrázek",
+  "level.folder_shared": "{name} a {other} by se zapsaly do stejné složky levels/{folder}; jednu z nich přejmenuj",
   "level.cell_range": "buňka je na 0 až {max_at} a uvádí dlaždici 0 až {max_tile}",
   "level.cells_malformed": "buňky vrstvy dlaždic jsou [x, y, dlaždice x, dlaždice y] a pevné dlaždice [dlaždice x, dlaždice y], celá čísla",
   "level.collision_unknown": "kolize vrstvy dlaždic je jedno z: {allowed}",
