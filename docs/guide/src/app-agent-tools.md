@@ -66,6 +66,8 @@ What these write goes into the catalog at once, and the board's undo does not ta
 | `queue_render` | A render again with a new prompt or seed, or an edit of a picture | starts a job |
 | `list_renders` | The render line: what waits, runs and is done                     | reads        |
 
+While the render line is paused (you paused it, the app restarted, or ComfyUI stopped answering), a render the agent asks for waits with the rest until you resume the line in jobs, and the agent is told so.
+
 These four are for an agent only; the board's chat does not have them.
 
 | Tool             | What it does                                                          | Kind         |

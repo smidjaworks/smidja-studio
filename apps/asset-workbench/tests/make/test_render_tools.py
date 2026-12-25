@@ -42,23 +42,24 @@ def _entry(workbench, job_id):
 
 
 class _Line:
-    """A render line of one job waiting behind one running."""
+    """A render line of one job waiting behind one running; or, paused for ``reason``, behind one
+    a restart cut off."""
+
+    def __init__(self, reason=None):
+        self.reason = reason
 
     def state(self):
-        return {
-            "entries": [
-                {"id": "rq-a", "state": "running"},
-                {"id": "rq-b", "state": "waiting"},
-            ]
-        }
+        first = {"id": "rq-a", "state": "interrupted" if self.reason else "running"}
+        line = {"paused": bool(self.reason), "reason": self.reason}
+        return {**line, "entries": [first, {"id": "rq-b", "state": "waiting"}]}
 
 
 class _Live:
     client = "test"
 
-    def __init__(self):
+    def __init__(self, reason=None):
         self.studio = self
-        self.renders = _Line()
+        self.renders = _Line(reason)
 
 
 class _Asker:
@@ -82,8 +83,8 @@ class _Asker:
         return {"id": "rq-b", "label": "edit: fox", "state": "waiting", "body": body}
 
 
-def _caller(asker):
-    return caller_on(_Live(), renders=asker)  # pyright: ignore[reportArgumentType] -- a fake live
+def _caller(asker, reason=None):
+    return caller_on(_Live(reason), renders=asker)  # pyright: ignore[reportArgumentType] -- a fake live
 
 
 def test_an_again_hands_its_words_on_and_answers_the_job_and_what_is_ahead():
@@ -104,12 +105,32 @@ def test_an_again_hands_its_words_on_and_answers_the_job_and_what_is_ahead():
         "label": "again: fox",
         "state": "waiting",
         "ahead": 1,
+        "paused": False,
         "images": 1,
         "pipeline": "global:flux.json",
     }
     assert answer.text.startswith(
         "queued again job rq-b (again: fox): 1 image with global:flux.json"
     )
+    assert "paused" not in answer.text
+
+
+@pytest.mark.parametrize(
+    ("reason", "why"),
+    [
+        ("restarted", "the app restarted with work left"),
+        ("asked", "the person paused it"),
+        ("comfy", "ComfyUI stopped answering"),
+    ],
+)
+def test_a_job_queued_on_a_paused_line_says_it_waits_for_the_person(reason, why):
+    args = {"way": "again", "render_id": "r1"}
+    answer = TOOLS.call("queue_render", args, _caller(_Asker(), reason))
+
+    said = answer.result
+    # The job a restart cut off goes first once the line is resumed: it is ahead.
+    assert (said["paused"], said["reason"], said["ahead"]) == (True, reason, 1)
+    assert f"the line is paused ({why}), so nothing starts, this included" in answer.text
 
 
 def test_a_prompt_of_only_spaces_is_refused_not_dropped():

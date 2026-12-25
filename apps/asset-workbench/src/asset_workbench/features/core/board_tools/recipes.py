@@ -17,6 +17,7 @@ from ....agent_tools import Answer, Caller
 from ....recipes.plan import flat_steps, is_loop
 from ....recipes.recipes import start_run
 from ....studio import Studio
+from .pauses import pause_of, paused_said
 from .workbench import Live, Scratch, boards_of
 
 # The tool a proposed turn is not offered.
@@ -119,8 +120,9 @@ def run_recipe(args: dict, caller: Caller) -> Answer:
     run = start_run(
         studio.recipe_runs, studio.boards, recipe, on, _knobs(args, recipe), args.get("name")
     )
+    pause = pause_of(studio.recipe_runs.state())
     return Answer(
-        {"run_id": run["id"], "name": run["label"], "state": run["state"]},
-        text=f"started run {run['id']} ({run['label']}, {run['state']}); "
+        {"run_id": run["id"], "name": run["label"], "state": run["state"], **pause},
+        text=f"started run {run['id']} ({run['label']}, {run['state']}){paused_said(pause)}; "
         "the person follows it in recipes",
     )

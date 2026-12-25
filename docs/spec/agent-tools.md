@@ -308,8 +308,12 @@ flowchart TB
   tools are in the group `renders` (with `list_pictures`, whose ids they take, and `view_picture`
   and `read_palette`, which look at what those ids name; both are in `tags` too).
   `queue_render` (`board_tools/renders.py`) puts one job on the render line and answers at once,
-  never waiting: `job_id`, `way`, `label`, `state`, how many jobs are `ahead`, how many `images`
-  and the `pipeline`. `way: again` is the assets place's *again* (`POST /generate/again`): the
+  never waiting: `job_id`, `way`, `label`, `state`, how many jobs are `ahead`, whether the line is
+  `paused` and its `reason` (`asked`, `restarted`, `comfy`), how many `images`
+  and the `pipeline`. A paused line takes the job but starts nothing until the person resumes it,
+  and the answer's words say so, with why, so a model tells the person instead of waiting;
+  `generate`, `retry_render` and `run_recipe` (of the recipes line) answer it too
+  (`board_tools/pauses.py`). `way: again` is the assets place's *again* (`POST /generate/again`): the
   asset (`render_id` or `library_id`, exactly one: `variant.choose_one`) made as it was made, with
   `seed` (a random one when left out) and, given, `prompt`, the whole prompt instead of its own
   (one of only spaces is `render.prompt_blank`, never dropped for its own words);
