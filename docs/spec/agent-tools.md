@@ -271,7 +271,8 @@ flowchart TB
   (`board_pictures.library_file`, `render_file`) and never put on a board, so looking leaves no
   change and no undo. A library entry not there is `library.missing`, one whose file is gone
   `library.file_gone`, a render not held `render.missing`; a clip or a track is no picture
-  (`board.picture.library_not_image`, `board.picture.render_not_image`). The answer names the
+  (`board.picture.library_not_image`, `board.picture.render_not_image`); a render still held whose
+  file is gone is `render.file_gone`. `add_picture` refuses in the same words. The answer names the
   picture as it was asked for (`board` and `id`, `library_id` or `render_id`) and its name; a
   library sheet is answered whole, not one frame.
 - **The recipes.** `list_recipes` names the game's recipes `run_recipe` starts (built in and

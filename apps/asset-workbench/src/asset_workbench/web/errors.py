@@ -324,6 +324,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "animation.not_assigned": ("anim_type",),
     "render.instruction_needed": (),
     "render.arg_not_for_way": ("arg", "way"),
+    "render.file_gone": (),
     "source.choose_one": (),
     "source.unreadable": (),
     "source.too_large": ("name", "max_mb"),

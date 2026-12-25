@@ -1265,6 +1265,16 @@ def test_renders_are_found_by_the_assets_search_and_looked_at_where_they_are(wor
     assert get_json(workbench.base, "/board/board.json")["items"] == []
     status, gone = post_json(workbench.base, "/agent/tools/view_picture", {"render_id": "nope"})
     assert status == 404 and gone["code"] == "render.missing"
+    # One still held whose file is gone says so, not that it is no picture.
+    Path(old["file"]).unlink()
+    for tool in ("view_picture", "read_palette", "add_picture"):
+        status, gone = post_json(workbench.base, f"/agent/tools/{tool}", {"render_id": old["id"]})
+        assert (status, gone["code"]) == (404, "render.file_gone"), gone
+    Path(entry["file"]).unlink(missing_ok=True)
+    for tool in ("view_picture", "add_picture"):
+        asked = {"library_id": entry["id"]}
+        status, gone = post_json(workbench.base, f"/agent/tools/{tool}", asked)
+        assert (status, gone["code"]) == (404, "library.file_gone"), gone
 
     game = _call(workbench.base, "list_boards", {})["result"]["game"]
     assert isinstance(game["name"], str) and game["name"]
