@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import threading
+
+from asset_workbench import sources
 from asset_workbench.projectdir import STATE, project_file, state_file
 from asset_workbench.studio import Studio
 
@@ -43,3 +46,17 @@ def test_a_state_file_of_the_wrong_shape_is_set_aside_not_written_over(tmp_path)
     assert project_file(tmp_path, "looks").read() == {}
     assert not path.exists()
     assert list(path.parent.glob("looks.json.corrupt-*"))
+
+
+def test_footage_folders_added_at_once_are_all_kept(tmp_path):
+    game = tmp_path / "game"
+    game.mkdir()
+    folders = [tmp_path / f"clip{n}" for n in range(12)]
+    for folder in folders:
+        folder.mkdir()
+    threads = [threading.Thread(target=sources.add, args=(game, f)) for f in folders]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert {r["label"] for r in sources.load(game)} == {f.name for f in folders}

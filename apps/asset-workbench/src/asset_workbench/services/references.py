@@ -13,7 +13,6 @@ linked back to that entry, or to its render, in the item history.
 from __future__ import annotations
 
 import hashlib
-import threading
 from collections.abc import Collection, Mapping
 from pathlib import Path
 from typing import NotRequired, TypedDict, cast
@@ -27,9 +26,6 @@ from ..projectdir import project_file
 FOLDER = "references"
 # A source id naming a stored copy, ``ref:<name>``: how a render, an edit and the page say it.
 REF_PREFIX = "ref:"
-
-# A references.json is read, changed and written by one keep at a time.
-_origins_lock = threading.Lock()
 
 
 class ReferenceOrigin(TypedDict):
@@ -134,11 +130,7 @@ def ref_name(source_id: str) -> str:
 def remember_origin(project: Path, name: str, origin: ReferenceOrigin) -> None:
     """Note that the stored copy ``name`` is the library picture ``origin`` (the last one kept
     under that name wins: the same content is the same picture)."""
-    with _origins_lock:
-        file = project_file(project, "references")
-        origins = file.read()
-        origins[_bare(name)] = dict(origin)
-        file.write(origins)
+    project_file(project, "references").update(lambda held: {**held, _bare(name): dict(origin)})
 
 
 def origin_of(project: Path, name: str) -> ReferenceOrigin | None:

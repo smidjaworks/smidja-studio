@@ -12,7 +12,6 @@ names the set, and is read by name.
 from __future__ import annotations
 
 import os
-import threading
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TypedDict, cast
@@ -24,9 +23,6 @@ from workbench_fs import same_name
 from .. import frameset
 
 OWNERS = "sheets.json"
-# The owners file is read, changed and written under this lock, so two sheets started (or a sheet
-# started while a set goes) at once do not lose one of the changes.
-_OWNERS_LOCK = threading.Lock()
 
 
 class SheetRow(TypedDict):
@@ -67,8 +63,7 @@ def owners(output_root: Path, ids: Mapping[str, str] | None = None) -> dict[str,
 def _change_owners(output_root: Path, change: Callable[[JsonObject], JsonObject | None]) -> None:
     folder = Path(output_root) / "sheets"
     folder.mkdir(parents=True, exist_ok=True)
-    with _OWNERS_LOCK:
-        JsonFile(folder / OWNERS, sort_keys=True).update(change)
+    JsonFile(folder / OWNERS, sort_keys=True).update(change)
 
 
 def record_owner(output_root: Path, sheet: str, set_ref: str) -> None:

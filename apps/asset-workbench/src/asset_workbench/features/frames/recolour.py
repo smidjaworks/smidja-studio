@@ -235,42 +235,45 @@ class Looks:
         }
         if picture is not None:
             kept["picture"] = picture
-        rest = [
-            old
-            for old in self._all()
-            if not (old["name"] == kept["name"] and _offered(old, name, roots))
-        ]
-        if len(rest) >= MAX_LOOKS:
-            raise Invalid(
-                "recolour.too_many_looks", "a game keeps at most {max} looks", max=MAX_LOOKS
-            )
-        self._file.write({"v": 1, "looks": [*rest, kept]})
+        with self._file.lock:
+            rest = [
+                old
+                for old in self._all()
+                if not (old["name"] == kept["name"] and _offered(old, name, roots))
+            ]
+            if len(rest) >= MAX_LOOKS:
+                raise Invalid(
+                    "recolour.too_many_looks", "a game keeps at most {max} looks", max=MAX_LOOKS
+                )
+            self._file.write({"v": 1, "looks": [*rest, kept]})
         return kept
 
     def rename_set(self, name: str, to: str, keys: dict[str, str]) -> int:
         """A set renamed: the looks made on it say ``to``, and a root of a look's family that
         was the set (its key in the history, ``keys``: old to new) is its new key. Answers how
         many looks changed."""
-        held = self._all()
-        changed = 0
-        for look in held:
-            family = [keys.get(key, key) for key in look["family"]]
-            if look["set"] == name or family != look["family"]:
-                look["set"] = to if look["set"] == name else look["set"]
-                look["family"] = family
-                changed += 1
-        if changed:
-            self._file.write({"v": 1, "looks": held})
+        with self._file.lock:
+            held = self._all()
+            changed = 0
+            for look in held:
+                family = [keys.get(key, key) for key in look["family"]]
+                if look["set"] == name or family != look["family"]:
+                    look["set"] = to if look["set"] == name else look["set"]
+                    look["family"] = family
+                    changed += 1
+            if changed:
+                self._file.write({"v": 1, "looks": held})
         return changed
 
     def remove(self, look_name: str, name: str, roots: list[str]) -> None:
-        held = self._all()
-        rest = [
-            old for old in held if not (old["name"] == look_name and _offered(old, name, roots))
-        ]
-        if len(rest) == len(held):
-            raise Missing("recolour.no_look", "no look called {name}", name=look_name)
-        self._file.write({"v": 1, "looks": rest})
+        with self._file.lock:
+            held = self._all()
+            rest = [
+                old for old in held if not (old["name"] == look_name and _offered(old, name, roots))
+            ]
+            if len(rest) == len(held):
+                raise Missing("recolour.no_look", "no look called {name}", name=look_name)
+            self._file.write({"v": 1, "looks": rest})
 
 
 # ---- making the sets --------------------------------------------------------------

@@ -82,18 +82,22 @@ def add(
         raise Invalid("source.folder_missing", "no such directory: {path}", path=folder)
     if same_path(folder, game):
         raise Invalid("source.game_folder", "that is the game's own folder")
-    rows = load(game)
-    found = next((r for r in rows if same_path(r["path"], folder)), None)
-    if found is not None:
-        return found
-    resolved = folder.resolve()
-    row = {
-        "id": uuid.uuid4().hex[:8],
-        "label": label or resolved.name or str(resolved),
-        "path": str(resolved),
-        "output_root": str(Path(output_root).resolve()) if output_root else str(resolved / "out"),
-    }
-    project_file(game, "sources").write([_kept_row(r, game) for r in [*rows, row]])
+    file = project_file(game, "sources")
+    with file.lock:
+        rows = load(game)
+        found = next((r for r in rows if same_path(r["path"], folder)), None)
+        if found is not None:
+            return found
+        resolved = folder.resolve()
+        row = {
+            "id": uuid.uuid4().hex[:8],
+            "label": label or resolved.name or str(resolved),
+            "path": str(resolved),
+            "output_root": str(Path(output_root).resolve())
+            if output_root
+            else str(resolved / "out"),
+        }
+        file.write([_kept_row(r, game) for r in [*rows, row]])
     return row
 
 
@@ -114,20 +118,24 @@ def move(game: str | Path, source_id: str, folder: str | Path, output_root: str)
         raise Invalid("source.folder_missing", "no such directory: {path}", path=folder)
     if same_path(folder, game):
         raise Invalid("source.game_folder", "that is the game's own folder")
-    rows = load(game)
-    row = next((r for r in rows if r["id"] == source_id), None)
-    if row is None:
-        raise Missing("source.missing", "no footage folder {id}", id=source_id)
-    row.update(path=str(folder.resolve()), output_root=output_root)
-    project_file(game, "sources").write([_kept_row(r, game) for r in rows])
+    file = project_file(game, "sources")
+    with file.lock:
+        rows = load(game)
+        row = next((r for r in rows if r["id"] == source_id), None)
+        if row is None:
+            raise Missing("source.missing", "no footage folder {id}", id=source_id)
+        row.update(path=str(folder.resolve()), output_root=output_root)
+        file.write([_kept_row(r, game) for r in rows])
     return row
 
 
 def remove(game: str | Path, source_id: str) -> dict:
     """Stop reading a footage folder; nothing in it is deleted. KeyError when there is none."""
-    rows = load(game)
-    gone = next((r for r in rows if r["id"] == source_id), None)
-    if gone is None:
-        raise Missing("source.missing", "no footage folder {id}", id=source_id)
-    project_file(game, "sources").write([_kept_row(r, game) for r in rows if r["id"] != source_id])
+    file = project_file(game, "sources")
+    with file.lock:
+        rows = load(game)
+        gone = next((r for r in rows if r["id"] == source_id), None)
+        if gone is None:
+            raise Missing("source.missing", "no footage folder {id}", id=source_id)
+        file.write([_kept_row(r, game) for r in rows if r["id"] != source_id])
     return gone
