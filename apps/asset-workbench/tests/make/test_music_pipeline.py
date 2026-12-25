@@ -191,7 +191,7 @@ def test_a_track_s_peaks_are_its_length_and_its_loudness_in_steps(workbench, tmp
     assert max(found["peaks"]) == 1 and min(found["peaks"]) >= 0
     # The stand-in track swells from silence, so it is louder at its end than at its start.
     assert found["peaks"][-1] > found["peaks"][0]
-    assert found["seconds"] == 0.5
+    assert found["seconds"] == 6
 
 
 def test_a_library_track_s_peaks_are_read_as_a_render_s_are(workbench, tmp_path):
