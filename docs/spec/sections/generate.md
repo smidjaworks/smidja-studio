@@ -130,6 +130,9 @@ per setup, shown on every generate step.
   picture takes its place in the choice. Kept pictures are remembered for the page's life, as the
   choice is. A `ref:` picture a clip prompt was written from on the prompts step fills its row
   ("from prompt") by its id, named by the prompt's `source.label`.
+- **What the pipeline takes could not be read** (its kind, its picture slots or its knobs): said in the
+  setup card with *try again*, and the render waits on it. The optional parameters say their own in
+  their fold.
   The filmstrip had the gallery inline under the button as well; it was dropped (TODO 2026-10-23)
   since the dialog does the same and the inline grid only made the step longer.
 - **The picture to edit and its references** (canvas 2026-10-31 *Pictures*, 4B): an encoder that

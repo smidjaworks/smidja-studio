@@ -90,11 +90,18 @@ export function missingNumbers(missing: ReadonlyArray<Source>, chosen: Chosen, p
   return [...new Set(gaps)].sort((a, b) => a - b).map((i) => pad(i + 1));
 }
 
-type BlockerInput = { pipeline: string | null | undefined; prompts: number; paletteBlock: string | null; missing: number; numbers: string[] };
+// What could not be read of the pipeline, as one thing to say and to ask again.
+export function allUnread(reads: ReadonlyArray<Unread | undefined>): Unread | undefined {
+  const failed = reads.filter((read): read is Unread => !!read);
+  return failed[0] && { error: failed[0].error, retry: () => failed.forEach((read) => read.retry()) };
+}
+
+type BlockerInput = { pipeline: string | null | undefined; isUnread: boolean; prompts: number; paletteBlock: string | null; missing: number; numbers: string[] };
 
 // What stops render, in words, or null.
-export function blockerOf({ pipeline, prompts, paletteBlock, missing, numbers }: BlockerInput): string | null {
+export function blockerOf({ pipeline, isUnread, prompts, paletteBlock, missing, numbers }: BlockerInput): string | null {
   if (!pipeline) return t("choose a pipeline in the pipeline step first");
+  if (isUnread) return t("what the pipeline takes could not be read");
   if (prompts === 0) return t("write prompts in the prompts step first");
   if (paletteBlock) return paletteBlock;
   if (missing === 0) return null;

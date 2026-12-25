@@ -11,6 +11,7 @@ import type { JSX } from "preact";
 import { t } from "../../lib/i18n.js";
 import { PromptsJob, PromptsOutcome } from "../../shared/jobpanel.js";
 import { IconBookmark, IconDownload } from "../../ui/icons.js";
+import { CouldNotLoad } from "../../ui/empty.js";
 import { PlaceHelp } from "../../ui/place_help.js";
 import { KindChip } from "../clip_sources.js";
 import type { Workflow } from "../generate_tabs.js";
@@ -44,6 +45,7 @@ function WriterBody({ stage }: StageProps): JSX.Element {
     describeUndo={from.describeUndo} onGone={() => batch.setReferenceGone(true)} onAskAgain={() => from.openDescribing("again")}
     onUndo={from.undoDescribe} />;
   return <div class="stage-body stack">
+    {shape.unread && <CouldNotLoad inline title={t("what the pipeline takes could not be read")} error={shape.unread.error} onRetry={shape.unread.retry} />}
     <KindNote shape={shape} rows={batch.rows} clips={clips} isWriting={stage.isWriting} />
     {shape.fromPictures && <Clips clips={clips} isWriting={stage.isWriting} />}
     <Writer line={line} idea={ideaLabel(line.isMusic, line.song, shape.kind, !!shape.needsPicture)} anchorRef={stage.anchorRef}

@@ -179,6 +179,7 @@ export default {
   "vary": "měnit",
   "what happens to what it makes": "co se stane s tím, co vytvoří",
   "what one render is": "co je jeden render",
+  "what the pipeline takes could not be read": "nejde přečíst, co pipeline potřebuje",
   "where the picture is from": "odkud obrázek je",
   "write it into the prompt": "napsat ji do promptu",
   "write prompts in the prompts step first": "nejdřív napiš prompty v kroku promptů",

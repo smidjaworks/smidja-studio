@@ -488,6 +488,8 @@ export default {
   "the describe pipeline reads each image and says whether they show the same character": "popisovací pipeline přečte každý obrázek a řekne, zda ukazují stejnou postavu",
   "the file could not be read": "soubor nešlo přečíst",
   "the renders could not be read": "rendery nešlo přečíst",
+  "the saved prompts could not be read": "uložené prompty nejde přečíst",
+  "the workflow's parameters could not be read": "parametry workflow nejde přečíst",
   "the footage folder {name}": "složku se záběry {name}",
   "the order the prompts were written in": "pořadí, v jakém byly prompty napsány",
   "the order they are in assets": "pořadí, v jakém jsou v podkladech",

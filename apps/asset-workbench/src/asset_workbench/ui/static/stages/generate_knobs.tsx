@@ -10,7 +10,8 @@ import { Select } from "../ui/select.js";
 import { Knob, NumberField } from "../ui/fields.js";
 import * as api from "../lib/api.js";
 import { joined } from "../lib/format.js";
-import { useAnswer } from "../lib/hooks.js";
+import { unreadOf, useAnswer } from "../lib/hooks.js";
+import type { Unread } from "../lib/hooks.js";
 import { isPositive, num, trackOverrides, trackValues } from "./generate_track.js";
 import type { Overrides, TrackValues } from "./generate_track.js";
 import { t, tn } from "../lib/i18n.js";
@@ -28,9 +29,10 @@ type ClipLength = { frames: number | null; seconds: number | null };
 export const VIDEO_SIZES = ["832×480", "480×832", "1280×720", "720×1280", "512×512"];
 
 // The pipeline's knobs, or null for a picture pipeline or one whose graph has none. A music
-// pipeline's are its track's alone: its steps and cfg stay in the optional parameters.
-export function useKnobs(pipeline: string | null | undefined, kind: string | null): Knobs | null {
-  const [knobs] = useAnswer<Knobs | null>(() => {
+// pipeline's are its track's alone: its steps and cfg stay in the optional parameters. `unread` when
+// they could not be read.
+export function useKnobs(pipeline: string | null | undefined, kind: string | null): { knobs: Knobs | null; unread: Unread | undefined } {
+  const read = useAnswer<Knobs | null>(() => {
     if (!pipeline) return null;
     if (kind === "video") return api.generate.knobs(pipeline);
     if (kind === "audio") {
@@ -39,7 +41,7 @@ export function useKnobs(pipeline: string | null | undefined, kind: string | nul
     }
     return null;
   }, [pipeline, kind], { empty: null });
-  return knobs;
+  return { knobs: read.answer, unread: unreadOf(read) };
 }
 
 const aspectOf = (knobs: Knobs | null | undefined): AspectSize | null =>

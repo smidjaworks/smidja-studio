@@ -5,11 +5,11 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
-import { useBanner } from "../ui/banner.js";
-import { Loading } from "../ui/empty.js";
+import { CouldNotLoad, Loading } from "../ui/empty.js";
 import { ServiceNotice } from "../ui/service_notice.js";
 import * as api from "../lib/api.js";
-import { useAnswer } from "../lib/hooks.js";
+import { unreadOf, useAnswer } from "../lib/hooks.js";
+import type { Unread } from "../lib/hooks.js";
 import { t } from "../lib/i18n.js";
 import { paramKind } from "./param_kinds.js";
 import type { ParamField } from "./param_kinds.js";
@@ -54,10 +54,9 @@ const NO_FIELDS: RenderField[] = [];
 // with the render; `hidden` are the keys shown elsewhere (generate's clip knobs), `start` the
 // values to start on in place of the workflow's saved ones (an asset's, "more like this").
 export function useRenderParams(pipeline: string | null | undefined, isWanted: boolean, hidden: ReadonlySet<string>, start: Overrides | null = null) {
-  const showBanner = useBanner();
   const isAsked = isWanted && !!pipeline;
   const read = useAnswer(() => (pipeline && isWanted ? api.generate.params(pipeline) : null), [pipeline, isWanted],
-    { onError: (error) => showBanner.error(error), empty: null });
+    { empty: null });
   const [values, setValues] = useState<Record<string, unknown>>({});
   useEffect(() => {
     setValues(Object.fromEntries((read.answer?.fields ?? []).map((field) => [paramKey(field), start?.[field.node]?.[field.widget] ?? field.value])));
@@ -66,7 +65,7 @@ export function useRenderParams(pipeline: string | null | undefined, isWanted: b
   const isLive = read.answer?.live ?? true;
   const isLoading = isAsked && read.loading;
   const optional = fields.filter((field) => !hidden.has(paramKey(field)));
-  return { fields, values, isLive, isLoading, optional, changed: optional.filter((field) => isChanged(field, values)),
+  return { fields, values, isLive, isLoading, unread: unreadOf(read), optional, changed: optional.filter((field) => isChanged(field, values)),
     setValue: (key: string, value: unknown) => setValues((now) => ({ ...now, [key]: value })) };
 }
 
@@ -88,9 +87,15 @@ export function SavedValuesNotice(): JSX.Element {
   return <ServiceNotice state="saved" compact>{t("ComfyUI is not reachable, so these are the saved values; sampler and scheduler are free text.")}</ServiceNotice>;
 }
 
+// The parameters that could not be read, and the way to read them again.
+export function ParamsUnread({ unread }: { unread: Unread }): JSX.Element {
+  return <CouldNotLoad inline title={t("the workflow's parameters could not be read")} error={unread.error} onRetry={unread.retry} />;
+}
+
 // The optional parameters' fields, or why there are none.
 export function ParamFields({ params, skipped = [] }: { params: RenderParams; skipped?: string[] }): JSX.Element {
   if (params.isLoading) return <Loading inline>{t("reading the workflow…")}</Loading>;
+  if (params.unread) return <ParamsUnread unread={params.unread} />;
   if (params.fields.length === 0) return <p class="hint">{t("this workflow exposes no overridable parameters")}</p>;
   return <>
     {!params.isLive && <SavedValuesNotice />}

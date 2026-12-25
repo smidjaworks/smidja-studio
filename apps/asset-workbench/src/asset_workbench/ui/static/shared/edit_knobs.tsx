@@ -15,7 +15,7 @@ import { usePref, isChoiceOf } from "../lib/prefs.js";
 import { t, tn } from "../lib/i18n.js";
 import { SendSideField, SendSideHint, sendBody, sendSummary, useSendSide } from "./send_side.js";
 import type { Workflow } from "./pipelines_model.js";
-import { ParamInputs, SIZES, SavedValuesNotice, STRATEGIES, paramKey, paramOverrides, sizeBody, useRenderParams } from "./render_params.js";
+import { ParamInputs, ParamsUnread, SIZES, SavedValuesNotice, STRATEGIES, paramKey, paramOverrides, sizeBody, useRenderParams } from "./render_params.js";
 import type { Overrides, RenderField, RenderParams } from "./render_params.js";
 
 // An edit's seeds all start the pictures alike, so "the same seed every image" would make one
@@ -78,6 +78,7 @@ export function knobsBody({ size, strategy, params, send }: EditKnobs): KnobsBod
 // Why the pipeline's own fields are not there yet, or that they are only its saved values.
 function ParamsNote({ params }: { params: RenderParams }): JSX.Element | null {
   if (params.isLoading) return <Loading inline>{t("reading the workflow…")}</Loading>;
+  if (params.unread) return <ParamsUnread unread={params.unread} />;
   if (params.optional.length && !params.isLive) {
     return <SavedValuesNotice />;
   }

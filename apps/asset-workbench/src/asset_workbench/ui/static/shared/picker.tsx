@@ -28,11 +28,11 @@ import { applyFilter, NO_FILTER } from "./filter_bar.js";
 import { groupsOf, ofLibrary, ofRenders, ofSets } from "./picker_model.js";
 import type { CustomPlace, PickerItem } from "./picker_model.js";
 import { PickerLines, PickerMain, PickerPlaces, PickerSources, PickerTop, NO_KEPT } from "./picker_parts.js";
-import type { PickerView, SideEntry, Unread } from "./picker_parts.js";
+import type { PickerView, SideEntry } from "./picker_parts.js";
 import { imageFileOf } from "./picker_disk.js";
 import { heldRenders } from "./renders.js";
-import { useAnswer, useFileDrop } from "../lib/hooks.js";
-import type { AnswerState } from "../lib/hooks.js";
+import { unreadOf, useAnswer, useFileDrop } from "../lib/hooks.js";
+import type { AnswerState, Unread } from "../lib/hooks.js";
 
 export { nameOf } from "./picker_model.js";
 export type { PickerItem } from "./picker_model.js";
@@ -47,7 +47,7 @@ type Pictures = { held: Held; unread: Partial<Record<keyof Held, Unread>> };
 
 // A read the picker asks only when it offers the place and the caller holds no list of its own.
 const askIf = <T,>(asked: boolean, ask: () => Promise<T>) => () => (asked ? ask() : null);
-const unreadOf = <T,>(read: AnswerState<T>): Unread | undefined => (read.error && !read.answer ? { error: read.error, retry: read.reload } : undefined);
+const unreadPlace = <T,>(read: AnswerState<T>): Unread | undefined => (read.answer ? undefined : unreadOf(read));
 
 // The pictures of each place the picker offers. A caller that already holds a list (the generate step's
 // renders, the catalog's live library) passes it in `given`, and it is used instead of asking again.
@@ -65,7 +65,7 @@ function usePictures(places: ReadonlyArray<string>, given: GivenPictures = {}): 
     all: null,
   };
   if (held.library && held.renders) held.all = [...held.library, ...held.renders];
-  return { held, unread: { renders: unreadOf(renders), library: unreadOf(library), frameset: unreadOf(sets), all: unreadOf(renders) ?? unreadOf(library) } };
+  return { held, unread: { renders: unreadPlace(renders), library: unreadPlace(library), frameset: unreadPlace(sets), all: unreadPlace(renders) ?? unreadPlace(library) } };
 }
 
 type UsePickerViewOptions = { places: ReadonlyArray<string>; pictures: Record<string, PickerItem[] | null>; first: string | null; place: string };

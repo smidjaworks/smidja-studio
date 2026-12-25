@@ -7,6 +7,8 @@ import { t, tn } from "../../lib/i18n.js";
 import { Combo, Select } from "../../ui/select.js";
 import { Knob, NumberField } from "../../ui/fields.js";
 import { IconDice } from "../../ui/icons.js";
+import { CouldNotLoad } from "../../ui/empty.js";
+import type { Unread } from "../../lib/hooks.js";
 import { HelpTip } from "../../ui/help_tip.js";
 import { BackdropField } from "../../shared/backdrop_field.js";
 import { KindTag, PipelineIcon, isPicture } from "../../shared/pipeline_kind.js";
@@ -99,10 +101,10 @@ function KnobFields({ settings, unit, prompts }: KnobFieldsProps): JSX.Element {
 
 type RenderSetupProps = {
   pipeline: string; preset: Workflow | null; settings: Settings; sources: Sources; prompts: Prompt[]; images: Render[];
-  blocking: Set<string>; missing: Sources["sources"]; unit: Unit; goPipeline?: (() => void) | null;
+  blocking: Set<string>; missing: Sources["sources"]; unread: Unread | undefined; unit: Unit; goPipeline?: (() => void) | null;
 };
 
-export function RenderSetup({ pipeline, preset, settings, sources, prompts, images, blocking, missing, unit, goPipeline }: RenderSetupProps): JSX.Element {
+export function RenderSetup({ pipeline, preset, settings, sources, prompts, images, blocking, missing, unread, unit, goPipeline }: RenderSetupProps): JSX.Element {
   const { knobs, isAudio, knobValues, setKnobValues } = settings;
   return <section class="render-setup" aria-label={t("what and how to render")}>
     <div class="render-pipe">
@@ -115,6 +117,7 @@ export function RenderSetup({ pipeline, preset, settings, sources, prompts, imag
     </div>
     <CharacterBar characters={settings.characters} value={settings.character} takesPictures={sources.sources.length > 0}
       onChange={settings.setAsked} />
+    {unread && <CouldNotLoad inline title={t("what the pipeline takes could not be read")} error={unread.error} onRetry={unread.retry} />}
     {sources.sources.length > 0 && <SourceSlots sources={sources} prompts={prompts} images={images} blocking={blocking} missing={missing} />}
     {knobs && !isAudio && <ClipKnobs knobs={knobs} values={knobValues} onChange={setKnobValues} />}
     {knobs && isAudio && <TrackKnobs track={knobs.track} values={knobValues.track || {}}
