@@ -25,6 +25,13 @@ const LockFile = "desktop.lock"
 var ErrNotRunning = errors.New(
 	"the workbench is not running: start Smidja Studio, or give its address with --url (or WORKBENCH_URL)")
 
+// ErrBusy is answered, after the address, for a workbench that is there and did not answer in time.
+var ErrBusy = errors.New("did not answer in time; it may be busy: try again in a moment")
+
+// probeWait is how long a workbench may take to answer: a busy one takes seconds, and a port nobody
+// listens on refuses at once. A test shortens it.
+var probeWait = 5 * time.Second
+
 // Home is the workbench home, as asset_workbench.settings.home answers it.
 func Home() (string, error) {
 	if home := os.Getenv("ASSET_WORKBENCH_HOME"); home != "" {
@@ -64,24 +71,31 @@ func fromLock(ctx context.Context, path string) (string, error) {
 		return "", ErrNotRunning
 	}
 	base := fmt.Sprintf("http://127.0.0.1:%d/", port)
-	if !answers(ctx, base) {
-		return "", ErrNotRunning
+	if err := answers(ctx, base); err != nil {
+		return "", err
 	}
 	return base, nil
 }
 
-// answers is whether a workbench answers at base: its settings.json within a second.
-func answers(ctx context.Context, base string) bool {
-	ctx, cancel := context.WithTimeout(ctx, time.Second)
+// answers is nil when a workbench answers at base with its settings.json: ErrBusy when it takes
+// longer than probeWait, ErrNotRunning when nothing, or something else, is there.
+func answers(ctx context.Context, base string) error {
+	ctx, cancel := context.WithTimeout(ctx, probeWait)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"settings.json", nil)
 	if err != nil {
-		return false
+		return ErrNotRunning
 	}
 	res, err := http.DefaultClient.Do(req)
+	if errors.Is(err, context.DeadlineExceeded) {
+		return fmt.Errorf("the workbench at %s %w", base, ErrBusy)
+	}
 	if err != nil {
-		return false
+		return ErrNotRunning
 	}
 	res.Body.Close()
-	return res.StatusCode == http.StatusOK
+	if res.StatusCode != http.StatusOK {
+		return ErrNotRunning
+	}
+	return nil
 }

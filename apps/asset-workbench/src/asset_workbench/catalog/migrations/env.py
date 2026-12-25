@@ -1,12 +1,10 @@
 """Alembic's environment for the catalog.
 
 Two ways in. The app passes a live connection (``config.attributes["connection"]``,
-see ``db.database.upgrade``) so the catalog's file is migrated when it is opened.
-The command line, for writing a new revision, takes the file from ``-x url=...`` or
-``DATABASE_URL``:
-
-    DATABASE_URL=sqlite:///scratch.db alembic -c src/asset_workbench/catalog/alembic.ini upgrade head
-    DATABASE_URL=sqlite:///scratch.db alembic -c src/asset_workbench/catalog/alembic.ini revision --autogenerate -m "what changed"
+see ``sqlite_upgrade.to_head``) so the catalog's file is migrated when it is opened.
+Writing a new revision (``task workbench:revision MSG="what changed"``, which runs
+``scripts/new-revision.py``) and the command line take the file from ``-x url=...`` or
+``DATABASE_URL``.
 """
 
 import os

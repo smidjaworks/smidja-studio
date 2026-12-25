@@ -31,8 +31,7 @@ from sqlalchemy.dialects.sqlite import insert
 
 from workbench_audit import AuditEntry
 
-from .. import sqlite_upkeep
-from ..catalog.db.database import MIGRATING
+from .. import sqlite_upgrade, sqlite_upkeep
 from ..clock import day_of
 from .schema import entries, sessions, tokens, turns
 
@@ -64,14 +63,8 @@ def open_engine(path: Path) -> Engine:
 
 
 def upgrade(engine: Engine) -> None:
-    from alembic import command  # loaded here, off the server's way up (see catalog.db.database)
-    from alembic.config import Config
-
-    config = Config()
-    config.set_main_option("script_location", str(MIGRATIONS))
-    with MIGRATING, engine.begin() as connection:
-        config.attributes["connection"] = connection
-        command.upgrade(config, "head")
+    """Run every migration the file has not had, whole or not at all (``sqlite_upgrade``)."""
+    sqlite_upgrade.to_head(str(engine.url.database), MIGRATIONS, version_table="audit_version")
 
 
 def _row(entry: AuditEntry) -> dict:

@@ -485,7 +485,11 @@ def rename_set(project: Path, name: str, to: str) -> str:
             )
         refuse_case_twin(project, to, own=name)
         current().move_folder(folder, target)
-        update_manifest(project, to, lambda manifest: {**manifest, "name": to})
+        try:
+            update_manifest(project, to, lambda manifest: {**manifest, "name": to})
+        except BaseException:
+            current().move_folder(target, folder)
+            raise
     return to
 
 

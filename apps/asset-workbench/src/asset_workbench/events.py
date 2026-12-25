@@ -12,13 +12,17 @@ written by older versions (the ones from before events had a schema carry no ``v
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from workbench_events import Event, dump, parse
 
 from . import activity_days
+from .catalog.db import NOT_WRITTEN
 from .catalog.repository import ActivityRepository
 from .services.catalog_database import CatalogDatabase
+
+log = logging.getLogger(__name__)
 
 
 class EventLog:
@@ -35,9 +39,13 @@ class EventLog:
         return self._db or activity_days.default_db()
 
     def record(self, event: Event) -> Event:
-        """Append one event."""
-        with self.db.writing() as session:
-            ActivityRepository(session).add(self.project, dump(event))
+        """Append one event. What it tells of is done already, so a catalog that cannot be written
+        (locked, or a newer app's) leaves the line out rather than fail it."""
+        try:
+            with self.db.writing() as session:
+                ActivityRepository(session).add(self.project, dump(event))
+        except NOT_WRITTEN as error:
+            log.warning("%s: an activity line was not written: %s", self.project, error)
         return event
 
     def recent(self, limit: int = 50) -> list[dict]:

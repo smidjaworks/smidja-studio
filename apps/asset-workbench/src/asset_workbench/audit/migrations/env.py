@@ -1,9 +1,8 @@
 """Alembic's environment for the audit file (``audit.sqlite3``), apart from the catalog's.
 
 The app passes a live connection (``config.attributes["connection"]``, see ``audit.store``).
-For writing a new revision from the command line:
-
-    DATABASE_URL=sqlite:///scratch.db alembic -c src/asset_workbench/audit/alembic.ini revision --autogenerate -m "what changed"
+Writing a new revision (``task workbench:revision MSG="what changed" AUDIT=1``) takes the file from
+``-x url=...`` or ``DATABASE_URL``.
 """
 
 import os

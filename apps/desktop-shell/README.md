@@ -47,7 +47,8 @@ It depends on no project's code, and nothing imports it. The installer
    or a new one (`window.go`); `game:shows:<id>` says the page moved to another game by itself (a
    folder opened in it; no id for the games page), so the window is found by the game it shows. Which window shows which game is `internal/windows`; the games shown
    in a window are kept in the home's `windows.json`, where workbench-mcp reads which game to relay
-   to.
+   to; written afresh once the server answers, and only by the window whose server `desktop.lock`
+   names (or when it names none), so `task run` beside the installed app leaves that one's alone.
 5. A window is frameless (`Frameless: true`): Windows keeps its border, shadow, rounded corners,
    Aero snap and Win+arrows, and the page's title bar is the caption. The page posts
    `window:minimise`, `window:maximise` (which restores a maximised window), `window:close` (the
@@ -70,8 +71,9 @@ It depends on no project's code, and nothing imports it. The installer
    games window with no game open quits, or hides into the tray while something runs. The first
    window is never destroyed: closed, it hides on `about:blank` and comes back as the games window.
    On the splash or a failed start closing quits. The tray's *Quit* quits: when a page holds
-   unsaved work, or `GET /busy` names something running, the window in front comes back and asks
-   first (*Quit* or *Keep working*). It then posts `/quit` and waits up to 10 s for the server.
+   unsaved work, or `GET /busy` names something running or is not answered in 3 s by a server that
+   is there, the window in front comes back and asks first (*Quit* or *Keep working*). Closing the
+   last window takes no answer for something running too, and hides into the tray. It then posts `/quit` and waits up to 10 s for the server.
 7. A window opens where its game's window last was: its normal rectangle and whether it was
    maximised are kept by game (the games window's apart) in the home's `window-places.json` when it
    closes, is hidden into the tray or quits (Windows' `GetWindowPlacement`, physical pixels); the one

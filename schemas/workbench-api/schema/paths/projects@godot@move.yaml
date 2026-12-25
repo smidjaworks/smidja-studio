@@ -5,8 +5,9 @@ post:
   description: >-
     Move the game's work into `<project>/smidja/` (with its `.gdignore`) and list it as a Godot
     game; the paths its catalog and state files keep follow, and the home's catalog's too. The
-    game is closed while it moves; the page opens it again. Refused as the plan is, and while a
-    render or a job runs in it (`busy`).
+    game is closed while it moves, and a request on it refused (`project.moving`); the page opens
+    it again. Refused as the plan is, and while a render or a job runs in it (`busy`). A move that
+    fails leaves the game where it was.
   operationId: moveIntoGodot
   requestBody:
     required: true

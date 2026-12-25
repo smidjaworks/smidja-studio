@@ -19,18 +19,13 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import TypedDict
 
-from sqlalchemy.exc import SQLAlchemyError
-
 from . import game_keys
-from .catalog.db import CatalogUnreadable
+from .catalog.db import NOT_WRITTEN
 from .catalog.db.base import now
 from .catalog.repository import PromptOutputRepository
 from .catalog.repository.prompt_outputs import Pairing
 from .catalog.repository.prompts import same
 from .services.catalog_database import for_project
-
-# What a pairing that cannot be written raises; the render stands without it.
-NOT_WRITTEN = (OSError, SQLAlchemyError, CatalogUnreadable)
 
 
 class Made(TypedDict):

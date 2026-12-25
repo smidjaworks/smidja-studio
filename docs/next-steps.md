@@ -28,8 +28,6 @@ the H3 card note); `THIRD_PARTY_NOTICES.md` and the vendored Preact's licence.
    (PG14). Ship one text-to-image workflow on a model a mid-range card runs, under a licence that
    allows selling (pick it first), with its row in `model_licences.json`.
 4. **Upgrades of a checkout (`git pull`)**:
-   - Back up `catalog.sqlite3` and `audit.sqlite3` before a migration whenever the revision
-     changes. Today only the setup install backs up (`services/updates.py` `back_up`).
    - Keep unknown keys in `settings.json` on save. Today an older commit erases newer settings.
    - The update check: from a checkout it compares the pyproject version, so a checkout many
      commits behind reads "up to date". Make it off by default for a checkout, or compare
@@ -357,8 +355,9 @@ supported, the window by hand on GNOME and KDE first and packaging last, is its 
   (2026-12-08, in the window; and once for over a minute on 2026-12-21, headless, on the board
   while another take's server and a test run were busy): once through sheet-and-animation's halo cut of 14 frames (the scene
   waited five minutes, the cut itself was saved), once on the board with nothing running. The page
-  then says *not answering*; a retake did not repeat it. `/health` is a sync route, so a full
-  threadpool or the GIL held by pixel work (`/frames/derive`) would both do it, as would the
+  then says *not answering*; a retake did not repeat it. `/health` was a sync route then, which a full
+  threadpool would do it to; since 2026-12-25 it is answered on the loop, so what is left is the
+  GIL held by pixel work (`/frames/derive`), or the
   WebView's six connections per host taken by the two event streams and slow requests. Not yet
   measured. Not the window's own: the atlas capture in Docker's Chromium (2026-12-08) saw 15
   states' `page.goto` miss its 8 s load in a row, on assets and the board, a blank page each;

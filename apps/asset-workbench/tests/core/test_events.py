@@ -1,13 +1,17 @@
 import re
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pytest
 import yaml
-from conftest import get_json, post_json, render
+from conftest import get_json, make_set, post_json, render
 
-from asset_workbench import settings
+from asset_workbench import frameset, settings
 from asset_workbench.catalog.repository import ActivityRepository
 from asset_workbench.events import EventLog
+from asset_workbench.services.catalog_database import FILENAME, CatalogDatabase
+from asset_workbench.studio import Studio
 from workbench_events import Prompts, Rendered, json_schema, kinds
 
 APP = Path(__file__).resolve().parents[2]
@@ -161,3 +165,21 @@ def test_discarding_many_at_once_and_the_kept_ids_coming_back_with_the_images(wo
 
     # A reloaded page learns what was kept from the same call that lists the images.
     assert get_json(workbench.base, "/generate/images.json")["kept"] == [ids[3]]
+
+
+@pytest.mark.parametrize("whose", ["game", "home"])
+def test_a_set_made_stands_when_a_newer_apps_catalog_takes_no_record_of_it(tmp_path, whose):
+    folder = tmp_path / "game"
+    make_set(folder, "walk")
+    path = (folder / ".asset-workbench" if whose == "game" else settings.home()) / FILENAME
+    db = CatalogDatabase(path)
+    with db.writing():
+        pass
+    db.close()
+    with closing(sqlite3.connect(path)) as raw, raw:
+        raw.execute("update alembic_version set version_num = '9999'")
+
+    built = Studio(folder).mirror("walk-left", source="walk")
+
+    assert built["name"] == "walk-left"
+    assert frameset.read_set(folder, "walk-left")["name"] == "walk-left"

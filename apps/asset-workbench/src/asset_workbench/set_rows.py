@@ -19,10 +19,9 @@ from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import TypedDict, TypeVar
 
-from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session
 
-from .catalog.db import CatalogUnreadable
+from .catalog.db import NOT_WRITTEN
 from .catalog.repository.framesets import (
     FrameSetRepository,
     MadeSet,
@@ -56,7 +55,7 @@ class SetRows:
         try:
             with self._db().writing() as session:
                 return work(FrameSetRepository(session))
-        except (OSError, CatalogUnreadable, SQLAlchemyError):
+        except NOT_WRITTEN:
             return None
 
     def _read(self, work: Callable[[FrameSetRepository], T], empty: T) -> T:
@@ -66,7 +65,7 @@ class SetRows:
         try:
             with db.reading() as session:
                 return empty if session is None else work(FrameSetRepository(session))
-        except (OSError, CatalogUnreadable, SQLAlchemyError):
+        except NOT_WRITTEN:
             return empty
 
     # ---- reading ---------------------------------------------------------------------------

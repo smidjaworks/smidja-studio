@@ -100,6 +100,7 @@ BASE = [
     # Paths as the files and the catalog keep them: relative to a root, else with forward slashes.
     "stored_paths",
     # Housekeeping for the SQLite files: compacted and analysed on open, optimised on close.
+    "sqlite_upgrade",
     "sqlite_upkeep",
     "studio",
     "thumbs",
@@ -110,6 +111,8 @@ BASE = [
     "server",
     "services/__init__",
     "services/about",
+    # Files moved all or none: a game into a Godot project, a set's outputs to its new name.
+    "services/carried",
     "services/catalog_database",
     "services/comfy_service",
     "services/describe_service",

@@ -3,6 +3,8 @@ the paths its catalog keeps following, refused while it works or where a game al
 
 from __future__ import annotations
 
+import threading
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -11,9 +13,14 @@ from catalog.test_catalog_routes import _walker_set, enemy
 from conftest import get_json, open_game, post_json
 from export.test_godot_sync import _godot, _open
 
+from asset_workbench import game_keys, lineage, projects
 from asset_workbench.busy import Busy
-from asset_workbench.services import godot_move
+from asset_workbench.events import EventLog
+from asset_workbench.services import carried, godot_move
+from asset_workbench.services.catalog_database import for_project
 from asset_workbench.services.registry import Registry
+from sprite_workbench.web.errors import Conflict
+from workbench_events import Removed
 
 
 def _plain_game(wb, tmp_path):
@@ -112,3 +119,136 @@ def test_a_path_is_renamed_only_where_it_is_the_work_folder():
     assert rename('{"project": "/games/knight"}') == '{"project": "/games/kq/smidja"}'
     assert rename("/games/knight/frames/idle") == "/games/kq/smidja/frames/idle"
     assert rename("/games/knight-2/frames") == "/games/knight-2/frames"
+
+
+@pytest.fixture
+def registry(tmp_path, monkeypatch):
+    monkeypatch.setenv("ASSET_WORKBENCH_HOME", str(tmp_path / "home"))
+    made = Registry(tmp_path / "projects.json")
+    monkeypatch.setattr(lineage, "_known", made.games)
+    return made
+
+
+def _knight(registry: Registry, tmp_path: Path) -> tuple[str, Path]:
+    """A listed game with a file in each folder that moves, its state, its catalog and the home's
+    log all naming its folder."""
+    folder = (tmp_path / "knight").resolve()
+    for name in ("renders", "frames", "out", ".asset-workbench"):
+        (folder / name).mkdir(parents=True)
+        (folder / name / "kept.json").write_text(f'"{(folder / name).as_posix()}"', "utf-8")
+    with for_project(folder).writing():
+        pass
+    EventLog(folder).record(Removed(set="walk", frames=2))
+    return registry.add(folder)["id"], folder
+
+
+def _held(folder: Path) -> dict[str, str]:
+    return {
+        f.relative_to(folder).as_posix(): f.read_text("utf-8") for f in folder.rglob("kept.json")
+    }
+
+
+def _refused_at(monkeypatch, step: str) -> None:
+    """The move fails at ``step``: a folder that cannot be moved, the home's paths, or the list."""
+    if step == "out":
+        whole = carried._carry
+
+        def carry(source: Path, target: Path) -> bool:
+            if source.name == "out":
+                raise PermissionError(13, "open in another program", str(source))
+            return whole(source, target)
+
+        monkeypatch.setattr(carried, "_carry", carry)
+        return
+
+    def refuse(*_args):
+        raise PermissionError(13, "open in another program")
+
+    if step == "list":
+        monkeypatch.setattr(projects, "save", refuse)
+    else:
+        rewrite, asked = godot_move.rewrite_catalog, []
+
+        def once(db, rename):
+            asked.append(db)
+            return refuse() if len(asked) == 2 else rewrite(db, rename)
+
+        monkeypatch.setattr(godot_move, "rewrite_catalog", once)
+
+
+@pytest.mark.parametrize("step", ["out", "home", "list"])
+def test_a_move_that_fails_leaves_the_game_where_it_was_and_can_be_asked_again(
+    registry, tmp_path, monkeypatch, step
+):
+    game, old = _knight(registry, tmp_path)
+    project = _godot(tmp_path, "knight-quest")
+    before = _held(old)
+
+    with monkeypatch.context() as broken:
+        _refused_at(broken, step)
+        with pytest.raises(PermissionError):
+            godot_move.move(registry, game, str(project))
+
+    assert _held(old) == before
+    assert not list((project / "smidja").rglob("kept.json"))
+    assert registry.entry(game)["path"] == str(old)
+    assert len(EventLog(old).recent()) == 1
+    assert registry.busy() is None
+
+    godot_move.move(registry, game, str(project))
+    work = project / "smidja"
+    assert set(_held(work)) == set(before) and not _held(old)
+    assert (work / "out").as_posix() in _held(work)["out/kept.json"]
+    assert len(EventLog(work).recent()) == 1
+
+
+def test_a_game_being_moved_is_refused_and_the_others_are_served(registry, tmp_path):
+    game, _ = _knight(registry, tmp_path)
+    (tmp_path / "fox").mkdir()
+    fox = registry.add(tmp_path / "fox")["id"]
+    said = {}
+
+    def moving():
+        # Asked from another thread, as a request is: this one may hold what it likes.
+        def ask():
+            said["fox"] = registry.reach(fox)
+            said["busy"] = registry.busy()
+            try:
+                registry.reach(game)
+            except Conflict as refused:
+                said["code"] = refused.code
+
+        asked = threading.Thread(target=ask, daemon=True)
+        asked.start()
+        asked.join(5)
+        return nullcontext()
+
+    registry.relocate(game, {"label": "Sir Knight"}, moving)
+
+    assert said["fox"].folder.name == "fox"
+    assert (said["busy"], said["code"]) == ("a game is being moved", "project.moving")
+    assert registry.reach(game) and registry.entry(game)["label"] == "Sir Knight"
+
+
+def test_a_write_that_asks_a_games_key_does_not_lock_up_with_a_move(registry, tmp_path):
+    game, old = _knight(registry, tmp_path)
+    writing, moving = threading.Event(), threading.Event()
+
+    def write():
+        with for_project(old).writing():
+            writing.set()
+            moving.wait(5)
+            game_keys.key_of(tmp_path)
+
+    def move():
+        writing.wait(5)
+        moving.set()
+        registry.relocate(game, {}, nullcontext)
+
+    threads = [threading.Thread(target=run, daemon=True) for run in (write, move)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(10)
+
+    assert not any(thread.is_alive() for thread in threads)

@@ -1,6 +1,8 @@
 package windows
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 )
@@ -190,5 +192,31 @@ func TestAPageThatMovedByItselfIsFoundByItsNewGame(t *testing.T) {
 	}
 	if _, changed := w.Moved("gone", "owl"); changed {
 		t.Fatal("a window that is not recorded moved")
+	}
+}
+
+func TestOnlyTheWindowOfTheServerInTheLockNamesItsGames(t *testing.T) {
+	const ours = "http://127.0.0.1:8123/"
+	for lock, want := range map[string][]string{
+		"8123\n":     {"owl"}, // this window's own server: what a killed one left is replaced
+		"":           {"owl"}, // no lock: nothing else serves
+		"not a port": {"owl"},
+		"9000":       {"fox"}, // the installed app's, beside a development window
+	} {
+		home := t.TempDir()
+		if err := Keep(home, []string{"fox"}); err != nil {
+			t.Fatal(err)
+		}
+		if lock != "" {
+			if err := os.WriteFile(filepath.Join(home, lockFile), []byte(lock), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := KeepFor(home, ours, []string{"owl"}); err != nil {
+			t.Fatal(err)
+		}
+		if got := Kept(home); !reflect.DeepEqual(got, want) {
+			t.Errorf("lock %q: %v, want %v", lock, got, want)
+		}
 	}
 }

@@ -8,21 +8,24 @@ first opened, so an older file is brought forward and a new one is made.
 
 from __future__ import annotations
 
-import threading
+import sqlite3
 from pathlib import Path
 
 from sqlalchemy import Engine, event, exc
 from sqlmodel import create_engine
 
+from ... import sqlite_upgrade
+
 MIGRATIONS = Path(__file__).resolve().parent.parent / "migrations"
-# Alembic keeps the migration under way in module globals (`context`, `op`), so two files
-# migrated at once on two threads (this one and audit.sqlite3) would run each other's steps.
-# Every upgrade in the process takes this lock.
-MIGRATING = threading.Lock()
 
 
 class CatalogUnreadable(Exception):
     """The catalog file cannot be read or is newer than this app; it is left as it is."""
+
+
+# What a record kept beside a finished thing (a history link, a log line, a set's row) raises when
+# it cannot be written: the thing stands without it. A read lets ``CatalogUnreadable`` through.
+NOT_WRITTEN = (OSError, exc.SQLAlchemyError, CatalogUnreadable)
 
 
 def open_engine(path: Path) -> Engine:
@@ -44,18 +47,27 @@ def open_engine(path: Path) -> Engine:
 
 
 def upgrade(engine: Engine, path: Path) -> None:
-    """Run every migration the file has not had; ``CatalogUnreadable`` if it cannot."""
-    # Alembic (and the mako and pygments it brings) is a fifth of a second to import, so it
-    # is loaded when a file is first opened rather than on the server's way up.
-    from alembic import command
-    from alembic.config import Config
-    from alembic.util.exc import CommandError
+    """Run every migration the file has not had, whole or not at all (``sqlite_upgrade``);
+    ``CatalogUnreadable`` if it cannot, naming the copy this version can still open."""
+    from alembic.util.exc import CommandError  # loaded here, off the server's way up
 
-    config = Config()
-    config.set_main_option("script_location", str(MIGRATIONS))
     try:
-        with MIGRATING, engine.begin() as connection:
-            config.attributes["connection"] = connection
-            command.upgrade(config, "head")
-    except (exc.DatabaseError, CommandError) as error:
-        raise CatalogUnreadable(f"the catalog at {path} cannot be read: {error}") from error
+        sqlite_upgrade.to_head(str(engine.url.database), MIGRATIONS, foreign_keys=True)
+    except (exc.DatabaseError, sqlite3.Error, OSError, CommandError) as error:
+        raise CatalogUnreadable(
+            f"the catalog at {path} cannot be read: {error}{_or_the_copy(path, error)}"
+        ) from error
+
+
+def _or_the_copy(path: Path, error: Exception) -> str:
+    """The copy made before an upgrade that this version can open, in words; "" for none, or when
+    the file itself is fine (locked, a full disk)."""
+    if isinstance(error, (exc.OperationalError, sqlite3.OperationalError, OSError)):
+        return ""
+    copy = sqlite_upgrade.newest_copy(path, MIGRATIONS)
+    if copy is None:
+        return ""
+    return (
+        f". A copy from before its last upgrade, which this version can open, is {copy}; "
+        "it lacks everything changed since"
+    )

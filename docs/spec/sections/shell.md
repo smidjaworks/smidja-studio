@@ -882,12 +882,13 @@ another branch.
   brings the last one back). Closing the games window with no game open quits, or hides into the
   tray while something runs. On the splash or a failed start closing quits.
   The tray's *Quit* quits: when a window's page holds work only it has (`lib/unsaved.ts`) or `GET /busy`
-  names something running, the window in front comes back and asks first (*Quit* or *Keep working*). The server's own quit ends the windows too. One runs at a time: a second start
+  names something running, or a server that is there does not answer it, the window in front comes back and asks first (*Quit* or *Keep working*). The server's own quit ends the windows too. One runs at a time: a second start
   shows the window last in front. Started at sign-in (`--no-browser`) it waits hidden in the tray.
   Each window opens where its game's window last was, maximised if it was (kept by game in the
   home's `window-places.json` when it closes, hides or quits; the one window's `window-place.json`
   of before is read for a window with none); a place no screen shows any more is not used. The
-  games shown in a window are kept in the home's `windows.json`, which `workbench-mcp` reads; a page
+  games shown in a window are kept in the home's `windows.json`, which `workbench-mcp` reads (written
+  at every start too, and only by the window whose server `desktop.lock` names); a page
   that moves to another game by itself (a folder opened in it) says so (`game:shows:<id>`).
   Started with `--open <Godot project's folder>` and, at will, `--find <res:// path>` (the Godot
   addon does, the app running or not) it shows that project's game in its window, else in the games
@@ -974,8 +975,8 @@ another branch.
   request's prefix before it, so the picture comes from the same game; a test refuses one written
   by hand. The sync bus names each event's game, and `/sync/stream` under a prefix tells only
   that game's ([sync](../sync.md)). `POST /projects/close {id}` lets a game go when its last
-  window closes (the desktop window posts it): its studio lets go of its files and it stays
-  listed; one with renders or recipes running stays open until they end (`closed: false`,
+  window closes (the desktop window posts it): its studio and its catalog let go of their files
+  (so its folder can be moved or deleted; removing a game does too) and it stays listed; one with renders or recipes running stays open until they end (`closed: false`,
   `running` says what), and a request under its prefix opens it again. A request without the
   prefix is answered for the open game, as below; the page sends it on every game route. Another game's
   library and saved prompts, to copy from, are read under its prefix

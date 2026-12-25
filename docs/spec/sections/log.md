@@ -150,7 +150,8 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
     (`ON CONFLICT DO UPDATE SET n = n + excluded.n`) in the transaction that writes the entry, so
     a count is never half-made. The counts outlive the 30 days the entries are kept. Counts kept
     before providers and uses (`token_counts`) carry over with both empty.
-  - It has its own Alembic history (`audit/migrations/`, version table `audit_version`).
+  - It has its own Alembic history (`audit/migrations/`, version table `audit_version`), upgraded
+    whole or not at all after a copy to `backups/audit-<revision>.sqlite3` (`sqlite_upgrade.py`).
   - It runs in WAL mode with `synchronous=NORMAL`. Opened, it is compacted once the dropped
     entries leave a fifth of it free, and analysed when it has no statistics; closed, it runs
     `PRAGMA optimize` (`sqlite_upkeep.py`, as the catalogs do).

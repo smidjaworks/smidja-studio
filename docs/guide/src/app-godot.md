@@ -54,7 +54,7 @@ The status bar at the bottom of the window keeps count. While files wait for a s
 
 A game you started before it had a Godot project can be moved into one. In its **about** tab, press **move into a Godot project…** and choose the folder that holds `project.godot`. The dialog lists what moves (renders, frames, out, pipelines and the app's notes) and how much room each takes. Press **move** to move it all into `smidja/` in the project. The game opens again from there, and its catalog, frame sets and history follow it.
 
-The move waits while a render or another job runs in the game: stop it or let it finish first. It is refused when the project's `smidja/` already holds a game.
+The move waits while a render or another job runs in the game: stop it or let it finish first. It is refused when the project's `smidja/` already holds a game. If something stops it half way, such as a file still open in another program, everything goes back where it was: close the file and press **move** again.
 
 ## The exports still work
 

@@ -24,6 +24,7 @@ from ..events import EventLog
 from ..set_rows import SetRows
 from ..sources import norm_file
 from . import sheets
+from .carried import carried
 
 if TYPE_CHECKING:
     from .registry import KnownFolder, Registry
@@ -372,7 +373,7 @@ def rename(folder: Path, output_root: Path, name: str, to: str) -> dict:
     the new one. The answer is the new name, the old one and how many outputs moved.
 
     Refused before anything moves: a bad or taken name (a set's, or a sheet's), or output of an earlier set of the new
-    name still there."""
+    name still there. One a file refuses to move for (open in another program) moves nothing."""
     name, to = frameset.clean_name(name), frameset.clean_name(to)
     others = {s["name"] for s in frameset.list_sets(folder)}
     root = Path(output_root)
@@ -384,12 +385,10 @@ def rename(folder: Path, output_root: Path, name: str, to: str) -> dict:
             "work saved for an earlier set called {name} is still there; remove it first",
             name=to,
         )
-    to = frameset.rename_set(folder, name, to)
+    with carried(moves):
+        to = frameset.rename_set(folder, name, to)
     # One column: every link names the row's id, so none of them moves.
     SetRows(folder).renamed(name, to)
-    for old, new in moves:
-        new.parent.mkdir(parents=True, exist_ok=True)
-        old.rename(new)
     everything = [(frameset.frames_root(folder) / name, frameset.frames_root(folder) / to), *moves]
     names = {name: to}
     # The sheets named apart from their set: their owners file names it.

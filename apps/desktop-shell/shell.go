@@ -193,6 +193,7 @@ func (s *shell) ready(address string, run *serverRun) {
 		default:
 		}
 	}
+	s.keepShown() // a window ended without quit (a crash, a shutdown) left its games named
 	s.splashLoaded()
 	for _, sw := range s.every() {
 		game, shown := s.windows.Game(sw.name)
@@ -331,7 +332,7 @@ func (s *shell) whatWouldBeLost() string {
 		}
 	}
 	if address := s.serverAddress(); address != "" && s.run.Load() != nil {
-		if busy := sidecar.Busy(address); busy != "" {
+		if busy := sidecar.Lost(address); busy != "" {
 			lost = append(lost, busy)
 		}
 	}
@@ -370,7 +371,7 @@ func (s *shell) quit() {
 		for _, sw := range s.every() {
 			s.keepPlace(sw)
 		}
-		_ = windows.Keep(s.home, nil)
+		_ = windows.KeepFor(s.home, s.serverAddress(), nil)
 		s.leaving.Store(true)
 		s.app.Quit()
 	})

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 from conftest import get_json, make_set, post_json
 from PIL import Image
 
@@ -12,6 +13,7 @@ from asset_workbench import frameset, lineage
 from asset_workbench.catalog.repository import CatalogRepository, LibraryRepository
 from asset_workbench.features.catalog.catalog_service import CatalogService
 from asset_workbench.projectdir import project_file
+from asset_workbench.services import set_admin
 from asset_workbench.services.catalog_database import for_project
 
 
@@ -219,3 +221,27 @@ def test_a_set_an_edit_waits_to_make_is_not_renamed_under_it(bare_workbench, tmp
 
     assert status == 409 and refused["code"] == "frameset.rename_queued"
     assert (meadow / "frames" / "walk").is_dir()
+
+
+def test_a_rename_one_file_refuses_moves_nothing_and_can_be_asked_again(tmp_path, monkeypatch):
+    folder, out = tmp_path / "game", tmp_path / "game" / "out"
+    make_set(folder, "walk")
+    built_outputs(out, "walk")
+    before = {f.relative_to(folder) for f in folder.rglob("*")}
+    rename = Path.rename
+
+    def gif_open(self, target):
+        if self.suffix == ".gif":
+            raise PermissionError(13, "open in another program", str(self))
+        return rename(self, target)
+
+    with monkeypatch.context() as open_elsewhere:
+        open_elsewhere.setattr(Path, "rename", gif_open)
+        with pytest.raises(PermissionError):
+            set_admin.rename(folder, out, "walk", "stroll")
+
+    assert {f.relative_to(folder) for f in folder.rglob("*")} == before
+    assert frameset.read_set(folder, "walk")["name"] == "walk"
+
+    set_admin.rename(folder, out, "walk", "stroll")
+    assert (out / "anims" / "stroll.gif").is_file() and not (folder / "frames" / "walk").exists()

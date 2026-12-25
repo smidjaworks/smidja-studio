@@ -23,7 +23,7 @@ from workbench_core.jsonstore import read_json
 from workbench_events import BuildEvent
 
 from ... import frameset, gallery
-from ...catalog.db import CatalogUnreadable
+from ...catalog.db import NOT_WRITTEN
 from ...catalog.repository import CatalogRepository
 from ...services.catalog_database import CatalogDatabase
 from ...services.gallery_service import GalleryService
@@ -287,7 +287,7 @@ class BuildFlow(SaveFlow):
         try:
             with db.writing() as session:
                 change(CatalogRepository(session))
-        except (OSError, CatalogUnreadable):
+        except NOT_WRITTEN:
             pass  # the save stands; only the catalog's pointer is left for the person to set
 
     def _keep(self, studio: Studio, entry: dict, provenance: dict) -> None:

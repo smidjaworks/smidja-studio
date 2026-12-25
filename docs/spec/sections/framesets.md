@@ -160,7 +160,8 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
   known project, which the disk place shares), `features/catalog/catalog_links.py`
   (`used_by`), `services/registry.py` (`studio_at`)
 - Rename: `frameset.rename_set` (the folder and its manifest), `set_admin.rename` (the outputs:
-  every path under the output root named for the set, the paths and set names inside the
+  every path under the output root named for the set, moved with the frames all or none
+  (`services/carried.py`), the paths and set names inside the
   sheets', animations' and compose's JSON, an engine file's picture name, other sets'
   `source.set`, and the row's name, `SetRows.renamed`), `Studio.rename_set` (benches, the open
   set follows), `features/frames/set_rename.py` (`rename_in`: the queue check, then each game

@@ -14,6 +14,8 @@ and catalogs, and the set manifests in the folder's own ``out/``.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Literal, TypedDict
 
@@ -23,13 +25,13 @@ from sqlalchemy.exc import OperationalError
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_fs import current
 
-from .. import game_ids, godot_project, projects, settings, sources
+from .. import game_ids, godot_project, projects, sources
 from ..busy import Busy
 from ..projectdir import DIRNAME
 from ..stored_paths import from_stored, is_absolute_anywhere
 from ..studio import Studio
 from . import catalog_database
-from .godot_move import Renamer, rewrite_catalog, rewrite_files
+from .godot_move import Renamer, catalogs_of, rewrite_catalog, rewrite_files
 from .registry import Registry
 
 
@@ -83,20 +85,11 @@ def _moved_fields(entry: dict[str, object], chosen: Path, old: Path) -> dict[str
     return fields
 
 
-def _catalogs(work: Path) -> list[catalog_database.CatalogDatabase]:
-    """The game's own catalog and the home's, those that exist."""
-    found = [
-        catalog_database.for_project(work),
-        catalog_database.shared(settings.home() / catalog_database.FILENAME),
-    ]
-    return [db for db in found if db.exists()]
-
-
 def _rewrite_game(work: Path, rename: Renamer) -> None:
     """Every kept path under the old folder, in the game's state files and catalogs, renamed."""
     for name in godot_project.MOVED:
         rewrite_files(work / name, rename)
-    for db in _catalogs(work):
+    for db in catalogs_of(work):
         rewrite_catalog(db, rename)
 
 
@@ -128,7 +121,15 @@ def relocate_game(registry: Registry, entry_id: str, folder: str) -> Relocated:
     old = Path(str(entry["path"]))
     fields = _moved_fields(entry, chosen, old)
     rename = Renamer(old, chosen)
-    moved = registry.relocate(entry_id, fields, lambda: _rewrite_game(work, rename))
+
+    @contextmanager
+    def follow() -> Iterator[None]:
+        # Nothing to undo: the files are there already, and a path renamed once is left alone when
+        # the folder is chosen again.
+        _rewrite_game(work, rename)
+        yield
+
+    moved = registry.relocate(entry_id, fields, follow)
     # Kept from now on, so the next move is told by its id.
     game_ids.of(work, entry_id)
     return {

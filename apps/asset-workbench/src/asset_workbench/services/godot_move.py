@@ -10,14 +10,18 @@ Paths the game kept to itself follow: every text in its catalog (frame-set links
 the library's records, saved prompts) and in the JSON files moved that names the old work folder
 names the new one; the home's catalog too (the activity it counts). Nothing outside the game is
 touched: a footage folder, the library folder and another game's files stay where they are.
+
+A move that fails half way (a file open in another program, a full disk) puts everything back: the
+folders (``carried``), the paths, and the entry, written last, still names the old folder.
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import re
-import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import TypedDict
 
@@ -27,9 +31,13 @@ from sprite_workbench.web.errors import Exists, Invalid, Missing
 from workbench_fs import current, write_atomic_bytes
 
 from .. import godot_project, projects, settings
+from ..catalog.db import NOT_WRITTEN
 from ..projectdir import DIRNAME
 from . import catalog_database, set_admin
+from .carried import carried
 from .registry import Registry
+
+log = logging.getLogger(__name__)
 
 
 class Moving(TypedDict):
@@ -123,7 +131,8 @@ def plan(registry: Registry, entry_id: str, folder: str) -> MovePlan:
 def move(registry: Registry, entry_id: str, folder: str) -> dict[str, object]:
     """Move the game's work into the project's smidja/ and list it as a Godot game. Refused while
     a render or a job runs in it (``busy``), when the folder is no Godot project, and when its
-    smidja/ holds a game already. The answer is the game's entry, to open again."""
+    smidja/ holds a game already. One that fails leaves the game where it was. The answer is the
+    game's entry, to open again."""
     planned = plan(registry, entry_id, folder)
     entry = _entry(registry, entry_id)
     old = projects.work_root(entry)
@@ -136,22 +145,57 @@ def move(registry: Registry, entry_id: str, folder: str) -> dict[str, object]:
         "output_root": str(work / "out") if current().same(output, old / "out") else str(output),
     }
 
-    def carry() -> None:
+    @contextmanager
+    def carry() -> Iterator[None]:
         catalog_database.release(old / DIRNAME / catalog_database.FILENAME)
         godot_project.prepare(work)
-        for one in planned["moves"]:
-            shutil.move(one["path"], one["to"])
-        renamed = renamer(old, work)
-        for name in ("frames", "out", DIRNAME):
-            rewrite_files(work / name, renamed)
-        for db in (
-            catalog_database.for_project(work),
-            catalog_database.shared(settings.home() / catalog_database.FILENAME),
-        ):
-            if db.exists():
-                rewrite_catalog(db, renamed)
+        with carried([(Path(m["path"]), Path(m["to"])) for m in planned["moves"]]):
+            try:
+                _point(work, renamer(old, work))
+                yield
+            except BaseException:
+                _point_back(work, renamer(work, old))
+                # Its folder cannot go back while the catalog in it is open.
+                catalog_database.release(work / DIRNAME / catalog_database.FILENAME)
+                raise
 
     return registry.relocate(entry_id, fields, carry)
+
+
+def _state_folders(work: Path) -> list[Path]:
+    return [work / name for name in ("frames", "out", DIRNAME)]
+
+
+def catalogs_of(work: Path) -> list[catalog_database.CatalogDatabase]:
+    """The game's own catalog and the home's, those that exist."""
+    found = (
+        catalog_database.for_project(work),
+        catalog_database.shared(settings.home() / catalog_database.FILENAME),
+    )
+    return [db for db in found if db.exists()]
+
+
+def _point(work: Path, rename: Callable[[str], str]) -> None:
+    """Every path the game moved to ``work`` keeps, and those the home's catalog keeps, renamed."""
+    for folder in _state_folders(work):
+        rewrite_files(folder, rename)
+    for db in catalogs_of(work):
+        rewrite_catalog(db, rename)
+
+
+def _point_back(work: Path, rename: Callable[[str], str]) -> None:
+    """``_point`` undone, as far as it can be: what cannot be written is said and passed over, so
+    the rest still goes back."""
+    for file in [f for folder in _state_folders(work) for f in _json_files(folder)]:
+        try:
+            _rewrite_file(file, rename)
+        except OSError as error:
+            log.error("could not put the paths in %s back: %s", file, error)
+    for db in catalogs_of(work):
+        try:
+            rewrite_catalog(db, rename)
+        except NOT_WRITTEN as error:
+            log.error("could not put the paths in %s back: %s", db.path, error)
 
 
 def _forms(path: Path) -> list[str]:
@@ -202,14 +246,22 @@ def renamer(old: Path, new: Path) -> Renamer:
 
 def rewrite_files(folder: Path, rename: Callable[[str], str]) -> None:
     """Each JSON file under ``folder`` that names the old folder, written again."""
-    for file in folder.rglob("*.json") if folder.is_dir() else []:
-        try:
-            before = file.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
-            continue
-        after = rename(before)
-        if after != before:
-            write_atomic_bytes(file, after.encode("utf-8"))
+    for file in _json_files(folder):
+        _rewrite_file(file, rename)
+
+
+def _json_files(folder: Path) -> list[Path]:
+    return list(folder.rglob("*.json")) if folder.is_dir() else []
+
+
+def _rewrite_file(file: Path, rename: Callable[[str], str]) -> None:
+    try:
+        before = file.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return
+    after = rename(before)
+    if after != before:
+        write_atomic_bytes(file, after.encode("utf-8"))
 
 
 def rewrite_catalog(db: catalog_database.CatalogDatabase, rename: Callable[[str], str]) -> int:

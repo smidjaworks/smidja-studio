@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strconv"
+	"strings"
 	"sync"
 )
 
@@ -220,6 +222,41 @@ func Keep(home string, games []string) error {
 		return err
 	}
 	return os.Rename(path+".tmp", path)
+}
+
+// lockFile is where the server workbench-mcp goes to keeps its port in the home (asset_workbench's
+// desktop.py, scripts/run-window.py).
+const lockFile = "desktop.lock"
+
+// KeepFor is Keep for a window whose server is at address ("" for none yet), only while that is the
+// server workbench-mcp goes to, or there is none: a development window beside the installed app
+// (`task run`) shares its home, and must not name its own games as the installed app's.
+func KeepFor(home, address string, games []string) error {
+	if held := lockedPort(home); held != "" && held != port(address) {
+		return nil
+	}
+	return Keep(home, games)
+}
+
+// lockedPort is the port desktop.lock in home names, or "" when it names none.
+func lockedPort(home string) string {
+	raw, err := os.ReadFile(filepath.Join(home, lockFile))
+	if err != nil {
+		return ""
+	}
+	held := strings.TrimSpace(string(raw))
+	if _, err := strconv.ParseUint(held, 10, 16); err != nil {
+		return ""
+	}
+	return held
+}
+
+func port(address string) string {
+	at, err := url.Parse(address)
+	if err != nil {
+		return ""
+	}
+	return at.Port()
 }
 
 // Kept is the games windows.json in home names; none when there is no such file.
