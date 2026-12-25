@@ -190,7 +190,9 @@ Settings:
         $ref: '#/Provider'
     keys_set:
       type: object
-      description: For each provider id, whether the keyring holds a key for it.
+      description: >-
+        For each provider id, whether the keyring holds a key for it; for one whose key is kept
+        by address (`takes_key`), whether any saved connection of it has one.
       additionalProperties:
         type: boolean
     search_key_set:
@@ -402,6 +404,11 @@ Provider:
       type: string
     needs_key:
       type: boolean
+    takes_key:
+      type: boolean
+      description: >-
+        Whether it may be given a key though it needs none (Custom, any address). Its key is kept
+        for the address, not the provider: `LlmConnection.key_set` says which has one.
   required:
     - id
     - label
@@ -409,12 +416,14 @@ Provider:
     - base_url
     - default_model
     - needs_key
+    - takes_key
 
 SettingsBody:
   type: object
   description: >
     The settings to change. A field left out is left alone. `llm_api_key` is stored
-    in the OS keyring under the provider the save lands on, never in the settings
+    in the OS keyring under the provider the save lands on (under its address for one that
+    `takes_key`), never in the settings
     file; a blank or absent key leaves the stored one as it is. `search_api_key`, the board
     chat's web search key (Tavily), is kept in the keyring the same way, one for every provider;
     so is `search_service_key`, the search service's (smidja-search), and `comfy_api_key`,
@@ -572,7 +581,8 @@ LlmConnection:
   type: object
   description: >-
     An LLM connection kept in settings › LLM: a provider, its address and a model. Its key is
-    the provider's (`keys_set`), shared by every connection of that provider.
+    the provider's (`keys_set`), shared by every connection of that provider; the address's for a
+    provider that only `takes_key`.
   properties:
     id:
       type: string
@@ -581,7 +591,10 @@ LlmConnection:
     provider: {type: string, description: 'One of `providers[].id`.'}
     base_url: {type: string}
     model: {type: string}
-  required: [id, name, provider, base_url, model]
+    key_set:
+      type: boolean
+      description: Whether the keyring holds the key this connection is asked with.
+  required: [id, name, provider, base_url, model, key_set]
 
 LlmConnectionBody:
   type: object
@@ -595,7 +608,9 @@ LlmConnectionBody:
     key:
       type: [string, 'null']
       writeOnly: true
-      description: The provider's key, kept in the OS keyring for the provider; blank keeps the stored one.
+      description: >-
+        The provider's key, kept in the OS keyring for the provider (for the address, for one that
+        `takes_key`); blank keeps the stored one.
   required: [name, provider, base_url]
 
 LlmConnectionChange:
@@ -652,6 +667,12 @@ ClearKeyBody:
       type: string
       default: ''
       description: The provider whose stored LLM key to forget.
+    base_url:
+      type: string
+      default: ''
+      description: >-
+        The address whose key to forget, for a provider that `takes_key`; left out, the one it is
+        asked at now.
 
 SearchTestBody:
   type: object

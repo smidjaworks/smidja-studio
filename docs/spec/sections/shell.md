@@ -245,7 +245,7 @@ another branch.
   *test*, *remove…*, which is off for the one in use, *use another host first*). A test of the one
   in use is `/comfy/health?force=true` (the status bar follows); of another,
   `POST /settings/comfy-hosts/{id}/test`, asked now and kept nowhere. The group's last row says
-  *renders go to the host in use; switch here or from the title bar's status* with *add a host…*,
+  *renders go to the host in use; switch here or from the status bar* with *add a host…*,
   which opens a `rows` dialog (*add a ComfyUI host* / *edit <name>*), a row each: *name*, *address* (the
   `comfy_host` row's hint under its word) and, while the experimental `comfy-cloud` feature is on (off by
   default; *Feature flags* below), the *API key* a hosted ComfyUI asks for (Comfy Cloud at
@@ -269,14 +269,17 @@ another branch.
   prompt* with *add a connection…*. Its dialog (`connection_dialog.tsx`; *add an LLM connection* /
   *edit <name>*), a `rows` dialog, a row each (the one set, 2026-12-19): *name*, the
   provider as a select (*LLM provider*, one line each) with one hint for the chosen one (no key
-  needed, key stored or needs a key, and whether a test of a connection of it passed: works, test
+  needed, key stored, needs a key or, for *Custom*, a key only if the address asks for one, and whether a test of a connection of it passed: works, test
   failed, not tested; picking one fills its base URL and default model, and its name while the
   name is still the last provider's), *base URL*, *model*, the provider's *API key* only when it
-  needs one (a "stored" pill with *replace…* and *remove…* once kept), and a row *test* (the
+  needs one or may take one (`needs_key`, `takes_key`: *Custom*) (a "stored" pill with *replace…* and *remove…* once kept), and a row *test* (the
   values typed, before they are kept) with its answer before its small button; its foot *cancel* and *add the
   connection* / *save*. A key is the
   provider's (`llm:<provider>`), shared by its connections; a second account of one provider is a
-  `custom` connection at its address. Then *writes prompts for* and *forges* in a group *prompts*.
+  `custom` connection at its address. A `custom` key is kept for its address
+  (`llm:custom@<base url>`, `providers.key_scope`) and sent nowhere else: with another base URL
+  typed the row asks for a key again, `llm_connections[].key_set` says which connections have
+  one, and the key goes with the last connection at its address. Then *writes prompts for* and *forges* in a group *prompts*.
   A test that reached the model is remembered per connection (`llm_tested[<connection id>]`: ok,
   when, model, base URL; a connection seeded from an older file has its provider's id, so an old
   record is still its own), shown as *works · tested <day>* or *failed* until a fresh one and read

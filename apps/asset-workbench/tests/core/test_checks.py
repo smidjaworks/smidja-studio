@@ -284,6 +284,16 @@ def test_a_hosted_llm_is_not_asked_by_itself(workbench):
     assert llm["every"] == 0 and llm["paid"] is True and llm["default_every"] == 0
 
 
+def test_a_custom_llm_asked_with_a_key_is_not_asked_by_itself(workbench):
+    address = {"llm_provider": "custom", "llm_base_url": "https://one.example/v1"}
+    post_json(workbench.base, "/settings", address)
+    llm = _by_id(workbench.base)["llm"]
+    assert llm["paid"] is False and llm["default_every"] == 5
+    post_json(workbench.base, "/settings", {**address, "llm_api_key": "sk-1"})
+    llm = _by_id(workbench.base)["llm"]
+    assert llm["paid"] is True and llm["default_every"] == 0
+
+
 def test_check_now_asks_the_llm_keeps_its_test_and_a_recovery_clears_the_failure(workbench):
     status, llm = post_json(workbench.base, "/checks/llm/run", {})
     assert status == 200 and llm["last"]["ok"] is True and llm["last"]["message"] == "stub-model"

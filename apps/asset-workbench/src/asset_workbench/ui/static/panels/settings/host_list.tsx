@@ -57,7 +57,7 @@ export function HostList({ state }: { state: SettingsState }): JSX.Element {
     <>
       <SettingGroup label={t("ComfyUI hosts")}>
         {hosts.hosts.map((host) => <HostRow key={host.id} state={state} host={host} />)}
-        <SettingRow label={null} hint={t("renders go to the host in use; switch here or from the title bar's status")}>
+        <SettingRow label={null} hint={t("renders go to the host in use; switch here or from the status bar")}>
           <button type="button" class="btn tonal" onClick={() => hosts.setEditing("new")}><IconPlus size="sm" /> {t("add a host…")}</button>
         </SettingRow>
       </SettingGroup>

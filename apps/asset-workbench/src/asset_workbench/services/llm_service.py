@@ -246,7 +246,9 @@ class LlmService:
             current["llm_model"] = model
         if not current["llm_model"]:
             raise Invalid("llm.no_model_set", "no LLM model set; choose one in settings")
-        current["llm_api_key"] = self._settings.secret("llm_api_key", current["llm_provider"])
+        current["llm_api_key"] = self._settings.llm_key(
+            current["llm_provider"], current["llm_base_url"]
+        )
         return current
 
     @contextmanager
@@ -304,7 +306,7 @@ class LlmService:
                 current[key] = value
         provider = current.get("llm_provider") or ""
         typed = overrides.get("llm_api_key")
-        stored = self._settings.secret("llm_api_key", provider)
+        stored = self._settings.llm_key(provider, current.get("llm_base_url") or "")
         # A stored key goes only to a URL the user already trusted with it: the
         # saved one or the provider's own. Otherwise a form value pointing at
         # some other host would carry the key off the machine.
@@ -395,7 +397,10 @@ class LlmService:
 
     def _trusts(self, provider: str, base_url: str) -> bool:
         """Whether a stored key may go to ``base_url``: the provider's own, or one a saved
-        connection of it is at (saving it there trusted it with the key)."""
+        connection of it is at (saving it there trusted it with the key). A key kept by address
+        (``providers.key_scope``) was found under this one, so it was given for it."""
+        if providers.takes_key(provider):
+            return True
         saved = self._settings.get()
         known = {providers.base_url_of(provider)}
         if saved["llm_provider"] == provider:

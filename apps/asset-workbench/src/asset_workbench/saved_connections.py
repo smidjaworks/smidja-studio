@@ -11,7 +11,8 @@ entry already holds puts that one in use, any other is written into the one in u
 
 Keys stay where they were: a host's in the keyring under ``comfy:<url>``, a provider's under
 ``llm:<provider>``. Two connections of one provider share its key; a second account of one
-provider is a connection of ``custom`` at that provider's address.
+provider is a connection of ``custom`` at that provider's address, whose key is kept for that
+address alone (``llm:custom@<base url>``, ``providers.key_scope``).
 
 Pure: a settings dict in, changed in place; settings.py settles each load, the routes change one
 under the settings service's lock (``SettingsService.rewrite``).

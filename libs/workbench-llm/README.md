@@ -33,8 +33,10 @@ models.get("local", "qwen3:14b").tools  # "no"
 models.get("openai", "o3").sampling  # False: send it no temperature
 ```
 
-- **`Provider`**: a preset (`id`, `label`, `base_url`, `default_model`, `needs_key`, `api`) and
-  the `ModelSource` its models are listed through (by its `api` when none is given).
+- **`Provider`**: a preset (`id`, `label`, `base_url`, `default_model`, `needs_key`, `takes_key`,
+  `api`) and the `ModelSource` its models are listed through (by its `api` when none is given).
+  `needs_key` says it cannot be asked without a key, `takes_key` that it may be given one (an
+  address of the person's own, which may ask for one).
   `api` is the wire format, `openai` (chat completions: OpenAI, DeepSeek, Together, Ollama,
   LM Studio, vLLM) or `anthropic` (Anthropic's messages); the host builds the client for it.
   `described()` is what a settings page draws.
@@ -61,7 +63,7 @@ models.get("openai", "o3").sampling  # False: send it no temperature
   `BadRegistry` saying where.
 - **`ProviderRegistry`**: the providers in order, a default, `get` (raising `UnknownProvider`).
   `from_data` reads a host's list kept as data (`{default?, providers: [{id, label, api?,
-  base_url?, default_model?, needs_key?}]}`), and `read(path)` reads the same from a JSON file.
+  base_url?, default_model?, needs_key?, takes_key?}]}`), and `read(path)` reads the same from a JSON file.
   Anything else is `BadRegistry`, saying where.
 - **`ModelRegistry`**: a provider's models, laid from the bottom up:
   1. the catalog (`catalog`);

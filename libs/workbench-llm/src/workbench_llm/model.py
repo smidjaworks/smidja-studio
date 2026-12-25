@@ -41,6 +41,7 @@ class ProviderRow(TypedDict):
     base_url: str
     default_model: str
     needs_key: bool
+    takes_key: bool
 
 
 @dataclass(frozen=True)
@@ -119,8 +120,9 @@ class ModelSource(Protocol):
 
 @dataclass(frozen=True)
 class Provider:
-    """A preset: the API it speaks, a base URL, a sensible default model, whether a key is wanted,
-    and where its models are listed from (by its API when none is given)."""
+    """A preset: the API it speaks, a base URL, a sensible default model, whether a key is wanted
+    (``needs_key``) or only may be given one (``takes_key``: an address of the person's own, which
+    may ask for one), and where its models are listed from (by its API when none is given)."""
 
     id: str
     label: str
@@ -129,6 +131,7 @@ class Provider:
     needs_key: bool = False
     models: ModelSource | None = field(default=None, compare=False, repr=False)
     api: Api = "openai"
+    takes_key: bool = False
 
     def __post_init__(self) -> None:
         if self.api not in APIS:
@@ -143,6 +146,7 @@ class Provider:
             "base_url": self.base_url,
             "default_model": self.default_model,
             "needs_key": self.needs_key,
+            "takes_key": self.takes_key,
         }
 
 

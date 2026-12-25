@@ -1,12 +1,13 @@
 """The saved ComfyUI hosts and LLM connections: add, change, remove one, or put one in use.
 
-Settings › ComfyUI and › LLM list them, and the title bar's status switches between them; one
+Settings › ComfyUI and › LLM list them, and the status bar switches between them; one
 of each is in use at a time (saved_connections.py). Each change answers the settings as
 ``GET /settings.json`` does. Putting another one in use, or moving the one in use, writes the
 flat settings everything reads (``comfy_host``; ``llm_provider``, ``llm_base_url``,
 ``llm_model``) and drops what was asked of the one before: ComfyUI's health and node info, and
 the connection check's answers. A host's key is kept for its address (``comfy:<url>``), a
-connection's for its provider (``llm:<provider>``), as ``POST /settings`` keeps them.
+connection's for its provider (``llm:<provider>``; a Custom one's for its address,
+``providers.key_scope``), as ``POST /settings`` keeps them.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from collections.abc import Callable
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
 
+from .... import providers
 from .... import saved_connections as saved
 from ....checks import Scheduler
 from ....services.comfy_service import ComfyService
@@ -184,7 +186,8 @@ def add_connection(body: ConnectionBody, moved: _Moved = Depends(_moved)) -> dic
     moved.write(
         lambda s: saved.add_connection(s, f["name"], f["provider"], f["base_url"], f["model"])
     )
-    moved.settings.keep_secret("llm_api_key", f["provider"], body.key or "")
+    scope = providers.key_scope(f["provider"], f["base_url"])
+    moved.settings.keep_secret("llm_api_key", scope, body.key or "")
     return settings_answer(moved.settings)
 
 
@@ -194,14 +197,18 @@ def edit_connection(
 ) -> dict[str, object]:
     fields = _connection_fields(body)
     moved.write(lambda s: saved.edit_connection(s, connection_id, fields))
-    provider = saved.connection(moved.settings.get(), connection_id)["provider"]
-    moved.settings.keep_secret("llm_api_key", provider, body.key or "")
+    kept = saved.connection(moved.settings.get(), connection_id)
+    scope = providers.key_scope(kept["provider"], kept["base_url"])
+    moved.settings.keep_secret("llm_api_key", scope, body.key or "")
     return settings_answer(moved.settings)
 
 
 @router.delete("/settings/llm-connections/{connection_id}")
 def remove_connection(connection_id: str, moved: _Moved = Depends(_moved)) -> dict[str, object]:
-    """A connection not in use, and its test; its provider's key stays (another may share it)."""
+    """A connection not in use, and its test; its provider's key stays (another may share it),
+    a Custom one's goes with the last connection at its address."""
+    gone = saved.connection(moved.settings.get(), connection_id)
+    scope = providers.key_scope(gone["provider"], gone["base_url"])
 
     def change(s: dict[str, object]) -> None:
         saved.remove_connection(s, connection_id)
@@ -209,7 +216,13 @@ def remove_connection(connection_id: str, moved: _Moved = Depends(_moved)) -> di
         if isinstance(tested, dict):
             s["llm_tested"] = {k: v for k, v in tested.items() if k != connection_id}
 
-    return moved.write(change)
+    moved.write(change)
+    left = saved.connections(moved.settings.get())
+    if providers.takes_key(gone["provider"]) and all(
+        providers.key_scope(c["provider"], c["base_url"]) != scope for c in left
+    ):
+        moved.settings.forget("llm_api_key", scope)
+    return settings_answer(moved.settings)
 
 
 @router.post("/settings/llm-connections/{connection_id}/use")

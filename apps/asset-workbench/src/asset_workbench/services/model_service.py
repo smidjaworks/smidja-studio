@@ -68,7 +68,8 @@ class ModelService:
         return (found["base_url"] if found else "") or providers.base_url_of(provider)
 
     def key(self, provider: str) -> str | None:
-        return self.settings.secret("llm_api_key", provider) or None
+        """Its key, for the address :meth:`base_url` names."""
+        return self.settings.llm_key(provider, self.base_url(provider)) or None
 
     def capabilities(self, provider: str, model: str) -> ModelInfo:
         """What ``model`` can do, as far as is known without asking anyone: the catalog, the
@@ -144,11 +145,18 @@ class ModelService:
         key = connection or saved_connections.tested_key(self.settings.get(), provider)
         self.settings.put(TESTED, lambda kept: {**_records(kept), key: record})
 
-    def forget_test(self, provider: str) -> None:
+    def forget_test(self, provider: str, base_url: str = "") -> None:
         """Forget the tests of ``provider``'s connections (its key was removed: nothing is known
-        to work)."""
-        listed = saved_connections.connections(self.settings.get())
-        gone = {provider} | {c["id"] for c in listed if c["provider"] == provider}
+        to work); where a key is kept by address, only of those at ``base_url``."""
+        listed = [
+            c
+            for c in saved_connections.connections(self.settings.get())
+            if c["provider"] == provider
+        ]
+        if providers.takes_key(provider):
+            gone = {c["id"] for c in listed if _same_url(c["base_url"], base_url)}
+        else:
+            gone = {provider} | {c["id"] for c in listed}
         self.settings.put(
             TESTED, lambda kept: {k: v for k, v in _records(kept).items() if k not in gone}
         )

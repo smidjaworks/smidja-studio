@@ -46,8 +46,8 @@ Both are configured from the page's settings dialog (or by hand in
 URL / model, a folder of ComfyUI "Save (API Format)" workflow templates, and the
 library folder that kept images are copied into. Pick a provider (OpenAI,
 Anthropic, DeepSeek, GLM, Together AI, a local server, or custom) and its endpoint and a
-default model fill in; the key you add goes to your OS keyring, one per provider,
-never to the settings file. **Test connection** sends one tiny completion to the
+default model fill in; the key you add goes to your OS keyring, one per provider (one per
+address for custom), never to the settings file. **Test connection** sends one tiny completion to the
 endpoint with the form's live values, before you save, and says why when it fails.
 
 The page checks that ComfyUI answers (`GET /comfy/health`, ComfyUI's `/system_stats` with a
@@ -898,7 +898,7 @@ agree) and the Czech of its label and hint in `ui/static/lib/locales/cs/`.
 The LLM key is the one setting kept in the keyring: it lives in the operating
 system's credential store (Windows Credential Manager, macOS Keychain, the Secret
 Service on Linux) under the `asset-workbench` service, one entry per provider
-(`llm:<provider>`), so `settings.json`
+(`llm:<provider>`; a Custom connection's per address, `llm:custom@<base url>`), so `settings.json`
 carries no secret and a screen-share or a copied response cannot leak one. The
 API never returns a key; the page is told only which providers have one set. Set
 or clear it from the page. A stored key is only ever sent to the URL it was saved with or the

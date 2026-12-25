@@ -39,11 +39,12 @@ and leaves the same record, so a check and a test never disagree:
 | id           | kind        | asks                                                          | keeps                    | default                                            |
 | ------------ | ----------- | ------------------------------------------------------------- | ------------------------ | -------------------------------------------------- |
 | `comfyui`    | `comfy`     | its health, afresh (`ComfyService.health(force=True)`)        | the health answer        | every minute                                       |
-| `llm`        | `llm`       | one tiny completion on the saved settings (`LlmService.test`) | `llm_tested`             | every 5 min with no key needed; only at start with a key |
+| `llm`        | `llm`       | one tiny completion on the saved settings (`LlmService.test`) | `llm_tested`             | every 5 min asked with no key; only at start with a key |
 | `web_search` | `websearch` | the provider's own health, searching nothing (`ask_search`)   | `search_tested`          | every 15 min for smidja-search; only at start for Tavily |
 
 The LLM is set up with a model chosen and, where its provider needs one, a key kept; the web search
-with its key or address. A hosted LLM (a provider that needs a key) is asked once at the start and not
+with its key or address. A hosted LLM (a provider that needs a key, or a Custom connection given
+one) is asked once at the start and not
 again until the person chooses an
 interval, since each run is a request that may be billed (`paid` says so); Tavily is a hosted
 search on a key, so the same. ComfyUI's and the LLM's checks ask the saved host and connection in

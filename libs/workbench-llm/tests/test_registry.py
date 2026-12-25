@@ -55,6 +55,7 @@ def test_providers_keep_their_order_and_refuse_what_does_not_hold_together():
         "base_url": "https://api.deepseek.com/v1",
         "default_model": "deepseek-chat",
         "needs_key": True,
+        "takes_key": False,
     }
     with pytest.raises(UnknownProvider):
         providers.get("nowhere")
