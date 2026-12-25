@@ -496,6 +496,34 @@ def test_renders_are_added_to_the_looks_without_regrouping_and_tagged(workbench)
     assert tags[ids[4]] == ["look-b"] and tags[ids[5]] == ["look-d"] and tags[ids[0]] == ["look-a"]
 
 
+def test_looks_changed_while_renders_are_added_keep_the_change(workbench):
+    ids = _renders(workbench, count=8)
+    workbench.fakes.llm = _FilesThem
+    post_json(workbench.base, "/gallery/looks", {"ids": ids[:4]})
+
+    class ChangedMeanwhile(_FilesThem):
+        def complete(self, messages):
+            renamed, _ = post_json(
+                workbench.base, "/gallery/looks/rename", {"group": 0, "tag": "fox"}
+            )
+            merged, _ = post_json(workbench.base, "/gallery/looks/merge", {"group": 1, "into": 0})
+            assert (renamed, merged) == (200, 200)
+            return super().complete(messages)
+
+    workbench.fakes.llm = ChangedMeanwhile
+    status, body = post_json(workbench.base, "/gallery/looks", {"ids": ids[4:6], "add": True})
+
+    assert status == 200, body
+    groups = body["looks"]["groups"]
+    # The writer filed ids[4] under the look merged away meanwhile: it stays in none.
+    assert not any(ids[4] in g["ids"] for g in groups)
+    assert groups[0]["tag"] == "fox" and set(groups[0]["ids"]) == {ids[0], ids[1], ids[2]}
+    assert any(g["ids"] == [ids[5]] for g in groups)
+    tags = _tags(workbench)
+    assert tags[ids[0]] == ["fox"] and tags[ids[1]] == ["fox"]
+    assert get_json(workbench.base, "/gallery/looks")["looks"]["groups"] == groups
+
+
 def test_adding_needs_looks_and_renders_not_in_one_already(workbench):
     ids = _renders(workbench, count=4)
     workbench.fakes.llm = _FilesThem

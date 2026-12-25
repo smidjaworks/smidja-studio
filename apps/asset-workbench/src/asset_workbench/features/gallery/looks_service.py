@@ -126,12 +126,26 @@ def known_looks(studio: Studio, groups: list[Group], offered: list[int], ref: st
     return known
 
 
-def filed_looks(current: Group, offered: list[int], ids: list[str], filing: Group) -> list[Group]:
-    """The looks with the writer's filing applied (pictures by their place in ``ids``)."""
+def places_now(offered: list[object], groups: list[Group]) -> list[int | None]:
+    """Where each look offered to the writer (by its ``id``) is in ``groups`` now: None for one
+    merged away or gone while it answered."""
+    places = {group["id"]: at for at, group in enumerate(groups)}
+    return [places.get(look) for look in offered]
+
+
+def filed_looks(
+    current: Group, offered: list[int | None], ids: list[str], filing: Group
+) -> list[Group]:
+    """The looks with the writer's filing applied (pictures by their place in ``ids``). ``offered``
+    is each look's place in ``current``; the pictures of one with none stay out of every look."""
     into = cast("dict[int, list[int]]", filing["into"])
     return looks.added(
         current,
-        {offered[look]: [ids[at] for at in members] for look, members in into.items()},
+        {
+            place: [ids[at] for at in members]
+            for look, members in into.items()
+            if (place := offered[look]) is not None
+        },
         [
             {
                 "summary": group["summary"],

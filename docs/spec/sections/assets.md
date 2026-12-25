@@ -411,7 +411,9 @@ step and the library place of before are this one place.
   `looks.group_count`). They are described 32 at a time (`BATCH`; the jobs page row and the
   layout's bar say *described 64 of 150 (batch 3 of 5)*), stoppable between pictures, and grouped
   together once all are described; a stopped run's descriptions are kept, so the next run
-  describes only the rest. *Add to the looks* takes the same numbers from one picture up. The pick
+  describes only the rest. *Add to the looks* takes the same numbers from one picture up; a
+  look renamed, merged or tagged while it runs keeps the change, and pictures filed under a look
+  merged away meanwhile stay in no look. The pick
   page's likeness check stays at 32 (`MAX_FRAMES`): it finds the odd ones out against the rest in
   one message, which batches would split. The hand-off sheet's check asks the server 32 at most at
   a time too, but the page sends every frame in batches until all are read (Q16, 2026-12-19). Groups are stored in

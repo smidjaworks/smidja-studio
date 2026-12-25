@@ -209,9 +209,13 @@ def _add_to_looks(
         job.phase("filing the images")
         with llm.explaining():
             filing = add_to_looks(completer, known, described, prompts=model_prompts.render)
-    after = looks_service.filed_looks(current, offered, ids, filing)
-    changed, untagged = looks_service.apply_moves(studio, groups, after)
-    saved = looks.save(studio.folder, current["workflow"], after, current["made"])
+    # Describing and filing take minutes, and a look may be renamed, merged or tagged meanwhile:
+    # the pictures go into the looks as they are now.
+    now = looks.read(studio.folder, _held(studio)) or {**current, "groups": []}
+    places = looks_service.places_now([groups[at]["id"] for at in offered], now["groups"])
+    after = looks_service.filed_looks(now, places, ids, filing)
+    changed, untagged = looks_service.apply_moves(studio, now["groups"], after)
+    saved = looks.save(studio.folder, now["workflow"], after, now["made"])
     studio.events.record(Grouped(count=len(ids), groups=len(after), workflow=ref, added=True))
     return _answer(saved, changed, untagged)
 
