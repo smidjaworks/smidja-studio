@@ -75,7 +75,7 @@ def set_layers(
     body: LayersBody,
     workbench: Workbench = Depends(get_workbench),
     stage: ComposeStage = Depends(get_composing),
-) -> dict:
+) -> dict[str, object]:
     workbench.require_revision("compose", body.revision)
     kept = stage.document()
     base = body.base if "base" in body.model_fields_set else kept.get("base")

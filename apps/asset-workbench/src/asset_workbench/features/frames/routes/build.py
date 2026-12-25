@@ -9,6 +9,7 @@ frame set (see ``app.create_app`` for how its dependencies are pointed here).
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from fastapi import APIRouter, Depends
@@ -469,7 +470,9 @@ def frames_to_check(asked: list[int] | None, count: int) -> list[int]:
     return indices
 
 
-def odd_frames(verdict: dict, indices: list[int], listed: list[dict]) -> list[dict]:
+def odd_frames(
+    verdict: dict, indices: list[int], listed: Sequence[Mapping[str, object]]
+) -> list[dict]:
     """The verdict's odd ones out, named by their frame on the pick page rather than their
     place among the frames checked."""
     return [

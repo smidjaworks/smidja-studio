@@ -56,7 +56,7 @@ def prompts(
     tab: str | None = None,
     studio: Studio = Depends(get_studio),
     llm: LlmService = Depends(get_llm),
-) -> dict:
+) -> dict[str, object]:
     """The prompts of ``tab``, or of the active one when none is named."""
     with studio.tabs.using(tab):
         return {**studio.prompts.payload(), "defaults": llm.defaults()}

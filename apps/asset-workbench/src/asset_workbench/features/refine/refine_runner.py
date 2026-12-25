@@ -135,7 +135,9 @@ def _without_upload(session: dict) -> dict:
     """A loop kept before a dropped picture was stored as the round is asked: its form held the
     file's bytes. The copy the describe step stored stands in for them."""
     form = session.get("form")
-    picture = form.get("picture") if isinstance(form, dict) else None
+    if not isinstance(form, dict):
+        return session
+    picture = form.get("picture")
     if not isinstance(picture, dict) or picture.get("kind") != "upload":
         return session
     return {**session, "form": {**form, "picture": session.get("stored")}}

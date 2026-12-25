@@ -197,7 +197,7 @@ class Studio:
         # in the hand-off sheet and grouped in the gallery is described once. Kept in memory;
         # a render's file does not change under its id.
         self.descriptions: dict[tuple[str, str], list[dict]] = {}
-        self._benches: dict[str, object] = {}
+        self._benches: dict[str, Workbench] = {}
         # Every set's stages this studio made, dropped from ``_benches`` or not: a save still
         # under way on one says which game it belongs to (``holds``).
         self._made: weakref.WeakSet[object] = weakref.WeakSet()

@@ -198,7 +198,7 @@ class GenerateTabs:
         *,
         copy_of: str | None = None,
         pipeline: str | None = None,
-        prompts: list[dict] | None = None,
+        prompts: list[dict[str, object]] | None = None,
         name: str | None = None,
     ) -> dict:
         """Open a new tab (:meth:`add`) and make it the active one."""
@@ -214,7 +214,7 @@ class GenerateTabs:
         *,
         copy_of: str | None = None,
         pipeline: str | None = None,
-        prompts: list[dict] | None = None,
+        prompts: list[dict[str, object]] | None = None,
         name: str | None = None,
     ) -> str:
         """Open a new tab beside the active one, which stays active; the new tab's id.

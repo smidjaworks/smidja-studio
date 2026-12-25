@@ -174,7 +174,7 @@ def clean_source(value) -> dict | None:
 class PromptsStage:
     """One project's prompts: generated, edited, saved."""
 
-    def __init__(self, folder: Path, file: JsonFile | None = None) -> None:
+    def __init__(self, folder: Path, file: JsonFile[dict[str, object]] | None = None) -> None:
         self.folder = Path(folder)
         # Where the batch is kept: the project's prompts.json, or a generate tab's own (tabs.py).
         self.file = file or project_file(self.folder, "prompts")

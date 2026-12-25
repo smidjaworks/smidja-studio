@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from typing import cast
 
 from workbench_events import Event, dump, parse
 
@@ -43,7 +44,8 @@ class EventLog:
         (locked, or a newer app's) leaves the line out rather than fail it."""
         try:
             with self.db.writing() as session:
-                ActivityRepository(session).add(self.project, dump(event))
+                row = cast("dict[str, object]", dump(event))
+                ActivityRepository(session).add(self.project, row)
         except NOT_WRITTEN as error:
             log.warning("%s: an activity line was not written: %s", self.project, error)
         return event

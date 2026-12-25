@@ -74,7 +74,7 @@ type ProjectOpeners = ReturnType<typeof projectOpeners>;
 function chooseSceneBase(base: string): Promise<unknown> {
   return api.build.composeState().then((now) => {
     if (!now.sheet || now.base.animation === base || !now.base.animations.some((animation) => animation.name === base)) return null;
-    return api.build.composeLayers(now.document.layers, base, now.document.holds || {}, now.revision);
+    return api.build.composeLayers(now.document.layers, base, now.document.holds || {});
   });
 }
 

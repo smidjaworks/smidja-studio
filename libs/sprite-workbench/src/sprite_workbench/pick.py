@@ -22,7 +22,7 @@ from typing import TypedDict
 from PIL import Image
 
 from frame_picker.images import find_images
-from frame_picker.metrics import FrameStats, stats_for
+from frame_picker.metrics import HASH_BITS, FrameStats, stats_for
 from frame_picker.pick import (
     DEFAULT_BLUR_MARGIN,
     PICKS,
@@ -37,7 +37,6 @@ from frame_picker.unique import (
     COMPARES,
     DEFAULT_SCENE_THRESHOLD,
     DEFAULT_THRESHOLD,
-    HASH_BITS,
     Uniqueness,
 )
 

@@ -239,7 +239,7 @@ class KeepWorkBody(BaseModel):
 @router.get("/edit/work.json")
 def work(
     v: str | None = Query(default=None), workbench: Workbench = Depends(get_workbench)
-) -> dict:
+) -> dict[str, object]:
     """The hand work kept for the set, for the page to pick up where it left off."""
     workbench.require_revision("edit", v)
     return workbench.edit.work()

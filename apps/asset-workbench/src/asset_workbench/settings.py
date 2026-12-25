@@ -52,7 +52,7 @@ def load(path: Path) -> dict:
         return copy.deepcopy(DEFAULTS)
 
 
-def read(path: Path) -> dict:
+def read(path: Path) -> dict[str, object]:
     """The settings, known keys over defaults; defaults if there isn't a file. A file that is there
     and cannot be read now (held by another program) raises ``OSError``.
 

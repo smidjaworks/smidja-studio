@@ -34,7 +34,7 @@ class SourceBody(BaseModel):
         return value
 
 
-def listing(studio: Studio, registry: Registry) -> dict:
+def listing(studio: Studio, registry: Registry) -> dict[str, object]:
     """``{main, sources}``: the game's folder, named as the game is, with how many sets were built there, then each
     footage folder with the sets it brings (a folder of frames is one set) and how many catalog
     links name one of them."""
@@ -65,7 +65,7 @@ def listing(studio: Studio, registry: Registry) -> dict:
 @router.get(".json")
 def list_sources(
     studio: Studio = Depends(get_studio), registry: Registry = Depends(get_registry)
-) -> dict:
+) -> dict[str, object]:
     return listing(studio, registry)
 
 
@@ -74,7 +74,7 @@ def add(
     body: SourceBody,
     studio: Studio = Depends(get_studio),
     registry: Registry = Depends(get_registry),
-) -> dict:
+) -> dict[str, object]:
     """Read frames from a folder too; it opens as a set named after it. Nothing is copied."""
     row = sources.add(
         studio.folder,
@@ -90,7 +90,7 @@ def remove(
     body: IdBody,
     studio: Studio = Depends(get_studio),
     registry: Registry = Depends(get_registry),
-) -> dict:
+) -> dict[str, object]:
     """Stop reading a footage folder; its frames and what was built from them stay on disk."""
     gone = sources.remove(studio.folder, body.id)
     studio.forget_bench(Path(gone["path"]).name)

@@ -13,7 +13,7 @@ imported (the app imports them where it wires the recipes line).
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol
 
@@ -129,7 +129,7 @@ class Step:
     label: str = ""
     schema: dict = field(default_factory=dict)
 
-    def called(self, ctx: StepContext, args: dict[str, object]) -> dict | Wait:
+    def called(self, ctx: StepContext, args: Mapping[str, object]) -> dict[str, object] | Wait:
         """The step run, every arg left out or emptied standing at its schema's default."""
         filled = dict(args)
         for name, field_schema in self.schema.get("properties", {}).items():

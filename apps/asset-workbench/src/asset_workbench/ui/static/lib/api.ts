@@ -722,7 +722,7 @@ export const build = {
   likeness: (body: BodyOf<"checkFrameLikeness">, progressId?: ProgressId): Promise<Answer<"checkFrameLikeness">> => postJson("/build/likeness", body, watching(progressId)),
   // The open set's scene (compose): its state, and its layers with the sheet animation they ride.
   composeState: (): Promise<Answer<"getComposeState">> => getJson("/build/compose/state.json"),
-  composeLayers: (layers: ComposeLayers["layers"], base?: ComposeLayers["base"], holds?: ComposeLayers["holds"], revision?: ComposeLayers["revision"]): Promise<Answer<"putComposeLayers">> => sendJson("PUT", "/build/compose/layers", { layers, base, holds, revision }),
+  composeLayers: (layers: ComposeLayers["layers"], base?: ComposeLayers["base"], holds?: ComposeLayers["holds"]): Promise<Answer<"putComposeLayers">> => sendJson("PUT", "/build/compose/layers", { layers, base, holds }),
 };
 // What looks.ts reads when no build state read follows a change: looks never wait on one forever.
 readStateWith(() => build.state());
