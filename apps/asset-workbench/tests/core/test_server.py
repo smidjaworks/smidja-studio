@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from conftest import SRC, get_bytes, get_json, open_url, post_json, put_json, raw_status, render
 
+from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.ui.pagebuild import module_source
 from sprite_workbench.web.errors import Invalid
 
@@ -219,6 +220,37 @@ def test_renders_kept_one_by_one_are_in_the_library_after_the_server_starts_agai
         again.request_stop()
         thread.join(timeout=5)
         again.server_close()
+
+
+def test_two_servers_share_the_built_routes_and_each_answers_from_its_own_services(
+    workbench, tmp_path
+):
+    """The routes are mounted once a process (web/app.py's mounted_routes); the services they
+    reach are each app's own."""
+    from asset_workbench.server import studio_server
+    from asset_workbench.web.app import mounted_routes
+
+    home = tmp_path / "other-files"
+    home.mkdir()
+    other = studio_server(
+        port=0,
+        projects_path=home / "projects.json",
+        settings_path=home / "settings.json",
+        key_store=InMemoryKeyStore(),
+    )
+    shared = {id(route) for route in mounted_routes()}
+    assert shared <= {id(route) for route in other._uvicorn.config.app.router.routes}
+    thread = threading.Thread(target=other.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{other.server_address[1]}"
+    try:
+        assert post_json(base, "/settings", {"llm_model": "the-other"})[0] == 200
+        assert get_json(base, "/settings.json")["llm_model"] == "the-other"
+        assert get_json(workbench.base, "/settings.json")["llm_model"] == "stub-model"
+    finally:
+        other.request_stop()
+        thread.join(timeout=5)
+        other.server_close()
 
 
 @pytest.mark.parametrize("folder", [True, False], ids=["library folder", "no library folder"])

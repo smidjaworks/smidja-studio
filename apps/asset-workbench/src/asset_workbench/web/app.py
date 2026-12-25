@@ -6,9 +6,11 @@ import logging
 import threading
 import time
 from contextlib import asynccontextmanager
+from functools import cache
 from pathlib import Path
 
 from fastapi import FastAPI
+from starlette.routing import BaseRoute
 
 from sprite_workbench import STAGE_ROUTERS
 from sprite_workbench.web import deps as sprite_deps
@@ -288,6 +290,33 @@ def _middleware(app: FastAPI, registry: Registry) -> None:
     app.add_middleware(GameScope, registry=registry)
 
 
+@cache
+def mounted_routes() -> tuple[BaseRoute, ...]:
+    """Every router's routes, mounted once a process and shared by each app made in it.
+
+    FastAPI keeps what it builds of an included router (`warm_up`) with that inclusion, so an
+    app that includes the routers itself builds all of it again: nearly half a second of CPU,
+    which every test's own server paid. Nothing here is one app's: a route reads its services
+    from ``request.app.state``. The overrides are looked up on the app the routers were
+    included in, so they are set here, not on the app made.
+    """
+    host = FastAPI(openapi_url=None)  # no /docs or /openapi.json of its own among the routes
+    # The stage routers ask for "the open workbench" and "the save flow";
+    # answer with the active frame set's stages and the build flow.
+    host.dependency_overrides[sprite_deps.get_workbench] = get_bench
+    host.dependency_overrides[sprite_deps.get_save_flow] = get_build_flow
+    host.dependency_overrides[sprite_deps.get_layers] = get_layers
+    for router in ROUTERS[:-2]:
+        host.include_router(router)
+    # sprite-workbench's own stage routers, mounted whole under /build.
+    for router in STAGE_ROUTERS:
+        host.include_router(router, prefix="/build")
+    # The tail (quit, then static's catch-all) goes last, after every real route.
+    for router in ROUTERS[-2:]:
+        host.include_router(router)
+    return tuple(host.router.routes)
+
+
 def create_app(
     *,
     registry: Registry,
@@ -368,18 +397,6 @@ def create_app(
     app.state.build_flow = BuildFlow(registry, gallery_service, settings_service, catalog_db)
     # What a refine loop's steps call, for a loop running in its own project (studio.refine).
     app.state.refine_steps = RefineSteps(app.state)
-    # The stage routers ask for "the open workbench" and "the save flow";
-    # answer with the active frame set's stages and the build flow.
-    app.dependency_overrides[sprite_deps.get_workbench] = get_bench
-    app.dependency_overrides[sprite_deps.get_save_flow] = get_build_flow
-    app.dependency_overrides[sprite_deps.get_layers] = get_layers
-    for router in ROUTERS[:-2]:
-        app.include_router(router)
-    # sprite-workbench's own stage routers, mounted whole under /build.
-    for router in STAGE_ROUTERS:
-        app.include_router(router, prefix="/build")
-    # The tail (quit, then static's catch-all) goes last, after every real route.
-    for router in ROUTERS[-2:]:
-        app.include_router(router)
+    app.router.routes.extend(mounted_routes())
     errors.install_handlers(app)
     return app

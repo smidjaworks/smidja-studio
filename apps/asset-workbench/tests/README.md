@@ -58,7 +58,9 @@ carrying it (the maps were three quarters of the bytes; the browser fetches a `.
 while DevTools is open). And every page file has an ETag with `no-cache`, so a reload is
 answered 304s. The static route answers from memory (re-read when a file changes) without the
 thread pool, and the loopback middlewares are plain ASGI. Sharing one server between tests is
-not worth it: starting and stopping one costs about 50 ms. A test that only checks the command line's
+not worth it: what an app shares with every other of its process, the mounted routes, is built
+once per worker (`mounted_routes` in `web/app.py`; each server built them again before, some
+half a second of CPU a test). A test that only checks the command line's
 usage calls `cli.main` in this process rather than starting another Python.
 
 ### Running only what a change touches
