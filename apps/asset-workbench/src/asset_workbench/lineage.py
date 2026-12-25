@@ -31,6 +31,7 @@ from sprite_workbench.web.errors import Invalid
 from workbench_fs import write_atomic_bytes
 
 from . import clock, game_ids, sources
+from .catalog.db import NOT_WRITTEN
 
 if TYPE_CHECKING:
     from .services.catalog_database import CatalogDatabase
@@ -281,7 +282,7 @@ def link(
     a record beside the thing, never part of it, so the thing stands without its link back."""
     try:
         return default(project).record(child, parents, op=op, detail=detail)
-    except OSError:
+    except NOT_WRITTEN:
         return None
 
 
