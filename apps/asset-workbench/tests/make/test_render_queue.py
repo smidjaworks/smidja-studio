@@ -497,6 +497,29 @@ def test_an_abort_interrupts_the_prompt_comfyui_is_on_and_a_prompt_stop_only_its
     assert interrupted == ["job-7", "job-7"] and board.get("a")["aborted"] is True
 
 
+@pytest.mark.parametrize(
+    ("stop", "interrupted"),
+    [
+        (lambda board: board.abort("a"), ["job-8"]),
+        (lambda board: board.stop_prompt("a", 2), ["job-8"]),
+        (lambda board: board.stop_prompt("a", 1), []),
+        (lambda board: board.cancel("a"), []),  # after this image: the image goes on
+    ],
+)
+def test_a_stop_asked_while_comfyui_takes_a_prompt_interrupts_it_once_it_has_an_id(
+    stop, interrupted
+):
+    board = ProgressBoard()
+    job = board.job("a", "rendering")
+    asked = []
+    job.attach(asked.append)
+
+    stop(board)
+    job.submitted("job-8", 2)
+
+    assert asked == interrupted
+
+
 def test_a_pause_asked_before_the_job_opens_holds_it_from_the_start():
     board = ProgressBoard()
     board.pause_when_opened("a")

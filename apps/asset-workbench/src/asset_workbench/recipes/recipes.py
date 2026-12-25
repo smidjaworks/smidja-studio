@@ -102,7 +102,8 @@ class Recipes:
 
 def plan_for(recipe: dict, on: dict, knobs: dict[str, dict] | None = None) -> list[dict]:
     """The recipe's steps as a run of it on ``on`` (put into the first step's ``on`` arg), with
-    each step's args changed by ``knobs`` (step id -> args), checked."""
+    each step's args changed by ``knobs`` (step id -> args; ``stop`` among them is the step's own
+    stop, not an arg), checked."""
     steps = copy.deepcopy(recipe["steps"])
     first = next((s for s in flat_steps(steps) if not is_loop(s)), None)
     if first is None:
@@ -111,7 +112,10 @@ def plan_for(recipe: dict, on: dict, knobs: dict[str, dict] | None = None) -> li
     for spec in flat_steps(steps):
         change = (knobs or {}).get(spec.get("id", ""))
         if isinstance(change, dict) and not is_loop(spec):
-            spec["args"] = {**(spec.get("args") or {}), **change}
+            if "stop" in change:
+                spec["stop"] = bool(change["stop"])
+            args = {name: value for name, value in change.items() if name != "stop"}
+            spec["args"] = {**(spec.get("args") or {}), **args}
     check_plan(steps)
     return steps
 

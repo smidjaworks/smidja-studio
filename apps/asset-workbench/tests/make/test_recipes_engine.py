@@ -167,6 +167,32 @@ def test_a_step_marked_stop_parks_after_it_answers_so_its_answer_can_be_looked_a
     assert [n for n, _ in CALLS] == ["write", "render"]
 
 
+@step(
+    "t.sized",
+    gives="sheet",
+    schema={"properties": {"padding": {"default": 2}, "trim": {"default": True}, "note": {}}},
+)
+def _sized(ctx, args):
+    CALLS.append(("sized", args))
+    return {}
+
+
+@pytest.mark.parametrize(
+    ("given", "called"),
+    [
+        ({}, {"padding": 2, "trim": True}),
+        ({"padding": None, "trim": ""}, {"padding": 2, "trim": True}),
+        ({"padding": 0, "trim": False}, {"padding": 0, "trim": False}),
+    ],
+)
+def test_an_arg_left_out_or_emptied_stands_at_its_schema_s_default(tmp_path, given, called):
+    line = _line(tmp_path)
+
+    _reached(line, _ask(line, [{"id": "s1", "step": "t.sized", "args": given}]), "done")
+
+    assert CALLS[0] == ("sized", called)
+
+
 LOOP = {
     "id": "l1",
     "loop": {

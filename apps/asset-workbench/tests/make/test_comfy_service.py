@@ -4,8 +4,14 @@ from pathlib import Path
 import pytest
 from conftest import SAMPLES
 
-from asset_workbench.services.comfy_service import ComfyService, guess_kind, read_shape
+from asset_workbench.services.comfy_service import (
+    ComfyService,
+    StoppableClient,
+    guess_kind,
+    read_shape,
+)
 from asset_workbench.services.settings_service import SettingsService
+from comfy_batch import Interrupted
 from sprite_workbench.refusals import Conflict
 
 IMAGE_GRAPH = {
@@ -367,3 +373,24 @@ def test_a_preset_whose_loader_names_no_model_is_titled_by_its_file(tmp_path):
     }
     entry = ComfyService._entry(_write(tmp_path / "x.json", checkpoint), "global")
     assert (entry["model"], entry["title"]) == ("sd xl base 1.0", "sd xl base 1.0 · text to image")
+
+
+def test_a_client_stopped_while_comfyui_takes_its_prompt_interrupts_that_prompt():
+    class Slow:
+        interrupted: list[str] = []
+
+        def queue(self, graph):
+            stoppable.stop()
+            return "job-1"
+
+        def interrupt(self, prompt_id):
+            self.interrupted.append(prompt_id)
+            return "running"
+
+    client = Slow()
+    stoppable = StoppableClient(client)
+
+    with pytest.raises(Interrupted):
+        stoppable.queue({})
+
+    assert client.interrupted == ["job-1"]

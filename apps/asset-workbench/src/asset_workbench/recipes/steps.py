@@ -111,6 +111,10 @@ class StepContext:
 Run = Callable[[StepContext, dict], "dict | Wait"]
 
 
+def _is_blank(value: object) -> bool:
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
 @dataclass(frozen=True)
 class Step:
     id: str
@@ -124,6 +128,14 @@ class Step:
     # a step's form from it; an arg not in it is a link from an earlier step).
     label: str = ""
     schema: dict = field(default_factory=dict)
+
+    def called(self, ctx: StepContext, args: dict[str, object]) -> dict | Wait:
+        """The step run, every arg left out or emptied standing at its schema's default."""
+        filled = dict(args)
+        for name, field_schema in self.schema.get("properties", {}).items():
+            if "default" in field_schema and _is_blank(filled.get(name)):
+                filled[name] = field_schema["default"]
+        return self.run(ctx, filled)
 
     def described(self) -> dict:
         """The step as the page and a planner read it."""

@@ -118,8 +118,10 @@ class Job:
         self._write(change)
 
     def submitted(self, prompt_id: str, prompt_index: int) -> None:
-        """The ComfyUI prompt now rendering for ``prompt_index``, so an abort knows which to stop."""
-        self._write(lambda entry: entry.update(_current=(prompt_id, prompt_index)))
+        """The ComfyUI prompt now rendering for ``prompt_index``, so an abort knows which to stop;
+        one asked while ComfyUI was taking the prompt stops it here."""
+        if self._board is not None and self._id is not None:
+            self._board.submitted(self._id, prompt_id, prompt_index)
 
     def comfy_reached(self, reachable: bool) -> None:
         """ComfyUI stopped answering the job's wait (False), or answers again (True)."""
@@ -207,6 +209,18 @@ class ProgressBoard:
             current, interrupt = entry["_current"], entry["_interrupt"]
         self._interrupt(current, interrupt)
         return True
+
+    def submitted(self, id: str, prompt_id: str, prompt_index: int) -> None:
+        """Note the prompt ComfyUI is on, and interrupt it when it was stopped before it had an id."""
+        with self._lock:
+            entry = self._entries.get(id)
+            if entry is None:
+                return
+            entry["_current"] = (prompt_id, prompt_index)
+            unwanted = entry["aborted"] or prompt_index in entry["stopped_prompts"]
+            interrupt = entry["_interrupt"]
+        if unwanted:
+            self._interrupt((prompt_id, prompt_index), interrupt)
 
     def pause(self, id: str) -> bool:
         """Hold the job under ``id`` once the image it is on is done; False if none is open."""

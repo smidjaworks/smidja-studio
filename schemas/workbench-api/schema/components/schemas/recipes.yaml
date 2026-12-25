@@ -136,7 +136,7 @@ RunRecipeBody:
         recipe's name.
     knobs:
       type: object
-      description: A step's args changed for this run, by step id.
+      description: A step's args changed for this run, by step id; `stop` among them is whether the run stops after the step.
       additionalProperties:
         type: object
         additionalProperties: true

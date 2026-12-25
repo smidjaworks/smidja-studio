@@ -135,7 +135,8 @@ chosen step's form below, the planner a band at the foot).
 - **A plan** (`recipes/plan.py`) is a list of steps `{id, step, args, stop}` or loops
   `{id, loop: {steps, until, max, stop_each}}`. An arg `{"from": "s1"}` is that step's answer
   (`{"from": ["s5", "s1"]}` the first that has one: how a loop feeds a round to the next);
-  `stop: true` parks the run after the step. `check_plan` refuses with every problem named
+  `stop: true` parks the run after the step (among a run's `knobs`, `stop` sets that, no arg). An
+  arg left out or emptied stands at its schema's default (`Step.called`). `check_plan` refuses with every problem named
   (`recipe.plan_invalid`, each in `errors`: unknown step, bad `from`, wrong kind, loop limits);
   an entry naming `loop` is a loop whatever it holds (`plan.is_loop`, which the walk asks too), and
   a `step` that is not a name is an unknown step.

@@ -11,6 +11,7 @@ from conftest import (
     put_json,
     put_note,
     recipe_run,
+    until,
     wait_run,
 )
 
@@ -300,3 +301,31 @@ def test_a_run_whose_writing_fails_leaves_the_active_tab_as_it_was(workbench):
     assert wait_run(workbench.base, started["run"]["id"], "done", "failed")["state"] == "failed"
     tabs = get_json(workbench.base, "/generate/tabs")
     assert tabs["active"] == "1" and [t["id"] for t in tabs["tabs"]] == ["1", "2"]
+
+
+def test_a_stop_asked_of_a_recipe_s_step_parks_the_run_after_it(workbench):
+    put_note(workbench.base, "a shy fox girl with a lantern")
+    _, started = post_json(
+        workbench.base,
+        "/recipes/asset-from-board/run",
+        {"on": {}, "knobs": {"write": {"count": 2, "stop": True}}},
+    )
+    run_id = started["run"]["id"]
+
+    looked = wait_run(workbench.base, run_id, "parked", "failed", "done")
+
+    assert looked["state"] == "parked", looked
+    assert looked["parked"]["at"] == "write:after"
+    assert looked["parked"]["code"] == "recipe.wait.look"
+    write = next(s for s in looked["body"]["steps"] if s["id"] == "write")
+    assert write["stop"] is True and "stop" not in write["args"]
+
+    post_json(workbench.base, "/recipe-runs/go-on", {"id": run_id})
+    # The state is still the first stop's until the run's turn comes again.
+    kept = until(lambda: _parked_at(workbench, run_id, "keep"))
+    assert kept["plan"]["answers"]["render"]["ids"]
+
+
+def _parked_at(workbench, run_id, step):
+    run = wait_run(workbench.base, run_id, "parked", "failed", "done")
+    return run if (run.get("parked") or {}).get("at") == step else None

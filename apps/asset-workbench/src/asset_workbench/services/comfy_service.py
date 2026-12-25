@@ -594,6 +594,11 @@ class StoppableClient:
 
             raise Interrupted("stopped before it was queued")
         self._queued = self._client.queue(graph)
+        if self._stopped:  # while ComfyUI was taking it: `stop` had no id to interrupt
+            from comfy_batch import Interrupted
+
+            self._client.interrupt(self._queued)
+            raise Interrupted("stopped as it was queued")
         return self._queued
 
     def stop(self) -> None:
