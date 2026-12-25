@@ -9,14 +9,16 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+import pytest
 import yaml
-from conftest import get_json, png, post_json, put_json, upload, wav_bytes
+from conftest import get_json, png, post_json, put_json, refused, upload, wav_bytes
 
-from asset_workbench import uploads
-from asset_workbench.board import clean
+from asset_workbench import board, uploads
+from asset_workbench.board import MAX_ITEMS, clean
 from asset_workbench.exports.board import (
     FORMATS,
     board_files,
+    board_zip,
     file_name,
     read_board_zip,
     to_markdown,
@@ -216,6 +218,52 @@ def test_a_board_zip_past_the_limit_is_refused_before_it_is_read(workbench, monk
     data = _zip_of(**{"board.json": "{}"})
     status, body = post_json(workbench.base, "/board/boards/import", {"data": data})
     assert (status, body["code"]) == (400, "board.import.too_large")
+
+
+def _picture_zip(count: int) -> str:
+    """A board of ``count`` pictures that are all one file of the zip."""
+    source = {"kind": "file", "ref": "pictures/a.png"}
+    items = [
+        {"id": f"p{n}", "kind": "picture", "x": n, "y": 0, "w": 10, "h": 10, "source": source}
+        for n in range(count)
+    ]
+    board = {"format": FORMAT_NAME, "version": FORMAT_VERSION, "name": "x", "items": items}
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as made:
+        made.writestr("board.json", json.dumps(board))
+        made.writestr("pictures/a.png", png())
+    return base64.b64encode(buffer.getvalue()).decode()
+
+
+def test_a_board_zip_that_unpacks_to_too_much_is_refused_before_it_is_unpacked(monkeypatch):
+    data = base64.b64decode(_picture_zip(1))
+    for limit in ("MAX_BOARD_JSON_BYTES", "MAX_UNPACKED_BYTES"):
+        with monkeypatch.context() as held:
+            held.setattr(board_zip, limit, 10)
+            refused("board.import.too_large", read_board_zip, data, lambda _data: pytest.fail())
+
+
+def test_a_picture_many_items_show_is_kept_once_and_no_more_items_than_a_board_holds():
+    kept = []
+
+    def keep(data):
+        kept.append(data)
+        return {"source": {"kind": "board", "ref": "a.png"}}
+
+    _, doc = read_board_zip(base64.b64decode(_picture_zip(MAX_ITEMS + 5)), keep)
+
+    assert len(kept) == 1 and len(doc["items"]) == MAX_ITEMS
+    assert all(it["source"] == {"kind": "board", "ref": "a.png"} for it in doc["items"])
+
+
+def test_a_board_file_is_refused_at_the_board_limit_with_no_picture_kept(workbench, monkeypatch):
+    monkeypatch.setattr(board, "MAX_BOARDS", 1)
+    before = sorted(workbench.project.rglob("*.png"))
+
+    status, body = post_json(workbench.base, "/board/boards/import", {"data": _picture_zip(1)})
+
+    assert (status, body["code"]) == (400, "board.limit_reached"), body
+    assert sorted(workbench.project.rglob("*.png")) == before
 
 
 def test_a_picture_whose_file_is_gone_is_held_back_and_named():
