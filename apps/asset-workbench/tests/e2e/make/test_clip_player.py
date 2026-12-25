@@ -82,7 +82,6 @@ def test_a_clip_steps_by_frame_and_its_range_is_set_with_brackets(workbench, pag
     for _ in range(3):
         player.get_by_role("button", name="next frame").click()
     expect(player).to_contain_text("frame 4 / 124")
-    player.get_by_role("slider", name="frame").focus()
     page.keyboard.press("]")
 
     expect(player).to_contain_text("range 1 – 4 · 4 frames")
@@ -112,7 +111,6 @@ def _range_of_four(page, workbench):
     player = _open(page, workbench)
     for _ in range(3):
         player.get_by_role("button", name="next frame").click()
-    player.get_by_role("slider", name="frame").focus()
     page.keyboard.press("]")
     return player
 

@@ -78,6 +78,38 @@ def test_the_eraser_clears_alt_restores_and_each_stroke_is_one_undo_step(workben
     assert painted(page) == {}
 
 
+def test_alt_held_as_the_window_loses_the_focus_is_let_go(workbench, page, tmp_path):
+    open_edit(workbench, page, tmp_path)
+    pick(page, "e", "eraser")
+    page.keyboard.down("Alt")
+    expect(page.locator(".edit-options .tool-name")).to_have_text("restore brush")
+
+    # Alt+Tab: the keyup goes to the other window, this one only hears that it lost the focus.
+    page.evaluate("window.dispatchEvent(new Event('blur'))")
+    expect(page.locator(".edit-options .tool-name")).to_have_text("eraser")
+    page.keyboard.up("Alt")
+
+
+def test_a_slider_just_used_leaves_the_page_its_keys_and_keeps_its_arrows(
+    workbench, page, tmp_path
+):
+    open_edit(workbench, page, tmp_path)
+    pick(page, "e", "eraser")
+    page.mouse.click(*centre(page, 8, 8))
+    assert pixel(page, 8, 8) == CLEAR
+
+    size = page.locator(".edit-options").get_by_role("slider", name="size")
+    size.click()
+    expect(size).to_be_focused()
+    before = float(size.input_value())
+    page.keyboard.press("ArrowRight")
+    assert float(size.input_value()) > before
+
+    page.keyboard.press("Control+z")
+    assert painted(page) == {}
+    pick(page, "h", "hand")
+
+
 def test_the_colour_brush_paints_in_the_swatch_colour(workbench, page, tmp_path):
     open_edit(workbench, page, tmp_path)
     pick(page, "c", "colour brush")

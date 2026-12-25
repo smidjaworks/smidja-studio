@@ -129,8 +129,8 @@ function useTabFocus(folds: ViewerFolds) {
 
 type TabFocus = ReturnType<typeof useTabFocus>;
 
-const isOn = (event: KeyboardEvent, tags: RegExp): boolean =>
-  !!event.target && tags.test((event.target as HTMLElement).tagName);
+// Space and Enter press the button that has the focus; every other key is still the player's.
+const pressesControl = (event: KeyboardEvent, key: string): boolean => (key === " " || key === "enter") && isOnControl(event);
 
 // A modal layer: a dialog under the viewer (a picker) hears nothing, Escape included. Typing
 // a tag does not step images or toggle the star; Escape still closes.
@@ -150,7 +150,7 @@ function useLightboxKeys(props: LightboxProps, item: LightboxItem | undefined, g
     // Held on a picture's page, space shows what it was made from.
     if (props.page && key === " " && compare.source && !isOnControl(event)) { event.preventDefault(); compare.hold(true); return true; }
     // The player on the stage first: space plays; a clip's , . [ ] step and set its range.
-    if (!isOn(event, /^(INPUT|TEXTAREA|BUTTON|A)$/) && playerKey(event, key)) return true;
+    if (!pressesControl(event, key) && playerKey(event, key)) return true;
     return own(event, key);
   } });
 }
