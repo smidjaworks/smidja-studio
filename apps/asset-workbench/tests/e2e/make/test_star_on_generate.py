@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import get_json
+from conftest import get_json, post_json
 from playwright.sync_api import expect
 
 from e2e.conftest import open_stage, rendered
@@ -61,3 +61,20 @@ def test_the_lightbox_opened_from_this_run_stars_and_tags(workbench, page):
     expect(
         page.locator(".rtile").first.get_by_role("button", name="unstar this image")
     ).to_have_count(1)
+
+
+def test_the_picture_clicked_opens_when_an_earlier_one_of_the_run_is_gone(workbench, page):
+    ids = rendered(workbench)
+    open_stage(page, workbench, "generate")
+    page.wait_for_load_state("networkidle")
+    tiles = page.locator(".rbox.lbx-open")
+    expect(tiles).to_have_count(len(ids))
+    # Removed in another window: the run's list still has it.
+    assert post_json(workbench.base, "/generate/delete", {"ids": ids[:1]})[0] == 200
+
+    tiles.nth(1).click()
+
+    dialog = page.get_by_role("dialog", name="image details")
+    dialog.get_by_role("button", name="star this image", exact=True).click()
+    expect(dialog.get_by_role("button", name="unstar this image")).to_be_visible()
+    assert _starred(workbench) == [ids[1]]

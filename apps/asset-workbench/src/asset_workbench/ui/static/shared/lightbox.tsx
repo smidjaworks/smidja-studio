@@ -279,16 +279,18 @@ type RenderLightboxProps = { ids: string[]; id: string; onClose: () => void };
 export function RenderLightbox({ ids, id, onClose }: RenderLightboxProps): JSX.Element | null {
   const renders = useRendersOf(ids);
   const all = renders.error ? [] : renders.answer;
-  const [index, setIndex] = useState(Math.max(0, ids.indexOf(id)));
+  // The one shown by its id: a place in `ids` is another picture's once one before it is gone.
+  const [shownId, setShownId] = useState(id);
   const marked = useMarked(all || [], renders.setAnswer, api.generate.mark, useBanner());
   if (all == null) return null;
   const byId = indexById(all);
   const items = ids.filter((each) => byId.has(each)).map((each) => ({ ...(byId.get(each) as HeldRender), src: api.generate.imageUrl(each) }));
-  // Deleted since, or their files are; say so rather than showing nothing.
-  if (items.length === 0) return <Gone onClose={onClose} />;
+  const at = items.findIndex((item) => item.id === shownId);
+  // Removed since, or trimmed past the newest 500; say so rather than show a neighbour.
+  if (at < 0) return <Gone onClose={onClose} />;
   return (
-    <Lightbox items={items} index={Math.min(index, items.length - 1)}
-      onIndex={setIndex} onClose={onClose}
+    <Lightbox items={items} index={at}
+      onIndex={(next) => setShownId(items[next].id)} onClose={onClose}
       onMark={(item, change) => marked.apply([item.id], change)}
       madeFromOf={(item) => ({ kind: "render", id: item.id })}
       knownTags={[...new Set(all.flatMap(tagsOf))] as string[]} />
