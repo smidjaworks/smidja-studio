@@ -263,3 +263,26 @@ func TestAGameIsAddedByItsFolderAlone(t *testing.T) {
 		t.Fatalf("sent %v", sent)
 	}
 }
+
+func TestQuittingLosesWhatRunsAndWhatIsNotSaid(t *testing.T) {
+	busyWait = 500 * time.Millisecond
+	t.Cleanup(func() { busyWait = 3 * time.Second })
+	let := make(chan struct{})
+	for name, each := range map[string]struct {
+		answer http.HandlerFunc
+		want   string
+	}{
+		"runs":    {func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte(`{"busy": "a job is running"}`)) }, "a job is running"},
+		"nothing": {func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte(`{"busy": null}`)) }, ""},
+		"error":   {func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusInternalServerError) }, Unknown},
+		"silent":  {func(http.ResponseWriter, *http.Request) { <-let }, Unknown},
+	} {
+		if got := Lost(server(t, map[string]http.HandlerFunc{"GET /busy": each.answer})); got != each.want {
+			t.Errorf("%s: got %q, want %q", name, got, each.want)
+		}
+	}
+	close(let) // before the servers close, which wait for their requests
+	if got := Lost("http://127.0.0.1:1/"); got != "" {
+		t.Errorf("a server that is gone: got %q", got)
+	}
+}

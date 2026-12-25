@@ -208,6 +208,22 @@ def _() -> None:
     wait_for("its window at its place", lambda: PLACE in map(bounds, windows(TITLE)))
 
 
+@step("a window killed with a game open leaves no game named at the next start")
+def _() -> None:
+    global app
+    named = HOME / "windows.json"
+    fox = game_id(FOX)
+    wait_for("the game named", lambda: json.loads(named.read_text())["games"] == [fox])
+    app.kill()
+    app.wait(20)
+    wait_for("its server gone", lambda: not servers())
+    app = start()
+    wait_for("the landing page", landed, 60)
+    wait_for("no game named", lambda: json.loads(named.read_text())["games"] == [])
+    post(f"game:open:{fox}", "^http")
+    wait_for("its page", lambda: page(f"/games/{fox}/"))
+
+
 @step("closing the last window ends everything")
 def _() -> None:
     wait_for(

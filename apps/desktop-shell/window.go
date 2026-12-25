@@ -165,7 +165,16 @@ func (s *shell) showGames() {
 
 // keepShown writes the games shown in a window to the home, where workbench-mcp reads them.
 func (s *shell) keepShown() {
-	_ = windows.Keep(s.home, s.windows.Shown())
+	_ = windows.KeepFor(s.home, s.serverAddress(), s.windows.Shown())
+}
+
+// running is what still runs in the server at address, or "". A server this window started that
+// does not say counts as running (sidecar.Lost): closing its last window must not end it unasked.
+func (s *shell) running(address string) string {
+	if s.run.Load() == nil {
+		return sidecar.Busy(address)
+	}
+	return sidecar.Lost(address)
 }
 
 // closeWindow is a window's close once the server's page shows: asked first when its page holds
@@ -177,7 +186,7 @@ func (s *shell) closeWindow(sw *shellWindow) {
 	}
 	s.keepPlace(sw)
 	address := s.serverAddress()
-	busy := address != "" && sidecar.Busy(address) != ""
+	busy := address != "" && s.running(address) != ""
 	release, after := s.windows.Closed(sw.name, busy)
 	s.keepShown()
 	if release != "" && address != "" {

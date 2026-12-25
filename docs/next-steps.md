@@ -355,8 +355,9 @@ supported, the window by hand on GNOME and KDE first and packaging last, is its 
   (2026-12-08, in the window; and once for over a minute on 2026-12-21, headless, on the board
   while another take's server and a test run were busy): once through sheet-and-animation's halo cut of 14 frames (the scene
   waited five minutes, the cut itself was saved), once on the board with nothing running. The page
-  then says *not answering*; a retake did not repeat it. `/health` is a sync route, so a full
-  threadpool or the GIL held by pixel work (`/frames/derive`) would both do it, as would the
+  then says *not answering*; a retake did not repeat it. `/health` was a sync route then, which a full
+  threadpool would do it to; since 2026-12-25 it is answered on the loop, so what is left is the
+  GIL held by pixel work (`/frames/derive`), or the
   WebView's six connections per host taken by the two event streams and slow requests. Not yet
   measured. Not the window's own: the atlas capture in Docker's Chromium (2026-12-08) saw 15
   states' `page.goto` miss its 8 s load in a row, on assets and the board, a blank page each;

@@ -103,22 +103,49 @@ func Answers(address string) bool {
 	return answer.StatusCode == http.StatusOK
 }
 
-// Busy is what still runs in the server, in a few words, or "" when nothing does (or it cannot
-// say: a server that does not answer has nothing left to lose).
+// busyWait is how long the server may take to say what runs in it; a test shortens it.
+var busyWait = 3 * time.Second
+
+// Busy is what still runs in the server, in a few words, or "" when nothing does or it does not say.
 func Busy(address string) string {
-	client := http.Client{Timeout: 3 * time.Second}
+	busy, _ := running(address)
+	return busy
+}
+
+// Unknown is what quitting would end in a server that runs but does not say what it is doing.
+const Unknown = "whatever the server is doing (it did not answer)"
+
+// Lost is what quitting would end in the server, or "" when nothing: what it says runs, or Unknown
+// for one that is there and does not say, which is when it has the most to lose. A server that is
+// gone (the connection refused) has nothing left.
+func Lost(address string) string {
+	busy, err := running(address)
+	if err != nil {
+		return Unknown
+	}
+	return busy
+}
+
+// running is what the server says runs in it ("" for nothing, and for a server that is gone), or
+// an error when it is there and did not say.
+func running(address string) (string, error) {
+	client := http.Client{Timeout: busyWait}
 	answer, err := client.Get(address + "busy")
 	if err != nil {
-		return ""
+		var slow net.Error
+		if errors.As(err, &slow) && slow.Timeout() {
+			return "", err
+		}
+		return "", nil
 	}
 	defer answer.Body.Close()
 	var said struct {
 		Busy *string `json:"busy"`
 	}
-	if answer.StatusCode != http.StatusOK || json.NewDecoder(answer.Body).Decode(&said) != nil || said.Busy == nil {
-		return ""
+	if err := read(answer, &said); err != nil || said.Busy == nil {
+		return "", err
 	}
-	return *said.Busy
+	return *said.Busy, nil
 }
 
 // RenderLine is the open game's render line (`GET /renders`), or nil when no game is open or the
