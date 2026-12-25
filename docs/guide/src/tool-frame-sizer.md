@@ -71,7 +71,7 @@ uv run size-frames cutouts/fox-girl --crop character
 
 `character` finds the box that holds the character in every frame, so the frames still line up, and keeps 4 pixels of room around it. `--room 0` cuts tight; a larger number keeps more. `everything` takes every pixel that is not see-through, stray specks too. You can also give the box yourself, as x, y, width and height: `--crop 20,4,88,120`.
 
-When the character travels through the picture, as in a jump, each frame needs the box at a place of its own: that is [`frame-placer`](tool-frame-placer.md).
+When the character travels through the picture, as in a jump, each frame needs the box at a place of its own: that is [`frame-placer`](tool-frame-placer.md). A picture that has to lie on a floor or hang on a wall in perspective is work for [`frame-warper`](tool-frame-warper.md).
 
 The frames come out the size of the box. `--after fit` scales the cut back up to the frames' own size instead, and `--after centre` keeps its pixels and puts it in the middle of a frame of the old size, which keeps a sheet's cells the same.
 

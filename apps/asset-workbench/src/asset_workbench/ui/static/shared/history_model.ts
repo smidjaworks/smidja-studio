@@ -38,6 +38,7 @@ const ROLES: Record<string, { back: string; forward: string }> = {
   "cropped from": { back: w("cropped from"), forward: w("cropped into") },
   "redrawn from": { back: w("redrawn from"), forward: w("redrawn into") },
   "placed from": { back: w("placed from"), forward: w("placed into") },
+  "warped from": { back: w("warped from"), forward: w("warped into") },
   "sequenced from": { back: w("sequenced from"), forward: w("sequenced into") },
   "cleaned from": { back: w("cleaned from"), forward: w("cleaned into") },
   "recoloured from": { back: w("recoloured from"), forward: w("recoloured into") },

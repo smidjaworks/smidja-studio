@@ -57,6 +57,7 @@ __all__ = [
     "sequenced",
     "sheet_made",
     "sized",
+    "warped",
 ]
 
 MAX_FRAMES = 240
@@ -350,6 +351,7 @@ def _derived(
     size: dict[str, object] | None = None,
     crop: dict[str, object] | None = None,
     place: dict[str, object] | None = None,
+    warp: dict[str, object] | None = None,
     sequence: dict[str, object] | None = None,
 ) -> Mapping[str, object]:
     """The derive ``op`` on the set ``name`` as its next version, the open set left open."""
@@ -361,6 +363,7 @@ def _derived(
         size=size,
         crop=crop,
         place=place,
+        warp=warp,
         sequence=sequence,
         source=name,
         opens=False,
@@ -505,6 +508,13 @@ def placed(studio: Studio, name: str, size: Sequence[int], at: Sequence[Sequence
     all of them), as the set's next version (frame-placer)."""
     knobs: dict[str, object] = {"size": list(size), "at": [list(place) for place in at]}
     return _celled(studio, name, _derived(studio, name, "place", place=knobs))
+
+
+def warped(studio: Studio, name: str, warp: Mapping[str, object]) -> Celled:
+    """Every frame laid on a floor or a wall or pulled to four corners (``warp``: frame-warper's
+    knobs, ``floor``, ``wall``, ``corners`` or ``to`` and what goes with it), as the set's next
+    version. Taken at the size the frames are, so they are shrunk and tilted in one go."""
+    return _celled(studio, name, _derived(studio, name, "warp", warp=dict(warp)))
 
 
 def sequenced(studio: Studio, name: str, frames: str) -> Sequenced:
@@ -694,6 +704,10 @@ class SpriteAsks:
     def place(self, name: str, size: Sequence[int], at: Sequence[Sequence[int]]) -> Celled:
         self._held(name)
         return placed(self.studio, name, size, at)
+
+    def warp(self, name: str, warp: Mapping[str, object]) -> Celled:
+        self._held(name)
+        return warped(self.studio, name, warp)
 
     def sequence(self, name: str, frames: str) -> Sequenced:
         self._held(name)

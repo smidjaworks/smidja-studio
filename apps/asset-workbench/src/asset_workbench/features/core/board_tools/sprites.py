@@ -4,7 +4,7 @@ recipes run: a frame set from a clip, pictures or a folder (``make_frame_set``),
 (``list_frame_sets``), the frames picked (``pick_frames``) or named in the order they play
 (``sequence_frames``), the background removed (``remove_background``), the strays cleaned
 (``clean_frames``), each frame cut at its own place (``place_frames``), one size with the feet on
-one line (``size_frames``), the sheet packed with its animation (``make_sheet``), and that animation
+one line (``size_frames``), laid on a room's floor or wall (``warp_frames``), the sheet packed with its animation (``make_sheet``), and that animation
 put into a catalog character's slot or taken out (``assign_animation``, ``unassign_animation``).
 
 The pixel work is the frames area's (``features/frames/sprite_work.py``): the routes take it from
@@ -26,7 +26,14 @@ from sprite_workbench.web.errors import Invalid
 from workbench_agent import JsonObject
 
 from ....agent_tools import FILES, Answer, Caller
-from ....sprite_args import clean_knobs, crop_knobs, place_of, resize_knobs, size_of
+from ....sprite_args import (
+    clean_knobs,
+    crop_knobs,
+    place_of,
+    resize_knobs,
+    size_of,
+    warp_knobs,
+)
 from ..board_animations import AssignSent
 from .characters import character_named
 from .workbench import SPRITES, Live, Scratch, boards_of
@@ -41,6 +48,7 @@ WRITES = frozenset(
         "clean_frames",
         "place_frames",
         "size_frames",
+        "warp_frames",
         "make_sheet",
         "assign_animation",
         "unassign_animation",
@@ -87,6 +95,8 @@ class SpriteMaker(Protocol):
     def place(
         self, name: str, size: Sequence[int], at: Sequence[Sequence[int]]
     ) -> Mapping[str, object]: ...
+
+    def warp(self, name: str, warp: Mapping[str, object]) -> Mapping[str, object]: ...
 
     def sequence(self, name: str, frames: str) -> Mapping[str, object]: ...
 
@@ -319,6 +329,22 @@ def size_frames(args: JsonObject, caller: Caller) -> Answer:
         made,
         f"every frame of {made['set']} is {made['height']} px tall{on}, feet on one line, "
         f"as version {made['version']}; make_sheet packs it",
+    )
+
+
+def warp_frames(args: JsonObject, caller: Caller) -> Answer:
+    _live(caller)
+    made = _maker(caller).warp(_set(args), warp_knobs(args))
+    if args.get("floor"):
+        did = f"laid on the floor over {args['floor']} tiles"
+    elif args.get("wall"):
+        did = f"hung on the {args['wall']} wall, {args.get('wide')} tiles wide"
+    else:
+        did = "pulled to four corners" if args.get("corners") else "made flat"
+    return _answer(
+        made,
+        f"the {made['frames']} frames of {made['set']} are {did}, {_dims(made)}, as version "
+        f"{made['version']}; make_sheet packs it",
     )
 
 

@@ -78,6 +78,7 @@ known-first-party = [
     "frame_placer",
     "frame_sequencer",
     "frame_sizer",
+    "frame_warper",
     "export_unity",
     "frame_extractor",
     "frame_picker",

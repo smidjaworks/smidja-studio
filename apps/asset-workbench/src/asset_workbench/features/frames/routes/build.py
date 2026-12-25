@@ -126,7 +126,7 @@ class DuplicateBody(BaseModel):
 
 class DeriveBody(BaseModel):
     # "edit" (the hand work alone), "remove-background", "resize", "normalise", "crop", "clean",
-    # "recolour", "redraw", "place" or "sequence"; the studio checks it.
+    # "recolour", "redraw", "place", "warp" or "sequence"; the studio checks it.
     op: str
     # The edit page's hand work per frame, as /build/edit/save takes it.
     frames: dict[int, dict] | None = None
@@ -149,6 +149,9 @@ class DeriveBody(BaseModel):
     redraw: dict[int, str] | None = Field(None, max_length=MAX_REDRAWN)
     # place: the box's size and where it is in each frame, as {size: [w, h], at: [[x, y], ...]}.
     place: dict[str, object] | None = None
+    # warp: where the frames go, as {floor: [3, 2], tile: [120, 60]}, {wall, wide, tile}, {corners}
+    # or {from, to}.
+    warp: dict[str, object] | None = None
     # sequence: the frames in the order they play, as {frames: "8,10,13,10"}.
     sequence: dict[str, object] | None = None
     # The edit stage's revision the page opened with; other frames are refused (409).
@@ -331,7 +334,7 @@ def rename_set(
 @router.post("/frames/derive")
 def derive(body: DeriveBody, studio: Studio = Depends(get_studio)) -> dict:
     """The open set with its background removed, resized, normalised, cropped, cleaned, redrawn, each
-    frame placed or its frames put in an order, its next version (or a new set made from it, opened)."""
+    frame placed, laid in a room or its frames put in an order, its next version (or a new set made from it, opened)."""
     return studio.derive(
         body.op,
         frames=body.frames,
@@ -344,6 +347,7 @@ def derive(body: DeriveBody, studio: Studio = Depends(get_studio)) -> dict:
         recolour=body.recolour,
         redraw=body.redraw,
         place=body.place,
+        warp=body.warp,
         sequence=body.sequence,
         revision=body.revision,
         into=body.into,

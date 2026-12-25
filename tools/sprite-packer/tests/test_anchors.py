@@ -343,3 +343,32 @@ def test_a_shared_palette_alone_keeps_the_anchors(frames, tmp_path):
     atlas = json.loads((tmp_path / "walk.json").read_text(encoding="utf-8"))
     assert [f["data"]["pivot"] for f in atlas["frames"]] == [[16, 44]] * 3
     assert "left out" not in result.stderr
+
+
+def test_marks_on_a_tilted_frame_go_where_the_tilt_takes_them():
+    document = {
+        "points": ["hand", "far"],
+        "frames": {
+            "rug_0": {
+                "pivot": [80, 80],
+                "hurtbox": [0, 0, 80, 80],
+                "hitbox": {"shape": "polygon", "points": [[0, 0], [80, 0], [80, 80]]},
+                "points": {"hand": [40, 40], "far": [-80, 80]},
+            }
+        },
+    }
+    # 80x80 laid over 2 by 2 tiles of 64x32: the top left corner at the back, 64 across.
+    floor = (0.8, -0.8, 64.0, 0.4, 0.4, 0.0, 0.0, 0.0, 1.0)
+    moved = anchors.moved(document, {"rug_0": floor}, {"rug_0": (128, 64)})
+    assert moved["frames"]["rug_0"] == {
+        "pivot": [64, 64],
+        "hurtbox": [0, 0, 128, 64],
+        "hitbox": {"shape": "polygon", "points": [[64, 0], [128, 32], [64, 64]]},
+        "points": {"hand": [64, 32]},
+    }
+    # With a vanishing line a point on it is nowhere, and one behind it is not brought back.
+    away = (1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0125, 0.0)
+    marks = {"points": ["a"], "frames": {"rug_0": {"pivot": [40, 40], "points": {"a": [40, 0]}}}}
+    assert anchors.moved(marks, {"rug_0": away}, {"rug_0": (128, 128)})["frames"]["rug_0"] == {
+        "pivot": [80, 80]
+    }

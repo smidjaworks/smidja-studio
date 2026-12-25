@@ -126,6 +126,7 @@ for _handler in (
     sprites.clean_frames,
     sprites.place_frames,
     sprites.size_frames,
+    sprites.warp_frames,
     sprites.make_sheet,
 ):
     TOOLS.register(_handler.__name__, _handler, needs=(PART, SPRITES))

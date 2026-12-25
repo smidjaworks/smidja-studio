@@ -158,7 +158,7 @@ Push-Location $smoke
 $server = $null
 $window = $null
 try {
-    $modules = "asset_workbench.desktop, sprite_workbench, frame_extractor, frame_picker, frame_sequencer, background_remover, frame_placer, frame_sizer, sprite_cleaner, sprite_packer, animation_builder, prompt_forge, comfy_batch, contact_sheet, palette_extractor, workbench_core, workbench_events, workbench_audit, av, numpy, keyring"
+    $modules = "asset_workbench.desktop, sprite_workbench, frame_extractor, frame_picker, frame_sequencer, background_remover, frame_placer, frame_sizer, frame_warper, sprite_cleaner, sprite_packer, animation_builder, prompt_forge, comfy_batch, contact_sheet, palette_extractor, workbench_core, workbench_events, workbench_audit, av, numpy, keyring"
     Native $python -c "import $modules; b = keyring.get_keyring(); print('   keyring:', type(b).__module__); assert type(b).__module__ == 'keyring.backends.Windows', b"
     # The compiled page came along and matches its sources: otherwise the server would compile it
     # on start with this machine's node, which an install does not have.

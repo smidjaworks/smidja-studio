@@ -64,7 +64,7 @@
 <li><a href="app-licences.html"><span class="label">Models and licences</span><span class="pno" aria-hidden="true">p.24</span></a></li>
 <li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li></ul></li>
 </ul>
-<details class="side-fold" open><summary>13 command-line tools</summary><ul class="side-list">
+<details class="side-fold" open><summary>14 command-line tools</summary><ul class="side-list">
 <li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.27</span></a></li>
 <li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.28</span></a></li>
 <li><a href="tool-contact-sheet.html"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.29</span></a></li>
@@ -75,17 +75,18 @@
 <li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.34</span></a></li>
 <li><a href="tool-frame-placer.html"><span class="label">frame-placer</span><span class="pno" aria-hidden="true">p.35</span></a></li>
 <li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.36</span></a></li>
-<li><a href="tool-sprite-packer.html" aria-current="page"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.37</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#choosing-a-layout">Choosing a layout</a></li><li class="lvl2"><a href="#trimming">Trimming</a></li><li class="lvl2"><a href="#pixel-art-from-an-image-generator">Pixel art from an image generator</a></li><li class="lvl2"><a href="#files-for-a-game-engine">Files for a game engine</a></li><li class="lvl2"><a href="#anchors">Anchors</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li><li class="lvl2"><a href="#recolour">Recolour</a></li></ul></li>
-<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.38</span></a></li>
-<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.39</span></a></li>
+<li><a href="tool-frame-warper.html"><span class="label">frame-warper</span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="tool-sprite-packer.html" aria-current="page"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.38</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#choosing-a-layout">Choosing a layout</a></li><li class="lvl2"><a href="#trimming">Trimming</a></li><li class="lvl2"><a href="#pixel-art-from-an-image-generator">Pixel art from an image generator</a></li><li class="lvl2"><a href="#files-for-a-game-engine">Files for a game engine</a></li><li class="lvl2"><a href="#anchors">Anchors</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li><li class="lvl2"><a href="#recolour">Recolour</a></li></ul></li>
+<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.39</span></a></li>
+<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.40</span></a></li>
 </ul></details>
 <ul class="side-list side-last">
-<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.40</span></a></li>
+<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.41</span></a></li>
 </ul>
     </nav>
   </details>
-  <main class="doc" style="--pn: '37'">
-<p class="folio"><span>page 37 · command-line tools</span></p>
+  <main class="doc" style="--pn: '38'">
+<p class="folio"><span>page 38 · command-line tools</span></p>
 <h1 id="sprite-packer">sprite-packer</h1>
 <p class="note">Command: <code>pack-sprites</code></p>
 <p>sprite-packer lays a folder of pictures onto one picture, a <em>sprite sheet</em>, which is how game engines like to load the frames of an animation or a set of icons. Beside the sheet it writes an <em>atlas</em>: a JSON file that records where on the sheet every frame landed and which file it came from. It can also write the files Godot, Aseprite and Unity read directly.</p>
@@ -249,8 +250,8 @@ written to examples\out\fox-blue</code></pre>
 <p>The copy goes to <code>-o</code>, or to <code>recoloured/&lt;folder&gt;</code> when you give none: one PNG per picture under its own name, with a <code>manifest.json</code> that records the folder read, the groups, the look and how many pixels changed in each file. The command takes <code>--dry-run</code> (count what would change, write nothing), <code>--force</code>, <code>--sort</code>, <code>--recursive</code> and <code>-q</code> as <code>pack-sprites</code> does.</p>
 <p>The examples page shows every command on this page with its output, and the sheet and the recoloured frame they made.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/tool-sprite-packer.md"><code>docs/guide/src/tool-sprite-packer.md</code></a>.</p><nav class="pager" aria-label="Pages either side">
-<a class="back" href="tool-frame-sizer.html">◀ frame-sizer</a>
-<span class="count">p.37 of 40</span>
+<a class="back" href="tool-frame-warper.html">◀ frame-warper</a>
+<span class="count">p.38 of 41</span>
 <a class="on" href="tool-animation-builder.html">animation-builder ▶</a>
 </nav>
   </main>

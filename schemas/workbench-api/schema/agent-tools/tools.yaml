@@ -365,6 +365,12 @@
   output: FramesSized
   says:
     - say: bring {set} to one size
+- name: warp_frames
+  groups: [sprites]
+  input: WarpFramesInput
+  output: FramesWarped
+  says:
+    - say: put {set} in perspective
 - name: make_sheet
   groups: [sprites]
   input: MakeSheetInput
@@ -547,6 +553,14 @@
   destructive: true
   says:
     - say: bring {input} to one size
+- name: files_warp_frames
+  groups: [files]
+  input: FilesWarpFramesInput
+  output: FilesDone
+  mcp_only: true
+  destructive: true
+  says:
+    - say: put {input} in perspective
 - name: files_pack_sprites
   groups: [files]
   input: FilesPackSpritesInput

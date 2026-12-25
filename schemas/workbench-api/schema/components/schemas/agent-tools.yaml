@@ -2470,6 +2470,84 @@ FramesSized:
       description: Every frame's size now, width and height.
   required: [set, frames, version, cell]
 
+WarpFramesInput:
+  type: object
+  additionalProperties: false
+  description: Exactly one of `floor`, `wall`, `corners` and `to` (a call with none or more is refused).
+  properties:
+    set:
+      $ref: '#/SetName'
+    floor:
+      type: string
+      pattern: '^\d{1,3}(\.\d{1,3})?x\d{1,3}(\.\d{1,3})?$'
+      description: >-
+        Lie on the floor, over this many tiles along the right wall and along the left one: `3x2`,
+        parts of a tile too (`1.5x1`). The drawing's top left corner lies in the room's far corner.
+    wall:
+      type: string
+      enum: [left, right]
+      description: Hang on this wall instead, `wide` tiles along it; writing reads the right way on both.
+    wide:
+      type: number
+      minimum: 0.1
+      maximum: 256
+      description: With `wall`, how many tiles wide it is; its height follows from the drawing's shape.
+    high:
+      type: integer
+      minimum: 1
+      maximum: 4096
+      description: With `wall`, its height in pixels instead.
+    tile:
+      type: string
+      pattern: '^[1-9]\d{0,3}x[1-9]\d{0,3}$'
+      description: >-
+        One tile of the floor on the screen, `120x60`; `floor` and `wall` need it. Ask for it or
+        read it in the game, never guess it.
+    corners:
+      type: array
+      minItems: 4
+      maxItems: 4
+      items:
+        type: string
+        pattern: '^-?\d{1,5}(\.\d{1,3})?,-?\d{1,5}(\.\d{1,3})?$'
+      description: >-
+        Or where the four corners go, `X,Y` each, clockwise from the top left
+        (`["0,20", "90,0", "90,60", "0,88"]`); the picture made is the box round them.
+    from:
+      type: array
+      minItems: 4
+      maxItems: 4
+      items:
+        type: string
+        pattern: '^-?\d{1,5}(\.\d{1,3})?,-?\d{1,5}(\.\d{1,3})?$'
+      description: >-
+        Take only what lies between these four corners of the picture, clockwise from the top left.
+    to:
+      type: string
+      pattern: '^[1-9]\d{0,3}x[1-9]\d{0,3}$'
+      description: With `from`, make that part flat, straight in front, at this size (`512x512`).
+    resample:
+      type: string
+      enum: [nearest, smooth]
+      description: '`nearest` (when left out) copies pixels as they are, for pixel art; `smooth` blends them.'
+  required: [set]
+
+FramesWarped:
+  type: object
+  properties:
+    set:
+      type: string
+    frames:
+      type: integer
+    version:
+      type: integer
+    cell:
+      type: array
+      items:
+        type: integer
+      description: Every frame's size now, width and height.
+  required: [set, frames, version, cell]
+
 MakeSheetInput:
   type: object
   additionalProperties: false
@@ -3061,6 +3139,80 @@ FilesSizeFramesInput:
       description: Write over what is at `output`; only when the person agrees.
   required:
     - input
+
+FilesWarpFramesInput:
+  type: object
+  additionalProperties: false
+  description: Exactly one of `floor`, `wall`, `corners` and `to` (a call with none or more is refused).
+  properties:
+    input:
+      $ref: '#/FilesPath'
+      description: The folder of pictures, by its whole path.
+    output:
+      $ref: '#/FilesPath'
+      description: The folder to write into, by its whole path; made if missing.
+    floor:
+      type: string
+      pattern: '^\d{1,3}(\.\d{1,3})?x\d{1,3}(\.\d{1,3})?$'
+      description: >-
+        Lie on the floor, over this many tiles along the right wall and along the left one: `3x2`,
+        parts of a tile too (`1.5x1`). The drawing's top left corner lies in the room's far corner.
+    wall:
+      type: string
+      enum: [left, right]
+      description: Hang on this wall instead, `wide` tiles along it; writing reads the right way on both.
+    wide:
+      type: number
+      minimum: 0.1
+      maximum: 256
+      description: With `wall`, how many tiles wide it is; its height follows from the drawing's shape.
+    high:
+      type: integer
+      minimum: 1
+      maximum: 4096
+      description: With `wall`, its height in pixels instead.
+    tile:
+      type: string
+      pattern: '^[1-9]\d{0,3}x[1-9]\d{0,3}$'
+      description: >-
+        One tile of the floor on the screen, `120x60`; `floor` and `wall` need it. Ask for it or
+        read it in the game, never guess it.
+    corners:
+      type: array
+      minItems: 4
+      maxItems: 4
+      items:
+        type: string
+        pattern: '^-?\d{1,5}(\.\d{1,3})?,-?\d{1,5}(\.\d{1,3})?$'
+      description: >-
+        Or where the four corners go, `X,Y` each, clockwise from the top left
+        (`["0,20", "90,0", "90,60", "0,88"]`); the picture made is the box round them.
+    from:
+      type: array
+      minItems: 4
+      maxItems: 4
+      items:
+        type: string
+        pattern: '^-?\d{1,5}(\.\d{1,3})?,-?\d{1,5}(\.\d{1,3})?$'
+      description: >-
+        Take only what lies between these four corners of the picture, clockwise from the top left.
+    to:
+      type: string
+      pattern: '^[1-9]\d{0,3}x[1-9]\d{0,3}$'
+      description: With `from`, make that part flat, straight in front, at this size (`512x512`).
+    resample:
+      type: string
+      enum: [nearest, smooth]
+      description: '`nearest` (when left out) copies pixels as they are, for pixel art; `smooth` blends them.'
+    dry_run:
+      type: boolean
+      description: Say what it would do and write nothing.
+    force:
+      type: boolean
+      description: Write over what is at `output`; only when the person agrees.
+  required:
+    - input
+    - output
 
 FilesPackSpritesInput:
   type: object

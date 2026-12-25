@@ -503,6 +503,7 @@ def test_every_operation_runs_through_the_registry_and_an_unknown_one_names_them
         "redraw",
         "clean",
         "place",
+        "warp",
         "sequence",
     }
     images, info = operations.run(stage, "resize", {}, {"width": 8})
@@ -512,7 +513,7 @@ def test_every_operation_runs_through_the_registry_and_an_unknown_one_names_them
     with pytest.raises(
         ValueError,
         match="op must be one of edit, remove-background, resize, normalise, recolour, crop, redraw, "
-        "clean, place, sequence",
+        "clean, place, warp, sequence",
     ):
         operations.get("blur")
 

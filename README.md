@@ -95,7 +95,8 @@ sheets/  anims/
 
 Two more stand in for a step when you know what you want: `sequence-frames` takes the frames you
 name instead of picking them, and `place-frames` cuts each frame at a place of its own before
-`size-frames`.
+`size-frames`. For a room seen from a high corner, `warp-frames` comes last, before the sheet: it
+lays a flat drawing, a rug or a sign, on the floor or a wall.
 
 | Tool                                                       | Command             | What it does                                                   |
 | ---------------------------------------------------------- | ------------------- | -------------------------------------------------------------- |
@@ -106,6 +107,7 @@ name instead of picking them, and `place-frames` cuts each frame at a place of i
 | [`sprite-cleaner`](tools/sprite-cleaner/README.md)         | `clean-sprites`     | take stray pixels out of cutouts: specks, pinholes, leftovers  |
 | [`frame-placer`](tools/frame-placer/README.md)             | `place-frames`      | cut every frame to one box, each at a place of its own         |
 | [`frame-sizer`](tools/frame-sizer/README.md)               | `size-frames`       | bring a set to one character height, or to one pixel-art size  |
+| [`frame-warper`](tools/frame-warper/README.md)             | `warp-frames`       | lay flat pictures on an isometric floor or wall; pull corners  |
 | [`sprite-packer`](tools/sprite-packer/README.md)           | `pack-sprites`      | pack images into a sprite sheet plus an atlas (engine formats) |
 | [`sprite-packer`](tools/sprite-packer/README.md)           | `recolour-sprites`  | find a set's colour groups; write a recoloured copy by a look  |
 | [`animation-builder`](tools/animation-builder/README.md)   | `build-animation`   | play a folder of images back as a gif, apng or animated webp   |
@@ -170,7 +172,7 @@ note: gif stores delays in hundredths of a second, so 6 of 7 frames moved and th
 apps/asset-workbench/   Smidja Studio: the app (FastAPI + Preact, TypeScript per file)
 apps/workbench-mcp/     an MCP server (Go) that offers an agent the app's board tools
 apps/desktop-shell/     the installed app's window (Go, Wails v3): starts the server, shows its page
-tools/                  the thirteen command-line tools
+tools/                  the fourteen command-line tools
 libs/                   sprite-workbench (the build stages), the workbench-* libraries, and
                         export-model with one export-* adapter per engine
 schemas/workbench-api/  the app's HTTP API as an OpenAPI 3.1 schema, and its agent tools

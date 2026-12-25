@@ -163,6 +163,7 @@ frame-extractor = { path = "../../tools/frame-extractor", editable = true }
 frame-picker = { path = "../../tools/frame-picker", editable = true }
 frame-placer = { path = "../../tools/frame-placer", editable = true }
 frame-sequencer = { path = "../../tools/frame-sequencer", editable = true }
+frame-warper = { path = "../../tools/frame-warper", editable = true }
 frame-sizer = { path = "../../tools/frame-sizer", editable = true }
 background-remover = { path = "../../tools/background-remover", editable = true }
 sprite-cleaner = { path = "../../tools/sprite-cleaner", editable = true }

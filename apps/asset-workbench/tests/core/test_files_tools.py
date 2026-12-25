@@ -179,6 +179,22 @@ def test_frames_are_put_in_order_and_each_cut_at_its_own_place(workbench, frames
     assert boxes == [(1, 10, 12, 33)] * 3
 
 
+def test_pictures_are_laid_on_a_floor_and_pulled_to_corners_below_nought(
+    workbench, frames, tmp_path
+):
+    floor, pulled = tmp_path / "floor", tmp_path / "pulled"
+    laid = {"input": str(frames), "output": str(floor), "floor": "2x1.5", "tile": "64x32"}
+    done = _run(workbench.base, "files_warp_frames", laid)
+    assert done["command"].startswith("warp-frames ")
+    assert "3 pictures laid on the floor over 2x1.5 tiles: 112x56" in done["said"]
+    assert {Image.open(path).size for path in floor.glob("*.png")} == {(112, 56)}
+
+    corners = ["-9,-4", "20,0", "20,30", "-9,44"]
+    asked = {"input": str(frames), "output": str(pulled), "corners": corners}
+    done = _run(workbench.base, "files_warp_frames", asked)
+    assert "from -9,-4 on: 29x48" in done["said"]
+
+
 def test_a_dry_run_writes_nothing(workbench, frames, tmp_path):
     out = tmp_path / "palette.json"
     done = _run(

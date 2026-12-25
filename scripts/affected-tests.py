@@ -411,6 +411,7 @@ TOOL_DEPENDENTS = {
     "frame-sequencer": ({"libs/sprite-workbench"}, {"frames"}),
     "background-remover": ({"libs/sprite-workbench"}, {"frames"}),
     "frame-placer": ({"libs/sprite-workbench"}, {"frames"}),
+    "frame-warper": ({"libs/sprite-workbench"}, {"frames"}),
     # frames: edit's resize and normalise; catalog and gallery: character sizes, match size.
     "frame-sizer": ({"libs/sprite-workbench"}, {"frames", "catalog", "gallery"}),
     # frames: edit's strays tab.

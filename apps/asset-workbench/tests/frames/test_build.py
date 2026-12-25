@@ -440,6 +440,15 @@ def test_frames_are_put_in_an_order_and_placed_as_a_version_or_a_new_set(workben
     made_of = sorted(Path(placed["path"]).glob("*.png"))
     assert [Image.open(path).size for path in made_of] == [(8, 6)] * 3
 
+    flat = {"op": "warp", "warp": {"floor": [3, 2], "tile": [64, 32]}, "into": "set"}
+    status, laid = post_json(workbench.base, "/build/frames/derive", flat)
+    assert status == 200, laid
+    assert laid["name"] == "deer-hurt-warp" and laid["source"]["set"] == "deer-hurt"
+    made_of = sorted(Path(laid["path"]).glob("*.png"))
+    assert {Image.open(path).size for path in made_of} == {(160, 80)}
+    status, answer = post_json(workbench.base, "/build/frames/open", {"name": "deer-hurt"})
+    assert status == 200, answer
+
     status, made = post_json(workbench.base, "/build/frames/derive", {**order, "into": "set"})
     assert status == 200, made
     assert made["name"] == "deer-hurt-sequence" and made["source"]["set"] == "deer-hurt"
@@ -451,6 +460,8 @@ def test_frames_are_put_in_an_order_and_placed_as_a_version_or_a_new_set(workben
         ({"op": "sequence", "sequence": {"frames": "3"}}, "sequence.no_frame"),
         ({"op": "sequence"}, "edit.op_needs"),
         ({"op": "place", "place": {"size": [8, 6], "at": [[0, 0], [0, 0]]}}, "place.count"),
+        ({"op": "warp"}, "edit.op_needs"),
+        ({"op": "warp", "warp": {"floor": [1, 1]}}, "warp.no_tile"),
     ):
         status, refused = post_json(workbench.base, "/build/frames/derive", bad)
         assert (status, refused["code"]) == (400, code)

@@ -4486,6 +4486,134 @@
       }
     },
     {
+      "name": "warp_frames",
+      "description": "Lay the frames of a set on the floor or a wall of an isometric room, or pull their four corners anywhere (a perspective, as a picture editor's distort), as the set's next version. For what is drawn flat: a rug, a carpet or a floor pattern seen from straight above goes on the `floor` over so many tiles, a sign, a scroll or a wall hanging seen from straight in front on a `wall`; both need the `tile`. `corners` puts the four corners where you say. With `from` and `to` it goes the other way: a carpet out of a drawn room, made flat. It shows nothing that is not in the picture, so a table or a character seen from another side needs a render of its own. Give it the picture cut out and at full size (after clean_frames, and cut to itself with size_frames `crop: character`, `room: 0`), since it shrinks and tilts in one go. The set's anchors move along. Kept at once, so a turn that only proposes cannot call it.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Exactly one of `floor`, `wall`, `corners` and `to` (a call with none or more is refused).",
+        "properties": {
+          "set": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The frame set, by its name (make_frame_set answers it; list_frame_sets names them)."
+          },
+          "floor": {
+            "type": "string",
+            "pattern": "^\\d{1,3}(\\.\\d{1,3})?x\\d{1,3}(\\.\\d{1,3})?$",
+            "description": "Lie on the floor, over this many tiles along the right wall and along the left one: `3x2`, parts of a tile too (`1.5x1`). The drawing's top left corner lies in the room's far corner."
+          },
+          "wall": {
+            "type": "string",
+            "enum": [
+              "left",
+              "right"
+            ],
+            "description": "Hang on this wall instead, `wide` tiles along it; writing reads the right way on both."
+          },
+          "wide": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 256,
+            "description": "With `wall`, how many tiles wide it is; its height follows from the drawing's shape."
+          },
+          "high": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096,
+            "description": "With `wall`, its height in pixels instead."
+          },
+          "tile": {
+            "type": "string",
+            "pattern": "^[1-9]\\d{0,3}x[1-9]\\d{0,3}$",
+            "description": "One tile of the floor on the screen, `120x60`; `floor` and `wall` need it. Ask for it or read it in the game, never guess it."
+          },
+          "corners": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "pattern": "^-?\\d{1,5}(\\.\\d{1,3})?,-?\\d{1,5}(\\.\\d{1,3})?$"
+            },
+            "description": "Or where the four corners go, `X,Y` each, clockwise from the top left (`[\"0,20\", \"90,0\", \"90,60\", \"0,88\"]`); the picture made is the box round them."
+          },
+          "from": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "pattern": "^-?\\d{1,5}(\\.\\d{1,3})?,-?\\d{1,5}(\\.\\d{1,3})?$"
+            },
+            "description": "Take only what lies between these four corners of the picture, clockwise from the top left."
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^[1-9]\\d{0,3}x[1-9]\\d{0,3}$",
+            "description": "With `from`, make that part flat, straight in front, at this size (`512x512`)."
+          },
+          "resample": {
+            "type": "string",
+            "enum": [
+              "nearest",
+              "smooth"
+            ],
+            "description": "`nearest` (when left out) copies pixels as they are, for pixel art; `smooth` blends them."
+          }
+        },
+        "required": [
+          "set"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "set": {
+            "type": "string"
+          },
+          "frames": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "cell": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Every frame's size now, width and height."
+          }
+        },
+        "required": [
+          "set",
+          "frames",
+          "version",
+          "cell"
+        ]
+      },
+      "annotations": {
+        "title": "Warp frames",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "groups": [
+        "sprites"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "put {set} in perspective"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
       "name": "make_sheet",
       "description": "Pack a set's frames (its current version) into a sprite sheet with its atlas, and make an animation of every frame on it, named `animation` (`walk` when left out; one of that name is made again) at `fps` (8), looping unless `loop: false`; the sheet and a preview are kept in the library. `mode` `grid` (the default; `columns` sets its width) or `packed`, `padding` and `trim` lay it out. Answers the sheet's `library_id` and the animation's name, which assign_animation takes. Kept at once, so a turn that only proposes cannot call it.",
       "inputSchema": {
@@ -7023,6 +7151,152 @@
         "lines": [
           {
             "say": "bring {input} to one size"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "files_warp_frames",
+      "description": "Lay the pictures of a folder on the floor or a wall of an isometric room, or pull their four corners anywhere, into another folder (the `warp-frames` command). For what is drawn flat: a rug or a floor pattern seen from straight above goes on the `floor` over so many tiles, a sign or a wall hanging seen from straight in front on a `wall`; both need the `tile`. `corners` puts the four corners where you say; `from` and `to` make a part of a picture flat. It shows nothing that is not in the picture, so another side of a thing needs a render. Give it pictures that are cut out and at full size, since it shrinks and tilts in one go.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Exactly one of `floor`, `wall`, `corners` and `to` (a call with none or more is refused).",
+        "properties": {
+          "input": {
+            "type": "string",
+            "pattern": "^([A-Za-z]:[\\\\/]|/(?![\\\\/]))",
+            "minLength": 2,
+            "maxLength": 1024,
+            "description": "The folder of pictures, by its whole path."
+          },
+          "output": {
+            "type": "string",
+            "pattern": "^([A-Za-z]:[\\\\/]|/(?![\\\\/]))",
+            "minLength": 2,
+            "maxLength": 1024,
+            "description": "The folder to write into, by its whole path; made if missing."
+          },
+          "floor": {
+            "type": "string",
+            "pattern": "^\\d{1,3}(\\.\\d{1,3})?x\\d{1,3}(\\.\\d{1,3})?$",
+            "description": "Lie on the floor, over this many tiles along the right wall and along the left one: `3x2`, parts of a tile too (`1.5x1`). The drawing's top left corner lies in the room's far corner."
+          },
+          "wall": {
+            "type": "string",
+            "enum": [
+              "left",
+              "right"
+            ],
+            "description": "Hang on this wall instead, `wide` tiles along it; writing reads the right way on both."
+          },
+          "wide": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 256,
+            "description": "With `wall`, how many tiles wide it is; its height follows from the drawing's shape."
+          },
+          "high": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096,
+            "description": "With `wall`, its height in pixels instead."
+          },
+          "tile": {
+            "type": "string",
+            "pattern": "^[1-9]\\d{0,3}x[1-9]\\d{0,3}$",
+            "description": "One tile of the floor on the screen, `120x60`; `floor` and `wall` need it. Ask for it or read it in the game, never guess it."
+          },
+          "corners": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "pattern": "^-?\\d{1,5}(\\.\\d{1,3})?,-?\\d{1,5}(\\.\\d{1,3})?$"
+            },
+            "description": "Or where the four corners go, `X,Y` each, clockwise from the top left (`[\"0,20\", \"90,0\", \"90,60\", \"0,88\"]`); the picture made is the box round them."
+          },
+          "from": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "pattern": "^-?\\d{1,5}(\\.\\d{1,3})?,-?\\d{1,5}(\\.\\d{1,3})?$"
+            },
+            "description": "Take only what lies between these four corners of the picture, clockwise from the top left."
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^[1-9]\\d{0,3}x[1-9]\\d{0,3}$",
+            "description": "With `from`, make that part flat, straight in front, at this size (`512x512`)."
+          },
+          "resample": {
+            "type": "string",
+            "enum": [
+              "nearest",
+              "smooth"
+            ],
+            "description": "`nearest` (when left out) copies pixels as they are, for pixel art; `smooth` blends them."
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "Say what it would do and write nothing."
+          },
+          "force": {
+            "type": "boolean",
+            "description": "Write over what is at `output`; only when the person agrees."
+          }
+        },
+        "required": [
+          "input",
+          "output"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "What a command on files did.",
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The command as it is typed in a terminal."
+          },
+          "written": {
+            "type": "boolean",
+            "description": "Whether it wrote anything; false for a dry run."
+          },
+          "output": {
+            "type": "string",
+            "description": "Where it wrote."
+          },
+          "said": {
+            "type": "string",
+            "description": "What the command said: what it did, and advice when a setting looks wrong."
+          }
+        },
+        "required": [
+          "command",
+          "written",
+          "said"
+        ]
+      },
+      "annotations": {
+        "title": "Files warp frames",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "files"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "put {input} in perspective"
           }
         ],
         "fills": {}

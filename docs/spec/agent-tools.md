@@ -3,9 +3,9 @@
 **Status: built (2026-11-05).** Built: the tools described once in workbench-api
 (`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
 `agent_tools.json` by workbench-api's `scripts/agent_tools.py`; the server's registry
-(`agent_tools.py`) and the 78 tools in Python (`features/core/board_tools/`: 26 on the board and
-its game's catalog, 3 on the recipes, 2 on the render line, 11 that make sprites, 6 only an agent from
-outside is offered, 13 command-line tools on files and 14 that ask the app's own routes for such an agent too, and the chat's `web_search`, `web_read` and `add_web_picture`), served at `GET /agent/tools` and `POST
+(`agent_tools.py`) and the 80 tools in Python (`features/core/board_tools/`: 26 on the board and
+its game's catalog, 3 on the recipes, 2 on the render line, 12 that make sprites, 6 only an agent from
+outside is offered, 14 command-line tools on files and 14 that ask the app's own routes for such an agent too, and the chat's `web_search`, `web_read` and `add_web_picture`), served at `GET /agent/tools` and `POST
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
 loop and its routes (`features/core/board_chat.py`, `/board/boards/{id}/chat…`), ask first
 included; the page's chat drawer (`panels/board/chat.tsx`, `docs/spec/sections/board.md`).
@@ -88,12 +88,12 @@ says when it is only for one of the two callers, and the parts a caller carries 
 
 ```mermaid
 flowchart TB
-  list["<b>one list</b>: schema/agent-tools/tools.yaml, a .md of words per tool<br/>78 tools, written into agent_tools.json"]
+  list["<b>one list</b>: schema/agent-tools/tools.yaml, a .md of words per tool<br/>80 tools, written into agent_tools.json"]
   list --> registry["<b>one registry</b>: agent_tools.py<br/>one handler per tool, features/core/board_tools/"]
 
-  registry --> shared["<b>shared</b> · 42 tools<br/>boards, catalog, tags, recipes,<br/>render again or edit, sprites"]
+  registry --> shared["<b>shared</b> · 43 tools<br/>boards, catalog, tags, recipes,<br/>render again or edit, sprites"]
   registry --> only["<b>mcp_only</b> · 6 tools<br/>list_pipelines, generate, stop_render,<br/>keep_pictures, view_frames, set_frame_version"]
-  registry --> files["<b>mcp_only, group files</b> · 13 tools<br/>files_extract_frames … files_extract_palette<br/>a command line each, in a process of its own"]
+  registry --> files["<b>mcp_only, group files</b> · 14 tools<br/>files_extract_frames … files_extract_palette<br/>a command line each, in a process of its own"]
   registry --> web["<b>chat_only</b> · 3 tools<br/>web_search, web_read,<br/>add_web_picture"]
 
   shared --> agent["<b>agent from outside</b> (Claude Code, …)<br/>over workbench-mcp, POST /agent/tools/{name}<br/>may name files on this computer"]
@@ -381,7 +381,10 @@ flowchart TB
   loose piece and leaves holes at 4 pixels unless `hole_size` is named, so the gap between an arm and
   the body stays (`sprite_args.clean_knobs`, which the recipe steps use too). `place_frames`
   (2026-12-25) cuts every frame to a box of one `size`, its corner `at` a place per frame
-  (frame-placer). `make_sheet` packs the current
+  (frame-placer). `warp_frames` (2026-12-25) lays every frame on a `floor` or a `wall` of an
+  isometric room (`tile` says its tile and is never guessed), puts its four `corners` where they are
+  said, or makes a part of it flat (`from`, `to`), the anchors with it (frame-warper; its knobs from
+  the words are `sprite_args.warp_knobs`). `make_sheet` packs the current
   version (`mode`, `columns`, `padding`, `trim`) and stores an animation of every frame
   (`animation`, `walk` when left out, `fps`, `loop`; one of that name is made again in its place),
   answering the sheet's `library_id` and a preview. `assign_animation` puts a sheet's animation
@@ -393,7 +396,7 @@ flowchart TB
   area's (`features/frames/sprite_work.py`, which the sheet recipes' steps go through too, so a run
   and the tools give the same sprite), which the core area may not import: `web/deps.get_sprite_asks`
   hands it to `/agent/tools/{name}` and the chat's turn as the part `sprites` (a `SpriteMaker`,
-  the core's protocol); a caller without it is not offered the nine that need it. The slot is
+  the core's protocol); a caller without it is not offered the ten that need it. The slot is
   written in the core (`board_animations.py`, over `Live`), as the other catalog tools write.
   Everything but listing writes at once: a proposed turn is not offered them and a call is refused
   (`sprites.ask_first`).

@@ -123,7 +123,7 @@ uv run asset-workbench
   `pixels` layer is laid over); the first wire format (`key`, `mask`,
   `paint`) a page sends is read as the stack it stands for, but a kept work
   file is read only at its current version (2): an older one is set aside. What a set can be made by
-  (edit, remove background, resize, normalise, recolour, crop, place, sequence, redraw) is a registry (`operations.py`)
+  (edit, remove background, resize, normalise, recolour, crop, place, warp, sequence, redraw) is a registry (`operations.py`)
   a host's derive reads. The set's layer layout (which layers every frame
   has, in order, shown or hidden) is kept beside the work and lays each
   frame's stack out when cutouts are made (`layers.conform`).
@@ -148,9 +148,11 @@ uv run asset-workbench
   set's anchors with them (`sprite_packer.anchors.moved`), which a version made of the frames
   carries. The pixels are frame-sizer's (`frame_sizer.crop`, `size-frames --crop`); its
   `SizeError` is said as an `Invalid` with the same code.
-- `place.py` and `sequence.py` are two operations a host's derive runs with no button on the page:
+- `place.py`, `warp.py` and `sequence.py` are three operations a host's derive runs with no button on the page:
   `place` cuts every composed frame to a box of one size at a place of its own and moves the set's
-  anchors with it (`frame_placer.place_set`, `place-frames`); `sequence` takes the frames named, in
+  anchors with it (`frame_placer.place_set`, `place-frames`); `warp` lays them on the floor or a wall of an
+  isometric room or pulls their four corners, the anchors going where their pixels went
+  (`frame_warper.warp_set`, `warp-frames`); `sequence` takes the frames named, in
   the order named and as often (`frame_sequencer.parse_sequence`, `sequence-frames`), each called
   after its place and then its own name (`003_walk_7`). `order_asked` says an order's frames without
   making them. Each tool's refusal is said as an `Invalid` with the same code.

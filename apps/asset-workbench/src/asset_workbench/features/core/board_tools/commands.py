@@ -34,6 +34,7 @@ COMMANDS = {
     "files_clean_sprites": ("clean-sprites", "sprite_cleaner"),
     "files_place_frames": ("place-frames", "frame_placer"),
     "files_size_frames": ("size-frames", "frame_sizer"),
+    "files_warp_frames": ("warp-frames", "frame_warper"),
     "files_pack_sprites": ("pack-sprites", "sprite_packer"),
     "files_build_animation": ("build-animation", "animation_builder"),
     "files_colour_groups": ("recolour-sprites", "sprite_packer.recolour_cli"),

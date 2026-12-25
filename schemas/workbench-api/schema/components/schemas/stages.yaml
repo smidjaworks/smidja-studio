@@ -973,6 +973,84 @@ PlaceKnobs:
           maximum: 16384
   required: [size, at]
 
+WarpKnobs:
+  type: object
+  description: >
+    Every frame of the set laid on the floor or a wall of an isometric room, or pulled to four
+    corners: exactly one of `floor`, `wall`, `corners` and `to`, else `warp.choose_one`. Four corners
+    go round clockwise from the top left. The set's anchors go where their pixels went. A bad value
+    is a 400 naming it.
+  properties:
+    floor:
+      type: array
+      description: >-
+        How many tiles it covers on the floor, along the right wall and along the left one; the
+        frame's top left corner lies in the room's far corner. Needs `tile`.
+      minItems: 2
+      maxItems: 2
+      items:
+        type: number
+        exclusiveMinimum: 0
+    wall:
+      type: string
+      enum: [left, right]
+      description: The wall it hangs on, `wide` tiles along it. Needs `wide` and `tile`.
+    wide:
+      type: number
+      exclusiveMinimum: 0
+      description: With `wall`, how many tiles wide it is.
+    high:
+      type: number
+      exclusiveMinimum: 0
+      description: With `wall`, its height in pixels; what the frame's own shape makes of the width when left out.
+    tile:
+      type: array
+      description: With `floor` and `wall`, one tile of the floor on the screen, width and height in pixels.
+      minItems: 2
+      maxItems: 2
+      items:
+        type: integer
+        minimum: 1
+    corners:
+      description: Where the frame's four corners go, `[x, y]` each; the frame made is the box round them.
+      type: array
+      minItems: 4
+      maxItems: 4
+      items:
+        type: array
+        minItems: 2
+        maxItems: 2
+        items:
+          type: number
+          minimum: -16384
+          maximum: 16384
+    from:
+      description: Four corners in the frame; only what lies between them is taken.
+      type: array
+      minItems: 4
+      maxItems: 4
+      items:
+        type: array
+        minItems: 2
+        maxItems: 2
+        items:
+          type: number
+          minimum: -16384
+          maximum: 16384
+    to:
+      type: array
+      description: With `from`, what lies between those corners made flat, at this width and height.
+      minItems: 2
+      maxItems: 2
+      items:
+        type: integer
+        minimum: 1
+        maximum: 4096
+    resample:
+      type: string
+      enum: [nearest, smooth]
+      description: '`nearest` copies pixels as they are, `smooth` blends them; `nearest` when left out.'
+
 SequenceKnobs:
   type: object
   description: >

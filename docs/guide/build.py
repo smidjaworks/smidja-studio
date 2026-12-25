@@ -191,6 +191,7 @@ TOOLS = [
     ),
     ("frame-placer", "place-frames", "every frame cut to one box, each at its own place"),
     ("frame-sizer", "size-frames", "a set brought to one character height, or one size"),
+    ("frame-warper", "warp-frames", "a flat drawing laid on an isometric floor or wall"),
     (
         "sprite-packer",
         "pack-sprites",

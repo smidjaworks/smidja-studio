@@ -1,5 +1,5 @@
-"""How a frame set's size, box and cleaning are said in words (``184x184``, ``0,383,544,575``), by
-the agent tools (``features/core/board_tools/sprites.py``) and the recipe steps
+"""How a frame set's size, box, cleaning and place in a room are said in words (``184x184``,
+``0,383,544,575``), by the agent tools (``features/core/board_tools/sprites.py``) and the recipe steps
 (``features/frames/recipe_steps.py``) alike, turned into the edit stage's knobs. What is left out
 is left to the tool that does the work, which knows its own defaults."""
 
@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from typing import cast
 
 from sprite_workbench.web.errors import Invalid
 
@@ -30,6 +31,10 @@ SMALL_HOLE = 4
 FINDS = ("character", "everything")
 
 _NUMBERS = re.compile(r"-?\d+(?:[x,]-?\d+)*\Z")
+# What a warp takes as it is, as a size (parts of a tile too) and as four corners.
+_WARP_PLAIN = ("wall", "wide", "high", "resample")
+_WARP_SIZES = ("floor", "tile", "to")
+_WARP_CORNERS = ("corners", "from")
 
 
 def _numbers(value: object, between: str, count: int, form: str) -> list[int]:
@@ -56,6 +61,31 @@ def place_of(value: object) -> tuple[int, int]:
     """``0,383`` as a corner."""
     x, y = _numbers(value, ",", 2, "X,Y")
     return x, y
+
+
+def _pair_of(value: object, between: str, form: str) -> list[float]:
+    """Two numbers with ``between`` them, parts of one too."""
+    said = str(value).strip().lower()
+    parts = [re.fullmatch(r"-?\d+(?:\.\d+)?", part) for part in said.split(between)]
+    if len(parts) != 2 or None in parts:
+        raise Invalid(
+            "sprites.numbers_malformed", "write it as {form}, not {given}", form=form, given=said
+        )
+    return [float(part[0]) for part in parts if part]
+
+
+def warp_knobs(args: Mapping[str, object]) -> dict[str, object]:
+    """Where frames are laid (``floor`` ``3x2``, ``wall`` with ``wide``, ``corners`` or ``from``
+    and ``to``, with the ``tile``) as frame-warper's knobs."""
+    knobs = {knob: args[knob] for knob in _WARP_PLAIN if args.get(knob) is not None}
+    for knob in _WARP_SIZES:
+        if args.get(knob):
+            knobs[knob] = _pair_of(args[knob], "x", "WxH")
+    for knob in _WARP_CORNERS:
+        if args.get(knob):
+            corners = cast("list[object]", args[knob])
+            knobs[knob] = [_pair_of(corner, ",", "X,Y") for corner in corners]
+    return knobs
 
 
 def clean_knobs(args: Mapping[str, object]) -> dict[str, object]:

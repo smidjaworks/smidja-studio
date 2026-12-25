@@ -801,6 +801,20 @@ requires-dist = [
 dev = [{ name = "pytest", specifier = ">=8.3.0" }]
 
 [[package]]
+name = "frame-warper"
+version = "1.0.0"
+source = { editable = "../../tools/frame-warper" }
+dependencies = [
+    { name = "pillow" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "pillow", specifier = ">=11.0.0" }]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.3.0" }]
+
+[[package]]
 name = "genai-prices"
 version = "0.2.3"
 source = { registry = "https://pypi.org/simple" }
@@ -2420,6 +2434,7 @@ dependencies = [
     { name = "frame-placer" },
     { name = "frame-sequencer" },
     { name = "frame-sizer" },
+    { name = "frame-warper" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pillow" },
@@ -2440,6 +2455,7 @@ requires-dist = [
     { name = "frame-placer", editable = "../../tools/frame-placer" },
     { name = "frame-sequencer", editable = "../../tools/frame-sequencer" },
     { name = "frame-sizer", editable = "../../tools/frame-sizer" },
+    { name = "frame-warper", editable = "../../tools/frame-warper" },
     { name = "numpy", specifier = ">=2.0" },
     { name = "pillow", specifier = ">=11.0.0" },
     { name = "pydantic", specifier = ">=2.7.0" },

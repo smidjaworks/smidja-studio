@@ -45,6 +45,8 @@ wheels/
 /*/*/sized/
 /placed/
 /*/*/placed/
+/warped/
+/*/*/warped/
 # out/ stays ignored everywhere: examples write examples/out/.
 out/
 

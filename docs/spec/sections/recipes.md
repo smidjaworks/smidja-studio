@@ -221,6 +221,9 @@ smoothly and no figure is measured.
   drawn shadow's `color`), `place` (`size` and `at`, corners with a space between) and `cell` (`crop`,
   `after`, `room`, then `to` or `width`). Each passes the set on as it is when a run names nothing, so
   one recipe serves a walk and a jump. `pack` takes `columns`.
+- *Picture to game piece* has `lay` (the step `warp`: `floor`, or `wall` with `wide`, and the `tile`)
+  between its size and the pack, for what is drawn flat. It tilts and shrinks in one go, so such a
+  run leaves `width` out: a drawing shrunk before loses twice.
 - An arg of a built-in that is None is one a run is meant to give: `list_recipes` names it.
 
 ## Code

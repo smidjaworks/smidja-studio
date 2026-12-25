@@ -614,7 +614,7 @@ DeriveBody:
     op:
       type: string
       description: What is done to the frames; `edit` lays the hand work on them and nothing else.
-      enum: [edit, remove-background, resize, normalise, recolour, crop, clean, redraw, place, sequence]
+      enum: [edit, remove-background, resize, normalise, recolour, crop, clean, redraw, place, warp, sequence]
     frames:
       description: The edit page's hand work per frame, baked in, as `/build/edit/save` takes it.
       oneOf:
@@ -692,6 +692,14 @@ DeriveBody:
       oneOf:
         - type: 'null'
         - $ref: './stages.yaml#/PlaceKnobs'
+    warp:
+      description: >-
+        warp's knobs: every frame laid on a floor or a wall, or pulled to four corners, the set's
+        anchors moved with them. The version's mark is `warp`, a new set `<set>-warp`, recorded as
+        warped from the open one.
+      oneOf:
+        - type: 'null'
+        - $ref: './stages.yaml#/WarpKnobs'
     sequence:
       description: >-
         sequence's frames, in the order they play. The version's mark is `sequence`, a new set
