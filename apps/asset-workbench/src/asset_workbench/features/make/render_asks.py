@@ -472,7 +472,8 @@ class RenderAsks:
         return found or edits[0]
 
     def _picture(self, render: str | None, library: str | None) -> tuple[int | None, str]:
-        """The picture's own seed and its name; a clip, a track or a sheet is refused."""
+        """The picture's own seed and its name; a clip, a track or an animation is refused (a sheet is
+        a picture, edited whole, as the page edits one)."""
         if (render is None) == (library is None):
             raise Invalid("variant.choose_one", "name one picture: a render or a library entry")
         if render is not None:

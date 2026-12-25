@@ -1548,7 +1548,8 @@ QueueRenderInput:
       $ref: 'renders.yaml#/AgainBody/properties/seed'
       description: >-
         The seed (an edit's first; each further picture takes the next). Left out, `again` draws
-        a new one and `edit` keeps the picture's own, as the edit dialog starts.
+        a new one; `edit` takes the picture's own only while the edit dialog keeps the same seed,
+        the picture has one and it fits, else a random one is drawn.
     instruction:
       $ref: 'render-queue.yaml#/FrameEditBody/properties/instruction'
       description: >-

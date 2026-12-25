@@ -318,11 +318,12 @@ flowchart TB
   `render.pipeline_cannot_edit` one that takes no picture), else the one the edit dialogs remember
   (`frame_edit.workflow`), else the first image pipeline that takes a picture
   (`render.no_edit_pipeline` when none does); `seeds` (else `picture_edit.seeds`, 4), `seed` (else
-  the picture's own while *same seed* is on and fits), the seed strategy, colour snap, enhancer
+  the picture's own only while *same seed* is on, the picture has one and its seeds fit; else none
+  is sent and the line draws a random one), the seed strategy, colour snap, enhancer
   skip and longest side sent as the page remembers them (1024 for a Qwen-Image pipeline), the
   picture's own size, references left empty, tagged `edited`. An argument of the other way is
-  `render.arg_not_for_way`; a clip, track or sheet to edit is `render.not_a_picture` or
-  `source.not_a_picture`. ComfyUI not answering refuses it before anything is put in line
+  `render.arg_not_for_way`; a clip, a track or an animation to edit is `render.not_a_picture` or
+  `source.not_a_picture` (a sheet is a picture, edited whole, as the page edits one). ComfyUI not answering refuses it before anything is put in line
   (`render.comfy_down`, ComfyUI's own reason as `why`). The bodies are built by the make area
   (`features/make/render_asks.py`, the again route's code moved there with it), which the core
   area may not import: `web/deps.get_render_asks` hands it to `/agent/tools/{name}` and the chat's
