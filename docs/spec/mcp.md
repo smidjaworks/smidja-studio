@@ -197,7 +197,8 @@ All of these are the tool's error text, which a model can act on.
   runner) builds the binary, starts asset-workbench on a new game, and drives the binary over
   stdio. It did not change when the tools moved into the workbench, as the proof that an agent
   sees nothing different.
-- **Running them:** `test.sh` copies the tool list in and runs `go test`. The runner
+- **Running them:** `test.sh` copies the tool list in and runs `go test` (against a real workbench
+  with `-count=1`: Go's kept results know nothing of the workbench's Python). The runner
   (`scripts/docker_tests.py`) calls it for a project with a `go.mod`, and `affected-tests.py` runs
   it when the board tools, their routes or their description change.
 

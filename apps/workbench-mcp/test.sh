@@ -22,4 +22,9 @@ fi
 if [ "$WORKBENCH_MCP_E2E" != "1" ]; then
   echo "workbench-mcp: the tests against a running workbench are skipped (WORKBENCH_MCP_E2E is not 1; the Docker runner sets it)"
 fi
+if [ "$WORKBENCH_MCP_E2E" = "1" ]; then
+  # Go keeps a package's pass until its own files change, and cannot see that the workbench the
+  # tests start is Python that did: -count=1 runs them each time. What is built stays kept.
+  set -- -count=1 "$@"
+fi
 GOARCH=amd64 go test "$@"
