@@ -1305,6 +1305,33 @@ def test_a_characters_reference_is_found_in_the_catalog_and_put_on_the_board(wor
     assert item["source"] == {"kind": "library", "ref": refs[0]}
 
 
+def test_listing_characters_asks_the_disk_only_for_the_pictures_they_name(workbench, monkeypatch):
+    ids = [image["id"] for image in render(workbench, count=3)][:3]
+    assert post_json(workbench.base, "/assets/state", {"ids": ids, "state": "kept"})[0] == 200
+    status, made = post_json(
+        workbench.base,
+        "/catalog/characters/from-images",
+        {"name": "Mira", "render_ids": ids[:2], "portrait": 0},
+    )
+    assert status == 200, made
+    files = {e["render_id"]: e for e in get_json(workbench.base, "/library.json")["entries"]}
+    Path(files[ids[1]]["file"]).unlink()
+
+    asked = []
+    real = Path.is_file
+
+    def is_file(path, *args, **kwargs):
+        asked.append(str(path))
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "is_file", is_file)
+    [mira] = _call(workbench.base, "list_characters", {})["result"]["characters"]
+
+    # The one whose file is gone is left out, and the third kept picture was never asked for.
+    assert [ref["library_id"] for ref in mira["references"]] == [files[ids[0]]["id"]]
+    assert files[ids[1]]["file"] in asked and files[ids[2]]["file"] not in asked
+
+
 def test_two_characters_are_tied_in_the_catalog_and_tied_again_changes_the_tie(workbench):
     ids = []
     for name in ("Ember Matron", "Fire Mage"):
