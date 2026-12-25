@@ -40,6 +40,7 @@ fenced code, tables, block quotes, links, images, code spans, bold and italics.
 
 from __future__ import annotations
 
+import ast
 import doctest
 import html
 import json
@@ -681,6 +682,90 @@ def sections_of(page: str, page_title: str, body: str) -> list[Section]:
     ]
 
 
+# A page's opening paragraph: a plain one or the overview's lede, never the line above the title
+# (.folio) or the one under it (.note).
+OPENING = re.compile(r'<p(?: class="lede")?>(.*?)</p>', re.S)
+
+
+def description(body: str, most: int = 160) -> str:
+    """What a link to the page says of it: its opening paragraph, cut between two words.
+
+    >>> description('<p class="folio">page 1</p><h1>A</h1><p>It <b>packs</b> frames.</p><p>B</p>')
+    'It packs frames.'
+    >>> description("<p>One two three four</p>", 12)
+    'One two…'
+    """
+    found = OPENING.search(body)
+    text = plain(found[1]) if found else ""
+    if len(text) <= most:
+        return text
+    return text[: most - 1].rsplit(" ", 1)[0].rstrip(" ,;:.") + "…"
+
+
+LINK = re.compile(r'<a [^>]*?href="([^"]+)"')
+ANCHOR = re.compile(r'\bid="([^"]+)"')
+
+
+def broken_links(pages: dict[str, str]) -> list[str]:
+    """The links between the pages that lead nowhere: to a page not written, or to a heading its
+    page does not have. ``../`` leaves the docs for the site, and an address is another's.
+
+    >>> broken_links({"a.html": '<h1 id="x">A</h1><a href="#x">x</a> <a href="b.html#y">y</a>'})
+    ['a.html: b.html#y']
+    >>> broken_links({"a.html": '<a href="#no">n</a> <a href="../index.html">home</a>'})
+    ['a.html: #no']
+    """
+    ids = {name: set(ANCHOR.findall(text)) for name, text in pages.items()}
+    broken = []
+    for name, text in pages.items():
+        for href in LINK.findall(text):
+            if href.startswith("../") or re.match(r"[a-z]+:", href):
+                continue
+            page, _, anchor = html.unescape(href).partition("#")
+            page = page or name
+            if page not in ids or (anchor and anchor not in ids[page]):
+                broken.append(f"{name}: {href}")
+    return broken
+
+
+def options_of(source: str) -> list[str]:
+    """The options a tool's command line takes, each by its longest spelling.
+
+    >>> options_of("p.add_argument('input')\\np.add_argument('-o', '--output', type=str)")
+    ['--output']
+    """
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
+            continue
+        if node.func.attr != "add_argument":
+            continue
+        names = [arg.value for arg in node.args if isinstance(arg, ast.Constant)]
+        options = [str(name) for name in names if str(name).startswith("-")]
+        if options:
+            found.append(max(options, key=len))
+    return found
+
+
+def unsaid_options(tool: str, page: str) -> list[str]:
+    """The options of a tool's commands its page never names."""
+    sources = sorted((REPO / "tools" / tool / "src").rglob("*.py"))
+    options = {name for path in sources for name in options_of(path.read_text(encoding="utf-8"))}
+    return sorted(o for o in options if not re.search(rf"(?<![\w-]){re.escape(o)}(?![\w-])", page))
+
+
+def stop_on_gaps(pages: dict[str, str]) -> None:
+    """Stops the build on a tool's option its page never names, and on a link that leads nowhere."""
+    for tool, _, _ in TOOLS:
+        source = SRC / f"tool-{tool}.md"
+        unsaid = unsaid_options(tool, source.read_text(encoding="utf-8"))
+        if unsaid:
+            raise SystemExit(f"{source.relative_to(REPO).as_posix()} does not name {unsaid}")
+    broken = broken_links(pages)
+    if broken:
+        raise SystemExit("links that lead nowhere:\n" + "\n".join(broken))
+
+
 def search_json(entries: list[Section]) -> bytes:
     """The search index, one section a line."""
     lines = ",\n".join(json.dumps(entry, ensure_ascii=False) for entry in entries)
@@ -843,7 +928,12 @@ class Site:
             )
         )
         return PAGE.format(
-            title=esc(title), fonts=esc(FONTS, True), github=GITHUB, content=content, links=links
+            title=esc(title),
+            about=esc(description(content), True),
+            fonts=esc(FONTS, True),
+            github=GITHUB,
+            content=content,
+            links=links,
         )
 
     def build(self) -> dict[Path, bytes]:
@@ -874,6 +964,7 @@ class Site:
         for tool, command, _ in TOOLS:
             written(f"tool-{tool}", tool, f"Command: <code>{command}</code>")
         put("examples.html", self.examples())
+        stop_on_gaps({path.name: text.decode("utf-8") for path, text in files.items()})
         for name, path in sorted(self.copies.items()):
             files[HTML / "assets" / name] = (REPO / path).read_bytes()
         files[HTML / "style.css"] = text_bytes(GUIDE / "style.css")
@@ -1323,6 +1414,9 @@ PAGE = """<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{title} · Smidja Studio docs</title>
+  <meta name="description" content="{about}">
+  <meta property="og:title" content="{title} · Smidja Studio docs">
+  <meta property="og:description" content="{about}">
   <meta name="theme-color" content="#2A2226">
   <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">

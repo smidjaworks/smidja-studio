@@ -90,13 +90,27 @@ The sample frames are only 128 pixels wide, where a smear covers less than a pix
 
 The comparison is with the frames nearby, so footage that is soft all the way through keeps its frames, and so does footage where every frame is a group of its own: there is no held pose to be blurrier than. Unlike `--min-sharpness`, which needs a number that suits each clip, the margin only changes with the size of the frames. Leave it off when the move is what you want, such as a fast swing whose every frame is smeared.
 
+## A set number of frames
+
+Sometimes you know the number you want: a walk of eight frames, say. `--count` picks that many, the ones that say the movement best, instead of grouping:
+
+```
+uv run pick-frames frames/walk --count 8 --loop
+```
+
+`--loop` says the movement repeats, as a walk, a run or an idle does. The frames then come from one round of it, and the last leads back to the first. Leave it off for a movement that happens once, such as a jump: the first and the last pose are then always kept.
+
+`--range 10-40` picks from those frames only, counted from 0 with both ends in it. Use it when the clip holds two jumps and you want one, or when `--loop` missed the round you see.
+
+`--count` does not go with `--unique`, `--scenes`, `--pick`, `--skip-blur` or `--max`; the tool says so and stops. You may get fewer frames than you asked for when the movement does not hold that many different poses. It works best on a figure moving over a still background, since scenery that moves counts as movement too.
+
 ## Other ways to thin
 
 - `--every N` looks at only every Nth frame. It works without any grouping (`--every 5` alone keeps every fifth frame), but it picks by counting and not by looking, so it can miss a quick movement and keep several copies of a still pose.
 - `--min-sharpness` drops frames blurrier than a value, whatever group they are in.
 - `--max N` keeps at most N frames, spread evenly over what the other steps kept.
 
-These run in a fixed order: every Nth frame, then the sharpness floor, then grouping, then skipping blur, then the pick from each group, then the maximum.
+These run in a fixed order: every Nth frame, then the sharpness floor, then grouping, then skipping blur, then the pick from each group, then the maximum. With `--count`, the frames are picked right after the sharpness floor, and the rest is left out.
 
 ```
 uv run pick-frames frames/capture --scenes --max 16 -o out/contact
@@ -110,6 +124,9 @@ uv run pick-frames frames/capture --scenes --max 16 -o out/contact
 | `-o, --output`      | `picked/<folder>/` | the output folder                                     |
 | `--recursive`       | off                | include subfolders                                    |
 | `--sort`            | `natural`          | frame order: `natural`, `name`, `mtime`, `none`       |
+| `--count`           |                    | pick this many frames that say the movement best      |
+| `--loop`            | off                | with `--count`: the movement repeats, pick one round  |
+| `--range`           |                    | with `--count`: only these frames, such as `10-40`    |
 | `--every`           |                    | consider only every Nth frame                         |
 | `--unique`          | off                | group near-duplicates and keep one of each            |
 | `-t, --threshold`   | 5                  | how different a frame must be to end a group, 0 to 64 |
