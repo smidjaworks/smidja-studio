@@ -281,3 +281,18 @@ def media_knobs(graph: dict, object_info: dict | None = None) -> dict:
         "steps": _steps(graph),
         "track": track_knobs(graph),
     }
+
+
+def length_override(
+    graph: dict[str, dict[str, object]], seconds: float
+) -> dict[str, dict[str, object]] | None:
+    """A clip's length as the overrides of its graph's nodes: its duration in seconds, else its
+    frame count at its frame rate, as make moves asks it (``moves_model.ts`` ``lengthOverride``).
+    None when the graph has neither."""
+    duration, frames = _length(graph)
+    if duration:
+        return {duration["node"]: {duration["widget"]: seconds}}
+    fps = _fps(graph)
+    if frames and fps and fps["value"]:
+        return {frames["node"]: {frames["widget"]: round(seconds * fps["value"])}}
+    return None

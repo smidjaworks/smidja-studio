@@ -81,17 +81,18 @@ class CropFound(Found):
 def moved_anchors(
     document: Mapping[str, object],
     stems: Sequence[str],
-    info: CropInfo,
+    moves: Sequence[Sequence[float] | None],
     sizes: Sequence[tuple[int, int]],
 ) -> dict[str, object]:
-    """The set's anchors (keyed by stem) moved as the crop moved each frame's pixels, checked
-    against the frames' sizes after it: a mark cut off by the box goes, the pivot stays inside."""
-    moves = {
+    """The set's anchors (keyed by stem) moved as ``moves`` (a crop's or a place's info) moved each
+    frame's pixels, checked against the frames' sizes after it: a mark cut off by the box goes,
+    the pivot stays inside."""
+    by_stem = {
         stem: (move[0], move[1], move[2], move[3])
-        for stem, move in zip(stems, info["moves"])
+        for stem, move in zip(stems, moves)
         if move is not None
     }
-    return moved_marks(dict(document), moves, dict(zip(stems, sizes)))
+    return moved_marks(dict(document), by_stem, dict(zip(stems, sizes)))
 
 
 def _xywh(box: tuple[int, int, int, int] | None) -> Box | None:
@@ -140,7 +141,7 @@ def run(
         boxes = [_xywh(m.box) for m in stage.measures(frames, images)]
     out, info = crop_set(images, settings, indices, boxes=boxes)
     stems = [path.stem for path in stage.paths]
-    anchors = moved_anchors(stage.anchors(), stems, info, [image.size for image in out])
+    anchors = moved_anchors(stage.anchors(), stems, info["moves"], [image.size for image in out])
     return out, {**info, "anchors": anchors}
 
 

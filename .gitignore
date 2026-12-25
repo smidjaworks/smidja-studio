@@ -25,6 +25,8 @@ wheels/
 /*/*/frames/
 /picked/
 /*/*/picked/
+/sequenced/
+/*/*/sequenced/
 /cutouts/
 /*/*/cutouts/
 /anims/
@@ -41,6 +43,8 @@ wheels/
 /*/*/cleaned/
 /sized/
 /*/*/sized/
+/placed/
+/*/*/placed/
 # out/ stays ignored everywhere: examples write examples/out/.
 out/
 

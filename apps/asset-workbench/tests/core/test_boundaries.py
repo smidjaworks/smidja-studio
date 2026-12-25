@@ -101,6 +101,8 @@ BASE = [
     # A game's frame sets as catalog rows: made, listed, renamed and removed with their folders.
     "set_rows",
     "sources",
+    # The sprite work's settings as an agent and a recipe say them, read into the stages' knobs.
+    "sprite_args",
     # Paths as the files and the catalog keep them: relative to a root, else with forward slashes.
     "stored_paths",
     # Housekeeping for the SQLite files: compacted and analysed on open, optimised on close.

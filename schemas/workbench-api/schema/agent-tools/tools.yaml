@@ -335,10 +335,16 @@
   output: FramesPicked
   says:
     - say: pick the frames of {set}
+- name: sequence_frames
+  groups: [sprites]
+  input: SequenceFramesInput
+  output: FramesSequenced
+  says:
+    - say: put the frames of {set} in order
 - name: remove_background
   groups: [sprites]
   input: RemoveBackgroundInput
-  output: SetTaken
+  output: BackgroundRemoved
   says:
     - say: remove the background of {set}
 - name: clean_frames
@@ -347,6 +353,12 @@
   output: FramesCleaned
   says:
     - say: clean the stray pixels of {set}
+- name: place_frames
+  groups: [sprites]
+  input: PlaceFramesInput
+  output: FramesPlaced
+  says:
+    - say: cut each frame of {set} at its own place
 - name: size_frames
   groups: [sprites]
   input: SizeFramesInput
@@ -495,6 +507,14 @@
   destructive: true
   says:
     - say: pick frames from {input}
+- name: files_sequence_frames
+  groups: [files]
+  input: FilesSequenceFramesInput
+  output: FilesDone
+  mcp_only: true
+  destructive: true
+  says:
+    - say: put frames of {input} in order
 - name: files_remove_background
   groups: [files]
   input: FilesRemoveBackgroundInput
@@ -511,6 +531,14 @@
   destructive: true
   says:
     - say: clean the stray pixels of {input}
+- name: files_place_frames
+  groups: [files]
+  input: FilesPlaceFramesInput
+  output: FilesDone
+  mcp_only: true
+  destructive: true
+  says:
+    - say: cut each frame of {input} at its own place
 - name: files_size_frames
   groups: [files]
   input: FilesSizeFramesInput

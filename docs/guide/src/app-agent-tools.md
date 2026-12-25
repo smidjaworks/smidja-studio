@@ -63,7 +63,7 @@ What these write goes into the catalog at once, and the board's undo does not ta
 
 | Tool           | What it does                                                      | Kind         |
 | -------------- | ----------------------------------------------------------------- | ------------ |
-| `queue_render` | A render again with a new prompt or seed, or an edit of a picture | starts a job |
+| `queue_render` | A render again with a new prompt or seed, an edit of a picture (with a second picture to go by), or a clip that starts from it | starts a job |
 | `list_renders` | The render line: what waits, runs and is done                     | reads        |
 
 While the render line is paused (you paused it, the app restarted, or ComfyUI stopped answering), a render the agent asks for waits with the rest until you resume the line in jobs, and the agent is told so.
@@ -88,8 +88,10 @@ Everything it takes to turn a kept clip into a sprite sheet a character uses, on
 | `list_frame_sets`    | The frame sets: their frames, versions, and the sheets made from each          | reads   |
 | `make_frame_set`     | A frame set from a clip (or a part of it), some pictures or a folder           | changes |
 | `pick_frames`        | Keeps the frames that make the movement                                        | changes |
+| `sequence_frames`    | Takes the frames you name, in the order they play, one more than once          | changes |
 | `remove_background`  | Cuts every frame out of its background                                         | changes |
 | `clean_frames`       | Takes out the stray pixels a cut leaves behind                                 | changes |
+| `place_frames`       | Cuts every frame to one box, each at its own place, for a jump                 | changes |
 | `size_frames`        | Every frame at one height with the feet on one line, so the sprite stays still | changes |
 | `make_sheet`         | Packs the frames into a sheet with their animation, kept in your assets        | changes |
 | `assign_animation`   | Puts a sheet's animation into a character's walk, idle or any other slot       | changes |
@@ -133,8 +135,10 @@ These work on files and folders on your computer rather than on a game, so an ag
 | ------------------------- | ---------------------------------------------------------------------- | ------- |
 | `files_extract_frames`    | Writes a video's frames into a folder                                  | changes |
 | `files_pick_frames`       | Copies out the frames that make the movement                           | changes |
+| `files_sequence_frames`   | Copies out the frames you name, in the order they play                 | changes |
 | `files_remove_background` | Cuts images out of their background                                    | changes |
 | `files_clean_sprites`     | Takes out the stray pixels a cut leaves behind                         | changes |
+| `files_place_frames`      | Cuts every frame to one box, each at its own place                     | changes |
 | `files_size_frames`       | Measures how tall the frames are, or brings them all to one size       | changes |
 | `files_pack_sprites`      | Packs a folder into a sprite sheet, with files for Godot, Unity or Aseprite | changes |
 | `files_build_animation`   | Makes an animated GIF, APNG or WebP                                    | changes |

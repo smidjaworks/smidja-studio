@@ -13,7 +13,9 @@ tools/                    command-line tools, each importable and runnable
   frame-extractor -> frame-picker -> background-remover -> cutouts/ -> frame-sizer -> sized/
                                                                                     |-> sprite-packer
                                                                                     `-> animation-builder
+  frame-sequencer         frames/ -> sequenced/, the frames named, in order; instead of frame-picker
   sprite-cleaner          cutouts/ -> cleaned/, stray pixels taken out; optional, before frame-sizer
+  frame-placer            cutouts/ -> placed/, each frame cut at its own place; optional, before frame-sizer
   prompt-forge -> comfy-batch -> renders/ -> contact-sheet
   palette-extractor       any image(s) -> palettes/<name>.json
 schemas/
@@ -50,10 +52,11 @@ Libs marked stdlib-only in their README stay that way. No lib knows the app.
 - Tools stand alone and know nothing about their consumers. `images.py` is
   copied between tools on purpose; never factor it out. The one exception:
   sprite-packer takes the export adapters; no tool takes any other lib.
-- `libs/sprite-workbench` consumes frame-extractor, frame-picker,
-  background-remover, sprite-cleaner, frame-sizer, sprite-packer and animation-builder as libraries, and
+- `libs/sprite-workbench` consumes frame-extractor, frame-picker, frame-sequencer,
+  background-remover, sprite-cleaner, frame-placer, frame-sizer, sprite-packer and animation-builder as
+  libraries, and
   records its saves as workbench-events. Its files go through workbench-fs. Pixel work a tool could do is that tool's: sprite-workbench
-  wraps it (`size`, `resize`, `anchors` are facades), a tool's coded `ValueError` said as an
+  wraps it (`size`, `resize`, `place`, `sequence`, `anchors` are facades), a tool's coded `ValueError` said as an
   `Invalid` through `refusals.invalid_on`.
 - `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet, palette-extractor,
   sprite-workbench, workbench-core, workbench-events, workbench-agent,

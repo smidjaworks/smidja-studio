@@ -614,7 +614,7 @@ DeriveBody:
     op:
       type: string
       description: What is done to the frames; `edit` lays the hand work on them and nothing else.
-      enum: [edit, remove-background, resize, normalise, recolour, crop, clean, redraw]
+      enum: [edit, remove-background, resize, normalise, recolour, crop, clean, redraw, place, sequence]
     frames:
       description: The edit page's hand work per frame, baked in, as `/build/edit/save` takes it.
       oneOf:
@@ -684,6 +684,21 @@ DeriveBody:
         The version's mark is `redraw`, its line which frames are new.
       additionalProperties:
         type: string
+    place:
+      description: >-
+        place's box: every frame cut to one size at its own place, the set's anchors moved with
+        them. The version's mark is `place`, a new set `<set>-place`, recorded as placed from the
+        open one.
+      oneOf:
+        - type: 'null'
+        - $ref: './stages.yaml#/PlaceKnobs'
+    sequence:
+      description: >-
+        sequence's frames, in the order they play. The version's mark is `sequence`, a new set
+        `<set>-sequence`, recorded as sequenced from the open one.
+      oneOf:
+        - type: 'null'
+        - $ref: './stages.yaml#/SequenceKnobs'
     revision:
       $ref: './stages.yaml#/StageRevisionAsked'
     into:

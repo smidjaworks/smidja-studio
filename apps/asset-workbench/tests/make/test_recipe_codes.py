@@ -35,7 +35,7 @@ def test_a_recipe_that_cannot_be_kept_is_refused_with_its_code(workbench, body, 
     status, answer = _save(workbench, **body)
 
     assert (status, answer["code"]) == (400, code), answer
-    assert len(get_json(workbench.base, "/recipes")["recipes"]) == 4  # the built-ins alone
+    assert len(get_json(workbench.base, "/recipes")["recipes"]) == 6  # the built-ins alone
 
 
 def test_a_plan_past_the_most_steps_is_refused_before_its_steps_are_read():

@@ -8,17 +8,19 @@ the again route through :func:`again_asked`, and the agent tool ``queue_render``
 the core area's routes, so the core area never imports this one. An edit asked here is the
 page's edit dialog left as it opens: the pipeline remembered (``frame_edit.workflow``), else the
 first that edits; its seeds, seed, strategy, colour snap, enhancer and longest side sent as the
-page remembers them; the picture's own size; references left empty.
+page remembers them; the picture's own size; references left empty unless the call fills them
+(``slots``). One through a pipeline that makes a clip is make moves' ask instead: one clip, at the
+pipeline's own size, or on a ``canvas`` and ``seconds`` long when the call says so.
 """
 
 from __future__ import annotations
 
 import secrets
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import NotRequired, TypedDict, TypeVar, cast
 
-from comfy_batch import media_of
+from comfy_batch import load_workflow, media_of
 from sprite_workbench.web.errors import Conflict, Gone, Invalid, Missing, Refusal
 from workbench_files import Reason, Refused
 
@@ -28,6 +30,7 @@ from ...jobs.line import Filed
 from ...preferences import Preferences
 from ...services.comfy_service import SEED_LIMIT, ComfyService
 from ...services.gallery_service import GalleryService
+from ...services.media_knobs import length_override
 from ...services.references import library_origin, ref_id, remember_origin, store_reference
 from ...studio import Studio
 from ...web.wire import Upload
@@ -38,6 +41,8 @@ from .render_queue import ITEM_KEYS, rest_of_edit
 
 # What an edit's results are tagged with, as the page's edit mode tags them (edit_modes.ts).
 EDITED = "edited"
+# What a clip made of a picture is tagged with, and the dialog that asks it (moves_ask.tsx).
+MOVES = "moves"
 # The size an edit asks for when none is typed: the first picture's own.
 SOURCE_SIZE = "source"
 # How many colours "snap to its colours" moves every result to (edit_render.tsx).
@@ -57,6 +62,15 @@ T = TypeVar("T")
 Workflow = dict[str, object]
 
 
+class PictureSlot(TypedDict):
+    """One picture a pipeline takes: its node, which ``slots`` names, what it is called there,
+    and whether it may be left out."""
+
+    slot: str
+    label: str
+    optional: bool
+
+
 class PipelineRow(TypedDict):
     """A pipeline as the agent tool ``list_pipelines`` says it."""
 
@@ -64,6 +78,7 @@ class PipelineRow(TypedDict):
     name: str
     makes: str
     needs: list[str]
+    slots: NotRequired[list[PictureSlot]]
     model: NotRequired[str]
     missing: NotRequired[list[str]]
 
@@ -243,23 +258,46 @@ class RenderAsks:
         seeds: int | None,
         seed: int | None,
         backdrop: str | None = None,
+        slots: Mapping[str, str] | None = None,
+        canvas: Mapping[str, object] | None = None,
+        seconds: float | None = None,
     ) -> dict[str, object]:
+        """A picture changed by a pipeline that edits pictures, or made a clip by one that makes
+        clips. ``slots`` says what else the pipeline is given (a held render per node),
+        ``canvas`` what the picture is laid on first, ``seconds`` how long a clip is."""
         workflow = self._pipeline(pipeline)
         own_seed, name = self._picture(render, library)
         self._answers()
         image = render if render is not None else self._held_id(library or "")
+        asked = {
+            "workflow": workflow["ref"],
+            "images": [image],
+            "instruction": instruction.strip(),
+            # The page sends every reference node it shows; one not named here gets nothing.
+            "slots": dict(slots or {}),
+            **({"canvas": dict(canvas)} if canvas else {}),
+            **self._length(workflow, seconds),
+        }
+        if workflow["type"] == "video":
+            count = seeds or 1
+            body = {
+                **asked,
+                "maker": MOVES,
+                "seeds": count,
+                "tags": [MOVES],
+                "backdrop": backdrop,
+                **self._seed(seed, own_seed, count),
+            }
+            return self.studio.renders.submit("edit", body, f"clip: {name}"[:MAX_LABEL])
         count = (
             seeds if seeds is not None else self._pref("picture_edit.seeds", SEEDS, SEED_CHOICES)
         )
         body = {
-            "workflow": workflow["ref"],
-            "images": [image],
-            "instruction": instruction.strip(),
+            **asked,
             "seeds": count,
             "tags": [EDITED],
-            "size": SOURCE_SIZE,
-            # The page sends every reference node it shows; left as it opens, each gets nothing.
-            "slots": {},
+            # A canvas is the size already.
+            **({} if canvas else {"size": SOURCE_SIZE}),
             "backdrop": backdrop or self.backdrop,
             **self._knobs(workflow),
             **self._seed(seed, own_seed, count),
@@ -364,6 +402,8 @@ class RenderAsks:
                 "makes": str(workflow["type"]),
                 "needs": self._needs(workflow),
             }
+            if workflow.get("needs"):
+                row["slots"] = self._slots(workflow)
             if workflow.get("model"):
                 row["model"] = str(workflow["model"])
             if compat["missing"].get(ref):
@@ -385,6 +425,31 @@ class RenderAsks:
             return []
         sources = self.studio.generate.sources(Path(str(workflow["path"])))
         return [str(source["label"]) for source in sources if source.get("role") != "reference"]
+
+    def _slots(self, workflow: Workflow) -> list[PictureSlot]:
+        """Every picture a pipeline takes, by its node, the ones it can do without among them."""
+        sources = self.studio.generate.sources(Path(str(workflow["path"])))
+        return [
+            {
+                "slot": str(source["node"]),
+                "label": str(source["label"]),
+                "optional": source.get("role") == "reference",
+            }
+            for source in sources
+        ]
+
+    def _length(self, workflow: Workflow, seconds: float | None) -> dict[str, object]:
+        """The clip's length as the knobs of its pipeline's graph; one that has none is refused."""
+        if seconds is None:
+            return {}
+        length = length_override(load_workflow(Path(str(workflow["path"]))), seconds)
+        if length is None or workflow["type"] != "video":
+            raise Invalid(
+                "render.no_length",
+                "{pipeline} has no length to set; leave seconds out",
+                pipeline=workflow["name"],
+            )
+        return {"overrides": length}
 
     def _chosen(self, listed: list[Workflow]) -> Workflow | None:
         """The open generate tab's pipeline when it works from words, else the first that makes a
@@ -456,11 +521,12 @@ class RenderAsks:
     def _pipeline(self, asked: str | None) -> Workflow:
         """The pipeline an edit renders with: the one asked (by its ref or its name), else the one
         the edit dialogs remember, else the first that can edit (an image pipeline that takes a
-        picture)."""
+        picture). One that makes a clip of a picture is taken only when it is asked by name."""
         workflows = self.comfy.workflows(self.studio.folder)
         edits = [w for w in workflows if w.get("type") == "image" and w.get("needs")]
         if asked:
-            return _asked_pipeline(asked, workflows, edits)
+            clips = [w for w in workflows if w.get("type") == "video" and w.get("needs")]
+            return _asked_pipeline(asked, workflows, edits, clips)
         remembered = self._pref("frame_edit.workflow", "", tuple(str(w["ref"]) for w in edits))
         found = next((w for w in edits if w["ref"] == remembered), None)
         if found is None and not edits:
@@ -542,10 +608,12 @@ def _is_named(workflow: Workflow, asked: str) -> bool:
     )
 
 
-def _asked_pipeline(asked: str, workflows: list[Workflow], edits: list[Workflow]) -> Workflow:
+def _asked_pipeline(
+    asked: str, workflows: list[Workflow], edits: list[Workflow], clips: list[Workflow]
+) -> Workflow:
     """The pipeline named by its ref (``project:img2img.json``) or its name, any case, with or
-    without ``.json``; one that cannot edit a picture is refused."""
-    found = next((w for w in edits if _is_named(w, asked)), None)
+    without ``.json``; one that takes no picture is refused."""
+    found = next((w for w in (*edits, *clips) if _is_named(w, asked)), None)
     if found is not None:
         return found
     if any(_is_named(w, asked) for w in workflows):

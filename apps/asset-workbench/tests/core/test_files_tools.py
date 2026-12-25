@@ -60,6 +60,10 @@ def test_every_argument_is_a_flag_of_the_command_with_the_choices_it_takes(name)
     for arg, schema in FILES[name]["inputSchema"]["properties"].items():
         if arg == "input":
             continue
+        if arg in commands.POSITIONAL.get(name, ()):
+            # A word after the input, one that may be left out.
+            assert any(a.dest == arg and a.nargs == "?" for a in _parser(name)._actions), arg
+            continue
         action = flags["--" + arg.replace("_", "-")]
         assert (schema["type"] == "boolean") == (action.nargs == 0), arg  # a switch takes no value
         offered = schema.get("enum") or schema.get("items", {}).get("enum")
@@ -148,6 +152,31 @@ def test_the_frames_kept_are_counted_from_one(workbench, tmp_path):
         )
         assert status == 400
         assert refused["code"] == "agent.bad_args"
+
+
+def test_frames_are_put_in_order_and_each_cut_at_its_own_place(workbench, frames, tmp_path):
+    order, cut, placed = tmp_path / "order", tmp_path / "cut", tmp_path / "placed"
+    done = _run(
+        workbench.base,
+        "files_sequence_frames",
+        {"input": str(frames), "output": str(order), "frames": "2,0 2"},
+    )
+    assert "3 frames of 3, 2 different ones: 2, 0, 2" in done["said"]
+    assert (order / "002_f2.png").read_bytes() == (frames / "f2.png").read_bytes()
+
+    done = _run(
+        workbench.base,
+        "files_remove_background",
+        {"input": str(order), "output": str(cut), "color": "#00c800", "method": "pixel"},
+    )
+    assert "#00c800" in done["command"] and "--color" not in done["command"]
+    _run(
+        workbench.base,
+        "files_place_frames",
+        {"input": str(cut), "output": str(placed), "size": "20x40", "at": ["9,-4", "7,-4", "9,-4"]},
+    )
+    boxes = [Image.open(path).getbbox() for path in sorted(placed.glob("*.png"))]
+    assert boxes == [(1, 10, 12, 33)] * 3
 
 
 def test_a_dry_run_writes_nothing(workbench, frames, tmp_path):

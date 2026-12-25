@@ -2,11 +2,13 @@
 
 A recipe is a named plan of steps that the app carries out for you, one after another. Making an asset by hand means going through several places: you read the board, describe its pictures, write prompts, render them, keep what fits, and perhaps go on to frames, a sheet and an animation. A recipe strings those steps together so you start it once and only step in where your judgement is needed.
 
-Four recipes come built in:
+Six recipes come built in:
 
 - **Asset from a board** reads a board or one of its groups, describes its pictures, writes prompts into a generate tab of its own, renders them and stops for you to keep what fits.
 - **Walk sheet from a board** does the same and then goes on from the clip you kept: to a frame set (the clip's frames as pictures), the frames that stand out, the background removed, a packed sheet and a walk animation.
 - **Clip to sheet** is that second half alone, on a clip you kept. It is offered by **then…** after a run that made clips.
+- **Pixel clip to sheet** goes the same way for drawn pixels, with nothing softened and nothing measured: the frames you name, in the order they play, a hard cut on one background colour, each frame's own box if you give one, one exact size, and a sheet of six columns with no gap.
+- **Picture to game piece** takes a kept picture on a plain background, a stool or a sign, cuts it out, cleans it and brings it to the width you say. An agent runs it for you.
 - **Refine a picture** is the refine loop (render, describe, improve, round after round) written out as a recipe. You do not run it from this place: it is started from a prompt on generate's prompts step (see [Prompts](app-prompts.md)), and it opens here so you can read its steps.
 
 The game's own recipes join these: any plan you save by name.

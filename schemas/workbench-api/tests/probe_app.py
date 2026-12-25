@@ -621,6 +621,18 @@ def probe_build_compose_and_lineage(s: Session, ctx: Shared) -> None:
         body={"op": "resize", "size": {"width": 16, "resample": "nearest"}},
     )
     s.call("POST", "/build/frames/derive", body={"op": "resize"})  # 400
+    s.call(
+        "POST",
+        "/build/frames/derive",
+        body={"op": "sequence", "sequence": {"frames": "0,0"}},
+    )
+    s.call("POST", "/build/frames/derive", body={"op": "sequence", "sequence": {}})  # 400
+    s.call(
+        "POST",
+        "/build/frames/derive",
+        body={"op": "place", "place": {"size": [16, 16], "at": [[0, 0]]}},
+    )
+    s.call("POST", "/build/frames/derive", body={"op": "place"})  # 400
     s.call("POST", "/build/frames/open", body={"name": "walk"})
     s.call("POST", "/build/frames/open", body={"name": "nope"})  # 404
     library = s.call("GET", "/library.json")

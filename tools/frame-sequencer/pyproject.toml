@@ -1,0 +1,36 @@
+[project]
+name = "frame-sequencer"
+version = "1.0.0"
+description = "Copy frames of a folder by number, in the order they play, a frame as often as it is named"
+license = "MIT"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+sequence-frames = "frame_sequencer.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# uv trusts the system certificate store rather than its own bundled roots,
+# so installs also work behind a TLS-inspecting proxy.
+system-certs = true
+
+[tool.basedpyright]
+# The type check (tests/test_types.py): src only, at this level; CONTRIBUTING.md#types.
+include = ["src"]
+pythonVersion = "3.11"
+# The same answer on Windows and in the Linux container.
+pythonPlatform = "All"
+typeCheckingMode = "standard"

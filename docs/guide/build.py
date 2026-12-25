@@ -178,6 +178,7 @@ TOOLS = [
     ("contact-sheet", "contact-sheet", "one page of renders with their prompts and seeds"),
     ("frame-extractor", "extract-frames", "the frames of an mp4 as PNGs"),
     ("frame-picker", "pick-frames", "drop the near-duplicates"),
+    ("frame-sequencer", "sequence-frames", "the frames you name, in the order they play"),
     (
         "background-remover",
         "remove-background",
@@ -188,6 +189,7 @@ TOOLS = [
         "clean-sprites",
         "stray pixels out of a cutout: specks, pinholes, leftovers",
     ),
+    ("frame-placer", "place-frames", "every frame cut to one box, each at its own place"),
     ("frame-sizer", "size-frames", "a set brought to one character height, or one size"),
     (
         "sprite-packer",

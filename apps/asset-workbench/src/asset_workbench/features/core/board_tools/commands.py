@@ -3,8 +3,8 @@
 
 Each call runs the tool's own command (``python -m sprite_packer …``) as a process of the app's
 Python, so what it does, checks and refuses is the command line's: there is no second set of rules
-here. An argument is the flag of its name (``max_frames`` is ``--max-frames``); a test holds every
-argument to a flag the command has. A command that refuses is ``agent.command_refused`` with what
+here. An argument is the flag of its name (``max_frames`` is ``--max-frames``), or for the few of
+``POSITIONAL`` a word after the input; a test holds every argument to one the command has. A command that refuses is ``agent.command_refused`` with what
 it said, one that runs too long is stopped (``agent.command_slow``).
 """
 
@@ -29,8 +29,10 @@ from ....agent_tools import Answer, Caller
 COMMANDS = {
     "files_extract_frames": ("extract-frames", "frame_extractor"),
     "files_pick_frames": ("pick-frames", "frame_picker"),
+    "files_sequence_frames": ("sequence-frames", "frame_sequencer"),
     "files_remove_background": ("remove-background", "background_remover"),
     "files_clean_sprites": ("clean-sprites", "sprite_cleaner"),
+    "files_place_frames": ("place-frames", "frame_placer"),
     "files_size_frames": ("size-frames", "frame_sizer"),
     "files_pack_sprites": ("pack-sprites", "sprite_packer"),
     "files_build_animation": ("build-animation", "animation_builder"),
@@ -39,6 +41,8 @@ COMMANDS = {
     "files_contact_sheet": ("contact-sheet", "contact_sheet"),
     "files_extract_palette": ("extract-palette", "palette_extractor"),
 }
+# What a command takes as a word of its own after the input, not as a flag.
+POSITIONAL = {"files_remove_background": ("color",)}
 # How long a command may run; workbench-mcp waits a little longer for the answer.
 MOST_MINUTES = 10
 # A folder's command says a line per image: past this many lines the middle is left out.
@@ -73,9 +77,16 @@ def flags_of(args: JsonObject, folder: Path) -> list[str]:
 def _run(name: str, args: JsonObject, extra: Sequence[str] = ()) -> tuple[str, str, str]:
     """Run ``name``'s command: the line as typed, what it printed and what it said beside."""
     command, module = COMMANDS[name]
+    after = [word for word in POSITIONAL.get(name, ()) if args.get(word)]
+    flags = {key: value for key, value in args.items() if key not in after}
     with tempfile.TemporaryDirectory(prefix="smidja-files-") as made:
         folder = Path(made)
-        words = [str(args["input"]), *flags_of(args, folder), *extra]
+        words = [
+            str(args["input"]),
+            *(str(args[word]) for word in after),
+            *flags_of(flags, folder),
+            *extra,
+        ]
         try:
             done = platforms.current().processes.run_unseen(
                 [sys.executable, "-m", module, *words],

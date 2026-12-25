@@ -64,26 +64,28 @@
 <li><a href="app-licences.html"><span class="label">Models and licences</span><span class="pno" aria-hidden="true">p.24</span></a></li>
 <li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li></ul></li>
 </ul>
-<details class="side-fold" open><summary>11 command-line tools</summary><ul class="side-list">
+<details class="side-fold" open><summary>13 command-line tools</summary><ul class="side-list">
 <li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.27</span></a></li>
 <li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.28</span></a></li>
 <li><a href="tool-contact-sheet.html"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.29</span></a></li>
 <li><a href="tool-frame-extractor.html"><span class="label">frame-extractor</span><span class="pno" aria-hidden="true">p.30</span></a></li>
 <li><a href="tool-frame-picker.html"><span class="label">frame-picker</span><span class="pno" aria-hidden="true">p.31</span></a></li>
-<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.32</span></a></li>
-<li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.33</span></a></li>
-<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.34</span></a></li>
-<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.35</span></a></li>
-<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.36</span></a></li>
-<li><a href="tool-palette-extractor.html" aria-current="page"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.37</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#how-it-chooses-the-colours">How it chooses the colours</a></li><li class="lvl2"><a href="#colour-depth">Colour depth</a></li><li class="lvl2"><a href="#which-colours-matter">Which colours matter</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
+<li><a href="tool-frame-sequencer.html"><span class="label">frame-sequencer</span><span class="pno" aria-hidden="true">p.32</span></a></li>
+<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.33</span></a></li>
+<li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.34</span></a></li>
+<li><a href="tool-frame-placer.html"><span class="label">frame-placer</span><span class="pno" aria-hidden="true">p.35</span></a></li>
+<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.36</span></a></li>
+<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.38</span></a></li>
+<li><a href="tool-palette-extractor.html" aria-current="page"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.39</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#how-it-chooses-the-colours">How it chooses the colours</a></li><li class="lvl2"><a href="#colour-depth">Colour depth</a></li><li class="lvl2"><a href="#which-colours-matter">Which colours matter</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
 </ul></details>
 <ul class="side-list side-last">
-<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.38</span></a></li>
+<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.40</span></a></li>
 </ul>
     </nav>
   </details>
-  <main class="doc" style="--pn: '37'">
-<p class="folio"><span>page 37 · command-line tools</span></p>
+  <main class="doc" style="--pn: '39'">
+<p class="folio"><span>page 39 · command-line tools</span></p>
 <h1 id="palette-extractor">palette-extractor</h1>
 <p class="note">Command: <code>extract-palette</code></p>
 <p>palette-extractor reads the colours out of a picture and writes them down as a <em>palette</em>: a short list of the colours the picture is made of. Give it one picture, or a folder of pictures to get one palette shared by all of them, as the frames of one sprite need.</p>
@@ -194,7 +196,7 @@ dry run: nothing written</code></pre>
 <p>The examples page shows six palettes read from the sample cutouts, with the swatch of one.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/tool-palette-extractor.md"><code>docs/guide/src/tool-palette-extractor.md</code></a>.</p><nav class="pager" aria-label="Pages either side">
 <a class="back" href="tool-animation-builder.html">◀ animation-builder</a>
-<span class="count">p.37 of 38</span>
+<span class="count">p.39 of 40</span>
 <a class="on" href="examples.html">examples ▶</a>
 </nav>
   </main>

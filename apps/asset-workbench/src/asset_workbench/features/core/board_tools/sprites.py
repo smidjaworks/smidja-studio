@@ -1,9 +1,10 @@
 """The sprite tools: what a model (an MCP agent, the board's chat) may do to make a sprite sheet
 of the open game's frames (docs/spec/agent-tools.md), the chain the build pages and the sheet
 recipes run: a frame set from a clip, pictures or a folder (``make_frame_set``), the sets read
-(``list_frame_sets``), the frames picked (``pick_frames``), the background removed
-(``remove_background``), the strays cleaned (``clean_frames``), one size with the feet on one
-line (``size_frames``), the sheet packed with its animation (``make_sheet``), and that animation
+(``list_frame_sets``), the frames picked (``pick_frames``) or named in the order they play
+(``sequence_frames``), the background removed (``remove_background``), the strays cleaned
+(``clean_frames``), each frame cut at its own place (``place_frames``), one size with the feet on
+one line (``size_frames``), the sheet packed with its animation (``make_sheet``), and that animation
 put into a catalog character's slot or taken out (``assign_animation``, ``unassign_animation``).
 
 The pixel work is the frames area's (``features/frames/sprite_work.py``): the routes take it from
@@ -25,6 +26,7 @@ from sprite_workbench.web.errors import Invalid
 from workbench_agent import JsonObject
 
 from ....agent_tools import FILES, Answer, Caller
+from ....sprite_args import clean_knobs, crop_knobs, place_of, resize_knobs, size_of
 from ..board_animations import AssignSent
 from .characters import character_named
 from .workbench import SPRITES, Live, Scratch, boards_of
@@ -34,8 +36,10 @@ WRITES = frozenset(
     {
         "make_frame_set",
         "pick_frames",
+        "sequence_frames",
         "remove_background",
         "clean_frames",
+        "place_frames",
         "size_frames",
         "make_sheet",
         "assign_animation",
@@ -44,16 +48,6 @@ WRITES = frozenset(
 )
 # The sources a frame set is made from; exactly one is given.
 SOURCES = ("render_id", "render_ids", "folder")
-# What clean_frames passes on to the edit stage's strays tab as it is.
-CLEAN_KNOBS = (
-    "leftover",
-    "speck",
-    "pinhole",
-    "background",
-    "tolerance",
-    "speck_size",
-    "leftover_size",
-)
 
 
 class SpriteMaker(Protocol):
@@ -85,6 +79,16 @@ class SpriteMaker(Protocol):
     def size(
         self, name: str, *, height: int | None, anchor: str, resample: str
     ) -> Mapping[str, object]: ...
+
+    def resize(self, name: str, size: Mapping[str, object]) -> Mapping[str, object]: ...
+
+    def crop(self, name: str, crop: Mapping[str, object]) -> Mapping[str, object]: ...
+
+    def place(
+        self, name: str, size: Sequence[int], at: Sequence[Sequence[int]]
+    ) -> Mapping[str, object]: ...
+
+    def sequence(self, name: str, frames: str) -> Mapping[str, object]: ...
 
     def sheet(
         self, name: str, knobs: Mapping[str, object], animation: str, *, fps: int, loop: bool
@@ -225,24 +229,34 @@ def pick_frames(args: JsonObject, caller: Caller) -> Answer:
     )
 
 
+def sequence_frames(args: JsonObject, caller: Caller) -> Answer:
+    _live(caller)
+    made = _maker(caller).sequence(_set(args), str(args["frames"]))
+    return _answer(
+        made,
+        f"{made['set']} plays {made['frames']} frames in the order given, as version "
+        f"{made['version']}; remove_background cuts them out",
+    )
+
+
 def remove_background(args: JsonObject, caller: Caller) -> Answer:
     _live(caller)
     key: dict[str, object] = {"method": _text(args.get("method")) or "smooth"}
-    for knob in ("tolerance", "color"):
+    for knob in ("tolerance", "color", "everywhere", "one_color"):
         if args.get(knob) is not None:
             key[knob] = args[knob]
     made = _maker(caller).remove_background(_set(args), key)
     return _answer(
         made,
         f"removed the background of {made['frames']} frames of {made['set']} "
-        f"as version {made['version']}; clean_frames takes out what it left",
+        f"as version {made['version']}; clean_frames takes out what it left"
+        + (f", with background {made['color']}" if made.get("color") else ""),
     )
 
 
 def clean_frames(args: JsonObject, caller: Caller) -> Answer:
     _live(caller)
-    knobs = {knob: args[knob] for knob in CLEAN_KNOBS if args.get(knob) is not None}
-    made = _maker(caller).clean(_set(args), knobs)
+    made = _maker(caller).clean(_set(args), clean_knobs(args))
     strays = _number(made.get("strays")) or 0
     text = (
         f"took {strays} strays out of {made['set']} as version {made['version']}"
@@ -252,8 +266,47 @@ def clean_frames(args: JsonObject, caller: Caller) -> Answer:
     return _answer(made, text + "; size_frames brings it to one size")
 
 
+def place_frames(args: JsonObject, caller: Caller) -> Answer:
+    _live(caller)
+    at = [place_of(place) for place in cast("list[object]", args["at"])]
+    made = _maker(caller).place(_set(args), size_of(args["size"]), at)
+    return _answer(
+        made,
+        f"cut the {made['frames']} frames of {made['set']} to {_dims(made)}, "
+        f"{'all at one place' if len(at) == 1 else 'each at its own place'}, as version "
+        f"{made['version']}; size_frames brings them to the size the game wants",
+    )
+
+
+def _dims(made: Mapping[str, object]) -> str:
+    return "x".join(str(side) for side in cast("list[int]", made.get("cell") or []))
+
+
+def _one_size(args: JsonObject, caller: Caller) -> Answer:
+    """``size_frames`` with ``to`` or ``crop``: the set resized or cut as one, no figure measured."""
+    maker = _maker(caller)
+    if args.get("to"):
+        made, did = maker.resize(_set(args), resize_knobs(args)), "brought"
+    else:
+        made, did = maker.crop(_set(args), crop_knobs(args)), "cut"
+    return _answer(
+        made,
+        f"{did} the {made['frames']} frames of {made['set']} to {_dims(made)}, as version "
+        f"{made['version']}; make_sheet packs it",
+    )
+
+
 def size_frames(args: JsonObject, caller: Caller) -> Answer:
     _live(caller)
+    ways = [way for way in ("height", "to", "crop") if args.get(way) is not None]
+    if len(ways) > 1:
+        raise Invalid(
+            "sprites.choose_size",
+            "give one of height, to and crop, not {given}",
+            given=", ".join(ways),
+        )
+    if ways and ways != ["height"]:
+        return _one_size(args, caller)
     made = _maker(caller).size(
         _set(args),
         height=_number(args.get("height")),

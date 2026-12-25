@@ -758,6 +758,30 @@ requires-dist = [
 dev = [{ name = "pytest", specifier = ">=8.3.0" }]
 
 [[package]]
+name = "frame-placer"
+version = "1.0.0"
+source = { editable = "../../tools/frame-placer" }
+dependencies = [
+    { name = "pillow" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "pillow", specifier = ">=11.0.0" }]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.3.0" }]
+
+[[package]]
+name = "frame-sequencer"
+version = "1.0.0"
+source = { editable = "../../tools/frame-sequencer" }
+
+[package.metadata]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.3.0" }]
+
+[[package]]
 name = "frame-sizer"
 version = "1.0.0"
 source = { editable = "../../tools/frame-sizer" }
@@ -2393,6 +2417,8 @@ dependencies = [
     { name = "fastapi" },
     { name = "frame-extractor" },
     { name = "frame-picker" },
+    { name = "frame-placer" },
+    { name = "frame-sequencer" },
     { name = "frame-sizer" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -2411,6 +2437,8 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.115.0,<0.163" },
     { name = "frame-extractor", editable = "../../tools/frame-extractor" },
     { name = "frame-picker", editable = "../../tools/frame-picker" },
+    { name = "frame-placer", editable = "../../tools/frame-placer" },
+    { name = "frame-sequencer", editable = "../../tools/frame-sequencer" },
     { name = "frame-sizer", editable = "../../tools/frame-sizer" },
     { name = "numpy", specifier = ">=2.0" },
     { name = "pillow", specifier = ">=11.0.0" },

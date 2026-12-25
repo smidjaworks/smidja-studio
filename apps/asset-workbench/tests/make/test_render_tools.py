@@ -8,7 +8,7 @@ from __future__ import annotations
 import time
 
 import pytest
-from conftest import get_json, post_json, refused, render
+from conftest import capture_comfy, get_json, post_json, refused, render
 
 from asset_workbench.agent_tools import Caller
 from asset_workbench.features.core.board_tools import PART, RENDERS, TOOLS, Scratch, caller_on
@@ -16,7 +16,8 @@ from asset_workbench.features.core.board_tools.renders import _progress
 from asset_workbench.features.make.render_asks import RenderAsks
 from asset_workbench.preferences import check
 from make.test_comfy_health import Down
-from make.test_source_images import _img2img
+from make.test_h3_pipeline import _h3
+from make.test_source_images import _edit_pipeline, _img2img
 
 
 def _tool(workbench, name, args):
@@ -167,6 +168,9 @@ def test_an_edit_hands_its_instruction_pipeline_and_seeds_on():
                 "seeds": 2,
                 "seed": None,
                 "backdrop": None,
+                "slots": None,
+                "canvas": None,
+                "seconds": None,
             },
         )
     ]
@@ -178,6 +182,9 @@ def test_an_edit_hands_its_instruction_pipeline_and_seeds_on():
     [
         ({"way": "again", "render_id": "r1", "instruction": "red"}, "instruction", "edit"),
         ({"way": "again", "render_id": "r1", "seeds": 2}, "seeds", "edit"),
+        ({"way": "again", "render_id": "r1", "slots": {"21": "r2"}}, "slots", "edit"),
+        ({"way": "again", "render_id": "r1", "canvas": {"w": 9, "h": 9}}, "canvas", "edit"),
+        ({"way": "again", "render_id": "r1", "seconds": 2}, "seconds", "edit"),
         (
             {"way": "edit", "render_id": "r1", "instruction": "red", "prompt": "a fox"},
             "prompt",
@@ -345,6 +352,77 @@ def test_an_edit_says_which_pipelines_can_edit_when_another_is_named(workbench, 
     assert "img2img.json" in unknown["params"]["edits"].split(", ")
     status, cannot = _tool(workbench, "queue_render", {**args, "pipeline": "flux.json"})
     assert (status, cannot["code"]) == (400, "render.pipeline_cannot_edit")
+
+
+def test_an_edit_takes_more_pictures_by_the_slots_list_pipelines_names(workbench, tmp_path):
+    girl, lute = (image["id"] for image in render(workbench)[:2])
+    ref = _edit_pipeline(workbench, tmp_path)
+    status, listed = _tool(workbench, "list_pipelines", {})
+    row = next(r for r in listed["result"]["pipelines"] if r["ref"] == ref)
+    assert [(slot["slot"], slot["optional"]) for slot in row["slots"]] == [
+        ("20", False),
+        ("21", True),
+    ]
+    clients = capture_comfy(workbench)
+    asked = {"way": "edit", "render_id": girl, "pipeline": ref, "seeds": 1}
+    words = {"instruction": "she plays the lute from the second picture"}
+
+    status, answer = _tool(workbench, "queue_render", {**asked, **words, "slots": {"21": lute}})
+
+    assert status == 200, answer
+    ended = _ended(workbench, answer["result"]["job_id"])
+    assert ended["state"] == "done", ended
+    graph = next(c for c in reversed(clients) if c.graphs).graphs[-1]
+    assert graph["21"]["inputs"]["image"] == f"asset-workbench-{lute}.png"
+    assert graph["20"]["inputs"]["image"] != graph["21"]["inputs"]["image"]
+    (made,) = ended["result"]["run_image_ids"]
+    item = get_json(workbench.base, f"/lineage.json?kind=render&id={made}")["item"]
+    assert {parent["node"]["id"] for parent in item["parents"]} == {girl, lute}
+
+    for slots, code in (
+        ({"99": lute}, "generate.unknown_source_node"),
+        ({"21": "gone"}, "render.not_held"),
+    ):
+        status, refusal = _tool(workbench, "queue_render", {**asked, **words, "slots": slots})
+        assert (status, refusal["code"]) == (400, code)
+
+
+def test_an_edit_is_laid_on_a_canvas_which_is_its_size(workbench, tmp_path):
+    first = render(workbench, count=1)[0]
+    ref = _edit_pipeline(workbench, tmp_path)
+    canvas = {"w": 640, "h": 960}
+    asked = {"way": "edit", "render_id": first["id"], "instruction": "x", "pipeline": ref}
+
+    status, answer = _tool(workbench, "queue_render", {**asked, "canvas": canvas})
+
+    assert status == 200, answer
+    body = _entry(workbench, answer["result"]["job_id"])["body"]
+    assert (body["canvas"]["w"], body["canvas"]["h"]) == (640, 960)
+    assert body.get("size") is None
+
+
+def test_a_pipeline_that_makes_clips_makes_one_from_the_picture_as_long_as_asked(
+    workbench, tmp_path
+):
+    first = render(workbench, count=1)[0]
+    _h3(workbench, tmp_path)
+    ref = "project:MiniMax_H3.json"
+    canvas = {"w": 544, "h": 960}
+    asked = {"way": "edit", "render_id": first["id"], "instruction": "she leaps", "pipeline": ref}
+
+    status, answer = _tool(workbench, "queue_render", {**asked, "canvas": canvas, "seconds": 3})
+
+    assert status == 200, answer
+    assert answer["result"]["images"] == 1 and answer["result"]["label"].startswith("clip: ")
+    body = _entry(workbench, answer["result"]["job_id"])["body"]
+    assert (body["maker"], body["tags"], body["seeds"]) == ("moves", ["moves"], 1)
+    assert [value for knobs in body["overrides"].values() for value in knobs.values()] == [3]
+    assert body.get("size") is None and body.get("backdrop") is None
+
+    # A picture has no length, and a pipeline that takes no picture still cannot edit one.
+    still = _edit_pipeline(workbench, tmp_path)
+    status, refusal = _tool(workbench, "queue_render", {**asked, "pipeline": still, "seconds": 3})
+    assert (status, refusal["code"]) == (400, "render.no_length")
 
 
 def test_what_cannot_be_queued_says_why_and_nothing_is_put_in_line(workbench):

@@ -1,6 +1,6 @@
 # Contributing
 
-The eleven tools are separate projects that happen to live in one repository.
+The thirteen tools are separate projects that happen to live in one repository.
 Work happens inside a tool's folder, not at the root.
 
 ## Setup
@@ -204,7 +204,7 @@ before the commit; after it, `git reset --hard HEAD~1` undoes an unpublished rel
 
 ## How a tool is put together
 
-All eleven have the same shape:
+All thirteen have the same shape:
 
 ```
 sprite-packer/
@@ -274,8 +274,8 @@ A path a manifest writes is `/`-separated on every system, and one naming the fo
 was made from is relative to the manifest's own folder (absolute only when no relative path
 reaches it, another drive), so a manifest names no drive or home folder and still reads when the
 whole tree moves or is opened on another system. sprite-packer (`paths.folder_seen_from`),
-animation-builder, frame-sizer and sprite-cleaner write `source.dir`; frame-picker writes `source.folder` and each
-frame's `source`, frame-extractor `source.path` (the video), contact-sheet `source` and
+animation-builder, frame-sizer, frame-placer and sprite-cleaner write `source.dir`; frame-picker and
+frame-sequencer write `source.folder` and each frame's `source`, frame-extractor `source.path` (the video), contact-sheet `source` and
 `settings.captions_from` (a list when several folders had a manifest), comfy-batch `source.prompts_file`, the same way under their old keys.
 comfy-batch's `saved_as` is the file as written (from where the run started) and
 palette-extractor's `source` stays absolute, as its schema says; both are `/`-separated.
@@ -306,7 +306,7 @@ each copy by hand.
 
 | What                                                                                                                                                              | Where                                                                                                                                                                                                                                 | Why it stays                                                                                                                                                                          |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `images.py`                                                                                                                                                       | animation-builder, background-remover, comfy-batch, contact-sheet, frame-picker, frame-sizer, palette-extractor, sprite-cleaner, sprite-packer; grown to each tool's needs                                                            | tools stand alone and share no package                                                                                                                                                |
+| `images.py`                                                                                                                                                       | animation-builder, background-remover, comfy-batch, contact-sheet, frame-picker, frame-placer, frame-sequencer, frame-sizer, palette-extractor, sprite-cleaner, sprite-packer; grown to each tool's needs                                                            | tools stand alone and share no package                                                                                                                                                |
 | the CLI helpers (`UsageError`, `_make_progress`, `parse_color`, `parse_size`, `_require_directory`, `_refuse_existing`, `_refuse_dirty_dir`, `_add_shared_flags`) | the tools' `cli.py` (sprite-packer's `parse_cell`/`parse_color` and animation-builder's `parse_size` in their `parsing.py`); their shapes are in [cli-conventions](docs/spec/cli-conventions.md#helpers-that-are-copied-never-shared) | the same; the copies keep one name, signature and why-comment                                                                                                                         |
 | grid detection                                                                                                                                                    | `background-remover/grid.py`, `sprite-cleaner/grid.py` and `frame-sizer/pixelsnap.py`, copied from `sprite-packer/pixelsnap.py` (each says so)                                                                                        | the same                                                                                                                                                                              |
 | `tests/test_style.py`, `tests/test_types.py`                                                                                                                      | every project, byte for byte (asset-workbench's in `tests/core/`); a basedpyright pin bump changes every `test_types.py`                                                                                                              | each project checks itself                                                                                                                                                            |

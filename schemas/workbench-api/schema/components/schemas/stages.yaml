@@ -941,6 +941,51 @@ CropKnobs:
     room:
       $ref: '#/CropRoom'
 
+PlaceKnobs:
+  type: object
+  description: >
+    Every frame of the set cut to a box of one size, each at its own place. Nothing is scaled; what
+    lies outside a frame is see-through, and a box that misses its frame is `place.misses`. The
+    set's anchors move with the pixels. A bad value is a 400 naming it.
+  properties:
+    size:
+      type: array
+      description: The box, width and height in pixels; every frame comes out at it.
+      minItems: 2
+      maxItems: 2
+      items:
+        type: integer
+        minimum: 1
+        maximum: 16384
+    at:
+      type: array
+      description: >-
+        The box's top-left corner in each frame, `[x, y]`, in the frames' order; one alone is every
+        frame's. Any other number of them is `place.count`.
+      minItems: 1
+      items:
+        type: array
+        minItems: 2
+        maxItems: 2
+        items:
+          type: integer
+          minimum: -16384
+          maximum: 16384
+  required: [size, at]
+
+SequenceKnobs:
+  type: object
+  description: >
+    The set's frames named by number, in the order they play and as often as they are named. Each
+    is called after its place (`003_walk_10.png`), and its anchors come with it.
+  properties:
+    frames:
+      type: string
+      description: >-
+        Frames and ranges, counted from 0 in the frames edit works on: `8,10,13,10`, `7-51/2` (every
+        second one), `23-12` (backwards). One the set has not is `sequence.no_frame`.
+  required: [frames]
+
 StrayKnobs:
   type: object
   description: >
@@ -978,7 +1023,11 @@ StrayKnobs:
       type: integer
       minimum: 1
       default: 4
-      description: The largest group of pixels that is a speck or a pinhole.
+      description: The largest group of pixels that is a speck, and a pinhole unless `hole_size` says.
+    hole_size:
+      type: integer
+      minimum: 1
+      description: The largest see-through gap that is a pinhole; `speck_size` when left out.
     leftover_size:
       type: integer
       minimum: 1

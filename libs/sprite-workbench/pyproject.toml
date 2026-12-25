@@ -16,6 +16,10 @@ dependencies = [
     "fastapi>=0.115.0,<0.163",
     "frame-extractor>=0.1.0",
     "frame-picker>=0.1.0",
+    # Every frame cut to one size at its own place, and frames by number in the order they play:
+    # the place-frames and sequence-frames tools' work.
+    "frame-placer>=1.0.0",
+    "frame-sequencer>=1.0.0",
     # Measure, normalise and resize: edit's size work is the size-frames tool's.
     "frame-sizer>=1.0.0",
     # Compose lays a layer on the frame by blend (add, multiply) as a browser does.
@@ -56,6 +60,8 @@ animation-builder = { path = "../../tools/animation-builder", editable = true }
 background-remover = { path = "../../tools/background-remover", editable = true }
 frame-extractor = { path = "../../tools/frame-extractor", editable = true }
 frame-picker = { path = "../../tools/frame-picker", editable = true }
+frame-placer = { path = "../../tools/frame-placer", editable = true }
+frame-sequencer = { path = "../../tools/frame-sequencer", editable = true }
 frame-sizer = { path = "../../tools/frame-sizer", editable = true }
 sprite-cleaner = { path = "../../tools/sprite-cleaner", editable = true }
 sprite-packer = { path = "../../tools/sprite-packer", editable = true }

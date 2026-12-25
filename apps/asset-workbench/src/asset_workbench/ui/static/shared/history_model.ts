@@ -37,6 +37,8 @@ const ROLES: Record<string, { back: string; forward: string }> = {
   "normalised from": { back: w("normalised from"), forward: w("normalised into") },
   "cropped from": { back: w("cropped from"), forward: w("cropped into") },
   "redrawn from": { back: w("redrawn from"), forward: w("redrawn into") },
+  "placed from": { back: w("placed from"), forward: w("placed into") },
+  "sequenced from": { back: w("sequenced from"), forward: w("sequenced into") },
   "cleaned from": { back: w("cleaned from"), forward: w("cleaned into") },
   "recoloured from": { back: w("recoloured from"), forward: w("recoloured into") },
   "more like": { back: w("more like"), forward: w("rendered again as") },

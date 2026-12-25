@@ -29,13 +29,16 @@ from .workbench import RENDERS, Scratch, boards_of
 
 # The tool a proposed turn is not offered.
 QUEUES = "queue_render"
-# What only one way takes: an again's other words, an edit's instruction, pipeline and seeds.
+# What only one way takes: an again's other words, an edit's instruction, pipeline and pictures.
 ONLY = {
     "prompt": "again",
     "instruction": "edit",
     "pipeline": "edit",
     "seeds": "edit",
     "backdrop": "edit",
+    "slots": "edit",
+    "canvas": "edit",
+    "seconds": "edit",
 }
 # What is still the line's to do, in the order it does it.
 AHEAD = ("running", "interrupted", "waiting")
@@ -61,6 +64,9 @@ class RenderAsker(Protocol):
         seeds: int | None,
         seed: int | None,
         backdrop: str | None = None,
+        slots: Mapping[str, str] | None = None,
+        canvas: Mapping[str, object] | None = None,
+        seconds: float | None = None,
     ) -> dict[str, object]: ...
 
     def fresh(
@@ -129,6 +135,10 @@ def _number(value: object) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
+def _object(value: object) -> Mapping[str, object] | None:
+    return cast("Mapping[str, object]", value) if isinstance(value, dict) else None
+
+
 def _body(entry: Mapping[str, object]) -> Mapping[str, object]:
     body = entry.get("body")
     return cast("Mapping[str, object]", body) if isinstance(body, dict) else {}
@@ -171,6 +181,9 @@ def _asked(asker: RenderAsker, way: str, args: JsonObject) -> dict[str, object]:
         seeds=_number(args.get("seeds")),
         seed=seed,
         backdrop=_text(args.get("backdrop")),
+        slots=cast("Mapping[str, str] | None", _object(args.get("slots"))),
+        canvas=_object(args.get("canvas")),
+        seconds=cast("float | None", args.get("seconds")),
     )
 
 

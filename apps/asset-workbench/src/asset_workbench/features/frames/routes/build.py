@@ -126,7 +126,7 @@ class DuplicateBody(BaseModel):
 
 class DeriveBody(BaseModel):
     # "edit" (the hand work alone), "remove-background", "resize", "normalise", "crop", "clean",
-    # "recolour" or "redraw"; the studio checks it.
+    # "recolour", "redraw", "place" or "sequence"; the studio checks it.
     op: str
     # The edit page's hand work per frame, as /build/edit/save takes it.
     frames: dict[int, dict] | None = None
@@ -147,6 +147,10 @@ class DeriveBody(BaseModel):
     recolour: dict | None = None
     # redraw: the render that takes each frame's place, by frame.
     redraw: dict[int, str] | None = Field(None, max_length=MAX_REDRAWN)
+    # place: the box's size and where it is in each frame, as {size: [w, h], at: [[x, y], ...]}.
+    place: dict[str, object] | None = None
+    # sequence: the frames in the order they play, as {frames: "8,10,13,10"}.
+    sequence: dict[str, object] | None = None
     # The edit stage's revision the page opened with; other frames are refused (409).
     revision: str | None = None
     # Where the frames go: "version", the set's next (the default; A1), or "set", a new set made
@@ -326,8 +330,8 @@ def rename_set(
 
 @router.post("/frames/derive")
 def derive(body: DeriveBody, studio: Studio = Depends(get_studio)) -> dict:
-    """The open set with its background removed, resized, normalised, cropped, cleaned or redrawn, its next
-    version (or a new set made from it, opened)."""
+    """The open set with its background removed, resized, normalised, cropped, cleaned, redrawn, each
+    frame placed or its frames put in an order, its next version (or a new set made from it, opened)."""
     return studio.derive(
         body.op,
         frames=body.frames,
@@ -339,6 +343,8 @@ def derive(body: DeriveBody, studio: Studio = Depends(get_studio)) -> dict:
         clean=body.clean,
         recolour=body.recolour,
         redraw=body.redraw,
+        place=body.place,
+        sequence=body.sequence,
         revision=body.revision,
         into=body.into,
         name=body.name,
