@@ -7,6 +7,9 @@ Two suites, kept apart on purpose.
 | regular | `tests/`     | the library and the server over HTTP, with a fake LLM and a fake ComfyUI | no              | seconds         |
 | e2e     | `tests/e2e/` | the real page in Chrome or Edge, the way a person uses it                | yes             | tens of seconds |
 
+The page's calculations are part of the regular suite, though they are TypeScript: Node runs them
+([below](#the-pages-calculations-in-node)).
+
 They run in Docker, one run at a time, from the root of the repository
 ([below](#in-docker-and-the-windows-group)); what follows the project is pytest's:
 
@@ -199,6 +202,28 @@ its test folder and marker, and its `ALLOWED` edges with their reasons. A path c
   can be timing sensitive, so keep each to one behaviour, wait on what the page shows
   (`expect(...)`) and never on a `sleep`. The `page` fixture fails the test if the page logged an
   error; a test that provokes one on purpose carries `@pytest.mark.allow_problems`.
+
+- Checks what a page module works out from plain values (a frame's layers, a sort, a jump's
+  height, what a save sends): **a unit test in Node**, below. What the page then shows of it stays
+  an e2e test.
+
+## The page's calculations, in Node
+
+`tests/ui/unit/*.test.ts` import the page's modules and check them with Node's own test runner: no
+browser, no server, no npm package. `ui/test_page_units.py` bundles them with the pinned esbuild, the
+way the browser tests' page is bundled (`bundle_flags` in `e2e/page_bundle.py`), and runs `node --test`
+once: a few seconds for all of them. A failure prints the test's name, its message and its line in the
+`.ts`. Without node it is skipped, as the type check is. They need no Docker and open no connection, so
+they may run on this machine at any time: `task workbench:unit`, or `task workbench:unit FILE=ink_model`
+for the files whose name holds that.
+
+- A rule about numbers, lists, text or an order of steps goes here, with its edge cases.
+- Anything a browser does stays an e2e test: a click, focus, what is drawn, layout, real storage, a
+  request, timing. `unit/globals.ts` holds the few browser globals the modules read as they load;
+  a test that wants more than those belongs in `tests/e2e/`.
+- A browser test is removed only when all it checked was a calculation and a unit test covers each
+  of its cases.
+- The strict type check reads them too (`unit/node.d.ts` declares what they use of Node).
 
 ## e2e files
 

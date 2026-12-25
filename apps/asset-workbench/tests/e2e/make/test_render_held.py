@@ -156,36 +156,3 @@ def test_renders_the_line_no_longer_lists_are_said_and_their_session_let_go(bare
     expect(page.locator(".toast", has_text=said)).to_contain_text("what it made is in assets")
     eventually(lambda: _kept(bare_workbench) == [])
     expect(page.locator(".jobs-pill")).to_have_text("jobs")
-
-
-COUNTED = """async (media) => {
-  const { stripDetail } = await import('/state/progress_model.js');
-  const item = (status) => ({ index: 0, prompt_index: 0, image_index: 0, status, media });
-  const job = { running: true, done: 1, total: 3, elapsed_ms: 0, items: [item('done'), item('running'), item('queued')] };
-  return stripDetail(job, 0).detail;
-}"""
-
-
-def test_a_clip_and_a_track_are_counted_as_what_they_are(bare_workbench, page):
-    page.goto(f"{bare_workbench.base}/")
-
-    assert page.evaluate(COUNTED, "video") == "clip 2 / 3"
-    assert page.evaluate(COUNTED, "audio") == "track 2 / 3"
-    assert page.evaluate(COUNTED, "image") == "image 2 / 3"
-
-
-KEEPABLE = """async (letters) => {
-  const { isKeepable } = await import('/state/dialog_sessions.js');
-  return isKeepable({ id: 'moves:k', kind: 'moves', key: 'k', slot: 'k', props: {}, state: { text: 'x'.repeat(letters) },
-    runs: {}, launched: true, told: false, dismissed: false });
-}"""
-
-
-def test_a_session_too_long_for_the_games_preferences_is_known_before_it_is_launched(
-    bare_workbench, page
-):
-    """What the launch toast asks before it adds "leave this page open until it is done"."""
-    page.goto(f"{bare_workbench.base}/")
-
-    assert page.evaluate(KEEPABLE, 30_000) is True  # kept in parts
-    assert page.evaluate(KEEPABLE, 60_000) is False

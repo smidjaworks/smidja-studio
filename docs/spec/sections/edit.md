@@ -759,9 +759,10 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   `tools/frame-sizer/tests/{test_size,test_resize,test_cli}.py`;
   `tests/e2e/frames/{test_edit_panel,test_edit_methods,test_edit_resize,test_undo,test_anchors,
   test_anchor_shapes,test_character_size,test_edit_after_new_picks,test_pixel_pencil,
-  test_edit_tools,test_edit_select,test_edit_context_menu,test_edit_work,test_edit_model,
+  test_edit_tools,test_edit_select,test_edit_context_menu,test_edit_work,
   test_edit_layers,test_edit_transform,test_edit_bg_preview,test_edit_bg_save_as,
-  test_edit_method_help,test_edit_film_play,test_edit_filmstrip,test_edit_methods_refused}.py`.
+  test_edit_method_help,test_edit_film_play,test_edit_filmstrip,test_edit_methods_refused}.py`;
+  the model's arithmetic, in Node: `tests/ui/unit/{edit_layers,edit_history,edit_layout,edit_transform,colour_math}.test.ts`.
 
 ## Adding a tool
 A tool is one record in `tools/`: its name, glyph and hint, its options-bar part, and what a

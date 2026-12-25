@@ -56,6 +56,17 @@ def _source(module: str) -> str:
     )
 
 
+def bundle_flags() -> list[str]:
+    """How esbuild bundles the page's modules, for the browser tests here and the unit tests in
+    Node (tests/ui/test_page_units.py): the app's own flags, and what index.html's import map says."""
+    return [
+        "--bundle",
+        f"--alias:preact={STATIC / 'vendor/preact.module.js'}",
+        f"--alias:preact/jsx-runtime={STATIC / 'vendor/jsx-runtime.module.js'}",
+        *FLAGS,
+    ]
+
+
 def bundle(out: Path) -> Path | None:
     """Bundle the page into ``out``: app.js, a file per step page and per module a test names, what
     they share in chunks so that each module is still there once. None when esbuild is not here."""
@@ -68,14 +79,11 @@ def bundle(out: Path) -> Path | None:
         [
             *command,
             *(_source(module) for module in entries),
-            "--bundle",
+            *bundle_flags(),
             "--splitting",
             f"--outdir={out}",
             f"--outbase={STATIC}",
             f"--chunk-names={CHUNKS}/[name]-[hash]",
-            f"--alias:preact={STATIC / 'vendor/preact.module.js'}",
-            f"--alias:preact/jsx-runtime={STATIC / 'vendor/jsx-runtime.module.js'}",
-            *FLAGS,
         ],
         cwd=STATIC,
         capture_output=True,

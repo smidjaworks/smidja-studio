@@ -751,7 +751,7 @@ saved from. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
   `tests/e2e/core/test_board_sound.py` (a sound put on, named and played; the shelf's pictures offer no track),
   `tests/e2e/core/test_board_character.py` (a card put on from the shelf's tiles, its reel playing, its parts laid out; the catalog's link kept; a renamed and a gone character; the shelf's search and its mark of who is on the board),
   `tests/e2e/core/test_board_catalog_ties.py` (the catalog's tie between two cards, kept out of the board; a relation saved to the catalog; none offered off two cards),
-  `tests/e2e/core/test_board_sync.py` (changes from elsewhere, offline, parity) (the list: `test_the_list_beside_the_board_holds_everything_on_it` in `test_board_place.py`) (`BOARD_SHOTS=<folder>`
+  `tests/e2e/core/test_board_sync.py` (changes from elsewhere, offline), `tests/ui/unit/{sync_ops,synced_doc,ink_model}.test.ts` (parity, what is sent and when, strokes thinned and erased) (the list: `test_the_list_beside_the_board_holds_everything_on_it` in `test_board_place.py`) (`BOARD_SHOTS=<folder>`
   writes screenshots).
 
 ## Kinds

@@ -1,5 +1,5 @@
 {
-  "about": "Cases both copies of the rules answer alike: workbench_sync.ops (tests/test_ops.py) and the page's lib/sync/ops.ts (asset-workbench tests/e2e/core/test_board_sync.py). Each: before, ops, after, and how many were ignored.",
+  "about": "Cases both copies of the rules answer alike: workbench_sync.ops (tests/test_ops.py) and the page's lib/sync/ops.ts (asset-workbench tests/ui/unit/sync_ops.test.ts). Each: before, ops, after, and how many were ignored.",
   "collections": ["items", "edges"],
   "cases": [
     {

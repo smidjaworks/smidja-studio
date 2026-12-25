@@ -2,7 +2,7 @@
 table (DataTable) beside the tiles, sorted by its headings with the sort menu following, walked and
 selected with the tiles' keys, its columns what show… ticks, the layout's groups as heading rows;
 and the pane beside the list, which says what the one in focus is or what several share, folded
-with I. The table's sort model (lib/table_sort.ts) is checked on its own first."""
+with I. How a table sorts (lib/table_sort.ts) is checked in tests/ui/unit/table_sort.test.ts."""
 
 from __future__ import annotations
 
@@ -12,19 +12,6 @@ from conftest import get_json
 from playwright.sync_api import expect
 
 from e2e.conftest import eventually, open_assets, rendered
-
-SORT_JS = """() => import("/lib/table_sort.js").then((m) => {
-  const rows = [{ n: 10 }, { n: null }, { n: 2 }, { n: "" }, { n: 2, second: true }, { n: 33 }];
-  const up = m.sortedRows(rows, (r) => r.n, "ascending");
-  const down = m.sortedRows(rows, (r) => r.n, "descending");
-  return {
-    up: up.map((r) => r.n), upTie: up.findIndex((r) => r.second), down: down.map((r) => r.n),
-    first: m.nextSort(null, "seed"), again: m.nextSort({ column: "seed", direction: "ascending" }, "seed"),
-    other: m.nextSort({ column: "seed", direction: "descending" }, "size", "descending"),
-    aria: [m.ariaSortOf({ column: "seed", direction: "descending" }, "seed"), m.ariaSortOf(null, "seed")],
-    words: m.sortedRows(["b10", "B2", "a"], (r) => r, "ascending"),
-  };
-})"""
 
 
 def _details(page):
@@ -44,19 +31,6 @@ def _seeds(page) -> list[int]:
 
 def _pane(page):
     return page.get_by_role("complementary", name="details pane")
-
-
-def test_the_sort_model_orders_rows_and_turns_a_heading_around(workbench, page):
-    page.goto(workbench.base + "/#/assets")
-    got = page.evaluate(SORT_JS)
-    assert got["up"] == [2, 2, 10, 33, None, ""]  # numbers as numbers, none last
-    assert got["upTie"] == 1  # equal values keep their order
-    assert got["down"] == [33, 10, 2, 2, None, ""]  # none last whichever way
-    assert got["first"] == {"column": "seed", "direction": "ascending"}
-    assert got["again"] == {"column": "seed", "direction": "descending"}
-    assert got["other"] == {"column": "size", "direction": "descending"}
-    assert got["aria"] == ["descending", "none"]
-    assert got["words"] == ["a", "B2", "b10"]
 
 
 def test_the_details_view_is_a_table_of_the_same_rows_and_is_remembered(workbench, page):

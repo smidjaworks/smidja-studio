@@ -13,7 +13,10 @@ export function median(values: number[]): number {
   const sorted = values.filter((value) => value > 0).sort((a, b) => a - b);
   if (!sorted.length) return 0;
   const mid = sorted.length >> 1;
-  return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+  if (sorted.length % 2) return sorted[mid];
+  // A half goes to the even number, as frame-sizer's median_height rounds it.
+  const between = (sorted[mid - 1] + sorted[mid]) / 2;
+  return Number.isInteger(between) ? between : 2 * Math.round(between / 2);
 }
 
 // A drift as a signed whole percent: "−31%", "+16%".
