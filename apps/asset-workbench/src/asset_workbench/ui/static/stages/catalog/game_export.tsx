@@ -76,6 +76,8 @@ const SHEET_WRITES: Record<string, string> = {
 };
 // What an engine writes, for the hint under the chips.
 const sheetWrites = (id: string): string => (SHEET_WRITES[id] ? tw(SHEET_WRITES[id]) : "");
+// Which folder of the game's to choose, where any other would take the files and show nothing.
+const folderHint = (id: string): string | null => (id === "unity" ? t("A folder under the project's Assets/: Unity imports nothing outside it.") : null);
 // A list's choices with their words in the page's language.
 const inWords = (list: Choice[]): Segment[] => list.map(([id, label]) => [id, tw(label)]);
 const DEFAULTS: Options = {
@@ -181,7 +183,7 @@ function GameSide({ exporting }: { exporting: Exporting }): JSX.Element {
         <ChipGroup className="handoff-choices" label={t("engine")} value={options.engine} options={inWords(engines)} onChange={(engine) => set({ engine: engine as Options["engine"] })} />
         <span class="hint">{sheetWrites(options.engine)}</span>
       </Captioned>
-      <FolderField folder={where} label={t("game folder")} />
+      <FolderField folder={where} label={t("game folder")} hint={folderHint(options.engine)} />
       <ChangedField exporting={exporting} />
       <Captioned label={t("also")}>
         <Check label={t("frame data: pivots, boxes, points")} checked={options.frame_data}

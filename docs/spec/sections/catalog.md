@@ -603,7 +603,8 @@ held back with how to export it anyway. *in the game* is the plan's `write` for 
 list would, under the filter it names. The second tab is the manifest the export keeps. The right
 column (320), in the order it is decided: engine (those that write sheets, from
 `GET /levels/engines.json?writes=sheet`: Godot, Unity; then plain), as chips captioned *engine*, the
-chosen one's hint saying what it writes (*each sheet as a SpriteFrames resource*), game folder,
+chosen one's hint saying what it writes (*each sheet as a SpriteFrames resource*), game folder (for Unity with the hint that it is one under
+the project's `Assets/`),
 *files changed since the workbench wrote them* (only while some are, `ConflictChoice`, with how
 many), *also*: frame data (pivots, boxes, points) and an `assets.json` manifest; under *more*
 (`MoreFold`, its line the pattern): the id pattern

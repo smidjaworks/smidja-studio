@@ -143,10 +143,7 @@ LevelEngine:
   properties:
     name: {type: string, description: "What the API calls it (LevelWriteBody.engine)."}
     label: {type: string, description: "What a person reads; a proper name, not translated."}
-    project:
-      type: boolean
-      description: The game folder must be the engine's project (Godot's holds project.godot); else any folder that is there.
-  required: [name, label, project]
+  required: [name, label]
 
 LevelSaved:
   allOf:

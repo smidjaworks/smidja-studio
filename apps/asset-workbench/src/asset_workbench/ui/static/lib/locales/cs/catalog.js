@@ -132,6 +132,7 @@ export default {
   "files": "soubory",
   "files changed since the workbench wrote them": "soubory změněné od chvíle, kdy je workbench zapsal",
   "each sheet as a SpriteFrames resource": "každý list jako zdroj SpriteFrames",
+  "A folder under the project's Assets/: Unity imports nothing outside it.": "Složka uvnitř Assets/ projektu: nic mimo ni Unity neimportuje.",
   "each sheet with the .png.meta Unity slices it by": "každý list s .png.meta, podle kterého ho Unity rozřeže",
   "the sheets and their atlas JSON, for any engine": "listy a jejich JSON atlasu, pro jakýkoli engine",
   "a page to read, a table for each group": "stránka ke čtení, tabulka pro každou skupinu",

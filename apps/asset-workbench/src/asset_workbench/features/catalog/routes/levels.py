@@ -171,7 +171,7 @@ def engines(writes: Literal["level", "sheet"] = "level") -> list[dict]:
     """The engines that write ``writes`` (a level, or a game export's sheets), as the export
     dialogs offer them. The game export adds ``plain`` (no engine's file) itself."""
     return [
-        {key: entry[key] for key in ("name", "label", "project")}
+        {key: entry[key] for key in ("name", "label")}
         for entry in engine_list()
         if writes in entry["writes"]
     ]
