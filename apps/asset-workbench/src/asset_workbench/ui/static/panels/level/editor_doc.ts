@@ -3,10 +3,10 @@
 // which are its background's (saved as that background).
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
-import { useAnswer, useDebounced, useInOrder } from "../../lib/hooks.js";
+import { useAnswer, useDebounced, useInOrder, useLatestAsk } from "../../lib/hooks.js";
 import { createHistory } from "../../lib/history.js";
 import { indexById } from "../../lib/collections.js";
-import { useBanner } from "../../ui/banner.js";
+import { goneOr, useBanner } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
 import type { Layer, Level, LevelPatch, LevelView, Slot, Sprite } from "./model.js";
 import { errorText, t } from "../../lib/i18n.js";
@@ -42,16 +42,19 @@ function useStore(areaId: string, setSaved: (state: SaveState) => void, setWritt
   const showBanner = useBanner();
   // One save at a time, in the order made: a slow save cannot land after the one that followed it.
   const inOrder = useInOrder();
-  return useDebounced((next: Level) => {
+  // Only the last change's save says how it stands: an earlier one answers while that one waits.
+  const begin = useLatestAsk();
+  const send = useDebounced((next: Level, isLatest: () => boolean) => {
     const { id, area_id, created, updated, ...rest } = next;
     inOrder(() => api.levels.save({ area_id: areaId, ...rest, props: (rest.props || []).map(({ draw, ...kept }) => kept) }))
       .then((answer) => {
-        setSaved("saved");
+        if (isLatest()) setSaved("saved");
         if (answer.exported) setWritten(answer.exported);
         if (answer.exported && "error" in answer.exported) showBanner.warn(t("not written to Godot: {why}", { why: errorText(answer.exported.error) }));
       })
-      .catch((error) => { setSaved("not saved"); showBanner.error(error); });
+      .catch((error) => { if (isLatest()) setSaved("not saved"); showBanner.error(error); });
   }, 500);
+  return (next: Level): void => { setSaved("saving…"); send(next, begin()); };
 }
 
 // The steps back and forward (lib/history.ts). `remember(before)` keeps a step; with `merge`,
@@ -72,10 +75,11 @@ function useLevelHistory() {
   return { history, remember, travel };
 }
 
-export function useLevelDoc(areaId: string, version: number) {
+export function useLevelDoc(areaId: string, version: number, onBack: () => void) {
   const showBanner = useBanner();
   const [fresh, setFresh] = useState(0); // a split placed: read the level again
-  const [data] = useAnswer(() => api.levels.level(areaId), [areaId, version, fresh], { onError: (e) => showBanner.error(e) });
+  const asked = useAnswer(() => api.levels.level(areaId), [areaId, version, fresh], goneOr(showBanner, onBack));
+  const data = asked.answer;
   const [level, setLevel] = useState<Level | null>(null);
   const [layers, setLayers] = useState<Layer[]>([]);
   const [saved, setSaved] = useState<SaveState>("saved");
@@ -87,7 +91,7 @@ export function useLevelDoc(areaId: string, version: number) {
   const known = slotsById(data);
   const store = useStore(areaId, setSaved, setWritten);
   const { history, remember, travel } = useLevelHistory();
-  const keep = (next: Level): void => { latest.current = next; setLevel(next); setSaved("saving…"); store(next); };
+  const keep = (next: Level): void => { latest.current = next; setLevel(next); store(next); };
   const step = (move: (present: Level) => Level | undefined): void => { const next = travel(move, latest.current as Level); if (next) keep(next); }; // a step needs a level
   // A change to the level as it is now (an answer that comes late builds on what came before it),
   // kept as a step back and saved.
@@ -98,7 +102,7 @@ export function useLevelDoc(areaId: string, version: number) {
     keep({ ...now, ...patch });
   };
   return {
-    data, level, setLevel, layers, setLayers, saved, setSaved, written, setWritten, latest, store, remember, change,
+    data, problem: asked.error, retry: asked.reload, level, setLevel, layers, setLayers, saved, written, setWritten, latest, store, remember, change,
     canUndo: history.canUndo, canRedo: history.canRedo, undo: () => step(history.undo), redo: () => step(history.redo),
     reread: () => setFresh((count) => count + 1),
     slots: data ? data.slots : [], slotOf: (id: string | null): Slot | null => (id ? known.get(id) || null : null),

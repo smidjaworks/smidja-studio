@@ -62,7 +62,6 @@ function useStoryMap({ version, current, onChanged }: StoryMapProps) {
     placeOf: (id) => places.get(id) as Place,
     node: { w: NODE_W, h: NODE_H },
     pad: { x: GAP_X, y: LANE_PAD },
-    ready: map !== null,
     onMoved: (id, x, y) => api.story.quests.save({ id, map_x: x, map_y: y }).then(() => onChanged()).catch((e) => showBanner.error(e)),
     onPick: pickOrTie,
     onClear: () => { setPicked(null); setRelating(false); },
@@ -113,7 +112,7 @@ export function StoryMap(props: StoryMapProps): JSX.Element {
   const state = useStoryMap(props);
   const { map, nodes, isRelating, plane } = state;
   // Opened, the map shows everything once; after that the view is the person's.
-  useFitOnce(map !== null, plane.fit);
+  useFitOnce(nodes.length > 0, plane.fit);
   const tidy = () => Promise.all(nodes.filter((quest) => quest.map_x != null || quest.map_y != null)
     .map((quest) => api.story.quests.save({ id: quest.id, map_x: null, map_y: null })))
     .then(() => { props.onChanged(); showBanner.done(t("laid the lanes out again")); }).catch((e) => showBanner.error(e));

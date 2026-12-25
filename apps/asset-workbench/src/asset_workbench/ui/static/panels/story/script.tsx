@@ -1,7 +1,7 @@
 // A dialog's script (dialog.tsx): a column of rows, one line each, drawn by its kind, and the
 // field a row turns into when clicked. Enter keeps the text and opens a new row under it, Escape
-// leaves it, leaving the field keeps a change. The row at the foot adds lines at the end; × on a
-// row takes it out.
+// leaves it, leaving the field keeps a change; a line that is refused stays in its field. The row at
+// the foot adds lines at the end; × on a row takes it out.
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
@@ -17,25 +17,39 @@ import type { DialogLine, DialogView } from "./model.js";
 const WHAT: Record<string, () => string> = { background: () => t("background"), music: () => t("music"), sound: () => t("sound") };
 const NEW_LINE_HINT = (): string => t("Name: words · ♪ ▣ 🔊 · ‣ · == · → · ends");
 
-type LineInputProps = { value: string; label: string; placeholder?: string; onKeep: (text: string) => void; onLeave: () => void; autoFocus?: boolean };
+// Keeps a row's text, answering whether it was; `goesOn` (Enter) opens a new row under it.
+type KeepText = (text: string, goesOn: boolean) => Promise<boolean>;
+type LineInputProps = { value: string; label: string; placeholder?: string; onKeep: KeepText; onLeave: () => void; autoFocus?: boolean };
 
 // A row's text as it is written (the grammar), kept with Enter or on leaving, left with Escape.
 function LineInput({ value, label, placeholder, onKeep, onLeave, autoFocus = true }: LineInputProps): JSX.Element {
   const [text, setText] = useState(value);
   const box = useRef<HTMLInputElement | null>(null);
-  // Enter kept the text already: the blur that follows must not keep it again.
-  const isKept = useRef(false);
+  // The text was sent, and neither refused nor typed over since: a blur or another Enter sends nothing.
+  const isSent = useRef(false);
+  const isLeft = useRef(false); // Escape: the blur that follows keeps nothing
   useEffect(() => { if (autoFocus) box.current?.focus(); }, []);
-  const handleEnter = (): void => { const clean = text.trim(); if (!clean) return; isKept.current = true; onKeep(clean); setText(""); };
+  // A new row's field is free for the next line at once; a refused text comes back into it.
+  const keep = (clean: string, goesOn: boolean): void => {
+    isSent.current = true;
+    if (!value) setText("");
+    onKeep(clean, goesOn).then((isKept) => {
+      if (isKept) return;
+      isSent.current = false;
+      setText((now) => now || clean);
+    });
+  };
+  const handleInput = (typed: string): void => { isSent.current = false; isLeft.current = false; setText(typed); };
+  const handleEnter = (): void => { const clean = text.trim(); if (clean && !isSent.current) keep(clean, true); };
   const handleBlur = (): void => {
-    if (isKept.current) { isKept.current = false; return; }
+    if (isLeft.current || isSent.current) { isLeft.current = false; return; }
     const clean = text.trim();
-    if (clean && clean !== value) onKeep(clean);
+    if (clean && clean !== value) keep(clean, false);
     else onLeave();
   };
   return <TextField bare={true} className="script-input mono" label={label} value={text} placeholder={placeholder} inputRef={box} maxLength={2200}
-    onInput={(e) => setText(e.currentTarget.value)} onEnter={handleEnter}
-    onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); isKept.current = true; onLeave(); } }} onBlur={handleBlur} />;
+    onInput={(e) => handleInput(e.currentTarget.value)} onEnter={handleEnter}
+    onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); isLeft.current = true; onLeave(); } }} onBlur={handleBlur} />;
 }
 
 type LineBodyProps = { line: DialogLine; owed: JSX.Element[]; dialogs: DialogView["dialogs"]; onOpenDialog: (id: string) => void };
@@ -74,7 +88,7 @@ type RowProps = {
   isEditing: boolean;
   dialogs: DialogView["dialogs"];
   onEdit: () => void;
-  onKeep: (text: string) => void;
+  onKeep: KeepText;
   onLeave: () => void;
   onRemove: () => void;
   onOpenDialog: (id: string) => void;
@@ -96,7 +110,7 @@ function Row({ line, isLit, isEditing, onEdit, onKeep, onLeave, onRemove, onOpen
 }
 
 // A row for a new line: after another (opened by Enter), or at the foot.
-function NewRow({ label, autoFocus, onKeep, onLeave }: { label: string; autoFocus?: boolean; onKeep: (text: string) => void; onLeave: () => void }): JSX.Element {
+function NewRow({ label, autoFocus, onKeep, onLeave }: { label: string; autoFocus?: boolean; onKeep: KeepText; onLeave: () => void }): JSX.Element {
   return (
     <div class="script-row new" role="listitem" aria-label={t("a new line")}><span class="script-n mono hint">+</span><span class="script-body">
       <LineInput value="" autoFocus={autoFocus} label={label} placeholder={NEW_LINE_HINT()} onKeep={onKeep} onLeave={onLeave} /></span></div>
@@ -110,10 +124,10 @@ type ScriptProps = {
   editing: string | null;
   adding: { after: string } | null;
   onEdit: (line: DialogLine) => void;
-  onKeep: (line: DialogLine, text: string) => void;
+  onKeep: (line: DialogLine, text: string, goesOn: boolean) => Promise<boolean>;
   onLeave: () => void;
   onRemove: (line: DialogLine) => void;
-  onAdd: (text: string, after: string | null) => void;
+  onAdd: (text: string, after: string | null, goesOn: boolean) => Promise<boolean>;
   onStopAdding: () => void;
   onOpenDialog: (id: string) => void;
 };
@@ -124,11 +138,11 @@ export function Script({ data, blocks, picked, editing, adding, onEdit, onKeep, 
       {data.lines.length === 0 && !adding && <EmptyState inline icon={IconQuote} title={t("no lines yet")}>{t("Write the first line below: a name, a colon, the words. ♪ ▣ 🔊 change the music, the background or play a sound; ‣ is a choice, == a label, → a jump, ends the end.")}</EmptyState>}
       {data.lines.map((line) => <div key={line.id}>
         <Row line={line} isLit={!!picked && blocks.get(line.id) === picked} isEditing={editing === line.id} dialogs={data.dialogs}
-          onEdit={() => onEdit(line)} onKeep={(text) => onKeep(line, text)} onLeave={onLeave} onRemove={() => onRemove(line)} onOpenDialog={onOpenDialog} />
+          onEdit={() => onEdit(line)} onKeep={(text, goesOn) => onKeep(line, text, goesOn)} onLeave={onLeave} onRemove={() => onRemove(line)} onOpenDialog={onOpenDialog} />
         {adding && adding.after === line.id && <NewRow label={t("a new line after line {n}", { n: line.position + 1 })}
-          onKeep={(text) => onAdd(text, line.id)} onLeave={onStopAdding} />}
+          onKeep={(text, goesOn) => onAdd(text, line.id, goesOn)} onLeave={onStopAdding} />}
       </div>)}
-      {!adding && <NewRow autoFocus={data.lines.length === 0} label={t("a new line")} onKeep={(text) => onAdd(text, null)} onLeave={() => {}} />}
+      {!adding && <NewRow autoFocus={data.lines.length === 0} label={t("a new line")} onKeep={(text, goesOn) => onAdd(text, null, goesOn)} onLeave={() => {}} />}
       <span class="hint script-hint">{t("a name and a colon adds a line · (expression) [cue] after the name · ♪ ▣ 🔊 a state change · ‣ a choice, → where it goes, if … its condition · == a label · → a jump · ends · gives …")}</span>
     </div>
   );

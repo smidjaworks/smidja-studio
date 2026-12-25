@@ -12,7 +12,7 @@ import * as api from "../../lib/api.js";
 import { clamp } from "../../lib/format.js";
 import { loadVector, storeVector } from "../../lib/vectors.js";
 import type { Entity, Op, Shape } from "../../lib/sync/ops.js";
-import { CLIENT, nextSeq } from "../../lib/sync/stream.js";
+import { CLIENT_ELSEWHERE, nextSeq } from "../../lib/sync/stream.js";
 import type { Kept, Wire } from "../../lib/sync/synced_doc.js";
 import { newId } from "./model.js";
 import type { BoardDoc, BoardItem, InkItem, Pen, Point, Stroke } from "./model.js";
@@ -73,9 +73,10 @@ export const boardWire = (id: string): Wire<BoardDoc> => ({
     .then(keptOf),
 });
 
-// Changes to a board not shown (things moved or copied there, or put back), as their own batch.
+// Changes to a board not shown (things moved or copied there, or put back, a late answer), as their
+// own batch and their own writer's, so the board shown again by then hears them.
 export const changeBoard = (id: string, ops: ReadonlyArray<Op>, local: BoardDoc): Promise<BoardDoc> => wireOps(ops, local)
-  .then((sent) => api.board.change(id, { v: 1, client: CLIENT, seq: nextSeq(), ops: sent } as BodyOf<"changeBoardById">))
+  .then((sent) => api.board.change(id, { v: 1, client: CLIENT_ELSEWHERE, seq: nextSeq(), ops: sent } as BodyOf<"changeBoardById">))
   .then(keptOf).then((kept) => kept.doc);
 
 // ---- strokes into drawings ----
@@ -201,36 +202,76 @@ function toSegment(points: ReadonlyArray<number>, i: number, x: number, y: numbe
   return Math.hypot(ax + u * dx - x, ay + u * dy - y);
 }
 
-// The runs of a stroke's points out of the eraser's reach, each a stroke of its own (4 numbers at least).
-function cutOut(stroke: Stroke, isHit: (i: number) => boolean): Stroke[] {
+type Reach = { x: number; y: number; r: number };
+
+// A shorter bite than this (in the drawing's units) is none: a cut's own end, a tenth inside the reach.
+const BITE_MIN = 0.3;
+
+// The part of the segment from point i to point i + 1 inside the eraser's reach, as two places
+// along it (0 its start, 1 its end), or null.
+function biteOf(points: ReadonlyArray<number>, i: number, reach: Reach): [number, number] | null {
+  const ax = points[i] - reach.x, ay = points[i + 1] - reach.y;
+  const dx = points[i + 2] - points[i], dy = points[i + 3] - points[i + 1];
+  const len = dx * dx + dy * dy;
+  const off = ax * ax + ay * ay - reach.r * reach.r;
+  if (!len) return off <= 0 ? [0, 1] : null;
+  const along = ax * dx + ay * dy;
+  const inner = along * along - len * off;
+  if (inner <= 0) return null;
+  const from = clamp((-along - Math.sqrt(inner)) / len, 0, 1), to = clamp((-along + Math.sqrt(inner)) / len, 0, 1);
+  return to > from ? [from, to] : null;
+}
+
+// The stroke's pieces out of the eraser's reach, each a stroke of its own: a segment is split where
+// it enters and leaves the reach, so a straight line of two points is cut like a dense one. Null
+// when nothing of it is in reach.
+function cutOut(stroke: Stroke, reach: Reach): Stroke[] | null {
+  const { points, pressure } = stroke;
+  if (points.length < 4) return Math.hypot(points[0] - reach.x, points[1] - reach.y) <= reach.r ? [] : null;
   const out: Stroke[] = [];
-  let run: number[] = [], press: number[] = [];
-  const flush = () => {
-    if (run.length >= 4) out.push({ ...stroke, points: run, ...(stroke.pressure ? { pressure: press } : {}) });
+  let run: number[] = [], press: number[] = [], bitten = 0;
+  const put = (i: number, at: number): void => {
+    run.push(tenth(points[i] + (points[i + 2] - points[i]) * at), tenth(points[i + 1] + (points[i + 3] - points[i + 1]) * at));
+    if (pressure) press.push(Math.round((pressure[i / 2] + (pressure[i / 2 + 1] - pressure[i / 2]) * at) * 100) / 100);
+  };
+  const flush = (): void => {
+    const isDot = run.length === 4 && run[0] === run[2] && run[1] === run[3];
+    if (run.length >= 4 && !isDot) out.push({ ...stroke, points: run, ...(pressure ? { pressure: press } : {}) });
     run = []; press = [];
   };
-  for (let i = 0; i < stroke.points.length; i += 2) {
-    if (isHit(i)) flush();
-    else { run.push(stroke.points[i], stroke.points[i + 1]); if (stroke.pressure) press.push(stroke.pressure[i / 2]); }
+  for (let i = 0; i + 2 < points.length; i += 2) {
+    const bite = biteOf(points, i, reach);
+    if (!run.length && !(bite && bite[0] === 0)) put(i, 0);
+    if (!bite) { put(i, 1); continue; }
+    const [from, to] = bite;
+    const length = Math.hypot(points[i + 2] - points[i], points[i + 3] - points[i + 1]);
+    bitten += length ? (to - from) * length : BITE_MIN;
+    if (from > 0) put(i, from);
+    flush();
+    if (to < 1) { put(i, to); put(i, 1); }
   }
   flush();
-  return out;
+  return bitten < BITE_MIN ? null : out;
 }
 
 // A drawing's strokes with what the eraser at (lx, ly) in its own box, reaching `r` on the board,
-// takes off; null when it touches none.
+// takes off; null when it takes off nothing.
 function erased(it: InkItem, lx: number, ly: number, r: number, cut: boolean): Stroke[] | null {
   const scale = Math.min(it.w / it.vw, it.h / it.vh);
   const strokes: Stroke[] = [];
   let isTouched = false;
   for (const stroke of it.strokes) {
     const reach = r / scale + stroke.size / 2;
+    if (cut) {
+      const parts = cutOut(stroke, { x: lx, y: ly, r: reach });
+      if (parts) isTouched = true;
+      strokes.push(...(parts ?? [stroke]));
+      continue;
+    }
     const isHit = (i: number) => Math.hypot(stroke.points[i] - lx, stroke.points[i + 1] - ly) <= reach;
     const touches = stroke.points.some((_, i) => i % 2 === 0
       && (isHit(i) || (i + 2 < stroke.points.length && toSegment(stroke.points, i, lx, ly) <= reach)));
-    if (!touches) { strokes.push(stroke); continue; }
-    isTouched = true;
-    if (cut) strokes.push(...cutOut(stroke, isHit));
+    if (touches) isTouched = true; else strokes.push(stroke);
   }
   return isTouched ? strokes : null;
 }
@@ -239,7 +280,7 @@ const beyond = (it: BoardItem, p: Point, r: number): boolean =>
   p.x < it.x - r || p.x > it.x + it.w + r || p.y < it.y - r || p.y > it.y + it.h + r;
 
 // The drawings with what the eraser at `p` (board units, `r` its reach) touches taken off: a whole
-// stroke, or with `cut` only the points in reach, the stroke left in pieces. A drawing left with no
+// stroke, or with `cut` only what of it is in reach, the stroke left in pieces. A drawing left with no
 // strokes goes. Answers the items, or the same array when nothing was touched.
 export function erase(items: BoardItem[], p: Point, r: number, cut: boolean): BoardItem[] {
   let isChanged = false;

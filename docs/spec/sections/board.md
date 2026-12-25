@@ -233,7 +233,7 @@ it into characters, prompts and palettes).
     4000 numbers is cut in overlapping pieces; a drawing of 500 strokes is followed by another; past
     the board's 400 000 numbers of ink a warning says so and nothing is drawn. Each stroke is one
     undo step. The eraser (8 screen px, sampled along the drag) takes a stroke off whole, or with alt
-    only its points in reach, leaving pieces; a drawing with none left goes, with its relations; one
+    only what of it is in reach (a line is split where the eraser enters and leaves it), leaving pieces; a drawing with none left goes, with its relations; one
     sweep is one undo step. Putting the pen down leaves the drawing last drawn into selected.
     A drawing is drawn as an SVG of its strokes in `vw` × `vh` stretched to its frame (smoothed
     through midpoints; a highlighter at 35%, butt ends, under the rest; with pressure a segment per
@@ -372,7 +372,7 @@ it into characters, prompts and palettes).
     tab. The hand-off then says *N prompts wait in generate →*, *from M groups*.
     The dialog does not hold the window: closed while the writer works (*close*), it goes on, the
     jobs pill holds it (*see the prompts…*) and a toast says when it is ready. The link lands on
-    the group either way; the tab is opened only when the dialog was still open, and opened again
+    the group either way, also when the board was left meanwhile (`changeKept` in `board_doc.ts`); the tab is opened only when the dialog was still open, and opened again
     it says what was written (*close*, *open in generate →*). Closed while nothing runs, it is forgotten.
   - *palette for generate*: the swatches' colours (else up to four pictures' main colours) become
     the active tab's palette, switched on; its other choices (in the words, as a picture, snapped)
@@ -439,7 +439,8 @@ it into characters, prompts and palettes).
   compose row at the right, the list keeping its height). The pin is kept for every game (pref
   `board.chat.pinned`); the sheet is closed on each visit, as the history rail's drawer is. ×
   closes the sheet and unpins the band. The sheet opens upwards from its own foot, a short rise and a fade (`chat-rise`; `chat-sink` going), never over the dock. Opening the sheet puts the focus in its line. The chat is
-  read each time it shows; closed mid-turn and opened again it still takes the turn's answer, and
+  read each time it shows; closed mid-turn and opened again it still takes the turn's answer, also
+  when another board or another place was opened meanwhile (its calls and its stop are there again), and
   the unsent line and its *web* chip are kept through a close or a pin. The person writes a line
   (Enter sends, shift+Enter a new line); the writer's model (settings › LLM) reads the
   board and changes it with the agent tools (`docs/spec/agent-tools.md`), a row per call as it is
@@ -455,7 +456,9 @@ it into characters, prompts and palettes).
   reloads) mid-turn cancels it, the model's request too: what it did is kept, marked stopped. The head holds *ask first*
   (kept per board) and *clear…*, which asks first (a `RemoveDialog`: the messages go, the board
   stays). While a turn runs or a change of the chat is on its way (ask first, the model, clear,
-  apply, discard) those controls wait. With *ask first* on, a turn proposes: its changes are drawn on the
+  apply, discard) those controls wait. A line refused before its turn began (no search key, no
+  usable model) goes back into the field. The model and *ask first* changed while a proposal waits
+  leave its ticks as they are. With *ask first* on, a turn proposes: its changes are drawn on the
   canvas faint and dashed (`.proposed`, not to be touched) and listed as ticked rows; unticking
   one unticks those that need it, *apply N changes* sends the ticked ones, each its own undo,
   *discard* none; a new turn discards a proposal still waiting. A change the board refuses stops
@@ -588,11 +591,13 @@ it into characters, prompts and palettes).
   change. Another window, a script or an agent changes a board the same way, and the page hears it
   on `/sync/stream`: it lands as one undo step, its things ringed a moment (`.bd-item.changed`),
   with a keyed info toast *N things changed elsewhere* · *undo*, whose count rises while a burst
-  goes on (2 s). While the server does not answer, the head says *offline · kept, retrying*
-  (`.bd-saved.offline`), a warn toast offers *retry now* after 3 s, and the change is kept in
-  localStorage for a reload. A board removed in another window gives way to the active one with a
+  goes on (2 s). What this page puts on a board it does not show (a send, a late describe) is heard the
+  same way by the board opened again meanwhile. While the server does not answer, the head says *offline · kept, retrying*
+  (`.bd-saved.offline`), a warn toast offers *retry now* after 3 s, and every change not
+  sent yet is kept in localStorage for a reload. After a change the server refused, an export says it
+  was not exported and why. A board removed in another window gives way to the active one with a
   warn toast *bring it back*; a tab added or renamed there shows here. Undo is the page's own (100
-  steps, not kept across reloads). The view (offset and zoom) is a preference per board, `board.view` for the first and
+  steps, not kept across reloads); a name or a relation's words typed in one go are one step. The view (offset and zoom) is a preference per board, `board.view` for the first and
   `board.view.<id>` for another.
 
 ## Export
@@ -750,8 +755,8 @@ saved from. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
 An item's kind is one entry in `KINDS` (`panels/board/kinds.tsx`) and one `@kind` record in
 `board.py`: what it keeps (the cleaner), `name_of` (as the page's `nameOf` says it), its `line` for
 a model (the board chat and the agent tools), its `markdown` block, and whether it is `pictured` (a
-file the zip and the exports carry) or a `container`. Outside these two, nothing asks what kind a
-thing is; `tests/core/test_board_kinds.py` holds that both know the same kinds. The entry holds what the place
+file the zip and the exports carry) or a `container`. Outside these two, only code about one
+kind alone (a drawing's strokes, a character's card, a swatch's colours) asks what kind a thing is; `tests/core/test_board_kinds.py` holds that both know the same kinds. The entry holds what the place
 needs of it: its flags (`container`: holds things and is drawn behind them, a group; `named`;
 `nameFixed`, its name is not the board's to change, a character's card; `plays(item)`, whether it plays on the board's clock, so the head's *animate* is drawn;
 `writes`; `opens`, changed in a sheet of its own, a swatch; `draws`, drawn into with the pen, a drawing; `keepsShape`; `tall(item)`, how high it is when its height is its content's, a character's card: its `h` follows and its handle changes its width only; `reads`, what make… takes from it; `readsAs(item)`, the things make… reads in its place, a character's card), `create`, `nameOf`, the `Body` drawn in

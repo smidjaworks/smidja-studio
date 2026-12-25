@@ -20,6 +20,10 @@ export type Listener = (event: SyncEvent) => void;
 // This page load, as a writer: the server tells its own changes back with it, so they are known.
 export const CLIENT = "page-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
+// The same page as the writer of a document it does not show: a page that opened the document
+// meanwhile hears the change as any other writer's, instead of taking it for one it holds.
+export const CLIENT_ELSEWHERE = CLIENT + "-elsewhere";
+
 // The page load's count of batches, for every document it writes: the server answers a batch it
 // has seen (this client, this seq) without applying it again, so a seq is never used twice.
 let lastSeq = 0;

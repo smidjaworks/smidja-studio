@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 
 import pytest
+from conftest import post_json
 from playwright.sync_api import expect
 
 REFUSED = json.dumps(
@@ -45,3 +46,54 @@ def test_the_board_says_it_could_not_read_the_boards(workbench, page):
     failed.get_by_role("button", name="try again").click()
     expect(failed).to_have_count(0)
     expect(page.locator(".bd-place")).to_be_visible()
+
+
+@pytest.mark.allow_problems
+def test_a_quest_and_its_dialog_say_they_could_not_be_read_and_are_read_again(workbench, page):
+    _, quest = post_json(workbench.base, "/story/quests/save", {"name": "the miller's key"})
+    _, step = post_json(
+        workbench.base, "/story/steps/save", {"quest_id": quest["id"], "goal": "talk to the miller"}
+    )
+    page.route("**/story/quest.json*", _refuse)
+    page.goto(workbench.base + f"/#/story?quest={quest['id']}")
+    _failed_then_read(page, "the quest could not be read", "**/story/quest.json*")
+    card = page.locator(".story-card")
+    expect(card).to_contain_text("talk to the miller")
+
+    page.route("**/story/dialog.json*", _refuse)
+    card.get_by_role("row", name="talk to the miller").click()
+    page.get_by_role("region", name="step 1").get_by_role("button", name="write one…").click()
+    _failed_then_read(page, "the dialog could not be read", "**/story/dialog.json*")
+    expect(page.get_by_text("no lines yet")).to_be_visible()
+
+
+@pytest.mark.allow_problems
+def test_a_level_says_it_could_not_be_read_and_one_that_is_gone_goes_back(workbench, page):
+    _, made = post_json(
+        workbench.base, "/levels/new", {"name": "Moss Cave", "w": 640, "h": 320, "tile": 32}
+    )
+    page.route("**/levels/level.json*", _refuse)
+    page.goto(workbench.base + f"/#/levels?level={made['area_id']}")
+    _failed_then_read(page, "the level could not be read", "**/levels/level.json*")
+    expect(page.locator(".lv-title")).to_have_text("Moss Cave")
+
+    gone = {"code": "catalog.area_missing", "message": "no such area", "params": {}}
+    page.route(
+        "**/levels/level.json*",
+        lambda route: route.fulfill(
+            status=404, content_type="application/json", body=json.dumps(gone)
+        ),
+    )
+    page.reload()
+    expect(page.locator(".toast.error")).to_be_visible()
+    expect(page.locator(".lv-card")).to_contain_text("Moss Cave")
+
+
+def _failed_then_read(page, words, route):
+    """The refused first read is said in place with its reason, no toast; *try again* reads it."""
+    failed = page.get_by_role("alert").filter(has_text=words)
+    expect(failed).to_contain_text("the catalog file is locked")
+    expect(page.locator(".toast.error")).to_have_count(0)
+    page.unroute(route)
+    failed.get_by_role("button", name="try again").click()
+    expect(failed).to_have_count(0)

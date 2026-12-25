@@ -13,7 +13,7 @@
 //   <defs><ArrowMarker id="story-arrow" /></defs>   (then marker-end="url(#story-arrow)")
 //   <PlaneButtons onTidy={tidy} canTidy={…} onFit={plane.fit} />
 //   <PlanePop name={…} place={at(id)} nodeWidth={NODE_W} onClose={…}>…</PlanePop>
-//   useFitOnce(map !== null, plane.fit);
+//   useFitOnce(nodes.length > 0, plane.fit);
 
 import type { JSX } from "preact";
 import { useEffect, useRef } from "../vendor/hooks.module.js";

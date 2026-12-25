@@ -17,7 +17,7 @@ import type { JSX } from "preact";
 import { useElementSize } from "../../lib/hooks.js";
 import { ContextMenu } from "../../ui/menus.js";
 import { IconLevel } from "../../ui/icons.js";
-import { EmptyState, Loading } from "../../ui/empty.js";
+import { CouldNotLoad, EmptyState, Loading } from "../../ui/empty.js";
 import { LevelCanvas } from "./canvas.js";
 import { ScreenStrip } from "./canvas_parts.js";
 import type { Paint, Player } from "./canvas.js";
@@ -83,7 +83,7 @@ function LevelStage({ editor, level, paint, zoom, tileImage }: StageProps): JSX.
           const current = now as Level; // a drag needs a level
           return { ...current, [listOf(kind)]: patched(itemsOf(current, kind), index, { x, y }) };
         })}
-        onDone={() => { doc.setSaved("saving…"); doc.store(doc.latest.current as Level); }} />
+        onDone={() => doc.store(doc.latest.current as Level)} />
       {isEmpty && !isPlaying && <EmptyState className="lv-empty" icon={IconLevel} title={t("an empty level")}>{t("Right-click it to add a background layer, a character or a prop where you pressed, or use + add at the foot of the list.")}</EmptyState>}
     </div>
   );
@@ -126,10 +126,13 @@ function EditorDialogs({ editor, areaId, level }: { editor: EditorState; areaId:
 type LevelEditorProps = { areaId: string; version: number; onBack: () => void };
 
 export function LevelEditor({ areaId, version, onBack }: LevelEditorProps): JSX.Element {
-  const editor = useEditor(areaId, version);
+  const editor = useEditor(areaId, version, onBack);
   const { doc, ui, edits } = editor;
   const { level } = doc;
   const fit = useFitZoom(editor.viewRef, level ? (ui.mode === "play" ? level.view_w : level.w) : 1);
+  if (!doc.data && doc.problem) {
+    return <div class="stage"><CouldNotLoad title={t("the level could not be read")} error={doc.problem} onRetry={doc.retry} /></div>;
+  }
   if (!doc.data || !level) return <div class="stage"><Loading>{t("reading the level…")}</Loading></div>;
   const zoom = ui.zoomMode === "fit" ? fit : Number(ui.zoomMode);
   const tilesets: Layer[] = doc.layers.filter((layer) => layer.type === "tileset");

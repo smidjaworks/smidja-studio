@@ -100,8 +100,8 @@ one with no picture, a jump to a dialog that is not there.
   clear them." → clear if imps cleared` (`>` and `-` start an option too; no → falls through to
   the next block); `== clear`; `→ the water runs if imps cleared`; `ends · gives miller's favour,
   sluice open`. Enter keeps the row and opens a new row under it, Escape leaves it, leaving the
-  field keeps a change; a row the grammar does not read is refused with `story.line.unknown` and
-  stays open. The row at the foot adds lines at the end; × on a row asks first (*remove line n?*, the shared `RemoveDialog`), as every remove of the story does but a map tie's clear, which is drawn again in two clicks.
+  field keeps a change and closes that row only; a row the grammar does not read is refused with
+  `story.line.unknown` and stays open, its text still in the field. The row at the foot adds lines at the end; × on a row asks first (*remove line n?*, the shared `RemoveDialog`), as every remove of the story does but a map tie's clear, which is drawn again in two clicks.
   Rows typed quickly are saved one after another (`useInOrder`), so a second save never lands
   before the first and the lines keep the order they were typed in.
   A speaker is matched to a character by name (case and spacing aside), a jump to a dialog by
@@ -130,7 +130,9 @@ one with no picture, a jump to a dialog that is not there.
   script to its first row.
 - **Could not read**: when the story's overview or its map cannot be read, the body is a
   `CouldNotLoad` (*the story could not be read*, *the map could not be read*: the reason, *try
-  again*), not a toast (desktop look canvas 2026-12-04, A4). A quest's or a dialog's card still toasts (`docs/design/drift.md`).
+  again*), not a toast (desktop look canvas 2026-12-04, A4). A quest's and a dialog's card do the
+  same (*the quest could not be read*, *the dialog could not be read*); one that is gone is said in a
+  toast and gone back from. A read that fails over a card already shown is a toast.
 
 ## State
 - Everything is in the catalog (`catalog.sqlite3`; `docs/spec/catalog.md`,

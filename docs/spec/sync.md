@@ -93,10 +93,14 @@ The page's own copy changes freely.
   document and rebase onto it the same way. `hello` and `reset` also reread.
 - **Offline:** a send that gets no answer, or a 5xx, is resent unchanged (same `seq`) after 0.5 s,
   1 s, 2 s and so on, up to 30 s. The status is `offline`.
-- **Refused:** a coded 4xx stops sending (status `failed`) until `reload()`.
-- **Kept:** changes not sent yet are mirrored to `localStorage` under
+- **Refused:** a coded 4xx stops sending (status `failed`) until `reload()`. `flush()` (an export
+  waits for it) rejects with the refusal meanwhile.
+- **Kept:** changes not sent yet, those made while a batch is out and those made just before the page
+  goes (`pagehide`) included, are mirrored to `localStorage` under
   `sync.pending.<scope>.<key>` and put back on the next load. The server runs on a free port, so
   they survive a reload, not a restart of the workbench.
+- **Elsewhere:** what the page writes to a document it does not show goes as another client
+  (`CLIENT_ELSEWHERE`), so the document opened meanwhile hears it.
 - **Undo** stays the page's own snapshots. An outside change pushes the snapshot from before it,
   so ctrl+Z restores that snapshot, and the restore goes out as an ordinary diff. Undo therefore
   sends only what it changes back.

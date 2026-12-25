@@ -7,6 +7,7 @@
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { EmptyState, GoTo } from "../../ui/empty.js";
+import { useLatest } from "../../lib/hooks.js";
 import { defineKeys, useKeymap } from "../../lib/keymap.js";
 import { checkedOf, Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
@@ -71,6 +72,8 @@ export function usePlay({ isOn, level, run, jump, isSlow, onExit }: UsePlayOptio
   const [frame, setFrame] = useState<PlayFrame | null>(null);
   const body = useRef<Body | null>(null);
   const held = useHeldKeys(isOn, body, onExit);
+  // Read at each step, so a setting changed while playing leaves the body where it is.
+  const settings = useLatest({ run, jump, isSlow });
   useEffect(() => {
     if (!isOn || !level) { setFrame(null); return undefined; }
     const playing = startBody(level);
@@ -79,14 +82,15 @@ export function usePlay({ isOn, level, run, jump, isSlow, onExit }: UsePlayOptio
     let last = performance.now();
     let raf = 0;
     const step = (now: number): void => {
-      const dt = Math.min(0.05, (now - last) / 1000) * (isSlow ? 0.25 : 1);
+      const playingAt = settings.current;
+      const dt = Math.min(0.05, (now - last) / 1000) * (playingAt.isSlow ? 0.25 : 1);
       last = now;
-      setFrame(stepBody(world, playing, held.current, dt, { run, jump }));
+      setFrame(stepBody(world, playing, held.current, dt, playingAt));
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
     return () => { cancelAnimationFrame(raf); held.current.clear(); };
-  }, [isOn, level, run, jump, isSlow]);
+  }, [isOn, level]);
   return frame;
 }
 

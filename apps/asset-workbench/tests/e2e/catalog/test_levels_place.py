@@ -56,10 +56,7 @@ def test_a_level_is_made_opened_and_given_a_sprite_and_a_marker(workbench, page)
     page.mouse.move(box["x"] + box["width"] / 2 + 80, box["y"] + box["height"] / 2, steps=5)
     page.mouse.up()
     expect(page.locator(".lv-saved")).to_have_text("saved")
-    # "saved" may still be the last save's word: wait for the level itself to say it.
-    eventually(
-        lambda: saved_level(workbench, area_id)["sprites"][0]["x"] > level["sprites"][0]["x"]
-    )
+    assert saved_level(workbench, area_id)["sprites"][0]["x"] > level["sprites"][0]["x"]
 
     page.locator(".lv-head").get_by_role("button", name="levels").click()
     card = page.locator(".lv-card")
@@ -249,6 +246,12 @@ def test_play_mode_drops_the_character_on_solid_tiles_runs_it_and_says_what_it_f
     page.keyboard.up("ArrowRight")
     expect(status).to_contain_text(", 256")
 
+    # Slow, switched on while playing, leaves it where it ran to.
+    page.get_by_text("slow ×0.25").click()
+    expect(page.get_by_role("checkbox", name="slow ×0.25")).to_be_checked()
+    page.wait_for_timeout(300)
+    assert x() > 140
+
     page.keyboard.press("Escape")
     expect(
         page.get_by_role("group", name="mode").get_by_role("button", name="edit")
@@ -427,3 +430,46 @@ def test_a_right_click_adds_a_marker_and_a_prop_where_it_was_pressed_and_acts_on
     eventually(lambda: len(saved_level(workbench, area_id)["props"]) == 2)
     props = saved_level(workbench, area_id)["props"]
     assert [p["front"] for p in props] == [True, True] and props[1]["x"] == 332
+
+
+def test_the_level_reads_saved_only_once_its_last_change_is(workbench, page):
+    _, made = post_json(
+        workbench.base, "/levels/new", {"name": "Moss Cave", "w": 640, "h": 320, "tile": 32}
+    )
+    held = []
+    page.route("**/levels/save", held.append)
+    page.goto(workbench.base + f"/#/levels?level={made['area_id']}")
+    word = page.locator(".lv-saved")
+    add(page, "marker")
+    page_until(page, lambda: len(held) == 1)
+    # A second change waits while the first save answers.
+    add(page, "marker")
+    with page.expect_response("**/levels/save"):
+        held[0].continue_()
+    page_until(page, lambda: len(held) == 2)
+    expect(word).to_have_text("saving…")
+    held[1].continue_()
+    expect(word).to_have_text("saved")
+    assert len(saved_level(workbench, made["area_id"])["markers"]) == 2
+
+
+def test_a_fall_lands_on_the_first_floor_however_fast(workbench, page):
+    page.goto(workbench.base + "/#/levels")
+    missed = page.evaluate(
+        """async () => {
+          const { worldOf, startBody, stepBody } = await import('/panels/level/play_model.js');
+          const floor = 640, missed = [];
+          for (const collision of ['solid', 'one_way']) for (const thick of [1, 4])
+            for (const dt of [1 / 60, 1 / 30, 0.05]) for (let drop = 16; drop <= 600; drop += 1) {
+              const cells = [];
+              for (let y = 0; y < thick; y += 1) for (let x = 0; x < 20; x += 1) cells.push([x, 40 + y, 0, 0]);
+              const level = { w: 320, h: 900, tile: 16, view_w: 320, actor_h: 32, props: [],
+                markers: [{ name: 'spawn', x: 160, y: floor - drop }], tiles: [{ collision, solid: [[0, 0]], cells }] };
+              const world = worldOf(level), body = startBody(level);
+              for (let step = 0; step < 150; step += 1) stepBody(world, body, new Set(), dt, { run: 140, jump: 3 });
+              if (body.y !== floor || !body.isGrounded) missed.push([collision, thick, dt, drop, body.y]);
+            }
+          return missed;
+        }"""
+    )
+    assert missed == []

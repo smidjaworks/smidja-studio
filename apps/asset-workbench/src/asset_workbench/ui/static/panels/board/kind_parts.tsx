@@ -150,15 +150,7 @@ export function SwatchBar({ item, ctx }: BarProps<SwatchItem>): JSX.Element {
   );
 }
 
-// A drawing's colour and width are changed for all its strokes at once; the changes one picker
-// drag makes are one step of undo.
-let recolouring: { id: string | null; at: number } = { id: null, at: 0 };
-const quietly = (id: string) => {
-  const now = Date.now();
-  const isQuiet = recolouring.id === id && now - recolouring.at < 1500;
-  recolouring = { id, at: now };
-  return { history: !isQuiet };
-};
+// A drawing's colour and width are changed for all its strokes at once.
 // The width all the drawing's strokes share (0-2), or null when they differ.
 const widthOf = (item: InkItem): number | null => {
   const first = item.strokes[0];
@@ -170,7 +162,7 @@ export function InkBar({ item, ctx }: BarProps<InkItem>): JSX.Element {
   const colour = item.strokes.find((stroke) => stroke.pen !== "highlighter")?.colour || item.strokes[0].colour;
   const handleColour = (e: { currentTarget: { value: string } }) => {
     const next = e.currentTarget.value.toLowerCase();
-    ctx.patch({ strokes: item.strokes.map((stroke) => ({ ...stroke, colour: next })) }, quietly(item.id));
+    ctx.patch({ strokes: item.strokes.map((stroke) => ({ ...stroke, colour: next })) }, { key: `ink:${item.id}` });
   };
   return (
     <>

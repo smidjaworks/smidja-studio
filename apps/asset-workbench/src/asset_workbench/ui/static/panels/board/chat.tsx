@@ -24,14 +24,14 @@ import { PinButton } from "../../ui/pin_button.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { Chip } from "../../ui/chip.js";
 import { Check, Switch, checkedOf } from "../../ui/toggles.js";
-import { IconChat, IconNote, IconPage, IconPalette, IconRectDashed, IconStop } from "../../ui/icons.js";
+import { IconChat, IconStop } from "../../ui/icons.js";
 import { AgentCallRow, AgentCallWhat, AgentCalls, AgentCompose, AgentMessage, callEnd } from "../../shared/agent_log.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { useJob } from "../../state/progress.js";
 import type { TrackedJob } from "../../state/progress.js";
 import { pictureUrl } from "./model.js";
 import type { BoardDoc, BoardItem } from "./model.js";
-import { isContainer, kindFor } from "./kinds.js";
+import { kindFor } from "./kinds.js";
 import { useCast } from "./character.js";
 import { chipName, readsSummary, scopeOf } from "./making.js";
 import { callText, detailOf, isReading, ringOf, wordsOf } from "./chat_words.js";
@@ -69,7 +69,7 @@ type ChatPanelProps = {
 // and a pin.
 export function ChatPanel(props: ChatPanelProps): JSX.Element {
   const { chat, open, docked = false, isPinned, onPin, onClose } = props;
-  const { job, cancel } = useJob(CHAT_STAGE);
+  const { job, cancel } = useJob(CHAT_STAGE, { tab: chat.tab });
   const running = chat.asked ? job : null;
   const sheet = useChatHeight();
   return (
@@ -124,7 +124,7 @@ function ChatLog(props: ChatLogProps): JSX.Element {
       {messages.map((message, at) => (message.role === "you"
         ? <AgentMessage key={at} isYou>{message.text}</AgentMessage>
         : <ModelSaid key={at} message={message} words={words} props={props} />))}
-      {chat.asked && <TurnRunning asked={chat.asked} job={job} words={words} onHover={props.onHover} />}
+      {chat.asked && <TurnRunning asked={chat.asked} isKept={isKept(chat.asked, messages)} job={job} words={words} onHover={props.onHover} />}
       <ChatProblem {...props} />
       <div ref={endRef}></div>
     </div>
@@ -178,15 +178,22 @@ function CallRows({ calls, words, onHover, runningAt = -1 }: CallRowsProps): JSX
   );
 }
 
-type TurnRunningProps = { asked: Asked; job: TrackedJob | null; words: RowWords; onHover: (id: string | null) => void };
+type TurnRunningProps = { asked: Asked; isKept: boolean; job: TrackedJob | null; words: RowWords; onHover: (id: string | null) => void };
+
+// Whether the chat read already ends with the line asked (it was read while the turn runs: the
+// board was left and opened again), so it is not drawn twice.
+function isKept(asked: Asked, messages: ReadonlyArray<ChatMessage>): boolean {
+  const last = messages[messages.length - 1];
+  return last?.role === "you" && last.text === asked.text;
+}
 
 // The line asked and the calls made so far, the last one running.
-function TurnRunning({ asked, job, words, onHover }: TurnRunningProps): JSX.Element {
+function TurnRunning({ asked, isKept: isDrawn, job, words, onHover }: TurnRunningProps): JSX.Element {
   const calls = (job?.items ?? []).flatMap((item) => (item.call ? [item.call] : []));
   const runningAt = (job?.items ?? []).findIndex((item) => item.status === "running");
   return (
     <>
-      <AgentMessage isYou>{asked.text}</AgentMessage>
+      {!isDrawn && <AgentMessage isYou>{asked.text}</AgentMessage>}
       {calls.length > 0 && <CallRows calls={calls} words={words} onHover={onHover} runningAt={runningAt} />}
       <AgentMessage isHint>{job?.cancelling ? t("stopping after this change…") : t("working…")}</AgentMessage>
     </>
@@ -308,12 +315,11 @@ function composeHint(isAskFirst: boolean, isWeb: boolean): string {
   return isAskFirst ? t("ask first: nothing changes until you apply") : t("enter sends · shift+enter a new line");
 }
 
-// A chip's icon for what it names: a picture's thumbnail, a group, a swatch, a page or a note.
+// A chip's icon for what it names: a picture's thumbnail, else the kind's own icon, as in the list.
 function ChipIcon({ item }: { item: BoardItem }): JSX.Element {
   if (item.kind === "picture") return <img class="bd-reads-thumb" src={pictureUrl(item, 40)} alt="" />;
-  if (isContainer(item)) return <IconRectDashed size="sm" />;
-  if (kindFor(item).reads === "colours") return <IconPalette size="sm" />;
-  return item.kind === "note" && item.page ? <IconPage size="sm" /> : <IconNote size="sm" />;
+  const Icon = kindFor(item).icon(item);
+  return <Icon size="sm" />;
 }
 
 // The things selected on the board, which the model reads as "this": a chip each, and none.

@@ -125,8 +125,8 @@ function useLevelCommands(doc: LevelDoc, ui: EditorView, edits: LevelEdits, onSp
     : []);
 }
 
-export function useEditor(areaId: string, version: number) {
-  const doc = useLevelDoc(areaId, version);
+export function useEditor(areaId: string, version: number, onBack: () => void) {
+  const doc = useLevelDoc(areaId, version, onBack);
   const layerChanges = useLayerChanges(areaId, doc);
   const ui = useEditorView();
   const edits = useLevelActs(areaId, doc, ui, layerChanges);

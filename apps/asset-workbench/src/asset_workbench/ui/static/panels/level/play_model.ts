@@ -93,17 +93,30 @@ export function worldOf(level: Level) {
   return { level, solid, oneWay, tile, halfW, tall, hits, boxes, across, blocked };
 }
 
-// Falling from `body.y` to `ny`: landing on a solid cell, on a one-way one the feet were above, or
-// on a solid prop; else the fall goes on. Answers where the feet end.
+// The top of the first row between `body.y` and `ny` with a tile that holds the feet: a solid one,
+// or a one-way one they were above. Every row passed is looked at, so a fast fall or a slow frame
+// passes through none. Infinity when there is none.
+function rowUnder(world: World, body: Body, ny: number): number {
+  const { tile, halfW, solid, oneWay, hits } = world;
+  const feet = [body.x - halfW + 1, body.x, body.x + halfW - 1];
+  for (let row = Math.floor(body.y / tile); row <= Math.floor(ny / tile); row++) {
+    const top = row * tile;
+    const wasAbove = body.y <= top + 0.01;
+    if (feet.some((fx) => hits(fx, top, solid) || (wasAbove && hits(fx, top, oneWay)))) return top;
+  }
+  return Infinity;
+}
+
+// Falling from `body.y` to `ny`: landing on the first tile or solid prop on the way; else the fall
+// goes on. Answers where the feet end.
 function fall(world: World, body: Body, ny: number): number {
-  const { tile, halfW, solid, oneWay, hits, boxes, across } = world;
-  const row = Math.floor(ny / tile);
-  const wasAbove = body.y <= row * tile + 0.01;
-  const isUnder = [body.x - halfW + 1, body.x, body.x + halfW - 1].some((fx) => hits(fx, ny, solid) || (wasAbove && hits(fx, ny, oneWay)));
-  const prop = boxes.find((rect) => across(body.x, rect) && body.y <= rect.top + 0.01 && ny >= rect.top);
-  if (prop && (!isUnder || prop.top < row * tile)) { body.vy = 0; body.isGrounded = true; return prop.top; }
-  if (isUnder) { body.vy = 0; body.isGrounded = true; return row * tile; }
-  return ny;
+  const { boxes, across } = world;
+  const props = boxes.filter((rect) => across(body.x, rect) && body.y <= rect.top + 0.01 && ny >= rect.top).map((rect) => rect.top);
+  const top = Math.min(rowUnder(world, body, ny), ...props);
+  if (top === Infinity) return ny;
+  body.vy = 0;
+  body.isGrounded = true;
+  return top;
 }
 
 // Across, then down, each stopped by what it would run into.
