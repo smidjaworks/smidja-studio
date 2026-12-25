@@ -10,6 +10,8 @@ from pathlib import Path
 import yaml
 
 import animation_builder
+import frame_placer
+import frame_sequencer
 import frame_sizer
 import prompt_forge
 import sprite_cleaner
@@ -26,6 +28,9 @@ SOURCES = (
     # resize.*), animation-builder's ParseError (animate.resize_*).
     Path(sprite_packer.__file__).resolve().parent,
     Path(frame_sizer.__file__).resolve().parent,
+    # frame-placer's PlaceError (place.*) and frame-sequencer's SequenceError (sequence.*).
+    Path(frame_placer.__file__).resolve().parent,
+    Path(frame_sequencer.__file__).resolve().parent,
     # sprite-cleaner's CleanError (clean.*): edit's strays tab.
     Path(sprite_cleaner.__file__).resolve().parent,
     Path(animation_builder.__file__).resolve().parent,
@@ -52,6 +57,8 @@ KINDS = {
     "AnchorError",
     "SizeError",
     "CleanError",
+    "PlaceError",
+    "SequenceError",
     "ForgeError",
     "ParseError",
 }

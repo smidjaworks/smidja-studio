@@ -816,6 +816,8 @@ export default {
   "normalised from": "srovnáno z",
   "cropped from": "oříznuto z",
   "redrawn from": "překresleno z",
+  "placed from": "umístěno z",
+  "sequenced from": "seřazeno z",
   "recoloured from": "přebarveno z",
   "more like": "podobné jako",
   "{at} of {length}": "{at} z {length}",

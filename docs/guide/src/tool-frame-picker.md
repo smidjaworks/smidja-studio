@@ -4,7 +4,7 @@ frame-picker thins a folder of frames down to the ones worth keeping. A video gi
 
 It sits in the middle of the sprite chain. [`frame-extractor`](tool-frame-extractor.md) fills a folder with frames, frame-picker thins it, and [`background-remover`](tool-background-remover.md) or [`sprite-packer`](tool-sprite-packer.md) takes the smaller folder from there. It writes the kept frames to a new folder with a `manifest.json` that says which frame each pick stands for and why.
 
-If you would sooner choose with your own eyes, Smidja Studio's [pick](app-pick.md) shows the same groups as thumbnails and lets you click the frames to keep.
+If you already know which frames you want, and in which order, [`frame-sequencer`](tool-frame-sequencer.md) takes exactly those. If you would sooner choose with your own eyes, Smidja Studio's [pick](app-pick.md) shows the same groups as thumbnails and lets you click the frames to keep.
 
 ## Setting it up
 

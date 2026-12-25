@@ -75,6 +75,8 @@ known-first-party = [
     "export_json",
     "export_model",
     "export_tiled",
+    "frame_placer",
+    "frame_sequencer",
     "frame_sizer",
     "export_unity",
     "frame_extractor",

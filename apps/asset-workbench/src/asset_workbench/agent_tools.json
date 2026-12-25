@@ -2855,7 +2855,7 @@
     },
     {
       "name": "queue_render",
-      "description": "Put one render on the open game's render line, as the assets place does, and answer at once with its `job_id`, how many jobs are ahead of it and what it renders with; nothing is waited for. `way: again` makes one more of a picture, clip or track as it was made (its pipeline, size and settings), with a new seed, the `seed` given, or other words (`prompt`, the whole prompt). `way: edit` changes a picture as `instruction` says through a pipeline that edits pictures (the one the edit dialogs last used unless `pipeline` names another), making `seeds` pictures. Name the picture by exactly one of `render_id` and `library_id` (list_pictures names them; never guess one). What it makes waits in assets for the person to keep; follow it with list_renders. It is refused while ComfyUI is not answering, and a render is real work, so a turn that only proposes (ask first, or a line with the web) cannot queue one.",
+      "description": "Put one render on the open game's render line, as the assets place does, and answer at once with its `job_id`, how many jobs are ahead of it and what it renders with; nothing is waited for. `way: again` makes one more of a picture, clip or track as it was made (its pipeline, size and settings), with a new seed, the `seed` given, or other words (`prompt`, the whole prompt). `way: edit` changes a picture as `instruction` says through a pipeline that edits pictures (the one the edit dialogs last used unless `pipeline` names another), making `seeds` pictures; a pipeline that takes more pictures gets them in `slots`, and one that makes clips, named in `pipeline`, makes a clip that starts from the picture, `seconds` long and on a `canvas` when it needs room. Name the picture by exactly one of `render_id` and `library_id` (list_pictures names them; never guess one). What it makes waits in assets for the person to keep; follow it with list_renders. It is refused while ComfyUI is not answering, and a render is real work, so a turn that only proposes (ask first, or a line with the web) cannot queue one.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -2906,13 +2906,78 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 200,
-            "description": "For `edit` only: the pipeline that edits, by its name or its ref; when left out, the one the edit dialogs last used, else the first that takes a picture."
+            "description": "For `edit` only: the pipeline that edits, by its name or its ref; when left out, the one the edit dialogs last used, else the first that takes a picture. Name one that makes clips (list_pipelines) to make a clip that starts from the picture."
           },
           "seeds": {
             "type": "integer",
             "minimum": 1,
             "maximum": 8,
-            "description": "For `edit` only: how many pictures to make, each with the next seed; as many as the edit dialog last made (4 to start with) when left out."
+            "description": "For `edit` only: how many pictures to make, each with the next seed; as many as the edit dialog last made (4 to start with) when left out. One clip, for a pipeline that makes clips."
+          },
+          "slots": {
+            "type": "object",
+            "maxProperties": 16,
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": "For `edit` only: more pictures for a pipeline that takes them, by the `slot` list_pipelines names: a render's id, `picture` (the one being edited) or `none`. A slot left out gets the picture being edited when the pipeline needs it, else nothing. Say in `instruction` which picture is which (\"the lute from the second picture\")."
+          },
+          "canvas": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "For `edit` only: a larger canvas the picture is laid on at its own size before it is sent, so a clip of a leap has room; the render is made at the canvas's size.",
+            "properties": {
+              "w": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4096,
+                "description": "Its width in pixels; at least the picture's."
+              },
+              "h": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4096,
+                "description": "Its height in pixels; at least the picture's."
+              },
+              "anchor": {
+                "type": "string",
+                "enum": [
+                  "top-left",
+                  "top-center",
+                  "top-right",
+                  "middle-left",
+                  "center",
+                  "middle-right",
+                  "bottom-left",
+                  "bottom-center",
+                  "bottom-right"
+                ],
+                "default": "bottom-center",
+                "description": "Where the picture sits; the bottom middle puts the feet on the bottom edge."
+              },
+              "fill": {
+                "type": "string",
+                "enum": [
+                  "white",
+                  "corner",
+                  "transparent"
+                ],
+                "default": "white",
+                "description": "What is round the picture: white, the picture's top-left colour, or transparent (kept as alpha; a pipeline's Load Image takes it as a mask, and most clip models see it as black).\n"
+              }
+            },
+            "required": [
+              "w",
+              "h"
+            ]
+          },
+          "seconds": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 60,
+            "description": "For `edit` through a pipeline that makes clips: how long the clip is; the pipeline's own length when left out. The model may round it to a length it can make."
           }
         },
         "required": [
@@ -3009,7 +3074,7 @@
     },
     {
       "name": "list_pipelines",
-      "description": "List the pipelines a render can be made with, as the generate place offers them: each one's `ref`, name, what it makes (`image`, `video` or `audio`), its model, and the pictures it `needs`. One that needs no picture makes something from words alone: generate takes it. One that needs a picture edits: queue_render's `way: edit` takes it. `chosen` is the one the person's open generate tab renders with, generate's own choice when none is named. While ComfyUI answers (`live`), a pipeline it cannot run says what is `missing` there.",
+      "description": "List the pipelines a render can be made with, as the generate place offers them: each one's `ref`, name, what it makes (`image`, `video` or `audio`), its model, and the pictures it `needs` (`slots` names each one it takes, a reference that may be left out too). One that needs no picture makes something from words alone: generate takes it. One that needs a picture edits: queue_render's `way: edit` takes it. `chosen` is the one the person's open generate tab renders with, generate's own choice when none is named. While ComfyUI answers (`live`), a pipeline it cannot run says what is `missing` there.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -3056,6 +3121,30 @@
                     "type": "string"
                   },
                   "description": "What it needs a picture for; empty for one that works from words alone."
+                },
+                "slots": {
+                  "type": "array",
+                  "description": "Every picture it takes, for queue_render's `slots`; left out for one that takes none.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "slot": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "optional": {
+                        "type": "boolean",
+                        "description": "Whether it may be left out (a reference picture)."
+                      }
+                    },
+                    "required": [
+                      "slot",
+                      "label",
+                      "optional"
+                    ]
+                  }
                 },
                 "missing": {
                   "type": "array",
@@ -3803,7 +3892,7 @@
     },
     {
       "name": "pick_frames",
-      "description": "Keep the frames of a set that make the animation, as the pick page does, saved as the set's next version: by default (`way: spread`) the page's suggestions, one sharp frame of each run of alike frames, spread over the set, at most `keep` (12); `way: poses` keeps the frames that say the movement best, and with `loop: true` picks them from one round of a movement that repeats (a walk, a run), so the sheet loops cleanly. `indices` keeps exactly the frames named, by their place from 0. Answers which frames were kept and the version. Kept at once, so a turn that only proposes cannot call it.",
+      "description": "Keep the frames of a set that make the animation, as the pick page does, saved as the set's next version: by default (`way: spread`) the page's suggestions, one sharp frame of each run of alike frames, spread over the set, at most `keep` (12); `way: poses` keeps the frames that say the movement best, and with `loop: true` picks them from one round of a movement that repeats (a walk, a run), so the sheet loops cleanly. `indices` keeps exactly the frames named, by their place from 0, in the clip's order and each once; sequence_frames plays them in an order of your own, or one twice. Answers which frames were kept and the version. Kept at once, so a turn that only proposes cannot call it.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -3895,8 +3984,79 @@
       }
     },
     {
+      "name": "sequence_frames",
+      "description": "Keep exactly the frames of a set that you name, in the order you name them, as the set's next version: `frames` is `8,10,13,10` (frame 10 is shown twice), `7-51/2` (every second one) or `23-12` (backwards), counted from 0 in the set's current version. For when you know the frames: a known clip cut again the same way, a hit that goes back a frame, a pose held, a fall played backwards. When the good frames still have to be found, use pick_frames, which suggests them, keeps the clip's order and takes each once. Every frame has a new name that starts with its place. Answers the order and the version. Kept at once, so a turn that only proposes cannot call it.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "set": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The frame set, by its name (make_frame_set answers it; list_frame_sets names them)."
+          },
+          "frames": {
+            "type": "string",
+            "pattern": "^\\s*\\d+(-\\d+(/\\d+)?)?([,\\s]+\\d+(-\\d+(/\\d+)?)?)*\\s*$",
+            "maxLength": 2000,
+            "description": "The frames in the order they play, counted from 0: `8,10,13,10` shows frame 10 twice, `7-51/2` is every second one from 7 to 51, `23-12` plays them backwards."
+          }
+        },
+        "required": [
+          "set",
+          "frames"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "set": {
+            "type": "string"
+          },
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The frames as they play now, each by its place in the version before, from 0."
+          },
+          "frames": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "set",
+          "order",
+          "frames",
+          "version"
+        ]
+      },
+      "annotations": {
+        "title": "Sequence frames",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "groups": [
+        "sprites"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "put the frames of {set} in order"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
       "name": "remove_background",
-      "description": "Remove the background of every frame of a set, as edit's remove-background does, as the set's next version: `method` `smooth` (the default) for a plain backdrop and soft edges, `pixel` for pixel art, `checker` for a drawn checkerboard, `outline` for a dark-outlined sprite, `halo` for one with a glow round it; `tolerance` and `color` tune the backdrop when the frames' edges do not tell it well. Answers the version made. Then clean_frames takes out what a cut leaves behind. Kept at once, so a turn that only proposes cannot call it.",
+      "description": "Remove the background of every frame of a set, as edit's remove-background does, as the set's next version: `method` `smooth` (the default) for a plain backdrop and soft edges, `pixel` for pixel art, `checker` for a drawn checkerboard, `outline` for a dark-outlined sprite, `halo` for one with a glow round it; `tolerance` and `color` tune the backdrop when the frames' edges do not tell it well, `one_color` reads one for all the frames of a clip, and `everywhere` takes it out of enclosed gaps too. Answers the version made, and the `color` when it was one for all. Then clean_frames takes out what a cut leaves behind. Kept at once, so a turn that only proposes cannot call it.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -3928,6 +4088,14 @@
             "type": "string",
             "pattern": "^#[0-9a-fA-F]{6}$",
             "description": "The backdrop's colour (`#00ff00`); read off the frames' edges when left out."
+          },
+          "everywhere": {
+            "type": "boolean",
+            "description": "Take the backdrop out of enclosed gaps too (between an arm and the body), not only from the edge in. For a backdrop far from the sprite's own colours, like green or magenta."
+          },
+          "one_color": {
+            "type": "boolean",
+            "description": "Read one backdrop colour for the whole set instead of one for each frame, so every frame is cut alike; it is answered as `color`, for clean_frames' `background`. Not needed with `color`."
           }
         },
         "required": [
@@ -3945,7 +4113,11 @@
           },
           "version": {
             "type": "integer",
-            "description": "The set's version it made (its current, when it made none)."
+            "description": "The set's version it made."
+          },
+          "color": {
+            "type": "string",
+            "description": "The one colour every frame was cut from; left out when each frame's own was read. Give it to clean_frames as `background`."
           }
         },
         "required": [
@@ -3975,7 +4147,7 @@
     },
     {
       "name": "clean_frames",
-      "description": "Take the stray pixels a background removal leaves out of every frame of a set, as edit's strays tab does (sprite-cleaner), as the set's next version: background left on the cut's edge, loose specks and pinholes (each on unless turned off), sized by `speck_size` and `leftover_size`, the background's colour read off each frame before it was cut unless `background` names it. A set with no strays is left as it is and says `strays: 0`. Run it after remove_background. Kept at once, so a turn that only proposes cannot call it.",
+      "description": "Take the stray pixels a background removal leaves out of every frame of a set, as edit's strays tab does (sprite-cleaner), as the set's next version: background left on the cut's edge, loose specks and pinholes (each on unless turned off), sized by `speck_size`, `hole_size` and `leftover_size`, with `enclosed` also inside the sprite, the background's colour read off each frame before it was cut unless `background` names it. A set with no strays is left as it is and says `strays: 0`. Run it after remove_background. Kept at once, so a turn that only proposes cannot call it.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -4012,14 +4184,24 @@
           "speck_size": {
             "type": "integer",
             "minimum": 1,
+            "maximum": 1000000,
+            "description": "The largest loose group of pixels that counts as a speck. A very large one (1000000) keeps only the largest piece of each frame."
+          },
+          "hole_size": {
+            "type": "integer",
+            "minimum": 1,
             "maximum": 4096,
-            "description": "The largest group of pixels that counts as a speck or a pinhole."
+            "description": "The largest see-through gap that counts as a pinhole; `speck_size` when left out, but 4 when that is over 4096."
           },
           "leftover_size": {
             "type": "integer",
             "minimum": 1,
             "maximum": 65536,
             "description": "The largest patch of the background's colour that counts as left behind."
+          },
+          "enclosed": {
+            "type": "boolean",
+            "description": "Take out patches of the background's colour inside the sprite too. Not when eyes, teeth or clothes have that colour."
           }
         },
         "required": [
@@ -4071,8 +4253,89 @@
       }
     },
     {
+      "name": "place_frames",
+      "description": "Cut every frame of a set to a box of one `size`, each frame at its own place, as the set's next version: `at` gives the box's top-left corner in each frame, `X,Y` in the frame's pixels, in order. For a character who crosses a tall clip while the game moves the sprite itself, as in a jump: the box goes up with them, and nothing is scaled. What lies outside the frame is see-through; the set's anchors move along. For one box for all frames, or one found round the character, use size_frames with `crop`. Run it after clean_frames. Kept at once, so a turn that only proposes cannot call it.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "set": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The frame set, by its name (make_frame_set answers it; list_frame_sets names them)."
+          },
+          "size": {
+            "type": "string",
+            "pattern": "^[1-9]\\d{0,4}x[1-9]\\d{0,4}$",
+            "description": "The box's size, `544x575`; every frame comes out at it."
+          },
+          "at": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1000,
+            "items": {
+              "type": "string",
+              "pattern": "^-?\\d{1,5},-?\\d{1,5}$"
+            },
+            "description": "The box's top-left corner in each frame, `X,Y` in the frame's own pixels, in the frames' order (`[\"0,383\", \"0,257\"]`); a single one is every frame's."
+          }
+        },
+        "required": [
+          "set",
+          "size",
+          "at"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "set": {
+            "type": "string"
+          },
+          "frames": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "cell": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Every frame's size now, width and height."
+          }
+        },
+        "required": [
+          "set",
+          "frames",
+          "version",
+          "cell"
+        ]
+      },
+      "annotations": {
+        "title": "Place frames",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "groups": [
+        "sprites"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "cut each frame of {set} at its own place"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
       "name": "size_frames",
-      "description": "Bring every frame of a set to one size with the feet on one line, so the sheet plays steady, as the set's next version (frame-sizer's normalise, every frame): the character in each frame is scaled to `height` pixels (the set's median height when left out) and moved so its `anchor` (`feet`, `centre` or `top`) lies on one line, on one frame size that holds them all. `resample` `nearest` (the default) keeps pixel art crisp. Run it after clean_frames, before make_sheet. Answers the height and the frames' size. Kept at once, so a turn that only proposes cannot call it.",
+      "description": "Bring every frame of a set to one size, as the set's next version, in one of three ways. By default (or with `height`) the character in each frame is scaled to `height` pixels (the set's median height when left out) and moved so its `anchor` (`feet`, `centre` or `top`) lies on one line, on one frame size that holds them all, so the sheet plays steady (frame-sizer's normalise, every frame). `to` (`184x184`) brings the whole set to that size as one, `no_trim` keeping the whole frame, so sheets of one character come out at one scale. `crop` cuts every frame to one box (`X,Y,W,H`, or found round the `character`). `resample` `nearest` keeps pixel art crisp. Run it after clean_frames, before make_sheet; a crop and then a size are two calls. Answers the frames' size, and the height when it measured one. Kept at once, so a turn that only proposes cannot call it.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -4089,6 +4352,16 @@
             "maximum": 4096,
             "description": "The character's height in pixels in every frame; the set's median when left out."
           },
+          "to": {
+            "type": "string",
+            "pattern": "^(art|[1-9]\\d{0,4}x[1-9]\\d{0,4})$",
+            "description": "Bring the whole set to one size instead, measuring no character: `184x184`, or `art` for pixel art's own size."
+          },
+          "crop": {
+            "type": "string",
+            "pattern": "^(character|everything|\\d+,\\d+,\\d+,\\d+)$",
+            "description": "Cut every frame to one box instead: `X,Y,W,H`, or `character` or `everything` for the box found round it. For a box that moves from frame to frame use place_frames."
+          },
           "anchor": {
             "type": "string",
             "enum": [
@@ -4096,15 +4369,44 @@
               "centre",
               "top"
             ],
-            "description": "The line every frame's character is moved onto; `feet` when left out."
+            "description": "The line every frame's character is moved onto; `feet` when left out. With `to`, where the set stands in the size, `centre` when left out."
           },
           "resample": {
             "type": "string",
             "enum": [
               "nearest",
-              "smooth"
+              "smooth",
+              "snap"
             ],
-            "description": "How frames are scaled; `nearest` (keeps pixel art crisp) when left out."
+            "description": "How frames are scaled; `nearest` (keeps pixel art crisp) when left out. `snap` goes with `to` only and is its default: pixel art put back on its grid first."
+          },
+          "no_trim": {
+            "type": "boolean",
+            "description": "With `to`: scale the whole frame. When left out the empty border round the set is cut off first, so sets of one character come out at different scales."
+          },
+          "fit": {
+            "type": "string",
+            "enum": [
+              "pad",
+              "crop",
+              "stretch"
+            ],
+            "description": "With `to`: how the set meets the size; `pad` when left out."
+          },
+          "after": {
+            "type": "string",
+            "enum": [
+              "keep",
+              "fit",
+              "centre"
+            ],
+            "description": "With `crop`: the frames keep the box's size (`keep`, the default), are scaled back to the size they had (`fit`) or centred in it (`centre`)."
+          },
+          "room": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 512,
+            "description": "With `crop`: the margin round the box found; 4 when left out."
           }
         },
         "required": [
@@ -4125,7 +4427,7 @@
           },
           "height": {
             "type": "integer",
-            "description": "The character's height in every frame now."
+            "description": "The character's height in every frame now; not said with `to` or `crop`."
           },
           "cell": {
             "type": "array",
@@ -4139,7 +4441,6 @@
           "set",
           "frames",
           "version",
-          "height",
           "cell"
         ]
       },
@@ -5945,7 +6246,7 @@
     },
     {
       "name": "files_pick_frames",
-      "description": "Thin a folder of frames down to the ones worth keeping, copied into another folder (the `pick-frames` command); the source folder is not changed. For an animation give `count` (8 to 12 for a walk), with `loop` when the movement repeats. `unique` instead keeps one of each run of near-duplicates.",
+      "description": "Thin a folder of frames down to the ones worth keeping, copied into another folder (the `pick-frames` command); the source folder is not changed. For an animation give `count` (8 to 12 for a walk), with `loop` when the movement repeats. `unique` instead keeps one of each run of near-duplicates. When you know the frames, or one is to play twice or out of order, use files_sequence_frames.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -6081,6 +6382,95 @@
       }
     },
     {
+      "name": "files_sequence_frames",
+      "description": "Copy exactly the frames of a folder that you name, in the order you name them, a frame as often as it is named, into another folder (the `sequence-frames` command); the source folder is not changed. For when you know the frames: `8,10,13,10`, `7-51/2`, `23-12` backwards. Each copy's name starts with its place, so the next tool plays them in this order. To find the good frames of a new clip use files_pick_frames, which suggests them and takes each once, in the clip's order.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "input": {
+            "type": "string",
+            "pattern": "^([A-Za-z]:[\\\\/]|/(?![\\\\/]))",
+            "minLength": 2,
+            "maxLength": 1024,
+            "description": "The folder of frames, by its whole path."
+          },
+          "output": {
+            "type": "string",
+            "pattern": "^([A-Za-z]:[\\\\/]|/(?![\\\\/]))",
+            "minLength": 2,
+            "maxLength": 1024,
+            "description": "The folder to write into, by its whole path; made if missing."
+          },
+          "frames": {
+            "type": "string",
+            "pattern": "^\\s*\\d+(-\\d+(/\\d+)?)?([,\\s]+\\d+(-\\d+(/\\d+)?)?)*\\s*$",
+            "maxLength": 2000,
+            "description": "The frames in the order they play, counted from 0: `8,10,13,10` shows frame 10 twice, `7-51/2` is every second one from 7 to 51, `23-12` plays them backwards."
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "Say what it would do and write nothing."
+          },
+          "force": {
+            "type": "boolean",
+            "description": "Write over what is at `output`; only when the person agrees."
+          }
+        },
+        "required": [
+          "input",
+          "output",
+          "frames"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "What a command on files did.",
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The command as it is typed in a terminal."
+          },
+          "written": {
+            "type": "boolean",
+            "description": "Whether it wrote anything; false for a dry run."
+          },
+          "output": {
+            "type": "string",
+            "description": "Where it wrote."
+          },
+          "said": {
+            "type": "string",
+            "description": "What the command said: what it did, and advice when a setting looks wrong."
+          }
+        },
+        "required": [
+          "command",
+          "written",
+          "said"
+        ]
+      },
+      "annotations": {
+        "title": "Files sequence frames",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "files"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "put frames of {input} in order"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
       "name": "files_remove_background",
       "description": "Cut images out of their plain background into transparent PNG files (the `remove-background` command). It says how much of each image was cleared; look at one result before going on, and change `method` or `tolerance` when too much or too little went.",
       "inputSchema": {
@@ -6111,6 +6501,11 @@
               "halo"
             ],
             "description": "How the background is told from the sprite: `smooth` when left out, `pixel` for pixel art, `checker` for a drawn checkerboard, `outline` for a dark-outlined sprite, `halo` to repaint a coloured rim."
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "description": "The background's colour (`#00ff00`); read off each picture's border when left out. Not with `checker` or `outline`."
           },
           "grid": {
             "type": "string",
@@ -6251,6 +6646,11 @@
             "maximum": 255,
             "description": "How far a channel may stray from `background` and still be it; 48 when left out."
           },
+          "leftover_size": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Clear patches of `background` of up to this many pixels; 16 when left out."
+          },
           "enclosed": {
             "type": "boolean",
             "description": "Clear background patches inside the sprite too."
@@ -6319,6 +6719,105 @@
         "lines": [
           {
             "say": "clean the stray pixels of {input}"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "files_place_frames",
+      "description": "Cut every frame of a folder to a box of one `size`, each frame at its own place, into another folder (the `place-frames` command): `at` gives the box's top-left corner in each frame. For a character who crosses a tall clip while the game moves the sprite itself, as in a jump. Nothing is scaled, and what lies outside a frame is see-through. For one box for all frames, or one found round the character, use files_size_frames with `crop`.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "input": {
+            "type": "string",
+            "pattern": "^([A-Za-z]:[\\\\/]|/(?![\\\\/]))",
+            "minLength": 2,
+            "maxLength": 1024,
+            "description": "The folder of frames, by its whole path."
+          },
+          "output": {
+            "type": "string",
+            "pattern": "^([A-Za-z]:[\\\\/]|/(?![\\\\/]))",
+            "minLength": 2,
+            "maxLength": 1024,
+            "description": "The folder to write into, by its whole path; made if missing."
+          },
+          "size": {
+            "type": "string",
+            "pattern": "^[1-9]\\d{0,4}x[1-9]\\d{0,4}$",
+            "description": "The box's size, `544x575`; every frame comes out at it."
+          },
+          "at": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1000,
+            "items": {
+              "type": "string",
+              "pattern": "^-?\\d{1,5},-?\\d{1,5}$"
+            },
+            "description": "The box's top-left corner in each frame, `X,Y` in the frame's own pixels, in the frames' order (`[\"0,383\", \"0,257\"]`); a single one is every frame's."
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "Say what it would do and write nothing."
+          },
+          "force": {
+            "type": "boolean",
+            "description": "Write over what is at `output`; only when the person agrees."
+          }
+        },
+        "required": [
+          "input",
+          "output",
+          "size",
+          "at"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "What a command on files did.",
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The command as it is typed in a terminal."
+          },
+          "written": {
+            "type": "boolean",
+            "description": "Whether it wrote anything; false for a dry run."
+          },
+          "output": {
+            "type": "string",
+            "description": "Where it wrote."
+          },
+          "said": {
+            "type": "string",
+            "description": "What the command said: what it did, and advice when a setting looks wrong."
+          }
+        },
+        "required": [
+          "command",
+          "written",
+          "said"
+        ]
+      },
+      "annotations": {
+        "title": "Files place frames",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "mcpOnly": true,
+      "groups": [
+        "files"
+      ],
+      "says": {
+        "lines": [
+          {
+            "say": "cut each frame of {input} at its own place"
           }
         ],
         "fills": {}
@@ -6419,6 +6918,19 @@
               "stretch"
             ],
             "description": "With `to`: how the set meets the size; `pad` when left out."
+          },
+          "no_trim": {
+            "type": "boolean",
+            "description": "With `to`: scale the whole frame; when left out the empty border round the set is cut off first."
+          },
+          "after": {
+            "type": "string",
+            "enum": [
+              "keep",
+              "fit",
+              "centre"
+            ],
+            "description": "With `crop`: the frames keep the box's size (`keep`, the default), are scaled back to the size they had (`fit`) or centred in it (`centre`)."
           },
           "room": {
             "type": "integer",

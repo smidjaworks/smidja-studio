@@ -56,6 +56,7 @@ from background_remover.mask import (
     DEFAULT_TOLERANCE,
 )
 from frame_picker.images import find_images
+from frame_sequencer import own_name
 
 from . import anchors as anchor_marks
 from . import layers as layer_kinds
@@ -564,18 +565,22 @@ class EditStage:
         if index not in self._backgrounds:
             path = at(self.paths, index)
             found = _edge_colour(path)
-            if found is None and self.first is not None:
-                own = next(
-                    (
-                        p
-                        for p in find_images(self.first, recursive=self.recursive)
-                        if p.stem == path.stem
-                    ),
-                    None,
-                )
+            if found is None:
+                own = self._own_frame(path.stem)
                 found = None if own is None else _edge_colour(own)
             self._backgrounds[index] = found
         return self._backgrounds[index]
+
+    def _own_frame(self, stem: str) -> Path | None:
+        """The set's own frame that the frame called ``stem`` was made from: the one of that name,
+        else of the name it had before a sequence put its place in front (``003_walk_7``)."""
+        if self.first is None:
+            return None
+        held = {p.stem: p for p in reversed(find_images(self.first, recursive=self.recursive))}
+        name: str | None = stem
+        while name is not None and name not in held:
+            name = own_name(name)
+        return None if name is None else held[name]
 
     def composed_frames(self) -> Iterator[Image.Image]:
         """Each frame with the kept hand work laid on, one at a time, so a long set is never

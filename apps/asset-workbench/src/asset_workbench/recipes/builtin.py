@@ -117,4 +117,130 @@ CLIP_TO_SHEET = {
     "steps": [{**_TO_SHEET[0], "args": {"max_frames": 48}}, *_TO_SHEET[1:]],
 }
 
-BUILTIN = (ASSET_FROM_BOARD, WALK_SHEET_FROM_BOARD, CLIP_TO_SHEET, REFINE_A_PICTURE)
+# Two passes over a hard cut on one background colour: a careful one inside the figure (a strong
+# one takes greys for the background), then a strong one along the cut. No loose piece stays.
+_ALL_LOOSE = 1_000_000
+
+
+def _hard_cut(first: str, every: int) -> list[dict[str, object]]:
+    """The steps from the set ``first`` made to a clean cut, for drawn pixels on one colour, read
+    at ``every`` so many pixels of the edge unless a run names it."""
+    return [
+        {
+            "id": "key",
+            "step": "remove_bg",
+            "args": {
+                "frameset": {"from": first},
+                "method": "pixel",
+                "everywhere": True,
+                "tolerance": 48,
+                "color": None,
+                "one_color": True,
+                "every": every,
+            },
+        },
+        {
+            "id": "inside",
+            "step": "clean",
+            "args": {
+                "frameset": {"from": "key"},
+                "enclosed": True,
+                "tolerance": 60,
+                "leftover_size": 4000,
+                "speck_size": _ALL_LOOSE,
+            },
+        },
+        {
+            "id": "edge",
+            "step": "clean",
+            "args": {
+                "frameset": {"from": "inside"},
+                "tolerance": 90,
+                "leftover_size": 400,
+                "speck_size": _ALL_LOOSE,
+            },
+        },
+    ]
+
+
+# A kept clip to a sheet with nothing resampled smoothly and nothing measured: the frames named in
+# the order they play, a hard cut, each frame's box where it is asked, one exact size. An arg that
+# is None is a run's to give (``list_recipes`` names it); without it the step passes the set on.
+PIXEL_CLIP_TO_SHEET = {
+    "id": "pixel-clip-to-sheet",
+    "name": "pixel clip to sheet",
+    "takes": "clip",
+    "builtin": True,
+    "steps": [
+        {"id": "extract", "step": "extract", "args": {"max_frames": 240}},
+        {
+            "id": "order",
+            "step": "sequence",
+            "args": {"frameset": {"from": "extract"}, "frames": None},
+        },
+        *_hard_cut("order", 24),
+        {
+            "id": "place",
+            "step": "place",
+            "args": {"frameset": {"from": "edge"}, "size": None, "at": None},
+        },
+        {
+            "id": "size",
+            "step": "cell",
+            "args": {"frameset": {"from": "place"}, "crop": None, "to": None},
+        },
+        {
+            "id": "pack",
+            "step": "pack",
+            "args": {"frameset": {"from": "size"}, "mode": "grid", "columns": 6, "padding": 0},
+        },
+        {
+            "id": "animate",
+            "step": "animate",
+            "args": {"sheet": {"from": "pack"}, "name": "walk", "fps": 12, "loop": True},
+        },
+    ],
+}
+
+# A kept picture on one background colour to a piece for the game: cut out, cleaned, cropped to
+# itself and brought to a width, as a sheet of one frame with nothing round it.
+PICTURE_TO_GAME_PIECE = {
+    "id": "picture-to-game-piece",
+    "name": "picture to game piece",
+    "takes": "still",
+    "builtin": True,
+    "steps": [
+        {"id": "picture", "step": "one_frame", "args": {}},
+        *_hard_cut("picture", 16),
+        {
+            "id": "shadow",
+            "step": "shadow",
+            "args": {"frameset": {"from": "edge"}, "color": None},
+        },
+        {
+            "id": "size",
+            "step": "cell",
+            "args": {
+                "frameset": {"from": "shadow"},
+                "crop": "character",
+                "room": 0,
+                "width": None,
+                "to": None,
+            },
+        },
+        {
+            "id": "pack",
+            "step": "pack",
+            "args": {"frameset": {"from": "size"}, "mode": "grid", "columns": 1, "padding": 0},
+        },
+    ],
+}
+
+BUILTIN = (
+    ASSET_FROM_BOARD,
+    WALK_SHEET_FROM_BOARD,
+    CLIP_TO_SHEET,
+    PIXEL_CLIP_TO_SHEET,
+    PICTURE_TO_GAME_PIECE,
+    REFINE_A_PICTURE,
+)

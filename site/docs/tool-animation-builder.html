@@ -61,26 +61,28 @@
 <li><a href="app-licences.html"><span class="label">Models and licences</span><span class="pno" aria-hidden="true">p.24</span></a></li>
 <li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li></ul></li>
 </ul>
-<details class="side-fold" open><summary>11 command-line tools</summary><ul class="side-list">
+<details class="side-fold" open><summary>13 command-line tools</summary><ul class="side-list">
 <li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.27</span></a></li>
 <li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.28</span></a></li>
 <li><a href="tool-contact-sheet.html"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.29</span></a></li>
 <li><a href="tool-frame-extractor.html"><span class="label">frame-extractor</span><span class="pno" aria-hidden="true">p.30</span></a></li>
 <li><a href="tool-frame-picker.html"><span class="label">frame-picker</span><span class="pno" aria-hidden="true">p.31</span></a></li>
-<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.32</span></a></li>
-<li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.33</span></a></li>
-<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.34</span></a></li>
-<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.35</span></a></li>
-<li><a href="tool-animation-builder.html" aria-current="page"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.36</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#timing">Timing</a></li><li class="lvl2"><a href="#playing-backwards-and-there-and-back">Playing backwards, and there and back</a></li><li class="lvl2"><a href="#formats">Formats</a></li><li class="lvl2"><a href="#size">Size</a></li><li class="lvl2"><a href="#from-a-packed-sheet">From a packed sheet</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
-<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="tool-frame-sequencer.html"><span class="label">frame-sequencer</span><span class="pno" aria-hidden="true">p.32</span></a></li>
+<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.33</span></a></li>
+<li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.34</span></a></li>
+<li><a href="tool-frame-placer.html"><span class="label">frame-placer</span><span class="pno" aria-hidden="true">p.35</span></a></li>
+<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.36</span></a></li>
+<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="tool-animation-builder.html" aria-current="page"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.38</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#timing">Timing</a></li><li class="lvl2"><a href="#playing-backwards-and-there-and-back">Playing backwards, and there and back</a></li><li class="lvl2"><a href="#formats">Formats</a></li><li class="lvl2"><a href="#size">Size</a></li><li class="lvl2"><a href="#from-a-packed-sheet">From a packed sheet</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
+<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.39</span></a></li>
 </ul></details>
 <ul class="side-list side-last">
-<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.38</span></a></li>
+<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.40</span></a></li>
 </ul>
     </nav>
   </details>
-  <main class="doc" style="--pn: '36'">
-<p class="folio"><span>page 36 · command-line tools</span></p>
+  <main class="doc" style="--pn: '38'">
+<p class="folio"><span>page 38 · command-line tools</span></p>
 <h1 id="animation-builder">animation-builder</h1>
 <p class="note">Command: <code>build-animation</code></p>
 <p>animation-builder turns frames into an animation you can look at: a GIF, an APNG or an animated WebP. You give it a folder of frames, or a sheet packed by <a href="tool-sprite-packer.html"><code>pack-sprites</code></a>, and it writes the animation with a <code>.json</code> file beside it that records how long each frame lasts and which file it came from.</p>
@@ -178,7 +180,7 @@ note: gif stores delays in hundredths of a second, so 7 of 7 frames moved and th
 <p>The examples page builds eight animations from seven sample cutouts and compares the size of each format.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/tool-animation-builder.md"><code>docs/guide/src/tool-animation-builder.md</code></a>.</p><nav class="pager" aria-label="Pages either side">
 <a class="back" href="tool-sprite-packer.html">◀ sprite-packer</a>
-<span class="count">p.36 of 38</span>
+<span class="count">p.38 of 40</span>
 <a class="on" href="tool-palette-extractor.html">palette-extractor ▶</a>
 </nav>
   </main>

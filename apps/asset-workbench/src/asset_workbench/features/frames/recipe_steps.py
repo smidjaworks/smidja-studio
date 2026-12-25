@@ -1,6 +1,7 @@
-"""The recipe steps of the build side (``recipes/steps.py``): a kept clip into a frame set, the
-frames that stand out picked, the background removed, the strays cleaned, one size with the feet
-on one line, the sheet packed and an animation made of it. Each is what the build pages do,
+"""The recipe steps of the build side (``recipes/steps.py``): a kept clip or a picture into a frame
+set, the frames that stand out picked or named in the order they play, the background removed, the
+strays cleaned, each frame cut at its own place, one size with the feet on one line (or one box and
+one exact size), the sheet packed and an animation made of it. Each is what the build pages do,
 through ``sprite_work.py``, which the agent tools go through too, with the knobs a page would
 send. Registered when this module is imported, which the build routes do."""
 
@@ -12,10 +13,18 @@ from typing import cast
 from sprite_workbench.web.errors import Invalid
 
 from ...recipes.steps import StepContext, Stopped, step
+from ...sprite_args import clean_knobs, crop_knobs, place_of, resize_knobs, size_of
 from . import sprite_work
 from .sprite_work import ANCHORS, KEY_METHODS, MAX_FRAMES, MAX_KEEP, PACK_MODES, WAYS
 
 _SPAN = {"type": ["number", "null"], "minimum": 0}
+_TOLERANCE = {"type": ["integer", "null"], "minimum": 0, "maximum": 255}
+_COLOR = {"type": ["string", "null"], "description": "Like #00ff00; found when left out."}
+_LARGEST = 100_000_000  # a stray's size: every loose piece of any frame
+_RESAMPLE = {"type": "string", "enum": ["nearest", "smooth"], "default": "nearest"}
+# How far from a shadow's colour a pixel may be, and the largest patch of it that goes.
+SHADOW_TOLERANCE = 40
+SHADOW_SIZE = 6000
 
 
 def _set_of(args: Mapping[str, object]) -> str | None:
@@ -23,6 +32,13 @@ def _set_of(args: Mapping[str, object]) -> str | None:
     handed = args.get("frameset")
     name = cast("Mapping[str, object]", handed).get("set") if isinstance(handed, dict) else None
     return str(name) if name else None
+
+
+def _color_of(args: Mapping[str, object]) -> str | None:
+    """The one background an earlier step cut the set from, when it was one."""
+    handed = args.get("frameset")
+    color = cast("Mapping[str, object]", handed).get("color") if isinstance(handed, dict) else None
+    return str(color) if color else None
 
 
 def _whole(value: object) -> int | None:
@@ -67,6 +83,64 @@ def extract(ctx: StepContext, args: dict) -> dict:
     if ctx.stopped():
         raise Stopped()
     return {"set": built["set"], "frames": built["frames"], "render": render}
+
+
+@step(
+    "one_frame",
+    gives="frameset",
+    label="a frame set of the picture",
+    schema={
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": ["string", "null"],
+                "description": "The frame set's name; the run's when left out.",
+            },
+        },
+    },
+)
+def one_frame(ctx: StepContext, args: dict[str, object]) -> dict[str, object]:
+    """The picture the run is made on as a frame set of one (the set the person has open stays
+    open), for the steps that work on frames."""
+    on = cast("Mapping[str, object]", args.get("on") or {})
+    render = str(on.get("render") or "")
+    if not render:
+        raise Invalid("recipe.no_picture", "there is no picture to make a frame set of")
+    ctx.studio.generate.picture(render, "only a picture can be cut out")
+    name = str(args.get("name") or "").strip() or ctx.name
+    built = sprite_work.made_set(ctx.studio, name, render_ids=[render])
+    return {"set": built["set"], "frames": built["frames"], "render": render}
+
+
+@step(
+    "sequence",
+    gives="frameset",
+    takes={"frameset": ("frameset",)},
+    label="put the frames in order",
+    schema={
+        "type": "object",
+        "properties": {
+            "frames": {
+                "type": ["string", "null"],
+                "description": (
+                    "The frames by number from 0, in the order they play, as often as they are "
+                    "named: 8,10,13,10 or 7-51/2. Every frame as it is when left out."
+                ),
+            },
+        },
+    },
+)
+def sequence(ctx: StepContext, args: dict[str, object]) -> dict[str, object]:
+    """The set's frames in the order named, as its next version; with none named the set goes on
+    as it is."""
+    name = _set_of(args)
+    if not name:
+        raise Invalid("recipe.no_frameset", "there is no frame set to put in order")
+    frames = str(args.get("frames") or "").strip()
+    ctx.check()
+    if not frames:
+        return dict(sprite_work.as_it_stands(ctx.studio, name))
+    return dict(sprite_work.sequenced(ctx.studio, name, frames))
 
 
 @step(
@@ -120,6 +194,32 @@ def pick(ctx: StepContext, args: dict) -> dict:
                     "a background far from the sprite's own colours, like magenta."
                 ),
             },
+            "tolerance": {
+                **_TOLERANCE,
+                "description": "How far from the background's colour a pixel may be and still go.",
+            },
+            "color": {
+                **_COLOR,
+                "description": (
+                    "The background's colour, like #00ff00; found on the frames' edges when "
+                    "left out."
+                ),
+            },
+            "one_color": {
+                "type": "boolean",
+                "default": False,
+                "description": (
+                    "Find one colour for the whole set, not one for each frame, and clean "
+                    "with it too."
+                ),
+            },
+            "every": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 256,
+                "default": sprite_work.EDGE_EVERY,
+                "description": "That one colour is read at every so many pixels of the edge.",
+            },
         },
     },
 )
@@ -130,7 +230,9 @@ def remove_bg(ctx: StepContext, args: dict) -> dict:
         raise Invalid("recipe.no_frameset", "there is no frame set to key")
     ctx.check()
     key = {"method": args.get("method") or "smooth", "everywhere": bool(args.get("everywhere"))}
-    return dict(sprite_work.keyed(ctx.studio, name, key))
+    more = ("tolerance", "color", "one_color", "every")
+    named = {knob: args[knob] for knob in more if args.get(knob) is not None}
+    return dict(sprite_work.keyed(ctx.studio, name, key | named))
 
 
 @step(
@@ -142,12 +244,43 @@ def remove_bg(ctx: StepContext, args: dict) -> dict:
         "type": "object",
         "properties": {
             "speck_size": {
-                "type": "integer",
+                "type": ["integer", "null"],
                 "minimum": 1,
-                "maximum": 256,
-                "description": "Specks and holes of this many pixels or fewer go.",
+                "maximum": _LARGEST,
+                "description": (
+                    "Specks and holes of this many pixels or fewer go. Over 4096 every loose "
+                    "piece goes, and holes keep their own size."
+                ),
+            },
+            "hole_size": {
+                "type": ["integer", "null"],
+                "minimum": 1,
+                "maximum": _LARGEST,
+                "description": "Holes of this many pixels or fewer are filled.",
             },
             "leftover": {"type": "boolean", "default": True},
+            "leftover_size": {
+                "type": ["integer", "null"],
+                "minimum": 1,
+                "maximum": _LARGEST,
+                "description": "The largest patch of background that goes, in pixels.",
+            },
+            "tolerance": {
+                **_TOLERANCE,
+                "description": "How far from the background's colour a leftover may be.",
+            },
+            "enclosed": {
+                "type": "boolean",
+                "default": False,
+                "description": "Take background out of gaps inside the sprite too.",
+            },
+            "background": {
+                **_COLOR,
+                "description": (
+                    "The colour to clean; when left out the one that was removed, or what each "
+                    "frame stood on."
+                ),
+            },
         },
     },
 )
@@ -157,12 +290,94 @@ def clean(ctx: StepContext, args: dict[str, object]) -> dict[str, object]:
     name = _set_of(args)
     if not name:
         raise Invalid("recipe.no_frameset", "there is no frame set to clean")
-    knobs: dict[str, object] = {"leftover": args.get("leftover", True) is not False}
-    speck = _whole(args.get("speck_size"))
-    if speck:
-        knobs["speck_size"] = speck
     ctx.check()
+    removed = _color_of(args)
+    said = {
+        "leftover": args.get("leftover", True) is not False,
+        "background": args.get("background") or removed,
+    }
+    done = sprite_work.cleaned(ctx.studio, name, clean_knobs({**args, **said}))
+    return {**done, **({"color": removed} if removed else {})}
+
+
+@step(
+    "shadow",
+    gives="frameset",
+    takes={"frameset": ("frameset",)},
+    label="take a shadow out",
+    schema={
+        "type": "object",
+        "properties": {
+            "color": {
+                **_COLOR,
+                "description": "The shadow's colour, like #085d00; no shadow when left out.",
+            },
+            "tolerance": {**_TOLERANCE, "default": SHADOW_TOLERANCE},
+            "leftover_size": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": _LARGEST,
+                "default": SHADOW_SIZE,
+                "description": "The largest patch of it that goes, in pixels.",
+            },
+        },
+    },
+)
+def shadow(ctx: StepContext, args: dict[str, object]) -> dict[str, object]:
+    """What a drawn shadow left on the cut's edge taken out by its colour, as the set's next
+    version; with no colour named the set goes on as it is."""
+    name = _set_of(args)
+    if not name:
+        raise Invalid("recipe.no_frameset", "there is no frame set to clean")
+    ctx.check()
+    if not args.get("color"):
+        return dict(sprite_work.as_it_stands(ctx.studio, name))
+    knobs = clean_knobs(
+        {
+            "background": args["color"],
+            "tolerance": args["tolerance"]
+            if args.get("tolerance") is not None
+            else SHADOW_TOLERANCE,
+            "leftover_size": _whole(args.get("leftover_size")) or SHADOW_SIZE,
+            "speck_size": _LARGEST,
+        }
+    )
     return dict(sprite_work.cleaned(ctx.studio, name, knobs))
+
+
+@step(
+    "place",
+    gives="frameset",
+    takes={"frameset": ("frameset",)},
+    label="cut each frame at its place",
+    schema={
+        "type": "object",
+        "properties": {
+            "size": {"type": ["string", "null"], "description": "The box's size, like 544x575."},
+            "at": {
+                "type": ["string", "null"],
+                "description": (
+                    "The box's corner in each frame, with a space between them: 0,383 0,357 "
+                    "0,257. One place serves every frame."
+                ),
+            },
+        },
+    },
+)
+def place(ctx: StepContext, args: dict[str, object]) -> dict[str, object]:
+    """Every frame cut to a box of one size at its own place, as the set's next version; with
+    no size and no places the set goes on as it is."""
+    name = _set_of(args)
+    if not name:
+        raise Invalid("recipe.no_frameset", "there is no frame set to cut")
+    ctx.check()
+    size, at = str(args.get("size") or "").strip(), str(args.get("at") or "").split()
+    if not size and not at:
+        return dict(sprite_work.as_it_stands(ctx.studio, name))
+    if not size or not at:
+        raise Invalid("recipe.place_half", "a place needs both the box's size and where it goes")
+    places = [place_of(corner) for corner in at]
+    return dict(sprite_work.placed(ctx.studio, name, size_of(size), places))
 
 
 @step(
@@ -201,6 +416,72 @@ def size(ctx: StepContext, args: dict[str, object]) -> dict[str, object]:
 
 
 @step(
+    "cell",
+    gives="frameset",
+    takes={"frameset": ("frameset",)},
+    label="one box, one exact size",
+    schema={
+        "type": "object",
+        "properties": {
+            "crop": {
+                "type": ["string", "null"],
+                "description": (
+                    "The box every frame is cut to: X,Y,W,H, or character for the box round it "
+                    "in all the frames. Nothing is cut when left out."
+                ),
+            },
+            "room": {
+                "type": ["integer", "null"],
+                "minimum": 0,
+                "maximum": 512,
+                "description": "Pixels left round the character.",
+            },
+            "after": {
+                "type": "string",
+                "enum": ["keep", "fit", "centre"],
+                "default": "keep",
+                "description": (
+                    "After a cut the frames keep the box's size, are scaled back to the size "
+                    "they had (fit), or hold the box in their middle (centre)."
+                ),
+            },
+            "to": {
+                "type": ["string", "null"],
+                "description": "The size every frame then gets, like 184x184; its own without.",
+            },
+            "width": {
+                "type": ["integer", "null"],
+                "minimum": 1,
+                "maximum": 4096,
+                "description": "Instead of a size, a width; the height follows.",
+            },
+            "resample": _RESAMPLE,
+        },
+    },
+)
+def cell(ctx: StepContext, args: dict[str, object]) -> dict[str, object]:
+    """Every frame cut to one box and brought to one exact size, nothing trimmed and no figure
+    measured, each as the set's next version; with neither asked the set goes on as it is."""
+    name = _set_of(args)
+    if not name:
+        raise Invalid("recipe.no_frameset", "there is no frame set to size")
+    width = _whole(args.get("width"))
+    if width and args.get("to"):
+        raise Invalid("recipe.cell_twice", "give the frames' size or their width, not both")
+    ctx.check()
+    resample = str(args.get("resample") or "nearest")
+    done: Mapping[str, object] = sprite_work.as_it_stands(ctx.studio, name)
+    if args.get("crop"):
+        done = sprite_work.cropped(ctx.studio, name, crop_knobs(args))
+    if width:
+        done = sprite_work.widened(ctx.studio, name, width, resample=resample)
+    elif args.get("to"):
+        knobs = resize_knobs({"to": args["to"], "no_trim": True, "resample": resample})
+        done = sprite_work.resized(ctx.studio, name, knobs)
+    return dict(done)
+
+
+@step(
     "pack",
     gives="sheet",
     takes={"frameset": ("frameset",)},
@@ -209,6 +490,12 @@ def size(ctx: StepContext, args: dict[str, object]) -> dict[str, object]:
         "type": "object",
         "properties": {
             "mode": {"type": "string", "enum": list(PACK_MODES), "default": "grid"},
+            "columns": {
+                "type": ["integer", "null"],
+                "minimum": 1,
+                "maximum": 256,
+                "description": "Frames in a row of a grid; as square as it goes when left out.",
+            },
             "padding": {"type": "integer", "minimum": 0, "maximum": 64, "default": 2},
             "trim": {"type": "boolean", "default": False},
         },
@@ -219,7 +506,9 @@ def pack(ctx: StepContext, args: dict) -> dict:
     name = _set_of(args)
     if not name:
         raise Invalid("recipe.no_frameset", "there is no frame set to pack")
+    columns = _whole(args.get("columns"))
     knobs = {
+        **({"columns": columns} if columns else {}),
         "mode": args.get("mode") or "grid",
         "padding": int(args.get("padding") or 0),
         "trim": bool(args.get("trim")),

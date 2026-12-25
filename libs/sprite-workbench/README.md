@@ -122,7 +122,7 @@ uv run asset-workbench
   `pixels` layer is laid over); the first wire format (`key`, `mask`,
   `paint`) a page sends is read as the stack it stands for, but a kept work
   file is read only at its current version (2): an older one is set aside. What a set can be made by
-  (edit, remove background, resize, normalise, recolour, crop, redraw) is a registry (`operations.py`)
+  (edit, remove background, resize, normalise, recolour, crop, place, sequence, redraw) is a registry (`operations.py`)
   a host's derive reads. The set's layer layout (which layers every frame
   has, in order, shown or hidden) is kept beside the work and lays each
   frame's stack out when cutouts are made (`layers.conform`).
@@ -147,12 +147,19 @@ uv run asset-workbench
   set's anchors with them (`sprite_packer.anchors.moved`), which a version made of the frames
   carries. The pixels are frame-sizer's (`frame_sizer.crop`, `size-frames --crop`); its
   `SizeError` is said as an `Invalid` with the same code.
+- `place.py` and `sequence.py` are two operations a host's derive runs with no button on the page:
+  `place` cuts every composed frame to a box of one size at a place of its own and moves the set's
+  anchors with it (`frame_placer.place_set`, `place-frames`); `sequence` takes the frames named, in
+  the order named and as often (`frame_sequencer.parse_sequence`, `sequence-frames`), each called
+  after its place and then its own name (`003_walk_7`). `order_asked` says an order's frames without
+  making them. Each tool's refusal is said as an `Invalid` with the same code.
 - `strays.py` is edit's *strays* tab: `find` answers what a background removal left in each composed
   frame (`cleaned_png` one frame without it) for `POST edit/strays`, and the `clean` operation takes
   it out of the frames asked for, but for the finds kept. The work is sprite-cleaner's
   (`sprite_cleaner.clean`, `clean-sprites`); its `CleanError` is said as an `Invalid` with the same
   code. The background's colour, when none is named, is the one that was removed
-  (`EditStage.background_of`: the frame's own edge, else the set's first version's).
+  (`EditStage.background_of`: the frame's own edge, else the set's first version's, found by the name
+  a sequenced frame had before). `speck_size` is the holes' size too unless `hole_size` names one.
 - `redraw.py` is edit's *with AI*: `shown` composes frames as the page shows them, to send to a model;
   the `redraw` operation puts the pictures that came back in their frames' places, each fitted to the
   frame's size (`fitted`: snapped when it has a pixel grid, else smooth), the others left as composed.

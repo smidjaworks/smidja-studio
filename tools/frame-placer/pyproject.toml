@@ -1,0 +1,38 @@
+[project]
+name = "frame-placer"
+version = "1.0.0"
+description = "Cut every frame of a folder to a box of one size, each frame at a place of its own"
+license = "MIT"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "pillow>=11.0.0",
+]
+
+[project.scripts]
+place-frames = "frame_placer.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# uv trusts the system certificate store rather than its own bundled roots,
+# so installs also work behind a TLS-inspecting proxy.
+native-tls = true
+
+[tool.basedpyright]
+# The type check (tests/test_types.py): src only, at this level; CONTRIBUTING.md#types.
+include = ["src"]
+pythonVersion = "3.11"
+# The same answer on Windows and in the Linux container.
+pythonPlatform = "All"
+typeCheckingMode = "standard"

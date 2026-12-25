@@ -66,6 +66,13 @@ This is the stage most worth looking at. The numbers won't show a halo.
   the lighting drifts over the clip.
 - The folder output lands in `cutouts/`.
 
+## sequence-frames
+
+Instead of `pick-frames`, when the frames are known: `--frames 8,10,13,10`, `7-51/2` (every second),
+`46-6/4` (backwards). Numbers count from 0 in the folder, which is the number `extract-frames` wrote
+as long as every frame was extracted. The copies are named by their place, so the later stages keep
+the order. It decides nothing, so there is nothing to probe: `--dry-run` says the frames back.
+
 ## clean-sprites
 
 Optional, straight after the cutouts and before `size-frames` (a resize blends strays in).
@@ -80,6 +87,13 @@ holes in it.
 - `--enclosed` only when the subject has no eye whites, teeth or other part of that colour.
 - `--odd` can take a glint in an eye. Only when asked for, and check the result by eye.
 - Output: `cleaned/<folder>/`, which the later stages read like cutouts.
+
+## place-frames
+
+Optional, on the cutouts and before `size-frames`, for a character that crosses the picture (a jump):
+`--size WxH --at X,Y X,Y …`, a corner per frame or one for all. Read a few cutouts to find the row
+the feet stand on; the box's bottom goes there. Nothing is scaled. When one box suits every frame,
+`size-frames --crop` does it.
 
 ## size-frames
 

@@ -161,3 +161,20 @@ def test_the_route_answers_the_finds_and_the_previewed_frame(frames, tmp_path):
     with Image.open(BytesIO(base64.b64decode(data))) as shown:
         assert shown.getpixel(RIM)[3] == 0
     assert client.post("/edit/strays", json={"revision": "old"}).status_code == 409
+
+
+def test_a_gap_keeps_its_own_size_when_every_loose_piece_goes(tmp_path):
+    # Keeping only the largest piece must not fill the gap between an arm and the body.
+    folder = tmp_path / "gap"
+    folder.mkdir()
+    image = Image.new("RGBA", (SIZE, SIZE), CLEAR)
+    image.paste(BODY, (8, 8, 24, 28))
+    image.paste(CLEAR, (12, 12, 20, 24))  # a gap of 96 pixels
+    image.paste(BODY, (1, 1, 5, 5))  # a loose piece of 16
+    image.save(folder / "a.png")
+    stage = EditStage(folder, output=tmp_path / "out")
+
+    (shut,), _ = operations.run(stage, "clean", None, {"speck_size": 1000})
+    assert shut.getpixel((15, 15)) == BODY and shut.getpixel((2, 2)) == CLEAR
+    (open_,), _ = operations.run(stage, "clean", None, {"speck_size": 1000, "hole_size": 4})
+    assert open_.getpixel((15, 15)) == CLEAR and open_.getpixel((2, 2)) == CLEAR

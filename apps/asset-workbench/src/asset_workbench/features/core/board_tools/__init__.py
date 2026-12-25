@@ -121,8 +121,10 @@ for _handler in (
     sprites.make_frame_set,
     sprites.list_frame_sets,
     sprites.pick_frames,
+    sprites.sequence_frames,
     sprites.remove_background,
     sprites.clean_frames,
+    sprites.place_frames,
     sprites.size_frames,
     sprites.make_sheet,
 ):

@@ -5,7 +5,9 @@ A recipe is a named plan of steps run on the server: *asset from a board* reads 
 of its groups, describes its pictures, writes prompts from it into a generate tab of its own,
 renders them and stops for the person to keep what fits; *walk sheet from a board* goes on from
 the kept clip to a frame set, its picked frames, the background removed, its strays cleaned, one
-size with the feet on one line (so the sheet plays steady), a packed sheet and a walk animation; *clip to sheet* is that tail on a kept clip; *refine a picture* is the prompts
+size with the feet on one line (so the sheet plays steady), a packed sheet and a walk animation; *clip to sheet* is that tail on a kept clip; *pixel
+clip to sheet* is a tail of its own for drawn pixels (below), *picture to game piece* the same cut
+on a kept picture; *refine a picture* is the prompts
 step's refine loop (render · describe · improve, round and round) as a recipe. A run is a recipe
 made on something ("Ember · asset from a board" is the recipe on the Ember group) and names
 its recipe. Recipes are universal: the planner (a model) and a person compose them from the
@@ -203,6 +205,21 @@ refine loop's and is refused, `recipe.takes_prompt`, as is a clip recipe with no
 `line.running` as 409 ([errors](../errors.md)). A run is audited as a job (`RecipeRunner.run`,
 its steps' calls under it); the routes are logged as requests, as any changing request is
 ([log](log.md)). Both removes answer `{removed: id}`.
+
+## The pixel recipes
+*Pixel clip to sheet* (on a clip) and *picture to game piece* (on a still), 2026-12-25: what a
+game's scripts did with the command-line tools, as data (`builtin._hard_cut`). Nothing is resampled
+smoothly and no figure is measured.
+- The cut: `remove_bg` (`pixel`, `everywhere`, tolerance 48) on one colour for the whole set
+  (`one_color`, read at `every` so many pixels of the edge; or `color`, named by the run), then two
+  `clean` steps, `inside` (enclosed, tolerance 60, patches to 4000) and `edge` (tolerance 90, to 400).
+  Both clean with the colour the cut answered, not each frame's own: a clip's background drifts, and
+  the two differ by some pixels a sheet.
+- Before it, `sequence` (`frames`) or `one_frame` (the picture as a set of one); after it `shadow` (a
+  drawn shadow's `color`), `place` (`size` and `at`, corners with a space between) and `cell` (`crop`,
+  `after`, `room`, then `to` or `width`). Each passes the set on as it is when a run names nothing, so
+  one recipe serves a walk and a jump. `pack` takes `columns`.
+- An arg of a built-in that is None is one a run is meant to give: `list_recipes` names it.
 
 ## Code
 - `src/asset_workbench/recipes/`: `steps.py`, `plan.py`, `planner.py`, `runs.py`, `recipes.py`, `builtin.py`.

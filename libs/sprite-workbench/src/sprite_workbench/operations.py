@@ -11,7 +11,8 @@ a ``register`` call.
     set scope     the whole set at once (a resize, a normalise, a crop: which may name its frames)
 
 An operation that moves the frames' pixels (a crop) answers the set's anchors moved with them
-in its info's ``anchors`` (``anchors_of``), so the version made carries them.
+in its info's ``anchors`` (``anchors_of``), so the version made carries them. One that changes which frames
+there are (a sequence) answers their names (``names_of``) and which frame each was (``order_of``).
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from typing import TYPE_CHECKING, cast
 
 from PIL import Image
 
-from . import colours, crop, redraw, strays
+from . import colours, crop, place, redraw, sequence, strays
 from .refusals import Invalid
 
 if TYPE_CHECKING:  # the stage imports this module
@@ -94,6 +95,20 @@ def anchors_of(info: Mapping[str, object] | None) -> dict[str, object] | None:
     info), for the version made of those frames; None when it says none."""
     anchors = (info or {}).get("anchors")
     return cast("dict[str, object]", anchors) if isinstance(anchors, dict) else None
+
+
+def names_of(info: Mapping[str, object] | None) -> list[str] | None:
+    """What the frames are called in the version made, from an operation that changes which there
+    are (a sequence); None when they keep the names they had."""
+    names = (info or {}).get("names")
+    return cast("list[str]", names) if isinstance(names, list) else None
+
+
+def order_of(info: Mapping[str, object] | None, count: int) -> list[int]:
+    """Which of edit's ``count`` frames each frame made was, from 0: every one in turn, but for
+    an operation that says another ``order`` (a sequence)."""
+    order = (info or {}).get("order")
+    return cast("list[int]", order) if isinstance(order, list) else list(range(count))
 
 
 def made_line(made: Mapping[str, object]) -> str:
@@ -254,5 +269,33 @@ register(
         needs="a clean needs what to look for",
         field="clean",
         done="strays taken out",
+    )
+)
+
+register(
+    Operation(
+        name="place",
+        scope="set",
+        run=place.run,
+        suffix=place.suffix,
+        detail=place.detail,
+        role="placed from",
+        needs="placing the frames needs the box's size and where it is in each frame",
+        field="place",
+        done="placed",
+    )
+)
+
+register(
+    Operation(
+        name="sequence",
+        scope="set",
+        run=sequence.run,
+        suffix=sequence.suffix,
+        detail=sequence.detail,
+        role="sequenced from",
+        needs="a sequence needs the frames in the order they play",
+        field="sequence",
+        done="sequenced",
     )
 )

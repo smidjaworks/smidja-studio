@@ -43,15 +43,17 @@ The spec is `docs/spec/mcp.md`.
 | `view_picture`    | a picture on a board, kept or rendered, as an image the agent sees |
 | `read_palette`    | a picture's colours (on a board, kept or rendered), the most important first |
 | `list_renders`    | the render line: each job's state, progress, error and what it made |
-| `queue_render`    | a render put in line at once: an asset again (new seed or words), or a picture edited by an instruction |
+| `queue_render`    | a render put in line at once: an asset again (new seed or words), or a picture edited by an instruction (with more pictures to go by), or made a clip |
 | `list_recipes`    | the recipes a run can start, each with its id, what it runs on and its steps |
 | `run_recipe`      | a run of a recipe on a board, one group of it or a render, followed in recipes |
 | `list_runs`       | the recipe runs: state, why one waits or failed, each step done and what it made |
 | `list_frame_sets` | the frame sets: frames, versions, and the sheets packed from each with their library ids |
 | `make_frame_set`  | a frame set from a clip (a span of it), pictures or a folder               |
 | `pick_frames`     | the frames that make the animation kept: the pick page's suggestions, the poses of one loop, or given ones |
+| `sequence_frames` | the frames named, in the order they play, one more than once           |
 | `remove_background` | the frames cut out of their background                                   |
 | `clean_frames`    | the stray pixels a cut leaves taken out                                    |
+| `place_frames`    | every frame cut to one box, each at its own place, for a jump              |
 | `size_frames`     | every frame at one height with the feet on one line, so the sheet plays steady |
 | `make_sheet`      | the frames packed into a sheet with their animation, kept in the library   |
 | `assign_animation` | a sheet's animation into a catalog character's animation slot             |

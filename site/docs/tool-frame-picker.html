@@ -61,21 +61,23 @@
 <li><a href="app-licences.html"><span class="label">Models and licences</span><span class="pno" aria-hidden="true">p.24</span></a></li>
 <li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li></ul></li>
 </ul>
-<details class="side-fold" open><summary>11 command-line tools</summary><ul class="side-list">
+<details class="side-fold" open><summary>13 command-line tools</summary><ul class="side-list">
 <li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.27</span></a></li>
 <li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.28</span></a></li>
 <li><a href="tool-contact-sheet.html"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.29</span></a></li>
 <li><a href="tool-frame-extractor.html"><span class="label">frame-extractor</span><span class="pno" aria-hidden="true">p.30</span></a></li>
 <li><a href="tool-frame-picker.html" aria-current="page"><span class="label">frame-picker</span><span class="pno" aria-hidden="true">p.31</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#how-frames-are-grouped">How frames are grouped</a></li><li class="lvl2"><a href="#which-frame-of-a-group-is-kept">Which frame of a group is kept</a></li><li class="lvl2"><a href="#skipping-blurred-frames">Skipping blurred frames</a></li><li class="lvl2"><a href="#other-ways-to-thin">Other ways to thin</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
-<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.32</span></a></li>
-<li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.33</span></a></li>
-<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.34</span></a></li>
-<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.35</span></a></li>
-<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.36</span></a></li>
-<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="tool-frame-sequencer.html"><span class="label">frame-sequencer</span><span class="pno" aria-hidden="true">p.32</span></a></li>
+<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.33</span></a></li>
+<li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.34</span></a></li>
+<li><a href="tool-frame-placer.html"><span class="label">frame-placer</span><span class="pno" aria-hidden="true">p.35</span></a></li>
+<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.36</span></a></li>
+<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.38</span></a></li>
+<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.39</span></a></li>
 </ul></details>
 <ul class="side-list side-last">
-<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.38</span></a></li>
+<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.40</span></a></li>
 </ul>
     </nav>
   </details>
@@ -85,7 +87,7 @@
 <p class="note">Command: <code>pick-frames</code></p>
 <p>frame-picker thins a folder of frames down to the ones worth keeping. A video gives hundreds of stills, and most of them are the frame before again. This tool finds the few that really differ: it gathers neighbouring frames that look alike into a group and keeps one frame from each group, the sharpest one if you ask.</p>
 <p>It sits in the middle of the sprite chain. <a href="tool-frame-extractor.html"><code>frame-extractor</code></a> fills a folder with frames, frame-picker thins it, and <a href="tool-background-remover.html"><code>background-remover</code></a> or <a href="tool-sprite-packer.html"><code>sprite-packer</code></a> takes the smaller folder from there. It writes the kept frames to a new folder with a <code>manifest.json</code> that says which frame each pick stands for and why.</p>
-<p>If you would sooner choose with your own eyes, Smidja Studio's <a href="app-pick.html">pick</a> shows the same groups as thumbnails and lets you click the frames to keep.</p>
+<p>If you already know which frames you want, and in which order, <a href="tool-frame-sequencer.html"><code>frame-sequencer</code></a> takes exactly those. If you would sooner choose with your own eyes, Smidja Studio's <a href="app-pick.html">pick</a> shows the same groups as thumbnails and lets you click the frames to keep.</p>
 <h2 id="setting-it-up">Setting it up</h2>
 <p>The tools run from the project's repository. You need it cloned to your disk (the <a href="index.html#install">overview</a> shows how) and <a href="https://docs.astral.sh/uv/">uv</a>, which runs them. Each tool is a project of its own, so install it once from its folder:</p>
 <pre><code>cd tools/frame-picker
@@ -169,8 +171,8 @@ written to examples\out\sharp</code></pre>
 <p>The examples page walks through these settings on the sixteen sample frames, with the frames each one kept.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/tool-frame-picker.md"><code>docs/guide/src/tool-frame-picker.md</code></a>.</p><nav class="pager" aria-label="Pages either side">
 <a class="back" href="tool-frame-extractor.html">◀ frame-extractor</a>
-<span class="count">p.31 of 38</span>
-<a class="on" href="tool-background-remover.html">background-remover ▶</a>
+<span class="count">p.31 of 40</span>
+<a class="on" href="tool-frame-sequencer.html">frame-sequencer ▶</a>
 </nav>
   </main>
 </div>

@@ -666,6 +666,8 @@ class Studio:
         clean: dict[str, object] | None = None,
         recolour: dict | None = None,
         redraw: Mapping[int, str] | None = None,
+        place: dict[str, object] | None = None,
+        sequence: dict[str, object] | None = None,
         revision: str | None = None,
         source: str | None = None,
         opens: bool = True,
@@ -686,7 +688,9 @@ class Studio:
         set's anchors moved with them (see ``sprite_workbench.crop``), ``clean``
         takes the strays out of the frames in ``indices`` (see ``sprite_workbench.strays``), ``recolour`` moves its colour groups by a look (see
         ``sprite_workbench.colours``), ``redraw`` puts held renders in the places of frames,
-        by frame (see ``sprite_workbench.redraw``). A take of the same set is a version of it (sets and
+        by frame (see ``sprite_workbench.redraw``), ``place`` cuts every frame to a box of one size
+        at its own place (see ``sprite_workbench.place``), ``sequence`` keeps the frames it names in
+        the order it names them (see ``sprite_workbench.sequence``). A take of the same set is a version of it (sets and
         characters canvas 2026-11-22, A1): ``into`` is ``version`` unless said, except for a
         recolour, a variation, which is always a new set. A new set is called ``name``, else
         ``<source>-<suffix>`` (``-2`` on when taken), and the set it was made from stays as it
@@ -718,9 +722,13 @@ class Studio:
             "clean": clean,
             "recolour": recolour,
             "redraw": self._redrawn(redraw),
+            "place": place,
+            "sequence": sequence,
         }[operation.field]
         images, info = operations.run(stage, op, frames, knobs, indices)
-        named = list(zip((path.name for path in stage.paths), images))
+        # Which of edit's frames each one was, and what it is called in the version made.
+        was = [stage.paths[index].name for index in operations.order_of(info, len(stage.paths))]
+        called = operations.names_of(info) or was
         answer: dict[str, object] = {
             other: None for other, each in operations.REGISTRY.items() if each.answers_info
         }
@@ -731,7 +739,7 @@ class Studio:
             held = cast("Workbench", bench)
             previous = held.versions.current
             version = held.note_derived(
-                named, what=what, mark=mark, anchors=operations.anchors_of(info)
+                zip(called, images), what=what, mark=mark, anchors=operations.anchors_of(info)
             )
             # Replace: the version current before forgotten, unless something keeps it.
             replaced = held.replace_version(previous, version) if replace else None
@@ -758,6 +766,8 @@ class Studio:
             else self.free_set_name(f"{frameset.slug(source)}-{suffix}")
         )
         self._refuse_sheets_name(name)
+        # A new set names its frames itself; each says which of the source's it was.
+        named = list(zip(was, images))
         built = frameset.derive_set(self.folder, source, name, named, op=op, detail=detail)
         # Edit reads the picks once there are any, so the new set holds those, not the whole set.
         whole = (
@@ -765,9 +775,9 @@ class Studio:
             if self._has_manifest(source)
             else None
         )
-        if whole is not None and len(named) < whole:
+        if whole is not None and len(stage.paths) < whole:
             built["notes"].append(
-                f"made from the {len(named)} picked frames of {source}, not all {whole}"
+                f"made from the {len(stage.paths)} picked frames of {source}, not all {whole}"
             )
         self._link_set(
             built,

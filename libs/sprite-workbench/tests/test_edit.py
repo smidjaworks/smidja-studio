@@ -501,6 +501,8 @@ def test_every_operation_runs_through_the_registry_and_an_unknown_one_names_them
         "crop",
         "redraw",
         "clean",
+        "place",
+        "sequence",
     }
     images, info = operations.run(stage, "resize", {}, {"width": 8})
     assert images[0].size == (8, 8) and tuple(info["to"]) == (8, 8)
@@ -508,7 +510,8 @@ def test_every_operation_runs_through_the_registry_and_an_unknown_one_names_them
         operations.run(stage, "resize", {}, None)
     with pytest.raises(
         ValueError,
-        match="op must be one of edit, remove-background, resize, normalise, recolour, crop, redraw, clean",
+        match="op must be one of edit, remove-background, resize, normalise, recolour, crop, redraw, "
+        "clean, place, sequence",
     ):
         operations.get("blur")
 

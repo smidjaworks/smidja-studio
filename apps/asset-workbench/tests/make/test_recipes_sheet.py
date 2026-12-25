@@ -7,7 +7,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from conftest import MediaComfyClient, get_json, post_json, put_note, wait_run
+from conftest import MediaComfyClient, get_json, post_json, put_note, render, wait_run
+from PIL import Image, ImageDraw
 
 
 def test_the_sheet_recipes_are_built_in_and_their_steps_are_described(workbench):
@@ -17,6 +18,8 @@ def test_the_sheet_recipes_are_built_in_and_their_steps_are_described(workbench)
         "asset from a board",
         "walk sheet from a board",
         "clip to sheet",
+        "pixel clip to sheet",
+        "picture to game piece",
         "refine a picture",
     ]
     steps = {s["id"]: s for s in listed["steps"]}
@@ -77,8 +80,6 @@ def test_after_the_clip_is_kept_the_run_builds_the_sheet_and_the_animation(workb
 
 
 def test_clip_to_sheet_runs_on_a_kept_clip_named_as_what_it_is_made_on(workbench):
-    from conftest import render
-
     workbench.fakes.comfy = MediaComfyClient
     clip = render(workbench, count=1)[0]["id"]
 
@@ -101,8 +102,6 @@ def test_clip_to_sheet_runs_on_a_kept_clip_named_as_what_it_is_made_on(workbench
 
 
 def test_a_sheet_recipe_run_twice_on_one_clip_makes_a_set_each_and_leaves_the_open_one(workbench):
-    from conftest import render
-
     workbench.fakes.comfy = MediaComfyClient
     clip = render(workbench, count=1)[0]["id"]
     before = get_json(workbench.base, "/state.json")["build"]["active"]
@@ -121,3 +120,111 @@ def test_a_sheet_recipe_run_twice_on_one_clip_makes_a_set_each_and_leaves_the_op
 
     assert sets == ["twice", "twice-2"]
     assert get_json(workbench.base, "/state.json")["build"]["active"] == before
+
+
+GREEN = (0, 255, 0, 255)
+RED = (200, 30, 30, 255)
+
+
+def _run(workbench, recipe, **asked):
+    status, started = post_json(workbench.base, f"/recipes/{recipe}/run", asked)
+    assert status == 200, started
+    done = wait_run(workbench.base, started["run"]["id"], "done", "failed")
+    assert done["state"] == "done", done["error"]
+    return done["result"]["answers"]
+
+
+def test_pixel_clip_to_sheet_plays_the_frames_named_each_cut_at_its_place(workbench):
+    workbench.fakes.comfy = MediaComfyClient
+    clip = render(workbench, count=1)[0]["id"]
+
+    answers = _run(
+        workbench,
+        "pixel-clip-to-sheet",
+        on={"render": clip},
+        name="hurt",
+        knobs={
+            "order": {"frames": "0,1,0"},
+            "key": {"color": "#123456", "tolerance": 0},
+            "place": {"size": "8x6", "at": "0,0 1,1 0,2"},
+            "size": {"to": "16x12"},
+            "animate": {"name": "hurt", "loop": False},
+        },
+    )
+
+    assert answers["order"]["order"] == [0, 1, 0] and answers["order"]["frames"] == 3
+    assert answers["place"]["cell"] == [8, 6] and answers["size"]["cell"] == [16, 12]
+    # Six columns asked for, three frames there: one row, nothing between the frames.
+    with Image.open(answers["pack"]["sheet"]) as sheet:
+        assert sheet.height == 12 and sheet.width in (48, 96)
+    assert answers["animate"]["name"] == "hurt"
+
+
+def test_pixel_clip_to_sheet_with_nothing_named_keeps_every_frame_as_the_clip_has_it(workbench):
+    workbench.fakes.comfy = MediaComfyClient
+    clip = render(workbench, count=1)[0]["id"]
+    knobs = {"key": {"color": "#123456", "tolerance": 0}}
+
+    answers = _run(workbench, "pixel-clip-to-sheet", on={"render": clip}, knobs=knobs)
+
+    frames = answers["extract"]["frames"]
+    assert answers["order"] == {"set": answers["extract"]["set"], "frames": frames, "version": 1}
+    # Neither a place nor a size was asked, so the set stays at the version the cut left it at.
+    assert answers["place"]["version"] == answers["edge"]["version"] == answers["size"]["version"]
+    assert answers["size"]["frames"] == frames
+
+
+def test_a_place_with_no_size_and_a_size_said_twice_stop_the_run_and_say_why(workbench):
+    workbench.fakes.comfy = MediaComfyClient
+    clip = render(workbench, count=1)[0]["id"]
+    cases = [
+        ({"place": {"at": "0,0"}}, "a place needs both the box's size and where it goes"),
+        ({"place": {"at": "0;0", "size": "8x6"}}, "write it as X,Y, not 0;0"),
+        ({"size": {"to": "8x6", "width": 4}}, "size or their width, not both"),
+    ]
+    for knobs, why in cases:
+        asked = {"on": {"render": clip}, "knobs": {"key": {"color": "#123456"}, **knobs}}
+        status, started = post_json(workbench.base, "/recipes/pixel-clip-to-sheet/run", asked)
+        assert status == 200, started
+        done = wait_run(workbench.base, started["run"]["id"], "done", "failed")
+        assert done["state"] == "failed" and why in done["error"], done
+
+
+def test_picture_to_game_piece_cuts_a_picture_out_and_brings_it_to_its_width(workbench):
+    first = render(workbench, count=1)[0]
+    picture = Image.new("RGBA", (120, 90), GREEN)
+    draw = ImageDraw.Draw(picture)
+    draw.rectangle((20, 10, 99, 49), fill=RED)
+    draw.rectangle((40, 20, 59, 39), fill=GREEN)  # a gap inside, wide enough to be one
+    draw.rectangle((20, 50, 99, 53), fill=(8, 93, 0, 255))  # its shadow
+    draw.point((3, 3), fill=RED)  # a loose speck
+    picture.save(first["file"])
+    on = {"render": first["id"]}
+
+    answers = _run(
+        workbench,
+        "picture-to-game-piece",
+        on=on,
+        name="stool",
+        knobs={"shadow": {"color": "#085d00"}, "size": {"width": 40}},
+    )
+
+    assert answers["picture"]["frames"] == 1 and answers["size"]["cell"] == [40, 20]
+    with Image.open(answers["pack"]["sheet"]) as made:
+        piece = made.convert("RGBA")
+    assert piece.size == (40, 20)
+    assert piece.getpixel((0, 0)) == RED and piece.getpixel((39, 19)) == RED
+    assert piece.getpixel((15, 10))[3] == 0
+
+    whole = _run(workbench, "picture-to-game-piece", on=on, name="stool")
+    assert whole["size"]["cell"] == [80, 44]  # its own size, the shadow still on it
+
+
+def test_picture_to_game_piece_refuses_a_clip(workbench):
+    workbench.fakes.comfy = MediaComfyClient
+    clip = render(workbench, count=1)[0]["id"]
+    asked = {"on": {"render": clip}}
+    status, started = post_json(workbench.base, "/recipes/picture-to-game-piece/run", asked)
+    assert status == 200, started
+    done = wait_run(workbench.base, started["run"]["id"], "done", "failed")
+    assert done["state"] == "failed" and "not a picture" in done["error"], done

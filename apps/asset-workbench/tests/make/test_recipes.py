@@ -16,6 +16,8 @@ def test_the_game_lists_the_built_in_recipes_and_the_steps_a_plan_may_name(workb
         "asset from a board",
         "walk sheet from a board",
         "clip to sheet",
+        "pixel clip to sheet",
+        "picture to game piece",
         "refine a picture",
     ]
     assert all(r["builtin"] for r in listed["recipes"])
@@ -51,6 +53,8 @@ def test_a_plan_is_saved_as_a_named_recipe_of_the_game_and_can_be_removed(workbe
         "asset from a board",
         "walk sheet from a board",
         "clip to sheet",
+        "pixel clip to sheet",
+        "picture to game piece",
         "refine a picture",
     ]
 

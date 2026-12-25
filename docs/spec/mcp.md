@@ -93,8 +93,8 @@ Groups: **b** board, **c** catalog, **t** tags, **r** recipes, **n** renders, **
 | `run_recipe`      | a run of a recipe on a board or one group of it, or on a render (`render_id`), on the recipes line; answers the run's id at once | (a run, not a batch)   | r       |
 | `list_runs`       | the recipe runs, the newest first (or one, `run`): state, where and why one is parked, its error, and each step done or not with what it made (render ids with their library ids, a frame set, a library entry) | (read)                 | r       |
 | `list_renders`    | the render line, the newest job first: id, kind, label, state, progress while it runs, error, what it made (render ids with their library ids); `state`, `limit` (20), `offset` | (read)                 | n       |
-| `queue_render`    | a render put on the render line, answered at once (`job_id`, jobs `ahead`): `way: again` (an asset as it was made, with a new `seed` or other words, `prompt`) or `way: edit` (a picture changed by `instruction` through an edit pipeline, `pipeline` and `seeds` as the edit dialog remembers them) | (a job, not a batch)   | n       |
-| `list_pipelines`  | the pipelines a render can be made with: `ref`, what each makes and `needs` a picture for, what ComfyUI is `missing` for it, the one `chosen` | (read, agents only) | n       |
+| `queue_render`    | a render put on the render line, answered at once (`job_id`, jobs `ahead`): `way: again` (an asset as it was made, with a new `seed` or other words, `prompt`) or `way: edit` (a picture changed by `instruction` through an edit pipeline, `pipeline` and `seeds` as the edit dialog remembers them; more pictures in `slots`, a `canvas`, and a clip of it, `seconds` long, through a pipeline that makes clips) | (a job, not a batch)   | n       |
+| `list_pipelines`  | the pipelines a render can be made with: `ref`, what each makes and `needs` a picture for, the `slots` it takes pictures in, what ComfyUI is `missing` for it, the one `chosen` | (read, agents only) | n       |
 | `generate`        | something new from a `prompt` on the render line, answered at once: `pipeline`, `count`, `seed`, `size`, `lyrics` | (a job, not a batch; agents only) | n       |
 | `stop_render`     | one job of the render line stopped, by its `job_id`; at once, or `after_this` | (the line; destructive; agents only) | n       |
 | `keep_pictures`   | renders kept in the library, each with its `library_id`              | (library write, no batch; agents only) | n       |
@@ -103,9 +103,11 @@ Groups: **b** board, **c** catalog, **t** tags, **r** recipes, **n** renders, **
 | `list_frame_sets` | the game's frame sets: kind, frames, current version and every version, the sheets packed from each with their animations and `library_id`; one `set` | (read)                 | s       |
 | `make_frame_set`  | a frame set from a clip (`render_id`, `start`/`end` seconds, `max_frames`), pictures (`render_ids`) or a `folder`, named; the open set stays open | (a set, not a batch)   | s       |
 | `pick_frames`     | the frames kept as the set's next version: `indices`, or `keep` of the pick page's suggestions (`way: spread`) or of the poses (`way: poses`, `loop`) | (a version)            | s       |
-| `remove_background` | the set's background removed (`method`, `tolerance`, `color`) as its next version | (a version)            | s       |
+| `sequence_frames` | the frames named (`frames`: `8,10,13,10`, `7-51/2`), in that order and as often as named, as the next version | (a version)            | s       |
+| `remove_background` | the set's background removed (`method`, `tolerance`, `color`, `everywhere`; `one_color` for the whole set, answered) as its next version | (a version)            | s       |
 | `clean_frames`    | the strays a cut leaves (edge leftovers, specks, pinholes) taken out as the next version; none leaves it as it was | (a version)            | s       |
-| `size_frames`     | every frame's character at one `height` (the median), its `anchor` (feet) on one line, one frame size, as the next version | (a version)            | s       |
+| `place_frames`    | every frame cut to a box of one `size`, `at` a place per frame (or one), as the next version | (a version)            | s       |
+| `size_frames`     | every frame's character at one `height` (the median), its `anchor` (feet) on one line, one frame size, or the set brought `to` one size or cut to a `crop`, as the next version | (a version)            | s       |
 | `make_sheet`      | the set packed into a sheet (`mode`, `columns`, `padding`, `trim`) with an animation of every frame (`animation`, `fps`, `loop`); answers the sheet's `library_id` | (a sheet in the library) | s       |
 | `assign_animation` | a sheet's animation as a catalog character's `anim_type` slot (made first when `create` says how), as the catalog's assign does | (catalog write, no batch) | s c     |
 | `unassign_animation` | a character's slots of an animation type taken out of the catalog | (catalog write, no batch; destructive) | s c     |
@@ -120,7 +122,8 @@ of the list, and nothing a call needs.
 
 The group `files` (2026-12-22) is the repo's command-line tools, on files and folders of this
 computer by their whole paths, called at `POST /files/{name}` under no game: `files_extract_frames`,
-`files_pick_frames`, `files_remove_background`, `files_clean_sprites`, `files_size_frames`,
+`files_pick_frames`, `files_sequence_frames`, `files_remove_background`, `files_clean_sprites`,
+`files_place_frames`, `files_size_frames`,
 `files_pack_sprites`, `files_build_animation`, `files_colour_groups`, `files_recolour_sprites`,
 `files_contact_sheet`, `files_extract_palette`. The app has to run; no game has to be open. A
 command may take ten minutes and a long set's tool a few, so the relay waits eleven for any call;
@@ -290,6 +293,12 @@ All of these are the tool's error text, which a model can act on.
   takes a kept clip to a clean, steady sheet in the catalog with no HTTP of its own; the sheet
   recipes run the same steps (`clean` and `size` joined them). They came through the relay
   unchanged; only its group test and `--tools` help name the group.
+- 2026-12-25. What a game's own scripts still did beside the app (the user: the same behaviour, in
+  the studio): `sequence_frames` and `place_frames`, each a command-line tool of its own first
+  (frame-sequencer, frame-placer) and in `files` too; the settings `remove_background`,
+  `clean_frames` and `size_frames` lacked; `queue_render`'s `slots`, `canvas` and `seconds`; and the
+  recipes *pixel clip to sheet* and *picture to game piece*, which run the whole chain. That game's
+  71 sheets and pictures come out of them pixel for pixel.
 - **Left out:**
   - generating pictures from a generate tab's prompts (an agent has its own ways; it makes one
     again or edits one with `queue_render`);

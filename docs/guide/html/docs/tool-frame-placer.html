@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>frame-placer · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&amp;family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <span class="booklet-tag">instruction booklet</span>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/smidjaworks/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">the guide ▶</span><small>10 runs · 9 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html"><span class="label">Overview</span><span class="pno" aria-hidden="true">p.1</span></a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html"><span class="label">Board</span><span class="pno" aria-hidden="true">p.3</span></a></li>
+<li><a href="app-recipes.html"><span class="label">Recipes</span><span class="pno" aria-hidden="true">p.4</span></a></li>
+<li><a href="app-generate.html"><span class="label">Generate</span><span class="pno" aria-hidden="true">p.5</span></a></li>
+<li><a href="app-build.html"><span class="label">Build</span><span class="pno" aria-hidden="true">p.6</span></a><ul class="side-sub"><li><a href="app-pick.html"><span class="label">Pick</span><span class="pno" aria-hidden="true">p.7</span></a></li><li><a href="app-edit.html"><span class="label">Edit</span><span class="pno" aria-hidden="true">p.8</span></a></li><li><a href="app-pack.html"><span class="label">Sheet</span><span class="pno" aria-hidden="true">p.9</span></a></li><li><a href="app-animate.html"><span class="label">Animate</span><span class="pno" aria-hidden="true">p.10</span></a></li><li><a href="app-compose.html"><span class="label">Layers</span><span class="pno" aria-hidden="true">p.11</span></a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html"><span class="label">Assets</span><span class="pno" aria-hidden="true">p.12</span></a></li>
+<li><a href="app-framesets.html"><span class="label">Frame sets</span><span class="pno" aria-hidden="true">p.13</span></a></li>
+<li><a href="app-prompts.html"><span class="label">Prompts</span><span class="pno" aria-hidden="true">p.14</span></a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html"><span class="label">Catalog</span><span class="pno" aria-hidden="true">p.15</span></a></li>
+<li><a href="app-level.html"><span class="label">Levels</span><span class="pno" aria-hidden="true">p.16</span></a></li>
+<li><a href="app-story.html"><span class="label">Story</span><span class="pno" aria-hidden="true">p.17</span></a></li>
+<li><a href="app-game.html"><span class="label">Game</span><span class="pno" aria-hidden="true">p.18</span></a><ul class="side-sub"><li><a href="app-disk.html"><span class="label">Disk</span><span class="pno" aria-hidden="true">p.19</span></a></li><li><a href="app-godot.html"><span class="label">Working in a Godot project</span><span class="pno" aria-hidden="true">p.20</span></a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html"><span class="label">Shell and settings</span><span class="pno" aria-hidden="true">p.21</span></a></li>
+<li><a href="app-pickers.html"><span class="label">Pickers</span><span class="pno" aria-hidden="true">p.22</span></a></li>
+<li><a href="app-log.html"><span class="label">Log</span><span class="pno" aria-hidden="true">p.23</span></a></li>
+<li><a href="app-licences.html"><span class="label">Models and licences</span><span class="pno" aria-hidden="true">p.24</span></a></li>
+<li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li></ul></li>
+</ul>
+<details class="side-fold" open><summary>13 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.27</span></a></li>
+<li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.28</span></a></li>
+<li><a href="tool-contact-sheet.html"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.29</span></a></li>
+<li><a href="tool-frame-extractor.html"><span class="label">frame-extractor</span><span class="pno" aria-hidden="true">p.30</span></a></li>
+<li><a href="tool-frame-picker.html"><span class="label">frame-picker</span><span class="pno" aria-hidden="true">p.31</span></a></li>
+<li><a href="tool-frame-sequencer.html"><span class="label">frame-sequencer</span><span class="pno" aria-hidden="true">p.32</span></a></li>
+<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.33</span></a></li>
+<li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.34</span></a></li>
+<li><a href="tool-frame-placer.html" aria-current="page"><span class="label">frame-placer</span><span class="pno" aria-hidden="true">p.35</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-place-for-each-frame">A place for each frame</a></li><li class="lvl2"><a href="#a-box-that-reaches-past-the-frame">A box that reaches past the frame</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
+<li><a href="tool-frame-sizer.html"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.36</span></a></li>
+<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.38</span></a></li>
+<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.39</span></a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.40</span></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc" style="--pn: '35'">
+<p class="folio"><span>page 35 · command-line tools</span></p>
+<h1 id="frame-placer">frame-placer</h1>
+<p class="note">Command: <code>place-frames</code></p>
+<p>frame-placer cuts every frame to a box of one size and lets you say, frame by frame, where the box is. It is for a character that travels through the picture. In a clip of a jump she leaves the ground and comes back; in the game the engine moves the sprite up and down, so on the sheet she has to stay where she is. You move the box with her.</p>
+<p><a href="tool-frame-sizer.html"><code>frame-sizer</code></a> cuts too, but with one box for the whole set, and it can bring every frame to one height, which would stretch a crouch until it is as tall as a stand. frame-placer changes no size: a pixel it keeps is the pixel it was.</p>
+<p>Run it on cutouts, after <a href="tool-background-remover.html"><code>background-remover</code></a> (and <a href="tool-sprite-cleaner.html"><code>sprite-cleaner</code></a>, if you use it) and before frame-sizer.</p>
+<h2 id="setting-it-up">Setting it up</h2>
+<p>The tools run from the project's repository. You need it cloned to your disk (the <a href="index.html#install">overview</a> shows how) and <a href="https://docs.astral.sh/uv/">uv</a>, which runs them. Each tool is a project of its own, so install it once from its folder:</p>
+<pre><code>cd tools/frame-placer
+uv sync</code></pre>
+<p>Then run the commands below from that folder.</p>
+<h2 id="a-place-for-each-frame">A place for each frame</h2>
+<pre><code>uv run place-frames cutouts/jump --size 544x575 --at 0,383 0,257 0,82 0,209 0,383</code></pre>
+<p><code>--size</code> is the box, width by height. <code>--at</code> takes its top left corner in each frame, in pixels from the frame's own top left, one after another in the frames' order. Here the box starts low, rises with her and comes down again.</p>
+<p>To find the numbers, look where her feet stand in each frame: the box's bottom edge goes on that row for a frame on the ground, and as much lower or higher as you want her to hang in the air.</p>
+<p>One place serves every frame:</p>
+<pre><code>uv run place-frames cutouts/walk --size 675x675 --at 30,29</code></pre>
+<p>Any other count is refused, so a forgotten number never shifts the rest.</p>
+<h2 id="a-box-that-reaches-past-the-frame">A box that reaches past the frame</h2>
+<p>A box may start outside the frame or end past it. What lies there is see-through, which is a way to give a tight set some room:</p>
+<pre><code>uv run place-frames cutouts/walk --size 140x140 --at=-6,-6</code></pre>
+<p>Write a place that starts with a minus with <code>=</code>, as here, or it reads as an option. The tool says how many boxes reach past their frame. A box that would show nothing of its frame is refused.</p>
+<h2 id="options">Options</h2>
+<div class="table-box"><table>
+<thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>input</code></td><td></td><td>the folder of frames</td></tr>
+<tr><td><code>--size</code></td><td></td><td>the box, like <code>544x575</code>; you have to say it</td></tr>
+<tr><td><code>--at</code></td><td></td><td>its top left corner in each frame, like <code>0,383</code>, or one for them all</td></tr>
+<tr><td><code>-o, --output</code></td><td><code>placed/&lt;folder&gt;</code></td><td>the output folder</td></tr>
+<tr><td><code>--sort</code></td><td><code>natural</code></td><td>frame order: <code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
+<tr><td><code>--dry-run</code></td><td>off</td><td>say what would change, write nothing</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>write into a folder that already has files</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
+</tbody>
+</table></div>
+<h2 id="what-it-writes">What it writes</h2>
+<pre><code>placed/
+  jump/
+    jump_0.png
+    ...
+    manifest.json</code></pre>
+<p>Every frame is written as a PNG under its own name. <code>manifest.json</code> records the folder, the box, and for each frame where its box was.</p>
+<p>If the folder holds anchors placed in Smidja Studio's <a href="app-edit.html">edit</a> (an <code>anchors.json</code>), they are not copied, because the marks would no longer fit. In the app itself <code>place_frames</code> moves them along (see <a href="app-agent-tools.html#sprites">What an agent can do</a>), and the recipe <strong>pixel clip to sheet</strong> has a step for it.</p>
+<p>The examples page shows each of these commands run on the sample cutouts.</p>
+<p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/tool-frame-placer.md"><code>docs/guide/src/tool-frame-placer.md</code></a>.</p><nav class="pager" aria-label="Pages either side">
+<a class="back" href="tool-sprite-cleaner.html">◀ sprite-cleaner</a>
+<span class="count">p.35 of 40</span>
+<a class="on" href="tool-frame-sizer.html">frame-sizer ▶</a>
+</nav>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span class="pixel">smidja studio · instruction booklet</span>
+    <span>MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/smidjaworks/smidja-studio">GitHub</a>
+    <a href="https://github.com/smidjaworks/smidja-studio/releases">Releases</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

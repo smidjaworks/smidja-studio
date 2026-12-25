@@ -61,26 +61,28 @@
 <li><a href="app-licences.html"><span class="label">Models and licences</span><span class="pno" aria-hidden="true">p.24</span></a></li>
 <li><a href="app-agents.html"><span class="label">Working with an agent</span><span class="pno" aria-hidden="true">p.25</span></a><ul class="side-sub"><li><a href="app-agent-tools.html"><span class="label">Its tools</span><span class="pno" aria-hidden="true">p.26</span></a></li></ul></li>
 </ul>
-<details class="side-fold" open><summary>11 command-line tools</summary><ul class="side-list">
+<details class="side-fold" open><summary>13 command-line tools</summary><ul class="side-list">
 <li><a href="tool-prompt-forge.html"><span class="label">prompt-forge</span><span class="pno" aria-hidden="true">p.27</span></a></li>
 <li><a href="tool-comfy-batch.html"><span class="label">comfy-batch</span><span class="pno" aria-hidden="true">p.28</span></a></li>
 <li><a href="tool-contact-sheet.html"><span class="label">contact-sheet</span><span class="pno" aria-hidden="true">p.29</span></a></li>
 <li><a href="tool-frame-extractor.html"><span class="label">frame-extractor</span><span class="pno" aria-hidden="true">p.30</span></a></li>
 <li><a href="tool-frame-picker.html"><span class="label">frame-picker</span><span class="pno" aria-hidden="true">p.31</span></a></li>
-<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.32</span></a></li>
-<li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.33</span></a></li>
-<li><a href="tool-frame-sizer.html" aria-current="page"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.34</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#which-frames-are-off">Which frames are off?</a></li><li class="lvl2"><a href="#bringing-them-to-one-height">Bringing them to one height</a></li><li class="lvl2"><a href="#bringing-a-set-to-one-size">Bringing a set to one size</a></li><li class="lvl2"><a href="#cutting-the-frames-to-the-character">Cutting the frames to the character</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
-<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.35</span></a></li>
-<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.36</span></a></li>
-<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="tool-frame-sequencer.html"><span class="label">frame-sequencer</span><span class="pno" aria-hidden="true">p.32</span></a></li>
+<li><a href="tool-background-remover.html"><span class="label">background-remover</span><span class="pno" aria-hidden="true">p.33</span></a></li>
+<li><a href="tool-sprite-cleaner.html"><span class="label">sprite-cleaner</span><span class="pno" aria-hidden="true">p.34</span></a></li>
+<li><a href="tool-frame-placer.html"><span class="label">frame-placer</span><span class="pno" aria-hidden="true">p.35</span></a></li>
+<li><a href="tool-frame-sizer.html" aria-current="page"><span class="label">frame-sizer</span><span class="pno" aria-hidden="true">p.36</span></a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#which-frames-are-off">Which frames are off?</a></li><li class="lvl2"><a href="#bringing-them-to-one-height">Bringing them to one height</a></li><li class="lvl2"><a href="#bringing-a-set-to-one-size">Bringing a set to one size</a></li><li class="lvl2"><a href="#cutting-the-frames-to-the-character">Cutting the frames to the character</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
+<li><a href="tool-sprite-packer.html"><span class="label">sprite-packer</span><span class="pno" aria-hidden="true">p.37</span></a></li>
+<li><a href="tool-animation-builder.html"><span class="label">animation-builder</span><span class="pno" aria-hidden="true">p.38</span></a></li>
+<li><a href="tool-palette-extractor.html"><span class="label">palette-extractor</span><span class="pno" aria-hidden="true">p.39</span></a></li>
 </ul></details>
 <ul class="side-list side-last">
-<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.38</span></a></li>
+<li><a href="examples.html"><span class="label">Examples <small>real runs</small></span><span class="pno" aria-hidden="true">p.40</span></a></li>
 </ul>
     </nav>
   </details>
-  <main class="doc" style="--pn: '34'">
-<p class="folio"><span>page 34 · command-line tools</span></p>
+  <main class="doc" style="--pn: '36'">
+<p class="folio"><span>page 36 · command-line tools</span></p>
 <h1 id="frame-sizer">frame-sizer</h1>
 <p class="note">Command: <code>size-frames</code></p>
 <p>frame-sizer keeps a character the same size from frame to frame. Frames cut from a video, or painted one by one by an image model, seldom hold the character at one height: the camera zooms a little, or the model draws one frame a head taller. Played back, the sprite seems to shrink for a moment. frame-sizer measures the character in every frame, tells you which frames are off, and brings them back to the set's height with the feet on one line. It can also bring a whole set to one size, such as 32 by 32, put pixel art back on the grid it was painted on, and cut every frame down to the box around the character.</p>
@@ -117,6 +119,7 @@ uv sync</code></pre>
 <p><code>--crop</code> cuts every frame to one box:</p>
 <pre><code>uv run size-frames cutouts/fox-girl --crop character</code></pre>
 <p><code>character</code> finds the box that holds the character in every frame, so the frames still line up, and keeps 4 pixels of room around it. <code>--room 0</code> cuts tight; a larger number keeps more. <code>everything</code> takes every pixel that is not see-through, stray specks too. You can also give the box yourself, as x, y, width and height: <code>--crop 20,4,88,120</code>.</p>
+<p>When the character travels through the picture, as in a jump, each frame needs the box at a place of its own: that is <a href="tool-frame-placer.html"><code>frame-placer</code></a>.</p>
 <p>The frames come out the size of the box. <code>--after fit</code> scales the cut back up to the frames' own size instead, and <code>--after centre</code> keeps its pixels and puts it in the middle of a frame of the old size, which keeps a sheet's cells the same.</p>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
@@ -156,8 +159,8 @@ uv sync</code></pre>
 <p>If the folder holds anchors placed in Smidja Studio's <a href="app-edit.html">edit</a> (an <code>anchors.json</code>: where the character stands and where it can be hit), they are not copied, because the frames moved and the marks would no longer fit them. The tool says so; place them again on the new frames.</p>
 <p>The examples page shows each of these commands run on the sample cutouts, with what they printed.</p>
 <p class="source">Made from <a href="https://github.com/smidjaworks/smidja-studio/blob/main/docs/guide/src/tool-frame-sizer.md"><code>docs/guide/src/tool-frame-sizer.md</code></a>.</p><nav class="pager" aria-label="Pages either side">
-<a class="back" href="tool-sprite-cleaner.html">◀ sprite-cleaner</a>
-<span class="count">p.34 of 38</span>
+<a class="back" href="tool-frame-placer.html">◀ frame-placer</a>
+<span class="count">p.36 of 40</span>
 <a class="on" href="tool-sprite-packer.html">sprite-packer ▶</a>
 </nav>
   </main>

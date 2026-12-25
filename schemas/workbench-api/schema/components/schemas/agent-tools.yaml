@@ -1567,14 +1567,51 @@ QueueRenderInput:
       maxLength: 200
       description: >-
         For `edit` only: the pipeline that edits, by its name or its ref; when left out, the one
-        the edit dialogs last used, else the first that takes a picture.
+        the edit dialogs last used, else the first that takes a picture. Name one that makes
+        clips (list_pipelines) to make a clip that starts from the picture.
     seeds:
       type: integer
       minimum: 1
       maximum: 8
       description: >-
         For `edit` only: how many pictures to make, each with the next seed; as many as the edit
-        dialog last made (4 to start with) when left out.
+        dialog last made (4 to start with) when left out. One clip, for a pipeline that makes
+        clips.
+    slots:
+      type: object
+      maxProperties: 16
+      additionalProperties:
+        type: string
+        minLength: 1
+        maxLength: 200
+      description: >-
+        For `edit` only: more pictures for a pipeline that takes them, by the `slot`
+        list_pipelines names: a render's id, `picture` (the one being edited) or `none`. A slot
+        left out gets the picture being edited when the pipeline needs it, else nothing. Say in
+        `instruction` which picture is which ("the lute from the second picture").
+    canvas:
+      type: object
+      additionalProperties: false
+      description: >-
+        For `edit` only: a larger canvas the picture is laid on at its own size before it is sent,
+        so a clip of a leap has room; the render is made at the canvas's size.
+      properties:
+        w:
+          $ref: 'render-queue.yaml#/ClipCanvas/properties/w'
+        h:
+          $ref: 'render-queue.yaml#/ClipCanvas/properties/h'
+        anchor:
+          $ref: 'render-queue.yaml#/ClipCanvas/properties/anchor'
+        fill:
+          $ref: 'render-queue.yaml#/ClipCanvas/properties/fill'
+      required: [w, h]
+    seconds:
+      type: number
+      exclusiveMinimum: 0
+      maximum: 60
+      description: >-
+        For `edit` through a pipeline that makes clips: how long the clip is; the pipeline's own
+        length when left out. The model may round it to a length it can make.
   required: [way]
 
 RenderQueued:
@@ -1638,6 +1675,21 @@ PipelinesListed:
             items:
               type: string
             description: What it needs a picture for; empty for one that works from words alone.
+          slots:
+            type: array
+            description: >-
+              Every picture it takes, for queue_render's `slots`; left out for one that takes none.
+            items:
+              type: object
+              properties:
+                slot:
+                  type: string
+                label:
+                  type: string
+                optional:
+                  type: boolean
+                  description: Whether it may be left out (a reference picture).
+              required: [slot, label, optional]
           missing:
             type: array
             items:
@@ -2115,6 +2167,40 @@ FramesPicked:
       description: The set's version the picks are.
   required: [set, indices, frames, version]
 
+FrameOrder:
+  type: string
+  pattern: '^\s*\d+(-\d+(/\d+)?)?([,\s]+\d+(-\d+(/\d+)?)?)*\s*$'
+  maxLength: 2000
+  description: >-
+    The frames in the order they play, counted from 0: `8,10,13,10` shows frame 10 twice, `7-51/2`
+    is every second one from 7 to 51, `23-12` plays them backwards.
+
+SequenceFramesInput:
+  type: object
+  additionalProperties: false
+  properties:
+    set:
+      $ref: '#/SetName'
+    frames:
+      $ref: '#/FrameOrder'
+  required: [set, frames]
+
+FramesSequenced:
+  type: object
+  properties:
+    set:
+      type: string
+    order:
+      type: array
+      items:
+        type: integer
+      description: The frames as they play now, each by its place in the version before, from 0.
+    frames:
+      type: integer
+    version:
+      type: integer
+  required: [set, order, frames, version]
+
 RemoveBackgroundInput:
   type: object
   additionalProperties: false
@@ -2138,7 +2224,35 @@ RemoveBackgroundInput:
       type: string
       pattern: '^#[0-9a-fA-F]{6}$'
       description: The backdrop's colour (`#00ff00`); read off the frames' edges when left out.
+    everywhere:
+      type: boolean
+      description: >-
+        Take the backdrop out of enclosed gaps too (between an arm and the body), not only from the
+        edge in. For a backdrop far from the sprite's own colours, like green or magenta.
+    one_color:
+      type: boolean
+      description: >-
+        Read one backdrop colour for the whole set instead of one for each frame, so every frame
+        is cut alike; it is answered as `color`, for clean_frames' `background`. Not needed with
+        `color`.
   required: [set]
+
+BackgroundRemoved:
+  type: object
+  properties:
+    set:
+      type: string
+    frames:
+      type: integer
+    version:
+      type: integer
+      description: The set's version it made.
+    color:
+      type: string
+      description: >-
+        The one colour every frame was cut from; left out when each frame's own was read. Give it
+        to clean_frames as `background`.
+  required: [set, frames, version]
 
 SetTaken:
   type: object
@@ -2179,14 +2293,66 @@ CleanFramesInput:
     speck_size:
       type: integer
       minimum: 1
+      maximum: 1000000
+      description: >-
+        The largest loose group of pixels that counts as a speck. A very large one (1000000) keeps
+        only the largest piece of each frame.
+    hole_size:
+      type: integer
+      minimum: 1
       maximum: 4096
-      description: The largest group of pixels that counts as a speck or a pinhole.
+      description: >-
+        The largest see-through gap that counts as a pinhole; `speck_size` when left out, but 4 when
+        that is over 4096.
     leftover_size:
       type: integer
       minimum: 1
       maximum: 65536
       description: The largest patch of the background's colour that counts as left behind.
+    enclosed:
+      type: boolean
+      description: >-
+        Take out patches of the background's colour inside the sprite too. Not when eyes, teeth or
+        clothes have that colour.
   required: [set]
+
+PlaceFramesInput:
+  type: object
+  additionalProperties: false
+  properties:
+    set:
+      $ref: '#/SetName'
+    size:
+      type: string
+      pattern: '^[1-9]\d{0,4}x[1-9]\d{0,4}$'
+      description: The box's size, `544x575`; every frame comes out at it.
+    at:
+      type: array
+      minItems: 1
+      maxItems: 1000
+      items:
+        type: string
+        pattern: '^-?\d{1,5},-?\d{1,5}$'
+      description: >-
+        The box's top-left corner in each frame, `X,Y` in the frame's own pixels, in the frames'
+        order (`["0,383", "0,257"]`); a single one is every frame's.
+  required: [set, size, at]
+
+FramesPlaced:
+  type: object
+  properties:
+    set:
+      type: string
+    frames:
+      type: integer
+    version:
+      type: integer
+    cell:
+      type: array
+      items:
+        type: integer
+      description: Every frame's size now, width and height.
+  required: [set, frames, version, cell]
 
 FramesCleaned:
   type: object
@@ -2214,14 +2380,50 @@ SizeFramesInput:
       minimum: 1
       maximum: 4096
       description: The character's height in pixels in every frame; the set's median when left out.
+    to:
+      type: string
+      pattern: '^(art|[1-9]\d{0,4}x[1-9]\d{0,4})$'
+      description: >-
+        Bring the whole set to one size instead, measuring no character: `184x184`, or `art` for
+        pixel art's own size.
+    crop:
+      type: string
+      pattern: '^(character|everything|\d+,\d+,\d+,\d+)$'
+      description: >-
+        Cut every frame to one box instead: `X,Y,W,H`, or `character` or `everything` for the box
+        found round it. For a box that moves from frame to frame use place_frames.
     anchor:
       type: string
       enum: [feet, centre, top]
-      description: The line every frame's character is moved onto; `feet` when left out.
+      description: >-
+        The line every frame's character is moved onto; `feet` when left out. With `to`, where the
+        set stands in the size, `centre` when left out.
     resample:
       type: string
-      enum: [nearest, smooth]
-      description: How frames are scaled; `nearest` (keeps pixel art crisp) when left out.
+      enum: [nearest, smooth, snap]
+      description: >-
+        How frames are scaled; `nearest` (keeps pixel art crisp) when left out. `snap` goes with
+        `to` only and is its default: pixel art put back on its grid first.
+    no_trim:
+      type: boolean
+      description: >-
+        With `to`: scale the whole frame. When left out the empty border round the set is cut off
+        first, so sets of one character come out at different scales.
+    fit:
+      type: string
+      enum: [pad, crop, stretch]
+      description: 'With `to`: how the set meets the size; `pad` when left out.'
+    after:
+      type: string
+      enum: [keep, fit, centre]
+      description: >-
+        With `crop`: the frames keep the box's size (`keep`, the default), are scaled back to the size
+        they had (`fit`) or centred in it (`centre`).
+    room:
+      type: integer
+      minimum: 0
+      maximum: 512
+      description: 'With `crop`: the margin round the box found; 4 when left out.'
   required: [set]
 
 FramesSized:
@@ -2235,13 +2437,13 @@ FramesSized:
       type: integer
     height:
       type: integer
-      description: The character's height in every frame now.
+      description: The character's height in every frame now; not said with `to` or `crop`.
     cell:
       type: array
       items:
         type: integer
       description: Every frame's size now, width and height.
-  required: [set, frames, version, height, cell]
+  required: [set, frames, version, cell]
 
 MakeSheetInput:
   type: object
@@ -2551,6 +2753,33 @@ FilesPickFramesInput:
     - input
     - output
 
+FilesSequenceFramesInput:
+  type: object
+  additionalProperties: false
+  properties:
+    input:
+      $ref: '#/FilesPath'
+      description: The folder of frames, by its whole path.
+    output:
+      $ref: '#/FilesPath'
+      description: The folder to write into, by its whole path; made if missing.
+    frames:
+      type: string
+      pattern: ^\s*\d+(-\d+(/\d+)?)?([,\s]+\d+(-\d+(/\d+)?)?)*\s*$
+      maxLength: 2000
+      description: 'The frames in the order they play, counted from 0: `8,10,13,10` shows frame 10
+        twice, `7-51/2` is every second one from 7 to 51, `23-12` plays them backwards.'
+    dry_run:
+      type: boolean
+      description: Say what it would do and write nothing.
+    force:
+      type: boolean
+      description: Write over what is at `output`; only when the person agrees.
+  required:
+    - input
+    - output
+    - frames
+
 FilesRemoveBackgroundInput:
   type: object
   additionalProperties: false
@@ -2572,6 +2801,11 @@ FilesRemoveBackgroundInput:
       description: 'How the background is told from the sprite: `smooth` when left out, `pixel` for
         pixel art, `checker` for a drawn checkerboard, `outline` for a dark-outlined sprite, `halo`
         to repaint a coloured rim.'
+    color:
+      type: string
+      pattern: ^#[0-9a-fA-F]{6}$
+      description: The background's colour (`#00ff00`); read off each picture's border when left
+        out. Not with `checker` or `outline`.
     grid:
       type: string
       pattern: ^(auto|\d+)$
@@ -2641,6 +2875,10 @@ FilesCleanSpritesInput:
       minimum: 0
       maximum: 255
       description: How far a channel may stray from `background` and still be it; 48 when left out.
+    leftover_size:
+      type: integer
+      minimum: 0
+      description: Clear patches of `background` of up to this many pixels; 16 when left out.
     enclosed:
       type: boolean
       description: Clear background patches inside the sprite too.
@@ -2659,6 +2897,41 @@ FilesCleanSpritesInput:
   required:
     - input
     - output
+
+FilesPlaceFramesInput:
+  type: object
+  additionalProperties: false
+  properties:
+    input:
+      $ref: '#/FilesPath'
+      description: The folder of frames, by its whole path.
+    output:
+      $ref: '#/FilesPath'
+      description: The folder to write into, by its whole path; made if missing.
+    size:
+      type: string
+      pattern: ^[1-9]\d{0,4}x[1-9]\d{0,4}$
+      description: The box's size, `544x575`; every frame comes out at it.
+    at:
+      type: array
+      minItems: 1
+      maxItems: 1000
+      items:
+        type: string
+        pattern: ^-?\d{1,5},-?\d{1,5}$
+      description: The box's top-left corner in each frame, `X,Y` in the frame's own pixels, in the
+        frames' order (`["0,383", "0,257"]`); a single one is every frame's.
+    dry_run:
+      type: boolean
+      description: Say what it would do and write nothing.
+    force:
+      type: boolean
+      description: Write over what is at `output`; only when the person agrees.
+  required:
+    - input
+    - output
+    - size
+    - at
 
 FilesSizeFramesInput:
   type: object
@@ -2729,6 +3002,18 @@ FilesSizeFramesInput:
         - crop
         - stretch
       description: 'With `to`: how the set meets the size; `pad` when left out.'
+    no_trim:
+      type: boolean
+      description: 'With `to`: scale the whole frame; when left out the empty border round the set
+        is cut off first.'
+    after:
+      type: string
+      enum:
+        - keep
+        - fit
+        - centre
+      description: 'With `crop`: the frames keep the box''s size (`keep`, the default), are scaled
+        back to the size they had (`fit`) or centred in it (`centre`).'
     room:
       type: integer
       minimum: 0

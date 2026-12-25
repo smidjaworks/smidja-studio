@@ -305,6 +305,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "render.not_a_clip": ("media", "why"),
     "render.no_edit_pipeline": (),
     "render.pipeline_cannot_edit": ("pipeline",),
+    "render.no_length": ("pipeline",),
     "render.pipeline_unknown": ("pipeline", "edits"),
     # The agent tool generate: a pipeline that needs a picture, is not there, or none that fits.
     "render.pipeline_needs_picture": ("pipeline", "needs"),
@@ -320,6 +321,8 @@ CODES: dict[str, tuple[str, ...]] = {
     # a slot to take out.
     "sprites.ask_first": (),
     "sprites.choose_source": (),
+    "sprites.choose_size": ("given",),
+    "sprites.numbers_malformed": ("form", "given"),
     "animation.not_assigned": ("anim_type",),
     "render.instruction_needed": (),
     "render.arg_not_for_way": ("arg", "way"),
@@ -389,6 +392,9 @@ CODES: dict[str, tuple[str, ...]] = {
     "recipe.unknown_knob": ("recipe", "steps"),
     "recipe.nothing_made": (),
     "recipe.no_clip": (),
+    "recipe.no_picture": (),
+    "recipe.place_half": (),
+    "recipe.cell_twice": (),
     "recipe.no_frameset": (),
     "recipe.method_unknown": ("allowed",),
     "recipe.no_sheet": (),

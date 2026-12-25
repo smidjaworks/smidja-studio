@@ -287,8 +287,8 @@ func TestTheEmbeddedListPutsEveryToolInAGroup(t *testing.T) {
 	}
 	// The sprite tools, with the lists they name their ids from (the pictures, the characters)
 	// and the four only an agent has.
-	if n := len(Pick{"sprites"}.Offered(embedded)); n != 15 {
-		t.Fatalf("sprites offers %d tools, not 15", n)
+	if n := len(Pick{"sprites"}.Offered(embedded)); n != 17 {
+		t.Fatalf("sprites offers %d tools, not 17", n)
 	}
 }
 

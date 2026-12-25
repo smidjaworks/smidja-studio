@@ -16,10 +16,14 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
 
+import numpy as np
+from PIL import Image
+
 from background_remover import METHODS as KEY_METHODS
 from frame_picker.images import find_images
 from sprite_workbench import colours
 from sprite_workbench.pack import MODES as PACK_MODES
+from sprite_workbench.sequence import order_asked
 from sprite_workbench.services.saves import SaveFlow
 from sprite_workbench.versions import Versions
 from sprite_workbench.web.errors import Invalid, Missing
@@ -44,9 +48,13 @@ __all__ = [
     "WAYS",
     "SpriteAsks",
     "cleaned",
+    "cropped",
     "keyed",
     "made_set",
     "picked",
+    "placed",
+    "resized",
+    "sequenced",
     "sheet_made",
     "sized",
 ]
@@ -57,6 +65,10 @@ MAX_KEEP = 64
 # that say the movement best (pick-frames --count).
 WAYS = ("spread", "poses")
 ANCHORS = ("feet", "centre", "top")
+# Where the one background of a whole set is read: this many pixels in from the top and the bottom
+# (a clip's outermost rows are often a little off), at every so many pixels across.
+EDGE_IN = 4
+EDGE_EVERY = 24
 
 
 class SetMade(TypedDict):
@@ -81,13 +93,31 @@ class Taken(TypedDict):
     version: int
 
 
+class Keyed(Taken):
+    """``color`` is the one background every frame was cut from; left out when each had its own
+    read off its edge."""
+
+    color: NotRequired[str]
+
+
 class Cleaned(Taken):
     strays: int
 
 
-class Sized(Taken):
-    height: int
+class Celled(Taken):
+    """A take that changed the frames' size: what it is now, width and height."""
+
     cell: list[int]
+
+
+class Sized(Celled):
+    height: int
+
+
+class Sequenced(Taken):
+    """The frames kept, in the order they play, by their place in the version before, from 0."""
+
+    order: list[int]
 
 
 class SheetMade(TypedDict):
@@ -317,9 +347,24 @@ def _derived(
     key: dict[str, object] | None = None,
     clean: dict[str, object] | None = None,
     normalise: dict[str, object] | None = None,
+    size: dict[str, object] | None = None,
+    crop: dict[str, object] | None = None,
+    place: dict[str, object] | None = None,
+    sequence: dict[str, object] | None = None,
 ) -> Mapping[str, object]:
     """The derive ``op`` on the set ``name`` as its next version, the open set left open."""
-    return studio.derive(op, key=key, clean=clean, normalise=normalise, source=name, opens=False)
+    return studio.derive(
+        op,
+        key=key,
+        clean=clean,
+        normalise=normalise,
+        size=size,
+        crop=crop,
+        place=place,
+        sequence=sequence,
+        source=name,
+        opens=False,
+    )
 
 
 def _taken(name: str, built: Mapping[str, object]) -> Taken:
@@ -331,9 +376,29 @@ def _taken(name: str, built: Mapping[str, object]) -> Taken:
     }
 
 
-def keyed(studio: Studio, name: str, key: Mapping[str, object]) -> Taken:
+def one_background(studio: Studio, name: str, every: int = EDGE_EVERY) -> str | None:
+    """The one colour a whole set stands on: the median of what lies along the top and the bottom
+    of all its frames, at every ``every``-th pixel. A clip's background drifts a little from frame
+    to frame, and a cut and its cleaning on one colour treat every frame alike. None when nothing
+    is left of it there."""
+    seen: list[np.ndarray] = []
+    for path in _bench(studio, name).edit.paths:
+        with Image.open(path) as opened:
+            pixels = np.asarray(opened.convert("RGBA"))
+        rows = pixels[[min(EDGE_IN, len(pixels) - 1), max(len(pixels) - 1 - EDGE_IN, 0)]]
+        across = rows[:, min(EDGE_IN, rows.shape[1] - 1) :: every].reshape(-1, 4)
+        seen.append(across[across[:, 3] > 0][:, :3])
+    found = np.concatenate(seen)
+    if not len(found):
+        return None
+    red, green, blue = (int(np.median(found[:, channel])) for channel in range(3))
+    return f"#{red:02x}{green:02x}{blue:02x}"
+
+
+def keyed(studio: Studio, name: str, key: Mapping[str, object]) -> Keyed:
     """The set's frames with their background removed (``key``: the edit stage's knobs,
-    ``method`` among :data:`KEY_METHODS`), as its next version."""
+    ``method`` among :data:`KEY_METHODS`), as its next version. With ``one_color`` and no
+    ``color``, all of them on :func:`one_background` (``every`` as there)."""
     method = str(key.get("method") or "smooth")
     if method not in KEY_METHODS:
         raise Invalid(
@@ -341,10 +406,19 @@ def keyed(studio: Studio, name: str, key: Mapping[str, object]) -> Taken:
             "method must be one of {allowed}",
             allowed=", ".join(KEY_METHODS),
         )
-    return _taken(name, _derived(studio, name, "remove-background", key={**key, "method": method}))
+    knobs = {knob: key[knob] for knob in key if knob not in ("one_color", "every")}
+    color = knobs.get("color")
+    if not color and key.get("one_color"):
+        color = one_background(studio, name, int(cast("int", key.get("every") or EDGE_EVERY)))
+        knobs["color"] = color
+    made = _taken(
+        name, _derived(studio, name, "remove-background", key={**knobs, "method": method})
+    )
+    return {**made, "color": str(color)} if color else {**made}
 
 
-def _current(studio: Studio, name: str) -> Taken:
+def as_it_stands(studio: Studio, name: str) -> Taken:
+    """The set at the version it is, for a step that finds nothing to do."""
     held = _bench(studio, name).versions
     version = held.get(held.current)
     return {"set": name, "frames": version.count, "version": version.n}
@@ -359,7 +433,7 @@ def cleaned(studio: Studio, name: str, knobs: Mapping[str, object]) -> Cleaned:
     except Invalid as refused:
         if refused.code != "clean.nothing_found":
             raise
-        return {**_current(studio, name), "strays": 0}
+        return {**as_it_stands(studio, name), "strays": 0}
     return {**_taken(name, built), "strays": _strays_of(built)}
 
 
@@ -398,6 +472,48 @@ def sized(
         "height": int(cast("int", info.get("median") or height or 0)),
         "cell": [int(side) for side in cell],
     }
+
+
+def _celled(studio: Studio, name: str, built: Mapping[str, object]) -> Celled:
+    """A take whose frames have a new size, which the set's edit stage reads off them."""
+    cell = _bench(studio, name).edit.cell(None) or []
+    return {**_taken(name, built), "cell": [int(side) for side in cell]}
+
+
+def resized(studio: Studio, name: str, size: Mapping[str, object]) -> Celled:
+    """The whole set brought to one size (``size``: the edit stage's resize knobs, ``width`` and
+    ``height`` or ``art``, ``trim``, ``fit``, ``anchor``, ``resample``), as its next version."""
+    return _celled(studio, name, _derived(studio, name, "resize", size=dict(size)))
+
+
+def widened(studio: Studio, name: str, width: int, *, resample: str = "nearest") -> Celled:
+    """The whole set brought to one ``width``, its height following the frames' own shape."""
+    cell = _bench(studio, name).edit.cell(None) or [width, width]
+    height = max(1, round(cell[1] * width / cell[0]))
+    knobs = {"width": width, "height": height, "trim": False, "fit": "stretch"}
+    return resized(studio, name, {**knobs, "resample": resample})
+
+
+def cropped(studio: Studio, name: str, crop: Mapping[str, object]) -> Celled:
+    """Every frame cut to one box (``crop``: the edit stage's knobs, ``box`` or ``find``, ``room``,
+    ``after``, ``resample``), as the set's next version."""
+    return _celled(studio, name, _derived(studio, name, "crop", crop=dict(crop)))
+
+
+def placed(studio: Studio, name: str, size: Sequence[int], at: Sequence[Sequence[int]]) -> Celled:
+    """Every frame cut to a box of one ``size``, its corner ``at`` a place per frame (or one for
+    all of them), as the set's next version (frame-placer)."""
+    knobs: dict[str, object] = {"size": list(size), "at": [list(place) for place in at]}
+    return _celled(studio, name, _derived(studio, name, "place", place=knobs))
+
+
+def sequenced(studio: Studio, name: str, frames: str) -> Sequenced:
+    """The set's frames named by number in ``frames`` (``8,10,13,10``, ``7-51/2``), in that order
+    and as often as named, as its next version (frame-sequencer). They count from 0 in the frames
+    edit works on: the current version's, or the ones its hand work lies on."""
+    order = order_asked({"frames": frames}, len(_bench(studio, name).edit.paths))
+    built = _derived(studio, name, "sequence", sequence={"frames": frames})
+    return {**_taken(name, built), "order": order}
 
 
 def library_entry(gallery: GalleryService, made: Mapping[str, object]) -> str | None:
@@ -493,7 +609,7 @@ def sheet_made(
         "atlas": sheet["atlas"],
         "library_id": entry,
         "animation": made["name"],
-        "frames": _current(studio, name)["frames"],
+        "frames": as_it_stands(studio, name)["frames"],
         "fps": fps,
         "loop": loop,
         "preview": made["file"],
@@ -555,7 +671,7 @@ class SpriteAsks:
         self._held(name)
         return picked(self.studio, self.flow, name, keep=keep, way=way, loop=loop, indices=indices)
 
-    def remove_background(self, name: str, key: Mapping[str, object]) -> Taken:
+    def remove_background(self, name: str, key: Mapping[str, object]) -> Keyed:
         self._held(name)
         return keyed(self.studio, name, key)
 
@@ -566,6 +682,22 @@ class SpriteAsks:
     def size(self, name: str, *, height: int | None, anchor: str, resample: str) -> Sized:
         self._held(name)
         return sized(self.studio, name, height=height, anchor=anchor, resample=resample)
+
+    def resize(self, name: str, size: Mapping[str, object]) -> Celled:
+        self._held(name)
+        return resized(self.studio, name, size)
+
+    def crop(self, name: str, crop: Mapping[str, object]) -> Celled:
+        self._held(name)
+        return cropped(self.studio, name, crop)
+
+    def place(self, name: str, size: Sequence[int], at: Sequence[Sequence[int]]) -> Celled:
+        self._held(name)
+        return placed(self.studio, name, size, at)
+
+    def sequence(self, name: str, frames: str) -> Sequenced:
+        self._held(name)
+        return sequenced(self.studio, name, frames)
 
     def sheet(
         self, name: str, knobs: Mapping[str, object], animation: str, *, fps: int, loop: bool
@@ -588,7 +720,7 @@ class SpriteAsks:
         self._held(name)
         _bench(self.studio, name).versions.make_current(version)
         self.studio.forget_bench(name)
-        return _current(self.studio, name)
+        return as_it_stands(self.studio, name)
 
     def copied(self, name: str, to: str, flip: str | None) -> Taken:
         """A new set called ``to``: the current version's frames as they are, or mirrored
@@ -598,14 +730,14 @@ class SpriteAsks:
             built = self.studio.duplicate(to, source=name, current=True, opens=False)
         else:
             built = self.studio.mirror(to, flip=flip, source=name, current=True, opens=False)
-        return _current(self.studio, str(built["name"]))
+        return as_it_stands(self.studio, str(built["name"]))
 
     def renamed(self, name: str, to: str) -> Taken:
         """The set called ``to``; what was made from it and what links it follow."""
         self._held(name)
         known = known_project(self.registry, str(self.studio.folder))
         done = set_rename.rename_in(self.registry, known, name, to)
-        return _current(self.studio, str(done["name"]))
+        return as_it_stands(self.studio, str(done["name"]))
 
     def recoloured(self, name: str, look: Mapping[str, object]) -> Taken:
         """The look laid on the set as a new one named after it; the look is kept with the game,
@@ -620,14 +752,14 @@ class SpriteAsks:
         same = held.get(asked["name"])
         if same and (same["groups"], same["table"]) == (asked["groups"], asked.get("table")):
             (made,) = recolours.derive_sets(self.studio, same, [name], opens=False)
-            return _current(self.studio, made["name"])
+            return as_it_stands(self.studio, made["name"])
         kept = looks.keep({**asked, "name": _beside(asked["name"], held)}, name, roots)
         try:
             (made,) = recolours.derive_sets(self.studio, kept, [name], opens=False)
         except Exception:
             looks.remove(kept["name"], name, roots)
             raise
-        return _current(self.studio, made["name"])
+        return as_it_stands(self.studio, made["name"])
 
     def colour_groups(self, name: str) -> Mapping[str, object]:
         """The set's colour groups as kept, else found now."""

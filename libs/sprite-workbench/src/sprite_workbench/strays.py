@@ -70,6 +70,7 @@ class Asked:
     background: RGB | None
     tolerance: int
     speck_size: int
+    hole_size: int
     leftover_size: int
     enclosed: bool
     grid: str | int | None
@@ -85,6 +86,7 @@ def asked(knobs: Mapping[str, object]) -> Asked:
     """The page's knobs, a missing one the tool's own default; an ``Invalid`` for a bad one."""
     known = CleanSettings()
     colour = knobs.get("background")
+    speck_size = whole(knobs.get("speck_size", known.speck_size), "speck_size", minimum=1)
     return Asked(
         leftover=bool(knobs.get("leftover", True)),
         speck=bool(knobs.get("speck", True)),
@@ -92,7 +94,10 @@ def asked(knobs: Mapping[str, object]) -> Asked:
         odd=bool(knobs.get("odd", False)),
         background=parse_color(str(colour)) if colour not in (None, "") else None,
         tolerance=whole(knobs.get("tolerance", known.tolerance), "tolerance", minimum=0),
-        speck_size=whole(knobs.get("speck_size", known.speck_size), "speck_size", minimum=1),
+        speck_size=speck_size,
+        # The page has one size for both; a host that clears large loose pieces names this one too,
+        # or as large a gap between arm and body would be filled.
+        hole_size=whole(knobs.get("hole_size", speck_size), "hole_size", minimum=1),
         leftover_size=whole(
             knobs.get("leftover_size", known.leftover_size), "leftover_size", minimum=1
         ),
@@ -106,7 +111,7 @@ def _settings(ask: Asked, background: RGB | None) -> CleanSettings:
     """The tool's settings for a frame that stood on ``background``; a check turned off is size 0."""
     return CleanSettings(
         speck_size=ask.speck_size if ask.speck else 0,
-        hole_size=ask.speck_size if ask.pinhole else 0,
+        hole_size=ask.hole_size if ask.pinhole else 0,
         background=background if ask.leftover else None,
         tolerance=ask.tolerance,
         leftover_size=ask.leftover_size,

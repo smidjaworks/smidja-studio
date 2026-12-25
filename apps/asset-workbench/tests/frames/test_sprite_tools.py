@@ -20,8 +20,10 @@ SPRITE_TOOLS = {
     "list_frame_sets",
     "make_frame_set",
     "pick_frames",
+    "sequence_frames",
     "remove_background",
     "clean_frames",
+    "place_frames",
     "size_frames",
     "make_sheet",
 }
@@ -111,8 +113,10 @@ def test_a_proposed_turn_makes_no_sprite():
     for name, args in (
         ("make_frame_set", {"render_id": "r1"}),
         ("pick_frames", {"set": "walk"}),
+        ("sequence_frames", {"set": "walk", "frames": "0-3"}),
         ("remove_background", {"set": "walk"}),
         ("clean_frames", {"set": "walk"}),
+        ("place_frames", {"set": "walk", "size": "8x8", "at": ["0,0"]}),
         ("size_frames", {"set": "walk"}),
         ("make_sheet", {"set": "walk"}),
         ("assign_animation", {"library_id": "7", "character": "Fox", "anim_type": "walk"}),
@@ -205,6 +209,106 @@ def test_poses_with_a_loop_keep_a_set_number_and_a_spread_pick_keeps_at_most_kee
     assert len(poses["result"]["indices"]) == 4
     spread = _ok(walking, "pick_frames", {"set": "walk", "keep": 3})["result"]
     assert 1 <= len(spread["indices"]) <= 3 and spread["version"] == 3
+
+
+def _frames(workbench, name):
+    """The set's current frames, as the files list_frame_sets says they are."""
+    made = get_json(workbench.base, "/state.json")["build"]
+    folder = next(Path(s["path"]) for s in made["sets"] if s["name"] == name)
+    version = _ok(workbench, "list_frame_sets", {"set": name})["result"]["sets"][0]["version"]
+    held = folder if version == 1 else next(folder.parents[1].rglob(f"versions/{name}/{version}"))
+    return [Image.open(path).convert("RGBA") for path in sorted(held.glob("*.png"))]
+
+
+def test_frames_play_in_the_order_named_and_are_cleaned_like_any_other(walking, tmp_path):
+    wb = walking
+    made = _ok(wb, "sequence_frames", {"set": "walk", "frames": "0-6/3,3"})["result"]
+    assert made == {"set": "walk", "order": [0, 3, 6, 3], "frames": 4, "version": 2}
+    own = [Image.open(tmp_path / "walk" / f"frame_{i:03d}.png") for i in (0, 3, 6, 3)]
+    shown = [image.convert("RGB").tobytes() for image in _frames(wb, "walk")]
+    assert shown == [image.tobytes() for image in own]
+
+    _ok(wb, "remove_background", {"set": "walk", "method": "pixel", "everywhere": True})
+    # Frames 0 and 3 carry a speck of four pixels, and 3 is there twice.
+    cleaned = _ok(wb, "clean_frames", {"set": "walk", "speck_size": 1000000, "enclosed": True})
+    assert cleaned["result"]["strays"] == 3 and cleaned["result"]["version"] == 4
+
+    status, answer = _tool(wb, "sequence_frames", {"set": "walk", "frames": "2,4"})
+    assert (status, answer["code"]) == (400, "sequence.no_frame")
+    assert answer["params"] == {"frame": 4, "count": 4}
+    status, answer = _tool(wb, "sequence_frames", {"set": "walk", "frames": "first"})
+    assert (status, answer["code"]) == (400, "agent.bad_args")
+
+
+def test_each_frame_is_cut_at_its_own_place(walking):
+    wb = walking
+    _ok(wb, "remove_background", {"set": "walk"})
+    _ok(wb, "clean_frames", {"set": "walk"})
+    at = [f"{10 + 3 * i},{(54 if i % 2 else 52) - 39}" for i in range(8)]
+    made = _ok(wb, "place_frames", {"set": "walk", "size": "20x40", "at": at})["result"]
+    assert made == {"set": "walk", "frames": 8, "version": 4, "cell": [20, 40]}
+    # The box went with the figure: it stands on one line in one column, as tall as it was.
+    boxes = {image.getbbox() for image in _frames(wb, "walk")}
+    assert boxes == {(4, 9, 17, 40), (4, 3, 17, 40)}
+
+    status, answer = _tool(wb, "place_frames", {"set": "walk", "size": "20x40", "at": at[:2]})
+    assert (status, answer["code"]) == (400, "place.count")
+
+
+def test_a_set_is_brought_to_an_exact_size_or_cut_to_one_box(walking):
+    wb = walking
+    _ok(wb, "remove_background", {"set": "walk"})
+    whole = {"set": "walk", "to": "128x128", "no_trim": True, "resample": "nearest"}
+    made = _ok(wb, "size_frames", whole)["result"]
+    assert made == {"set": "walk", "frames": 8, "version": 3, "cell": [128, 128]}
+    # Not trimmed: the figure of frame 0 is twice where and as large as it was.
+    assert _frames(wb, "walk")[0].getbbox() == (4, 4, 54, 106)
+
+    cut = _ok(wb, "size_frames", {"set": "walk", "crop": "20,20,100,90"})["result"]
+    assert cut["cell"] == [100, 90] and cut["version"] == 4 and "height" not in cut
+    found = _ok(wb, "size_frames", {"set": "walk", "crop": "character", "room": 0})["result"]
+    assert found["cell"][0] < 100
+    status, answer = _tool(wb, "size_frames", {"set": "walk", "to": "8x8", "height": 9})
+    assert (status, answer["code"]) == (400, "sprites.choose_size")
+    assert answer["params"] == {"given": "height, to"}
+
+
+def test_only_a_named_hole_size_fills_a_large_gap(workbench, tmp_path):
+    # A ring: clearing every loose piece must leave the gap in it.
+    folder = tmp_path / "ring"
+    folder.mkdir()
+    ring = Image.new("RGB", (48, 48), GREEN)
+    draw = ImageDraw.Draw(ring)
+    draw.rectangle((10, 10, 37, 37), fill=(120, 40, 160))
+    draw.rectangle((18, 18, 29, 29), fill=GREEN)
+    ring.save(folder / "ring_0.png")
+    _ok(workbench, "make_frame_set", {"folder": str(folder), "name": "ring"})
+    _ok(workbench, "remove_background", {"set": "ring", "method": "pixel", "everywhere": True})
+
+    kept = _ok(workbench, "clean_frames", {"set": "ring", "speck_size": 1000000})["result"]
+    assert kept["strays"] == 0
+    _ok(workbench, "clean_frames", {"set": "ring", "speck_size": 1000000, "hole_size": 200})
+    assert _frames(workbench, "ring")[0].getpixel((24, 24))[3] == 255
+
+
+def test_one_background_is_read_for_the_whole_set_and_answered(workbench, tmp_path):
+    # A clip's background drifts: a frame is a little off, and the median of all three is the one.
+    folder = tmp_path / "drift"
+    folder.mkdir()
+    for at, green in enumerate(((0, 250, 0), (2, 252, 4), (9, 240, 30))):
+        frame = Image.new("RGB", (40, 40), green)
+        ImageDraw.Draw(frame).rectangle((12, 8, 27, 33), fill=(120, 40, 160))
+        frame.save(folder / f"drift_{at}.png")
+    _ok(workbench, "make_frame_set", {"folder": str(folder), "name": "drift"})
+
+    asked = {"set": "drift", "method": "pixel", "tolerance": 48, "one_color": True}
+    answer = _ok(workbench, "remove_background", asked)
+
+    assert answer["result"] == {"set": "drift", "frames": 3, "version": 2, "color": "#02fa04"}
+    assert "with background #02fa04" in answer["text"]
+    assert {image.getbbox() for image in _frames(workbench, "drift")} == {(12, 8, 28, 34)}
+    named = _ok(workbench, "remove_background", {**asked, "color": "#00fa00"})["result"]
+    assert named["color"] == "#00fa00"
 
 
 def test_a_clip_span_is_decoded_into_a_set_and_the_open_set_stays_open(workbench):

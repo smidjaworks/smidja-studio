@@ -295,7 +295,8 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     speck size (pinholes' too), and behind *more* leftover size, inside the character too, pixel
     grid / cell. *As removed* is `EditStage.background_of`: the commonest colour on the edge of the
     frame edit works on, else, once that is cut (under half its edge still opaque), of the set's
-    first version's frame of the same name; with neither, leftovers are not looked for. A leftover
+    first version's frame of the same name (of the name it had before `sequence` put its place in
+    front, `_own_frame`); with neither, leftovers are not looked for. A leftover
     is a patch near that colour on the cut, or the fringe: an edge pixel mixed of it and the sprite
     behind it (grey round a dark outline cut from white), found since 2026-12-22 with no knob of
     its own; the tolerance is how far off the mix it may be.
@@ -739,7 +740,8 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   `ui/panel_tabs_layout.ts`); the size anchor is `ui/anchor_grid.tsx`
 - `libs/sprite-workbench/src/sprite_workbench/`: `edit.py` (EditStage), `layers.py` (layer kinds and
   the fold), `operations.py` (what a set can be made by), `work.py` (kept work), `resize.py`, `size.py`,
-  `anchors.py`, `compose.py` reads the same anchors
+  `place.py` (each frame cut at its own place, frame-placer) and `sequence.py` (the frames named, in
+  order, frame-sequencer), two set operations the page has no button for, `anchors.py`, `compose.py` reads the same anchors
 - `tools/background-remover` is the key; `tools/frame-sizer` is the measure, the normalise and the
   resize (`size.py`, `resize.py` here are facades; `size-frames` runs the same); `tools/sprite-packer`'s
   `anchors.py` is the anchors file and its checks (`pack-sprites` carries it too)

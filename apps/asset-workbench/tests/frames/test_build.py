@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from conftest import get_json, post_json, render, save_animation
+from PIL import Image
 
 
 def test_the_whole_flow_from_renders_to_an_animation(workbench):
@@ -419,6 +420,40 @@ def test_removing_the_background_or_resizing_is_the_open_sets_next_version(workb
     assert [s["name"] for s in built["sets"]] == ["deer-walk"]
     assert {p.name: p.read_bytes() for p in source.iterdir()} == before
     assert get_json(workbench.base, "/events.json")["events"][0]["mode"] == "version"
+
+
+def test_frames_are_put_in_an_order_and_placed_as_a_version_or_a_new_set(workbench):
+    ids = [image["id"] for image in render(workbench)[:3]]
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-hurt"})
+    order = {"op": "sequence", "sequence": {"frames": "2,0,2"}}
+    status, played = post_json(workbench.base, "/build/frames/derive", order)
+    assert status == 200, played
+    version = played["version"]
+    assert (version["n"], version["count"], version["mark"]) == (2, 3, "sequence")
+    assert version["what"] == "sequenced · 3 frames · 2,0,2"
+
+    # The sample renders are one pixel; the box reaches past them and what lies there is clear.
+    box = {"op": "place", "place": {"size": [8, 6], "at": [[0, 0], [-1, -1], [-2, 0]]}}
+    status, placed = post_json(workbench.base, "/build/frames/derive", box)
+    assert status == 200, placed
+    assert placed["version"]["what"] == "placed · 8x6 at 3 places"
+    made_of = sorted(Path(placed["path"]).glob("*.png"))
+    assert [Image.open(path).size for path in made_of] == [(8, 6)] * 3
+
+    status, made = post_json(workbench.base, "/build/frames/derive", {**order, "into": "set"})
+    assert status == 200, made
+    assert made["name"] == "deer-hurt-sequence" and made["source"]["set"] == "deer-hurt"
+    # The new set names its frames itself; each says which of the source's frames it was.
+    froms = [Path(frame["derived_from"]).stem.split("_", 1)[0] for frame in made["frames"]]
+    assert froms == ["002", "000", "002"]
+
+    for bad, code in (
+        ({"op": "sequence", "sequence": {"frames": "3"}}, "sequence.no_frame"),
+        ({"op": "sequence"}, "edit.op_needs"),
+        ({"op": "place", "place": {"size": [8, 6], "at": [[0, 0], [0, 0]]}}, "place.count"),
+    ):
+        status, refused = post_json(workbench.base, "/build/frames/derive", bad)
+        assert (status, refused["code"]) == (400, code)
 
 
 def test_removing_the_background_into_a_set_makes_a_new_set_from_the_open_one(workbench):
