@@ -976,8 +976,8 @@ another branch.
   that game's ([sync](../sync.md)). `POST /projects/close {id}` lets a game go when its last
   window closes (the desktop window posts it): its studio lets go of its files and it stays
   listed; one with renders or recipes running stays open until they end (`closed: false`,
-  `running` says what), and a request under its prefix opens it again. A request without the
-  prefix is answered for the open game, as below; the page sends it on every game route. Another game's
+  `running` says what), and a request under its prefix opens it again. A game route asked
+  without the prefix is refused, 409 `game.unnamed`; the page sends it on every one. Another game's
   library and saved prompts, to copy from, are read under its prefix
   (`/games/<id>/library.json`, `/games/<id>/prompt-library.json`, `…/library/thumb/<entry>`).
   The routes of no game (`NO_GAME` beside the middleware) never need it.
@@ -1066,7 +1066,7 @@ another branch.
   (`projectdir.py`); state files left loose in a project from before the folder existed are not
   read.
 - **The game's** `catalog.sqlite3` and `lineage-thumbs/`, in its `.asset-workbench/`: the catalog, the
-  prompt library, the library and item history (`GameDatabase` follows the open project), and
+  prompt library, the library and item history (`GameDatabase` finds the request's game by its folder), and
   `sources.json`, its footage folders (`sources.py`).
 - **Paths in these files** are kept the same on every system (`stored_paths.py`): inside the folder
   they are kept from (the game's work root; for `projects.json` the game's folder, then its work
@@ -1084,10 +1084,8 @@ another branch.
   `activity.seen`);
   `localStorage` is only read where a choice was kept before it moved to the server. The colour
   picker's recent colours are a shared preference (`colour.recents`).
-- Only one project is *active* on the server at a time; every route asked without a game's prefix
-  acts on it (`services/registry.py`).
-  Anything that must keep running when another project opens runs server-side per project (the render
-  line, refine loops) for that reason.
+- What must go on when no window shows its game runs server-side, per project: the render line and
+  the refine loops.
 - The server binds loopback only (`workbench-core`).
 - **The installed app** keeps `desktop.lock` (the running one's port) and `logs/desktop.log` (what a
   console would have shown; past 1 MB a start begins it afresh and keeps the last as
@@ -1194,8 +1192,7 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   keys and behaviour rows are hidden too. Things are tagged, not components: the flags are applied
   where a registry is read, never asked in JSX. The library is `workbench-flags`, so its name does
   not clash with the `features/<area>/` folders; the page's word stays "features". Built: the
-  library, the server (registry, service, routes, codes, schema) and the page's plumbing. Open:
-  levels do not `require` the catalog (the catalog's data stays when its place is off).
+  library, the server (registry, service, routes, codes, schema) and the page's plumbing.
 - 2026-11-03, features canvas (F1 over F2, F3): settings › features lists every place, the fixed
   ones too with a locked switch (`Switch locked`), so the section also says which cannot be turned
   off; every row says *added in*. The palette's search hits are tagged on the server (a catalog
@@ -1334,14 +1331,13 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   preference `moves.setup`, beside `moves.workflow`, `moves.seeds` and `moves.same_seed`: like
   them it is the project's, and what a project that never chose starts from. Settings: `grid_rows` (not on the form) records the
   rows each check grid had when the file was written, so a row added later (the viewer's *make
-  from this*) is on where it is on by default instead of reading as switched off. A frame set's
-  own *edit with a pipeline…* (`stages/build/frame_edit.tsx`) still holds its dialog.
+  from this*) is on where it is on by default instead of reading as switched off.
 - 2026-11-15, TODO canvas 4B (history + jobs): the title bar's *activity* is *history* and holds only
   what ended (the live card and the button's running dot went); the pill became the button of a
   *jobs* bar, a second rail on the same edge that lists what runs, what this page does, what waits on
   a line and what waits for you. Its popover went. Not picked: 4A, the same groups in the pill's
   popover. A recipe run, make moves' sheet build, an import and the job of the place on screen had no
-  shared place before. Not built: a stop for an import, and a jobs row on the landing page or in
+  shared place before. Not built: a jobs row on the landing page or in
   settings (the pill is not shown there).
 - 2026-11-18, TODO canvas 2026-11-18 (E1): *edit…* replaced *a variant…* and *edit with a
   pipeline…*; the pictures' edit and variant became one session kind (`edit`), what was asked

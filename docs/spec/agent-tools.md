@@ -384,7 +384,8 @@ flowchart TB
   dropped. The make and frames work is `RenderAsks`' and `SpriteAsks`', as the other tools' is.
 - **Which game** (2026-12-20). Every tool acts on the game its call names by the routes' prefix,
   `/games/<id>/` (ADR 0009; the relay's `--game`, [mcp](mcp.md#finding-the-workbench)), and a call
-  without one on the game opened last (`web/deps.request_studio`). `list_boards` says which it
+  without one is refused, 409 `game.unnamed` (`web/deps.request_studio`); only the command-line
+  tools (`/files/{name}`) need no game. `list_boards` says which it
   is, `game`: its id in the games list and its name (`board_tools.game_of`, the registry's
   `identity_of`; a folder opened that is not listed has no id and is named by its folder). The routes hand it to
   `Live` (`/agent/tools/{name}` and a chat's turn).
@@ -469,8 +470,8 @@ flowchart TB
   (`workbench_llm.ModelInfo.seeing`: settings.json's `llm_models` `sees`, else the provider's
   listing, else `model_catalog.json`; a model nothing speaks for is not shown pictures)
   is offered `view_picture` and sent the picture; one that does not is not offered it. One turn at a time per board (`board.chat.busy`); the
-  chat keeps its last 200 messages, and the model reads the last 40 of their words each turn,
-  not the calls (the board as text says what they did).
+  chat keeps its last 200 messages, and the model reads the last 40 of them each turn, each
+  with its calls on one line (*A turn's calls*).
 
 ## The library: what knows no board
 
@@ -547,7 +548,7 @@ sequenceDiagram
   P->>L: POST /board/boards/3/chat {text, reads}
   L->>M: history + board as text + tools
   M-->>L: tool_calls: add_note, relate
-  loop each call, at most 12 per turn
+  loop each call, at most 12 per turn, 24 with the web
     L->>T: add_note {text, near}
     T->>S: one ops batch (client "chat-3")
     S-->>P: change event (ringed, undo)

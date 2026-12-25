@@ -704,7 +704,8 @@ saved from. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
   leaves with an export, the prompts that wait), `handoff.tsx` (`BoardHandoff`, the dashed button
   at the foot, and `handoffOf`, which of its three it is), `selection_bar.tsx` (`SelectionBar`, the bar over the selection; `Relations`, the
   corner list), `ink.tsx` (`Ink`, `PenBar`) with `ink_model.ts` (`readBoard`, `changeBoard`, `boardWire`, `BOARD_SHAPE`,
-  `putStroke`, `erase`, `thin`), `picture_dialog.tsx` (`BoardPictureDialog`), `page.tsx`
+  `putStroke`, `erase`, `thin`), `shelf.tsx` (`BoardShelf`, what is kept, put on by a click or a drag) with
+  `use_board_shelf.ts`, `page.tsx`
   (`PageCard`, `PageEditor`) with `page_text.ts` (the markdown edits), `page_tone.tsx` (the toned
   layer) and `page_tools.tsx` (the markdown row), `swatch.tsx` (`SwatchSheet`) with
   `swatch_model.ts` (the add menu, `boardColours`), `dock.tsx` (`BoardDock`, `AddButtons`),
@@ -712,8 +713,8 @@ saved from. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
   `LiveProvider`; `MovingPicture` and `MovingBar`, a picture that moves; `usePlayed`, what its
   entry plays; `useSeen`, whether a thing is in the window),
   `sound.tsx` (a sound's card and bar, over the shared `TrackLine`),
-  `character.tsx` (a character's card and its bar; `CastProvider`), `character_pick.tsx` (the
-  character dialog and its tiles) with
+  `character.tsx` (a character's card and its bar; `CastProvider`), `character_pick.tsx`
+  (`CastShelf`, the shelf's characters) with
   `cast.ts` (the catalog as the board reads it: `useBoardCast`, the names and the links kept
   true, `useCastNames` and `useCastLinks`, `reelOf`, `partRefs` and `laidOut`, `readingsOf`;
   what a slot plays is `shared/catalog_slots.ts`, shared with the catalog),
@@ -739,8 +740,8 @@ saved from. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
   `tests/core/test_board_tools.py`, `tests/export/test_board_export.py`,
   `tests/e2e/core/test_board_place.py`, `tests/e2e/core/test_board_drawing.py`,
   `tests/e2e/core/test_board_live.py` (moving pictures, the switch, the dialog, the bar),
-  `tests/e2e/core/test_board_sound.py` (a sound put on, named and played; the picture dialog offers no track),
-  `tests/e2e/core/test_board_character.py` (a card put on from the dialog's tiles, its reel playing, its parts laid out; the catalog's link kept; a renamed and a gone character; the dialog's search and its mark of who is on the board),
+  `tests/e2e/core/test_board_sound.py` (a sound put on, named and played; the shelf's pictures offer no track),
+  `tests/e2e/core/test_board_character.py` (a card put on from the shelf's tiles, its reel playing, its parts laid out; the catalog's link kept; a renamed and a gone character; the shelf's search and its mark of who is on the board),
   `tests/e2e/core/test_board_catalog_ties.py` (the catalog's tie between two cards, kept out of the board; a relation saved to the catalog; none offered off two cards),
   `tests/e2e/core/test_board_sync.py` (changes from elsewhere, offline, parity) (the list: `test_the_list_beside_the_board_holds_everything_on_it` in `test_board_place.py`) (`BOARD_SHOTS=<folder>`
   writes screenshots).
@@ -997,7 +998,7 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   a sound's card lands 240 × 64; the agent tools got `add_sound`, and `add_picture` refuses a
   track by naming it (`agent.picture.is_sound`) as `add_sound` refuses a picture
   (`agent.sound.not_track`); a board zip carries no audio. Open:
-  - no *open in assets →* in a sound's bar: the assets place cannot be opened on one entry yet;
+  - no *open in assets →* in a sound's bar (`openInAssets`, `shared/open_assets.ts`, is there to use);
   - a sound whose track is gone from the library is not marked as gone: its card draws a flat
     waveform and plays nothing;
   - a render that is a track cannot be put on before it is kept (only the assets tab is offered);
