@@ -26,7 +26,7 @@ The row of tabs at the top goes through the catalog's parts in three groups: the
 
 Above the table you can show one role only, show **must only**, and **hide complete** rows.
 
-Click a cell to open it. The drawer that slides in edits that animation for the directions you pick on its compass: its status and priority, the frame set it is made from, its sheet and animation files, the number of frames, the speed and notes. What you type applies to the directions picked, and nothing is written until **save**. The drawer shows the stages of the linked frame set and a button to open the set in the next place it needs (pick, edit or the sheet). Once every stage is reached, it offers **mark approved**. It also keeps the history of the status.
+Click a cell to open it. The drawer that slides in edits that animation for the directions you pick on its compass: its status and priority, the frame set it is made from, its sheet and animation files, the number of frames, the speed and notes. What you type applies to the directions picked, and nothing is written until **save**. Where the picked directions differ, the drawer says **mixed**, and each keeps its own unless you change that field. The drawer shows the stages of the linked frame set and a button to open the set in the next place it needs (pick, edit or the sheet). Once every stage is reached, it offers **mark approved**. It also keeps the history of the status.
 
 When you save a sheet or an animation from a frame set, the animations linked to that set get the new file by themselves, where they had none. A link you set by hand stays, and the status is not moved.
 

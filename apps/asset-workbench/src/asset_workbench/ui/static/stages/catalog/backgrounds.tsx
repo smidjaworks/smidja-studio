@@ -28,6 +28,10 @@ function layerNames(backgrounds: ReadonlyArray<Background>): string[] {
   return names;
 }
 
+// The area the tab opens on (its name in coverage's matrix), once.
+let wanted: string | null = null;
+export const showArea = (areaId: string): void => { wanted = areaId; };
+
 type BackgroundsTabProps = Pick<CatalogContext, "data" | "act" | "open">;
 
 const AREA_STATUSES: [string, string][] = [["all", t("all")], ["missing", t("missing")], ["in_progress", t("in progress")], ["approved", t("approved")]];
@@ -40,7 +44,7 @@ function areaStatus(data: CatalogData, areaId: string): string {
 }
 
 export function BackgroundsTab({ data, act, open }: BackgroundsTabProps): JSX.Element {
-  const [chosen, setChosen] = useState<string>(() => data.areas[0]?.id ?? "new");
+  const [chosen, setChosen] = useState<string>(() => { const first = wanted ?? data.areas[0]?.id ?? "new"; wanted = null; return first; });
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const shown = data.areas.filter((a) => matches(a.name, query) && (status === "all" || areaStatus(data, a.id) === status));

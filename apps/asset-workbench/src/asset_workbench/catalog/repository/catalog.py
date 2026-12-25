@@ -21,7 +21,7 @@ from sqlmodel import Session, SQLModel, col, select
 
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 
-from .. import family, tag_rules, vocab
+from .. import family, seed, tag_rules, vocab
 from ..db import (
     Animation,
     AnimType,
@@ -577,6 +577,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
                 for a in s.exec(select(Asset).order_by(col(Asset.name))).all()
             ],
             "item_slots": self.item_slot_rows(),
+            "item_type_id": seed.item_type_id(),
             "game": self.game(),
             "character_relations": self.relation_rows(),
         }

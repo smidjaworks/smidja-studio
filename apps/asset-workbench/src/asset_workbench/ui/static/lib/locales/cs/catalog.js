@@ -336,6 +336,7 @@ export default {
   "the file this points at is gone": "soubor, na který to ukazuje, je pryč",
   "the id the game loads a sheet by": "id, podle kterého hra list načte",
   "the master list every character draws from": "hlavní seznam, ze kterého čerpá každá postava",
+  "mixed": "různé",
   "the picked directions differ; choosing one sets it for all": "vybrané směry se liší; výběr jednoho ho nastaví všem",
   "the pictures it is drawn from, in order": "obrázky, podle kterých se kreslí, popořadě",
   "the slot says": "slot říká",

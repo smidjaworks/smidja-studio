@@ -70,6 +70,8 @@ def test_a_new_catalog_offers_the_slots_and_the_kinds_of_item(catalog):
     assert {kinds[n]["parent_id"] for n in ("Weapon", "Accessory", "Outfit")} == {
         kinds["Item"]["id"]
     }
+    # The page knows an item by this id, whatever the type is called.
+    assert data["item_type_id"] == kinds["Item"]["id"]
     assert "looks" not in data
 
 

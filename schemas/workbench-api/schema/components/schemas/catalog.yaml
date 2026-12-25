@@ -706,6 +706,11 @@ Catalog:
     item_slots:
       type: array
       items: {$ref: '#/ItemSlot'}
+    item_type_id:
+      type: string
+      description: >-
+        The asset type the catalog starts with as Item, whatever it is called or filed under now:
+        an asset of it, or of a type under it, is an item a character can hold or wear.
     exists:
       type: boolean
       description: Whether the project has a catalog file yet.
@@ -748,7 +753,7 @@ Catalog:
               type: array
               items: {$ref: 'story.yaml#/DialogLine'}
           required: [lines]
-  required: [anim_types, templates, characters, animations, scenes, areas, backgrounds, levels, layer_presets, tag_rules, asset_types, assets, item_slots, exists, summary, game, character_relations, acts, quests, quest_relations, dialogs]
+  required: [anim_types, templates, characters, animations, scenes, areas, backgrounds, levels, layer_presets, tag_rules, asset_types, assets, item_slots, item_type_id, exists, summary, game, character_relations, acts, quests, quest_relations, dialogs]
 
 RelationKind:
   type: string

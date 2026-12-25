@@ -8,7 +8,7 @@
 // not need says so; its own are its cells, counted in its own ring.
 
 import type { JSX } from "preact";
-import { AreaMatrix } from "./backgrounds.js";
+import { AreaMatrix, showArea } from "./backgrounds.js";
 import { RoleFilter, matrixGrid } from "./frame.js";
 import { useState } from "../../vendor/hooks.module.js";
 import { Segmented } from "../../ui/toggles.js";
@@ -83,7 +83,7 @@ export function CoverageTab({ data, matrix, open, onGo }: CoverageTabProps): JSX
           onPick={setExporting} />
       </div>
       {of === "backgrounds"
-        ? <AreaMatrix data={data} open={open} onEdit={() => onGo("backgrounds")} />
+        ? <AreaMatrix data={data} open={open} onEdit={(areaId) => { showArea(areaId); onGo("backgrounds"); }} />
         : matrix.anim_types.length === 0
         ? <EmptyState inline needs title={t("needs a template")} action={<GoTo href="#/catalog/characters">{t("characters")}</GoTo>}>{t("Give a character a template, or any animation, in characters.")}</EmptyState>
         : <Matrix matrix={matrix} rows={rows} characters={characters} slotRows={new Map(data.animations.map((a) => [a.id, a]))} byId={byId} open={open} isShowingVariations={fold === "shown"}

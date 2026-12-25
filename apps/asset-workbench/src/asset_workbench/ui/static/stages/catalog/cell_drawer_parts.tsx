@@ -25,6 +25,8 @@ const FILE_LINES: ReadonlyArray<readonly [FileField, "sheet_ok" | "anim_ok", str
 
 // A slot's file as the link field shows it: a library entry, with whether it is still there.
 const fileLink = (ref: string, ok: boolean | undefined): FieldLink | null => (ref ? { kind: "library", ref, ok } : null);
+// Said beside a link the picked directions differ in.
+export const differText = (): string => t("the picked directions differ; choosing one sets it for all");
 // The picked directions' one file, or "mixed" when they point at different ones.
 function shared(rows: ReadonlyArray<CatalogAnimation | undefined>, field: FileField | "anim_name"): string {
   const refs = [...new Set(rows.map((row) => (row && row[field]) || ""))];
@@ -73,17 +75,19 @@ export function QuickPicks({ directions, notApproved, picked, onPick }: QuickPic
   );
 }
 
-type FormFieldsProps = { form: CellForm; set: (change: Partial<CellForm>) => void };
+type FormFieldsProps = { form: CellForm; mixed: ReadonlySet<keyof CellForm>; set: (change: Partial<CellForm>) => void };
 
-export function FormFields({ form, set }: FormFieldsProps): JSX.Element {
+// The form's choices and numbers; one the picked directions differ in is empty and says *mixed*.
+export function FormFields({ form, mixed, set }: FormFieldsProps): JSX.Element {
+  const mixedWord = (key: keyof CellForm): string => (mixed.has(key) ? t("mixed") : "");
   return (
     <div class="cat-grid2">
-      <StatusField value={form.status} onChange={(status) => set({ status })} />
-      <PriorityField wide value={form.priority} onChange={(priority) => set({ priority })} />
-      <NumberField label={t("frames")} value={form.frames} min={1} onInput={(e) => set({ frames: e.currentTarget.value })} />
-      <NumberField label={t("fps")} value={form.fps} min={1} onInput={(e) => set({ fps: e.currentTarget.value })} />
-      <NumberField label={t("frame width")} value={form.frame_w} min={1} unit="px" stepper={false} onInput={(e) => set({ frame_w: e.currentTarget.value })} />
-      <NumberField label={t("frame height")} value={form.frame_h} min={1} unit="px" stepper={false} onInput={(e) => set({ frame_h: e.currentTarget.value })} />
+      <StatusField value={form.status} mixed={mixed.has("status")} onChange={(status) => set({ status })} />
+      <PriorityField wide value={form.priority} mixed={mixed.has("priority")} onChange={(priority) => set({ priority })} />
+      <NumberField label={t("frames")} value={form.frames} min={1} placeholder={mixedWord("frames")} onInput={(e) => set({ frames: e.currentTarget.value })} />
+      <NumberField label={t("fps")} value={form.fps} min={1} placeholder={mixedWord("fps")} onInput={(e) => set({ fps: e.currentTarget.value })} />
+      <NumberField label={t("frame width")} value={form.frame_w} min={1} placeholder={mixedWord("frame_w")} unit="px" stepper={false} onInput={(e) => set({ frame_w: e.currentTarget.value })} />
+      <NumberField label={t("frame height")} value={form.frame_h} min={1} placeholder={mixedWord("frame_h")} unit="px" stepper={false} onInput={(e) => set({ frame_h: e.currentTarget.value })} />
     </div>
   );
 }
@@ -103,7 +107,7 @@ export function FileLinks({ rows, files, onChange }: FileLinksProps): JSX.Elemen
         const plays = name && name !== "mixed" ? t("plays its animation {name}", { name }) : "";
         return (
           <LinkField key={field} label={tw(label)} kinds={kinds} title={t("choose the {what}", { what: tw(label) })}
-            hint={now === "mixed" ? t("the picked directions differ; choosing one sets it for all") : plays}
+            hint={now === "mixed" ? differText() : plays}
             value={now === "mixed" ? null : fileLink(now, ok)}
             onChange={(link) => onChange((before) => ({ ...before, [field]: link ? link.ref : "", ...(field === "sheet_ref" ? { anim_name: "" } : {}) }))} />
         );
