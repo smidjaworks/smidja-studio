@@ -64,16 +64,21 @@ above the lowest frame's. It stays on that ground line; its keys nudge it.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import math
+import os
 import re
 import shutil
-from collections.abc import Collection, Mapping, Sequence
+import time
+from collections.abc import Callable, Collection, Mapping, Sequence
+from contextlib import suppress
 from io import BytesIO
 from itertools import accumulate
 from pathlib import Path
 from typing import Literal, NotRequired, Protocol, TypedDict, TypeVar, cast
+from uuid import uuid4
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -102,6 +107,13 @@ MAX_LAYERS = 8
 MAX_NAME = 40
 MAX_LENGTH = 96
 MAX_HOLD_MS = 60000
+# How many drawings of a composition are kept: the one shown and the one before it.
+DRAWN_KEPT = 2
+# A folder still being drawn starts with this; one left by a stopped server goes after an hour.
+DRAWING = "."
+DRAWING_LEFT_S = 3600
+# Raised when ``render`` draws the same plan differently, so what was drawn before is not reused.
+RENDER_VERSION = 1
 Mode = Literal["runs", "fit", "once", "pin", "time"]
 Between = Literal["hold", "linear", "ease"]
 IfMissing = Literal["hold", "interpolate", "hide"]
@@ -704,7 +716,10 @@ def _clean_key(key: Record, who: str, stem: str) -> Key:
 
 def _clean_keys(entry: Record, name: str, known: set[str]) -> dict[str, Key]:
     frames: dict[str, Key] = {}
-    for stem, key in cast("Record", entry.get("frames") or {}).items():
+    keyed = entry.get("frames") or {}
+    if not isinstance(keyed, dict):
+        raise Invalid("compose.frames_not_object", "layer {id} frames must be an object", id=name)
+    for stem, key in cast("Record", keyed).items():
         if stem not in known:
             raise Invalid(
                 "compose.key_no_frame",
@@ -1289,6 +1304,50 @@ def render(
     return written
 
 
+def drawn_in(cache: Path, stamp: str, draw: Callable[[Path], object]) -> Path:
+    """The folder of ``cache`` that holds what ``stamp`` names, drawn by ``draw`` unless it is
+    there already. It is drawn aside and renamed when whole, so two asking at once (the page's
+    plan and *make a set of it*) never read or clear each other's half."""
+    folder = cache / hashlib.sha256(stamp.encode("utf-8")).hexdigest()[:16]
+    if folder.is_dir():
+        with suppress(OSError):
+            os.utime(folder)
+    else:
+        drawing = cache / f"{DRAWING}{folder.name}-{uuid4().hex[:8]}"
+        try:
+            draw(drawing)
+            try:
+                drawing.rename(folder)
+            except OSError:
+                # Another drew the same meanwhile: theirs is as good.
+                if not folder.is_dir():
+                    raise
+        finally:
+            shutil.rmtree(drawing, ignore_errors=True)
+    _forget_drawn(cache, folder)
+    return folder
+
+
+def _forget_drawn(cache: Path, current: Path) -> None:
+    """Drop the drawings past the newest ``DRAWN_KEPT``, ``current`` always kept."""
+    drawn: list[tuple[float, Path]] = []
+    for path in cache.iterdir():
+        try:
+            changed = path.stat().st_mtime
+        except OSError:
+            continue
+        if not path.is_dir():
+            with suppress(OSError):
+                path.unlink()  # drawn straight into the cache by an older app
+        elif path.name.startswith(DRAWING):
+            if time.time() - changed > DRAWING_LEFT_S:
+                shutil.rmtree(path, ignore_errors=True)
+        elif path != current:
+            drawn.append((changed, path))
+    for _, path in sorted(drawn, reverse=True)[DRAWN_KEPT - 1 :]:
+        shutil.rmtree(path, ignore_errors=True)
+
+
 def _paste(
     canvas: Image.Image,
     image: Image.Image,
@@ -1341,10 +1400,10 @@ class ComposeStage:
 
     ``folder`` is the frames the open set's sheet is packed from and ``sheet`` that saved sheet:
     the base is one of its animations (``base`` in the document). ``store`` is where the
-    ``compose.json`` is kept and ``cache`` where the composed frames are drawn for the animate
-    stage to time and encode. ``layers`` names the sets a layer may be made from, and their
-    sheets; ``images`` is where pictures imported for a layer are kept. Without a sheet the
-    base is every frame of ``folder``, timed by the knobs.
+    ``compose.json`` is kept and ``cache`` where the composed frames are drawn, each drawing in a
+    folder of its own, for the animate stage to time and encode. ``layers`` names the sets a
+    layer may be made from, and their sheets; ``images`` is where pictures imported for a layer
+    are kept. Without a sheet the base is every frame of ``folder``, timed by the knobs.
     """
 
     def __init__(
@@ -1372,7 +1431,6 @@ class ComposeStage:
         self.recursive = recursive
         self.sort = sort
         self.force = force
-        self._drawn: str | None = None
 
     def _sheet(self, folder: Path) -> Sheet:
         return Sheet(folder, find_images(folder, recursive=self.recursive, sort=self.sort))
@@ -1588,7 +1646,8 @@ class ComposeStage:
         return kept
 
     def _frames(self, knobs: dict, document: dict, base: Sheet, layout: dict):
-        """The animate stage over the composed frames, drawn again only when something changed."""
+        """The animate stage over the composed frames, drawn only when no drawing of the same is
+        kept."""
         from .animate import AnimateStage
 
         children = self.children(document)
@@ -1596,17 +1655,22 @@ class ComposeStage:
         files = [p for sheet in (base, *children.values()) for p in sheet.paths]
         stamp = json.dumps(
             [
+                RENDER_VERSION,
                 document,
+                # The anchors a layer is held by are in where the plan places it.
+                layout,
                 resample,
                 base.stems,
                 [[str(p), p.stat().st_size, p.stat().st_mtime_ns] for p in files],
             ],
             sort_keys=True,
         )
-        if stamp != self._drawn or not self.cache.is_dir():
-            render(document, layout, base, children, self.cache, resample)
-            self._drawn = stamp
-        return AnimateStage(self.cache, force=self.force)
+        folder = drawn_in(
+            self.cache,
+            stamp,
+            lambda into: render(document, layout, base, children, into, resample),
+        )
+        return AnimateStage(folder, force=self.force)
 
     def plan(self, knobs: dict) -> dict:
         """Where the layers stand, and the composed animation's timing."""
@@ -1621,8 +1685,7 @@ class ComposeStage:
         """The composed positions as numbered PNGs (the layers place's *make a set of it*,
         build places rethink canvas 2026-11-17): drawn into the cache, read from there."""
         document, base, layout = self._ready()
-        self._frames({"resample": resample}, document, base, layout)
-        return sorted(self.cache.glob("*.png"))
+        return self._frames({"resample": resample}, document, base, layout).paths
 
 
 def _there(layer: dict, sets: dict[str, int]) -> bool:

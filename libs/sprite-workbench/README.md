@@ -71,7 +71,8 @@ uv run asset-workbench
   v1, its cutouts as v3 when they were current); nothing is deleted. `stored(output_root, name)`
   reads `versions.json` as kept and writes nothing, for a host that only looks.
   A take of the set (a removal, a resize, a normalise: a host's derive) is the next version too,
-  `by: derive`, through `derived(folder, what=, mark=)`: the frames written into `.derive/` are
+  `by: derive`, through `derived(folder, what=, mark=)`: the frames written into a
+  scratch of their own (`.derive-<id>/`, so two takes at once never share one) are
   moved in, the version becomes edit's base, and unsaved work is set aside first; a set folded
   into another (`by: fold`) is copied in the same way. Every row has a `mark`, its kind in a word
   for a version select: the one stored (an operation's suffix, `nobg`, `32`, `art`, `h64`), else

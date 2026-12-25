@@ -149,8 +149,9 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
   `Workbench.animate` cuts them again whenever the picture on disk is another (packed again by
   anything, or a sheet of another name after picks or cutouts re-aimed the chain), and is None
   once the sheet is gone. `state.json` also answers `sets` (where each set's frames sit, for a
-  sheet other sets joined) and `behind` (the frames pack reads were written after the sheet: the
-  list then says the animations play the saved sheet until it is saved again).
+  sheet other sets joined) and `behind` (the sheet was packed from
+  another of the set's versions than the current, by the folder its atlas names, or the frames
+  pack reads were written after it: the list then says the animations play the saved sheet until it is saved again).
 - A new animation starts on every frame of the sheet, or on the open set's own frames when other
   sets joined it: their frames may differ in size, and a plan of the whole sheet is then refused
   (`animate.sizes_differ`).

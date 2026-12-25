@@ -45,6 +45,7 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, NotRequired, TypedDict, cast
+from uuid import uuid4
 
 from . import clock
 from . import work as kept_work
@@ -484,9 +485,12 @@ class Versions:
             return version
 
     def derive_scratch(self) -> Path:
-        """Where frames made outside the stages (a derive, a fold) are written before they
-        become a version."""
-        return self.root / DERIVE_SCRATCH
+        """A folder, made now, where frames made outside the stages (a derive, frames taken out)
+        are written before they become a version: one for each call, so two takes of the set
+        made at once (the page and the chat) never share one."""
+        scratch = self.root / f"{DERIVE_SCRATCH}-{uuid4().hex[:8]}"
+        scratch.mkdir(parents=True)
+        return scratch
 
     def derived(
         self,
