@@ -5,11 +5,12 @@
     python scripts/site-publish.py --dry-run  # build the tree, say what would be pushed, push nothing
     python scripts/site-publish.py upstream   # another remote
 
-From a clean checkout: what is published is a commit, never what lies on disk. The site has no
-build step, so its "build" is a copy of site/ without what a host should not serve (its README,
-caches), plus .nojekyll so GitHub serves the files as they are. The copy goes onto gh-pages as one
-commit over the last publish, through an index of its own: neither the checkout, its index nor
-main is touched, and the same site again pushes nothing. A CNAME file GitHub wrote on the branch
+What is published is a commit, never what lies on disk: site/ as HEAD holds it, so a file git
+ignores or a line ending the checkout changed never goes out. It leaves its README behind and gets
+.nojekyll, so GitHub serves the files as they are, and goes onto gh-pages as one commit over the
+last publish, through an index of its own: neither the checkout, its index nor main is touched,
+and the same site again pushes nothing. Changes to site/ or the guide not yet committed are
+refused. A CNAME file GitHub wrote on the branch
 (a custom domain) is carried over. Standard library only; needs git. See site/README.md,
 Publishing.
 """
@@ -18,7 +19,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -27,7 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PAGES_BRANCH = "refs/heads/gh-pages"
 # What site/ holds that is not the site.
-LEFT_OUT = ("README.md", "__pycache__", "*.pyc", ".DS_Store", "Thumbs.db")
+LEFT_OUT = "README.md"
 
 
 class Refused(Exception):
@@ -40,6 +40,7 @@ def git(repo: Path, *args: str, env: dict[str, str] | None = None) -> str:
         ["git", *args],
         cwd=repo,
         env={**os.environ, **(env or {})},
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         check=False,
@@ -50,8 +51,10 @@ def git(repo: Path, *args: str, env: dict[str, str] | None = None) -> str:
 
 
 def check_clean(repo: Path) -> None:
-    if git(repo, "status", "--porcelain"):
-        raise Refused("commit the changes first; what is published is a commit of the repository")
+    if git(repo, "status", "--porcelain", "--", "site", "docs/guide"):
+        raise Refused(
+            "commit the changes first: what is published is site/ as the last commit holds it"
+        )
 
 
 def check_guide_copy(repo: Path) -> None:
@@ -69,12 +72,6 @@ def check_guide_copy(repo: Path) -> None:
         )
 
 
-def copy_site(site: Path, out: Path) -> None:
-    """The folder a host serves: site/ less what is left out, and .nojekyll."""
-    shutil.copytree(site, out, ignore=shutil.ignore_patterns(*LEFT_OUT))
-    (out / ".nojekyll").write_bytes(b"")
-
-
 def last_publish(repo: Path, remote: str) -> str:
     """The commit the remote's gh-pages is on, fetched; empty before the first publish."""
     line = git(repo, "ls-remote", remote, PAGES_BRANCH)
@@ -84,21 +81,18 @@ def last_publish(repo: Path, remote: str) -> str:
     return line.split()[0]
 
 
-def keep_domain(repo: Path, out: Path, last: str) -> None:
-    """Carry over the CNAME GitHub writes on the branch when Pages is given a domain."""
+def write_tree(repo: Path, last: str, index: Path) -> str:
+    """The tree a host serves, made from HEAD's site/ in an index of its own: less what is left
+    out, with .nojekyll and the CNAME GitHub writes on the branch when Pages is given a domain."""
+    env = {"GIT_INDEX_FILE": str(index)}
+    git(repo, "read-tree", "HEAD:site", env=env)
+    git(repo, "update-index", "--force-remove", LEFT_OUT, env=env)
+    added = {".nojekyll": git(repo, "hash-object", "-w", "--stdin")}  # an empty file
     if last and git(repo, "ls-tree", "--name-only", last, "CNAME"):
-        (out / "CNAME").write_text(git(repo, "show", f"{last}:CNAME") + "\n", encoding="utf-8")
-
-
-def write_tree(repo: Path, out: Path, index: Path) -> str:
-    """Put the folder's files into the repository as a tree, through an index of its own."""
-    env = {
-        "GIT_DIR": git(repo, "rev-parse", "--absolute-git-dir"),
-        "GIT_WORK_TREE": str(out),
-        "GIT_INDEX_FILE": str(index),
-    }
-    git(out, "-c", "core.autocrlf=false", "add", "--all", "--force", ".", env=env)
-    return git(out, "write-tree", env=env)
+        added["CNAME"] = git(repo, "rev-parse", f"{last}:CNAME")
+    for name, blob in added.items():
+        git(repo, "update-index", "--add", "--cacheinfo", f"100644,{blob},{name}", env=env)
+    return git(repo, "write-tree", env=env)
 
 
 def commit_tree(repo: Path, tree: str, last: str) -> str:
@@ -115,11 +109,8 @@ def publish(repo: Path, remote: str, *, dry_run: bool) -> str:
     check_clean(repo)
     check_guide_copy(repo)
     with tempfile.TemporaryDirectory(prefix="smidja-site-") as tmp:
-        out = Path(tmp) / "site"
-        copy_site(repo / "site", out)
         last = last_publish(repo, remote)
-        keep_domain(repo, out, last)
-        commit = commit_tree(repo, write_tree(repo, out, Path(tmp) / "index"), last)
+        commit = commit_tree(repo, write_tree(repo, last, Path(tmp) / "index"), last)
     if not commit:
         return "already published, nothing changed"
     if dry_run:

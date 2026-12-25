@@ -127,6 +127,30 @@ def test_a_dirty_checkout_is_refused(checkout: Path):
         site_publish.publish(checkout, "origin", dry_run=False)
 
 
+def test_a_change_elsewhere_in_the_checkout_does_not_stop_it(checkout: Path):
+    (checkout / "notes.txt").write_text("not the site\n", encoding="utf-8")
+
+    assert site_publish.publish(checkout, "origin", dry_run=False).startswith("published")
+
+
+def test_what_goes_out_is_the_commit_and_not_what_lies_on_disk(checkout: Path):
+    """A checkout with Windows line endings, and a file git ignores beside the site's own."""
+    (checkout / ".gitignore").write_text("*.log\n", encoding="utf-8")
+    _commit_all(checkout, "ignore logs")
+    _git(checkout, "config", "core.autocrlf", "true")
+    (checkout / "site" / "index.html").unlink()
+    _git(checkout, "checkout", "--", "site/index.html")
+    assert b"\r\n" in (checkout / "site" / "index.html").read_bytes()
+    (checkout / "site" / "serve.log").write_text("mine\n", encoding="utf-8")
+
+    site_publish.publish(checkout, "origin", dry_run=False)
+
+    assert _published(checkout) == [".nojekyll", "assets/logo.svg", "index.html"]
+    remote = str(checkout.parent / "remote.git")
+    published = _git(checkout, "--git-dir", remote, "rev-parse", "gh-pages:index.html")
+    assert published == _git(checkout, "rev-parse", "HEAD:site/index.html")
+
+
 def test_a_dry_run_pushes_nothing(checkout: Path):
     said = site_publish.publish(checkout, "origin", dry_run=True)
 
