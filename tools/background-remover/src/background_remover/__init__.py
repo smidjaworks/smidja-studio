@@ -17,7 +17,7 @@ from .cutout import (
     resolve_grid,
     sample_key,
 )
-from .grid import Grid, detect_grid, from_cells, to_cells
+from .grid import Grid, detect_grid, from_cells, grid_of_size, to_cells
 from .images import find_images
 from .mask import (
     background_mask,
@@ -43,6 +43,7 @@ __all__ = [
     "edge_connected",
     "find_images",
     "from_cells",
+    "grid_of_size",
     "is_busy",
     "outline_mask",
     "parse_color",

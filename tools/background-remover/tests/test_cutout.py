@@ -81,7 +81,9 @@ def test_a_file_defaults_to_the_cutouts_folder(tmp_path):
     sprite_on().save(source)
 
     assert plan(source) == [(source, Path("cutouts/hero.png"))]
-    assert plan(source, tmp_path / "out")[0][1] == tmp_path / "out"
+    assert plan(source, tmp_path / "out.png")[0][1] == tmp_path / "out.png"
+    # A name with no suffix is a folder, there or not, with its slash or without.
+    assert plan(source, tmp_path / "out")[0][1] == tmp_path / "out" / "hero.png"
     assert plan(source, f"{tmp_path}/out/")[0][1] == tmp_path / "out" / "hero.png"
 
 
@@ -159,6 +161,24 @@ def test_cli_end_to_end(tmp_path):
     assert main([str(tmp_path / "a.png"), "white", "-o", str(out), "-q"]) == 0
     assert alpha(Image.open(out))[0, 0] == 0
     assert alpha(Image.open(out))[16, 16] == 255
+
+
+def test_cli_puts_one_picture_into_a_folder_that_is_not_there_yet(tmp_path, capsys):
+    sprite_on().save(tmp_path / "hero.png")
+
+    assert main([str(tmp_path / "hero.png"), "-o", f"{tmp_path}/newdir/"]) == 0
+    assert (tmp_path / "newdir" / "hero.png").is_file()
+    assert f"written to {tmp_path / 'newdir' / 'hero.png'}" in capsys.readouterr().err
+
+
+def test_cli_names_the_folder_asked_for_after_a_recursive_run(tmp_path, capsys):
+    source, out = tmp_path / "in", tmp_path / "out"
+    (source / "idle").mkdir(parents=True)
+    sprite_on().save(source / "idle" / "a.png")
+
+    assert main([str(source), "--recursive", "-o", str(out)]) == 0
+    assert f"written to {out}\n" in capsys.readouterr().err
+    assert (out / "idle" / "a.png").is_file()
 
 
 def test_cli_rejects_a_missing_input(tmp_path, capsys):
@@ -272,6 +292,17 @@ def test_a_grid_snaps_the_cut_to_whole_blocks():
     kept = alpha(cutout.image) > 0
     assert kept.sum() == (14 * 8) * (16 * 8)
     assert kept[32:160, 40:152].all()
+
+
+def test_a_named_grid_size_starts_where_the_blocks_do():
+    image = Image.fromarray(np.roll(np.array(blocky_sprite()), (3, 5), axis=(0, 1)))
+
+    found = remove_background(image, WHITE, method="pixel", grid="auto", tolerance=20)
+    named = remove_background(image, WHITE, method="pixel", grid=8, tolerance=20)
+
+    assert found.grid is not None and (found.grid.x0, found.grid.y0) == (5, 3)
+    assert named.grid == found.grid
+    assert named.image.tobytes() == found.image.tobytes()
 
 
 def test_halo_repaints_the_rim_a_hard_key_leaves():

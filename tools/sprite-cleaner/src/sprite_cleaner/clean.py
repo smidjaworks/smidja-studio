@@ -21,7 +21,7 @@ import numpy as np
 from PIL import Image
 
 from .errors import CleanError
-from .grid import Grid, detect_grid, from_cells, to_cells
+from .grid import Grid, detect_grid, from_cells, grid_of_size, to_cells
 from .groups import Groups, find_groups, grow
 
 RGB = tuple[int, int, int]
@@ -149,11 +149,7 @@ def clean(
 def _resolve_grid(rgba: np.ndarray, grid: str | int | None) -> Grid | None:
     if grid is None or grid == 1:
         return None
-    found = detect_grid(rgba)
-    if grid == "auto":
-        return found
-    # A named size keeps the detected start when the detection agrees on the size.
-    return found if found is not None and found.cell == grid else Grid(int(grid))
+    return detect_grid(rgba) if grid == "auto" else grid_of_size(rgba, int(grid))
 
 
 @dataclass

@@ -101,6 +101,13 @@ def detect_grid(rgba: np.ndarray, *, max_cell: int = MAX_CELL) -> Grid | None:
     return Grid(cell, _phase_of(across, cell), _phase_of(down, cell))
 
 
+def grid_of_size(rgba: np.ndarray, cell: int) -> Grid:
+    """The grid of a size named by hand: only where its cells start is looked for, on each axis,
+    and an axis with no edges to tell by starts at 0."""
+    x0, y0 = (_phase_of(p, cell) if p.size and p.any() else 0 for p in _edge_profiles(rgba))
+    return Grid(cell, x0, y0)
+
+
 def _cell_index(length: int, origin: int, cell: int) -> np.ndarray:
     """Which cell each pixel along one axis falls in, counting a leading partial cell."""
     index = (np.arange(length) - origin) // cell

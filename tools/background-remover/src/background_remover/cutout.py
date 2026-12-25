@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image
 
 from .color import RGB, border_flatness, sample_background, sample_checker
-from .grid import Grid, detect_grid, from_cells, to_cells
+from .grid import Grid, detect_grid, from_cells, grid_of_size, to_cells
 from .images import find_images
 from .mask import (
     DEFAULT_HALO_TOLERANCE,
@@ -141,14 +141,15 @@ def _check_color_for(method: str, color: Key, edges: bool) -> None:
 
 
 def resolve_grid(rgba: np.ndarray, grid: Grid | int | str | None) -> Grid | None:
-    """``grid`` as a ``Grid``: ``"auto"`` detects one (or None), a number is a cell size."""
+    """``grid`` as a ``Grid``: ``"auto"`` detects one (or None), a number is a cell size, its
+    cells starting where the picture's edges say."""
     if grid is None or isinstance(grid, Grid):
         return grid
     if grid == "auto":
         return detect_grid(rgba)
     if isinstance(grid, int) and not isinstance(grid, bool) and grid >= 1:
         # A one-pixel grid is no grid: every pixel is its own cell already.
-        return None if grid == 1 else Grid(grid)
+        return None if grid == 1 else grid_of_size(rgba, grid)
     raise ValueError(f"grid must be 'auto' or a cell size of at least 1, not {grid!r}")
 
 
@@ -307,9 +308,10 @@ def plan(
     if source.is_file():
         if output is None:
             return [(source, DEFAULT_DIR / f"{source.stem}.png")]
-        # -o may name the file or the folder to put it in.
+        # -o may name the file or the folder to put it in; a name with no suffix is a folder,
+        # there or not (a Path has already lost the slash it was typed with).
         target = Path(output)
-        if target.is_dir() or str(output).endswith(("/", "\\")):
+        if target.is_dir() or not target.suffix:
             target = target / f"{source.stem}.png"
         return [(source, target)]
 
