@@ -83,13 +83,21 @@ export const changeBoard = (id: string, ops: ReadonlyArray<Op>, local: BoardDoc)
 
 const tenth = (value: number): number => Math.round(value * 10) / 10;
 
-// The point index farthest from the line a…b, past `tolerance`, or -1.
+// The distance from (x, y) to the segment from (ax, ay) to (bx, by).
+function offSegment(ax: number, ay: number, bx: number, by: number, x: number, y: number): number {
+  const dx = bx - ax, dy = by - ay;
+  const len = dx * dx + dy * dy;
+  const u = len ? clamp(((x - ax) * dx + (y - ay) * dy) / len, 0, 1) : 0;
+  return Math.hypot(ax + u * dx - x, ay + u * dy - y);
+}
+
+// The point index farthest from the segment a…b, past `tolerance`, or -1. The segment, not its
+// line: a loop closed on its first point has no line, and a stroke drawn back over itself runs past it.
 function farthest(points: ReadonlyArray<number>, a: number, b: number, tolerance: number): number {
   const ax = points[2 * a], ay = points[2 * a + 1], bx = points[2 * b], by = points[2 * b + 1];
-  const len = Math.hypot(bx - ax, by - ay) || 1;
   let far = -1, most = tolerance;
   for (let i = a + 1; i < b; i++) {
-    const d = Math.abs((bx - ax) * (ay - points[2 * i + 1]) - (ax - points[2 * i]) * (by - ay)) / len;
+    const d = offSegment(ax, ay, bx, by, points[2 * i], points[2 * i + 1]);
     if (d > most) { most = d; far = i; }
   }
   return far;
@@ -194,13 +202,8 @@ export function putStroke(items: BoardItem[], stroke: Stroke, into: string | nul
 }
 
 // The distance from (x, y) to the segment from point i to point i + 1 of `points`.
-function toSegment(points: ReadonlyArray<number>, i: number, x: number, y: number): number {
-  const ax = points[i], ay = points[i + 1], bx = points[i + 2], by = points[i + 3];
-  const dx = bx - ax, dy = by - ay;
-  const len = dx * dx + dy * dy;
-  const u = len ? clamp(((x - ax) * dx + (y - ay) * dy) / len, 0, 1) : 0;
-  return Math.hypot(ax + u * dx - x, ay + u * dy - y);
-}
+const toSegment = (points: ReadonlyArray<number>, i: number, x: number, y: number): number =>
+  offSegment(points[i], points[i + 1], points[i + 2], points[i + 3], x, y);
 
 type Reach = { x: number; y: number; r: number };
 
