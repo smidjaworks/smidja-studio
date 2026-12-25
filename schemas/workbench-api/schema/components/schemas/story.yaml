@@ -46,21 +46,19 @@ Quest:
     updated: {type: string, format: date-time}
   required: [id, act_id, name, kind, summary, position, map_x, map_y, created, updated]
 
-QuestStep:
+QuestStepFields:
   type: object
   description: >-
-    One beat of a quest, as saved: its goal, the catalog area it happens in (null when not said or
-    once the area is removed), the characters in it (ids, in order), how it is staged, how far it
-    got, and the flags it needs and gives (names shared by the whole story).
+    What a step holds beside its characters, which are ids as saved and cards as a quest's view
+    shows them: its goal, the catalog area it happens in (null when not said or once the area is
+    removed), how it is staged, how far it got, and the flags it needs and gives (names shared by
+    the whole story).
   properties:
     id: {type: string}
     quest_id: {type: string}
     position: {type: integer}
     goal: {type: string}
     area_id: {type: [string, 'null']}
-    who:
-      type: array
-      items: {type: string}
     staging:
       $ref: '#/Staging'
     state:
@@ -73,7 +71,19 @@ QuestStep:
       items: {type: string}
     created: {type: string, format: date-time}
     updated: {type: string, format: date-time}
-  required: [id, quest_id, position, goal, area_id, who, staging, state, needs, gives, created, updated]
+  required: [id, quest_id, position, goal, area_id, staging, state, needs, gives, created, updated]
+
+QuestStep:
+  description: One beat of a quest, as saved.
+  allOf:
+  - $ref: '#/QuestStepFields'
+  - type: object
+    properties:
+      who:
+        type: array
+        description: The characters in it (ids, in order).
+        items: {type: string}
+    required: [who]
 
 QuestRelation:
   type: object
@@ -191,7 +201,7 @@ StoryOverview:
 
 QuestStepView:
   allOf:
-  - $ref: '#/QuestStep'
+  - $ref: '#/QuestStepFields'
   - type: object
     properties:
       where:

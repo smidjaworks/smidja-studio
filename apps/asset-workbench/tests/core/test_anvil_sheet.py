@@ -8,7 +8,10 @@ import importlib.util
 import re
 from pathlib import Path
 
+import pytest
 from PIL import Image
+
+pytestmark = pytest.mark.page
 
 APP = Path(__file__).resolve().parents[2]
 STATIC = APP / "src/asset_workbench/ui/static"

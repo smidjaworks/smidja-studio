@@ -10,6 +10,8 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 from asset_workbench.agent_tools import described as agent_tools
 from asset_workbench.feature_registry import FEATURES
 from asset_workbench.features.core.routes.guide import guide_root
@@ -176,6 +178,7 @@ def help_lines() -> dict[str, str]:
     return json.loads((root / "help.json").read_text(encoding="utf-8"))
 
 
+@pytest.mark.guard  # a code added with no Czech, wherever it is raised
 def test_every_code_has_a_sentence_with_its_params():
     for language in LANGUAGES:
         errors = catalog(LOCALES / language / "errors.js")

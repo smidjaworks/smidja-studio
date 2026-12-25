@@ -38,8 +38,9 @@ python docs/guide/build.py --check   # exit 1 when a file is stale (also runs it
 ```
 
 `scripts/affected-tests.py` runs the check when anything here, the site's copy or a tool's
-examples changed, and always with `--all`; a change under `src/` or `html/` also runs
-asset-workbench's `core` and `ui` areas, which read the built guide.
+examples changed, or the models' licences (asset-workbench's `model_licences.json`, which the
+licence tables are written from), and always with `--all`; a change under `src/` or `html/` also
+runs asset-workbench's tests that read the built guide (`tests/ui/` and the `page` mark).
 
 `build.py` writes `html/` and the site's copy of it: `site/docs/`, `site/assets/docs/`,
 `site/assets/guide/` and `site/style.css`, byte for byte what it wrote into `html/`. A static

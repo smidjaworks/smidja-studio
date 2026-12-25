@@ -28,6 +28,8 @@ task workbench:dev                   # serve the workbench
 task run:dev                         # the same from its .venv; uv sync only when a pyproject.toml/uv.lock changed
 task schema:types                    # types/api.d.ts, skipped while schema/ is unchanged
 task types DIR=libs/workbench-flags  # one project's type check (basedpyright)
+task gen                             # every generated file rewritten, after a merge or a rebase
+task docker:prune                    # the test volumes of checkouts that are gone
 ```
 
 A task only calls the command written here, in the project's folder, so everything
@@ -50,12 +52,13 @@ asset-workbench's suite is large, so it runs on two workers and every
 test carries the marker of its area (`-m frames`, `-m "make or refine"`, `-m "not e2e"`).
 `python scripts/affected-tests.py --run`, from the repo root, runs only the projects and areas
 that the diff against `main` can break (of the browser tests the `smoke` set and the files the
-diff edits; `--full` for all of the areas'), and `--run --failed` only what failed in the last
+diff edits; `--full` for all of the areas'; for a page file, of the regular tests those that read
+the page), and `--run --failed` only what failed in the last
 run. A run takes three cores at most and runs queue, one at a time whichever checkout started them. When a Docker engine answers, it runs them in a Linux
 container (`docker/tests/Dockerfile`: Playwright's Chromium, uv, node with the page's esbuild
 and tsc, the host's root certificates) with the working tree streamed in, so the antivirus on a Windows machine never
-sees what a run makes; asset-workbench's `windows` tests, which hold only there, then run on
-the host. `--host` runs everything on the host; with no Docker engine
+sees what a run makes; what holds only on Windows (asset-workbench's `windows` tests, when the
+change can touch them, and workbench-fs') then runs on the host. `--host` runs everything on the host; with no Docker engine
 answering, `--run` refuses rather than fall back to it. One file or test:
 `python scripts/docker_tests.py <project> <pytest args>` (`task test:docker`). The layout and markers are in
 `apps/asset-workbench/tests/README.md`.
@@ -108,6 +111,7 @@ pinned version runs through uvx, against the project's own environment:
 ```powershell
 cd libs/workbench-flags
 uvx basedpyright@1.40.2 --pythonpath .venv/Scripts/python.exe   # or: task types DIR=libs/workbench-flags
+# .venv/bin/python on Linux and macOS
 ```
 
 Each project's `tests/test_types.py` (the same file everywhere; asset-workbench's sits in

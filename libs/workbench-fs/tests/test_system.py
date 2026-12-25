@@ -148,6 +148,17 @@ def test_a_file_under_an_emoji_is_written_over_whatever_its_names_length(tmp_pat
     assert {(tmp_path / folder / name).read_text(encoding="utf-8") for name in names} == {"new"}
 
 
+def test_windows_replaces_the_usual_way_where_there_is_no_posix_rename(tmp_path, monkeypatch):
+    # FAT, or a Windows before 10 1709: _posix_replace says so rather than fail.
+    monkeypatch.setattr("workbench_fs.windows._posix_replace", lambda temp, path: False)
+    temp, path = tmp_path / "a.tmp", tmp_path / "a.txt"
+    path.write_bytes(b"old")
+    temp.write_bytes(b"new")
+    Windows().replace(temp, path)
+    assert path.read_bytes() == b"new"
+    assert [p.name for p in tmp_path.iterdir()] == ["a.txt"]
+
+
 def test_a_failed_write_leaves_the_file_and_no_temp(tmp_path, monkeypatch):
     path = tmp_path / "kept.txt"
     write_atomic(path, "kept")

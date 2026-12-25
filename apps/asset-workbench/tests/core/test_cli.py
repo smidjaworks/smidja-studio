@@ -66,6 +66,7 @@ def _serve(tmp_path, *args):
     )
 
 
+@pytest.mark.page
 def test_a_launch_serves_the_page_and_exits_cleanly_on_quit(tmp_path):
     process = _serve(tmp_path, tmp_path, "--no-browser")
     try:

@@ -980,6 +980,72 @@ def probe_catalog_levels(s: Session, ctx: Shared) -> None:
     vars(ctx).update(chest=chest, imp=imp, tie=tie)
 
 
+def probe_story(s: Session, ctx: Shared) -> None:
+    s.call("GET", "/story/overview.json")  # nothing written yet
+    act = s.call("POST", "/story/acts/save", body={"name": "The swamp"})
+    first, second = (
+        s.call("POST", "/story/quests/save", body={"act_id": act["id"], "name": name})
+        for name in ("The lost lamp", "The way out")
+    )
+    step = s.call(
+        "POST",
+        "/story/steps/save",
+        body={
+            "quest_id": first["id"],
+            "goal": "Find the lamp",
+            "area_id": ctx.area["id"],
+            "who": [ctx.goblin["id"]],
+            "gives": ["lamp"],
+        },
+    )
+    s.call(
+        "POST",
+        "/story/steps/save",
+        body={"quest_id": second["id"], "goal": "Light the way", "needs": ["lamp", "a map"]},
+    )
+    s.call(
+        "POST",
+        "/story/relations/save",
+        body={"from_id": first["id"], "to_id": second["id"], "label": "opens"},
+    )
+    dialog = s.call("POST", "/story/dialogs/save", body={"step_id": step["id"]})
+    for text in ("Moss Imp: Who goes there?", "‣ A friend", "ends"):
+        s.call("POST", "/story/lines/save", body={"dialog_id": dialog["id"], "text": text})
+    s.call("GET", "/story/overview.json")
+    s.call("GET", "/story/map.json")
+    s.call("GET", "/story/quest.json", f"/story/quest.json?quest={first['id']}")
+    s.call("GET", "/story/quest.json", "/story/quest.json?quest=nobody")  # 404
+    s.call("GET", "/story/dialog.json", f"/story/dialog.json?dialog={dialog['id']}")
+    s.call("GET", "/story/dialog.json", "/story/dialog.json?dialog=nobody")  # 404
+    s.call("GET", "/story/character.json", f"/story/character.json?character={ctx.goblin['id']}")
+    s.call("GET", "/story/character.json", "/story/character.json?character=nobody")  # 404
+    s.call("POST", "/story/acts/remove", body={"id": act["id"]})  # its quests with it
+
+
+def probe_palettes_and_recipes(s: Session) -> None:
+    s.call(
+        "POST",
+        "/palettes/save",
+        body={"name": "Swamp", "colours": [{"hex": "#203020", "name": "moss"}, {"hex": "#c0a040"}]},
+    )
+    s.call("GET", "/palettes.json")
+    s.call("GET", "/recipes")
+    s.call("GET", "/recipe-runs")
+
+
+def probe_sets_and_disk(s: Session, ctx: Shared) -> None:
+    """The sets with their versions and bytes, once the build stages have saved some."""
+    s.call("GET", "/build/versions.json")
+    s.call("GET", "/build/versions/space.json")
+    s.call("GET", "/framesets/overview.json")
+    for name in ("walk", "nope"):  # then a 404
+        asked = urllib.parse.urlencode({"project": str(ctx.project), "name": name})
+        for read in ("/framesets/versions", "/framesets/versions/space", "/framesets/footprint"):
+            s.call("GET", read, f"{read}?{asked}")
+    s.call("GET", "/disk/overview.json")
+    s.call("GET", "/disk/prune-plan", "/disk/prune-plan?keep=1")
+
+
 def probe_catalog_ties_and_games(s: Session, root: Path, ctx: Shared) -> None:
     tie, imp, goblin, cell, project, area, template, chest, entry = (
         ctx.tie,
@@ -1074,8 +1140,11 @@ def session(s: Session, root: Path) -> None:
     probe_renders_assets_and_library(s, ctx)
     probe_build_pick_to_animate(s, ctx)
     probe_build_compose_and_lineage(s, ctx)
+    probe_sets_and_disk(s, ctx)
+    probe_palettes_and_recipes(s)
     probe_catalog_characters(s, ctx)
     probe_catalog_levels(s, ctx)
+    probe_story(s, ctx)
     probe_catalog_ties_and_games(s, root, ctx)
 
 

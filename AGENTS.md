@@ -207,7 +207,8 @@ Around the code:
 
 - Work inside a project's folder, never at the root. `task --list` names the common commands.
 - Test what a change touches: `python scripts/affected-tests.py --run` from the
-  root (runs in Docker, and refuses when Docker is down: start it). It runs the areas' regular tests, the
+  root (runs in Docker, and refuses when Docker is down: start it). It runs the areas' regular tests (for a
+  page file only those that read the page, marked `page`), those that read the whole source (`guard`), the
   smoke set and the browser tests you edited; name the browser files your change is about yourself, `--full`
   runs the areas' whole. After a failure rerun with `--run --failed`, not the lot. Runs queue, one at a time
   on this machine: never start one around the queue. Run `--all` once before fast-forwarding `main`. See [tests/README.md](apps/asset-workbench/tests/README.md).
@@ -254,7 +255,8 @@ Around the code:
 - Output folders (`frames/`, `cutouts/`, `renders/`, ...) are gitignored at the
   root and a project's top level only; `out/` and `build/` everywhere. A new file
   under `ui/static/stages/build/` needs `git add -f`. Keep `git status` free of
-  generated files.
+  generated files. After a merge or a rebase, `task gen` rewrites the tracked ones (`events.yaml`,
+  `agent_tools.json`, `tokens.json`, the built guide); `task gen:check` says which is stale.
 
 ## Design
 

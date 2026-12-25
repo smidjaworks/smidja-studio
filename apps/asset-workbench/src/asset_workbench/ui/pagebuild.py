@@ -37,6 +37,7 @@ import sys
 import tempfile
 import time
 from collections.abc import Callable, Iterator
+from functools import cache
 from pathlib import Path
 
 from workbench_core.jsonstore import read_json
@@ -150,16 +151,38 @@ def _version(command: list[str]) -> str | None:
     return done.stdout.strip() if done.returncode == 0 else None
 
 
+@cache
+def _npx_esbuild(npx: str) -> list[str]:
+    """The pinned esbuild npx fetches, by its own path when that is found: asked for once a
+    process, since each start of npx asks the registry and takes seconds. Else through npx."""
+    package = f"esbuild@{ESBUILD_VERSION}"
+    look = "where esbuild" if os.name == "nt" else "command -v esbuild"
+    try:
+        done = subprocess.run(
+            [npx, "--yes", f"--package={package}", "-c", look],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return [npx, "--yes", package]
+    for line in done.stdout.splitlines():
+        # npx puts its .bin folder on the PATH; the program itself sits in the platform's package.
+        platforms = Path(line.strip()).parent.parent / "@esbuild"
+        for program in (*platforms.glob("*/esbuild.exe"), *platforms.glob("*/bin/esbuild")):
+            if _version([str(program)]) == ESBUILD_VERSION:
+                return [str(program)]
+    return [npx, "--yes", package]
+
+
 def esbuild_command() -> list[str] | None:
     """How to run the pinned esbuild here: one on the PATH when it is that version (the Docker
-    image installs it), else through npx, else None."""
+    image installs it), else the one npx fetches, else None."""
     found = shutil.which("esbuild")
     if found and _version([found]) == ESBUILD_VERSION:
         return [found]
     npx = shutil.which("npx")
-    if npx:
-        return [npx, "--yes", f"esbuild@{ESBUILD_VERSION}"]
-    return None
+    return _npx_esbuild(npx) if npx else None
 
 
 def _batches(names: list[str]) -> Iterator[list[str]]:
@@ -189,19 +212,42 @@ def _replace(made: Path, target: Path) -> None:
             time.sleep(0.05)
 
 
+def _outdated(digests: dict[str, str], compiled: Path) -> list[str]:
+    """The sources to compile: nothing is bundled, so each output is its own source's and the
+    recipe's alone."""
+    made = _manifest(compiled)
+    if made.get("recipe") != RECIPE:
+        return list(digests)
+    kept = made.get("sources", {})
+    return [
+        name
+        for name, now in digests.items()
+        if kept.get(name) != now
+        or not (compiled / output_name(name)).is_file()
+        or not (compiled / (output_name(name) + ".map")).is_file()
+    ]
+
+
 def build(
-    command: list[str] | None = None, static: Path = STATIC, compiled: Path = COMPILED
+    command: list[str] | None = None,
+    static: Path = STATIC,
+    compiled: Path = COMPILED,
+    *,
+    whole: bool = False,
 ) -> int:
-    """Compile every source into ``compiled``, drop what no source makes any more, then write
-    the manifest. Answers how many modules were compiled; raises CalledProcessError (with
-    esbuild's own words) when one does not compile, leaving the last good output."""
+    """Compile the sources that changed (every one with ``whole``) into ``compiled``, drop what no
+    source makes any more, then write the manifest. Answers how many modules were compiled; raises
+    CalledProcessError (with esbuild's own words) when one does not compile, leaving the last good
+    output."""
     command = command or esbuild_command()
     if command is None:
         raise PageNotBuilt(_NO_ESBUILD)
-    names = sources(static)
+    # Read before compiling: a source saved meanwhile is then still out of date afterwards.
+    digests = {name: digest(static / name) for name in sources(static)}
+    changed = list(digests) if whole else _outdated(digests, compiled)
     compiled.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=compiled.parent, prefix=".compiled-") as scratch:
-        for batch in _batches(names):
+        for batch in _batches(changed):
             done = subprocess.run(
                 [*command, *batch, f"--outdir={scratch}", f"--outbase={static}", *FLAGS],
                 cwd=static,
@@ -213,18 +259,18 @@ def build(
                 raise subprocess.CalledProcessError(
                     done.returncode, done.args, done.stdout, done.stderr
                 )
-        for name in names:
+        for name in changed:
             for made in (output_name(name), output_name(name) + ".map"):
                 _replace(Path(scratch) / made, compiled / made)
-    wanted = {made for name in names for made in (output_name(name), output_name(name) + ".map")}
+    wanted = {made for name in digests for made in (output_name(name), output_name(name) + ".map")}
     for old in [*compiled.rglob("*.js"), *compiled.rglob("*.js.map")]:
         if old.relative_to(compiled).as_posix() not in wanted:
             old.unlink(missing_ok=True)
-    manifest = {"recipe": RECIPE, "sources": {name: digest(static / name) for name in names}}
+    manifest = {"recipe": RECIPE, "sources": digests}
     made = compiled / f".{MANIFEST}.{os.getpid()}"
     made.write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8", newline="\n")
     _replace(made, compiled / MANIFEST)
-    return len(names)
+    return len(changed)
 
 
 _NO_ESBUILD = (
@@ -286,7 +332,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--watch", action="store_true", help="compile again on every save")
     parser.add_argument("--check", action="store_true", help="exit 1 when the output is stale")
-    parser.add_argument("--force", action="store_true", help="compile even when nothing changed")
+    parser.add_argument("--force", action="store_true", help="compile every module, changed or not")
     args = parser.parse_args(argv)
     if args.check:
         why = stale()
@@ -301,7 +347,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
         if args.force or stale():
             started = time.perf_counter()
-            count = build()
+            count = build(whole=args.force)
             print(f"compiled {count} modules in {time.perf_counter() - started:.1f}s")
         else:
             print("the page's compiled modules are up to date")

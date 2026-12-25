@@ -9,6 +9,10 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.guard
+
 SRC = Path(__file__).resolve().parents[2] / "src" / "asset_workbench"
 
 # what an inline prompt looks like -> the pattern

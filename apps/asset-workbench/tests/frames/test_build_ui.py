@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import urllib.request
 
+import pytest
 from conftest import get_json, post_json, render
 
 
@@ -96,6 +97,7 @@ def test_the_overwrite_header_covers_every_stage_but_pick(workbench):
         assert post_with(workbench, path, body, {"X-Overwrite": "1"})[0] == 200, path
 
 
+@pytest.mark.page
 def test_the_build_stylesheet_is_served_scoped(workbench):
     with urllib.request.urlopen(workbench.base + "/build-ui/style.css") as response:
         css = response.read().decode()

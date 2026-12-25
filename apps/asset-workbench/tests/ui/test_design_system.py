@@ -4,11 +4,13 @@ every font size, so a new one is argued for there before it lands."""
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 import subprocess
 import sys
 from pathlib import Path
+from types import ModuleType
 
 from asset_workbench.features.core.routes.static import STATIC
 
@@ -40,6 +42,49 @@ def test_tokens_json_is_up_to_date():
         text=True,
     )
     assert done.returncode == 0, done.stderr
+
+
+def _artifact_script() -> ModuleType:
+    path = REPO / "scripts" / "design-system-artifact.py"
+    spec = importlib.util.spec_from_file_location("design_system_artifact", path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_design_system_artifact_defines_every_token_its_stylesheet_reads():
+    """Written with no --previous, as a first sync is: nothing may hang on what was there before."""
+    script = _artifact_script()
+    skipped: list[str] = []
+    made = script.tokens_json({}, "main", skipped)
+    listed = {t["name"]: t for family in script.LISTED for t in made[family]["tokens"]}
+    named = {*listed, *(f"font-{face}" for face in made["type"]["families"])}
+
+    tokens = json.loads((DESIGN / "tokens.json").read_text(encoding="utf-8"))
+    ours = {name[2:] for part in ("shared", "stage") for name in tokens[part]["dusk"]}
+    assert ours - named == set(skipped) == {"checker-ground", "checker-panel"}  # gradients
+    assert "radius-md" in set(re.findall(r"var\(--([\w-]+)\)", script.bundle_css())) & named
+    assert [name for name, token in listed.items() if not token["usage"]] == []
+    colours = [token["value"] for token in made["color"]["tokens"]]
+    assert not [value for value in colours if any(v.endswith("px") for v in value.values())]
+
+
+def test_what_the_artifact_has_and_no_stylesheet_holds_is_carried_over():
+    script = _artifact_script()
+    kept = {"name": "size-rail", "value": "56px", "usage": "The places rail."}
+    old = {"name": "control-md", "value": "1px", "usage": "My words."}
+    before = {
+        "size": {"tokens": [kept, old]},
+        "spacing": {"tokens": [{"name": "space-4", "value": "16px"}]},
+        "type": {"groups": ["the styles"], "families": {"title": "Serif"}},
+    }
+    made = script.tokens_json(before, "main", [])
+    sizes = {token["name"]: token for token in made["size"]["tokens"]}
+    assert sizes["size-rail"] == kept
+    assert sizes["control-md"] == {"name": "control-md", "value": "34px", "usage": "My words."}
+    assert made["spacing"] == before["spacing"] and made["type"]["groups"] == ["the styles"]
+    assert set(made["type"]["families"]) == {"title", "ui", "mono"}
 
 
 def test_colour_names_every_token():

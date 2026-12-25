@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from conftest import SRC, get_bytes, get_json, open_url, post_json, put_json, raw_status, render
 
+from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.ui.pagebuild import module_source
 from sprite_workbench.web.errors import Invalid
 
@@ -221,6 +222,37 @@ def test_renders_kept_one_by_one_are_in_the_library_after_the_server_starts_agai
         again.server_close()
 
 
+def test_two_servers_share_the_built_routes_and_each_answers_from_its_own_services(
+    workbench, tmp_path
+):
+    """The routes are mounted once a process (web/app.py's mounted_routes); the services they
+    reach are each app's own."""
+    from asset_workbench.server import studio_server
+    from asset_workbench.web.app import mounted_routes
+
+    home = tmp_path / "other-files"
+    home.mkdir()
+    other = studio_server(
+        port=0,
+        projects_path=home / "projects.json",
+        settings_path=home / "settings.json",
+        key_store=InMemoryKeyStore(),
+    )
+    shared = {id(route) for route in mounted_routes()}
+    assert shared <= {id(route) for route in other._uvicorn.config.app.router.routes}
+    thread = threading.Thread(target=other.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{other.server_address[1]}"
+    try:
+        assert post_json(base, "/settings", {"llm_model": "the-other"})[0] == 200
+        assert get_json(base, "/settings.json")["llm_model"] == "the-other"
+        assert get_json(workbench.base, "/settings.json")["llm_model"] == "stub-model"
+    finally:
+        other.request_stop()
+        thread.join(timeout=5)
+        other.server_close()
+
+
 @pytest.mark.parametrize("folder", [True, False], ids=["library folder", "no library folder"])
 def test_keeping_the_same_images_again_adds_nothing(workbench, folder):
     if not folder:
@@ -366,6 +398,7 @@ def test_a_thumbnail_the_browser_holds_is_answered_without_a_body(workbench):
         assert again.status == 200
 
 
+@pytest.mark.page
 def test_every_module_the_page_imports_is_served(workbench):
     import posixpath
     import re
@@ -384,6 +417,29 @@ def test_every_module_the_page_imports_is_served(workbench):
     assert {"panels/settings/settings.js", "lib/api.js", "stages/open.js"} <= seen
     # A .tsx module is served compiled, at the .js path its importers name.
     assert all(module_source(static, name) for name in seen)
+
+
+def test_the_pages_scripts_are_answered_before_any_route_and_hide_none():
+    """static.scripts is mounted ahead of the other routers, so a route of theirs ending in .js
+    would never be asked."""
+    from asset_workbench.features.core.routes import guide, static
+    from asset_workbench.web.app import ROUTERS
+    from sprite_workbench import STAGE_ROUTERS
+
+    assert ROUTERS[:2] == (guide.router, static.scripts)
+    others = [r for r in (*ROUTERS[2:], *STAGE_ROUTERS) if r is not static.router]
+    paths = [route.path for router in others for route in router.routes]
+    assert [path for path in paths if path.endswith((".js", ".js.map"))] == []
+
+
+@pytest.mark.page
+@pytest.mark.parametrize("path", ["/nope.js", "/lib/nope.js.map", "/nope.css"])
+def test_a_page_file_that_is_not_there_is_no_route(workbench, path):
+    with pytest.raises(urllib.error.HTTPError) as caught:
+        open_url(workbench.root + path)
+    assert caught.value.code == 404
+    answer = json.loads(caught.value.read())
+    assert answer["code"] == "no_route" and answer["params"] == {"path": path}
 
 
 def test_marking_renders_stars_and_tags_them_and_the_marks_reach_the_library(workbench):
@@ -577,6 +633,7 @@ def test_a_ui_format_export_is_refused_with_its_code(workbench, tmp_path):
     assert "Save (API Format)" in data["message"]
 
 
+@pytest.mark.page
 def test_the_logo_is_served_as_an_svg_and_the_page_uses_it_as_its_icon_and_title_mark(workbench):
     body, kind = get_bytes(workbench.base, "/logo.svg")
     assert kind == "image/svg+xml" and body.startswith(b"<svg")

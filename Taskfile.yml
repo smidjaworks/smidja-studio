@@ -20,6 +20,9 @@ includes:
 
 vars:
   RUFF: uvx ruff@0.17.5
+  # What runs the repo's scripts: uv brings it, so no `python` on the PATH is asked for. The
+  # included Taskfiles read it too.
+  PY: uv run --native-tls --no-project --python 3.11 python
 
 tasks:
   fmt:
@@ -33,35 +36,42 @@ tasks:
       - "{{.RUFF}} check --fix ."
 
   test:
-    desc: Run the tests the diff against main can break, in Docker; refuses when Docker is down (BASE=main)
+    desc: "Run the tests the diff against main can break, in Docker; refuses when Docker is down (BASE=main; -- --failed only what failed last time, -- --full the areas' browser tests too)"
     vars:
       BASE: '{{.BASE | default "main"}}'
     cmds:
-      - python scripts/affected-tests.py --run --base {{.BASE}}
+      - "{{.PY}} scripts/affected-tests.py --run --base {{.BASE}} {{.CLI_ARGS}}"
 
   test:host:
     desc: Run the affected tests on this machine, not in Docker (BASE=main)
     vars:
       BASE: '{{.BASE | default "main"}}'
     cmds:
-      - python scripts/affected-tests.py --run --host --base {{.BASE}}
+      - "{{.PY}} scripts/affected-tests.py --run --host --base {{.BASE}} {{.CLI_ARGS}}"
 
   test:docker:
     desc: "One project's tests, or any part, in Docker: task test:docker PROJECT=apps/asset-workbench -- tests/e2e/frames -x"
     requires:
       vars: [PROJECT]
     cmds:
-      - python scripts/docker_tests.py {{.PROJECT}} {{.CLI_ARGS}}
+      - "{{.PY}} scripts/docker_tests.py {{.PROJECT}} {{.CLI_ARGS}}"
 
   test:plan:
-    desc: Print which projects and areas the diff against main would test
+    desc: Print which projects and areas the diff against main would test (BASE=main)
+    vars:
+      BASE: '{{.BASE | default "main"}}'
     cmds:
-      - python scripts/affected-tests.py
+      - "{{.PY}} scripts/affected-tests.py --base {{.BASE}} {{.CLI_ARGS}}"
 
   test:all:
     desc: Run every project's whole suite (before fast-forwarding main)
     cmds:
-      - python scripts/affected-tests.py --run --all
+      - "{{.PY}} scripts/affected-tests.py --run --all {{.CLI_ARGS}}"
+
+  docker:prune:
+    desc: List the Docker test volumes of checkouts that are gone (-- --remove removes them)
+    cmds:
+      - "{{.PY}} scripts/docker_tests.py --prune {{.CLI_ARGS}}"
 
   check:
     desc: Format, lint, then run the affected tests
@@ -81,17 +91,17 @@ tasks:
   release:
     desc: "Release Smidja Studio: task release -- 1.1.0 --notes notes.md [--dry-run] (CONTRIBUTING.md, Releasing)"
     cmds:
-      - python scripts/release.py {{.CLI_ARGS}}
+      - "{{.PY}} scripts/release.py {{.CLI_ARGS}}"
 
   site:serve:
     desc: Serve site/ on http://127.0.0.1:8000 to look at it; Ctrl+C stops it
     cmds:
-      - python -m http.server -d site 8000
+      - "{{.PY}} -m http.server -d site 8000"
 
   site:publish:
     desc: "Publish site/ to origin's gh-pages, which GitHub Pages serves: task site:publish [-- --dry-run] [-- <remote>] (site/README.md)"
     cmds:
-      - python scripts/site-publish.py {{.CLI_ARGS}}
+      - "{{.PY}} scripts/site-publish.py {{.CLI_ARGS}}"
 
   hooks:push:
     desc: Install the pre-push secret scan into this clone, without the ruff pre-commit hook
@@ -121,7 +131,7 @@ tasks:
     cmds:
       - task: run:sync
       - task: shell:build:dev
-      - python scripts/run-window.py {{.CLI_ARGS}}
+      - "{{.PY}} scripts/run-window.py {{.CLI_ARGS}}"
 
   run:dev:
     desc: Serve the workbench in the browser from its .venv, synced first when its dependencies changed (arguments after --)
@@ -137,19 +147,58 @@ tasks:
     requires:
       vars: [DIR]
     dir: "{{.DIR}}"
+    vars:
+      VENV_PYTHON: '{{if eq OS "windows"}}.venv/Scripts/python.exe{{else}}.venv/bin/python{{end}}'
     cmds:
       # The pin is tests/test_types.py's (CONTRIBUTING.md#types-basedpyright).
       - uv sync -q
-      - uvx --native-tls basedpyright@1.40.2 --pythonpath .venv/Scripts/python.exe
+      - uvx --native-tls basedpyright@1.40.2 --pythonpath {{.VENV_PYTHON}}
 
   tool:test:
     desc: "Run one tool's tests in Docker: task tool:test TOOL=frame-picker"
     requires:
       vars: [TOOL]
     cmds:
-      - python scripts/docker_tests.py tools/{{.TOOL}} {{.CLI_ARGS}}
+      - "{{.PY}} scripts/docker_tests.py tools/{{.TOOL}} {{.CLI_ARGS}}"
+
+  gen:
+    desc: Regenerate every generated file, in the order they feed each other; after a merge or a rebase
+    cmds:
+      - task: gen:events
+      - task: gen:agent-tools
+      - task: tokens
+      - task: guide
+      # Not tracked, and skipped while what they read is unchanged.
+      - task: schema:types
+      - task: mcp:tools
+
+  gen:check:
+    desc: Say which tracked generated file is stale (events.yaml is held by core's test_events.py)
+    cmds:
+      - cd schemas/workbench-api && uv run python scripts/agent_tools.py --check
+      - "{{.PY}} scripts/design-tokens.py --check"
+      - "{{.PY}} docs/guide/build.py --check"
+
+  gen:events:
+    desc: Regenerate the API schema's events.yaml from workbench-events
+    dir: libs/workbench-events
+    env:
+      PYTHONUTF8: "1"
+    cmds:
+      - uv run python -m workbench_events.schema > ../../schemas/workbench-api/schema/components/schemas/events.yaml
+
+  gen:agent-tools:
+    desc: Regenerate asset-workbench's agent_tools.json from the API schema
+    dir: schemas/workbench-api
+    cmds:
+      - uv run python scripts/agent_tools.py
+
+  guide:
+    desc: Build the guide into docs/guide/html/ and site/'s copy of it
+    cmds:
+      - "{{.PY}} docs/guide/build.py"
 
   tokens:
     desc: Regenerate docs/design/tokens.json from the stylesheet
     cmds:
-      - python scripts/design-tokens.py
+      - "{{.PY}} scripts/design-tokens.py"

@@ -10,10 +10,13 @@ the stylesheets' to say, and this script writes them into a folder for a publish
 
     python scripts/design-system-artifact.py OUT [--previous tokens.json] [--ref main@abc1234]
 
+Every token of docs/design/tokens.json goes into its family each time: `color`, `radius`,
+`shadow`, `size` (the control and bar heights) and the two faces of `type.families`, so
+the artifact defines each variable bundle.css reads.
 `--previous` is the artifact's tokens.json as it stands (read it from the artifact first):
-each token keeps its usage note, and the families the stylesheets do not hold (type
-styles, spacing, sizes, the z ladder) are carried over whole. A token new to the
-artifact takes its note from foundations/colour.md's role tables. A value the artifact
+each token keeps its usage note, and what the stylesheets do not hold (type
+styles, spacing, the z ladder) is carried over whole. A token new to the
+artifact takes its note from foundations/'s role tables. A value the artifact
 cannot read (a gradient, a var()) is left out and named on stderr. The README, the
 patterns and the component previews are written by hand. Standard library only.
 """
@@ -31,25 +34,35 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "apps/asset-workbench/src/asset_workbench/ui/static"
 TOKENS = ROOT / "docs/design/tokens.json"
-COLOUR_DOC = ROOT / "docs/design/foundations/colour.md"
+ROLE_DOCS = [ROOT / f"docs/design/foundations/{name}.md" for name in ("colour", "layout")]
 SCOPECSS = ROOT / "apps/asset-workbench/src/asset_workbench/web/scopecss.py"
 NAME = "Smidja Studio"
+LISTED = ("color", "radius", "shadow", "size")
 THEMES = [("dusk", "Plum dusk"), ("dark", "Dark"), ("light", "Light")]
 TOKEN_BLOCK = re.compile(
     r':root(?:\[data-theme="\w+"\])?(?:\s*,\s*\[data-theme="\w+"\])?\s*\{[^}]*\}\s*'
 )
 UNREADABLE = re.compile(r"var\(|gradient\(|color-mix\(")
+COLOUR = re.compile(r"#[0-9a-fA-F]{3,8}$|(?:rgb|hsl|oklch|oklab|lab|lch|hwb)a?\(")
+# A row of a role table: its token, or a run of them (`--id-0` … `--id-5`), and its second column.
+ROLE = re.compile(r"^\| `--([\w-]+)`(?: … `--([\w-]+)`)?\s*\|\s*([^|\n]+?)\s*\|", re.M)
+
+
+def _run(first: str, last: str) -> list[str]:
+    """The tokens from `first` to `last`, which end in their numbers: id-0 … id-5."""
+    if not last:
+        return [first]
+    stem, start = first.rsplit("-", 1)
+    return [f"{stem}-{n}" for n in range(int(start), int(last.rsplit("-", 1)[1]) + 1)]
 
 
 def role_notes() -> dict[str, str]:
-    """`--name` -> what colour.md's role tables say it is, as a sentence."""
+    """`--name` -> what the foundations' role tables say it is, as a sentence."""
     notes = {}
-    for name, what in re.findall(
-        r"^\| `--([\w-]+)`\s*\| ([^|`][^|]*?)\s*\|\s*$",
-        COLOUR_DOC.read_text(encoding="utf-8"),
-        re.M,
-    ):
-        notes.setdefault(name, what[0].upper() + what[1:].rstrip(".") + ".")
+    for doc in ROLE_DOCS:
+        for first, last, what in ROLE.findall(doc.read_text(encoding="utf-8")):
+            for name in _run(first, last):
+                notes.setdefault(name, what[0].upper() + what[1:].rstrip(".") + ".")
     return notes
 
 
@@ -60,33 +73,40 @@ def by_theme(tokens: dict, name: str) -> dict[str, str]:
     raise KeyError(name)
 
 
-def colour_family(tokens: dict, previous: dict, notes: dict, skipped: list[str]) -> dict:
-    kept = {t["name"]: t for t in previous.get("color", {}).get("tokens", [])}
-    names = [n for part in ("shared", "stage") for n in tokens[part]["dusk"]]
-    out = []
-    for css_name in names:
-        name = css_name[2:]
-        if name.startswith(("font-", "radius-", "shadow-")):
-            continue
-        values = by_theme(tokens, css_name)
+def family_of(name: str, values: dict[str, str]) -> str:
+    """The family a token goes into: by its name, else a colour when its value reads as one, else
+    a size (the control and bar heights)."""
+    named = name.split("-")[0]
+    if named in ("radius", "shadow", "font"):
+        return named
+    return "color" if all(COLOUR.match(value) for value in values.values()) else "size"
+
+
+def families(tokens: dict, previous: dict, notes: dict, skipped: list[str]) -> dict[str, list]:
+    """The stylesheets' tokens by family, each with its usage note: the one the artifact has,
+    else the role tables'. A value the artifact cannot read is left out, into `skipped`."""
+    old = [t for f in LISTED for t in previous.get(f, {}).get("tokens", [])]
+    usage = {t["name"]: t["usage"] for t in old if t.get("usage")}
+    out: dict[str, list] = {family: [] for family in LISTED}
+    for css_name in (n for part in ("shared", "stage") for n in tokens[part]["dusk"]):
+        name, values = css_name[2:], by_theme(tokens, css_name)
         if any(UNREADABLE.search(v) for v in values.values()):
             skipped.append(name)
             continue
-        usage = kept.get(name, {}).get("usage") or notes.get(name, "")
-        out.append({"name": name, "value": values, "usage": usage})
-    return {"themes": [{"id": i, "name": n} for i, n in THEMES], "tokens": out}
+        family = family_of(name, values)
+        if family == "font":
+            continue  # type.families
+        alike = family != "color" and len(set(values.values())) == 1
+        value = values["dusk"] if alike else values
+        note = usage.get(name) or notes.get(name, "")
+        out[family].append({"name": name, "value": value, "usage": note})
+    return out
 
 
-def with_values(family: dict, tokens: dict) -> dict:
-    """A carried-over family (shadow, radius) with each token's value read again."""
-    for token in family.get("tokens", []):
-        try:
-            values = by_theme(tokens, "--" + token["name"])
-        except KeyError:
-            continue
-        same = len(set(values.values())) == 1
-        token["value"] = next(iter(values.values())) if same else values
-    return family
+def with_carried(family: list, before: dict, ours: set[str]) -> dict:
+    """The family's tokens, then those the artifact has that no stylesheet holds."""
+    carried = [t for t in before.get("tokens", []) if t["name"] not in ours]
+    return {**before, "tokens": [*family, *carried]}
 
 
 def tokens_json(previous: dict, ref: str, skipped: list[str]) -> dict:
@@ -107,14 +127,14 @@ def tokens_json(previous: dict, ref: str, skipped: list[str]) -> dict:
             "docs": ["docs/design/"],
         },
     }
-    out["color"] = colour_family(tokens, previous, role_notes(), skipped)
-    for family in ("shadow", "radius"):
-        if family in previous:
-            out[family] = with_values(previous[family], tokens)
-    if "type" in previous:
-        families = previous["type"].setdefault("families", {})
-        families["ui"] = by_theme(tokens, "--font-ui")["dusk"]
-        families["mono"] = by_theme(tokens, "--font-mono")["dusk"]
+    made = families(tokens, previous, role_notes(), skipped)
+    ours = {token["name"] for family in made.values() for token in family} | set(skipped)
+    out["color"] = {"themes": [{"id": i, "name": n} for i, n in THEMES], "tokens": made["color"]}
+    for family in ("radius", "shadow", "size"):
+        out[family] = with_carried(made[family], previous.get(family, {}), ours)
+    faces = {face: by_theme(tokens, f"--font-{face}")["dusk"] for face in ("ui", "mono")}
+    before = previous.get("type", {})
+    out["type"] = {**before, "families": {**before.get("families", {}), **faces}}
     return out
 
 

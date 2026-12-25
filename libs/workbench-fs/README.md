@@ -70,4 +70,5 @@ can be said through the ones there are, else abstract there and answered in both
 
 `uv run pytest` (through `python scripts/docker_tests.py libs/workbench-fs` on this machine). A
 question answered without the disk is asked of both adapters everywhere; reading and replacing are
-tested on the system the tests run on.
+tested on the system the tests run on. In Docker that is Linux, so on Windows
+`scripts/affected-tests.py --run` runs `tests/test_system.py` on the host as well.

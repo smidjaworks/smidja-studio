@@ -47,6 +47,8 @@ def test_every_prompt_renders_with_its_samples():
         assert isinstance(render(spec.id, spec.variant, **spec.samples()), str), spec.key
 
 
+@pytest.mark.guard
+@pytest.mark.page
 def test_every_prompt_is_used_by_the_code():
     source = _source()
     unused = [

@@ -6,6 +6,9 @@
     python scripts/docker_tests.py --host apps/asset-workbench -m ui     # here, not in Docker
     python scripts/docker_tests.py --out out/atlas apps/asset-workbench tests/atlas
 
+    python scripts/docker_tests.py --prune               # the volumes of checkouts that are gone
+    python scripts/docker_tests.py --prune --remove      # and remove them
+
 `--out DIR` (first, or after --host) mounts DIR, made if missing, at /out in the container and
 names it in AW_ATLAS_OUT: the one way a run hands files back (the design atlas's captures).
 
@@ -15,7 +18,7 @@ pyproject.toml, such as apps/workbench-mcp) runs its `test.sh` instead, which ha
 docker/tests/Dockerfile: built once (with the host's root certificates), then each run is a
 fresh container with the working tree streamed in (tracked and untracked files, not ignored
 ones), so the host's antivirus never sees what the tests make. Without a Docker engine it runs
-here and says so. affected-tests.py runs its plan through the same helpers. Standard library
+nothing and says so; `--host`, first, runs the tests here. affected-tests.py runs its plan through the same helpers. Standard library
 only.
 
 A run is kept from taking the machine: its container gets AW_TEST_CPUS cores (3), and one runs
@@ -44,8 +47,16 @@ ROOT = Path(__file__).resolve().parent.parent
 # this checkout's own: worktrees on other lockfiles run at the same time, and one shared venv
 # was re-synced under a running suite. uv's cache is shared (uv locks it).
 DOCKERFILE = ROOT / "docker" / "tests" / "Dockerfile"
-CHECKOUT = hashlib.sha256(str(ROOT).lower().encode()).hexdigest()[:10]
-VOLUMES = (f"smidja-tests-venvs-{CHECKOUT}:/venvs", "smidja-tests-cache:/cache")
+VENVS = "smidja-tests-venvs-"
+
+
+def venvs_volume(checkout):
+    """The volume of the checkout at this path: its name says it only as a hash, its label
+    `checkout` in full (label_volume)."""
+    return VENVS + hashlib.sha256(str(checkout).lower().encode()).hexdigest()[:10]
+
+
+VOLUMES = (f"{venvs_volume(ROOT)}:/venvs", "smidja-tests-cache:/cache")
 
 
 # The runner's image, and the name every run's container takes: Docker gives a name to one
@@ -54,6 +65,12 @@ IMAGE = "smidja-tests"
 CONTAINER = "smidja-tests-run"
 # What `docker run` answers when the container could not be started at all.
 NOT_STARTED = 125
+
+NO_DOCKER = """
+[docker] no Docker engine answers, so nothing was run.
+  Start Docker Desktop and run this again, or pass --host (to docker_tests.py, first) to run the
+  tests on this machine (slower under an antivirus, and heavy on sockets: close what else is
+  running first)."""
 
 
 def cpus():
@@ -81,8 +98,16 @@ def host_roots():
     return Path(cafile).read_text(encoding="ascii") if cafile and Path(cafile).is_file() else ""
 
 
+def label_volume():
+    """Make this checkout's volume with its path on it, so --prune knows whose it is; one that is
+    there already stays as it is."""
+    made = ["docker", "volume", "create", "--label", f"checkout={ROOT}", venvs_volume(ROOT)]
+    subprocess.run(made, capture_output=True)
+
+
 def docker_image():
     """The runner's tag, built first when this Dockerfile and these roots have none yet."""
+    label_volume()
     roots = host_roots()
     # Line endings left out: a checkout may have it in CRLF, the same recipe.
     recipe = DOCKERFILE.read_bytes().replace(b"\r\n", b"\n")
@@ -136,6 +161,9 @@ def in_docker(image, project, cmd, workers="2", out=None):
         "-e", "AW_TEST_BUNDLE",  # as it is here, when it is set (tests/e2e/page_bundle.py)
         # Outlives the container, in this checkout's volume: what --lf reads.
         "-e", f"PYTEST_ADDOPTS=-o cache_dir=/venvs/.pytest_cache/{project}",
+        # So do the compiled modules and pytest's rewritten test files: the tree is unpacked in the
+        # same place with its files' own times, so each stays good until its file changes.
+        "-e", "PYTHONPYCACHEPREFIX=/venvs/.pycache",
         image, "sh", "-c", script,
     ]  # fmt: skip
 
@@ -213,8 +241,8 @@ def run(project, args, host=False, out=None):
     if out:
         Path(out).mkdir(parents=True, exist_ok=True)
     if not host and not docker_ready():
-        print("[docker] no Docker engine answers: the tests run on this machine", flush=True)
-        host = True
+        print(NO_DOCKER, flush=True)
+        return 2
     if host:
         env = {**os.environ, "AW_ATLAS_OUT": str(Path(out).resolve())} if out else None
         return subprocess.run(cmd, cwd=ROOT / project, env=env).returncode
@@ -222,7 +250,60 @@ def run(project, args, host=False, out=None):
     return run_boxed(in_docker(image, project, cmd, out=out), tree_tar())
 
 
+def _checkouts():
+    """This repository's checkouts that are still there: the clone and its worktrees."""
+    listed = ["git", "worktree", "list", "--porcelain"]
+    rows = subprocess.run(listed, cwd=ROOT, capture_output=True, encoding="utf-8", check=True)
+    folders = [r[len("worktree ") :] for r in rows.stdout.splitlines() if r.startswith("worktree ")]
+    return [Path(folder).resolve() for folder in folders if Path(folder).is_dir()]
+
+
+def _venvs_volumes():
+    """Every checkout's volume there is, by name, with the path on its label ("" when it was made
+    before volumes had one)."""
+    listed = ["docker", "volume", "ls", "--format", '{{.Name}}\t{{.Label "checkout"}}']
+    rows = subprocess.run(listed, capture_output=True, encoding="utf-8", check=True).stdout
+    named = (row.partition("\t") for row in rows.splitlines())
+    return {name: label.strip() for name, _, label in named if name.startswith(VENVS)}
+
+
+def gone_volumes(volumes, checkouts):
+    """Those of ``volumes`` ({name: its checkout's path, "" unknown}) whose checkout is gone: none
+    of ``checkouts`` is it, and nothing is at the path on its label."""
+    kept = {venvs_volume(checkout) for checkout in checkouts}
+    return {
+        name: path
+        for name, path in volumes.items()
+        if name.startswith(VENVS) and name not in kept and not (path and Path(path).is_dir())
+    }
+
+
+def prune(remove=False):
+    """List the volumes of checkouts that are gone, and with ``remove`` remove them; an exit code.
+    Images, the shared cache and every other volume are left alone."""
+    if not docker_ready():
+        print("[docker] no Docker engine answers: nothing to look through", flush=True)
+        return 2
+    gone = gone_volumes(_venvs_volumes(), _checkouts())
+    for name, path in sorted(gone.items()):
+        print(f"{name}  {path or 'made without a label: of no checkout of this clone'}")
+    if not gone:
+        print("[docker] no test volume is left of a checkout that is gone")
+    elif not remove:
+        print(f"[docker] {len(gone)} would go: nothing was removed (--prune --remove removes them)")
+    if not remove:
+        return 0
+    # One a container holds is refused by Docker, and said.
+    failed = [n for n in sorted(gone) if subprocess.run(["docker", "volume", "rm", n]).returncode]
+    return 1 if failed else 0
+
+
 def main(argv):
+    if argv[:1] == ["--prune"]:
+        if argv[1:] not in ([], ["--remove"]):
+            print("docker_tests.py --prune takes --remove and nothing else", file=sys.stderr)
+            return 2
+        return prune(remove=argv[1:] == ["--remove"])
     host = "--host" in argv[:1]
     rest = argv[1:] if host else argv
     out = None

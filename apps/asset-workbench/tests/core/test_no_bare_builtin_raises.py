@@ -8,6 +8,10 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.guard
+
 ROOT = Path(__file__).resolve().parents[2] / "src" / "asset_workbench"
 BUILTINS = {"KeyError", "ValueError", "TypeError", "IndexError", "LookupError"}
 VALIDATORS = {"field_validator", "model_validator", "validator", "root_validator"}
