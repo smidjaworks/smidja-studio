@@ -200,7 +200,7 @@ def build_atlas(
 def _check_request(
     exports: Sequence[str],
     fps: float,
-    snapping: bool,
+    resizing: bool,
     anchors: bool,
     frame_data: dict[str, dict] | None,
     recursive: bool,
@@ -210,7 +210,7 @@ def _check_request(
         raise ValueError(f"engine must be one of {', '.join(ENGINES)}, not {unknown[0]!r}")
     if exports and not fps > 0:
         raise ValueError("fps must be above 0")
-    if anchors and snapping:
+    if anchors and resizing:
         raise ValueError("anchors sit on the frames as they are; pixel snap resizes them")
     if anchors and frame_data is not None:
         raise ValueError("give frame_data or anchors, not both")
@@ -310,7 +310,7 @@ def write_sheet(
     input_dir = Path(input_dir)
     output = Path(output)
     snapping = pixel_size is not None or bool(colors)
-    _check_request(exports, fps, snapping, anchors, frame_data, recursive)
+    _check_request(exports, fps, pixel_size is not None, anchors, frame_data, recursive)
 
     if paths is not None:
         images = [Path(path) for path in paths]

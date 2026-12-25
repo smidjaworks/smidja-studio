@@ -123,8 +123,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         _validate(args)
         output = args.output or Path("sheets") / f"{args.input.resolve().name}-contact.png"
-        if not args.dry_run and not args.force and output.exists():
-            raise UsageError(f"{output} already exists; pass --force to overwrite it")
+        for written in (output, output.with_suffix(".json")):
+            _refuse_existing(written, dry_run=args.dry_run, force=args.force)
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -162,6 +162,11 @@ def _validate(args: argparse.Namespace) -> None:
         raise UsageError(f"--tile must be {TILE_RANGE[0]} to {TILE_RANGE[1]}")
 
 
+def _refuse_existing(output: Path, *, dry_run: bool, force: bool) -> None:
+    if not dry_run and not force and output.exists():
+        raise UsageError(f"{output} already exists; pass --force to overwrite it")
+
+
 def _summarize(manifest: dict, output: Path, *, dry_run: bool, asked: str) -> None:
     sheet, settings = manifest["sheet"], manifest["settings"]
     rows = -(-manifest["count"] // min(settings["columns"], manifest["count"]))
@@ -170,7 +175,12 @@ def _summarize(manifest: dict, output: Path, *, dry_run: bool, asked: str) -> No
         f"({min(settings['columns'], manifest['count'])} across, {rows} down, captioned by {settings['caption']})",
         file=sys.stderr,
     )
-    if settings["captions_from"]:
+    if isinstance(settings["captions_from"], list):
+        print(
+            f"captions from {len(settings['captions_from'])} manifests, one per folder",
+            file=sys.stderr,
+        )
+    elif settings["captions_from"]:
         # The sheet's json says it from the sheet's folder; say it from where the command ran.
         seen = Path(os.path.normpath(output.parent / settings["captions_from"]))
         print(f"captions from {seen}", file=sys.stderr)

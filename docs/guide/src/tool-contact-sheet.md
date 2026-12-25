@@ -64,6 +64,8 @@ A file in the folder that does not open as an image is left out, and a note name
 
 The prompts and seeds are read from a manifest beside the images. A *manifest* is the JSON file a tool writes to record what it made: the `manifest.json` that comfy-batch or Smidja Studio's export writes, or a frame set's `frameset.json`. It is found without your help when it sits in the folder. When it is kept somewhere else, point at it with `--manifest`. An image the manifest does not mention gets no prompt.
 
+With `--recursive`, each subfolder's own manifest is read, so several comfy-batch runs can go on one sheet even though their files have the same names. Images are then called by their path, such as `walk/prompt-000_0.png`. When one manifest covers several folders and a name could mean more than one picture, that picture is left without a prompt.
+
 A strip of seeds is handy for choosing a seed by eye: small tiles, more of them in a row, and only the seed under each.
 
 ```
@@ -83,13 +85,13 @@ uv run contact-sheet exported -c 6 --tile 192 --caption seed
 | `--sort`        | `natural`                     | `natural`, `name`, `mtime`, `none`         |
 | `--recursive`   | off                           | include subfolders                         |
 | `--dry-run`     | off                           | report the sheet's size, write nothing     |
-| `--force`       | off                           | overwrite an existing sheet                |
+| `--force`       | off                           | overwrite an existing sheet or its JSON    |
 | `-q, --quiet`   | off                           | no progress or summary; errors still print |
 
 `--sort` sets the order of the images on the page. `natural` reads numbers in names as numbers, so `frame_2` comes before `frame_10`; `name` is plain alphabetical order; `mtime` is oldest file first; `none` takes them as the folder lists them.
 
 ## What it writes
 
-The sheet, a PNG, and a `.json` file of the same name beside it. The JSON records the sheet's size, the folder it came from, the settings, the files that were skipped, and for each image its place on the sheet (counted along each row), its file name, and its prompt and seed where known.
+The sheet, a PNG, and a `.json` file of the same name beside it. The JSON records the sheet's size, the folder it came from, the settings, the files that were skipped, and for each image its place on the sheet (counted along each row), its file name, and its prompt and seed where known. Neither file is written over an existing one unless you add `--force`, and a manifest the prompts are read from is never written over at all.
 
 The examples page shows four runs with their sheets, one of them a folder exported from Smidja Studio, captioned by prompt and seed.

@@ -268,7 +268,7 @@ reaches it, another drive), so a manifest names no drive or home folder and stil
 whole tree moves or is opened on another system. sprite-packer (`paths.folder_seen_from`),
 animation-builder, frame-sizer and sprite-cleaner write `source.dir`; frame-picker writes `source.folder` and each
 frame's `source`, frame-extractor `source.path` (the video), contact-sheet `source` and
-`settings.captions_from`, comfy-batch `source.prompts_file`, the same way under their old keys.
+`settings.captions_from` (a list when several folders had a manifest), comfy-batch `source.prompts_file`, the same way under their old keys.
 comfy-batch's `saved_as` is the file as written (from where the run started) and
 palette-extractor's `source` stays absolute, as its schema says; both are `/`-separated.
 contact-sheet, the one tool that reads paths back from a manifest, splits them on `\` as well as

@@ -118,22 +118,22 @@ the hex code.
 
 ## Options
 
-| flag                | default                  |                                                  |
-| ------------------- | ------------------------ | ------------------------------------------------ |
-| `input`             | —                        | an image, or a folder of images                  |
-| `-o, --output`      | `palettes/<name>.json`   | palette file; must end in `.json`                |
-| `-n, --colors`      | `16`                     | most colours in the palette, 1 to 256            |
-| `-m, --method`      | `median-cut`             | `median-cut`, `octree`, `kmeans`, `exact`        |
-| `-d, --depth`       | `24`                     | bits per colour: 24, 16, 15, 12, 9, 8, 6         |
-| `--alpha-threshold` | `128`                    | skip pixels with less alpha; 0 counts every one  |
-| `--accents`         | `fold`                   | `fold` small bright colours away, or `keep` them |
-| `--order`           | `count`                  | `count`, `importance`, `luminance`, `hue`        |
-| `--swatch`          | off                      | also write the palette as squares, `<name>.png`  |
-| `--sort`            | `natural`                | image order: `natural`, `name`, `mtime`, `none`  |
-| `--recursive`       | off                      | include subfolders                               |
-| `--dry-run`         | off                      | print the palette, write nothing                 |
-| `--force`           | off                      | overwrite an existing palette                    |
-| `-q, --quiet`       | off                      | no progress or summary output                    |
+| flag                | default                |                                                  |
+| ------------------- | ---------------------- | ------------------------------------------------ |
+| `input`             | —                      | an image, or a folder of images                  |
+| `-o, --output`      | `palettes/<name>.json` | palette file; must end in `.json`                |
+| `-n, --colors`      | `16`                   | most colours in the palette, 1 to 256            |
+| `-m, --method`      | `median-cut`           | `median-cut`, `octree`, `kmeans`, `exact`        |
+| `-d, --depth`       | `24`                   | bits per colour: 24, 16, 15, 12, 9, 8, 6         |
+| `--alpha-threshold` | `128`                  | skip pixels with less alpha; 0 counts every one  |
+| `--accents`         | `fold`                 | `fold` small bright colours away, or `keep` them |
+| `--order`           | `count`                | `count`, `importance`, `luminance`, `hue`        |
+| `--swatch`          | off                    | also write the palette as squares, `<name>.png`  |
+| `--sort`            | `natural`              | image order: `natural`, `name`, `mtime`, `none`  |
+| `--recursive`       | off                    | include subfolders                               |
+| `--dry-run`         | off                    | print the palette, write nothing                 |
+| `--force`           | off                    | overwrite an existing palette or swatch          |
+| `-q, --quiet`       | off                    | no progress or summary output                    |
 
 `<name>` is the image's stem, or the folder's name.
 

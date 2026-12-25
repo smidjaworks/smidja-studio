@@ -180,6 +180,9 @@ def main(argv: list[str] | None = None) -> int:
         _validate(args)
         output = args.output or Path("palettes") / f"{_name(args.input)}.json"
         _refuse_existing(output, dry_run=args.dry_run, force=args.force)
+        if args.swatch:
+            swatch = output.with_suffix(".png")
+            _refuse_existing(swatch, dry_run=args.dry_run, force=args.force)
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

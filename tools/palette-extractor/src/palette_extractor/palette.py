@@ -364,7 +364,8 @@ def write_palette(
     """Read one palette from an image or a folder of images and write it to ``output``.
 
     Returns what was (or with ``dry_run`` would be) written. ``swatch_png`` also
-    writes the palette as squares, ``output`` with ``.png`` for ``.json``.
+    writes the palette as squares, ``output`` with ``.png`` for ``.json``; a
+    ``ValueError`` when that is one of the pictures read.
     """
     input, output = Path(input), Path(output)
     check_settings(
@@ -373,6 +374,9 @@ def write_palette(
     )  # fmt: skip
     if sort not in SORTS:
         raise ValueError(f"sort must be one of {', '.join(SORTS)}")
+    swatch_path = output.with_suffix(".png") if swatch_png else None
+    if swatch_path is not None:
+        _refuse_a_picture_read(swatch_path, input, recursive=recursive)
     sources, skipped = read_sources(
         input, alpha_threshold=alpha_threshold, recursive=recursive, sort=sort,
         on_progress=on_progress,
@@ -388,7 +392,6 @@ def write_palette(
         "colors": colors, "method": method, "depth": depth, "alpha_threshold": alpha_threshold,
         "order": order, "accents": accents, "sort": sort, "recursive": recursive,
     }  # fmt: skip
-    swatch_path = output.with_suffix(".png") if swatch_png else None
     manifest = build_manifest(
         palette,
         name=input.stem if input.is_file() else input.resolve().name,
@@ -401,6 +404,18 @@ def write_palette(
     if not dry_run:
         _write(output, manifest, swatch(palette) if swatch_path else None, swatch_path)
     return manifest
+
+
+def _refuse_a_picture_read(swatch_path: Path, input: Path, *, recursive: bool) -> None:
+    """The swatch never replaces a picture the palette is made from, whatever was forced."""
+    if not swatch_path.is_file():
+        return
+    read = [input] if input.is_file() else find_images(input, recursive=recursive)
+    if any(swatch_path.samefile(path) for path in read):
+        raise ValueError(
+            f"the swatch would replace {swatch_path}, a picture the palette is read from; "
+            "pick another output"
+        )
 
 
 def _write(

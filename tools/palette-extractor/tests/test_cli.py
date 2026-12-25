@@ -151,3 +151,24 @@ def test_accents_keep_is_written_down(frames, tmp_path):
     written = json.loads(output.read_text(encoding="utf-8"))
     jsonschema.validate(written, schema())
     assert written["settings"]["accents"] == "keep"
+
+
+def test_a_swatch_never_replaces_the_picture_read_nor_another_unforced(frames, tmp_path):
+    picture = frames / "frame_2.png"
+    before = picture.read_bytes()
+    beside = frames / "frame_2.json"
+    for source in (picture, frames):
+        done = run_cli(source, "-o", beside, "--swatch")
+        assert done.returncode == 2
+        assert done.stderr == f"error: {picture} already exists; pass --force to overwrite it\n"
+        forced = run_cli(source, "-o", beside, "--swatch", "--force")
+        assert forced.returncode == 2 and "a picture the palette is read from" in forced.stderr
+    assert picture.read_bytes() == before and not beside.exists()
+
+    other = tmp_path / "p.png"
+    other.write_bytes(b"mine")
+    assert run_cli(frames, "-o", tmp_path / "p.json", "--swatch").returncode == 2
+    assert other.read_bytes() == b"mine"
+    assert run_cli(frames, "-o", tmp_path / "p.json").returncode == 0  # no swatch, no clash
+    assert run_cli(frames, "-o", tmp_path / "p.json", "--swatch", "--force").returncode == 0
+    assert other.read_bytes() != b"mine"

@@ -333,3 +333,13 @@ def test_moved_marks_scale_with_the_frame():
     document = {"points": [], "frames": {"walk_0": {"pivot": [16, 44], "hurtbox": [8, 10, 16, 34]}}}
     moved = anchors.moved(document, {"walk_0": (2.0, 2.0, -16.0, -20.0)}, {"walk_0": (64, 96)})
     assert moved["frames"]["walk_0"] == {"pivot": [16, 68], "hurtbox": [0, 0, 32, 68]}
+
+
+def test_a_shared_palette_alone_keeps_the_anchors(frames, tmp_path):
+    _mark(frames)
+    result = run_cli(frames, "-o", tmp_path / "walk.png", "--colors", "4", "--trim")
+
+    assert result.returncode == 0, result.stderr
+    atlas = json.loads((tmp_path / "walk.json").read_text(encoding="utf-8"))
+    assert [f["data"]["pivot"] for f in atlas["frames"]] == [[16, 44]] * 3
+    assert "left out" not in result.stderr

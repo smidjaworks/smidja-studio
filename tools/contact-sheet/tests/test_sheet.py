@@ -168,3 +168,39 @@ def test_the_sidecar_names_its_folders_from_its_own_folder_with_lf(renders, tmp_
     written = json.loads(raw)
     assert written["source"] == "../renders"
     assert written["settings"]["captions_from"] == "../renders/manifest.json"
+
+
+def test_a_recursive_sheet_names_each_image_by_its_path_with_its_own_prompt(tmp_path):
+    runs = tmp_path / "runs"
+    for i, name in enumerate(("idle", "walk")):
+        (runs / name).mkdir(parents=True)
+        Image.new("RGB", (16, 16)).save(runs / name / "p_0.png")
+        entry = {"file": "p_0.png", "prompt": name.upper(), "seed": i}
+        (runs / name / "manifest.json").write_text(json.dumps({"images": [entry]}))
+
+    result = run_cli(runs, "--recursive", "-o", tmp_path / "s.png")
+
+    assert result.returncode == 0, result.stderr
+    assert "captions from 2 manifests" in result.stderr
+    written = json.loads((tmp_path / "s.json").read_text(encoding="utf-8"))
+    assert written["images"] == [
+        {"tile": 1, "file": "idle/p_0.png", "prompt": "IDLE", "seed": 0},
+        {"tile": 2, "file": "walk/p_0.png", "prompt": "WALK", "seed": 1},
+    ]
+    assert written["settings"]["captions_from"] == [
+        "runs/idle/manifest.json",
+        "runs/walk/manifest.json",
+    ]
+
+
+def test_cli_never_writes_its_json_over_the_manifest_it_reads(renders):
+    manifest = renders / "manifest.json"
+    before = manifest.read_bytes()
+
+    refused = run_cli(renders, "-o", renders / "manifest.png")
+    assert refused.returncode == 2 and "manifest.json already exists" in refused.stderr
+    forced = run_cli(renders, "-o", renders / "manifest.png", "--force")
+    assert forced.returncode == 1 and "pick another output" in forced.stderr
+
+    assert manifest.read_bytes() == before
+    assert not (renders / "manifest.png").exists()

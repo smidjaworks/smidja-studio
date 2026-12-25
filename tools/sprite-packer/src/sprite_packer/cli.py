@@ -271,6 +271,9 @@ def main(argv: list[str] | None = None) -> int:
         _refuse_existing(output, dry_run=args.dry_run, force=args.force)
         for engine in args.exports:
             _refuse_existing(export_path(output, engine), dry_run=args.dry_run, force=args.force)
+        atlas_path = (args.atlas or output.with_suffix(".json")) if args.write_atlas else None
+        if atlas_path is not None:
+            _refuse_existing(atlas_path, dry_run=args.dry_run, force=args.force)
         anchors = _carry_anchors(args)
     except ValueError as exc:  # UsageError is one
         print(f"error: {exc}", file=sys.stderr)
@@ -312,9 +315,6 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if not args.quiet:
-        atlas_path = None
-        if args.write_atlas:
-            atlas_path = args.atlas or output.with_suffix(".json")
         _summarize(
             atlas,
             output,
@@ -352,7 +352,7 @@ def _carry_anchors(args: argparse.Namespace) -> bool:
     a refusal with --recursive."""
     if not args.anchors or not (args.input / ANCHORS_FILE).is_file():
         return False
-    if args.pixel_snap is None and not args.colors:
+    if args.pixel_snap is None:  # --colors alone changes no frame's size
         if args.recursive:
             raise UsageError(
                 f"{ANCHORS_FILE} names frames by file name, which subfolders can repeat; "
