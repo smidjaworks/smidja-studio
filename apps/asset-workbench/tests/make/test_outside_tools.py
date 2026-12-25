@@ -146,14 +146,15 @@ def test_a_render_asked_or_retried_on_a_paused_line_says_so(workbench):
     assert "the line is paused (the person paused it)" in queued["text"]
     _ok(workbench, "stop_render", {"job_id": queued["result"]["job_id"]})
 
-    # Stopping the last one lets the line go: it is paused again before the retry.
-    post_json(workbench.base, "/renders/pause", {})
     retried = _ok(workbench, "retry_render", {"job_id": queued["result"]["job_id"]})
     assert (retried["result"]["paused"], retried["result"]["reason"]) == (True, "asked")
     assert "the line is paused (the person paused it)" in retried["text"]
     _ok(workbench, "stop_render", {"job_id": retried["result"]["job_id"]})
 
-    assert _ok(workbench, "generate", asked)["result"]["paused"] is False
+    # A line that goes on says it is not paused, with no reason.
+    post_json(workbench.base, "/renders/resume", {})
+    going = _ok(workbench, "generate", asked)["result"]
+    assert going["paused"] is False and "reason" not in going
 
 
 def test_keep_pictures_keeps_renders_once_and_names_their_library_ids(workbench):
