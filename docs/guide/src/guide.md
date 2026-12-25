@@ -62,7 +62,7 @@ A game is a folder: open one from the games page, or from the menu under the gam
 2. `0:08` `→ generate` **Start from a render.** Click **choose pictures…** and choose her picture as the clip's first frame. Under **what moves**, say what happens: here, a side-on walk as in a platformer. The LLM writes the clip prompt from the prompt that made the picture.
 3. `0:16` `→ generate` **Render the clip.** On **render**, type a seed and click **render 1 clip**. It is one clip, a few seconds long, and it takes a few minutes.
 4. `0:39` `→ assets` **Take its frames.** Open the clip in the assets and click **decode frames…**. Name the frame set and click **decode · go on to pick →**: the clip's frames go into it, and it opens for picking.
-5. `0:51` `→ edit` **Let pick choose.** Pick groups the frames into runs and keeps one frame of each. A smooth clip makes long runs, so click the line that starts with **runs**, set **compare** to **first** and set **t**, here 7: runs measured against their first frame keep a frame every few steps of the walk. See [Pick](app-pick.md).
+5. `0:51` `→ edit` **Let pick choose.** Pick opens on a set number of frames. Choose **what differs** over the grid instead, and it groups the frames into runs and keeps one frame of each. A smooth clip makes long runs, so click the line that starts with **runs**, set **compare** to **first** and set **t**, here 7: runs measured against their first frame keep a frame every few steps of the walk. See [Pick](app-pick.md).
 6. `1:01` `→ edit` **Drop what is not the walk.** Click a picked frame to unpick it: here her front pose, before she turns. The tray plays the picks as a loop. Click **save 15 picks →**: the picks become the set's next version, and edit opens on them.
 
 ### Sheet and animation

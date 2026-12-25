@@ -78,6 +78,8 @@ scenes:
   - caption: "Pick groups the frames into runs; finer runs keep the stride"
     actions:
       - pause: 1.5
+      - click: {role: button, name: "what differs", within: {role: group, name: "pick by"}}
+      - pause: 0.8
       - click: {role: button, name: "run grouping"}
       - pause: 0.8
       - click: {role: combobox, name: "compare"}
