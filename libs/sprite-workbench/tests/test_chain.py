@@ -817,9 +817,9 @@ def test_a_sheet_is_behind_only_when_packed_from_another_version(frames, tmp_pat
     os.utime(sheet, (later, later))
     assert workbench.versions.current == 3 and not workbench.sheet_behind()
 
-    workbench.versions.make_current(2)
+    workbench.make_current(2)
     assert workbench.sheet_behind()
-    workbench.versions.make_current(3)
+    workbench.make_current(3)
     assert not workbench.sheet_behind()
 
 

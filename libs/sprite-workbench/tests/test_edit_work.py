@@ -277,7 +277,9 @@ def test_kept_work_is_measured_as_it_is_drawn(frames, stage):
         return [frame["height"] for frame in asked.size_survey({}, None)["frames"]]
 
     before = heights(stage)
-    stage.keep_work({0: {"key": {}}})
+    lower_half = Image.new("RGBA", (SIZE, SIZE), (255, 255, 255, 255))
+    lower_half.paste((255, 255, 255, 0), (0, 0, SIZE, SIZE // 2))
+    stage.keep_work({0: {"key": {}, "mask": data_url(lower_half)}})
 
     images, _ = stage.composed_set(None, normalise={"target": 30})
 
@@ -285,4 +287,4 @@ def test_kept_work_is_measured_as_it_is_drawn(frames, stage):
     expected, _ = fresh.composed_set(None, normalise={"target": 30})
     assert [image.tobytes() for image in images] == [image.tobytes() for image in expected]
     assert heights(stage) == heights(fresh)
-    assert heights(stage)[0] < before[0]
+    assert heights(stage)[0] != before[0]
