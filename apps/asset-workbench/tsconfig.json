@@ -7,6 +7,7 @@
   //                     starts with // @ts-check, without the rest of strict.
   // A .js module a .ts one imports is read for its types here (allowJs), but its own errors
   // are the other check's: the test counts this one's in .ts and .tsx files only.
+  // The unit tests Node runs (tests/ui/unit/) are held to the strict check too.
   // types/api.d.ts is generated from schemas/workbench-api (generate-types.sh).
   // static/vendor/*.d.ts declare the vendored files, which tsc reads instead of the minified
   // .js beside them; vendor/jsx.d.ts is preact's own JSX namespace, for TSX.
@@ -32,7 +33,8 @@
   "include": [
     "src/asset_workbench/ui/static/**/*.ts",
     "src/asset_workbench/ui/static/**/*.tsx",
-    "types/**/*.d.ts"
+    "types/**/*.d.ts",
+    "tests/ui/unit/**/*.ts"
   ],
   "exclude": ["src/asset_workbench/ui/static/vendor/*.js"]
 }

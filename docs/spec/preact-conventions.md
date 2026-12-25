@@ -45,6 +45,7 @@ fetches, or an `esbuild` of that version on the PATH) and stops with the command
 | `task workbench:page`       | compile what changed (`uv run asset-workbench-page`)     |
 | `task workbench:page:watch` | compile again on every save, beside `task workbench:dev` |
 | `task workbench:types`      | the type check, in Docker (`tests/ui/test_types.py`)     |
+| `task workbench:unit`       | the calculations' unit tests, in Node (`tests/ui/unit/`) |
 
 node is for compiling and checking, never for serving: the installer compiles before it packs
 and the install carries the compiled `.js`, so it never needs node. The Docker test image has
@@ -115,7 +116,10 @@ The rules every module keeps; `tests/ui/test_shape.py` holds the length line for
 - **One job per function.** A component renders. Its state, effects and server calls go in a
   `use…` hook beside it (`useAnimationEditor` for `AnimationEditor`), and pure logic (what a sheet
   holds, how a list is grouped) in a `*_model.ts` the hook and a test can both read, as the
-  sheet's `pack_model.ts` and `animate_model.ts` do.
+  sheet's `pack_model.ts` and `animate_model.ts` do. Such a function's rules and edge cases are
+  checked in Node (`tests/ui/unit/`, `task workbench:unit`); what the page does with it (a click,
+  focus, drawing, layout, a request) in a browser test (`tests/e2e/`). Which goes where is in
+  [tests/README.md](../../apps/asset-workbench/tests/README.md#the-pages-calculations-in-node).
 - **Short.** A component or a hook stays near **50 lines**, a plain function near **30**, a
   file near **250** (past that it becomes a folder, `preact-structure.md`). The test fails
   past **80**: a longer one is split into small named, typed parts in the same module (a

@@ -23,6 +23,13 @@ tasks:
     cmds:
       - '{{.PY}} ../../scripts/docker_tests.py apps/asset-workbench tests/ui/test_types.py {{.CLI_ARGS}}'
 
+  unit:
+    desc: "The page's calculations in Node, no browser, in seconds (tests/ui/unit/); one file: task workbench:unit FILE=ink_model"
+    env:
+      AW_UNIT: '{{.FILE | default ""}}'
+    cmds:
+      - uv run pytest tests/ui/test_page_units.py -q {{.CLI_ARGS}}
+
   test:
     desc: "Run one area's tests in Docker on two workers: task workbench:test AREA=frames"
     requires:
