@@ -7,11 +7,10 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
-import * as buildApi from "./api.js";
 import { errorText, t, tn } from "../../lib/i18n.js";
 import { folderName } from "../../lib/format.js";
 import { DialogFoot } from "../../ui/dialog_foot.js";
-import { heightsOff, laneKnobs, pickSuggested, removeBackground } from "./lane.js";
+import { heightsOff, laneKnobs, packSheet, pickSuggested, removeBackground } from "./lane.js";
 import type { LaneKnobs } from "./lane.js";
 
 type Status = "waiting" | "running" | "done" | "stopped";
@@ -69,12 +68,12 @@ async function pickStep(lane: LaneRun, knobs: LaneKnobs, setName: string): Promi
 // Pack the sheet, unless the heights differ too much to pack without a look.
 async function sheetStep(lane: LaneRun, knobs: LaneKnobs): Promise<void> {
   lane.mark("sheet", "running");
-  const spread = await heightsOff();
+  const spread = await heightsOff(lane.result.name);
   if (spread) {
     lane.stop("sheet", t("heights differ by {spread}%: look before packing", { spread }));
     return;
   }
-  const saved = await buildApi.pack.save(knobs.pack);
+  const saved = await packSheet(knobs, lane.result.name);
   lane.mark("sheet", "done", t("written to {sheet}", { sheet: folderName(saved.output) }));
   lane.finish();
 }
@@ -89,7 +88,7 @@ async function runLane(lane: LaneRun, made: LaneSet, at: { step: StepId }): Prom
   if (!lane.isLive()) return;
   at.step = "background";
   lane.mark("background", "running");
-  lane.result = await removeBackground(knobs);
+  lane.result = await removeBackground(knobs, made.name);
   lane.mark("background", "done", t("{method} · the method used last · {name}", { method: knobs.background.method, name: lane.result.name }));
   if (!lane.isLive()) return;
   at.step = "sheet";

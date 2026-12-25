@@ -1,16 +1,16 @@
 // Make moves' sheet (M4, moves.tsx): each picked clip runs extract, pick and remove background (the
 // clip lane's steps, with the knobs each build page last remembered) as a frame set of its own;
 // the moves that went through are packed onto one sheet, the first move's set holding it and the
-// others joining it as sets. A move that needs a person stops there; the others go on.
+// others joining it as sets. A move that needs a person stops there, as one does whose set is not
+// the one open any more (lane.ts); the others go on.
 
 import type { ComponentChildren, JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { Captioned, TextField } from "../../ui/fields.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import * as api from "../../lib/api.js";
-import * as buildApi from "./api.js";
 import { errorText, t, tn } from "../../lib/i18n.js";
-import { heightsOff, laneKnobs, pickSuggested, removeBackground } from "./lane.js";
+import { heightsOff, laneKnobs, packSheet, pickSuggested, removeBackground } from "./lane.js";
 import type { LaneKnobs } from "./lane.js";
 import { MAX_FRAMES, slug } from "./moves_model.js";
 import { freeName, takenNames, SET_NAME_MAX } from "../../shared/replace_set.js";
@@ -58,15 +58,16 @@ async function throughLane(run: SheetRun, move: SheetMove, knobs: LaneKnobs, tak
     source: "video", render_id: move.clip, name, mode: "new", max_frames: MAX_FRAMES,
     ...(move.range ? { start: move.range.start, end: move.range.end } : {}),
   }) as FrameSet;
-  run.line(move.id, "running", t("{n} frames · picking", { n: made.frames.length }));
-  const { picks, tooFew } = await pickSuggested(knobs, name);
+  // The line keeps the set from here, so a move stopped by a refusal can be opened too.
+  run.line(move.id, "running", t("{n} frames · picking", { n: made.frames.length }), made);
+  const { picks, tooFew } = await pickSuggested(knobs, made.name);
   if (tooFew) {
     run.line(move.id, "stopped", tooFew, made);
     return null;
   }
   run.line(move.id, "running", t("picked {n} · removing the background", { n: picks.length }));
-  const cut = await removeBackground(knobs);
-  const spread = await heightsOff();
+  const cut = await removeBackground(knobs, made.name);
+  const spread = await heightsOff(cut.name);
   if (spread) {
     run.line(move.id, "stopped", t("heights differ by {spread}%: look before packing", { spread }), cut);
     return null;
@@ -79,8 +80,7 @@ async function throughLane(run: SheetRun, move: SheetMove, knobs: LaneKnobs, tak
 async function packMoves(run: SheetRun, ready: ReadyMove[], knobs: LaneKnobs): Promise<void> {
   const [first, ...rest] = ready;
   await api.build.open(first.set);
-  const saved = await buildApi.pack.save({
-    ...knobs.pack,
+  const saved = await packSheet(knobs, first.set, {
     own_animation: first.move.name,
     sets: rest.map((other) => ({ set: other.set, animation: other.move.name })),
   });
