@@ -8,6 +8,7 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { useBanner } from "../ui/banner.js";
 import { Segmented } from "../ui/toggles.js";
 import { StylesPane } from "../shared/prompt_panes.js";
+import { onStyleSaved } from "../shared/save_style.js";
 import { CopyFromGame, CopyFromGameButton } from "../shared/copy_from_game.js";
 import { PromptsBrowser } from "./prompts_browser.js";
 import * as api from "../lib/api.js";
@@ -35,6 +36,7 @@ function usePromptLibrary() {
   useEffect(() => {
     loadSaved();
     loadStyles();
+    return onStyleSaved(loadStyles);
   }, []);
   return { total, revision, styles, loadSaved, removeStyle };
 }

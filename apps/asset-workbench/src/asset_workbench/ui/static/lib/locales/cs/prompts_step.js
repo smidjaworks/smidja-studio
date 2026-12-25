@@ -157,7 +157,6 @@ export default {
   "save preset": "uložit předvolbu",
   "save style as…": "uložit styl jako…",
   "saved prompts": "uložené prompty",
-  "saved style “{name}”": "styl „{name}“ uložen",
   "saved the style “{name}”": "styl „{name}“ uložen",
   "say what you want, or choose a picture, to start": "pro začátek řekni, co chceš, nebo vyber obrázek",
   "short": "krátký",

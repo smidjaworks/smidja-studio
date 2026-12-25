@@ -55,3 +55,31 @@ def test_describing_goes_on_under_a_closed_dialog_and_the_pill_opens_the_answer(
     # The next one starts afresh, on the picker.
     page.get_by_role("button", name="from an image").click()
     expect(dialog.get_by_role("button", name="use this picture")).to_be_visible()
+
+
+def test_a_style_saved_from_the_answer_is_in_the_saved_drawer_at_once(workbench, page):
+    rendered(workbench)
+    open_stage(page, workbench, "prompts")
+    page.get_by_role("button", name="from an image").click()
+    dialog = page.get_by_role("dialog", name="describe an image")
+    dialog.locator(".ptile-pick").first.click()
+    dialog.get_by_role("button", name="use this picture").click()
+    dialog.get_by_role("radio", name="Style only").click()
+    dialog.get_by_role("button", name="describe", exact=True).click()
+    expect(dialog.locator(".dsc-row")).to_have_count(3)
+
+    for word in ("saved", "replaced"):
+        dialog.get_by_role("button", name="save style as…").click()
+        dialog.get_by_label("style name").fill("pixel art")
+        dialog.get_by_role("button", name="save", exact=True).click()
+        expect(
+            page.locator(".toast", has_text=f"{word} the style “pixel art”").first
+        ).to_be_visible()
+    dialog.get_by_role("button", name="insert", exact=False).click()
+    expect(dialog).to_have_count(0)
+
+    page.get_by_role("button", name=re.compile(r"^saved prompts")).click()
+    drawer = page.get_by_label("saved prompts", exact=True)
+    drawer.get_by_role("tab", name=re.compile(r"^styles")).click()
+    expect(drawer.locator(".plib-item")).to_have_count(1)
+    expect(drawer.locator(".plib-item")).to_contain_text("pixel art")

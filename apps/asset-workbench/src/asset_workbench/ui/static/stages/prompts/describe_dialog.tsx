@@ -23,6 +23,7 @@ import { PickedPicture } from "../../shared/picked_picture.js";
 import { PicturePicker, rememberPicture } from "../../shared/picturepicker.js";
 import type { PictureChoice } from "../../shared/picturepicker.js";
 import * as api from "../../lib/api.js";
+import { useSaveStyle } from "../../shared/save_style.js";
 import { isSendable, sourceOf } from "../../shared/sources.js";
 import { AskForm, Result } from "./describe_parts.js";
 import type { AnswerLine, AskSettings, DescribePreset, DescribeState, Description } from "./describe_parts.js";
@@ -202,7 +203,7 @@ type AnswerFootProps = { describe: Describe; canInsert: boolean; onInsert: (repl
 
 // The answer's footer: what is ticked, ask again, save the rules as a style, and insert.
 function AnswerFoot({ describe, canInsert, onInsert }: AnswerFootProps): JSX.Element {
-  const showBanner = useBanner();
+  const saveStyle = useSaveStyle();
   const { items, styleName, setStyleName } = describe;
   const ticked = tickedOf(items);
   const anchorLines = linesTo(items, "anchor");
@@ -210,9 +211,7 @@ function AnswerFoot({ describe, canInsert, onInsert }: AnswerFootProps): JSX.Ele
   const handleSaveStyle = () => {
     const name = (styleName || "").trim();
     if (!name) return;
-    api.promptLibrary.saveStyle(name, ruleLines.join("; "))
-      .then(() => { showBanner.done(t("saved style “{name}”", { name })); setStyleName(null); })
-      .catch((error) => showBanner.error(error));
+    saveStyle(name, ruleLines.join("; ")).then((isSaved) => { if (isSaved) setStyleName(null); });
   };
   return <>
     <span class="hint grow">{t("{n} of {count} ticked", { n: ticked.length, count: items.length })}{

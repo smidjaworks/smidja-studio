@@ -13,7 +13,7 @@
 // the field is named by that role, else by the node's title.
 
 import type { JSX } from "preact";
-import { useState } from "../vendor/hooks.module.js";
+import { useRef, useState } from "../vendor/hooks.module.js";
 import { useFileDrop, usePastedFiles } from "../lib/hooks.js";
 import { keptWord } from "../shared/kept_sources.js";
 import type { KeptPicture, KeptSources } from "../shared/kept_sources.js";
@@ -67,9 +67,13 @@ function useSourceField({ slot, prompts, images, onMany, onOne, keep, onError, p
   const at = Math.min(selected, Math.max(0, prompts.length - 1));
   const { many } = slot;
   const isEach = slot.mode === "each";
+  // The rows as they are now: a picture is placed once it is kept, when another may have landed.
+  const newest = useRef(many);
+  newest.current = many;
+  const put = (next: Many) => { newest.current = next; onMany(next); };
   const assign = (id: string) => {
-    const next = { ...many, [at]: id };
-    onMany(next);
+    const next = { ...newest.current, [at]: id };
+    put(next);
     setSelected(nextEmpty(next, prompts.length, at));
   };
   const fillRest = () => {
@@ -80,10 +84,11 @@ function useSourceField({ slot, prompts, images, onMany, onOne, keep, onError, p
   const cycle = () => { if (images.length) onMany(Object.fromEntries(prompts.map((_, i) => [i, images[i % images.length].id]))); };
   const takeOne = (files: File[]) => keep.keepFile(files[0]).then((picture) => onOne(picture.id)).catch(onError);
   const takeRows = (start: number, files: File[]) => keep.keepFiles(files).then((pictures) => {
-    const { next, rows } = placeOn(many, prompts.length, start, pictures.map((picture) => picture.id));
-    onMany(next);
+    const before = newest.current;
+    const { next, rows } = placeOn(before, prompts.length, start, pictures.map((picture) => picture.id));
+    put(next);
     setSelected(nextEmpty(next, prompts.length, rows.length ? rows[rows.length - 1] : start));
-    setNote(pictures.length > 1 ? { text: placedText(rows, pictures.length - rows.length), before: many } : null);
+    setNote(pictures.length > 1 ? { text: placedText(rows, pictures.length - rows.length), before } : null);
   }).catch(onError);
   usePastedFiles((files) => (isEach ? takeRows(at, files) : takeOne(files)), { active: pasteHere && !disabled });
   return { at, setSelected, note, setNote, isEach, assign, fillRest, cycle, takeOne, takeRows };

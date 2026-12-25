@@ -221,3 +221,19 @@ def test_an_edit_made_just_before_switching_tabs_stays_in_its_own_tab(workbench,
 
     eventually(lambda: first_of("1") == "a red deer")
     assert first_of("2") == "a hare"
+
+
+def test_every_closed_tab_that_is_kept_can_be_reopened_from_the_menu(workbench, page):
+    rendered(workbench)
+    choose_pipeline(workbench)
+    made = []
+    for _ in range(6):
+        _, tabs = post_json(workbench.base, "/generate/tabs", {})
+        made.append(tabs["active"])
+    for tab in made:
+        post_json(workbench.base, f"/generate/tabs/{tab}", {}, method="DELETE")
+    open_stage(page, workbench, "generate")
+
+    page.get_by_role("button", name="new tab").click()
+
+    expect(page.get_by_role("menuitem", name=re.compile("^reopen "))).to_have_count(6)

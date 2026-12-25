@@ -83,7 +83,7 @@ function newTabItems(here: { name: string }, workflows: ReadonlyArray<Workflow>,
       icon: <span class={"k-icon k-" + kindOf(w.type)}><PipelineIcon type={w.type} size="sm" /></span>,
     })),
     { id: "every", label: t("every pipeline…"), icon: <IconList size="sm" />, desc: t("the pipeline dialog") },
-    ...(closed.length ? ["divider" as const, ...closed.slice(0, 4).map((tab) => ({
+    ...(closed.length ? ["divider" as const, ...closed.map((tab) => ({
       id: "reopen:" + tab.id, label: t("reopen {name}", { name: names[tab.id].name }), icon: <IconHistory size="sm" />, desc: tn(tab.prompts, "{n} prompt", "{n} prompts"),
     }))] : []),
   ];

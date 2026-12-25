@@ -25,7 +25,7 @@ per setup, shown on every generate step.
   kind's colour, with its prompt count, or a ring and `done/total` while its render runs, or *waiting*.
 - **+ new tab ▾**: *duplicate* this one (pipeline, how, prompts), *blank* (opens on the pipeline
   step, whose dialog asks at once), the pipelines the open tabs use and then a few others (opens on
-  prompts), *every pipeline…* (the pipeline dialog), and *reopen* a closed tab. × (or the right-click
+  prompts), *every pipeline…* (the pipeline dialog), and *reopen* one of the 8 closed last. × (or the right-click
   menu's *close*) closes a tab (not the last, not one with renders in the line); its files and
   renders stay. The strip's end says how many renders are in the line.
 - Every tab's renders share the project's one line: ComfyUI renders them in turn. The render step
