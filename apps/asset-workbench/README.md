@@ -704,8 +704,9 @@ grouping), which takes a while on a big one; the progress strip shows
 "measuring frames" with a count, a percentage, the time left and a clock until it
 is done. If the count has not moved for 20 seconds the strip turns amber and says so.
 They write under the project's output root (`<project>/out/` unless the project
-was added with another), and a save is refused when it would overwrite an earlier
-one. The page asks instead of failing: an inline bar under the set bar says
+was added with another). A pick or an edit saved is the set's next version, so neither
+is ever refused; a sheet or an animation's preview file is, when it would overwrite an
+earlier one. The page asks instead of failing: an inline bar under the set bar says
 "deer-walk.png already exists ... Replace it?" with **replace** (the same save is
 sent again, allowed to overwrite) and **keep the old one** (nothing is written).
 The **replace without asking** switch in the set bar skips the question.

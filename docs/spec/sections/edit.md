@@ -628,8 +628,9 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   writes. A frame with a key and no hand work equals what `remove-background` writes; a frame with
   no work is an RGBA copy, so the folder is whole. Saving again with nothing touched writes the
   same cutouts. The cutouts it replaces are not backed up (no `.previous/` since 2026-11-18): the
-  save before is a version to go back to. Refuses
-  existing cutouts (or `anchors.json`) unless overwrite is on; kept work alone does not count.
+  save before is a version to go back to. So a
+  save is never refused for the cutouts there and asks nothing (`BuildFlow.edit` always writes over
+  them; `save.not_empty` stays for sprite-workbench's other callers).
   Cutouts saved from fewer frames drop the old ones. Each save is the set's next version
   (`note_saved_edit`). Once saved, the foot's button reads *open the sheet →*. A save may name
   `made` (`{op, knobs}`): what the page laid on the frames for it, which the version says it was
@@ -915,3 +916,7 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   numbers in the size tab, over B, a dialog. It is set on the page like a turn, not derived like *crop…*,
   so it undoes with the hand work and is saved with it. *Clear the selection* became *deselect* and
   moved to the head of the selection's rows in the frame's menu, where it had not been found.
+- 2026-12-25: a save no longer asks *keep the old one / replace* over the cutouts of the save
+  before, the user agreeing. Every edit save is the set's next version, so the earlier cutouts are
+  safe as theirs, and the question sounded like losing work on a button reading *save v6*. As for a
+  pick; a sheet and a preview file, which have no versions, still ask.

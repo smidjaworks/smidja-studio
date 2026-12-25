@@ -42,7 +42,7 @@ ROLES = {"pack": "packed from", "animate": "animated from"}
 def _reworded(exc: FileExistsError) -> FileExistsError:
     """A refusal as this app should say it: the page asks, or has a switch for it.
 
-    Only the English changes: a coded refusal (``save.exists``, ``save.not_empty``)
+    Only the English changes: a coded refusal (``save.exists``)
     keeps its code and params, which is what the page asks on and translates from.
     """
     base = str(exc).split("; save with overwrite on")[0]
@@ -77,6 +77,7 @@ class _Overwriting:
     def pick(self, workbench: Workbench, indices: list[int]) -> dict:
         return self._flow.pick(workbench, indices)
 
+    # So does an edit (``BuildFlow.edit``).
     def edit(
         self,
         workbench: Workbench,
@@ -86,9 +87,7 @@ class _Overwriting:
         made: Mapping[str, object] | None = None,
         replace: bool = False,
     ) -> dict:
-        return self._flow.edit(
-            workbench, frames, size, anchors, overwrite=True, made=made, replace=replace
-        )
+        return self._flow.edit(workbench, frames, size, anchors, made=made, replace=replace)
 
     def pack(self, workbench: Workbench, knobs: dict, *, layers=None) -> dict:
         return self._flow.pack(workbench, knobs, overwrite=True, layers=layers)
@@ -147,14 +146,15 @@ class BuildFlow(SaveFlow):
         size: dict | None = None,
         anchors: dict | None = None,
         *,
-        overwrite: bool = False,
+        overwrite: bool = True,
         made: Mapping[str, object] | None = None,
         replace: bool = False,
     ) -> dict:
-        with _say_overwrite():
-            return super().edit(
-                workbench, frames, size, anchors, overwrite=overwrite, made=made, replace=replace
-            )
+        """Edit's save, allowed to write over the cutouts unless told not to: every one is the
+        set's next version, so those of the save before are kept as theirs."""
+        return super().edit(
+            workbench, frames, size, anchors, overwrite=overwrite, made=made, replace=replace
+        )
 
     def pack(
         self, workbench: Workbench, knobs: dict, *, overwrite: bool = False, layers=None
