@@ -16,29 +16,42 @@ export type LinkLike = { kind: string; ref: string; project?: string | null; ok?
 export const sameLink = (a: LinkLike, b: LinkLike): boolean =>
   a.kind === b.kind && a.ref === b.ref && (a.project || null) === (b.project || null);
 
-type Listener = (next: LibraryEntry[]) => void;
+// The library's entries (null until first read) and the same by id: one object for every view.
+type Library = { entries: LibraryEntry[] | null; byId: LibraryById };
 
-let entries: LibraryEntry[] | null = null; // the library's entries, or null until first read
-const listeners = new Set<Listener>();
+let library: Library = { entries: null, byId: new Map() };
+const listeners = new Set<(next: Library) => void>();
 
-function publish(next: LibraryEntry[]): void {
-  entries = next;
-  listeners.forEach((listener) => listener(next));
+function publish(entries: LibraryEntry[]): void {
+  library = { entries, byId: new Map(entries.map((entry) => [entry.id, entry])) };
+  listeners.forEach((listener) => listener(library));
 }
 
+let asked = 0; // how many reads were started
+let shown = 0; // the read whose answer is shown: an older one that comes later is dropped
+let reading: { game: string | null; read: Promise<void> } | null = null; // the newest read, while in flight
+
+// Read the library now, for a change just made: never answered by a read started before it.
 export function loadLibrary(): Promise<void> {
-  return api.library.list().then((answer) => publish(answer.entries)).catch(() => publish(entries || []));
+  const turn = ++asked;
+  const read = api.library.list()
+    .then((answer) => { if (turn > shown) { shown = turn; publish(answer.entries); } })
+    .catch(() => { if (!library.entries) publish([]); })
+    .then(() => { if (turn === asked) reading = null; });
+  reading = { game: api.addressGame(), read };
+  return read;
 }
 
-// The library's entries by id, read again whenever a view mounts, so a picture saved meanwhile appears.
-export function useLibrary(): { entries: LibraryEntry[] | null; byId: LibraryById } {
-  const [now, setNow] = useState<LibraryEntry[] | null>(entries);
+// The library, read again when a view mounts, so a picture saved meanwhile appears; views that
+// mount together share one read.
+export function useLibrary(): Library {
+  const [now, setNow] = useState<Library>(library);
   useEffect(() => {
     listeners.add(setNow);
-    loadLibrary();
+    if (reading?.game !== api.addressGame()) loadLibrary();
     return () => { listeners.delete(setNow); };
   }, []);
-  return { entries: now, byId: new Map((now || []).map((entry) => [entry.id, entry])) };
+  return now;
 }
 
 // Star or tag entries; the shared list changes as soon as the server has answered.

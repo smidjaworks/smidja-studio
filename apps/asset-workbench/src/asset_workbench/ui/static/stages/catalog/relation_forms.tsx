@@ -67,24 +67,37 @@ export function RelateForm({ data, act, fromId, initial, onDone, onSaved }: Rela
   );
 }
 
+// One of the tie's texts as typed, held until its own save is back: a save of another field, which
+// reads the catalog again, never takes what is being typed in this one.
+function useTyped(saved: string, save: (text: string) => Promise<unknown>) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const keep = (): void => {
+    if (typed === null) return;
+    const forget = (): void => setTyped((now) => (now === typed ? null : now));
+    if (typed === saved) forget();
+    else save(typed).then((isKept) => { if (isKept) forget(); });
+  };
+  return { value: typed ?? saved, type: (text: string): void => setTyped(text), keep };
+}
+
 type TieEditorProps = { data: CatalogData; act: Act; relation: CharacterRelation; onGone: () => void };
 
 // The picked tie: its kind, label, which way and note, each written as it changes; reverse; remove.
 export function TieEditor({ data, act, relation, onGone }: TieEditorProps): JSX.Element {
-  const [label, setLabel] = useState(relation.label);
-  const [note, setNote] = useState(relation.note);
   const save = (change: Omit<BodyOf<"saveCharacterRelation">, "id">) => act(api.catalog.relations.save({ id: relation.id, ...change }));
+  const label = useTyped(relation.label, (text) => save({ label: text }));
+  const note = useTyped(relation.note, (text) => save({ note: text }));
   const from = nameOf(data, relation.from_id);
   const to = nameOf(data, relation.to_id);
   return (
     <aside class="panel cat-inline rel-editor" aria-label={t("the tie")}>
       <div><h3>{tieTitle(data, relation)}</h3><span class="hint">{t("a tie kept in the catalog")}</span></div>
       <Field label={t("kind")}><SelectBox label={t("kind")} value={relation.kind} options={kindOptions()} onChange={(e) => save({ kind: e.currentTarget.value as RelationKind })} /></Field>
-      <Field as="label" label={t("label")}><TextField bare label={t("label")} value={label} maxLength={LABEL_MAX} onInput={(e) => setLabel(e.currentTarget.value)}
-        onBlur={() => { if (label !== relation.label) save({ label }); }} onEnter={() => save({ label })} /></Field>
+      <Field as="label" label={t("label")}><TextField bare label={t("label")} value={label.value} maxLength={LABEL_MAX} onInput={(e) => label.type(e.currentTarget.value)}
+        onBlur={label.keep} onEnter={label.keep} /></Field>
       <WaysField mutual={relation.mutual} onChange={(mutual) => save({ mutual })} />
-      <TextArea label={t("note · markdown")} rows={6} value={note} maxLength={4000} onInput={(e) => setNote(e.currentTarget.value)}
-        onBlur={() => { if (note !== relation.note) save({ note }); }} />
+      <TextArea label={t("note · markdown")} rows={6} value={note.value} maxLength={4000} onInput={(e) => note.type(e.currentTarget.value)}
+        onBlur={note.keep} />
       <div class="cat-row"><button type="button" class="btn text" title={t("{to} is {from}'s, instead", { from, to })}
         onClick={() => save(reversed(relation))}>{t("reverse")}</button><span class="grow"></span>
         <ConfirmButton what={tieWhat(data, relation)} kind={t("tie")}
