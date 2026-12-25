@@ -19,10 +19,11 @@ pixels, the layout how they are laid; a layer the layout no longer has is left o
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 from pathlib import Path
 from typing import Literal
+
+from workbench_fs import JsonFile
 
 from . import clock
 from .atomic import write_json
@@ -55,11 +56,9 @@ def folder(output: Path) -> Path:
 
 
 def _read(path: Path) -> dict | None:
-    try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    return value if isinstance(value, dict) else None
+    """What a kept file holds, None for none. A broken one is set aside and one that cannot be read
+    now raises: both would be written over next."""
+    return JsonFile(path).read() or None
 
 
 def state(output: Path) -> dict:

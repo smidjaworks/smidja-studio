@@ -10,6 +10,7 @@ from conftest import scene
 
 from sprite_workbench.chain import Workbench
 from sprite_workbench.refusals import Missing
+from sprite_workbench.versions import Versions
 
 
 @pytest.fixture()
@@ -707,3 +708,41 @@ def test_the_current_says_so_before_the_other_reasons(frames, tmp_path):
     versions = stored(tmp_path / "out", "capture")
     assert versions is not None
     assert kept_why(versions) == {1: {"why": "current"}}
+
+
+def four_versions(frames: Path, root: Path) -> Versions:
+    versions = Versions(frames, root)
+    for n in (2, 3, 4):
+        versions.derived(frames, what=f"made {n}", mark="h64", move=False)
+    (versions.root / "2" / "mine.txt").write_text("v2", encoding="utf-8")
+    return versions
+
+
+def test_a_versions_file_refused_for_now_stops_a_save_and_loses_no_version(
+    frames, tmp_path, monkeypatch
+):
+    versions = four_versions(frames, tmp_path / "out")
+
+    def refuse(path):
+        raise PermissionError(13, "held", str(path))
+
+    with monkeypatch.context() as held:
+        held.setattr("workbench_fs.jsonfile.read_text_shared", refuse)
+        with pytest.raises(PermissionError):
+            versions.derived(frames, what="one more", mark="h64", move=False)
+
+    assert [v.n for v in versions.all()] == [4, 3, 2, 1]
+    assert (versions.root / "2" / "mine.txt").is_file()
+
+
+def test_a_broken_versions_file_is_set_aside_and_no_versions_frames_are_written_over(
+    frames, tmp_path
+):
+    versions = four_versions(frames, tmp_path / "out")
+    (versions.root / "versions.json").write_text("{not json", encoding="utf-8")
+
+    made = versions.derived(frames, what="one more", mark="h64", move=False)
+
+    assert made.n == 5
+    assert (versions.root / "2" / "mine.txt").read_text(encoding="utf-8") == "v2"
+    assert len(list(versions.root.glob("versions.json.corrupt-*"))) == 1

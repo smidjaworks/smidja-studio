@@ -253,3 +253,19 @@ def test_a_bad_layout_is_refused_before_anything_is_kept(stage):
     with pytest.raises(ValueError, match="active layer"):
         stage.keep_work({}, layout(("paint", "pixels", "paint", True, 1), active="nope"))
     assert stage.work()["layout"] is None
+
+
+def test_a_state_refused_for_now_is_not_written_back_without_its_stamps(stage, monkeypatch):
+    stage.keep_work({1: {"mask": erased()}})
+    work.saved(stage.output, stage.paths)
+    before = work.state(stage.output)
+
+    def refuse(path):
+        raise PermissionError(13, "held", str(path))
+
+    with monkeypatch.context() as held:
+        held.setattr("workbench_fs.jsonfile.read_text_shared", refuse)
+        with pytest.raises(PermissionError):
+            work.keep_layout(stage.output, {"layers": []})
+
+    assert before["frames"] is not None and work.state(stage.output) == before

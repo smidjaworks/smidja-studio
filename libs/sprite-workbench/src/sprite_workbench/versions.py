@@ -38,13 +38,14 @@ says which it replaced (``replaced``).
 
 from __future__ import annotations
 
-import json
 import shutil
 import threading
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, NotRequired, TypedDict, cast
+
+from workbench_fs import JsonFile, JsonObject, read_json
 
 from . import clock
 from . import work as kept_work
@@ -140,16 +141,17 @@ class MadeCurrent(StoredVersions):
     made: VersionRow
 
 
-def _load(root: Path) -> StoredVersions | None:
-    """The versions file under ``root`` as written; None when there is none, or it is not one.
-    Its rows are as written too: ``_kept_rows`` keeps the ones that are versions still."""
-    try:
-        data = json.loads((root / FILE).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    if not isinstance(data, dict) or not isinstance(data.get("versions"), list):
-        return None
-    return cast(StoredVersions, data)
+def _versions_in(data: JsonObject) -> StoredVersions | None:
+    """What a versions file held, as written; None when it was empty, or not one. Its rows are as
+    written too: ``_kept_rows`` keeps the ones that are versions still."""
+    return cast(StoredVersions, data) if isinstance(data.get("versions"), list) else None
+
+
+def _newest_folder(root: Path) -> int:
+    """The highest version number with a folder under ``root``; 1 when there is none."""
+    if not root.is_dir():
+        return 1
+    return max([1, *(int(f.name) for f in root.iterdir() if f.name.isdecimal() and f.is_dir())])
 
 
 def _edit_base(data: StoredVersions) -> int:
@@ -182,7 +184,7 @@ def stored(output_root: str | Path, name: str) -> StoredVersions | None:
     anything: None for a set that has only its own frames, or one from before versions that is
     not read in yet (``adopt``, when its stages are first built)."""
     root = root_of(output_root, name)
-    data = _load(root)
+    data = _versions_in(read_json(root / FILE))
     if data is None:
         return None
     rows = [_version(v).as_dict() for v in _kept_rows(root, data["versions"])]
@@ -306,7 +308,9 @@ class Versions:
     # ---- reading ---------------------------------------------------------------
 
     def _read(self) -> StoredVersions | None:
-        return _load(self.root)
+        """The versions as kept, None for none. What is read here is written back, so a file that
+        cannot be read now raises, and a broken one is set aside (``JsonFile``)."""
+        return _versions_in(JsonFile(self.root / FILE).read())
 
     def _data(self) -> StoredVersions:
         data = self._read()
@@ -320,6 +324,8 @@ class Versions:
         return {
             "current": 1,
             "edit_base": 1,
+            # Folders whose rows were lost (a broken file set aside) are never written over.
+            "last": _newest_folder(self.root),
             "versions": [
                 {
                     "n": 1,

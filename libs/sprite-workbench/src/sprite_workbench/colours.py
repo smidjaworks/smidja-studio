@@ -14,7 +14,6 @@ rule (the nearest shade).
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -31,6 +30,7 @@ from sprite_packer.recolour import (
     find_groups,
     recolour,
 )
+from workbench_fs import JsonFile
 
 from . import clock
 from . import work as kept_work
@@ -66,11 +66,12 @@ class Recoloured(TypedDict):
 
 
 def kept(output: Path) -> GroupTable | None:
-    """The set's group table as it was last kept, or None when none was, or it no longer reads."""
+    """The set's group table as it was last kept, or None when none was, or it no longer reads. A
+    file that cannot be read now raises: the names in it would be written over."""
+    raw = JsonFile(kept_work.folder(output) / FILE).read()
     try:
-        raw = json.loads((kept_work.folder(output) / FILE).read_text(encoding="utf-8"))
         return check_table(raw["table"])
-    except (OSError, ValueError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError):
         return None
 
 
