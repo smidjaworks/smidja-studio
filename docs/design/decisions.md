@@ -1527,6 +1527,16 @@ one that names a background wins, and the control says so instead of arguing wit
 default: of the key colours, the fewest sprites wear it. Clips show the picture's own and cannot change it,
 since a first frame on white and words asking for magenta would make the clip drift between the two.
 
+## The quiet grey can be read, and orange text has its own token (2026-12-25)
+
+`--text-tertiary` had 2.2 to 3.7:1, so every hint was hard to read. Two ways were drawn on the page's own
+screens (canvas *Hint contrast and catalogue tables*): A, hints alone take `--text-secondary`; B, the grey
+itself is lifted. B, since paths, legends and placeholders had the same fault and a hint stays a step
+quieter than its label. It reaches 4.5:1 on a panel and no further: at 4.5:1 on a raised surface too, dark
+and light would lose the step. Orange as text had 2.6 to 3.0:1 in light, where the fill's orange has to
+stay bright under dark words, so text and icons take `--accent-brand-ink`. A star over a picture keeps
+`--accent-brand`: what is under it is not the theme's.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

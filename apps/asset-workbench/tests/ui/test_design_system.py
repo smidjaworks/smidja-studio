@@ -418,3 +418,34 @@ def test_reduced_motion_stops_what_it_names_and_every_bar_that_rises():
     rising = [r.group(1) for r in RULE.finditer(css) if "animation: bulk-rise" in r.group(2)]
     names = {" ".join(s.split()) for group in rising for s in group.split(",")}
     assert names and names <= set(_stilled(css))
+
+
+def _luminance(colour: str) -> float:
+    parts = [int(colour[at : at + 2], 16) / 255 for at in (1, 3, 5)]
+    linear = [p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in parts]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def _contrast(one: str, other: str) -> float:
+    light, dark = sorted((_luminance(one), _luminance(other)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def test_quiet_text_and_orange_text_can_be_read_on_a_panel():
+    """interaction.md, Accessibility floor: 4.5:1 for small text on a panel, in every theme."""
+    themes = json.loads((DESIGN / "tokens.json").read_text(encoding="utf-8"))["shared"]
+    for theme, tokens in themes.items():
+        for name in ("--text-secondary", "--text-tertiary", "--accent-brand-ink"):
+            reached = _contrast(tokens[name], tokens["--bg-panel"])
+            assert reached >= 4.5, f"{name} reaches {reached:.2f}:1 on a panel in {theme}"
+
+
+def test_orange_text_takes_its_own_token():
+    """The fill's orange cannot be read as text in light; only a star over a picture keeps it."""
+    for name in SHEETS:
+        found = [
+            line
+            for line in _css(name).splitlines()
+            if re.search(r"(?<![\w-])color:\s*var\(--accent-brand\)", line)
+        ]
+        assert [line for line in found if ".ptile-star" not in line] == []

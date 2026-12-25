@@ -57,6 +57,7 @@ is the accent itself.
 | --------------------- | -------------------------------------------------------------------------- | ---------------------------- |
 | `--accent-brand`      | the one primary action of a view; the current place, tab and step; running | decoration, a second action  |
 | `--accent-brand-text` | text and icons drawn on the brand accent                                   |                              |
+| `--accent-brand-ink`  | the brand accent as text or an icon on a page's surface: darker in light   | a fill or a border           |
 | `--accent-info`       | selected, focused, playing, the current phase; sliders and checks          | decoration, a call to action |
 | `--accent-info-bg`    | the tint behind something selected or being edited                         |                              |
 | `--accent-ok`         | done, kept, rendered                                                       | an action that is not done   |
@@ -150,10 +151,11 @@ and pasted; the shapes and fonts are listed here too because they are tokens.
 | `--text-primary`      | `#f2e6df`                      | `#e6e6e8`                       | `#1c1d1f`                        |
 | `--text-body`         | `#dccbc3`                      | `#c7cad1`                       | `#33353a`                        |
 | `--text-secondary`    | `#b8a49a`                      | `#8b8f98`                       | `#6a6d70`                        |
-| `--text-tertiary`     | `#8a7770`                      | `#5c6068`                       | `#9a9c9c`                        |
+| `--text-tertiary`     | `#a69289`                      | `#82868e`                       | `#747679`                        |
 | `--text-faint`        | `#5e4f52`                      | `#3f434b`                       | `#c0c2c0`                        |
 | `--accent-brand`      | `#f08a4b`                      | `#e2793f`                       | `#e2793f`                        |
 | `--accent-brand-text` | `#1f1208`                      | `#1a1200`                       | `#1a1200`                        |
+| `--accent-brand-ink`  | `#f08a4b`                      | `#e2793f`                       | `#a94d17`                        |
 | `--accent-info`       | `#7a9cf5`                      | `#5e8cf5`                       | `#2f7de0`                        |
 | `--accent-info-bg`    | `#33304a`                      | `#1b2740`                       | `#e5eefb`                        |
 | `--accent-danger`     | `#f06a5f`                      | `#e2534d`                       | `#d0433c`                        |

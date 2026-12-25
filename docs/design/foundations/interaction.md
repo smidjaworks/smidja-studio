@@ -121,10 +121,11 @@ in instead.
 
 - `--text-primary` and `--text-body` reach 7:1 on every surface in every theme;
   `--text-secondary` reaches 4.5:1 on the page, a panel and a raised surface
-  (4.1–4.6 on a hover). `--text-tertiary` (2.2–3.7:1) is for hints and captions
-  that repeat something said elsewhere, and `--text-faint` for marks only; neither
-  carries the only copy of something.
-- An accent used as text or a ring reaches 3:1 on a panel; text on a filled
+  (4.1–4.6 on a hover). `--text-tertiary` reaches 4.5:1 on a panel, and 3.9–4.3:1
+  on a raised surface; it is for hints and captions, a step quieter than a label.
+  `--text-faint` is for marks only and never carries the only copy of something.
+- An accent used as text or a ring reaches 3:1 on a panel, and the brand as text
+  (`--accent-brand-ink`, never `--accent-brand`) 4.5:1 there; text on a filled
   button reaches 4.5:1 (`--accent-brand-text` is dark in every theme). Where one
   falls short it is listed in [`../drift.md`](../drift.md); none does today.
 - Colour is never the only signal: a state also has an icon, a word or a shape
