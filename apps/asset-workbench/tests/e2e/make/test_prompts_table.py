@@ -236,5 +236,5 @@ def test_rendering_one_row_leaves_another_rows_editor_open(workbench, page):
 
     page.get_by_role("button", name=re.compile("^render prompt 1,")).click()
 
-    expect(page.locator(".toast", has_text=re.compile("rendered"))).to_be_visible()
+    expect(page.locator(".toast", has_text=re.compile(r"rendered \d+ images?"))).to_be_visible()
     expect(editor).to_be_visible()

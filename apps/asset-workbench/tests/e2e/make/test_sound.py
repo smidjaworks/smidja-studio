@@ -151,6 +151,8 @@ def test_one_volume_is_set_in_a_player_and_shown_in_settings(workbench, page):
 def test_a_clip_opens_muted_and_unmuting_it_does_not_carry(workbench, page, playable_clip):
     _render(workbench, MediaComfyClient, 2)
     open_assets(page, workbench)
+    # Settings over a place not yet loaded has it start in its own order: the first tile is the last.
+    expect(page.locator(".gallery-tile").first).to_be_visible()
     dialog = open_settings(page, "sound")
     _switch(dialog, "a clip opens muted")
     eventually(lambda: _global_prefs(workbench).get("sound.clip_opens_muted") is True)
