@@ -62,8 +62,6 @@ A game opened on a folder that holds `project.godot` lives in that project:
 
 ## Costs
 
-- The title bar names `studio.folder`, which for a Godot game is `smidja`. It should name
-  `game_folder`. That is the title bar's own change, left for later.
 - The move rewrites paths as text: every text column of the moved catalog and the home catalog,
   and the JSON under `frames/`, `out/` and `.asset-workbench/`. A path written some other way, as
   a relative path or in a file of another kind, is not found.

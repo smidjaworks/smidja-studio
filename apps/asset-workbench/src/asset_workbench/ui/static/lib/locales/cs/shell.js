@@ -312,6 +312,7 @@ export default {
   "use this folder": "použít tuto složku",
   "needs a key": "chce klíč",
   "no key needed": "bez klíče",
+  "a key only if the address asks for one": "klíč, jen když ho adresa chce",
   "key stored": "klíč uložen",
   "stored": "uložen",
   "replace…": "nahradit…",
@@ -621,7 +622,7 @@ export default {
   "no saved palettes yet": "zatím žádné uložené palety",
   "save one from generate's palette or a board's swatches, or import one extract-palette wrote": "ulož ji z palety tvorby nebo ze vzorníků nástěnky, nebo importuj tu, kterou zapsal extract-palette",
   "on {name}": "na {name}",
-  // Saved ComfyUI hosts and LLM connections (settings › ComfyUI, › LLM, the title bar's status).
+  // Saved ComfyUI hosts and LLM connections (settings › ComfyUI, › LLM, the status bar).
   "ComfyUI host in use": "používaný hostitel ComfyUI",
   "LLM connection in use": "používané spojení s LLM",
   "Its provider's key stays in the keyring, for any other connection of that provider.": "Klíč jeho poskytovatele zůstane v klíčence pro ostatní spojení téhož poskytovatele.",
@@ -642,7 +643,7 @@ export default {
   "LLM connections": "spojení s LLM",
   "only for a hosted ComfyUI such as Comfy Cloud": "jen pro hostované ComfyUI, jako je Comfy Cloud",
   "prompts are written with {name} now": "prompty teď píše {name}",
-  "renders go to the host in use; switch here or from the title bar's status": "rendery jdou na používaného hostitele; přepneš ho tady nebo ve stavu v titulní liště",
+  "renders go to the host in use; switch here or from the status bar": "rendery jdou na používaného hostitele; přepneš ho tady nebo ve stavovém řádku",
   "renders go to {name} now": "rendery teď jdou na {name}",
   "responds": "odpovídá",
   "tested": "otestováno",

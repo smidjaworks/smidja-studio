@@ -913,6 +913,32 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
     expect(editing.get_by_label("API key", exact=True)).to_have_value("")
 
 
+def test_a_custom_connection_takes_a_key_for_its_address(workbench, page):
+    open_stage(page, workbench, "prompts")
+    dialog = open_settings(page, "LLM")
+    dialog.get_by_role("button", name="add a connection…").click()
+    adding = page.get_by_role("dialog", name="add an LLM connection")
+    choose(adding, "LLM provider", "Custom")
+    expect(adding.locator(".set-providers")).to_contain_text(
+        "a key only if the address asks for one"
+    )
+    adding.get_by_label("name", exact=True).fill("second account")
+    adding.get_by_label("base URL", exact=True).fill("https://one.example/v1")
+    adding.get_by_label("model", exact=True).fill("m")
+    adding.get_by_label("API key", exact=True).fill("sk-second")
+    adding.get_by_role("button", name="add the connection").click()
+    expect(adding).to_have_count(0)
+    assert workbench.key_store.get("llm:custom@https://one.example/v1") == "sk-second"
+
+    # Edited, its key is stored; at another address there is none, and the field asks for one.
+    more(saved_row(dialog, "LLM connections", "second account"), "second account", "edit…")
+    editing = page.get_by_role("dialog", name="edit second account")
+    expect(editing.locator(".set-stored")).to_have_text("stored")
+    editing.get_by_label("base URL", exact=True).fill("https://two.example/v1")
+    expect(editing.locator(".set-stored")).to_have_count(0)
+    expect(editing.get_by_label("API key", exact=True)).to_have_value("")
+
+
 def test_the_web_search_provider_is_a_card_and_only_its_rows_show(workbench, page, monkeypatch):
     # Settings canvas 2026-11-14, 2A: a section of its own; the cards in a row, then the chosen
     # provider's rows in a group under its name; the test in the head.

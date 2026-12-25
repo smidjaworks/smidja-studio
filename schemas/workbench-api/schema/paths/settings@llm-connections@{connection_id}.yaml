@@ -6,7 +6,7 @@ put:
     Changes a saved connection's name, provider, base URL or model; a field left out stays. The
     connection in use changed is what every prompt is written with from now on (`llm_provider`,
     `llm_base_url` and `llm_model` follow) and its check's answers are dropped. A key sent is kept
-    for the provider the connection has after the change. Refused as adding one is, and with
+    for the provider (a Custom one's for the address) the connection has after the change. Refused as adding one is, and with
     `settings.connection_unknown` for an id not saved.
   operationId: editLlmConnection
   parameters:
@@ -34,7 +34,8 @@ delete:
   summary: Remove a saved LLM connection
   description: >-
     Removes a connection not in use, and its test (`Settings.llm_tested`); its provider's key
-    stays, since another connection may share it. The one in use is refused with
+    stays, since another connection may share it, but a Custom one's goes with the last connection
+    at its address. The one in use is refused with
     `settings.connection_in_use`: put another one in use first.
   operationId: removeLlmConnection
   parameters:

@@ -118,3 +118,53 @@ def test_the_colours_are_changed_undone_and_saved_as_a_copy(workbench, page):
     expect(view.get_by_role("group", name="its edits").get_by_role("button")).to_have_count(2)
     page.keyboard.press("Escape")
     eventually(lambda: page.locator(".gallery-tile").count() == 2)
+
+
+def _colours_of_the_robe(workbench, page):
+    """The colours view of a red robe over a blue band, its two groups found."""
+    body = {"files": [as_upload(robed())], "tags": ["fox"]}
+    assert post_json(workbench.base, "/assets/import", body)[0] == 200
+    open_assets(page, workbench)
+    page.locator(".gallery-tile").first.click(button="right")
+    page.get_by_role("menuitem", name="recolour", exact=True).click()
+    view = page.get_by_role("region", name="image details", exact=True)
+    expect(view.locator(".colour-row")).to_have_count(2)
+    return view
+
+
+def _join_blue_into_red(view) -> None:
+    view.get_by_role("button", name="red: more").click()
+    view.page.get_by_role("menuitem", name="join with blue").click()
+    expect(view.locator(".colour-row")).to_have_count(1)
+
+
+def test_undo_takes_back_a_join_and_a_look_with_the_groups_they_were_of(workbench, page):
+    view = _colours_of_the_robe(workbench, page)
+    rows = view.locator(".colour-row")
+    undo = view.get_by_role("button", name="undo")
+    expect(undo).to_be_disabled()  # the groups being found is no step
+
+    _join_blue_into_red(view)
+    undo.click()
+    expect(rows).to_have_count(2)
+    expect(undo).to_be_disabled()
+
+    # A look of one group, kept; then the picture's own two again, the red still moved.
+    _join_blue_into_red(view)
+    rows.first.locator(".colour-pick").click()
+    view.get_by_label("hue", exact=True).evaluate(
+        "(input) => { input.value = '120'; input.dispatchEvent(new Event('input', { bubbles: true })); }"
+    )
+    expect(rows.first.locator(".colour-after")).to_be_visible()
+    view.get_by_label("look name").fill("forest")
+    view.get_by_role("button", name="keep as a look").click()
+    look = view.locator(".look-chip")
+    expect(look).to_have_text("forest")
+    view.get_by_role("button", name="find the colours again").click()
+    expect(rows).to_have_count(2)
+
+    look.click()
+    expect(rows).to_have_count(1)
+    undo.click()
+    expect(rows).to_have_count(2)
+    expect(rows.first.locator(".colour-after")).to_be_visible()

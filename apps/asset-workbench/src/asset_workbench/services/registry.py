@@ -512,6 +512,14 @@ class Registry:
         godot_project.prepare(work)
         return Studio(work, output, frames, game_folder=folder)
 
+    def name_of(self, studio: Studio) -> str:
+        """``studio``'s game as the games list names it, else the folder it was opened on: never
+        the work folder's name, ``smidja`` for every Godot game."""
+        _, name = self.identity_of(
+            studio.folder, studio.game_folder.name or str(studio.game_folder)
+        )
+        return name
+
     def project_identity(self, folder_name: str) -> tuple[str | None, str]:
         """The request's game's id/label (``current_id``), or a fallback for an unlisted folder."""
         current = self.current_id()

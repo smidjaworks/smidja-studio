@@ -68,7 +68,8 @@ class ProviderRegistry:
     @classmethod
     def from_data(cls, data: object) -> ProviderRegistry:
         """The registry a host keeps as data, ``{default?, providers: [{id, label, api?,
-        base_url?, default_model?, needs_key?}]}`` (``api``: ``openai`` unless said); anything else raises ``BadRegistry``, saying where."""
+        base_url?, default_model?, needs_key?, takes_key?}]}`` (``api``: ``openai`` unless said);
+        anything else raises ``BadRegistry``, saying where."""
         if not isinstance(data, Mapping):
             raise BadRegistry("the registry is not an object")
         data = cast("Mapping[str, object]", data)
@@ -101,6 +102,7 @@ _PROVIDER_KEYS: dict[str, type] = {
     "base_url": str,
     "default_model": str,
     "needs_key": bool,
+    "takes_key": bool,
 }
 
 
@@ -125,6 +127,7 @@ def _provider_from(at: int, entry: object) -> Provider:
         base_url=str(entry.get("base_url", "")),
         default_model=str(entry.get("default_model", "")),
         needs_key=entry.get("needs_key") is True,
+        takes_key=entry.get("takes_key") is True,
         api=api,
     )
 

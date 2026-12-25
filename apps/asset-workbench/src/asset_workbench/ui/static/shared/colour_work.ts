@@ -23,6 +23,9 @@ export type ColourSource = {
   failed: (error: unknown) => void;
 };
 
+// The groups and what each moves to, as they stood at one time.
+export type ColourState = { table: Table | null | undefined; moves: Moves };
+
 type Held = ReturnType<typeof useHeld>;
 
 function useHeld() {
@@ -58,8 +61,8 @@ export type ColourWork = Omit<Held, "setTable" | "setMoves" | "setFinding" | "se
   move: (id: string, patch: Partial<Move>) => void;
   rest: (id?: string) => void;
   wear: (look: Look) => void;
-  // The moves as they were at some time before (colour_undo.ts).
-  putBack: (moves: Moves) => void;
+  // The work as it was at some time before (colour_undo.ts); the place is not asked to keep it.
+  putBack: (was: ColourState) => void;
   // Answers the look's name as it was kept, or null when it was not.
   keepLook: (name: string) => Promise<string | null>;
   forgetLook: (name: string) => Promise<void>;
@@ -89,11 +92,14 @@ function useSourceActs(source: ColourSource, held: Held): Acts {
     source.failed(error);
     return null;
   };
-  // The moves of a group the new table no longer has go with it.
+  // The moves of a group the new table no longer has go with it; with none gone they are the same.
   const landed = (table: Table | null): Table | null => {
     if (!table) return null;
     held.setTable(table);
-    held.setMoves((was) => Object.fromEntries(Object.entries(was).filter(([id]) => table.groups.some((group) => group.id === id))));
+    held.setMoves((was) => {
+      const left = Object.entries(was).filter(([id]) => table.groups.some((group) => group.id === id));
+      return left.length === Object.keys(was).length ? was : Object.fromEntries(left);
+    });
     return table;
   };
   return {
@@ -137,7 +143,7 @@ export function useColourWork(source: ColourSource, keys: ReadonlyArray<unknown>
       held.setMoves((was) => (id ? Object.fromEntries(Object.entries(was).filter(([each]) => each !== id)) : {}));
       held.setWorn(null);
     },
-    putBack: (was) => { held.setMoves(was); held.setWorn(null); },
+    putBack: (was) => { held.setTable(was.table); held.setMoves(was.moves); held.setWorn(null); },
     // A look moves by its own groups, so they come with it.
     wear: (look) => {
       held.setTable(look.table);

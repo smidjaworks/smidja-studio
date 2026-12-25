@@ -14,7 +14,8 @@ import { Knob, NumberField, TextField } from "../../ui/fields.js";
 import { BackdropField } from "../../shared/backdrop_field.js";
 import { directionText, statusMeta } from "../../shared/catalog_status.js";
 import { MIRROR } from "../../shared/assign_model.js";
-import { folderName, joined } from "../../lib/format.js";
+import { joined } from "../../lib/format.js";
+import { gameNameAt } from "../../shared/game_names.js";
 import { t, tn, tw, w } from "../../lib/i18n.js";
 import { SEEDS, mirrorName, useDirections } from "./directions.js";
 import type { DirectionRow, Directions, DirectionsDialogProps, Phase } from "./directions.js";
@@ -66,7 +67,7 @@ type BaseProps = { base: CatalogLink };
 function Elsewhere({ base }: BaseProps): JSX.Element {
   return (
     <p class="hint">{t("{ref} is in {project}, and its renders go on that project's render line. Open it here; the catalog stays where it is.",
-      { ref: base.ref, project: folderName(base.project) })}</p>
+      { ref: base.ref, project: gameNameAt(base.project) })}</p>
   );
 }
 
@@ -74,7 +75,7 @@ type ElsewhereFootProps = BaseProps & { dirs: Directions; props: DirectionsDialo
 
 function ElsewhereFoot({ dirs, base, props }: ElsewhereFootProps): JSX.Element {
   const handleOpen = () => dirs.run(() => props.onUseProject(base.project).then(dirs.look));
-  return <DialogFoot onCancel={props.onClose} busy={dirs.busy} onCommit={handleOpen} commit={t("open {project}", { project: folderName(base.project) })} />;
+  return <DialogFoot onCancel={props.onClose} busy={dirs.busy} onCommit={handleOpen} commit={t("open {project}", { project: gameNameAt(base.project) })} />;
 }
 
 type StepsProps = { phase: Phase };

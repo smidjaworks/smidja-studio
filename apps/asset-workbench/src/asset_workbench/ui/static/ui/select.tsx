@@ -10,7 +10,7 @@ import { IconChevronDown } from "./icons.js";
 import { t, tx } from "../lib/i18n.js";
 import { hasLeft } from "../lib/pointer.js";
 import {
-  LIST_MAX, OptionThumb, Options, SEARCH_AFTER, activeOption, changed, labelText, matches, nextId, normalize, useAnchoredList, useScrollToHighlight,
+  LIST_MAX, OptionThumb, Options, SEARCH_AFTER, activeOption, changed, labelText, matches, nextId, normalize, steppedRow, useAnchoredList, useScrollToHighlight,
 } from "./anchored_list.js";
 import type { OptionRow } from "./anchored_list.js";
 
@@ -77,7 +77,7 @@ function selectKeyHandler(select: SelectState, isDisabled: boolean) {
     if (key === "ArrowDown" || key === "ArrowUp") {
       event.preventDefault();
       if (!isOpen) return select.show();
-      if (shown.length) select.setHighlight((at) => (at + (key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length);
+      if (shown.length) select.setHighlight((at) => steppedRow(key, at, shown.length));
     } else if ((key === "Home" || key === "End") && isOpen && !hasSearch) {
       event.preventDefault();
       select.setHighlight(key === "Home" ? 0 : shown.length - 1);

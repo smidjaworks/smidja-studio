@@ -17,7 +17,7 @@ from pathlib import Path
 
 from sprite_workbench.web.errors import Invalid
 
-from .. import settings
+from .. import providers, settings
 from ..keystore import KeyringStore, KeyStore
 from ..settings_registry import BY_KEY, IN_KEYRING
 
@@ -46,6 +46,10 @@ class SettingsService:
         """One secret for one value of its scope (the LLM key for one provider), or ""."""
         return self.key_store.get(BY_KEY[key].entry(scope_value)) or ""
 
+    def llm_key(self, provider: str, base_url: str) -> str:
+        """The key kept for ``provider`` at ``base_url``, or ""."""
+        return self.secret("llm_api_key", providers.key_scope(provider, base_url))
+
     def held(self) -> dict:
         """Which secrets are held, never what they are: ``{"keys_set": {provider: bool}}``, and
         for a secret with no scope a bool (``"search_key_set": true``). One scoped by a value
@@ -71,7 +75,8 @@ class SettingsService:
         """Check every value in ``patch``, write the file's, then the keyring's.
 
         A blank secret leaves the stored one alone. A secret is kept under the
-        scope the save lands on (a key sent with a new provider goes to that one).
+        scope the save lands on (a key sent with a new provider goes to that one, a Custom one's
+        to its address).
         If the keyring refuses, the file is put back, so a failed save changes nothing.
         """
         with self._lock:
@@ -90,8 +95,7 @@ class SettingsService:
             settings.save(updated, self.path)
             try:
                 for setting, value in secrets.items():
-                    scoped = updated[setting.scope] if setting.scope else None
-                    self.key_store.set(setting.entry(scoped), value)
+                    self.key_store.set(setting.entry(setting.scope_in(updated)), value)
             except Exception:
                 settings.save(previous, self.path)
                 raise

@@ -3,7 +3,8 @@
 
 import type { JSX } from "preact";
 import { IconChevronDown, IconCopy } from "../../ui/icons.js";
-import { countText, folderName, msText } from "../../lib/format.js";
+import { countText, msText } from "../../lib/format.js";
+import { gameNameAt } from "../../shared/game_names.js";
 import { Facts } from "../../ui/facts.js";
 import type { Fact } from "../../ui/facts.js";
 import { detailOf, logTime } from "./log_model.js";
@@ -15,7 +16,7 @@ import { useCopy } from "../../shared/use_copy.js";
 function factsOf(entry: AuditEntry): (Fact | null | false | "" | undefined)[] {
   const detail = detailOf(entry);
   return [
-    entry.project && [t("game"), folderName(entry.project), { title: entry.project }],
+    entry.project && [t("game"), gameNameAt(entry.project), { title: entry.project }],
     entry.request_id && [t("request"), entry.request_id],
     entry.job_id && [t("job"), entry.job_id],
     detail.model && [t("model"), detail.model],

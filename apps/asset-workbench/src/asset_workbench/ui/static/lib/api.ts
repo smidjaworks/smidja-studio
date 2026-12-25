@@ -615,7 +615,7 @@ export const settings = {
   read: (): Promise<Answer<"getSettings">> => getJson("/settings.json"),
   update: (patch: BodyOf<"changeSettings">): Promise<Answer<"changeSettings">> => postJson("/settings", patch),
   test: (body: BodyOf<"testWriter">): Promise<Answer<"testWriter">> => postJson("/settings/test", body),
-  clearKey: (provider: string): Promise<Answer<"clearProviderKey">> => postJson("/settings/clear-key", { provider }),
+  clearKey: (provider: string, baseUrl: string): Promise<Answer<"clearProviderKey">> => postJson("/settings/clear-key", { provider, base_url: baseUrl }),
   // A key that is one for every game: a web search's (Tavily's `search_api_key`, the search
   // service's `search_service_key`) or a hosted ComfyUI's (`comfy_api_key`, the host kept now).
   clearStoredKey: (key: "search_api_key" | "search_service_key" | "comfy_api_key"): Promise<Answer<"clearProviderKey">> =>

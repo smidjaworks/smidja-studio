@@ -14,7 +14,7 @@ import { TagChip } from "./chip.js";
 import { classes } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import { hasLeft } from "../lib/pointer.js";
-import { Options, activeOption, nextId, normalize, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
+import { Options, activeOption, nextId, normalize, steppedRow, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
 import type { OptionRow } from "./anchored_list.js";
 
 const QUERY_TERM = /(-?)(?:([A-Za-z]+):)?(?:"([^"]*)"|(\S+))/g;
@@ -107,8 +107,7 @@ function queryKeyHandler(list: QueryList, text: ReturnType<typeof useQueryText>,
       if (!list.hasSuggestions) return;
       event.preventDefault();
       if (!isVisible) return list.openAll();
-      const by = event.key === "ArrowDown" ? 1 : -1;
-      list.setHighlight((at) => (at + by + shown.length) % shown.length);
+      list.setHighlight((at) => steppedRow(event.key, at, shown.length));
     } else if (event.key === "Tab" && isVisible && !event.shiftKey) {
       event.preventDefault();
       pick(shown[highlight >= 0 ? highlight : 0]);

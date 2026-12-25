@@ -5,7 +5,7 @@ import type { JSX, TargetedEvent } from "preact";
 import { useRef, useState } from "../vendor/hooks.module.js";
 import { IconChevronDown } from "./icons.js";
 import { t } from "../lib/i18n.js";
-import { Options, activeOption, changed, labelText, nextId, normalize, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
+import { Options, activeOption, changed, labelText, nextId, normalize, steppedRow, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
 import type { OptionRow } from "./anchored_list.js";
 import { IconButton } from "./icon_button.js";
 import { classes } from "../lib/format.js";
@@ -38,8 +38,7 @@ function comboKeyHandler(list: Suggestions, shown: OptionRow[], pick: (row: Opti
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (!list.isOpen) return list.openAll(true);
-      const by = event.key === "ArrowDown" ? 1 : -1;
-      if (shown.length) list.setHighlight((at) => (at + by + shown.length) % shown.length);
+      if (shown.length) list.setHighlight((at) => steppedRow(event.key, at, shown.length));
     } else if (event.key === "Enter") {
       if (list.isOpen && list.highlight >= 0 && shown[list.highlight]) { event.preventDefault(); pick(shown[list.highlight]); }
       else list.setOpen(false);

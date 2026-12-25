@@ -5,7 +5,8 @@
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { sourceOf } from "../../shared/sources.js";
-import { folderName, sizeText } from "../../lib/format.js";
+import { sizeText } from "../../lib/format.js";
+import { gameNameAt } from "../../shared/game_names.js";
 
 export type LibraryEntry = Schema<"LibraryEntry">;
 export type LibraryById = Map<string, LibraryEntry>;
@@ -58,7 +59,7 @@ export function linkThumb(link: LinkLike | null | undefined, byId: LibraryById, 
 // Its name for people: the library entry's label (or prompt), the frame set's name and its project.
 export function linkLabel(link: LinkLike | null | undefined, byId: LibraryById): string {
   if (!link) return "";
-  if (link.kind === "frameset") return link.project ? `${link.ref} · ${folderName(link.project)}` : link.ref;
+  if (link.kind === "frameset") return link.project ? `${link.ref} · ${gameNameAt(link.project)}` : link.ref;
   const entry = byId.get(link.ref);
   return entry ? entry.label || entry.prompt || link.ref : link.ref;
 }

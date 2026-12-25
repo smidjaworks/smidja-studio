@@ -4,7 +4,7 @@
 
 import { useCommands } from "../lib/commands.js";
 import type { Command } from "../lib/commands.js";
-import { folderName } from "../lib/format.js";
+import { shownGameOf } from "./game_menu.js";
 import { t, tw, w } from "../lib/i18n.js";
 import { isPlace, navItems } from "../lib/route.js";
 import { openJobsPage } from "./jobs_page.js";
@@ -68,7 +68,7 @@ type ShellCommandsOptions = {
 export function useShellCommands({ core, actions, isDark, toggleDark, logDock, settingsDialog, blocked }: ShellCommandsOptions): void {
   const { studio, hasFolder } = core.projects;
   useCommands("places", placeCommands(core, actions));
-  useCommands(studio ? t("in {folder}", { folder: folderName(studio.game_folder) }) : t("game"),
+  useCommands(studio ? t("in {folder}", { folder: shownGameOf(core)?.label ?? "" }) : t("game"),
     hasFolder === true ? projectCommands(core, actions, blocked) : []);
   useCommands(t("app"), [
     { id: "open", label: t("open a folder…"), detail: t("a folder becomes a game"), run: () => actions.addProject("idea") },

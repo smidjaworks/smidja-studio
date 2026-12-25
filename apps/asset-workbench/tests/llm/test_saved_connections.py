@@ -364,3 +364,69 @@ def test_a_connection_added_and_used_writes_every_prompt(workbench):
     assert status == 200, removed
     assert [c["id"] for c in removed["llm_connections"]] == [deepseek["id"]]
     assert "local" not in removed["llm_tested"]
+
+
+def _custom(workbench, name, base_url, key=None):
+    """A Custom connection added through the route; it, as the settings answer shows it."""
+    body = {"name": name, "provider": "custom", "base_url": base_url, "model": "m", "key": key}
+    status, added = post_json(workbench.base, "/settings/llm-connections", body)
+    assert status == 200, added
+    return next(c for c in added["llm_connections"] if c["name"] == name)
+
+
+def test_a_custom_connections_key_is_its_addresss_alone(workbench):
+    one = _custom(workbench, "one", "https://one.example/v1", "sk-one")
+    other = _custom(workbench, "other", "https://other.example/v1")
+
+    assert (one["key_set"], other["key_set"]) == (True, False)
+    assert workbench.key_store.get("llm:custom@https://one.example/v1") == "sk-one"
+    shown = get_json(workbench.base, "/settings.json")
+    assert shown["keys_set"]["custom"] is True and "sk-one" not in str(shown)
+
+    # Moved to another address, the key does not follow.
+    status, moved = put_json(
+        workbench.base,
+        f"/settings/llm-connections/{one['id']}",
+        {"base_url": "https://elsewhere.example/v1"},
+    )
+    assert status == 200, moved
+    assert not any(c["key_set"] for c in moved["llm_connections"])
+
+
+def test_a_custom_key_goes_only_to_the_address_it_was_given_for(tmp_path):
+    service = SettingsService(tmp_path / "settings.json", InMemoryKeyStore())
+    service.update(
+        {
+            "llm_provider": "custom",
+            "llm_base_url": "https://one.example/v1",
+            "llm_model": "m",
+            "llm_api_key": "sk-one",
+        }
+    )
+    seen = {}
+    llm = LlmService(service, builder=lambda s: seen.update(s) or as_model(_OkCompleter(s)))
+
+    assert llm.test()["ok"] is True
+    assert seen["llm_api_key"] == "sk-one"
+    llm.test({"llm_base_url": "https://other.example/v1"})
+    assert seen["llm_base_url"] == "https://other.example/v1" and seen["llm_api_key"] == ""
+
+
+def test_a_custom_key_is_cleared_for_its_address_and_goes_with_its_last_connection(workbench):
+    first = "https://one.example/v1"
+    one = _custom(workbench, "one", first, "sk-one")
+    twin = _custom(workbench, "twin", first)
+    _custom(workbench, "other", "https://other.example/v1", "sk-other")
+
+    post_json(workbench.base, f"/settings/llm-connections/{one['id']}", {}, method="DELETE")
+    assert workbench.key_store.get(f"llm:custom@{first}") == "sk-one"  # its twin still uses it
+    post_json(workbench.base, f"/settings/llm-connections/{twin['id']}", {}, method="DELETE")
+    assert not workbench.key_store.get(f"llm:custom@{first}")
+
+    status, cleared = post_json(
+        workbench.base,
+        "/settings/clear-key",
+        {"provider": "custom", "base_url": "https://other.example/v1"},
+    )
+    assert status == 200, cleared
+    assert cleared["keys_set"]["custom"] is False

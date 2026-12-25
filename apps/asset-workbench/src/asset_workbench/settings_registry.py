@@ -15,13 +15,14 @@ A setting lives in one of two stores. ``file`` is ``settings.json`` in the
 workbench home. ``keyring`` is the OS credential vault (``keystore.py``), for a
 secret: it can be set and cleared but is never answered back, only whether one
 is held. A keyring setting may be scoped by a file setting -- the LLM key is
-kept once per provider, under the entry ``llm:<provider>``, and the ComfyUI key once per host
+kept once per provider, under the entry ``llm:<provider>`` (a Custom provider's once per address,
+``llm:custom@<base url>``), and the ComfyUI key once per host
 (``comfy:<host>``); one with no scope (the web search key) is one entry, its prefix or its key.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 from urllib.parse import urlsplit
@@ -114,6 +115,9 @@ class Setting:
     # field the settings answer reports which entries are held under (for a scope with choices,
     # each choice; for one typed freely, a host, only whether the value in force has one).
     scope: str | None = None
+    # The scope's value read from the settings, where the file setting alone does not name the
+    # entry (the LLM key of a provider at any address is that address's).
+    scoped_by: Callable[[Mapping[str, object]], str] | None = None
     entry_prefix: str | None = None
     held_as: str | None = None
     # On the settings page: which section, the row's words, its control, and whether the control
@@ -180,6 +184,12 @@ class Setting:
         with no scope: the one entry)."""
         name = self.entry_prefix or self.key
         return f"{name}:{scope_value}" if self.scope else name
+
+    def scope_in(self, settings: Mapping[str, object]) -> str | None:
+        """The value of its scope these settings are on; None for a secret with no scope."""
+        if self.scoped_by is not None:
+            return self.scoped_by(settings)
+        return str(settings[self.scope]) if self.scope else None
 
 
 # -- checks: each answers the value to keep, or says no with the code it always has.
@@ -396,12 +406,14 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("llm_provider", providers.DEFAULT_PROVIDER, provider, choices=providers.PROVIDERS.ids),
     Setting("llm_base_url", "http://127.0.0.1:11434/v1", url),
     Setting("llm_model", "", text),
-    # Kept once per provider (``llm:<provider>``): connections of one provider share it.
+    # Kept once per provider (``llm:<provider>``): connections of one provider share it; a
+    # Custom one's is kept per address (``llm:custom@<base url>``, providers.key_scope).
     Setting(
         "llm_api_key",
         check=text,
         store="keyring",
         scope="llm_provider",
+        scoped_by=lambda s: providers.key_scope(str(s["llm_provider"]), str(s["llm_base_url"])),
         entry_prefix="llm",
         held_as="keys_set",
     ),

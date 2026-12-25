@@ -119,3 +119,7 @@ export function sourceGroups(shown: ListedSet[], all: ListedSet[], sheets: Liste
   }
   return [...groups.values()].map((group) => withSheets(group, sheets));
 }
+
+// The sets shown in the order their layout draws them, which the cursor and the viewer walk.
+export const orderedSets = (layout: string, shown: ListedSet[], all: ListedSet[]): ListedSet[] =>
+  (layout === "source" ? sourceGroups(shown, all).flatMap((group) => group.sets) : shown);

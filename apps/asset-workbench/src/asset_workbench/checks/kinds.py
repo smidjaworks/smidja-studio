@@ -10,8 +10,9 @@ own health (kept in ``search_tested``). A check's id is its section's in setting
 Each is asked once as the server starts, when it has the model, key or address it needs; then:
 
 - ComfyUI every minute (it is on this computer, and asking costs nothing);
-- the LLM every 5 minutes when its provider needs no key (a local server), not again when
-  it does (a hosted provider: each check is a request that may be billed);
+- the LLM every 5 minutes when it is asked with no key (a local server), not again when its
+  provider needs one or a Custom connection was given one (a hosted provider: each check is a
+  request that may be billed);
 - the web search every 15 minutes for smidja-search (your own service), not again for
   Tavily (a hosted search on a key).
 
@@ -80,7 +81,12 @@ def _llm(settings: SettingsService, llm: LlmService) -> Iterator[Check]:
     """The saved connection in use, named by its provider and its name when that says more."""
     current = settings.get()
     provider = current["llm_provider"]
-    paid = providers.needs_key(provider)
+    needs_key = providers.needs_key(provider)
+
+    def has_key() -> bool:
+        return bool(settings.llm_key(provider, current["llm_base_url"]))
+
+    paid = needs_key or (providers.takes_key(provider) and has_key())
     label = providers.label_of(provider) or provider
     in_use = saved_connections.connection(current, current[saved_connections.CONNECTION_IN_USE])
     if in_use["name"] and in_use["name"] != label:
@@ -96,8 +102,7 @@ def _llm(settings: SettingsService, llm: LlmService) -> Iterator[Check]:
         return Outcome(False, f"{said}. {hint}" if hint else said, error)
 
     def is_set_up() -> bool:
-        has_key = not paid or bool(settings.secret("llm_api_key", provider))
-        return bool(current["llm_model"]) and has_key
+        return bool(current["llm_model"]) and (not needs_key or has_key())
 
     yield Check(
         "llm",

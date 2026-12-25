@@ -197,7 +197,8 @@ step and the library place of before are this one place.
     (`show.viewer.assets`, defaults `viewer_sections`); one with nothing to say is left out. *Make
     from this* is not one of the page's: the views, the bar and ⋯ are.
   - **recolour** (`picture_colours.tsx`, `?view=colours`): recolour's work (below) on the page, the picture changing as a
-    group is dragged. The bar: how many changed, *undo* (a drag is one step, `shared/colour_undo.ts`),
+    group is dragged. The bar: how many changed, *undo* (a drag is one step,
+    and so is a look worn, a join, a split; the groups come back with their moves, `shared/colour_undo.ts`),
     *hold to see before*, *save a copy*, which stays on the picture.
   - `GET /assets/picture/{id}/page.json` answers the picture, its `source`, `edits`, `sides`
     (`{side: {chosen, takes}}`), `others` and `moves` (`{move: clips}`, oldest first): what the history
@@ -912,7 +913,8 @@ step and the library place of before are this one place.
   *save kept* any more.
 - **Could not read**: when the counts cannot be read as the place opens, it is a `CouldNotLoad`
   (*the assets could not be read*, the reason, *try again*); a failed read once they are shown
-  is a toast (desktop look canvas 2026-12-04, A4).
+  is a toast (desktop look canvas 2026-12-04, A4), and the pictures shown stay. A search that
+  could not be read at all says the same in place of the tiles, never *Nothing here fits.*
 
 ## Match size
 

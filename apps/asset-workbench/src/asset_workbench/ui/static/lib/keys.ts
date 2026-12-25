@@ -7,7 +7,9 @@
 //
 // While the user is typing in a field a layer hears nothing, unless it asks: `typing: "escape"`
 // hears Escape (a dialog closes from inside its own search box), `typing: true` hears every key.
-// A key let go (`onUp`) reaches every layer, so a held key is never left down.
+// A tick box or a slider keeps only the keys that move it; the page has the rest.
+// A key let go (`onUp`) reaches every layer, so a held key is never left down; when the window
+// loses the focus the keys still down count as let go, since their keyup goes to another window.
 //
 // The stack is kept on `window`, so a build page served on its own (sprite-workbench's stages)
 // shares it with the app, and a dialog of this app covers a build page's keys too.
@@ -38,10 +40,23 @@ const KEYS: KeysRegistry = (() => {
   return window.__workbenchKeys;
 })();
 
-// Whether a key is going into a field rather than to the page.
+const ARROWS = ["arrowleft", "arrowright", "arrowup", "arrowdown"];
+
+// The inputs that take no text, and the keys each keeps for itself.
+const KEYS_OF_INPUT: Record<string, ReadonlyArray<string>> = {
+  range: [...ARROWS, "home", "end", "pageup", "pagedown"],
+  checkbox: [" "],
+  radio: [" ", ...ARROWS],
+};
+
+// Whether a key is going into a field rather than to the page. A click leaves a slider or a tick
+// box focused, so only its own keys are its; any other event there (a paste) is the page's.
 export function isTyping(event: Event): boolean {
   const target = event.target as HTMLElement | null;
-  return !!target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || !!target.isContentEditable);
+  if (!target) return false;
+  const own = target.tagName === "INPUT" ? KEYS_OF_INPUT[(target as HTMLInputElement).type] : undefined;
+  if (own) return own.includes(keyName(event as KeyboardEvent));
+  return /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || !!target.isContentEditable;
 }
 
 // Whether a key was pressed on a button or a link, which take space and Enter for themselves.
@@ -50,7 +65,12 @@ export const isOnControl = (event: KeyboardEvent): boolean =>
 
 const keyName = (event: KeyboardEvent): string => (event.key || "").toLowerCase();
 
+// The keys down now, each with the event that pressed it.
+const DOWN = new Map<string, KeyboardEvent>();
+const downName = (event: KeyboardEvent): string => event.code || keyName(event);
+
 function handleKeyDown(event: KeyboardEvent): void {
+  DOWN.set(downName(event), event);
   const isInField = isTyping(event);
   const key = keyName(event);
   for (let i = KEYS.layers.length - 1; i >= 0; i--) {
@@ -63,6 +83,17 @@ function handleKeyDown(event: KeyboardEvent): void {
 }
 
 function handleKeyUp(event: KeyboardEvent): void {
+  DOWN.delete(downName(event));
+  letGo(event);
+}
+
+function letGoOfAll(): void {
+  const held = [...DOWN.values()];
+  DOWN.clear();
+  held.forEach(letGo);
+}
+
+function letGo(event: KeyboardEvent): void {
   const key = keyName(event);
   for (const layer of [...KEYS.layers]) {
     const now = layer.latest.current;
@@ -75,6 +106,7 @@ function listen(): void {
   KEYS.isListening = true;
   window.addEventListener("keydown", handleKeyDown);
   window.addEventListener("keyup", handleKeyUp);
+  window.addEventListener("blur", letGoOfAll);
 }
 
 function place(layer: Layer): void {
@@ -91,7 +123,7 @@ function remove(layer: Layer): void {
 // `handler(event, key)`, key lowercased ("escape", "arrowleft", "z"); return true when taken.
 // The newest handler and options are always the ones used, so fresh closures are fine.
 // Options: `modal`, `typing` (false, "escape" or true), `active` (false sets the layer aside),
-// `onUp(event, key)` for a key let go.
+// `onUp(event, key)` for a key let go (the event that pressed it, when the window lost the focus).
 export function useKeys(handler: KeyHandler, { modal = false, typing = false, active = true, onUp = null }: KeysOptions = {}): void {
   const latest = useLatest<LayerState>({ handler, modal, typing, active, onUp });
   // Numbered while drawing, which goes parent first, so a dialog sits under the keys of what it holds.

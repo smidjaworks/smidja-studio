@@ -115,6 +115,12 @@ def test_a_cut_off_run_is_still_going_and_can_be_stopped_or_resumed(bare_workben
     # Both have a tab: the one cut off is a run on its way, not one that ended.
     expect(page.locator(".rc-tabs .run-tab", has_text="a fox")).to_contain_text("cut off")
 
+    # A run that waits its turn has a ring that turns; one with a step done stands at how far it is.
+    turning = "el => getComputedStyle(el).animationName"
+    waiting = runs.locator(".list-row", has_text="a deer")
+    assert waiting.locator(".icon-ring").evaluate(turning) == "jspin"
+    assert cut_off.locator(".icon-ring").evaluate(turning) == "none"
+
     # The run waiting behind it is taken off the line.
     runs.locator(".list-row", has_text="a deer").get_by_role("button", name="stop the run").click()
     eventually(lambda: _states(bare_workbench)["rr-next"] == "stopped")

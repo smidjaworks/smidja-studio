@@ -19,7 +19,8 @@ import { entrySize, linkLabel, linkThumb, markLibrary, useLibrary } from "./port
 import type { LibraryEntry } from "./portrait.js";
 import { assetKindWord, fromKey, keyOf, sourceOf } from "../../shared/sources.js";
 import { Thumb } from "../../shared/thumb.js";
-import { folderName, joined } from "../../lib/format.js";
+import { joined } from "../../lib/format.js";
+import { gameNameAt } from "../../shared/game_names.js";
 import { Field } from "./fields.js";
 import { t } from "../../lib/i18n.js";
 import { IconButton } from "../../ui/icon_button.js";
@@ -216,7 +217,7 @@ type PortraitCaptionProps = { value: FieldLink; look: LinkLook; actions: Compone
 function PortraitCaption({ value, look, actions, onChoose, onClear }: PortraitCaptionProps): JSX.Element {
   const { entry, isGone } = look;
   const where = isGone ? t("choose another, or clear it")
-    : value.kind === "frameset" ? t("frame set in {project} · shows its first frame", { project: folderName(value.project) })
+    : value.kind === "frameset" ? t("frame set in {project} · shows its first frame", { project: gameNameAt(value.project) })
     : joined(t("assets"), entry && assetKindWord(entry.kind), entrySize(entry));
   return (
     <>

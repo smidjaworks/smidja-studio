@@ -11,8 +11,9 @@ from workbench_fs import current
 
 from .... import sources
 from ....services import game_relocate
+from ....services.registry import Registry
 from ....studio import Studio
-from ....web.deps import get_studio
+from ....web.deps import get_registry, get_studio
 from ....web.wire import IdBody
 from ...catalog.catalog_links import game_snapshot, links_into
 
@@ -33,15 +34,15 @@ class SourceBody(BaseModel):
         return value
 
 
-def listing(studio: Studio) -> dict:
-    """``{main, sources}``: the game's folder with how many sets were built there, then each
+def listing(studio: Studio, registry: Registry) -> dict:
+    """``{main, sources}``: the game's folder, named as the game is, with how many sets were built there, then each
     footage folder with the sets it brings (a folder of frames is one set) and how many catalog
     links name one of them."""
     sets = studio.sets()
     catalog = game_snapshot(studio.folder)
     return {
         "main": {
-            "label": studio.folder.name or str(studio.folder),
+            "label": registry.name_of(studio),
             "path": str(studio.folder),
             "sets": sum(1 for s in sets if not s.get("source")),
         },
@@ -62,12 +63,18 @@ def listing(studio: Studio) -> dict:
 
 
 @router.get(".json")
-def list_sources(studio: Studio = Depends(get_studio)) -> dict:
-    return listing(studio)
+def list_sources(
+    studio: Studio = Depends(get_studio), registry: Registry = Depends(get_registry)
+) -> dict:
+    return listing(studio, registry)
 
 
 @router.post("/add")
-def add(body: SourceBody, studio: Studio = Depends(get_studio)) -> dict:
+def add(
+    body: SourceBody,
+    studio: Studio = Depends(get_studio),
+    registry: Registry = Depends(get_registry),
+) -> dict:
     """Read frames from a folder too; it opens as a set named after it. Nothing is copied."""
     row = sources.add(
         studio.folder,
@@ -75,11 +82,15 @@ def add(body: SourceBody, studio: Studio = Depends(get_studio)) -> dict:
         label=body.label,
         output_root=current().typed(body.output_root) if body.output_root else None,
     )
-    return {"source": row, **listing(studio)}
+    return {"source": row, **listing(studio, registry)}
 
 
 @router.post("/remove")
-def remove(body: IdBody, studio: Studio = Depends(get_studio)) -> dict:
+def remove(
+    body: IdBody,
+    studio: Studio = Depends(get_studio),
+    registry: Registry = Depends(get_registry),
+) -> dict:
     """Stop reading a footage folder; its frames and what was built from them stay on disk."""
     gone = sources.remove(studio.folder, body.id)
     studio.forget_bench(Path(gone["path"]).name)
@@ -89,7 +100,7 @@ def remove(body: IdBody, studio: Studio = Depends(get_studio)) -> dict:
         left = studio.sets()
         studio.active_set = left[0]["name"] if left else None
         studio.active_sheet = None
-    return {"removed": gone, **listing(studio)}
+    return {"removed": gone, **listing(studio, registry)}
 
 
 class RelocateSourceBody(BaseModel):
@@ -98,7 +109,11 @@ class RelocateSourceBody(BaseModel):
 
 
 @router.post("/relocate")
-def relocate(body: RelocateSourceBody, studio: Studio = Depends(get_studio)) -> dict[str, object]:
+def relocate(
+    body: RelocateSourceBody,
+    studio: Studio = Depends(get_studio),
+    registry: Registry = Depends(get_registry),
+) -> dict[str, object]:
     """Read a footage folder from where it is now; every path kept under its old place follows."""
     moved = game_relocate.relocate_source(studio, body.id, body.path)
-    return {**moved, **listing(studio)}
+    return {**moved, **listing(studio, registry)}

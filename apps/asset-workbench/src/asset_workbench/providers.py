@@ -1,7 +1,8 @@
 """The LLM providers the picker offers, each a preset over the client of the API it speaks.
 
 The list is data, ``providers.json`` beside this module, in dropdown order: each provider's id,
-label, API, base URL, default model and whether a key is wanted, and which one is the default.
+label, API, base URL, default model and whether a key is wanted (``needs_key``) or may be given
+(``takes_key``), and which one is the default.
 A provider speaks OpenAI's ``/v1/chat/completions`` (``api`` left out: every local server and most
 hosted ones copy it) or Anthropic's messages (``"api": "anthropic"``);
 ``services/llm_models.py`` builds the client each wants. The base URLs and default models are starting points the user
@@ -48,6 +49,18 @@ def api_of(provider: str) -> Api:
 
 def needs_key(provider: str) -> bool:
     return provider in PROVIDERS and PROVIDERS.get(provider).needs_key
+
+
+def takes_key(provider: str) -> bool:
+    """Whether a provider that needs no key may be given one: its addresses are the person's own."""
+    return provider in PROVIDERS and PROVIDERS.get(provider).takes_key
+
+
+def key_scope(provider: str, base_url: str) -> str:
+    """What a provider's key is kept under (``llm:<scope>`` in the keyring): the provider, whose
+    connections share it; for one of any address (``takes_key``) the address too, since each is
+    another service, and a key given for one must not go to the next."""
+    return f"{provider}@{base_url.rstrip('/')}" if takes_key(provider) else provider
 
 
 def base_url_of(provider: str) -> str:

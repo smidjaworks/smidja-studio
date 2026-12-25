@@ -6,7 +6,7 @@ post:
     Adds a connection to `Settings.llm_connections`, not in use until `POST
     /settings/llm-connections/{connection_id}/use`. A key sent goes to the OS keyring for its
     provider, as `POST /settings` keeps `llm_api_key`: connections of one provider share its
-    key. Refused with `settings.name_empty` for a blank name, `settings.provider_unknown`, and
+    key, and a Custom one's is kept for its address. Refused with `settings.name_empty` for a blank name, `settings.provider_unknown`, and
     `settings.url_empty` or `settings.url_scheme` for a base URL that is not one.
   operationId: addLlmConnection
   requestBody:

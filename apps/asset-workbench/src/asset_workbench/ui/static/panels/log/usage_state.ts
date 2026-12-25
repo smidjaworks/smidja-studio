@@ -4,7 +4,7 @@
 import { useBanner } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
 import { useAnswer } from "../../lib/hooks.js";
-import { folderName } from "../../lib/format.js";
+import { gameNameAt } from "../../shared/game_names.js";
 import { t } from "../../lib/i18n.js";
 import { isoDay } from "../../ui/activity.js";
 import type { ActivityDay, KindTotal } from "../../ui/activity.js";
@@ -19,10 +19,10 @@ const BEFORE_KEPT: Partial<Record<UsageBy, () => string>> = {
   use: () => t("kept before uses were"),
 };
 
-// How a group's rows are named: a project by its folder, an empty key by when it was counted.
+// How a group's rows are named: a project by its game's name, an empty key by when it was counted.
 export function keyName(by: UsageBy, key: string): string {
   if (!key) return (BEFORE_KEPT[by] || (() => t("unknown")))();
-  return by === "project" ? folderName(key) : key;
+  return by === "project" ? gameNameAt(key) : key;
 }
 
 // The tokens over `days` (or the one `day` picked on the calendar), grouped `by`, for one project

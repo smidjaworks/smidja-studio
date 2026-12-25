@@ -78,6 +78,9 @@ class ClearKeyBody(BaseModel):
         "llm_api_key"
     )
     provider: str = ""
+    # At which address, for a provider whose key is kept by address (Custom); left out, the one
+    # it is asked at now.
+    base_url: str = ""
 
 
 # The settings as the page sees them (services/settings_answer.py).
@@ -116,8 +119,9 @@ def clear_key(
             "provider must be one of {allowed}",
             allowed=", ".join(providers.PROVIDERS.ids()),
         )
-    settings.forget("llm_api_key", body.provider)
-    models.forget_test(body.provider)
+    base_url = body.base_url or models.base_url(body.provider)
+    settings.forget("llm_api_key", providers.key_scope(body.provider, base_url))
+    models.forget_test(body.provider, base_url)
     return _payload(settings)
 
 

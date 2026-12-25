@@ -6,6 +6,7 @@ import re
 
 import pytest
 from conftest import open_game, post_json, problems_beyond_no_project
+from export.test_godot_sync import _godot
 from playwright.sync_api import expect
 
 from e2e.conftest import choose_pipeline, open_assets, open_stage, open_tab, step
@@ -63,24 +64,6 @@ def test_a_leading_angle_lists_actions_only_and_runs_one(built, page):
 
     # The set bar's own mirrored-copy sheet opens, as its menu would have opened it.
     expect(page.get_by_role("dialog", name=re.compile("mirror"))).to_be_visible()
-
-
-def test_a_godot_games_actions_are_headed_by_the_game_and_not_its_work_folder(
-    bare_workbench, page, tmp_path
-):
-    project = tmp_path / "fox-quest"
-    project.mkdir()
-    (project / "project.godot").write_text("config_version=5\n", encoding="utf-8")
-    entry = post_json(bare_workbench.base, "/projects/add", {"path": str(project)})[1]
-    open_game(bare_workbench, entry["id"])
-    page.goto(f"{bare_workbench.base}/#/assets")
-    expect(page.locator(".place-assets.on")).to_be_visible()
-
-    page.keyboard.press("Control+k")
-    box = palette(page)
-    box.get_by_label("search everything").fill(">show history")
-
-    expect(box.locator(".cmdk-head").first).to_have_text("in fox-quest")
 
 
 # With no project open, /state.json answers 409; that alone is allowed.
@@ -141,3 +124,18 @@ def test_a_prompt_hit_opens_the_prompts_place_on_that_prompt(workbench, page):
     expect(page.locator(".pitem[aria-selected='true'], .pitem.selected")).to_contain_text(
         "night wolf"
     )
+
+
+def test_a_godot_games_actions_stand_under_its_own_name(bare_workbench, page, tmp_path):
+    folder = _godot(tmp_path, "knight-quest")
+    entry = post_json(bare_workbench.base, "/projects/add", {"path": str(folder)})[1]
+    open_game(bare_workbench, entry["id"])
+    choose_pipeline(bare_workbench)
+    open_assets(page, bare_workbench)
+
+    page.keyboard.press("Control+k")
+    box = palette(page)
+    box.get_by_label("search everything").fill(">")
+    heads = box.locator(".cmdk-head")
+    expect(heads.filter(has_text="in knight-quest")).to_have_count(1)
+    expect(heads.filter(has_text="smidja")).to_have_count(0)

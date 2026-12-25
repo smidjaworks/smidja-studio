@@ -21,7 +21,7 @@ type ModelWhy = "no_key" | "failed" | "untested" | "";
 export type ModelReady = { ok: boolean | null; why: ModelWhy; provider: string; model: string };
 
 const UNKNOWN: ModelReady = { ok: null, why: "", provider: "", model: "" };
-const sameUrl = (one: string, other: string): boolean => one.trim().replace(/\/+$/, "") === other.trim().replace(/\/+$/, "");
+export const sameUrl = (one: string, other: string): boolean => one.trim().replace(/\/+$/, "") === other.trim().replace(/\/+$/, "");
 
 // What the settings say of their model.
 function modelReadyOf(settings: Settings | null): ModelReady {

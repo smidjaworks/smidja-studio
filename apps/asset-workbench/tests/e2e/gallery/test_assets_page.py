@@ -113,6 +113,22 @@ def test_typing_offers_keys_then_values_with_their_counts(workbench, page):
     expect(page.locator(".gallery-tile")).to_have_count(3)
 
 
+def test_the_up_arrow_reaches_the_last_suggestion_first(workbench, page):
+    rendered(workbench)
+    open_assets(page, workbench)
+    search = page.get_by_role("combobox", name="search the assets")
+    search.click()
+    search.press("ArrowDown")  # opens the list, with nothing lit
+    offers = page.get_by_role("option")
+    expect(offers.nth(1)).to_be_visible()
+    expect(page.locator(".dd-opt.dd-hi")).to_have_count(0)
+
+    search.press("ArrowUp")
+    expect(offers.last).to_have_class(re.compile(r"\bdd-hi\b"))
+    search.press("ArrowDown")
+    expect(offers.first).to_have_class(re.compile(r"\bdd-hi\b"))
+
+
 def test_the_filters_panel_adds_terms_and_counts_them(workbench, page):
     ids = rendered(workbench)
     _marked(page, workbench, ids[:1], starred=True)

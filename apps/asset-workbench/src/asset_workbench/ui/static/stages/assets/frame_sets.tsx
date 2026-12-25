@@ -25,7 +25,7 @@ import { useAnswer } from "../../lib/hooks.js";
 import { CouldNotLoad, EmptyState, Loading, NoMatch } from "../../ui/empty.js";
 import { toggled } from "../../lib/collections.js";
 import { RemoveSelected, SelectionBar } from "../../shared/selection_bar.js";
-import { filterTest, keyOf, listedSets, listedSheets, matchingSets, removable, sourceGroups } from "./frame_sets_model.js";
+import { filterTest, keyOf, listedSets, listedSheets, matchingSets, orderedSets, removable, sourceGroups } from "./frame_sets_model.js";
 import type { ListedSet, ListedSheet, OpenedSet, RemovableSet, SetToRemove, SourceGroup } from "./frame_sets_model.js";
 import { usePref } from "../../lib/prefs.js";
 import { SetTile, SetTools, SheetTile } from "./frame_sets_parts.js";
@@ -87,7 +87,7 @@ function useFrameSets() {
   const matched = matchingSets(all, query);
   const shown = matched.filter(filterTest(filter));
   return {
-    overview, failed: asked.error, load, projects, narrowed, all, matched, shown,
+    overview, failed: asked.error, load, projects, narrowed, all, matched, shown, ordered: orderedSets(layout, shown, all),
     filter, setFilter, query, setQuery, sort, setSort, tiles, setTiles, layout, setLayout,
     focus, setFocus, selected, setSelected, removing, setRemoving, viewing, setViewing, mirroring, setMirroring,
     assigning, setAssigning, renaming, setRenaming, belonging, setBelonging, characters: charactersOf(projects),
@@ -132,7 +132,7 @@ function useSetDialogs(state: FrameSetsState, onChanged: () => void) {
 // Which sets are chosen and shown: open one, show it in the viewer, select it, ask to remove, and
 // step the viewer.
 function useSetSelection(state: FrameSetsState, onOpenSet: FrameSetsPlaceProps["onOpenSet"]) {
-  const { shown, viewing, setViewing, setSelected, setRemoving } = state;
+  const { ordered, viewing, setViewing, setSelected, setRemoving } = state;
   const ask = (list: RemovableSet[]): void => { if (removable(list).length) setRemoving(removable(list)); };
   const open = (set: RemovableSet): void => onOpenSet({ project_path: set.project_path, set: set.name });
   // A sheet opens on the sheet place, with the set it is packed from.
@@ -141,8 +141,8 @@ function useSetSelection(state: FrameSetsState, onOpenSet: FrameSetsPlaceProps["
   const toggle = (set: ListedSet): void => setSelected((before) => toggled(before, keyOf(set)));
   // The viewer's [ and ] go to the set before or after it, in the order the grid shows.
   const step = (delta: number): void => {
-    const at = shown.findIndex((set) => keyOf(set) === viewing);
-    const next = shown[at + delta];
+    const at = ordered.findIndex((set) => keyOf(set) === viewing);
+    const next = ordered[at + delta];
     if (next) setViewing(keyOf(next));
   };
   return { ask, open, openSheet, show, toggle, step };
@@ -157,14 +157,15 @@ type SetActions = ReturnType<typeof useSetActions>;
 
 // The keyboard cursor (lib/gridcursor.js), as in the library. Delete takes the selection when
 // there is one, else the tile under the cursor, else the set opened in place. Read from a
-// ref set each render, since the listener is put back only after the next paint.
+// ref set each render, since the listener is put back only after the next paint. The tree by
+// character draws no cursor, so there only Escape is heard.
 function useFrameSetKeys(state: FrameSetsState, chosen: ListedSet[], focused: ListedSet | null, isViewing: boolean, actions: SetActions) {
-  const { shown, tiles, setTiles, setSelected, setFocus } = state;
+  const { ordered, tiles, setTiles, setSelected, setFocus } = state;
   const chosenNow = useRef<ListedSet[]>([]);
   chosenNow.current = chosen.length ? chosen : focused ? [focused] : [];
-  const under = (at: number | null): ListedSet | null => (at === null ? null : shown[at]);
+  const under = (at: number | null): ListedSet | null => (at === null ? null : ordered[at]);
   return useGridCursor({
-    count: shown.length, active: state.overview !== null && state.removing === null && !isViewing,
+    count: state.layout === "character" ? 0 : ordered.length, active: state.overview !== null && state.removing === null && !isViewing,
     // Escape closes the set opened in place first, then clears the selection.
     onEscape: () => (state.focus !== null ? setFocus(null) : setSelected(new Set())), scope: "framesets",
     on: {
@@ -202,7 +203,7 @@ type SetGridProps = {
 
 // The tiles, or why there are none, with the key hints under them.
 function SetGrid({ state, actions, cursor, gridRef, bulkBar }: SetGridProps): JSX.Element {
-  const { all, shown, query, focus, setFocus, selected } = state;
+  const { all, shown, ordered, query, focus, setFocus, selected } = state;
   // Before the empty branch: a hook is called on every render. The first tile tells a grid that
   // shows other sets (a group of its own when by source) from the one measured.
   const columns = useColumns(gridRef, `${state.layout} ${state.tiles} ${shown.length} ${shown.length ? keyOf(shown[0]) : ""}`);
@@ -213,7 +214,7 @@ function SetGrid({ state, actions, cursor, gridRef, bulkBar }: SetGridProps): JS
         clear={t("clear filters, show all {n}", { n: all.length })} onClear={() => { state.setQuery(""); state.setFilter("all"); }}>{t("The search and the filter above hide every set.")}</NoMatch>}</>;
   }
   const tile = (set: ListedSet) => {
-    const at = shown.indexOf(set);
+    const at = ordered.indexOf(set);
     return <SetTile key={keyOf(set)} set={set} at={at} isCursor={at === cursor}
       isFocus={focus === keyOf(set)} isSelected={selected.has(keyOf(set))}
       onFocus={() => setFocus(focus === keyOf(set) ? null : keyOf(set))}
@@ -224,7 +225,8 @@ function SetGrid({ state, actions, cursor, gridRef, bulkBar }: SetGridProps): JS
   const band = opened && <SetBand key={keyOf(opened)} set={opened} onOpen={actions.open} onShow={actions.show}
     onRename={(set) => state.setRenaming(set)} onRemove={actions.ask} onClose={() => setFocus(null)} />;
   const laid = (sets: ListedSet[]) => withBand(sets, opened && sets.includes(opened) ? opened : null, columns, tile, band || null);
-  if (state.layout === "character") return <><SetsTree state={state} actions={actions} /><KeyHints scope="framesets" dock={bulkBar} /></>;
+  if (state.layout === "character") return <><SetsTree state={state} actions={actions} />
+    {bulkBar && <KeyHints scope="framesets" only={["clear"]} dock={bulkBar} />}</>;
   return (
     <>
       {state.layout === "source"
