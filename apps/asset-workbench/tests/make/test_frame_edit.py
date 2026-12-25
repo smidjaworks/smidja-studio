@@ -6,10 +6,10 @@ import json
 from pathlib import Path
 
 import pytest
-from conftest import capture_comfy, get_json, post_json, render
+from conftest import capture_comfy, get_json, post_json, render, until
 from PIL import Image
 
-from make.test_render_queue import _ended
+from make.test_render_queue import _ended, _entry, cut_off_at
 from make.test_source_images import _img2img
 
 
@@ -546,3 +546,67 @@ def test_a_resumed_edit_makes_only_the_rest_and_answers_with_what_it_had_made_to
     # The activity log counts what this turn made, not what the turn before the restart did.
     (rendered,) = get_json(workbench.base, "/events.json")["events"][: -events or None]
     assert rendered["kind"] == "rendered" and rendered["image_ids"] == made[1:]
+
+
+def _resumed_edit(workbench, ref, **body):
+    """An edit of two frames cut off at its second image and resumed: its images, as held."""
+    cut_off_at(workbench, 2)
+    asked = {"workflow": ref, "set": "deer-walk", "frames": [0, 1], "instruction": "x", **body}
+    _, data = post_json(workbench.base, "/renders", {"kind": "edit", "body": asked})
+    id = data["render"]["id"]
+    until(lambda: _entry(workbench, id)["state"] == "interrupted")
+    post_json(workbench.base, "/renders/resume", {})
+    done = _ended(workbench, id)
+    assert done["state"] == "done", done
+    images = {i["id"]: i for i in get_json(workbench.base, "/generate/images.json")["images"]}
+    return [images[i] for i in done["result"]["run_image_ids"]]
+
+
+def test_a_resumed_edit_links_the_frames_made_before_the_cut_to_their_set(workbench, tmp_path):
+    _set(workbench, count=2)
+
+    edits = _resumed_edit(workbench, _img2img(workbench, tmp_path))
+
+    assert len(edits) > 1
+    for edit in edits:
+        item = get_json(workbench.base, f"/lineage.json?kind=render&id={edit['id']}")["item"]
+        assert [p["role"] for p in item["parents"]] == ["edited from"], edit
+
+
+def test_random_seeds_stay_the_same_for_every_frame_of_a_resumed_edit(workbench, tmp_path):
+    _set(workbench, count=2)
+    ref = _img2img(workbench, tmp_path)
+
+    edits = _resumed_edit(workbench, ref, seeds=3, seed_strategy="random")
+
+    seeds = {frame: [e["seed"] for e in edits if e["edit"]["frame"] == frame] for frame in (0, 1)}
+    assert len(set(seeds[0])) == 3 and seeds[1] == seeds[0]
+
+
+def test_an_edit_retried_draws_the_random_seed_that_failed_again(workbench, tmp_path):
+    _set(workbench, count=2)
+    ref = _img2img(workbench, tmp_path)
+    capture_comfy(workbench, fail={4})
+    first = _edit(
+        workbench,
+        workflow=ref,
+        set="deer-walk",
+        frames=[0, 1],
+        instruction="x",
+        seeds=2,
+        seed_strategy="random",
+    )
+    lost = [i["seed"] for i in first["items"] if i["status"] == "failed"]
+    assert len(lost) == 1
+    capture_comfy(workbench)
+
+    status, again = post_json(workbench.base, "/agent/tools/retry_render", {"job_id": first["id"]})
+
+    assert status == 200, again
+    (entry,) = [
+        e
+        for e in get_json(workbench.base, "/renders")["entries"]
+        if e["kind"] == "edit" and e["id"] != first["id"]
+    ]
+    done = _ended(workbench, entry["id"])
+    assert [i["seed"] for i in done["items"]] == lost

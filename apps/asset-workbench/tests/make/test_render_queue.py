@@ -146,6 +146,21 @@ class _StillMaking(FakeComfyClient):
         return True
 
 
+def cut_off_at(workbench, number: int) -> None:
+    """ComfyUI stops answering, once, while it makes the ``number``-th image it is asked for: the
+    render is held with the images before it made."""
+    from comfy_batch import Unreachable
+
+    died = []
+
+    def die_once(n):
+        if n == number and not died:
+            died.append(n)
+            raise Unreachable("ComfyUI at http://fake:8188 stopped answering")
+
+    capture_comfy(workbench, on_wait=die_once)
+
+
 def test_comfyui_stopping_answering_holds_the_render_and_resume_picks_up_the_image_it_was_on(
     workbench,
 ):

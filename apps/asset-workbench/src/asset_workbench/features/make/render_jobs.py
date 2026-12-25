@@ -466,12 +466,20 @@ def _apply(job: Job, at: int, event: Event) -> None:
 _KEPT = ("queued", "submitted", "done", "failed", "aborted", "skipped")
 
 
-def track(job: Job, keep: Callable[..., None] | None = None) -> Callable[[dict[str, object]], None]:
+def track(
+    job: Job,
+    keep: Callable[..., None] | None = None,
+    finish: Callable[[str], None] | None = None,
+) -> Callable[[dict[str, object]], None]:
     """Feed a render's events into the job the page is watching, one item per image, and
-    tell ``keep`` (the queue) whenever an image starts or ends."""
+    tell ``keep`` (the queue) whenever an image starts or ends. ``finish`` is what is still done
+    to each image made, before it counts as done: a render cut off after it leaves none half done."""
 
     def on_event(event: dict) -> None:
         at = event["index"]
+        if finish is not None and event["event"] == "done":
+            for image_id in event.get("image_ids") or []:
+                finish(image_id)
         _apply(job, at, event)
         if keep is not None and event["event"] in _KEPT:
             keep(items=job.items())
@@ -734,11 +742,12 @@ class RenderJobs:
                 ],
                 sweep=body.sweep,
                 on_progress=lambda done, total: job.counts(done, total),
-                on_event=track(job, keep),
+                on_event=track(
+                    job, keep, self._snapping(body.snap, still_asked(prompts, body.backdrop))
+                ),
                 should_stop=job.should_stop,
                 gate=job.gate,
             )
-            self._snap(body.snap, result["run_image_ids"], still_asked(prompts, body.backdrop))
             result = {**result, "last_run": studio.generate.note_job(entry_id)}
             if result.get("stopped") or result.get("aborted") or result.get("not_rendered"):
                 studio.generate.note_unfinished(job.items())
@@ -970,6 +979,17 @@ class RenderJobs:
                 ]
             )
             keep(items=job.items())
+            snap = self._snapping(
+                prepared["colors"], still_asked([body.instruction], body.backdrop)
+            )
+
+            def finish(image_id: str) -> None:
+                if snap is not None:
+                    snap(image_id)
+                if body.set is not None:
+                    # Pictures are linked as they are held (`source_renders`); frames of a set here.
+                    self._link_edit(body.set, image_id)
+
             result = studio.generate.retry(
                 client,
                 workflow_path=workflow_path,
@@ -980,16 +1000,12 @@ class RenderJobs:
                 prompt_overrides=prompt_overrides,
                 source_renders=prepared.get("source_renders"),
                 on_progress=lambda done, total: job.counts(done, total),
-                on_event=track(job, keep),
+                on_event=track(job, keep, finish),
                 should_stop=job.should_stop,
                 gate=job.gate,
                 merge=False,
             )
             made = result["run_image_ids"]
-            self._snap(prepared["colors"], made, still_asked([body.instruction], body.backdrop))
-            if body.set is not None:
-                # Pictures are linked as they are held (`source_renders`); frames of a set here.
-                self._link_edits(body.set, made)
             self._record(made, items[0]["seed"], plan["workflow"])
             pictured = self._picture_of(body.portrait_of, made)
             if pictured is not None:
@@ -1026,16 +1042,15 @@ class RenderJobs:
             repo.add_references(character_id, [link])
         return {"character_id": character_id, "picture": link, "portrait": portrait}
 
-    def _link_edits(self, name: str, image_ids: list[str]) -> None:
-        """Each edit in the history as made from the frame set (its ``edit`` says which frame)."""
+    def _link_edit(self, name: str, image_id: str) -> None:
+        """An edit in the history as made from the frame set (its ``edit`` says which frame)."""
         studio = self.studio
         parent = {**studio.set_node(name), "role": "edited from"}
-        for image_id in image_ids:
-            try:
-                child = studio.generate.history_node(studio.generate.image(image_id))
-            except KeyError:
-                continue  # dropped from the index since; the history has nothing to link
-            lineage.link(studio.folder, child, [parent], op="edit")
+        try:
+            child = studio.generate.history_node(studio.generate.image(image_id))
+        except KeyError:
+            return  # dropped from the index since; the history has nothing to link
+        lineage.link(studio.folder, child, [parent], op="edit")
 
     def _frame_renders(self, name: str | None) -> list[str | None]:
         """The render each frame of set ``name`` was made from, by frame (None for one from no
@@ -1081,18 +1096,21 @@ class RenderJobs:
                 Rendered(count=len(image_ids), seed=seed, workflow=workflow, image_ids=image_ids)
             )
 
-    def _snap(
-        self, colors: list[str] | None, image_ids: list[str], backdrop: str | None = None
-    ) -> None:
-        """Move the pictures a render made to the palette, when it asked for that; the background
-        asked for stays the colour it is."""
+    def _snapping(
+        self, colors: list[str] | None, backdrop: str | None
+    ) -> Callable[[str], None] | None:
+        """What moves a picture the render made to the palette, when it asked for that; the
+        background asked for stays the colour it is."""
         if not colors:
-            return
-        colors = snap_colours(colors, backdrop)
-        for image_id in image_ids:
+            return None
+        palette = snap_colours(colors, backdrop)
+
+        def snap(image_id: str) -> None:
             image = self.studio.generate.image(image_id)
             if image.get("media", "image") == "image":
-                snap_file(Path(image["file"]), colors)
+                snap_file(Path(image["file"]), palette)
+
+        return snap
 
     def _run_items(self, entry_id: str, prepared: dict, keep) -> dict:
         """Render ``items`` one image at a time, each under the prompt it belongs to.
@@ -1133,6 +1151,7 @@ class RenderJobs:
             is_apart = bool(plan.get("apart"))
             tab = plan.get("tab")
             filed = {} if not is_apart else {"tab": tab} if tab else {"prompt_index": None}
+            backdrop = still_asked([i["prompt"] for i in items], plan.get("backdrop"))
             result = studio.generate.retry(
                 client,
                 workflow_path=workflow_path,
@@ -1155,13 +1174,11 @@ class RenderJobs:
                 source_renders=made_from,
                 sweep=plan.get("sweep"),
                 on_progress=lambda done, total: job.counts(done, total),
-                on_event=track(job, keep),
+                on_event=track(job, keep, self._snapping(plan.get("snap"), backdrop)),
                 should_stop=job.should_stop,
                 gate=job.gate,
                 merge=not is_apart,
             )
-            backdrop = still_asked([i["prompt"] for i in items], plan.get("backdrop"))
-            self._snap(plan.get("snap"), result["run_image_ids"], backdrop)
             if not is_apart:
                 result = {**result, "last_run": studio.generate.note_job(entry_id)}
             self._record(result["run_image_ids"], items[0]["seed"], workflow)
@@ -1372,10 +1389,12 @@ def _edit_size(size: str | None, first: Path, max_side: int | None = None) -> st
 
 def _edit_seeds(body: EditBody) -> list[int]:
     """The seeds every picture of an edit is rendered with: from the first, each the next, or
-    each a random one (``seed_strategy``)."""
+    each a random one (``seed_strategy``). The random ones are drawn from the first, so the first
+    alone gives them all back when the edit is resumed or asked again (``rest_of_edit``)."""
     base = body.seed if body.seed is not None else secrets.randbelow(SEED_LIMIT - body.seeds)
     if body.seed_strategy == "random":
-        return [base, *(secrets.randbelow(SEED_LIMIT) for _ in range(body.seeds - 1))]
+        drawn = random.Random(base)
+        return [base, *(drawn.randrange(SEED_LIMIT) for _ in range(body.seeds - 1))]
     return [base + k for k in range(body.seeds)]
 
 

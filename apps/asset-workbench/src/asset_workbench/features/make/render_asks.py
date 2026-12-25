@@ -34,7 +34,7 @@ from ...web.wire import Upload
 from .again import asked_again, filed_again
 from .made_with import MadeAnswer, made_with_of
 from .render_jobs import MORE_IMAGE_INDEX
-from .render_queue import ITEM_KEYS
+from .render_queue import ITEM_KEYS, rest_of_edit
 
 # What an edit's results are tagged with, as the page's edit mode tags them (edit_modes.ts).
 EDITED = "edited"
@@ -331,26 +331,19 @@ class RenderAsks:
             raise Invalid("render.nothing_failed", "job {id} made everything asked", id=job_id)
         filed: Filed = {"tab": cast("str | None", entry.get("tab"))}
         label = f"again: {entry.get('label') or kind}"[:MAX_LABEL]
-        if kind == "edit" and items and all(item.get("seed") is not None for item in items):
-            # Its seeds count on from the body's own; a retry's items start later than that.
-            drawn = min(cast("int", item["seed"]) for item in items)
-            first = body["seed"] if body.get("seed") is not None else drawn
+        if kind == "edit":
             made = [item["image_index"] for item in items if item.get("status") == "done"]
-            body = {
-                **{key: value for key, value in body.items() if key != "made"},
-                "seed": first,
-                "skip": sorted(
-                    {*cast("list[int]", body.get("skip") or []), *cast("list[int]", made)}
-                ),
-            }
-        elif kind != "edit" and left and entry.get("plan"):
+            asked = {key: value for key, value in body.items() if key != "made"}
+            # With no seed written down yet, nothing was made: it is asked again whole.
+            body = rest_of_edit(asked, items, made) or asked
+        elif left and entry.get("plan"):
             keys = [key for key in ITEM_KEYS if key != "prompt_id"]
             kind = "items"
             body = {
                 **cast("dict[str, object]", entry["plan"]),
                 "items": [{k: item[k] for k in keys if item.get(k) is not None} for item in left],
             }
-        elif kind not in ("items", "edit"):
+        elif kind != "items":
             raise Invalid(
                 "render.retry_on_page", "job {id} was asked on the page; retry it there", id=job_id
             )

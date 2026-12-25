@@ -187,7 +187,8 @@ per setup, shown on every generate step.
   snap's old tooltip became its ?.
   The palette is the project's (`generate.palette`) and is sent as `use_palette`, resolved with
   `use_character` into plain values (`prompt_suffix`, a `ref:` source, `snap`) that the recipe keeps,
-  so retry, more like this and a resumed render snap the same way. Not yet shown to a real ComfyUI:
+  so retry, more like this and a resumed render snap the same way. Each picture is snapped (and an
+  edited frame linked to its set) as it is made, so a render cut off leaves none undone. Not yet shown to a real ComfyUI:
   how far Qwen obeys hex codes or the strip is untested (see Decisions).
   Beside "from an image", a **saved palettes ▾** `MenuButton` (canvas 2026-11-16, LA): the
   palettes kept for every game (`GET /palettes.json`, the home's `palettes.json`), each by name

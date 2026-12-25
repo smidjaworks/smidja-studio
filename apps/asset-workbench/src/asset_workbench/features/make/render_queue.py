@@ -21,7 +21,8 @@ handed in by :meth:`RenderQueue.bind`; tests drive the line with a fake.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping, Sequence
+from typing import cast
 
 from comfy_batch import Unreachable
 
@@ -49,6 +50,25 @@ def _made_so_far(entry: dict) -> list[str]:
     since (its items)."""
     earlier = entry["body"].get("made") or []
     return [*earlier, *(i["image_id"] for i in entry.get("items") or [] if i.get("image_id"))]
+
+
+def rest_of_edit(
+    body: Mapping[str, object], items: Sequence[Mapping[str, object]], without: Iterable[object]
+) -> dict[str, object] | None:
+    """The body that makes what is left of an edit: the same seeds, and the images numbered
+    ``without`` left out. The seeds follow from the first, which its first image has when the body
+    asked for none; None when that was never written down."""
+    first = body.get("seed")
+    if first is None:
+        first = next((item.get("seed") for item in items if item.get("image_index") == 0), None)
+    if first is None:
+        return None
+    skipped = cast("list[int]", body.get("skip") or [])
+    return {
+        **body,
+        "seed": first,
+        "skip": sorted({*skipped, *cast("Iterable[int]", without)}),
+    }
 
 
 class RenderQueue(Line):
@@ -83,18 +103,13 @@ class RenderQueue(Line):
             return {"run_image_ids": made}
         earlier = {"made": made} if made else {}
         if is_edit:
-            seeds = [i.get("seed") for i in items]
-            if body.get("seed") is None and None in seeds:
-                return None  # its seeds were never written down: it is asked again whole
             # An edit makes its images again from its own body: with the seed it drew, and
             # without the ones that ended (made or failed) before the restart.
             ended = [i["image_index"] for i in items if i.get("status") not in UNFINISHED]
-            entry["body"] = {
-                **body,
-                "seed": body["seed"] if body.get("seed") is not None else min(seeds),
-                "skip": sorted({*(body.get("skip") or []), *ended}),
-                **earlier,
-            }
+            rest = rest_of_edit(body, items, ended)
+            if rest is None:
+                return None  # its seeds were never written down: it is asked again whole
+            entry["body"] = {**rest, **earlier}
         else:
             entry["kind"] = "items"
             entry["body"] = {
