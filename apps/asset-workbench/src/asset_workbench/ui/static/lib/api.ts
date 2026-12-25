@@ -714,7 +714,7 @@ export const build = {
   // A video takes minutes, and looks wait for a change: what is unsent goes first, and only the
   // answer (the new set open) is the change.
   importFrames: async (body: BodyOf<"importFrameSet">, progressId?: ProgressId): Promise<Answer<"importFrameSet">> => {
-    await beforeChange(openedProject);
+    await beforeChange(addressGame());
     const answer = await postJson<Answer<"importFrameSet">>("/build/frames/import", body, watching(progressId));
     return "cancelled" in answer ? answer : changingSet(async () => answer);
   },
