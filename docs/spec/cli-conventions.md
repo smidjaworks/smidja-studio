@@ -168,7 +168,10 @@ def _refuse_existing(output: Path, *, dry_run: bool, force: bool) -> None:
 cover the phrasings the tools use. The other refusal is
 `_refuse_dirty_dir(output, dry_run=..., force=...)` for the folder tools that
 only refuse a non-empty destination (minus `dry_run` where the tool has no
-such flag). Checks that appear once — one
+such flag). Where a folder tool's file names change with its settings (extract-frames,
+pick-frames), `--force` also takes out what its own last run left: the files its `manifest.json`
+lists, after the new ones are written, and nothing else in the folder. A command that writes a
+second file beside its output refuses that one too, with the same words. Checks that appear once — one
 range, one combination — stay inline in `_validate` as a plain
 `raise UsageError(...)`; a helper earns a name by being used twice or being
 the same shape across tools.

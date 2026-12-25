@@ -300,3 +300,46 @@ def test_the_manifest_names_its_source_from_its_own_folder_with_lf(frames, tmp_p
     assert written["source"]["folder"] == seen
     first = written["frames"][0]
     assert first["source"] == f"{seen}/{first['file']}"
+
+
+def test_force_replaces_the_frames_of_the_pick_before_and_nothing_else(frames, tmp_path):
+    folder, _ = frames
+    output = tmp_path / "again"
+    assert run_cli(str(folder), "--every", "2", "-o", str(output), cwd=tmp_path).returncode == 0
+    (output / "mine.png").write_bytes(b"mine")
+
+    result = run_cli(str(folder), "--every", "5", "-o", str(output), "--force", cwd=tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
+    picked = [entry["file"] for entry in manifest["frames"]]
+    assert 0 < len(picked) < RUNS * PER_RUN / 2
+    assert sorted(p.name for p in output.iterdir()) == sorted(
+        [*picked, "manifest.json", "mine.png"]
+    )
+
+
+def test_replacing_a_pick_never_deletes_the_frames_it_reads(frames, tmp_path):
+    """The output is the input folder, and nothing is sharp enough to be kept."""
+    folder, _ = frames
+    output = tmp_path / "in-place"
+    write_picks(folder, output)
+    before = sorted(p.name for p in output.iterdir())
+
+    write_picks(output, output, min_sharpness=1e9, replace=True)
+
+    assert sorted(p.name for p in output.iterdir()) == before
+
+
+def test_replacing_leaves_what_another_tool_s_manifest_lists(frames, tmp_path):
+    folder, _ = frames
+    output = tmp_path / "extracted"
+    output.mkdir()
+    (output / "frame_0.png").write_bytes(b"extracted")
+    (output / "manifest.json").write_text(
+        json.dumps({"frames_extracted": 1, "frames": [{"file": "frame_0.png"}]})
+    )
+
+    write_picks(folder, output, every=5, replace=True)
+
+    assert (output / "frame_0.png").read_bytes() == b"extracted"

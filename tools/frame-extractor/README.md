@@ -37,6 +37,14 @@ uv run extract-frames capture.mp4 --max-frames 50
 Every decoded frame in range is written, so a minute of 60 fps footage is 3600
 PNGs. Use `--dry-run` first if you are not sure what you are pointing at.
 
+Times count from the video's first frame, as a player shows them, also when the file's own
+timestamps start later (a transport stream, a clip cut without rewriting them). A range that
+holds no frame is an error and writes nothing.
+
+A folder that is not empty is refused without `--force`. With it, the frames an earlier
+extraction left there (those its `manifest.json` lists) are replaced by the new ones, so a
+shorter range does not leave the longer one's frames between them; any other file stays.
+
 ## Examples
 
 [`examples/`](examples/README.md) works through the flags above against
@@ -46,15 +54,15 @@ on a clip of yours.
 
 ## Options
 
-| flag               | default          |                                         |
-| ------------------ | ---------------- | --------------------------------------- |
-| `input`            | —                | the video file                          |
-| `-o, --output`     | `frames/<name>/` | output directory                        |
-| `--start`, `--end` | —                | time range, in seconds                  |
-| `--max-frames`     | —                | stop after extracting this many         |
-| `--dry-run`        | off              | count frames, write nothing             |
-| `--force`          | off              | write into a non-empty output directory |
-| `-q, --quiet`      | off              | no progress or summary output           |
+| flag               | default          |                                                                            |
+| ------------------ | ---------------- | -------------------------------------------------------------------------- |
+| `input`            | —                | the video file                                                             |
+| `-o, --output`     | `frames/<name>/` | output directory                                                           |
+| `--start`, `--end` | —                | time range, in seconds                                                     |
+| `--max-frames`     | —                | stop after extracting this many                                            |
+| `--dry-run`        | off              | count frames, write nothing                                                |
+| `--force`          | off              | write into a non-empty output directory, replacing an earlier run's frames |
+| `-q, --quiet`      | off              | no progress or summary output                                              |
 
 ## Output
 

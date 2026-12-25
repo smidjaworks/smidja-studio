@@ -1,4 +1,5 @@
 import json
+from fractions import Fraction
 from pathlib import Path
 
 import av
@@ -159,3 +160,84 @@ def test_the_manifest_names_the_video_from_its_own_folder_with_lf(video, tmp_pat
     seen = json.loads(raw)["source"]["path"]
     assert not Path(seen).is_absolute() or video.drive != out.drive
     assert (out / seen).resolve() == video.resolve()
+
+
+LATE = 2.0  # seconds the late video's first frame sits after 0
+
+
+@pytest.fixture(scope="module")
+def late_video(tmp_path_factory):
+    """Three seconds whose stream starts at 2.0 s, as a clip cut with its timestamps kept."""
+    path = tmp_path_factory.mktemp("late") / "late.mkv"
+    with av.open(str(path), mode="w") as container:
+        stream = container.add_stream("libx264", rate=FPS)
+        stream.width = SIZE
+        stream.height = SIZE
+        stream.pix_fmt = "yuv420p"
+        stream.codec_context.gop_size = 5
+        stream.options = {"preset": "veryfast", "keyint_min": "5", "sc_threshold": "0"}
+        for index in range(30):
+            frame = av.VideoFrame.from_image(Image.new("RGB", (SIZE, SIZE), (index * 8, 0, 0)))
+            frame.pts = index + round(LATE * FPS)
+            frame.time_base = Fraction(1, FPS)
+            container.mux(stream.encode(frame))
+        container.mux(stream.encode())
+    return path
+
+
+def test_times_count_from_the_first_frame_of_a_stream_that_starts_late(late_video):
+    with av.open(str(late_video)) as container:
+        stream = container.streams.video[0]
+        assert float(stream.start_time * stream.time_base) == pytest.approx(LATE)
+
+    first = next(iter_frames(late_video))
+    assert first.filename == "frame_000000_t0.000s.png"
+    assert [f.index for f in iter_frames(late_video, end=1.0)] == list(range(11))
+    late = list(iter_frames(late_video, start=2.5, end=2.7))
+    assert [f.index for f in late] == [25, 26, 27]
+    assert [round(f.time_s, 3) for f in late] == [2.5, 2.6, 2.7]
+
+
+def test_a_range_with_no_frame_is_an_error_and_leaves_no_folder(video, tmp_path):
+    out = tmp_path / "past"
+    result = run_cli(video, "--start", "50", "-o", out)
+
+    assert result.returncode == 1
+    assert "no frame of" in result.stderr
+    assert not out.exists()
+
+
+def test_force_replaces_the_frames_of_the_run_before_and_nothing_else(video, tmp_path):
+    out = tmp_path / "again"
+    assert run_cli(video, "--max-frames", "6", "-o", out).returncode == 0
+    (out / "mine.png").write_bytes(b"mine")
+
+    result = run_cli(video, "--start", "0.4", "--end", "0.6", "-o", out, "--force")
+
+    assert result.returncode == 0, result.stderr
+    assert sorted(p.name for p in out.iterdir()) == [
+        "frame_000004_t0.400s.png",
+        "frame_000005_t0.500s.png",
+        "frame_000006_t0.600s.png",
+        "manifest.json",
+        "mine.png",
+    ]
+
+
+def test_force_deletes_only_what_its_own_manifest_lists_in_the_folder(video, tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    outside = tmp_path / "outside.png"
+    outside.write_bytes(b"outside")
+    (out / "other.png").write_bytes(b"other")
+
+    # Another tool's manifest: its files are not this tool's to take out.
+    (out / "manifest.json").write_text('{"frames_picked": 1, "frames": [{"file": "other.png"}]}')
+    write_frames(video, out, max_frames=1, replace=True)
+    assert (out / "other.png").exists()
+
+    # This tool's own, pointing out of the folder.
+    listed = {"frames_extracted": 1, "frames": [{"file": "../outside.png"}]}
+    (out / "manifest.json").write_text(json.dumps(listed))
+    write_frames(video, out, max_frames=1, replace=True)
+    assert outside.exists()

@@ -38,6 +38,8 @@ uv run pick-frames frames/capture --unique
 
 The kept frames are copied to `picked/capture/`, a folder named after the one you gave. `-o` names another folder. Your original frames are not touched.
 
+To try other settings into the same folder, add `--force`. The frames the last pick put there are then replaced by the new ones, and your own files in the folder are left alone.
+
 ## How frames are grouped
 
 Nothing is grouped until you ask. There are two ways to group, and you can use both at once.
@@ -104,26 +106,26 @@ uv run pick-frames frames/capture --scenes --max 16 -o out/contact
 
 ## Options
 
-| Option              | Default            | Meaning                                               |
-| ------------------- | ------------------ | ----------------------------------------------------- |
-| `input`             |                    | the folder of frames                                  |
-| `-o, --output`      | `picked/<folder>/` | the output folder                                     |
-| `--recursive`       | off                | include subfolders                                    |
-| `--sort`            | `natural`          | frame order: `natural`, `name`, `mtime`, `none`       |
-| `--every`           |                    | consider only every Nth frame                         |
-| `--unique`          | off                | group near-duplicates and keep one of each            |
-| `-t, --threshold`   | 5                  | how different a frame must be to end a group, 0 to 64 |
-| `--compare`         | `last`             | `last`, `first`, `all`                                |
-| `--scenes`          | off                | end a group at a scene cut                            |
-| `--scene-threshold` | 0.25               | how big a change counts as a cut, 0 to 1              |
-| `--pick`            | `first`            | `first`, `middle` or `sharpest` frame of each group   |
-| `--min-sharpness`   |                    | drop frames blurrier than this                        |
-| `--skip-blur`       | off                | never keep a frame blurrier than the frames near it   |
-| `--blur-margin`     | 0.03               | how much blurrier than the frames near it is blurred  |
-| `--max`             |                    | keep at most this many, evenly spread                 |
-| `--dry-run`         | off                | report the picks, write nothing                       |
-| `--force`           | off                | write into a folder that is not empty                 |
-| `-q, --quiet`       | off                | no progress or summary; errors still print            |
+| Option              | Default            | Meaning                                                        |
+| ------------------- | ------------------ | -------------------------------------------------------------- |
+| `input`             |                    | the folder of frames                                           |
+| `-o, --output`      | `picked/<folder>/` | the output folder                                              |
+| `--recursive`       | off                | include subfolders                                             |
+| `--sort`            | `natural`          | frame order: `natural`, `name`, `mtime`, `none`                |
+| `--every`           |                    | consider only every Nth frame                                  |
+| `--unique`          | off                | group near-duplicates and keep one of each                     |
+| `-t, --threshold`   | 5                  | how different a frame must be to end a group, 0 to 64          |
+| `--compare`         | `last`             | `last`, `first`, `all`                                         |
+| `--scenes`          | off                | end a group at a scene cut                                     |
+| `--scene-threshold` | 0.25               | how big a change counts as a cut, 0 to 1                       |
+| `--pick`            | `first`            | `first`, `middle` or `sharpest` frame of each group            |
+| `--min-sharpness`   |                    | drop frames blurrier than this                                 |
+| `--skip-blur`       | off                | never keep a frame blurrier than the frames near it            |
+| `--blur-margin`     | 0.03               | how much blurrier than the frames near it is blurred           |
+| `--max`             |                    | keep at most this many, evenly spread                          |
+| `--dry-run`         | off                | report the picks, write nothing                                |
+| `--force`           | off                | write into a folder that is not empty, replacing the last pick |
+| `-q, --quiet`       | off                | no progress or summary; errors still print                     |
 
 ## What it writes
 

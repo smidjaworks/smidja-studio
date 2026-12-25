@@ -209,7 +209,7 @@ counts as movement, so this wants footage of a figure on a still ground.
 | `--loop`            | off                     | with `--count`: pick from one round of a repeating movement      |
 | `--range`           | the whole folder        | with `--count`: pick from frames `A-B` only, counted from 0      |
 | `--dry-run`         | off                     | report the pick, write nothing                                   |
-| `--force`           | off                     | write into a non-empty output directory                          |
+| `--force`           | off                     | write into a non-empty output directory, replacing the last pick |
 | `-q, --quiet`       | off                     | no progress or summary output                                    |
 
 ## Output
@@ -220,6 +220,11 @@ picked/capture/
   frame_000024_t1.000s.png
   manifest.json
 ```
+
+A folder that is not empty is refused without `--force`. With it, the picks an earlier run left
+there (those its `manifest.json` lists) are replaced by the new ones, so tightening a setting
+does not leave the last pick's frames between them. Any other file stays, and so does everything
+in a folder the frames are read from.
 
 Picks keep their source filename, so a frame extracted by `frame-extractor`
 still carries its frame number and timestamp all the way through.

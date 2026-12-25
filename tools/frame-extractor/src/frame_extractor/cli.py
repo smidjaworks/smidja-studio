@@ -43,7 +43,8 @@ examples
     parser.add_argument(
         "--force",
         action="store_true",
-        help="write into the output directory even if it is not empty",
+        help="write into the output directory even if it is not empty, "
+        "replacing the frames an earlier run left there",
     )
     parser.add_argument(
         "-q", "--quiet", action="store_true", help="suppress progress and the summary"
@@ -95,6 +96,7 @@ def main(argv: list[str] | None = None) -> int:
             args.input,
             output,
             dry_run=args.dry_run,
+            replace=args.force,
             start=args.start,
             end=args.end,
             max_frames=args.max_frames,
