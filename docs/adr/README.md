@@ -20,3 +20,4 @@ builds on the part that no longer holds.
 | [0009](0009-a-window-per-game.md)                  | A window per game: every request names its game in a `/games/<id>/` prefix; a games window                    | accepted                        |
 | [0010](0010-os-specific-code-behind-platforms.md)  | What is particular to an OS sits behind one seam: `platforms/` (server), `_<os>.go` (window), the page's host | accepted, amended by 0011       |
 | [0011](0011-files-behind-workbench-fs.md)          | What systems differ in about files is one library, `workbench-fs`: a `FileSystem`, an adapter per system      | accepted                        |
+| [0012](0012-open-source-and-free.md)               | Smidja Studio stays open source and free, so the setup may carry GPL parts (x264, x265) and meets their terms | accepted                        |

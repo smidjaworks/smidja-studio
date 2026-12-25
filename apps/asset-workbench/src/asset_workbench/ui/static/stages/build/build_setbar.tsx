@@ -147,8 +147,7 @@ export function SetBar(props: SetBarProps): JSX.Element {
 }
 
 // The refusal of a save that would overwrite, as a question: "<file> already
-// exists" and where (the refusal's path: a file, or the folder pick and edit save
-// into). The save is held until the person answers.
+// exists" and where (the refusal's path). The save is held until the person answers.
 export function ReplaceAsk({ path, onAnswer }: { path: unknown; onAnswer: (yes: boolean) => void }): JSX.Element {
   const what = String(path || "");
   const leaf = folderName(what);

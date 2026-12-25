@@ -46,7 +46,7 @@ build-backend = "hatchling.build"
 [tool.uv]
 # uv trusts the system certificate store rather than its own bundled roots,
 # so installs also work behind a TLS-inspecting proxy.
-native-tls = true
+system-certs = true
 
 # One of the two projects allowed to depend on the others; asset-workbench
 # is the other. The chain tools stay standalone; this is a consumer of their

@@ -22,7 +22,7 @@ def test_the_code_is_as_ruff_wants_it(args):
         pytest.skip("needs uvx and the repo's ruff.toml")
     pin = tomllib.loads(CONFIG.read_text(encoding="utf-8"))["required-version"].lstrip("=")
     done = subprocess.run(
-        ["uvx", "--native-tls", f"ruff@{pin}", *args, "."],
+        ["uvx", "--system-certs", f"ruff@{pin}", *args, "."],
         cwd=PROJECT,
         capture_output=True,
         text=True,

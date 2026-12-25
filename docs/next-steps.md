@@ -41,9 +41,20 @@ the H3 card note); `THIRD_PARTY_NOTICES.md` and the vendored Preact's licence.
 7. **A per-run token** for the routes that start programs (`/editors/{id}/path`, `/editors/open`)
    and the agent tools. Today the `LocalOnly` Host/Origin check is the only guard. Limit the
    agent's `add_picture` to project and library folders. Design first.
-8. **The bundled media's licence**: say it, for the guide's and the examples' pictures, beside
+8. **The GPL parts of the setup** (x264 and x265 in PyAV's FFmpeg, [ADR 0012](adr/0012-open-source-and-free.md)).
+   The licence texts and the notices are in; still owed:
+   - Attach the sources to the release, not only links: FFmpeg 8.1.2, x264, x265 and PyAV's build scripts and
+     patches (the links are in `THIRD_PARTY_NOTICES.md`). PyAV 18.1.0 takes its FFmpeg from a
+     pyav-ffmpeg release, `8.1.2-1`, that is no longer on GitHub (checked 2026-12-25), so which commit
+     built it is not certain: ask the PyAV project, or raise PyAV to one whose build release is there.
+   - Add the licence texts of the other libraries in `av.libs` (dav1d, LAME, libiconv, libvpl, libvpx,
+     libwebp, opencore-amr, Opus, SVT-AV1, zlib, the GCC and winpthreads runtimes), which PyAV's wheel
+     does not carry.
+   - Build the stage once and look: `LICENSE.txt`, `THIRD_PARTY_NOTICES.md` and `licenses\` in it (the
+     step is new in `build.ps1` and has only been run by itself).
+9. **The bundled media's licence**: say it, for the guide's and the examples' pictures, beside
    `THIRD_PARTY_NOTICES.md`.
-9. **Release it**: write the notes, then `task release -- 1.0.0 --notes notes.md` (installer README,
+10. **Release it**: write the notes, then `task release -- 1.0.0 --notes notes.md` (installer README,
     *Release*) builds the setup, tags it and attaches it with the notes to the tag's GitHub release.
 
 Built since the ideas were written, so gone from here: 13A ctrl+K, 4A make the missing directions

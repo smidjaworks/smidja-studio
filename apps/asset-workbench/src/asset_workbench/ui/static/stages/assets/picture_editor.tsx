@@ -13,7 +13,7 @@ import { useBanner } from "../../ui/banner.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconArrowLeft, IconImage } from "../../ui/icons.js";
 import { replaceWhyOf } from "./assets_model.js";
-import { sendOverwrite, usePage } from "../build/build_host.js";
+import { usePage } from "../build/build_host.js";
 import type { SinglePicture } from "../build/edit/single.js";
 import type { TurnStep } from "../../shared/turn_model.js";
 import type { MatchChoice } from "../../shared/match_size.js";
@@ -35,7 +35,6 @@ function useWorkingSet(id: string): { ready: Ready | null; failed: string | null
     // Closing is best-effort: it runs as the editor leaves, with no place left to say a failure in,
     // so a failure (the working set left open) is only noted in the console.
     const close = (held: Opened) => { api.assets.closeEditor(held.set, held.back).catch((e) => console.warn("closing the picture editor failed", e)); };
-    sendOverwrite(true);
     api.assets.openEditor(id)
       .then(async (answer) => {
         // Left while it opened: the cleanup found nothing to close, so close it now.
@@ -50,7 +49,6 @@ function useWorkingSet(id: string): { ready: Ready | null; failed: string | null
       .catch((error: Error) => { if (!isGone) setFailed(errorText(error)); });
     return () => {
       isGone = true;
-      sendOverwrite(false);
       if (opened) close(opened);
     };
   }, [id]);

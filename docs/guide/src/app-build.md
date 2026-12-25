@@ -57,7 +57,7 @@ A bar runs under the tabs in all three places. From left to right it holds:
 - **pick | edit**, on edit only, described under *Tabs* above.
 - **The version select**, described above (not on the sheet place). When the open set was made from another one, **↩ from <set>** opens the set it was made from. That set was not changed, so it is your way back.
 - **A chip for new renders.** When you have kept renders that are not in the open set yet, a chip reads **+N kept renders not in the set**. Click it to see them, then add them all at the end of the set with one button, or **choose in assets** to pick which. Nothing changes until you click.
-- **replace without asking.** While this switch is off, a save that would overwrite a file from an earlier save stops and asks whether to keep the old one or replace it. Turn it on when you save the same sheet again and again and do not want to be asked each time. The switch is remembered.
+- **replace without asking.** While this switch is off, saving a sheet or an animation's preview file over an earlier one stops and asks whether to keep the old one or replace it. Picks and edits never ask, because each is a new version. Turn it on when you save the same sheet again and again and do not want to be asked each time. The switch is remembered.
 - **+ import…**, which makes a set, and **this set ▾**, which acts on the open one. Both are described next.
 
 When the game has no frame set yet, the place shows a start page with the same three ways to begin that **+ import…** has.

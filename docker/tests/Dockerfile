@@ -8,9 +8,9 @@
 FROM mcr.microsoft.com/playwright/python:v1.65.2-noble
 
 # The uv the host runs, so the lockfiles read the same.
-COPY --from=ghcr.io/astral-sh/uv:0.5.25 /uv /uvx /usr/local/bin/
+COPY --from=ghcr.io/astral-sh/uv:0.13.8 /uv /uvx /usr/local/bin/
 
-# The host's root certificates (all of them, as native-tls trusts them there): the machine
+# The host's root certificates (all of them, as system-certs trusts them there): the machine
 # sits behind a TLS-inspecting scanner whose root only the host knows.
 COPY host-roots.pem /usr/local/share/ca-certificates/host-roots.crt
 RUN update-ca-certificates
@@ -18,7 +18,7 @@ RUN update-ca-certificates
 ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
     REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt \
     NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt \
-    UV_NATIVE_TLS=1 \
+    UV_SYSTEM_CERTS=1 \
     UV_LINK_MODE=copy \
     UV_CACHE_DIR=/cache/uv \
     UV_PYTHON_INSTALL_DIR=/opt/uv-python \

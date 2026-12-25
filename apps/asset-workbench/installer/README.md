@@ -11,6 +11,8 @@ To `%LOCALAPPDATA%\Programs\Smidja Studio\` (the user can pick another folder):
 ```
 Smidja Studio.exe        the window (apps/desktop-shell, Go + Wails v3), what the shortcuts start
 icon.ico                 the icon, branding/smidja-studio/smidja-studio.ico
+LICENSE.txt, THIRD_PARTY_NOTICES.md   ours, and what the setup carries of others
+licenses\                the texts the notices name: GPL, LGPL, Go, Wails
 runtime\                 python.org's embeddable Python 3.11, signed by the PSF
 runtime\python311._pth   its whole sys.path: the stdlib zip, itself, Lib\site-packages
 runtime\Lib\site-packages\   asset-workbench, the tools and libs it uses, their locked dependencies
@@ -71,7 +73,9 @@ It runs, into `build\` (gitignored):
    only, about 20 MB, most of it the guide's clips. Then byte-compiles everything, so the read-only install never writes `__pycache__`.
 4. Builds the window, `apps/desktop-shell`: `go run ./cmd/winres` writes its icon, version (from
    `pyproject.toml`) and manifest into a `.syso`, then `go build -tags production` makes
-   `Smidja Studio.exe` (64-bit, no console, DevTools off). Copies the icon beside it.
+   `Smidja Studio.exe` (64-bit, no console, DevTools off). Copies the icon beside it, then the
+   licences: the repo's `LICENSE` and `THIRD_PARTY_NOTICES.md`, `licenses/` here (GPL and LGPL, for
+   PyAV's FFmpeg) and those of the Go modules in the window, from the module cache.
 5. Smoke test, from outside the checkout with a throwaway home: imports every local package,
    checks keyring's backend is `keyring.backends.Windows` and that the compiled page matches its
    sources, then serves with a game open and asks for the page, `/settings.json`,
@@ -94,6 +98,13 @@ setup's name and *Apps & features*. Raise it before a release; Inno Setup's `App
 `runtime.lock` names the embeddable zip and its SHA256. Keep it on the minor version in
 `../.python-version`; python.org publishes embeddable zips for bugfix releases only, so 3.11 stays
 on 3.11.9. Moving to 3.12+ means changing `.python-version`, `runtime.lock` and relocking.
+
+### Licences
+
+The setup carries GPL libraries, x264 and x265 inside PyAV
+([ADR 0012](../../../docs/adr/0012-open-source-and-free.md)). When PyAV, Python or a Go module of the
+window is raised, bring *What the Windows setup carries* in
+[THIRD_PARTY_NOTICES.md](../../../THIRD_PARTY_NOTICES.md) up to date: the versions, and where the source is.
 
 ### Signing
 

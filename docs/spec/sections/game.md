@@ -141,7 +141,9 @@ programs, the look, the log) stays in the title bar's settings.
 
   The sync (`POST /catalog/export/godot`) is the game export, with its last options
   (`export.game`), into the art folder, plus every saved level under `<art>/levels/<slug>/`,
-  through `GameFolder` with conflicts `keep`. The merged `assets.json` is replaced. A file changed
+  through `GameFolder` with conflicts `keep`. Two levels of one slug stop it, naming both
+  (`level.folder_shared`), and what was synced under a name's old spelling stays
+  ([catalog](../catalog.md#export)). The merged `assets.json` is replaced. A file changed
   in Godot is never written over. Each file says what it was made from, by id
   (`features/catalog/exports/marks.py`: the game, the slot, the frame set, the picture in the
   assets, the level or background): XMP in a picture, `metadata/smidja` in a `.tres` or `.tscn`, a

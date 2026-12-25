@@ -77,8 +77,10 @@ sets opened lately as tabs), removes them, and mounts the step pages on whicheve
   - a chip `+N kept renders not in the set` that previews them and adds them in one click
     (`add N to <set>`) or sends the person to assets. Nothing changes until the click;
   - the **replace without asking** switch (remembered, `build.replace`), sent as an `X-Overwrite`
-    header on every write the pages make. Off, a save that would overwrite is refused and comes back as a question
-    (`ReplaceAsk`: keep the old one / replace);
+    header on every write the pages make. Off, a sheet or a preview file that would overwrite an
+    earlier one is refused and comes back as a question
+    (`ReplaceAsk`: keep the old one / replace). A pick or an edit saved never asks: it is the
+    set's next version;
   - **+ import…** (a folder of images, a video, your renders) and **this set ▾** (character size…
     and recolour…, on edit only; what the set can become, in the words and order
     its card in the assets' frame sets chip has, `shared/set_make.tsx`: edit with a pipeline…, mirrored copy…, make moves…

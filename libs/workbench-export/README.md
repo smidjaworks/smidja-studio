@@ -23,6 +23,10 @@ them (`libs/export-model`, `libs/export-godot`, `libs/export-unity`, `libs/expor
 
 `make_id` knows no tokens of its own: the host passes them, each with its value for one file,
 and the library fills the pattern with their slugs and tidies away what is left empty.
+A slug is ASCII: accents come off (`Liška` is `liska`), Cyrillic and Greek are spelled out, and a
+name in another script ends in a short mark made from the whole of it (`level_3fa2b1c4`), so two
+such names never share a file. Two names may still have one slug (`Cave 1`, `Cave-1`): the host
+looks for that.
 asset-workbench's catalog export declares its tokens and default pattern
 (`{character}/{variation}/{animation}_{direction}`, in `features/catalog/exports/game.py`):
 

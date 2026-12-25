@@ -684,6 +684,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "game.prompt_missing": (),
     "level.background_missing": ("id",),
     "level.background_no_picture": ("name",),
+    "level.folder_shared": ("name", "other", "folder"),
     "level.nothing_to_mend": ("name",),
     "level.split_choose_one": (),
     "level.split_too_large": (),

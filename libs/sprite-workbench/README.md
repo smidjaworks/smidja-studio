@@ -275,7 +275,9 @@ and `_record_animation`, told each animation stored (and the name it had).
 The saves that write a file of their own (edit, pack, an animation's preview file) take
 `overwrite=True` to replace earlier output for that one call; without it a save over earlier
 output is refused with a `FileExistsError`. A pick is the set's next version and an animation
-is kept in the sheet's atlas, so neither is ever refused for what it replaces.
+is kept in the sheet's atlas, so neither is ever refused for what it replaces. An edit is a
+version too: a host that shows the versions passes `overwrite=True` for every one, as
+asset-workbench does.
 
 The pages live in asset-workbench (`ui/static/stages/build/`); they import that app's
 controls and preferences store directly. A page remembers its choices under `pick.knobs`

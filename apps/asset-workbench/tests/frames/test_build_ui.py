@@ -66,9 +66,9 @@ def test_a_resave_is_refused_in_this_apps_words_until_replace_is_switched_on(wor
     assert status == 200
 
 
-def test_the_overwrite_header_covers_every_stage_but_pick(workbench):
-    """A pick save is a version of its own, never over another: only the stages that write over
-    their output ask."""
+def test_the_overwrite_header_covers_the_saves_that_write_a_file_of_their_own(workbench):
+    """A pick or an edit save is a version of its own, never over another: only the stages that
+    write over their output ask."""
     post_json(
         workbench.base,
         "/build/frames/build",
@@ -76,8 +76,12 @@ def test_the_overwrite_header_covers_every_stage_but_pick(workbench):
     )
     assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 1]})[0] == 200
     assert post_json(workbench.base, "/build/pick/save", {"indices": [0]})[0] == 200
+    for version in (4, 5):
+        status, saved = post_json(workbench.base, "/build/edit/save", {"frames": {}})
+        assert status == 200 and saved["version"]["n"] == version
+    versions = workbench.project / "out" / "versions" / "deer-walk"
+    assert all(list((versions / str(n)).glob("*.png")) for n in (4, 5))
     saves = [
-        ("/build/edit/save", {"frames": {}}),
         ("/build/pack/save", {"mode": "grid"}),
         # An animation is stored in the sheet's atlas, always; its preview file is a save of its own.
         ("/build/animate/export", {"name": "walk", "knobs": {"format": "gif"}}),

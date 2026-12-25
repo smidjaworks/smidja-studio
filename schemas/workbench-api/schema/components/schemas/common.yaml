@@ -941,6 +941,7 @@ ErrorCode:
     - game.prompt_missing
     - level.background_missing
     - level.background_no_picture
+    - level.folder_shared
     - level.nothing_to_mend
     - level.split_choose_one
     - level.split_too_large

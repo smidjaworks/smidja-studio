@@ -8,8 +8,6 @@ post:
     sent are kept as work, and the cutouts become the set's next version. With `replace` the
     version current before is forgotten after, unless something keeps it (`replaced`).
   operationId: saveCutouts
-  parameters:
-  - $ref: ../components/parameters/parameters.yaml#/Overwrite
   requestBody:
     required: true
     content:

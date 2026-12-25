@@ -122,7 +122,7 @@ Libs marked stdlib-only in their README stay that way. No lib knows the app.
   conversational, task by task, self-contained. They link to each other only, never to a spec,
   a README or source (the build stops), and the specs' terse voice stays out of them
   ([writing a page](docs/guide/README.md#writing-a-page)).
-- `[tool.uv] native-tls = true` stays in every `pyproject.toml` (TLS-inspecting proxy).
+- `[tool.uv] system-certs = true` stays in every `pyproject.toml` (TLS-inspecting proxy); it needs uv 0.11.
 
 ## Where to look
 

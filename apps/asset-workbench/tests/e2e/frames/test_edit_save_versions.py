@@ -53,8 +53,6 @@ def test_replace_saves_the_next_version_and_forgets_the_current_unless_kept(
     # Remembered for the set: the page made again still replaces, and v4 (an edit save) goes.
     open_stage(page, workbench, "edit")
     erase_a_stroke(page)
-    # The cutouts are there from the first save: say once that a save may write over them.
-    page.get_by_text("replace without asking").click()
     foot(page).get_by_role("button", name=re.compile("^replace v4")).click()
     expect(page.locator(".toast", has_text="replaced v4")).to_be_visible()
     assert numbers(workbench) == [5, 3, 2, 1]
@@ -73,6 +71,20 @@ def test_a_save_is_a_new_version_unless_replace_is_chosen(workbench, page, tmp_p
 
     expect(page.locator(".toast", has_text="saved v3 · 1 frame")).to_be_visible()
     assert numbers(workbench) == [3, 2, 1]
+
+
+def test_a_second_save_asks_nothing_and_leaves_both_versions(workbench, page, tmp_path):
+    picked(workbench, tmp_path, 1)  # v1, v2
+    open_stage(page, workbench, "edit")
+    foot(page).get_by_role("button", name=re.compile("^save v3")).click()
+    expect(page.locator(".toast", has_text="saved v3")).to_be_visible()
+
+    erase_a_stroke(page)
+    foot(page).get_by_role("button", name=re.compile("^save v4")).click()
+
+    expect(page.locator(".toast", has_text="saved v4")).to_be_visible()
+    expect(page.locator(".replace-ask")).to_have_count(0)
+    assert numbers(workbench) == [4, 3, 2, 1]
 
 
 def versions_tab(page):

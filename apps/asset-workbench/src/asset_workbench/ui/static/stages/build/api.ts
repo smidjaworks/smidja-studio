@@ -30,12 +30,12 @@ export function setExtraHeaders(headers: Headers | null): void {
 }
 
 // The host's "replace?" question, set with onExists(fn): fn is handed the server's
-// refusal of a save because an earlier one is in its way (a ServerError coded
-// save.exists or save.not_empty, the path in its params) and returns a promise of
+// refusal of a save because an earlier one's file is in its way (a ServerError coded
+// save.exists, the path in its params) and returns a promise of
 // true (send the same save again, allowed to overwrite) or false (write nothing;
 // the save fails with "kept the earlier file"). Without one a refusal is shown as
-// it is. Told apart by the code, never the sentence (docs/spec/errors.md).
-const IN_THE_WAY = new Set(["save.exists", "save.not_empty"]);
+// it is. Told apart by the code, never the sentence (docs/spec/errors.md). Only a sheet and a
+// preview file ask: a pick or an edit is the set's next version.
 let exists: Ask | null = null;
 export function onExists(fn: Ask): () => void {
   exists = fn;
@@ -54,7 +54,7 @@ async function post(url: string, payload: unknown, headers: Headers = {}, signal
   if (response.ok) return response;
   const refusal = await failure(response);
   const ask = exists;
-  if (response.status === 409 && ask && IN_THE_WAY.has(refusal.code)) {
+  if (response.status === 409 && ask && refusal.code === "save.exists") {
     if (!(await ask(refusal))) throw new Error(t("kept the earlier file; nothing was written"));
     response = await send({ "X-Overwrite": "1" });
     if (response.ok) return response;

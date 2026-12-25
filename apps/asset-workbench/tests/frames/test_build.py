@@ -836,9 +836,8 @@ def test_every_save_is_a_version_and_going_back_only_switches(workbench):
     assert sorted(p.name for p in versions.iterdir() if p.is_dir()) == ["2", "3", "4"]
     assert _stages(workbench)["edit"]["input"] == str(versions / "2")
 
-    # Edit's cutouts are there from its first save: this one writes over them.
-    again = {"frames": {}}
-    saved = post_json(workbench.base, "/build/edit/save", again, headers={"X-Overwrite": "1"})
+    # Edit's cutouts are there from its first save: this one is a version too, so nothing is asked.
+    saved = post_json(workbench.base, "/build/edit/save", {"frames": {}})
     assert saved[0] == 200
     held = get_json(workbench.base, "/build/versions.json")
     assert held["current"] == 5 and [v["n"] for v in held["versions"]] == [5, 4, 3, 2, 1]
@@ -867,11 +866,10 @@ def test_every_edit_save_is_a_new_version_and_an_older_one_saved_again_is_itself
     assert post_json(workbench.base, "/build/frames/import", body)[0] == 200
     key = {"source": {"op": "remove-background", "knobs": {"method": "pixel"}}, "layers": []}
     made = {"op": "remove-background", "knobs": {"method": "pixel"}}
-    overwrite = {"X-Overwrite": "1"}
     numbers = []
     for index in range(3):
         body = {"frames": {str(index): key}, "made": made}
-        status, saved = post_json(workbench.base, "/build/edit/save", body, headers=overwrite)
+        status, saved = post_json(workbench.base, "/build/edit/save", body)
         assert status == 200
         numbers.append(saved["version"]["n"])
     versions = workbench.project / "out" / "versions" / "deer-walk"
@@ -880,7 +878,7 @@ def test_every_edit_save_is_a_new_version_and_an_older_one_saved_again_is_itself
 
     for n in numbers:
         assert post_json(workbench.base, f"/build/versions/{n}/current", {})[0] == 200
-        again = post_json(workbench.base, "/build/edit/save", {"frames": {}}, headers=overwrite)
+        again = post_json(workbench.base, "/build/edit/save", {"frames": {}})
         assert _pixels(versions / str(again[1]["version"]["n"])) == _pixels(versions / str(n))
 
     assert {n: _files(versions / str(n)) for n in numbers} == as_saved

@@ -85,7 +85,7 @@ StageConflict:
     No game is named in the address or the stage has no folder (`game.unnamed`, `stage.no_folder`), no
     frame set is open (`frameset.none_open`), an animate route before the set's sheet is saved
     (`conflict.no_sheet`), a `revision` that no longer matches (`conflict.stale`), a save that
-    would overwrite earlier output without `X-Overwrite: 1` (`save.exists`, `save.not_empty`,
+    would overwrite earlier output without `X-Overwrite: 1` (`save.exists`,
     `conflict.exists`), a version to remove that a sheet, a catalog link or the library names
     (`versions.in_use`), or a new set's name already taken (`frameset.exists`).
   content:

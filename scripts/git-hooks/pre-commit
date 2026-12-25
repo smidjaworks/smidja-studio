@@ -12,7 +12,7 @@ files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.py')
 [ -n "$files" ] || exit 0
 
 pin=$(sed -n 's/^required-version = "==\(.*\)"/\1/p' ruff.toml)
-ruff="uvx --native-tls ruff@$pin"
+ruff="uvx --system-certs ruff@$pin"
 
 before=$(git diff -- $files | git hash-object --stdin)
 # shellcheck disable=SC2086 # one word per file

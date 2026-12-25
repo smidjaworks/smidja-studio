@@ -24,6 +24,10 @@ becomes a png of its first frame. A file is *new*, *unchanged* (the same bytes a
 since, or never the workbench's): a changed file is never written over unless asked. Godot skips
 the dot-file, so the ledger stays out of the game.
 
+Two levels whose names give one folder (``Cave 1``, ``Cave-1``) are both refused until one is
+renamed (``level.folder_shared``): the ledger is the folder's, so the second would be written over
+the first as an update of it.
+
 A sprite whose slot is not approved, has no sheet or is gone is held back and said so, as is a layer
 or a prop without a picture.
 """
@@ -333,6 +337,25 @@ def _props(level, entry_of, gathering: _Gathering) -> list[dict]:
     return props
 
 
+def _check_folder(snapshot: Mapping[str, object], area_id: str) -> None:
+    """Refuse the level when another saved one's name gives the same folder. Either of them, not the
+    later: which came first may change, and then one would be written over the other."""
+    names = {a["id"]: a["name"] for a in cast("list[dict[str, str]]", snapshot["areas"])}
+    if area_id not in names:
+        return
+    folder = slug(names[area_id])
+    for level in cast("list[dict[str, str]]", snapshot.get("levels") or []):
+        other = names.get(level["area_id"])
+        if level["area_id"] != area_id and other is not None and slug(other) == folder:
+            raise Invalid(
+                "level.folder_shared",
+                "{name} and {other} would both be written to levels/{folder}; rename one of them",
+                name=names[area_id],
+                other=other,
+                folder=folder,
+            )
+
+
 def gather(
     snapshot: dict,
     level: dict,
@@ -390,8 +413,10 @@ def files_for(
 ) -> FileSet:
     """The level as files under the game folder, the scene first, and what was held back; in
     ``under`` when given (see ``gather``). With ``game``, the game's id, each file says what it is
-    of (``marks.py``): the adapter's files too, where the engine has a place for it."""
+    of (``marks.py``): the adapter's files too, where the engine has a place for it. Refused when
+    another level has the same folder (``level.folder_shared``)."""
     writer = _writer(engine)
+    _check_folder(snapshot, area_id)
     neutral, pictures, origins = gather(
         snapshot, level, area_id, picture_of, entry_of, writer.pictures, under, game
     )

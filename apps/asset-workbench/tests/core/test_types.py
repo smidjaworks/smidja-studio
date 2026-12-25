@@ -25,7 +25,7 @@ def test_the_code_is_as_the_type_checker_wants_it():
     if shutil.which("uvx") is None:
         pytest.skip("needs uvx")
     done = subprocess.run(
-        ["uvx", "--native-tls", f"basedpyright@{PIN}", "--pythonpath", sys.executable],
+        ["uvx", "--system-certs", f"basedpyright@{PIN}", "--pythonpath", sys.executable],
         cwd=PROJECT,
         capture_output=True,
         text=True,
