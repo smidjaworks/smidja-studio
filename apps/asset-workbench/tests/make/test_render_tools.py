@@ -12,6 +12,7 @@ from conftest import get_json, post_json, refused, render
 
 from asset_workbench.agent_tools import Caller
 from asset_workbench.features.core.board_tools import PART, RENDERS, TOOLS, Scratch, caller_on
+from asset_workbench.features.core.board_tools.renders import _progress
 from asset_workbench.features.make.render_asks import RenderAsks
 from asset_workbench.preferences import check
 from make.test_comfy_health import Down
@@ -109,6 +110,16 @@ def test_an_again_hands_its_words_on_and_answers_the_job_and_what_is_ahead():
     assert answer.text.startswith(
         "queued again job rq-b (again: fox): 1 image with global:flux.json"
     )
+
+
+def test_progress_counts_what_a_resumed_job_made_before_the_restart():
+    entry = {
+        "state": "running",
+        "body": {"made": ["r1", "r2"]},
+        "items": [{"status": "done"}, {"status": "waiting"}],
+    }
+    assert _progress(entry) == {"done": 3, "total": 4}
+    assert _progress({**entry, "body": {}}) == {"done": 1, "total": 2}
 
 
 def test_an_edit_hands_its_instruction_pipeline_and_seeds_on():

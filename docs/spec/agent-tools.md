@@ -330,7 +330,8 @@ flowchart TB
   is refused (`render.ask_first`): a render is ComfyUI's time, not a proposal.
   `list_renders` reads the line (`studio.renders.state()`, `GET /renders`), the newest job first:
   id, kind, label, state, `asked_at`, `ended_at`, the pipeline and the start of its words when the
-  job says them, `progress` (`done` of `total`, from its items) while it runs, `error`, and what
+  job says them, `progress` (`done` of `total`, from its items, with what a resumed job made before the
+  restart, its body's `made`) while it runs, `error`, and what
   it `made` (its answer's `run_image_ids`, else the pictures so far), each render id with the
   `library_id` it was kept as; the line's `paused` and `reason` first. `state`, `limit` (20, at
   most 100) and `offset` narrow and page it. It only reads, under ask first too.

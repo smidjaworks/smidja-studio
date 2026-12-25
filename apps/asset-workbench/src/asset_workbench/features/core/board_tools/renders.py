@@ -215,13 +215,17 @@ def queue_render(args: JsonObject, caller: Caller) -> Answer:
 
 
 def _progress(entry: Mapping[str, object]) -> Progress | None:
-    """How many of its images a running job has made, as its items say; None before it knows."""
+    """How many of its images a running job has made, as its items say, with those it made before
+    a restart (a resumed job's ``made``: its items are only what was left); None before it
+    knows."""
     items = entry.get("items")
     if entry.get("state") != "running" or not isinstance(items, list) or not items:
         return None
     rows = cast("list[object]", items)
+    earlier = _body(entry).get("made")
+    before = len(cast("list[object]", earlier)) if isinstance(earlier, list) else 0
     done = sum(1 for i in rows if isinstance(i, dict) and i.get("status") == "done")
-    return {"done": done, "total": len(rows)}
+    return {"done": before + done, "total": before + len(rows)}
 
 
 def _made_ids(entry: Mapping[str, object]) -> list[str]:
