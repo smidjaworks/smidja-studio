@@ -215,6 +215,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "catalog.type_under_itself": (),
     "catalog.dump.not_a_dump": (),
     "catalog.dump.no_tables": (),
+    "catalog.dump.newer": (),
     "catalog.dump.bad_row": ("table", "reason"),
     "prompts.too_long": ("max",),
     "prompts.lyrics_too_long": ("max",),

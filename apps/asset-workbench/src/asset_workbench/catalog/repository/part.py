@@ -15,6 +15,7 @@ from sqlmodel import Session, SQLModel
 from sprite_workbench.web.errors import Invalid, Missing
 
 from .framesets import SetLinks
+from .mapper import link_fields
 
 T = TypeVar("T", bound=SQLModel)
 V = TypeVar("V")
@@ -54,6 +55,12 @@ class RepositoryPart:
         if held is None:
             held = self.__dict__["_set_links"] = SetLinks(self._s)
         return held
+
+    def _set_link(self, item: SQLModel, prefix: str, link: object) -> None:
+        """Write ``link`` in ``item``'s five ``prefix`` columns. A character's own set is claimed
+        by the caller, once the character's row is in the table."""
+        for key, value in link_fields(link, prefix, self._sets).items():
+            setattr(item, key, value)
 
     def _get(self, model: type[T], key: str, what: str) -> T:
         """The row of ``model`` at ``key``; ``catalog.missing`` (naming ``what``) when there is none."""

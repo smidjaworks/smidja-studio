@@ -20,7 +20,6 @@ from .. import vocab
 from ..db import Animation, AnimType, Character
 from ..db.base import new_id, now
 from ..db.character import VARIATION_NAME_MAX
-from .mapper import link_fields
 from .part import RepositoryPart
 
 # What a family keeps the same on every one of its characters.
@@ -128,10 +127,10 @@ class VariationRepository(RepositoryPart):
             **{key: getattr(base, key) for key in SHARED},
         )
         if portrait := data.get("portrait"):
-            for key, value in link_fields(portrait, "portrait", self._sets).items():
-                setattr(made, key, value)
+            self._set_link(made, "portrait", portrait)
         self._s.add(made)
         self._flush("character", name)
+        self._sets.repo.claim(made.portrait_set, made.id)
         for type_id in own:
             for direction in vocab.directions_of(base.directions):
                 self._s.add(

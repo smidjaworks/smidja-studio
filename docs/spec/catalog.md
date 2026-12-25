@@ -484,7 +484,9 @@ deleted. `status_log.owner_id` is deliberately not a foreign key: history outliv
 was about.
 
 The unit of work cannot order inserts across tables with no ORM relationships, so a restore
-flushes each table whole, parents first.
+flushes each table whole, parents first. Every row is validated against its model before anything
+is deleted: a wrong type or a table that is not a list is `catalog.dump.bad_row`, a document of a
+later `version` is `catalog.dump.newer`; a table the document does not have is empty.
 
 ### Prompt library
 
