@@ -45,6 +45,7 @@ def extract_frames(
         manifest = write_frames(
             video,
             output,
+            replace=force,
             start=start,
             end=end,
             max_frames=max_frames,
