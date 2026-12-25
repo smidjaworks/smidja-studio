@@ -120,8 +120,9 @@ class CatalogService:
     ) -> coverage.Listing:
         return coverage.listing(self.rows(), scope, priority, statuses)
 
-    def summary(self) -> coverage.Summary:
-        return coverage.summary(self.rows())
+    def summary(self, loaded: dict[str, object] | None = None) -> coverage.Summary:
+        """The numbers of ``loaded``, a snapshot already read; read now without one."""
+        return coverage.summary(self.rows() if loaded is None else cast(Snapshot, loaded))
 
     def history(self, kind: str, owner_id: str) -> list[dict]:
         return self._read(lambda repo: repo.history(kind, owner_id), list)

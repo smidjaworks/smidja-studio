@@ -1410,6 +1410,49 @@ def test_a_sheet_is_assigned_with_one_of_its_animations_and_the_slot_reads_its_f
     assert answer["animations"][0]["anim_name"] == "anim"
 
 
+def test_a_read_of_the_catalog_reads_the_library_the_catalog_and_a_shared_sheet_once(
+    workbench, monkeypatch
+):
+    from asset_workbench import gallery
+    from asset_workbench.catalog.repository import CatalogRepository
+    from asset_workbench.services.gallery_service import GalleryService
+
+    files = _built_files(workbench)
+    _, character, t = enemy(workbench)
+    body = {
+        "entry_id": files["sheet"],
+        "character_id": character,
+        "anim_type_id": t["idle"],
+        "directions": ["left", "right"],
+        "animation": "anim",
+    }
+    status, answer = post_json(workbench.base, "/catalog/animations/assign", body)
+    assert status == 200, answer
+
+    seen = []
+
+    def counted(owner, name, what):
+        real = getattr(owner, name)
+
+        def call(*args, **kwargs):
+            seen.append(what)
+            return real(*args, **kwargs)
+
+        monkeypatch.setattr(owner, name, call)
+
+    counted(GalleryService, "entries", "library")
+    counted(CatalogRepository, "load", "catalog")
+    counted(gallery, "read_json", "atlas")
+
+    data = get_json(workbench.base, "/catalog.json")
+
+    slots = [s for s in data["animations"] if s.get("sheet_ref") == files["sheet"]]
+    assert len(slots) == 2
+    assert all(s["sheet_ok"] and s["anim_name_ok"] and s["draw"]["frames"] for s in slots)
+    assert data["summary"]["characters"] == 1
+    assert sorted(seen) == ["atlas", "catalog", "library"]
+
+
 def test_what_a_library_entry_plays_is_read_by_its_id(workbench):
     files = _built_files(workbench)
     post_json(workbench.base, "/build/animate/save", {"name": "slow", "knobs": {"fps": 4}})

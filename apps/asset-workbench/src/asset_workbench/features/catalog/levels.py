@@ -11,6 +11,7 @@ names). So a walk approved in the catalog shows in every level that uses it.
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any, TypeAlias
 
 from sprite_workbench.web.errors import Missing
 
@@ -19,17 +20,24 @@ from ...gallery import manifest_of
 from ...services import picture_file
 from ...web.game_scope import address
 
+# A snapshot, a slot or a library entry: many keys of many kinds, read with .get.
+Row: TypeAlias = dict[str, Any]  # pyright: ignore[reportExplicitAny] -- a row takes anything
+EntryOf: TypeAlias = Callable[[str], Row | None]
+# How an entry's atlas is read: ``manifest_of``, or a request's own reader that keeps each
+# (``catalog_links.LinkCheck``), for a sheet that several slots play.
+ReadAtlas: TypeAlias = Callable[[Row], Row]
+
 # The background types drawn, back to front by depth; the others are listed only.
 DRAWN_TYPES = ("skybox", "parallax", "scene", "overlay")
 # Drawn in front of the tiles and everything placed in the level; the other drawn types are behind.
 FRONT_TYPES = ("overlay",)
 
 
-def _manifest(entry: dict | None) -> dict | None:
+def _manifest(entry: Row | None, read: ReadAtlas) -> Row | None:
     """A sheet's atlas when it has frames to draw, else None."""
     if entry is None or entry.get("kind") != "sheet":
         return None
-    found = manifest_of(entry)
+    found = read(entry)
     return found if isinstance(found.get("frames"), list) else None
 
 
@@ -49,11 +57,12 @@ def drawing(
     anim_name: str | None,
     entry_of: Callable[[str], dict | None],
     fps: int | None = None,
+    read: ReadAtlas = manifest_of,
 ) -> dict | None:
     """What a slot draws: its sheet's picture, and the frames of its animation (each a rectangle of
     the sheet, where it sits in its untrimmed frame, and how long it shows). None when the sheet is
     gone or is no sheet."""
-    atlas = _manifest(entry_of(sheet_ref))
+    atlas = _manifest(entry_of(sheet_ref), read)
     if atlas is None:
         return None
     frames = atlas["frames"]
@@ -131,14 +140,14 @@ def _owner(snapshot: dict, slot: dict) -> tuple[str, str, int | None]:
     return "asset", found["name"] if found else "?", None
 
 
-def slot_info(snapshot: dict, slot: dict, entry_of: Callable[[str], dict | None]) -> dict:
+def slot_info(snapshot: Row, slot: Row, entry_of: EntryOf, read: ReadAtlas = manifest_of) -> Row:
     """A slot as the level shows it: whose, which animation and direction, its status, what it draws."""
     kind, owner, height = _owner(snapshot, slot)
     anim_type = next(
         (t for t in snapshot["anim_types"] if t["id"] == slot.get("anim_type_id")), None
     )
     draw = (
-        drawing(slot["sheet_ref"], slot.get("anim_name"), entry_of, slot.get("fps"))
+        drawing(slot["sheet_ref"], slot.get("anim_name"), entry_of, slot.get("fps"), read)
         if slot.get("sheet_ref")
         else None
     )
@@ -207,7 +216,9 @@ def layers(snapshot: dict, area_id: str) -> list[dict]:
     return out
 
 
-def view(snapshot: dict, level: dict, area_id: str, entry_of: Callable[[str], dict | None]) -> dict:
+def view(
+    snapshot: Row, level: Row, area_id: str, entry_of: EntryOf, read: ReadAtlas = manifest_of
+) -> Row:
     """One level as the editor reads it: the area, the level, its layers, the sprites and props with
     what each draws, and every slot with a sheet that could be placed."""
     area = next((a for a in snapshot["areas"] if a["id"] == area_id), None)
@@ -218,7 +229,7 @@ def view(snapshot: dict, level: dict, area_id: str, entry_of: Callable[[str], di
 
     def info(slot_id: str) -> dict:
         if slot_id not in infos:
-            infos[slot_id] = slot_info(snapshot, slots[slot_id], entry_of)
+            infos[slot_id] = slot_info(snapshot, slots[slot_id], entry_of, read)
         return infos[slot_id]
 
     sprites = []

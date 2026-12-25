@@ -88,8 +88,9 @@ def level(
     gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
     """One level as the editor reads it; an area whose level was never saved answers the defaults."""
-    snapshot = service.snapshot(link_check(registry, gallery))
-    return levels.view(snapshot, service.level(area), area, gallery.entry)
+    check = link_check(registry, gallery)
+    snapshot = service.snapshot(check)
+    return levels.view(snapshot, service.level(area), area, check.entry, check.manifest)
 
 
 def _files(

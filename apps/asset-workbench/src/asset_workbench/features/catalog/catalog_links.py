@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from pathlib import Path
 from typing import cast
 
@@ -13,14 +13,15 @@ from sprite_workbench.web.errors import Missing
 from ... import projects, sources
 from ...catalog.repository import CatalogRepository
 from ...frameset import ListedSet
+from ...gallery import manifest_of
 from ...services import set_admin
 from ...services.catalog_database import CatalogDatabase, for_project
-from ...services.gallery_service import GalleryService
+from ...services.gallery_service import Entry, GalleryService
 from ...services.registry import KnownFolder, Registry
 from ...set_rows import SetRows
 from ...sources import same_path
 from ...studio import project_sets
-from .catalog_service import CatalogService
+from .catalog_service import CatalogService, Slot
 
 
 def known_project(registry: Registry, path: str) -> KnownFolder:
@@ -64,42 +65,67 @@ def project_sets_of(project: KnownFolder) -> list[ListedSet]:
     return project_sets(project["path"], project["frames"])
 
 
-def link_check(registry: Registry, gallery: GalleryService):
+class LinkCheck:
     """Whether a link's target still exists: a library entry on disk, or a frame set in the
-    project the link names (one that has left the projects list counts as gone)."""
-    annotated = gallery.annotated_entries()
-    entries = {e["id"]: e["exists"] for e in annotated}
-    held = {e["id"]: e for e in annotated}
-    known = registry.known()
-    sets_of = _listed_once()
-    names_at: dict[str, set[str]] = {}
+    project the link names (one that has left the projects list counts as gone).
 
-    def names(path: str) -> set[str]:
-        if path not in names_at:
-            project = next((p for p in known if same_path(p["path"], path)), None)
-            names_at[path] = {s["name"] for s in sets_of(project)} if project else set()
-        return names_at[path]
+    Made for one request: the library's rows are read once, and the disk is asked only for what
+    a link names (its file, a sheet's atlas), once each however many links name it."""
 
-    def check(link: dict) -> bool:
+    def __init__(self, registry: Registry, gallery: GalleryService) -> None:
+        self._gallery = gallery
+        self._held = {e["id"]: e for e in gallery.entries()}
+        self._known = registry.known()
+        self._sets_of = _listed_once()
+        self._names: dict[str, set[str]] = {}
+        self._there: dict[str, bool] = {}
+        self._atlases: dict[str, Entry] = {}
+        built = _built_from_sets(self._held.values())
+        self.stages = stage_check(self._known, built, self._sets_of)
+
+    def __call__(self, link: Slot) -> bool:
         if link["kind"] == "library":
-            return entries.get(link["ref"], False)
+            return self._on_disk(link["ref"])
         # A removed set's link stays removed, whatever now has its name (ADR 0007).
         if link.get("removed"):
             return False
-        return bool(link.get("project")) and link["ref"] in names(link["project"])
+        return bool(link.get("project")) and link["ref"] in self._names_in(link["project"])
 
-    def animations(ref: str) -> set[str] | None:
+    def _on_disk(self, ref: str) -> bool:
+        if ref not in self._there:
+            entry = self._held.get(ref)
+            self._there[ref] = entry is not None and Path(entry["file"]).is_file()
+        return self._there[ref]
+
+    def _names_in(self, path: str) -> set[str]:
+        if path not in self._names:
+            project = next((p for p in self._known if same_path(p["path"], path)), None)
+            self._names[path] = {s["name"] for s in self._sets_of(project)} if project else set()
+        return self._names[path]
+
+    def entry(self, ref: str) -> Entry | None:
+        """The library entry ``ref``, as :meth:`GalleryService.entry` answers it."""
+        return self._held.get(ref) or self._gallery.entry(ref)
+
+    def manifest(self, entry: Entry) -> Entry:
+        """``manifest_of`` the entry, its file read once."""
+        file = str(entry.get("manifest_file") or "")
+        if file not in self._atlases:
+            self._atlases[file] = manifest_of(entry)
+        return self._atlases[file]
+
+    def animations(self, ref: str) -> set[str] | None:
         """The animation names a library sheet's atlas carries; None when it is not a sheet."""
-        from .catalog_assign import sheet_animations
-
-        entry = held.get(ref)
+        entry = self._held.get(ref)
         if entry is None or entry.get("kind") != "sheet":
             return None
-        return {a["name"] for a in sheet_animations(entry)}
+        named = self.manifest(entry).get("animations") or []
+        return {a["name"] for a in named if isinstance(a, dict) and a.get("name")}
 
-    check.stages = stage_check(registry, gallery, sets_of)
-    check.animations = animations
-    return check
+
+def link_check(registry: Registry, gallery: GalleryService) -> LinkCheck:
+    """The check of one request's links (:class:`LinkCheck`)."""
+    return LinkCheck(registry, gallery)
 
 
 def _has_files(folder: Path) -> bool:
@@ -127,20 +153,17 @@ def _listed_once() -> Callable[[KnownFolder], list[ListedSet]]:
 
 
 def stage_check(
-    registry: Registry,
-    gallery: GalleryService,
-    sets_of: Callable[[KnownFolder], list[ListedSet]] | None = None,
-):
+    known: list[KnownFolder],
+    built: set[tuple[str, str, str]],
+    sets_of: Callable[[KnownFolder], list[ListedSet]],
+) -> Callable[[Slot], dict[str, bool] | None]:
     """How far a linked frame set got through the build half: frames, picked, cutout, sheet,
     animation. Read from what is on disk (its versions, older picked and cutouts folders, a set
     made by removing the background) and from the library's sheets and animations that name the
-    set. A link to anything else, or to a set that is gone, has no stages (``None``). ``sets_of``
-    lists a project's sets, shared with a check that lists them too."""
-    known = registry.known()
-    built = _built_from_sets(gallery)
-    sets_of = sets_of or _listed_once()
+    set (``built``, see ``_built_from_sets``). A link to anything else, or to a set that is gone,
+    has no stages (``None``). ``sets_of`` lists a project's sets."""
 
-    def stages(link: dict) -> dict | None:
+    def stages(link: Slot) -> dict[str, bool] | None:
         if link["kind"] != "frameset" or not link.get("project") or link.get("removed"):
             return None
         project = next((p for p in known if same_path(p["path"], link["project"])), None)
@@ -155,11 +178,11 @@ def stage_check(
     return stages
 
 
-def _built_from_sets(gallery: GalleryService) -> set[tuple[str, str, str]]:
+def _built_from_sets(entries: Iterable[Entry]) -> set[tuple[str, str, str]]:
     """(project folder, set, "sheet" or "animation") of each the library kept from a set, and
     ("", set id, kind) of each that names its set's id."""
     built: set[tuple[str, str, str]] = set()
-    for entry in gallery.annotated_entries():
+    for entry in entries:
         if entry.get("kind") not in ("sheet", "animation"):
             continue
         provenance = entry.get("provenance") or {}
