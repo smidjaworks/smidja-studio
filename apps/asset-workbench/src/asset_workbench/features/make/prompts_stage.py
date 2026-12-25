@@ -7,18 +7,16 @@ so the page can edit and cull it, and writes ``prompts.json`` (in ``.asset-workb
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from prompt_forge import ForgeError, generate_variations
 from sprite_workbench.refusals import invalid_from
 from sprite_workbench.web.errors import Invalid, error_body
-from workbench_core.jsonstore import read_json
-from workbench_fs import write_atomic
+from workbench_core.jsonstore import JsonFile
 
 from ...forges import loaded as loaded_forges
 from ...model_prompts import Render, forge_parts
-from ...projectdir import state_file
+from ...projectdir import project_file
 from ...services.comfy_service import SEED_LIMIT
 
 # "No image was sent", as opposed to None, which clears it.
@@ -176,18 +174,19 @@ def clean_source(value) -> dict | None:
 class PromptsStage:
     """One project's prompts: generated, edited, saved."""
 
-    def __init__(self, folder: Path, file: Path | None = None) -> None:
+    def __init__(self, folder: Path, file: JsonFile | None = None) -> None:
         self.folder = Path(folder)
         # Where the batch is kept: the project's prompts.json, or a generate tab's own (tabs.py).
-        self.file = Path(file) if file else state_file(self.folder, "prompts.json")
+        self.file = file or project_file(self.folder, "prompts")
         self.prompts: list[dict] = []
         self.request: dict = {}
         self._load_existing()
 
     def _load_existing(self) -> None:
         # A prompts.json left by an earlier session opens
-        # straight into the stage, so a project resumes where it left off.
-        data = read_json(self.file)
+        # straight into the stage, so a project resumes where it left off. The page's next edit
+        # writes the file over, so a broken one is set aside and an unreadable one raises.
+        data = self.file.read()
         prompts, source, settings = data.get("prompts"), data.get("source"), data.get("settings")
         if isinstance(prompts, list):
             self.prompts = [self._clean(index, p) for index, p in enumerate(prompts)]
@@ -370,12 +369,11 @@ class PromptsStage:
     def save(self) -> Path:
         """Write the batch as prompts.json into the project's .asset-workbench folder."""
         manifest = self.manifest()
-        output = self.file
-        write_atomic(output, json.dumps(manifest, indent=2))
-        return output
+        self.file.write(manifest)
+        return self.file.path
 
     def keep(self) -> None:
         """Write the batch as it is now, an empty one too: the page saves as it is edited
         (prompts canvas 2026-10-31), so what was typed survives a restart. No activity is
         recorded; that is ``save``'s."""
-        write_atomic(self.file, json.dumps(self._as_file(), indent=2))
+        self.file.write(self._as_file())

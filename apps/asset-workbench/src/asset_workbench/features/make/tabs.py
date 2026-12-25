@@ -57,7 +57,12 @@ class Tab:
     def __init__(self, folder: Path, tab_id: str) -> None:
         self.id = tab_id
         self.dir = state_dir(folder) if tab_id == MAIN else state_dir(folder) / "tabs" / tab_id
-        self.prompts = PromptsStage(folder, self.dir / "prompts.json")
+        self.prompts = PromptsStage(
+            folder,
+            project_file(folder, "prompts")
+            if tab_id == MAIN
+            else JsonFile(self.dir / "prompts.json"),
+        )
         self.recipe_file = (
             project_file(folder, "recipe") if tab_id == MAIN else JsonFile(self.dir / "recipe.json")
         )

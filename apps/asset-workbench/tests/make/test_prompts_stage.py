@@ -286,3 +286,17 @@ def test_a_picture_keeps_only_the_known_fields_of_the_right_type(tmp_path):
     assert stage.request["image"] == {
         k: v for k, v in _IMAGE.items() if k not in ("temperature", "shape")
     }
+
+
+def test_a_broken_prompts_file_is_set_aside_before_the_first_edit_writes_over_it(tmp_path):
+    file = tmp_path / ".asset-workbench" / "prompts.json"
+    file.parent.mkdir()
+    file.write_text("[", encoding="utf-8")
+
+    stage = PromptsStage(tmp_path)
+    stage.set_prompts([{"label": "deer", "prompt": "a deer"}])
+    stage.keep()
+
+    (aside,) = file.parent.glob("prompts.json.corrupt-*")
+    assert aside.read_text(encoding="utf-8") == "["
+    assert [p["prompt"] for p in PromptsStage(tmp_path).prompts] == ["a deer"]
