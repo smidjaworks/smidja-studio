@@ -3535,7 +3535,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .pipes-actions { display: flex; align-items: center; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
 .pipes-actions .select { min-width: 150px; }
 .pipes-table .badge { white-space: nowrap; }
-.pipes-table .host-select { width: 150px; }
+.pipes-table .host-select { width: 170px; }
 /* the game place's tags tab (shared/tags_tab.tsx): the pipelines table's look */
 .tags-search { width: 240px; }
 .tags-table td.mono { width: 72px; }
