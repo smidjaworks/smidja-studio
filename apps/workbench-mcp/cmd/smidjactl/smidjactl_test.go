@@ -25,8 +25,9 @@ import (
 )
 
 // comfy is a ComfyUI as far as a render needs one: it takes a prompt, has it done at once and
-// hands out one picture. It has no websocket, so the workbench asks for the history instead.
-func comfy(t *testing.T) *httptest.Server {
+// hands out one picture, whose bytes it answers too. It has no websocket, so the workbench asks for
+// the history instead.
+func comfy(t *testing.T) (*httptest.Server, []byte) {
 	var asked atomic.Int64
 	var picture bytes.Buffer
 	png.Encode(&picture, image.NewRGBA(image.Rect(0, 0, 16, 16)))
@@ -47,7 +48,7 @@ func comfy(t *testing.T) *httptest.Server {
 	})
 	server := httptest.NewServer(mux)
 	t.Cleanup(server.Close)
-	return server
+	return server, picture.Bytes()
 }
 
 const pipeline = `{
@@ -105,7 +106,8 @@ func TestABatchIsRenderedLookedAtAndKeptFromATerminal(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(pipelines, "fox.json"), []byte(pipeline), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	wb := workbenchtest.Start(t, map[string]any{"comfy_host": comfy(t).URL, "workflow_dir": pipelines})
+	host, rendered := comfy(t)
+	wb := workbenchtest.Start(t, map[string]any{"comfy_host": host.URL, "workflow_dir": pipelines})
 	at := terminal{t, wb, t.TempDir()}
 
 	var job struct {
@@ -126,6 +128,11 @@ func TestABatchIsRenderedLookedAtAndKeptFromATerminal(t *testing.T) {
 	defer file.Close()
 	if _, err := png.Decode(file); err != nil {
 		t.Fatal(err)
+	}
+	// The original, as ComfyUI rendered it, is the route's to hand out.
+	at.done(nil, "api", "generate/image/"+job.Made[0].RenderID, "--out", "original.png")
+	if original, _ := os.ReadFile(filepath.Join(at.folder, "original.png")); !bytes.Equal(original, rendered) {
+		t.Fatalf("%d bytes saved, %d rendered", len(original), len(rendered))
 	}
 	var kept struct {
 		New int `json:"new"`
