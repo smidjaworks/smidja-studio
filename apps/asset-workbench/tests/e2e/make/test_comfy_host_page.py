@@ -173,6 +173,7 @@ def test_the_jobs_and_the_status_say_which_comfyui(workbench, page, cloud):
 
     open_stage(page, workbench, "generate")
     jobs = open_jobs(page)
+    jobs.get_by_role("group", name="show", exact=True).get_by_role("button", name="all").click()
     expect(jobs.get_by_role("columnheader", name="runs on")).to_be_visible()
     row = jobs.locator(".jstrip").filter(has_text="cloud").first
     row.locator(".jstrip-title").click()
