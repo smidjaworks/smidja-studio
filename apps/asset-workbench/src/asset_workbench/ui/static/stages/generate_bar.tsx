@@ -6,7 +6,9 @@
 import type { JSX } from "preact";
 import { IconAlert, IconArrowUp, IconCheck } from "../ui/icons.js";
 import { ComfyNotice } from "../shared/comfy_status.js";
-import { useComfyDown } from "../state/comfy.js";
+import { RenderHostSelect } from "../shared/host_select.js";
+import type { RenderHost } from "../shared/render_host.js";
+import { healthOf, useComfyDown } from "../state/comfy.js";
 import { durationText } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";
 import { UNITS } from "../shared/pipeline_kind.js";
@@ -41,7 +43,15 @@ function RenderState({ blocker, isRendering, waiting, onBlocker }: RenderStatePr
     : <span class="render-state blocked render-blocker"><IconAlert size="md" /> {blocker}</span>;
 }
 
+// The way round a host that does not answer: the first other one that does.
+function elsewhereOf({ home, at, others }: RenderHost, choose: (id: string) => void) {
+  const answering = [home, ...others].find((host) => host && host.id !== at?.id && healthOf(host).ok);
+  return answering ? { label: t("render on {name}", { name: answering.name }), onClick: () => choose(answering.id) } : null;
+}
+
 type RenderBarProps = {
+  // Where they go: said, and switched, while more than one ComfyUI is saved.
+  to: RenderHost;
   prompts: number;
   per: number;
   seconds: number | null | undefined;
@@ -57,20 +67,24 @@ type RenderBarProps = {
 // While a render runs the button stays live: another press waits its turn. While ComfyUI does
 // not answer, its notice sits on top of the bar (the one place that says it, with its settings and
 // check again), the bar has no state pill and the button is off until it answers again.
+// The host it renders on stands before the button, this tab's own choice; the notice then offers
+// another that answers.
 // `each` says how long one clip is, for a video pipeline whose graph says so.
 // The blocker is a warn pill; with `onBlocker` it is a button (↑) that takes the person to what
 // is in the way (the slot a render waits on).
-export function RenderBar({ prompts, per, seconds, blocker, rendering, waiting = 0, unit = IMAGES, each = "", onRender, onBlocker = null }: RenderBarProps): JSX.Element {
+export function RenderBar({ to, prompts, per, seconds, blocker, rendering, waiting = 0, unit = IMAGES, each = "", onRender, onBlocker = null }: RenderBarProps): JSX.Element {
   const { line, note, total } = costLine(prompts, per, seconds, unit);
-  const comfyDown = useComfyDown();
+  const target = { host: to.at?.id };
+  const comfyDown = useComfyDown(target);
   return <div class="render-bar" role="region" aria-label={t("render")}>
-    <ComfyNotice />
+    <ComfyNotice {...target} elsewhere={elsewhereOf(to, to.choose)} />
     <div class="render-cost">
       <span class="render-line">{line}{each ? ` · ${each}` : ""}</span>
       {note && <span class="hint">{note}</span>}
     </div>
     <span class="grow"></span>
     {!comfyDown && <RenderState blocker={blocker} isRendering={rendering} waiting={waiting} onBlocker={onBlocker} />}
+    <RenderHostSelect to={to} />
     <button type="button" class="btn filled" disabled={!!blocker || comfyDown} onClick={onRender}>
       {rendering ? t("queue {what}", { what: unit.count(total) }) : t("render {what}", { what: unit.count(total) })}</button>
   </div>;

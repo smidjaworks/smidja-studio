@@ -151,16 +151,17 @@
 <thead><tr><th>Tool</th><th>What it does</th><th>Kind</th></tr></thead>
 <tbody>
 <tr><td><code>queue_render</code></td><td>A render again with a new prompt or seed, an edit of a picture (with a second picture to go by), or a clip that starts from it</td><td>starts a job</td></tr>
-<tr><td><code>list_renders</code></td><td>The render line: what waits, runs and is done</td><td>reads</td></tr>
+<tr><td><code>list_renders</code></td><td>The render line: what waits, runs and is done, and on which ComfyUI</td><td>reads</td></tr>
 </tbody>
 </table></div>
+<p>If you have saved more than one ComfyUI, you can tell the agent which one to use ("make that clip in the cloud"). Unless you do, a render goes where its pipeline runs.</p>
 <p>While the render line is paused (you paused it, the app restarted, or ComfyUI stopped answering), a render the agent asks for waits with the rest until you resume the line in jobs, and the agent is told so.</p>
 <p>These four are for an agent only; the board's chat does not have them.</p>
 <div class="table-box"><table>
 <thead><tr><th>Tool</th><th>What it does</th><th>Kind</th></tr></thead>
 <tbody>
 <tr><td><code>generate</code></td><td>Something new from a prompt: a picture, a clip or a track</td><td>starts a job</td></tr>
-<tr><td><code>list_pipelines</code></td><td>The pipelines you have, what each makes and whether it needs a picture</td><td>reads</td></tr>
+<tr><td><code>list_pipelines</code></td><td>The pipelines you have, what each makes, whether it needs a picture, and the ComfyUIs you have saved</td><td>reads</td></tr>
 <tr><td><code>stop_render</code></td><td>Stops one job on the render line</td><td>removes</td></tr>
 <tr><td><code>keep_pictures</code></td><td>Keeps renders in your assets, as <strong>keep</strong> does</td><td>changes</td></tr>
 </tbody>

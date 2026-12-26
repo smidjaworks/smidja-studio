@@ -776,6 +776,10 @@ class ComfyService:
         """The id of the saved host ``said`` names, by its id or its name; refused when none is."""
         return saved_connections.host_called(self._settings.get(), said)["id"]
 
+    def host_names(self) -> dict[str, str]:
+        """Each saved host's name by its id, asking none of them."""
+        return {host["id"]: host["name"] for host in saved_connections.hosts(self._settings.get())}
+
     def hosts(self, project: Path | None = None) -> list[HostListed]:
         """Every saved host: whether it is the one in use, whether it answers (:meth:`health`,
         asked of all at once, so one that is down keeps nobody waiting for the others), and the
@@ -936,10 +940,11 @@ class ComfyService:
         checked against the host it runs on, most against the one in use.
 
         ``live`` is false when the host in use cannot be asked. Nothing is claimed missing from
-        a host that cannot be: an offline server must not make every preset look broken.
+        a host that cannot be: an offline server must not make every preset look broken; the
+        presets that run on it are named in ``unchecked``.
         """
         infos = {None: self.object_info()}
-        missing, values = {}, {}
+        missing, values, unchecked = {}, {}, []
         for entry in self.workflows(project):
             host = entry["host"]
             if host not in infos:
@@ -947,13 +952,19 @@ class ComfyService:
                     infos[host] = self.object_info()
             info = infos[host]
             if info is None:
+                unchecked.append(entry["ref"])
                 continue
             found = check_graph(read_graph(Path(entry["path"])), info)
             if found["missing"]:
                 missing[entry["ref"]] = found["missing"]
             if found["values"]:
                 values[entry["ref"]] = found["values"]
-        return {"live": infos[None] is not None, "missing": missing, "values": values}
+        return {
+            "live": infos[None] is not None,
+            "missing": missing,
+            "values": values,
+            "unchecked": unchecked,
+        }
 
     def check(self, path: Path) -> dict:
         """One workflow's ``check_graph`` against this ComfyUI, with ``live`` as in

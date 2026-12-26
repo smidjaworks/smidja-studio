@@ -18,8 +18,9 @@ export type TrackOptions<T> = {
   outcome?: (result: T) => string | null | undefined;
 };
 // A render goes into the project's line instead of being run here: `{kind, body}` is what
-// POST /renders takes, and `onStart()` hears when its turn comes.
-export type RenderTrackOptions<T> = TrackOptions<T> & { render: { kind: string; body: unknown }; onStart?: () => void };
+// POST /renders takes, `host` the saved ComfyUI it is asked of (none: where its pipeline runs), and
+// `onStart()` hears when its turn comes.
+export type RenderTrackOptions<T> = TrackOptions<T> & { render: { kind: string; body: unknown; host?: string | null }; onStart?: () => void };
 
 // `track(label, run, opts)`: runs `run(progressId)` with the progress bar following it. With
 // `opts.render` there is no `run`: the job goes on the line, and answers what the render made.

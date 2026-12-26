@@ -31,10 +31,11 @@ export function useWorkflowList(deps: ReadonlyArray<unknown> = [], { when = true
 // What ComfyUI could not be asked: every workflow then reads as unchecked, not as lacking.
 const UNCHECKED: Compat = { live: false, missing: {} };
 
-// What ComfyUI lacks to run each workflow, null until asked; asked again when `count` (how many
-// workflows there are) changes, and not while it is null (the list not read yet).
-export function useCompat(count: number | null): Compat | null {
-  const [compat] = useAnswer<Compat>(() => (count === null ? null : api.generate.compat().catch(() => UNCHECKED)), [count]);
+// What the ComfyUI of each workflow lacks to run it, null until asked; asked again when one is added,
+// removed or runs elsewhere, and not while the list is null (not read yet).
+export function useCompat(workflows: Workflow[] | null): Compat | null {
+  const placed = workflows && workflows.map((workflow) => workflow.host ?? "").join();
+  const [compat] = useAnswer<Compat>(() => (placed === null ? null : api.generate.compat().catch(() => UNCHECKED)), [placed]);
   return compat;
 }
 

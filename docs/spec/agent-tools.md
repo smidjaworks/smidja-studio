@@ -351,7 +351,8 @@ flowchart TB
   caller without it is not offered `queue_render`. A proposed turn is not offered it, and a call
   is refused (`render.ask_first`): a render is ComfyUI's time, not a proposal.
   `list_renders` reads the line (`studio.renders.state()`, `GET /renders`), the newest job first:
-  id, kind, label, state, `asked_at`, `ended_at`, the pipeline and the start of its words when the
+  id, kind, label, state, `asked_at`, `ended_at`, the `host` it was put in line for (its saved
+  name; left out for the one in use), the pipeline and the start of its words when the
   job says them, `progress` (`done` of `total`, from its items, with what a resumed job made before the
   restart, its body's `made`) while it runs, `error`, and what
   it `made` (its answer's `run_image_ids`, else the pictures so far), each render id with the

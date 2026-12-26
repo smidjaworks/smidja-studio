@@ -1950,6 +1950,11 @@ RendersListed:
           pipeline:
             type: string
             description: The pipeline it renders with, when it says.
+          host:
+            type: string
+            description: >-
+              The saved ComfyUI host it was put in line for, by its name; left out when it goes to
+              the one in use as its turn comes.
           words:
             type: string
             description: The start of what it renders, when it says (an again's words, an edit's instruction).

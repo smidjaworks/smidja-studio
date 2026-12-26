@@ -156,4 +156,5 @@ export default {
   "make it {n} px": "udělat {n} px",
   "no character found in one of them": "na jednom z nich se postava nenašla",
   "they are the same height already": "už jsou stejně vysoké",
+  "{name} is not answering": "{name} neodpovídá",
 };

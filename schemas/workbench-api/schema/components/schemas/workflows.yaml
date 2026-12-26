@@ -267,10 +267,18 @@ Compatibility:
         type: array
         items:
           $ref: '#/MissingValue'
+    unchecked:
+      type: array
+      description: >
+        The presets, by `ref`, whose own ComfyUI (the host each runs on) could not be asked, so
+        nothing is known of what it lacks for them.
+      items:
+        type: string
   required:
     - live
     - missing
     - values
+    - unchecked
 
 RenderField:
   type: object

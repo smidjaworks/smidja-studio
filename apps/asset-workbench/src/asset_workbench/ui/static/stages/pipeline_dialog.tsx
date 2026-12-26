@@ -82,7 +82,7 @@ function usePipelineChoice(current: string | null | undefined) {
   const [listed] = useWorkflowList();
   const workflows = listed || NO_WORKFLOWS;
   // Which presets use a node ComfyUI lacks; null until asked, and `live` false offline.
-  const compat = useCompat(workflows.length);
+  const compat = useCompat(listed);
   const [picked, setPicked] = useState<string | null>(current || null);
 
   useEffect(() => {

@@ -151,7 +151,7 @@ export function AskKnobs({ moves, ask }: StepProps): JSX.Element {
 export function AskFoot({ moves, ask }: StepProps): JSX.Element {
   const { source, knobs, action, onClose } = moves;
   const { chosen, clipSize } = ask;
-  const isComfyDown = useComfyDown(); // the clips render: off while ComfyUI is down, the notice says why
+  const isComfyDown = useComfyDown({ pipeline: knobs.workflow }); // the clips render: off while their ComfyUI is down, the notice says why
   return (
     <>
       <span class={"hint grow" + (ask.tooLong ? " warn" : "")}>{ask.tooLong

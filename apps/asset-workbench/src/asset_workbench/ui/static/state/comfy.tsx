@@ -3,7 +3,9 @@
 // while it is down, so it turns green soon after ComfyUI starts; not asked while the tab is
 // hidden, and asked at once when it shows again. `ok` is null until the first answer, and an
 // unknown state warns of nothing. A hosted ComfyUI that would not take the key answers, so it is
-// not called offline: `code` says so, and `downWord` what to call it.
+// not called offline: `code` says so, and `downWord` what to call it. That is the host in use;
+// work that goes to another saved one (its pipeline runs there, or it was asked for) is judged by
+// that one (state/comfy_hosts.tsx): give `useComfyHealth` and `useComfyDown` where it goes.
 
 import { createContext } from "../vendor/preact.module.js";
 import { useCallback, useContext, useRef, useState } from "../vendor/hooks.module.js";
@@ -11,6 +13,8 @@ import type { JSX } from "preact";
 import * as api from "../lib/api.js";
 import { errorText, t } from "../lib/i18n.js";
 import { usePolling } from "../lib/hooks.js";
+import { hostFor, useComfyHosts } from "./comfy_hosts.js";
+import type { ComfyHostNow, ComfyTarget } from "./comfy_hosts.js";
 
 const UP_MS = 15000;
 const DOWN_MS = 5000;
@@ -18,9 +22,11 @@ const DOWN_MS = 5000;
 // What the last answer said; `error` is its sentence, in the person's language, and `code` its
 // code.
 type Health = { ok: boolean | null; host: string; error: string; code?: string; version?: string | null; ms?: number };
-export type ComfyHealth = Health & { checking: boolean; recheck: () => void };
+type InUse = Health & { checking: boolean; recheck: () => void };
+// `name` is the saved host's when it is not the one in use, null for that one.
+export type ComfyHealth = InUse & { name: string | null };
 
-const ComfyContext = createContext<ComfyHealth | null>(null);
+const ComfyContext = createContext<InUse | null>(null);
 
 // The ask itself: one at a time, and `asked` counts answers, so a failed ask still sets the next one.
 function useComfyCheck() {
@@ -65,15 +71,24 @@ export function downWord(code: string | undefined, plain: string): string {
   return code === "comfy.key_refused" ? t("key refused") : code === "comfy.key_needed" ? t("needs a key") : plain;
 }
 
-const UNKNOWN: ComfyHealth = { ok: null, host: "", error: "", version: null, checking: false, recheck() {} };
+const UNKNOWN: InUse = { ok: null, host: "", error: "", version: null, checking: false, recheck() {} };
 
-// `{ ok, host, version, error, checking, recheck }`; `recheck()` asks ComfyUI now.
-export function useComfyHealth(): ComfyHealth {
-  return useContext(ComfyContext) || UNKNOWN;
+// What the last answer of a saved host said, as the host in use's is held here.
+export const healthOf = ({ health, url }: ComfyHostNow): Health =>
+  (health ? { ...health, error: errorText(health.error), code: health.error?.code } : { ok: null, host: url, error: "" });
+
+// `{ ok, host, version, error, name, checking, recheck }` of the ComfyUI work goes to: the one in
+// use, or the one its `pipeline` runs on, or the `host` asked for. `recheck()` asks it now.
+export function useComfyHealth(to: ComfyTarget = {}): ComfyHealth {
+  const inUse = useContext(ComfyContext) || UNKNOWN;
+  const { hosts, isChecking, recheck } = useComfyHosts();
+  const host = hostFor(hosts, to);
+  if (!host || host.in_use) return { ...inUse, name: null };
+  return { ...healthOf(host), name: host.name, checking: isChecking, recheck: () => recheck(host.id) };
 }
 
-// Whether ComfyUI is known not to answer (or not to take the key): a render action is off while
-// it is, beside the notice that says why (shared/comfy_status.tsx). Unknown is not down.
-export function useComfyDown(): boolean {
-  return useComfyHealth().ok === false;
+// Whether that ComfyUI is known not to answer (or not to take the key): a render action is off
+// while it is, beside the notice that says why (shared/comfy_status.tsx). Unknown is not down.
+export function useComfyDown(to: ComfyTarget = {}): boolean {
+  return useComfyHealth(to).ok === false;
 }

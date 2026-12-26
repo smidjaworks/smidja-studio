@@ -35,18 +35,24 @@ export type OptionRow = {
   thumb?: string;
   // a small mark before the label (a pipeline's kind)
   icon?: ComponentChildren;
+  // a standing dot before the label, and in the closed box (a ComfyUI host: whether it answers)
+  dot?: DotTone;
   // an × at the row's end that removes what it is (a set's version), named by `label`
   remove?: RowRemove;
 };
+
+// The status bar's dot: it answers, it does not, not known.
+export type DotTone = "ok" | "danger" | "unknown";
 
 // A row's own remove: its words (`remove v5`) and what it does; the row is not chosen by it.
 type RowRemove = { label: string; onRemove: () => void };
 
 export type ListStyle = Record<string, string | number>;
 
-// An option is "a", ["a", "Label", "description"], or { value, label, desc, detail, search, thumb, icon, remove }:
+// An option is "a", ["a", "Label", "description"], or { value, label, desc, detail, search, thumb, icon, dot, remove }:
 // `detail` is a second line under the label, `search` more words it is found by, `thumb` a picture,
-// `icon` a small mark before the label, `remove` an × at the row's end.
+// `icon` a small mark before the label, `dot` how it stands (answers or not), `remove` an × at the
+// row's end.
 export function normalize(options: ReadonlyArray<Choice> | null | undefined): OptionRow[] {
   return (options || []).map((option): OptionRow =>
     Array.isArray(option)
@@ -54,7 +60,7 @@ export function normalize(options: ReadonlyArray<Choice> | null | undefined): Op
       : typeof option === "object" && option !== null
       ? { value: String(option.value), label: option.label ?? String(option.value), desc: option.desc || "", detail: option.detail || "",
           search: option.search || "", group: option.group || "", action: !!option.action, partial: !!option.partial,
-          thumb: option.thumb || undefined, icon: option.icon || undefined, remove: option.remove || undefined }
+          thumb: option.thumb || undefined, icon: option.icon || undefined, dot: option.dot || undefined, remove: option.remove || undefined }
       : { value: String(option), label: String(option), desc: "" }
   );
 }
@@ -163,6 +169,9 @@ export function OptionThumb({ src }: { src: string }): JSX.Element {
   return <span class="dd-thumb" aria-hidden="true"><img src={src} alt="" loading="lazy" /></span>;
 }
 
+// An option's standing dot, in the list and in a SelectBox's closed box; its words are the row's detail.
+export const OptionDot = ({ tone }: { tone: DotTone }): JSX.Element => <span class={"dd-dot " + tone} aria-hidden="true"></span>;
+
 // A row's label with the part the search found in bold.
 function FoundLabel({ label, hit }: { label: ComponentChildren; hit: string }): JSX.Element {
   const text = typeof label === "string" ? label : "";
@@ -201,6 +210,7 @@ function OptionLine({ id, row, isLit, isOn, hit, onHover, onPick }: OptionLinePr
       <span class="dd-main">
         {row.thumb && <OptionThumb src={row.thumb} />}
         {row.icon && <span class="dd-icon" aria-hidden="true">{row.icon}</span>}
+        {row.dot && <OptionDot tone={row.dot} />}
         <FoundLabel label={row.label} hit={hit} />
         {row.desc && <span class="dd-desc">{row.desc}</span>}
         {isOn && <span class="dd-check"><IconCheck size="sm" /></span>}

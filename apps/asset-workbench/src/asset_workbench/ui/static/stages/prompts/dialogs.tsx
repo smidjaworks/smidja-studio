@@ -41,7 +41,7 @@ function Refine({ stage }: StageProps): JSX.Element | null {
   const { refineAt, refineRid, setRefineRid, applyRefined, saveRefine } = stage.refine;
   if (refineAt < 0) return null;
   return <RefinePanel key={refineRid} row={stage.batch.rows[refineAt]} slot={stage.rr.states[refineAt].slot}
-    rules={stage.line.rules} onUse={(text, refine) => applyRefined(refineAt, text, refine)}
+    rules={stage.line.rules} pipeline={stage.rr.target.pipeline} onUse={(text, refine) => applyRefined(refineAt, text, refine)}
     onSave={(refine) => saveRefine(refineAt, refine)} onClose={() => setRefineRid(null)} />;
 }
 

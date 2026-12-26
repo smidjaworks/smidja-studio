@@ -10,7 +10,7 @@ import { IconChevronDown } from "./icons.js";
 import { t, tx } from "../lib/i18n.js";
 import { hasLeft } from "../lib/pointer.js";
 import {
-  LIST_MAX, OptionThumb, Options, SEARCH_AFTER, activeOption, changed, labelText, matches, nextId, normalize, steppedRow, useAnchoredList, useScrollToHighlight,
+  LIST_MAX, OptionDot, OptionThumb, Options, SEARCH_AFTER, activeOption, changed, labelText, matches, nextId, normalize, steppedRow, useAnchoredList, useScrollToHighlight,
 } from "./anchored_list.js";
 import type { OptionRow } from "./anchored_list.js";
 
@@ -30,7 +30,9 @@ function boxText(rows: OptionRow[], value: unknown, values: string[], multiple: 
   if (!multiple) {
     const current = rows.find((row) => row.value === String(value));
     if (!current) return String(value ?? "") || placeholder;
-    return current.thumb ? <><OptionThumb src={current.thumb} /><span class="dd-value-text">{current.label}</span></> : current.label;
+    if (!current.thumb && !current.dot) return current.label;
+    return <>{current.thumb && <OptionThumb src={current.thumb} />}{current.dot && <OptionDot tone={current.dot} />}
+      <span class="dd-value-text">{current.label}</span></>;
   }
   const chosen = rows.filter((row) => row.value !== "" && values.includes(row.value));
   if (chosen.length === 0) return placeholder;
@@ -158,7 +160,8 @@ function useSelectBox(props: SelectBoxProps, boxRef: RefObject<HTMLElement | nul
 // stays open, the row whose value is "" (when there is one) clears them all, and the box reads
 // the one chosen, or the first and how many more. An option's `thumb` (a picture's address) is drawn
 // small before its label, in the list and in the closed box (a frame set's version); its `icon` (a
-// pipeline's kind) is a mark before its label in the list. A chip's list is no wider than LIST_MAX:
+// pipeline's kind) is a mark before its label in the list; its `dot` (a ComfyUI host's, whether it
+// answers) stands before the label in both. A chip's list is no wider than LIST_MAX:
 // a long label is cut with …, its `desc` (a count) stays on the line. `size` is the box's height on
 // the control scale: md (the default) beside buttons and fields, sm in a dense bar or row.
 export function SelectBox(props: SelectBoxProps): JSX.Element {

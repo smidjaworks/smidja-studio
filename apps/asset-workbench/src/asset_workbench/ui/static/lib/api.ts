@@ -332,9 +332,12 @@ export const refine = {
 const renderPath = (id: string): string => "/renders/" + encodeURIComponent(id);
 export const renders = {
   line: (): Promise<Answer<"getRenderLine">> => getJson("/renders"),
-  submit: (kind: string, body: BodyOf<"submitRender">["body"], label: string, id: string): Promise<Answer<"submitRender">> => postJson("/renders", { kind, body, label, id }),
+  // `host` is the saved ComfyUI it goes to; none, and it goes where its pipeline runs.
+  submit: (kind: string, body: BodyOf<"submitRender">["body"], label: string, id: string, host: string | null = null): Promise<Answer<"submitRender">> =>
+    postJson("/renders", { kind, body, label, id, ...(host ? { host } : {}) }),
   // One queue render per combination of the axes' values: [{node, widget, label, values}].
-  sweep: (body: BodyOf<"submitSweep">["body"], axes: BodyOf<"submitSweep">["axes"]): Promise<Answer<"submitSweep">> => postJson("/renders/sweep", { body, axes }),
+  sweep: (body: BodyOf<"submitSweep">["body"], axes: BodyOf<"submitSweep">["axes"], host: string | null = null): Promise<Answer<"submitSweep">> =>
+    postJson("/renders/sweep", { body, axes, ...(host ? { host } : {}) }),
   remove: (id: string): Promise<Answer<"removeRender">> => sendJson("DELETE", renderPath(id)),
   pause: (): Promise<Answer<"pauseRenders">> => postJson("/renders/pause", {}),
   resume: (): Promise<Answer<"resumeRenders">> => postJson("/renders/resume", {}),
@@ -363,6 +366,8 @@ export const generate = {
   // The tab renders from now on as the asset did: its size, knobs and pictures ("more like this").
   takeSettings: (id: string, asset: BodyOf<"takeTabSettings">): Promise<Answer<"takeTabSettings">> => postJson(`/generate/tabs/${encodeURIComponent(id)}/settings`, asset),
   setKind: (ref: string, kind: string): Promise<Answer<"setWorkflowKind">> => sendJson("PUT", "/generate/workflows/kind", { ref, kind }),
+  // The saved ComfyUI every render of it goes to; null, and it goes to the one in use.
+  setHost: (ref: string, host: string | null): Promise<Answer<"setWorkflowHost">> => sendJson("PUT", "/generate/workflows/host", { ref, host }),
   params: (workflow: string): Promise<Answer<"getRenderFields">> => getJson(`/generate/params${query({ workflow })}`),
   sources: (workflow: string): Promise<Answer<"getSourceFields">> => getJson(`/generate/sources${query({ workflow })}`),
   // A source picture that is not a render, kept in the project: {upload: {name, data}} or {library_id}.
@@ -573,9 +578,13 @@ export const modelPrompts = (): Promise<Answer<"listModelPrompts">> => getJson("
 export const changeModelPrompts = (changes: BodyOf<"changeModelPrompts">["changes"]): Promise<Answer<"changeModelPrompts">> =>
   postJson("/model-prompts", { changes });
 
-// Whether ComfyUI answers; `force` asks it now instead of reusing an answer a few seconds old.
+// Whether ComfyUI answers; `force` asks it now instead of reusing an answer a few seconds old,
+// `host` (a saved one's id) asks that one, not the one in use. `hosts` is every saved one: whether
+// each answers and which pipelines run on it.
 export const comfy = {
-  health: (force = false): Promise<Answer<"checkComfy">> => getJson(`/comfy/health${force ? "?force=true" : ""}`),
+  health: (force = false, host: string | null = null): Promise<Answer<"checkComfy">> =>
+    getJson("/comfy/health" + query({ force: force || undefined, host })),
+  hosts: (): Promise<Answer<"listComfyHosts">> => getJson("/comfy/hosts"),
 };
 
 // Whether each connection still answers, asked by the server on its own interval

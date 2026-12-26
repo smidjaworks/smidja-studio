@@ -118,7 +118,7 @@ export function PromptsTable({ rows, table, rr, context, refining, isKept, bulk,
   };
   return <div class="stage-body">
     <StaleNote rr={rr} primary={false} />
-    {rr.isReady && <ComfyNotice compact />}
+    {rr.isReady && <ComfyNotice compact {...rr.target} />}
     {rows.length === 0
       ? <EmptyState inline icon={IconText} title={t("no prompts yet")}
           action={<button type="button" class="btn tonal small" onClick={onOwn}><IconPlus size="sm" /> {t("write my own")}</button>}>

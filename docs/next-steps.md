@@ -285,11 +285,10 @@ Every approved step is on main. Not answered yet:
 
 ### Which ComfyUI a render goes to, left (2026-12-26)
 
-The server takes a host per render and per pipeline
+A pipeline runs on the ComfyUI chosen for it, and a generate tab can send its renders to another
 ([generate](spec/sections/generate.md#which-comfyui-a-render-goes-to)). Not built:
 
-- the page's side: *runs on* for a pipeline, a host beside the render button, the host on a job's
-  row. A canvas first;
+- a refine's rounds sent where the tab's switch says: they go where the pipeline runs;
 - a line per host, so a clip on Comfy Cloud and a picture on this PC render at the same time. The
   generate stage lets one render run at a time per game (`GenerateStage`), so that goes first; until
   then a host that stops answering also holds the jobs meant for another.

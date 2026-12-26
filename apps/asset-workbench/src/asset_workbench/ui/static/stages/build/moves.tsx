@@ -69,7 +69,7 @@ function MovesShell({ moves, foot, className = "", step = "", children }: MovesS
   return (
     <Dialog label={t("make moves")} size="tool" wide className={"rot moves " + className} locked={action.busy} onClose={onClose}>
       <DialogHeader title={t("make moves of {name}", { name: source.name })} step={step || source.step || ""} onClose={onClose} />
-      <div class="dialog-body"><ComfyNotice compact />{children}<DialogError error={action.problem} /></div>
+      <div class="dialog-body"><ComfyNotice compact pipeline={moves.knobs.workflow} />{children}<DialogError error={action.problem} /></div>
       <div class="dialog-footer">{foot}</div>
     </Dialog>
   );

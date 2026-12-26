@@ -3,18 +3,21 @@
 // (state/checks.tsx), and a newer version of the app (state/updates.tsx). Each says its state in
 // one line and offers one action; ComfyUI's line also offers to change the host. While more than
 // one host (or LLM connection) is kept, its row has a select of them naming the one in use, and
-// picking another puts it in use at once (state/saved_services.ts).
+// picking another puts it in use at once (state/saved_services.ts). Another saved host some pipeline
+// runs on has a row of its own under it (state/comfy_hosts.tsx).
 
 import { agoText, joined, msText } from "../lib/format.js";
-import { t } from "../lib/i18n.js";
+import { t, tn } from "../lib/i18n.js";
 import { pref } from "../lib/prefs.js";
 import { openSettings } from "../lib/settings_link.js";
 import { useBanner } from "../ui/banner.js";
 import type { Toaster } from "../ui/banner.js";
 import { checkName, checkReason, everyName, providerOf, useChecks } from "../state/checks.js";
 import type { CheckState } from "../state/checks.js";
-import { downWord, isKeyTrouble, useComfyHealth } from "../state/comfy.js";
+import { downWord, healthOf, isKeyTrouble, useComfyHealth } from "../state/comfy.js";
 import type { ComfyHealth } from "../state/comfy.js";
+import { useComfyHosts } from "../state/comfy_hosts.js";
+import type { ComfyHostNow } from "../state/comfy_hosts.js";
 import { offered, UPDATE_SEEN_PREF, useUpdates } from "../state/updates.js";
 import { registerStatusFeed } from "../state/status_sources.js";
 import { switchConnection, switchHost, useSavedServices } from "../state/saved_services.js";
@@ -43,19 +46,35 @@ function hostChoice(saved: SavedServices, recheck: () => void, showBanner: Toast
   };
 }
 
+// A host some pipeline runs on though another is in use: how many run there, and how it stands.
+function otherHostRow(host: ComfyHostNow, isChecking: boolean, recheck: (id: string) => void): StatusSource {
+  const { ok, error, version, ms, code } = healthOf(host);
+  const runs = tn(host.pipelines.length, "{n} pipeline runs here", "{n} pipelines run here");
+  const stands = ok === null ? t("checking…") : ok ? (version ? joined(version, msText(ms)) : t("responds")) : joined(downWord(code, t("no answer")), error);
+  return {
+    id: `comfyui:${host.id}`, group: "connections", name: joined("ComfyUI", host.name), line: joined(runs, host.url, stands),
+    tone: ok === null ? "unknown" : ok ? "ok" : "danger", isChecking: ok === null,
+    action: { label: isChecking ? t("checking…") : t("check again"), run: () => recheck(host.id), isBusy: isChecking },
+    more: ok === false ? { label: t("ComfyUI settings…"), run: () => openSettings("comfyui"), leaves: true } : undefined,
+  };
+}
+
 function useComfyFeed(): StatusSource[] {
   const showBanner = useBanner();
   const health = useComfyHealth();
   const saved = useSavedServices();
   const { ok, code, checking, recheck } = health;
+  const { hosts, isChecking, recheck: recheckHost } = useComfyHosts();
+  const others = hosts.filter((host) => !host.in_use && host.pipelines.length > 0);
+  const inUse = others.length > 0 && hosts.find((host) => host.in_use);
   const more = isKeyTrouble(code) ? t("ComfyUI settings…") : t("change host…");
   return [{
-    id: "comfyui", group: "connections", name: "ComfyUI", line: comfyLine(health),
+    id: "comfyui", group: "connections", name: joined("ComfyUI", inUse && inUse.name), line: joined(inUse && t("in use"), comfyLine(health)),
     tone: ok === null ? "unknown" : ok ? "ok" : "danger", isChecking: ok === null,
     action: { label: checking ? t("checking…") : t("check again"), run: recheck, isBusy: checking },
     more: { label: more, run: () => openSettings("comfyui"), leaves: true },
     choice: hostChoice(saved, recheck, showBanner),
-  }];
+  }, ...others.map((host) => otherHostRow(host, isChecking, recheckHost))];
 }
 
 // Which saved LLM connection is in use, and switching to another; its check is asked again at once.

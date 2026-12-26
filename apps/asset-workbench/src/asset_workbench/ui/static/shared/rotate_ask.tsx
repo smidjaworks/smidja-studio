@@ -113,7 +113,7 @@ export function AskFoot({ rotate }: StepProps): JSX.Element {
   const { knobs, action, onClose } = rotate;
   const ask = askOf(rotate);
   const { asked, total } = ask;
-  const isComfyDown = useComfyDown(); // the views render: off while ComfyUI is down, the notice says why
+  const isComfyDown = useComfyDown({ pipeline: knobs.workflow }); // the views render: off while their ComfyUI is down, the notice says why
   return (
     <DialogFoot onCancel={onClose} outcome={asked.length
       ? `${tn(asked.length, "{n} direction", "{n} directions")} × ${tn(knobs.seeds, "{n} seed", "{n} seeds")} = ${tn(total, "{n} render", "{n} renders")}`

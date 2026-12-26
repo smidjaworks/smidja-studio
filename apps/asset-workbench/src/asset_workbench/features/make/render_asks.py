@@ -411,6 +411,10 @@ class RenderAsks:
         filed = {**filed, **self._host(kind, body, host or asked_of)}
         return line.submit(kind, body, label, filed=filed)
 
+    def host_names(self) -> dict[str, str]:
+        """Each saved ComfyUI host's name by its id, asking none of them."""
+        return self.comfy.host_names()
+
     def pipelines(self) -> PipelinesListed:
         """Every pipeline here that makes a picture, a clip or a track, what each needs a picture
         for, what its ComfyUI lacks to run it, and the one :meth:`fresh` chooses; and, where more

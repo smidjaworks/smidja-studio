@@ -116,7 +116,7 @@ type BarProps = { picture: EditPicture; form: EditForm; draft: SidesDraft; chang
 // The bar: which sides, what to add to them all, how it renders, and render.
 function SidesBar({ picture, form, draft, change, asks }: BarProps): JSX.Element {
   const [isHowOpen, setHowOpen] = useState(false);
-  const isDown = useComfyDown();
+  const isDown = useComfyDown({ pipeline: form.workflow });
   const asked = asks.asked(draft.chosen);
   const go = () => { setHowOpen(false); asks.ask(draft.chosen); change((now) => ({ ...now, chosen: [] })); };
   const names = draft.chosen.map(nameOf).join(", ");
@@ -129,7 +129,7 @@ function SidesBar({ picture, form, draft, change, asks }: BarProps): JSX.Element
         <span class="ask-on"><span class="ask-name wide" title={names}>{names || t("click the empty places")}</span></span>
         <span class="grow"></span>
         {!isDown && <AskHowChip form={form} isOpen={isHowOpen} onToggle={() => setHowOpen(!isHowOpen)} />}
-        <AskGo total={asked.length * form.seeds} isReady={asked.length > 0 && !asks.isBusy} isDown={isDown} onGo={go} />
+        <AskGo total={asked.length * form.seeds} isReady={asked.length > 0 && !asks.isBusy} isDown={isDown} pipeline={form.workflow} onGo={go} />
       </AskFrame>
     </>
   );

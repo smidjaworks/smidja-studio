@@ -17,6 +17,7 @@ Each row says:
 - its name and its **kind**;
 - **whose** it is. **this game** means it lives in the game's own pipelines folder. **everywhere** means it is in the shared workflow folder set in settings › ComfyUI, so every game can use it. **starter** means it came with the app and cannot be changed;
 - whether your ComfyUI can run it. The app checks that ComfyUI has every node the workflow uses and every model file it names. The cell says *all N nodes* when nothing is missing. Otherwise it names the one thing missing, or counts what is (*missing 2 nodes · 1 file*); point at it to see each by name. When ComfyUI does not answer, the cell says *not checked*, and nothing is claimed missing;
+- where it **runs on**, if you have saved more than one ComfyUI: pick the one this pipeline should use, or leave it at *in use* to follow the switch in settings. Each pipeline is then checked against its own ComfyUI ([Where a pipeline runs](app-generate.md#where-a-pipeline-runs));
 - what it is **used for**: generate, when it is the one chosen there, or describe, for one that answers in text.
 
 From a row you can copy a pipeline to the other place (**copy into this game**, **copy everywhere**; for a starter, **add to this game**, **add everywhere**), set its kind by hand with **treat as** when the app guessed wrong, or **remove…** it. Renders made with a removed pipeline stay. Above the table you can show one kind only and import a workflow, into this game or everywhere.

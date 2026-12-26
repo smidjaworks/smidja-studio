@@ -17,6 +17,7 @@ import { EmptyState } from "../../ui/empty.js";
 import { IconComfy } from "../../ui/icons.js";
 import { PlaceHelp } from "../../ui/place_help.js";
 import { UNITS } from "../../shared/pipeline_kind.js";
+import { useRenderHost } from "../../shared/render_host.js";
 import { usePipelineShape } from "../clip_sources.js";
 import { RenderBar } from "../generate_bar.js";
 import { paletteBlocker } from "../generate_palette.js";
@@ -57,15 +58,16 @@ type UseGenerateOptions = { pipeline: string | null | undefined; tab: string; on
 
 function useGenerateStage({ pipeline, tab, onChanged }: UseGenerateOptions) {
   const line = useRenderLine(tab);
-  const run = useRun(line, onChanged);
   const { preset, unread: shapeUnread } = usePipelineShape(pipeline);
+  const to = useRenderHost(tab, pipeline, preset?.host);
+  const run = useRun(line, { pipeline, host: to.asked }, onChanged);
   const settings = useSettings(tab, pipeline, preset);
   // The folds under the essentials, open and pinned as this person left them (every project).
   const folds = useFolds("generate.folds");
   const params = useParams(pipeline, !!folds.fold("params").open, settings);
   const sources = useSources({ pipeline, prompts: run.prompts, images: run.images, setImages: run.setImages,
     start: assetRecipe(settings.recipe, pipeline)?.sources ?? null });
-  const calls = useRenderCalls({ pipeline, settings, params, sources, run }, onChanged);
+  const calls = useRenderCalls({ pipeline, settings, params, sources, run, host: to.asked }, onChanged);
   const [sweepAxes, setSweepAxes] = useState(NO_SWEEP);
   const [openAt, setOpenAt] = useState<number | null>(null);
   const missing = isRefsOn(settings, sources) ? [] : sources.shownSources.filter((source) => sources.gaps(source) > 0);
@@ -74,7 +76,7 @@ function useGenerateStage({ pipeline, tab, onChanged }: UseGenerateOptions) {
   const numbers = missingNumbers(missing, sources.chosen, run.prompts, sources.imageOf);
   // A slot is drawn as what the render waits on only while it is the one thing in the way.
   const isSlotsBlock = !!pipeline && !unread && run.prompts.length > 0 && !paletteBlock && missing.length > 0;
-  return { line, run, preset, settings, folds, params, sources, calls, sweepAxes, setSweepAxes, openAt, setOpenAt, missing, unread,
+  return { line, run, to, preset, settings, folds, params, sources, calls, sweepAxes, setSweepAxes, openAt, setOpenAt, missing, unread,
     paletteBlock, isSlotsBlock, blocking: new Set(isSlotsBlock ? missing.map((source) => source.node) : []),
     blocker: blockerOf({ pipeline, isUnread: !!unread, prompts: run.prompts.length, paletteBlock, missing: missing.length, numbers }) };
 }
@@ -88,7 +90,7 @@ function Bar({ stage }: { stage: Stage }): JSX.Element {
   const each = knobs && settings.isAudio ? trackEach(knobs.track, settings.knobValues.track || {})
     : length && length.seconds ? t("≈ {n} s each", { n: Number(length.seconds.toFixed(1)) }) : "";
   const isBlockerShown = !stage.unread && (stage.isSlotsBlock || !!stage.paletteBlock);
-  return <RenderBar prompts={run.prompts.length} per={perPromptOf(settings.perPrompt)}
+  return <RenderBar to={stage.to} prompts={run.prompts.length} per={perPromptOf(settings.perPrompt)}
     seconds={averageSeconds(run.images)} blocker={stage.blocker} unit={UNITS[settings.kind]} each={each}
     rendering={calls.busy > 0 || run.isRendering} waiting={line.queued.length} onRender={calls.queue}
     onBlocker={isBlockerShown ? () => focusBlocker(!!stage.paletteBlock, stage.missing[0]?.node ?? null, () => stage.folds.openFold("palette")) : null} />;

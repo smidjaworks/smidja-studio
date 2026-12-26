@@ -37,7 +37,7 @@ function trackRender(store: JobStore, lineStore: LineStore, label: string, opts:
   });
   // A render's body is the one its kind's route takes; the server checks it.
   const body = opts.render.body as BodyOf<"submitRender">["body"];
-  api.renders.submit(opts.render.kind, body, label, id)
+  api.renders.submit(opts.render.kind, body, label, id, opts.render.host)
     .then(() => { store.change(id, (job) => ({ ...job, asking: false })); lineStore.wakeLine.current(); })
     .catch((error) => {
       // Refused at once (no prompts, no such preset): it never went into the line.

@@ -146,7 +146,7 @@ export function MakeTop({ make }: { make: MakeState }): JSX.Element {
 export function LookField({ make }: { make: MakeState }): JSX.Element {
   const { kind, fields, match, isDescribing, busy, catalog } = make;
   const isCharacter = kind.group === "character";
-  const isComfyDown = useComfyDown(); // describing runs a pipeline: off while ComfyUI is down, the notice says why
+  const isComfyDown = useComfyDown({ pipeline: match.pick.workflow }); // describing runs a pipeline: off while its ComfyUI is down, the notice says why
   return (
     <div class="handoff-field stack gap-6"><span class="field-cap">{isCharacter ? t("look") : t("notes")}</span>
       <TextArea bare className="notes-box" rows={3} label={isCharacter ? t("look description") : t("notes")} value={fields.words}
@@ -158,7 +158,7 @@ export function LookField({ make }: { make: MakeState }): JSX.Element {
           onClick={make.describe}>{isDescribing ? t("describing…") : t("describe from the portrait")}</button>
         <DescribePipelineSelect pick={match.pick} disabled={isDescribing || match.running} />
       </div>
-      <ComfyNotice compact what={t("describing")} />
+      <ComfyNotice compact pipeline={match.pick.workflow} what={t("describing")} />
     </div>
   );
 }

@@ -680,4 +680,9 @@ export default {
   // The background colour renders ask for (settings › ComfyUI).
   "background colour for sprites": "barva pozadí pro sprity",
   "asked for behind a new sprite, view, look or variation, so the background is easy to remove; a prompt that names its own background keeps it": "žádá se za nový sprite, pohled, vzhled nebo variaci, aby šlo pozadí snadno odebrat; prompt, který si říká o vlastní pozadí, si ho nechá",
+  "{name} is not reachable at {host}, so {what} waits until it answers.": "{name} není dostupné na {host}, takže {what} počká, dokud neodpoví.",
+  "{name} at {host} would not take the API key, so {what} waits until a working one is stored.": "{name} na {host} nepřijalo API klíč, takže {what} počká, dokud neuložíš platný.",
+  "not saved any more": "už není uložený",
+  "the one in use then": "tehdy používaný",
+  "{n} pipelines run here": "běží tu {n} pipeline",
 };

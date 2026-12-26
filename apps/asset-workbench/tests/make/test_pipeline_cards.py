@@ -50,11 +50,10 @@ def test_when_comfyui_cannot_be_asked_nothing_is_claimed_missing(workbench):
 
     workbench.fakes.comfy = lambda: Down()
 
-    assert get_json(workbench.base, "/generate/compat") == {
-        "live": False,
-        "missing": {},
-        "values": {},
-    }
+    compat = get_json(workbench.base, "/generate/compat")
+
+    assert (compat["live"], compat["missing"], compat["values"]) == (False, {}, {})
+    assert "global:flux.json" in compat["unchecked"]
 
 
 def test_a_presets_kind_can_be_set_by_hand_and_the_list_says_so(workbench):

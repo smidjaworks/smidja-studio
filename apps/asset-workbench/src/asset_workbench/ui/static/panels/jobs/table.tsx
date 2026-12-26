@@ -1,8 +1,8 @@
 // The jobs page's table (TODO canvas 2026-12-19, JG): every job one row of a `DataTable`, grouped by
 // the line it is on (render line, recipes line, other work) and then what ended, each group a
 // heading row with its count, the work left on it and its pause (line_head.tsx). A row's columns:
-// its state, its picture and what it is, its kind, where it was asked, how far, when it began, how
-// long; its buttons behind ⋯. A click picks a row for the pane (`?job=<id>`, as a working toast's
+// its state, its picture and what it is, its kind, where it was asked, which ComfyUI it runs on
+// (while more than one is saved), how far, when it began, how long; its buttons behind ⋯. A click picks a row for the pane (`?job=<id>`, as a working toast's
 // *jobs →* names one): it is lit and scrolled to.
 
 import type { JSX } from "preact";
@@ -12,17 +12,23 @@ import { t } from "../../lib/i18n.js";
 import { DataTable } from "../../ui/data_table.js";
 import type { Column, TableGroup } from "../../ui/data_table.js";
 import { HowFarCell, JobCell, RowMenu, StateCell, TimeCell } from "./cells.js";
-import { KIND_WORD, LINES, beganOf, fromOf, picturesOf, tookOf } from "./facts.js";
+import { KIND_WORD, LINES, beganOf, fromOf, hostOf, picturesOf, tookOf } from "./facts.js";
 import type { LineId, PageRow } from "./facts.js";
 import { LineHead } from "./line_head.js";
 import { stateOf } from "./states.js";
+import { useSavedServices } from "../../state/saved_services.js";
+import type { SavedServices } from "../../state/saved_services.js";
+
+const hostColumn = (saved: SavedServices): Column<PageRow> =>
+  ({ id: "host", label: t("runs on"), width: "120px", cell: (page) => <span class="hint">{hostOf(page, saved)?.name}</span> });
 
 // Its columns, worded when drawn.
-const columnsOf = (): Column<PageRow>[] => [
+const columnsOf = (saved: SavedServices): Column<PageRow>[] => [
   { id: "state", label: t("state"), width: "104px", cell: ({ row }) => <StateCell row={row} /> },
   { id: "job", label: t("job"), cell: (page) => <JobCell row={page.row} picture={picturesOf(page)[0] ?? null} again={page.again} /> },
   { id: "kind", label: t("kind"), width: "86px", cell: ({ row }) => <span class="hint">{KIND_WORD[row.kind]()}</span> },
   { id: "from", label: t("from"), width: "150px", cell: (page) => <span class="hint">{fromOf(page)}</span> },
+  ...(saved.hosts.length > 1 ? [hostColumn(saved)] : []),
   { id: "far", label: t("how far"), width: "170px", cell: ({ row }) => <HowFarCell row={row} /> },
   { id: "began", label: t("began"), width: "60px", cell: (page) => <span class="jstrip-time mono">{timeText(beganOf(page))}</span> },
   { id: "time", label: t("time"), width: "52px", className: "jobs-time", cell: (page) => <TimeCell row={page.row} took={tookOf(page)} /> },
@@ -54,9 +60,10 @@ type JobsTableProps = { groups: TableGroup<PageRow>[]; picked: string | null; on
 
 export function JobsTable({ groups, picked, onPick }: JobsTableProps): JSX.Element {
   const box = useScrolledTo(picked);
+  const saved = useSavedServices();
   const order = groups.flatMap((group) => group.rows.map(({ row }) => row.key));
   return (
-    <DataTable<PageRow> label={t("jobs")} className="jobs-table" columns={columnsOf()} groups={groups} boxRef={box}
+    <DataTable<PageRow> label={t("jobs")} className="jobs-table" columns={columnsOf(saved)} groups={groups} boxRef={box}
       keyOf={({ row }) => row.key} atOf={({ row }) => order.indexOf(row.key)} size="m"
       rowClass={({ row }) => `jstrip ${row.tone} at-${row.group}` + (row.key === picked ? " picked" : "")}
       onRowClick={(_event, { row }) => onPick(row.key)}

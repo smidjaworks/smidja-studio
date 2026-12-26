@@ -18,7 +18,7 @@ import { IconChevronDown, IconChevronLeft, IconPlus } from "../ui/icons.js";
 import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
 import { useProgress } from "../state/progress.js";
-import { useComfyDown } from "../state/comfy.js";
+import { useComfyDown, useComfyHealth } from "../state/comfy.js";
 import { openSettings } from "../lib/settings_link.js";
 import { t } from "../lib/i18n.js";
 import { EDIT_MODE, VARIANT_MODE, PROMPT_MAX } from "./edit_modes.js";
@@ -136,21 +136,25 @@ export function AskHowChip({ form, isOpen, onToggle }: { form: EditForm; isOpen:
 }
 
 // Why nothing renders now, and the way to the settings that mend it. It stands where the chip was:
-// there is nothing to set up for a render that cannot be asked.
-export function AskDown(): JSX.Element {
+// there is nothing to set up for a render that cannot be asked. `pipeline` is what it renders with:
+// one that runs on another ComfyUI than the one in use waits on that one, which is then named.
+export function AskDown({ pipeline }: { pipeline?: string | null }): JSX.Element {
+  const { name } = useComfyHealth({ pipeline });
   return (
     <>
-      <span class="ask-down" role="status">{t("ComfyUI is not answering")}</span>
+      <span class="ask-down" role="status">{name ? t("{name} is not answering", { name }) : t("ComfyUI is not answering")}</span>
       <button type="button" class="btn text" onClick={() => openSettings("comfyui")}>{t("connections…")}</button>
     </>
   );
 }
 
 // Why nothing renders now, and the button that renders `total`.
-export function AskGo({ total, isReady, isDown, onGo }: { total: number; isReady: boolean; isDown: boolean; onGo: () => void }): JSX.Element {
+type AskGoProps = { total: number; isReady: boolean; isDown: boolean; pipeline: string | null; onGo: () => void };
+
+export function AskGo({ total, isReady, isDown, pipeline, onGo }: AskGoProps): JSX.Element {
   return (
     <>
-      {isDown && <AskDown />}
+      {isDown && <AskDown pipeline={pipeline} />}
       <button type="button" class="btn filled" disabled={!isReady || isDown} onClick={onGo}>{t("render {n}", { n: total })}</button>
     </>
   );
@@ -183,7 +187,7 @@ export function AskBar({ pictures, onBack, heard }: AskBarProps): JSX.Element {
   const { form, isPrompt, change, written, choose, keepDraft, clear } = useAskWords(pictures);
   const [isHowOpen, setHowOpen] = useState(false);
   const [hasAsked, setAsked] = useState(false);
-  const isDown = useComfyDown();
+  const isDown = useComfyDown({ pipeline: form.workflow });
   const { begin, isBusy } = useAsk(pictures, form, written, { ...heard, onAsked: (id, total) => {
     setHowOpen(false); setAsked(true); clear();
     heard.onAsked(id, total);
@@ -199,7 +203,7 @@ export function AskBar({ pictures, onBack, heard }: AskBarProps): JSX.Element {
         <span class="grow"></span>
         <AddReference form={form} />
         {!isDown && <AskHowChip form={form} isOpen={isHowOpen} onToggle={() => setHowOpen(!isHowOpen)} />}
-        <AskGo total={form.total} isReady={form.isReady && !isBusy} isDown={isDown} onGo={begin} />
+        <AskGo total={form.total} isReady={form.isReady && !isBusy} isDown={isDown} pipeline={form.workflow} onGo={begin} />
       </AskFrame>
       <SlotPicker state={form.pictureSlots} />
     </>

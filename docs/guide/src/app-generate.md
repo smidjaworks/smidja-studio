@@ -42,6 +42,12 @@ Bringing in a workflow of your own, copying one between this game and all games,
 
 While ComfyUI does not answer, a warning band above the render bar says *ComfyUI is not reachable*, with **ComfyUI settings…** and **check again**. The bar does not say *ready*, and the render button stays off until ComfyUI answers, so nothing waits on a program that is not running. The same band, in a thinner one-line form, appears wherever else something is rendered or described (editing frames with a pipeline, changing a view, making moves, describing a portrait, checking likeness, rendering from the prompts list), and their render buttons are off too. Over a pipeline's optional parameters it says the fields show the saved values, since ComfyUI could not be asked for its own.
 
+### Where a pipeline runs
+
+If you have saved more than one ComfyUI, say one on your own computer and Comfy Cloud, each pipeline can have its own. The card on this step then has a **runs on** list. It starts at *in use*, which means the pipeline goes wherever the switch in settings points. Pick another ComfyUI and every render of that pipeline goes there from then on, in this tab and in any other, while the rest of your pipelines stay where they were. That way a heavy video pipeline can run in the cloud and your pictures at home.
+
+A dot beside each name shows whether that ComfyUI answers. You can set the same thing for all your pipelines at once on the [game place](app-game.md)'s pipelines tab. With a single ComfyUI saved there is nothing to choose, so none of this is shown. You add another in settings › **ComfyUI** ([Settings](app-shell.md#settings)).
+
 ## Render step
 
 The page is one column. What every render needs is always on screen in one card at the top. Everything else is folded under it, each fold reduced to one line that says what it is set to.
@@ -99,6 +105,14 @@ The bar at the foot says how many renders the run makes (prompts times images pe
 When something is in the way, such as a missing picture, the bar says what in an amber pill. Press the pill and the page goes to it: it scrolls to the empty field, or opens the palette fold.
 
 A **?** after a setting says in a sentence or two what it does, and **read more in the guide →** opens this guide beside the page, at its section below.
+
+### Rendering somewhere else this time
+
+With more than one ComfyUI saved, a small **runs on** list sits beside the render button. It shows where this tab's renders are about to go: where the pipeline runs, unless you pick another. Pick one to send this tab's next renders there, for instance to try a clip in the cloud before you move the whole pipeline over. The tab remembers it until you pick the pipeline's own ComfyUI again or change the pipeline.
+
+If the ComfyUI your renders would go to does not answer, the band above the bar names it, and **render on …** sends them to another one that does. Renders already in the line stay with the ComfyUI they were asked for.
+
+Refining a prompt and the dialogs that edit pictures always go where their pipeline runs, whatever this list says.
 
 ### Seeds
 

@@ -122,7 +122,7 @@ function SplitForm({ split, picked }: { split: Split; picked: PictureChoice }): 
   const { state, workflows, chosen } = split;
   return (
     <div class="dialog-body stack">
-      <ComfyNotice what={t("splitting")} />
+      <ComfyNotice what={t("splitting")} pipeline={chosen} />
       <PickedPicture picked={picked} disabled={split.isRunning} onChange={() => split.setChoosing(true)} />
       <Captioned label={t("pipeline")}>
         <SelectBox label={t("pipeline")} value={chosen} placeholder={t("no pipeline takes a picture")}
@@ -177,7 +177,7 @@ function commitOf(split: Split, isComfyDown: boolean): Commit {
 
 // Not `busy` while it splits: close stays pressable, and the split goes on.
 function SplitFooter({ split, onClose }: { split: Split; onClose: () => void }): JSX.Element {
-  const isComfyDown = useComfyDown(); // splitting runs a pipeline: off while ComfyUI is down, its notice says why
+  const isComfyDown = useComfyDown({ pipeline: split.chosen }); // splitting runs a pipeline: off while its ComfyUI is down, its notice says why
   const splittingLine = useSplittingLine(split.jobId);
   return (
     <DialogFoot outcome={split.isSplitting ? splittingLine : ""} onCancel={onClose} cancelLabel={split.results || split.isSplitting ? t("close") : t("cancel")}

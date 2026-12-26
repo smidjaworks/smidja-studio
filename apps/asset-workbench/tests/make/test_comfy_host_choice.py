@@ -185,6 +185,10 @@ def test_only_the_host_a_render_goes_to_has_to_answer(workbench, cloud):
     assert status == 200, asked
     listed = {h["name"]: h for h in get_json(workbench.base, "/comfy/hosts")["hosts"]}
     assert listed["cloud"]["health"]["ok"] is False
+    # What runs there is not checked, and only that.
+    _runs_on(workbench, cloud)
+    compat = get_json(workbench.base, "/generate/compat")
+    assert (compat["live"], compat["unchecked"]) == (True, [FLUX])
     assert [h["health"]["ok"] for name, h in listed.items() if name != "cloud"] == [True]
 
 
@@ -202,6 +206,17 @@ def test_a_job_whose_host_is_no_longer_saved_fails_saying_so(workbench, cloud):
     ended = _ended(workbench, asked["render"]["id"])
     assert ended["state"] == "failed"
     assert ended["failure"]["code"] == "comfy.host_gone"
+
+
+def test_an_agent_reads_which_host_a_render_went_to(workbench, cloud):
+    render(workbench, count=1)
+    _ended(workbench, _queue(workbench)[1]["render"]["id"])
+    _ended(workbench, _queue(workbench, host=cloud)[1]["render"]["id"])
+
+    _, listed = post_json(workbench.base, "/agent/tools/list_renders", {"limit": 2})
+
+    assert [job.get("host") for job in listed["result"]["jobs"]] == ["cloud", None]
+    assert "done, on cloud)" in listed["text"]
 
 
 # ---- the hosts, listed --------------------------------------------------------------------------

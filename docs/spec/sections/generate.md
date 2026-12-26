@@ -364,7 +364,25 @@ the first of these that says one:
 - In code: `ComfyService.on(host)` sends what is asked inside it to that host, `host_for` says a
   pipeline's, and the render line runs each job inside `on` (`RenderQueue.around`). Health and node
   info are kept per host.
-- The page does not offer the choice yet ([next steps](../../next-steps.md)).
+- **On the page** (canvas 2026-12-26, version A: https://claude.ai/artifact/4NP5iuPRbJTUi2zEL9Asqt)
+  the choice is drawn only while more than one ComfyUI is saved; with one, every place is as it was
+  and `GET /comfy/hosts` is never asked (`state/comfy_hosts.tsx`, `ComfyHostsProvider`).
+  - *runs on* of a pipeline (`RunsOnSelect`, `shared/host_select.tsx`): a fact of the pipeline
+    step's card and a column of the [game place](game.md)'s pipelines tab. *in use · <name>* comes
+    first (*follows the switch in settings*), then each saved host with whether it answers. It holds
+    for every render of the pipeline (a pipeline everywhere, in every game), and a toast says so.
+  - the switch beside the render button (`RenderHostSelect`, `shared/render_host.ts`): *runs on*
+    where this tab's next renders go. The pipeline's own is marked *where this pipeline runs*, the
+    one in use *the one in use*. Another is kept with the tab (`generate.host`, `{pipeline, host}`,
+    this game's only) while it stays on that pipeline; picking the pipeline's own lets it go. It is
+    sent as `host` by *render*, *retry* and a sweep, and by a render from a prompt's row. A refine's
+    rounds, a describe and the dialogs that edit go where their pipeline runs.
+  - What starts a render is judged by the host it goes to (`useComfyHealth(to)`, `useComfyDown(to)`):
+    one that is down holds only its own work. Its notice names it (*cloud is not reachable at <url>,
+    so rendering waits until it answers.*) and, by the render button, offers *render on <name>*, the
+    first other host that answers, which sets the switch.
+  - The compat check leaves out what runs on a host that could not be asked: `unchecked` lists those
+    refs, *not checked* in the lists.
 
 ## Routes
 `features/make/routes/`: `tabs.py` (list, new, active, rename, close, reopen, copy prompts), `generate.py` (workflows, a workflow's kind and host, compat, import, pipeline, params, knobs, sources,

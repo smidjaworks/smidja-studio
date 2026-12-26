@@ -2,7 +2,8 @@
 // use, a row each, in one table. "whose" says in words whether it is this game's (its pipelines/
 // folder), everywhere's (the workflow folder in settings › comfyui) or a starter (bundled,
 // read-only); "used for" which step picks it. Here a preset is imported, copied between this game
-// and everywhere, given its kind by hand and removed; generate's pipeline step only chooses.
+// and everywhere, given its kind by hand and removed, and, with more than one ComfyUI saved, told
+// which it runs on; generate's pipeline step only chooses.
 // What it says of a preset is pipelines_model.ts's.
 
 import type { JSX } from "preact";
@@ -17,8 +18,10 @@ import { KINDS, KindTag, PipelineIcon, kindName, kindOf } from "./pipeline_kind.
 import { RemoveDialog } from "./remove_dialog.js";
 import { useCompat, useWorkflowList } from "./edit_workflows.js";
 import { EmptyState, Loading } from "../ui/empty.js";
-import { WHOSE, importedLine, kindCounts, lacksLine, lacksOf, lacksWord, runsHere, shownWorkflows } from "./pipelines_model.js";
+import { RunsOnSelect, useSetHost } from "./host_select.js";
+import { WHOSE, importedLine, isChecked, kindCounts, lacksLine, lacksOf, lacksWord, runsHere, shownWorkflows } from "./pipelines_model.js";
 import type { Compat, Scope, Workflow, WorkflowCheck } from "./pipelines_model.js";
+import { useComfyHosts } from "../state/comfy_hosts.js";
 import { t, tw } from "../lib/i18n.js";
 
 export { WHOSE, runsHere } from "./pipelines_model.js";
@@ -36,7 +39,7 @@ export function LacksBadge({ compat, wf }: PresetProps): JSX.Element | null {
 // What the ComfyUI check says about one preset, in a cell.
 function NodesCell({ compat, wf }: PresetProps): JSX.Element | null {
   if (compat === null) return <span class="hint">{t("checking…")}</span>;
-  if (!compat.live) return <span class="hint" title={t("ComfyUI is not reachable")}>{t("not checked")}</span>;
+  if (!isChecked(compat, wf)) return <span class="hint" title={t("ComfyUI is not reachable")}>{t("not checked")}</span>;
   return runsHere(compat, wf)
     ? <span class="hint">{t("all {n} nodes", { n: wf.class_types.length })}</span>
     : <LacksBadge compat={compat} wf={wf} />;
@@ -49,7 +52,7 @@ type PipelinesOptions = { current?: string | null; onCleared?: (() => void) | nu
 function usePipelines({ current, onCleared, onChanged, onCopied }: PipelinesOptions & { onCopied: () => void }) {
   const showBanner = useBanner();
   const [workflows, setWorkflows] = useWorkflowList();
-  const compat = useCompat(workflows && workflows.length);
+  const compat = useCompat(workflows);
   const copy = (path: string, scope: string, line: (workflow: Workflow, check: WorkflowCheck) => string) =>
     api.generate.importWorkflow(path, scope).then((data) => {
       setWorkflows(data.workflows);
@@ -71,7 +74,8 @@ function usePipelines({ current, onCleared, onChanged, onCopied }: PipelinesOpti
     showBanner(kind ? t("{name} is treated as {kind} now", { name: wf.name, kind: kindName(kind) })
       : t("{name} is back to its guess, {kind}", { name: wf.name, kind: kindName(data.workflow.type) }));
   }).catch((error) => showBanner.error(error));
-  return { workflows, compat, copy, remove, setKind };
+  const setHost = useSetHost((listed) => { setWorkflows(listed); if (onChanged) onChanged(); });
+  return { workflows, compat, copy, remove, setKind, setHost };
 }
 
 type Pipelines = ReturnType<typeof usePipelines>;
@@ -115,10 +119,10 @@ function PipelineActions({ wf, has, pipelines, onRemove }: ActionsProps): JSX.El
   </td>;
 }
 
-type RowProps = ActionsProps & { compat: Compat | null; current?: string | null };
+type RowProps = ActionsProps & { compat: Compat | null; current?: string | null; hasHosts: boolean };
 
 // One preset: its name and kind, whose it is, whether this ComfyUI runs it, what uses it.
-function PipelineRow({ wf, compat, current, ...actions }: RowProps): JSX.Element {
+function PipelineRow({ wf, compat, current, hasHosts, ...actions }: RowProps): JSX.Element {
   const usedFor = wf.ref === current ? <>{t("generate")} <span class="hint">{t("(chosen)")}</span></>
     : kindOf(wf.type) === "text" ? t("describe") : <span class="hint">–</span>;
   return <tr class={wf.ref === current ? "on" : ""}>
@@ -127,6 +131,7 @@ function PipelineRow({ wf, compat, current, ...actions }: RowProps): JSX.Element
       <span title={wf.path}>{wf.name}</span></span></th>
     <td><KindTag type={wf.type} /></td>
     <td><span class={"whose whose-" + wf.scope} title={tw(WHOSE[wf.scope].hint)}>{tw(WHOSE[wf.scope].word)}</span></td>
+    {hasHosts && <td><RunsOnSelect workflow={wf} onHost={(host) => actions.pipelines.setHost(wf, host)} /></td>}
     <td><NodesCell compat={compat} wf={wf} /></td>
     <td>{usedFor}</td>
     <PipelineActions wf={wf} {...actions} />
@@ -139,13 +144,14 @@ type TableProps = { rows: Workflow[]; workflows: Workflow[]; pipelines: Pipeline
 function PipelinesTable({ rows, workflows, pipelines, current, onRemove }: TableProps): JSX.Element {
   // A preset already in the other scope under the same name is not offered there again.
   const has = (scope: Scope, name: string) => workflows.some((workflow) => workflow.scope === scope && workflow.name === name);
+  const hasHosts = useComfyHosts().hosts.length > 0;
   return <><table class="disk-table pipes-table" aria-label={t("pipelines")}>
       <thead><tr>
         <th scope="col">{t("pipeline")}</th><th scope="col">{t("kind")}</th><th scope="col">{t("whose")}</th>
-        <th scope="col">{t("ComfyUI has it")}</th><th scope="col">{t("used for")}</th><th scope="col"><span class="sr-only">{t("actions")}</span></th>
+        {hasHosts && <th scope="col">{t("runs on")}</th>}<th scope="col">{hasHosts ? t("it has the nodes") : t("ComfyUI has it")}</th><th scope="col">{t("used for")}</th><th scope="col"><span class="sr-only">{t("actions")}</span></th>
       </tr></thead>
       <tbody>
-        {rows.map((wf) => <PipelineRow key={wf.ref} wf={wf} compat={pipelines.compat} current={current} has={has}
+        {rows.map((wf) => <PipelineRow key={wf.ref} wf={wf} compat={pipelines.compat} current={current} has={has} hasHosts={hasHosts}
           pipelines={pipelines} onRemove={() => onRemove(wf)} />)}
       </tbody>
     </table>

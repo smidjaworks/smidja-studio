@@ -10,8 +10,9 @@ import type { PipelineKind } from "./pipeline_kind.js";
 export type Workflow = Schema<"Workflow">;
 export type Scope = Workflow["scope"];
 type MissingValue = Schema<"MissingValue">;
-// The ComfyUI check; `values` is left out when it could not be asked.
-export type Compat = { live: boolean; missing: Record<string, string[]>; values?: Record<string, MissingValue[]> };
+// The ComfyUI check; `values` is left out when it could not be asked. `unchecked` are the pipelines
+// (by ref) whose own ComfyUI could not be asked, left out when nothing could.
+export type Compat = { live: boolean; missing: Record<string, string[]>; values?: Record<string, MissingValue[]>; unchecked?: string[] };
 export type WorkflowCheck = Schema<"WorkflowCheck">;
 
 // The pipeline `ref` names: by its ref, or by the bare name one was saved under before scopes were.
@@ -51,9 +52,13 @@ export const lacksOf = (compat: Compat | null | undefined, workflow: Workflow) =
   values: (compat && compat.values?.[workflow.ref]) || [],
 });
 
-// Whether this ComfyUI has everything a preset uses (false too while it is unknown).
+// Whether the ComfyUI a preset runs on was asked what it has.
+export const isChecked = (compat: Compat, workflow: Workflow): boolean =>
+  (compat.unchecked ? !compat.unchecked.includes(workflow.ref) : compat.live);
+
+// Whether that ComfyUI has everything a preset uses (false too while it is unknown).
 export const runsHere = (compat: Compat | null | undefined, workflow: Workflow): boolean => {
-  if (!compat || !compat.live) return false;
+  if (!compat || !isChecked(compat, workflow)) return false;
   const { nodes, values } = lacksOf(compat, workflow);
   return !nodes.length && !values.length;
 };

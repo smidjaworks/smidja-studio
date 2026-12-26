@@ -74,11 +74,13 @@ def test_offline_the_panels_still_open_without_asking_for_node_info(workbench):
             raise AssertionError("node info was asked of a ComfyUI that is down")
 
     workbench.fakes.comfy = DownHangs
+    listed = get_json(workbench.base, "/generate/workflows")["workflows"]
 
     assert get_json(workbench.base, "/generate/compat") == {
         "live": False,
         "missing": {},
         "values": {},
+        "unchecked": [w["ref"] for w in listed],
     }
     assert get_json(workbench.base, "/generate/params?workflow=flux.json")["live"] is False
 

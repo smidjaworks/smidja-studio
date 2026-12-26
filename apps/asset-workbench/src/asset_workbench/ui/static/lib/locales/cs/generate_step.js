@@ -202,4 +202,8 @@ export default {
   "save these colours…": "uložit tyto barvy…",
   "palettes kept for every game": "palety uchované pro každou hru",
   "took the first {n} of {name}'s colours; a palette here holds {n}": "vzato prvních {n} barev palety {name}; paleta tady pojme {n}",
+  "render on {name}": "vykreslit na: {name}",
+  "every render of this pipeline": "každé vykreslení touhle pipeline",
+  "every render of this pipeline, in every game": "každé vykreslení touhle pipeline, v každé hře",
+  "ComfyUI renders it on {host}": "ComfyUI to vykreslí na: {host}",
 };

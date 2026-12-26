@@ -234,7 +234,7 @@ type FootProps = AnswerFootProps & { phase: string | null; onClose: () => void }
 function DescribeFoot({ describe, phase, canInsert, onInsert, onClose }: FootProps): JSX.Element {
   const { result, isChoosing, picked, isRunning, question, presets } = describe;
   const isWithoutPipeline = !!presets.config && !presets.config.workflow;
-  const isComfyDown = useComfyDown(); // describing runs a pipeline: off while ComfyUI is down, its notice says why
+  const isComfyDown = useComfyDown({ pipeline: describe.settings.workflow }); // describing runs a pipeline: off while its ComfyUI is down, its notice says why
   if (result) return <div class="dialog-footer dsc-foot"><AnswerFoot describe={describe} canInsert={canInsert} onInsert={onInsert} /></div>;
   if (isChoosing) {
     return <DialogFoot outcome={picked ? <>{tx("picked: {name}", { name: <b>{picked.name}</b> })} · {picked.detail}</> : t("choose a picture, or double-click one to use it")}

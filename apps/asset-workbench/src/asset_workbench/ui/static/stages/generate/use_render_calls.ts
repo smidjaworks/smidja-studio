@@ -20,7 +20,8 @@ type QueueBody = Schema<"QueueBody">;
 type RetryItem = { prompt_index: number; image_index: number; seed?: number | null };
 type Cancelled = { cancelled?: boolean };
 
-type BodyParts = { pipeline: string; settings: Settings; params: Params; sources: Sources; run: Run };
+// `host` is the saved ComfyUI asked for beside the render button, null for the pipeline's own.
+type BodyParts = { pipeline: string; settings: Settings; params: Params; sources: Sources; run: Run; host: string | null };
 
 // The sources sent: every slot shown, but with a character's references standing in, only those chosen by hand.
 function sourcesBody({ settings, sources, run }: BodyParts): Schema<"Sources"> {
@@ -83,21 +84,21 @@ export function useRenderCalls(parts: Omit<BodyParts, "pipeline"> & { pipeline: 
   // outcome into the last run: successes join it, a second failure keeps its tile with the new error.
   const retry = (picked: ReadonlyArray<RetryItem>) => {
     setBusy((n) => n + 1);
-    track(t("rendering"), null, { stage: "generate", render: { kind: "retry", body: retryBody(whole, picked) } })
+    track(t("rendering"), null, { stage: "generate", render: { kind: "retry", body: retryBody(whole, picked), host: parts.host } })
       .then(() => onChanged && onChanged()).catch(fail).finally(done);
   };
   // The body is fixed now; the page's view of "this run" is cleared only when the render starts,
   // so one waiting its turn leaves the last run on screen.
   const queue = () => {
     setBusy((n) => n + 1);
-    const options = { stage: "generate", render: { kind: "queue", body: queueBody(whole) }, onStart: parts.run.clearRun, outcome: renderOutcome };
+    const options = { stage: "generate", render: { kind: "queue", body: queueBody(whole), host: parts.host }, onStart: parts.run.clearRun, outcome: renderOutcome };
     track<Schema<"RenderRun">>(t("rendering"), null, options)
       .then((answer) => { setSkipped(answer.skipped || []); onChanged && onChanged(); }).catch(fail).finally(done);
   };
   // The same prompts and seeds over a few values of one or two settings: one render per combination.
   const sweep = (axes: SweepAxis[]) => {
     setBusy((n) => n + 1);
-    api.renders.sweep(queueBody(whole), axes).then((answer) => {
+    api.renders.sweep(queueBody(whole), axes, parts.host).then((answer) => {
       showBanner(tn(answer.renders.length, "Sweeping {n} render; it waits its turn in the line.", "Sweeping {n} renders; they wait their turn in the line."));
       onChanged && onChanged();
     }).catch((error) => showBanner.error(error)).finally(done);

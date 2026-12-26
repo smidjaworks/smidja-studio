@@ -8,6 +8,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { useBanner } from "../ui/banner.js";
 import { useProgress } from "../state/progress.js";
 import { useComfyDown } from "../state/comfy.js";
+import type { ComfyTarget } from "../state/comfy_hosts.js";
 import { SelectBox } from "../ui/select.js";
 import * as api from "../lib/api.js";
 import { Thumb, renderRef } from "./thumb.js";
@@ -24,9 +25,10 @@ import { t, tn, tw } from "../lib/i18n.js";
 
 // useProgress()'s track, as a row render puts its prompts on the render line.
 type TrackRender = (label: string, run: null,
-  options: { stage: string; render: { kind: "prompts"; body: { indices: number[]; count: number; backdrop: string } } }) => Promise<{ run_image_ids?: string[] | null }>;
+  options: { stage: string; render: { kind: "prompts"; body: { indices: number[]; count: number; backdrop: string }; host?: string | null } }) => Promise<{ run_image_ids?: string[] | null }>;
 
-type RowRenderOptions = { rows: ReadonlyArray<PromptRow>; apply: () => Promise<unknown>; onChanged?: (() => void) | null };
+// `target`: where the tab's renders go, its pipeline and the ComfyUI asked for (shared/render_host.ts).
+type RowRenderOptions = { rows: ReadonlyArray<PromptRow>; target: ComfyTarget; apply: () => Promise<unknown>; onChanged?: (() => void) | null };
 
 // The prompts (by slot) whose render is in the line. Only those wait: the line queues the
 // rest behind them, so another row can be sent while one renders. `hold(slots, isOn)` marks them.
@@ -43,7 +45,7 @@ function useInLine() {
 // What the stage needs to render from its list: the coverage, a shared image count,
 // and the two actions. `apply` commits the list first, so what is rendered is what
 // is on screen.
-export function useRowRender({ rows, apply, onChanged }: RowRenderOptions) {
+export function useRowRender({ rows, target, apply, onChanged }: RowRenderOptions) {
   const showBanner = useBanner();
   const track: TrackRender = useProgress();
   const [coverage, , load] = useAnswer(() => api.generate.coverage(), []);
@@ -55,8 +57,8 @@ export function useRowRender({ rows, apply, onChanged }: RowRenderOptions) {
   const states = rowStates(rows, coverage);
   const todo = states.filter((row) => (row.state === "edited" || row.state === "never") && !inLine.has(row.slot));
   const isReady = Boolean(coverage && coverage.recipe);
-  // The rows' render buttons are off while ComfyUI is down; the place's ComfyNotice says why.
-  const isComfyDown = useComfyDown();
+  // The rows' render buttons are off while that ComfyUI is down; the place's ComfyNotice says why.
+  const isComfyDown = useComfyDown(target);
 
   const render = (asked: ReadonlyArray<number | null>): Promise<unknown> => {
     const slots = asked.filter((slot) => !inLine.has(slot));
@@ -66,7 +68,7 @@ export function useRowRender({ rows, apply, onChanged }: RowRenderOptions) {
       // A render belongs to the generate stage, which draws its progress in full. Filed under
       // "prompts" it would be taken for the prompt writer's job and hide the list while it ran.
       // Into the project's render line, behind whatever is already in it.
-      .then(() => track(t("rendering"), null, { stage: "generate", render: { kind: "prompts", body: { indices: slots as number[], count: per, backdrop } } }))
+      .then(() => track(t("rendering"), null, { stage: "generate", render: { kind: "prompts", body: { indices: slots as number[], count: per, backdrop }, host: target.host } }))
       .then((result) => {
         const made = (result.run_image_ids || []).length;
         const wanted = slots.length * per;
@@ -79,7 +81,7 @@ export function useRowRender({ rows, apply, onChanged }: RowRenderOptions) {
   };
 
   return {
-    coverage, states, per, setPer, isReady, todo, isComfyDown,
+    coverage, states, per, setPer, isReady, todo, target, isComfyDown,
     isRendering: (at: number) => inLine.has(states[at]?.slot),
     renderOne: (at: number) => render([states[at].slot]),
     // Several rows at once (the prompts step's selection); a culled or blank one is left out.

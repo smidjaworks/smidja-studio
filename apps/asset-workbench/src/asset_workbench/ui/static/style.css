@@ -2389,6 +2389,15 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
   color: var(--text-secondary); font: 600 10px var(--font-mono); }
 .dd-opt.danger .dd-label { color: var(--accent-danger); }
 .dd-icon { flex: none; display: inline-flex; color: var(--text-secondary); }
+/* A host's standing dot, the status bar's, before its name in a list and in the closed box. */
+.dd-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); }
+.dd-dot.ok { background: var(--accent-ok); }
+.dd-dot.danger { background: var(--accent-danger); }
+.dd-box .dd-dot { margin-right: 8px; }
+.dd-opt.two:has(.dd-dot) .dd-detail { padding-left: 16px; }
+/* Which ComfyUI (shared/host_select.tsx): beside the render button, in the pipeline's card and table. */
+.host-select { width: max-content; max-width: 220px; }
+.shape-fact dd:has(> .host-select) { font-family: var(--font-ui); }
 .dd-opt.danger .dd-icon { color: var(--accent-danger); }
 .dd-opt.off { opacity: .45; cursor: default; }
 .dd-divider { height: 1px; margin: 4px; background: var(--border-strong); }

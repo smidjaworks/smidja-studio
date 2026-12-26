@@ -13,6 +13,8 @@ import { PlaceHelp } from "../ui/place_help.js";
 import { KINDS, KindTag, PipelineIcon, kindOf, makesLine } from "../shared/pipeline_kind.js";
 import type { PipelineKind } from "../shared/pipeline_kind.js";
 import { PipelineDialog } from "./pipeline_dialog.js";
+import { RunsOnSelect, useSetHost } from "../shared/host_select.js";
+import { useComfyHosts } from "../state/comfy_hosts.js";
 import { useWorkflowList } from "../shared/edit_workflows.js";
 import { workflowOf } from "../shared/pipelines_model.js";
 import type { Workflow } from "./generate_tabs.js";
@@ -22,21 +24,24 @@ import { t, tn, tw, w } from "../lib/i18n.js";
 // happens, `off` one that cannot follow from it.
 type OutcomeStep = ["ok" | "off", string, string];
 
+// The step a pipeline that runs on a host of its own names that host in.
+const RENDERS = w("ComfyUI renders it");
+
 const OUTCOME: Record<PipelineKind, OutcomeStep[]> = {
   image: [
-    ["ok", w("ComfyUI renders it"), w("a picture per prompt")],
+    ["ok", RENDERS, w("a picture per prompt")],
     ["ok", w("brought back"), w("into this game, as each one finishes")],
     ["ok", w("assets"), w("keep the good ones, tag and compare them")],
     ["ok", w("build"), w("kept pictures become frames to pick, edit, pack and animate")],
   ],
   video: [
-    ["ok", w("ComfyUI renders it"), w("a clip per prompt")],
+    ["ok", RENDERS, w("a clip per prompt")],
     ["ok", w("brought back"), w("into this game, each with its first frame as a thumbnail")],
     ["ok", w("assets"), w("plays in the viewer; keep the good ones, tag and compare them")],
     ["ok", w("build"), w("build sprites on a clip extracts its frames, one clip at a time")],
   ],
   audio: [
-    ["ok", w("ComfyUI renders it"), w("a track per prompt")],
+    ["ok", RENDERS, w("a track per prompt")],
     ["ok", w("brought back"), w("into this game, each with its waveform as a thumbnail")],
     ["ok", w("assets"), w("plays on its tile and in the viewer, beside its caption and lyrics")],
     ["off", w("build"), w("sound has no frames to build from")],
@@ -64,8 +69,10 @@ function factsOf(workflow: Workflow): Fact[] {
 
 // What one render of the chosen pipeline is: what it takes, and the size, length and
 // format its graph saves with, each naming the node it was read from. Only what the graph
-// holds as a typed-in value is shown; a wired one is left out rather than guessed.
-function Shape({ workflow }: { workflow: Workflow }): JSX.Element {
+// holds as a typed-in value is shown; a wired one is left out rather than guessed. With more than
+// one ComfyUI saved, where it runs is chosen here too.
+function Shape({ workflow, onHost }: { workflow: Workflow; onHost: (host: string | null) => void }): JSX.Element {
+  const hasHosts = useComfyHosts().hosts.length > 0;
   const kind = kindOf(workflow.type);
   return <section class="shape" aria-label={t("what one render is")}>
     <span class={"shape-icon k-" + kind}><PipelineIcon type={kind} size={28} /></span>
@@ -77,20 +84,27 @@ function Shape({ workflow }: { workflow: Workflow }): JSX.Element {
           <dd>{fact.value}</dd>
           {fact.source && <dd class="shape-source">{fact.source}</dd>}
         </div>)}
+        {hasHosts && <div class="shape-fact">
+          <dt>{t("runs on")}</dt>
+          <dd><RunsOnSelect workflow={workflow} onHost={onHost} /></dd>
+          <dd class="shape-source">{workflow.scope === "project" ? t("every render of this pipeline") : t("every render of this pipeline, in every game")}</dd>
+        </div>}
       </dl>
     </div>
   </section>;
 }
 
-function Outcome({ type }: { type: string | null | undefined }): JSX.Element {
-  const steps = OUTCOME[kindOf(type)];
+function Outcome({ workflow }: { workflow: Workflow }): JSX.Element {
+  const steps = OUTCOME[kindOf(workflow.type)];
+  const host = useComfyHosts().hosts.find((each) => each.id === workflow.host);
+  const titleOf = (title: string): string => (host && title === RENDERS ? t("ComfyUI renders it on {host}", { host: host.name }) : tw(title));
   return <section class="outcome" aria-label={t("what happens to what it makes")}>
     <div class="card-label">{t("what happens to what it makes")}</div>
     <ol class="outcome-steps">
       {steps.map(([state, title, detail]) => <li key={title} class={"outcome-step " + state}>
         <span class="outcome-title">
           {state === "ok" && <IconCheck size="sm" />}
-          {tw(title)}
+          {titleOf(title)}
         </span>
         <span class="outcome-detail">{tw(detail)}</span>
       </li>)}
@@ -104,12 +118,13 @@ function Outcome({ type }: { type: string | null | undefined }): JSX.Element {
 function usePipelines(selected: string | null | undefined, held: boolean) {
   const [isChoosing, setChoosing] = useState(false);
   const [isAsked, setAsked] = useState(false);
-  const [workflows] = useWorkflowList([selected, isChoosing]);
+  const [workflows, setWorkflows] = useWorkflowList([selected, isChoosing]);
+  const setHost = useSetHost(setWorkflows);
   useEffect(() => {
     if (!selected && !isAsked && !held) { setAsked(true); setChoosing(true); }
   }, [selected, isAsked, held]);
   const current = workflowOf(workflows || [], selected) ?? null;
-  return { current, isChoosing, setChoosing };
+  return { current, isChoosing, setChoosing, setHost };
 }
 
 // ComfyUI can't be told to preload a particular workflow from outside, so the best we can do is
@@ -133,9 +148,9 @@ function useOpenInComfy(comfyHost: string | null | undefined, current: Workflow 
   };
 }
 
-type ChosenProps = { selected: string; current: Workflow | null };
+type ChosenProps = { selected: string; current: Workflow | null; onHost: (workflow: Workflow, host: string | null) => void };
 
-function Chosen({ selected, current }: ChosenProps): JSX.Element {
+function Chosen({ selected, current, onHost }: ChosenProps): JSX.Element {
   return <>
     <div class="preset-list stack gap-6">
       <div class="preset on static">
@@ -146,8 +161,8 @@ function Chosen({ selected, current }: ChosenProps): JSX.Element {
         <span class="p-check"><IconCheck size="md" /></span>
       </div>
     </div>
-    {current && <Shape workflow={current} />}
-    {current && <Outcome type={current.type} />}
+    {current && <Shape workflow={current} onHost={(host) => onHost(current, host)} />}
+    {current && <Outcome workflow={current} />}
   </>;
 }
 
@@ -161,7 +176,7 @@ type PipelineStageProps = {
 };
 
 export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onManage, held = false }: PipelineStageProps): JSX.Element {
-  const { current, isChoosing, setChoosing } = usePipelines(selected, held);
+  const { current, isChoosing, setChoosing, setHost } = usePipelines(selected, held);
   const openInComfy = useOpenInComfy(comfyHost, current);
   return <div class="stage">
     <div class="stage-head">
@@ -182,7 +197,7 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onMan
     </div>
     <div class="stage-body">
       {selected
-        ? <Chosen selected={selected} current={current} />
+        ? <Chosen selected={selected} current={current} onHost={setHost} />
         : <EmptyState icon={IconComfy} title={t("no pipeline chosen")}>{t("Choose one of the imported pipelines; a ComfyUI workflow exported with \"Save (API Format)\" is imported in the game place's pipelines tab.")}</EmptyState>}
     </div>
     {isChoosing && <PipelineDialog current={selected}

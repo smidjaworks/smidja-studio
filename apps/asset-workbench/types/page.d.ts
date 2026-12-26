@@ -16,7 +16,7 @@ type Choice =
   | string
   | number
   | [any, Children?, string?]
-  | { value: any; label?: Children; desc?: string; detail?: string; search?: string; group?: string; action?: boolean; partial?: boolean; disabled?: boolean; title?: string; className?: string; thumb?: string; icon?: Children; remove?: { label: string; onRemove: () => void } };
+  | { value: any; label?: Children; desc?: string; detail?: string; search?: string; group?: string; action?: boolean; partial?: boolean; disabled?: boolean; title?: string; className?: string; thumb?: string; icon?: Children; dot?: "ok" | "danger" | "unknown"; remove?: { label: string; onRemove: () => void } };
 // A Segmented option: [value, label] or { value, label, disabled, title, className }.
 // `name` is the option's accessible name when its label is not words. `wrap` draws the option's
 // button inside something (a HoverTip: its card); a wrapped option that is disabled stays focusable.

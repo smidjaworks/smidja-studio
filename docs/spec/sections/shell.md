@@ -236,8 +236,8 @@ another branch.
   hints without accents or case, counts the hits per section in the list and shows the matching
   settings themselves, live, under a crumb ("library ›"); Enter goes to the first hit's section,
   Esc clears, `/` focuses it. ComfyUI and the LLM keep several of each and use one at a time (canvas
-  Fn4GGNfo, H1; `saved_connections.py`, `host_list.tsx`, `connection_list.tsx`). The page offers
-  no choice per render; the server takes one, and one per pipeline
+  Fn4GGNfo, H1; `saved_connections.py`, `host_list.tsx`, `connection_list.tsx`). A pipeline
+  may run on another than the one in use, and a generate tab may send its renders to another
   ([generate](generate.md#which-comfyui-a-render-goes-to)). **ComfyUI** (`ComfyPage`): a group *ComfyUI hosts*, a `SettingRow` per saved
   host (`comfy_hosts: [{id, name, url}]`, the one in use `comfy_host_id`): its name, its address in
   mono, its `Status` (the one in use from its health: ok with the version, not reachable, *key
@@ -488,7 +488,10 @@ another branch.
   <connection>*), *check now*, which asks it and keeps the panel open on the answer. While more
   than one host (or LLM connection) is saved, its row has a small `SelectBox` under its line
   (*ComfyUI host in use*, *LLM connection in use*) naming the one in use; picking another puts it
-  in use at once and asks it again (`state/saved_services.ts`); **updates** while a newer version is out (*9.0.0 is out; this is
+  in use at once and asks it again (`state/saved_services.ts`). Each other ComfyUI a pipeline runs
+  on has a row too (*ComfyUI · cloud*: *1 pipeline runs here · <address>*, or why it does not
+  answer), the one in use then named *ComfyUI · <name>* and its line begun with *in use*;
+  **updates** while a newer version is out (*9.0.0 is out; this is
   1.0.0*), *see what's new →* to settings › updates. Its foot: *checked on their own, each on its
   interval* and *settings › connections →*. A row is a registered feed (`registerStatusFeed`, a
   hook answering `StatusSource[]`), so another source adds one feed and no mark of its own. The
@@ -509,7 +512,8 @@ another branch.
   in its `compact` one-line form (no buttons) by edit with a pipeline, change view, make moves,
   make's describe, likeness on pick and the prompts list. Every action there that would render is
   off while ComfyUI is down (`useComfyDown`), and the render bar shows no state pill (no *ready*):
-  the notice over it is what says so. The fields over a pipeline's optional
+  the notice over it is what says so. Work that goes to another ComfyUI than the one in use is
+  judged by that one, and the notice names it. The fields over a pipeline's optional
   parameters say *ComfyUI is not reachable, so these are the saved values …* (`saved`, compact),
   and the held lines' notes are its *paused* state. The word is *not reachable* in a sentence,
   *offline* only as a short state.
@@ -595,7 +599,9 @@ another branch.
   each (`.jstrip <tone> at-<group>`): *state* (its dot and word), *job* (its first picture so far, a
   blank square before one, what it is and under it where it is at), *kind* (*render*, *recipe*,
   *other work*), *from* (a render's *generate › tab 2*, a run's *recipes*; a render asked again,
-  the tab of the prompt its asset is under, or *assets* when none), *how far* (a bar while it
+  the tab of the prompt its asset is under, or *assets* when none), *runs on* (only while more than
+  one ComfyUI is saved: the host a render was put in line for; for one that names none, *in use · <name>* while it
+  waits or runs and *the one in use then* once it ended), *how far* (a bar while it
   runs; its count and time left as `progress_model.ts` words them, amber when nothing new came for a
   while), *began* (the time of day), *time* (how long it has run; an ended render, how long it took),
   and ⋯, a menu of its buttons (`MenuButton`). A tracked render that ended keeps its own row and is
@@ -608,7 +614,7 @@ another branch.
   not where it belongs.
   The pane (`DetailsPane`, *job*, 340 px, folds as any; `pane.tsx`): the picked job's dot and title,
   the pictures it has made so far (a line entry's `pictures`, the first seven, and *3/8* while it
-  runs with a known count), its bar and count, its facts (*kind*, *from*, *line*, *began*, *where it
+  runs with a known count), its bar and count, its facts (*kind*, *from*, *runs on* with the host's address, *line*, *began*, *where it
   is*), and its buttons in words, in their looks (the review's tonal *review 2 →*). Which buttons a
   row has, by where it is listed:
   - *running*: a render running on the render line (*pause* / *resume*, *stop now*, *view*), a

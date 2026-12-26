@@ -102,7 +102,7 @@ export function LikenessBar({ frames, revision, selected, setSelected }: Likenes
   const { job, cancel } = useJob("likeness");
   const pick = useDescribePipelines(like?.result?.workflow); // the one checked with before, while it is set up
   const { pipelines, workflow } = pick;
-  const isComfyDown = useComfyDown(); // the check describes through a pipeline: off while ComfyUI is down
+  const isComfyDown = useComfyDown({ pipeline: workflow }); // the check describes through a pipeline: off while its ComfyUI is down
   if (!like) return null;
   const { result, odd, filter, running } = like;
 
@@ -123,7 +123,7 @@ export function LikenessBar({ frames, revision, selected, setSelected }: Likenes
           <button type="button" class="btn text small" onClick={() => cancel()}>{t("stop")}</button></>}
         {!running && result && <LikenessSummary like={like} result={result} count={frames.length} />}
       </div>
-      <ComfyNotice compact what={t("describing")} />
+      <ComfyNotice compact pipeline={workflow} what={t("describing")} />
       {!running && filter === "odd" && odd.length > 0 && <div class="likeness-cards">
         {odd.map((frame) => <OddCard key={frame.index} frame={frame} revision={revision} selected={selected} setSelected={setSelected}
           onFine={() => like.markFine(frame.index)} />)}

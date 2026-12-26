@@ -54,8 +54,8 @@ function MovesHow({ works }: { works: PictureMoves }): JSX.Element {
 
 export function MovesBar({ host, item, works }: { host: PictureHost; item: Entry; works: PictureMoves }): JSX.Element {
   const [isHowOpen, setHowOpen] = useState(false);
-  const isDown = useComfyDown();
   const { moves, ask, acts } = works;
+  const isDown = useComfyDown({ pipeline: moves.knobs.workflow });
   const places = works.places || [];
   const picked = places.filter((place) => place.isPicked);
   const missing = places.filter(isMissing).map(({ type }) => type);
@@ -71,7 +71,7 @@ export function MovesBar({ host, item, works }: { host: PictureHost; item: Entry
         {missing.length > 0 && <span class="hint mv-missing" title={missing.map(({ name }) => name).join(", ")}>{t("not made yet: {moves}", { moves: missing.map(({ name }) => name).join(", ") })}</span>}
         {!missing.length && <span class="grow"></span>}
         <Chip expanded={isHowOpen} title={t("how it renders")} onClick={() => setHowOpen(!isHowOpen)}>{pipelineOf(works)} · {moves.knobs.seeds} <IconChevronDown size="sm" /></Chip>
-        {isDown && <AskDown />}
+        {isDown && <AskDown pipeline={moves.knobs.workflow} />}
         {missing.length > 0 && <button type="button" class={"btn " + (picked.length ? "tonal" : "filled")} disabled={isDown || acts.isBusy || !missing.every(({ id }) => ask.canAsk(id))}
           onClick={make}>{tn(missing.length, "render the {n} missing", "render the {n} missing")}</button>}
         <button type="button" class={"btn " + (picked.length || !missing.length ? "filled" : "text")} disabled={!picked.length && !isGoing} onClick={build}>{isGoing ? t("the sheet →") : t("build the sheet →")}</button>

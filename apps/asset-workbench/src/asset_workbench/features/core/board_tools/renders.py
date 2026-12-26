@@ -91,6 +91,8 @@ class RenderAsker(Protocol):
 
     def pipelines(self) -> Mapping[str, object]: ...
 
+    def host_names(self) -> Mapping[str, str]: ...
+
     def retry(self, job_id: str, host: str | None = None) -> dict[str, object]: ...
 
 
@@ -116,6 +118,7 @@ class Job(TypedDict):
     asked_at: NotRequired[str]
     ended_at: NotRequired[str]
     pipeline: NotRequired[str]
+    host: NotRequired[str]
     words: NotRequired[str]
     progress: NotRequired[Progress]
     error: NotRequired[str]
@@ -298,7 +301,7 @@ def _words(entry: Mapping[str, object]) -> str | None:
     return _text(body.get("instruction"))
 
 
-def _job(entry: Mapping[str, object], kept: Mapping[str, str]) -> Job:
+def _job(entry: Mapping[str, object], kept: Mapping[str, str], hosts: Mapping[str, str]) -> Job:
     job: Job = {
         "id": str(entry["id"]),
         "kind": str(entry.get("kind") or ""),
@@ -316,6 +319,8 @@ def _job(entry: Mapping[str, object], kept: Mapping[str, str]) -> Job:
     pipeline, words, progress = _text(_body(entry).get("workflow")), _words(entry), _progress(entry)
     if pipeline:
         job["pipeline"] = pipeline
+    if host := _text(entry.get("host")):
+        job["host"] = hosts.get(host, host)
     if words:
         job["words"] = _cut(words)
     if progress:
@@ -332,6 +337,8 @@ def _job_line(job: Job) -> str:
     said = f"{job['id']}: {job['label']} ({job['kind']}, {job['state']}"
     if "progress" in job:
         said += f", {job['progress']['done']} of {job['progress']['total']}"
+    if "host" in job:
+        said += f", on {job['host']}"
     said += ")"
     if job["made"]:
         said += " made " + ", ".join(
@@ -353,7 +360,10 @@ def list_renders(args: JsonObject, caller: Caller) -> Answer:
     offset = _number(args.get("offset")) or 0
     shown = rows[offset : offset + (_number(args.get("limit")) or LISTED)]
     kept = board_pictures.kept_as(live.studio, live.gallery) if shown else {}
-    jobs = [_job(e, kept) for e in shown]
+    # Without what queues renders the line is read all the same, its hosts by their ids.
+    asker = cast("RenderAsker | None", caller.parts.get(RENDERS))
+    hosts = asker.host_names() if asker else {}
+    jobs = [_job(e, kept, hosts) for e in shown]
     listed: JsonObject = {
         "paused": bool(line["paused"]),
         "jobs": jobs,

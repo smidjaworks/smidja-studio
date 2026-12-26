@@ -4,8 +4,9 @@
 // line entry it stands for (a tracked render's own, or an ended one's). Pure.
 
 import { t } from "../../lib/i18n.js";
-import { entryTab } from "../../state/progress_model.js";
+import { entryTab, isInLine } from "../../state/progress_model.js";
 import type { RenderEntry } from "../../state/progress_model.js";
+import type { SavedServices } from "../../state/saved_services.js";
 import type { JobRow, RowButton, RowKind } from "./rows.js";
 
 // What a render asked again renders (TODO canvas 2026-12-19, 4), as its row says it: the pipeline
@@ -58,6 +59,17 @@ export function fromOf(page: PageRow): string {
   if (tab) return t("generate › tab {n}", { n: tab });
   if (entryOf(page)?.again) return t("assets");
   return page.row.kind === "recipe" ? t("recipes") : "";
+}
+
+// The ComfyUI a line job goes to, by name (and its address, for the pane): the host it was put in
+// line for, or whichever is in use when its turn comes. One taken off the settings since says so;
+// null for what is no job of the line's, and while only one host is saved.
+export function hostOf(page: PageRow, { hosts, hostId }: SavedServices): { name: string; url: string } | null {
+  const entry = entryOf(page);
+  if (!entry || hosts.length < 2) return null;
+  if (entry.host) return hosts.find((host) => host.id === entry.host) ?? { name: t("not saved any more"), url: "" };
+  const inUse = hosts.find((host) => host.id === hostId);
+  return inUse && isInLine(entry) ? { name: t("in use · {name}", { name: inUse.name }), url: inUse.url } : { name: t("the one in use then"), url: "" };
 }
 
 // When it began, in ms: counted here, or as its line entry says (asked, while it has not started).

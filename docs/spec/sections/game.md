@@ -31,6 +31,10 @@ programs, the look, the log) stays in the title bar's settings.
     (`combo_options` in `media_knobs.py`). The cell says *all N nodes*, or a `LacksBadge`: the one
     thing missing, or the counts (*missing 2 nodes · 1 file*), each named in its title. Offline,
     *not checked*, and nothing is claimed missing.
+  - **runs on**: while more than one ComfyUI is saved, a column with the ComfyUI each pipeline runs
+    on ([generate](generate.md#which-comfyui-a-render-goes-to)). Each is then checked against its
+    own, the column's head is *it has the nodes*, and one whose ComfyUI does not answer is *not
+    checked* alone.
   - **On import** the answer carries the same check for the new file (`check`), and the toast
     says what this ComfyUI lacks (a warning; the file is imported either way), or that it was not
     checked because ComfyUI did not answer.

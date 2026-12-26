@@ -115,7 +115,7 @@ function EditAsk({ set, count, first, onClose, onAsk }: EditAskProps): JSX.Eleme
   const perFrame = mode === "one" ? ask.seeds : 1;
   const total = frames.length * perFrame;
   const isReady = !!workflow && !!instruction.trim() && (workflows || []).some((pipeline) => pipeline.ref === workflow);
-  const isComfyDown = useComfyDown(); // the edit renders: off while ComfyUI is down, the notice says why
+  const isComfyDown = useComfyDown({ pipeline: workflow }); // the edit renders: off while its ComfyUI is down, the notice says why
   const isEnhanced = !!(workflows || []).find((pipeline) => pipeline.ref === workflow)?.enhancer;
   const send = () => onAsk({
     body: { workflow, set, frames, instruction: instruction.trim(), seeds: perFrame, backdrop: ask.backdrop.value,
@@ -128,7 +128,7 @@ function EditAsk({ set, count, first, onClose, onAsk }: EditAskProps): JSX.Eleme
     <Dialog label={t("edit with a pipeline")} size="tool" className="fedit" onClose={onClose}>
       <DialogHeader title={t("edit {set} with a pipeline", { set })} onClose={onClose} />
       <TwoPane main={<FrameIn set={set} count={count} ask={ask} pictureSlots={pictureSlots} />} side={<>
-        <ComfyNotice compact />
+        <ComfyNotice compact pipeline={workflow} />
         <EditPipelineField workflows={pipelines.workflows} workflow={pipelines.workflow} onWorkflow={pipelines.setWorkflow} />
         <AskFields ask={ask} count={count} isEnhanced={isEnhanced} sendSide={sendSide} />
       </>} />

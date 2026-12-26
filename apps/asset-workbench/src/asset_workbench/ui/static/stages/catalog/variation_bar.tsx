@@ -84,7 +84,7 @@ type HerBarProps = VariationBarProps & { her: EditPicture };
 function HerBar({ base, her, onBack, onMade, onOtherWays }: HerBarProps): JSX.Element {
   const form = useEditForm([her], BAR_MODE, "");
   const [isHowOpen, setHowOpen] = useState(false);
-  const isDown = useComfyDown();
+  const isDown = useComfyDown({ pipeline: form.workflow });
   const { begin, isBusy } = useMakeVariation(base, her, form, onMade, onBack);
   const asks = t("{name}, but…", { name: base.name });
   return (
@@ -96,7 +96,7 @@ function HerBar({ base, her, onBack, onMade, onOtherWays }: HerBarProps): JSX.El
         <span class="grow"></span>
         <button type="button" class="btn text" onClick={onOtherWays}>{t("other ways…")}</button>
         {!isDown && <AskHowChip form={form} isOpen={isHowOpen} onToggle={() => setHowOpen(!isHowOpen)} />}
-        <AskGo total={form.total} isReady={form.isReady && !isBusy} isDown={isDown} onGo={begin} />
+        <AskGo total={form.total} isReady={form.isReady && !isBusy} isDown={isDown} pipeline={form.workflow} onGo={begin} />
       </AskFrame>
     </>
   );

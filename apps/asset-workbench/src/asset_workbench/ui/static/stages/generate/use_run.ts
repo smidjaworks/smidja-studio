@@ -9,6 +9,7 @@ import { useRowRender } from "../../shared/row_render.js";
 import { useMarked } from "../../shared/marks.js";
 import { heldRenders } from "../../shared/renders.js";
 import * as api from "../../lib/api.js";
+import type { ComfyTarget } from "../../state/comfy_hosts.js";
 import type { Prompt } from "../generate_sources.js";
 import type { Render } from "./generate_model.js";
 
@@ -74,14 +75,15 @@ function useHeld() {
   return { images, setImages, run, runJobs, failed, isStopped, unfinished, isRemote, setRemote, load, clearRun };
 }
 
-export function useRun(line: RenderLine, onChanged?: (() => void) | null) {
+// `target` is where the tab's renders go (its pipeline, the ComfyUI asked for).
+export function useRun(line: RenderLine, target: ComfyTarget, onChanged?: (() => void) | null) {
   const showBanner = useBanner();
   const prompts = usePrompts();
   const held = useHeld();
   const { job } = line;
   useEffect(() => { if (!job) held.load(); else held.setRemote(false); }, [!!job]);
   // The list on this page is the server's own, so there is nothing to apply first.
-  const rr = useRowRender({ rows: prompts, apply: () => Promise.resolve(), onChanged: () => { held.load(); onChanged && onChanged(); } });
+  const rr = useRowRender({ rows: prompts, target, apply: () => Promise.resolve(), onChanged: () => { held.load(); onChanged && onChanged(); } });
   // Follow a render started elsewhere until it ends; its outcome is then waiting. The provider
   // reads the project's render line while anything in it moves, so each new read is a cue to look.
   useEffect(() => { if (held.isRemote && !job) held.load(); }, [line.line]);

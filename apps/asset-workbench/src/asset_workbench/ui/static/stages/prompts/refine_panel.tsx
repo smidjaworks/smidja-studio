@@ -52,7 +52,8 @@ function useWantForm(start: RefineForm): WantForm {
 }
 
 type PanelRow = { label: string; prompt: string; refine?: Refine | null };
-type UseRefinePanelOptions = { row: PanelRow; slot: number | null; rules: string; onUse: (text: string, refine: Refine) => void;
+// `pipeline` is the tab's, which a round renders with.
+type UseRefinePanelOptions = { row: PanelRow; slot: number | null; rules: string; pipeline: string | null | undefined; onUse: (text: string, refine: Refine) => void;
   onSave: (refine: Refine) => void; onClose: () => void };
 
 // The loop for this prompt (started now or still going from an earlier visit), the round shown,
@@ -135,12 +136,12 @@ function PanelFoot({ panel, canRun }: { panel: Panel; canRun: boolean }): JSX.El
 
 // The left pane: the rounds at its head, then what starting does, the steps of a running round,
 // why one stopped, and the round shown, which scrolls on its own.
-function RoundSide({ panel, prompt }: { panel: Panel; prompt: string }): JSX.Element {
+function RoundSide({ panel, prompt, waitsOn }: { panel: Panel; prompt: string; waitsOn: string | null }): JSX.Element {
   const { loop, job, shown, want } = panel;
   const isRunning = isBusy(loop);
   const isWaiting = (!!job && !!job.queued) || loop.phase === QUEUED;
   return <>
-    <ComfyNotice what={t("refining")} />
+    <ComfyNotice what={t("refining")} pipeline={waitsOn} />
     {loop.rounds.length > 0 && <RoundsBar rounds={loop.rounds} shown={shown} last={panel.last} onView={panel.setViewed} />}
     {loop.rounds.length === 0 && !isRunning && loop.step !== "failed" && <RefineIntro prompt={prompt} per={want.per} />}
     {isRunning && <RoundSteps step={loop.step} isWaiting={isWaiting} job={job} />}
@@ -174,14 +175,17 @@ export function RefinePanel(props: RefinePanelProps): JSX.Element {
   const [choosing, setChoosing] = useState<{ picked: PictureChoice | null } | null>(null); // the picker's pending choice while it is open
   const { loop, want } = panel;
   const isRunning = isBusy(loop);
-  // a round renders, so not while ComfyUI is down (its notice says so)
-  const canRun = !!(want.target.trim() || want.picture) && !want.isWithoutPipeline && !useComfyDown();
+  // A round renders, then describes: not while the ComfyUI of either is down (the notice says which).
+  const isRenderDown = useComfyDown({ pipeline: props.pipeline });
+  const isDescribeDown = useComfyDown({ pipeline: want.workflow });
+  const waitsOn = (isRenderDown ? props.pipeline : want.workflow) ?? null;
+  const canRun = !!(want.target.trim() || want.picture) && !want.isWithoutPipeline && !isRenderDown && !isDescribeDown;
   const auto = { count: panel.autoCount, most: MAX_AUTO, onCount: panel.setAutoCount, canRun, onRun: () => panel.runRounds(panel.autoCount) };
   return <>
     <Dialog size="tool" className="rf" label={t("refine a prompt")} onClose={panel.close}>
       <DialogHeader title={t("refine {name}", { name: props.row.label })} onClose={panel.close}
         closeTitle={isRunning ? t("close; the round carries on, and shows on the row") : t("close")} />
-      <TwoPane main={<RoundSide panel={panel} prompt={props.row.prompt} />}
+      <TwoPane main={<RoundSide panel={panel} prompt={props.row.prompt} waitsOn={waitsOn} />}
         side={<WantColumn want={want} isBusy={isRunning} onChoose={() => setChoosing({ picked: null })} auto={auto} />} />
       <PanelFoot panel={panel} canRun={canRun} />
     </Dialog>

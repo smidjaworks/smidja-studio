@@ -7,6 +7,7 @@ import { t, tn } from "../../lib/i18n.js";
 import { useBanner } from "../../ui/banner.js";
 import { useFolds } from "../../ui/fold_section.js";
 import { useJob } from "../../state/progress.js";
+import { useRenderHost } from "../../shared/render_host.js";
 import { useRowRender } from "../../shared/row_render.js";
 import { useCopy } from "../../shared/use_copy.js";
 import { saveBlob } from "../../lib/download.js";
@@ -196,7 +197,8 @@ export function usePromptsStage({ pipeline, tabs, onChanged }: UsePromptsStageOp
   const run = useGenerate(core, mode, tab, onChanged);
   const saved = useSaved({ batch, rules: line.rules, setRules: line.setRules, setUndo: core.setUndo });
   // Render from the list: one row, or all that are behind their renders.
-  const rr = useRowRender({ rows: batch.rows, apply: sync.apply, onChanged: () => { saved.loadKept(); onChanged && onChanged(); } });
+  const { asked: host } = useRenderHost(tab, pipeline);
+  const rr = useRowRender({ rows: batch.rows, target: { pipeline, host }, apply: sync.apply, onChanged: () => { saved.loadKept(); onChanged && onChanged(); } });
   core.offered.current = useOffered(rr);
   const refine = useRefineRows({ batch, rr, apply: sync.apply, saveNow: sync.saveNow });
   const table = useTable(batch.rows);

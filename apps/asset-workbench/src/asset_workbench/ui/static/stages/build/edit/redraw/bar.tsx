@@ -54,21 +54,22 @@ function useFramesForm(e: Editor, frames: number[]): EditForm {
   const set = e.version?.set ?? "";
   const pictures: EditPicture[] = frames.map((index) => ({ key: String(index), thumb: routes.sourceUrl(index, 128, e.stage.revision) }));
   // The new frames go back among the set's others, so they keep the set's background.
-  const form = useEditForm(pictures, EDIT_MODE, drafts.get(set) ?? lastWords(e), false, true);
+  const form = useEditForm(pictures, EDIT_MODE, drafts.get(set) ?? lastSent(e, "instruction"), false, true);
   const each = frames.length > 1 ? 1 : form.seeds;
   return { ...form, seeds: each, total: frames.length * each, setInstruction: (words) => { drafts.set(set, words); form.setInstruction(words); } };
 }
 
-const lastWords = (e: Editor): string => {
+// What the last ask was sent with: its words, and the pipeline another go renders with.
+const lastSent = (e: Editor, what: "instruction" | "workflow"): string => {
   const { asks } = e.redraw.state;
-  return String(asks[asks.length - 1]?.body.instruction ?? "");
+  return String(asks[asks.length - 1]?.body[what] ?? "");
 };
 
 function AskFrames({ editor: e, redraw }: BarProps): JSX.Element {
   const { scope, setScope, options, frames } = useScope(e);
   const form = useFramesForm(e, frames);
   const [isHowOpen, setHowOpen] = useState(false);
-  const isDown = useComfyDown();
+  const isDown = useComfyDown({ pipeline: form.workflow });
   const isReady = form.isReady && !redraw.isSending && !e.busy;
   const begin = () => {
     if (!isReady || isDown) return;
@@ -87,7 +88,7 @@ function AskFrames({ editor: e, redraw }: BarProps): JSX.Element {
         <span class="grow"></span>
         <AddReference form={form} />
         {!isDown && <AskHowChip form={form} isOpen={isHowOpen} onToggle={() => setHowOpen(!isHowOpen)} />}
-        <AskGo total={form.total} isReady={isReady} isDown={isDown} onGo={begin} />
+        <AskGo total={form.total} isReady={isReady} isDown={isDown} pipeline={form.workflow} onGo={begin} />
       </AskFrame>
       <SlotPicker state={form.pictureSlots} />
     </>
@@ -130,7 +131,7 @@ function ThisFrame({ editor: e, redraw }: BarProps): JSX.Element | null {
 function Choosing({ editor: e, redraw }: BarProps): JSX.Element {
   const { results, used, isSending, isDropping } = redraw;
   const isBusy = e.busy || isSending || isDropping;
-  const isDown = useComfyDown();
+  const isDown = useComfyDown({ pipeline: lastSent(e, "workflow") });
   const label = tn(used.size, "use {n} frame", "use {n} frames");
   return (
     <AskFrame pictures={[]} onBack={null} label={t("the new frames")}>
