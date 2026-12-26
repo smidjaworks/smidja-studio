@@ -106,7 +106,7 @@ type ActionsProps = { wf: Workflow; has: (scope: Scope, name: string) => boolean
 // A row's copies to the other scopes, its kind by hand and its remove.
 function PipelineActions({ wf, has, pipelines, onRemove }: ActionsProps): JSX.Element {
   const copyTo = (scope: Scope) => pipelines.copy(wf.path, scope, () => (scope === "project" ? t("copied {name} into this game", { name: wf.name }) : t("copied {name} everywhere", { name: wf.name })));
-  return <td class="pipes-actions">
+  return <td><div class="pipes-actions">
     {wf.scope !== "project" && !has("project", wf.name) && <button type="button" class="btn text small"
       onClick={() => copyTo("project")}>{wf.scope === "starter" ? t("add to this game") : t("copy into this game")}</button>}
     {wf.scope !== "global" && !has("global", wf.name) && <button type="button" class="btn text small"
@@ -116,7 +116,7 @@ function PipelineActions({ wf, has, pipelines, onRemove }: ActionsProps): JSX.El
       onChange={(event) => pipelines.setKind(wf, event.currentTarget.value)} />}
     {wf.scope !== "starter" && <button type="button" class="btn text small danger"
       onClick={onRemove}>{t("remove…")}</button>}
-  </td>;
+  </div></td>;
 }
 
 type RowProps = ActionsProps & { compat: Compat | null; current?: string | null; hasHosts: boolean };

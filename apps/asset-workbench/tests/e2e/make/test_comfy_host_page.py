@@ -145,6 +145,12 @@ def test_the_games_pipelines_say_where_each_runs(workbench, page, cloud):
     row = page.get_by_role("row", name=re.compile(r"flux\.json"))
     expect(page.get_by_role("columnheader", name="runs on")).to_be_visible()
     expect(page.get_by_role("columnheader", name="it has the nodes")).to_be_visible()
+    # Its cells stand on one line, however tall the row is.
+    foots = {
+        round(cell.bounding_box()["y"] + cell.bounding_box()["height"])
+        for cell in row.locator("th, td").all()
+    }
+    assert len(foots) == 1, foots
 
     _pick(page, "flux.json runs on", "^cloud")
     expect(row.get_by_role("combobox", name="flux.json runs on")).to_have_text("cloud")

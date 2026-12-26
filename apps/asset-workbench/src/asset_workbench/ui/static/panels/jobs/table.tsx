@@ -63,7 +63,7 @@ export function JobsTable({ groups, picked, onPick }: JobsTableProps): JSX.Eleme
   const saved = useSavedServices();
   const order = groups.flatMap((group) => group.rows.map(({ row }) => row.key));
   return (
-    <DataTable<PageRow> label={t("jobs")} className="jobs-table" columns={columnsOf(saved)} groups={groups} boxRef={box}
+    <DataTable<PageRow> label={t("jobs")} className={"jobs-table" + (saved.hosts.length > 1 ? " with-host" : "")} columns={columnsOf(saved)} groups={groups} boxRef={box}
       keyOf={({ row }) => row.key} atOf={({ row }) => order.indexOf(row.key)} size="m"
       rowClass={({ row }) => `jstrip ${row.tone} at-${row.group}` + (row.key === picked ? " picked" : "")}
       onRowClick={(_event, { row }) => onPick(row.key)}

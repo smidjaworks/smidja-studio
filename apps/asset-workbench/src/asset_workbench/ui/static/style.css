@@ -1661,6 +1661,12 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .jobs-pane.dpane:not(.folded) { flex-basis: 340px; width: 340px; }
 .jobs-table td { vertical-align: middle; }
 .jobs-table td.dt-acts .rowacts { opacity: 1; }
+/* Its one button is ⋯. The job's title keeps its room beside the fixed columns: a table too narrow
+   for them scrolls sideways (`.with-host`: with the column of the ComfyUI it runs on). */
+.jobs-table .dt-acts { width: 52px; }
+.jobs-table { overflow-x: auto; }
+.jobs-table .dtable { min-width: 834px; }
+.jobs-table.with-host .dtable { min-width: 954px; }
 .jobs-table .dt-row.picked { background: var(--accent-info-bg); box-shadow: inset 3px 0 0 var(--accent-info); }
 .jobs-table .jstrip-what { align-items: center; }
 .jobs-table .jobs-time { text-align: right; }
@@ -3528,6 +3534,8 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .pipes-name { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .pipes-actions { display: flex; align-items: center; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
 .pipes-actions .select { min-width: 150px; }
+.pipes-table .badge { white-space: nowrap; }
+.pipes-table .host-select { width: 150px; }
 /* the game place's tags tab (shared/tags_tab.tsx): the pipelines table's look */
 .tags-search { width: 240px; }
 .tags-table td.mono { width: 72px; }
